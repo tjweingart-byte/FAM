@@ -42147,3 +42147,246 @@ up, the dock's height with the preview row in it, VoiceOver, and §694's
 message box all want a device. The fixes made after the green compile
 (three small edits in `ProfileEdit.swift`) are compiled by `ios.yml` on the
 push that carries them.
+
+## 701. familiarize.net is the website; the web app is at /app (2026-11-27)
+
+**The owner:** "familiarize.net should lead to the website, not the web app
+change that", and then a co-founder's message, forwarded with "This too": "I
+think we should make the website be on familiarize.net and make the web
+version on familiarize.net/app. So if people ask if we have a website, then
+we just tell them 'familiarize.net' instead of 'familiarize.net/waitlist'".
+The website is §698's homepage, until now only at `/waitlist`; typing the
+address opened the app's own sign-in (§231).
+
+**What a visitor gets.**
+
+- **`/` is the website, served in place** - the address bar keeps
+  familiarize.net - for anybody not signed in, waitlist on or off.
+- **`/app` is the web app.** A guest there gets the app's own sign-in and
+  sign-up, exactly what §231 gave them at `/`; a waitlisted account is sent
+  to `/waitlist/me`; a member gets the app.
+- **Nothing made while the app lived at the address breaks.** Somebody
+  signed in to an account the app is open to (`active`, an admin, or anyone
+  once `WAITLIST=0`) who types the address is sent on to `/app`; so is any
+  `/` link that carries something for the app - `/?person=`, `/?mix=`,
+  `/?join=`, `/?billing=`, a notification's `/?listen=` and `/?mixes=1` -
+  query kept. Only `referralCode` and `utm_*` are the website's own.
+  `/index.html` still serves the shell, and `/waitlist` still serves the
+  website.
+
+**How** (`app.py`). `_front_door` decides the bare address; the session
+middleware (`carry_the_session`) then rewrites the path the way
+`version_prefix` does - `/` to `/waitlist`'s handler, `/app` to the static
+mount's shell - so each page is still served from one place, with the
+shell's compression and ETag untouched. `/app` joins `WAITLIST_CLOSED_PAGES`.
+A session is minted for `/app` and no longer for `/`: the website is read by
+crawlers and passers-by, and each would have become a listener row.
+
+**The pages.** The website's Open FAM and its sign-in go to `/app`; so do
+`/reset`'s way back and a retired web release's "go to the current page".
+`sw.js` keeps `/app` as the offline shell (cache `fam-shell-v2`, so the old
+copy of `/` is dropped) and never the website; the manifest's `start_url` is
+`/app`. Server-made links (`/?person=` and the rest) were left as they are
+and ride the redirect, because installed clients and sent notifications
+carry the old form anyway.
+
+**Decisions.** (1) This first went in as a redirect of every guest to
+`/waitlist`, §219's shape; the second message replaced it the same day, and
+§231's "a guest is never moved off the app's front door" stands again, at
+`/app`. (2) A signed-in member typing the address gets the app, not the
+website - an installed home-screen icon or a bookmark of `/` must keep
+opening FAM. They can read the website at `/waitlist`. (3) It applies with
+the waitlist off too, which changes local use: `./dev.sh` and `./demo.sh`
+serve the app at `/app` now, and `/` shows the website to a browser with no
+account. `tools/smoke_activation.py` and `tools/smoke_opus.py` open `/app`.
+(4) Invite links are still `/waitlist?referralCode=`.
+
+**Tests.** `tests/test_waitlist.py`
+(`test_guests_and_waitlisted_are_kept_out_of_the_app` pins the website's
+bytes at `/`, the shell's at `/app` and `/index.html`, the deep-link
+redirect and that `utm_` stays; `test_granted_accounts_get_in`,
+`test_the_apps_sign_in_sends_each_account_where_it_belongs`,
+`test_the_shell_is_closed_under_every_spelling`);
+`tests/test_throughput_241.py` reads the shell at `/app`.
+
+**Verified:** those tests; `./dev.sh check`. **Not verified:** not run
+against production, and nothing changes there until this branch reaches
+`Main`; the service worker's move from the old cache to the new one, and an
+installed home-screen app opening on `/app`, were read and not tried in a
+browser; whether Google's, Apple's and Stripe's dashboards hold a return
+address of bare `/` was not checked (the redirect covers a signed-in
+return).
+**For the owner:** tell people familiarize.net for the website and
+familiarize.net/app for the web version. The App Store listing's Marketing
+URL (`https://familiarize.net`) now shows the website to a reviewer.
+
+## 702. A reworded search re-voiced a cached episode in the searcher's voice (2026-11-27)
+
+**The owner:** "If someone searches and gets a cached episode it should not
+be made in a new voice. Unless someone picks a voice on that search, they
+should get the voice that it was already made in."
+
+That has been the rule since §447, and it held only for a search in the
+same words. `_kept_voice` asked `cache.audio_voices` under the search's own
+cache key. A search answered by a **near match** (`CACHE_VECTOR`, on by
+default since §107) plays the neighbour's script, and the neighbour's audio
+is kept under the neighbour's key - so the lookup found nothing, the
+listener's standing voice was used, and a cached episode was voiced a
+second time on the GPU. The pipeline already knew better
+(`_stored_audio_key` follows the near match); the voice was chosen before
+the pipeline, from a narrower question.
+
+**The fix** (`app._served_keys`, `app._kept_voice`): the voice is looked up
+under the key the serving path will play - the exact key while its script
+is current, else the near match (the same local scan, no model call), then
+the exact key. And a second rung: a cached episode whose audio is no longer
+kept in any voice is voiced in the voice kept beside its script
+(`voice_of`), the one it was made in, before the listener's standing
+choice. A voice picked for this search (`voice_picked=1`) is still honoured
+exactly, the default included.
+
+**Not changed:** a search's own voice is still not written beside its
+script - with its audio kept, the audio names it; a search whose audio was
+never kept has no voice to return to.
+
+Tests: `tests/test_whole_file_kept_voice_294.py` (three added; the near
+match and the script-voice ones fail on the old code).
+
+## 703. The original voice is out of the app (2026-11-27)
+
+**The owner:** "There is one voice in the admin page that can't be removed.
+That was the original voice and should no longer be a part of the app."
+
+**What it was.** The recording every worker is built with (`reference_3`,
+shown as "Ian") was "part of the bank without being a row in it" (§147):
+`voice_bank.catalogue()` put it first, /admin drew it with the word
+"default" where the others have Remove, the search page offered it, and
+every myFAM, DailyFAM and Trending episode could draw it. Nothing could take
+it out, because there was nothing stored to delete.
+
+**What changed.** The bank is its rows and nothing else.
+
+* `voice_bank.catalogue()` is the stored voices, oldest first. So the
+  picker (`/api/voices`), the random draw (`random_slug`) and /admin all
+  stopped holding the original at once.
+* **The house voice** (`voice_bank.house_slug`) is what speaks when no
+  voice is named: the bank's oldest. A listener who never picked, a shared
+  link, the admin's Hear, an installed client still sending
+  `remote:reference_3`, and a choice whose voice left the bank all resolve
+  to it - in the request to the worker (`RemoteChatterboxEngine._payload`),
+  in the in-process engine (`ChatterboxEngine.reference_for`) and in the
+  name audio is kept under (`default_voice_id`), so what is spoken and what
+  it is filed as agree.
+* `known()` no longer knows the original, so it is treated as a voice
+  removed on /admin always was: a search does not replay audio kept in it,
+  and `redeal_signature` changes, so episodes nobody has heard are dealt a
+  bank voice again at boot. An episode already heard in the original keeps
+  that name beside its script (`set_voice` is first-one-wins) and is spoken
+  in the house voice from then on, not in a fresh random draw.
+* **The last voice cannot be removed** (`DELETE /api/admin/voices/<slug>`
+  answers 400 and the page shows the sentence). An empty bank is the one
+  case where the built-in recording still speaks - something has to, and a
+  new deployment or a test has no bank - and /admin then lists it as
+  "not in the bank". It is the recording inside the worker image, so it
+  stays on disk there; nothing asks for it while the bank holds a voice.
+* `POST /api/voices/choice` still accepts the original's id from an
+  installed client (`old-clients`) and keeps it as no choice at all.
+* The web and iPhone Settings rows said "Ian" before the list loaded; they
+  say nothing until it has. The preview fixture lists the bank only.
+
+**What it costs, once.** Audio kept in the original voice is not replayed:
+the first play of each such episode is voiced again in a bank voice, on the
+GPU, as after any removal. A guest's tap and the landing page's samples play
+kept audio only, so each is refused until somebody signed in has played it
+in a bank voice. Episodes are kept a week, so this is bounded by a week of
+plays.
+
+Tests: `tests/test_original_voice_703.py`; two tests in
+`tests/test_voice_bank_147.py` that pinned "the default first" were
+rewritten.
+
+**Not verified here:** no worker and no production bank were reachable, so
+none of this was heard. Which voice is the bank's oldest in production - the
+one every unpicked search now starts in - was not looked up; it is the first
+row on /admin. The Swift change is one string literal and was not compiled
+here (`ios.yml` builds it on push).
+
+## 704. Where you are is one box; Find your friends is out of sign-up; the Friends page is Instagram's (2026-11-27)
+
+**The notes** (two testers', passed on by the owner as pictures). On the
+"Step 2 of 4" screen: "Is there a way to have 'where are you' be one box?
+Like you start typing in 'Huntington beach' and then all the options appear
+below. So you don't have to type in three boxes." On paper: "1. Remove 'add
+friends' from the initial set up. 2. Change the layout of 'search/add'
+friends, make it more like Instagram. I don't want to see those recommended
+tiles EVERYWHERE."
+
+**1. One box.** City / State or region / Country were three fields because
+`preferences.Location` keeps three values and the ranker reads two of them.
+That is a reason to store three, not to ask three.
+
+* `places.suggest(text, user)` and `GET /api/places/suggest?q=` (account
+  required, read-paced): the Open-Meteo catalogue `places.geocode` already
+  asks, through one shared `_ask_catalogue`. Towns only (`PPL*`), each
+  offered once, at most `SUGGEST_MAX` (6), from `SUGGEST_MIN` (2) letters.
+  What follows a comma narrows by region or country ("Huntington, Eng").
+* Each answer is kept `SUGGEST_LIFE` (a month) by its typed letters
+  (`place_suggestions`, beside the resolved places), so the same letters are
+  asked once for everybody. A failed call is not kept as "no such place".
+  One account may cause `SUGGEST_PER_DAY` (400) catalogue calls; held
+  answers are not counted.
+* With no catalogue to ask - staging, where the key is removed
+  (`zero-spend-staging`), a failed call, the day's ceiling - the outlet
+  registry's towns answer, which may be nothing. The box does not depend on
+  the list: with nothing picked, what was typed is saved split on its
+  commas (`placeValue`), so "Huntington Beach, California, USA" and a bare
+  "Huntington Beach" both save.
+* Web: `identityPlace` and `locPlace`, one set of functions (`setPlaceBox`,
+  `placeTyped`, `pickPlace`, `placeValue`), asked 250 ms after typing
+  stops, an answer for letters since typed over dropped. The save is the
+  same `city`/`region`/`country` to `/api/preferences`; nothing about an
+  installed client's three fields changes.
+
+**2. Sign-up is three steps.** Account, who you are, interests. §665 put
+Find your friends between the last two at the owner's ask; this takes it
+out again at a tester's. The screen, its search and its "People you may
+know" are deleted, not hidden. A profile link opened before the account
+(§669: "first on Find your friends") now opens that profile when sign-up
+ends (`finishIntro` -> `openLinkedPerson`). The `signup_` follow sources
+stay in `social.FOLLOW_VIA` for the rows already written; nothing writes
+them now.
+
+**3. The Friends page, and the cards.** The page is a search pill, the
+Friends | Following tabs, the people, and then - under the listener's own
+list - "Suggested for you" as rows (face, name, handle, the server's reason,
+Follow, an X kept on the device), their contacts, their profile link and
+Invite new users. A search shows only its results. The sideways row of
+cards is deleted, and suggestions are drawn nowhere else: not on YourFAM
+("Discover people"), not under Follow on a profile, not in dailyFAM's
+friends card, which keeps its count of three and its Find friends button
+and lists nobody. `/api/friends/suggested` is unchanged, `?handle=`
+included, for installed clients.
+
+**Found on the way.** The Friends page's tab underline sat under the tab
+that was *not* showing (`cats` was added on Following, and `cats` means the
+first tab) since §645. One word.
+
+**The iPhone** takes the same three changes in `ios/` (the one box in
+`ProfileEdit.swift`, three steps, `FriendsView.swift`).
+
+**The privacy policy** says it (the branch's second look, 11.28): the
+letters typed into the box go to Open-Meteo to list the places, with no
+name or account - a new thing a processor receives, so the Open-Meteo row
+and `PRIVACY_UPDATED` changed.
+
+**Tests.** `tests/test_one_box_friends_704.py` (the suggestions, their
+cache, ceiling and failure; the three steps; the page's order; the cards
+gone). The smoke run's sign-up no longer passes through the step and its
+location round trip types one box.
+
+**Not verified.** No catalogue call was made from here: the suggestions
+are tested against a stand-in for Open-Meteo's answer, and what its real
+answer for a half-typed name looks like in production - its ordering above
+all - is unseen until somebody types on a deployment with
+`OPEN_METEO_API_KEY`. The Swift was not compiled on this machine; the iOS
+workflow builds it on push.

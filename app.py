@@ -100,7 +100,7 @@ from live_facts import report as live_facts_report
 from research import NoEvidence, ResearchUnavailable, report as research_report
 import local_news as local_news_mod
 import weather as weather_mod
-from pipeline import GenerationStats, NotCached, PodcastPipeline
+from pipeline import GenerationStats, NotCached, PodcastPipeline, bucket_for
 from script_generator import ReadingNeeded, ScriptGenerator, ScriptNotes, plan_episode, writer_for
 import attachments as attachments_mod
 import autocorrect as autocorrect_mod
@@ -4045,6 +4045,22 @@ def _person_friends(me: str, target: str) -> dict:
     return out
 
 
+@app.get("/api/places/suggest")
+async def places_suggest(request: Request,
+                         q: str = Query("", max_length=80)) -> dict:
+    """The places a half-typed "Where you are" could mean (§704).
+
+    One box in place of three: the listener types a town and picks it with
+    its region and country. An account's own editor, so an account is
+    asked for; nothing typed here is stored against the listener.
+    """
+    _read_limit(request)
+    user = _require_account(request)
+    import places
+
+    return {"places": await places.suggest(q, user)}
+
+
 @app.get("/api/people")
 async def people_search(request: Request,
                         q: str = Query("", max_length=64)) -> dict:
@@ -6116,7 +6132,9 @@ async def choose_voice(req: VoiceChoice, request: Request) -> dict:
     about how search sounds, not something the ranker learns from.
     """
     _read_limit(request)
-    if not voice_bank.known(req.voice):
+    # The built-in voice's old name is still accepted from an installed
+    # client that listed it (§703): it is kept as "no choice", the house voice.
+    if not (voice_bank.is_default(req.voice) or voice_bank.known(req.voice)):
         raise HTTPException(status_code=400, detail="That voice is not in the bank.")
     slug = voice_bank.slug_of(req.voice)
     voice_bank.bank().choose(_listener(request),
@@ -6193,7 +6211,15 @@ async def admin_remove_voice(slug: str, request: Request) -> dict:
     """Take a voice out of the bank. Episodes already given it keep their
     kept audio; a play that needs it voiced again draws another (§147)."""
     _require_admin(request)
-    removed = voice_bank.bank().remove(slug)
+    bank = voice_bank.bank()
+    # The last voice stays (§703): an empty bank is spoken in the recording
+    # the workers are built with, which is no longer a voice of the app.
+    if bank.get(slug) is not None and len(bank.voices()) == 1:
+        raise HTTPException(
+            status_code=400,
+            detail="This is the only voice in the bank. Add another before "
+                   "removing it - FAM has to speak in something.")
+    removed = bank.remove(slug)
     _redeal_voices()
     return {"ok": removed}
 
@@ -6982,7 +7008,7 @@ LEGAL_PAGES = ("terms", "privacy", "support")
 _LEGAL_TEMPLATES = {name: (PROJECT_ROOT / "pages" / f"{name}.html").read_text(encoding="utf-8")
                     for name in LEGAL_PAGES}
 #: The privacy policy's date. Change it whenever pages/privacy.html changes.
-PRIVACY_UPDATED = "3 November 2026"
+PRIVACY_UPDATED = "28 November 2026"
 #: The terms' effective date. Change it with `consent.TERMS_VERSION` whenever
 #: pages/terms.html changes in a way people must agree to again.
 TERMS_UPDATED = "21 October 2026"
@@ -7658,7 +7684,8 @@ def carry_the_session(app):
         db_mod.for_request()
         request = Request(scope, receive)
         path = request.url.path
-        wants_identity = path == "/" or (
+        page = "/" + path.strip("/")
+        wants_identity = page == APP_PATH or (
             path.startswith("/api/") and path not in MACHINE_PATHS
         )
         # The listener's clock, from their device (10.1): what "today", "tonight"
@@ -7681,6 +7708,20 @@ def carry_the_session(app):
         if closed is not None:
             await closed(scope, receive, send)
             return
+        # The bare address is the website and `/app` the web app (§701).
+        # Rewrites, as `version_prefix` is: the website is `/waitlist`'s own
+        # handler and the app the static mount's shell, each in one place.
+        if request.method in ("GET", "HEAD"):
+            if page == "/":
+                onward = _front_door(request, listener)
+                if onward is not None:
+                    await onward(scope, receive, send)
+                    return
+                scope["path"] = "/waitlist"
+                scope.pop("raw_path", None)
+            elif page == APP_PATH:
+                scope["path"] = "/"
+                scope.pop("raw_path", None)
 
         def cookies(headers):
             new_token = getattr(request.state, "set_session", None)
@@ -7761,7 +7802,7 @@ WAITLIST_OPEN_PATHS = frozenset({
 #: link is a list of episodes to browse, which is the app. A shared *episode*
 #: (`/s/<id>`) is not here: anyone may listen to one, waitlist or not (the
 #: owner, 01/10) - see `_shared_episode_request` for the audio it needs.
-WAITLIST_CLOSED_PAGES = ("/", "/index.html")
+WAITLIST_CLOSED_PAGES = ("/", "/app", "/index.html")
 WAITLIST_CLOSED_PAGE_PREFIXES = ("/v/", "/m/")
 
 
@@ -7837,6 +7878,38 @@ def _welcome_sample_request(request: Request) -> bool:
     return _audio_is_kept(q, BROWSE_MINUTES)
 
 
+#: Where the web app lives (§701). The bare address is the website.
+APP_PATH = "/app"
+#: Query parameters the website itself reads; anything else on the bare
+#: address is a link into the app, written before the app moved.
+_WEBSITE_PARAMS = (waitlist_mod.REFERRAL_PARAM,)
+
+
+def _front_door(request: Request, listener):
+    """What the bare address (`/`) is for this visitor (§701, the owner:
+    "make the website be on familiarize.net and make the web version on
+    familiarize.net/app").
+
+    The website, served in place, for anybody not signed in. Somebody signed
+    in to an account the app is open to is sent on to `/app`, and so is any
+    link that carries something for the app (`/?person=`, `/?mix=`,
+    `/?billing=`, a notification's `/?listen=`): every link made while the
+    app lived here keeps working. Returns the redirect, or None for the
+    website.
+    """
+    query = request.url.query
+    for key in request.query_params.keys():
+        if key not in _WEBSITE_PARAMS and not key.startswith("utm_"):
+            return RedirectResponse(APP_PATH + "?" + query, status_code=302)
+    signed_in = listener is not None and listener.is_authenticated
+    if signed_in and (not settings.waitlist
+                      or listener.status == waitlist_mod.ACTIVE
+                      or _allowed_admin(listener)):
+        return RedirectResponse(APP_PATH + ("?" + query if query else ""),
+                                status_code=302)
+    return None
+
+
 def _waitlist_page_for(listener) -> str:
     if listener is not None and listener.status == waitlist_mod.WAITLISTED:
         return "/waitlist/me"
@@ -7878,13 +7951,13 @@ def _waitlist_refusal(request: Request, listener):
     # and `//` too, and a gate that matches only the spellings it thought of
     # is a gate with a side door.
     page = "/" + path.strip("/")
-    # A guest is never moved off the front door (§217, restored at the
-    # owner's direction in §231, reversing the 10.7 packet): typing the
-    # address opens the app on its own sign-in and sign-up. Sign Up goes to
-    # the waitlist; Sign In signs a member into the app and sends anyone
-    # still in line to their status page. The app stays closed all the same -
-    # every API call above still refuses a guest - and only a referral link,
-    # which is an invitation to join, still goes to the waitlist.
+    # A guest is never moved off a page (§217, §231). The bare address is
+    # the website for them (§701, `_front_door`); `/app` is the web app,
+    # which opens on its own sign-in and sign-up - Sign Up goes to the
+    # waitlist, Sign In signs a member in and sends anyone still in line to
+    # their status page. The app stays closed all the same - every API call
+    # above still refuses a guest - and only a referral link, which is an
+    # invitation to join, goes to the waitlist page itself.
     if target == "/waitlist" and not request.query_params.get(
             waitlist_mod.REFERRAL_PARAM):
         return None
@@ -8293,20 +8366,51 @@ def _chosen_voice(user: str) -> str:
     return chosen if chosen and voice_bank.known(chosen) else ""
 
 
-def _kept_voice(plan, engine: str) -> str:
-    """The bank slug this episode's audio is already kept in on `engine`, or
-    "" (§294). Last played first; a voice that has left the bank is skipped."""
+def _served_keys(plan) -> list[str]:
+    """The cache keys whose episode a search for `plan` would be answered
+    from, the one the pipeline will serve first (§702). The exact key while
+    its script is current; otherwise the near match (`CACHE_VECTOR`) the
+    serving path swaps to - the same local scan, no model call - and then the
+    exact key, whose kept audio still names a voice."""
     key = _episode_key(plan)
-    lookup = getattr(SCRIPT_CACHE, "audio_voices", None)
-    if not key or lookup is None:
-        return ""
+    store = SCRIPT_CACHE
+    if not key or store is None:
+        return []
+    keys = [key]
     try:
-        kept = lookup(key)
-    except Exception:  # noqa: BLE001
-        return ""
-    for voice in kept:
-        if voice.split(":", 1)[0] == engine and voice_bank.known(voice):
-            return voice_bank.slug_of(voice)
+        if not _cache_holds(key):
+            bucket = bucket_for(plan)
+            near = store.nearest(bucket, plan.query) if bucket else None
+            if near and near[0] != key and _cache_holds(near[0]):
+                keys.insert(0, near[0])
+    except Exception:  # noqa: BLE001 - the exact key still answers
+        log.exception("near-match probe failed while choosing a voice")
+    return keys
+
+
+def _kept_voice(plan, engine: str) -> str:
+    """The bank slug the episode this search will be answered from was
+    already made in on `engine`, or "" (§294, §702). Its kept audio first,
+    last played first, so the search is a replay; then the voice kept beside
+    its script. A near match answers for the neighbour it will play. A voice
+    that has left the bank is skipped."""
+    lookup = getattr(SCRIPT_CACHE, "audio_voices", None)
+    # Key by key, the served one first: a near match's own voice comes before
+    # audio left under the exact key by a script that is no longer current.
+    for key in _served_keys(plan):
+        try:
+            kept = lookup(key) if lookup is not None else []
+        except Exception:  # noqa: BLE001
+            kept = []
+        for voice in kept:
+            if voice.split(":", 1)[0] == engine and voice_bank.known(voice):
+                return voice_bank.slug_of(voice)
+        try:
+            slug = SCRIPT_CACHE.voice_of(key) if _cache_holds(key) else ""
+        except Exception:  # noqa: BLE001
+            slug = ""
+        if slug and voice_bank.known(slug):
+            return voice_bank.slug_of(slug)
     return ""
 
 
@@ -16608,7 +16712,7 @@ def _waitlist_page() -> HTMLResponse:
                         headers={"Cache-Control": "no-store"})
 
 
-@app.get("/waitlist", include_in_schema=False)
+@app.api_route("/waitlist", methods=["GET", "HEAD"], include_in_schema=False)
 async def waitlist_landing(request: Request):
     """The waitlist's front door. A signed-in waitlisted account goes straight
     to its status page; an active one to the app."""

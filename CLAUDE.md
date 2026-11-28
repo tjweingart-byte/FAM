@@ -177,8 +177,8 @@ ends in an ID; `grep -n 'rule:ID' docs/claude/*.md` jumps to the full text.
   captions, cache and titles keep the spelling. Chunks are seeded from
   voice + words; workers are refused on `VOICE_REFERENCE_FINGERPRINT`;
   `verify_voice.py --fingerprint` measures drift. [op-voice]
-- **Voice bank**: searchFAM alone picks (length too), never the player (§693); others draw
-  one each; a search plays its kept voice unless picked for it; audio keyed on voice. [op-voice-bank]
+- **Voice bank**: searchFAM alone picks (length too), never the player (§693); others
+  draw; search plays its kept voice unless picked; audio keyed on voice; no original §703. [op-voice-bank]
 - The cold open is deleted, not disabled; the interface shows an honest wait. [op-cold-open-gone]
 - **myFAM**: a tile is a title and an angle, scripted on tap; rails are Made
   for you / Trending / Most played episodes today (24h, §181) / friends. Every choosing
@@ -194,7 +194,7 @@ ends in an ID; `grep -n 'rule:ID' docs/claude/*.md` jumps to the full text.
   `first_seen` is the clock, variety caps are caps not quotas. [op-myfam]
 - **Taste model**: share, vibe and save are signals;
   `ENGAGEMENT_WEIGHT` is global per tile, bounded, never on `rank_most_played`
-  or `rank_missed`; location joins `familiar_words` and `LOCAL_BOOST`, country
+  or `rank_missed`; location (one box) joins `familiar_words` and `LOCAL_BOOST`, country
   never ranks; `categories.py` grows the vocabulary (multi-wording and
   subsumption filters against n-gram explosion); `category_seed.py` is a floor
   never a ceiling; `topics.topic_tags` and `_is_specific` are shared by
@@ -243,10 +243,10 @@ ends in an ID; `grep -n 'rule:ID' docs/claude/*.md` jumps to the full text.
   Go Deeper prompts, from the **last 24 hours** only; fewer than four is honest. [pick-up-rail]
 - Follows asymmetric; friend = mutual, derived; cards show the
   friends' faces. [op-follow-graph] [friends-listened]
-- **Find your friends**: sign-up's third step; contacts matched, never kept
-  (a newcomer's match leaves one "just joined" notice, §669); Suggested for
-  you cards, after a follow its people; doors on both tabs, dailyFAM; follows record
-  where they were tapped (`via`). [find-friends]
+- **Find your friends** is the Friends page, never a sign-up step (§704):
+  search, tabs, people, then Suggested for you as rows - there only;
+  contacts matched, never kept (a newcomer's match leaves one "just
+  joined" notice, §669); follows record `via`. [find-friends]
 - A friend's profile is its own screen (`screen-person`); `/api/person` returns
   only what they published: place, friend count, friends to friends (a handle resolves for anyone, a bare id only within
   the asker's follows; the response carries no id); new followers announced once (`social.announced`),
@@ -433,7 +433,7 @@ Accounts, tiers, sharing
   friends and the status page's search; a shared episode plays for anyone (only it); the landing
   page plays the three sign-up samples as replays, own picture only; a `/waitlist` join is
   always waitlisted (never an admin account, which previews it, §216) and the app's Sign Up goes there;
-  a guest at the address gets the app's sign-in/sign-up, not `/waitlist`. [waitlist-gate]
+  `/` is the website when signed out, `/app` the web app (§701). [waitlist-gate]
 - **Tiers built, off** (`ENFORCE_QUOTAS=0`); admins `unlimited` [tiers-off];
   every account's free month from launch [free-month];
 - **Paid by Stripe on the web, Apple IAP on iPhone** (`billing.py`, `apple_iap.py`):
