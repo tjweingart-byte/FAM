@@ -1276,6 +1276,9 @@ class Settings:
     watch_gnews_hours: float = _env_float("WATCH_GNEWS_HOURS", 3.0)
     watch_search_daily: int = _env_int("WATCH_SEARCH_DAILY", 100)
     watch_search_hours: float = _env_float("WATCH_SEARCH_HOURS", 8.0)
+    # Followed companies whose tickers join Tiingo's markets sweep (§709),
+    # most followed first; still one request a sweep. 0 adds none.
+    watch_listings: int = _env_int("WATCH_LISTINGS", 40)
     # The judge's model: a small call (`rule:small-calls-haiku`).
     watch_model: str = field(
         default_factory=lambda: os.environ.get(

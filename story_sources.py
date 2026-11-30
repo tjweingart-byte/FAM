@@ -455,9 +455,21 @@ class TiingoSignals(stories.StorySource):
 
     def watchlist(self) -> list:
         raw = (settings.markets_watchlist or "").strip()
-        if not raw:
-            return list(WATCHLIST)
-        return [s.strip().upper() for s in raw.split(",") if s.strip()][:24]
+        base = (list(WATCHLIST) if not raw else
+                [s.strip().upper() for s in raw.split(",") if s.strip()][:24])
+        # And the companies somebody follows (§709): still one request.
+        return base + [s for s in self.followed() if s not in base]
+
+    def followed(self) -> dict:
+        """`{SYMBOL: label}` for followed companies Tiingo lists
+        (`watch.listings`): priced with the watchlist, named as the listener
+        named them, so a move in one is a story that says what they follow."""
+        try:
+            import watch
+
+            return watch.listings()
+        except Exception:  # noqa: BLE001 - the watchlist is priced regardless
+            return {}
 
     def active(self) -> str:
         """"" when Tiingo is the markets provider, else why it is not: the
@@ -505,8 +517,9 @@ class TiingoSignals(stories.StorySource):
         peak = abs(moved[0][1]) or 1.0
         now = datetime.now(timezone.utc)
         out = []
+        followed = self.followed()
         for symbol, change, price in moved[:limit]:
-            label = WATCHLIST.get(symbol, symbol)
+            label = WATCHLIST.get(symbol) or followed.get(symbol, symbol)
             way = "up" if change >= 0 else "down"
             out.append(stories.Signal(
                 subject=label,

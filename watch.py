@@ -56,6 +56,13 @@ daily ceiling and never the same subject twice inside its gap:
 **Not Tiingo** (§708, the owner the same day: "Tiingo does not have news,
 just ticker prices"): the look written for it is removed.
 
+**Tiingo's prices, though** (§709, the owner: "Tiingo should be able to
+support market episodes"): a followed company is looked up once in
+Tiingo's own listing search (`resolve_listings`) and its ticker joins the
+markets sweep (`listings`, read by `story_sources.TiingoSignals`), so a
+move in something somebody follows becomes a market story that names it -
+and leads their rail - where the sweep priced a fixed dozen before.
+
 What they return is headlines, in the shape the copy's are, so one filter
 (`_about`), one clustering and one judge read all three. A headline is never
 evidence: the episode is still researched on the tap.
@@ -318,6 +325,11 @@ class WatchStore:
                 key TEXT NOT NULL, source TEXT NOT NULL,
                 at REAL NOT NULL, found INTEGER NOT NULL DEFAULT 0,
                 PRIMARY KEY (key, source))""")
+            db.execute("""CREATE TABLE IF NOT EXISTS watch_listings (
+                key TEXT PRIMARY KEY, label TEXT NOT NULL,
+                symbol TEXT NOT NULL DEFAULT '', name TEXT NOT NULL DEFAULT '',
+                followers INTEGER NOT NULL DEFAULT 0,
+                checked_at REAL NOT NULL DEFAULT 0)""")
             db.execute("""CREATE TABLE IF NOT EXISTS watch_state (
                 name TEXT PRIMARY KEY, value TEXT NOT NULL DEFAULT '')""")
 
@@ -438,6 +450,29 @@ class WatchStore:
             db.execute("INSERT INTO watch_looks (key, source, at, found)"
                        " VALUES (?, ?, ?, ?)", (key, source, at, int(found)))
 
+    # -- a followed company's listing (§709) ------------------------------
+    def listings(self) -> dict:
+        """`{key: (label, symbol, followers, checked_at)}`; an empty symbol
+        is "looked up, and Tiingo lists nothing by that name"."""
+        with self._connect() as db:
+            rows = db.execute("SELECT key, label, symbol, followers, checked_at"
+                              " FROM watch_listings").fetchall()
+        return {r[0]: (r[1], r[2] or "", int(r[3] or 0), float(r[4] or 0))
+                for r in rows}
+
+    def save_listing(self, key: str, label: str, symbol: str, name: str,
+                     followers: int, now: float) -> None:
+        with self._lock, self._connect() as db:
+            db.execute("DELETE FROM watch_listings WHERE key = ?", (key,))
+            db.execute("INSERT INTO watch_listings (key, label, symbol, name,"
+                       " followers, checked_at) VALUES (?, ?, ?, ?, ?, ?)",
+                       (key, label, symbol, name[:120], int(followers), now))
+
+    def followed_listing(self, key: str, followers: int) -> None:
+        with self._lock, self._connect() as db:
+            db.execute("UPDATE watch_listings SET followers = ? WHERE key = ?",
+                       (int(followers), key))
+
     # -- the last pass ---------------------------------------------------
     def state(self) -> dict:
         with self._connect() as db:
@@ -462,6 +497,7 @@ class WatchStore:
             n = db.execute("DELETE FROM watch_events").rowcount or 0
             db.execute("DELETE FROM watch_specs")
             db.execute("DELETE FROM watch_looks")
+            db.execute("DELETE FROM watch_listings")
             db.execute("DELETE FROM watch_state")
         return n
 
@@ -806,6 +842,94 @@ async def looks(specs: list, now: float, quiet: Iterable[str] = ()) -> tuple:
 
 
 # --------------------------------------------------------------------------
+# 2c. A followed company's price (§709)
+# --------------------------------------------------------------------------
+#: Listing lookups in one pass, and how long "Tiingo lists nothing by that
+#: name" is believed before it is asked again.
+LISTINGS_PER_PASS = 5
+LISTING_RETRY_SECONDS = 7 * 86400.0
+
+
+def _listing_named(row: dict, spec: Spec) -> bool:
+    """Whether Tiingo's row is this subject and not merely the first thing
+    its search returned (`rule:live-facts`: resolution from the provider's
+    catalogue, never a guess): the listing's name says one of the subject's
+    names, or the subject is the ticker itself."""
+    import push_stories
+
+    name = str(row.get("name") or "")
+    ticker = str(row.get("ticker") or "").lower()
+    return (ticker == spec.key.replace(" ", "")
+            or any(push_stories.phrase_in(n, name) for n in spec.names))
+
+
+async def resolve_listings(specs: list, followers: dict, now: float) -> int:
+    """Look up, once each, the followed organisations nobody has looked up:
+    how many were asked. A subject is asked about only when its spec says it
+    is an organisation - a team or a town is never searched for as a stock.
+    Never raises."""
+    s = _settings()
+    if int(s.watch_listings) <= 0 or not getattr(s, "tiingo_api_key", ""):
+        return 0
+    try:
+        import live_sources
+        import tiingo
+
+        if (live_sources.configured().get("markets") or "") != "tiingo":
+            return 0
+        known = store().listings()
+        asked = 0
+        for spec in specs:
+            have = known.get(spec.key)
+            if have is not None:
+                if have[2] != followers.get(spec.key, 0):
+                    store().followed_listing(spec.key, followers.get(spec.key, 0))
+                if have[1] or now - have[3] < LISTING_RETRY_SECONDS:
+                    continue
+            if spec.kind != "organisation" or asked >= LISTINGS_PER_PASS:
+                continue
+            asked += 1
+            try:
+                rows = await tiingo.TiingoSource()._search(spec.label)  # noqa: SLF001
+            except Exception as exc:  # noqa: BLE001 - asked again next pass
+                log.warning("watch: no listing lookup for %r: %s", spec.label, exc)
+                store().note(listing_error=f"{type(exc).__name__}: {exc}"[:200],
+                             listing_error_at=now)
+                break
+            best = tiingo.pick_listing(
+                [r for r in rows if isinstance(r, dict) and _listing_named(r, spec)],
+                spec.label)
+            store().save_listing(
+                spec.key, spec.label,
+                str(best["ticker"]).upper() if best else "",
+                str((best or {}).get("name") or ""),
+                followers.get(spec.key, 0), now)
+        return asked
+    except Exception:  # noqa: BLE001
+        log.exception("watch: could not resolve followed listings")
+        return 0
+
+
+def listings() -> dict:
+    """`{SYMBOL: label}` for the followed companies Tiingo lists, most
+    followed first, at most `WATCH_LISTINGS`: what the markets sweep adds to
+    its watchlist. Empty when the watcher is off. Never raises."""
+    try:
+        if not enabled():
+            return {}
+        cap = int(_settings().watch_listings)
+        if cap <= 0:
+            return {}
+        rows = [(label, symbol, n) for label, symbol, n, _at
+                in store().listings().values() if symbol]
+        rows.sort(key=lambda r: (-r[2], r[1]))
+        return {symbol: label for label, symbol, _n in rows[:cap]}
+    except Exception:  # noqa: BLE001 - the sweep prices its own list
+        log.exception("watch: could not read the followed listings")
+        return {}
+
+
+# --------------------------------------------------------------------------
 # 3. Judge
 # --------------------------------------------------------------------------
 def judge_prompt(candidates: list) -> str:
@@ -919,7 +1043,11 @@ async def run_pass(subjects: Iterable[dict], now: Optional[float] = None) -> dic
         copy_ok = bool(ok and newest and now - newest <= gdelt.STALE_AFTER_SECONDS)
         s = _settings()
         can_ask = _can_ask()
-        if not copy_ok and not can_ask:
+        # A followed company's listing is asked of Tiingo whatever else is
+        # (§709): prices need neither a news copy nor a news service.
+        can_list = bool(int(s.watch_listings) > 0
+                        and getattr(s, "tiingo_api_key", ""))
+        if not copy_ok and not can_ask and not can_list:
             report["detail"] = ("nothing to read or ask: "
                                 + (why if not ok else "the news copy is stale")
                                 + ", and no news service has a key")
@@ -977,7 +1105,13 @@ async def run_pass(subjects: Iterable[dict], now: Optional[float] = None) -> dic
                 await asyncio.to_thread(read, asked)
         for key in order:
             candidates.extend(found_for.get(key, ()))
-        store().checked(order, judgeable, now)
+        report["listings_asked"] = await resolve_listings(
+            [ready[k] for k in order if judgeable[k]],
+            {k: wanted[k]["followers"] for k in order}, now)
+        # Watched means looked for in the news: a pass that could only look
+        # up tickers has checked nothing, and no playlist goes quiet on it.
+        if copy_ok or can_ask:
+            store().checked(order, judgeable, now)
         report["checked"] = len(order)
         report["candidates"] = len(candidates)
         candidates.sort(key=lambda c: (-c.outlets, c.spec.key))
@@ -1195,6 +1329,7 @@ def report(now: Optional[float] = None) -> dict:
                          if float(state.get("model_failed_at") or 0)
                          > float(state.get("model_ok_at") or 0) else None),
             asked_today=_asked_today(now),
+            followed_listings=len(listings()),
             ask_errors={src: state.get(f"{src}_error")
                         for src in (GNEWS, SEARCH)
                         if state.get(f"{src}_error")},

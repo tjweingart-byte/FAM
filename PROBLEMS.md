@@ -42701,3 +42701,45 @@ the watcher's spec knows the difference, the tree does not. A subject the
 tree cannot place at all (a typed name with no tags: Taylor Swift, Nvidia)
 has no subject next door, and still falls to the generic top-up. The
 iPhone app draws none of this.
+
+## 709. A followed company's ticker joins Tiingo's sweep (2026-11-30)
+
+**The owner, 11.30**, after §708 took Tiingo's news look out: "Tiingo
+should be able to support market episodes though."
+
+**What Tiingo already did, checked rather than assumed.** Nothing in
+§705-§708 touched it: the markets sweep (`story_sources.TiingoSignals`)
+prices a fixed watchlist of twelve in one request every two hours and
+makes a market story of whatever moved past
+`STORIES_MARKET_MOVE_PERCENT`; a market episode reads the live quote on the
+tap (`tiingo.TiingoSource`); a story about a move reaches Made for you for
+anybody who chose money, or who follows the company it names (§187, §695).
+
+**What was missing.** Only those twelve were ever priced. Somebody who
+follows a company outside them could never be shown its move.
+
+**What changed.** `watch.resolve_listings` looks a followed subject up in
+Tiingo's listing search - once, five a pass, and only a subject whose spec
+says it is an organisation, so a team or a town is never searched for as a
+stock. The row taken must be named for the subject or carry it as the
+ticker (`_listing_named`): `pick_listing` alone returns the first active US
+stock, which for "Zorblat Quarterly" would be whatever the search
+happened to rank first. "Nothing listed" is kept and believed for a week.
+`watch.listings` hands the sweep at most `WATCH_LISTINGS` (40) tickers,
+most followed first, and `TiingoSignals.watchlist` adds them to its one
+request; the story is titled with the name the listener follows, so
+`followed_name` leads their rail with it.
+
+**A guard added while here.** A pass that can only look up tickers (no
+news copy, no news service) now marks no subject "checked", so
+`watch.alive` stays false and no playlist topic is called quiet on the
+strength of a ticker lookup.
+
+**Tests.** `tests/test_watch_listings_709.py` (7).
+
+**Not verified.** No request to Tiingo was made from here (no key, and its
+host is blocked in this container): the search endpoint and its row shape
+are the ones `tiingo.TiingoSource.resolve` already uses, also never run
+from this repository. A followed company's move uses the same threshold as
+the watchlist's; whether a follower would want a smaller move reported is
+the owner's call.
