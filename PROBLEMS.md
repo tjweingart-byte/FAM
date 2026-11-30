@@ -42460,11 +42460,38 @@ the rule to revisit once its flags have been heard against.
 **The rule** is added to `[op-voice]`'s full text rather than given a line
 of its own: `CLAUDE.md` had 13 bytes of its budget left.
 
+**A second reader found five things** (an independent review of the
+branch, before merging), all fixed:
+
+- The heard check compared a name with itself whenever the lexicon does
+  not use the respelling - a name on the plain list (Detroit) or capitals
+  respelled as letters' names (ASML) - and flagged every such name
+  "plain as close". And code and Hermione were judging `voiced(say)`
+  ("Ayessemel"), which for those names is never spoken. `handed(name, say,
+  source)` is now the one answer to "what does the voice get": such rows
+  are not flagged, heard or sent to Hermione, and /admin marks them "Not
+  used".
+- Code sent back an answer that quoted one word of a several-word
+  respelling ("jin-PING"), the dictionary's reading it had been handed, or
+  "T-shirt". And a batch sent back twice stopped the run with the same
+  twenty names at the head of the next one, for good. Quoting what it was
+  handed is allowed, only the respelling's own shape is refused, and a
+  batch sent back twice is written off as "unsure" so the run goes on. The
+  heard run writes off one name the voice chokes on the same way, and
+  stops at two failures in a row (a voice that is down).
+- A verdict now also carries the letters that were heard: if the joining
+  rules or the plain list change under the same respelling, "Sounds right"
+  no longer retires it.
+- "Hear every name" no longer starts while the compare run is going; a
+  second look writes only the flags that changed, not 1,800 rows.
+- The heard test passed for the wrong reason (it used Detroit and never
+  looked at what was sent). It now asserts the two texts.
+
 **Cost.** Estimated, not measured: about 15 cents for Hermione to read
 1,800 names on Haiku 5.5, and three to five hours of the always-on worker
 for the heard pass.
 
-**Tests.** `tests/test_pronounce_flags_705.py` (25). `tests/test_egan_580.py`
+**Tests.** `tests/test_pronounce_flags_705.py` (29). `tests/test_egan_580.py`
 no longer assumes nobody is waiting.
 
 **Not verified.** Nothing here was heard: this container has no GPU, so

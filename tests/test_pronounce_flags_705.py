@@ -32,7 +32,7 @@ PROPOSAL = ROOT / "docs" / "agent_rule_proposals" / "hermione.md"
 def bank(tmp_path):
     b = voice_bank.VoiceBank(str(tmp_path / "voices.db"))
     for name, say, source in (("Gemini", "JEM-ih-nye", "writer"),
-                              ("Detroit", "dih-TROYT", "brief"),
+                              ("Emery", "EM-uh-ree", "brief"),
                               ("Sagapolutele", "sah-gah-poh-loo-TEH-leh", "brief"),
                               ("Fuad", "foo-AHD", "writer"),
                               ("Iran", "ih-RAHN", "seed"),
@@ -50,7 +50,8 @@ def listed(bank):
 # ------------------------------------------------------------- code
 
 def test_code_flags_what_the_owner_heard_go_wrong():
-    assert F.code_reasons("Detroit", "dih-TROYT", "brief") == ["dictionary_same"]
+    assert F.code_reasons("Emery", "EM-uh-ree", "brief") == ["dictionary_same"]
+    assert "dictionary_same" in F.code_reasons("Duet", "doo-ET", "writer")
     assert F.code_reasons("Gemini", "JEM-ih-nye", "writer") == ["dictionary_differs"]
     assert "oo_w" in F.code_reasons("Fuad", "foo-AHD", "writer")
     assert F.code_reasons("Raúl", "rah-OOL", "wikipedia") == ["pause"]
@@ -79,8 +80,8 @@ def test_a_run_flags_and_changes_no_respelling(bank):
     assert report["read"] == 6 and report["flagged"] == 3
     rows, counts = listed(bank)
     assert counts["flagged"] == 3
-    assert [f["reason"] for f in rows["Detroit"]["flags"]] == ["dictionary_same"]
-    assert rows["Detroit"]["flags"][0]["text"] == F.REASONS["dictionary_same"]
+    assert [f["reason"] for f in rows["Emery"]["flags"]] == ["dictionary_same"]
+    assert rows["Emery"]["flags"][0]["text"] == F.REASONS["dictionary_same"]
     assert not rows["Sagapolutele"]["flagged"] and not rows["Duet"]["flagged"]
     assert [(r["name"], r["say"], r["source"]) for r in bank.pronunciations()] == \
         [(r["name"], r["say"], r["source"]) for r in before]
@@ -97,16 +98,16 @@ def test_nothing_here_can_change_how_a_name_is_said():
 
 def test_right_retires_the_flags_and_wrong_keeps_the_row(bank):
     F.run_code(bank)
-    assert F.verdict(bank, "Detroit", "right")["say"] == "dih-TROYT"
+    assert F.verdict(bank, "Emery", "right")["say"] == "EM-uh-ree"
     F.verdict(bank, "Sagapolutele", "wrong")
     rows, counts = listed(bank)
-    assert rows["Detroit"]["verdict"] == "right" and not rows["Detroit"]["flagged"]
+    assert rows["Emery"]["verdict"] == "right" and not rows["Emery"]["flagged"]
     # Nothing flagged it, and the owner's ear is enough to keep it listed.
     assert rows["Sagapolutele"]["flagged"] and not rows["Sagapolutele"]["flags"]
     assert counts == {"flagged": 3, "wrong": 1, "right": 1}
     # A later run does not bring a retired flag back.
     F.run_code(bank)
-    assert not listed(bank)[0]["Detroit"]["flagged"]
+    assert not listed(bank)[0]["Emery"]["flagged"]
 
 
 def test_a_verdict_belongs_to_one_respelling(bank):
@@ -116,16 +117,16 @@ def test_a_verdict_belongs_to_one_respelling(bank):
     rows, _ = listed(bank)
     assert rows["Sagapolutele"]["verdict"] == "" and not rows["Sagapolutele"]["flagged"]
     # And a flag set on the old respelling says nothing about the new one.
-    bank.learn_pronunciation("Detroit", "dee-TROYT", "admin")
-    assert listed(bank)[0]["Detroit"]["flags"] == []
+    bank.learn_pronunciation("Emery", "EM-er-ee", "admin")
+    assert listed(bank)[0]["Emery"]["flags"] == []
 
 
 def test_a_verdict_is_taken_back_and_refused_when_it_is_not_one(bank):
-    F.verdict(bank, "Detroit", "wrong")
-    assert F.verdict(bank, "Detroit", "")["verdict"] == ""
+    F.verdict(bank, "Emery", "wrong")
+    assert F.verdict(bank, "Emery", "")["verdict"] == ""
     assert bank.pronunciation_verdicts() == []
     with pytest.raises(ValueError):
-        F.verdict(bank, "Detroit", "perfect")
+        F.verdict(bank, "Emery", "perfect")
     with pytest.raises(ValueError):
         F.verdict(bank, "Nobody", "right")
 
@@ -159,7 +160,7 @@ def test_two_hearings_of_one_name():
 
 
 def test_the_unread_are_the_least_trusted_first_and_never_the_ruled(bank):
-    F.verdict(bank, "Detroit", "right")
+    F.verdict(bank, "Emery", "right")
     bank.keep_flag("Fuad", F.HEARD, "foo-AHD", False, "fine")
     order = [r["name"] for r in F._unread(bank, F.HEARD)]
     assert order == ["Sagapolutele", "Gemini", "Iran", "Duet"]
@@ -223,7 +224,7 @@ def test_his_flags_are_kept_beside_the_respelling(bank):
     assert "everyday word" in flag["why"]
     assert not listed_rows["Fuad"]["flagged"]          # unsure is read, not flagged
     assert [r["name"] for r in F._unread(bank, F.AGENT_BY)] == \
-        ["Detroit", "Sagapolutele", "Iran", "Duet"]
+        ["Emery", "Sagapolutele", "Iran", "Duet"]
     assert bank.pronunciations()[2]["say"] == "foo-AHD"
 
 
@@ -237,6 +238,17 @@ def test_an_answer_that_writes_a_respelling_is_sent_back():
     own = review(("Gemini", True, "wrong_sound", "JEM-ih-nye is voiced Jeminye, a well-known word."),
                  ("Fuad", False, "fine", "ok"))
     assert F.refused(r, own) == ""
+    # Nor is quoting what it was handed, or an ordinary hyphenated word.
+    r[0]["dictionary"] = "JE-muh-neye"
+    quoted = review(("Gemini", True, "wrong_sound",
+                     "The dictionary's JE-muh-neye and the recogniser's je-mi-nye differ; "
+                     "an X-ray or a T-shirt is no respelling, nor is al-Assad."),
+                    ("Fuad", False, "fine", "ok"))
+    assert F.refused(r, quoted) == ""
+    # A name of several words: each word of its respelling is its own.
+    two = [{"name": "Xi Jinping", "say": "SHEE jin-PING", "source": "seed"}]
+    assert F.refused(two, review(("Xi Jinping", True, "wrong_stress",
+                                  "jin-PING stresses the second syllable."))) == ""
 
 
 def test_an_answer_must_cover_the_names_given_and_keep_flag_and_reason_together():
@@ -251,16 +263,24 @@ def test_an_answer_must_cover_the_names_given_and_keep_flag_and_reason_together(
         ("Gemini", False, "wrong_stress", "ok"), ("Fuad", False, "fine", "ok")))
 
 
-def test_sent_back_twice_or_unanswered_keeps_nothing(bank):
+def test_sent_back_twice_is_written_off_and_unanswered_keeps_nothing(bank):
     bad = review(("Gemini", False, "fine", "ok"))
     ask, seen = answers(bad, bad)
     flagged, dollars, why = asyncio.run(F.read_batch(bank, rows("Gemini", "Fuad"), [], ask))
-    assert len(seen) == 2 and flagged == 0 and "sent back twice" in why
+    # Written off as unsure, so the same twenty are not at the head of the
+    # queue on every run; nothing is flagged and the run goes on.
+    assert len(seen) == 2 and flagged == 0 and why == ""
+    kept = {f["name"]: f for f in bank.pronunciation_flags()}
+    assert set(kept) == {"Gemini", "Fuad"}
+    assert all(f["flag"] == 0 and f["reason"] == "unsure" and "sent back twice" in f["why"]
+               for f in kept.values())
+    assert not any(r["flagged"] for r in listed(bank)[0].values())
     ask, _ = answers(bad, GOOD)
     assert asyncio.run(F.read_batch(bank, rows("Gemini", "Fuad"), [], ask))[2] == ""
     ask, _ = answers(None, status="held")
+    before = bank.pronunciation_flags()
     flagged, _d, why = asyncio.run(F.read_batch(bank, rows("Gemini"), [], ask))
-    assert flagged == 0 and "held" in why
+    assert flagged == 0 and "held" in why and bank.pronunciation_flags() == before
 
 
 def test_unsigned_the_real_layer_sends_nothing(bank):
@@ -373,17 +393,17 @@ def test_the_list_carries_the_flags_and_the_ear_rules(served):
     assert r["agent_queued"] == 0 and "signature" in r["agent_why_not"]
     page = client.get("/api/admin/pronunciations", headers=ADMIN).json()
     by = {x["name"]: x for x in page["pronunciations"]}
-    assert by["Detroit"]["flagged"] and by["Detroit"]["flags"][0]["by"] == "code"
+    assert by["Emery"]["flagged"] and by["Emery"]["flags"][0]["by"] == "code"
     assert page["flagging"]["counts"]["flagged"] == 3
     assert page["flagging"]["agent"]["may_run"] is False
     ok = client.post("/api/admin/pronunciations/verdict",
-                     json={"name": "Detroit", "verdict": "right"}, headers=ADMIN)
-    assert ok.json() == {"name": "Detroit", "say": "dih-TROYT", "verdict": "right"}
+                     json={"name": "Emery", "verdict": "right"}, headers=ADMIN)
+    assert ok.json() == {"name": "Emery", "say": "EM-uh-ree", "verdict": "right"}
     page = client.get("/api/admin/pronunciations", headers=ADMIN).json()
     by = {x["name"]: x for x in page["pronunciations"]}
-    assert not by["Detroit"]["flagged"] and by["Detroit"]["say"] == "dih-TROYT"
+    assert not by["Emery"]["flagged"] and by["Emery"]["say"] == "EM-uh-ree"
     bad = client.post("/api/admin/pronunciations/verdict",
-                      json={"name": "Detroit", "verdict": "meh"}, headers=ADMIN)
+                      json={"name": "Emery", "verdict": "meh"}, headers=ADMIN)
     assert bad.status_code == 400
 
 
@@ -413,24 +433,120 @@ def test_a_name_is_heard_in_the_sentence_an_episode_said_it_in(served, monkeypat
     assert (bank.pronunciations(), bank.voice_checks()) == before
 
 
-def test_hearing_a_pair_flags_and_keeps_the_respelling(bank, monkeypatch):
+def _heard_setup(bank, monkeypatch, heard_as):
     import pronunciation
     import voice_check
 
     voice_bank.reset(bank)
     pronunciation.reset(pronunciation.Lexicon(bank, seed=False))
-    try:
-        async def fake(text):
-            # Both spellings come back as the same sounds: the respelling adds nothing.
-            return {"pcm": b"\0\0", "rate": 24000, "heard": "dɪtɹɔɪt"}
+    sent = []
 
-        monkeypatch.setattr(voice_check, "say_and_hear", fake)
-        row = {"name": "Detroit", "say": "dih-TROYT", "source": "brief"}
+    async def fake(text):
+        sent.append(text)
+        return {"pcm": b"\0\0", "rate": 24000, "heard": heard_as(text)}
+
+    monkeypatch.setattr(voice_check, "say_and_hear", fake)
+    return sent
+
+
+def _heard_teardown():
+    import pronunciation
+
+    pronunciation.reset(None)
+    voice_bank.reset(None)
+
+
+def test_hearing_a_pair_says_the_respelling_then_the_name(bank, monkeypatch):
+    # Both spellings come back as the same sounds: the respelling adds nothing.
+    sent = _heard_setup(bank, monkeypatch, lambda text: "ɛməɹi")
+    try:
+        row = {"name": "Emery", "say": "EM-uh-ree", "source": "brief"}
         result = asyncio.run(F.hear_pair(bank, row))
+        assert sent == [F.handed("Emery", "EM-uh-ree", "brief"), "Emery"] and sent[0] != "Emery"
         assert result["reason"] == "plain_as_close" and "as spelled heard" in result["why"]
         flags = {f["by"]: f for f in bank.pronunciation_flags()}
-        assert flags["heard"]["flag"] == 1 and flags["heard"]["say"] == "dih-TROYT"
-        assert bank.pronunciations()[0]["say"] == "dih-TROYT"
+        assert flags["heard"]["flag"] == 1 and flags["heard"]["say"] == "EM-uh-ree"
+        assert {r["name"]: r["say"] for r in bank.pronunciations()}["Emery"] == "EM-uh-ree"
     finally:
-        pronunciation.reset(None)
-        voice_bank.reset(None)
+        _heard_teardown()
+
+
+def test_a_respelling_the_voice_is_not_handed_is_never_compared_with_itself(bank, monkeypatch):
+    """Detroit is on the plain list, so its model respelling is not used:
+    both hearings would be of "Detroit" (the review of §705)."""
+    bank.learn_pronunciation("Detroit", "dih-TROYT", "brief")
+    sent = _heard_setup(bank, monkeypatch, lambda text: "dɪtɹɔɪt")
+    try:
+        row = {"name": "Detroit", "say": "dih-TROYT", "source": "brief"}
+        result = asyncio.run(F.hear_pair(bank, row))
+        assert sent == ["Detroit"] and result["reason"] == ""
+        flag = [f for f in bank.pronunciation_flags() if f["name"] == "Detroit"][0]
+        assert flag["flag"] == 0 and "not compared" in flag["why"]
+        # And it is not queued to be heard or read in the first place.
+        assert "Detroit" not in [r["name"] for r in F._unread(bank, F.AGENT_BY)]
+    finally:
+        _heard_teardown()
+
+
+def test_what_the_voice_is_handed_not_the_respelling_joined():
+    assert F.handed("Emery", "EM-uh-ree", "brief") == "Emaree"
+    # On the plain list and nobody's choice: not used. An admin's is.
+    assert F.handed("Detroit", "dih-TROYT", "brief") == ""
+    assert F.handed("Detroit", "dih-TROYT", "admin") != ""
+    # Capitals respelled as letters' names are left for spoken_text (§679).
+    assert F.handed("ASML", "ay-ess-em-EL", "writer") == ""
+    assert F.handed("NVIDIA", "en-VID-ia", "seed") == "Envidia"
+    # So code has nothing to say about a respelling that is not used.
+    assert F.code_reasons("Detroit", "dih-TROYT", "brief") == []
+    assert F.code_reasons("ASML", "ay-ess-em-EL", "writer") == []
+    rows = [{"name": "ASML", "say": "ay-ess-em-EL", "source": "writer"}]
+    assert "voiced form: ASML" in dict(F.material(rows))["evidence"]
+
+
+def test_a_verdict_is_on_the_letters_that_were_heard(bank, monkeypatch):
+    """The same respelling joined differently is not what the owner heard."""
+    F.verdict(bank, "Emery", "right")
+    assert listed(bank)[0]["Emery"]["verdict"] == "right"
+    monkeypatch.setattr(F, "handed", lambda name, say, source: "Emmuhree")
+    assert listed(bank)[0]["Emery"]["verdict"] == ""
+    assert "Emery" in [r["name"] for r in F._unread(bank, F.HEARD)]
+
+
+def test_one_name_the_voice_chokes_on_does_not_hold_the_queue(bank, monkeypatch):
+    calls = []
+
+    async def pair(_bank, row):
+        calls.append(row["name"])
+        if row["name"] == "Emery":
+            raise RuntimeError("bad text")
+        return {"name": row["name"], "reason": "", "why": ""}
+
+    monkeypatch.setattr(F, "hear_pair", pair)
+
+    async def go():
+        assert F.hear_in_background(bank) == 6
+        while F.STATE["heard"]["running"]:
+            await asyncio.sleep(0)
+
+    asyncio.run(go())
+    assert calls[0] == "Emery" and len(calls) == 6 and F.STATE["heard"]["done"] == 5
+    written_off = [f for f in bank.pronunciation_flags() if f["name"] == "Emery"][0]
+    assert written_off["reason"] == "unsure" and "could not be heard" in written_off["why"]
+
+    # A voice that is down fails every name: two in a row stops, nothing written off.
+    async def down(_bank, row):
+        raise RuntimeError("worker down")
+
+    monkeypatch.setattr(F, "hear_pair", down)
+    bank2 = voice_bank.VoiceBank(bank.path + ".2")
+    bank2.learn_pronunciation("Okafor", "oh-KAH-for", "brief")
+    bank2.learn_pronunciation("Sagapolutele", "sah-gah-poh-loo-TEH-leh", "brief")
+    bank2.learn_pronunciation("Wembanyama", "wem-ban-YAH-mah", "brief")
+
+    async def go2():
+        assert F.hear_in_background(bank2) == 3
+        while F.STATE["heard"]["running"]:
+            await asyncio.sleep(0)
+
+    asyncio.run(go2())
+    assert "worker down" in F.STATE["heard"]["error"] and bank2.pronunciation_flags() == []

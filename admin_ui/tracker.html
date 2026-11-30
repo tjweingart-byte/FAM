@@ -259,6 +259,7 @@
   .flag { grid-column:1 / -1; font-size:12px; color:var(--amber); }
   .flag.wrong { color:var(--rose); }
   .flag.right { color:var(--green); }
+  .flag.unused { color:var(--muted); }
   .sayacts .ghost.on { border-color:var(--ink); color:var(--ink); }
   .heard.matches { color:var(--green); }
   .heard.unsure { color:var(--amber); }
@@ -2739,6 +2740,7 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
     var out = "";
     if (x.verdict === "wrong") out += '<span class="flag wrong">You heard this wrong. Edit or remove it; it stays here until the respelling changes.</span>';
     if (x.verdict === "right") out += '<span class="flag right">You heard this right.</span>';
+    if (x.used === false) out += '<span class="flag unused">Not used: the voice reads this name as spelled, so this respelling changes nothing.</span>';
     if (x.verdict !== "right") (x.flags || []).forEach(function (f) {
       out += '<span class="flag">' + esc(FLAG_BY[f.by] || "") + esc(f.text) + (f.why ? ' <span class="faint">' + esc(f.why) + '</span>' : '') + '</span>';
     });
@@ -2774,9 +2776,11 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
   function flagRun(body, btn) {
     btn.disabled = true;
     api("/api/admin/pronunciations/flags", body).then(function (r) {
+      // Before the redraw, which disables a button whose run is going.
+      btn.disabled = false;
       if (body.agent && !r.agent_queued && r.agent_why_not) alert("Hermione cannot read yet: " + r.agent_why_not);
       return loadSay();
-    }).catch(function (e) { alert(e.message); }).then(function () { btn.disabled = false; });
+    }).catch(function (e) { btn.disabled = false; alert(e.message); });
   }
   $("flagRun").addEventListener("click", function () { flagRun({}, $("flagRun")); });
   $("flagHear").addEventListener("click", function () { flagRun({ hear: true }, $("flagHear")); });

@@ -110,6 +110,22 @@ _OO_W = re.compile(r"oow[aeiouy]", re.I)
 # What code can say for free
 # --------------------------------------------------------------------------
 
+def handed(name: str, say: str, source: str) -> str:
+    """The letters the voice is handed in place of `name`, or "" when the
+    lexicon does not use this respelling at all: a name on the plain list
+    that no admin respelled, a row stored the wrong way round, or capitals
+    whose respelling is only their letters' names, which `spoken_text`
+    spells out itself (`pronunciation.Lexicon.reload`, `_said`). Judge and
+    hear this, never `voiced(say)`: for ASML that is "Ayessemel", which is
+    never spoken."""
+    if pronunciation.looks_respelled(name):
+        return ""
+    if name in pronunciation.PLAIN and source != "admin":
+        return ""
+    said = pronunciation._said(name, say, name.isupper() and " " not in name)
+    return "" if said == name else said
+
+
 def _words(name: str, say: str) -> list[tuple[str, str]]:
     """(word, its respelling) pairs when the two have as many words."""
     a, b = name.split(), say.split()
@@ -141,7 +157,9 @@ def code_reasons(name: str, say: str, source: str, wikipedia: str = "") -> list[
     An admin's own respelling is never flagged by code: they heard it."""
     if source == "admin":
         return []
-    voiced = pronunciation.voiced(say)
+    voiced = handed(name, say, source)
+    if not voiced:
+        return []       # not used: nothing of it reaches the voice
     out = []
     if voiced.replace(" ", "").lower() == name.replace(" ", "").lower():
         out.append("does_nothing")
@@ -167,15 +185,20 @@ def run_code(bank) -> dict:
         checks = {c["name"]: c.get("status") or "" for c in bank.pronunciation_checks()}
     except Exception:  # noqa: BLE001 - advice
         checks = {}
+    # Only what changed is written: a second look at 1,800 rows is then a
+    # read, not 1,800 writes.
+    kept = {f["name"]: (f["say"], f["reason"], f["why"])
+            for f in bank.pronunciation_flags() if f["by"] == CODE}
     flagged = total = 0
     for row in bank.pronunciations():
         total += 1
         reasons = code_reasons(row["name"], row["say"], row["source"],
                                checks.get(row["name"], ""))
         flagged += bool(reasons)
-        bank.keep_flag(row["name"], CODE, row["say"], bool(reasons),
-                       reason=reasons[0] if reasons else "fine",
-                       why=",".join(reasons[1:]))
+        now = (row["say"], reasons[0] if reasons else "fine", ",".join(reasons[1:]))
+        if kept.get(row["name"]) != now:
+            bank.keep_flag(row["name"], CODE, now[0], bool(reasons),
+                           reason=now[1], why=now[2])
     STATE["code"] = {"at": time.time(), "read": total, "flagged": flagged}
     return dict(STATE["code"])
 
@@ -186,6 +209,22 @@ def run_code(bank) -> dict:
 
 def _current(bank) -> dict:
     return {r["name"]: r for r in bank.pronunciations()}
+
+
+def _ruling(row: dict, verdicts: dict) -> str:
+    """The owner's verdict on this row, "" when there is none - or when the
+    letters the voice is handed are no longer the ones they heard (the
+    joining rules or the plain list changed under the same respelling)."""
+    v = verdicts.get((row["name"], row["say"]))
+    if not v:
+        return ""
+    return v["verdict"] if v["voiced"] == _spoken(row) else ""
+
+
+def _spoken(row: dict) -> str:
+    """What the voice is handed for a row: its respelling as joined, or the
+    name itself when the respelling is not used."""
+    return handed(row["name"], row["say"], row["source"]) or row["name"]
 
 
 def attach(bank, rows: list) -> dict:
@@ -202,7 +241,7 @@ def attach(bank, rows: list) -> dict:
         by_name.setdefault(f["name"], []).append(f)
     counts = {"flagged": 0, "wrong": 0, "right": 0}
     for row in rows:
-        verdict = verdicts.get((row["name"], row["say"]))
+        ruling = _ruling(row, verdicts)
         found = []
         for f in by_name.get(row["name"], ()):
             if f["say"] != row["say"] or not f["flag"]:
@@ -214,7 +253,9 @@ def attach(bank, rows: list) -> dict:
                               "text": REASONS.get(reason, reason),
                               "why": f["why"] if f["by"] != CODE else ""})
         row["flags"] = found
-        row["verdict"] = verdict["verdict"] if verdict else ""
+        row["verdict"] = ruling
+        # Said to the page so a dead respelling is not mistaken for a live one.
+        row["used"] = bool(handed(row["name"], row["say"], row["source"]))
         # The ear rules: "right" retires every flag on this respelling;
         # "wrong" keeps it in the queue until the respelling changes.
         row["flagged"] = row["verdict"] == WRONG or (bool(found) and row["verdict"] != RIGHT)
@@ -238,7 +279,7 @@ def verdict(bank, name: str, said: str) -> dict:
     heard = next((c for c in bank.voice_checks() if c["word"] == name), None) or {}
     # Only a hearing of this respelling says anything about it.
     fresh = heard.get("expected") == row["say"]
-    bank.keep_verdict(name, row["say"], pronunciation.voiced(row["say"]), said,
+    bank.keep_verdict(name, row["say"], _spoken(row), said,
                       heard_say=heard.get("heard_say", "") if fresh else "",
                       machine=heard.get("verdict", "") if fresh else "")
     return {"name": name, "say": row["say"], "verdict": said}
@@ -281,12 +322,14 @@ HEAR_PER_RUN = 150
 
 
 def _unread(bank, by: str) -> list[dict]:
-    """Rows `by` has not read at their present respelling and the owner has
-    not ruled on, the least trusted source first."""
+    """Rows `by` has not read at their present respelling, that the owner
+    has not ruled on and that the lexicon uses, least trusted source first."""
     read = {(f["name"], f["say"]) for f in bank.pronunciation_flags() if f["by"] == by}
-    ruled = {(v["name"], v["say"]) for v in bank.pronunciation_verdicts()}
+    verdicts = {(v["name"], v["say"]): v for v in bank.pronunciation_verdicts()}
     rows = [r for r in bank.pronunciations()
-            if (r["name"], r["say"]) not in read and (r["name"], r["say"]) not in ruled]
+            if (r["name"], r["say"]) not in read and not _ruling(r, verdicts)
+            # A respelling the lexicon does not use has nothing to hear or read.
+            and handed(r["name"], r["say"], r["source"])]
     return sorted(rows, key=lambda r: (_TRUST.get(r["source"], 0), r["name"].lower()))
 
 
@@ -311,8 +354,15 @@ async def hear_pair(bank, row: dict) -> dict:
     from spoken_text import speakable
 
     name, say = row["name"], row["say"]
+    plain_text = speakable(name).strip()
     respelled = await voice_check.check(name)
-    reply = await voice_check.say_and_hear(speakable(name).strip())
+    if respelled.get("sent") == plain_text or respelled.get("expected") != say:
+        # The lexicon did not hand the voice this respelling (it changed, or
+        # is not used): there is no pair to compare, and saying so is all.
+        bank.keep_flag(name, HEARD, say, False, reason="fine",
+                       why="not compared: the voice was not handed this respelling")
+        return {"name": name, "reason": "", "why": "not compared"}
+    reply = await voice_check.say_and_hear(plain_text)
     plain_say = wiki_pronounce.ipa_to_respelling((reply.get("heard") or "").replace(" ", ""))
     plain = voice_check.similarity(say, plain_say) if plain_say else None
     reason = heard_reason(respelled.get("score"), plain, respelled.get("verdict", ""))
@@ -338,13 +388,24 @@ def hear_in_background(bank) -> int:
     state.update(running=True, done=0, total=len(wanted), flagged=0, error="")
 
     async def run() -> None:
+        # One name the voice chokes on must not hold the queue for good, and
+        # a voice that is down must not mark every name as tried: a failure
+        # is written off only once a later name has been heard.
+        failed: list = []
         try:
             for row in wanted:
                 try:
                     result = await hear_pair(bank, row)
                 except Exception as exc:  # noqa: BLE001 - the voice's own words
                     state["error"] = f"{type(exc).__name__}: {exc}"[:300]
-                    return
+                    failed.append(row)
+                    if len(failed) >= 2:
+                        return
+                    continue
+                for bad in failed:
+                    bank.keep_flag(bad["name"], HEARD, bad["say"], False, reason="unsure",
+                                   why="could not be heard: " + state["error"][:200])
+                failed, state["error"] = [], ""
                 state["done"] += 1
                 state["flagged"] += bool(result["reason"])
         finally:
@@ -432,8 +493,10 @@ try:
 except ImportError:  # pragma: no cover - pydantic is a dependency
     Finding = Review = None  # type: ignore
 
-#: A respelling inside a sentence: syllables on hyphens, one in capitals.
-_RESPELLING = re.compile(r"\b[A-Za-z]+(?:-[A-Za-z]+)+\b")
+#: A respelling inside a sentence: syllables on hyphens, each lower case or
+#: all capitals, at least one in capitals ("jem-ih-NEE"). Not "T-shirt",
+#: "X-ray" or "al-Assad".
+_RESPELLING = re.compile(r"\b(?:[a-z]+|[A-Z]{2,})(?:-(?:[a-z]+|[A-Z]{2,}))+\b")
 
 
 def agent_status() -> dict:
@@ -464,7 +527,7 @@ def material(rows: list[dict], teaching: Iterable[dict] = ()) -> tuple:
     lines, sentences = [], []
     for r in rows:
         parts = [f"name: {r['name']}", f"respelling: {r['say']}",
-                 f"voiced form: {pronunciation.voiced(r['say'])}",
+                 f"voiced form: {_spoken(r)}",
                  f"written by: {r['source']}"]
         for key, label in (("dictionary", "dictionary says"),
                            ("wikipedia", "Wikipedia says"),
@@ -510,12 +573,15 @@ def refused(rows: list[dict], review) -> str:
         if f.flag != (f.reason not in NOT_FLAGS):
             return f"{f.name}: a flag needs a reason from the list, and no flag needs fine or unsure"
         row = given[f.name]
-        ours = {row["say"].lower(), pronunciation.voiced(row["say"]).lower(),
-                f.name.lower()}
+        # Quoting what it was handed - the row's own respelling, word by
+        # word, or the dictionary's, Wikipedia's or the recogniser's - is
+        # not writing one.
+        ours = {w.lower() for key in ("say", "dictionary", "wikipedia", "heard")
+                for w in str(row.get(key) or "").split()}
         for m in _RESPELLING.finditer(f.why):
             word = m.group(0)
-            if word.lower() in ours or word == word.lower() or word.istitle():
-                continue  # the row's own, or an ordinary hyphenated word
+            if word.lower() in ours or word == word.lower():
+                continue  # handed to it, or an ordinary hyphenated word
             return f"{f.name}: its sentence writes a respelling ({word}); it flags, a person fixes"
     return ""
 
@@ -546,8 +612,10 @@ def _evidence_rows(bank, rows: list[dict], cache=None) -> list[dict]:
 
 async def read_batch(bank, rows: list[dict], teaching: list, ask=None) -> tuple:
     """One batch: its call, and one retry when code sends its answer back.
-    Returns `(flagged, dollars, why_not)`; keeps nothing unless its answer
-    stands. Never raises but cancellation."""
+    Returns `(flagged, dollars, why_not)`. An answer sent back twice flags
+    nothing: the batch is kept as "unsure" and the run goes on. `why_not`
+    is for an agent that cannot answer at all, which stops the run. Never
+    raises but cancellation."""
     dollars = 0.0
     try:
         if ask is None:
@@ -565,7 +633,12 @@ async def read_batch(bank, rows: list[dict], teaching: list, ask=None) -> tuple:
             if not why:
                 break
         else:
-            return 0, dollars, f"{AGENT_NAME}'s answer was sent back twice ({why})"
+            # Written off as unsure, so one awkward name cannot hold the
+            # same twenty at the head of the queue on every run.
+            for r in rows:
+                bank.keep_flag(r["name"], AGENT_BY, r["say"], False, reason="unsure",
+                               why=_line(f"not read: answer sent back twice ({why})", 300))
+            return 0, dollars, ""
         says = {r["name"]: r["say"] for r in rows}
         flagged = 0
         for f in result.value.findings:

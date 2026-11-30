@@ -195,6 +195,12 @@ def run_in_background(words: Iterable[str]) -> int:
     wanted = list(dict.fromkeys(w for w in words if w))[:MAX_PER_RUN]
     if STATE["running"] or not wanted:
         return 0
+    # One voice, one run: not while the respelled-against-plain run is going
+    # (§705, `pronounce_flags.hear_in_background`, which checks this one).
+    import pronounce_flags
+
+    if pronounce_flags.STATE["heard"]["running"]:
+        return 0
     STATE.update(running=True, done=0, total=len(wanted), differs=0,
                  started=time.time(), error="")
 
