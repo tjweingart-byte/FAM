@@ -12596,9 +12596,13 @@
     });
   }
   // One of the other ways down, sent as FAM's own suggestion is: as written.
+  // Never written into the box: if the AI question is turned down and
+  // Continue pressed after, the box would hold FAM's line beside a chip
+  // showing another, and it would go as the listener's own words (`own`).
   function useOtherThread(text){
     if(!text) return;
-    document.getElementById("goDeeperInput").value = text;
+    // The tap is the choice: anything half-typed is not sent instead.
+    document.getElementById("goDeeperInput").value = "";
     confirmGoDeeper(text);
   }
   function goDeeperFallback(){
@@ -15876,14 +15880,15 @@
     goDeeperThreadOverride = thread || "";
     goDeeperThreadsOverride = [];
     showGoDeeperModal(ep.minutes);
-    if(goDeeperThreadOverride) return;
+    // Asked even when the card carried its thread: the other ways down
+    // (§708) are only on `/api/next`. The card's own thread stays the lead.
     fetch("/api/next?q=" + encodeURIComponent(ep.query)
           + "&minutes=" + encodeURIComponent(ep.minutes || BROWSE_MINUTES) + "&cached_only=true")
       .then(function(r){ return r.ok ? r.json() : null; })
       .then(function(d){
         // Still the Go Deeper this was asked for, and still open.
         if(!d || !d.thread || goDeeperBaseOverride !== key) return;
-        goDeeperThreadOverride = d.thread;
+        if(!goDeeperThreadOverride) goDeeperThreadOverride = d.thread;
         goDeeperThreadsOverride = (d.threads || []).slice(0, 3);
         showThreadSuggestion();
       })

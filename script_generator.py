@@ -1499,36 +1499,35 @@ def extract_threads(text: str, *heard: str) -> tuple:
     return tuple(out)
 
 
-#: Words a request may open on with a capital that name nothing.
-_OPENING_WORDS = frozenset(
-    "a an the how why what who when where whether which is are was were did "
-    "do does can could would will should inside behind after before".split())
-
-
 def names_unsaid(line: str, said: str) -> list:
     """The names in a follow-up line that `said` never names (§708).
 
-    A name is a word with a capital (or a digit-bearing code like WASP-17),
-    other than an ordinary first word; a possessive 's is ignored, and a
-    hyphenated name counts as said when each part is. Whole words, any case.
+    A name is a word with a capital, or a code mixing letters and digits
+    (WASP-17). Left alone, because a script says them another way or they
+    name nothing: the first word, unless it has a capital past its first
+    letter ("Explaining how ..." is a verb, "NIRSpec" a name); digits
+    (scripts spell numbers out, so "1990s" is "nineteen nineties"); and any
+    part under three letters ("U.S.", "Dr."). A possessive 's is ignored, a
+    hyphenated name is said when each part is, and a part is said when a
+    word of `said` is it or begins with it ("Fed" for "Federal"). Any case.
     [] when every name is in `said`, which is what a NEXT or THREADS line
     must be: the way down from what the episode said, never a name it did
     not give.
     """
-    text = " " + re.sub(r"[^a-z0-9]+", " ", (said or "").lower()) + " "
+    words = set(re.findall(r"[a-z0-9]+", (said or "").lower()))
     missing = []
-    for index, raw in enumerate(re.findall(r"[A-Za-z0-9][\w'’-]*", line or "")):
-        word = re.sub(r"['’]s$", "", raw).strip("'’-")
-        if not word or not (word[0].isupper() or (any(c.isdigit() for c in word)
-                                                  and any(c.isalpha() for c in word))):
+    for index, raw in enumerate(re.findall(r"[A-Za-z0-9][\w'’.-]*", line or "")):
+        word = re.sub(r"['’]s$", "", raw).strip("'’.-")
+        if not word:
             continue
-        if index == 0 and word.lower() in _OPENING_WORDS:
+        coded = any(c.isdigit() for c in word) and any(c.isalpha() for c in word)
+        if not (word[0].isupper() or coded):
             continue
-        # Digits are spoken as words in a script ("WASP-39" is "WASP thirty
-        # nine"), so only a name's lettered parts are looked for.
-        parts = [p for p in re.split(r"[^A-Za-z0-9]+", word.lower())
-                 if p and not p.isdigit()]
-        if parts and not all(f" {p} " in text for p in parts):
+        if index == 0 and not coded and not any(c.isupper() for c in word[1:]):
+            continue
+        parts = [re.sub(r"[0-9]", "", p) for p in re.split(r"[^A-Za-z0-9]+", word.lower())]
+        parts = [p for p in parts if len(p) >= 3]
+        if any(not (p in words or any(w.startswith(p) for w in words)) for p in parts):
             missing.append(word)
     return missing
 
@@ -2723,10 +2722,14 @@ class _ScriptReader:
             out.append(" ".join(self.material.dropped))
         # Nothing but the parent told again is still better than silence:
         # the listener asked, and a Go Deeper that says nothing is broken.
-        if not out and not self.emitted_words and self.retell.dropped:
+        # A sentence about the writer's own material is still not said: the
+        # retell check ran before the material check, so the dropped ones
+        # never met it.
+        retold = [t for t in self.retell.dropped if not is_material_sentence(t)]
+        if not out and not self.emitted_words and retold:
             log.error("a Go Deeper was nothing but its parent told again; "
                       "speaking it rather than nothing")
-            out.append(" ".join(self.retell.dropped))
+            out.append(" ".join(retold))
         # Nothing but unvouched scores is not (§259): one fixed line instead.
         if not out and not self.emitted_words:
             line = self.scores.rescue() or self.figures.rescue()

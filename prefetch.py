@@ -853,6 +853,9 @@ class Prefetcher:
             node = categorizer.settle(notes, candidate.query)
             if node:
                 stamp["category_node"] = node
+            # The other ways down (§708), as a live write stores them.
+            if getattr(notes, "threads", ()):
+                stamp["threads"] = tuple(notes.threads)
             self.cache.put(key, sentences, ttl,
                            candidate.query, notes.thread, candidate.minutes,
                            self._bucket(plan), **stamp)

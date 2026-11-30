@@ -288,8 +288,9 @@ def test_the_iphone_go_deeper_sheet_offers_them_as_fams_own_words():
 def test_names_unsaid_finds_a_name_the_episode_never_gave():
     said = ("The Panama Canal opened in 1914. In 1977 the Carter-Torrijos "
             "treaties set a handover. Webb used NIRSpec on WASP-39 b.")
+    # "John" opens the line and could be any word; "Stevens" is enough.
     assert sg.names_unsaid("John Stevens's sanitation campaign in Panama", said) \
-        == ["John", "Stevens"]
+        == ["Stevens"]
     assert sg.names_unsaid("The 1977 Carter-Torrijos treaties and their terms", said) == []
     assert sg.names_unsaid("how NIRSpec splits starlight", said) == []
     assert sg.names_unsaid("what the MIRI observation measured", said) == ["MIRI"]
@@ -382,3 +383,86 @@ def test_a_closed_script_or_one_stopped_for_a_reason_is_not(monkeypatch):
     stopped.finish()
     stopped.note_if_short("over_budget")
     assert not [a for a in recorded if a[1] == "ended without its closing lines"]
+
+
+# --- the third review (§708) ---------------------------------------------------
+
+def test_names_unsaid_spares_what_a_script_says_another_way():
+    said = ("The Federal Reserve held rates through the nineteen nineties. US "
+            "growth slowed. Doctor Anthony Fauci warned.")
+    for line in ("how the Fed's dot plot gets drawn",        # the prompt's own example
+                 "what happened to rates in the 1990s",      # digits spelled out
+                 "how U.S. growth compared",                 # short parts
+                 "what Dr. Fauci warned",
+                 "Explaining how the dot plot works",        # a verb opening
+                 "I wonder how the hold ended"):
+        assert sg.names_unsaid(line, said) == [], line
+    assert sg.names_unsaid("how Gorgas fought mosquitoes", said) == ["Gorgas"]
+
+
+def test_every_writer_stores_the_threads():
+    """A live write, prefetch, Trending and the edition alike: a writer
+    ahead of the tap that left them out wiped a live write's (review)."""
+    for name in ("prefetch.py", "trending_bank.py", "daily_edition.py"):
+        text = (ROOT / name).read_text()
+        assert '["threads"] = tuple(notes.threads)' in text, name
+    assert 'extra["threads"] = stats.threads' in (ROOT / "pipeline.py").read_text()
+
+
+def test_both_caches_keep_threads_alike(tmp_path):
+    long = tuple(f"way down number {i}\nsecond line" for i in range(6))
+    mem = cache_mod.MemoryScriptCache()
+    sql = cache_mod.SqliteScriptCache(str(tmp_path / "s.db"))
+    for store in (mem, sql):
+        store.put("k", ["One."], 3600, "q", "lead", threads=long)
+    assert mem.threads("k") == sql.threads("k")
+    assert len(mem.threads("k")) == 4 and "\n" not in mem.threads("k")[0]
+
+
+def test_an_outlets_other_articles_are_kept_for_go_deeper(monkeypatch):
+    import provenance
+
+    prov = provenance.from_results([_R("https://a.com/1"), _R("https://a.com/2"),
+                                    _R("https://b.com/1"), _R("https://a.com/1")])
+    assert [i.label for i in prov.items] == ["a.com", "b.com"]   # the panel is unchanged
+    assert prov.items[0].also == ["https://a.com/2"]
+    back = provenance.Provenance.from_json(prov.to_json())
+    assert back.items[0].also == ["https://a.com/2"]
+
+    class Cache:
+        def resolve_episode(self, episode):
+            return "k1"
+
+        def script(self, key):
+            return ["One."]
+
+        def sources(self, key):
+            return prov.to_json()
+
+    monkeypatch.setattr(app_mod, "parse_episode_id", lambda e: ("k", 1))
+    monkeypatch.setattr(app_mod, "SCRIPT_CACHE", Cache())
+    _, urls = app_mod._parent_episode("u", "t", "k1@5")
+    assert urls == ("https://a.com/1", "https://a.com/2", "https://b.com/1")
+
+
+def test_a_tapped_thread_is_never_left_in_the_box():
+    body = PAGE.split("function useOtherThread(text)")[1][:500]
+    assert 'getElementById("goDeeperInput").value = "";' in body
+    assert "confirmGoDeeper(text);" in body
+    # A card that carried its thread still asks for the others.
+    on = PAGE.split("function openGoDeeperOn(")[1][:2200]
+    assert "if(goDeeperThreadOverride) return;" not in on
+    assert "goDeeperThreadsOverride = (d.threads || []).slice(0, 3);" in on
+
+
+def test_a_retold_rescue_never_speaks_about_its_material():
+    heard = ("I can't confirm the latest figure from the material I was given "
+             "about the Federal Reserve benchmark rate decision on Wednesday.")
+    reader = sg._ScriptReader(_plan(heard=heard), sg.ScriptNotes())
+    out = reader.feed(heard + " ")
+    out += reader.finish()
+    assert "material" not in " ".join(map(str, out))
+
+
+def test_the_eval_cuts_the_parent_as_the_app_does():
+    assert go_deeper_eval.HEARD_CHARS == app_mod.HEARD_CHARS

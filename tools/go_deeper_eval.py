@@ -105,9 +105,20 @@ def score_pair(parent: str, child: str, parent_urls=(), child_urls=()) -> dict:
     }
 
 
+#: As much of the parent as the app shows a Go Deeper (`app.HEARD_CHARS`;
+#: a test holds the two together - importing the app here would start it).
+HEARD_CHARS = 7000
+
+
 def _urls(notes) -> list:
+    """Every article address the episode read, as `app._parent_episode`
+    reads them: each outlet's line and its other articles (`also`)."""
     prov = getattr(notes, "provenance", None)
-    return [i.url for i in getattr(prov, "items", []) if getattr(i, "url", "")]
+    out = []
+    for item in getattr(prov, "items", []):
+        out += [u for u in [getattr(item, "url", "")]
+                + list(getattr(item, "also", []) or []) if u]
+    return out
 
 
 async def _write(generator, plan, notes) -> str:
@@ -196,7 +207,8 @@ async def one(generator, question: str, minutes: float, seen: bool) -> dict:
     try:
         child_notes = ScriptNotes()
         plan = dataclasses.replace(
-            plan_episode(thread, minutes, context=title), heard=parent,
+            plan_episode(thread, minutes, context=title),
+            heard=parent[:HEARD_CHARS].strip(),
             heard_sources=tuple(parent_urls) if seen else ())
         child = await _write(generator, plan, child_notes)
     finally:

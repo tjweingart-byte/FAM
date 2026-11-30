@@ -14329,7 +14329,10 @@ def _parent_episode(user: str, context: str, episode: str = "") -> tuple:
         urls: list[str] = []
         try:
             stored = provenance_mod.Provenance.from_json(SCRIPT_CACHE.sources(key))
-            urls = [i.url for i in stored.items if getattr(i, "url", "")]
+            # Each outlet's line, and the same outlet's other articles.
+            for item in stored.items:
+                urls += [u for u in [getattr(item, "url", "")]
+                         + list(getattr(item, "also", []) or []) if u]
         except Exception:  # noqa: BLE001 - the script alone still helps
             log.warning("could not read the sources a follow-up follows",
                         exc_info=True)

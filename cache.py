@@ -1016,7 +1016,9 @@ class MemoryScriptCache:
             self._titles[key] = title
         if summary:
             self._summaries[key] = summary
-        self._threads[key] = tuple(threads or ())
+        # As the database keeps them: at most four, each one line (§708).
+        self._threads[key] = tuple(t.replace("\n", " ")[:160]
+                                   for t in (threads or ())[:4])
         if category:
             self._categories[key] = category
         elif before is not None and list(before[1]) != list(sentences):

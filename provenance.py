@@ -81,6 +81,10 @@ class Attribution:
     #: `build_prompt` - see the module docstring, which is emphatic about the
     #: one direction this must never drift in.
     url: str = ""
+    #: The same outlet's other articles in the packet, by address (§708).
+    #: The panel still shows the outlet once; these are kept so a Go Deeper
+    #: can put every article its parent read last, not one per outlet.
+    also: list = field(default_factory=list)
 
     def as_dict(self) -> dict:
         return asdict(self)
@@ -108,9 +112,14 @@ class Provenance:
     def add(self, item: Attribution) -> None:
         # Deduplicated on what the listener sees, so one outlet that produced
         # three of the packet's passages is one line rather than three.
-        if not any(i.label == item.label and i.kind == item.kind
-                   for i in self.items):
-            self.items.append(item)
+        same = next((i for i in self.items
+                     if i.label == item.label and i.kind == item.kind), None)
+        if same is not None:
+            if (item.url and item.url != same.url and item.url not in same.also
+                    and len(same.also) < MAX_ALSO):
+                same.also.append(item.url)
+            return
+        self.items.append(item)
 
     def as_dict(self) -> dict:
         # Tiingo first (§566): its licence asks for the credit, and the
@@ -141,6 +150,10 @@ class Provenance:
                                 if k in Attribution.__dataclass_fields__})
                  for row in data.get("items", []) if isinstance(row, dict)]
         return cls(items=items, retrievers=list(data.get("retrievers") or []))
+
+
+#: At most this many further addresses are kept on one outlet's line.
+MAX_ALSO = 5
 
 
 def clean_host(url_or_host: str) -> str:

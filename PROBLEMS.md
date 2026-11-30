@@ -42621,3 +42621,35 @@ baseline's NEXT lines show what §708 changed: "How much does it cost to
 start playing pickleball?" and "How did the government rescue the banks in
 2008?" (across) against "how Bainbridge Island's 1965 backyard game was
 invented" and "how mortgage-backed securities were rated AAA" (down).
+**The third review** (the owner: "Check the changes again", then "Fix
+whatever the reviewer finds and push"; an independent reviewer read the
+branch diff without the earlier conclusions). Found and fixed:
+- **Bug: three writers ahead of the tap never stored threads.** Prefetch
+  (`prefetch.py`), Trending (`trending_bank.py`) and the edition
+  (`daily_edition.py`) passed only `notes.thread`, so every tile written
+  ahead had no other threads - and, since a write replaces `threads`, a
+  prefetch or edition re-write wiped a live write's. All three pass them.
+- **`names_unsaid` dropped good lines**, each drop handing Go Deeper back to
+  "What's the bigger story behind ...": the prompt's own example ("the
+  Fed's dot plot" against "Federal Reserve"), "1990s", "U.S.", "Dr." and a
+  verb opening ("Explaining ..."). Now a part is said when a word begins
+  with it, parts under three letters and digits are not looked for, and the
+  first word only counts when it has a capital past its first letter.
+  "Stevens", "Gorgas", "MIRI" are still caught. Traded: "WASP-17" passes
+  wherever "WASP" was said.
+- **One article per outlet.** Provenance keeps one line per outlet, so a
+  parent's second article from the same outlet was not put last. An outlet's
+  line now carries its other addresses (`Attribution.also`, at most
+  `MAX_ALSO` = 5); the panel still shows the outlet once, and
+  `_parent_episode` reads both. Still not covered: the story-outlet look,
+  the reference look, the GDELT rung and cross-check, the local rung.
+- **The web could send a thread as the listener's words.** `useOtherThread`
+  wrote the thread into the box; with the AI question turned down and
+  Continue pressed after, the box held it beside a chip showing another, and
+  it went corrected and `own`. It now clears the box and sends the line as
+  the offer, and a card that carried its thread still asks `/api/next` for
+  the others.
+- Nits: the retell rescue no longer speaks a dropped sentence about the
+  writer's material; the memory cache keeps threads as the database does
+  (four, one line each); the eval cuts the parent at `HEARD_CHARS` as the
+  app does and reads `also`.
