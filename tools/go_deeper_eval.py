@@ -41,6 +41,7 @@ import argparse
 import asyncio
 import dataclasses
 import json
+import logging
 import pathlib
 import sys
 import time
@@ -117,19 +118,45 @@ async def _write(generator, plan, notes) -> str:
     return " ".join(str(s) for s in out)
 
 
+#: How each writer call ended (`_writer_outcome`: ok, over_budget,
+#: out_of_room, refused), appended as they end. An episode with no NEXT line
+#: or no title is told apart by this: `over_budget` is FAM stopping the
+#: writer at its word ceiling before the trailing lines.
+OUTCOMES: list = []
+
+
+def _watch_outcomes() -> None:
+    import script_generator
+
+    if getattr(script_generator._writer_outcome, "watched", False):
+        return
+    real = script_generator._writer_outcome
+
+    def watched(*args, **kwargs):
+        outcome = real(*args, **kwargs)
+        OUTCOMES.append(outcome)
+        return outcome
+
+    watched.watched = True
+    script_generator._writer_outcome = watched
+
+
 async def one(generator, question: str, minutes: float, seen: bool) -> dict:
     import script_generator
     from script_generator import ScriptNotes, circles_back, plan_episode
 
     started = time.perf_counter()
     notes = ScriptNotes()
+    OUTCOMES.clear()
     parent = await _write(generator, plan_episode(question, minutes), notes)
+    parent_ended = list(OUTCOMES)
     title = notes.title or question
     parent_urls = _urls(notes)
     thread = notes.thread
     record = {"question": question, "title": title, "parent": parent,
               "next": thread, "threads": list(notes.threads),
-              "narrower": bool(thread) and not circles_back(thread, question, title)}
+              "narrower": bool(thread) and not circles_back(thread, question, title),
+              "parent_ended": parent_ended}
     if not thread:
         record["error"] = "the episode wrote no NEXT line"
         return record
@@ -144,6 +171,7 @@ async def one(generator, question: str, minutes: float, seen: bool) -> dict:
         return ok
 
     script_generator.RetellGuard.allow = counting
+    OUTCOMES.clear()
     try:
         child_notes = ScriptNotes()
         plan = dataclasses.replace(
@@ -155,6 +183,7 @@ async def one(generator, question: str, minutes: float, seen: bool) -> dict:
     record.update({
         "child_title": child_notes.title, "child": child,
         "retell_drops": drops,
+        "child_ended": list(OUTCOMES),
         **score_pair(parent, child, parent_urls, _urls(child_notes)),
         "seconds": round(time.perf_counter() - started, 1),
     })
@@ -168,7 +197,9 @@ def table(records: list) -> str:
              f"{'near rt':>7} {'drops':>5} {'new art':>7}"]
     for r in records:
         if "error" in r:
-            lines.append(f"{r['question'][:42]:42} {r['error']}")
+            lines.append(f"{r['question'][:42]:42} {r['error']}"
+                         + (f" (writer: {', '.join(r['parent_ended'])})"
+                            if r.get("parent_ended") else ""))
             continue
         lines.append(
             f"{r['question'][:42]:42} {'yes' if r['narrower'] else 'NO':>6} "
@@ -212,8 +243,14 @@ async def main(argv=None) -> int:
         print(json.dumps(score_pair(parent, child), indent=2))
         return 0
 
+    # The writer's own warnings (a guard's drop, a NEXT line dropped) go
+    # to the run's log beside the table.
+    logging.basicConfig(level=logging.WARNING,
+                        format="%(levelname)s %(name)s: %(message)s")
     from anthropic_client import build_async_client
     from script_generator import ScriptGenerator
+
+    _watch_outcomes()
 
     generator = ScriptGenerator()
     generator.client = build_async_client()
@@ -230,6 +267,8 @@ async def main(argv=None) -> int:
                   f"--- {record.get('child_title', '')}\n{record['child']}")
             for line in record["retell_drops"]:
                 print(f"  RETELL DROPPED: {line}")
+            print(f"  writer ended: parent {record['parent_ended']}, "
+                  f"follow-up {record['child_ended']}")
     print("\n" + table(records))
     out = pathlib.Path(args.out) if args.out else _default_out()
     out.parent.mkdir(parents=True, exist_ok=True)

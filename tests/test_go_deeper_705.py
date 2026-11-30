@@ -281,3 +281,46 @@ def test_the_iphone_go_deeper_sheet_offers_them_as_fams_own_words():
     assert "let suggested = offered ?? chipLine" in sheet
     # A shared episode's own threads, off the same cached answer.
     assert "baseThreads = Array((next.threads ?? []).prefix(3))" in sheet
+
+
+# --- the NEXT line names only what the episode said (the eval's finding) -----
+
+def test_names_unsaid_finds_a_name_the_episode_never_gave():
+    said = ("The Panama Canal opened in 1914. In 1977 the Carter-Torrijos "
+            "treaties set a handover. Webb used NIRSpec on WASP-39 b.")
+    assert sg.names_unsaid("John Stevens's sanitation campaign in Panama", said) \
+        == ["John", "Stevens"]
+    assert sg.names_unsaid("The 1977 Carter-Torrijos treaties and their terms", said) == []
+    assert sg.names_unsaid("how NIRSpec splits starlight", said) == []
+    assert sg.names_unsaid("what the WASP-17 observation measured", said) == ["WASP-17"]
+    # An ordinary opening word is not a name; lower case names nothing.
+    assert sg.names_unsaid("How the dual mandate is measured", said) == []
+
+
+def test_the_reader_drops_a_next_line_naming_what_was_never_said():
+    notes = sg.ScriptNotes()
+    plan = sg.plan_episode("the history of the panama canal", 2, search=False)
+    reader = sg._ScriptReader(plan, notes)
+    reader.feed("The French failed at Panama. Gorgas cleared the mosquitoes. "
+                "<<NEXT: John Stevens's sanitation campaign in Panama>>"
+                "<<THREADS: how Gorgas cleared the mosquitoes | what Lesseps built at Suez>>")
+    reader.finish()
+    # The unsaid lead goes; the first thread that names only what was said leads.
+    assert notes.thread == "how Gorgas cleared the mosquitoes"
+    assert notes.threads == ()
+
+
+def test_the_prompts_say_name_only_what_was_said():
+    assert "named as you said it" in sg.SYSTEM_PROMPT.replace("\n", " ")
+    assert "Name only what the script itself named" in sg.build_prompt(_plan())
+
+
+def test_the_eval_records_how_each_writer_call_ended(monkeypatch):
+    monkeypatch.setattr(sg, "_writer_outcome", lambda *a, **k: "over_budget")
+    go_deeper_eval.OUTCOMES.clear()
+    go_deeper_eval._watch_outcomes()
+    assert sg._writer_outcome() == "over_budget"
+    assert go_deeper_eval.OUTCOMES == ["over_budget"]
+    text = go_deeper_eval.table([{"question": "q", "error": "the episode wrote no NEXT line",
+                                  "parent_ended": ["over_budget"]}])
+    assert "(writer: over_budget)" in text

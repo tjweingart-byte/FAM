@@ -42458,3 +42458,26 @@ hairline rows - a shared episode's too, off its cached answer. A tap sends
 the line as FAM's own suggestion: `go(_:typed:offered:)` holds `own` to the
 line tapped, not the chip's, or a thread would be logged as the listener's
 words. Not compiled here (no Xcode); the iOS workflow builds it on push.
+**The first measured run, the same day** (the owner: "Run the go deeper
+eval through the writing workflow"; Writing run 46516627977, six default
+questions, 2 min). Five pairs written; the sixth ("what caused the 2008
+financial crisis") wrote no NEXT line. Narrower 5/5, three threads each,
+76% new words, 1% near retell, 0 retell drops, 100% new articles. Read
+whole, the follow-ups went a level down (mRNA -> how lipid nanoparticles
+escape the endosome; Webb -> starspots that fake an atmosphere). Found by
+reading, not by the numbers: (a) the Panama episode never named John
+Stevens, yet its NEXT line was "John Stevens's sanitation campaign", and the
+follow-up opened by correcting its own request; (b) the pickleball
+follow-up ended on a tease ("the piece worth going to next") and on talk of
+its material ("the version I can stand behind"), which the material check
+missed - [endings-do-not-tease], not new with §705; (c) two of twelve
+episodes lost their trailing lines (no NEXT; no title), cause unrecorded.
+**Fix for (a), at the owner's yes:** both prompts say to name only what the
+script named, as it named it, and `names_unsaid` checks it in code - a NEXT
+or THREADS line naming a capitalised word or code (WASP-17) that neither
+the script (`_ScriptReader.written`, kept whole now) nor the request nor
+the briefing it follows contains is dropped, and the first clean thread
+leads. The eval now logs the writer's warnings and records how each writer
+call ended (`_writer_outcome`), so (c) is told apart next time:
+`over_budget` is FAM stopping the writer at 1.35 times its word budget
+before the trailing lines, which was so before §705.

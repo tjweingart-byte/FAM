@@ -971,10 +971,10 @@ Costly Pause". No colon, no question mark.
 <<NEXT: the one narrower thing this opened up>>
 
 This is a *prediction*, not a promise; the script must not gesture at it. The \
-way down, not the way across: one thing the episode touched only in passing - \
-a person, a mechanism, a precedent, a number - with a story of its own. \
-Narrower, never broader, never this subject again. A request of six to twelve \
-words - "how the Fed's dot plot gets drawn".
+way down, not the way across: one thing you said only in passing, named as \
+you said it, with a story of its own. Narrower, never broader, never this \
+subject again. A request of six to twelve words - "how the Fed's dot plot \
+gets drawn".
 
 <<THREADS: another | and another>>
 
@@ -1497,6 +1497,37 @@ def extract_threads(text: str, *heard: str) -> tuple:
         if len(out) >= MAX_THREADS:
             break
     return tuple(out)
+
+
+#: Words a request may open on with a capital that name nothing.
+_OPENING_WORDS = frozenset(
+    "a an the how why what who when where whether which is are was were did "
+    "do does can could would will should inside behind after before".split())
+
+
+def names_unsaid(line: str, said: str) -> list:
+    """The names in a follow-up line that `said` never names (§705).
+
+    A name is a word with a capital (or a digit-bearing code like WASP-17),
+    other than an ordinary first word; a possessive 's is ignored, and a
+    hyphenated name counts as said when each part is. Whole words, any case.
+    [] when every name is in `said`, which is what a NEXT or THREADS line
+    must be: the way down from what the episode said, never a name it did
+    not give.
+    """
+    text = " " + re.sub(r"[^a-z0-9]+", " ", (said or "").lower()) + " "
+    missing = []
+    for index, raw in enumerate(re.findall(r"[A-Za-z0-9][\w'’-]*", line or "")):
+        word = re.sub(r"['’]s$", "", raw).strip("'’-")
+        if not word or not (word[0].isupper() or (any(c.isdigit() for c in word)
+                                                  and any(c.isalpha() for c in word))):
+            continue
+        if index == 0 and word.lower() in _OPENING_WORDS:
+            continue
+        parts = [p for p in re.split(r"[^A-Za-z0-9]+", word.lower()) if p]
+        if parts and not all(f" {p} " in text for p in parts):
+            missing.append(word)
+    return missing
 
 
 #: Words that say nothing about which subject a follow-up is on.
@@ -2263,9 +2294,10 @@ Name the most specific kind of thing it is about, in two to four plain words - \
 <<CATEGORY: two to four words>>
 
 And name where a listener who wants more goes down from here: the one
-narrower thing this episode touched only in passing that has a story of its
+narrower thing this episode said only in passing that has a story of its
 own - a person, a mechanism, a precedent, a number, a place - never this
-subject again, never broader:
+subject again, never broader. Name only what the script itself named, as it
+named it: never a person or fact it did not give:
 
 <<NEXT: six to twelve words>>
 
@@ -2518,6 +2550,9 @@ class _ScriptReader:
         self.plan = plan
         self.notes = notes
         self.buffer = ""
+        #: Everything the writer wrote, kept whole: `buffer` is only what is
+        #: not yet spoken. What a NEXT line may name is checked against it.
+        self.written = ""
         self.emitted_words = 0
         self.finished_words = 0
         self.guard = OpeningGuard()
@@ -2614,6 +2649,7 @@ class _ScriptReader:
     def feed(self, text: str) -> list[str]:
         out: list[str] = []
         self.buffer += text
+        self.written += text
         # The writer's pronunciations (§165), written before the script: kept
         # the moment each line is complete - before the sentence that names
         # them reaches the voice - and taken out of the text, so the "<<"
@@ -2709,6 +2745,19 @@ class _ScriptReader:
             self.notes.threads = extract_threads(
                 self.buffer, getattr(self.plan, "query", ""),
                 getattr(self.plan, "context", ""), self.notes.thread)
+            # Nothing the episode did not name (§705, the eval: a Panama
+            # episode that never mentioned John Stevens offered "John
+            # Stevens's sanitation campaign", and the follow-up opened by
+            # correcting its own request).
+            said = " ".join((re.sub(r"<<[^<>]*>>", " ", self.written),
+                             getattr(self.plan, "query", ""),
+                             getattr(self.plan, "context", "")))
+            if self.notes.thread and names_unsaid(self.notes.thread, said):
+                log.warning("dropping a <<NEXT>> line naming what the episode "
+                            "never said: %r", self.notes.thread)
+                self.notes.thread = ""
+            self.notes.threads = tuple(t for t in self.notes.threads
+                                       if not names_unsaid(t, said))
             if not self.notes.thread and self.notes.threads:
                 self.notes.thread, self.notes.threads = (
                     self.notes.threads[0], self.notes.threads[1:])
