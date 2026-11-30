@@ -33,7 +33,7 @@ A followed final (`final`)
 A game in a followed team's league that the sports sweep saw end
 (`balldontlie_scores`, a `stories` story with `live_status == final`): the
 people who follow a team in it are told "<score> · Final - the recap is
-ready". The sweep watches every game in its leagues while it is on (§708),
+ready". The sweep watches every game in its leagues while it is on (§709),
 so a followed team's final is seen whoever is looking. Nothing here asks
 BALLDONTLIE anything itself.
 

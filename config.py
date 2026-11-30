@@ -875,12 +875,12 @@ class Settings:
     stories_markets_interval_seconds: float = _env_float(
         "STORIES_MARKETS_INTERVAL_SECONDS", 7200.0)
     # How often a followed sport is swept while one of its games is on
-    # (§191). Only then, but whoever is looking (§708).
+    # (§191). Only then, but whoever is looking (§709).
     stories_sports_interval_seconds: float = _env_float(
         "STORIES_SPORTS_INTERVAL_SECONDS", 900.0)
     # How recently somebody drew myFAM (§191): the first look after a longer
     # quiet spell starts a refresh at once rather than at the next tick.
-    # Since §708 the sports sweep no longer waits on it: a game on is swept
+    # Since §709 the sports sweep no longer waits on it: a game on is swept
     # whoever is looking.
     stories_demand_seconds: float = _env_float("STORIES_DEMAND_SECONDS", 1800.0)
     # Generous, because this never sits in front of the first word: the pool
@@ -2222,9 +2222,9 @@ class Settings:
         default_factory=lambda: os.environ.get("OUTREACH_AGENT", "0")
         not in ("0", "false", "False", ""))
     # Hermione, the pronunciation agent (§707, /admin's "How names are
-    # said"): flags respellings worth a listen and changes none. Waiting for
-    # the owner's signature on its rule book: until it is signed its calls
-    # are refused whatever this says, and code and the recogniser flag alone.
+    # said"): flags respellings worth a listen and changes none. Signed in
+    # §708; off until this and AGENTS are set, and code and the recogniser
+    # flag without it.
     pronunciation_agent: bool = field(
         default_factory=lambda: os.environ.get("PRONUNCIATION_AGENT", "0")
         not in ("0", "false", "False", ""))

@@ -147,12 +147,8 @@ ROSTER: dict = {a.role: a for a in (
            ((BACKGROUND, "outreach_timeout_seconds", "outreach_max_tokens"),),
            "/admin/groups composes the pitches and the message in code",
            False),
-)}
-
-
-#: Agents built and waiting for the owner's signature (`names.PROPOSED`,
-#: §580), ready to join `ROSTER` with the signed book. Hermione (§707) waits.
-PROPOSED: dict = {a.role: a for a in (
+    # Signed in §708 (manifest v10): /admin's "How names are said", an
+    # admin's button, never a listener's path.
     _agent("pronunciation",
            "For the respellings on /admin's list: which ones a person should "
            "listen to, and why, from what code and the recogniser found and what "
@@ -160,8 +156,13 @@ PROPOSED: dict = {a.role: a for a in (
            ("read respellings",), (BACKGROUND,), "monitor",
            ((BACKGROUND, "pronunciation_timeout_seconds", "pronunciation_max_tokens"),),
            "/admin flags respellings from code and the recogniser alone",
-           False, table=names.PROPOSED),
+           False),
 )}
+
+
+#: Agents built and waiting for the owner's signature (`names.PROPOSED`,
+#: §580), ready to join `ROSTER` with the signed book. None waits now.
+PROPOSED: dict = {}
 
 
 def get(role: str) -> Agent:

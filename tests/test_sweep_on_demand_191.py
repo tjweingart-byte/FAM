@@ -9,7 +9,7 @@ on any tile):
   league is looked up on demand by the episode that asks. Since §280 the
   sweep is BALLDONTLIE's (`balldontlie_scores.SWEPT`, `Signals`).
 * A followed league's card is read once a day, then again only while a
-  followed game is on or about to start. §708 (the owner, after a full NFL
+  followed game is on or about to start. §709 (the owner, after a full NFL
   Sunday was swept 22 times): whoever is looking - §191's "only if somebody
   drew myFAM recently" and §562's finals-followers exception are gone.
 * Markets (Finnhub then, Tiingo since §418) are asked every two hours,
@@ -166,7 +166,7 @@ def test_watching_is_a_game_on_or_about_to_start():
 
 
 # --------------------------------------------------------------------------
-# §708: a game on is swept whoever is looking; nothing on, nothing asked
+# §709: a game on is swept whoever is looking; nothing on, nothing asked
 # --------------------------------------------------------------------------
 def test_a_game_on_is_swept_with_nobody_looking(provider):
     stories.reset()

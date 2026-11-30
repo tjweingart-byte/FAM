@@ -706,7 +706,7 @@ _RETIRED: dict = {}
 _FIRST_SEEN: dict = {}
 #: source name -> when it was last asked. See `StorySource.min_interval_seconds`.
 _LAST_SWEPT: dict = {}
-#: When a listener last drew myFAM (§191). Since §708 no source waits on it:
+#: When a listener last drew myFAM (§191). Since §709 no source waits on it:
 #: the first look after a quiet spell only starts a refresh now
 #: (`note_demand`) rather than at the next tick.
 _DEMAND = [0.0]

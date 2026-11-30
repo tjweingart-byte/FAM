@@ -1022,7 +1022,7 @@ def make_signals():
 
     class Signals(stories.StorySource):
         """Today's games in the followed leagues, with the score (§277,
-        §280: the only sports sweep). §708, at the owner's direction: a
+        §280: the only sports sweep). §709, at the owner's direction: a
         league is swept every `STORIES_SPORTS_INTERVAL_SECONDS` while one of
         its games is on or about to start, whoever is looking, and not at
         all otherwise - its card is read once a UTC day to know what is on.

@@ -126,7 +126,7 @@ def test_nothing_but_the_model_layer_calls_a_model():
 
 def test_he_is_signed_and_on_the_roster():
     assert names.AGENTS["outreach"] == ("Egan", "egan.md", "outreach_agent", ("outreach_model",))
-    # Signed, so no longer waiting (Hermione waits there since §707).
+    # Signed, so no longer waiting.
     assert "outreach" in roster.ROSTER
     assert "outreach" not in names.PROPOSED and "outreach" not in roster.PROPOSED
     assert (RULES / "egan.md").exists()
