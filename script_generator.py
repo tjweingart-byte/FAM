@@ -1232,6 +1232,8 @@ class ScriptNotes:
     structure: str = ""
     word_budget: int = 0
     writer_model: str = ""
+    #: The effort the writer was asked for, beside its model (§711).
+    writer_effort: str = ""
 
 
 async def _live_by(task, plan, domain: str, began: float):
@@ -3987,6 +3989,8 @@ class ScriptGenerator:
         model = request["model"]
         if notes is not None:
             notes.writer_model = model   # for the quality record (§309)
+            notes.writer_effort = str(
+                (request.get("output_config") or {}).get("effort") or "")
         # Shakespeare on searchFAM, in tandem (§456): his plan starts once
         # the writer's request is built, beside it, never in front of the
         # first word. None when he does not work on this episode or
@@ -4360,6 +4364,7 @@ class ScriptGenerator:
             # For the quality record (§309): the model the batch answered with.
             notes.writer_model = (getattr(message, "model", None)
                                   or writer_for(notes)[0])
+            notes.writer_effort = str(writer_for(notes)[1] or "")
         out: list[str] = list(reader.opening())
         opened = len(out)
         for start in range(0, len(text), _BATCH_SLICE):

@@ -877,6 +877,7 @@ strongest available lever on the remaining problem is untouched — and unlike
 the rest of this list it needs taste rather than a key.
 
 <!-- rule:episode-quality -->
+> **Current (PROBLEMS.md §711):** a code score is read against the house examples' own score on the same measure (`house_benchmark`, the page's first row), not against 1.00; code storytelling only checks the ending, so it is shown as an "ending check" and never moves Overall - only a trusted grade of it does; the report gives the same means by origin, story shape, writer and effort, and length.
 **Episode quality is measured, by category, three ways** *(PROBLEMS.md §309,
 at the owner's direction: "properly categorize episode quality based on their
 category/subcategory in the tree ... information quality, story flow,
