@@ -1393,6 +1393,7 @@ class MemoryScriptCache:
             self._summaries.pop(key, None)
             self._categories.pop(key, None)
             self._category_nodes.pop(key, None)
+            self._threads.pop(key, None)
             self._vectors.pop(key, None)
             self._clocks.pop(key, None)
             self._drop_audio(key)

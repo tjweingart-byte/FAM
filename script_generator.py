@@ -2630,9 +2630,12 @@ class _ScriptReader:
                 break
             sentence = clean_for_speech(speech[: match.end()])
             speech = speech[match.end() :]
+            # The retell check before the opening check: a sentence the
+            # opening check lets through ends its watch, so it must be one
+            # that is then said.
             if sentence and self.scores.allow(sentence) \
-                    and self.figures.allow(sentence) and self._may_say(sentence) \
-                    and self.retell.allow(sentence) \
+                    and self.figures.allow(sentence) \
+                    and self.retell.allow(sentence) and self._may_say(sentence) \
                     and self.repeats.allow(sentence):
                 self.emitted_words += count_words(sentence)
                 out.append(self._checked(sentence))
@@ -2664,7 +2667,7 @@ class _ScriptReader:
             log.info("writer cut off mid-sentence; not speaking %r", tail[-80:])
             tail = ""
         if tail and self.scores.allow(tail) and self.figures.allow(tail) \
-                and self._may_say(tail) and self.retell.allow(tail) \
+                and self.retell.allow(tail) and self._may_say(tail) \
                 and self.repeats.allow(tail):
             out.append(self._checked(tail))
         # Nothing but disclaimer is still better than nothing at all - and
