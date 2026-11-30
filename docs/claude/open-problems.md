@@ -497,6 +497,58 @@
   post-episode grid, mix recommendations, the profile's ranked interests.
   Do not let a signal back onto this rail without asking.
 
+<!-- rule:watcher -->
+- **The watcher: news about what somebody follows, found as it emerges**
+  *(PROBLEMS.md §706, the owner's board of 11.30: "Is it something that runs
+  in the background and knows when new, relevant information emerges ...
+  This is how it should work and it's not", with Cal Football and its head
+  coach's firing as the example; and of playlists, "random house fire with
+  zero relevance to anyone ... if there is no relevance, then there is no
+  value"; then, of the six steps proposed, "do 1, 2, 3, 5, 6")*. `watch.py`:
+  1. **A spec per subject, once, shared** - its names from the tree in code
+     (`code_spec`), plus one small model call for the people it turns on and
+     the look-alikes to leave out (`enrich`).
+  2. **Detect, free**: every `WATCH_SECONDS` each spec is matched against the
+     last `WATCH_WINDOW_HOURS` of headlines in the GDELT copy
+     (`ExportStore.naming` - a local read, `rule:gdelt-exports`) and the
+     matches clustered; a story needs `WATCH_MIN_OUTLETS` outlets.
+  3. **Judge, one call a pass**: code first - the subject is in the
+     *headline* (`_about`), and the story was neither told nor turned down
+     before (`same_story` over a week) - then the model: about, matters, new,
+     and the tile's title, direction and question. **A no makes nothing; a
+     judge that cannot be asked makes nothing and remembers nothing**, and
+     says so on /api/health (`watch`) and in the pipeline's errors.
+  4. *Not built, on purpose*: nothing is written ahead for the rail. An
+     event is a title and a direction (`rule:rails-edition`'s note).
+  5. **Place**: `topics.watched_events` / `lead_with_events` put a chosen
+     subject's events first on Made for you and its View more, with "Because
+     you follow X", in place of that subject's standing tile; a heard one
+     returns only as "what's new since" once the story kept being reported
+     (`trending_for`, on the event's `last_seen`). A playlist item following
+     the subject plays the event's own question (`daily_edition.prompt_for`)
+     - the key the rail's tile computes, so one script serves both - and an
+     active playlist's is written ahead when the event appears
+     (`app._watch_made`).
+  6. **Quiet says so**: a watched subject with nothing new carries `quiet`
+     and `quiet_since` on its playlist row, is drawn "Nothing new since
+     Tuesday", is not played and is not written by the edition.
+  **It never subtracts availability**: quiet needs a watcher that is
+  demonstrably working for that subject (`watch.alive`: checked within two
+  and a half intervals, judgeable, last model call answered); anything less
+  and the item is its daily episode exactly as before, as it is for a typed
+  question, a bank episode or a whole heading. **A name only a listener
+  typed reaches a model only when somebody following it said yes**
+  (`app._watch_subjects`' `sendable`; `rule:app-review-safety`); FAM's own
+  vocabulary is FAM's. **A title says what the outlets' headlines say
+  happened** - the board's "Cal fires Tosh Lupoi after 1 year" - which
+  narrows `rule:tile-title-angle` ("a signal is never a result") for these
+  tiles only; `stories._safe` still refuses the words of a score or result,
+  and the episode is researched on the tap like any other. Off on staging
+  (`spend_guard.FORCED`), in demo mode, without `GDELT=1`, and with
+  `WATCH=0`. The standing tile ("X: What's New This Week") stays for a
+  subject with no event. Not on the iPhone yet: an older client plays a
+  quiet item's daily words on the tap.
+
 <!-- rule:taste-tree -->
 > **Current (PROBLEMS.md §511, the owner 11.9):** an everyday word that is a subject only inside a phrase is **never a node on its own** (`category_seed.NEVER_ALONE`: `lead` and, §512, thirty-seven more - a word a headline uses every day whose subject senses sit on different facets): never minted alone, and a one-word node already grown under it never matches (`CategoryStore.match`), so a deployed tree needs no migration. **§513, the owner 11.9: nor is any grown phrase holding one** ("world record", "power grid", "lead poisoning" - "not important categories to have"): refused at mint and left out of the tree as read (`CategoryStore.reload`; no match, no `get`, not offered by `category_near`), the row kept on disk so taking a word off the list restores them; the seed's own phrases ("super bowl", "world cup", "stock market", "supreme court"; §514 adds "nfl draft", "trade deadline", "salary cap"; §515 "world cup qualifiers", "power outage"; §516 "power grid", "world record"; §517 "nfl trade rumors") and its aliases are exempt, by name - a phrase worth keeping is seeded. `tools/categories_report.py --alone` lists the one-word nodes a deployment grew and every phrase the check leaves out.
 > **Current (PROBLEMS.md §507, the owner 11.9):** a node may also be matched by **another name** (`category_seed.ALIASES`: "lakers", "pga tour", "senate"), answered as the node with its ancestry and never a node itself. The rule for teams holds for aliases: a short name only where it means nothing but the team or subject - no "kings", "eagles", "spurs", "packers", "governor", "shutdown", and no initials another field owns ("atp", "ucl", "mls", "midterms") - and a test holds the everyday phrases out.
@@ -1188,6 +1240,7 @@ the door. `private` tells the page to say the account is private.
    is a real argument for making them the prominent buttons in the app.
 
 <!-- rule:mix-dormancy -->
+> **Current (PROBLEMS.md §706):** an active mix is still written ahead - the owner, 11.30: "continue to write the scripts for episodes on playlists that have been listened to in the last 48 hours" - except a watched topic with nothing new, which is not written and not played (`rule:watcher`); a topic with an event is written under the event's question.
 - **A dormant mix is not written every morning** *(PROBLEMS.md §359, at the
   owner's direction).* A mix nobody has played, made or edited in
   `DAILY_EDITION_ACTIVE_HOURS` (48) is skipped by the edition

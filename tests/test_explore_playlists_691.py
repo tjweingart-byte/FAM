@@ -271,9 +271,13 @@ def test_the_playlists_page_catches_up_when_it_is_shown_again():
 
 def test_every_topic_in_the_playlist_is_on_its_page():
     """Rows are drawn in play order, which leaves out a topic still being
-    added and one added while the playlist plays; both are appended."""
+    added, one added while the playlist plays, and (§706) a watched topic
+    with nothing new; all are appended, the last as a "quiet" row."""
     order = _fn("playlistPageOrder")
-    assert "items.forEach(function(t){ if(!seen[t.id]) out.push({ t: t, state: \"\" }); });" in order
+    assert ("items.forEach(function(t){ if(!seen[t.id]) out.push("
+            "{ t: t, state: t.quiet ? \"quiet\" : \"\" }); });") in order
+    assert 'state === "quiet"' in _fn("playlistRowHTML")
+    assert "!t.pending && !t.quiet" in _fn("todayOrder")
     assert "if(!held[t.id] && n !== mixPlay.pos) return;" in order
     assert "playlistPageOrder(m, live)" in _fn("renderMixBody")
 

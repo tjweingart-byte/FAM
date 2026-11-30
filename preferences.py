@@ -614,6 +614,22 @@ class PreferenceStore:
             private_mode=bool(row[15]),
         )
 
+    def all_followed(self, limit: int = 50000) -> list:
+        """`[(user_id, interests, topics)]` for everybody who chose anything
+        - for the watcher (§706), which looks for news about every followed
+        subject once, whoever follows it. Bounded; never raises."""
+        try:
+            rows = self._conn().execute(
+                "SELECT user_id, interests, topics FROM preferences"
+                " WHERE interests != '' OR topics != '' LIMIT ?",
+                (int(limit),)).fetchall()
+        except Exception:
+            log.exception("could not read every listener's topics")
+            return []
+        return [(r[0], tuple(t for t in (r[1] or "").split(",") if t),
+                 tuple(t for t in (r[2] or "").split("\n") if t))
+                for r in rows]
+
     def private_among(self, user_ids: Iterable[str]) -> set[str]:
         """Which of these listeners are in private mode (§638), in one read.
 

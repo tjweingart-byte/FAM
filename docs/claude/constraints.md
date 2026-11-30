@@ -912,6 +912,7 @@
   mechanism, not yet about the writing.
 
 <!-- rule:tile-title-angle -->
+> **Current (PROBLEMS.md §706):** one more exception to "a signal is never a result": a tile the watcher raises for a followed subject is titled by what the outlets' headlines say happened (`rule:watcher`), never a score or a figure. And the watcher's judge is a second small call per pass, for every follower of a subject at once - still nothing per listener, nothing on the page-load path.
 > **Current (PROBLEMS.md §280):** API-Sports is removed; a game's `live_line` is written by BALLDONTLIE's sweep (`balldontlie_scores.live_line`).
 > **Current (PROBLEMS.md §267):** the pool and its ledgers are saved after every refresh and restored at boot (`story_store.py`, `STORY_POOL_DB`), so a redeploy no longer forgets a story's clock.
 - **A browse tile is a title and an angle; the script waits for the tap.**

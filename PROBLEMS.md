@@ -42456,3 +42456,118 @@ applies.
 many of the four tiles a typical follower's topics fill before the
 top-up is unknown here, and that - supply, not weighting - is what the
 brainstorm before this change named as the larger cause.
+
+## 706. The watcher, and the rails back to a title and a direction (2026-11-30)
+
+**The owner's board, 11.30.** "Is it something that runs in the background
+and knows when new, relevant information emerges ... This is how it should
+work and it's not." Interest: Cal Football. Event: Cal fires its head
+coach. Tile: on Made for you, a Cal picture, "Cal fires Tosh Lupoi after 1
+year". And: "myFAM playlists will work very similarly. Right now, the
+episodes are random and sort of related - LA News: random house fire with
+zero relevance to anyone. If there is no relevance, then there is no
+VALUE." Six steps were proposed (spec, detect, judge, write ahead, place,
+afterwards); the owner: "do 1, 2, 3, 5, 6. Also, now that the number of
+episodes in dailyfam is increasing, we want to revert to the old system on
+dailyfam of having a title and direction but not writing the whole script.
+Writing the whole script for that many episodes would get far too expensive
+and the title and direction works perfectly. For myFAM, continue to write
+the scripts for episodes on playlists that have been listened to in the
+last 48 hours."
+
+**What was there.** A followed subject had one standing tile, composed in
+code ("Cal Football: What's New This Week", §695), asking a general
+question on the tap. A playlist wrote "the latest on X as of <date>" for
+every subject every morning, whether or not anything had happened - which
+is where a house fire comes from: the writer was asked for a day of Los
+Angeles and took what the search returned. The only thing that matched a
+story to a followed subject as it broke was the notification detector
+(§562), behind a fifteen-outlet bar, and it placed nothing on a rail.
+
+**1. The rails are a title and a direction again.** `RAILS_EDITION`
+defaults to 0 (`config.py`, `.env.example`). The rails edition's code and
+tests are untouched and `RAILS_EDITION=1` restores it. Left on, and said
+here because the owner's sentence could be read to cover them: Trending's
+ten episodes an edition (§139) and the Start here write-ahead (§174) - both
+fixed in number, neither grows with followed topics. The mixes' edition
+already writes only playlists played, made or edited in 48 hours (§359).
+
+**2. `watch.py`.** One pass every `WATCH_SECONDS` (15 minutes, the news
+copy's own clock) over every subject anybody follows
+(`app._watch_subjects`: every listener's chosen topics and every active
+playlist's followed topics, most followed first):
+
+- *Spec.* `code_spec` gives a subject its own name and the tree's other
+  names for it, with no model; `enrich` is one small call per subject, once,
+  for the names a headline would use, the people it turns on and the
+  look-alikes to leave out. Shared by every follower.
+- *Detect.* `ExportStore.naming` reads the headlines of the last
+  `WATCH_WINDOW_HOURS` (6) from the GDELT copy; `_about` keeps those that
+  say a name or a person of the spec's as whole words and no look-alike;
+  `news_clusters.cluster` groups them, and a story needs
+  `WATCH_MIN_OUTLETS` (2) outlets. Local, free, nothing per listener.
+- *Judge.* A cluster that is the same story as one judged in the last week
+  (`same_story`) is not a candidate: if it was told, its clock moves
+  (`touch`), if it was turned down it stays turned down. The rest go to one
+  model call per ten: about, matters, new, and for a yes the title, the
+  direction and the question (pinned to the subject's names,
+  `stories.pin_query`). The instructions name the house fire's kind - one
+  fire, one crash, one arrest, one forecast is not news for a place. A no
+  is kept, so it is asked about once. **A judge that cannot be asked makes
+  nothing and keeps nothing.**
+- *Place.* `topics.watched_events` and `lead_with_events`: events stand
+  first on Made for you and its View more, one subject at a time, with
+  "Because you follow X", and that subject's standing tile gives way. They
+  pass through `trending_for`, so a heard event is gone until the story has
+  kept being reported six hours on, then returns as "what's new since". A
+  playlist item following the subject plays the event's question
+  (`daily_edition.prompt_for`), which is the key the rail's tile computes;
+  `_mix_plays` knows those words are a mix episode, not a search, and
+  `_served_tile_query` knows the tile.
+- *Quiet.* A watched subject with nothing new is `quiet` on its playlist
+  row with when it last had something; the web client draws "Nothing new
+  since Tuesday", does not play it, and the edition does not write it.
+
+**What decides "watched".** The owner's rule cuts both ways: a playlist
+must not play filler, and it must not go empty because a background job
+stopped. `watch.alive` is true for a subject only while it was checked
+within two and a half intervals, its name may be shown to the judge, and
+the last model call answered. Otherwise the item is its daily episode
+exactly as before - which is also what a typed question, a bank episode
+and a whole heading always are.
+
+**Consent.** A subject FAM's own vocabulary names (the catalogue, the
+tree, a seeded team) is FAM's word. A name only a listener typed is shown
+to a model only when somebody following it has said yes to AI processing;
+until then it has a code spec, is matched, and is never judged - so it is
+never "watched" and its playlist item stays daily.
+
+**Titles.** A watch tile says what happened, as the board draws it. That
+is a narrow exception to "a signal is never a result" (§88, §102): it
+needs two outlets' headlines and a judge that read them, the episode is
+researched on the tap, and `stories._safe` refuses a title carrying the
+words of a score or a result.
+
+**Not built.** Step 4 (writing ahead for the rail), by instruction.
+Sources other than the GDELT copy: the town RSS items and the scoreboard
+are not read here (a followed team's game already leads the rail through
+the story pool). The notification detector is unchanged and still writes
+before it tells. The iPhone app: an older client reads `prompt` and plays
+the event; it does not know `quiet` and plays that item's daily words on
+the tap.
+
+**Tests.** `tests/test_watch_706.py` (22): the spec, the match and the
+look-alike, one outlet, yes and no, the house fire asked about once, the
+judge unreachable, a result word refused, a story still reported, a typed
+name never sent, the rail's lead and reason and View more, a heard event,
+the playlist's event, quiet, alive, off, the rails default, staging.
+
+**Not verified.** No pass has run against a real copy or a real model:
+there is no key in this container and `GDELT` is off here. Unknown until
+one does: how many followed subjects the copy's English headlines cover at
+all (the check proposed before building - replay two weeks of headlines
+against twenty real followed subjects - is still the first thing to do);
+what the judge costs a day (bounded by `WATCH_MAX_JUDGED`, 30 stories a
+pass, and each story is judged once); and whether Haiku's verdicts match
+the owner's. `tools/` has no report for it yet; `/api/health`'s `watch`
+block carries the last pass's counts.

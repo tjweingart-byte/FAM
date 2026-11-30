@@ -119,6 +119,7 @@ import sms as sms_mod
 import waitlist_notify
 import push as push_mod
 import push_stories
+import watch as watch_mod
 import listener_clock
 import preferences as prefs_mod
 import social as social_mod
@@ -883,6 +884,14 @@ async def lifespan(_: FastAPI):
         _BACKGROUND.add(asyncio.create_task(rails_edition.run_forever(
             generator=_EDITION_WRITER, cache=SCRIPT_CACHE,
             initial_delay=3 * settings.boot_stagger_seconds)))
+    # The watcher (§706): news about what somebody follows, found as it
+    # emerges. It reads the GDELT copy and asks one small model call, so it
+    # runs only where there is a copy and a key, and never on staging.
+    if (settings.watch and settings.gdelt and not DEMO_MODE
+            and not spend_guard.enabled()):
+        _BACKGROUND.add(asyncio.create_task(watch_mod.run_forever(
+            _watch_subjects, initial_delay=4 * settings.boot_stagger_seconds,
+            after=_watch_made)))
     # "Your myFAM is ready" once a day per person, once the edition is
     # written (`push.py`). Started only where it can deliver; a server
     # without keys logs why once and keeps every choice for later.
@@ -2488,6 +2497,7 @@ def _health_report(request: Request) -> dict:
         "thumbnails": thumbnails_mod.health(),
         "daily_edition": _daily_edition_report(),
         "rails_edition": _rails_edition_report(),
+        "watch": watch_mod.report(),
         # Everything written ahead today, per writer, against its own
         # ceilings and the shared budget (§568); /admin has the history.
         "written_ahead": _written_ahead_report(),
@@ -8228,6 +8238,10 @@ def _served_tile_query(topic_id: str, user: str = "") -> str:
         for tile in topics_mod.live_topics(now):
             if tile.id == topic_id:
                 return tile.query
+        # An event the watcher raised for a followed subject (§706).
+        watched = watch_mod.query_for(topic_id)
+        if watched:
+            return watched
         for tile in topics_mod.topics_from_stories(
                 trending_bank.stories_in_memory(now), now=now):
             if tile.id == topic_id:
@@ -8238,7 +8252,16 @@ def _served_tile_query(topic_id: str, user: str = "") -> str:
 
 
 def _mix_plays(found, query: str) -> bool:
-    return found is not None and any(mixes_mod.plays_item(i, query) for i in found.items)
+    if found is None:
+        return False
+    if any(mixes_mod.plays_item(i, query) for i in found.items):
+        return True
+    # An item whose subject the watcher holds an event for plays the event's
+    # own question (§706), which is no daily template.
+    plain = mixes_mod._plain(query)
+    return any(getattr(i, "follow", False)
+               and mixes_mod._plain(daily_edition.prompt_for(i)) == plain
+               for i in found.items)
 
 
 def _spend_surface(user: str, plan, where: str, topic_id: str, context: str,
@@ -9019,6 +9042,7 @@ def _mix_out(mix, viewer: str, people: dict, joint: bool, history=None,
     body = _mix_body(mix, viewer, people, joint)
     _mix_pictures(mix, body)
     _mix_episode_titles(body)
+    _mix_watch(mix, body)
     if history is None:
         history = _mix_history(viewer)
     _mix_signals(viewer, [(mix, body)], history)
@@ -9186,6 +9210,95 @@ def _mix_episode_titles(body: dict) -> None:
             hook = _today_hook(out.get("prompt") or "", out.get("minutes"))
             if hook:
                 out["episode_hook"] = hook
+
+
+def _mix_watch(mix, body: dict) -> None:
+    """What the watcher holds for each followed topic (§706). A topic with
+    an event is called by it until its episode is written (`episode_title`,
+    `episode_hook`: the event's title and direction); a watched topic with
+    nothing new carries `quiet` and when it last had something
+    (`quiet_since`, 0 for never) - the client draws "Nothing new" and does
+    not play it. New fields only; never fails the mix."""
+    by_id = {item.id: item for item in getattr(mix, "items", ()) or ()}
+    for out in body.get("items") or ():
+        try:
+            found = daily_edition.watched(by_id.get(out.get("id")))
+        except Exception:  # noqa: BLE001 - unwatched is how it was
+            found = None
+        if not found:
+            continue
+        if found[0] == watch_mod.QUIET:
+            out["quiet"] = True
+            out["quiet_since"] = round(float(found[1] or 0.0), 1)
+        elif found[0] == watch_mod.EVENT:
+            out.setdefault("episode_title", found[1].title)
+            if found[1].angle:
+                out.setdefault("episode_hook", found[1].angle)
+
+
+def _watch_subjects() -> list:
+    """Every subject anybody follows, for the watcher (§706): the chosen
+    topics of every listener and the followed topics of every active
+    playlist, with how many follow each. `sendable` says whether the
+    subject's name may be shown to a model: always when FAM's own
+    vocabulary names it, and for a name only a listener typed, when
+    somebody following it has said yes (`rule:app-review-safety`)."""
+    import category_seed
+
+    rows: dict = {}
+    try:
+        agreed = CONSENT.allowed_users(consent_mod.AI)
+    except Exception:  # noqa: BLE001 - nobody agreed is the safe reading
+        agreed = set()
+    try:
+        tree = topics_mod.category_tree()
+        teams = set(category_seed.all_teams())
+    except Exception:  # noqa: BLE001
+        tree, teams = None, set()
+
+    def ours(name: str) -> bool:
+        try:
+            return name in teams or (tree is not None and tree.get(name) is not None)
+        except Exception:  # noqa: BLE001
+            return False
+
+    def add(label: str, user: str, known: bool) -> None:
+        key = watch_mod.key_of(label)
+        if not key:
+            return
+        row = rows.setdefault(key, {"label": label, "users": set(),
+                                    "sendable": False})
+        row["users"].add(user)
+        row["sendable"] = row["sendable"] or known or ours(key) or user in agreed
+
+    for user, interests, typed in PREFS.all_followed():
+        for subject in topics_mod.chosen_subjects(tuple(interests) + tuple(typed)):
+            add(subject.label, user,
+                subject.interest in topics_mod.CATALOGUE_BY_ID)
+    for mix in MIXES.all_mixes():
+        if not daily_edition.is_active(mix):
+            continue
+        for item in mix.items:
+            focused = "~" in str(item.id)
+            for name in push_stories.usable_names(push_stories.names_of_item(item)):
+                add(name, mix.user_id, not focused)
+    return [{"label": r["label"], "followers": len(r["users"]),
+             "sendable": r["sendable"]} for r in rows.values()]
+
+
+def _watch_made(_report: dict) -> None:
+    """A pass raised an event: an active playlist holding its subject gets
+    the new episode written ahead, as any topic added between editions is
+    (§706, the owner: "continue to write the scripts for episodes on
+    playlists that have been listened to in the last 48 hours")."""
+    try:
+        for mix in MIXES.all_mixes():
+            if daily_edition.is_active(mix) and any(
+                    (daily_edition.watched(i) or ("",))[0] == watch_mod.EVENT
+                    for i in mix.items):
+                _write_mix_ahead(mix, None)
+    except Exception:  # noqa: BLE001 - the tap writes it instead
+        log.exception("watch: could not write a playlist's event ahead")
 
 
 def _mix_pictures(mix, body: dict) -> None:

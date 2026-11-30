@@ -2368,7 +2368,7 @@ EVENT_KINDS = frozenset(EVENT_WEIGHT) | {IMPRESSION}
 #: rather than an archaeology project. Date-and-counter rather than a plain
 #: integer, because the useful question is nearly always "what were we running
 #: in September" and not "what was the sixth version".
-ALGO_VERSION = "2026-11-30.1"
+ALGO_VERSION = "2026-11-30.2"
 
 #: **Fatigue**: how a tile that keeps being shown and never played stops being
 #: offered quite so hard. This is the one thing impressions are allowed to do
@@ -3873,6 +3873,35 @@ def interest_topics(interests: Iterable[str]) -> list:
             query=f"what is the latest news on {subject.label} this week",
             tags=tags, icon=_icon_for_tags(tags)))
     return tiles
+
+
+def watched_events(interests: Iterable[str], now: Optional[float] = None) -> list:
+    """`[(tile, label)]`: what the watcher is holding for the subjects this
+    listener chose (§706, `watch.py`) - a real event, titled by what
+    happened, a title and a direction written on the tap. Empty wherever
+    the watcher is off or has made nothing. Never raises: without it the
+    rail is exactly the rail it was."""
+    try:
+        import watch
+
+        return watch.tiles_for(chosen_subjects(interests), now)
+    except Exception:  # noqa: BLE001
+        log.exception("could not read the watcher's events")
+        return []
+
+
+def lead_with_events(picks: list, events: list, exclude: set,
+                     limit: int) -> tuple:
+    """Made for you with the watcher's events in front of everything (§706):
+    `(rail, ids)`. An event is the news about a subject they chose, so it
+    stands ahead of a story that merely names the subject and of the
+    subject's composed tile. `events` arrive dealt one subject at a time
+    (`watch.tiles_for`), so one loud subject is not the whole rail."""
+    front = [t for t in events if t.id not in exclude][:limit]
+    ids = {t.id for t in front}
+    # A follow-up stands in for its story; neither is offered twice.
+    ids |= {t.follows for t in front if t.follows}
+    return front + [t for t in picks if t.id not in ids], {t.id for t in front}
 
 
 def follow_reasons(interests: Iterable[str]) -> dict:
@@ -5630,6 +5659,8 @@ def build_feed(store: EventStore, user_id: str, now: Optional[float] = None,
     # `profile` above - listening and all - is still what "What you missed"
     # and Explore New read; this rail reads `chosen_profile`.
     chosen_profile, chosen_names = chosen_taste(interests, now)
+    # What the watcher holds for those subjects (§706): events lead the rail.
+    watched = watched_events(interests, now)
     # **The cold start, decided by measurement rather than by a flag.**
     #
     # An empty `taste` is exactly the listener `startup.py` exists for: no
@@ -5668,6 +5699,17 @@ def build_feed(store: EventStore, user_id: str, now: Optional[float] = None,
     # rail sees the pool, so Trending and the personal rails cannot disagree.
     heard = heard_from(store.heard(user_id)) if user_id else None
     live = trending_for(live, heard, now)
+    # The same for a watched event (§706): heard, it comes back only as
+    # "what's new since" once the story has kept being reported.
+    why_watched = {t.id: label for t, label in watched}
+    raised = trending_for([t for t, _label in watched], heard, now)
+    why_watched.update({t.id: why_watched.get(t.follows, "")
+                        for t in raised if t.follows})
+    # A subject with an event does not also show its standing tile: the
+    # event is what is new on it.
+    told = {INTEREST_TILE_PREFIX + "-".join(_WORD.findall(label.lower()))
+            for label in why_watched.values()}
+    own = [t for t in own if t.id not in told]
     # What every rail below is allowed to *offer*, decided once for the page.
     # One list rather than four `live + list(TOPIC_BANK)` expressions, because
     # a rule spelled out at each call site is a rule one of them will spell
@@ -5687,7 +5729,7 @@ def build_feed(store: EventStore, user_id: str, now: Optional[float] = None,
     local_topic = local_startup_topic(place_name)
     universe = (list(known_topics(now).values()) + list(inventory)
                 + list(live_held) + ([local_topic] if local_topic else [])
-                + own)
+                + own + raised)
     mine = repeats(universe, heard, now, written_at) if heard else set()
     # And every tile they said "not interested" to (11.3 #2), the same way.
     waved_off = (not_wanted(universe, store.not_interested(user_id))
@@ -5851,6 +5893,9 @@ def build_feed(store: EventStore, user_id: str, now: Optional[float] = None,
             picks, own_spare, led_ids = lead_with_interests(
                 picks, own, familiar, damp, seen, reach,
                 lead=INTEREST_LEAD if played else SECTION_SIZE)
+            # And the watcher's events in front of those (§706).
+            picks, event_ids = lead_with_events(picks, raised, seen, reach)
+            led_ids = led_ids | event_ids
         if key not in RANKED_BY_LISTENS:
             picks = diversify(picks, SECTION_SIZE,
                               strict=key == "from_history",
@@ -5910,9 +5955,9 @@ def build_feed(store: EventStore, user_id: str, now: Optional[float] = None,
 
     def drawn(key: str, topic: Topic) -> dict:
         tile = topic.as_dict()
-        if key == "from_history" and reasons:
+        if key == "from_history" and (reasons or why_watched):
             # Why this one is here, when the answer is "you chose it" (§696).
-            label = (reasons.get(topic.id)
+            label = (why_watched.get(topic.id) or reasons.get(topic.id)
                      or reasons.get(followed_name(topic, familiar)))
             if label:
                 tile["why"] = label
@@ -6148,6 +6193,7 @@ def build_section(store: EventStore, user_id: str, key: str,
     # the rail; every other section keeps `profile`.
     chosen_profile, chosen_names = chosen_taste(interests, now)
     made_for_you = key == "from_history"
+    watched = watched_events(interests, now) if made_for_you else []
     cold = (not chosen_profile and not own) if made_for_you else not profile
     damp = (fatigue(store.impression_occasions(user_id), _played_ids(events))
             if user_id else {})
@@ -6162,6 +6208,11 @@ def build_section(store: EventStore, user_id: str, key: str,
     # would offer back the story the rail had just replaced (§136).
     heard = heard_from(store.heard(user_id)) if user_id else None
     live = trending_for(live, heard, now)
+    # The rail's own treatment of the watcher's events (§706).
+    raised = trending_for([t for t, _label in watched], heard, now)
+    told = {INTEREST_TILE_PREFIX + "-".join(_WORD.findall(label.lower()))
+            for _t, label in watched}
+    own = [t for t in own if t.id not in told]
     # The rail's inventory, on the rail's rule. See the docstring.
     inventory = browse_inventory(live, has_account)
     # The same no-repeats check as the rail, or "View more" would offer back
@@ -6171,7 +6222,7 @@ def build_section(store: EventStore, user_id: str, key: str,
     local_topic = local_startup_topic(place_name)
     universe = (list(known_topics(now).values()) + list(inventory)
                 + list(live_held) + ([local_topic] if local_topic else [])
-                + own)
+                + own + raised)
     mine = repeats(universe, heard, now, written_at) if heard else set()
     # And every tile they said "not interested" to (11.3 #2), the same way.
     waved_off = (not_wanted(universe, store.not_interested(user_id))
@@ -6246,6 +6297,8 @@ def build_section(store: EventStore, user_id: str, key: str,
         led = [t for t in picks if t.id in led_ids]
         picks = (led + spare
                  + [t for t in picks if t.id not in led_ids])[:limit]
+        picks, event_ids = lead_with_events(picks, raised, mine, limit)
+        led_ids = led_ids | event_ids
 
         def chosen(topic: Topic) -> bool:
             return topic.id in led_ids or topic.id in own_ids

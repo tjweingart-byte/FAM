@@ -51,6 +51,16 @@ FINGERPRINT = OUT / "fingerprint.txt"
 #: What changed, newest first. The first entry's version must be
 #: `topics.ALGO_VERSION` - add one whenever that moves.
 CHANGES: list[tuple[str, str, list[str]]] = [
+    ("2026-11-30.2", "§706", [
+        "The watcher: every followed topic is matched against the news "
+        "headlines FAM already downloads, and a small model call judges "
+        "each match - about the topic, matters to a follower, new. A yes "
+        "is a tile titled by what happened.",
+        "Those events lead Made for you, ahead of a story that only names "
+        "the topic and in place of the topic's standing tile.",
+        "Rail tiles are a title and a direction again: the script is "
+        "written on the tap, not ahead.",
+    ]),
     ("2026-11-30.1", "§705", [
         "Made for you is ranked on the topics a listener chose and nothing "
         "else. Listening, searches, shares, saves, vibes and mixes no "
@@ -117,7 +127,8 @@ CONSTANTS: list[tuple[str, str]] = [
 
 #: The functions whose source decides what Made for you shows.
 FUNCTIONS = (
-    "taste", "chosen_taste", "tag_shares", "lineage", "interest_shares", "_tags_for_interest",
+    "taste", "chosen_taste", "watched_events", "lead_with_events",
+    "tag_shares", "lineage", "interest_shares", "_tags_for_interest",
     "taste_tree", "tag_weight", "topic_tags", "_affinity", "fatigue",
     "engagement", "rank_from_history", "_off_subject", "_is_broad_match",
     "_subject_is_familiar", "_semantically_near", "_follows_markets",
@@ -320,8 +331,9 @@ def outline(f: dict) -> list[tuple[str, str, list[str]]]:
           f"At most {c['MAX_PER_FACET']} tiles per heading - strictly.",
           f"Topped up to {c['SECTION_SIZE']} from evergreen tiles by "
           "affinity to the chosen topics - never from the live pool.",
-          "Stories that name a chosen topic lead, then a tile composed for "
-          "each chosen topic."]),
+          "First, news the watcher found about a chosen topic, titled by "
+          "what happened. Then stories that name a chosen topic, then a "
+          "tile composed for each chosen topic with no news of its own."]),
         ("6. A brand-new listener",
          "With no chosen topics, there is nothing to rank on: the rail is "
          "headed Start here and ordered by a prior.",

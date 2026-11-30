@@ -1,7 +1,6 @@
 # FAM - working context
 
-Read before making changes: where the product is going, which constraints
-are load-bearing, which settled decisions not to re-litigate.
+Read before making changes.
 
 ## How this file works
 
@@ -23,8 +22,8 @@ ends in an ID; `grep -n 'rule:ID' docs/claude/*.md` jumps to the full text.
 
 | Topic file | Holds |
 |---|---|
-| `docs/claude/product.md` | the surfaces, the spec and its amendments, what makes an episode, the writing problem |
-| `docs/claude/open-problems.md` | the numbered open problems: voice, myFAM, taste, DailyFAM, social, profile, identity |
+| `docs/claude/product.md` | surfaces, the spec, episodes, the writing problem |
+| `docs/claude/open-problems.md` | the numbered open problems |
 | `docs/claude/constraints.md` | every settled constraint, with its history |
 | `docs/claude/next-phase.md` | the iOS app and the open decisions |
 | `docs/claude/workflow.md` | shipping, picking up a session, the environment's traps |
@@ -75,9 +74,9 @@ ends in an ID; `grep -n 'rule:ID' docs/claude/*.md` jumps to the full text.
   restores old latency. No preamble to disguise a wait; no text before its
   material. [spec-amended-for-search]
 - A slow answer is a scheduling choice. [slow-is-scheduling]
-- Prefetch-on-typing-pause was removed at the user's request; never re-add. [no-typing-prefetch]
-- **Rails written whole** 05:00/17:00 ET: every held story, sports
-  kept to the next; draws warm briefs. [myfam-warms-briefs] [rails-edition]
+- Prefetch-on-typing-pause was removed on request; never re-add. [no-typing-prefetch]
+- **A rail tile is a title and a direction, written on tap** (§706;
+  `RAILS_EDITION=1`: whole); draws warm briefs [myfam-warms-briefs] [rails-edition]
 - **9.30 interface packet**: sign-up rotates today's top three kept
   episodes; myFAM's header button (a bookshelf, §203) opens the A-Z of others'
   cached episodes; Messages is a tab where Explore was; the player's (+) adds
@@ -228,6 +227,9 @@ ends in an ID; `grep -n 'rule:ID' docs/claude/*.md` jumps to the full text.
   any money taste; ranks every held story. [mfy-field-variety]
 - **Made for you ranks on chosen topics alone** (§705): no listening,
   place, crowd, learned order; none: Start here. [mfy-chosen-only]
+- **The watcher** (`watch.py`, §706): followed subjects matched to GDELT
+  headlines, one judge call; no = nothing; events lead Made for you,
+  play in mixes; quiet says so while alive. [watcher]
 - **Taste is a subject tree**: the most specific subject takes the
   whole signal, each heading above `ANCESTOR_SHARE` per level; major-league
   teams seeded under their leagues, never one whose name is also an everyday

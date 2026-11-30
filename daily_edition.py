@@ -194,10 +194,43 @@ def minutes() -> int:
     return config.BROWSE_MINUTES
 
 
+def watched(item, now: Optional[float] = None):
+    """What the watcher holds for a followed item (§706): `(watch.EVENT,
+    event)`, `(watch.QUIET, since)`, or None when the item's subject is not
+    being watched - a typed question, a bank episode, a whole heading, or a
+    server whose watcher is not demonstrably working. Never raises."""
+    if not getattr(item, "follow", False):
+        return None
+    try:
+        import push_stories
+        import watch
+
+        names = push_stories.usable_names(push_stories.names_of_item(item))
+        return watch.for_names(names, now)
+    except Exception:  # noqa: BLE001 - unwatched is the daily episode
+        log.exception("edition: could not ask the watcher")
+        return None
+
+
+def is_quiet(item, now: Optional[float] = None) -> bool:
+    """A watched subject with nothing new: not written, not played (§706)."""
+    found = watched(item, now)
+    return bool(found) and found[0] == "quiet"
+
+
 def prompt_for(item, now: Optional[float] = None) -> str:
-    """What a tap on this mix item sends, dated for the current edition."""
+    """What a tap on this mix item sends, dated for the current edition.
+
+    **The event's own question when the watcher holds one for the item's
+    subject** (§706): the playlist plays what happened, under the key the
+    Made for you tile about it computes, so the two share one script. A
+    quiet or unwatched item keeps its daily words - an older client still
+    plays them, and the key a tap computes never moves under it."""
     import mixes
 
+    found = watched(item, now)
+    if found and found[0] == "event" and found[1].query:
+        return found[1].query
     return mixes.prompt_for(item, edition_day(now))
 
 
@@ -244,6 +277,9 @@ def subjects(mix_store, now: Optional[float] = None,
             continue
         seen_here: set = set()
         for item in getattr(mix, "items", []) or []:
+            # A watched subject with nothing new is not written (§706).
+            if is_quiet(item, now):
+                continue
             query = (prompt_for(item, now) or "").strip()
             if not query or query in seen_here or not is_shareable(query):
                 continue
@@ -1152,6 +1188,8 @@ def schedule_mix(mix, generator=None, cache=None,
     tried = _TRIED.setdefault(sid, set())
     queries = []
     for item in getattr(mix, "items", []) or []:
+        if is_quiet(item, now):
+            continue
         query = (prompt_for(item, now) or "").strip()
         if (query and query not in queries and query not in had
                 and query not in tried and is_shareable(query)):

@@ -1243,6 +1243,32 @@ class Settings:
     push_finals: bool = field(
         default_factory=lambda: os.environ.get("PUSH_FINALS", "1")
         not in ("0", "false", "False", ""))
+    # --- the watcher (§706, `watch.py`) -----------------------------------
+    # News about what somebody follows, found as it emerges: every
+    # `WATCH_SECONDS` each followed subject is matched against the headlines
+    # of the last `WATCH_WINDOW_HOURS` in the GDELT copy (a local read), and
+    # one small model call judges the matches. A yes is a tile on Made for
+    # you and the episode a playlist holding the subject plays, for as long
+    # as it is still being reported within `WATCH_EVENT_HOURS`. Needs
+    # `GDELT=1` and a key; with neither it makes nothing and every surface
+    # is as it was. `WATCH=0` turns it off.
+    watch: bool = field(
+        default_factory=lambda: os.environ.get("WATCH", "1")
+        not in ("0", "false", "False", ""))
+    watch_seconds: float = _env_float("WATCH_SECONDS", 900.0)
+    watch_window_hours: float = _env_float("WATCH_WINDOW_HOURS", 6.0)
+    watch_event_hours: float = _env_float("WATCH_EVENT_HOURS", 48.0)
+    # Distinct outlets a story needs before the judge is asked about it.
+    watch_min_outlets: int = _env_int("WATCH_MIN_OUTLETS", 2)
+    # Ceilings on one pass: subjects looked for (most followed first) and
+    # stories shown to the judge (most outlets first).
+    watch_max_subjects: int = _env_int("WATCH_MAX_SUBJECTS", 500)
+    watch_max_judged: int = _env_int("WATCH_MAX_JUDGED", 30)
+    watch_timeout_seconds: float = _env_float("WATCH_TIMEOUT_SECONDS", 45.0)
+    # The judge's model: a small call (`rule:small-calls-haiku`).
+    watch_model: str = field(
+        default_factory=lambda: os.environ.get(
+            "WATCH_MODEL", SMALL_MODEL).strip() or SMALL_MODEL)
     # Email (`mail.py`, §244): the delivery password reset needs. Any SMTP
     # provider (Resend, Postmark, SES, Gmail); SMTP_PASSWORD is a credential
     # and is read through `credentials`, never from here. Without a host and
@@ -1316,8 +1342,14 @@ class Settings:
     # a rail tile is a cache hit and only the voice is left. A sports story
     # it wrote is held on the shelf until the next rails edition. No
     # ceiling by default (0); `RAILS_EDITION=0` leaves the rails to the tap.
+    #
+    # **Off by default since §706, at the owner's direction**: the rails are
+    # a title and a direction again and the script is written on the tap -
+    # followed topics now put far more tiles on them than one edition could
+    # afford to write whole. The mixes' edition is untouched: a playlist
+    # played in the last `DAILY_EDITION_ACTIVE_HOURS` is still written ahead.
     rails_edition: bool = field(
-        default_factory=lambda: os.environ.get("RAILS_EDITION", "1")
+        default_factory=lambda: os.environ.get("RAILS_EDITION", "0")
         not in ("0", "false", "False", ""))
     rails_edition_hours: str = field(
         default_factory=lambda: os.environ.get(

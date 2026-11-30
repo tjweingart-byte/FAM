@@ -2486,6 +2486,9 @@
     color:var(--text-faint); }
   .pl-row-by .mix-face{ width:18px; height:18px; font-size:8px; }
   .pl-row.heard{ align-items:center; padding-top:10px; padding-bottom:10px; }
+  /* A watched topic with nothing new (§706): drawn, never a button. */
+  .pl-row.quiet{ cursor:default; }
+  .pl-row.quiet .pl-row-pic{ display:flex; align-items:center; justify-content:center; overflow:hidden; }
   .pl-row.heard .pl-row-pic{ width:40px; height:40px; border-radius:10px; color:#F4EFE4; }
   .pl-row.heard .pl-row-pic img{ opacity:0.45; }
   .pl-row.heard .pl-row-pic > svg{ position:relative; }
@@ -17228,8 +17231,18 @@
         out.push({ t: t, state: t.heard_today ? "heard" : "" });
       });
     }
-    items.forEach(function(t){ if(!seen[t.id]) out.push({ t: t, state: "" }); });
+    items.forEach(function(t){ if(!seen[t.id]) out.push({ t: t, state: t.quiet ? "quiet" : "" }); });
     return out;
+  }
+  // "Nothing new since Tuesday" for a watched topic with no news (§706):
+  // the day it last had some, a date past six days, "yet" when it never has.
+  function quietLine(t){
+    var at = Number(t.quiet_since) || 0;
+    if(!at) return "Nothing new yet";
+    var then = new Date(at * 1000), days = Math.floor((Date.now() - then.getTime()) / 86400000);
+    if(days < 1) return "Nothing new since earlier today";
+    if(days <= 6) return "Nothing new since " + then.toLocaleDateString(undefined, { weekday: "long" });
+    return "Nothing new since " + then.toLocaleDateString(undefined, { month: "short", day: "numeric" });
   }
   // Whether `m` is the playlist that is playing now.
   function mixLive(m){
@@ -17275,6 +17288,15 @@
       + (t.picture ? '<img src="' + escapeHtml(t.picture) + '" alt="">'
                    : '<span class="mix-topic-icon">' + catIcon(t.icon) + '</span>')
       + glyph + '</button>';
+    if(state === "quiet"){
+      // Not a button: there is no episode behind it today.
+      return '<div class="pl-row heard quiet" data-key="' + id + '" data-flip="t:' + id + '">'
+        + '<span class="pl-row-pic" aria-hidden="true">'
+        + (t.picture ? '<img src="' + escapeHtml(t.picture) + '" alt="">'
+                     : '<span class="mix-topic-icon">' + catIcon(t.icon) + '</span>') + '</span>'
+        + '<div class="pl-row-body"><div class="pl-row-kick">' + escapeHtml(quietLine(t)) + '</div>'
+        + '<div class="pl-row-title">' + escapeHtml(t.title || "") + '</div></div></div>';
+    }
     if(state === "heard"){
       return '<div class="pl-row heard" data-key="' + id + '" data-flip="t:' + id + '" onclick="playMixFrom(this.dataset.key)">'
         + pic + '<div class="pl-row-body"><div class="pl-row-kick">' + escapeHtml(kick) + '</div>'
@@ -17897,6 +17919,7 @@
     for(var i = 0; i < m.items.length; i++){
       if(m.items[i].id === itemId){
         if(m.items[i].pending){ toast("Still adding that — a moment"); return; }
+        if(m.items[i].quiet){ toast("Nothing new on " + (m.items[i].title || "this") + " yet"); return; }
         startMixQueue(m, itemId); return;
       }
     }
@@ -17918,7 +17941,8 @@
   function todayOrder(m){
     var ids = (m && m.today_order) || [];
     // A topic still being added has no prompt yet; it plays once saved.
-    var items = ((m && m.items) || []).filter(function(t){ return !t.pending; });
+    // Nor does a watched topic with nothing new (§706): it is not played.
+    var items = ((m && m.items) || []).filter(function(t){ return !t.pending && !t.quiet; });
     if(!ids.length) return items.slice();
     var left = {};
     items.forEach(function(t){ left[t.id] = t; });
@@ -17931,8 +17955,12 @@
   // `start` is an item id (play from that one), else an index into the
   // order; `listed` plays the owner's order ("or play all from the top").
   function startMixQueue(m, start, listed){
-    var items = listed ? m.items.filter(function(t){ return !t.pending; }) : todayOrder(m);
-    if(!items.length){ toast("Still adding that — a moment"); return; }
+    var items = listed ? m.items.filter(function(t){ return !t.pending && !t.quiet; }) : todayOrder(m);
+    if(!items.length){
+      toast(m.items.some(function(t){ return t.quiet; }) ? "Nothing new on these topics yet"
+                                                         : "Still adding that — a moment");
+      return;
+    }
     var at = 0;
     if(typeof start === "string"){
       for(var i = 0; i < items.length; i++){ if(items[i].id === start){ at = i; break; } }
