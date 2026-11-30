@@ -42390,3 +42390,120 @@ answer for a half-typed name looks like in production - its ordering above
 all - is unseen until somebody types on a deployment with
 `OPEN_METEO_API_KEY`. The Swift was not compiled on this machine; the iOS
 workflow builds it on push.
+
+## 707. Respellings worth a listen: flags, the owner's ear, and Hermione (2026-11-30)
+
+*Numbered 707, not 705: another session's branch, unmerged when this one
+was ready, had already taken 705 and 706 (Made for you on the chosen
+topics; the watcher). 705 and 706 are theirs.*
+
+**What was asked.** Mispronunciations "are still coming up intermittently,
+but they are random and it's a hard problem to solve all at once"; then: an
+agent on the admin page that knows how Chatterbox says what it is handed,
+checks the list against that and flags errors - "it should not be able to
+correct it itself, but should flag the word on the admin page so we can
+hear and fix it ourselves". On Haiku.
+
+**Translated.** The list is 1,800 rows and the only thing that can rule on
+one is the owner's ear, so the job is choosing which rows to listen to
+first and keeping what the ear said. "Trained on how Chatterbox pronounces"
+cannot be a model trained on audio: the agents' models read text. What it
+can be is (a) the recogniser that already hears the voice
+(`voice_check.py`, §325) and (b) the owner's verdicts, kept as data and
+shown to the agent - until now about twenty of them, hand-written into the
+pronunciation skill.
+
+**What was built** (`pronounce_flags.py`). Three readers flag, each under
+its own name, and none can change a respelling - the module never calls the
+lexicon's or the bank's writers, and a test reads the file for them:
+
+- **code**, free, on a button: an everyday dictionary word a model
+  respelled, and whether the respelling says the same as the dictionary
+  (Detroit, Duet, Emery: §677's commonest finding) or differently (Gemini);
+  a respelling that hands the voice the same letters; a hyphen that reaches
+  the voice (a long pause, Raúl) or "oow" before a vowel (Duet, Fuad,
+  §679); no stress marked; Wikipedia differing. Never an admin's own row,
+  and the dictionary checks only on a model's (the seed respelled Iran on
+  purpose).
+- **heard**: the voice says each unheard name respelled and as spelled and
+  the recogniser hears both. Flagged when the plain spelling was heard as
+  close to what was meant, or the respelling was heard differently. 150
+  names a run, the least trusted source first.
+- **agent**: Hermione (role `pronunciation`, Haiku 5.5, 20 names a call, 20
+  calls a run), through `agents/models.py`. It is given each name's
+  respelling, voiced form, source, the dictionary's and Wikipedia's
+  readings, what the recogniser heard, the sentence it was met in
+  (`script`: the writer's words, never a query) and the owner's last 80
+  verdicts (`teaching`). Its answer is a flag, a reason from a closed list
+  and one sentence; the schema has no field for a respelling, and code
+  sends back an answer that writes one, misses a name or adds one.
+
+**The ear rules.** Each row on /admin has Sounds right and Sounds wrong.
+"Right" retires every flag on that respelling for good; "wrong" keeps the
+row under the new **Worth a listen** chip until the respelling changes. A
+flag, a read and a verdict belong to one (name, respelling): edit it and
+all three stop counting. Each verdict keeps what the recogniser had said of
+that respelling, and the bar reports how often the two agreed - the first
+measurement of `voice_check`'s thresholds against the owner. **In a
+sentence** plays a name in the sentence an episode last said it in (else
+the carrier): the skill's lesson that a word alone is where this voice
+garbles most (§679).
+
+**Waiting for the signature.** As Egan did (§580): `hermione.md` is in
+`docs/agent_rule_proposals/`, `MANIFEST.pending.json` is version 9 plus its
+book, it is in `names.PROPOSED` and `roster.PROPOSED`, and the model layer
+refuses its calls as not an agent. Until the owner signs, and then sets
+`AGENTS=1` and `PRONUNCIATION_AGENT=1`, the Ask Hermione button is disabled
+and says why; code and the recogniser flag without it.
+
+**Named by the owner** (2026-11-30): Hermione, first built as "Higgins".
+The owner also read the drafted rules and let "never" 2 stand - no
+respelling of its own, not even as a suggestion - "but tentatively": it is
+the rule to revisit once its flags have been heard against.
+
+**The rule** is added to `[op-voice]`'s full text rather than given a line
+of its own: `CLAUDE.md` had 13 bytes of its budget left.
+
+**A second reader found five things** (an independent review of the
+branch, before merging), all fixed:
+
+- The heard check compared a name with itself whenever the lexicon does
+  not use the respelling - a name on the plain list (Detroit) or capitals
+  respelled as letters' names (ASML) - and flagged every such name
+  "plain as close". And code and Hermione were judging `voiced(say)`
+  ("Ayessemel"), which for those names is never spoken. `handed(name, say,
+  source)` is now the one answer to "what does the voice get": such rows
+  are not flagged, heard or sent to Hermione, and /admin marks them "Not
+  used".
+- Code sent back an answer that quoted one word of a several-word
+  respelling ("jin-PING"), the dictionary's reading it had been handed, or
+  "T-shirt". And a batch sent back twice stopped the run with the same
+  twenty names at the head of the next one, for good. Quoting what it was
+  handed is allowed, only the respelling's own shape is refused, and a
+  batch sent back twice is written off as "unsure" so the run goes on. The
+  heard run writes off one name the voice chokes on the same way, and
+  stops at two failures in a row (a voice that is down).
+- A verdict now also carries the letters that were heard: if the joining
+  rules or the plain list change under the same respelling, "Sounds right"
+  no longer retires it.
+- "Hear every name" no longer starts while the compare run is going; a
+  second look writes only the flags that changed, not 1,800 rows.
+- The heard test passed for the wrong reason (it used Detroit and never
+  looked at what was sent). It now asserts the two texts.
+
+**Cost.** Estimated, not measured: about 15 cents for Hermione to read
+1,800 names on Haiku 5.5, and three to five hours of the always-on worker
+for the heard pass.
+
+**Tests.** `tests/test_pronounce_flags_707.py` (29). `tests/test_egan_580.py`
+no longer assumes nobody is waiting.
+
+**Not verified.** Nothing here was heard: this container has no GPU, so
+the heard pass and In a sentence ran only against a stand-in voice. Hermione
+has never been called - no key here and it is unsigned - so whether Haiku's
+flags are any good against the owner's ear is unknown, and is exactly what
+the verdicts will show. The code checks were run on eight names from the
+skill's tables, not on the production list; how many of its 1,800 rows they
+flag is unseen. Scoring is on the bare word because the recogniser hears a
+whole sentence as one string; a name garbled only inside a sentence, or
+only on some seeds, is found by neither check.

@@ -6325,12 +6325,16 @@ async def admin_pronunciations(request: Request) -> dict:
         if row["name"] in checks:
             row["wikipedia"] = checks[row["name"]]
     _attach_voice_checks(bank, rows, "name")
+    import pronounce_flags
     import voice_check
 
+    # Which are worth a listen, and what an admin heard (§707).
+    counts = pronounce_flags.attach(bank, rows)
     return {"pronunciations": rows,
             "wikipedia": {"enabled": wiki_pronounce.enabled(),
                           **dict(wiki_pronounce.STATE)},
-            "hearing": dict(voice_check.STATE)}
+            "hearing": dict(voice_check.STATE),
+            "flagging": {**pronounce_flags.state(bank), "counts": counts}}
 
 
 def _attach_voice_checks(bank, rows: list, field: str) -> None:
@@ -6364,6 +6368,74 @@ async def admin_hear_pronunciation(req: HearRequest, request: Request) -> dict:
     nothing in the lexicon."""
     _require_admin(request)
     return await _hear(req.name)
+
+
+class FlagRunRequest(BaseModel):
+    #: Also hear the unheard names, respelled and as spelled (the voice).
+    hear: bool = False
+    #: Also have Hermione read the names it has not (a model, a few cents).
+    agent: bool = False
+
+
+class VerdictRequest(BaseModel):
+    name: str = Field(..., min_length=1, max_length=60)
+    #: "right", "wrong", or "" to take a verdict back.
+    verdict: str = Field("", max_length=10)
+
+
+@app.post("/api/admin/pronunciations/flags")
+async def admin_flag_pronunciations(req: FlagRunRequest, request: Request) -> dict:
+    """Find the respellings worth a listen (§707, `pronounce_flags.py`):
+    code reads every one now; `hear` and `agent` start the voice's and
+    Hermione's reads in the background. Changes no respelling."""
+    _require_admin(request)
+    import pronounce_flags
+
+    bank = voice_bank.bank()
+    out = {"code": await asyncio.to_thread(pronounce_flags.run_code, bank)}
+    if req.hear:
+        out["hear_queued"] = pronounce_flags.hear_in_background(bank)
+    if req.agent:
+        status = pronounce_flags.agent_status()
+        out["agent_queued"] = (pronounce_flags.read_in_background(bank, SCRIPT_CACHE)
+                               if status["may_run"] else 0)
+        out["agent_why_not"] = status["why_not"]
+    out["state"] = pronounce_flags.state(bank)
+    return out
+
+
+@app.post("/api/admin/pronunciations/verdict")
+async def admin_pronunciation_verdict(req: VerdictRequest, request: Request) -> dict:
+    """What an admin heard of one name's respelling as it stands (§707):
+    "right" retires its flags, "wrong" keeps it in the queue until the
+    respelling changes. The respelling itself is untouched."""
+    _require_admin(request)
+    import pronounce_flags
+
+    try:
+        return pronounce_flags.verdict(voice_bank.bank(), req.name.strip(),
+                                       req.verdict.strip())
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.post("/api/admin/pronunciations/hear-sentence")
+async def admin_hear_in_sentence(req: HearRequest, request: Request) -> dict:
+    """Say one name inside a sentence, as an episode would (§707): the
+    sentence it was last met in, else a fixed one. A word alone is where
+    this voice garbles most, so this is the audio to judge by. Keeps
+    nothing."""
+    _require_admin(request)
+    import pronounce_flags
+    import voice_check
+
+    try:
+        return await pronounce_flags.hear_in_sentence(req.name.strip(), SCRIPT_CACHE)
+    except voice_check.VoiceCheckUnavailable as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except Exception as exc:  # noqa: BLE001 - the voice's own words
+        raise HTTPException(status_code=502, detail=(
+            f"The voice could not be heard: {exc}")[:400]) from exc
 
 
 @app.post("/api/admin/pronunciations/hear-all")
