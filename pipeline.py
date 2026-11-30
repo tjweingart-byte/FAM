@@ -372,6 +372,8 @@ class GenerationStats:
     #: would ask for. Drives the one-tap suggestion in Go Deeper; empty when
     #: the model named none.
     thread: str = ""
+    #: The episode's other loose ends (§705), for Go Deeper beside `thread`.
+    threads: tuple = ()
     #: What this episode consumed. Copied off ScriptNotes when generation
     #: finishes, because `stats` is the object that reaches the endpoint and
     #: the endpoint is the only place that knows *whose* episode this was.
@@ -1165,8 +1167,8 @@ class PodcastPipeline:
         player would stop asking, holding the wrong name. A card naming an
         episode (`_episode_blurb`) wants the kept row and does not pass it.
         """
-        empty = {"thread": "", "title": "", "title_final": False, "summary": "",
-                 "sourced_at": 0.0, "explicit": False, "subject": ""}
+        empty = {"thread": "", "threads": [], "title": "", "title_final": False,
+                 "summary": "", "sourced_at": 0.0, "explicit": False, "subject": ""}
         if not is_shareable(plan.query):
             return empty
         key = await self._cache_key(plan) if self.cache else ""
@@ -1189,6 +1191,8 @@ class PodcastPipeline:
             return out
         if self.cache:
             out["thread"] = self.cache.thread(key) or ""
+            # The other ways down (§705), for Go Deeper's further chips.
+            out["threads"] = list(getattr(self.cache, "threads", lambda _k: ())(key) or ())
             stored = getattr(self.cache, "title", lambda _k: "")(key)
             if stored:
                 out["title"], out["title_final"] = stored, True
@@ -1918,6 +1922,7 @@ class PodcastPipeline:
                 break  # the top-up produced nothing; stop asking
 
         stats.thread = notes.thread
+        stats.threads = tuple(getattr(notes, "threads", ()) or ())
         stats.title = notes.title
         stats.summary = notes.summary
         # The writer's own name replaces the brief's provisional one, on the
@@ -2008,6 +2013,8 @@ class PodcastPipeline:
             node = categorizer.settle(notes, plan.query)
             if node:
                 extra["category_node"] = node
+            if stats.threads:
+                extra["threads"] = stats.threads
             self.cache.put(key, stats.script, ttl, plan.query, stats.thread,
                            plan.minutes, bucket, sources, self.author,
                            stats.title, **extra)

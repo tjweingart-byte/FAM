@@ -1702,6 +1702,14 @@
   .deeper-len{ transition:background-color var(--dur-colour) var(--ease-out), border-color var(--dur-colour) var(--ease-out),
     color var(--dur-colour) var(--ease-out); }
   .deeper-chip .chip-line{ display:block; }
+  /* The episode's other loose ends (§705): more ways down, quieter than the
+     lead chip - a hairline instead of copper, one line each. */
+  .deeper-threads{ display:flex; flex-direction:column; gap:6px; margin:-4px 0 10px; }
+  .deeper-threads:empty{ display:none; }
+  .deeper-thread{ display:block; width:100%; text-align:left; padding:9px 14px;
+    border-radius:12px; background:var(--surface); border:1px solid var(--border-strong);
+    color:var(--text); font-family:'Geist',sans-serif; font-size:12px;
+    font-weight:500; line-height:1.35; cursor:pointer; }
   @media (prefers-reduced-motion: reduce){ .deeper-len{ transition:none; } }
   .deeper-chip .chip-label{
     display:block; font-family:'Geist Mono', monospace; font-size:8px;
@@ -6052,6 +6060,8 @@
           <div class="modal-title">Go deeper</div>
           <div class="gc-label" style="margin-bottom:8px;">Ask a follow-up, or steer where this goes next</div>
           <button class="deeper-chip" id="goDeeperSuggestion" style="display:none;" onclick="useThreadSuggestion()"></button>
+          <!-- The episode's other loose ends (§705): more ways down. -->
+          <div class="deeper-threads" id="goDeeperThreads"></div>
           <input class="modal-input" id="goDeeperInput" data-enter="goDeeperGo" type="text" autocomplete="off" autocorrect="on" autocapitalize="sentences" spellcheck="true" data-autocorrect placeholder="Or type your own follow-up">
           <!-- How long the follow-up runs. Chosen here rather than inherited
                from the search length, because a follow-up is asked from every
@@ -12151,6 +12161,9 @@
   // response headers have gone - so it is fetched separately, from the cache,
   // at no token cost. Missing is normal and falls back to the empty field.
   var episodeThread = "";
+  //: The episode's other loose ends (`threads`, §705): Go Deeper offers them
+  //: under the lead suggestion, so the listener picks which way down.
+  var episodeThreads = [];
   //: The episode's own name, off the model's trailing `<<TITLE:>>` line. Read
   //: from the cache beside the thread, so one request answers both.
   var episodeTitle = "";
@@ -12170,6 +12183,7 @@
     episodeReplay = !!replay;
     episodeStamp = query + "|" + minutes + "|" + (context || "") + "|" + (reading || "");
     episodeThread = "";
+    episodeThreads = [];
     episodeTitle = "";
     episodeTitleFinal = false;
     episodeExplicit = false;
@@ -12206,6 +12220,7 @@
         if(!data || stamp !== episodeStamp) return;
         if(data.thread && !episodeThread){
           episodeThread = data.thread;
+          if(data.threads && data.threads.length) episodeThreads = data.threads.slice(0, 3);
           showThreadSuggestion();
         }
         // The episode's own name, off the same call and the same marker
@@ -12559,8 +12574,32 @@
   //: The thread of the episode a Go Deeper was opened *on*, when that is not
   //: the player's - an Explore card or a shared card.
   var goDeeperThreadOverride = "";
+  var goDeeperThreadsOverride = [];
   function goDeeperThread(){
     return goDeeperBaseOverride ? goDeeperThreadOverride : episodeThread;
+  }
+  //: The other loose ends on offer, none the lead line again.
+  function goDeeperThreads(){
+    var lead = goDeeperThread();
+    var list = goDeeperBaseOverride ? goDeeperThreadsOverride : episodeThreads;
+    return (list || []).filter(function(t){ return t && t !== lead; }).slice(0, 3);
+  }
+  function showOtherThreads(){
+    var box = document.getElementById("goDeeperThreads");
+    if(!box) return;
+    var list = goDeeperThread() ? goDeeperThreads() : [];
+    box.innerHTML = list.map(function(t, i){
+      return '<button class="deeper-thread" data-thread="' + i + '">' + escapeHtml(t) + '</button>';
+    }).join("");
+    Array.prototype.forEach.call(box.querySelectorAll(".deeper-thread"), function(b){
+      b.onclick = function(){ useOtherThread(list[+b.getAttribute("data-thread")]); };
+    });
+  }
+  // One of the other ways down, sent as FAM's own suggestion is: as written.
+  function useOtherThread(text){
+    if(!text) return;
+    document.getElementById("goDeeperInput").value = text;
+    confirmGoDeeper(text);
   }
   function goDeeperFallback(){
     var key = getGoDeeperBaseKey(goDeeperContext);
@@ -12596,6 +12635,7 @@
     }
     var was = goDeeperShown;
     goDeeperShown = text || "";
+    showOtherThreads();
     if(!text){ chip.style.display = "none"; return; }
     // The label changes at once; FAM's line writes itself in where the old
     // one was (go-deeper-box: B, §643) - only a line that changed, in a box
@@ -15818,6 +15858,7 @@
     goDeeperContext = context;
     goDeeperBaseOverride = null;
     goDeeperThreadOverride = "";
+    goDeeperThreadsOverride = [];
     showGoDeeperModal(0);
     fetchEpisodeThread();   // still generating? fill the chip when it lands
     fetchEpisodeSources();  // and say what it was built on, once it exists
@@ -15833,6 +15874,7 @@
     goDeeperContext = context;
     goDeeperBaseOverride = key;
     goDeeperThreadOverride = thread || "";
+    goDeeperThreadsOverride = [];
     showGoDeeperModal(ep.minutes);
     if(goDeeperThreadOverride) return;
     fetch("/api/next?q=" + encodeURIComponent(ep.query)
@@ -15842,6 +15884,7 @@
         // Still the Go Deeper this was asked for, and still open.
         if(!d || !d.thread || goDeeperBaseOverride !== key) return;
         goDeeperThreadOverride = d.thread;
+        goDeeperThreadsOverride = (d.threads || []).slice(0, 3);
         showThreadSuggestion();
       })
       .catch(function(){ /* the title-built suggestion stands */ });
@@ -15850,7 +15893,8 @@
     document.getElementById("goDeeperOverlay").classList.remove("active");
     // A card's base only ever applies to the one Go Deeper it opened.
     // Cleared after the confirm has read it (`closeGoDeeper` runs inside it).
-    setTimeout(function(){ goDeeperBaseOverride = null; goDeeperThreadOverride = ""; }, 0);
+    setTimeout(function(){ goDeeperBaseOverride = null; goDeeperThreadOverride = "";
+                           goDeeperThreadsOverride = []; }, 0);
   }
   // `offered`: the suggestion's words as they were seen (the chip).
   function confirmGoDeeper(offered){

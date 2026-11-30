@@ -14214,30 +14214,60 @@ def _heard_before(user: str, context: str, episode: str = "") -> str:
     most recent row carrying that title. "" when neither finds it, and the
     follow-up is written from the title alone, as before.
     """
+    said, _ = _parent_episode(user, context, episode)
+    return said
+
+
+def _parent_key(user: str, context: str, episode: str = "") -> str:
+    """The cache key of the episode a Go Deeper follows, or "" (see
+    `_heard_before`). May raise; its callers catch."""
+    key = ""
+    if episode and parse_episode_id(episode) is not None:
+        key = SCRIPT_CACHE.resolve_episode(episode)
+    if not key and user and context:
+        wanted = " ".join(context.split()).casefold()
+        for row in SAVED.history(user, limit=40):
+            if wanted not in (row["title"].casefold(), row["query"].casefold()):
+                continue
+            if row["episode"]:
+                key = SCRIPT_CACHE.resolve_episode(row["episode"])
+            if not key:
+                key = _episode_key(_validated_plan(
+                    row["query"], row["minutes"], row["context"])) or ""
+            break
+    return key or ""
+
+
+#: At most this many of a parent's web addresses are carried to its Go Deeper.
+HEARD_SOURCES = 40
+
+
+def _parent_episode(user: str, context: str, episode: str = "") -> tuple:
+    """(what the episode a Go Deeper follows said, the web addresses it was
+    written from) - ("", ()) when it cannot be found (§693, §705).
+
+    The addresses come from its stored provenance (`cache.sources`), so the
+    follow-up's search can put those articles last and be written from what
+    the parent never read. Never writes, never calls a model."""
     try:
-        key = ""
-        if episode and parse_episode_id(episode) is not None:
-            key = SCRIPT_CACHE.resolve_episode(episode)
-        if not key and user and context:
-            wanted = " ".join(context.split()).casefold()
-            for row in SAVED.history(user, limit=40):
-                if wanted not in (row["title"].casefold(), row["query"].casefold()):
-                    continue
-                if row["episode"]:
-                    key = SCRIPT_CACHE.resolve_episode(row["episode"])
-                if not key:
-                    key = _episode_key(_validated_plan(
-                        row["query"], row["minutes"], row["context"])) or ""
-                break
+        key = _parent_key(user, context, episode)
         if not key:
-            return ""
-        return " ".join(SCRIPT_CACHE.script(key))[:HEARD_CHARS].strip()
+            return "", ()
+        said = " ".join(SCRIPT_CACHE.script(key))[:HEARD_CHARS].strip()
+        urls: list[str] = []
+        try:
+            stored = provenance_mod.Provenance.from_json(SCRIPT_CACHE.sources(key))
+            urls = [i.url for i in stored.items if getattr(i, "url", "")]
+        except Exception:  # noqa: BLE001 - the script alone still helps
+            log.warning("could not read the sources a follow-up follows",
+                        exc_info=True)
+        return said, tuple(dict.fromkeys(urls))[:HEARD_SOURCES]
     except HTTPException:
-        return ""
+        return "", ()
     except Exception:  # noqa: BLE001 - never worth the follow-up itself
         log.exception("could not read what a follow-up follows; writing it "
                       "from the title alone")
-        return ""
+        return "", ()
 
 
 @app.get("/api/next")
@@ -14285,8 +14315,8 @@ async def next_thread(
     try:
         pipeline = _make_pipeline()
     except TTSUnavailable:
-        return {"thread": "", "title": "", "title_final": False, "summary": "",
-                "explicit": False, "subject": ""}
+        return {"thread": "", "threads": [], "title": "", "title_final": False,
+                "summary": "", "explicit": False, "subject": ""}
     # `title_final` is what lets the player ask early: the brief's title is on
     # the live track before the first word (§127), and the interface keeps
     # asking until the writer's own has replaced it.
@@ -14386,9 +14416,9 @@ async def audio(
     # A Go Deeper is written knowing what the episode it follows said, so
     # it goes past it rather than rewording it. Never for a replay.
     if plan.context and not (cached_only or episode):
-        said = _heard_before(user, plan.context, heard)
-        if said:
-            plan = dataclasses.replace(plan, heard=said)
+        said, read = _parent_episode(user, plan.context, heard)
+        if said or read:
+            plan = dataclasses.replace(plan, heard=said, heard_sources=read)
     # A reviewer took this episode down (moderation.py, §226): it plays for
     # nobody - not from a share, a rail, a replay, or written again.
     if _episode_target(q, minutes) in MODERATION.hidden_episodes():

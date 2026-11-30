@@ -42390,3 +42390,64 @@ answer for a half-typed name looks like in production - its ordering above
 all - is unseen until somebody types on a deployment with
 `OPEN_METEO_API_KEY`. The Swift was not compiled on this machine; the iOS
 workflow builds it on push.
+
+## 705. Go Deeper goes down, not across: a narrower NEXT line, more threads, new articles, no retelling (2026-11-30)
+**Asked** (the owner): "Right now, go deeper seems to be kind of repurposing
+the same information that was in the original episode. We want a go deeper
+episode to be a more specific topic attached to the original topic (kind of
+like going down a rabbit hole) but that provides new interesting information
+to the user that build on what they learned in the first episode." Nine
+ideas were brainstormed; the owner chose five: 1, 2, 3, 5 and 8.
+**Why §693 was not enough.** §693 showed the follow-up's writer and brief
+the parent's script. Three causes were left: (a) the NEXT line asked for
+"the most likely follow-up, not the most obscure one", and the likeliest
+question after a story is usually a level up or sideways - the same ground;
+(b) the follow-up's search lands near the parent's subject and returns the
+same articles, and a writer handed the same articles can only retell them;
+(c) nothing checked whether the writer obeyed "never tell it again".
+1. **The NEXT line is the way down** (`script_generator`, system prompt
+   and user prompt): one specific thing the episode touched only in passing
+   - a person, a mechanism, a precedent, a number, a place - narrower than
+   the episode, never broader, never the same subject, never simply what
+   happens next to the same story. This reverses the "likeliest, not the
+   most obscure" sentence of [next-is-prediction], at the owner's direction.
+2. **`<<THREADS: a | b | c>>`**: two or three more loose ends of the same
+   kind, written on the same trailing lines (no extra call). Extracted by
+   `extract_threads` (cleaned, scrubbed, `circles_back` against the request,
+   the briefing followed and the NEXT line, at most `MAX_THREADS` = 3),
+   stripped before speech, kept on `ScriptNotes.threads`, stored in a new
+   `threads` column (one per line; memory cache too), returned by
+   `/api/next` as `threads`. When the NEXT line circled back, the first
+   thread takes the lead. The web Go Deeper sheet shows them under the lead
+   chip (`#goDeeperThreads`, a hairline rather than copper), sent as FAM's
+   own suggestion is - as written. Old clients ignore the field.
+3. **The parent's articles go last.** `app._parent_episode` reads the
+   parent's script *and* its stored provenance's web addresses (at most
+   `HEARD_SOURCES` = 40) into `EpisodePlan.heard_sources` - never in the
+   key. `research.put_seen_last` moves those articles behind every new one
+   in `_retrieve_blocking` (first search and second look), so the packet's
+   places fill with what the parent never read. Last, never dropped: with
+   nothing new the parent's articles are still used ([ei-before-search]).
+5. **`RetellGuard`**: on a follow-up only (`plan.heard`), a sentence of six
+   or more content words, three quarters of which are in one parent
+   sentence, is not said. Named in a clause and built on, a sentence keeps
+   enough new words to pass. Drops are an /admin notice ("retell check"),
+   and a follow-up with 40% or more of its sentences dropped is a second
+   notice ("mostly retold") - a research gap a person should see. A
+   follow-up that was nothing but retelling is spoken rather than silence,
+   as the material check does.
+8. **`tools/go_deeper_eval.py`** writes episode-and-follow-up pairs through
+   the production path, tapping Go Deeper as the app does, and measures in
+   code: new words, near retell (≥50% shared with one parent sentence - what
+   got past the guard), retell drops, new articles, whether the NEXT line is
+   narrower, how many threads. `--no-seen` compares without (3); `--score`
+   scores two files for nothing. Offered by the Writing run workflow.
+Tests: `tests/test_go_deeper_705.py`.
+**Not verified.** No paid run was made (no key here), so whether follow-ups
+now *sound* deeper is unheard, and whether the writer reliably writes the
+THREADS line is unmeasured: `tools/go_deeper_eval.py` through the Writing
+run workflow answers both. The guard's thresholds (six words, 75%) are set
+on hand-made sentences, not on logged follow-ups; the eval's drop count is
+where to tune them. GDELT, the keyless last rung, does not put the parent's
+articles last. The iPhone app does not show the extra threads yet (its
+`/api/next` decoding ignores the new field); the Swift sheet is a follow-up.
