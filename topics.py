@@ -2368,7 +2368,7 @@ EVENT_KINDS = frozenset(EVENT_WEIGHT) | {IMPRESSION}
 #: rather than an archaeology project. Date-and-counter rather than a plain
 #: integer, because the useful question is nearly always "what were we running
 #: in September" and not "what was the sixth version".
-ALGO_VERSION = "2026-10-05.1"
+ALGO_VERSION = "2026-11-30.1"
 
 #: **Fatigue**: how a tile that keeps being shown and never played stops being
 #: offered quite so hard. This is the one thing impressions are allowed to do
@@ -3463,6 +3463,27 @@ def taste(events: Iterable[Event], now: Optional[float] = None,
     for tag, share in interest_shares(interests).items():
         profile[tag] = INTEREST_WEIGHT * share + max(0.0, profile.get(tag, 0.0))
     return profile
+
+
+def chosen_taste(interests: Iterable[str],
+                 now: Optional[float] = None) -> tuple:
+    """What Made for you is ranked on: **the topics a listener chose, and
+    nothing else** (§705, at the owner's direction).
+
+    Returns `(profile, familiar)` - `taste` over no events at all, and a
+    `FamiliarWords` holding no word they ever typed or played, only the
+    names of what they follow. So no search, play, finish, skip, share,
+    save, vibe or mix reaches the rail's order; nor does where they live,
+    what other listeners tap (`engagement`), a fitted order (`learned_rank`)
+    or meaning read off their history (`taste_vectors`). `build_feed` and
+    `build_section` pass exactly these two and none of those.
+
+    One function so the rail and its View more cannot drift apart, and so
+    the rule has one place a test can pin.
+    """
+    interests = list(interests or ())
+    return (taste((), now, interests),
+            FamiliarWords().naming(followed_names(interests)))
 
 
 def _parent_tag(tag: str) -> str:
@@ -5605,6 +5626,10 @@ def build_feed(store: EventStore, user_id: str, now: Optional[float] = None,
     # (§695). An interest the vocabulary cannot place is still an interest.
     own = interest_topics(interests)
     own_ids = {t.id for t in own}
+    # **Made for you is ranked on what they chose and nothing else** (§705).
+    # `profile` above - listening and all - is still what "What you missed"
+    # and Explore New read; this rail reads `chosen_profile`.
+    chosen_profile, chosen_names = chosen_taste(interests, now)
     # **The cold start, decided by measurement rather than by a flag.**
     #
     # An empty `taste` is exactly the listener `startup.py` exists for: no
@@ -5614,7 +5639,12 @@ def build_feed(store: EventStore, user_id: str, now: Optional[float] = None,
     # object - and it is strictly better than a flag, because a flag cannot
     # say whether behaviour has since arrived. One play, one search or one
     # chosen interest and this is False again for good.
-    cold = not profile and not own
+    #
+    # **Since §705 it is "nothing chosen", whatever they have played**: the
+    # rail is ranked on chosen topics alone, so a listener who follows
+    # nothing has nothing to rank on and gets the prior under "Start here"
+    # - never a rail headed "Made for you" that their listening ordered.
+    cold = not chosen_profile and not own
     startup_source = ""
     prior: dict[str, float] = {}
     if cold:
@@ -5666,30 +5696,25 @@ def build_feed(store: EventStore, user_id: str, now: Optional[float] = None,
     # What this listener has actually said, for `rank_from_history`'s broad
     # match check. Read once for the page, like the fatigue table, and off
     # the events already in hand.
-    familiar = familiar_words(events).naming(followed_names(interests))
-    # Where they say they are, folded straight into the familiar set. This is
-    # the free half of the location change and the better half: living
-    # somewhere is a complete answer to "has this listener ever been near this
-    # subject", so a story about their own town stops being damped for being
-    # a place they have never typed into a search box. `LOCAL_BOOST` is the
-    # other half and is the only part that is a thumb on the scale.
+    #
+    # **Since §705 it holds no word of theirs** - only the names of what
+    # they follow (`chosen_taste`). Where they say they are still reaches
+    # the cold start, which leads with a question about their own town; it
+    # no longer reaches a rail ranked on chosen topics.
+    familiar = chosen_names
     place = frozenset(w for w in place if w)
-    familiar = familiar | place
     # The second question, read once for the page and shared by every
     # listener on this deployment. See `ENGAGEMENT_WEIGHT` for which rails
     # are allowed to use it.
     engage = engagement_for(store, now)
-    # Meaning and a fitted order, for Made for you only (§131). Both are `{}`
-    # / None on a deployment with no model and no trained ranking, which is
-    # the page that shipped before either existed. Never on a cold start:
-    # there is no history to mean anything, and the prior is not a taste.
+    # Meaning and a fitted order (§131) no longer reach Made for you: both
+    # are read off listening - this listener's and everybody's - and the
+    # rail is ranked on chosen topics alone (§705). The post-episode grid
+    # still reads them (`rank_next_up`).
     import geography
 
     continent = geography.listener_continent(country)
     candidates = made_for_you_candidates(inventory, live_held)
-    semantic = ({} if cold
-                else taste_vectors.for_listener(events, candidates, now))
-    learned = learned_rank.active(store, now)
     wide = SECTION_SIZE * CANDIDATE_FACTOR
     # How deep the personal rails look for a written tile. Only deeper when
     # there is a cache to ask, so a caller with none ranks exactly as before.
@@ -5780,15 +5805,17 @@ def build_feed(store: EventStore, user_id: str, now: Optional[float] = None,
                 # question about their own town when they have given one.
                 picks = rank_startup(prior, seen, limit=reach,
                                      candidates=candidates,
-                                     damp=damp, familiar=familiar, local=place,
+                                     damp=damp, familiar=familiar | place,
+                                     local=place,
                                      local_topic=local_topic,
                                      engage=engage, continent=continent)
             else:
-                picks = rank_from_history(profile, seen, damp, limit=reach,
-                                          candidates=candidates,
-                                          familiar=familiar, local=place,
-                                          engage=engage, semantic=semantic,
-                                          learned=learned, continent=continent)
+                # Chosen topics alone (§705): no listening, no place, no
+                # crowd, no fitted order - see `chosen_taste`.
+                picks = rank_from_history(chosen_profile, seen, damp,
+                                          limit=reach, candidates=candidates,
+                                          familiar=familiar,
+                                          continent=continent)
         elif key == "followers":
             picks = rank_friends(store, circle, seen, damp, limit=wide, now=now,
                                  written=written, episode_info=episode_info,
@@ -5851,7 +5878,8 @@ def build_feed(store: EventStore, user_id: str, now: Optional[float] = None,
             continue
         on_page = {t.id for rail, tiles in picked.items()
                    if rail not in UNSHELVED for t in tiles}
-        fallback = _rail_fallback(key, profile, live, live_held, inventory)
+        fallback = _rail_fallback(key, chosen_profile, live, live_held,
+                                  inventory)
         # A top-up is chosen for nobody in particular, so a written tile is
         # the better filler by every measure. Only the head is asked about:
         # the fallback is the whole inventory, and one cache read per tile of
@@ -6116,14 +6144,17 @@ def build_section(store: EventStore, user_id: str, key: str,
     # say whether behaviour has since arrived. One play, one search or one
     # chosen interest and this is False again for good.
     own = interest_topics(interests) if key == "from_history" else []
-    cold = not profile and not own
+    # Made for you reads what they chose and nothing else (§705), here as on
+    # the rail; every other section keeps `profile`.
+    chosen_profile, chosen_names = chosen_taste(interests, now)
+    made_for_you = key == "from_history"
+    cold = (not chosen_profile and not own) if made_for_you else not profile
     damp = (fatigue(store.impression_occasions(user_id), _played_ids(events))
             if user_id else {})
     # The same two reads the rail does, for the same two thumbs. See the note
     # in the docstring about why their absence here was invisible.
-    familiar = (familiar_words(events).naming(followed_names(interests))
-                | frozenset(w for w in place if w))
     place = frozenset(w for w in place if w)
+    familiar = chosen_names
     engage = engagement_for(store, now)
     limit = FULL_SECTION_SIZE
     live = live_topics(now)
@@ -6165,17 +6196,17 @@ def build_section(store: EventStore, user_id: str, key: str,
             prior, _order = startup_profile(store, now)
             picks = rank_startup(prior, mine, limit=limit,
                                  candidates=candidates, damp=damp,
-                                 familiar=familiar, local=place,
+                                 familiar=familiar | place, local=place,
                                  local_topic=local_topic,
                                  engage=engage, continent=continent)
         else:
-            # The same two §131 terms the rail reads, or this screen would
-            # be a different ranking from the rail that opened it.
+            # The rail's own inputs - chosen topics alone (§705) - or this
+            # screen would be a different ranking from the rail that
+            # opened it.
             picks = rank_from_history(
-                profile, mine, damp, limit=limit, candidates=candidates,
-                familiar=familiar, local=place, engage=engage,
-                semantic=taste_vectors.for_listener(events, candidates, now),
-                learned=learned_rank.active(store, now), continent=continent)
+                chosen_profile, mine, damp, limit=limit,
+                candidates=candidates, familiar=familiar,
+                continent=continent)
     elif key == "might_like":
         picks = rank_might_like(profile, mine, damp, limit=limit)
     elif key == "missed":
@@ -6226,7 +6257,8 @@ def build_section(store: EventStore, user_id: str, key: str,
     if floors.get(key):
         picks = picks + _fill_to_minimum(
             picks, floors[key],
-            _rail_fallback(key, profile, live, live_held, inventory), mine,
+            _rail_fallback(key, chosen_profile if made_for_you else profile,
+                           live, live_held, inventory), mine,
             max_per_facet=cap if key == "from_history" else 0)
     section = {
         "key": key,

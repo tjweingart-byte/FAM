@@ -51,6 +51,19 @@ FINGERPRINT = OUT / "fingerprint.txt"
 #: What changed, newest first. The first entry's version must be
 #: `topics.ALGO_VERSION` - add one whenever that moves.
 CHANGES: list[tuple[str, str, list[str]]] = [
+    ("2026-11-30.1", "§705", [
+        "Made for you is ranked on the topics a listener chose and nothing "
+        "else. Listening, searches, shares, saves, vibes and mixes no "
+        "longer move it; nor does where they live, what other listeners "
+        "tap, the learned re-ranker or the meaning match.",
+        "A listener who follows nothing gets Start here, whatever they "
+        "have played.",
+        "Still applied: nothing already heard, nothing marked Not "
+        "interested, fatigue for a tile shown and never taken, freshness "
+        "and the variety cap.",
+        "The signal weights still feed the other surfaces: What you "
+        "missed, Explore, the post-episode grid and the profile.",
+    ]),
     ("2026-10-05.1", "§202", [
         "Taste is a subject tree: the most specific subject an episode is "
         "about takes the whole signal, each heading above it "
@@ -104,7 +117,7 @@ CONSTANTS: list[tuple[str, str]] = [
 
 #: The functions whose source decides what Made for you shows.
 FUNCTIONS = (
-    "taste", "tag_shares", "lineage", "interest_shares", "_tags_for_interest",
+    "taste", "chosen_taste", "tag_shares", "lineage", "interest_shares", "_tags_for_interest",
     "taste_tree", "tag_weight", "topic_tags", "_affinity", "fatigue",
     "engagement", "rank_from_history", "_off_subject", "_is_broad_match",
     "_subject_is_familiar", "_semantically_near", "_follows_markets",
@@ -185,8 +198,10 @@ def worked_example() -> dict:
         ]
         events = [T.Event("example", kind, "", text, T.tags_for_text(text),
                           at=now - ago * day) for kind, text, ago in said]
-        interests = ["culture"]
-        profile = T.taste(events, now, interests)
+        interests = ["Cincinnati Bengals", "culture"]
+        # What Made for you is ranked on: what was chosen, alone (§705).
+        # `events` are printed as what was logged and move nothing here.
+        profile, _names = T.chosen_taste(interests, now)
         tiles = [
             ("Bengals injury report before Sunday",
              "cincinnati bengals injury report before sunday", ("sports",)),
@@ -248,20 +263,22 @@ def outline(f: dict) -> list[tuple[str, str, list[str]]]:
         ("What Made for you is",
          "The first rail on myFAM, chosen for one listener from two "
          "inventories: today's live stories and the evergreen bank.",
-         ["Built on every page load, never stored - a pure query over the "
-          "listener's own event log.",
+         ["Ranked on the topics the listener chose to follow and on nothing "
+          "else - not what they played, searched, shared, saved or vibed.",
+          "Built on every page load, never stored.",
           "Trending chooses first, from the world, and Made for you never "
           "shows what Trending holds.",
           "Nothing on the page generates an episode: tiles are a title and "
           "an angle, written on tap."]),
         ("1. The taste profile",
-         "Every action is logged with the subjects of what it was about. "
-         "Each kind of action has a weight.",
-         [f"A signal halves every {f['half_life_days']:g} days.",
-          "Behaviour is scaled so the strongest subject is 1.0.",
-          f"Chosen interests are then added at {c['INTEREST_WEIGHT']:g}, "
-          "constant: never decayed, never outvoted, never lowered by a "
-          "skip. They are the part a listener controls on purpose.",
+         "Made for you reads one thing: the topics chosen at sign-up and "
+         "in Settings. Each is held at a constant weight.",
+         [f"Each chosen topic counts {c['INTEREST_WEIGHT']:g}, constant: "
+          "never decayed, never outvoted, never lowered by a skip.",
+          "Every action is still logged with a weight (the table below) "
+          f"and halves every {f['half_life_days']:g} days - that listening "
+          "profile orders What you missed, Explore, the post-episode grid "
+          "and the profile's interests, and never Made for you.",
           "Impressions (a tile being shown) are never taste."]),
         ("2. A tree, not a list",
          "Subjects live in a category tree with no depth limit: "
@@ -282,17 +299,18 @@ def outline(f: dict) -> list[tuple[str, str, list[str]]]:
           f"category {c['CATEGORY_DEPTH_WEIGHT']:g} to the power of its "
           "depth - so a story on the specific subject beats one on its "
           "heading.",
-          "Plus a meaning match (embeddings) where the model is installed.",
+          f"Plus {T.FOLLOWED_NAME_AFFINITY:g} when the tile says a chosen "
+          "topic by name.",
           f"x fatigue, x freshness (1 + {c['FRESHNESS_BOOST']:g} x push, "
-          f"live only), x local {c['LOCAL_BOOST']:g}, x engagement "
-          f"({c['ENGAGEMENT_FLOOR']:g}-{c['ENGAGEMENT_CEILING']:g}).",
+          "live only). No local, engagement or meaning term on this rail.",
           f"Kept only above {c['RELEVANCE_FLOOR']:g}."]),
         ("4. What is never offered",
          "Exclusions, applied before or instead of a score.",
          ["Anything the listener has already heard (a moved-on live story "
-          "comes back as a 'what's new' follow-up).",
+          "comes back as a 'what's new' follow-up), or marked Not "
+          "interested.",
           "A live story that names nothing they follow - only the heading "
-          "matches, no word they used, no near paraphrase.",
+          "matches.",
           "A minor-league game on another continent, unless they follow "
           "the team or league.",
           "Anything Trending or 'What you missed' already holds."]),
@@ -301,16 +319,18 @@ def outline(f: dict) -> list[tuple[str, str, list[str]]]:
          [f"Already-written episodes go first, {c['READY_REACH']} deep.",
           f"At most {c['MAX_PER_FACET']} tiles per heading - strictly.",
           f"Topped up to {c['SECTION_SIZE']} from evergreen tiles by "
-          "affinity - never from the live pool.",
-          "A learned re-ranker may reorder what cleared the floor, only if "
-          "one has been trained and beat the hand order."]),
+          "affinity to the chosen topics - never from the live pool.",
+          "Stories that name a chosen topic lead, then a tile composed for "
+          "each chosen topic."]),
         ("6. A brand-new listener",
-         "With no actions and no interests, the profile is a prior.",
+         "With no chosen topics, there is nothing to rank on: the rail is "
+         "headed Start here and ordered by a prior.",
          ["Headings ranked by what everyone plays, each "
           f"{c['STARTUP_PRIOR_STEP']:g} lower than the one above.",
           "The startup questions lead, a local one first if they gave a "
           "town.",
-          "One play, search or chosen interest replaces the prior for good."]),
+          "Choosing one topic replaces the prior for good; listening "
+          "alone does not."]),
     ]
 
 
@@ -330,13 +350,15 @@ def build_markdown(f: dict) -> str:
             out.append("")
     ex = f["example"]
     out.append("## Worked example: a Bengals fan\n")
-    out.append("What they did (weight x decay):\n")
+    out.append("What they did (weight x decay) - logged, and since §705 "
+               "none of it moves Made for you:\n")
     out.append("| Action | Text | Days ago | Weight | After decay |\n"
                "|---|---|---:|---:|---:|")
     out.extend(f"| {s['kind']} | {s['text']} | {s['days_ago']:g} | "
                f"{s['weight']:g} | {s['decayed']:g} |" for s in ex["said"])
-    out.append(f"\nChosen interest: {', '.join(ex['interests'])}.\n")
-    out.append("Their profile as a tree:\n\n```")
+    out.append(f"\nChosen topics: {', '.join(ex['interests'])}.\n")
+    out.append("What Made for you ranks on - the chosen topics alone, as a "
+               "tree:\n\n```")
     out.extend(_tree_lines(ex["tree"]))
     out.append("```\n")
     out.append("How six tiles score (affinity, before the multipliers):\n")
@@ -475,10 +497,11 @@ def build_pdf(f: dict, path: Path) -> None:
     story.append(table(rows, [0.9 * inch, 3.1 * inch, 0.8 * inch,
                               0.75 * inch, 0.95 * inch], numeric=(2, 3, 4)))
     story += [Spacer(1, 8),
-              Paragraph(f"Chosen interest: <b>{', '.join(ex['interests'])}"
-                        "</b> - held constant on top of everything else.",
+              Paragraph(f"Chosen topics: <b>{', '.join(ex['interests'])}"
+                        "</b> - the only thing Made for you is ranked on. "
+                        "The actions above are logged and do not move it.",
                         body),
-              Paragraph("Their profile, as the tree it is:", body)]
+              Paragraph("What the rail ranks on, as the tree it is:", body)]
     story += [Paragraph(line.replace(" ", "&nbsp;"), mono)
               for line in _tree_lines(ex["tree"])]
     story += [Spacer(1, 8),
@@ -604,8 +627,8 @@ def build_deck(f: dict, path: Path) -> None:
     s = slide(dark=True)
     text(s, 0.8, 2.3, 11.5, 1.4, "How Made for you chooses", 48, WHITE,
          True, HEAD)
-    text(s, 0.8, 3.6, 11.5, 1.0, "A listener's taste profile, and the "
-         "ranking built on it", 22, "#ABA3C4")
+    text(s, 0.8, 3.6, 11.5, 1.0, "The topics a listener chose, and the "
+         "ranking built on them alone", 22, "#ABA3C4")
     text(s, 0.8, 6.4, 11.5, 0.5, f"ALGO_VERSION {f['version']}  ·  "
          "generated from the code by tools/algorithm_docs.py", 12, "#8A83A0")
     s.notes_slide.notes_text_frame.text = (
@@ -613,9 +636,9 @@ def build_deck(f: dict, path: Path) -> None:
 
     # 2. The pipeline at a glance
     s = slide()
-    title(s, "Four steps from what you did to what you see")
-    steps = [("1", "Taste", "Your actions and chosen interests become a "
-              "weighted subject tree"),
+    title(s, "Four steps from what you chose to what you see")
+    steps = [("1", "Topics", "The topics you chose to follow become a "
+              "weighted subject tree - nothing you played is in it"),
              ("2", "Score", "Every tile is matched against that tree, "
               "specific subjects counting most"),
              ("3", "Filter", "Heard, off-subject and far minor-league "
@@ -632,7 +655,7 @@ def build_deck(f: dict, path: Path) -> None:
 
     # 3. The signals
     s = slide()
-    title(s, "Every action carries a weight")
+    title(s, "Every action carries a weight - off this rail")
     weights = f["weights"]
     top = max(w for _k, w, _ in weights)
     for i, (k, w, what) in enumerate(weights):
@@ -648,22 +671,22 @@ def build_deck(f: dict, path: Path) -> None:
         bar.line.fill.background()
         text(s, 2.4 + width, y, 0.9, 0.45, f"{w:g}", 16, INK, True)
         text(s, 7.9, y, 4.9, 0.45, what, 13, MUTED)
-    text(s, 0.6, 6.85, 12, 0.4, f"Each signal halves every "
-         f"{f['half_life_days']:g} days. Impressions are never taste.",
+    text(s, 0.6, 6.85, 12, 0.4, "These order What you missed, Explore and "
+         "the post-episode grid. Made for you reads chosen topics only.",
          13, MUTED)
 
     # 4. Interests are constant
     s = slide()
-    title(s, "Your chosen interests never fade")
+    title(s, "Your chosen topics are the whole of it")
     card(s, 0.6, 1.8, 5.6, 4.6, "#FCEDE9")
     text(s, 1.0, 2.1, 4.8, 1.4, f"{c['INTEREST_WEIGHT']:g}", 72, CORAL,
          True, HEAD)
-    text(s, 1.0, 3.6, 4.8, 2.6, "added to every chosen interest after "
-         "your listening is scaled to a peak of 1.0 - on day one and in "
-         "year two alike", 18, INK)
+    text(s, 1.0, 3.6, 4.8, 2.6, "held on every chosen topic - on day one "
+         "and in year two alike. Nothing else is in Made for you's "
+         "profile", 18, INK)
     bullets(s, 6.8, 1.9, 6.0, 4.6, [
-        "Never decays and is never outvoted by listening",
-        "A skip cannot take it below that floor",
+        "Never decays; listening neither adds to it nor outvotes it",
+        "A skip cannot lower it",
         "The eight headings and named subjects from the interests page "
         "both count",
         "Choosing NFL also lifts American football and sport, through "
@@ -695,16 +718,17 @@ def build_deck(f: dict, path: Path) -> None:
     s = slide()
     title(s, "How one tile is scored")
     card(s, 0.6, 1.7, 12.1, 1.3, "#F3F1F7")
-    text(s, 0.95, 1.95, 11.5, 0.9, "(affinity + meaning) × fatigue "
-         "× freshness × local × engagement", 19, INK, True,
+    text(s, 0.95, 1.95, 11.5, 0.9, "(affinity + named topic) × fatigue "
+         "× freshness", 19, INK, True,
          "Courier New")
     factors = [
         ("Affinity", "Σ taste × specificity ÷ √tags"),
         ("Freshness", f"1 + {c['FRESHNESS_BOOST']:g} × push (live only)"),
         ("Fatigue", f"down to {c['FATIGUE_FLOOR']:g} if ignored"),
-        ("Local", f"×{c['LOCAL_BOOST']:g} for your town"),
-        ("Engagement", f"{c['ENGAGEMENT_FLOOR']:g}-"
-                       f"{c['ENGAGEMENT_CEILING']:g}, global tap rate"),
+        ("Named topic", f"+{T.FOLLOWED_NAME_AFFINITY:g} when the tile "
+                        "says one you chose"),
+        ("Not on this rail", "listening, your town, tap rates, "
+                             "meaning match"),
         ("Floor", f"kept only above {c['RELEVANCE_FLOOR']:g}"),
     ]
     for i, (head, words) in enumerate(factors):

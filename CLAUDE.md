@@ -225,9 +225,9 @@ ends in an ID; `grep -n 'rule:ID' docs/claude/*.md` jumps to the full text.
 - **Made for you**: subjects and familiar words vouch only in their own
   field; variety never gives way (≤2 per heading, capped top-up); no
   minor-league game from another continent unless followed; market moves on
-  any money taste; ranks every held story. Weights: search 1.5, play 1,
-  finish 1.5, skip -0.5, pick 2.2, share 2, save 2, vibe 2.5, mix add 2,
-  not interested -1.5. [mfy-field-variety]
+  any money taste; ranks every held story. [mfy-field-variety]
+- **Made for you ranks on chosen topics alone** (§705): no listening,
+  place, crowd, learned order; none: Start here. [mfy-chosen-only]
 - **Taste is a subject tree**: the most specific subject takes the
   whole signal, each heading above `ANCESTOR_SHARE` per level; major-league
   teams seeded under their leagues, never one whose name is also an everyday

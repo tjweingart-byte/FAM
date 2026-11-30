@@ -159,10 +159,10 @@ def test_a_play_is_read_as_the_tile_it_played(encoder):
 
 
 def test_every_surface_that_ranks_made_for_you_passes_it(encoder, tmp_path, monkeypatch):
-    """The rail, its View more screen and the post-episode popup are one
-    ranking (the rule `build_section` exists to keep), so all three have to
-    hand it the same semantic term - one that forgot would be a second
-    answer to the same question."""
+    """**Since §705 only the post-episode popup passes it.** Made for you
+    and its View more are ranked on the chosen topics alone, so both hand
+    the ranker no semantic term - and must agree in that, or the screen
+    would be a second answer to the rail's question."""
     store = T.EventStore(str(tmp_path / "e.db"))
     store.record(searched("what is the fed doing about interest rates", at=1000.0))
     seen = []
@@ -173,12 +173,13 @@ def test_every_surface_that_ranks_made_for_you_passes_it(encoder, tmp_path, monk
         return real(*args, **kwargs)
 
     monkeypatch.setattr(T, "rank_from_history", spy)
-    T.build_feed(store, "u", now=2000.0, floors={})
-    T.build_section(store, "u", "from_history", now=2000.0, floors={})
+    T.build_feed(store, "u", now=2000.0, floors={}, interests=("money",))
+    T.build_section(store, "u", "from_history", now=2000.0, floors={},
+                    interests=("money",))
     T.rank_next_up(store, "u", now=2000.0)
     assert len(seen) == 3
-    for semantic in seen:
-        assert semantic.get("fed-next-move", 0) > 0
+    assert seen[0] == {} and seen[1] == {}
+    assert seen[2].get("fed-next-move", 0) > 0
     assert store.algo_stamp().endswith("+sem")
 
 

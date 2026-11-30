@@ -233,12 +233,17 @@ def test_one_real_signal_and_the_ranker_takes_over(store):
     """
     store.record(T.Event("listener", "complete", "su-sports", "sport",
                          T.tags_for_id("su-sports")))
+    # **Since §705 the signal is a chosen topic.** Made for you is ranked
+    # on what they chose and nothing else, so a play alone leaves the prior
+    # standing and choosing "sports" is what takes it down.
     feed = T.build_feed(store, "listener", interests=(), floors={})
+    assert feed["taste_source"] == "startup"
+    feed = T.build_feed(store, "listener", interests=("sports",), floors={})
     assert feed["taste_source"] == "taste"
     ids = [t["id"] for t in feed["sections"][0]["topics"]]
     assert ids, "a listener with taste still gets a rail"
     assert not any(i.startswith(startup.ID_PREFIX) for i in ids), ids
-    # And what it took over with is about the facet they actually played.
+    # And what it took over with is about the facet they chose.
     assert any("sports" in T.BANK_BY_ID[i].tags for i in ids if i in T.BANK_BY_ID)
 
 
@@ -410,8 +415,12 @@ def test_the_prior_cannot_confirm_its_own_guess(store):
     after, source = T.startup_profile(store)
     assert after == before, "startup plays voted on what the next stranger sees"
     assert source == "default", "the crowd signal is still unmeasured"
-    # But the listener who played it is no longer a cold start.
-    assert T.build_feed(store, "a-stranger", floors={})["taste_source"] == "taste"
+    # The play still enters their own listening profile in full - what
+    # retires the prior on Made for you since §705 is choosing a topic.
+    assert T.taste(store.for_user("a-stranger"))
+    assert T.build_feed(store, "a-stranger", floors={})["taste_source"] == "startup"
+    assert T.build_feed(store, "a-stranger", interests=("culture",),
+                        floors={})["taste_source"] == "taste"
 
 
 def test_a_startup_tile_declined_often_enough_makes_way(store):

@@ -66,8 +66,11 @@ def listened(log, text):
     log.record(T.Event("me", "complete", "", text, tags, at=now - 400))
 
 
-def made_for_you(log):
-    feed = T.build_feed(log, "me", has_account=True)   # the real floors
+def made_for_you(log, interests=()):
+    # The rail is ranked on what they chose (§705); `listened` stays in
+    # these tests as the history that must not buy a fixture either.
+    feed = T.build_feed(log, "me", has_account=True,   # the real floors
+                        interests=interests)
     return [t["title"] for s in feed["sections"] if s["key"] == "from_history"
             for t in s["topics"]]
 
@@ -79,12 +82,13 @@ def test_one_eagles_game_does_not_buy_every_football_fixture(log):
         story("slippery rock vs shepherd",
               "slippery rock vs shepherd division ii college football game"),
         story("wofford vs mercer", "wofford vs mercer football game"),
-        story("the eagles injury report", "eagles injury report this week"),
+        story("the philadelphia eagles injury report",
+              "philadelphia eagles injury report this week"),
     ])
-    made = made_for_you(log)
+    made = made_for_you(log, interests=("Philadelphia Eagles",))
     assert "Slippery Rock Vs Shepherd" not in made
     assert "Wofford Vs Mercer" not in made
-    assert made[0] == "The Eagles Injury Report", made
+    assert made[0] == "The Philadelphia Eagles Injury Report", made
     assert len(made) == T.SECTION_SIZE, "the floor still fills the rail"
 
 
@@ -103,7 +107,8 @@ def test_a_follower_of_the_subject_still_gets_the_story(log):
     listened(log, "college football playoff rankings explained")
     stories.seed([story("ohio state vs michigan",
                         "ohio state vs michigan college football game")])
-    assert "Ohio State Vs Michigan" in made_for_you(log)
+    assert "Ohio State Vs Michigan" in made_for_you(
+        log, interests=("college football",))
 
 
 def test_a_field_word_is_not_familiarity(tree):

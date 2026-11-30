@@ -463,6 +463,40 @@
   rail ranks every story the pool holds (`made_for_you_candidates`), not
   only what the shared cap shows.
 
+<!-- rule:mfy-chosen-only -->
+- **Made for you is ranked on the topics a listener chose, and on nothing
+  else** *(PROBLEMS.md §705, the owner 11.30: "Right now it is influenced by
+  a lot different things (what you've listened to, vibed, etc) and not
+  enough by the interests you choose. This should be entirely determined by
+  the interests the user has selected in their bio, and not by any other
+  source")*. `topics.chosen_taste(interests)` is the rail's whole input:
+  `taste` over no events, and a `FamiliarWords` holding only the followed
+  names. `build_feed` and `build_section` (View more) hand
+  `rank_from_history`, `lead_with_interests` and the top-up exactly that.
+  **Off this rail**: every `EVENT_WEIGHT` signal (search, play, finish,
+  skip, pick, share, save, vibe, mix add, and `not_interested` as a
+  weight), the words of what they searched or played (`familiar_words`),
+  where they live (`LOCAL_BOOST`, place words), the crowd's tap rate
+  (`engagement`), the fitted order (`learned_rank`) and the meaning match
+  (`taste_vectors`). **Still applied**, because they remove or rotate a
+  tile and never bring one in: no repeats (`is_repeat`), a tile waved off
+  with Not interested, fatigue for a tile shown and never taken,
+  `ready_first`, freshness, the variety cap, `_far_minor_league`. **Nothing
+  chosen is the cold start**, whatever has been played: `cold` is "no
+  chosen profile and no composed tile", so that listener's rail is headed
+  **Start here** and ordered by the prior (which still leads with their
+  town's question) - never "Made for you" over an order their listening
+  made. This narrows `rule:mfy-field-variety` (its weights no longer reach
+  this rail; its field, variety and far-league rules stand),
+  `rule:op-taste-scoring` (`familiar_words`, the semantic near-match and
+  place no longer vouch for a live story here - a followed subject or name
+  does), `rule:dec-embedding` (the semantic term and `learned_rank` reach
+  the post-episode grid only) and `rule:op-empty-deployment` ("one play
+  retires it" - a chosen topic does, a play does not). The listening
+  profile is unchanged everywhere else: What you missed, Explore New, the
+  post-episode grid, mix recommendations, the profile's ranked interests.
+  Do not let a signal back onto this rail without asking.
+
 <!-- rule:taste-tree -->
 > **Current (PROBLEMS.md §511, the owner 11.9):** an everyday word that is a subject only inside a phrase is **never a node on its own** (`category_seed.NEVER_ALONE`: `lead` and, §512, thirty-seven more - a word a headline uses every day whose subject senses sit on different facets): never minted alone, and a one-word node already grown under it never matches (`CategoryStore.match`), so a deployed tree needs no migration. **§513, the owner 11.9: nor is any grown phrase holding one** ("world record", "power grid", "lead poisoning" - "not important categories to have"): refused at mint and left out of the tree as read (`CategoryStore.reload`; no match, no `get`, not offered by `category_near`), the row kept on disk so taking a word off the list restores them; the seed's own phrases ("super bowl", "world cup", "stock market", "supreme court"; §514 adds "nfl draft", "trade deadline", "salary cap"; §515 "world cup qualifiers", "power outage"; §516 "power grid", "world record"; §517 "nfl trade rumors") and its aliases are exempt, by name - a phrase worth keeping is seeded. `tools/categories_report.py --alone` lists the one-word nodes a deployment grew and every phrase the check leaves out.
 > **Current (PROBLEMS.md §507, the owner 11.9):** a node may also be matched by **another name** (`category_seed.ALIASES`: "lakers", "pga tour", "senate"), answered as the node with its ancestry and never a node itself. The rule for teams holds for aliases: a short name only where it means nothing but the team or subject - no "kings", "eagles", "spurs", "packers", "governor", "shutdown", and no initials another field owns ("atp", "ucl", "mls", "midterms") - and a test holds the everyday phrases out.

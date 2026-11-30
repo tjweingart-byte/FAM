@@ -42390,3 +42390,69 @@ answer for a half-typed name looks like in production - its ordering above
 all - is unseen until somebody types on a deployment with
 `OPEN_METEO_API_KEY`. The Swift was not compiled on this machine; the iOS
 workflow builds it on push.
+
+## 705. Made for you is ranked on the chosen topics alone (2026-11-30)
+
+**The owner, 11.30:** "The first thing we want to change is the weighting
+of the episodes for each person's 'made for you' rail. Right now it is
+influenced by a lot different things (what you've listened to, vibed, etc)
+and not enough by the interests you choose. This should be entirely
+determined by the interests the user has selected in their bio, and not by
+any other source, please make sure this is the case."
+
+**What reached the rail before.** `build_feed` ranked `from_history` on
+`taste(events, now, interests)` - nine weighted kinds of action, decayed
+and normalised, with the chosen interests added on top at
+`INTEREST_WEIGHT` - and five more inputs beside it: the words of every
+search and play (`familiar_words`), the listener's place (`LOCAL_BOOST`
+and the place words), everybody's tap rate (`engagement_for`), the fitted
+order (`learned_rank`) and the meaning of their history against each tile
+(`taste_vectors`). §202 made a chosen interest twice the strongest
+listening and §695 put chosen subjects in front, but both left everything
+else on the scale.
+
+**What reaches it now.** `topics.chosen_taste(interests)` returns the two
+things the rail is ranked on: `taste` over no events - so the chosen
+topics through the tree at `INTEREST_WEIGHT` and nothing else - and a
+`FamiliarWords` holding no word of the listener's, only the names of what
+they follow. `build_feed` and `build_section` (the rail's View more) pass
+those to `rank_from_history`, `lead_with_interests` and `_rail_fallback`,
+and pass no `local`, `engage`, `semantic` or `learned`. One function so
+the rail and the screen behind it cannot disagree.
+
+**What is still applied, and why it is not a second source.** No repeats,
+a tile waved off with Not interested, fatigue for a tile shown and never
+taken, `ready_first`, freshness, the variety cap and the far minor-league
+rule. Each removes or rotates a tile among what the chosen topics already
+selected; none can bring a tile onto the rail or lift a subject. If the
+owner means these gone too, fatigue is the one to ask about: without it a
+composed tile nobody taps holds its slot until it is heard.
+
+**A listener who follows nothing** is the cold start now, whatever they
+have played: `cold` is "no chosen profile and no composed tile". Their
+rail is headed Start here and ordered by the prior, as a brand-new
+listener's is. Before, one play made it "Made for you". The alternative -
+an empty rail - was not taken: `RAIL_MINIMUM` is the owner's (§127).
+
+**Unchanged.** The listening profile still orders What you missed,
+Explore New, the post-episode grid, mix recommendations and the profile's
+ranked interests; the event weights are still logged. The rail's top-up
+to four from evergreen tiles stands, now in order of the chosen topics.
+`ALGO_VERSION` is `2026-11-30.1`, and the algorithm documents say the
+rule (their worked example now follows the Bengals rather than only
+listening to them).
+
+**The preview** mirrors it (`chosenTaste` in `build_live_preview.py`).
+
+**Tests.** `tests/test_mfy_chosen_only_705.py`: two listeners with the
+same topics and opposite histories get the same rail and the same View
+more; plays, vibes and searches with no topic chosen leave Start here;
+the listener's place does not lift a tile; the call sites pass no crowd,
+learned or semantic term. Tests that pinned the old inputs now give their
+listener a chosen topic, or assert the listening profile where it still
+applies.
+
+**Not verified.** Nothing was measured on a real listener's rail: how
+many of the four tiles a typical follower's topics fill before the
+top-up is unknown here, and that - supply, not weighting - is what the
+brainstorm before this change named as the larger cause.
