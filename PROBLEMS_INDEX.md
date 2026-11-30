@@ -698,3 +698,4 @@ and `limit` = Lines.
 | 42394 | 66 | 705. Made for you is ranked on the chosen topics alone (2026-11-30) |
 | 42460 | 115 | 706. The watcher, and the rails back to a title and a direction (2026-11-30) |
 | 42575 | 56 | 707. The watcher asks GNews, Tiingo's news and the web search (2026-11-30) |
+| 42631 | 74 | 708. Made for you inside the chosen topics: the subject next door, labels, rows, and a question from listening (2026-11-30) |

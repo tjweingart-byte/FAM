@@ -50,14 +50,14 @@ daily ceiling and never the same subject twice inside its gap:
 
 * **GNews** `search` for the subject's name, most followed first
   (`WATCH_GNEWS_DAILY`, its own ledger line beside the Trending bank's).
-* **Tiingo news** for a subject in money, business or technology, or one
-  the spec calls an organisation (`WATCH_TIINGO_DAILY`). An endpoint the
-  plan refuses is not asked again that day (`rule:sweep-on-demand`).
 * **Perplexity and Parallel**, taking turns, for a subject nothing else
   found anything about (`WATCH_SEARCH_DAILY`) - the dear one, so the last.
 
+**Not Tiingo** (§708, the owner the same day: "Tiingo does not have news,
+just ticker prices"): the look written for it is removed.
+
 What they return is headlines, in the shape the copy's are, so one filter
-(`_about`), one clustering and one judge read all four. A headline is never
+(`_about`), one clustering and one judge read all three. A headline is never
 evidence: the episode is still researched on the tap.
 
 What it never does
@@ -119,11 +119,8 @@ KINDS = ("team", "person", "organisation", "place", "show", "topic")
 
 #: The places a subject is asked about, and their ledger lines
 #: (`trending_bank.BankStore.spend`, per UTC day).
-GNEWS, TIINGO, SEARCH = "gnews", "tiingo", "search"
-LEDGER = {GNEWS: "GNews watch", TIINGO: "Tiingo news watch",
-          SEARCH: "Search watch"}
-#: Headings whose subjects Tiingo's news is asked about.
-TIINGO_FACETS = frozenset({"money", "business", "tech"})
+GNEWS, SEARCH = "gnews", "search"
+LEDGER = {GNEWS: "GNews watch", SEARCH: "Search watch"}
 #: Articles asked for in one look.
 LOOK_ARTICLES = 10
 
@@ -675,7 +672,7 @@ def _spend(source: str) -> bool:
     import trending_bank
 
     s = _settings()
-    limit = {GNEWS: s.watch_gnews_daily, TIINGO: s.watch_tiingo_daily,
+    limit = {GNEWS: s.watch_gnews_daily,
              SEARCH: s.watch_search_daily}[source]
     if int(limit) <= 0:
         return False
@@ -693,21 +690,6 @@ async def ask_gnews(spec: Spec, now: float) -> list:
     found = await client.search(f'"{spec.label}"', since, LOOK_ARTICLES)
     return _recent([(a.title, a.url, _stamp(a.published_date, now), a.country)
                     for a in found.articles], now)
-
-
-async def ask_tiingo(spec: Spec, now: float) -> list:
-    import tiingo
-    from datetime import datetime, timezone
-
-    if not _spend(TIINGO):
-        return []
-    day = datetime.fromtimestamp(now - 86400.0, tz=timezone.utc).strftime("%Y-%m-%d")
-    rows = await tiingo.get("/tiingo/news", {
-        "tags": ",".join(n.replace(" ", "_") for n in spec.names[:3]),
-        "startDate": day, "limit": str(LOOK_ARTICLES), "sortBy": "publishedDate"})
-    return _recent([(str(r.get("title") or ""), str(r.get("url") or ""),
-                     _stamp(r.get("publishedDate"), now), "")
-                    for r in rows or () if isinstance(r, dict)], now)
 
 
 def _search_blocking(spec: Spec, turn: int) -> list:
@@ -746,18 +728,6 @@ async def ask_search(spec: Spec, now: float, turn: int = 0) -> list:
                     for r in results or ()], now)
 
 
-def _wants_tiingo(spec: Spec) -> bool:
-    if spec.kind == "organisation":
-        return True
-    try:
-        import topics
-
-        tags = topics._tags_for_interest(spec.label)  # noqa: SLF001
-        return any(topics._root_facet(t) in TIINGO_FACETS for t in tags)  # noqa: SLF001
-    except Exception:  # noqa: BLE001
-        return False
-
-
 def _due(looked: dict, key: str, source: str, now: float, hours: float) -> bool:
     return now - looked.get((key, source), 0.0) >= max(0.0, hours) * 3600.0
 
@@ -778,12 +748,11 @@ async def looks(specs: list, now: float, quiet: Iterable[str] = ()) -> tuple:
     is kept for. A failure is counted, recorded and never raised."""
     s = _settings()
     out: dict = {}
-    counts = {GNEWS: 0, TIINGO: 0, SEARCH: 0, "failed": 0}
+    counts = {GNEWS: 0, SEARCH: 0, "failed": 0}
     if not specs:
         return out, counts
     state = store().state()
     looked = store().looked()
-    today = time.strftime("%Y-%m-%d", time.gmtime(now))
 
     async def one(spec: Spec, source: str, call) -> None:
         try:
@@ -793,10 +762,6 @@ async def looks(specs: list, now: float, quiet: Iterable[str] = ()) -> tuple:
             detail = f"{source}: {type(exc).__name__}: {exc}"[:200]
             log.warning("watch: could not ask %s", detail)
             store().note(**{f"{source}_error": detail, f"{source}_error_at": now})
-            status = getattr(exc, "status", 0) or 0
-            if source == TIINGO and status in (401, 403, 404):
-                # The plan does not carry the endpoint: not again today.
-                store().note(tiingo_refused_day=today)
             store().note_look(spec.key, source, now, 0)
             return
         counts[source] += 1
@@ -817,17 +782,6 @@ async def looks(specs: list, now: float, quiet: Iterable[str] = ()) -> tuple:
         if _due(looked, spec.key, GNEWS, now, s.watch_gnews_hours):
             left -= 1
             await one(spec, GNEWS, ask_gnews(spec, now))
-
-    tiingo_ok = (bool(getattr(s, "tiingo_api_key", ""))
-                 and state.get("tiingo_refused_day") != today)
-    left = _per_pass(s.watch_tiingo_daily) if tiingo_ok else 0
-    for spec in specs:
-        if left <= 0 or store().state().get("tiingo_refused_day") == today:
-            break
-        if (_wants_tiingo(spec)
-                and _due(looked, spec.key, TIINGO, now, s.watch_tiingo_hours)):
-            left -= 1
-            await one(spec, TIINGO, ask_tiingo(spec, now))
 
     try:
         import research
@@ -1055,8 +1009,6 @@ def _can_ask() -> bool:
 
         if int(s.watch_gnews_daily) > 0 and gnews.available()[0]:
             return True
-        if int(s.watch_tiingo_daily) > 0 and getattr(s, "tiingo_api_key", ""):
-            return True
         return int(s.watch_search_daily) > 0 and any(
             research.backend_available(r) for r in ("perplexity", "parallel"))
     except Exception:  # noqa: BLE001
@@ -1215,8 +1167,7 @@ def _asked_today(now: float) -> dict:
     import trending_bank
 
     s = _settings()
-    limits = {GNEWS: s.watch_gnews_daily, TIINGO: s.watch_tiingo_daily,
-              SEARCH: s.watch_search_daily}
+    limits = {GNEWS: s.watch_gnews_daily, SEARCH: s.watch_search_daily}
     bank = trending_bank.store()
     return {src: {"used": bank.spent(LEDGER[src], now), "of": int(limits[src])}
             for src in limits}
@@ -1245,7 +1196,7 @@ def report(now: Optional[float] = None) -> dict:
                          > float(state.get("model_ok_at") or 0) else None),
             asked_today=_asked_today(now),
             ask_errors={src: state.get(f"{src}_error")
-                        for src in (GNEWS, TIINGO, SEARCH)
+                        for src in (GNEWS, SEARCH)
                         if state.get(f"{src}_error")},
             watching=len(snap["alive"]),
             current_events=sum(len(v) for v in snap["events"].values()))

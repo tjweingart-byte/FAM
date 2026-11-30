@@ -12385,7 +12385,7 @@ def _draw_guest_myfam(user: str, minutes: int) -> dict:
 
 
 def _draw_myfam(request: Request, user: str, minutes: int, interests: str,
-                remembers: bool) -> dict:
+                remembers: bool, shelves: bool = False) -> dict:
     """An account's myFAM, ranked and marked (see `myfam`). Synchronous and
     awaits nothing, so the endpoint draws it in a worker thread (§548); it
     reads the request's headers and nothing that needs the event loop."""
@@ -12404,7 +12404,10 @@ def _draw_myfam(request: Request, user: str, minutes: int, interests: str,
         authored=_authored_by_circle(circle),
         place=place.words, place_name=place.label,
         has_account=_has_account(request),
-        country=_country_for(request, place))
+        country=_country_for(request, place), shelves=shelves)
+    ask = feed.get("follow_ask") or {}
+    if ask and content_filter.scrub(ask.get("topic", "")) != ask.get("topic"):
+        feed["follow_ask"] = {}
     # Every tile says whether it would replay or generate, the same way the
     # "view more" screen already did. A listener browsing is choosing between
     # things to hear, and "this one starts instantly" is a real difference
@@ -12436,7 +12439,9 @@ def _draw_myfam(request: Request, user: str, minutes: int, interests: str,
 
 @app.get("/api/myfam")
 async def myfam(request: Request, interests: str = Query("", max_length=200),
-                minutes: Minutes = Query(DEFAULT_MINUTES, ge=1, le=10)):
+                minutes: Minutes = Query(DEFAULT_MINUTES, ge=1, le=10),
+                shelves: bool = Query(False, description="Also send a row per "
+                                      "followed topic (§708)")):
     """The four myFAM rails, ranked for this listener.
 
     **Costs no model call and cannot cause one.** Both inventories are already
@@ -12506,7 +12511,7 @@ async def myfam(request: Request, interests: str = Query("", max_length=200),
     # anything: every store keeps a connection per thread (`_conn`), and the
     # shared memos it touches are written whole or under a lock.
     feed = await asyncio.to_thread(_draw_myfam, request, user, minutes,
-                                   interests, _remembers(request))
+                                   interests, _remembers(request), shelves)
 
     # Guess what this listener might tap, and pay for the *understanding* of it
     # now rather than when they are waiting (PROBLEMS.md §105).

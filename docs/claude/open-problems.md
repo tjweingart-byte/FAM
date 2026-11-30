@@ -499,6 +499,7 @@
   Do not let a signal back onto this rail without asking.
 
 <!-- rule:watcher -->
+> **Current (PROBLEMS.md §708, the owner 11.30: "Tiingo does not have news, just ticker prices"):** the Tiingo look described in the next note is removed, with its two settings. The watcher asks GNews and the web search, and reads the copy.
 > **Current (PROBLEMS.md §707, the owner 11.30: "we can definitely utilize GNEWS to fuel more of the dailyfam stories, on top of that Perplexity, Parallel, and Tiingo news should be used to fuel the headlines and directions for these stories"):** step 2 also **asks** (`watch.looks`): GNews `search` for each subject's name, most followed first; Tiingo's news for a subject in money, business or technology or one the spec calls an organisation; and Perplexity and Parallel, taking turns, only for a subject nothing else found anything about. Each has its own requests-a-day ceiling (`WATCH_GNEWS_DAILY` 600, `WATCH_TIINGO_DAILY` 500, `WATCH_SEARCH_DAILY` 100; 0 never asks), its own ledger line beside the Trending bank's, an even share a pass, and a gap before one subject is asked about again (3, 2 and 8 hours). What comes back is headlines, read by the same `_about`, clustering and judge as the copy's; an undated page is never new; a headline is never evidence. A name that may not leave (`sendable`) is asked of nobody. A Tiingo endpoint the plan refuses is not asked again that day. The watcher no longer needs `GDELT=1`: a pass runs while it can read the copy or ask at least one service. This narrows `rule:op-myfam` ("GNews is never spent on" Made for you) and `rule:sweep-on-demand` (these are asked on a clock, for what is followed, whoever is looking) for the watcher only.
 - **The watcher: news about what somebody follows, found as it emerges**
   *(PROBLEMS.md §706, the owner's board of 11.30: "Is it something that runs
@@ -550,6 +551,54 @@
   `WATCH=0`. The standing tile ("X: What's New This Week") stays for a
   subject with no event. Not on the iPhone yet: an older client plays a
   quiet item's daily words on the tap.
+
+<!-- rule:mfy-topics -->
+- **Made for you stays inside the topics somebody chose, and says so**
+  *(PROBLEMS.md §708, the owner 11.30: "Make sure that made for you is
+  accurately placing episodes within topics (if there is no cal football, it
+  should be able to go to another football story rather than a generic
+  episode). Have story priority ordered effectively based on someone's
+  interests", and, choosing from the list of ideas: the "Follow X?" prompt
+  from listening, the top-up under a different label, and shelves per
+  topic)*. Four things:
+  1. **The subject next door before anything generic.** `topics.chosen_kin`
+     is each chosen subject's own tags and the one subject above them - Cal
+     Football is football, the Celtics the NBA, college football American
+     football - never a root heading, and **one step and no further**
+     (§155's Division II fixture reached an Eagles listener through
+     "American football"; it still cannot). `rank_from_history(kin=)` no
+     longer turns such a live story away as "off subject" (`_kin_tag`);
+     never a `minor_league` fixture, and `_far_minor_league` stands. It is
+     scored like any tile, so the nearer subject ranks first. The ranking
+     keeps the variety cap; what the cap took off comes back in the top-up
+     ahead of every generic tile (`kin_spare`, `theirs`) - more of what they
+     follow beats a tile chosen for nobody, and a second interest keeps its
+     place. **This narrows §155** ("a live story is offered only when it
+     names something they follow") for a chosen subject's nearest heading.
+  2. **The order**: the watcher's events; stories that say a chosen name;
+     the chosen subject's standing tile; everything the chosen profile
+     ranks (nearest subject first); the subject next door the cap held
+     back; and only then the generic top-up. Interests are dealt one at a
+     time in the order they were chosen.
+  3. **A card says why it is there.** `why` ("Because you follow X") as
+     before; `related` ("Related to X") for a story from the subject next
+     door; `filler` (`FILLER_LABEL`, "More to explore") for a tile that only
+     filled the floor - never on the cold start, which is headed Start here.
+     A tile under a heading they chose carries none: it is theirs.
+  4. **A row per topic**: `subject_shelves` gives each chosen subject, in
+     order, a section "More X" (`key` `shelf-...`, `shelf: true`) of what
+     the page does not already show - its events, stories that name it,
+     stories next door - when there are `SHELF_MINIMUM` (2), for at most
+     `SHELF_COUNT` (3) subjects. Sent only when asked (`/api/myfam?shelves=1`,
+     which the web client sends), so an installed client gets the sections
+     it was built for; a shelf has no View more.
+  And **listening may ask, never rank**: `listening_suggestion` names the
+  one unfollowed subject heard in `FOLLOW_ASK_PLAYS` (3) different episodes
+  inside `HALF_LIFE` - a team named, else the deepest tree subject, never a
+  heading - as `follow_ask` on the page; the client asks "Follow X?" with
+  the same card a search uses (`rule:follow-topics`), one question at a
+  time, "Not now" remembered. `rule:mfy-chosen-only` is unchanged by it.
+  Not on the iPhone yet.
 
 <!-- rule:taste-tree -->
 > **Current (PROBLEMS.md §511, the owner 11.9):** an everyday word that is a subject only inside a phrase is **never a node on its own** (`category_seed.NEVER_ALONE`: `lead` and, §512, thirty-seven more - a word a headline uses every day whose subject senses sit on different facets): never minted alone, and a one-word node already grown under it never matches (`CategoryStore.match`), so a deployed tree needs no migration. **§513, the owner 11.9: nor is any grown phrase holding one** ("world record", "power grid", "lead poisoning" - "not important categories to have"): refused at mint and left out of the tree as read (`CategoryStore.reload`; no match, no `get`, not offered by `category_near`), the row kept on disk so taking a word off the list restores them; the seed's own phrases ("super bowl", "world cup", "stock market", "supreme court"; §514 adds "nfl draft", "trade deadline", "salary cap"; §515 "world cup qualifiers", "power outage"; §516 "power grid", "world record"; §517 "nfl trade rumors") and its aliases are exempt, by name - a phrase worth keeping is seeded. `tools/categories_report.py --alone` lists the one-word nodes a deployment grew and every phrase the check leaves out.

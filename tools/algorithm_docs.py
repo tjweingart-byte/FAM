@@ -51,6 +51,19 @@ FINGERPRINT = OUT / "fingerprint.txt"
 #: What changed, newest first. The first entry's version must be
 #: `topics.ALGO_VERSION` - add one whenever that moves.
 CHANGES: list[tuple[str, str, list[str]]] = [
+    ("2026-11-30.3", "§708", [
+        "With nothing about a chosen topic itself, the rail goes to a story "
+        "on the subject next to it - another football story for a Cal "
+        "Football follower - before anything generic. One step up the tree "
+        "and no further; never a minor-league fixture.",
+        f"A tile that only filled the row says '{T.FILLER_LABEL}' on its "
+        "card; a story from the subject next door says what it is related "
+        "to.",
+        "A chosen topic with two or more tiles gets a row of its own under "
+        "Made for you ('More Cal Football').",
+        f"{T.FOLLOW_ASK_PLAYS} plays on one unfollowed subject asks 'Follow "
+        "it?'. Listening still never orders the rail.",
+    ]),
     ("2026-11-30.2", "§706", [
         "The watcher: every followed topic is matched against the news "
         "headlines FAM already downloads, and a small model call judges "
@@ -128,6 +141,7 @@ CONSTANTS: list[tuple[str, str]] = [
 #: The functions whose source decides what Made for you shows.
 FUNCTIONS = (
     "taste", "chosen_taste", "watched_events", "lead_with_events",
+    "chosen_kin", "_kin_tag", "subject_shelves", "listening_suggestion",
     "tag_shares", "lineage", "interest_shares", "_tags_for_interest",
     "taste_tree", "tag_weight", "topic_tags", "_affinity", "fatigue",
     "engagement", "rank_from_history", "_off_subject", "_is_broad_match",
@@ -324,6 +338,9 @@ def outline(f: dict) -> list[tuple[str, str, list[str]]]:
           "matches.",
           "A minor-league game on another continent, unless they follow "
           "the team or league.",
+          "Not excluded since §708: a live story on the subject one step "
+          "above a chosen topic. It ranks below the topic's own stories "
+          "and above every generic tile.",
           "Anything Trending or 'What you missed' already holds."]),
         ("5. Shaping the rail",
          "After scoring, the rail is arranged, not re-ranked.",

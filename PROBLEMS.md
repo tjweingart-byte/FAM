@@ -42627,3 +42627,77 @@ news at all; and whether its licence allows news headlines to shape a tile
 written about prices). The web search's dollars are counted as requests on
 the admin page, not yet as dollars in `metering`: at `research.SEARCH_COSTS`
 (0.1 cent) the ceiling of 100 is about ten cents a day.
+
+## 708. Made for you inside the chosen topics: the subject next door, labels, rows, and a question from listening (2026-11-30)
+
+**The owner, 11.30**, on the revisited list of ideas - "I like all of the
+photos attached" (the "Follow X?" prompt from listening; the top-up under a
+different label; shelves per topic) - and: "Tiingo does not have news, just
+ticker prices. Also, make sure that made for you is accurately placing
+episodes within topics (if there is no cal football, it should be able to
+go to another football story rather than a generic episode). Have story
+priority ordered effectively based on someone's interests."
+
+**1. Tiingo's look is removed.** §707 wrote one from memory of a news
+endpoint and said it was unverified; the owner says the account has prices
+only. `ask_tiingo`, its ledger line and `WATCH_TIINGO_*` are gone. The
+watcher reads the copy and asks GNews and the web search.
+
+**2. Why a football follower got "The Biggest AI News".** Measured: "Cal
+Football" is filed as `football` (depth 1) under `sports`. §155 made a live
+story eligible only when it names something followed or carries a subject
+at depth two or more, so every football story was "off subject" for
+somebody who had chosen a football team the tree does not hold, and the
+rail was one composed tile, one sports evergreen and two tiles from other
+headings.
+
+`topics.chosen_kin` is the fix: each chosen subject's own tags and the one
+subject above them. A live story filed there is no longer turned away
+(`rank_from_history(kin=)`, `_kin_tag`). Three limits, each from a rule
+that was already the owner's:
+
+- *One step and no further.* The first version walked the whole lineage,
+  and `test_one_eagles_game_does_not_buy_every_football_fixture` (§155)
+  failed at once: an Eagles follower was offered Slippery Rock vs Shepherd
+  through "American football". The Eagles' step is the NFL.
+- *Never a minor-league fixture*, and `_far_minor_league` is untouched.
+- *The variety cap holds in the ranking.* What it takes off comes back only
+  in the top-up, ahead of generic tiles, so a listener with a second
+  interest still sees it and one with a single interest sees more football
+  rather than filler (§697's test now pins both halves).
+
+**3. The order**, stated: the watcher's events; stories that say a chosen
+name; the subject's standing tile; what the chosen profile ranks, nearest
+subject first; the subject next door the cap held back; the generic
+top-up. Interests in the order chosen, one at a time.
+
+**4. Cards say why.** `related` ("Related to Cal Football") and `filler`
+("More to explore") join `why`. A tile under a heading they chose carries
+none. Nothing is labelled on the cold start.
+
+**5. A row per topic.** `subject_shelves`: "More Cal Football" under Made
+for you when there are two tiles the page does not already show, for up to
+three topics. Only when the client asks (`?shelves=1`), so installed
+clients get the sections they were built for.
+
+**6. Listening asks.** `listening_suggestion`: three different episodes on
+one unfollowed subject in fourteen days puts `follow_ask` on the page and
+the web client asks "Follow X?" with the card a search already uses. It
+changes no order - a test compares the rail before and after.
+
+**Found on the way.** `test_the_live_pool_never_spends_gnews` failed in the
+full run of §707's commit: it lists who may import the GNews client, and
+the watcher now does. The list is updated; the pool still asks nothing.
+And the smoke runs: see `rule:setup-deps`.
+
+**Tests.** `tests/test_mfy_topics_708.py` (9); §155's, §187's, §695's and
+the trending bank's updated where they pinned the old reach.
+
+**Not verified.** The page was not looked at in a browser: the row, the
+two new card lines and the question are checked by the script and CSS
+checks and the server tests only. "Football" in the tree is one node for
+two sports, so a Cal Football follower can be shown a soccer story from it;
+the watcher's spec knows the difference, the tree does not. A subject the
+tree cannot place at all (a typed name with no tags: Taylor Swift, Nvidia)
+has no subject next door, and still falls to the generic top-up. The
+iPhone app draws none of this.

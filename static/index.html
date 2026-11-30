@@ -3420,6 +3420,7 @@
   .seed-because{ font-family:'Geist Mono', monospace; font-size:8.5px; letter-spacing:0.08em;
     text-transform:uppercase; color:var(--copper); margin-top:5px; line-height:1.35;
     overflow-wrap:anywhere; }
+  .seed-because.filler{ color:var(--text-faint); }
   /* The followed teams' games, above the rails (§696). */
   .team-strip{ margin:0 0 16px; }
   .team-strip-h{ font-family:'Geist Mono', monospace; font-size:9.5px; letter-spacing:0.14em;
@@ -19928,9 +19929,15 @@
   // instead of an empty line.
   // Why a card is here, when the answer is "you follow it" (§696): a line
   // of its own above the hook, which stays the episode's.
+  // And when it is not (§708): a story filed beside a topic they follow
+  // says which, and a tile that only filled the row says that - nothing
+  // under "Made for you" passes as chosen for them when it was not.
   function seedBecauseHTML(topic){
-    if(!topic || !topic.why) return "";
-    return '<div class="seed-because">Because you follow ' + escapeHtml(topic.why) + '</div>';
+    if(!topic) return "";
+    if(topic.why) return '<div class="seed-because">Because you follow ' + escapeHtml(topic.why) + '</div>';
+    if(topic.related) return '<div class="seed-because">Related to ' + escapeHtml(topic.related) + '</div>';
+    if(topic.filler) return '<div class="seed-because filler">' + escapeHtml(topic.filler) + '</div>';
+    return "";
   }
 
   function seedHook(sectionKey, topic){
@@ -20189,13 +20196,28 @@
       })
       .catch(function(){});
   }
+  // The same question from listening (§708): the server names the one
+  // topic they keep playing and do not follow (`follow_ask` on the page).
+  // What they play never orders Made for you; it may ask this. One question
+  // at a time, and never one they said "Not now" to.
+  function noteListeningAsk(found){
+    if(!AUTH.authenticated || !found || !found.topic) return;
+    var state = followAskState();
+    if(state.ask) return;
+    if((state.no || []).indexOf(String(found.topic).toLowerCase()) !== -1) return;
+    if(hasChosenTopic(found.topic)) return;
+    state.ask = { topic: found.topic, plays: Number(found.plays) || 0 };
+    saveFollowAsk(state);
+  }
   function paintFollowAsk(){
     var el = document.getElementById("followAsk");
     if(!el) return;
     var ask = AUTH.authenticated ? followAskState().ask : null;
     if(!ask || !ask.topic){ el.hidden = true; el.innerHTML = ""; return; }
     el.hidden = false;
-    el.innerHTML = '<div class="follow-ask-from">After you searched <b>“' + escapeHtml(ask.q) + '”</b></div>'
+    el.innerHTML = (ask.plays
+        ? '<div class="follow-ask-from">You have played <b>' + ask.plays + ' episodes</b> on this</div>'
+        : '<div class="follow-ask-from">After you searched <b>“' + escapeHtml(ask.q) + '”</b></div>')
       + '<div class="follow-ask-q">Follow ' + escapeHtml(ask.topic) + '?</div>'
       + '<div class="fw-chips"><button type="button" class="fw-chip on" onclick="answerFollowAsk(true)">Follow</button>'
       + '<button type="button" class="fw-chip" onclick="answerFollowAsk(false)">Not now</button></div>';
@@ -20312,13 +20334,15 @@
         // not, the hint is a lie, so it becomes the way through to the whole
         // section instead. One element, two states, because two elements
         // would mean a rail that ends in an arrow *and* a button.
-        + '<div class="feed-more" role="button" tabindex="0"'
+        // A followed topic's own row (§708) is all there is of it: no
+        // screen behind it, so no way through to one.
+        + (sec.shelf ? '' : '<div class="feed-more" role="button" tabindex="0"'
         + ' onclick="openSection(\'' + sec.key + '\')">'
         + '<span class="fm-arrow" aria-hidden="true">'
         + '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 6l6 6-6 6"/></svg>'
         + '</span>'
         + '<span class="fm-more">View<br>more</span>'
-        + '</div></div>';
+        + '</div>') + '</div>';
 
       return '<div class="feed-section">' + heading + rail + findFriends + '</div>';
     }).join("");
@@ -21211,7 +21235,7 @@
     // written depends on the length it would be written at - asking the cache
     // at the wrong one marks ready tiles unready and sorts the rails wrong.
     loadMyFamCircle();
-    fetch(withInterests("/api/myfam?minutes=" + myfamLengthMinutes))
+    fetch(withInterests("/api/myfam?shelves=1&minutes=" + myfamLengthMinutes))
       .catch(function(e){ e.network = true; throw e; })
       .then(function(r){ if(!r.ok) throw new Error("feed unavailable"); return r.json(); })
       .then(function(data){
@@ -21223,6 +21247,7 @@
         attachFriendFaces(data);
         myFamTeams = data.teams || [];
         renderMyFamFeed(data.sections);
+        noteListeningAsk(data.follow_ask);
         paintFollowAsk();
         // Remembered only once it has drawn, so a page that fails to draw
         // is never the one an offline open falls back to.

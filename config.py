@@ -1266,7 +1266,7 @@ class Settings:
     watch_max_judged: int = _env_int("WATCH_MAX_JUDGED", 30)
     watch_timeout_seconds: float = _env_float("WATCH_TIMEOUT_SECONDS", 45.0)
     # What the watcher asks besides reading the copy (§707, at the owner's
-    # direction): each service has its own requests-a-day ceiling (0 = never
+    # direction; no Tiingo, §708): each service has its own requests-a-day ceiling (0 = never
     # asked) and the hours before one subject is asked about again. GNews's
     # is beside the Trending bank's `GNEWS_DAILY_REQUESTS`, not inside it;
     # keep the two under the plan's allowance. The web search (Perplexity
@@ -1274,8 +1274,6 @@ class Settings:
     # nothing else found anything about.
     watch_gnews_daily: int = _env_int("WATCH_GNEWS_DAILY", 600)
     watch_gnews_hours: float = _env_float("WATCH_GNEWS_HOURS", 3.0)
-    watch_tiingo_daily: int = _env_int("WATCH_TIINGO_DAILY", 500)
-    watch_tiingo_hours: float = _env_float("WATCH_TIINGO_HOURS", 2.0)
     watch_search_daily: int = _env_int("WATCH_SEARCH_DAILY", 100)
     watch_search_hours: float = _env_float("WATCH_SEARCH_HOURS", 8.0)
     # The judge's model: a small call (`rule:small-calls-haiku`).

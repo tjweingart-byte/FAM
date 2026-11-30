@@ -166,8 +166,16 @@ def test_a_composed_tile_claims_nothing(log):
 def test_one_followed_name_is_capped(log):
     stories.seed([story(f"NFL story number {w}", ("sports",))
                   for w in ("one", "two", "three", "four")])
-    _feed, titles = rail(log, ("nfl",))
-    assert sum("NFL story" in t for t in titles) <= T.MAX_PER_FACET
+    _feed, titles = rail(log, ("nfl", "money"))
+    assert sum("NFL story" in t for t in titles[:3]) <= T.MAX_PER_FACET
+    # Since §708 a third comes back only in place of a tile chosen for
+    # nobody: with nothing else of theirs to show, more of what they follow
+    # beats filler. `floors={}` is the ranking alone, and the cap holds.
+    feed = T.build_feed(log, "me", has_account=True, country="US",
+                        interests=("nfl",), floors={})
+    ranked = [t["title"] for s in feed["sections"] if s["key"] == "from_history"
+              for t in s["topics"]]
+    assert sum("NFL story" in t for t in ranked) <= T.MAX_PER_FACET
 
 
 def test_once_they_listen_half_the_rail_is_the_rankings(log):

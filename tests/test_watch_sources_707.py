@@ -10,8 +10,7 @@ Pinned here:
 * GNews is asked about a followed subject and its headlines reach the judge;
 * each service has its own daily ceiling, 0 never asks, and one subject is
   not asked about again inside its gap;
-* Tiingo's news is for money, business and technology subjects, and a
-  refused endpoint is not asked again that day;
+* Tiingo is not asked: it has prices, not news (§708);
 * the web search is only for a subject nothing else found anything about,
   Perplexity and Parallel take turns, and an undated page is never new;
 * a name that may not leave is asked of nobody;
@@ -32,7 +31,6 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import config  # noqa: E402
 import gnews  # noqa: E402
 import research  # noqa: E402
-import tiingo  # noqa: E402
 import trending_bank  # noqa: E402
 import watch  # noqa: E402
 from test_watch_706 import model, no, on, yes  # noqa: E402,F401
@@ -52,8 +50,8 @@ FIRED = [("Cal fires head coach Tosh Lupoi after one season", "a.example"),
 def asking(on, tmp_path, monkeypatch):
     """No news copy; GNews has a key; nothing else does."""
     settings = dataclasses.replace(
-        config.settings, gdelt=False, gnews_key="k", tiingo_api_key="",
-        watch_gnews_daily=50, watch_tiingo_daily=50, watch_search_daily=50)
+        config.settings, gdelt=False, gnews_key="k",
+        watch_gnews_daily=50, watch_search_daily=50)
     monkeypatch.setattr(config, "settings", settings)
     monkeypatch.setattr(gnews, "settings", settings)
     monkeypatch.setattr(research, "backend_available", lambda _r: False)
@@ -131,43 +129,11 @@ def test_a_name_that_may_not_leave_is_asked_of_nobody(asking, monkeypatch):
     assert asking == [] and calls == [] and report["made"] == 0
 
 
-def test_tiingo_news_is_for_money_subjects_and_a_refusal_ends_its_day(
-        asking, monkeypatch):
-    import live_sources
-
-    monkeypatch.setattr(config, "settings", dataclasses.replace(
-        config.settings, tiingo_api_key="t", watch_gnews_daily=0))
-    asked = []
-
-    async def get(path, params, timeout=None):
-        asked.append((path, params["tags"]))
-        if params["tags"].startswith("stock"):
-            raise live_sources.ProviderHTTPError(403, "api.tiingo.com/tiingo/news")
-        return [{"title": "Nvidia shares fall as export rules tighten",
-                 "url": "https://m.example/1", "publishedDate": iso()},
-                {"title": "Nvidia warns on export rules",
-                 "url": "https://n.example/2", "publishedDate": iso()}]
-
-    monkeypatch.setattr(tiingo, "get", get)
-    model(monkeypatch, spec={"kind": "organisation", "names": [], "people": [],
-                             "exclude": []},
-          verdicts=[yes(title="Nvidia warns on new export rules")])
-    report = run([subject("Nvidia")])
-    assert asked == [("/tiingo/news", "nvidia")] and report["made"] == 1
-    # A team is not asked about there.
-    model(monkeypatch, spec={"kind": "team", "names": [], "people": [],
-                             "exclude": []})
-    run([subject("Boston Celtics", followers=1)], time.time() + 1)
-    assert [a[1] for a in asked] == ["nvidia"]
-    model(monkeypatch, spec={"kind": "organisation", "names": [], "people": [],
-                             "exclude": []})
-
-    report = run([subject("Stock market")], time.time() + 5)
-    assert report["asked"]["failed"] == 1
-    asked.clear()
-    watch.store().note_look("nvidia", watch.TIINGO, 0.0, 0)
-    run([subject("Nvidia")], time.time() + 10)
-    assert asked == [], "a refused endpoint was asked again the same day"
+def test_tiingo_is_never_asked_for_news():
+    """§708, the owner: "Tiingo does not have news, just ticker prices"."""
+    assert not hasattr(watch, "ask_tiingo")
+    assert "tiingo" not in watch.LEDGER
+    assert "tiingo.get" not in open(watch.__file__).read()
 
 
 def test_the_web_search_is_the_last_resort_and_takes_turns(asking, monkeypatch):
@@ -227,7 +193,7 @@ def test_settings_and_the_example_agree():
     text = open(os.path.join(os.path.dirname(os.path.dirname(
         os.path.abspath(__file__))), ".env.example")).read()
     s = config.Settings()
-    for name in ("WATCH_GNEWS_DAILY", "WATCH_GNEWS_HOURS", "WATCH_TIINGO_DAILY",
-                 "WATCH_TIINGO_HOURS", "WATCH_SEARCH_DAILY", "WATCH_SEARCH_HOURS"):
+    for name in ("WATCH_GNEWS_DAILY", "WATCH_GNEWS_HOURS",
+                 "WATCH_SEARCH_DAILY", "WATCH_SEARCH_HOURS"):
         value = getattr(s, name.lower())
         assert f"{name}={value}" in text, name
