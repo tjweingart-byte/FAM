@@ -1,4 +1,4 @@
-"""§712: hockey filled the sports shelf. A rails edition re-held every sports
+"""§718: hockey filled the sports shelf. A rails edition re-held every sports
 story it wrote, so a written game never left the pool, and held games count
 against the sports cap, so no new game of any league could be composed. And a
 stuck "in progress" row kept its league swept every quarter hour all day."""

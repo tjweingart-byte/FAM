@@ -372,6 +372,13 @@ pins that trade so it stays a decision.
 
 ## Made for you: one score over both inventories
 
+> **Current (PROBLEMS.md §705, the owner 11.30):** the score is over **the
+> topics the listener chose and nothing else** (`topics.chosen_taste`). No
+> listening, search, share, save, vibe or mix reaches it, nor their place,
+> the crowd's tap rate, the learned order or the semantic term. A listener
+> who follows nothing gets Start here. Where the text below says "taste",
+> "what they play" or "familiar words", read "what they chose".
+
 The mixing happens inside one ranking rather than in two stitched together,
 because two would need a rule for how many of each and there is no honest
 answer to that — it depends entirely on whether anything happened today in the

@@ -298,7 +298,10 @@ def test_a_second_follow_up_is_offered_once_the_story_moves_again(store, pool):
     assert trending(T.build_feed(store, "t5"))[0] == "st-0-new"
     # And a personal rail may offer it too - the repeat check must not
     # block it for sharing an id with the follow-up they already heard.
-    section = T.build_section(store, "t5", "from_history", interests=INTERESTS)
+    # Since §705 a live story reaches the rail by naming something they
+    # follow - a play of it no longer vouches - so this listener follows it.
+    section = T.build_section(store, "t5", "from_history",
+                              interests=INTERESTS + ("Story number 0",))
     assert "st-0-new" in {t["id"] for t in section["topics"]}
 
 

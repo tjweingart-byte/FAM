@@ -476,8 +476,9 @@ def test_trending_never_reads_the_live_pool_while_the_bank_is_on(bank, monkeypat
 
 
 def test_the_live_pool_never_spends_gnews(bank, monkeypatch):
-    """GNews requests are the bank's alone. A pool sweep with every source
-    installed makes none, and nothing but the bank imports the client."""
+    """A pool sweep with every source installed makes no GNews request,
+    and nothing imports the client but the bank and - since §712, at the
+    owner's direction, on a ledger line of its own - the watcher."""
     import pathlib
 
     configure(monkeypatch, gnews_key="k", stories=True)
@@ -499,7 +500,7 @@ def test_the_live_pool_never_spends_gnews(bank, monkeypatch):
                        if p.name != "gnews.py"
                        and ("import gnews" in p.read_text()
                             or "from gnews" in p.read_text()))
-    assert importers == ["trending_bank.py"], importers
+    assert importers == ["trending_bank.py", "watch.py"], importers
     stories.reset()
 
 

@@ -273,8 +273,8 @@ def listened(log, text):
     log.record(T.Event("me", "complete", "", text, tags, at=now - 400))
 
 
-def made_for_you(log):
-    feed = T.build_feed(log, "me", has_account=True)
+def made_for_you(log, interests=()):
+    feed = T.build_feed(log, "me", has_account=True, interests=interests)
     return [t["title"] for s in feed["sections"] if s["key"] == "from_history"
             for t in s["topics"]]
 
@@ -283,7 +283,8 @@ def test_a_market_naming_what_they_follow_is_offered(log):
     listened(log, "philadelphia eagles playoff chances")
     listened(log, "eagles quarterback injury update")
     stories.seed([market("Will the Philadelphia Eagles win Super Bowl 2027?")])
-    assert "Will the Philadelphia Eagles win Super Bowl 2027?" in made_for_you(log)
+    assert "Will the Philadelphia Eagles win Super Bowl 2027?" in made_for_you(
+        log, interests=("Philadelphia Eagles",))
 
 
 def test_a_market_on_a_subject_they_never_went_near_is_not(log):

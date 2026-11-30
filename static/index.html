@@ -2494,6 +2494,9 @@
     color:var(--text-faint); }
   .pl-row-by .mix-face{ width:18px; height:18px; font-size:8px; }
   .pl-row.heard{ align-items:center; padding-top:10px; padding-bottom:10px; }
+  /* A watched topic with nothing new (§706): drawn, never a button. */
+  .pl-row.quiet{ cursor:default; }
+  .pl-row.quiet .pl-row-pic{ display:flex; align-items:center; justify-content:center; overflow:hidden; }
   .pl-row.heard .pl-row-pic{ width:40px; height:40px; border-radius:10px; color:#F4EFE4; }
   .pl-row.heard .pl-row-pic img{ opacity:0.45; }
   .pl-row.heard .pl-row-pic > svg{ position:relative; }
@@ -3425,6 +3428,7 @@
   .seed-because{ font-family:'Geist Mono', monospace; font-size:8.5px; letter-spacing:0.08em;
     text-transform:uppercase; color:var(--copper); margin-top:5px; line-height:1.35;
     overflow-wrap:anywhere; }
+  .seed-because.filler{ color:var(--text-faint); }
   /* The followed teams' games, above the rails (§696). */
   .team-strip{ margin:0 0 16px; }
   .team-strip-h{ font-family:'Geist Mono', monospace; font-size:9.5px; letter-spacing:0.14em;
@@ -16412,6 +16416,8 @@
   // since the listener last heard it (§545) says so after "DAILY".
   function playlistTopicsLine(m){
     var names = todayOrder(m).map(function(t){ return t.title; }).filter(Boolean);
+    // Topics, and none with anything new (§716): not "no topics".
+    if(!names.length && (m.items || []).some(function(t){ return t.quiet; })) return "Nothing new yet";
     if(!names.length) return "No topics yet";
     if(names.length <= 3) return names.join(", ");
     var more = names.length - 3;
@@ -17129,7 +17135,9 @@
     // Is this the playlist that is playing (§691)? Then the pill says where
     // it has got to and pauses it, and the rows say heard / now / up next.
     var live = mixLive(m);
-    var changed = items.filter(function(t){ return t.since; });
+    // What can be played today: a watched topic with nothing new cannot (§706).
+    var playable = items.filter(function(t){ return !t.quiet; }).length;
+    var changed = items.filter(function(t){ return t.since && !t.quiet; });
     if(editing){
       // Nothing plays from the page while it is being edited.
     } else if(live){
@@ -17138,19 +17146,19 @@
         + (paused ? PL_PLAY_SVG : PL_PAUSE_SVG)
         + (paused ? "Paused " : "Playing ") + escapeHtml(m.name) + ' \u00b7 ' + (mixPlay.pos + 1) + ' of ' + mixPlay.order.length
         + '</button>';
-    } else if(items.length && changed.length){
+    } else if(playable && changed.length){
       // Q5 (§545): something changed since this listener last heard the mix,
       // so the one button starts there; the whole mix is a link under it.
       html += '<button class="mix-play pl-pill" onclick="playWhatChanged()">'
         + sigIconSVG(changed[0].signal && changed[0].signal.kind, 14)
         + (changed.length === 1 ? "Start with what changed" : "Start with the " + changed.length + " that changed")
         + '</button>'
-        + '<button class="mix-play-all" onclick="playMixListed()">or play all ' + items.length
+        + '<button class="mix-play-all" onclick="playMixListed()">or play all ' + playable
         + ' from the top</button>';
-    } else if(items.length){
+    } else if(playable){
       html += '<button class="mix-play pl-pill" onclick="playMix()">' + PL_PLAY_SVG
-        + 'Play ' + escapeHtml(m.name) + ' \u00b7 ' + items.length
-        + (items.length === 1 ? " story" : " stories") + '</button>';
+        + 'Play ' + escapeHtml(m.name) + ' \u00b7 ' + playable
+        + (playable === 1 ? " story" : " stories") + '</button>';
     }
     if(items.length && !editing){
       // **Today's stories, in the order they play** (§691): best first
@@ -17277,8 +17285,22 @@
         out.push({ t: t, state: t.heard_today ? "heard" : "" });
       });
     }
-    items.forEach(function(t){ if(!seen[t.id]) out.push({ t: t, state: "" }); });
+    items.forEach(function(t){ if(!seen[t.id]) out.push({ t: t, state: t.quiet ? "quiet" : "" }); });
     return out;
+  }
+  // "Nothing new since Tuesday" for a watched topic with no news (§706):
+  // the day it last had some, a date past six days, "yet" when it never has.
+  function quietLine(t){
+    var at = Number(t.quiet_since) || 0;
+    if(!at) return "Nothing new yet";
+    // Calendar days, not 24 hours: last night is "yesterday" this morning.
+    var then = new Date(at * 1000), today = new Date();
+    var days = Math.round((new Date(today.getFullYear(), today.getMonth(), today.getDate())
+                           - new Date(then.getFullYear(), then.getMonth(), then.getDate())) / 86400000);
+    if(days < 1) return "Nothing new since earlier today";
+    if(days === 1) return "Nothing new since yesterday";
+    if(days <= 6) return "Nothing new since " + then.toLocaleDateString(undefined, { weekday: "long" });
+    return "Nothing new since " + then.toLocaleDateString(undefined, { month: "short", day: "numeric" });
   }
   // Whether `m` is the playlist that is playing now.
   function mixLive(m){
@@ -17324,6 +17346,15 @@
       + (t.picture ? '<img src="' + escapeHtml(t.picture) + '" alt="">'
                    : '<span class="mix-topic-icon">' + catIcon(t.icon) + '</span>')
       + glyph + '</button>';
+    if(state === "quiet"){
+      // Not a button: there is no episode behind it today.
+      return '<div class="pl-row heard quiet" data-key="' + id + '" data-flip="t:' + id + '">'
+        + '<span class="pl-row-pic" aria-hidden="true">'
+        + (t.picture ? '<img src="' + escapeHtml(t.picture) + '" alt="">'
+                     : '<span class="mix-topic-icon">' + catIcon(t.icon) + '</span>') + '</span>'
+        + '<div class="pl-row-body"><div class="pl-row-kick">' + escapeHtml(quietLine(t)) + '</div>'
+        + '<div class="pl-row-title">' + escapeHtml(t.title || "") + '</div></div></div>';
+    }
     if(state === "heard"){
       return '<div class="pl-row heard" data-key="' + id + '" data-flip="t:' + id + '" onclick="playMixFrom(this.dataset.key)">'
         + pic + '<div class="pl-row-body"><div class="pl-row-kick">' + escapeHtml(kick) + '</div>'
@@ -17946,6 +17977,7 @@
     for(var i = 0; i < m.items.length; i++){
       if(m.items[i].id === itemId){
         if(m.items[i].pending){ toast("Still adding that — a moment"); return; }
+        if(m.items[i].quiet){ toast("Nothing new on " + (m.items[i].title || "this") + " yet"); return; }
         startMixQueue(m, itemId); return;
       }
     }
@@ -17967,7 +17999,8 @@
   function todayOrder(m){
     var ids = (m && m.today_order) || [];
     // A topic still being added has no prompt yet; it plays once saved.
-    var items = ((m && m.items) || []).filter(function(t){ return !t.pending; });
+    // Nor does a watched topic with nothing new (§706): it is not played.
+    var items = ((m && m.items) || []).filter(function(t){ return !t.pending && !t.quiet; });
     if(!ids.length) return items.slice();
     var left = {};
     items.forEach(function(t){ left[t.id] = t; });
@@ -17980,8 +18013,12 @@
   // `start` is an item id (play from that one), else an index into the
   // order; `listed` plays the owner's order ("or play all from the top").
   function startMixQueue(m, start, listed){
-    var items = listed ? m.items.filter(function(t){ return !t.pending; }) : todayOrder(m);
-    if(!items.length){ toast("Still adding that — a moment"); return; }
+    var items = listed ? m.items.filter(function(t){ return !t.pending && !t.quiet; }) : todayOrder(m);
+    if(!items.length){
+      toast(m.items.some(function(t){ return t.quiet; }) ? "Nothing new on these topics yet"
+                                                         : "Still adding that — a moment");
+      return;
+    }
     var at = 0;
     if(typeof start === "string"){
       for(var i = 0; i < items.length; i++){ if(items[i].id === start){ at = i; break; } }
@@ -19949,9 +19986,15 @@
   // instead of an empty line.
   // Why a card is here, when the answer is "you follow it" (§696): a line
   // of its own above the hook, which stays the episode's.
+  // And when it is not (§713): a story filed beside a topic they follow
+  // says which, and a tile that only filled the row says that - nothing
+  // under "Made for you" passes as chosen for them when it was not.
   function seedBecauseHTML(topic){
-    if(!topic || !topic.why) return "";
-    return '<div class="seed-because">Because you follow ' + escapeHtml(topic.why) + '</div>';
+    if(!topic) return "";
+    if(topic.why) return '<div class="seed-because">Because you follow ' + escapeHtml(topic.why) + '</div>';
+    if(topic.related) return '<div class="seed-because">Related to ' + escapeHtml(topic.related) + '</div>';
+    if(topic.filler) return '<div class="seed-because filler">' + escapeHtml(topic.filler) + '</div>';
+    return "";
   }
 
   function seedHook(sectionKey, topic){
@@ -20210,13 +20253,28 @@
       })
       .catch(function(){});
   }
+  // The same question from listening (§713): the server names the one
+  // topic they keep playing and do not follow (`follow_ask` on the page).
+  // What they play never orders Made for you; it may ask this. One question
+  // at a time, and never one they said "Not now" to.
+  function noteListeningAsk(found){
+    if(!AUTH.authenticated || !found || !found.topic) return;
+    var state = followAskState();
+    if(state.ask) return;
+    if((state.no || []).indexOf(String(found.topic).toLowerCase()) !== -1) return;
+    if(hasChosenTopic(found.topic)) return;
+    state.ask = { topic: found.topic, plays: Number(found.plays) || 0 };
+    saveFollowAsk(state);
+  }
   function paintFollowAsk(){
     var el = document.getElementById("followAsk");
     if(!el) return;
     var ask = AUTH.authenticated ? followAskState().ask : null;
     if(!ask || !ask.topic){ el.hidden = true; el.innerHTML = ""; return; }
     el.hidden = false;
-    el.innerHTML = '<div class="follow-ask-from">After you searched <b>“' + escapeHtml(ask.q) + '”</b></div>'
+    el.innerHTML = (ask.plays
+        ? '<div class="follow-ask-from">You have played <b>' + ask.plays + ' episodes</b> on this</div>'
+        : '<div class="follow-ask-from">After you searched <b>“' + escapeHtml(ask.q) + '”</b></div>')
       + '<div class="follow-ask-q">Follow ' + escapeHtml(ask.topic) + '?</div>'
       + '<div class="fw-chips"><button type="button" class="fw-chip on" onclick="answerFollowAsk(true)">Follow</button>'
       + '<button type="button" class="fw-chip" onclick="answerFollowAsk(false)">Not now</button></div>';
@@ -20239,7 +20297,15 @@
       .then(function(r){ if(!r.ok) throw new Error(); return r.json(); })
       .then(function(d){
         // The server says whether it was kept: a full list keeps nothing.
-        if(!d || !d.following){ toast("You follow as many topics as FAM keeps. Remove one in Settings first."); return; }
+        if(!d || !d.following){
+          // Not asked again on every page: the list is full until they
+          // make room (§716).
+          var full = followAskState();
+          full.no = (full.no || []).concat([ask.topic.toLowerCase()]).slice(-50);
+          saveFollowAsk(full);
+          toast("You follow as many topics as FAM keeps. Remove one in Settings first.");
+          return;
+        }
         if(!hasChosenTopic(ask.topic)) chosenTopics.push({ id: ask.topic, label: ask.topic, typed: true });
         toast("Following " + ask.topic);
         // The row is rebuilt around it at once.
@@ -20288,6 +20354,8 @@
       // Before the empty rail returns, so a rail that empties is not opened
       // on the tiles it used to have (§286).
       railTiles[sec.key] = sec.topics.slice();
+      // A followed topic's row with nothing left in it is not a row (§716).
+      if(sec.shelf && !sec.topics.length) return "";
       if(!sec.topics.length){
         // Honest rather than padded. A new listener has no history and no
         // co-listeners, and inventing picks to fill the space is the kind of
@@ -20333,13 +20401,15 @@
         // not, the hint is a lie, so it becomes the way through to the whole
         // section instead. One element, two states, because two elements
         // would mean a rail that ends in an arrow *and* a button.
-        + '<div class="feed-more" role="button" tabindex="0"'
+        // A followed topic's own row (§713) is all there is of it: no
+        // screen behind it, so no way through to one.
+        + (sec.shelf ? '' : '<div class="feed-more" role="button" tabindex="0"'
         + ' onclick="openSection(\'' + sec.key + '\')">'
         + '<span class="fm-arrow" aria-hidden="true">'
         + '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 6l6 6-6 6"/></svg>'
         + '</span>'
         + '<span class="fm-more">View<br>more</span>'
-        + '</div></div>';
+        + '</div>') + '</div>';
 
       return '<div class="feed-section">' + heading + rail + findFriends + '</div>';
     }).join("");
@@ -21232,7 +21302,7 @@
     // written depends on the length it would be written at - asking the cache
     // at the wrong one marks ready tiles unready and sorts the rails wrong.
     loadMyFamCircle();
-    fetch(withInterests("/api/myfam?minutes=" + myfamLengthMinutes))
+    fetch(withInterests("/api/myfam?shelves=1&minutes=" + myfamLengthMinutes))
       .catch(function(e){ e.network = true; throw e; })
       .then(function(r){ if(!r.ok) throw new Error("feed unavailable"); return r.json(); })
       .then(function(data){
@@ -21244,6 +21314,7 @@
         attachFriendFaces(data);
         myFamTeams = data.teams || [];
         renderMyFamFeed(data.sections);
+        noteListeningAsk(data.follow_ask);
         paintFollowAsk();
         // Remembered only once it has drawn, so a page that fails to draw
         // is never the one an offline open falls back to.

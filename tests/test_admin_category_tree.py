@@ -100,7 +100,7 @@ def test_the_page_draws_it():
     assert 'id="treeCard"' in page and "/api/admin/categories/tree" in page
 
 
-# §711: made vs heard per node, and which surface wrote them.
+# §717: made vs heard per node, and which surface wrote them.
 def test_heard_over_made_rolls_up_with_who_wrote_it(store):
     rows = [("nhl", "Bruins vs Rangers: what to watch", "myfam"),
             ("nhl", "Oilers vs Kings: how it played out", "myfam"),

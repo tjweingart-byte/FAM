@@ -89,10 +89,11 @@ def test_a_search_episode_with_no_topic_id_still_gets_related_tiles(store):
 
 def test_it_agrees_with_the_shelf_it_came_from(store):
     """The anti-drift check. A listener deep in one subject should not be told
-    one thing by myFAM and another by the popup."""
+    one thing by myFAM and another by the popup. Since §705 the shelf reads
+    what they chose, so the subject is one they follow as well as play."""
     for _ in range(4):
         play(store, "u", "ai-agents")
-    feed = T.build_feed(store, "u")
+    feed = T.build_feed(store, "u", interests=("tech",))
     shelf = {t["id"] for s in feed["sections"] if s["key"] == "from_history"
              for t in s["topics"]}
     picks = {t.id for t in T.rank_next_up(store, "u", after_id="ai-agents")}

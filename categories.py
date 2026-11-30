@@ -1308,7 +1308,7 @@ def holds(tree, node: str) -> bool:
 def node_stats(rows, heard) -> dict:
     """{node: {"made", "heard", "listens", "origins"}} from the kept episodes
     (`(node, question, origin)`, `ScriptCache.node_rows`) and who heard what
-    (`(listener, normalised question)`, `EventStore.heard_since`) - §711.
+    (`(listener, normalised question)`, `EventStore.heard_since`) - §717.
 
     `made` is every kept episode filed there; `heard` how many of them at
     least one listener heard past the threshold (§433: 30s/30% or a finish);
@@ -1321,7 +1321,7 @@ def node_stats(rows, heard) -> dict:
     rewrite archives the old row under the same question (§173), so counting
     rows would call every copy of a game written 37 times heard the moment
     one listener heard it - hiding exactly the waste this view is for
-    (§712)."""
+    (§718)."""
     import topics
 
     listeners: dict = {}
@@ -1363,7 +1363,7 @@ def outline(store, episodes: Optional[dict] = None,
     A node whose parent the tree no longer holds cannot be placed, and is
     counted under `orphans` rather than silently left out.
 
-    `stats` (`node_stats`, §711) adds, beside the counts, how many of those
+    `stats` (`node_stats`, §717) adds, beside the counts, how many of those
     episodes were heard (`heard` / `heard_total`), by how many listens, and
     which surface wrote them (`origins`, rolled up like `total`).
     """

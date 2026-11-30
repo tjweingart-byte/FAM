@@ -943,7 +943,7 @@ def watching(rows: list, now: float, shape: Optional[Shape] = None) -> bool:
     last few hours and not yet final (§191). A game "under way" longer than
     one can run is a stuck scoreboard (`believable`, §259), not a game on:
     read raw, one stuck NHL row kept the league swept every quarter hour
-    around the clock (§712)."""
+    around the clock (§718)."""
     when = datetime.fromtimestamp(now, tz=timezone.utc)
     for row in rows or ():
         status = believable(status_of(row), row, shape or Shape("games"), when)

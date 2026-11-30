@@ -132,6 +132,8 @@ FORCED = {
     # Keyless, and metered at scale all the same (the owner's ruling, §172).
     "GDELT": "0",
     "GDELT_CROSS_CHECK": "0",
+    # §706: the watcher's judge is a model call.
+    "WATCH": "0",
     "STORIES_POLYMARKET": "0",
     # §278: the reference look's keyless route reaches Wikipedia and
     # Wikidata - outbound all the same.

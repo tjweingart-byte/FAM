@@ -788,7 +788,7 @@ def _apply_holds(rows: list, now: float) -> list:
 
 def only_held(story, now: Optional[float] = None) -> bool:
     """Whether this story is past its domain's own shelf life and still on
-    the shelf only because an edition held it (§712). Read from the story,
+    the shelf only because an edition held it (§718). Read from the story,
     not `_HELD`, so it holds across a restart."""
     natural = DOMAIN_SHELF_LIFE.get(story.domain)
     if not natural:
@@ -811,7 +811,7 @@ def hold_until(story_id: str, until: float) -> bool:
         if story.domain not in HELD_FOR_EDITION:
             return False
         if only_held(story):
-            # §712: a hold bridges one gap between editions, never a chain.
+            # §718: a hold bridges one gap between editions, never a chain.
             # Re-held at every edition, a written game never left the shelf
             # (one Predators final was written 37 times), and held games
             # count against the sports cap, so they shut every new game out.
@@ -1880,6 +1880,15 @@ def _seen_again(previous: Story, signal, now: float,
                                    or previous.region_hint)
     live_line = signal.live_line or previous.live_line
     live_status = signal.live_status or previous.live_status
+    source = previous.source
+    if previous.domain == MARKETS and signal.domain == MARKETS:
+        # A price is this sweep's or nobody's (§716): the figure beside a
+        # followed company's title, and whether the move is big enough for
+        # the page or only for its followers, are both re-read every sweep.
+        # A 1.6% move that became 8% must not stay hidden, nor "Up 1.6%"
+        # stay on its card.
+        live_line = signal.live_line
+        source = signal.source or previous.source
     query = previous.query
     if (previous.domain == SPORTS and signal.live_status
             and signal.live_status != previous.live_status):
@@ -1887,6 +1896,7 @@ def _seen_again(previous: Story, signal, now: float,
         query = sports_query(previous.subject, signal.live_status)
     return replace(
         previous,
+        source=source,
         strength=strength,
         last_seen=now,
         countries=countries,

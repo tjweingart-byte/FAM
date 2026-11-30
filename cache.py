@@ -1256,7 +1256,7 @@ class MemoryScriptCache:
 
     def node_rows(self) -> list:
         """(node, question, origin) for every kept episode Nando filed: the
-        admin tree's made / heard / who-wrote-it (§711)."""
+        admin tree's made / heard / who-wrote-it (§717)."""
         return [(n, (self._data.get(k) or [0, 0, 0, ""])[3] or "",
                  self._origins.get(k, "")) for k, n in self._category_nodes.items()
                 if n and k in self._data]
@@ -2636,7 +2636,7 @@ class SqliteScriptCache:
 
     def node_rows(self) -> list:
         """(node, question, origin) for every kept episode Nando filed: the
-        admin tree's made / heard / who-wrote-it (§711). [] when it cannot
+        admin tree's made / heard / who-wrote-it (§717). [] when it cannot
         be read."""
         try:
             return [(r[0], r[1] or "", r[2] or "") for r in self._conn().execute(
