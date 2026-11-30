@@ -42391,6 +42391,187 @@ all - is unseen until somebody types on a deployment with
 `OPEN_METEO_API_KEY`. The Swift was not compiled on this machine; the iOS
 workflow builds it on push.
 
+## 705. Made for you is ranked on the chosen topics alone (2026-11-30)
+
+**The owner, 11.30:** "The first thing we want to change is the weighting
+of the episodes for each person's 'made for you' rail. Right now it is
+influenced by a lot different things (what you've listened to, vibed, etc)
+and not enough by the interests you choose. This should be entirely
+determined by the interests the user has selected in their bio, and not by
+any other source, please make sure this is the case."
+
+**What reached the rail before.** `build_feed` ranked `from_history` on
+`taste(events, now, interests)` - nine weighted kinds of action, decayed
+and normalised, with the chosen interests added on top at
+`INTEREST_WEIGHT` - and five more inputs beside it: the words of every
+search and play (`familiar_words`), the listener's place (`LOCAL_BOOST`
+and the place words), everybody's tap rate (`engagement_for`), the fitted
+order (`learned_rank`) and the meaning of their history against each tile
+(`taste_vectors`). §202 made a chosen interest twice the strongest
+listening and §695 put chosen subjects in front, but both left everything
+else on the scale.
+
+**What reaches it now.** `topics.chosen_taste(interests)` returns the two
+things the rail is ranked on: `taste` over no events - so the chosen
+topics through the tree at `INTEREST_WEIGHT` and nothing else - and a
+`FamiliarWords` holding no word of the listener's, only the names of what
+they follow. `build_feed` and `build_section` (the rail's View more) pass
+those to `rank_from_history`, `lead_with_interests` and `_rail_fallback`,
+and pass no `local`, `engage`, `semantic` or `learned`. One function so
+the rail and the screen behind it cannot disagree.
+
+**What is still applied, and why it is not a second source.** No repeats,
+a tile waved off with Not interested, fatigue for a tile shown and never
+taken, `ready_first`, freshness, the variety cap and the far minor-league
+rule. Each removes or rotates a tile among what the chosen topics already
+selected; none can bring a tile onto the rail or lift a subject. If the
+owner means these gone too, fatigue is the one to ask about: without it a
+composed tile nobody taps holds its slot until it is heard.
+
+**A listener who follows nothing** is the cold start now, whatever they
+have played: `cold` is "no chosen profile and no composed tile". Their
+rail is headed Start here and ordered by the prior, as a brand-new
+listener's is. Before, one play made it "Made for you". The alternative -
+an empty rail - was not taken: `RAIL_MINIMUM` is the owner's (§127).
+
+**Unchanged.** The listening profile still orders What you missed,
+Explore New, the post-episode grid, mix recommendations and the profile's
+ranked interests; the event weights are still logged. The rail's top-up
+to four from evergreen tiles stands, now in order of the chosen topics.
+`ALGO_VERSION` is `2026-11-30.1`, and the algorithm documents say the
+rule (their worked example now follows the Bengals rather than only
+listening to them).
+
+**The preview** mirrors it (`chosenTaste` in `build_live_preview.py`).
+
+**Tests.** `tests/test_mfy_chosen_only_705.py`: two listeners with the
+same topics and opposite histories get the same rail and the same View
+more; plays, vibes and searches with no topic chosen leave Start here;
+the listener's place does not lift a tile; the call sites pass no crowd,
+learned or semantic term. Tests that pinned the old inputs now give their
+listener a chosen topic, or assert the listening profile where it still
+applies.
+
+**Not verified.** Nothing was measured on a real listener's rail: how
+many of the four tiles a typical follower's topics fill before the
+top-up is unknown here, and that - supply, not weighting - is what the
+brainstorm before this change named as the larger cause.
+
+## 706. The watcher, and the rails back to a title and a direction (2026-11-30)
+
+**The owner's board, 11.30.** "Is it something that runs in the background
+and knows when new, relevant information emerges ... This is how it should
+work and it's not." Interest: Cal Football. Event: Cal fires its head
+coach. Tile: on Made for you, a Cal picture, "Cal fires Tosh Lupoi after 1
+year". And: "myFAM playlists will work very similarly. Right now, the
+episodes are random and sort of related - LA News: random house fire with
+zero relevance to anyone. If there is no relevance, then there is no
+VALUE." Six steps were proposed (spec, detect, judge, write ahead, place,
+afterwards); the owner: "do 1, 2, 3, 5, 6. Also, now that the number of
+episodes in dailyfam is increasing, we want to revert to the old system on
+dailyfam of having a title and direction but not writing the whole script.
+Writing the whole script for that many episodes would get far too expensive
+and the title and direction works perfectly. For myFAM, continue to write
+the scripts for episodes on playlists that have been listened to in the
+last 48 hours."
+
+**What was there.** A followed subject had one standing tile, composed in
+code ("Cal Football: What's New This Week", §695), asking a general
+question on the tap. A playlist wrote "the latest on X as of <date>" for
+every subject every morning, whether or not anything had happened - which
+is where a house fire comes from: the writer was asked for a day of Los
+Angeles and took what the search returned. The only thing that matched a
+story to a followed subject as it broke was the notification detector
+(§562), behind a fifteen-outlet bar, and it placed nothing on a rail.
+
+**1. The rails are a title and a direction again.** `RAILS_EDITION`
+defaults to 0 (`config.py`, `.env.example`). The rails edition's code and
+tests are untouched and `RAILS_EDITION=1` restores it. Left on, and said
+here because the owner's sentence could be read to cover them: Trending's
+ten episodes an edition (§139) and the Start here write-ahead (§174) - both
+fixed in number, neither grows with followed topics. The mixes' edition
+already writes only playlists played, made or edited in 48 hours (§359).
+
+**2. `watch.py`.** One pass every `WATCH_SECONDS` (15 minutes, the news
+copy's own clock) over every subject anybody follows
+(`app._watch_subjects`: every listener's chosen topics and every active
+playlist's followed topics, most followed first):
+
+- *Spec.* `code_spec` gives a subject its own name and the tree's other
+  names for it, with no model; `enrich` is one small call per subject, once,
+  for the names a headline would use, the people it turns on and the
+  look-alikes to leave out. Shared by every follower.
+- *Detect.* `ExportStore.naming` reads the headlines of the last
+  `WATCH_WINDOW_HOURS` (6) from the GDELT copy; `_about` keeps those that
+  say a name or a person of the spec's as whole words and no look-alike;
+  `news_clusters.cluster` groups them, and a story needs
+  `WATCH_MIN_OUTLETS` (2) outlets. Local, free, nothing per listener.
+- *Judge.* A cluster that is the same story as one judged in the last week
+  (`same_story`) is not a candidate: if it was told, its clock moves
+  (`touch`), if it was turned down it stays turned down. The rest go to one
+  model call per ten: about, matters, new, and for a yes the title, the
+  direction and the question (pinned to the subject's names,
+  `stories.pin_query`). The instructions name the house fire's kind - one
+  fire, one crash, one arrest, one forecast is not news for a place. A no
+  is kept, so it is asked about once. **A judge that cannot be asked makes
+  nothing and keeps nothing.**
+- *Place.* `topics.watched_events` and `lead_with_events`: events stand
+  first on Made for you and its View more, one subject at a time, with
+  "Because you follow X", and that subject's standing tile gives way. They
+  pass through `trending_for`, so a heard event is gone until the story has
+  kept being reported six hours on, then returns as "what's new since". A
+  playlist item following the subject plays the event's question
+  (`daily_edition.prompt_for`), which is the key the rail's tile computes;
+  `_mix_plays` knows those words are a mix episode, not a search, and
+  `_served_tile_query` knows the tile.
+- *Quiet.* A watched subject with nothing new is `quiet` on its playlist
+  row with when it last had something; the web client draws "Nothing new
+  since Tuesday", does not play it, and the edition does not write it.
+
+**What decides "watched".** The owner's rule cuts both ways: a playlist
+must not play filler, and it must not go empty because a background job
+stopped. `watch.alive` is true for a subject only while it was checked
+within two and a half intervals, its name may be shown to the judge, and
+the last model call answered. Otherwise the item is its daily episode
+exactly as before - which is also what a typed question, a bank episode
+and a whole heading always are.
+
+**Consent.** A subject FAM's own vocabulary names (the catalogue, the
+tree, a seeded team) is FAM's word. A name only a listener typed is shown
+to a model only when somebody following it has said yes to AI processing;
+until then it has a code spec, is matched, and is never judged - so it is
+never "watched" and its playlist item stays daily.
+
+**Titles.** A watch tile says what happened, as the board draws it. That
+is a narrow exception to "a signal is never a result" (§88, §102): it
+needs two outlets' headlines and a judge that read them, the episode is
+researched on the tap, and `stories._safe` refuses a title carrying the
+words of a score or a result.
+
+**Not built.** Step 4 (writing ahead for the rail), by instruction.
+Sources other than the GDELT copy: the town RSS items and the scoreboard
+are not read here (a followed team's game already leads the rail through
+the story pool). The notification detector is unchanged and still writes
+before it tells. The iPhone app: an older client reads `prompt` and plays
+the event; it does not know `quiet` and plays that item's daily words on
+the tap.
+
+**Tests.** `tests/test_watch_706.py` (22): the spec, the match and the
+look-alike, one outlet, yes and no, the house fire asked about once, the
+judge unreachable, a result word refused, a story still reported, a typed
+name never sent, the rail's lead and reason and View more, a heard event,
+the playlist's event, quiet, alive, off, the rails default, staging.
+
+**Not verified.** No pass has run against a real copy or a real model:
+there is no key in this container and `GDELT` is off here. Unknown until
+one does: how many followed subjects the copy's English headlines cover at
+all (the check proposed before building - replay two weeks of headlines
+against twenty real followed subjects - is still the first thing to do);
+what the judge costs a day (bounded by `WATCH_MAX_JUDGED`, 30 stories a
+pass, and each story is judged once); and whether Haiku's verdicts match
+the owner's. `tools/` has no report for it yet; `/api/health`'s `watch`
+block carries the last pass's counts.
+
 ## 707. Respellings worth a listen: flags, the owner's ear, and Hermione (2026-11-30)
 
 *Numbered 707, not 705: another session's branch, unmerged when this one
@@ -42803,3 +42984,293 @@ signs), and the ahead writer's effort.
 owner's screenshot; this container has no production data, so the new
 breakdowns have not been seen on real rows, and whether flow predicts
 listening is still the validity table's to say.
+## 712. The watcher asks GNews, Tiingo's news and the web search (2026-11-30)
+
+**The owner, 11.30**, with the admin page's allowances (GNews at 3% of its
+day's 950, Tiingo at 0% of 570,000): "I don't think we are close to using
+our max GNEWS tokens for each day, and we can definitely utilize GNEWS to
+fuel more of the dailyfam stories, on top of that Perplexity, Parallel, and
+Tiingo news should be used to fuel the headlines and directions for these
+stories."
+
+**What changed.** §706's watcher read one place, the GDELT copy, whose
+headlines are English, a day deep and thin on anything small. `watch.looks`
+now also asks, after the copy is read and before the judge:
+
+| Service | Asked about | Ceiling a day | Same subject again after |
+|---|---|---|---|
+| GNews `search` | every followed subject, most followed first | `WATCH_GNEWS_DAILY` 600 | 3 hours |
+| Tiingo `/tiingo/news` | money, business and technology subjects, and organisations | `WATCH_TIINGO_DAILY` 500 | 2 hours |
+| Perplexity / Parallel, taking turns | only a subject nothing else found anything about | `WATCH_SEARCH_DAILY` 100 | 8 hours |
+
+Each has its own ledger line in the bank's per-day `spend` table ("GNews
+watch" beside the Trending edition's "GNews"), so the watcher cannot spend
+the edition's allowance; 600 and the edition's ceiling together must stay
+under the plan's 950. One pass may make twice an even share of a day's
+requests. Everything returned is put in the copy's row shape, so `_about`,
+the clustering, the week's memory and the judge are the ones §706 built. A
+page with no date is dropped: it cannot be called new. A headline is still
+never evidence - the episode is researched on the tap.
+
+**Rules it narrows, at the owner's direction.** "GNews is never spent on"
+Made for you (§139) - now it is, here only. "Ask outside services when
+somebody is looking" (§191) - these are asked on a clock, for what is
+followed. Both notes are at their rules.
+
+**Unchanged.** A name that may not leave goes to no service. The live
+story pool, Trending's edition and the sweeps. `WATCH=0` and staging stop
+all of it. The watcher no longer waits for `GDELT=1`: with any one service
+keyed it runs.
+
+**Failures.** A look that fails is counted in the pass (`asked.failed`),
+its reason kept for `/api/health` (`watch.ask_errors`), and never raised;
+the subject is not asked again until its gap has passed. A Tiingo answer of
+401, 403 or 404 ends Tiingo's day (`rule:sweep-on-demand`).
+
+**Tests.** `tests/test_watch_sources_712.py` (8).
+
+**Not verified.** No request was made to any of the four from here (no
+keys; Tiingo's host is blocked in this container). Written from memory of
+its documentation and unseen: that Tiingo's news endpoint is
+`/tiingo/news` with `tags`, `startDate`, `limit` and answers a list with
+`title`, `url`, `publishedDate`; whether the owner's Tiingo plan includes
+news at all; and whether its licence allows news headlines to shape a tile
+(the tile's words are the judge's, not Tiingo's - `rule:tiingo-credit` was
+written about prices). The web search's dollars are counted as requests on
+the admin page, not yet as dollars in `metering`: at `research.SEARCH_COSTS`
+(0.1 cent) the ceiling of 100 is about ten cents a day.
+
+## 713. Made for you inside the chosen topics: the subject next door, labels, rows, and a question from listening (2026-11-30)
+
+**The owner, 11.30**, on the revisited list of ideas - "I like all of the
+photos attached" (the "Follow X?" prompt from listening; the top-up under a
+different label; shelves per topic) - and: "Tiingo does not have news, just
+ticker prices. Also, make sure that made for you is accurately placing
+episodes within topics (if there is no cal football, it should be able to
+go to another football story rather than a generic episode). Have story
+priority ordered effectively based on someone's interests."
+
+**1. Tiingo's look is removed.** §712 wrote one from memory of a news
+endpoint and said it was unverified; the owner says the account has prices
+only. `ask_tiingo`, its ledger line and `WATCH_TIINGO_*` are gone. The
+watcher reads the copy and asks GNews and the web search.
+
+**2. Why a football follower got "The Biggest AI News".** Measured: "Cal
+Football" is filed as `football` (depth 1) under `sports`. §155 made a live
+story eligible only when it names something followed or carries a subject
+at depth two or more, so every football story was "off subject" for
+somebody who had chosen a football team the tree does not hold, and the
+rail was one composed tile, one sports evergreen and two tiles from other
+headings.
+
+`topics.chosen_kin` is the fix: each chosen subject's own tags and the one
+subject above them. A live story filed there is no longer turned away
+(`rank_from_history(kin=)`, `_kin_tag`). Three limits, each from a rule
+that was already the owner's:
+
+- *One step and no further.* The first version walked the whole lineage,
+  and `test_one_eagles_game_does_not_buy_every_football_fixture` (§155)
+  failed at once: an Eagles follower was offered Slippery Rock vs Shepherd
+  through "American football". The Eagles' step is the NFL.
+- *Never a minor-league fixture*, and `_far_minor_league` is untouched.
+- *The variety cap holds in the ranking.* What it takes off comes back only
+  in the top-up, ahead of generic tiles, so a listener with a second
+  interest still sees it and one with a single interest sees more football
+  rather than filler (§697's test now pins both halves).
+
+**3. The order**, stated: the watcher's events; stories that say a chosen
+name; the subject's standing tile; what the chosen profile ranks, nearest
+subject first; the subject next door the cap held back; the generic
+top-up. Interests in the order chosen, one at a time.
+
+**4. Cards say why.** `related` ("Related to Cal Football") and `filler`
+("More to explore") join `why`. A tile under a heading they chose carries
+none. Nothing is labelled on the cold start.
+
+**5. A row per topic.** `subject_shelves`: "More Cal Football" under Made
+for you when there are two tiles the page does not already show, for up to
+three topics. Only when the client asks (`?shelves=1`), so installed
+clients get the sections they were built for.
+
+**6. Listening asks.** `listening_suggestion`: three different episodes on
+one unfollowed subject in fourteen days puts `follow_ask` on the page and
+the web client asks "Follow X?" with the card a search already uses. It
+changes no order - a test compares the rail before and after.
+
+**Found on the way.** `test_the_live_pool_never_spends_gnews` failed in the
+full run of §712's commit: it lists who may import the GNews client, and
+the watcher now does. The list is updated; the pool still asks nothing.
+And the smoke runs: see `rule:setup-deps`.
+
+**Tests.** `tests/test_mfy_topics_713.py` (9); §155's, §187's, §695's and
+the trending bank's updated where they pinned the old reach.
+
+**Not verified.** The page was not looked at in a browser: the row, the
+two new card lines and the question are checked by the script and CSS
+checks and the server tests only. "Football" in the tree is one node for
+two sports, so a Cal Football follower can be shown a soccer story from it;
+the watcher's spec knows the difference, the tree does not. A subject the
+tree cannot place at all (a typed name with no tags: Taylor Swift, Nvidia)
+has no subject next door, and still falls to the generic top-up. The
+iPhone app draws none of this.
+
+## 714. A followed company's ticker joins Tiingo's sweep (2026-11-30)
+
+**The owner, 11.30**, after §713 took Tiingo's news look out: "Tiingo
+should be able to support market episodes though."
+
+**What Tiingo already did, checked rather than assumed.** Nothing in
+§705, §706, §712 and §713 touched it: the markets sweep (`story_sources.TiingoSignals`)
+prices a fixed watchlist of twelve in one request every two hours and
+makes a market story of whatever moved past
+`STORIES_MARKET_MOVE_PERCENT`; a market episode reads the live quote on the
+tap (`tiingo.TiingoSource`); a story about a move reaches Made for you for
+anybody who chose money, or who follows the company it names (§187, §695).
+
+**What was missing.** Only those twelve were ever priced. Somebody who
+follows a company outside them could never be shown its move.
+
+**What changed.** `watch.resolve_listings` looks a followed subject up in
+Tiingo's listing search - once, five a pass, and only a subject whose spec
+says it is an organisation, so a team or a town is never searched for as a
+stock. The row taken must be named for the subject or carry it as the
+ticker (`_listing_named`): `pick_listing` alone returns the first active US
+stock, which for "Zorblat Quarterly" would be whatever the search
+happened to rank first. "Nothing listed" is kept and believed for a week.
+`watch.listings` hands the sweep at most `WATCH_LISTINGS` (40) tickers,
+most followed first, and `TiingoSignals.watchlist` adds them to its one
+request; the story is titled with the name the listener follows, so
+`followed_name` leads their rail with it.
+
+**A guard added while here.** A pass that can only look up tickers (no
+news copy, no news service) now marks no subject "checked", so
+`watch.alive` stays false and no playlist topic is called quiet on the
+strength of a ticker lookup.
+
+**Tests.** `tests/test_watch_listings_714.py` (7).
+
+**Not verified.** No request to Tiingo was made from here (no key, and its
+host is blocked in this container): the search endpoint and its row shape
+are the ones `tiingo.TiingoSource.resolve` already uses, also never run
+from this repository. A followed company's move uses the same threshold as
+the watchlist's; whether a follower would want a smaller move reported is
+the owner's call.
+
+## 715. A followed company: smaller moves for its followers, larger ones said plainly (2026-11-30)
+
+**The owner, 11.30**, answering §714's question: "A follower should hear
+about smaller moves in their own companies, but should be more clearly
+alerted about larger moves in the same companies."
+
+**Smaller.** `WATCH_MOVE_PERCENT` (1.5) is a followed company's own bar in
+the markets sweep, under the page's 3. A move between the two is filed
+`FOLLOWED_ONLY`: `topics._follows_markets` - the rule that shows a market
+move to anybody with a money taste (§187) - refuses that source, so the
+story reaches Made for you only by naming what somebody follows. A
+company nobody follows that moved as much is still no story.
+
+**Clearer.** Every followed company's story carries Tiingo's own figure
+beside its title, in the slot a game's score uses (`live_line`, with its
+age): "Up 2.1% today". Past `WATCH_BIG_MOVE_PERCENT` (6) it reads "Big
+move · up 7.5% today", and `push_stories.note_moves` tells its followers'
+phones - "Palantir is down 8.0% today / Hear why on FAM". Once a company a
+day; the episode is written before anything is sent, as every notification
+is; under the existing "breaking" switch rather than a fourth; and only
+inside three hours of the sweep that saw it, because a line that says
+"today" must not be delivered after a night of quiet hours.
+
+**Tests.** `tests/test_watch_listings_714.py` (11 with §714's).
+
+**Not verified.** Nothing ran against Tiingo or a push service. The two
+bars are first guesses: 1.5 and 6 percent. A small followed move sits in
+the shared story pool with the others (it is only *offered* to followers),
+so on a day with many of them it competes for the pool's forty places.
+The iPhone app draws the line (it is the field a score uses) but has not
+been checked.
+
+## 716. The branch double-checked: §705, §706 and §712-§715 reviewed (2026-11-30)
+
+**The owner:** "double check all changes made in this branch." Three
+independent readings of the diff against `Main` - the ranking, the watcher
+and its sources, the server and client around playlists - each told what
+the change was for and asked only what was wrong with it. Eighteen things
+were changed. Those that could have reached a listener:
+
+**The watcher said "watching" when it was not.** `checked` was stamped for
+every subject whenever a news key existed. With no copy and GNews failing
+or its ceiling spent, a subject nobody had looked for was `alive`, so its
+playlist topic read "Nothing new" and was never written - the exact
+failure `alive` exists to prevent. Now a subject is checked only when the
+copy was read, or a service *answered* about it inside the longest gap
+between looks (`WatchStore.answered`; a failed look is recorded as -1); and
+never while one of its stories is unjudged - past `WATCH_MAX_JUDGED`, in a
+batch the judge did not answer, or left out of its answer. The looks went
+most-followed-first every pass, so the same head was asked and the tail
+never; they go longest-waiting first. A pass spent twice an even share and
+ran out by midday; it spends an even share.
+
+**The subject's own name made two stories one.** Every headline about
+Taylor Swift says "Taylor Swift", and two shared words is what one story
+takes - in the week's memory and in the clustering before it. A turned-down
+album announcement swallowed an engagement, and renewed its own clock doing
+it. Each press cluster is now split on what its headlines say besides the
+name (`watch._split`), and the fingerprint leaves the name out.
+
+**A verdict the judge left out was kept as a no** for a week. It is
+skipped, and judged next pass.
+
+**A heard event took the subject's standing tile with it.** The standing
+tile was dropped for any subject with an event, shown or not; play the
+event and the rail had neither. `_without_told` counts only events the page
+can still show.
+
+**The daily reminder counted episodes that do not exist**: a playlist of
+two quiet topics was "2 episodes in Sports". Quiet topics are not counted,
+and an all-quiet day says so.
+
+**An unwritten event was read as written.** Its title went into
+`episode_title` before `_mix_today`, which takes that field to mean today's
+episode exists (cover, order, picture). The title is set afterwards.
+
+**Quiet was only the owner's.** Today's order, headline and cover, the
+"N stories" pills, the playlist card and a non-owner's copy of the mix all
+still counted or played quiet topics; prefetch warmed briefs for them.
+All now leave them out; the count of who follows what keeps them
+(`subjects(include_quiet=True)`).
+
+**Markets.** A story's `source` and `live_line` were set once and kept, so
+a 1.6% followers-only move that became 8% stayed hidden from the page with
+"Up 1.6%" on its card; both are this sweep's now. Followed companies were
+sorted ahead of everything, so forty of them at 1.5% could take every
+place from a real mover; real movers come first. "Once a day" for a
+big-move notification was a UTC date, so one move either side of midnight
+was told twice; it is twenty hours a company.
+
+**Smaller.** A topic's own row said "Related to" the first interest that
+shared its league; it names its own topic. "Follow the Philadelphia
+Eagles?" was asked of somebody following "Eagles", and three searches
+counted as three plays. Waitlisted and suspended accounts' topics were
+watched and spent lookups. The page-load snapshot was emptied and refilled
+under other threads; it is replaced whole. A refused spec was re-asked
+every pass. The pass's report could raise outside its own guard. The
+playlist write-ahead after a pass read every mix on the event loop. A
+followed topic's row with nothing left drew an empty heading. "Nothing new
+since earlier today" was said of last night. A full follow list was asked
+about again on every page.
+
+**Left, and said.** `INTEREST_LEAD if played` (§695): before a first play
+the whole rail is the chosen subjects' tiles, after it two lead. That is
+listening changing the rail's *composition*, which §705 read strictly
+forbids; it is the owner's own earlier rule, so it is theirs to change. An
+event's question does not change with the day, so a listen yesterday marks
+it heard today even after the edition rewrote it. A "what's new" follow-up
+of an event is not recognised by the free tier's "is this a tile I served"
+check, as a story's follow-up never was. Most of the pass's small writes
+are still on the event loop; the large reads and the per-subject stamp are
+not.
+
+**Tests.** `tests/test_branch_review_716.py` (12), one per finding that
+could be reached from a test.
+
+**Not verified.** As before: nothing here has run against a real copy, a
+real model, GNews, a search backend, Tiingo or a push service.

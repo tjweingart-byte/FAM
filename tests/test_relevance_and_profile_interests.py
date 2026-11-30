@@ -206,7 +206,7 @@ def test_trending_is_the_last_source_for_what_you_missed(store):
                   for n, facet in enumerate(("world", "money", "culture", "science"))]
                  + [story("the chip export rules", ("tech", "chips"), strength=0.5)])
 
-    feed = T.build_feed(store, "me", floors={})
+    feed = T.build_feed(store, "me", floors={}, interests=("chips",))
     made = {t["id"] for t in rail(feed, "from_history")["topics"]}
     missed = {t["id"] for t in rail(feed, "missed")["topics"]}
     assert not (made & missed), "one tile on two rails"

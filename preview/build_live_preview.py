@@ -464,12 +464,22 @@ __MIX_ITEMS__
     return { prior: prior, source: seen ? "played" : "default" };
   }
 
+  // topics.chosen_taste (§705): what Made for you is ranked on - the chosen
+  // interests at INTEREST_WEIGHT and nothing this listener has played.
+  function chosenTaste(seed) {
+    var s = {};
+    (seed || []).forEach(function (g) {
+      if (TAG_LABELS[g]) s[g] = INTEREST_WEIGHT;
+    });
+    return s;
+  }
+
   function feed() {
-    var profile = taste(UID, myPrefs().interests), mine = playedIds(UID),
+    var profile = chosenTaste(myPrefs().interests), mine = playedIds(UID),
         used = {}, out = {};
-    // `topics.build_feed`'s `cold`: an empty taste is somebody with no
-    // account, no chosen interests and nothing played - which is every first
-    // viewer of this page, so this branch is the one it normally draws.
+    // `topics.build_feed`'s `cold`: nothing chosen, whatever was played
+    // (§705) - which is every first viewer of this page, so this branch is
+    // the one it normally draws.
     var cold = Object.keys(profile).length === 0;
     var startup = cold ? startupPrior() : null;
     function take(list, n) {

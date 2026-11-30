@@ -464,6 +464,22 @@ class ExportStore:
             f"AND country IN ({marks}) ORDER BY seen DESC LIMIT ?",
             (since, *wanted, int(limit)))
 
+    def naming(self, phrases: Iterable[str], since: float, limit: int) -> list:
+        """`(title, url, seen, country)` for articles since `since` whose
+        **headline** holds any of these phrases, newest first (§706,
+        `watch.detect`). A substring pre-filter only: the caller checks
+        whole words in order. Headlines and not the extracted names - a
+        subject named somewhere in an article is a mention, and the watcher
+        wants the stories it is the headline of."""
+        wanted = [str(p).strip().lower() for p in phrases or () if str(p).strip()]
+        if not wanted:
+            return []
+        marks = " OR ".join("LOWER(title) LIKE ?" for _ in wanted)
+        return self._rows(
+            f"SELECT title, url, seen, country FROM articles WHERE seen >= ? "
+            f"AND ({marks}) ORDER BY seen DESC LIMIT ?",
+            (since, *(f"%{p}%" for p in wanted), int(limit)))
+
     def search(self, words: list, since: float, limit: int) -> list:
         """Articles whose title or extracted names carry these words, best
         first: most words matched, then newest. At least two words must match

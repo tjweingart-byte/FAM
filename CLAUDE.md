@@ -1,7 +1,6 @@
 # FAM - working context
 
-Read before making changes: where the product is going, which constraints
-are load-bearing, which settled decisions not to re-litigate.
+Read before making changes.
 
 ## How this file works
 
@@ -23,8 +22,8 @@ ends in an ID; `grep -n 'rule:ID' docs/claude/*.md` jumps to the full text.
 
 | Topic file | Holds |
 |---|---|
-| `docs/claude/product.md` | the surfaces, the spec and its amendments, what makes an episode, the writing problem |
-| `docs/claude/open-problems.md` | the numbered open problems: voice, myFAM, taste, DailyFAM, social, profile, identity |
+| `docs/claude/product.md` | surfaces, the spec, episodes, the writing problem |
+| `docs/claude/open-problems.md` | the numbered open problems |
 | `docs/claude/constraints.md` | every settled constraint, with its history |
 | `docs/claude/next-phase.md` | the iOS app and the open decisions |
 | `docs/claude/workflow.md` | shipping, picking up a session, the environment's traps |
@@ -74,10 +73,10 @@ ends in an ID; `grep -n 'rule:ID' docs/claude/*.md` jumps to the full text.
   their briefs/scripts are built before the tap. `EPISODE_INTELLIGENCE=0`
   restores old latency. No preamble to disguise a wait; no text before its
   material. [spec-amended-for-search]
-- A slow answer is a scheduling choice. [slow-is-scheduling]
-- Prefetch-on-typing-pause was removed at the user's request; never re-add. [no-typing-prefetch]
-- **Rails written whole** 05:00/17:00 ET: every held story, sports
-  kept to the next; draws warm briefs. [myfam-warms-briefs] [rails-edition]
+- Slow is a scheduling choice. [slow-is-scheduling]
+- Prefetch-on-typing-pause was removed on request; never re-add. [no-typing-prefetch]
+- **A rail tile is a title and a direction, written on tap** (§706;
+  `RAILS_EDITION=1`: whole); draws warm briefs [myfam-warms-briefs] [rails-edition]
 - **9.30 interface packet**: sign-up rotates today's top three kept
   episodes; myFAM's header button (a bookshelf, §203) opens the A-Z of others'
   cached episodes; Messages is a tab where Explore was; the player's (+) adds
@@ -180,7 +179,7 @@ ends in an ID; `grep -n 'rule:ID' docs/claude/*.md` jumps to the full text.
   `verify_voice.py --fingerprint` measures drift. [op-voice]
 - **Voice bank**: searchFAM alone picks (length too), never the player (§693); others
   draw; search plays its kept voice unless picked; audio keyed on voice; no original §703. [op-voice-bank]
-- The cold open is deleted, not disabled; the interface shows an honest wait. [op-cold-open-gone]
+- The cold open is deleted; the wait is shown honestly. [op-cold-open-gone]
 - **myFAM**: a tile is a title and an angle, scripted on tap; rails are Made
   for you / Trending / Most played episodes today (24h, §181) / friends. Every choosing
   rail: taste -> `ready_first` (a sort, never a filter) -> no repeats
@@ -226,9 +225,16 @@ ends in an ID; `grep -n 'rule:ID' docs/claude/*.md` jumps to the full text.
 - **Made for you**: subjects and familiar words vouch only in their own
   field; variety never gives way (≤2 per heading, capped top-up); no
   minor-league game from another continent unless followed; market moves on
-  any money taste; ranks every held story. Weights: search 1.5, play 1,
-  finish 1.5, skip -0.5, pick 2.2, share 2, save 2, vibe 2.5, mix add 2,
-  not interested -1.5. [mfy-field-variety]
+  any money taste; ranks every held story. [mfy-field-variety]
+- **Made for you ranks on chosen topics alone** (§705): no listening,
+  place, crowd, learned order; none: Start here. [mfy-chosen-only]
+- **The watcher** (`watch.py`, §706, §712-6): followed subjects' headlines from
+  the GDELT copy, GNews, web search (daily ceilings); one judge call;
+  no = nothing; events lead Made for you, play in mixes; quiet says so
+  while alive. [watcher]
+- **Made for you stays in chosen topics** (§713): the subject one step up
+  (`chosen_kin`) before generic; cards say related/filler; "More X"
+  rows on request; 3 plays ask "Follow X?", never rank. [mfy-topics]
 - **Taste is a subject tree**: the most specific subject takes the
   whole signal, each heading above `ANCESTOR_SHARE` per level; major-league
   teams seeded under their leagues, never one whose name is also an everyday
@@ -352,11 +358,11 @@ Research and truth
 - **A forecast beside every outcome-dependent question**:
   `live_facts.forecast` asks Polymarket by subject; `plan.forecast`, never
   `plan.live`, never evidence. [forecast-beside]
-- Every research path records who it read (provenance). [provenance-all-paths]
+- Every research path records who it read. [provenance-all-paths]
 - **Live captions** publish each sentence as it is voiced (`live_captions.py`),
   keyed on the cache key, say `done`, never generate; sentence timing is measured
   (`starts`). [live-captions]
-- Nothing on the player generates an episode except a button. [player-no-autogen]
+- Only a button on the player generates an episode. [player-no-autogen]
 
 Caching and prefetch
 - **Kept a week** (`CACHE_LIFE_SECONDS`, from `sourced_at`); **current** per
@@ -377,8 +383,8 @@ Caching and prefetch
   and nowhere else. Two levels (`brief` default, `script` opt-in); never compete
   with a live listener, never exceed episode/brief/dollar ceilings, never warm
   anything personal, report `None` not `0`. [prefetch-same-key]
-- A prefetch candidate carries a reason in words; sources never call a model or
-  the network. [candidate-reason]
+- A prefetch candidate carries a reason; sources never call a model or
+  network. [candidate-reason]
 - **Brief: Haiku 5.5, medium**, untimed; **writer: Haiku, low; medium ahead**;
   composer, placer, thumbnails `MODEL`; priced per model. [small-calls-haiku]
 - **Writer savings change no word and cost no episode**: its
@@ -469,7 +475,7 @@ Accounts, tiers, sharing
 - **A listener id is never accepted from the client** - take it from
   `_listener(request)` (cookie or `Authorization: Bearer`), never a parameter;
   `?user=` is ignored; a browser never requests or reads the bearer token. [listener-id-server]
-- A limit counts episodes, not requests; one that cannot spend is not paced. [limit-episodes]
+- A limit counts episodes, not requests; no spend, no pacing. [limit-episodes]
 
 Operations and honesty
 - **A wipe enumerates what is derived** from what it empties: register it in
@@ -500,8 +506,8 @@ Operations and honesty
   (supported/deprecated/retired -> 426), a contract per release replayed in
   CI; fix a break by keeping the old field, never by editing the contract;
   web releases kept at `/v/<version>/`. [old-clients]
-- Per-machine state lives in `~/.fam/`; a key is never written into source. [fam-home-dir]
-- Metering records cost at spend time per listener; never one blended cost. [metering]
+- Per-machine state lives in `~/.fam/`; no key in source. [fam-home-dir]
+- Metering: cost at spend time per listener, never blended. [metering]
 - A credential is never typed by a human (precedence env > `FAM_SECRETS` >
   .env > ~/.fam/env). [credentials-fetched]
 - **Agents call models only via `agents/models.py`**: pinned
@@ -510,12 +516,12 @@ Operations and honesty
 
 ## iOS and the next phase (`next-phase.md`)
 
-- The iOS app is a **native client of this API**, not a web view. [ios-native-client]
-- Every feature is an API before it is a screen. [api-before-screen]
+- The iOS app is a **native client of this API**. [ios-native-client]
+- Every feature is an API before a screen. [api-before-screen]
 - Nothing new on the audio path may assume a browser; `fam-audio.js` is the spec. [audio-no-browser]
 - `_listener` must be satisfiable by a header (bearer token in the Keychain). [listener-header]
 - First plays stream, replays may be R2 links; account deletion required. [ios-pressures]
-- Server side built (`ACCOUNTS.md`); payment and delivery are not. [ios-server-built]
+- Server side built (`ACCOUNTS.md`). [ios-server-built]
 - Order: hear the production voice -> deploy with a GPU -> Swift lock-screen spike. [ios-order]
 - Open decisions: where to deploy (bandwidth) [dec-deploy]; accounts - answered
   [dec-accounts]; local vs hosted voices [dec-voices]; warming scripts - answered,
@@ -547,24 +553,24 @@ Every change ends the same way, without being asked [ship-loop]:
 
 ## Picking up a session (`workflow.md`)
 
-- Push to the session's branch; no PR unless asked. [branch-no-pr]
+- Push to the session's branch; no PR unasked. [branch-no-pr]
 - Reading order and reference docs: `workflow.md`; recent history:
   `PROBLEMS_INDEX.md`. [reading-order]
-- Setup: `pip install -r requirements.txt`, `pip install playwright`. [setup-deps]
+- Setup: `pip install -r requirements.txt playwright`. [setup-deps]
 - Run `./dev.sh check` first; it ends `all checks passed` twice, smoke
   count from `grep -c '^        check(' tools/smoke_preview.py`. [baseline-check-counts]
 - The share landing page has its own smoke run (`tools/smoke_landing.py`); CI
   runs all three; a check added to `dev.sh` must be added to
   `.github/workflows/ci.yml` by hand. [landing-smoke]
-- CI runs Python 3.12, this container 3.13: reproduce in 3.12 first. [ci-python]
+- CI is Python 3.12, here 3.13: reproduce in 3.12. [ci-python]
 - **Check CI on `Main` before starting work** (`mcp__github__actions_list` on `ci.yml`). [ci-green-first]
-- Fonts differ here and in CI; suspect them. [fonts-env]
+- Fonts differ here and in CI. [fonts-env]
 - No Anthropic key here: paid runs go via `writing.yml`, on the owner's yes. [no-api-key]
-- `tools/shots.py`, `stall_probe.py`, `compare_search.py`: claims were wrong without. [shots-probes]
-- Deleting CSS broke the app twice: `tools/check_css.py`, `tools/shots.py`. [css-deletion]
+- `tools/shots.py`, `stall_probe.py`, `compare_search.py` before claims. [shots-probes]
+- Deleting CSS broke the app: `tools/check_css.py`, `shots.py`. [css-deletion]
 - A top-level name declared twice in `static/index.html` silently wins (`tools/check_js.py`). [js-dup-names]
 - **A setting is settled only where it is copied** - `.env.example` must agree
   with `config.py`; interface literals pinned to their variable. [settings-copied]
 - `PROBLEMS.md` is the engineering log; add to it. [problems-log]
-- Tests need no API key or speech engine. [tests-no-key]
-- `diagnose_api.py`: connections; `compare_models.py`: models. [diag-tools]
+- Tests need no key or speech engine. [tests-no-key]
+- `diagnose_api.py`, `compare_models.py`. [diag-tools]

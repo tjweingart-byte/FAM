@@ -1,0 +1,182 @@
+"""§713: Made for you goes to the subject next door before anything generic,
+says which tiles only filled the row, gives a followed topic a row of its
+own, and asks before following what somebody keeps playing.
+
+The owner, 11.30: "Make sure that made for you is accurately placing
+episodes within topics (if there is no cal football, it should be able to
+go to another football story rather than a generic episode). Have story
+priority ordered effectively based on someone's interests."
+
+Pinned here:
+
+* a live story filed under the subject a chosen one sits under is offered,
+  ahead of every generic tile, and says what it is related to;
+* the nearer subject ranks first, and a minor-league fixture is still not
+  bought by kinship;
+* a story in a field they did not choose is still not offered;
+* a tile that only filled the floor says so, and a cold rail labels nothing;
+* a followed topic with two or more tiles gets a row, only when asked for;
+* three plays on one unfollowed subject is a question, never a ranking.
+"""
+import os
+import sys
+import time
+
+import pytest
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+import categories as C  # noqa: E402
+import stories  # noqa: E402
+import topics as T  # noqa: E402
+
+
+@pytest.fixture()
+def log(tmp_path, monkeypatch):
+    store = C.CategoryStore(str(tmp_path / "categories.db"))
+    monkeypatch.setattr(T, "_CATEGORIES", store)
+    C.apply_seed(store)
+    T.reset_topic_tags()
+    T._CHOSEN_MEMO.clear()
+    monkeypatch.setattr(T, "world_inventory", lambda *a, **k: ([], []))
+    stories.seed([])
+    yield T.EventStore(str(tmp_path / "events.db"))
+    stories.seed([])
+    T.reset_topic_tags()
+
+
+def story(subject, tags, domain=stories.ATTENTION, minor=False, strength=0.8):
+    scope, key, label = stories._geography(())
+    return stories.Story(
+        subject=subject, title=subject, angle=f"why {subject}",
+        query=f"{subject} explained", domain=domain, source="test",
+        tags=tuple(tags), strength=strength, first_seen=time.time(),
+        shelf_life=stories.DOMAIN_SHELF_LIFE[domain], countries=(),
+        geo_scope=scope, geo_key=key, geo=label, minor_league=minor)
+
+
+def made(log, interests, **more):
+    feed = T.build_feed(log, "me", has_account=True, country="US",
+                        interests=interests, **more)
+    return feed, next(s for s in feed["sections"]
+                      if s["key"] == "from_history")["topics"]
+
+
+FOOTBALL = story("Texas and Georgia meet for the playoff", ("sports", "football"))
+NBA = story("Lakers trade for a new center", ("sports", "basketball", "nba"))
+FED = story("Fed holds rates", ("money",))
+
+
+def test_no_cal_football_goes_to_another_football_story(log):
+    stories.seed([FOOTBALL, NBA, FED])
+    _feed, tiles = made(log, ["Cal Football"])
+    titles = [t["title"] for t in tiles]
+    assert FOOTBALL.title in titles
+    at = titles.index(FOOTBALL.title)
+    assert tiles[at]["related"] == "Cal Football"
+    # Ahead of every tile that only filled the row.
+    fillers = [n for n, t in enumerate(tiles) if t.get("filler")]
+    assert fillers and at < min(fillers)
+    # And basketball and the Fed are nobody's kin here.
+    assert NBA.title not in titles and FED.title not in titles
+    more = T.build_section(log, "me", "from_history", has_account=True,
+                           interests=["Cal Football"])
+    assert FOOTBALL.title in [t["title"] for t in more["topics"]]
+
+
+def test_kin_is_the_subject_above_never_the_whole_heading(log):
+    kin = T.chosen_kin(["Boston Celtics"])
+    assert kin.get("nba") == "Boston Celtics"
+    # One step up and no further (§155's Division II fixture).
+    assert "basketball" not in kin and "sports" not in kin
+    assert "american football" not in T.chosen_kin(["Philadelphia Eagles"])
+    assert T.chosen_kin(["sports"]) == {}
+
+
+def test_the_nearer_subject_ranks_first(log):
+    college = story("Ohio State and Michigan set for Saturday",
+                    ("sports", "american football", "college football"))
+    pro = story("Cowboys and Eagles set for Sunday",
+                ("sports", "american football", "nfl"))
+    stories.seed([pro, college])
+    _feed, tiles = made(log, ["college football"])
+    titles = [t["title"] for t in tiles]
+    assert titles.index(college.title) < titles.index(pro.title)
+
+
+def test_a_minor_league_fixture_is_still_not_bought_by_kinship(log):
+    stories.seed([story("Wofford vs Mercer", ("sports", "football"),
+                        domain=stories.SPORTS, minor=True), FOOTBALL])
+    _feed, tiles = made(log, ["Cal Football"])
+    titles = [t["title"] for t in tiles]
+    assert "Wofford vs Mercer" not in titles and FOOTBALL.title in titles
+
+
+def test_a_filler_says_so_and_a_cold_rail_labels_nothing(log):
+    _feed, tiles = made(log, ["Cal Football"])
+    assert tiles[0]["why"] == "Cal Football"
+    # A tile under their own heading is theirs; one from another heading
+    # only filled the row, and says so.
+    for tile in tiles[1:]:
+        ours = "sports" in tile["tags"]
+        assert bool(tile.get("filler")) == (not ours), tile["title"]
+    assert tiles[-1]["filler"] == T.FILLER_LABEL
+    feed, cold = made(log, [])
+    assert feed["taste_source"] == "startup"
+    assert not any(t.get("filler") or t.get("related") for t in cold)
+
+
+def test_a_followed_topic_gets_a_row_only_when_asked_for(log):
+    games = [story(f"Football story number {n}", ("sports", "football"),
+                   strength=0.9 - n / 20) for n in range(7)]
+    stories.seed(games)
+    feed, _tiles = made(log, ["Cal Football"])
+    assert not any(s.get("shelf") for s in feed["sections"])
+    feed, tiles = made(log, ["Cal Football"], shelves=True)
+    keys = [s["key"] for s in feed["sections"]]
+    shelf = feed["sections"][keys.index("from_history") + 1]
+    assert shelf["shelf"] and shelf["title"] == "More Cal Football"
+    assert shelf["key"] == "shelf-cal-football"
+    assert len(shelf["topics"]) >= T.SHELF_MINIMUM
+    # No tile is on the page twice.
+    on_rail = {t["id"] for t in tiles}
+    assert not on_rail & {t["id"] for t in shelf["topics"]}
+    assert all(t.get("related") == "Cal Football" for t in shelf["topics"])
+
+
+def test_one_tile_is_not_a_row(log):
+    stories.seed([FOOTBALL])
+    feed, _tiles = made(log, ["Cal Football"], shelves=True)
+    assert not any(s.get("shelf") for s in feed["sections"])
+
+
+def played(log, text, at_ago=3600.0, kind="complete"):
+    log.record(T.Event("me", kind, "", text, T.tags_for_text(text),
+                       at=time.time() - at_ago))
+
+
+def test_three_plays_on_one_subject_is_a_question_never_a_ranking(log):
+    stories.seed([FOOTBALL])
+    before = [t["id"] for t in made(log, ["Cal Football"])[1]]
+    for text in ("cincinnati bengals injury report",
+                 "how the cincinnati bengals rebuilt their line"):
+        played(log, text)
+    feed, _t = made(log, ["Cal Football"])
+    assert feed["follow_ask"] == {}
+    played(log, "cincinnati bengals playoff chances")
+    feed, tiles = made(log, ["Cal Football"])
+    assert feed["follow_ask"]["plays"] == 3
+    assert "Bengals" in feed["follow_ask"]["topic"]
+    assert [t["id"] for t in tiles] == before
+    # Followed, it is not asked about again; and an old play does not count.
+    feed, _t = made(log, ["Cal Football", feed["follow_ask"]["topic"]])
+    assert feed["follow_ask"] == {}
+
+
+def test_the_same_episode_three_times_is_one_play(log):
+    for _ in range(4):
+        played(log, "cincinnati bengals injury report")
+    assert T.listening_suggestion(log.for_user("me"), []) == {}
+    played(log, "bengals from long ago one", at_ago=T.HALF_LIFE + 60)
+    played(log, "bengals from long ago two", at_ago=T.HALF_LIFE + 60)
+    assert T.listening_suggestion(log.for_user("me"), []) == {}
