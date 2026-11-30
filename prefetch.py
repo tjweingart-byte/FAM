@@ -853,7 +853,7 @@ class Prefetcher:
             node = categorizer.settle(notes, candidate.query)
             if node:
                 stamp["category_node"] = node
-            # The other ways down (§708), as a live write stores them.
+            # The other ways down (§710), as a live write stores them.
             if getattr(notes, "threads", ()):
                 stamp["threads"] = tuple(notes.threads)
             self.cache.put(key, sentences, ttl,

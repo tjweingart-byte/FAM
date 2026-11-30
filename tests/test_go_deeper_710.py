@@ -1,4 +1,4 @@
-"""§708: Go Deeper goes down, not across - a narrower NEXT line, the
+"""§710: Go Deeper goes down, not across - a narrower NEXT line, the
 episode's other loose ends (`<<THREADS:>>`), the parent's own articles put
 last in the follow-up's search, a check that drops a sentence telling the
 parent again, and a tool that measures all of it."""
@@ -385,7 +385,7 @@ def test_a_closed_script_or_one_stopped_for_a_reason_is_not(monkeypatch):
     assert not [a for a in recorded if a[1] == "ended without its closing lines"]
 
 
-# --- the third review (§708) ---------------------------------------------------
+# --- the third review (§710) ---------------------------------------------------
 
 def test_names_unsaid_spares_what_a_script_says_another_way():
     said = ("The Federal Reserve held rates through the nineteen nineties. US "

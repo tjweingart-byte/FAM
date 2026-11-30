@@ -666,7 +666,7 @@ class ScriptCache(Protocol):
     #: Kept beside the sentences rather than inside them so a replayed episode
     #: can never speak it by accident.
     def thread(self, key: str) -> str: ...
-    #: The episode's other loose ends (`<<THREADS:>>`, §708), beside `thread`
+    #: The episode's other loose ends (`<<THREADS:>>`, §710), beside `thread`
     #: and for the same reason; () when it wrote none.
     def threads(self, key: str) -> tuple: ...
     #: The episode's own title, written by the model on the same kind of
@@ -895,7 +895,7 @@ class MemoryScriptCache:
         #: key -> the writer's `<<CATEGORY:>>` words (§189).
         self._categories: dict[str, str] = {}
         self._category_nodes: dict[str, str] = {}
-        #: key -> its other loose ends (§708).
+        #: key -> its other loose ends (§710).
         self._threads: dict[str, tuple] = {}
         #: key -> (bucket, packed vector). Kept beside the entries rather than
         #: in the tuple so the shape the tests already assert on is unchanged.
@@ -1016,7 +1016,7 @@ class MemoryScriptCache:
             self._titles[key] = title
         if summary:
             self._summaries[key] = summary
-        # As the database keeps them: at most four, each one line (§708).
+        # As the database keeps them: at most four, each one line (§710).
         self._threads[key] = tuple(t.replace("\n", " ")[:160]
                                    for t in (threads or ())[:4])
         if category:
@@ -1535,7 +1535,7 @@ class SqliteScriptCache:
                 # category tag for life. '' for rows Nando did not file,
                 # which keep `category`'s words.
                 ("category_node", "ALTER TABLE scripts ADD COLUMN category_node TEXT NOT NULL DEFAULT ''"),
-                # §708: the episode's other loose ends, one per line, beside
+                # §710: the episode's other loose ends, one per line, beside
                 # `thread` for Go Deeper. '' for rows written before it.
                 ("threads", "ALTER TABLE scripts ADD COLUMN threads TEXT NOT NULL DEFAULT ''"),
             ):
@@ -2528,7 +2528,7 @@ class SqliteScriptCache:
             return ""
 
     def threads(self, key: str) -> tuple:
-        """The episode's other loose ends (§708), or () - never raises."""
+        """The episode's other loose ends (§710), or () - never raises."""
         try:
             row = self._conn().execute(
                 "SELECT threads, expires FROM scripts WHERE key = ?", (key,)

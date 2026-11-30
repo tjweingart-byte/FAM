@@ -14316,7 +14316,7 @@ HEARD_SOURCES = 40
 
 def _parent_episode(user: str, context: str, episode: str = "") -> tuple:
     """(what the episode a Go Deeper follows said, the web addresses it was
-    written from) - ("", ()) when it cannot be found (§693, §708).
+    written from) - ("", ()) when it cannot be found (§693, §710).
 
     The addresses come from its stored provenance (`cache.sources`), so the
     follow-up's search can put those articles last and be written from what

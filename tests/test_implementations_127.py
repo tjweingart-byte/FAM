@@ -398,6 +398,6 @@ def test_episode_meta_computes_the_key_once(monkeypatch):
                     "summary": "What moves them.", "explicit": False,
                     # §696: the brief's subject, while its live track lasts.
                     "subject": "",
-                    # §708: the episode's other loose ends, beside the thread.
+                    # §710: the episode's other loose ends, beside the thread.
                     "threads": []}
     assert len(calls) == 1

@@ -42508,7 +42508,7 @@ flag is unseen. Scoring is on the bare word because the recogniser hears a
 whole sentence as one string; a name garbled only inside a sentence, or
 only on some seeds, is found by neither check.
 
-## 708. Go Deeper goes down, not across: a narrower NEXT line, more threads, new articles, no retelling (2026-11-30)
+## 710. Go Deeper goes down, not across: a narrower NEXT line, more threads, new articles, no retelling (2026-11-30)
 **Asked** (the owner): "Right now, go deeper seems to be kind of repurposing
 the same information that was in the original episode. We want a go deeper
 episode to be a more specific topic attached to the original topic (kind of
@@ -42559,7 +42559,7 @@ same articles, and a writer handed the same articles can only retell them;
    got past the guard), retell drops, new articles, whether the NEXT line is
    narrower, how many threads. `--no-seen` compares without (3); `--score`
    scores two files for nothing. Offered by the Writing run workflow.
-Tests: `tests/test_go_deeper_708.py`.
+Tests: `tests/test_go_deeper_710.py`.
 **Not verified.** No paid run was made (no key here), so whether follow-ups
 now *sound* deeper is unheard, and whether the writer reliably writes the
 THREADS line is unmeasured: `tools/go_deeper_eval.py` through the Writing
@@ -42587,7 +42587,7 @@ Stevens, yet its NEXT line was "John Stevens's sanitation campaign", and the
 follow-up opened by correcting its own request; (b) the pickleball
 follow-up ended on a tease ("the piece worth going to next") and on talk of
 its material ("the version I can stand behind"), which the material check
-missed - [endings-do-not-tease], not new with §708; (c) two of twelve
+missed - [endings-do-not-tease], not new with §710; (c) two of twelve
 episodes lost their trailing lines (no NEXT; no title), cause unrecorded.
 **Fix for (a), at the owner's yes:** both prompts say to name only what the
 script named, as it named it, and `names_unsaid` checks it in code - a NEXT
@@ -42597,7 +42597,7 @@ the briefing it follows contains is dropped, and the first clean thread
 leads. The eval now logs the writer's warnings and records how each writer
 call ended (`_writer_outcome`), so (c) is told apart next time:
 `over_budget` is FAM stopping the writer at 1.35 times its word budget
-before the trailing lines, which was so before §708.
+before the trailing lines, which was so before §710.
 **The skipped closing lines, both halves** (the owner: "Do both for the
 skipped lines"). Across three eval runs 8 of 18 first episodes ended with
 no closing lines at all - no title, summary, category, NEXT or THREADS -
@@ -42608,16 +42608,16 @@ nothing after the script). The same instructions gave 5 misses in run 2 and
 without its TITLE or NEXT line is a notice on /admin's errors ("ended
 without its closing lines", naming which are missing and how it ended), so
 production says how often. (2) A baseline on `Main` - `write.py` on the
-eval's six questions at 2 min, one Writing run each - to tell whether §708's
+eval's six questions at 2 min, one Writing run each - to tell whether §710's
 five closing lines made it more common than four.
 **The baseline** (Writing runs 46524089135-46524851353, `Main` at
 3cecb68e, `write.py` at 2 min): `Main` wrote no NEXT line on 2 of 6 - the
-Fed and Webb questions, the same two that wrote none in §708's third eval
+Fed and Webb questions, the same two that wrote none in §710's third eval
 run. Across the branch's three runs 8 of 18 were missing. Six samples
 cannot tell 33% from 44%; the same two questions failing on both says the
-cause is older than §708 and tied to those questions, not to the fifth
+cause is older than §710 and tied to those questions, not to the fifth
 closing line. The notice above will give the production rate. The
-baseline's NEXT lines show what §708 changed: "How much does it cost to
+baseline's NEXT lines show what §710 changed: "How much does it cost to
 start playing pickleball?" and "How did the government rescue the banks in
 2008?" (across) against "how Bainbridge Island's 1965 backyard game was
 invented" and "how mortgage-backed securities were rated AAA" (down).

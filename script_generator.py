@@ -354,7 +354,7 @@ _SUMMARY_MARKER = re.compile(r"<<\s*SUMMARY\s*:\s*([^<>]{1,240}?)\s*>>", re.I)
 #: logged tags are read from - the writer has read the research, and the
 #: composer that categorised the tile beforehand had read only headlines.
 _CATEGORY_MARKER = re.compile(r"<<\s*CATEGORY\s*:\s*([^<>]{1,80}?)\s*>>", re.I)
-#: The episode's other loose ends (§708): two or three narrower things it
+#: The episode's other loose ends (§710): two or three narrower things it
 #: named without explaining, beside the NEXT line and for the same reason -
 #: free, written off what was said, never spoken. Go Deeper offers them as
 #: more ways down, so the listener picks the rabbit hole rather than FAM.
@@ -706,7 +706,7 @@ _RETELL_SMALL = frozenset(
 
 
 class RetellGuard:
-    """Drop a Go Deeper sentence that tells the episode it follows again (§708).
+    """Drop a Go Deeper sentence that tells the episode it follows again (§710).
 
     A tester heard a Go Deeper as "just rephrasing what it said in the
     previous episode" (§693). The writer is shown that episode's words and
@@ -1035,7 +1035,7 @@ class ScriptNotes:
     #: in the script - it exists to fill the Go Deeper suggestion.
     #: a listener would ask for. Empty when the model did not name one.
     thread: str = ""
-    #: The episode's other loose ends (`<<THREADS:>>`, §708), each a narrower
+    #: The episode's other loose ends (`<<THREADS:>>`, §710), each a narrower
     #: request than the episode, none the same as `thread` or circling back.
     threads: tuple = ()
     #: What retrieval did, when a backend retrieved: sources, seconds, cost,
@@ -1476,7 +1476,7 @@ def extract_thread(text: str) -> str:
 
 
 def extract_threads(text: str, *heard: str) -> tuple:
-    """The episode's other loose ends, off its `<<THREADS:>>` line (§708).
+    """The episode's other loose ends, off its `<<THREADS:>>` line (§710).
 
     Each is cleaned as the NEXT line is; one that circles back to anything in
     `heard` (the request, the briefing it follows, the NEXT line) or repeats
@@ -1500,7 +1500,7 @@ def extract_threads(text: str, *heard: str) -> tuple:
 
 
 def names_unsaid(line: str, said: str) -> list:
-    """The names in a follow-up line that `said` never names (§708).
+    """The names in a follow-up line that `said` never names (§710).
 
     A name is a word with a capital, or a code mixing letters and digits
     (WASP-17). Left alone, because a script says them another way or they
@@ -1709,7 +1709,7 @@ class EpisodePlan:
     #: follows, and this is that episode's own words.
     heard: str = ""
     #: The web addresses the episode a Go Deeper follows was written from
-    #: (its stored provenance, read by `app._heard_before`, §708). The
+    #: (its stored provenance, read by `app._heard_before`, §710). The
     #: follow-up's search puts these last (`research.put_seen_last`), so its
     #: packet is made of what that episode never read - new material, not
     #: the same articles told again. **Never in the cache key**, as `heard`
@@ -2563,7 +2563,7 @@ class _ScriptReader:
         # The opening is not said twice: last, so only a sentence that would
         # have been spoken is remembered or dropped.
         self.repeats = RepeatGuard()
-        # A Go Deeper does not tell its parent again (§708); a no-op with
+        # A Go Deeper does not tell its parent again (§710); a no-op with
         # no parent.
         self.retell = RetellGuard(getattr(plan, "heard", "") or "")
         # A sports episode's scores, periods and results, held to the
@@ -2746,12 +2746,12 @@ class _ScriptReader:
                 log.info("dropping a <<NEXT>> line that leads back to what "
                          "was heard: %r", self.notes.thread)
                 self.notes.thread = ""
-            # The other ways down (§708): none that leads back, none that is
+            # The other ways down (§710): none that leads back, none that is
             # the NEXT line again.
             self.notes.threads = extract_threads(
                 self.buffer, getattr(self.plan, "query", ""),
                 getattr(self.plan, "context", ""), self.notes.thread)
-            # Nothing the episode did not name (§708, the eval: a Panama
+            # Nothing the episode did not name (§710, the eval: a Panama
             # episode that never mentioned John Stevens offered "John
             # Stevens's sanitation campaign", and the follow-up opened by
             # correcting its own request).
@@ -2818,7 +2818,7 @@ class _ScriptReader:
 
     def _note_if_unclosed(self) -> None:
         """A script that ended on its own without its title or NEXT line, on
-        /admin's errors (§708, the owner: "do both").
+        /admin's errors (§710, the owner: "do both").
 
         The Go Deeper eval found writers stopping straight after the script
         - no title, no summary, no NEXT - while the call ended `ok`, so no

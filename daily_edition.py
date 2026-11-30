@@ -592,7 +592,7 @@ def _finish(pending: "_Pending", sentences: list, cache, length: int,
     node = categorizer.settle(notes, query)
     if node:
         extra["category_node"] = node
-    # The other ways down (§708), as a live write stores them.
+    # The other ways down (§710), as a live write stores them.
     if getattr(notes, "threads", ()):
         extra["threads"] = tuple(notes.threads)
     cache.put(key, sentences, ttl, query, notes.thread, length,

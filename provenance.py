@@ -81,7 +81,7 @@ class Attribution:
     #: `build_prompt` - see the module docstring, which is emphatic about the
     #: one direction this must never drift in.
     url: str = ""
-    #: The same outlet's other articles in the packet, by address (§708).
+    #: The same outlet's other articles in the packet, by address (§710).
     #: The panel still shows the outlet once; these are kept so a Go Deeper
     #: can put every article its parent read last, not one per outlet.
     also: list = field(default_factory=list)

@@ -696,4 +696,4 @@ and `limit` = Lines.
 | 42255 | 59 | 703. The original voice is out of the app (2026-11-27) |
 | 42314 | 80 | 704. Where you are is one box; Find your friends is out of sign-up; the Friends page is Instagram's (2026-11-27) |
 | 42394 | 117 | 707. Respellings worth a listen: flags, the owner's ear, and Hermione (2026-11-30) |
-| 42511 | 146 | 708. Go Deeper goes down, not across: a narrower NEXT line, more threads, new articles, no retelling (2026-11-30) |
+| 42511 | 146 | 710. Go Deeper goes down, not across: a narrower NEXT line, more threads, new articles, no retelling (2026-11-30) |

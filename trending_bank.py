@@ -913,7 +913,7 @@ def _finish(story, plan, key: str, notes, sentences: list, cache, minutes: int,
     node = categorizer.settle(notes, story.query)
     if node:
         extra["category_node"] = node
-    # The other ways down (§708), as a live write stores them.
+    # The other ways down (§710), as a live write stores them.
     if getattr(notes, "threads", ()):
         extra["threads"] = tuple(notes.threads)
     cache.put(key, sentences, ttl, story.query, notes.thread, minutes,
