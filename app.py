@@ -5869,7 +5869,7 @@ class CheckoutRequest(BaseModel):
 
 
 def _billing_return(request: Request, outcome: str) -> str:
-    return _public_base(request).rstrip("/") + "/?billing=" + outcome
+    return _public_base(request).rstrip("/") + APP_PATH + "?billing=" + outcome
 
 
 @app.post("/api/billing/checkout")
@@ -7203,11 +7203,12 @@ async def claim_free_month(code: str, request: Request):
         if old:
             ACCOUNTS.end_session(old)
         request.state.set_session = token
-        # "/" on this host, where the cookie was just set - never
+        # The app on this host, where the cookie was just set - never
         # `app_home_url`, which may be another host without it.
-        return RedirectResponse("/", status_code=303,
+        return RedirectResponse(APP_PATH, status_code=303,
                                 headers={"Cache-Control": "no-store"})
-    home = html.escape(settings.app_home_url)
+    # "Open FAM" opens the app: the bare address is the website (§719).
+    home = html.escape(settings.app_home_url + APP_PATH)
     if not user:
         title = "That link doesn't work"
         words = ("This free-month link isn't one we recognise. Check you "
@@ -7801,6 +7802,9 @@ def carry_the_session(app):
                     return
                 scope["path"] = "/waitlist"
                 scope.pop("raw_path", None)
+                # The website in place, for everybody (§719): the
+                # `/waitlist` handler sends nobody on from the bare address.
+                request.state.bare_address = True
             elif page == APP_PATH:
                 scope["path"] = "/"
                 scope.pop("raw_path", None)
@@ -7884,7 +7888,7 @@ WAITLIST_OPEN_PATHS = frozenset({
 #: link is a list of episodes to browse, which is the app. A shared *episode*
 #: (`/s/<id>`) is not here: anyone may listen to one, waitlist or not (the
 #: owner, 01/10) - see `_shared_episode_request` for the audio it needs.
-WAITLIST_CLOSED_PAGES = ("/", "/app", "/index.html")
+WAITLIST_CLOSED_PAGES = ("/app", "/index.html")
 WAITLIST_CLOSED_PAGE_PREFIXES = ("/v/", "/m/")
 
 
@@ -7972,9 +7976,9 @@ def _front_door(request: Request, listener):
     "make the website be on familiarize.net and make the web version on
     familiarize.net/app").
 
-    The website, served in place, for anybody not signed in. Somebody signed
-    in to an account the app is open to is sent on to `/app`, and so is any
-    link that carries something for the app (`/?person=`, `/?mix=`,
+    The website, served in place, for everybody - signed in or not, let in
+    or waiting (§719). Only a link that carries something for the app is
+    sent on to `/app` (`/?person=`, `/?mix=`,
     `/?billing=`, a notification's `/?listen=`): every link made while the
     app lived here keeps working. Returns the redirect, or None for the
     website.
@@ -7983,12 +7987,9 @@ def _front_door(request: Request, listener):
     for key in request.query_params.keys():
         if key not in _WEBSITE_PARAMS and not key.startswith("utm_"):
             return RedirectResponse(APP_PATH + "?" + query, status_code=302)
-    signed_in = listener is not None and listener.is_authenticated
-    if signed_in and (not settings.waitlist
-                      or listener.status == waitlist_mod.ACTIVE
-                      or _allowed_admin(listener)):
-        return RedirectResponse(APP_PATH + ("?" + query if query else ""),
-                                status_code=302)
+    # Signed in or not, the bare address is the website: nobody is sent on
+    # from it (§719, the owner 30/11: "familiarize.net should go to the
+    # website ... there should be no redirecting here").
     return None
 
 
@@ -9969,7 +9970,7 @@ async def leave_mix(mix_id: str, request: Request) -> dict:
 async def open_mix_invite(token: str):
     """Where an invite link lands: the app, which joins the mix once the
     reader is signed in (`openLinkedJoin`)."""
-    return RedirectResponse(url=f"/?join={quote(token[:64], safe='')}", status_code=302)
+    return RedirectResponse(url=f"{APP_PATH}?join={quote(token[:64], safe='')}", status_code=302)
 
 
 @app.get("/api/mixes/public")
@@ -10131,7 +10132,7 @@ async def open_profile_link(handle: str):
         clean = social_mod.clean_handle(handle)
     except social_mod.SocialError:
         clean = ""
-    return RedirectResponse(url=f"/?person={quote(clean, safe='')}" if clean else "/",
+    return RedirectResponse(url=f"{APP_PATH}?person={quote(clean, safe='')}" if clean else APP_PATH,
                             status_code=302)
 
 
@@ -10184,7 +10185,7 @@ async def open_shared_mix(mix_id: str):
     (+) that adds it. Unlike an episode link (`/s/`) there is no stand-alone
     page, because what a mix link offers - adding it to your own DailyFAM -
     only exists inside the app."""
-    return RedirectResponse(url=f"/?mix={quote(mix_id[:64], safe='')}", status_code=302)
+    return RedirectResponse(url=f"{APP_PATH}?mix={quote(mix_id[:64], safe='')}", status_code=302)
 
 
 class PreferenceRequest(BaseModel):
@@ -16930,7 +16931,8 @@ def _notice_bases() -> tuple[str, str]:
     Never relative - it is read in a mail app or a text - and never the host
     an admin happened to grant from, so every notice names the same one."""
     home = settings.app_home_url
-    return (settings.public_base_url or home), home
+    # "Open FAM" opens the app: the bare address is the website (§719).
+    return (settings.public_base_url or home), home + APP_PATH
 
 
 def _drain_notices(base: str = "", home: str = "") -> dict:
@@ -16992,7 +16994,8 @@ async def waitlist_landing(request: Request):
     """The waitlist's front door. A signed-in waitlisted account goes straight
     to its status page; an active one to the app."""
     listener = getattr(request.state, "listener", None)
-    if listener is not None and listener.status == waitlist_mod.WAITLISTED:
+    if (listener is not None and listener.status == waitlist_mod.WAITLISTED
+            and not getattr(request.state, "bare_address", False)):
         return RedirectResponse("/waitlist/me", status_code=302)
     return _waitlist_page()
 

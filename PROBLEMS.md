@@ -43413,3 +43413,29 @@ game on. Two older tests had scenarios the fix now refuses, and were
 corrected to their stated point: §191's "late game past midnight" was 13
 hours in (now two), §359's "held subject not retired" held a 10-hour story
 (now 7.5, inside its own shelf).
+
+## 719. The bare address is the website for everybody, never a redirect (2026-11-30)
+
+**What the owner saw.** Typing familiarize.net while signed in landed on the
+app (`/app`, the "Who are you?" step), not the website. The owner: "Familiarize.net
+should go to the website, and familiarize.net/app should go to the web version
+of the app, there should be no redirecting here."
+
+**Why.** §701 made `/` the website only for visitors *not signed in*:
+`app._front_door` sent a signed-in account the app was open to on to `/app`,
+`WAITLIST_CLOSED_PAGES` held `/` so a waitlisted account was sent to
+`/waitlist/me`, and the `/waitlist` handler (which serves `/`) did the same.
+
+**What changed.** `/` serves `static/waitlist.html` in place for everybody -
+guest, member, waitlisted, admin. `_front_door` no longer looks at the
+listener; `/` left `WAITLIST_CLOSED_PAGES`; the middleware marks
+`request.state.bare_address` so the `/waitlist` handler sends nobody on from
+the bare address (`/waitlist` itself still does). A referral link `/?referralCode=`
+is now read where it lands instead of hopping to `/waitlist`. Kept: an old
+deep link that carries something for the app (`/?person=`, `/?mix=`,
+`/?listen=`...) still forwards to `/app?...`, because those links are on phones
+and in messages and the bare address has no query. The server's own links
+(`/j/`, `/p/`, `/m/`, the let-in claim, Stripe's return) now point at
+`/app` directly instead of going through `/`, and so do the two "Open FAM"
+links that used to rely on the redirect: the let-in email/text
+(`_notice_bases`) and the free-month claim page.
