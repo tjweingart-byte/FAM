@@ -73,7 +73,7 @@ ends in an ID; `grep -n 'rule:ID' docs/claude/*.md` jumps to the full text.
   their briefs/scripts are built before the tap. `EPISODE_INTELLIGENCE=0`
   restores old latency. No preamble to disguise a wait; no text before its
   material. [spec-amended-for-search]
-- A slow answer is a scheduling choice. [slow-is-scheduling]
+- Slow is a scheduling choice. [slow-is-scheduling]
 - Prefetch-on-typing-pause was removed on request; never re-add. [no-typing-prefetch]
 - **A rail tile is a title and a direction, written on tap** (§706;
   `RAILS_EDITION=1`: whole); draws warm briefs [myfam-warms-briefs] [rails-edition]
@@ -227,9 +227,10 @@ ends in an ID; `grep -n 'rule:ID' docs/claude/*.md` jumps to the full text.
   any money taste; ranks every held story. [mfy-field-variety]
 - **Made for you ranks on chosen topics alone** (§705): no listening,
   place, crowd, learned order; none: Start here. [mfy-chosen-only]
-- **The watcher** (`watch.py`, §706): followed subjects matched to GDELT
-  headlines, one judge call; no = nothing; events lead Made for you,
-  play in mixes; quiet says so while alive. [watcher]
+- **The watcher** (`watch.py`, §706-7): followed subjects' headlines from
+  the GDELT copy, GNews, Tiingo, web search (daily ceilings); one judge
+  call; no = nothing; events lead Made for you, play in mixes; quiet
+  says so while alive. [watcher]
 - **Taste is a subject tree**: the most specific subject takes the
   whole signal, each heading above `ANCESTOR_SHARE` per level; major-league
   teams seeded under their leagues, never one whose name is also an everyday
@@ -502,7 +503,7 @@ Operations and honesty
   (supported/deprecated/retired -> 426), a contract per release replayed in
   CI; fix a break by keeping the old field, never by editing the contract;
   web releases kept at `/v/<version>/`. [old-clients]
-- Per-machine state lives in `~/.fam/`; a key is never written into source. [fam-home-dir]
+- Per-machine state lives in `~/.fam/`; no key in source. [fam-home-dir]
 - Metering records cost at spend time per listener; never one blended cost. [metering]
 - A credential is never typed by a human (precedence env > `FAM_SECRETS` >
   .env > ~/.fam/env). [credentials-fetched]
@@ -568,5 +569,5 @@ Every change ends the same way, without being asked [ship-loop]:
 - **A setting is settled only where it is copied** - `.env.example` must agree
   with `config.py`; interface literals pinned to their variable. [settings-copied]
 - `PROBLEMS.md` is the engineering log; add to it. [problems-log]
-- Tests need no API key or speech engine. [tests-no-key]
-- `diagnose_api.py`: connections; `compare_models.py`: models. [diag-tools]
+- Tests need no key or speech engine. [tests-no-key]
+- `diagnose_api.py`, `compare_models.py`. [diag-tools]

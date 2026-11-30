@@ -170,6 +170,7 @@
    which existed only to measure it. The interface now shows an honest wait
    that names what it is waiting for and counts the seconds.
 <!-- rule:op-myfam -->
+> **Current (PROBLEMS.md §707):** GNews is now spent for Made for you in one place: the watcher asks it about followed subjects, under its own daily ceiling (`rule:watcher`). The live pool still never reads it, and Trending's edition is unchanged.
 > **Current (PROBLEMS.md §669):** the friends rail's ending is a card while the listener follows fewer than three - who to follow and how far to go (`rule:find-friends`) - and the "Find new friends" pill from three on. It is still never strangers' episodes: the card offers people, not tiles.
 > **Current (PROBLEMS.md §499, the owner's 11.3 packet):** one personal exception joins the heard story (§136): a story the listener said "Not interested" to (a tile's ⋯) is not offered to them on Trending or its View more. It removes that one story for that one listener and changes nothing else in the world row's order - no taste, fatigue or engagement reaches it.
 > **Current (PROBLEMS.md §280):** API-Sports is removed; the live pool's sports source is BALLDONTLIE's sweep (`balldontlie_scores.make_signals`). Wherever the text below names API-Sports, read BALLDONTLIE.
@@ -498,6 +499,7 @@
   Do not let a signal back onto this rail without asking.
 
 <!-- rule:watcher -->
+> **Current (PROBLEMS.md §707, the owner 11.30: "we can definitely utilize GNEWS to fuel more of the dailyfam stories, on top of that Perplexity, Parallel, and Tiingo news should be used to fuel the headlines and directions for these stories"):** step 2 also **asks** (`watch.looks`): GNews `search` for each subject's name, most followed first; Tiingo's news for a subject in money, business or technology or one the spec calls an organisation; and Perplexity and Parallel, taking turns, only for a subject nothing else found anything about. Each has its own requests-a-day ceiling (`WATCH_GNEWS_DAILY` 600, `WATCH_TIINGO_DAILY` 500, `WATCH_SEARCH_DAILY` 100; 0 never asks), its own ledger line beside the Trending bank's, an even share a pass, and a gap before one subject is asked about again (3, 2 and 8 hours). What comes back is headlines, read by the same `_about`, clustering and judge as the copy's; an undated page is never new; a headline is never evidence. A name that may not leave (`sendable`) is asked of nobody. A Tiingo endpoint the plan refuses is not asked again that day. The watcher no longer needs `GDELT=1`: a pass runs while it can read the copy or ask at least one service. This narrows `rule:op-myfam` ("GNews is never spent on" Made for you) and `rule:sweep-on-demand` (these are asked on a clock, for what is followed, whoever is looking) for the watcher only.
 - **The watcher: news about what somebody follows, found as it emerges**
   *(PROBLEMS.md §706, the owner's board of 11.30: "Is it something that runs
   in the background and knows when new, relevant information emerges ...

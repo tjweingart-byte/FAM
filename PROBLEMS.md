@@ -42571,3 +42571,59 @@ what the judge costs a day (bounded by `WATCH_MAX_JUDGED`, 30 stories a
 pass, and each story is judged once); and whether Haiku's verdicts match
 the owner's. `tools/` has no report for it yet; `/api/health`'s `watch`
 block carries the last pass's counts.
+
+## 707. The watcher asks GNews, Tiingo's news and the web search (2026-11-30)
+
+**The owner, 11.30**, with the admin page's allowances (GNews at 3% of its
+day's 950, Tiingo at 0% of 570,000): "I don't think we are close to using
+our max GNEWS tokens for each day, and we can definitely utilize GNEWS to
+fuel more of the dailyfam stories, on top of that Perplexity, Parallel, and
+Tiingo news should be used to fuel the headlines and directions for these
+stories."
+
+**What changed.** §706's watcher read one place, the GDELT copy, whose
+headlines are English, a day deep and thin on anything small. `watch.looks`
+now also asks, after the copy is read and before the judge:
+
+| Service | Asked about | Ceiling a day | Same subject again after |
+|---|---|---|---|
+| GNews `search` | every followed subject, most followed first | `WATCH_GNEWS_DAILY` 600 | 3 hours |
+| Tiingo `/tiingo/news` | money, business and technology subjects, and organisations | `WATCH_TIINGO_DAILY` 500 | 2 hours |
+| Perplexity / Parallel, taking turns | only a subject nothing else found anything about | `WATCH_SEARCH_DAILY` 100 | 8 hours |
+
+Each has its own ledger line in the bank's per-day `spend` table ("GNews
+watch" beside the Trending edition's "GNews"), so the watcher cannot spend
+the edition's allowance; 600 and the edition's ceiling together must stay
+under the plan's 950. One pass may make twice an even share of a day's
+requests. Everything returned is put in the copy's row shape, so `_about`,
+the clustering, the week's memory and the judge are the ones §706 built. A
+page with no date is dropped: it cannot be called new. A headline is still
+never evidence - the episode is researched on the tap.
+
+**Rules it narrows, at the owner's direction.** "GNews is never spent on"
+Made for you (§139) - now it is, here only. "Ask outside services when
+somebody is looking" (§191) - these are asked on a clock, for what is
+followed. Both notes are at their rules.
+
+**Unchanged.** A name that may not leave goes to no service. The live
+story pool, Trending's edition and the sweeps. `WATCH=0` and staging stop
+all of it. The watcher no longer waits for `GDELT=1`: with any one service
+keyed it runs.
+
+**Failures.** A look that fails is counted in the pass (`asked.failed`),
+its reason kept for `/api/health` (`watch.ask_errors`), and never raised;
+the subject is not asked again until its gap has passed. A Tiingo answer of
+401, 403 or 404 ends Tiingo's day (`rule:sweep-on-demand`).
+
+**Tests.** `tests/test_watch_sources_707.py` (8).
+
+**Not verified.** No request was made to any of the four from here (no
+keys; Tiingo's host is blocked in this container). Written from memory of
+its documentation and unseen: that Tiingo's news endpoint is
+`/tiingo/news` with `tags`, `startDate`, `limit` and answers a list with
+`title`, `url`, `publishedDate`; whether the owner's Tiingo plan includes
+news at all; and whether its licence allows news headlines to shape a tile
+(the tile's words are the judge's, not Tiingo's - `rule:tiingo-credit` was
+written about prices). The web search's dollars are counted as requests on
+the admin page, not yet as dollars in `metering`: at `research.SEARCH_COSTS`
+(0.1 cent) the ceiling of 100 is about ten cents a day.

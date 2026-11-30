@@ -885,10 +885,10 @@ async def lifespan(_: FastAPI):
             generator=_EDITION_WRITER, cache=SCRIPT_CACHE,
             initial_delay=3 * settings.boot_stagger_seconds)))
     # The watcher (§706): news about what somebody follows, found as it
-    # emerges. It reads the GDELT copy and asks one small model call, so it
-    # runs only where there is a copy and a key, and never on staging.
-    if (settings.watch and settings.gdelt and not DEMO_MODE
-            and not spend_guard.enabled()):
+    # emerges. It reads the GDELT copy, asks GNews, Tiingo and the web search
+    # (§707) and one small model call, so it runs only where there is a key,
+    # and never on staging; with nothing to read or ask a pass says so.
+    if settings.watch and not DEMO_MODE and not spend_guard.enabled():
         _BACKGROUND.add(asyncio.create_task(watch_mod.run_forever(
             _watch_subjects, initial_delay=4 * settings.boot_stagger_seconds,
             after=_watch_made)))

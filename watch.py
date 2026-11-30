@@ -40,6 +40,26 @@ Four steps, the fifth left out on purpose
    (`topics.trending_for`). A subject with nothing new says so
    (`for_names` -> `QUIET`) rather than being filled.
 
+More than one place to look (§707)
+----------------------------------
+The owner, 11.30: "we can definitely utilize GNEWS to fuel more of the
+dailyfam stories, on top of that Perplexity, Parallel, and Tiingo news
+should be used to fuel the headlines and directions for these stories."
+So detection reads the copy **and asks** (`looks`), each under its own
+daily ceiling and never the same subject twice inside its gap:
+
+* **GNews** `search` for the subject's name, most followed first
+  (`WATCH_GNEWS_DAILY`, its own ledger line beside the Trending bank's).
+* **Tiingo news** for a subject in money, business or technology, or one
+  the spec calls an organisation (`WATCH_TIINGO_DAILY`). An endpoint the
+  plan refuses is not asked again that day (`rule:sweep-on-demand`).
+* **Perplexity and Parallel**, taking turns, for a subject nothing else
+  found anything about (`WATCH_SEARCH_DAILY`) - the dear one, so the last.
+
+What they return is headlines, in the shape the copy's are, so one filter
+(`_about`), one clustering and one judge read all four. A headline is never
+evidence: the episode is still researched on the tap.
+
 What it never does
 ------------------
 * **Subtract availability.** A playlist's subject is quiet only while the
@@ -51,6 +71,8 @@ What it never does
   only when somebody following it has consented (`sendable`, set by the
   caller - this module knows nothing about accounts).
 * **Ask GDELT anything.** It reads the copy (`rule:gdelt-exports`).
+* **Ask about a subject whose name may not leave** (`sendable`): a typed
+  name nobody agreed to send goes to no model and no news service.
 * **State a score or a figure.** A title says what the outlets' headlines
   say happened; `stories._safe` still refuses the words of a result.
 """
@@ -94,6 +116,16 @@ MIN_NAME = 3
 SNAPSHOT_SECONDS = 20.0
 
 KINDS = ("team", "person", "organisation", "place", "show", "topic")
+
+#: The places a subject is asked about, and their ledger lines
+#: (`trending_bank.BankStore.spend`, per UTC day).
+GNEWS, TIINGO, SEARCH = "gnews", "tiingo", "search"
+LEDGER = {GNEWS: "GNews watch", TIINGO: "Tiingo news watch",
+          SEARCH: "Search watch"}
+#: Headings whose subjects Tiingo's news is asked about.
+TIINGO_FACETS = frozenset({"money", "business", "tech"})
+#: Articles asked for in one look.
+LOOK_ARTICLES = 10
 
 SPEC_SYSTEM = (
     "You help a news app recognise headlines about one subject a listener "
@@ -285,6 +317,10 @@ class WatchStore:
                 judged_at REAL NOT NULL DEFAULT 0)""")
             db.execute("CREATE INDEX IF NOT EXISTS watch_events_key"
                        " ON watch_events (key, last_seen)")
+            db.execute("""CREATE TABLE IF NOT EXISTS watch_looks (
+                key TEXT NOT NULL, source TEXT NOT NULL,
+                at REAL NOT NULL, found INTEGER NOT NULL DEFAULT 0,
+                PRIMARY KEY (key, source))""")
             db.execute("""CREATE TABLE IF NOT EXISTS watch_state (
                 name TEXT PRIMARY KEY, value TEXT NOT NULL DEFAULT '')""")
 
@@ -391,6 +427,20 @@ class WatchStore:
                              (now - 2 * MEMORY_SECONDS,))
             return cur.rowcount or 0
 
+    # -- when each subject was last asked about --------------------------
+    def looked(self) -> dict:
+        """`{(key, source): at}`."""
+        with self._connect() as db:
+            rows = db.execute("SELECT key, source, at FROM watch_looks").fetchall()
+        return {(r[0], r[1]): float(r[2]) for r in rows}
+
+    def note_look(self, key: str, source: str, at: float, found: int) -> None:
+        with self._lock, self._connect() as db:
+            db.execute("DELETE FROM watch_looks WHERE key = ? AND source = ?",
+                       (key, source))
+            db.execute("INSERT INTO watch_looks (key, source, at, found)"
+                       " VALUES (?, ?, ?, ?)", (key, source, at, int(found)))
+
     # -- the last pass ---------------------------------------------------
     def state(self) -> dict:
         with self._connect() as db:
@@ -414,6 +464,7 @@ class WatchStore:
         with self._lock, self._connect() as db:
             n = db.execute("DELETE FROM watch_events").rowcount or 0
             db.execute("DELETE FROM watch_specs")
+            db.execute("DELETE FROM watch_looks")
             db.execute("DELETE FROM watch_state")
         return n
 
@@ -540,21 +591,26 @@ def _about(spec: Spec, title: str) -> bool:
 
 
 def detect(spec: Spec, now: float, remembered: Iterable[Event] = (),
-           export=None) -> tuple:
-    """`(candidates, touched)` for one subject: the stories in the copy that
-    name it in a headline and were not judged before, and the ids of known
-    ones still being reported. A local read; never raises."""
+           export=None, asked: Iterable = ()) -> tuple:
+    """`(candidates, touched)` for one subject: the stories that name it in
+    a headline and were not judged before, and the ids of known ones still
+    being reported. Reads the copy, and `asked` - `(title, url, seen,
+    country)` rows `looks` brought back from the services it asked (§707).
+    Never raises."""
     import gdelt
     import news_clusters
 
     s = _settings()
     since = now - float(s.watch_window_hours) * 3600.0
+    rows = []
     try:
-        export = export or gdelt.store()
-        rows = export.naming(spec.phrases(), since, 400)
+        if gdelt.available()[0]:
+            export = export or gdelt.store()
+            rows = list(export.naming(spec.phrases(), since, 400))
     except Exception:  # noqa: BLE001 - an unreadable copy raises nothing
         log.exception("watch: could not read the export copy")
-        return [], []
+    have = {r[1] for r in rows}
+    rows += [r for r in asked or () if r[1] and r[1] not in have]
     rows = [r for r in rows if _about(spec, r[0])]
     if not rows:
         return [], []
@@ -581,6 +637,218 @@ def detect(spec: Spec, now: float, remembered: Iterable[Event] = (),
             urls=tuple(group.urls[:8]),
             told=[e.title for e in past if e.verdict == "yes"][:5]))
     return candidates, touched
+
+
+# --------------------------------------------------------------------------
+# 2b. Ask (§707)
+# --------------------------------------------------------------------------
+def _stamp(text: str, now: float) -> float:
+    """A published date as a time; 0 when it says nothing usable."""
+    from datetime import datetime, timezone
+
+    text = str(text or "").strip()
+    if not text:
+        return 0.0
+    try:
+        when = datetime.fromisoformat(text.replace("Z", "+00:00"))
+    except ValueError:
+        try:
+            when = datetime.strptime(text[:10], "%Y-%m-%d")
+        except ValueError:
+            return 0.0
+    if when.tzinfo is None:
+        when = when.replace(tzinfo=timezone.utc)
+    # A date with no time is the whole day: count it as now-or-noon, never
+    # the future.
+    return min(now, when.timestamp() + (43200.0 if len(text) <= 10 else 0.0))
+
+
+def _recent(rows: Iterable, now: float) -> list:
+    """Only what is dated inside the watcher's window, a day at the least:
+    an undated page cannot be called new."""
+    floor = now - max(86400.0, float(_settings().watch_window_hours) * 3600.0)
+    return [r for r in rows if r[0] and r[1] and r[2] >= floor]
+
+
+def _spend(source: str) -> bool:
+    """One request against the source's own daily ceiling. False once spent."""
+    import trending_bank
+
+    s = _settings()
+    limit = {GNEWS: s.watch_gnews_daily, TIINGO: s.watch_tiingo_daily,
+             SEARCH: s.watch_search_daily}[source]
+    if int(limit) <= 0:
+        return False
+    return trending_bank.store().spend(LEDGER[source], int(limit))
+
+
+async def ask_gnews(spec: Spec, now: float) -> list:
+    import gnews
+    from datetime import datetime, timezone
+
+    since = datetime.fromtimestamp(
+        now - max(86400.0, float(_settings().watch_window_hours) * 3600.0),
+        tz=timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    client = gnews.Client(spend=lambda _endpoint: _spend(GNEWS))
+    found = await client.search(f'"{spec.label}"', since, LOOK_ARTICLES)
+    return _recent([(a.title, a.url, _stamp(a.published_date, now), a.country)
+                    for a in found.articles], now)
+
+
+async def ask_tiingo(spec: Spec, now: float) -> list:
+    import tiingo
+    from datetime import datetime, timezone
+
+    if not _spend(TIINGO):
+        return []
+    day = datetime.fromtimestamp(now - 86400.0, tz=timezone.utc).strftime("%Y-%m-%d")
+    rows = await tiingo.get("/tiingo/news", {
+        "tags": ",".join(n.replace(" ", "_") for n in spec.names[:3]),
+        "startDate": day, "limit": str(LOOK_ARTICLES), "sortBy": "publishedDate"})
+    return _recent([(str(r.get("title") or ""), str(r.get("url") or ""),
+                     _stamp(r.get("publishedDate"), now), "")
+                    for r in rows or () if isinstance(r, dict)], now)
+
+
+def _search_blocking(spec: Spec, turn: int) -> list:
+    """One search on a web backend, Perplexity and Parallel taking turns;
+    the other is tried when the first fails."""
+    import provider_usage
+    import research
+
+    rungs = [r for r in ("perplexity", "parallel") if research.backend_available(r)]
+    if not rungs:
+        raise RuntimeError("no web search backend has a key")
+    rungs = rungs[turn % len(rungs):] + rungs[:turn % len(rungs)]
+    error: Optional[Exception] = None
+    for rung in rungs:
+        call = (research._search_perplexity if rung == "perplexity"  # noqa: SLF001
+                else research._search_parallel)  # noqa: SLF001
+        try:
+            results, _dollars = call(f"{spec.label} news", LOOK_ARTICLES,
+                                     recency_days=1)
+        except Exception as exc:  # noqa: BLE001 - the other rung is next
+            provider_usage.record(rung, ok=False)
+            error = exc
+            continue
+        provider_usage.record(rung)
+        return results
+    raise error or RuntimeError("no web search backend answered")
+
+
+async def ask_search(spec: Spec, now: float, turn: int = 0) -> list:
+    if not _spend(SEARCH):
+        return []
+    results = await asyncio.to_thread(_search_blocking, spec, turn)
+    return _recent([(str(getattr(r, "title", "") or ""),
+                     str(getattr(r, "url", "") or ""),
+                     _stamp(getattr(r, "published_date", ""), now), "")
+                    for r in results or ()], now)
+
+
+def _wants_tiingo(spec: Spec) -> bool:
+    if spec.kind == "organisation":
+        return True
+    try:
+        import topics
+
+        tags = topics._tags_for_interest(spec.label)  # noqa: SLF001
+        return any(topics._root_facet(t) in TIINGO_FACETS for t in tags)  # noqa: SLF001
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def _due(looked: dict, key: str, source: str, now: float, hours: float) -> bool:
+    return now - looked.get((key, source), 0.0) >= max(0.0, hours) * 3600.0
+
+
+def _per_pass(daily: int) -> int:
+    """How many of a day's requests one pass may make: twice an even share,
+    so a late start catches up and nothing spends the day in an hour."""
+    if int(daily) <= 0:
+        return 0
+    passes = max(1.0, 86400.0 / max(60.0, float(_settings().watch_seconds)))
+    return max(1, int(2 * int(daily) / passes + 0.999))
+
+
+async def looks(specs: list, now: float, quiet: Iterable[str] = ()) -> tuple:
+    """Ask the services about these subjects, most followed first:
+    `({key: rows}, counts)`. `specs` are judgeable ones only, in order;
+    `quiet` is the keys nothing has been found about, which the web search
+    is kept for. A failure is counted, recorded and never raised."""
+    s = _settings()
+    out: dict = {}
+    counts = {GNEWS: 0, TIINGO: 0, SEARCH: 0, "failed": 0}
+    if not specs:
+        return out, counts
+    state = store().state()
+    looked = store().looked()
+    today = time.strftime("%Y-%m-%d", time.gmtime(now))
+
+    async def one(spec: Spec, source: str, call) -> None:
+        try:
+            rows = await call
+        except Exception as exc:  # noqa: BLE001 - one look never ends a pass
+            counts["failed"] += 1
+            detail = f"{source}: {type(exc).__name__}: {exc}"[:200]
+            log.warning("watch: could not ask %s", detail)
+            store().note(**{f"{source}_error": detail, f"{source}_error_at": now})
+            status = getattr(exc, "status", 0) or 0
+            if source == TIINGO and status in (401, 403, 404):
+                # The plan does not carry the endpoint: not again today.
+                store().note(tiingo_refused_day=today)
+            store().note_look(spec.key, source, now, 0)
+            return
+        counts[source] += 1
+        store().note_look(spec.key, source, now, len(rows))
+        if rows:
+            out.setdefault(spec.key, []).extend(rows)
+
+    try:
+        import gnews
+
+        gnews_ok = gnews.available()[0]
+    except Exception:  # noqa: BLE001
+        gnews_ok = False
+    left = _per_pass(s.watch_gnews_daily) if gnews_ok else 0
+    for spec in specs:
+        if left <= 0:
+            break
+        if _due(looked, spec.key, GNEWS, now, s.watch_gnews_hours):
+            left -= 1
+            await one(spec, GNEWS, ask_gnews(spec, now))
+
+    tiingo_ok = (bool(getattr(s, "tiingo_api_key", ""))
+                 and state.get("tiingo_refused_day") != today)
+    left = _per_pass(s.watch_tiingo_daily) if tiingo_ok else 0
+    for spec in specs:
+        if left <= 0 or store().state().get("tiingo_refused_day") == today:
+            break
+        if (_wants_tiingo(spec)
+                and _due(looked, spec.key, TIINGO, now, s.watch_tiingo_hours)):
+            left -= 1
+            await one(spec, TIINGO, ask_tiingo(spec, now))
+
+    try:
+        import research
+
+        search_ok = any(research.backend_available(r)
+                        for r in ("perplexity", "parallel"))
+    except Exception:  # noqa: BLE001
+        search_ok = False
+    left = _per_pass(s.watch_search_daily) if search_ok else 0
+    turn = int(state.get("search_turn") or 0)
+    wanted = set(quiet)
+    for spec in specs:
+        if left <= 0:
+            break
+        if (spec.key in wanted and spec.key not in out
+                and _due(looked, spec.key, SEARCH, now, s.watch_search_hours)):
+            left -= 1
+            turn += 1
+            await one(spec, SEARCH, ask_search(spec, now, turn))
+    store().note(search_turn=turn)
+    return out, counts
 
 
 # --------------------------------------------------------------------------
@@ -690,22 +958,25 @@ async def run_pass(subjects: Iterable[dict], now: Optional[float] = None) -> dic
             kept["followers"] += int(row.get("followers") or 1)
             kept["sendable"] = kept["sendable"] or bool(row.get("sendable"))
         report["subjects"] = len(wanted)
+        # The copy is one place to look and the services are the others
+        # (§707): a pass runs while it can read or ask at least one.
         ok, why = gdelt.available()
-        if not ok:
-            report["detail"] = f"no news copy to read: {why}"
-            store().note(last_pass=report)
-            return report
-        newest = gdelt.store().newest()
-        if not newest or now - newest > gdelt.STALE_AFTER_SECONDS:
-            report["detail"] = "the news copy is stale; nothing was checked"
-            store().note(last_pass=report)
-            return report
+        newest = gdelt.store().newest() if ok else 0.0
+        copy_ok = bool(ok and newest and now - newest <= gdelt.STALE_AFTER_SECONDS)
         s = _settings()
+        can_ask = _can_ask()
+        if not copy_ok and not can_ask:
+            report["detail"] = ("nothing to read or ask: "
+                                + (why if not ok else "the news copy is stale")
+                                + ", and no news service has a key")
+            store().note(last_pass=report)
+            return report
         order = sorted(wanted, key=lambda k: (-wanted[k]["followers"], k))
         order = order[:max(1, int(s.watch_max_subjects))]
         specs = store().specs()
         remembered = store().remembered(now - MEMORY_SECONDS)
         candidates, judgeable, enriched = [], {}, 0
+        ready: dict = {}
         for key in order:
             want = wanted[key]
             spec = specs.get(key)
@@ -721,12 +992,37 @@ async def run_pass(subjects: Iterable[dict], now: Optional[float] = None) -> dic
                     store().save_spec(spec)
                     report["specs_enriched"] += 1
             judgeable[key] = want["sendable"]
-            found, touched = await asyncio.to_thread(detect, spec, now, remembered)
-            for event_id, seen, outlets in touched:
-                store().touch(event_id, seen, outlets)
-                report["still_reported"] += 1
-            if want["sendable"]:
-                candidates.extend(found)
+            ready[key] = spec
+
+        def read(asked: dict) -> None:
+            for key in order:
+                found, touched = detect(ready[key], now, remembered,
+                                        asked=asked.get(key, ()))
+                for event_id, seen, outlets in touched:
+                    if event_id not in moved:
+                        moved.add(event_id)
+                        report["still_reported"] += 1
+                    store().touch(event_id, seen, outlets)
+                if judgeable[key]:
+                    found_for[key] = found
+
+        moved: set = set()
+        found_for: dict = {}
+        await asyncio.to_thread(read, {})
+        if can_ask:
+            # Asked about: every subject whose name may leave, most followed
+            # first; the web search only where nothing was found at all.
+            current = {e.key for e in remembered
+                       if e.verdict == "yes" and e.current(now)}
+            sendable = [ready[k] for k in order if judgeable[k]]
+            nothing = [k for k in order if judgeable[k]
+                       and not found_for.get(k) and k not in current]
+            asked, counts = await looks(sendable, now, nothing)
+            report["asked"] = counts
+            if asked:
+                await asyncio.to_thread(read, asked)
+        for key in order:
+            candidates.extend(found_for.get(key, ()))
         store().checked(order, judgeable, now)
         report["checked"] = len(order)
         report["candidates"] = len(candidates)
@@ -748,6 +1044,23 @@ async def run_pass(subjects: Iterable[dict], now: Optional[float] = None) -> dic
     store().note(last_pass=report)
     _SNAPSHOT.clear()
     return report
+
+
+def _can_ask() -> bool:
+    """Whether any service the watcher asks has a key and a ceiling."""
+    s = _settings()
+    try:
+        import gnews
+        import research
+
+        if int(s.watch_gnews_daily) > 0 and gnews.available()[0]:
+            return True
+        if int(s.watch_tiingo_daily) > 0 and getattr(s, "tiingo_api_key", ""):
+            return True
+        return int(s.watch_search_daily) > 0 and any(
+            research.backend_available(r) for r in ("perplexity", "parallel"))
+    except Exception:  # noqa: BLE001
+        return False
 
 
 async def run_forever(subjects, initial_delay: float = 0.0, after=None) -> None:
@@ -897,6 +1210,18 @@ def query_for(tile_id: str) -> str:
     return event.query if event and event.verdict == "yes" else ""
 
 
+def _asked_today(now: float) -> dict:
+    """Requests made today against each ceiling, for /api/health."""
+    import trending_bank
+
+    s = _settings()
+    limits = {GNEWS: s.watch_gnews_daily, TIINGO: s.watch_tiingo_daily,
+              SEARCH: s.watch_search_daily}
+    bank = trending_bank.store()
+    return {src: {"used": bank.spent(LEDGER[src], now), "of": int(limits[src])}
+            for src in limits}
+
+
 def report(now: Optional[float] = None) -> dict:
     """For `/api/health`: whether it is on, the last pass, and whether the
     last model call answered. Never raises."""
@@ -918,6 +1243,10 @@ def report(now: Optional[float] = None) -> dict:
             model_error=(state.get("model_error")
                          if float(state.get("model_failed_at") or 0)
                          > float(state.get("model_ok_at") or 0) else None),
+            asked_today=_asked_today(now),
+            ask_errors={src: state.get(f"{src}_error")
+                        for src in (GNEWS, TIINGO, SEARCH)
+                        if state.get(f"{src}_error")},
             watching=len(snap["alive"]),
             current_events=sum(len(v) for v in snap["events"].values()))
     except Exception as exc:  # noqa: BLE001 - never break the health page

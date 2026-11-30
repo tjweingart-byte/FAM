@@ -697,3 +697,4 @@ and `limit` = Lines.
 | 42314 | 80 | 704. Where you are is one box; Find your friends is out of sign-up; the Friends page is Instagram's (2026-11-27) |
 | 42394 | 66 | 705. Made for you is ranked on the chosen topics alone (2026-11-30) |
 | 42460 | 115 | 706. The watcher, and the rails back to a title and a direction (2026-11-30) |
+| 42575 | 56 | 707. The watcher asks GNews, Tiingo's news and the web search (2026-11-30) |
