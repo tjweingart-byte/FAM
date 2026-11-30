@@ -697,3 +697,4 @@ and `limit` = Lines.
 | 42314 | 80 | 704. Where you are is one box; Find your friends is out of sign-up; the Friends page is Instagram's (2026-11-27) |
 | 42394 | 117 | 707. Respellings worth a listen: flags, the owner's ear, and Hermione (2026-11-30) |
 | 42511 | 33 | 708. The owner signed Hermione's rule book: manifest version 10 (2026-11-30) |
+| 42544 | 44 | 709. Live games are swept whoever is looking (2026-11-30) |
