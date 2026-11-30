@@ -1,4 +1,4 @@
-"""§708: Made for you goes to the subject next door before anything generic,
+"""§713: Made for you goes to the subject next door before anything generic,
 says which tiles only filled the row, gives a followed topic a row of its
 own, and asks before following what somebody keeps playing.
 

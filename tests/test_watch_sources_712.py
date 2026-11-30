@@ -1,4 +1,4 @@
-"""§707: the watcher asks, as well as reads.
+"""§712: the watcher asks, as well as reads.
 
 The owner, 11.30: "I don't think we are close to using our max GNEWS tokens
 for each day, and we can definitely utilize GNEWS to fuel more of the
@@ -10,7 +10,7 @@ Pinned here:
 * GNews is asked about a followed subject and its headlines reach the judge;
 * each service has its own daily ceiling, 0 never asks, and one subject is
   not asked about again inside its gap;
-* Tiingo is not asked: it has prices, not news (§708);
+* Tiingo is not asked: it has prices, not news (§713);
 * the web search is only for a subject nothing else found anything about,
   Perplexity and Parallel take turns, and an undated page is never new;
 * a name that may not leave is asked of nobody;
@@ -130,7 +130,7 @@ def test_a_name_that_may_not_leave_is_asked_of_nobody(asking, monkeypatch):
 
 
 def test_tiingo_is_never_asked_for_news():
-    """§708, the owner: "Tiingo does not have news, just ticker prices"."""
+    """§713, the owner: "Tiingo does not have news, just ticker prices"."""
     assert not hasattr(watch, "ask_tiingo")
     assert "tiingo" not in watch.LEDGER
     assert "tiingo.get" not in open(watch.__file__).read()

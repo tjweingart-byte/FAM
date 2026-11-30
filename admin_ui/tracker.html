@@ -256,6 +256,11 @@
   .ghost.tiny { padding:3px 8px; font-size:11.5px; }
   /* What the voice was heard to say (§325). */
   .heard { grid-column:1 / -1; font-size:12px; color:var(--muted); }
+  .flag { grid-column:1 / -1; font-size:12px; color:var(--amber); }
+  .flag.wrong { color:var(--rose); }
+  .flag.right { color:var(--green); }
+  .flag.unused { color:var(--muted); }
+  .sayacts .ghost.on { border-color:var(--ink); color:var(--ink); }
   .heard.matches { color:var(--green); }
   .heard.unsure { color:var(--amber); }
   .heard.differs { color:var(--rose); }
@@ -268,6 +273,7 @@
   /* Episode quality (§309, a page here since §310). */
   .q-score { display:inline-block; min-width:34px; text-align:center; border-radius:6px; padding:1px 5px; font:11.5px var(--mono); }
   .q-hi { background:var(--green-bg); color:var(--green); }
+  tr.q-house td { border-bottom:2px solid var(--line, rgba(127,127,127,.35)); }
   .q-lo { background:var(--rose-bg); color:var(--rose); }
   .q-mid { background:var(--surface); color:var(--ink); }
   .q-tag { font:10px var(--mono); color:var(--faint); }
@@ -586,6 +592,11 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
         not used for ranking until it agrees with your own scores. <b>Listeners</b> (l): for the hook, the share
         who stayed past twenty seconds; for storytelling, the share who finished. Nodes are sorted by episodes ×
         how far below their own heading they fall; open one for its weakest episodes.</p>
+      <p class="sub">A code score is read against the <b>house examples</b> row - what the writing FAM holds up as its
+        standard scores on the same measure - not against 1.00: the examples average about 0.76 on story flow.
+        Colours are set against that row. Code storytelling only checks the ending (no recap, tease or question),
+        so it is shown but left out of Overall until the grader is trusted on it. The examples are mostly
+        explainers, so depth (names and figures a sentence) runs lower there than in news (§711).</p>
       <div class="kpis" id="qKpis"></div>
       <div class="q-bar">
         <span class="sub" style="margin:0">Over the last</span>
@@ -617,9 +628,16 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
     </section>
 
     <section class="card section">
-      <h2>By where they came from</h2>
-      <p class="sub">Each origin's means side by side - a search, prefetch, DailyFAM, Trending. Code proxies,
-        with the grader's in brackets once it has graded any.</p>
+      <h2>Side by side</h2>
+      <p class="sub">The same means, split by where each episode came from (a search, prefetch, DailyFAM, Trending),
+        its story shape, the writer and the effort it was asked for, or its length - whether a weak score belongs to
+        one kind of episode or to all of them. Code proxies, with the grader's in brackets once it has graded any.</p>
+      <div class="q-bar" id="qByChips">
+        <button class="chip on" type="button" data-qby="origin">Where it came from</button>
+        <button class="chip" type="button" data-qby="structure">Story shape</button>
+        <button class="chip" type="button" data-qby="writer">Writer and effort</button>
+        <button class="chip" type="button" data-qby="minutes">Length</button>
+      </div>
       <div class="tbl"><table id="qOrigins"></table></div>
     </section>
 
@@ -814,6 +832,12 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
         <div><b>Heard back from the voice</b><span id="hearState">Hear sends a name through the production voice exactly as an episode would, and a phoneme recogniser on the same card writes down what it heard. The match is an estimate - listen to the audio before changing anything.</span></div>
         <button class="go" id="hearAll" type="button">Hear every name</button>
       </div>
+      <div class="wikibar" id="flagBar">
+        <div><b>Worth a listen</b><span id="flagState">Finds the respellings most likely to be wrong, so you listen to those first. Nothing here changes a respelling: a flag is a reason to listen, and only what you hear decides. Sounds right clears a name for good; Sounds wrong keeps it here until you edit or remove it.</span></div>
+        <button class="go" id="flagRun" type="button" title="Code reads every respelling now: free, no voice, no model">Find them</button>
+        <button class="ghost" id="flagHear" type="button" title="The voice says each unheard name respelled and as spelled, and the recogniser hears both">Hear and compare</button>
+        <button class="ghost" id="flagAgent" type="button" title="Hermione, the pronunciation agent, reads the names it has not: a model call, a few cents">Ask Hermione</button>
+      </div>
       <div class="wikibar" id="capsBar">
         <div><b>Words in capitals</b><span id="capsState">NASCAR, NVIDIA, FBI: type one and hear it five ways - letters apart, dotted, the letters' names, as written and in ordinary case. The one the voice is handed today is marked. Which sounds smoothest decides how every word in capitals is said.</span></div>
         <form id="capsForm" class="capsform">
@@ -854,6 +878,7 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
       </form>
       <div class="chips" id="sayFilter">
         <button class="chip on" type="button" data-sayf="all">All</button>
+        <button class="chip" type="button" data-sayf="flagged">Worth a listen</button>
         <button class="chip" type="button" data-sayf="differs">Wikipedia differs</button>
         <button class="chip" type="button" data-sayf="unchecked">Not checked yet</button>
       </div>
@@ -1891,11 +1916,21 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
   // ------------------------------------------------------- episode quality
   // §309's checker, a page here since §310. Fetched when the page is open,
   // and with each refresh while it is; the episode being scored is left alone.
-  var qData = null, qOrder = "priority", qOpen = "";
-  function qScore(v) {
+  var qData = null, qOrder = "priority", qOpen = "", qBy = "origin";
+  function qScore(v, house) {
     if (v == null) return '<span class="q-tag">-</span>';
-    var cls = v >= 0.75 ? "q-hi" : (v < 0.5 ? "q-lo" : "q-mid");
+    // Against the house examples' own score on the same measure when there
+    // is one (§711): a proxy's 1.00 is not the standard.
+    var cls = house ? (v >= house * 0.95 ? "q-hi" : (v < house * 0.66 ? "q-lo" : "q-mid"))
+      : (v >= 0.75 ? "q-hi" : (v < 0.5 ? "q-lo" : "q-mid"));
     return '<span class="q-score ' + cls + '">' + v.toFixed(2) + '</span>';
+  }
+  function qHouse(d, k) { return ((d.house || {}).scores || {})[k]; }
+  function qEndingOnly(d, k) { return (d.code_not_in_overall || []).indexOf(k) >= 0; }
+  function qHead(d, k) {
+    return '<th>' + esc(d.labels[k]) + (qEndingOnly(d, k)
+      ? ' <span class="q-tag" title="code checks only the ending; not in Overall until the grader is trusted">ending check</span>' : '')
+      + '</th>';
   }
   function qPct(v) { return v == null ? "-" : Math.round(v * 100) + "%"; }
   function qKpi(label, value, note) {
@@ -2011,15 +2046,24 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
     if (!$("qThin").checked) rows = rows.filter(function (n) { return n.enough; });
     if (qOrder === "tree") rows.sort(function (a, b) { return a.path.join("/") < b.path.join("/") ? -1 : 1; });
     var head = '<tr><th>Node</th><th>Eps</th><th>Overall</th><th>vs heading</th>'
-      + m.map(function (k) { return '<th>' + esc(d.labels[k]) + '</th>'; }).join("")
+      + m.map(function (k) { return qHead(d, k); }).join("")
       + '<th>Listens</th><th>Out &lt;20s</th><th>Finished</th></tr>';
+    var house = d.house || {};
+    if (house.examples) {
+      head += '<tr class="q-house"><td><i>house examples</i> <span class="q-tag" title="examples/*.txt on the same code measures">'
+        + house.examples + ' in examples/</span></td><td class="n">-</td><td>-</td><td>-</td>'
+        + m.map(function (k) {
+            var v = qHouse(d, k);
+            return '<td>' + (v == null ? '<span class="q-tag">-</span>' : '<b>' + v.toFixed(2) + '</b>') + '</td>';
+          }).join("") + '<td></td><td></td><td></td></tr>';
+    }
     var body = rows.map(function (n) {
       var cells = m.map(function (k) {
         var s = n.scores[k], extra = "";
         if (s.grade != null) extra += ' <span class="q-tag' + (s.trusted ? '' : ' q-warn') + '" title="model grade'
           + (s.trusted ? '' : ', not yet trusted') + '">g' + s.grade.toFixed(2) + '</span>';
         if (s.listeners != null) extra += ' <span class="q-tag" title="listeners">l' + s.listeners.toFixed(2) + '</span>';
-        return '<td>' + qScore(s.code) + extra + '</td>';
+        return '<td>' + qScore(s.code, qHouse(d, k)) + extra + '</td>';
       }).join("");
       var pad = qOrder === "tree" ? 10 + n.depth * 14 : 10;
       var tr = '<tr class="q-node' + (n.enough ? '' : ' q-thin') + '" data-qnode="' + esc(n.node) + '">'
@@ -2045,15 +2089,17 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
     $("qNodes").innerHTML = head + (body || '<tr><td colspan="20">Nothing written yet in this window'
       + ($("qThin").checked ? '' : ' with enough episodes - tick the box above for thinner nodes') + '.</td></tr>');
 
-    var origins = d.origins || {}, names = Object.keys(origins).sort();
-    $("qOrigins").innerHTML = '<tr><th>From</th><th>Eps</th><th>Overall</th>'
-      + m.map(function (k) { return '<th>' + esc(d.labels[k]) + '</th>'; }).join("") + '</tr>'
+    var origins = ((d.breakdowns || {})[qBy]) || (qBy === "origin" ? d.origins : null) || {};
+    var names = Object.keys(origins).sort(function (a, b) { return origins[b].episodes - origins[a].episodes || (a < b ? -1 : 1); });
+    var byLabel = ((d.breakdown_labels || {})[qBy]) || "From";
+    $("qOrigins").innerHTML = '<tr><th>' + esc(byLabel) + '</th><th>Eps</th><th>Overall</th>'
+      + m.map(function (k) { return qHead(d, k); }).join("") + '</tr>'
       + (names.length ? names.map(function (o) {
           var x = origins[o];
           return '<tr><td>' + esc(o) + '</td><td class="n">' + x.episodes + '</td><td>' + qScore(x.overall) + '</td>'
             + m.map(function (k) {
                 var gr = x.grade[k];
-                return '<td>' + qScore(x.code[k]) + (gr == null ? '' : ' <span class="q-tag">(g' + gr.toFixed(2) + ')</span>') + '</td>';
+                return '<td>' + qScore(x.code[k], qHouse(d, k)) + (gr == null ? '' : ' <span class="q-tag">(g' + gr.toFixed(2) + ')</span>') + '</td>';
               }).join("") + '</tr>';
         }).join("") : '<tr><td colspan="9">Nothing yet.</td></tr>');
 
@@ -2113,6 +2159,12 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
     if (o) {
       qOrder = o.getAttribute("data-qorder");
       Array.prototype.forEach.call(document.querySelectorAll("[data-qorder]"), function (x) { x.classList.toggle("on", x === o); });
+      if (qData) drawQuality(); return;
+    }
+    var by = ev.target.closest("[data-qby]");
+    if (by) {
+      qBy = by.getAttribute("data-qby");
+      Array.prototype.forEach.call(document.querySelectorAll("[data-qby]"), function (x) { x.classList.toggle("on", x === by); });
       if (qData) drawQuality(); return;
     }
     if (ev.target.id === "qSave") {
@@ -2690,6 +2742,7 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
   function drawSay() {
     var rows = sayRows.filter(function (x) {
       var w = x.wikipedia;
+      if (sayFilter === "flagged") return x.flagged;
       if (sayFilter === "differs") return w && w.status === "differs";
       if (sayFilter === "unchecked") return !w;
       return true;
@@ -2706,22 +2759,80 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
       }
       return '<div class="vrow sayrow"><div class="sayname"><b>' + esc(x.name) + '</b> = <code>' + esc(x.say) + '</code> ' +
         '<span class="srctag ' + esc(x.source) + '">' + esc(sourceWord(x.source)) + '</span></div>' + wiki +
+        flagsHTML(x) +
         heardHTML(x.voice, heardAudio[x.name]) +
+        sentenceHTML(x.name) +
         waysHTML(x.name) +
         '<div class="sayacts"><button class="ghost tiny" type="button" data-hear="' + esc(x.name) + '">Hear</button> ' +
+        '<button class="ghost tiny" type="button" data-hear-sentence="' + esc(x.name) + '" title="In the sentence an episode last said it in - a word alone is where the voice garbles most">In a sentence</button> ' +
+        '<button class="ghost tiny' + (x.verdict === "right" ? " on" : "") + '" type="button" data-verdict="right" data-verdict-name="' + esc(x.name) + '"' + (x.verdict === "right" ? ' data-verdict-on="1"' : '') + '>Sounds right</button> ' +
+        '<button class="ghost tiny' + (x.verdict === "wrong" ? " on" : "") + '" type="button" data-verdict="wrong" data-verdict-name="' + esc(x.name) + '"' + (x.verdict === "wrong" ? ' data-verdict-on="1"' : '') + '>Sounds wrong</button> ' +
         '<button class="ghost tiny" type="button" data-ways="' + esc(x.name) + '" title="The respelling as the voice gets it now, and three spellings that might carry its stress">Hear 4 ways</button> ' +
         '<button class="ghost tiny" type="button" data-say-edit="' + esc(x.name) + '" data-say="' + esc(x.say) + '">Edit</button>' +
         ' <button class="ghost tiny" type="button" data-say-rm="' + esc(x.name) + '">Remove</button></div></div>';
     }).join("") : '<p class="sub">' + (sayRows.length ? "No names match this filter." : "No names on file yet.") + '</p>';
   }
+  // Worth a listen (§707): why code, the recogniser or Hermione flagged a
+  // respelling, and what you heard. A flag never changes a respelling.
+  var FLAG_BY = { code: "", heard: "Heard: ", agent: "Hermione: " };
+  var sentenceAudio = {};
+  function flagsHTML(x) {
+    var out = "";
+    if (x.verdict === "wrong") out += '<span class="flag wrong">You heard this wrong. Edit or remove it; it stays here until the respelling changes.</span>';
+    if (x.verdict === "right") out += '<span class="flag right">You heard this right.</span>';
+    if (x.used === false) out += '<span class="flag unused">Not used: the voice reads this name as spelled, so this respelling changes nothing.</span>';
+    if (x.verdict !== "right") (x.flags || []).forEach(function (f) {
+      out += '<span class="flag">' + esc(FLAG_BY[f.by] || "") + esc(f.text) + (f.why ? ' <span class="faint">' + esc(f.why) + '</span>' : '') + '</span>';
+    });
+    return out;
+  }
+  function sentenceHTML(name) {
+    var s = sentenceAudio[name];
+    return s ? '<span class="heard">In a sentence: “' + esc(s.sentence) + '”<audio controls src="' + esc(s.audio) + '"></audio></span>' : "";
+  }
+  var flagPoll = null;
+  function drawFlagging(f) {
+    f = f || {};
+    var c = f.counts || {}, h = f.heard || {}, a = f.agent || {}, k = f.calibration || {}, code = f.code || {};
+    $("sayFilter").children[1].innerHTML = 'Worth a listen <b>' + (c.flagged || 0) + '</b>';
+    $("flagHear").disabled = !!h.running;
+    $("flagAgent").disabled = !!a.running || !a.may_run;
+    $("flagAgent").title = a.may_run ? "Hermione reads the names it has not: a model call, a few cents" : "Hermione cannot read yet: " + (a.why_not || "off");
+    var parts = [];
+    if (code.at) parts.push("Code read " + code.read + " respellings " + when(code.at) + " and flagged " + code.flagged + ".");
+    if (h.running) parts.push("Hearing and comparing: " + h.done + " of " + h.total + "…");
+    else if (h.error) parts.push("Hearing stopped: " + h.error);
+    else if (h.finished) parts.push("Heard " + h.done + ", flagged " + h.flagged + ".");
+    if (a.running) parts.push("Hermione is reading: " + a.done + " of " + a.total + "…");
+    else if (a.error) parts.push("Hermione stopped: " + a.error);
+    else if (a.finished) parts.push("Hermione read " + a.done + " and flagged " + a.flagged + " ($" + (a.cost_usd || 0).toFixed(3) + ").");
+    else if (!a.may_run) parts.push("Hermione is not reading (" + (a.why_not || "off") + "); code and the recogniser flag without it.");
+    if (c.right || c.wrong) parts.push("You have heard " + ((c.right || 0) + (c.wrong || 0)) + ": " + (c.right || 0) + " right, " + (c.wrong || 0) + " wrong.");
+    if (k.judged) parts.push("The recogniser agreed with your ear on " + k.agreed + " of " + k.judged + ".");
+    if (parts.length) $("flagState").textContent = parts.join(" ");
+    if (flagPoll) { clearTimeout(flagPoll); flagPoll = null; }
+    if (h.running || a.running) flagPoll = setTimeout(loadSay, 5000);
+  }
+  function flagRun(body, btn) {
+    btn.disabled = true;
+    api("/api/admin/pronunciations/flags", body).then(function (r) {
+      // Before the redraw, which disables a button whose run is going.
+      btn.disabled = false;
+      if (body.agent && !r.agent_queued && r.agent_why_not) alert("Hermione cannot read yet: " + r.agent_why_not);
+      return loadSay();
+    }).catch(function (e) { btn.disabled = false; alert(e.message); });
+  }
+  $("flagRun").addEventListener("click", function () { flagRun({}, $("flagRun")); });
+  $("flagHear").addEventListener("click", function () { flagRun({ hear: true }, $("flagHear")); });
+  $("flagAgent").addEventListener("click", function () { flagRun({ agent: true }, $("flagAgent")); });
   function drawWiki(st) {
     st = st || {};
     $("wikiAll").disabled = $("wikiAgain").disabled = !st.enabled || !!st.running;
     var counts = { differs: 0, unchecked: 0 };
     sayRows.forEach(function (x) { if (!x.wikipedia) counts.unchecked++; else if (x.wikipedia.status === "differs") counts.differs++; });
     var f = $("sayFilter").children;
-    f[1].innerHTML = 'Wikipedia differs <b>' + counts.differs + '</b>';
-    f[2].innerHTML = 'Not checked yet <b>' + counts.unchecked + '</b>';
+    f[2].innerHTML = 'Wikipedia differs <b>' + counts.differs + '</b>';
+    f[3].innerHTML = 'Not checked yet <b>' + counts.unchecked + '</b>';
     if (!st.enabled) { $("wikiState").textContent = "The Wikipedia look is off on this server (WIKIPEDIA=0), so names are not checked."; return; }
     if (st.running) $("wikiState").textContent = "Checking with Wikipedia: " + st.done + " of " + st.total + " names" + (st.applied ? ", " + st.applied + " corrected so far" : "") + "…";
     else if (st.finished) $("wikiState").textContent = "Last check " + when(st.finished) + ": " + st.last_done + " names, " + st.last_applied + " corrected. Model guesses Wikipedia disagrees with are replaced; yours are only shown beside it.";
@@ -2731,7 +2842,7 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
   function loadSay() {
     return api("/api/admin/pronunciations").then(function (v) {
       sayRows = v.pronunciations || [];
-      drawSay(); drawWiki(v.wikipedia); drawHearing(v.hearing);
+      drawSay(); drawWiki(v.wikipedia); drawHearing(v.hearing); drawFlagging(v.flagging);
     }).catch(function () {});
   }
   // Heard back from the voice (§325): what a phoneme recogniser heard the
@@ -2859,6 +2970,22 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
     var t = ev.target;
     var hear = t && t.getAttribute("data-hear");
     if (hear) { hearOne(t, hear, function () { loadSay(); }); return; }
+    var inSentence = t && t.getAttribute("data-hear-sentence");
+    if (inSentence) {
+      t.disabled = true; t.textContent = "Hearing…";
+      api("/api/admin/pronunciations/hear-sentence", { name: inSentence }).then(function (v) {
+        sentenceAudio[inSentence] = v; drawSay();
+      }).catch(function (e) { alert(e.message); t.disabled = false; t.textContent = "In a sentence"; });
+      return;
+    }
+    var said = t && t.getAttribute("data-verdict");
+    if (said) {
+      t.disabled = true;
+      // Pressing the one already chosen takes it back.
+      api("/api/admin/pronunciations/verdict", { name: t.getAttribute("data-verdict-name"), verdict: t.getAttribute("data-verdict-on") ? "" : said })
+        .then(loadSay).catch(function (e) { t.disabled = false; alert(e.message); });
+      return;
+    }
     var edit = t && t.getAttribute("data-say-edit");
     if (edit) { $("sayName").value = edit; $("saySay").value = t.getAttribute("data-say") || ""; $("saySay").focus(); return; }
     var ways = t && t.getAttribute("data-ways");

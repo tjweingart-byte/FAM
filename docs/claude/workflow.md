@@ -249,7 +249,7 @@ and the second one is not optional:
     pip install -r requirements.txt
     pip install playwright        # or the browser smoke test skips itself
 
-**Match the browser that is already installed** *(PROBLEMS.md §708)*: the
+**Match the browser that is already installed** *(PROBLEMS.md §713)*: the
 cloud container ships Chromium for one Playwright version (`node -e
 "console.log(require('playwright/package.json').version)"`, 1.63.0 on
 11.30). A bare `pip install playwright` took 1.65, which looks for a

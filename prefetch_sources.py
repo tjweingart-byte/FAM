@@ -197,7 +197,7 @@ class MixSource:
         import daily_edition
         for mix in self.store.list_for_user(listener):
             for item in getattr(mix, "items", []):
-                # Nothing is warmed for a topic with no episode today (§711).
+                # Nothing is warmed for a topic with no episode today (§716).
                 if daily_edition.is_quiet(item):
                     continue
                 custom = bool(getattr(item, "custom", False))

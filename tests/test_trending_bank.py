@@ -477,7 +477,7 @@ def test_trending_never_reads_the_live_pool_while_the_bank_is_on(bank, monkeypat
 
 def test_the_live_pool_never_spends_gnews(bank, monkeypatch):
     """A pool sweep with every source installed makes no GNews request,
-    and nothing imports the client but the bank and - since §707, at the
+    and nothing imports the client but the bank and - since §712, at the
     owner's direction, on a ledger line of its own - the watcher."""
     import pathlib
 

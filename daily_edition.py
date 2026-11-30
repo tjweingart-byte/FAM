@@ -278,7 +278,7 @@ def subjects(mix_store, now: Optional[float] = None,
         seen_here: set = set()
         for item in getattr(mix, "items", []) or []:
             # A watched subject with nothing new is not written (§706);
-            # `include_quiet` is for a count of who follows what (§711).
+            # `include_quiet` is for a count of who follows what (§716).
             if not include_quiet and is_quiet(item, now):
                 continue
             query = (prompt_for(item, now) or "").strip()
@@ -629,6 +629,9 @@ def _finish(pending: "_Pending", sentences: list, cache, length: int,
     node = categorizer.settle(notes, query)
     if node:
         extra["category_node"] = node
+    # The other ways down (§710), as a live write stores them.
+    if getattr(notes, "threads", ()):
+        extra["threads"] = tuple(notes.threads)
     cache.put(key, sentences, ttl, query, notes.thread, length,
               bucket_for(pending.plan), sources, "", notes.title, **extra)
     # What each categoriser said about it (§209), for the audit.

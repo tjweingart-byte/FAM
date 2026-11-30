@@ -1,4 +1,4 @@
-"""§709: Tiingo has prices, not news - so a followed company's ticker joins
+"""§714: Tiingo has prices, not news - so a followed company's ticker joins
 the markets sweep.
 
 The owner, 11.30: "Tiingo should be able to support market episodes though."
@@ -155,7 +155,7 @@ def test_looking_up_tickers_alone_is_not_watching_the_news(markets, monkeypatch)
     assert watch.for_names(["Palantir"]) is None
 
 
-# --- §710: smaller moves for followers, larger ones said plainly -------------
+# --- §715: smaller moves for followers, larger ones said plainly -------------
 
 def sweep(monkeypatch, changes):
     """One markets sweep with these percent changes by symbol."""

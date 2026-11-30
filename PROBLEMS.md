@@ -42572,7 +42572,419 @@ pass, and each story is judged once); and whether Haiku's verdicts match
 the owner's. `tools/` has no report for it yet; `/api/health`'s `watch`
 block carries the last pass's counts.
 
-## 707. The watcher asks GNews, Tiingo's news and the web search (2026-11-30)
+## 707. Respellings worth a listen: flags, the owner's ear, and Hermione (2026-11-30)
+
+*Numbered 707, not 705: another session's branch, unmerged when this one
+was ready, had already taken 705 and 706 (Made for you on the chosen
+topics; the watcher). 705 and 706 are theirs.*
+
+**What was asked.** Mispronunciations "are still coming up intermittently,
+but they are random and it's a hard problem to solve all at once"; then: an
+agent on the admin page that knows how Chatterbox says what it is handed,
+checks the list against that and flags errors - "it should not be able to
+correct it itself, but should flag the word on the admin page so we can
+hear and fix it ourselves". On Haiku.
+
+**Translated.** The list is 1,800 rows and the only thing that can rule on
+one is the owner's ear, so the job is choosing which rows to listen to
+first and keeping what the ear said. "Trained on how Chatterbox pronounces"
+cannot be a model trained on audio: the agents' models read text. What it
+can be is (a) the recogniser that already hears the voice
+(`voice_check.py`, §325) and (b) the owner's verdicts, kept as data and
+shown to the agent - until now about twenty of them, hand-written into the
+pronunciation skill.
+
+**What was built** (`pronounce_flags.py`). Three readers flag, each under
+its own name, and none can change a respelling - the module never calls the
+lexicon's or the bank's writers, and a test reads the file for them:
+
+- **code**, free, on a button: an everyday dictionary word a model
+  respelled, and whether the respelling says the same as the dictionary
+  (Detroit, Duet, Emery: §677's commonest finding) or differently (Gemini);
+  a respelling that hands the voice the same letters; a hyphen that reaches
+  the voice (a long pause, Raúl) or "oow" before a vowel (Duet, Fuad,
+  §679); no stress marked; Wikipedia differing. Never an admin's own row,
+  and the dictionary checks only on a model's (the seed respelled Iran on
+  purpose).
+- **heard**: the voice says each unheard name respelled and as spelled and
+  the recogniser hears both. Flagged when the plain spelling was heard as
+  close to what was meant, or the respelling was heard differently. 150
+  names a run, the least trusted source first.
+- **agent**: Hermione (role `pronunciation`, Haiku 5.5, 20 names a call, 20
+  calls a run), through `agents/models.py`. It is given each name's
+  respelling, voiced form, source, the dictionary's and Wikipedia's
+  readings, what the recogniser heard, the sentence it was met in
+  (`script`: the writer's words, never a query) and the owner's last 80
+  verdicts (`teaching`). Its answer is a flag, a reason from a closed list
+  and one sentence; the schema has no field for a respelling, and code
+  sends back an answer that writes one, misses a name or adds one.
+
+**The ear rules.** Each row on /admin has Sounds right and Sounds wrong.
+"Right" retires every flag on that respelling for good; "wrong" keeps the
+row under the new **Worth a listen** chip until the respelling changes. A
+flag, a read and a verdict belong to one (name, respelling): edit it and
+all three stop counting. Each verdict keeps what the recogniser had said of
+that respelling, and the bar reports how often the two agreed - the first
+measurement of `voice_check`'s thresholds against the owner. **In a
+sentence** plays a name in the sentence an episode last said it in (else
+the carrier): the skill's lesson that a word alone is where this voice
+garbles most (§679).
+
+**Waiting for the signature.** As Egan did (§580): `hermione.md` is in
+`docs/agent_rule_proposals/`, `MANIFEST.pending.json` is version 9 plus its
+book, it is in `names.PROPOSED` and `roster.PROPOSED`, and the model layer
+refuses its calls as not an agent. Until the owner signs, and then sets
+`AGENTS=1` and `PRONUNCIATION_AGENT=1`, the Ask Hermione button is disabled
+and says why; code and the recogniser flag without it.
+
+**Named by the owner** (2026-11-30): Hermione, first built as "Higgins".
+The owner also read the drafted rules and let "never" 2 stand - no
+respelling of its own, not even as a suggestion - "but tentatively": it is
+the rule to revisit once its flags have been heard against.
+
+**The rule** is added to `[op-voice]`'s full text rather than given a line
+of its own: `CLAUDE.md` had 13 bytes of its budget left.
+
+**A second reader found five things** (an independent review of the
+branch, before merging), all fixed:
+
+- The heard check compared a name with itself whenever the lexicon does
+  not use the respelling - a name on the plain list (Detroit) or capitals
+  respelled as letters' names (ASML) - and flagged every such name
+  "plain as close". And code and Hermione were judging `voiced(say)`
+  ("Ayessemel"), which for those names is never spoken. `handed(name, say,
+  source)` is now the one answer to "what does the voice get": such rows
+  are not flagged, heard or sent to Hermione, and /admin marks them "Not
+  used".
+- Code sent back an answer that quoted one word of a several-word
+  respelling ("jin-PING"), the dictionary's reading it had been handed, or
+  "T-shirt". And a batch sent back twice stopped the run with the same
+  twenty names at the head of the next one, for good. Quoting what it was
+  handed is allowed, only the respelling's own shape is refused, and a
+  batch sent back twice is written off as "unsure" so the run goes on. The
+  heard run writes off one name the voice chokes on the same way, and
+  stops at two failures in a row (a voice that is down).
+- A verdict now also carries the letters that were heard: if the joining
+  rules or the plain list change under the same respelling, "Sounds right"
+  no longer retires it.
+- "Hear every name" no longer starts while the compare run is going; a
+  second look writes only the flags that changed, not 1,800 rows.
+- The heard test passed for the wrong reason (it used Detroit and never
+  looked at what was sent). It now asserts the two texts.
+
+**Cost.** Estimated, not measured: about 15 cents for Hermione to read
+1,800 names on Haiku 5.5, and three to five hours of the always-on worker
+for the heard pass.
+
+**Tests.** `tests/test_pronounce_flags_707.py` (29). `tests/test_egan_580.py`
+no longer assumes nobody is waiting.
+
+**Not verified.** Nothing here was heard: this container has no GPU, so
+the heard pass and In a sentence ran only against a stand-in voice. Hermione
+has never been called - no key here and it is unsigned - so whether Haiku's
+flags are any good against the owner's ear is unknown, and is exactly what
+the verdicts will show. The code checks were run on eight names from the
+skill's tables, not on the production list; how many of its 1,800 rows they
+flag is unseen. Scoring is on the bare word because the recogniser hears a
+whole sentence as one string; a name garbled only inside a sentence, or
+only on some seeds, is found by neither check.
+
+## 708. The owner signed Hermione's rule book: manifest version 10 (2026-11-30)
+
+[tjweingart-byte/FAM#351](https://github.com/tjweingart-byte/FAM/pull/351)
+(§707) merged into `Main` with Hermione still waiting. The owner then
+signed `MANIFEST.pending.json` (version 10) on their MacBook Air with
+`tools/sign_rulebooks.py` and uploaded `hermione.md`, `MANIFEST.json` and
+`MANIFEST.json.sig` to `docs/agent_rules/` on the branch (15bce6b),
+exactly those three. The branch was restarted from `Main` with that commit
+on top, and verified before anything else touched it:
+`python tools/rulebook_manifest.py --verify` passes, every one of the nine
+agents may still run, the signed manifest is the pending one byte for byte,
+and `hermione.md` is the proposal byte for byte.
+
+**Registered.** `pronunciation` moved from `agents.names.PROPOSED` and
+`agents.roster.PROPOSED` (both empty again) into `AGENTS` and `ROSTER`; its
+tab is `docs/FAM_AGENTS.md` "## 10. Pronunciation (Hermione)" with the four
+sub-tabs; its row in `docs/agent_rules/README.md`; the proposal and the
+pending manifest deleted; `tests/test_pronounce_flags_707.py`'s waiting
+tests are signed ones (its lock passes, off by default the layer sends
+nothing). It stays **off** until the owner sets `AGENTS=1` and
+`PRONUNCIATION_AGENT=1`; until then /admin's Ask Hermione is disabled and
+says `AGENTS=0`, and code and the recogniser flag without it.
+
+**Signing took three tries**, none of them the signer's fault: the three
+downloads landed in `Downloads`, not the folder the steps had made, and
+the browser had named the script `sign_rulebooks (2).py`. What worked was
+one command that copies the newest download of each file into a fresh
+folder under its exact name; that is the step to give first next time.
+
+**Not verified.** Hermione has still never been called: there is no key
+here, and it is off. The first run on production, and how its flags
+compare with the owner's verdicts, are unseen.
+
+## 709. Live games are swept whoever is looking (2026-11-30)
+
+**What the owner saw.** `/admin`'s services table on Monday 11.30: NFL 22
+requests on Sunday 11.29, a full slate, against a 7-day average of 39.4;
+NCAAF 1 today. "There are supposed to be live updates for events that are
+active, but not have to do sweeps when events aren't happening."
+
+**Why.** §191 made the sports sweep wait on two things: a game on, *and*
+somebody having drawn myFAM in the last `STORIES_DEMAND_SECONDS` (30 min).
+§563 added people with finals on as demand, for their own teams' games only.
+With few listeners the second gate was closed for most of a Sunday, so the
+sweep read NFL only in the half-hours after somebody opened the page -
+22 reads where a 17:45-04:40 UTC slate at one read a quarter hour is about
+44. The tiles' scores, the finals push and the history archive's finals all
+ride on that sweep, so all three went quiet with it.
+
+**Now.** `balldontlie_scores.Signals.idle` and `due` ask only whether a
+league has a game on or within 15 minutes of starting (`watching`), and
+read it every `STORIES_SPORTS_INTERVAL_SECONDS`, whoever is looking. With
+nothing on, each league's card is read once a UTC day (about a dozen
+requests) and nothing more. The demand gate is gone from the sweep, and with
+it §563's narrowing, which only cut down a sweep that now watches every
+game: `push_stories.publish_finals_followed`, `stories.note_finals_followed`
+/ `finals_followed` / `names_a_followed` and `balldontlie_scores.followed_game`
+are deleted. `stories.note_demand` stays: the first look after a quiet spell
+still starts a refresh at once.
+
+**Cost.** BALLDONTLIE is a flat plan; the sweep is paced to its minute as
+before (`SWEEP_RESERVE`). A busy evening across the twelve leagues is at most
+one request per league per quarter hour while it has a game on. New games
+are composed into tiles once each, as before.
+
+**Tests.** `tests/test_sweep_on_demand_191.py`: a game on is swept with
+nobody looking; a simulated Sunday (18:00, 21:25, 01:20 UTC kick-offs) is
+read on every tick from fifteen minutes before the first until the last is
+final, and at most once a UTC day otherwise; nothing on, nothing asked. The
+new tests fail on the old code. The §562 sweep tests are removed with what
+they tested.
+
+**Not verified.** Production's counts: this container cannot read `/admin`.
+That demand was what closed the gate is the reading of the code and the
+numbers, not of production's log; the next NFL Sunday's NFL row on `/admin`
+should be in the forties.
+
+## 710. Go Deeper goes down, not across: a narrower NEXT line, more threads, new articles, no retelling (2026-11-30)
+**Asked** (the owner): "Right now, go deeper seems to be kind of repurposing
+the same information that was in the original episode. We want a go deeper
+episode to be a more specific topic attached to the original topic (kind of
+like going down a rabbit hole) but that provides new interesting information
+to the user that build on what they learned in the first episode." Nine
+ideas were brainstormed; the owner chose five: 1, 2, 3, 5 and 8.
+**Why §693 was not enough.** §693 showed the follow-up's writer and brief
+the parent's script. Three causes were left: (a) the NEXT line asked for
+"the most likely follow-up, not the most obscure one", and the likeliest
+question after a story is usually a level up or sideways - the same ground;
+(b) the follow-up's search lands near the parent's subject and returns the
+same articles, and a writer handed the same articles can only retell them;
+(c) nothing checked whether the writer obeyed "never tell it again".
+1. **The NEXT line is the way down** (`script_generator`, system prompt
+   and user prompt): one specific thing the episode touched only in passing
+   - a person, a mechanism, a precedent, a number, a place - narrower than
+   the episode, never broader, never the same subject, never simply what
+   happens next to the same story. This reverses the "likeliest, not the
+   most obscure" sentence of [next-is-prediction], at the owner's direction.
+2. **`<<THREADS: a | b | c>>`**: two or three more loose ends of the same
+   kind, written on the same trailing lines (no extra call). Extracted by
+   `extract_threads` (cleaned, scrubbed, `circles_back` against the request,
+   the briefing followed and the NEXT line, at most `MAX_THREADS` = 3),
+   stripped before speech, kept on `ScriptNotes.threads`, stored in a new
+   `threads` column (one per line; memory cache too), returned by
+   `/api/next` as `threads`. When the NEXT line circled back, the first
+   thread takes the lead. The web Go Deeper sheet shows them under the lead
+   chip (`#goDeeperThreads`, a hairline rather than copper), sent as FAM's
+   own suggestion is - as written. Old clients ignore the field.
+3. **The parent's articles go last.** `app._parent_episode` reads the
+   parent's script *and* its stored provenance's web addresses (at most
+   `HEARD_SOURCES` = 40) into `EpisodePlan.heard_sources` - never in the
+   key. `research.put_seen_last` moves those articles behind every new one
+   in `_retrieve_blocking` (first search and second look), so the packet's
+   places fill with what the parent never read. Last, never dropped: with
+   nothing new the parent's articles are still used ([ei-before-search]).
+5. **`RetellGuard`**: on a follow-up only (`plan.heard`), a sentence of six
+   or more content words, three quarters of which are in one parent
+   sentence, is not said. Named in a clause and built on, a sentence keeps
+   enough new words to pass. Drops are an /admin notice ("retell check"),
+   and a follow-up with 40% or more of its sentences dropped is a second
+   notice ("mostly retold") - a research gap a person should see. A
+   follow-up that was nothing but retelling is spoken rather than silence,
+   as the material check does.
+8. **`tools/go_deeper_eval.py`** writes episode-and-follow-up pairs through
+   the production path, tapping Go Deeper as the app does, and measures in
+   code: new words, near retell (≥50% shared with one parent sentence - what
+   got past the guard), retell drops, new articles, whether the NEXT line is
+   narrower, how many threads. `--no-seen` compares without (3); `--score`
+   scores two files for nothing. Offered by the Writing run workflow.
+Tests: `tests/test_go_deeper_710.py`.
+**Not verified.** No paid run was made (no key here), so whether follow-ups
+now *sound* deeper is unheard, and whether the writer reliably writes the
+THREADS line is unmeasured: `tools/go_deeper_eval.py` through the Writing
+run workflow answers both. The guard's thresholds (six words, 75%) are set
+on hand-made sentences, not on logged follow-ups; the eval's drop count is
+where to tune them. GDELT, the keyless last rung, does not put the parent's
+articles last. Go Deeper opened from an Explore card that already carries
+its thread shows no extra threads (it asks `/api/next` only when it has none).
+**The iPhone, the same day** (the owner: "Add the extra threads to the iPhone
+app too"): `NextThread.threads`, `NowPlayingModel.threads` (taken with the
+thread, cleared with it), and `GoDeeperSheet` draws them under the chip as
+hairline rows - a shared episode's too, off its cached answer. A tap sends
+the line as FAM's own suggestion: `go(_:typed:offered:)` holds `own` to the
+line tapped, not the chip's, or a thread would be logged as the listener's
+words. Not compiled here (no Xcode); the iOS workflow builds it on push.
+**The first measured run, the same day** (the owner: "Run the go deeper
+eval through the writing workflow"; Writing run 46516627977, six default
+questions, 2 min). Five pairs written; the sixth ("what caused the 2008
+financial crisis") wrote no NEXT line. Narrower 5/5, three threads each,
+76% new words, 1% near retell, 0 retell drops, 100% new articles. Read
+whole, the follow-ups went a level down (mRNA -> how lipid nanoparticles
+escape the endosome; Webb -> starspots that fake an atmosphere). Found by
+reading, not by the numbers: (a) the Panama episode never named John
+Stevens, yet its NEXT line was "John Stevens's sanitation campaign", and the
+follow-up opened by correcting its own request; (b) the pickleball
+follow-up ended on a tease ("the piece worth going to next") and on talk of
+its material ("the version I can stand behind"), which the material check
+missed - [endings-do-not-tease], not new with §710; (c) two of twelve
+episodes lost their trailing lines (no NEXT; no title), cause unrecorded.
+**Fix for (a), at the owner's yes:** both prompts say to name only what the
+script named, as it named it, and `names_unsaid` checks it in code - a NEXT
+or THREADS line naming a capitalised word or code (WASP-17) that neither
+the script (`_ScriptReader.written`, kept whole now) nor the request nor
+the briefing it follows contains is dropped, and the first clean thread
+leads. The eval now logs the writer's warnings and records how each writer
+call ended (`_writer_outcome`), so (c) is told apart next time:
+`over_budget` is FAM stopping the writer at 1.35 times its word budget
+before the trailing lines, which was so before §710.
+**The skipped closing lines, both halves** (the owner: "Do both for the
+skipped lines"). Across three eval runs 8 of 18 first episodes ended with
+no closing lines at all - no title, summary, category, NEXT or THREADS -
+on a call that ended `ok`: neither the token ceiling nor the word budget
+stopped them (run 3 printed what each writer wrote; for Fed and Webb it was
+nothing after the script). The same instructions gave 5 misses in run 2 and
+2 in run 3. (1) `_ScriptReader._note_if_unclosed`: a script that ended `ok`
+without its TITLE or NEXT line is a notice on /admin's errors ("ended
+without its closing lines", naming which are missing and how it ended), so
+production says how often. (2) A baseline on `Main` - `write.py` on the
+eval's six questions at 2 min, one Writing run each - to tell whether §710's
+five closing lines made it more common than four.
+**The baseline** (Writing runs 46524089135-46524851353, `Main` at
+3cecb68e, `write.py` at 2 min): `Main` wrote no NEXT line on 2 of 6 - the
+Fed and Webb questions, the same two that wrote none in §710's third eval
+run. Across the branch's three runs 8 of 18 were missing. Six samples
+cannot tell 33% from 44%; the same two questions failing on both says the
+cause is older than §710 and tied to those questions, not to the fifth
+closing line. The notice above will give the production rate. The
+baseline's NEXT lines show what §710 changed: "How much does it cost to
+start playing pickleball?" and "How did the government rescue the banks in
+2008?" (across) against "how Bainbridge Island's 1965 backyard game was
+invented" and "how mortgage-backed securities were rated AAA" (down).
+**The third review** (the owner: "Check the changes again", then "Fix
+whatever the reviewer finds and push"; an independent reviewer read the
+branch diff without the earlier conclusions). Found and fixed:
+- **Bug: three writers ahead of the tap never stored threads.** Prefetch
+  (`prefetch.py`), Trending (`trending_bank.py`) and the edition
+  (`daily_edition.py`) passed only `notes.thread`, so every tile written
+  ahead had no other threads - and, since a write replaces `threads`, a
+  prefetch or edition re-write wiped a live write's. All three pass them.
+- **`names_unsaid` dropped good lines**, each drop handing Go Deeper back to
+  "What's the bigger story behind ...": the prompt's own example ("the
+  Fed's dot plot" against "Federal Reserve"), "1990s", "U.S.", "Dr." and a
+  verb opening ("Explaining ..."). Now a part is said when a word begins
+  with it, parts under three letters and digits are not looked for, and the
+  first word only counts when it has a capital past its first letter.
+  "Stevens", "Gorgas", "MIRI" are still caught. Traded: "WASP-17" passes
+  wherever "WASP" was said.
+- **One article per outlet.** Provenance keeps one line per outlet, so a
+  parent's second article from the same outlet was not put last. An outlet's
+  line now carries its other addresses (`Attribution.also`, at most
+  `MAX_ALSO` = 5); the panel still shows the outlet once, and
+  `_parent_episode` reads both. Still not covered: the story-outlet look,
+  the reference look, the GDELT rung and cross-check, the local rung.
+- **The web could send a thread as the listener's words.** `useOtherThread`
+  wrote the thread into the box; with the AI question turned down and
+  Continue pressed after, the box held it beside a chip showing another, and
+  it went corrected and `own`. It now clears the box and sends the line as
+  the offer, and a card that carried its thread still asks `/api/next` for
+  the others.
+- Nits: the retell rescue no longer speaks a dropped sentence about the
+  writer's material; the memory cache keeps threads as the database does
+  (four, one line each); the eval cuts the parent at `HEARD_CHARS` as the
+  app does and reads `also`.
+
+## 711. Episode quality, read against the house standard (2026-11-30)
+
+**The owner** (11.30, a screenshot of /admin → Episode quality): "The story
+flow is the clearest and consistent weakness ... how do we improve upon this
+and what is causing such a low grade", then: "This is not just for hockey, it
+is for everything ... look into more holistic fixes", and, of the five fixes
+proposed, "build fix 1": make the page's measures honest before any writing
+change is judged by them.
+
+**What the page was showing.** With the grader off, every column is the code
+proxy. Story flow is the share of sentences after the first that carry a
+cause or contrast word, against a target of 0.3 (`FLOW_TARGET`). Measured on
+the house examples themselves, it averages **0.76** (the F1 sprint 0.51,
+the marathon 0.51, flight cancellations 0.50). Code storytelling only checks
+the ending and signposts, so it sat at 1.00 on every node while the Opus
+grader marked storytelling the lowest of the six (§629: 1.9-2.3 of 5) - the
+page hid the actual weakest metric and ranked Overall on a constant.
+
+**The flow measure was not loosened.** Three rewordings were tried on the 12
+examples and the six drafts kept in `examples/candidates/pairs` (BEFORE):
+
+| version | examples | drafts | gap |
+|---|---|---|---|
+| as it is | 0.76 | 0.54 | **+0.22** |
+| + contrast and consequence words ("only", "still", "rather than", "not ...") | 0.95 | 0.86 | +0.09 |
+| + openers that point back or sequence ("that", "then", "when") | 0.99 | 0.94 | +0.05 |
+| + any content word shared with the sentence before | 1.00 | 0.95 | +0.05 |
+
+Every one lifted the drafts with the examples. A greener page that tells
+less is a worse measure ([episode-quality]: reworded, not optimised), and a
+changed proxy would also make rows inside one window incomparable. So:
+
+* **The house row.** `episode_quality.house_benchmark()` scores
+  `examples/*.txt` on the same code measures (read once per process); the
+  report carries it as `house`, the page draws it as the table's first row and
+  colours each code cell against it (at or above 95% of the house score
+  green, under 66% red), and `tools/quality_report.py` prints it. Depth runs
+  lower on the examples (0.52) than on most nodes, because they are mostly
+  explainers with few names and figures; the page says so.
+* **Storytelling is an ending check.** `CODE_NOT_IN_OVERALL`: its code score
+  is shown, labelled "ending check", and left out of Overall (and so of "vs
+  heading", the ranking and a node's weakest episodes); a trusted grade of it
+  counts as any trusted grade does.
+* **Side by side.** The origins table (§310) is now one of four:
+  `report["breakdowns"]` by origin, story shape (`structure`, empty is
+  `general`), writer and effort, and length. The writer's effort is recorded
+  for the first time: `ScriptNotes.writer_effort`, from the request a stream
+  sent or `writer_for` on a batch, kept in a new `writer_effort` column
+  (added to an existing file as `editor_arm` was). Older rows read
+  "effort not recorded".
+
+`tests/test_quality_benchmark_711.py` pins the house row, holds the flow
+measure to a gap of at least 0.15 between the examples and the drafts, and
+pins storytelling out of Overall and the breakdowns.
+
+**What the diagnosis found, for the next steps (not built).** On the six
+production drafts the failure is the same in every kind of question: each
+sentence a standalone fact (the Eagles draft, 1 causal join in 17). Three
+causes, none particular to a category: the brief's `must_establish` never
+asks for the reason, so the packet holds what happened and rarely why; the
+writer is rightly told to drop a beat with nothing behind it, and the
+because/but beats are the ones most often empty; and "how are X doing",
+"what's happening with Y" have no shape of their own and fall to `breaking`
+or `general`. Proposed, to be measured on the 50 fixed questions before
+anything moves in (about $10-15 on the owner's key): a required "reason for"
+item in the brief, a status shape (the playbook's wording, which the owner
+signs), and the ahead writer's effort.
+
+**Not verified.** The production numbers on the page were read from the
+owner's screenshot; this container has no production data, so the new
+breakdowns have not been seen on real rows, and whether flow predicts
+listening is still the validity table's to say.
+## 712. The watcher asks GNews, Tiingo's news and the web search (2026-11-30)
 
 **The owner, 11.30**, with the admin page's allowances (GNews at 3% of its
 day's 950, Tiingo at 0% of 570,000): "I don't think we are close to using
@@ -42615,7 +43027,7 @@ its reason kept for `/api/health` (`watch.ask_errors`), and never raised;
 the subject is not asked again until its gap has passed. A Tiingo answer of
 401, 403 or 404 ends Tiingo's day (`rule:sweep-on-demand`).
 
-**Tests.** `tests/test_watch_sources_707.py` (8).
+**Tests.** `tests/test_watch_sources_712.py` (8).
 
 **Not verified.** No request was made to any of the four from here (no
 keys; Tiingo's host is blocked in this container). Written from memory of
@@ -42628,7 +43040,7 @@ written about prices). The web search's dollars are counted as requests on
 the admin page, not yet as dollars in `metering`: at `research.SEARCH_COSTS`
 (0.1 cent) the ceiling of 100 is about ten cents a day.
 
-## 708. Made for you inside the chosen topics: the subject next door, labels, rows, and a question from listening (2026-11-30)
+## 713. Made for you inside the chosen topics: the subject next door, labels, rows, and a question from listening (2026-11-30)
 
 **The owner, 11.30**, on the revisited list of ideas - "I like all of the
 photos attached" (the "Follow X?" prompt from listening; the top-up under a
@@ -42638,7 +43050,7 @@ episodes within topics (if there is no cal football, it should be able to
 go to another football story rather than a generic episode). Have story
 priority ordered effectively based on someone's interests."
 
-**1. Tiingo's look is removed.** §707 wrote one from memory of a news
+**1. Tiingo's look is removed.** §712 wrote one from memory of a news
 endpoint and said it was unverified; the owner says the account has prices
 only. `ask_tiingo`, its ledger line and `WATCH_TIINGO_*` are gone. The
 watcher reads the copy and asks GNews and the web search.
@@ -42686,11 +43098,11 @@ the web client asks "Follow X?" with the card a search already uses. It
 changes no order - a test compares the rail before and after.
 
 **Found on the way.** `test_the_live_pool_never_spends_gnews` failed in the
-full run of §707's commit: it lists who may import the GNews client, and
+full run of §712's commit: it lists who may import the GNews client, and
 the watcher now does. The list is updated; the pool still asks nothing.
 And the smoke runs: see `rule:setup-deps`.
 
-**Tests.** `tests/test_mfy_topics_708.py` (9); §155's, §187's, §695's and
+**Tests.** `tests/test_mfy_topics_713.py` (9); §155's, §187's, §695's and
 the trending bank's updated where they pinned the old reach.
 
 **Not verified.** The page was not looked at in a browser: the row, the
@@ -42702,13 +43114,13 @@ tree cannot place at all (a typed name with no tags: Taylor Swift, Nvidia)
 has no subject next door, and still falls to the generic top-up. The
 iPhone app draws none of this.
 
-## 709. A followed company's ticker joins Tiingo's sweep (2026-11-30)
+## 714. A followed company's ticker joins Tiingo's sweep (2026-11-30)
 
-**The owner, 11.30**, after §708 took Tiingo's news look out: "Tiingo
+**The owner, 11.30**, after §713 took Tiingo's news look out: "Tiingo
 should be able to support market episodes though."
 
 **What Tiingo already did, checked rather than assumed.** Nothing in
-§705-§708 touched it: the markets sweep (`story_sources.TiingoSignals`)
+§705, §706, §712 and §713 touched it: the markets sweep (`story_sources.TiingoSignals`)
 prices a fixed watchlist of twelve in one request every two hours and
 makes a market story of whatever moved past
 `STORIES_MARKET_MOVE_PERCENT`; a market episode reads the live quote on the
@@ -42735,7 +43147,7 @@ news copy, no news service) now marks no subject "checked", so
 `watch.alive` stays false and no playlist topic is called quiet on the
 strength of a ticker lookup.
 
-**Tests.** `tests/test_watch_listings_709.py` (7).
+**Tests.** `tests/test_watch_listings_714.py` (7).
 
 **Not verified.** No request to Tiingo was made from here (no key, and its
 host is blocked in this container): the search endpoint and its row shape
@@ -42744,9 +43156,9 @@ from this repository. A followed company's move uses the same threshold as
 the watchlist's; whether a follower would want a smaller move reported is
 the owner's call.
 
-## 710. A followed company: smaller moves for its followers, larger ones said plainly (2026-11-30)
+## 715. A followed company: smaller moves for its followers, larger ones said plainly (2026-11-30)
 
-**The owner, 11.30**, answering §709's question: "A follower should hear
+**The owner, 11.30**, answering §714's question: "A follower should hear
 about smaller moves in their own companies, but should be more clearly
 alerted about larger moves in the same companies."
 
@@ -42767,7 +43179,7 @@ is; under the existing "breaking" switch rather than a fourth; and only
 inside three hours of the sweep that saw it, because a line that says
 "today" must not be delivered after a night of quiet hours.
 
-**Tests.** `tests/test_watch_listings_709.py` (11 with §709's).
+**Tests.** `tests/test_watch_listings_714.py` (11 with §714's).
 
 **Not verified.** Nothing ran against Tiingo or a push service. The two
 bars are first guesses: 1.5 and 6 percent. A small followed move sits in
@@ -42776,7 +43188,7 @@ so on a day with many of them it competes for the pool's forty places.
 The iPhone app draws the line (it is the field a score uses) but has not
 been checked.
 
-## 711. The branch double-checked: §705-§710 reviewed (2026-11-30)
+## 716. The branch double-checked: §705, §706 and §712-§715 reviewed (2026-11-30)
 
 **The owner:** "double check all changes made in this branch." Three
 independent readings of the diff against `Main` - the ranking, the watcher
@@ -42857,7 +43269,7 @@ check, as a story's follow-up never was. Most of the pass's small writes
 are still on the event loop; the large reads and the per-subject stamp are
 not.
 
-**Tests.** `tests/test_branch_review_711.py` (12), one per finding that
+**Tests.** `tests/test_branch_review_716.py` (12), one per finding that
 could be reached from a test.
 
 **Not verified.** As before: nothing here has run against a real copy, a

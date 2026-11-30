@@ -416,7 +416,7 @@ def test_a_playlist_row_says_quiet_and_an_event_names_it(on, monkeypatch):
     run()
     body = {"items": [item.as_dict()]}
     found = A._mix_watch(mix, body)
-    # The title is set last (§711): nothing that orders the mix reads an
+    # The title is set last (§716): nothing that orders the mix reads an
     # unwritten event as written.
     assert "episode_title" not in body["items"][0]
     A._mix_event_titles(body, found)

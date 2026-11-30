@@ -168,7 +168,7 @@ def test_one_followed_name_is_capped(log):
                   for w in ("one", "two", "three", "four")])
     _feed, titles = rail(log, ("nfl", "money"))
     assert sum("NFL story" in t for t in titles[:3]) <= T.MAX_PER_FACET
-    # Since §708 a third comes back only in place of a tile chosen for
+    # Since §713 a third comes back only in place of a tile chosen for
     # nobody: with nothing else of theirs to show, more of what they follow
     # beats filler. `floors={}` is the ranking alone, and the cap holds.
     feed = T.build_feed(log, "me", has_account=True, country="US",

@@ -697,8 +697,13 @@ and `limit` = Lines.
 | 42314 | 80 | 704. Where you are is one box; Find your friends is out of sign-up; the Friends page is Instagram's (2026-11-27) |
 | 42394 | 66 | 705. Made for you is ranked on the chosen topics alone (2026-11-30) |
 | 42460 | 115 | 706. The watcher, and the rails back to a title and a direction (2026-11-30) |
-| 42575 | 56 | 707. The watcher asks GNews, Tiingo's news and the web search (2026-11-30) |
-| 42631 | 74 | 708. Made for you inside the chosen topics: the subject next door, labels, rows, and a question from listening (2026-11-30) |
-| 42705 | 42 | 709. A followed company's ticker joins Tiingo's sweep (2026-11-30) |
-| 42747 | 32 | 710. A followed company: smaller moves for its followers, larger ones said plainly (2026-11-30) |
-| 42779 | 87 | 711. The branch double-checked: §705-§710 reviewed (2026-11-30) |
+| 42575 | 117 | 707. Respellings worth a listen: flags, the owner's ear, and Hermione (2026-11-30) |
+| 42692 | 33 | 708. The owner signed Hermione's rule book: manifest version 10 (2026-11-30) |
+| 42725 | 44 | 709. Live games are swept whoever is looking (2026-11-30) |
+| 42769 | 146 | 710. Go Deeper goes down, not across: a narrower NEXT line, more threads, new articles, no retelling (2026-11-30) |
+| 42915 | 72 | 711. Episode quality, read against the house standard (2026-11-30) |
+| 42987 | 56 | 712. The watcher asks GNews, Tiingo's news and the web search (2026-11-30) |
+| 43043 | 74 | 713. Made for you inside the chosen topics: the subject next door, labels, rows, and a question from listening (2026-11-30) |
+| 43117 | 42 | 714. A followed company's ticker joins Tiingo's sweep (2026-11-30) |
+| 43159 | 32 | 715. A followed company: smaller moves for its followers, larger ones said plainly (2026-11-30) |
+| 43191 | 87 | 716. The branch double-checked: §705, §706 and §712-§715 reviewed (2026-11-30) |

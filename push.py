@@ -92,7 +92,7 @@ FINAL = "final"
 KINDS = (DAILY, BREAKING, FINAL)
 #: Which `push_prefs` column switches each kind.
 SWITCH = {DAILY: "daily", BREAKING: "breaking", FINAL: "finals",
-          # §710: a big move in a followed company is told under the same
+          # §715: a big move in a followed company is told under the same
           # switch a big story is - it is one, about something they follow.
           "move": "breaking"}
 
@@ -652,7 +652,7 @@ def message_for(user_id: str, mix_store, now: Optional[float] = None,
     for mix in active:
         for item in mix.items:
             # A watched topic with nothing new has no episode today (§706):
-            # counting it would announce one that does not exist (§711).
+            # counting it would announce one that does not exist (§716).
             if daily_edition.is_quiet(item, now):
                 continue
             query = (daily_edition.prompt_for(item, now) or "").strip()

@@ -1858,7 +1858,7 @@ def _follows_markets(topic: Topic, profile: dict[str, float]) -> bool:
     reverse of a fixture, where the field ("sport") says nothing about which
     of a thousand games. The variety cap still holds it to its share."""
     # A small move in a company somebody follows is for its followers
-    # (§710): it reaches a rail by naming what they follow, never by money
+    # (§715): it reaches a rail by naming what they follow, never by money
     # alone - the page's own threshold is what a money taste is shown.
     return (getattr(topic, "domain", "") == stories.MARKETS
             and getattr(topic, "source", "") != "Tiingo followed"
@@ -3910,7 +3910,7 @@ def lead_with_events(picks: list, events: list, exclude: set,
 
 def chosen_kin(interests: Iterable[str]) -> dict:
     """`{tag: label}`: every subject a chosen subject sits under, short of
-    its whole heading, and the chosen subject it is there for (§708, the
+    its whole heading, and the chosen subject it is there for (§713, the
     owner: "if there is no cal football, it should be able to go to another
     football story rather than a generic episode"). Cal Football is filed
     under football; the Celtics under the NBA; college football under
@@ -3946,7 +3946,7 @@ def _kin_tag(topic: Topic, kin: dict) -> str:
 
 
 #: Rows under Made for you named for one chosen subject, "More Cal
-#: Football" (§708): how many, and the fewest tiles that make one.
+#: Football" (§713): how many, and the fewest tiles that make one.
 SHELF_COUNT = 3
 SHELF_MINIMUM = 2
 SHELF_PREFIX = "shelf-"
@@ -3999,14 +3999,14 @@ def subject_shelves(interests: Iterable[str], raised: list, why_watched: dict,
 
 
 #: Heard episodes on one unfollowed subject, inside `HALF_LIFE`, before the
-#: listener is asked whether to follow it (§708).
+#: listener is asked whether to follow it (§713).
 FOLLOW_ASK_PLAYS = 3
 
 
 def listening_suggestion(events: Iterable[Event], interests: Iterable[str],
                          now: Optional[float] = None) -> dict:
     """`{"topic", "plays"}` for the one subject this listener keeps playing
-    and does not follow, or `{}` (§708, the owner choosing it from the
+    and does not follow, or `{}` (§713, the owner choosing it from the
     list: "Three Bengals plays would prompt a follow rather than silently
     changing the rail"). Listening never orders Made for you
     (`rule:mfy-chosen-only`); this is the one thing it may do instead -
@@ -4038,7 +4038,7 @@ def listening_suggestion(events: Iterable[Event], interests: Iterable[str],
         for full, node in teams.items():
             if f" {full} " in f" {text} ":
                 # Followed already under a shorter name ("Eagles"), or as
-                # its node: nothing to ask (§711).
+                # its node: nothing to ask (§716).
                 if (node in followed_tags
                         or any(f" {f} " in f" {full} " for f in following if f)):
                     subjects.clear()
@@ -4073,7 +4073,7 @@ def listening_suggestion(events: Iterable[Event], interests: Iterable[str],
 def _without_told(own: list, raised: list, why_watched: dict,
                   exclude: set) -> list:
     """The composed tiles, less those of a subject with an event the page
-    can still show (§706, §711)."""
+    can still show (§706, §716)."""
     told = {INTEREST_TILE_PREFIX + "-".join(_WORD.findall(
                 (why_watched.get(t.id) or "").lower()))
             for t in raised if t.id not in exclude}
@@ -5090,7 +5090,7 @@ def rank_from_history(profile: dict[str, float], exclude: set[str],
                       kin: Optional[dict] = None) -> list[Topic]:
     """Closest match to what they already play. Exploitation.
 
-    `kin` is `chosen_kin`'s answer (§708): a live story filed under the
+    `kin` is `chosen_kin`'s answer (§713): a live story filed under the
     subject a chosen one sits under is offered, where §155 turned it away
     for matching "only a field" - somebody who follows Cal Football is
     shown another football story before anything generic. It is scored like
@@ -5756,7 +5756,7 @@ def build_feed(store: EventStore, user_id: str, now: Optional[float] = None,
     """The whole myFAM page for one listener.
 
     `shelves` adds a row per chosen subject under Made for you ("More Cal
-    Football", §708) to `sections`, keyed `shelf-...` and marked `shelf`.
+    Football", §713) to `sections`, keyed `shelf-...` and marked `shelf`.
     Off unless asked for: an installed app is sent the sections it was
     built for (the old-apps rule).
 
@@ -5848,7 +5848,7 @@ def build_feed(store: EventStore, user_id: str, now: Optional[float] = None,
     # `profile` above - listening and all - is still what "What you missed"
     # and Explore New read; this rail reads `chosen_profile`.
     chosen_profile, chosen_names = chosen_taste(interests, now)
-    # The subjects each chosen one sits under (§708): where the rail goes
+    # The subjects each chosen one sits under (§713): where the rail goes
     # when there is nothing about the subject itself.
     kin = chosen_kin(interests)
     # What the watcher holds for those subjects (§706): events lead the rail.
@@ -5926,7 +5926,7 @@ def build_feed(store: EventStore, user_id: str, now: Optional[float] = None,
     # standing tile: the event is what is new on it. Counted after the
     # no-repeats check, from the events that can still be shown - a heard or
     # waved-off event took the standing tile with it, and the subject was
-    # left with nothing (§711).
+    # left with nothing (§716).
     own = _without_told(own, raised, why_watched, mine)
     # What this listener has actually said, for `rank_from_history`'s broad
     # match check. Read once for the page, like the fatigue table, and off
@@ -6011,7 +6011,7 @@ def build_feed(store: EventStore, user_id: str, now: Optional[float] = None,
 
     def theirs(topic: Topic) -> bool:
         # In the top-up only: a story on the subject next door beats a tile
-        # chosen for nobody, whatever the variety cap says (§708). The
+        # chosen for nobody, whatever the variety cap says (§713). The
         # ranking above keeps the cap, so a second interest keeps its place.
         return chosen(topic) or topic.id in kin_ids
 
@@ -6060,7 +6060,7 @@ def build_feed(store: EventStore, user_id: str, now: Optional[float] = None,
                                           limit=reach, candidates=candidates,
                                           familiar=familiar,
                                           continent=continent, kin=kin)
-                # A story on the subject next door is theirs too (§708): it
+                # A story on the subject next door is theirs too (§713): it
                 # is not capped out in favour of a tile chosen for nobody.
                 # A story that says a followed name keeps that name's own
                 # cap (§697) and is not one of these.
@@ -6143,14 +6143,14 @@ def build_feed(store: EventStore, user_id: str, now: Optional[float] = None,
         fallback = (ready_first(fallback[:READY_REACH], written)
                     + fallback[READY_REACH:])
         # Their own subjects before anything chosen for nobody (§695), and
-        # the subject next door before that too (§708).
+        # the subject next door before that too (§713).
         fallback = own_spare + kin_spare + fallback
         extra = _fill_to_minimum(picked[key], floors[key], fallback,
                                  on_page | mine, max_per_facet=MAX_PER_FACET,
                                  keep=theirs)
         picked[key] = picked[key] + extra
         used |= {t.id for t in extra}
-        # What only filled the floor says so on its card (§708): nothing
+        # What only filled the floor says so on its card (§713): nothing
         # under "Made for you" passes as chosen for them when it was not.
         if not cold:
             filler_ids = {t.id for t in extra
@@ -6181,9 +6181,9 @@ def build_feed(store: EventStore, user_id: str, now: Optional[float] = None,
             elif topic.id in filler_ids:
                 tile["filler"] = FILLER_LABEL
             else:
-                # Filed under the subject next to one they chose (§708).
+                # Filed under the subject next to one they chose (§713).
                 # On a subject's own row it is that subject's, whichever
-                # interest the page-wide table names first (§711).
+                # interest the page-wide table names first (§716).
                 related = shelf or kin.get(_kin_tag(topic, kin))
                 if related:
                     tile["related"] = related
@@ -6224,7 +6224,7 @@ def build_feed(store: EventStore, user_id: str, now: Optional[float] = None,
                 "topics": [drawn(key, t, subject.label) for t in tiles],
                 "empty_reason": ""})
     return {"sections": sections, "personalised": bool(profile),
-            # The one subject they keep playing and do not follow (§708):
+            # The one subject they keep playing and do not follow (§713):
             # asked about, never ranked on.
             "follow_ask": (listening_suggestion(events, interests, now)
                            if user_id else {}),

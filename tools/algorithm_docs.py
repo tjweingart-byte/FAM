@@ -51,7 +51,7 @@ FINGERPRINT = OUT / "fingerprint.txt"
 #: What changed, newest first. The first entry's version must be
 #: `topics.ALGO_VERSION` - add one whenever that moves.
 CHANGES: list[tuple[str, str, list[str]]] = [
-    ("2026-11-30.3", "§708", [
+    ("2026-11-30.3", "§713", [
         "With nothing about a chosen topic itself, the rail goes to a story "
         "on the subject next to it - another football story for a Cal "
         "Football follower - before anything generic. One step up the tree "
@@ -338,7 +338,7 @@ def outline(f: dict) -> list[tuple[str, str, list[str]]]:
           "matches.",
           "A minor-league game on another continent, unless they follow "
           "the team or league.",
-          "Not excluded since §708: a live story on the subject one step "
+          "Not excluded since §713: a live story on the subject one step "
           "above a chosen topic. It ranks below the topic's own stories "
           "and above every generic tile.",
           "Anything Trending or 'What you missed' already holds."]),

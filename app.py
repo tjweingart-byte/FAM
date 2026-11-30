@@ -886,7 +886,7 @@ async def lifespan(_: FastAPI):
             initial_delay=3 * settings.boot_stagger_seconds)))
     # The watcher (§706): news about what somebody follows, found as it
     # emerges. It reads the GDELT copy, asks GNews, Tiingo and the web search
-    # (§707) and one small model call, so it runs only where there is a key,
+    # (§712) and one small model call, so it runs only where there is a key,
     # and never on staging; with nothing to read or ask a pass says so.
     if settings.watch and not DEMO_MODE and not spend_guard.enabled():
         _BACKGROUND.add(asyncio.create_task(watch_mod.run_forever(
@@ -6335,12 +6335,16 @@ async def admin_pronunciations(request: Request) -> dict:
         if row["name"] in checks:
             row["wikipedia"] = checks[row["name"]]
     _attach_voice_checks(bank, rows, "name")
+    import pronounce_flags
     import voice_check
 
+    # Which are worth a listen, and what an admin heard (§707).
+    counts = pronounce_flags.attach(bank, rows)
     return {"pronunciations": rows,
             "wikipedia": {"enabled": wiki_pronounce.enabled(),
                           **dict(wiki_pronounce.STATE)},
-            "hearing": dict(voice_check.STATE)}
+            "hearing": dict(voice_check.STATE),
+            "flagging": {**pronounce_flags.state(bank), "counts": counts}}
 
 
 def _attach_voice_checks(bank, rows: list, field: str) -> None:
@@ -6374,6 +6378,74 @@ async def admin_hear_pronunciation(req: HearRequest, request: Request) -> dict:
     nothing in the lexicon."""
     _require_admin(request)
     return await _hear(req.name)
+
+
+class FlagRunRequest(BaseModel):
+    #: Also hear the unheard names, respelled and as spelled (the voice).
+    hear: bool = False
+    #: Also have Hermione read the names it has not (a model, a few cents).
+    agent: bool = False
+
+
+class VerdictRequest(BaseModel):
+    name: str = Field(..., min_length=1, max_length=60)
+    #: "right", "wrong", or "" to take a verdict back.
+    verdict: str = Field("", max_length=10)
+
+
+@app.post("/api/admin/pronunciations/flags")
+async def admin_flag_pronunciations(req: FlagRunRequest, request: Request) -> dict:
+    """Find the respellings worth a listen (§707, `pronounce_flags.py`):
+    code reads every one now; `hear` and `agent` start the voice's and
+    Hermione's reads in the background. Changes no respelling."""
+    _require_admin(request)
+    import pronounce_flags
+
+    bank = voice_bank.bank()
+    out = {"code": await asyncio.to_thread(pronounce_flags.run_code, bank)}
+    if req.hear:
+        out["hear_queued"] = pronounce_flags.hear_in_background(bank)
+    if req.agent:
+        status = pronounce_flags.agent_status()
+        out["agent_queued"] = (pronounce_flags.read_in_background(bank, SCRIPT_CACHE)
+                               if status["may_run"] else 0)
+        out["agent_why_not"] = status["why_not"]
+    out["state"] = pronounce_flags.state(bank)
+    return out
+
+
+@app.post("/api/admin/pronunciations/verdict")
+async def admin_pronunciation_verdict(req: VerdictRequest, request: Request) -> dict:
+    """What an admin heard of one name's respelling as it stands (§707):
+    "right" retires its flags, "wrong" keeps it in the queue until the
+    respelling changes. The respelling itself is untouched."""
+    _require_admin(request)
+    import pronounce_flags
+
+    try:
+        return pronounce_flags.verdict(voice_bank.bank(), req.name.strip(),
+                                       req.verdict.strip())
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.post("/api/admin/pronunciations/hear-sentence")
+async def admin_hear_in_sentence(req: HearRequest, request: Request) -> dict:
+    """Say one name inside a sentence, as an episode would (§707): the
+    sentence it was last met in, else a fixed one. A word alone is where
+    this voice garbles most, so this is the audio to judge by. Keeps
+    nothing."""
+    _require_admin(request)
+    import pronounce_flags
+    import voice_check
+
+    try:
+        return await pronounce_flags.hear_in_sentence(req.name.strip(), SCRIPT_CACHE)
+    except voice_check.VoiceCheckUnavailable as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except Exception as exc:  # noqa: BLE001 - the voice's own words
+        raise HTTPException(status_code=502, detail=(
+            f"The voice could not be heard: {exc}")[:400]) from exc
 
 
 @app.post("/api/admin/pronunciations/hear-all")
@@ -9044,7 +9116,7 @@ def _mix_out(mix, viewer: str, people: dict, joint: bool, history=None,
     _mix_episode_titles(body)
     # Quiet first, so nothing below counts, orders or headlines a topic
     # with no episode today; an event's title last, so an episode nobody
-    # has written is never read as written (§711).
+    # has written is never read as written (§716).
     found = _mix_watch(mix, body)
     if history is None:
         history = _mix_history(viewer)
@@ -9145,7 +9217,7 @@ def _mix_today(user: str, mix, body: dict, history: list, profile=None,
         entries = []
         for n, (item, out) in enumerate(zip(mix.items, body.get("items") or ())):
             # A watched topic with nothing new has no place in today's
-            # order, headline or cover (§711).
+            # order, headline or cover (§716).
             if out.get("quiet"):
                 continue
             cover = signals_mod.coverage(item, ctx["edition"], ctx["pool"], now,
@@ -9251,7 +9323,7 @@ def _mix_event_titles(body: dict, events: dict) -> None:
     """A topic with an event is called by it until its episode is written:
     the event's title and direction as `episode_title` / `episode_hook`
     (§706). After `_mix_today`, which reads `episode_title` as "today's
-    episode exists" (§711)."""
+    episode exists" (§716)."""
     for out in body.get("items") or ():
         event = (events or {}).get(out.get("id"))
         if event is None:
@@ -9296,7 +9368,7 @@ def _watch_subjects() -> list:
         row["users"].add(user)
         row["sendable"] = row["sendable"] or known or ours(key) or user in agreed
 
-    # Only accounts that are let in (§711): a waitlisted or suspended
+    # Only accounts that are let in (§716): a waitlisted or suspended
     # account's topics spend no lookups and take no place under the pass's
     # ceiling. `_may_be_notified` is the waitlist's own question.
     for user, interests, typed in PREFS.all_followed():
@@ -9321,7 +9393,7 @@ async def _watch_made(_report: dict) -> None:
     the new episode written ahead, as any topic added between editions is
     (§706, the owner: "continue to write the scripts for episodes on
     playlists that have been listened to in the last 48 hours"). The read
-    of every mix is off the event loop (§711); the scheduling is on it."""
+    of every mix is off the event loop (§716); the scheduling is on it."""
     def holding() -> list:
         return [mix for mix in MIXES.all_mixes()
                 if daily_edition.is_active(mix) and any(
@@ -9768,7 +9840,7 @@ def _public_mix(mix: "mixes_mod.Mix", viewer: str, added: set,
     owner = people[mix.user_id] or {}
     body = mix.public_dict()
     # Quiet is the topic's, not the owner's: whoever plays the mix is told
-    # (§711), or their client would write the daily episode on the tap.
+    # (§716), or their client would write the daily episode on the tap.
     _mix_event_titles(body, _mix_watch(mix, body))
     who = mixes_mod.owner_label(owner.get("name") or "", owner.get("handle") or "")
     for item in body["items"]:
@@ -12455,7 +12527,7 @@ def _draw_myfam(request: Request, user: str, minutes: int, interests: str,
         section["topics"] = _drop_removed(user, section["topics"], minutes)
         for topic in section["topics"]:
             topic["cached"] = written(topic.get("query", ""))
-    # A followed topic's row with nothing left in it is not a row (§711).
+    # A followed topic's row with nothing left in it is not a row (§716).
     feed["sections"] = [s for s in feed["sections"]
                         if s["topics"] or not s.get("shelf")]
     for section in feed["sections"]:
@@ -12483,7 +12555,7 @@ def _draw_myfam(request: Request, user: str, minutes: int, interests: str,
 async def myfam(request: Request, interests: str = Query("", max_length=200),
                 minutes: Minutes = Query(DEFAULT_MINUTES, ge=1, le=10),
                 shelves: bool = Query(False, description="Also send a row per "
-                                      "followed topic (§708)")):
+                                      "followed topic (§713)")):
     """The four myFAM rails, ranked for this listener.
 
     **Costs no model call and cannot cause one.** Both inventories are already
@@ -14374,30 +14446,63 @@ def _heard_before(user: str, context: str, episode: str = "") -> str:
     most recent row carrying that title. "" when neither finds it, and the
     follow-up is written from the title alone, as before.
     """
+    said, _ = _parent_episode(user, context, episode)
+    return said
+
+
+def _parent_key(user: str, context: str, episode: str = "") -> str:
+    """The cache key of the episode a Go Deeper follows, or "" (see
+    `_heard_before`). May raise; its callers catch."""
+    key = ""
+    if episode and parse_episode_id(episode) is not None:
+        key = SCRIPT_CACHE.resolve_episode(episode)
+    if not key and user and context:
+        wanted = " ".join(context.split()).casefold()
+        for row in SAVED.history(user, limit=40):
+            if wanted not in (row["title"].casefold(), row["query"].casefold()):
+                continue
+            if row["episode"]:
+                key = SCRIPT_CACHE.resolve_episode(row["episode"])
+            if not key:
+                key = _episode_key(_validated_plan(
+                    row["query"], row["minutes"], row["context"])) or ""
+            break
+    return key or ""
+
+
+#: At most this many of a parent's web addresses are carried to its Go Deeper.
+HEARD_SOURCES = 40
+
+
+def _parent_episode(user: str, context: str, episode: str = "") -> tuple:
+    """(what the episode a Go Deeper follows said, the web addresses it was
+    written from) - ("", ()) when it cannot be found (§693, §710).
+
+    The addresses come from its stored provenance (`cache.sources`), so the
+    follow-up's search can put those articles last and be written from what
+    the parent never read. Never writes, never calls a model."""
     try:
-        key = ""
-        if episode and parse_episode_id(episode) is not None:
-            key = SCRIPT_CACHE.resolve_episode(episode)
-        if not key and user and context:
-            wanted = " ".join(context.split()).casefold()
-            for row in SAVED.history(user, limit=40):
-                if wanted not in (row["title"].casefold(), row["query"].casefold()):
-                    continue
-                if row["episode"]:
-                    key = SCRIPT_CACHE.resolve_episode(row["episode"])
-                if not key:
-                    key = _episode_key(_validated_plan(
-                        row["query"], row["minutes"], row["context"])) or ""
-                break
+        key = _parent_key(user, context, episode)
         if not key:
-            return ""
-        return " ".join(SCRIPT_CACHE.script(key))[:HEARD_CHARS].strip()
+            return "", ()
+        said = " ".join(SCRIPT_CACHE.script(key))[:HEARD_CHARS].strip()
+        urls: list[str] = []
+        try:
+            stored = provenance_mod.Provenance.from_json(SCRIPT_CACHE.sources(key))
+            # Each outlet's line, and the same outlet's other articles.
+            for item in stored.items:
+                urls += [u for u in [getattr(item, "url", "")]
+                         + list(getattr(item, "also", []) or []) if u]
+        except Exception:  # noqa: BLE001 - the script alone still helps
+            log.warning("could not read the sources a follow-up follows",
+                        exc_info=True)
+        return said, tuple(dict.fromkeys(urls))[:HEARD_SOURCES]
     except HTTPException:
-        return ""
+        return "", ()
     except Exception:  # noqa: BLE001 - never worth the follow-up itself
         log.exception("could not read what a follow-up follows; writing it "
                       "from the title alone")
-        return ""
+        return "", ()
 
 
 @app.get("/api/next")
@@ -14445,8 +14550,8 @@ async def next_thread(
     try:
         pipeline = _make_pipeline()
     except TTSUnavailable:
-        return {"thread": "", "title": "", "title_final": False, "summary": "",
-                "explicit": False, "subject": ""}
+        return {"thread": "", "threads": [], "title": "", "title_final": False,
+                "summary": "", "explicit": False, "subject": ""}
     # `title_final` is what lets the player ask early: the brief's title is on
     # the live track before the first word (§127), and the interface keeps
     # asking until the writer's own has replaced it.
@@ -14546,9 +14651,9 @@ async def audio(
     # A Go Deeper is written knowing what the episode it follows said, so
     # it goes past it rather than rewording it. Never for a replay.
     if plan.context and not (cached_only or episode):
-        said = _heard_before(user, plan.context, heard)
-        if said:
-            plan = dataclasses.replace(plan, heard=said)
+        said, read = _parent_episode(user, plan.context, heard)
+        if said or read:
+            plan = dataclasses.replace(plan, heard=said, heard_sources=read)
     # A reviewer took this episode down (moderation.py, §226): it plays for
     # nobody - not from a share, a rail, a replay, or written again.
     if _episode_target(q, minutes) in MODERATION.hidden_episodes():

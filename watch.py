@@ -40,7 +40,7 @@ Four steps, the fifth left out on purpose
    (`topics.trending_for`). A subject with nothing new says so
    (`for_names` -> `QUIET`) rather than being filled.
 
-More than one place to look (§707)
+More than one place to look (§712)
 ----------------------------------
 The owner, 11.30: "we can definitely utilize GNEWS to fuel more of the
 dailyfam stories, on top of that Perplexity, Parallel, and Tiingo news
@@ -53,10 +53,10 @@ daily ceiling and never the same subject twice inside its gap:
 * **Perplexity and Parallel**, taking turns, for a subject nothing else
   found anything about (`WATCH_SEARCH_DAILY`) - the dear one, so the last.
 
-**Not Tiingo** (§708, the owner the same day: "Tiingo does not have news,
+**Not Tiingo** (§713, the owner the same day: "Tiingo does not have news,
 just ticker prices"): the look written for it is removed.
 
-**Tiingo's prices, though** (§709, the owner: "Tiingo should be able to
+**Tiingo's prices, though** (§714, the owner: "Tiingo should be able to
 support market episodes"): a followed company is looked up once in
 Tiingo's own listing search (`resolve_listings`) and its ticker joins the
 markets sweep (`listings`, read by `story_sources.TiingoSignals`), so a
@@ -457,7 +457,7 @@ class WatchStore:
             db.execute("INSERT INTO watch_looks (key, source, at, found)"
                        " VALUES (?, ?, ?, ?)", (key, source, at, int(found)))
 
-    # -- a followed company's listing (§709) ------------------------------
+    # -- a followed company's listing (§714) ------------------------------
     def listings(self) -> dict:
         """`{key: (label, symbol, followers, checked_at)}`; an empty symbol
         is "looked up, and Tiingo lists nothing by that name"."""
@@ -511,7 +511,7 @@ class WatchStore:
 
 _STORE: Optional[WatchStore] = None
 #: The page-load path's read of the store. **Replaced whole, never emptied
-#: and refilled** (§711): other threads index it.
+#: and refilled** (§716): other threads index it.
 _SNAPSHOT: dict = {}
 
 
@@ -648,7 +648,7 @@ def detect(spec: Spec, now: float, remembered: Iterable[Event] = (),
     """`(candidates, touched)` for one subject: the stories that name it in
     a headline and were not judged before, and the ids of known ones still
     being reported. Reads the copy, and `asked` - `(title, url, seen,
-    country)` rows `looks` brought back from the services it asked (§707).
+    country)` rows `looks` brought back from the services it asked (§712).
     Never raises."""
     import gdelt
     import news_clusters
@@ -672,7 +672,7 @@ def detect(spec: Spec, now: float, remembered: Iterable[Event] = (),
     # Every headline here says the subject's name, and two shared words and
     # a name are all `news_clusters` asks of one story - so an album and an
     # engagement became one, and a story turned down last week swallowed
-    # this week's (§711). So: the press's own grouping first, then each
+    # this week's (§716). So: the press's own grouping first, then each
     # group split on what its headlines say **besides** the name.
     own_words: set = set()
     for name in spec.names:
@@ -742,7 +742,7 @@ def _split(urls: list, said: dict, own_words: set) -> list:
 
 
 # --------------------------------------------------------------------------
-# 2b. Ask (§707)
+# 2b. Ask (§712)
 # --------------------------------------------------------------------------
 def _stamp(text: str, now: float) -> float:
     """A published date as a time; 0 when it says nothing usable."""
@@ -885,7 +885,7 @@ async def looks(specs: list, now: float, quiet: Iterable[str] = ()) -> tuple:
         gnews_ok = False
     # Whoever has waited longest first, most followed among equals: a fixed
     # most-followed order asked about the same head every time and never
-    # reached the rest (§711).
+    # reached the rest (§716).
     def waiting(source: str) -> list:
         return sorted(specs, key=lambda sp: looked.get((sp.key, source), 0.0))
 
@@ -920,7 +920,7 @@ async def looks(specs: list, now: float, quiet: Iterable[str] = ()) -> tuple:
 
 
 # --------------------------------------------------------------------------
-# 2c. A followed company's price (§709)
+# 2c. A followed company's price (§714)
 # --------------------------------------------------------------------------
 #: Listing lookups in one pass, and how long "Tiingo lists nothing by that
 #: name" is believed before it is asked again.
@@ -1067,7 +1067,7 @@ async def judge(candidates: list, now: Optional[float] = None) -> Optional[list]
         row = by_n.get(n)
         if not isinstance(row, dict):
             # Left out of the answer: not a no. Nothing is kept, so it is
-            # judged on the next pass (§711).
+            # judged on the next pass (§716).
             continue
         title = " ".join(str(row.get("title") or "").split())
         angle = " ".join(str(row.get("direction") or "").split())
@@ -1119,14 +1119,14 @@ async def run_pass(subjects: Iterable[dict], now: Optional[float] = None) -> dic
             kept["sendable"] = kept["sendable"] or bool(row.get("sendable"))
         report["subjects"] = len(wanted)
         # The copy is one place to look and the services are the others
-        # (§707): a pass runs while it can read or ask at least one.
+        # (§712): a pass runs while it can read or ask at least one.
         ok, why = gdelt.available()
         newest = gdelt.store().newest() if ok else 0.0
         copy_ok = bool(ok and newest and now - newest <= gdelt.STALE_AFTER_SECONDS)
         s = _settings()
         can_ask = _can_ask()
         # A followed company's listing is asked of Tiingo whatever else is
-        # (§709): prices need neither a news copy nor a news service.
+        # (§714): prices need neither a news copy nor a news service.
         can_list = bool(int(s.watch_listings) > 0
                         and getattr(s, "tiingo_api_key", ""))
         if not copy_ok and not can_ask and not can_list:
@@ -1196,7 +1196,7 @@ async def run_pass(subjects: Iterable[dict], now: Optional[float] = None) -> dic
         cap = max(0, int(s.watch_max_judged))
         # A subject with a story nobody has judged yet is not "checked":
         # past the pass's ceiling, in a batch the judge did not answer, or
-        # left out of its answer (§711).
+        # left out of its answer (§716).
         unjudged = {c.spec.key for c in candidates[cap:]}
         candidates = candidates[:cap]
         for start in range(0, len(candidates), JUDGE_BATCH):
@@ -1213,7 +1213,7 @@ async def run_pass(subjects: Iterable[dict], now: Optional[float] = None) -> dic
                 report["judged"] += 1
                 report["made" if event.verdict == "yes" else "turned_down"] += 1
         # **Watched means looked for in the news, by something that
-        # answered** (§711). The copy covers every subject. Without it a
+        # answered** (§716). The copy covers every subject. Without it a
         # subject counts only while a service answered about it inside the
         # longest gap between two looks - never because a key exists, a
         # ceiling was spent, or a request failed.

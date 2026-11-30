@@ -1,4 +1,4 @@
-"""§711: the branch double-checked (§705-§710) - what three independent
+"""§716: the branch double-checked (§705, §706, §712-§715) - what three independent
 readings found, each pinned.
 
 * "watched" is only what was really looked for and fully judged;

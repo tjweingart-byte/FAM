@@ -57,7 +57,7 @@ Exclusions, applied before or instead of a score.
 - Anything the listener has already heard (a moved-on live story comes back as a 'what's new' follow-up), or marked Not interested.
 - A live story that names nothing they follow - only the heading matches.
 - A minor-league game on another continent, unless they follow the team or league.
-- Not excluded since §708: a live story on the subject one step above a chosen topic. It ranks below the topic's own stories and above every generic tile.
+- Not excluded since §713: a live story on the subject one step above a chosen topic. It ranks below the topic's own stories and above every generic tile.
 - Anything Trending or 'What you missed' already holds.
 
 ## 5. Shaping the rail
@@ -116,7 +116,7 @@ How six tiles score (affinity, before the multipliers):
 
 ## What changed
 
-**2026-11-30.3** (§708)
+**2026-11-30.3** (§713)
 
 - With nothing about a chosen topic itself, the rail goes to a story on the subject next to it - another football story for a Cal Football follower - before anything generic. One step up the tree and no further; never a minor-league fixture.
 - A tile that only filled the row says 'More to explore' on its card; a story from the subject next door says what it is related to.
@@ -176,4 +176,4 @@ How six tiles score (affinity, before the multipliers):
 | `READY_REACH` | 24 | How deep the rail looks for already-written episodes |
 | `STARTUP_PRIOR_STEP` | 0.08 | Cold start: drop per rank of a heading's popularity |
 
-Fingerprint `a084ccbe8453b9f1`.
+Fingerprint `9081aeb41ddee613`.

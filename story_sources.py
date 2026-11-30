@@ -389,7 +389,7 @@ WATCHLIST = {
 
 
 #: The source a move is filed under when only a follower should hear of it
-#: (§710): smaller than the sweep's own threshold, in a company somebody
+#: (§715): smaller than the sweep's own threshold, in a company somebody
 #: follows. `topics._follows_markets` reads it.
 FOLLOWED_ONLY = "Tiingo followed"
 
@@ -480,7 +480,7 @@ class TiingoSignals(stories.StorySource):
         raw = (settings.markets_watchlist or "").strip()
         base = (list(WATCHLIST) if not raw else
                 [s.strip().upper() for s in raw.split(",") if s.strip()][:24])
-        # And the companies somebody follows (§709): still one request.
+        # And the companies somebody follows (§714): still one request.
         return base + [s for s in self.followed() if s not in base]
 
     def followed(self) -> dict:
@@ -524,7 +524,7 @@ class TiingoSignals(stories.StorySource):
         # per symbol per trading day. No request of its own, never awaited.
         _keep_prices(rows, is_open, self.name)
         threshold = float(settings.stories_market_move_percent)
-        # A company somebody follows has a lower bar of its own (§710, the
+        # A company somebody follows has a lower bar of its own (§715, the
         # owner: "A follower should hear about smaller moves in their own
         # companies, but should be more clearly alerted about larger moves").
         followed = self.followed()
@@ -550,7 +550,7 @@ class TiingoSignals(stories.StorySource):
         # What the page would show first, by size, exactly as before; a
         # followed company's smaller move takes a place only after them, so
         # forty followed tickers cannot crowd a real mover off the page
-        # (§711).
+        # (§716).
         moved.sort(key=lambda row: (abs(row[1]) < threshold, -abs(row[1])))
         for symbol, change, price in moved[:limit]:
             # Named as the listener named it, so the story says what they
@@ -569,7 +569,7 @@ class TiingoSignals(stories.StorySource):
                 # A move too small for the page is filed for followers only.
                 source=FOLLOWED_ONLY if only_followers else self.name,
                 # The figure beside the title, for a company somebody
-                # follows: a larger move says so (§710).
+                # follows: a larger move says so (§715).
                 # Big by the figure as it is printed, so a card and the
                 # notification read off it (`move_of`) never disagree.
                 live_line=(move_line(change, big > 0
