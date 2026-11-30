@@ -1314,21 +1314,30 @@ def node_stats(rows, heard) -> dict:
     least one listener heard past the threshold (§433: 30s/30% or a finish);
     `listens` how many listener-episode pairs that was; `origins` which
     surface wrote them (search, myfam = the rails edition, dailyfam,
-    startup, push...). An episode is a question, as on the crowd rows, so a
-    question kept at two lengths counts each as made and both as heard."""
+    startup, push, archive = an older version a rewrite kept...).
+
+    An episode is a question, as on the crowd rows: `made` counts every kept
+    row, but `heard` and `listens` count each question **once** per node. A
+    rewrite archives the old row under the same question (§173), so counting
+    rows would call every copy of a game written 37 times heard the moment
+    one listener heard it - hiding exactly the waste this view is for
+    (§712)."""
     import topics
 
     listeners: dict = {}
     for _user, question in heard or ():
         listeners[question] = listeners.get(question, 0) + 1
     out: dict = {}
+    counted: dict = {}
     for node, question, origin in rows or ():
         if not node:
             continue
         got = out.setdefault(node, {"made": 0, "heard": 0, "listens": 0, "origins": {}})
         got["made"] += 1
-        n = listeners.get(topics._norm_question(question), 0)  # noqa: SLF001
-        if n:
+        norm = topics._norm_question(question)  # noqa: SLF001
+        n = listeners.get(norm, 0)
+        if n and norm not in counted.setdefault(node, set()):
+            counted[node].add(norm)
             got["heard"] += 1
             got["listens"] += n
         key = origin or "unknown"

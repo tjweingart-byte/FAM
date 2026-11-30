@@ -42758,7 +42758,8 @@ hockey game the rails edition writes is spent on an episode no rail will
 put in front of anyone. Search and the A-Z catalogue can still reach them.
 
 Not settled here: why hockey runs so far ahead of basketball when the NBA
-also plays nightly. The new breakdown below answers it from production in
+also plays nightly. (Answered in §712: the same few games, re-held and
+rewritten at every edition, holding the sports cap shut.) The new breakdown below answers it from production in
 one look (the tree's CSV download already lists a few titles per node,
 §599).
 
@@ -42769,7 +42770,11 @@ cache's week plus a day), and heard / made as a percentage, amber under
 20%. The bar's pale length is made, its solid part heard. Each facet says
 which surface wrote its episodes (`scripts.origin`: rails = `myfam`, the
 rails edition or a myFAM tile tap; search; mixes = `dailyfam`; start here;
-push; prefetch), and a row's hover says the same for its branch.
+push; prefetch; "older versions" = `archive`, the copy a rewrite keeps, which
+loses its first writer's origin), and a row's hover says the same for its
+branch. Heard counts a question once per node, however many archived copies
+it has: counting rows called a game written 37 times 100% heard after one
+listen.
 `ScriptCache.node_rows`, `categories.node_stats`, `categories.outline(...,
 stats)`.
 
@@ -42832,6 +42837,15 @@ NBA's 32.
   not `_HELD`, so a restart does not restart the chain.
 - `watching(rows, now, shape)` asks `believable`: a game "under way" longer
   than its league's `max_live_hours` is not a game on.
+
+**Traded, found on review.**
+- A game the 05:00 edition wrote as a preview, still on the shelf at 17:00
+  only by that hold, is no longer rewritten at 17:00 once it is final: its
+  hold ends within the grace hour, and a tap writes the recap. That rewrite
+  is what kept the chain alive.
+- `believable` also says a game still "scheduled" four hours past its start
+  is stuck (`STUCK_SCHEDULED_HOURS`), where `watching` used to wait six, so
+  a delayed start stops being watched two hours sooner.
 
 **What production should show.** Within a day of deploy the stuck hockey
 stories drop off at the end of their last hold, other leagues' games are

@@ -528,8 +528,9 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
           <h2>The tree <small id="ctCount"></small></h2>
           <p class="sub">Every category Nando can file an episode under, beneath the eight facets. Open a branch to see
             what sits below it; the bar is how many kept episodes are filed there and below, its solid part how many of
-            them somebody heard (30 seconds or 30%, or a finish). The % is heard over made: amber under 20%. Hover a row for
-            which surface wrote them.</p>
+            them somebody heard (30 seconds or 30%, or a finish; a question counts once, however often it was rewritten). The % is
+            heard over made: amber under 20%. Hover a row for which surface wrote them; "older versions" are the copies a
+            rewrite keeps, so a large number there means the same episodes are being written again.</p>
         </div>
         <div class="ct-tools">
           <input id="ctFind" type="search" placeholder="Find a category" aria-label="Find a category">
@@ -2196,7 +2197,7 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
   }
   // §711: which surface wrote a branch's episodes, and how many were heard.
   var CT_ORIGIN = { myfam: "rails", dailyfam: "mixes", search: "search", startup: "start here",
-                    push: "push", prefetch: "prefetch", tap: "tap", archive: "archived",
+                    push: "push", prefetch: "prefetch", tap: "tap", archive: "older versions (rewrites)",
                     "private": "private", unknown: "unrecorded" };
   function ctWho(origins, plain) {
     var rows = Object.keys(origins || {}).map(function (k) { return [k, origins[k]]; })
@@ -2209,7 +2210,7 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
   function ctPct(heard, made) {
     if (!made) return '<span class="ct-pct none"></span>';
     var p = Math.round(100 * heard / made);
-    return '<span class="ct-pct' + (heard ? (p < 20 ? " low" : "") : " none low") + '">' + p + '%</span>';
+    return '<span class="ct-pct' + (p < 20 ? " low" : "") + '">' + p + '%</span>';
   }
   function ctRows(items, max, q, depth) {
     return items.map(function (it) {

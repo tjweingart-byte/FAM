@@ -141,3 +141,15 @@ def test_the_admin_tree_carries_heard(client):
     body = client.get("/api/admin/categories/tree", headers=ADMIN).json()
     assert {"heard", "listens", "origins"} <= set(body)
     assert {"heard_total", "listens_total", "origins"} <= set(body["facets"][0])
+
+
+def test_a_rewritten_question_counts_as_heard_once():
+    # One game written three times: the live row and two archived copies.
+    q = "how predators vs hurricanes played out"
+    rows = [("nashville predators", q, "myfam"),
+            ("nashville predators", q, "archive"),
+            ("nashville predators", q, "archive")]
+    stats = C.node_stats(rows, {("u1", topics._norm_question(q))})
+    assert stats["nashville predators"] == {
+        "made": 3, "heard": 1, "listens": 1,
+        "origins": {"myfam": 1, "archive": 2}}
