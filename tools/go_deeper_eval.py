@@ -132,19 +132,21 @@ MARKERS: list = []
 def _watch_outcomes() -> None:
     import script_generator
 
-    if getattr(script_generator._writer_outcome, "watched", False):
-        return
-    real = script_generator._writer_outcome
+    # Each wrapped once, however often this is called.
+    if not getattr(script_generator._writer_outcome, "watched", False):
+        real = script_generator._writer_outcome
 
-    def watched(*args, **kwargs):
-        outcome = real(*args, **kwargs)
-        OUTCOMES.append(outcome)
-        return outcome
+        def watched(*args, **kwargs):
+            outcome = real(*args, **kwargs)
+            OUTCOMES.append(outcome)
+            return outcome
 
-    watched.watched = True
-    script_generator._writer_outcome = watched
+        watched.watched = True
+        script_generator._writer_outcome = watched
 
     reader = script_generator._ScriptReader
+    if getattr(reader.finish, "watched", False):
+        return
     real_finish = reader.finish
 
     def finishing(self, *args, **kwargs):
@@ -154,6 +156,7 @@ def _watch_outcomes() -> None:
                         if "<<" in line][-8:])
         return out
 
+    finishing.watched = True
     reader.finish = finishing
 
 

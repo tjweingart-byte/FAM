@@ -315,7 +315,15 @@ def test_the_prompts_say_name_only_what_was_said():
     assert "Name only what the script itself named" in sg.build_prompt(_plan())
 
 
+def _restore_after(monkeypatch):
+    """What `_watch_outcomes` wraps is put back when the test ends, so no
+    other test runs on the eval's wrappers."""
+    monkeypatch.setattr(sg, "_writer_outcome", sg._writer_outcome)
+    monkeypatch.setattr(sg._ScriptReader, "finish", sg._ScriptReader.finish)
+
+
 def test_the_eval_records_how_each_writer_call_ended(monkeypatch):
+    _restore_after(monkeypatch)
     monkeypatch.setattr(sg, "_writer_outcome", lambda *a, **k: "over_budget")
     go_deeper_eval.OUTCOMES.clear()
     go_deeper_eval._watch_outcomes()
@@ -333,14 +341,16 @@ def test_digits_in_a_name_are_not_looked_for():
     assert sg.names_unsaid("how COVID-19 vaccines were tested", said) == []
 
 
-def test_the_eval_keeps_what_the_writer_wrote_after_the_script():
+def test_the_eval_keeps_what_the_writer_wrote_after_the_script(monkeypatch):
+    _restore_after(monkeypatch)
     go_deeper_eval._watch_outcomes()
+    go_deeper_eval._watch_outcomes()   # twice: still one wrapper
     go_deeper_eval.MARKERS.clear()
     reader = sg._ScriptReader(_plan(), sg.ScriptNotes())
     reader.feed("Banks moved within a day.\n<<TITLE: A Title>>\n<<NEXT: how a saver's rate follows>>")
     reader.finish()
-    assert go_deeper_eval.MARKERS[-1] == ["<<TITLE: A Title>>",
-                                          "<<NEXT: how a saver's rate follows>>"]
+    assert go_deeper_eval.MARKERS == [["<<TITLE: A Title>>",
+                                       "<<NEXT: how a saver's rate follows>>"]]
 
 
 # --- a writer that skips its closing lines is on /admin (the eval) -----------
