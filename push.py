@@ -91,7 +91,10 @@ BREAKING = "breaking"
 FINAL = "final"
 KINDS = (DAILY, BREAKING, FINAL)
 #: Which `push_prefs` column switches each kind.
-SWITCH = {DAILY: "daily", BREAKING: "breaking", FINAL: "finals"}
+SWITCH = {DAILY: "daily", BREAKING: "breaking", FINAL: "finals",
+          # §710: a big move in a followed company is told under the same
+          # switch a big story is - it is one, about something they follow.
+          "move": "breaking"}
 
 #: §562: the daily reminder's time for somebody who chose none and has too
 #: little history to learn one from.

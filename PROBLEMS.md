@@ -42743,3 +42743,35 @@ are the ones `tiingo.TiingoSource.resolve` already uses, also never run
 from this repository. A followed company's move uses the same threshold as
 the watchlist's; whether a follower would want a smaller move reported is
 the owner's call.
+
+## 710. A followed company: smaller moves for its followers, larger ones said plainly (2026-11-30)
+
+**The owner, 11.30**, answering §709's question: "A follower should hear
+about smaller moves in their own companies, but should be more clearly
+alerted about larger moves in the same companies."
+
+**Smaller.** `WATCH_MOVE_PERCENT` (1.5) is a followed company's own bar in
+the markets sweep, under the page's 3. A move between the two is filed
+`FOLLOWED_ONLY`: `topics._follows_markets` - the rule that shows a market
+move to anybody with a money taste (§187) - refuses that source, so the
+story reaches Made for you only by naming what somebody follows. A
+company nobody follows that moved as much is still no story.
+
+**Clearer.** Every followed company's story carries Tiingo's own figure
+beside its title, in the slot a game's score uses (`live_line`, with its
+age): "Up 2.1% today". Past `WATCH_BIG_MOVE_PERCENT` (6) it reads "Big
+move · up 7.5% today", and `push_stories.note_moves` tells its followers'
+phones - "Palantir is down 8.0% today / Hear why on FAM". Once a company a
+day; the episode is written before anything is sent, as every notification
+is; under the existing "breaking" switch rather than a fourth; and only
+inside three hours of the sweep that saw it, because a line that says
+"today" must not be delivered after a night of quiet hours.
+
+**Tests.** `tests/test_watch_listings_709.py` (11 with §709's).
+
+**Not verified.** Nothing ran against Tiingo or a push service. The two
+bars are first guesses: 1.5 and 6 percent. A small followed move sits in
+the shared story pool with the others (it is only *offered* to followers),
+so on a day with many of them it competes for the pool's forty places.
+The iPhone app draws the line (it is the field a score uses) but has not
+been checked.

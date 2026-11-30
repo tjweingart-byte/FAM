@@ -53,6 +53,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import re
 import math
 from dataclasses import replace
 from datetime import datetime, timezone
@@ -387,6 +388,28 @@ WATCHLIST = {
 }
 
 
+#: The source a move is filed under when only a follower should hear of it
+#: (§710): smaller than the sweep's own threshold, in a company somebody
+#: follows. `topics._follows_markets` reads it.
+FOLLOWED_ONLY = "Tiingo followed"
+
+def move_line(change: float, big: bool = False) -> str:
+    """The line beside a followed company's title: "Up 2.1% today", and
+    "Big move · up 7.5% today" past `WATCH_BIG_MOVE_PERCENT`. Tiingo's own
+    measurement, never worked out here."""
+    way = "Up" if change >= 0 else "Down"
+    line = f"{way} {abs(change):.1f}% today"
+    return f"Big move \u00b7 {line[0].lower()}{line[1:]}" if big else line
+
+
+def move_of(line: str) -> float:
+    """The signed percent a `move_line` says, or 0."""
+    found = re.search(r"\b(up|down) (\d+(?:\.\d+)?)% today\b", line or "", re.I)
+    if not found:
+        return 0.0
+    return float(found.group(2)) * (1 if found.group(1).lower() == "up" else -1)
+
+
 def _keep_prices(rows: list, is_open, source: str) -> None:
     """The sweep's quotes to the history archive (§315). A quote with no
     price is skipped; its time is the provider's (`t`), else now. Never
@@ -501,13 +524,20 @@ class TiingoSignals(stories.StorySource):
         # per symbol per trading day. No request of its own, never awaited.
         _keep_prices(rows, is_open, self.name)
         threshold = float(settings.stories_market_move_percent)
+        # A company somebody follows has a lower bar of its own (§710, the
+        # owner: "A follower should hear about smaller moves in their own
+        # companies, but should be more clearly alerted about larger moves").
+        followed = self.followed()
+        small = float(settings.watch_move_percent)
+        small = min(threshold, small) if small > 0 else threshold
+        big = float(settings.watch_big_move_percent)
         moved = []
         for symbol, data in rows:
             change = (data or {}).get("dp")
             price = (data or {}).get("c")
             if change is None or price in (None, 0):
                 continue
-            if abs(float(change)) < threshold:
+            if abs(float(change)) < (small if symbol in followed else threshold):
                 continue
             moved.append((symbol, float(change), float(price)))
         if not moved:
@@ -517,9 +547,14 @@ class TiingoSignals(stories.StorySource):
         peak = abs(moved[0][1]) or 1.0
         now = datetime.now(timezone.utc)
         out = []
-        followed = self.followed()
+        # Followed companies are never the ones a short list drops.
+        moved.sort(key=lambda row: (row[0] not in followed, -abs(row[1])))
         for symbol, change, price in moved[:limit]:
-            label = WATCHLIST.get(symbol) or followed.get(symbol, symbol)
+            # Named as the listener named it, so the story says what they
+            # follow; the watchlist's own name otherwise.
+            label = followed.get(symbol) or WATCHLIST.get(symbol, symbol)
+            mine = symbol in followed
+            only_followers = mine and abs(change) < threshold
             way = "up" if change >= 0 else "down"
             out.append(stories.Signal(
                 subject=label,
@@ -528,7 +563,12 @@ class TiingoSignals(stories.StorySource):
                              f"move {self.timing}, and "
                              f"nothing here says why."),
                 domain=self.domain,
-                source=self.name,
+                # A move too small for the page is filed for followers only.
+                source=FOLLOWED_ONLY if only_followers else self.name,
+                # The figure beside the title, for a company somebody
+                # follows: a larger move says so (§710).
+                live_line=(move_line(change, big > 0 and abs(change) >= big)
+                           if mine else ""),
                 # Filed as what it is - a move in the stock market - and not
                 # by the words of the company's name (§187): "Taiwan
                 # Semiconductor" is a market story, not a Taiwan story.

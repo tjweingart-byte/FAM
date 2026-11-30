@@ -1857,7 +1857,11 @@ def _follows_markets(topic: Topic, profile: dict[str, float]) -> bool:
     subject rather than one corner of it, so the field is enough - the
     reverse of a fixture, where the field ("sport") says nothing about which
     of a thousand games. The variety cap still holds it to its share."""
+    # A small move in a company somebody follows is for its followers
+    # (§710): it reaches a rail by naming what they follow, never by money
+    # alone - the page's own threshold is what a money taste is shown.
     return (getattr(topic, "domain", "") == stories.MARKETS
+            and getattr(topic, "source", "") != "Tiingo followed"
             and profile.get("money", 0.0) > 0)
 
 
