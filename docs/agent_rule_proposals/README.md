@@ -7,21 +7,10 @@ file, until the owner signs it. Nothing reads this folder at run time.
 
 ## Waiting now
 
-**`hermione.md`, a new agent's (manifest version 10, PROBLEMS.md §707).**
-Hermione, the pronunciation agent: it reads the respellings on /admin's "How
-names are said" and flags the ones worth a listen. It changes none. The
-owner named it (2026-11-30; first built as "Higgins") and let "never" 2 -
-no respelling of its own - stand, tentatively.
-`docs/agent_rules/MANIFEST.pending.json` is version 9 with `hermione.md`
-added and nothing else changed.
-
-To activate it: sign as below, uploading `hermione.md`, `MANIFEST.json` and
-`MANIFEST.json.sig` to `docs/agent_rules/`. The session then verifies it,
-moves `pronunciation` from `PROPOSED` into `agents.names.AGENTS` and
-`agents.roster.ROSTER`, adds its tab to `docs/FAM_AGENTS.md` and its row to
-`docs/agent_rules/README.md`, and deletes the proposal and the pending
-manifest. It stays off until `AGENTS=1` and `PRONUNCIATION_AGENT=1`.
-Until then /admin flags from code and the recogniser alone, and says so.
+Nothing. Manifest version 10 - `hermione.md`, a new agent, Hermione
+(§707) - was signed on 2026-11-30 on the owner's MacBook Air with
+`tools/sign_rulebooks.py` and uploaded with the book; the session verified
+it, registered it and deleted the proposal (§708).
 
 Before that: manifest version 9 - `egan.md`, a new agent, Egan (§580-§583) -
 was signed on 2026-11-13 on the owner's MacBook Air with

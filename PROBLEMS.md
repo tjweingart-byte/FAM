@@ -42508,6 +42508,83 @@ flag is unseen. Scoring is on the bare word because the recogniser hears a
 whole sentence as one string; a name garbled only inside a sentence, or
 only on some seeds, is found by neither check.
 
+## 708. The owner signed Hermione's rule book: manifest version 10 (2026-11-30)
+
+[tjweingart-byte/FAM#351](https://github.com/tjweingart-byte/FAM/pull/351)
+(§707) merged into `Main` with Hermione still waiting. The owner then
+signed `MANIFEST.pending.json` (version 10) on their MacBook Air with
+`tools/sign_rulebooks.py` and uploaded `hermione.md`, `MANIFEST.json` and
+`MANIFEST.json.sig` to `docs/agent_rules/` on the branch (15bce6b),
+exactly those three. The branch was restarted from `Main` with that commit
+on top, and verified before anything else touched it:
+`python tools/rulebook_manifest.py --verify` passes, every one of the nine
+agents may still run, the signed manifest is the pending one byte for byte,
+and `hermione.md` is the proposal byte for byte.
+
+**Registered.** `pronunciation` moved from `agents.names.PROPOSED` and
+`agents.roster.PROPOSED` (both empty again) into `AGENTS` and `ROSTER`; its
+tab is `docs/FAM_AGENTS.md` "## 10. Pronunciation (Hermione)" with the four
+sub-tabs; its row in `docs/agent_rules/README.md`; the proposal and the
+pending manifest deleted; `tests/test_pronounce_flags_707.py`'s waiting
+tests are signed ones (its lock passes, off by default the layer sends
+nothing). It stays **off** until the owner sets `AGENTS=1` and
+`PRONUNCIATION_AGENT=1`; until then /admin's Ask Hermione is disabled and
+says `AGENTS=0`, and code and the recogniser flag without it.
+
+**Signing took three tries**, none of them the signer's fault: the three
+downloads landed in `Downloads`, not the folder the steps had made, and
+the browser had named the script `sign_rulebooks (2).py`. What worked was
+one command that copies the newest download of each file into a fresh
+folder under its exact name; that is the step to give first next time.
+
+**Not verified.** Hermione has still never been called: there is no key
+here, and it is off. The first run on production, and how its flags
+compare with the owner's verdicts, are unseen.
+
+## 709. Live games are swept whoever is looking (2026-11-30)
+
+**What the owner saw.** `/admin`'s services table on Monday 11.30: NFL 22
+requests on Sunday 11.29, a full slate, against a 7-day average of 39.4;
+NCAAF 1 today. "There are supposed to be live updates for events that are
+active, but not have to do sweeps when events aren't happening."
+
+**Why.** §191 made the sports sweep wait on two things: a game on, *and*
+somebody having drawn myFAM in the last `STORIES_DEMAND_SECONDS` (30 min).
+§563 added people with finals on as demand, for their own teams' games only.
+With few listeners the second gate was closed for most of a Sunday, so the
+sweep read NFL only in the half-hours after somebody opened the page -
+22 reads where a 17:45-04:40 UTC slate at one read a quarter hour is about
+44. The tiles' scores, the finals push and the history archive's finals all
+ride on that sweep, so all three went quiet with it.
+
+**Now.** `balldontlie_scores.Signals.idle` and `due` ask only whether a
+league has a game on or within 15 minutes of starting (`watching`), and
+read it every `STORIES_SPORTS_INTERVAL_SECONDS`, whoever is looking. With
+nothing on, each league's card is read once a UTC day (about a dozen
+requests) and nothing more. The demand gate is gone from the sweep, and with
+it §563's narrowing, which only cut down a sweep that now watches every
+game: `push_stories.publish_finals_followed`, `stories.note_finals_followed`
+/ `finals_followed` / `names_a_followed` and `balldontlie_scores.followed_game`
+are deleted. `stories.note_demand` stays: the first look after a quiet spell
+still starts a refresh at once.
+
+**Cost.** BALLDONTLIE is a flat plan; the sweep is paced to its minute as
+before (`SWEEP_RESERVE`). A busy evening across the twelve leagues is at most
+one request per league per quarter hour while it has a game on. New games
+are composed into tiles once each, as before.
+
+**Tests.** `tests/test_sweep_on_demand_191.py`: a game on is swept with
+nobody looking; a simulated Sunday (18:00, 21:25, 01:20 UTC kick-offs) is
+read on every tick from fifteen minutes before the first until the last is
+final, and at most once a UTC day otherwise; nothing on, nothing asked. The
+new tests fail on the old code. The §562 sweep tests are removed with what
+they tested.
+
+**Not verified.** Production's counts: this container cannot read `/admin`.
+That demand was what closed the gate is the reading of the code and the
+numbers, not of production's log; the next NFL Sunday's NFL row on `/admin`
+should be in the forties.
+
 ## 710. Go Deeper goes down, not across: a narrower NEXT line, more threads, new articles, no retelling (2026-11-30)
 **Asked** (the owner): "Right now, go deeper seems to be kind of repurposing
 the same information that was in the original episode. We want a go deeper

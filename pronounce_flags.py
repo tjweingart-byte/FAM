@@ -20,8 +20,8 @@ Three readers flag, each under its own name (`BY`):
   spelling was heard as close. Bare words only: in a sentence the recogniser
   hears the sentence, so the *listening* is in a sentence
   (`hear_in_sentence`) and the *scoring* is not.
-* **agent** - Hermione (role `pronunciation`, `docs/agent_rule_proposals/
-  hermione.md` until the owner signs it), one call per batch of names through
+* **agent** - Hermione (role `pronunciation`, `docs/agent_rules/hermione.md`,
+  signed in §708), one call per batch of names through
   `agents/models.py`. It reads what code and the recogniser found, the
   sentence the name was met in and every verdict the owner has given, and
   says which to listen to and why, from a closed list of reasons. Its answer

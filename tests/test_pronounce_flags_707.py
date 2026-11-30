@@ -3,7 +3,7 @@
 Pinned here: a flag never changes a respelling; the owner's verdict is the
 ruling and belongs to one respelling; code flags what the owner's ear
 already found (§677-§679); Hermione's call goes through `agents/models.py`
-alone, waits for the owner's signature without holding anyone, cannot write
+alone, is signed (§708) and off by default, cannot write
 a respelling, and anything it cannot answer leaves the list as it was.
 """
 from __future__ import annotations
@@ -25,7 +25,7 @@ import voice_bank  # noqa: E402
 from agents import models, names, roster, rulebooks  # noqa: E402
 
 RULES = ROOT / "docs" / "agent_rules"
-PROPOSAL = ROOT / "docs" / "agent_rule_proposals" / "hermione.md"
+BOOK = RULES / "hermione.md"
 
 
 @pytest.fixture
@@ -283,14 +283,14 @@ def test_sent_back_twice_is_written_off_and_unanswered_keeps_nothing(bank):
     assert flagged == 0 and "held" in why and bank.pronunciation_flags() == before
 
 
-def test_unsigned_the_real_layer_sends_nothing(bank):
-    """Until the owner signs `hermione.md` it is not an agent: the layer
-    refuses before anything leaves, and the list is as it was."""
+def test_off_by_default_the_real_layer_sends_nothing(bank):
+    """Signed (§708) but off until the owner sets AGENTS=1 and
+    PRONUNCIATION_AGENT=1: the layer refuses before anything leaves, and
+    the list is as it was."""
     flagged, dollars, why = asyncio.run(F.read_batch(bank, rows("Gemini", "Fuad"), []))
-    assert flagged == 0 and dollars == 0.0 and "did not answer" in why
+    assert flagged == 0 and dollars == 0.0 and "did not answer" in why and "off" in why
     assert bank.pronunciation_flags() == []
-    assert F.agent_status() == {"name": "Hermione", "may_run": False,
-                                "why_not": "waiting for the owner's signature on hermione.md"}
+    assert F.agent_status() == {"name": "Hermione", "may_run": False, "why_not": "AGENTS=0"}
 
 
 def test_nothing_but_the_model_layer_calls_a_model():
@@ -299,35 +299,29 @@ def test_nothing_but_the_model_layer_calls_a_model():
         assert word not in src, word
 
 
-# ------------------------------------------------------------- waiting (§707)
+# ------------------------------------------------------------- signed (§708)
 
-def test_he_waits_for_the_signature_without_holding_anyone():
+def test_it_is_signed_and_on_the_roster():
     entry = ("Hermione", "hermione.md", "pronunciation_agent", ("pronunciation_model",))
-    assert names.PROPOSED == {"pronunciation": entry}
-    assert "pronunciation" not in names.AGENTS and "pronunciation" not in roster.ROSTER
-    assert roster.PROPOSED["pronunciation"].rule_book == "hermione.md"
-    assert not roster.PROPOSED["pronunciation"].sees_listener_words
-    # Its book is outside the signed folder, so every signed agent still runs.
-    assert PROPOSAL.exists() and not (RULES / "hermione.md").exists()
+    assert names.AGENTS["pronunciation"] == entry
+    assert "pronunciation" in roster.ROSTER
+    assert "pronunciation" not in names.PROPOSED and "pronunciation" not in roster.PROPOSED
+    assert not roster.ROSTER["pronunciation"].sees_listener_words
+    assert BOOK.exists()
+    assert not (ROOT / "docs" / "agent_rule_proposals" / "hermione.md").exists()
     rulebooks.reset()
+    lock = rulebooks.check("hermione.md")
+    assert lock.ok, lock.reason
+    # And signing it held nobody else.
     for role, (_n, book, _s, _m) in names.AGENTS.items():
         assert rulebooks.check(book).ok, role
-
-
-def test_the_pending_manifest_is_the_signed_one_plus_his_book():
-    signed = json.loads((RULES / rulebooks.MANIFEST).read_text())
-    pending = json.loads((RULES / rulebooks.PENDING).read_text())
-    assert pending["version"] == signed["version"] + 1
-    assert {k: v for k, v in pending["books"].items() if k != "hermione.md"} == signed["books"]
-    assert pending["books"]["hermione.md"] == rulebooks.sha256(PROPOSAL.read_bytes())
-    # The exact bytes the lock will compute once its book is in the folder.
-    paths = dict(rulebooks.book_paths(RULES), **{"hermione.md": PROPOSAL})
-    assert (RULES / rulebooks.PENDING).read_bytes() == \
-        rulebooks.manifest_for(paths, pending["version"])
+    assert not (RULES / rulebooks.PENDING).exists()
+    assert json.loads((RULES / rulebooks.MANIFEST).read_text())["books"]["hermione.md"] == \
+        rulebooks.sha256(BOOK.read_bytes())
 
 
 def test_his_book_reads_like_every_other_and_says_what_the_code_holds_him_to():
-    text = PROPOSAL.read_text()
+    text = BOOK.read_text()
     assert "governing copy outside Claude" in text.split("\n", 4)[2]
     assert "## You must always" in text and "## You must never" in text
     assert "Change, add or remove a respelling" in text
@@ -389,8 +383,8 @@ def test_the_list_carries_the_flags_and_the_ear_rules(served):
     r = client.post("/api/admin/pronunciations/flags", json={"agent": True},
                     headers=ADMIN).json()
     assert r["code"]["flagged"] == 3
-    # Unsigned: nothing is queued for it, and the page is told why.
-    assert r["agent_queued"] == 0 and "signature" in r["agent_why_not"]
+    # Off by default: nothing is queued for it, and the page is told why.
+    assert r["agent_queued"] == 0 and r["agent_why_not"] == "AGENTS=0"
     page = client.get("/api/admin/pronunciations", headers=ADMIN).json()
     by = {x["name"]: x for x in page["pronunciations"]}
     assert by["Emery"]["flagged"] and by["Emery"]["flags"][0]["by"] == "code"
