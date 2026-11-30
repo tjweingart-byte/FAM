@@ -116,6 +116,21 @@ REPEAT_MIN_WORDS = 4
 #: The share of joins that should carry a because/so/but for full marks on
 #: flow. A target for a proxy, to be checked against the grader and listeners.
 FLOW_TARGET = 0.3
+#: Measured in code, these only look at how an episode ends (a recap, a
+#: tease, a question) and whether it talks about itself - nearly every
+#: script passes, so the code score sits at 1.00 while the grader marks
+#: storytelling the lowest of the six (§629: 1.9-2.3 of 5). They are shown,
+#: as an ending check, but they never move Overall: only a trusted grade of
+#: these does (§709).
+CODE_NOT_IN_OVERALL = frozenset({"storytelling"})
+#: The breakdowns `report` gives beside the tree: each a column of the row,
+#: and the words a page shows for it (§709).
+BREAKDOWNS = {
+    "origin": "Where it came from",
+    "structure": "Story shape",
+    "writer": "Writer and effort",
+    "minutes": "Length",
+}
 
 # --- measured in code --------------------------------------------------------
 
@@ -477,6 +492,13 @@ class QualityStore:
                            "TEXT NOT NULL DEFAULT ''")
             except sqlite3.OperationalError:
                 pass  # already there
+            # The writer's effort beside its model (§709): the breakdown by
+            # writer reads them together.
+            try:
+                db.execute("ALTER TABLE episodes ADD COLUMN writer_effort "
+                           "TEXT NOT NULL DEFAULT ''")
+            except sqlite3.OperationalError:
+                pass  # already there
             # Where each sentence starts, as a share of the episode (§522),
             # copied from the kept audio: it outlives the audio's week.
             try:
@@ -520,8 +542,9 @@ class QualityStore:
         columns = ("key", "sourced", "at", "query", "minutes", "origin",
                    "structure", "category", "title", "writer_model", "prompt",
                    "words", "word_budget", "sentences", "evidence", "measures",
-                   "editor_arm")
-        row = {**row, "editor_arm": str(row.get("editor_arm") or "")}
+                   "editor_arm", "writer_effort")
+        row = {**row, "editor_arm": str(row.get("editor_arm") or ""),
+               "writer_effort": str(row.get("writer_effort") or "")}
         with self._lock, closing(self._connect()) as db:
             # A re-written key under the same sourced stamp is the same
             # episode written again: the newer text is the one heard, and
@@ -616,7 +639,7 @@ class QualityStore:
         return self._rows("SELECT key, sourced, at, query, minutes, origin, "
                           "structure, category, title, writer_model, prompt, "
                           "words, word_budget, measures, grade, grade_model, "
-                          "editor_arm, starts "
+                          "editor_arm, starts, writer_effort "
                           "FROM episodes WHERE at >= ? ORDER BY at DESC", (at,))
 
     def note_listen(self, key: str, sourced: int, listener: str, heard: float,
@@ -780,6 +803,7 @@ def note(key: str, sourced, query: str, minutes: int, origin: str,
             "category": str(getattr(notes, "category", "") or "")[:80],
             "title": str(getattr(notes, "title", "") or "")[:160],
             "writer_model": str(getattr(notes, "writer_model", "") or "")[:60],
+            "writer_effort": str(getattr(notes, "writer_effort", "") or "")[:20],
             "prompt": prompt_version(),
             "words": measures["words"], "word_budget": budget,
             "sentences": json.dumps([str(s) for s in sentences]),
@@ -1769,7 +1793,11 @@ def report(days: float = 30.0, now: Optional[float] = None,
             return {"episodes": 0, "nodes": [], "metrics": list(METRICS),
                     "labels": LABELS, "calibration": {}, "validity": {},
                     "grading": grading_report(None, now), "days": days,
-                    "origins": {}}
+                    "origins": {},
+                    "breakdowns": {name: {} for name in BREAKDOWNS},
+                    "breakdown_labels": dict(BREAKDOWNS),
+                    "house": house_benchmark(),
+                    "code_not_in_overall": sorted(CODE_NOT_IN_OVERALL)}
         quality = store()
     if resolve is None or ancestors is None or label_of is None:
         d_resolve, d_ancestors, d_label = _default_place()
@@ -1844,8 +1872,12 @@ def report(days: float = 30.0, now: Optional[float] = None,
         picked = []
         for metric in METRICS:
             v = values[metric]
-            use = v["grade"] if (trusted.get(metric) and v["grade"] is not None) \
-                else v["code"]
+            if trusted.get(metric) and v["grade"] is not None:
+                use = v["grade"]
+            elif metric in CODE_NOT_IN_OVERALL:
+                use = None
+            else:
+                use = v["code"]
             if use is not None:
                 picked.append(use)
         return sum(picked) / len(picked) if picked else None
@@ -1922,13 +1954,51 @@ def report(days: float = 30.0, now: Optional[float] = None,
             "writers": _count(r["writer_model"] for r in rows),
             # Each origin's means side by side: a tap, prefetch, the
             # editions (§310).
-            "origins": _by_origin(episodes, overall)}
+            "origins": _by_origin(episodes, overall),
+            # The same, by story shape, by writer and effort and by length
+            # (§709): whether a weak metric belongs to one kind of episode
+            # or to all of them.
+            "breakdowns": {name: _by(episodes, overall, _BREAKDOWN_KEYS[name])
+                           for name in BREAKDOWNS},
+            "breakdown_labels": dict(BREAKDOWNS),
+            # What the house examples score on the same code measures
+            # (§709): the standard a node's code score is read against.
+            "house": house_benchmark(),
+            "code_not_in_overall": sorted(CODE_NOT_IN_OVERALL)}
+
+
+def _writer_of(row: dict) -> str:
+    model = str(row.get("writer_model") or "").strip()
+    effort = str(row.get("writer_effort") or "").strip()
+    if not model:
+        return "not recorded"
+    return f"{model}, {effort}" if effort else f"{model}, effort not recorded"
+
+
+def _minutes_of(row: dict) -> str:
+    try:
+        minutes = float(row.get("minutes") or 0)
+    except (TypeError, ValueError):
+        minutes = 0.0
+    return f"{minutes:g} min" if minutes else "not recorded"
+
+
+_BREAKDOWN_KEYS: dict = {
+    "origin": lambda row: row.get("origin") or "tap",
+    "structure": lambda row: row.get("structure") or "general",
+    "writer": _writer_of,
+    "minutes": _minutes_of,
+}
 
 
 def _by_origin(episodes: list, overall: Callable) -> dict:
+    return _by(episodes, overall, _BREAKDOWN_KEYS["origin"])
+
+
+def _by(episodes: list, overall: Callable, key_of: Callable) -> dict:
     out: dict = {}
     for e in episodes:
-        origin = e["row"].get("origin") or "tap"
+        origin = key_of(e["row"])
         item = out.setdefault(origin, {"episodes": 0, "_overall": [],
                                        "_code": {m: [] for m in METRICS},
                                        "_grade": {m: [] for m in METRICS}})
@@ -2004,6 +2074,58 @@ def grading_report(quality: Optional[QualityStore], now: float) -> dict:
         out["graded_today"] = quality.graded_since(now - DAY)
         out["spent_today"] = round(quality.spent_since(now - DAY), 4)
     return out
+
+
+# --- the house standard ------------------------------------------------------
+_HOUSE: dict = {}
+
+
+def house_benchmark(directory: Optional[str] = None) -> dict:
+    """What the house examples (`examples/*.txt`) score on the code
+    measures: `{"examples": n, "scores": {metric: mean}, "min": {...}}`.
+
+    The code proxies are not on a scale where 1.0 is the standard: the house
+    examples themselves average about 0.76 on flow, and the F1 sprint scores
+    0.51 (§709). So a node's 0.37 is read against this, not against 1.0.
+    The measures were *not* loosened to lift the examples: every rewording
+    tried also lifted the weak drafts and narrowed the gap between them
+    (`tests/test_quality_benchmark_709.py`). Read once per process; never
+    raises."""
+    import os
+
+    path = directory or os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                     "examples")
+    if path in _HOUSE:
+        return _HOUSE[path]
+    out = {"examples": 0, "scores": {m: None for m in METRICS},
+           "min": {m: None for m in METRICS}}
+    try:
+        values: dict = {m: [] for m in METRICS}
+        names = sorted(n for n in os.listdir(path) if n.endswith(".txt"))
+        for name in names:
+            with open(os.path.join(path, name), encoding="utf-8") as fh:
+                head, _, body = fh.read().partition("\n\n")
+            if not head.strip() or not body.strip():
+                continue
+            sentences = house_sentences(body)
+            scores = measure(sentences, head.strip())["scores"]
+            out["examples"] += 1
+            for metric in METRICS:
+                if scores.get(metric) is not None:
+                    values[metric].append(scores[metric])
+        for metric in METRICS:
+            if values[metric]:
+                out["scores"][metric] = round(sum(values[metric]) / len(values[metric]), 3)
+                out["min"][metric] = round(min(values[metric]), 3)
+    except Exception:  # noqa: BLE001 - a benchmark never costs a report
+        log.exception("could not score the house examples")
+    _HOUSE[path] = out
+    return out
+
+
+def house_sentences(script: str) -> list:
+    """An example's script as sentences, the way the ear test splits it."""
+    return [s for s in re.split(r"(?<=[.!?])\s+", " ".join(script.split())) if s]
 
 
 # --- printing, for write.py and the report tool ----------------------------

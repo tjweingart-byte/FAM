@@ -42540,3 +42540,76 @@ folder under its exact name; that is the step to give first next time.
 **Not verified.** Hermione has still never been called: there is no key
 here, and it is off. The first run on production, and how its flags
 compare with the owner's verdicts, are unseen.
+
+## 709. Episode quality, read against the house standard (2026-11-30)
+
+**The owner** (11.30, a screenshot of /admin → Episode quality): "The story
+flow is the clearest and consistent weakness ... how do we improve upon this
+and what is causing such a low grade", then: "This is not just for hockey, it
+is for everything ... look into more holistic fixes", and, of the five fixes
+proposed, "build fix 1": make the page's measures honest before any writing
+change is judged by them.
+
+**What the page was showing.** With the grader off, every column is the code
+proxy. Story flow is the share of sentences after the first that carry a
+cause or contrast word, against a target of 0.3 (`FLOW_TARGET`). Measured on
+the house examples themselves, it averages **0.76** (the F1 sprint 0.51,
+the marathon 0.51, flight cancellations 0.50). Code storytelling only checks
+the ending and signposts, so it sat at 1.00 on every node while the Opus
+grader marked storytelling the lowest of the six (§629: 1.9-2.3 of 5) - the
+page hid the actual weakest metric and ranked Overall on a constant.
+
+**The flow measure was not loosened.** Three rewordings were tried on the 12
+examples and the six drafts kept in `examples/candidates/pairs` (BEFORE):
+
+| version | examples | drafts | gap |
+|---|---|---|---|
+| as it is | 0.76 | 0.54 | **+0.22** |
+| + contrast and consequence words ("only", "still", "rather than", "not ...") | 0.95 | 0.86 | +0.09 |
+| + openers that point back or sequence ("that", "then", "when") | 0.99 | 0.94 | +0.05 |
+| + any content word shared with the sentence before | 1.00 | 0.95 | +0.05 |
+
+Every one lifted the drafts with the examples. A greener page that tells
+less is a worse measure ([episode-quality]: reworded, not optimised), and a
+changed proxy would also make rows inside one window incomparable. So:
+
+* **The house row.** `episode_quality.house_benchmark()` scores
+  `examples/*.txt` on the same code measures (read once per process); the
+  report carries it as `house`, the page draws it as the table's first row and
+  colours each code cell against it (at or above 95% of the house score
+  green, under 66% red), and `tools/quality_report.py` prints it. Depth runs
+  lower on the examples (0.52) than on most nodes, because they are mostly
+  explainers with few names and figures; the page says so.
+* **Storytelling is an ending check.** `CODE_NOT_IN_OVERALL`: its code score
+  is shown, labelled "ending check", and left out of Overall (and so of "vs
+  heading", the ranking and a node's weakest episodes); a trusted grade of it
+  counts as any trusted grade does.
+* **Side by side.** The origins table (§310) is now one of four:
+  `report["breakdowns"]` by origin, story shape (`structure`, empty is
+  `general`), writer and effort, and length. The writer's effort is recorded
+  for the first time: `ScriptNotes.writer_effort`, from the request a stream
+  sent or `writer_for` on a batch, kept in a new `writer_effort` column
+  (added to an existing file as `editor_arm` was). Older rows read
+  "effort not recorded".
+
+`tests/test_quality_benchmark_709.py` pins the house row, holds the flow
+measure to a gap of at least 0.15 between the examples and the drafts, and
+pins storytelling out of Overall and the breakdowns.
+
+**What the diagnosis found, for the next steps (not built).** On the six
+production drafts the failure is the same in every kind of question: each
+sentence a standalone fact (the Eagles draft, 1 causal join in 17). Three
+causes, none particular to a category: the brief's `must_establish` never
+asks for the reason, so the packet holds what happened and rarely why; the
+writer is rightly told to drop a beat with nothing behind it, and the
+because/but beats are the ones most often empty; and "how are X doing",
+"what's happening with Y" have no shape of their own and fall to `breaking`
+or `general`. Proposed, to be measured on the 50 fixed questions before
+anything moves in (about $10-15 on the owner's key): a required "reason for"
+item in the brief, a status shape (the playbook's wording, which the owner
+signs), and the ahead writer's effort.
+
+**Not verified.** The production numbers on the page were read from the
+owner's screenshot; this container has no production data, so the new
+breakdowns have not been seen on real rows, and whether flow predicts
+listening is still the validity table's to say.

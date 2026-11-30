@@ -273,6 +273,7 @@
   /* Episode quality (§309, a page here since §310). */
   .q-score { display:inline-block; min-width:34px; text-align:center; border-radius:6px; padding:1px 5px; font:11.5px var(--mono); }
   .q-hi { background:var(--green-bg); color:var(--green); }
+  tr.q-house td { border-bottom:2px solid var(--line, rgba(127,127,127,.35)); }
   .q-lo { background:var(--rose-bg); color:var(--rose); }
   .q-mid { background:var(--surface); color:var(--ink); }
   .q-tag { font:10px var(--mono); color:var(--faint); }
@@ -591,6 +592,11 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
         not used for ranking until it agrees with your own scores. <b>Listeners</b> (l): for the hook, the share
         who stayed past twenty seconds; for storytelling, the share who finished. Nodes are sorted by episodes ×
         how far below their own heading they fall; open one for its weakest episodes.</p>
+      <p class="sub">A code score is read against the <b>house examples</b> row - what the writing FAM holds up as its
+        standard scores on the same measure - not against 1.00: the examples average about 0.76 on story flow.
+        Colours are set against that row. Code storytelling only checks the ending (no recap, tease or question),
+        so it is shown but left out of Overall until the grader is trusted on it. The examples are mostly
+        explainers, so depth (names and figures a sentence) runs lower there than in news (§709).</p>
       <div class="kpis" id="qKpis"></div>
       <div class="q-bar">
         <span class="sub" style="margin:0">Over the last</span>
@@ -622,9 +628,16 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
     </section>
 
     <section class="card section">
-      <h2>By where they came from</h2>
-      <p class="sub">Each origin's means side by side - a search, prefetch, DailyFAM, Trending. Code proxies,
-        with the grader's in brackets once it has graded any.</p>
+      <h2>Side by side</h2>
+      <p class="sub">The same means, split by where each episode came from (a search, prefetch, DailyFAM, Trending),
+        its story shape, the writer and the effort it was asked for, or its length - whether a weak score belongs to
+        one kind of episode or to all of them. Code proxies, with the grader's in brackets once it has graded any.</p>
+      <div class="q-bar" id="qByChips">
+        <button class="chip on" type="button" data-qby="origin">Where it came from</button>
+        <button class="chip" type="button" data-qby="structure">Story shape</button>
+        <button class="chip" type="button" data-qby="writer">Writer and effort</button>
+        <button class="chip" type="button" data-qby="minutes">Length</button>
+      </div>
       <div class="tbl"><table id="qOrigins"></table></div>
     </section>
 
@@ -1903,11 +1916,21 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
   // ------------------------------------------------------- episode quality
   // §309's checker, a page here since §310. Fetched when the page is open,
   // and with each refresh while it is; the episode being scored is left alone.
-  var qData = null, qOrder = "priority", qOpen = "";
-  function qScore(v) {
+  var qData = null, qOrder = "priority", qOpen = "", qBy = "origin";
+  function qScore(v, house) {
     if (v == null) return '<span class="q-tag">-</span>';
-    var cls = v >= 0.75 ? "q-hi" : (v < 0.5 ? "q-lo" : "q-mid");
+    // Against the house examples' own score on the same measure when there
+    // is one (§709): a proxy's 1.00 is not the standard.
+    var cls = house ? (v >= house * 0.95 ? "q-hi" : (v < house * 0.66 ? "q-lo" : "q-mid"))
+      : (v >= 0.75 ? "q-hi" : (v < 0.5 ? "q-lo" : "q-mid"));
     return '<span class="q-score ' + cls + '">' + v.toFixed(2) + '</span>';
+  }
+  function qHouse(d, k) { return ((d.house || {}).scores || {})[k]; }
+  function qEndingOnly(d, k) { return (d.code_not_in_overall || []).indexOf(k) >= 0; }
+  function qHead(d, k) {
+    return '<th>' + esc(d.labels[k]) + (qEndingOnly(d, k)
+      ? ' <span class="q-tag" title="code checks only the ending; not in Overall until the grader is trusted">ending check</span>' : '')
+      + '</th>';
   }
   function qPct(v) { return v == null ? "-" : Math.round(v * 100) + "%"; }
   function qKpi(label, value, note) {
@@ -2023,15 +2046,24 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
     if (!$("qThin").checked) rows = rows.filter(function (n) { return n.enough; });
     if (qOrder === "tree") rows.sort(function (a, b) { return a.path.join("/") < b.path.join("/") ? -1 : 1; });
     var head = '<tr><th>Node</th><th>Eps</th><th>Overall</th><th>vs heading</th>'
-      + m.map(function (k) { return '<th>' + esc(d.labels[k]) + '</th>'; }).join("")
+      + m.map(function (k) { return qHead(d, k); }).join("")
       + '<th>Listens</th><th>Out &lt;20s</th><th>Finished</th></tr>';
+    var house = d.house || {};
+    if (house.examples) {
+      head += '<tr class="q-house"><td><i>house examples</i> <span class="q-tag" title="examples/*.txt on the same code measures">'
+        + house.examples + ' in examples/</span></td><td class="n">-</td><td>-</td><td>-</td>'
+        + m.map(function (k) {
+            var v = qHouse(d, k);
+            return '<td>' + (v == null ? '<span class="q-tag">-</span>' : '<b>' + v.toFixed(2) + '</b>') + '</td>';
+          }).join("") + '<td></td><td></td><td></td></tr>';
+    }
     var body = rows.map(function (n) {
       var cells = m.map(function (k) {
         var s = n.scores[k], extra = "";
         if (s.grade != null) extra += ' <span class="q-tag' + (s.trusted ? '' : ' q-warn') + '" title="model grade'
           + (s.trusted ? '' : ', not yet trusted') + '">g' + s.grade.toFixed(2) + '</span>';
         if (s.listeners != null) extra += ' <span class="q-tag" title="listeners">l' + s.listeners.toFixed(2) + '</span>';
-        return '<td>' + qScore(s.code) + extra + '</td>';
+        return '<td>' + qScore(s.code, qHouse(d, k)) + extra + '</td>';
       }).join("");
       var pad = qOrder === "tree" ? 10 + n.depth * 14 : 10;
       var tr = '<tr class="q-node' + (n.enough ? '' : ' q-thin') + '" data-qnode="' + esc(n.node) + '">'
@@ -2057,15 +2089,17 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
     $("qNodes").innerHTML = head + (body || '<tr><td colspan="20">Nothing written yet in this window'
       + ($("qThin").checked ? '' : ' with enough episodes - tick the box above for thinner nodes') + '.</td></tr>');
 
-    var origins = d.origins || {}, names = Object.keys(origins).sort();
-    $("qOrigins").innerHTML = '<tr><th>From</th><th>Eps</th><th>Overall</th>'
-      + m.map(function (k) { return '<th>' + esc(d.labels[k]) + '</th>'; }).join("") + '</tr>'
+    var origins = ((d.breakdowns || {})[qBy]) || (qBy === "origin" ? d.origins : null) || {};
+    var names = Object.keys(origins).sort(function (a, b) { return origins[b].episodes - origins[a].episodes || (a < b ? -1 : 1); });
+    var byLabel = ((d.breakdown_labels || {})[qBy]) || "From";
+    $("qOrigins").innerHTML = '<tr><th>' + esc(byLabel) + '</th><th>Eps</th><th>Overall</th>'
+      + m.map(function (k) { return qHead(d, k); }).join("") + '</tr>'
       + (names.length ? names.map(function (o) {
           var x = origins[o];
           return '<tr><td>' + esc(o) + '</td><td class="n">' + x.episodes + '</td><td>' + qScore(x.overall) + '</td>'
             + m.map(function (k) {
                 var gr = x.grade[k];
-                return '<td>' + qScore(x.code[k]) + (gr == null ? '' : ' <span class="q-tag">(g' + gr.toFixed(2) + ')</span>') + '</td>';
+                return '<td>' + qScore(x.code[k], qHouse(d, k)) + (gr == null ? '' : ' <span class="q-tag">(g' + gr.toFixed(2) + ')</span>') + '</td>';
               }).join("") + '</tr>';
         }).join("") : '<tr><td colspan="9">Nothing yet.</td></tr>');
 
@@ -2125,6 +2159,12 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
     if (o) {
       qOrder = o.getAttribute("data-qorder");
       Array.prototype.forEach.call(document.querySelectorAll("[data-qorder]"), function (x) { x.classList.toggle("on", x === o); });
+      if (qData) drawQuality(); return;
+    }
+    var by = ev.target.closest("[data-qby]");
+    if (by) {
+      qBy = by.getAttribute("data-qby");
+      Array.prototype.forEach.call(document.querySelectorAll("[data-qby]"), function (x) { x.classList.toggle("on", x === by); });
       if (qData) drawQuality(); return;
     }
     if (ev.target.id === "qSave") {
