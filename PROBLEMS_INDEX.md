@@ -707,3 +707,5 @@ and `limit` = Lines.
 | 43117 | 42 | 714. A followed company's ticker joins Tiingo's sweep (2026-11-30) |
 | 43159 | 32 | 715. A followed company: smaller moves for its followers, larger ones said plainly (2026-11-30) |
 | 43191 | 87 | 716. The branch double-checked: §705, §706 and §712-§715 reviewed (2026-11-30) |
+| 43278 | 64 | 717. Ninety-seven hockey episodes nobody follows; the tree now shows made against heard (2026-11-30) |
+| 43342 | 75 | 718. Why hockey: five games that never left the shelf, and a league swept all day (2026-11-30) |

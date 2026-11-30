@@ -110,6 +110,10 @@ def subjects(now: Optional[float] = None) -> list:
     held = sorted(held, key=lambda s: (-s.push(now), s.id))
     out, seen = [], set()
     for story in held:
+        if story.domain in stories.HELD_FOR_EDITION and stories.only_held(story, now):
+            # §718: an earlier edition wrote it and held it to here; its
+            # hold ends within the grace hour, and a tap replays what is kept.
+            continue
         query = (story.query or "").strip()
         if not query or query in seen or not is_shareable(query):
             continue

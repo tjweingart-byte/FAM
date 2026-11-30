@@ -43274,3 +43274,142 @@ could be reached from a test.
 
 **Not verified.** As before: nothing here has run against a real copy, a
 real model, GNews, a search backend, Tiingo or a push service.
+
+## 717. Ninety-seven hockey episodes nobody follows; the tree now shows made against heard (2026-11-30)
+
+**What the owner saw.** `/admin`'s Categories card: Sport, ice hockey 97
+kept episodes, american football 36, basketball 17, "and nobody on the app
+right now pays attention to hockey." Asked for the root cause, and for each
+category to show how many episodes were made and how many were listened to.
+
+**Why (from the code; production's rows were not read from here).** No
+listener asks for those episodes. The rails edition (§359,
+`rails_edition.subjects`) writes **every story the live pool holds** at
+05:00 and 17:00 ET, per story and never per listener, with no taste in the
+choice. The pool's sports half is the BALLDONTLIE sweep: every game on the
+card in every `balldontlie_scores.SWEPT` league, one story per game, and
+since §709 those leagues are swept whoever is looking. The NHL plays nearly
+every night, often ten or more games. A game's query follows its state
+(`stories.sports_query`: what to watch for / what is happening / how it
+played out), so the same game is a different key at 17:00 (preview) and at
+05:00 (final), and the edition can write it twice. Each one is filed under
+ice hockey > nhl.
+
+These episodes cannot even be offered on Made for you: a live story
+reaches Made for you only when it names something the listener follows
+(`op-taste-scoring`). So on a deployment where nobody follows hockey, every
+hockey game the rails edition writes is spent on an episode no rail will
+put in front of anyone. Search and the A-Z catalogue can still reach them.
+
+(Since §706, merged from Main, the rails edition is off by default, so this
+taste-blind writing stops once deployed unless `RAILS_EDITION=1` is set.)
+
+Not settled here: why hockey runs so far ahead of basketball when the NBA
+also plays nightly. (Answered in §718: the same few games, re-held and
+rewritten at every edition, holding the sports cap shut.) The new breakdown below answers it from production in
+one look (the tree's CSV download already lists a few titles per node,
+§599).
+
+**Now.** The tree shows, per node and rolled up: **made** (kept episodes
+filed there and below), **heard** (how many of them somebody heard past the
+§433 threshold - 30s/30% or a finish, `EventStore.heard_since` over the
+cache's week plus a day), and heard / made as a percentage, amber under
+20%. The bar's pale length is made, its solid part heard. Each facet says
+which surface wrote its episodes (`scripts.origin`: rails = `myfam`, the
+rails edition or a myFAM tile tap; search; mixes = `dailyfam`; start here;
+push; prefetch; "older versions" = `archive`, the copy a rewrite keeps, which
+loses its first writer's origin), and a row's hover says the same for its
+branch. Heard counts a question once per node, however many archived copies
+it has: counting rows called a game written 37 times 100% heard after one
+listen.
+`ScriptCache.node_rows`, `categories.node_stats`, `categories.outline(...,
+stats)`.
+
+**Found on the way.** `ScriptCache.record_play` has no caller, so
+`scripts.plays` is always 0 and Explore's play count never shows. Heard is
+read from `heard_listens` for that reason, not from `plays`.
+
+**Not changed: the rails edition.** Writing only what somebody would be
+offered (a story naming something an account follows) reverses §359's
+"every story the pool holds", an owner decision; it is put to the owner,
+not made here.
+
+**Tests.** `tests/test_admin_category_tree.py`: made, heard, listens and
+origins roll up node -> branch -> facet -> tree; a question heard in other
+casing counts; no stats draws zero heard; both caches list filed rows with
+their origin; the endpoint carries the new fields.
+
+## 718. Why hockey: five games that never left the shelf, and a league swept all day (2026-11-30)
+
+**What the owner saw, with §717's question answered.** The tree's CSV:
+ice hockey 97, of which Nashville Predators 37 (mostly one result, "Predators
+Beat Hurricanes 4-1" under several titles), Boston Bruins 14 (one
+Canadiens-Bruins overtime game), Seattle Kraken 13 ("Carolina sweeps
+Seattle in Helsinki"). Not many hockey games: **the same few, written again
+and again.** And `/admin`'s services table: NHL ~92 BALLDONTLIE requests a
+day (7-day average 92.1), every quarter hour around the clock, against
+NBA's 32.
+
+**Why: two defects, the first doing the damage.**
+
+1. *A hold chained forever.* The rails edition holds every sports story it
+   writes until the next edition plus the grace hour (§359), so a 05:00
+   game is still offered at 13:00. `daily_edition.run_slot` calls that hold
+   for `written` **and `cached`** results, and `rails_edition.subjects` takes
+   everything the pool holds. So at the next edition the held story was in
+   the pool, was written again (or found current), and was held again: a
+   written game never left the shelf, and was rewritten whenever its
+   episode stopped being current. Every rewrite archives the old row, so
+   one game piled up under its team's node.
+2. *The cap counts the shelf.* `_worth_composing` budgets new stories per
+   facet within a place (`sports@north america`, `MAX_PER_FACET` = 5) and
+   seeds that budget from what is held. Five held hockey games filled
+   sports' five: every new NBA, NFL or college game the sweep read was
+   refused before it was composed. NBA was still being read; nothing it
+   returned could get in. That is the favouritism - whichever league held
+   the shelf when the chain started kept it. Hockey's games run late and
+   nightly, so at an edition they were the ones on the shelf.
+3. *A stuck scoreboard counted as a game on.* `balldontlie_scores.watching`
+   read the raw status, so a row stuck at `in_progress` kept its league
+   "watched" and swept every `STORIES_SPORTS_INTERVAL_SECONDS` all day.
+   `live_line` already treated such a row as unknown (`believable`, §259);
+   `watching` did not. This fits NHL's 92 a day; which row was stuck is not
+   verified from here.
+
+**Now.**
+- `stories.only_held(story)`: past its domain's own shelf life, on the
+  shelf only by a hold. Such a story is not held again (`hold_until`) and
+  not written again (`rails_edition.subjects`); it leaves when that hold
+  ends. One gap bridged, as §359 meant, never a chain. Read from the story,
+  not `_HELD`, so a restart does not restart the chain.
+- `watching(rows, now, shape)` asks `believable`: a game "under way" longer
+  than its league's `max_live_hours` is not a game on.
+
+**Traded, found on review.**
+- A game the 05:00 edition wrote as a preview, still on the shelf at 17:00
+  only by that hold, is no longer rewritten at 17:00 once it is final: its
+  hold ends within the grace hour, and a tap writes the recap. That rewrite
+  is what kept the chain alive.
+- `believable` also says a game still "scheduled" four hours past its start
+  is stuck (`STUCK_SCHEDULED_HOURS`), where `watching` used to wait six, so
+  a delayed start stops being watched two hours sooner.
+
+**Since §706 (merged from Main).** The rails edition is now off by default
+(`RAILS_EDITION=0`, not set in `render.yaml`), so once deployed nothing makes
+a hold at all and the chain cannot form: that alone ends the hockey
+rewriting. The hold fix here is what keeps it from coming back if the
+rails edition is ever switched on again; the stuck-scoreboard fix stands on
+its own either way (it is what the NHL's 92 requests a day come from).
+
+**What production should show.** Within a day of deploy the stuck hockey
+stories drop off at the end of their last hold, other leagues' games are
+composed again, NHL requests fall to roughly NBA's, and the tree's hockey
+count stops growing (kept rows age out over the week).
+
+**Tests.** `tests/test_hockey_lockin_712.py` (all four fail on the old
+code): one hold, never a chain; an edition skips a story kept only by a
+hold; the loop ends after one edition; a 10-hour "in progress" row is not a
+game on. Two older tests had scenarios the fix now refuses, and were
+corrected to their stated point: §191's "late game past midnight" was 13
+hours in (now two), §359's "held subject not retired" held a 10-hour story
+(now 7.5, inside its own shelf).

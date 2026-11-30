@@ -323,7 +323,9 @@ def test_a_hold_survives_a_refresh_that_was_composing(on):
 
 def test_a_held_subject_is_not_retired_on_the_domains_clock():
     S.reset()
-    story = _story("eagles", S.SPORTS, "q", age_hours=10)
+    # §718: 7.5 hours, inside its own shelf - a 10-hour story is on the
+    # shelf only by an earlier hold, and a hold is never chained.
+    story = _story("eagles", S.SPORTS, "q", age_hours=7.5)
     _pool(story)
     S._FIRST_SEEN[story.id] = story.first_seen
     assert S.hold_until(story.id, time.time() + 5 * HOUR)

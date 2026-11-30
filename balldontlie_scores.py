@@ -938,11 +938,15 @@ def sweepable(key: str) -> bool:
     return sweeps_on_plan()
 
 
-def watching(rows: list, now: float) -> bool:
+def watching(rows: list, now: float, shape: Optional[Shape] = None) -> bool:
     """A held card with a game under way, about to start, or started in the
-    last few hours and not yet final (§191)."""
+    last few hours and not yet final (§191). A game "under way" longer than
+    one can run is a stuck scoreboard (`believable`, §259), not a game on:
+    read raw, one stuck NHL row kept the league swept every quarter hour
+    around the clock (§718)."""
+    when = datetime.fromtimestamp(now, tz=timezone.utc)
     for row in rows or ():
-        status = status_of(row)
+        status = believable(status_of(row), row, shape or Shape("games"), when)
         if status == live_facts.IN_PROGRESS:
             return True
         start = start_of(row)
@@ -1073,7 +1077,8 @@ def make_signals():
             days = [today.isoformat(), (today - timedelta(days=1)).isoformat()]
             held = CARDS.get(key, {})
             if today.isoformat() in held and not any(
-                    watching(held.get(d, (0, []))[1], now) for d in days):
+                    watching(held.get(d, (0, []))[1], now, SHAPES.get(key))
+                    for d in days):
                 return []
             last = SWEPT_AT.get(key)
             if last is not None and now - last < 0.9 * float(
