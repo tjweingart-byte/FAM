@@ -7197,7 +7197,8 @@ async def claim_free_month(code: str, request: Request):
         # `app_home_url`, which may be another host without it.
         return RedirectResponse(APP_PATH, status_code=303,
                                 headers={"Cache-Control": "no-store"})
-    home = html.escape(settings.app_home_url)
+    # "Open FAM" opens the app: the bare address is the website (§711).
+    home = html.escape(settings.app_home_url + APP_PATH)
     if not user:
         title = "That link doesn't work"
         words = ("This free-month link isn't one we recognise. Check you "
@@ -14316,7 +14317,7 @@ HEARD_SOURCES = 40
 
 def _parent_episode(user: str, context: str, episode: str = "") -> tuple:
     """(what the episode a Go Deeper follows said, the web addresses it was
-    written from) - ("", ()) when it cannot be found (§693, §711).
+    written from) - ("", ()) when it cannot be found (§693, §710).
 
     The addresses come from its stored provenance (`cache.sources`), so the
     follow-up's search can put those articles last and be written from what
@@ -16760,7 +16761,8 @@ def _notice_bases() -> tuple[str, str]:
     Never relative - it is read in a mail app or a text - and never the host
     an admin happened to grant from, so every notice names the same one."""
     home = settings.app_home_url
-    return (settings.public_base_url or home), home
+    # "Open FAM" opens the app: the bare address is the website (§711).
+    return (settings.public_base_url or home), home + APP_PATH
 
 
 def _drain_notices(base: str = "", home: str = "") -> dict:

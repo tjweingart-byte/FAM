@@ -42753,4 +42753,6 @@ deep link that carries something for the app (`/?person=`, `/?mix=`,
 `/?listen=`...) still forwards to `/app?...`, because those links are on phones
 and in messages and the bare address has no query. The server's own links
 (`/j/`, `/p/`, `/m/`, the let-in claim, Stripe's return) now point at
-`/app` directly instead of going through `/`.
+`/app` directly instead of going through `/`, and so do the two "Open FAM"
+links that used to rely on the redirect: the let-in email/text
+(`_notice_bases`) and the free-month claim page.
