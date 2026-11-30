@@ -15457,7 +15457,17 @@ def _category_outline() -> dict:
     """The tree for the admin's Categories page (11.12): every node under
     its facet, with the kept episodes Nando filed there."""
     counts = SCRIPT_CACHE.node_counts() if hasattr(SCRIPT_CACHE, "node_counts") else {}
-    return categories_mod.outline(topics_mod.category_tree(), counts)
+    # §711: made vs heard per node, and which surface wrote them. Heard over
+    # the cache's life plus a day, so every kept episode's listens are in it.
+    rows = SCRIPT_CACHE.node_rows() if hasattr(SCRIPT_CACHE, "node_rows") else []
+    since = time.time() - float(settings.cache_life_seconds or 7 * 86400) - 86400
+    try:
+        heard = EVENTS.heard_since(since)
+    except Exception:  # noqa: BLE001 - an admin view, never a broken page
+        log.exception("could not read heard listens for the category tree")
+        heard = set()
+    stats = categories_mod.node_stats(rows, heard)
+    return categories_mod.outline(topics_mod.category_tree(), counts, stats)
 
 
 @app.get("/api/admin/categories/tree")

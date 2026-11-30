@@ -98,3 +98,46 @@ def test_the_page_draws_it():
     page = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
                              "admin_ui", "tracker.html"), encoding="utf-8").read()
     assert 'id="treeCard"' in page and "/api/admin/categories/tree" in page
+
+
+# §711: made vs heard per node, and which surface wrote them.
+def test_heard_over_made_rolls_up_with_who_wrote_it(store):
+    rows = [("nhl", "Bruins vs Rangers: what to watch", "myfam"),
+            ("nhl", "Oilers vs Kings: how it played out", "myfam"),
+            ("nhl", "who won the bruins game", "search"),
+            ("nba", "Lakers vs Celtics preview", "myfam"),
+            ("ice hockey", "why is hockey popular", "")]
+    heard = {("u1", topics._norm_question("who won the bruins game")),
+             ("u2", topics._norm_question("Who won the Bruins game?")),
+             ("u1", topics._norm_question("Lakers vs Celtics preview"))}
+    stats = C.node_stats(rows, heard)
+    assert stats["nhl"] == {"made": 3, "heard": 1, "listens": 2,
+                            "origins": {"myfam": 2, "search": 1}}
+    out = C.outline(store, {"nhl": 3, "nba": 1, "ice hockey": 1}, stats)
+    sports = next(f for f in out["facets"] if f["id"] == "sports")
+    hockey = next(n for n in sports["children"] if n["id"] == "ice hockey")
+    assert (hockey["total"], hockey["heard_total"], hockey["listens_total"]) == (4, 1, 2)
+    assert hockey["origins"] == {"myfam": 2, "search": 1, "unknown": 1}
+    assert (sports["total"], sports["heard_total"]) == (5, 2)
+    assert sports["origins"] == {"myfam": 3, "search": 1, "unknown": 1}
+    assert (out["heard"], out["listens"]) == (2, 3)
+
+
+def test_no_stats_draws_zero_heard(store):
+    out = C.outline(store, {"nba": 2})
+    sports = next(f for f in out["facets"] if f["id"] == "sports")
+    assert (sports["total"], sports["heard_total"], sports["origins"]) == (2, 0, {})
+
+
+def test_the_script_cache_lists_filed_rows_with_their_origin(tmp_path):
+    for c in (cache_mod.MemoryScriptCache(),
+              cache_mod.SqliteScriptCache(os.path.join(tmp_path, "r.db"))):
+        c.put("a", ["One."], 3600, "q a", category_node="nhl", origin="myfam")
+        c.put("b", ["One."], 3600, "q b", category_node="", origin="search")
+        assert c.node_rows() == [("nhl", "q a", "myfam")]
+
+
+def test_the_admin_tree_carries_heard(client):
+    body = client.get("/api/admin/categories/tree", headers=ADMIN).json()
+    assert {"heard", "listens", "origins"} <= set(body)
+    assert {"heard_total", "listens_total", "origins"} <= set(body["facets"][0])

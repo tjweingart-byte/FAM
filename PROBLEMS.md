@@ -42730,3 +42730,59 @@ branch diff without the earlier conclusions). Found and fixed:
   writer's material; the memory cache keeps threads as the database does
   (four, one line each); the eval cuts the parent at `HEARD_CHARS` as the
   app does and reads `also`.
+
+## 711. Ninety-seven hockey episodes nobody follows; the tree now shows made against heard (2026-11-30)
+
+**What the owner saw.** `/admin`'s Categories card: Sport, ice hockey 97
+kept episodes, american football 36, basketball 17, "and nobody on the app
+right now pays attention to hockey." Asked for the root cause, and for each
+category to show how many episodes were made and how many were listened to.
+
+**Why (from the code; production's rows were not read from here).** No
+listener asks for those episodes. The rails edition (§359,
+`rails_edition.subjects`) writes **every story the live pool holds** at
+05:00 and 17:00 ET, per story and never per listener, with no taste in the
+choice. The pool's sports half is the BALLDONTLIE sweep: every game on the
+card in every `balldontlie_scores.SWEPT` league, one story per game, and
+since §709 those leagues are swept whoever is looking. The NHL plays nearly
+every night, often ten or more games. A game's query follows its state
+(`stories.sports_query`: what to watch for / what is happening / how it
+played out), so the same game is a different key at 17:00 (preview) and at
+05:00 (final), and the edition can write it twice. Each one is filed under
+ice hockey > nhl.
+
+These episodes cannot even be offered on Made for you: a live story
+reaches Made for you only when it names something the listener follows
+(`op-taste-scoring`). So on a deployment where nobody follows hockey, every
+hockey game the rails edition writes is spent on an episode no rail will
+put in front of anyone. Search and the A-Z catalogue can still reach them.
+
+Not settled here: why hockey runs so far ahead of basketball when the NBA
+also plays nightly. The new breakdown below answers it from production in
+one look (the tree's CSV download already lists a few titles per node,
+§599).
+
+**Now.** The tree shows, per node and rolled up: **made** (kept episodes
+filed there and below), **heard** (how many of them somebody heard past the
+§433 threshold - 30s/30% or a finish, `EventStore.heard_since` over the
+cache's week plus a day), and heard / made as a percentage, amber under
+20%. The bar's pale length is made, its solid part heard. Each facet says
+which surface wrote its episodes (`scripts.origin`: rails = `myfam`, the
+rails edition or a myFAM tile tap; search; mixes = `dailyfam`; start here;
+push; prefetch), and a row's hover says the same for its branch.
+`ScriptCache.node_rows`, `categories.node_stats`, `categories.outline(...,
+stats)`.
+
+**Found on the way.** `ScriptCache.record_play` has no caller, so
+`scripts.plays` is always 0 and Explore's play count never shows. Heard is
+read from `heard_listens` for that reason, not from `plays`.
+
+**Not changed: the rails edition.** Writing only what somebody would be
+offered (a story naming something an account follows) reverses §359's
+"every story the pool holds", an owner decision; it is put to the owner,
+not made here.
+
+**Tests.** `tests/test_admin_category_tree.py`: made, heard, listens and
+origins roll up node -> branch -> facet -> tree; a question heard in other
+casing counts; no stats draws zero heard; both caches list filed rows with
+their origin; the endpoint carries the new fields.
