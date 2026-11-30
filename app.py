@@ -6328,7 +6328,7 @@ async def admin_pronunciations(request: Request) -> dict:
     import pronounce_flags
     import voice_check
 
-    # Which are worth a listen, and what an admin heard (§705).
+    # Which are worth a listen, and what an admin heard (§707).
     counts = pronounce_flags.attach(bank, rows)
     return {"pronunciations": rows,
             "wikipedia": {"enabled": wiki_pronounce.enabled(),
@@ -6385,7 +6385,7 @@ class VerdictRequest(BaseModel):
 
 @app.post("/api/admin/pronunciations/flags")
 async def admin_flag_pronunciations(req: FlagRunRequest, request: Request) -> dict:
-    """Find the respellings worth a listen (§705, `pronounce_flags.py`):
+    """Find the respellings worth a listen (§707, `pronounce_flags.py`):
     code reads every one now; `hear` and `agent` start the voice's and
     Hermione's reads in the background. Changes no respelling."""
     _require_admin(request)
@@ -6406,7 +6406,7 @@ async def admin_flag_pronunciations(req: FlagRunRequest, request: Request) -> di
 
 @app.post("/api/admin/pronunciations/verdict")
 async def admin_pronunciation_verdict(req: VerdictRequest, request: Request) -> dict:
-    """What an admin heard of one name's respelling as it stands (§705):
+    """What an admin heard of one name's respelling as it stands (§707):
     "right" retires its flags, "wrong" keeps it in the queue until the
     respelling changes. The respelling itself is untouched."""
     _require_admin(request)
@@ -6421,7 +6421,7 @@ async def admin_pronunciation_verdict(req: VerdictRequest, request: Request) -> 
 
 @app.post("/api/admin/pronunciations/hear-sentence")
 async def admin_hear_in_sentence(req: HearRequest, request: Request) -> dict:
-    """Say one name inside a sentence, as an episode would (§705): the
+    """Say one name inside a sentence, as an episode would (§707): the
     sentence it was last met in, else a fixed one. A word alone is where
     this voice garbles most, so this is the audio to judge by. Keeps
     nothing."""

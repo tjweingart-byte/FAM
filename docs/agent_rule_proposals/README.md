@@ -7,7 +7,7 @@ file, until the owner signs it. Nothing reads this folder at run time.
 
 ## Waiting now
 
-**`hermione.md`, a new agent's (manifest version 10, PROBLEMS.md §705).**
+**`hermione.md`, a new agent's (manifest version 10, PROBLEMS.md §707).**
 Hermione, the pronunciation agent: it reads the respellings on /admin's "How
 names are said" and flags the ones worth a listen. It changes none. The
 owner named it (2026-11-30; first built as "Higgins") and let "never" 2 -

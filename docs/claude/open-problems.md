@@ -119,7 +119,7 @@
    > and leave famous names plain (`pronunciation.PLAIN`). **How to write or
    > edit a pronunciation is the `pronunciation` skill**
    > (`.claude/skills/pronunciation/SKILL.md`) - read it first.
-   > **Current (PROBLEMS.md §705, the owner: "it should not be able to
+   > **Current (PROBLEMS.md §707, the owner: "it should not be able to
    > correct it itself, but should flag the word on the admin page so we can
    > hear and fix it ourselves"):** a respelling is **flagged, never fixed**
    > (`pronounce_flags.py`). Code, the heard-back comparison (respelled

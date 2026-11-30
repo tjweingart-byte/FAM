@@ -2221,7 +2221,7 @@ class Settings:
     outreach_agent: bool = field(
         default_factory=lambda: os.environ.get("OUTREACH_AGENT", "0")
         not in ("0", "false", "False", ""))
-    # Hermione, the pronunciation agent (§705, /admin's "How names are
+    # Hermione, the pronunciation agent (§707, /admin's "How names are
     # said"): flags respellings worth a listen and changes none. Waiting for
     # the owner's signature on its rule book: until it is signed its calls
     # are refused whatever this says, and code and the recogniser flag alone.
@@ -2473,7 +2473,7 @@ class Settings:
     # pressed a button; one retry when code sends his answer back.
     outreach_timeout_seconds: float = _env_float("OUTREACH_TIMEOUT_SECONDS", 45.0)
     outreach_max_tokens: int = _env_int("OUTREACH_MAX_TOKENS", 1200)
-    # Hermione reads twenty respellings a call (§705): nobody waits on it, an
+    # Hermione reads twenty respellings a call (§707): nobody waits on it, an
     # admin pressed a button; one retry when code sends its answer back.
     pronunciation_timeout_seconds: float = _env_float("PRONUNCIATION_TIMEOUT_SECONDS", 60.0)
     pronunciation_max_tokens: int = _env_int("PRONUNCIATION_MAX_TOKENS", 3000)

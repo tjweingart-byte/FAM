@@ -1,4 +1,4 @@
-"""Respellings worth a listen (PROBLEMS.md §705).
+"""Respellings worth a listen (PROBLEMS.md §707).
 
 `/admin` lists every respelling on file - 1,800 of them - and the owner's
 ear is the only thing that can rule on one. This module decides **which to

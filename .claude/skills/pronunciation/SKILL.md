@@ -145,7 +145,7 @@ This container has no GPU: nothing here can hear Chatterbox. Say so.
   heard ("The voice said it a little differently: eef-rahn"); **hear all**
   runs the list, 150 a run. Its verdict is a hint; the owner's ear decides.
 - "Hear 4 ways" (`tools/stress_trial.py`) compares spellings of one name.
-- **Worth a listen** (§705, `pronounce_flags.py`) is where to start: code,
+- **Worth a listen** (§707, `pronounce_flags.py`) is where to start: code,
   the heard-back comparison of respelled against plain, and Hermione (the
   pronunciation agent) flag the respellings most likely to be wrong, with
   the reason. "In a sentence" plays one in the sentence an episode said it

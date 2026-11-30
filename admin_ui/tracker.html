@@ -2732,7 +2732,7 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
         ' <button class="ghost tiny" type="button" data-say-rm="' + esc(x.name) + '">Remove</button></div></div>';
     }).join("") : '<p class="sub">' + (sayRows.length ? "No names match this filter." : "No names on file yet.") + '</p>';
   }
-  // Worth a listen (§705): why code, the recogniser or Hermione flagged a
+  // Worth a listen (§707): why code, the recogniser or Hermione flagged a
   // respelling, and what you heard. A flag never changes a respelling.
   var FLAG_BY = { code: "", heard: "Heard: ", agent: "Hermione: " };
   var sentenceAudio = {};

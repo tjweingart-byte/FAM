@@ -1,4 +1,4 @@
-"""Respellings worth a listen (§705, `pronounce_flags.py`).
+"""Respellings worth a listen (§707, `pronounce_flags.py`).
 
 Pinned here: a flag never changes a respelling; the owner's verdict is the
 ruling and belongs to one respelling; code flags what the owner's ear
@@ -299,7 +299,7 @@ def test_nothing_but_the_model_layer_calls_a_model():
         assert word not in src, word
 
 
-# ------------------------------------------------------------- waiting (§705)
+# ------------------------------------------------------------- waiting (§707)
 
 def test_he_waits_for_the_signature_without_holding_anyone():
     entry = ("Hermione", "hermione.md", "pronunciation_agent", ("pronunciation_model",))
@@ -473,7 +473,7 @@ def test_hearing_a_pair_says_the_respelling_then_the_name(bank, monkeypatch):
 
 def test_a_respelling_the_voice_is_not_handed_is_never_compared_with_itself(bank, monkeypatch):
     """Detroit is on the plain list, so its model respelling is not used:
-    both hearings would be of "Detroit" (the review of §705)."""
+    both hearings would be of "Detroit" (the review of §707)."""
     bank.learn_pronunciation("Detroit", "dih-TROYT", "brief")
     sent = _heard_setup(bank, monkeypatch, lambda text: "dɪtɹɔɪt")
     try:

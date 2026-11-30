@@ -42391,7 +42391,11 @@ all - is unseen until somebody types on a deployment with
 `OPEN_METEO_API_KEY`. The Swift was not compiled on this machine; the iOS
 workflow builds it on push.
 
-## 705. Respellings worth a listen: flags, the owner's ear, and Hermione (2026-11-30)
+## 707. Respellings worth a listen: flags, the owner's ear, and Hermione (2026-11-30)
+
+*Numbered 707, not 705: another session's branch, unmerged when this one
+was ready, had already taken 705 and 706 (Made for you on the chosen
+topics; the watcher). 705 and 706 are theirs.*
 
 **What was asked.** Mispronunciations "are still coming up intermittently,
 but they are random and it's a hard problem to solve all at once"; then: an
@@ -42491,7 +42495,7 @@ branch, before merging), all fixed:
 1,800 names on Haiku 5.5, and three to five hours of the always-on worker
 for the heard pass.
 
-**Tests.** `tests/test_pronounce_flags_705.py` (29). `tests/test_egan_580.py`
+**Tests.** `tests/test_pronounce_flags_707.py` (29). `tests/test_egan_580.py`
 no longer assumes nobody is waiting.
 
 **Not verified.** Nothing here was heard: this container has no GPU, so

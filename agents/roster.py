@@ -151,7 +151,7 @@ ROSTER: dict = {a.role: a for a in (
 
 
 #: Agents built and waiting for the owner's signature (`names.PROPOSED`,
-#: §580), ready to join `ROSTER` with the signed book. Hermione (§705) waits.
+#: §580), ready to join `ROSTER` with the signed book. Hermione (§707) waits.
 PROPOSED: dict = {a.role: a for a in (
     _agent("pronunciation",
            "For the respellings on /admin's list: which ones a person should "

@@ -485,7 +485,7 @@ class VoiceBank:
                        score    REAL,
                        verdict  TEXT NOT NULL DEFAULT ''
                    )""")
-            # Respellings worth a listen (§705, `pronounce_flags.py`): what
+            # Respellings worth a listen (§707, `pronounce_flags.py`): what
             # code, the heard-back check and Hermione each said about one
             # name's respelling. A row counts only while `say` is still the
             # name's respelling; `flag` 0 is "read, and nothing found".
@@ -501,7 +501,7 @@ class VoiceBank:
                        at     REAL NOT NULL,
                        PRIMARY KEY (name, by)
                    )""")
-            # What an admin's own ear said of one respelling (§705): the only
+            # What an admin's own ear said of one respelling (§707): the only
             # ruling there is, and what the checks are measured against.
             conn.execute(
                 """CREATE TABLE IF NOT EXISTS pronunciation_verdicts (
@@ -718,7 +718,7 @@ class VoiceBank:
         cols = ("word", "at", "sent", "expected", "heard", "heard_say", "score", "verdict")
         return [dict(zip(cols, r)) for r in rows]
 
-    # -- respellings worth a listen, and what an admin heard (§705) ---------
+    # -- respellings worth a listen, and what an admin heard (§707) ---------
 
     def keep_flag(self, name: str, by: str, say: str, flag: bool,
                   reason: str = "", why: str = "") -> None:
