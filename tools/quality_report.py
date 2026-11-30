@@ -44,6 +44,12 @@ def show(report: dict, every: bool) -> None:
             + "".join(f"{Q.LABELS[m][:10]:>11}" for m in Q.METRICS)
             + f"{'out<20s':>9}{'finished':>9}")
     print(head)
+    # What the house examples score on the same code measures (§711): a
+    # node's code score is read against this row, not against 1.00.
+    house = report.get("house") or {}
+    if house.get("examples"):
+        print(f"  {'house examples (' + str(house['examples']) + ')':<34}{'':>5}{'':>8}{'':>8}"
+              + "".join(f"{_cell(house['scores'].get(m)):>11}" for m in Q.METRICS))
     for n in nodes:
         name = (" " * n["depth"] if every else "") + n["label"]
         short = "" if n["shortfall"] is None else f"{-n['shortfall']:+.2f}"
@@ -67,13 +73,21 @@ def show(report: dict, every: bool) -> None:
     g = report["grading"]
     print(f"\n  grading: {g['mode']} on {g['model']} ({g['effort']}), "
           f"{g['graded_today']} today of {g['daily_ceiling']}, ${g['spent_today']}")
-    # Each origin's means side by side: a search, prefetch, the editions.
-    origins = report.get("origins") or {}
-    if origins:
-        print("\n  by where they came from (code proxies' means):")
-    for origin, item in sorted(origins.items()):
-        print(f"    {origin:<12}{item['episodes']:>5}{_cell(item['overall']):>8}  "
-              + "  ".join(f"{m} {_cell(item['code'][m]).strip()}" for m in Q.METRICS))
+    # Each origin's means side by side: a search, prefetch, the editions -
+    # and the same by story shape, writer and effort, and length (§711).
+    breakdowns = report.get("breakdowns") or {"origin": report.get("origins") or {}}
+    labels = report.get("breakdown_labels") or {"origin": "Where it came from"}
+    for name, groups in breakdowns.items():
+        if not groups:
+            continue
+        print(f"\n  by {labels.get(name, name).lower()} (code proxies' means):")
+        for group, item in sorted(groups.items(), key=lambda kv: -kv[1]["episodes"]):
+            print(f"    {group[:28]:<28}{item['episodes']:>5}{_cell(item['overall']):>8}  "
+                  + "  ".join(f"{m} {_cell(item['code'][m]).strip()}" for m in Q.METRICS))
+    skipped = report.get("code_not_in_overall") or []
+    if skipped:
+        print("\n  left out of overall unless the grader is trusted on it (code checks "
+              "only the ending): " + ", ".join(skipped))
 
 
 async def grade(limit: int) -> int:

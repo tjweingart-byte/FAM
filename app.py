@@ -119,6 +119,7 @@ import sms as sms_mod
 import waitlist_notify
 import push as push_mod
 import push_stories
+import watch as watch_mod
 import listener_clock
 import preferences as prefs_mod
 import social as social_mod
@@ -883,6 +884,14 @@ async def lifespan(_: FastAPI):
         _BACKGROUND.add(asyncio.create_task(rails_edition.run_forever(
             generator=_EDITION_WRITER, cache=SCRIPT_CACHE,
             initial_delay=3 * settings.boot_stagger_seconds)))
+    # The watcher (§706): news about what somebody follows, found as it
+    # emerges. It reads the GDELT copy, asks GNews, Tiingo and the web search
+    # (§712) and one small model call, so it runs only where there is a key,
+    # and never on staging; with nothing to read or ask a pass says so.
+    if settings.watch and not DEMO_MODE and not spend_guard.enabled():
+        _BACKGROUND.add(asyncio.create_task(watch_mod.run_forever(
+            _watch_subjects, initial_delay=4 * settings.boot_stagger_seconds,
+            after=_watch_made)))
     # "Your myFAM is ready" once a day per person, once the edition is
     # written (`push.py`). Started only where it can deliver; a server
     # without keys logs why once and keeps every choice for later.
@@ -2488,6 +2497,7 @@ def _health_report(request: Request) -> dict:
         "thumbnails": thumbnails_mod.health(),
         "daily_edition": _daily_edition_report(),
         "rails_edition": _rails_edition_report(),
+        "watch": watch_mod.report(),
         # Everything written ahead today, per writer, against its own
         # ceilings and the shared budget (§568); /admin has the history.
         "written_ahead": _written_ahead_report(),
@@ -7197,7 +7207,7 @@ async def claim_free_month(code: str, request: Request):
         # `app_home_url`, which may be another host without it.
         return RedirectResponse(APP_PATH, status_code=303,
                                 headers={"Cache-Control": "no-store"})
-    # "Open FAM" opens the app: the bare address is the website (§711).
+    # "Open FAM" opens the app: the bare address is the website (§719).
     home = html.escape(settings.app_home_url + APP_PATH)
     if not user:
         title = "That link doesn't work"
@@ -7792,7 +7802,7 @@ def carry_the_session(app):
                     return
                 scope["path"] = "/waitlist"
                 scope.pop("raw_path", None)
-                # The website in place, for everybody (§711): the
+                # The website in place, for everybody (§719): the
                 # `/waitlist` handler sends nobody on from the bare address.
                 request.state.bare_address = True
             elif page == APP_PATH:
@@ -7967,7 +7977,7 @@ def _front_door(request: Request, listener):
     familiarize.net/app").
 
     The website, served in place, for everybody - signed in or not, let in
-    or waiting (§711). Only a link that carries something for the app is
+    or waiting (§719). Only a link that carries something for the app is
     sent on to `/app` (`/?person=`, `/?mix=`,
     `/?billing=`, a notification's `/?listen=`): every link made while the
     app lived here keeps working. Returns the redirect, or None for the
@@ -7978,7 +7988,7 @@ def _front_door(request: Request, listener):
         if key not in _WEBSITE_PARAMS and not key.startswith("utm_"):
             return RedirectResponse(APP_PATH + "?" + query, status_code=302)
     # Signed in or not, the bare address is the website: nobody is sent on
-    # from it (§711, the owner 30/11: "familiarize.net should go to the
+    # from it (§719, the owner 30/11: "familiarize.net should go to the
     # website ... there should be no redirecting here").
     return None
 
@@ -8301,6 +8311,10 @@ def _served_tile_query(topic_id: str, user: str = "") -> str:
         for tile in topics_mod.live_topics(now):
             if tile.id == topic_id:
                 return tile.query
+        # An event the watcher raised for a followed subject (§706).
+        watched = watch_mod.query_for(topic_id)
+        if watched:
+            return watched
         for tile in topics_mod.topics_from_stories(
                 trending_bank.stories_in_memory(now), now=now):
             if tile.id == topic_id:
@@ -8311,7 +8325,16 @@ def _served_tile_query(topic_id: str, user: str = "") -> str:
 
 
 def _mix_plays(found, query: str) -> bool:
-    return found is not None and any(mixes_mod.plays_item(i, query) for i in found.items)
+    if found is None:
+        return False
+    if any(mixes_mod.plays_item(i, query) for i in found.items):
+        return True
+    # An item whose subject the watcher holds an event for plays the event's
+    # own question (§706), which is no daily template.
+    plain = mixes_mod._plain(query)
+    return any(getattr(i, "follow", False)
+               and mixes_mod._plain(daily_edition.prompt_for(i)) == plain
+               for i in found.items)
 
 
 def _spend_surface(user: str, plan, where: str, topic_id: str, context: str,
@@ -9092,10 +9115,19 @@ def _mix_out(mix, viewer: str, people: dict, joint: bool, history=None,
     body = _mix_body(mix, viewer, people, joint)
     _mix_pictures(mix, body)
     _mix_episode_titles(body)
+    # Quiet first, so nothing below counts, orders or headlines a topic
+    # with no episode today; an event's title last, so an episode nobody
+    # has written is never read as written (§716).
+    found = _mix_watch(mix, body)
     if history is None:
         history = _mix_history(viewer)
     _mix_signals(viewer, [(mix, body)], history)
+    for out in body.get("items") or ():
+        if out.get("quiet"):
+            out.pop("signal", None)
+            out.pop("since", None)
     _mix_today(viewer, mix, body, history, profile, today)
+    _mix_event_titles(body, found)
     return body
 
 
@@ -9185,6 +9217,10 @@ def _mix_today(user: str, mix, body: dict, history: list, profile=None,
         heard = {normalize_query(r.get("query") or "") for r in history or ()}
         entries = []
         for n, (item, out) in enumerate(zip(mix.items, body.get("items") or ())):
+            # A watched topic with nothing new has no place in today's
+            # order, headline or cover (§716).
+            if out.get("quiet"):
+                continue
             cover = signals_mod.coverage(item, ctx["edition"], ctx["pool"], now,
                                          mix_today.COVERAGE_WINDOW, ctx["subject_of"])
             tags = mixes_mod.taste_tags(item)
@@ -9259,6 +9295,117 @@ def _mix_episode_titles(body: dict) -> None:
             hook = _today_hook(out.get("prompt") or "", out.get("minutes"))
             if hook:
                 out["episode_hook"] = hook
+
+
+def _mix_watch(mix, body: dict) -> dict:
+    """What the watcher holds for each followed topic (§706): a watched
+    topic with nothing new carries `quiet` and when it last had something
+    (`quiet_since`, 0 for never) - the client draws "Nothing new" and does
+    not play it. Returns `{item id: event}` for `_mix_event_titles`. New
+    fields only; never fails the mix."""
+    events: dict = {}
+    by_id = {item.id: item for item in getattr(mix, "items", ()) or ()}
+    for out in body.get("items") or ():
+        try:
+            found = daily_edition.watched(by_id.get(out.get("id")))
+        except Exception:  # noqa: BLE001 - unwatched is how it was
+            found = None
+        if not found:
+            continue
+        if found[0] == watch_mod.QUIET:
+            out["quiet"] = True
+            out["quiet_since"] = round(float(found[1] or 0.0), 1)
+        elif found[0] == watch_mod.EVENT:
+            events[out.get("id")] = found[1]
+    return events
+
+
+def _mix_event_titles(body: dict, events: dict) -> None:
+    """A topic with an event is called by it until its episode is written:
+    the event's title and direction as `episode_title` / `episode_hook`
+    (§706). After `_mix_today`, which reads `episode_title` as "today's
+    episode exists" (§716)."""
+    for out in body.get("items") or ():
+        event = (events or {}).get(out.get("id"))
+        if event is None:
+            continue
+        out.setdefault("episode_title", event.title)
+        if event.angle:
+            out.setdefault("episode_hook", event.angle)
+
+
+def _watch_subjects() -> list:
+    """Every subject anybody follows, for the watcher (§706): the chosen
+    topics of every listener and the followed topics of every active
+    playlist, with how many follow each. `sendable` says whether the
+    subject's name may be shown to a model: always when FAM's own
+    vocabulary names it, and for a name only a listener typed, when
+    somebody following it has said yes (`rule:app-review-safety`)."""
+    import category_seed
+
+    rows: dict = {}
+    try:
+        agreed = CONSENT.allowed_users(consent_mod.AI)
+    except Exception:  # noqa: BLE001 - nobody agreed is the safe reading
+        agreed = set()
+    try:
+        tree = topics_mod.category_tree()
+        teams = set(category_seed.all_teams())
+    except Exception:  # noqa: BLE001
+        tree, teams = None, set()
+
+    def ours(name: str) -> bool:
+        try:
+            return name in teams or (tree is not None and tree.get(name) is not None)
+        except Exception:  # noqa: BLE001
+            return False
+
+    def add(label: str, user: str, known: bool) -> None:
+        key = watch_mod.key_of(label)
+        if not key:
+            return
+        row = rows.setdefault(key, {"label": label, "users": set(),
+                                    "sendable": False})
+        row["users"].add(user)
+        row["sendable"] = row["sendable"] or known or ours(key) or user in agreed
+
+    # Only accounts that are let in (§716): a waitlisted or suspended
+    # account's topics spend no lookups and take no place under the pass's
+    # ceiling. `_may_be_notified` is the waitlist's own question.
+    for user, interests, typed in PREFS.all_followed():
+        if not _may_be_notified(user):
+            continue
+        for subject in topics_mod.chosen_subjects(tuple(interests) + tuple(typed)):
+            add(subject.label, user,
+                subject.interest in topics_mod.CATALOGUE_BY_ID)
+    for mix in MIXES.all_mixes():
+        if not daily_edition.is_active(mix) or not _may_be_notified(mix.user_id):
+            continue
+        for item in mix.items:
+            focused = "~" in str(item.id)
+            for name in push_stories.usable_names(push_stories.names_of_item(item)):
+                add(name, mix.user_id, not focused)
+    return [{"label": r["label"], "followers": len(r["users"]),
+             "sendable": r["sendable"]} for r in rows.values()]
+
+
+async def _watch_made(_report: dict) -> None:
+    """A pass raised an event: an active playlist holding its subject gets
+    the new episode written ahead, as any topic added between editions is
+    (§706, the owner: "continue to write the scripts for episodes on
+    playlists that have been listened to in the last 48 hours"). The read
+    of every mix is off the event loop (§716); the scheduling is on it."""
+    def holding() -> list:
+        return [mix for mix in MIXES.all_mixes()
+                if daily_edition.is_active(mix) and any(
+                    (daily_edition.watched(i) or ("",))[0] == watch_mod.EVENT
+                    for i in mix.items)]
+
+    try:
+        for mix in await asyncio.to_thread(holding):
+            _write_mix_ahead(mix, None)
+    except Exception:  # noqa: BLE001 - the tap writes it instead
+        log.exception("watch: could not write a playlist's event ahead")
 
 
 def _mix_pictures(mix, body: dict) -> None:
@@ -9693,6 +9840,9 @@ def _public_mix(mix: "mixes_mod.Mix", viewer: str, added: set,
         people[mix.user_id] = SOCIAL.person(mix.user_id)
     owner = people[mix.user_id] or {}
     body = mix.public_dict()
+    # Quiet is the topic's, not the owner's: whoever plays the mix is told
+    # (§716), or their client would write the daily episode on the tap.
+    _mix_event_titles(body, _mix_watch(mix, body))
     who = mixes_mod.owner_label(owner.get("name") or "", owner.get("handle") or "")
     for item in body["items"]:
         # "Added by you" is the owner's own view of a typed topic.
@@ -11750,7 +11900,8 @@ def _mix_counts() -> dict:
         # Every mix, dormant ones included (§359): this counts followers,
         # not what the edition writes.
         return {s["query"]: s["mixes"]
-                for s in daily_edition.subjects(MIXES, include_dormant=True)}
+                for s in daily_edition.subjects(MIXES, include_dormant=True,
+                                                include_quiet=True)}
     except Exception:  # noqa: BLE001 - a count is never worth a failure
         log.exception("could not count mixes for the category pages")
         return {}
@@ -12345,7 +12496,7 @@ def _draw_guest_myfam(user: str, minutes: int) -> dict:
 
 
 def _draw_myfam(request: Request, user: str, minutes: int, interests: str,
-                remembers: bool) -> dict:
+                remembers: bool, shelves: bool = False) -> dict:
     """An account's myFAM, ranked and marked (see `myfam`). Synchronous and
     awaits nothing, so the endpoint draws it in a worker thread (§548); it
     reads the request's headers and nothing that needs the event loop."""
@@ -12364,7 +12515,10 @@ def _draw_myfam(request: Request, user: str, minutes: int, interests: str,
         authored=_authored_by_circle(circle),
         place=place.words, place_name=place.label,
         has_account=_has_account(request),
-        country=_country_for(request, place))
+        country=_country_for(request, place), shelves=shelves)
+    ask = feed.get("follow_ask") or {}
+    if ask and content_filter.scrub(ask.get("topic", "")) != ask.get("topic"):
+        feed["follow_ask"] = {}
     # Every tile says whether it would replay or generate, the same way the
     # "view more" screen already did. A listener browsing is choosing between
     # things to hear, and "this one starts instantly" is a real difference
@@ -12374,6 +12528,10 @@ def _draw_myfam(request: Request, user: str, minutes: int, interests: str,
         section["topics"] = _drop_removed(user, section["topics"], minutes)
         for topic in section["topics"]:
             topic["cached"] = written(topic.get("query", ""))
+    # A followed topic's row with nothing left in it is not a row (§716).
+    feed["sections"] = [s for s in feed["sections"]
+                        if s["topics"] or not s.get("shelf")]
+    for section in feed["sections"]:
         _name_written_tiles(section["topics"], minutes)
     feed["friend_faces"] = _mark_friends_listened(
         user, [t for sec in feed["sections"] for t in sec["topics"]])
@@ -12396,7 +12554,9 @@ def _draw_myfam(request: Request, user: str, minutes: int, interests: str,
 
 @app.get("/api/myfam")
 async def myfam(request: Request, interests: str = Query("", max_length=200),
-                minutes: Minutes = Query(DEFAULT_MINUTES, ge=1, le=10)):
+                minutes: Minutes = Query(DEFAULT_MINUTES, ge=1, le=10),
+                shelves: bool = Query(False, description="Also send a row per "
+                                      "followed topic (§713)")):
     """The four myFAM rails, ranked for this listener.
 
     **Costs no model call and cannot cause one.** Both inventories are already
@@ -12466,7 +12626,7 @@ async def myfam(request: Request, interests: str = Query("", max_length=200),
     # anything: every store keeps a connection per thread (`_conn`), and the
     # shared memos it touches are written whole or under a lock.
     feed = await asyncio.to_thread(_draw_myfam, request, user, minutes,
-                                   interests, _remembers(request))
+                                   interests, _remembers(request), shelves)
 
     # Guess what this listener might tap, and pay for the *understanding* of it
     # now rather than when they are waiting (PROBLEMS.md §105).
@@ -15458,7 +15618,17 @@ def _category_outline() -> dict:
     """The tree for the admin's Categories page (11.12): every node under
     its facet, with the kept episodes Nando filed there."""
     counts = SCRIPT_CACHE.node_counts() if hasattr(SCRIPT_CACHE, "node_counts") else {}
-    return categories_mod.outline(topics_mod.category_tree(), counts)
+    # §717: made vs heard per node, and which surface wrote them. Heard over
+    # the cache's life plus a day, so every kept episode's listens are in it.
+    rows = SCRIPT_CACHE.node_rows() if hasattr(SCRIPT_CACHE, "node_rows") else []
+    since = time.time() - float(settings.cache_life_seconds or 7 * 86400) - 86400
+    try:
+        heard = EVENTS.heard_since(since)
+    except Exception:  # noqa: BLE001 - an admin view, never a broken page
+        log.exception("could not read heard listens for the category tree")
+        heard = set()
+    stats = categories_mod.node_stats(rows, heard)
+    return categories_mod.outline(topics_mod.category_tree(), counts, stats)
 
 
 @app.get("/api/admin/categories/tree")
@@ -16761,7 +16931,7 @@ def _notice_bases() -> tuple[str, str]:
     Never relative - it is read in a mail app or a text - and never the host
     an admin happened to grant from, so every notice names the same one."""
     home = settings.app_home_url
-    # "Open FAM" opens the app: the bare address is the website (§711).
+    # "Open FAM" opens the app: the bare address is the website (§719).
     return (settings.public_base_url or home), home + APP_PATH
 
 

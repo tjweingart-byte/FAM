@@ -256,7 +256,7 @@ def test_guests_and_waitlisted_are_kept_out_of_the_app(world):
     assert guest.get("/?person=a", follow_redirects=False).headers[
         "location"] == "/app?person=a"
     assert guest.get("/?utm_source=x", follow_redirects=False).status_code == 200
-    # A referral link is the website's own, read where it lands (§711).
+    # A referral link is the website's own, read where it lands (§719).
     r = guest.get("/?referralCode=abc", follow_redirects=False)
     assert r.status_code == 200 and r.text == website
     r = guest.get("/api/friends")
@@ -275,7 +275,7 @@ def test_guests_and_waitlisted_are_kept_out_of_the_app(world):
     assert body["status"] == "waitlisted" and body["redirect"] == "/waitlist/me"
     r = member.get("/app", follow_redirects=False)
     assert r.headers["location"] == "/waitlist/me"
-    # The bare address is the website for them too, never a redirect (§711).
+    # The bare address is the website for them too, never a redirect (§719).
     r = member.get("/", follow_redirects=False)
     assert r.status_code == 200 and r.text == website
     assert member.get("/api/audio?q=x").status_code == 403
@@ -287,7 +287,7 @@ def test_granted_accounts_get_in(world):
     member, _ = _join("w@fam.test")
     user = member.get("/api/auth/me").json()["user_id"]
     appmod.WAITLIST.grant([user])
-    # Let in, the bare address is still the website, served in place (§711).
+    # Let in, the bare address is still the website, served in place (§719).
     r = member.get("/", follow_redirects=False)
     assert r.status_code == 200 and "location" not in r.headers
     assert member.get("/app", follow_redirects=False).status_code == 200
@@ -622,7 +622,7 @@ def test_the_shell_is_closed_under_every_spelling(world):
     for path in ("/app", "/app/", "/index.html", "/index.html/"):
         r = member.get(path, follow_redirects=False)
         assert r.status_code == 302 and r.headers["location"] == "/waitlist/me", path
-    # The bare address is the website, not the shell (§711).
+    # The bare address is the website, not the shell (§719).
     for path in ("/", "//"):
         assert member.get(path, follow_redirects=False).status_code == 200, path
 

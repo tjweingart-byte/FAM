@@ -96,13 +96,17 @@ def test_one_flight_to_israel_does_not_fill_the_rail_with_middle_east_sport(log)
               "why israel reopened its airspace to commercial flights",
               ("world", "israel", "middle east")),
     ])
-    made = titles(made_for_you(log, interests=("sports",)))
+    made = titles(made_for_you(log, interests=("sports", "Israel")))
     assert "Maccabi Tel Aviv Vs Hapoel Haifa" not in made, made
     assert "Hapoel Tel Aviv Vs Maccabi Haifa" not in made, made
     assert "Al Hilal Vs Al Nassr" not in made, made
     assert "Israel Reopens Its Airspace" in made, (
-        "the subject they actually asked about is still offered")
+        "the subject they follow is still offered")
     assert len(made) == T.SECTION_SIZE
+    # And the search alone buys neither (§705): the rail reads what was
+    # chosen, so without "Israel" the airspace story is not theirs.
+    assert "Israel Reopens Its Airspace" not in titles(
+        made_for_you(log, interests=("sports",)))
 
 
 def test_the_search_is_filed_under_the_fields_it_is_about(tree):
@@ -179,17 +183,20 @@ def test_a_minor_league_abroad_is_never_offered_even_to_a_sports_fan(log):
         game("lakers", "celtics", ("sports", "basketball", "nba"),
              country="united states", minor=False),
     ])
-    made = titles(made_for_you(log))
+    made = titles(made_for_you(log, interests=("NBA",)))
     assert "Maccabi Rishon Vs Hapoel Holon" not in made
     assert "Lakers Vs Celtics" in made
 
 
 def test_a_minor_league_on_the_listeners_own_continent_can_be(log):
+    """Since §705 a game reaches the rail only through a followed subject,
+    here as anywhere; `_far_minor_league` itself is pinned just below."""
     listened(log, "nba playoff basketball predictions")
     stories.seed([game("maccabi rishon", "hapoel holon",
                        ("sports", "basketball", "playoff basketball"),
                        country="israel")])
-    made = titles(made_for_you(log, country="IL"))
+    made = titles(made_for_you(log, country="IL",
+                               interests=("playoff basketball",)))
     assert "Maccabi Rishon Vs Hapoel Holon" in made
 
 
@@ -198,7 +205,10 @@ def test_following_the_league_brings_a_far_one_back(log):
     stories.seed([game("maccabi rishon", "hapoel holon",
                        ("sports", "basketball", "euroleague"),
                        country="israel")])
-    assert "Maccabi Rishon Vs Hapoel Holon" in titles(made_for_you(log))
+    assert "Maccabi Rishon Vs Hapoel Holon" in titles(
+        made_for_you(log, interests=("euroleague",)))
+    # Listening to it is not following it (§705).
+    assert "Maccabi Rishon Vs Hapoel Holon" not in titles(made_for_you(log))
 
 
 def test_an_unknown_continent_is_no_continent(tree):
@@ -249,7 +259,9 @@ def market(name):
 def test_a_market_move_reaches_a_listener_who_follows_money(log):
     listened(log, "what the fed will do about inflation")
     stories.seed([market("nvidia")])
-    assert "Nvidia" in titles(made_for_you(log))
+    assert "Nvidia" in titles(made_for_you(log, interests=("money",)))
+    # The search about the Fed alone is not a money taste on this rail.
+    assert "Nvidia" not in titles(made_for_you(log))
 
 
 def test_a_market_move_does_not_reach_a_listener_with_no_money_taste(log):

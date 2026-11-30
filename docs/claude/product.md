@@ -511,6 +511,7 @@ and where a speculative script is far more likely to be used than one triggered
 by a keystroke pause. That is where to spend it.
 
 <!-- rule:myfam-warms-briefs -->
+> **Current (PROBLEMS.md §706):** the note below is reversed: the rails edition is off by default, so the rails wait for the tap again and the brief warmed on a draw is what is paid ahead.
 > **Current (PROBLEMS.md §359):** the rails no longer wait for a tap to be written. The rails edition (`rails_edition.py`, rule `rails-edition` below) writes every story the pool holds, whole, at 05:00 and 17:00 Eastern; the draw-scheduled cycle below still warms briefs, and finds a written story already cached.
 **The framework for spending it there is now built, and myFAM now drives it**
 *(PROBLEMS.md §83 for the framework, §105 for the driving).* Drawing the page
@@ -523,6 +524,8 @@ speculative brief costs a fraction of a cent and a speculative episode costs an
 episode. See the settled constraint below.
 
 <!-- rule:rails-edition -->
+> **Current (PROBLEMS.md §706, the owner 11.30):** **off by default** (`RAILS_EDITION=0`). "Now that the number of episodes in dailyfam is increasing, we want to revert to the old system on dailyfam of having a title and direction but not writing the whole script. Writing the whole script for that many episodes would get far too expensive and the title and direction works perfectly." A rail tile is a title and an angle and its script is written on the tap; drawing the page still warms briefs (`rule:myfam-warms-briefs`). Everything below describes what `RAILS_EDITION=1` does. Untouched: the mixes' edition for playlists played in 48 hours, Trending's ten and the Start here write-ahead.
+> **Current (PROBLEMS.md §718):** the hold below bridges **one** gap between editions, never a chain: a sports story already past its own shelf life (on the shelf only by an earlier hold, `stories.only_held`) is neither held again nor written again. Re-held at every edition, written games never left the pool, and since held stories count against the sports cap, five of them shut out every new game.
 > **Current (PROBLEMS.md §568):** "No ceiling by default" below is still true of the rails edition's own ceilings, and they still apply per edition. On top of them, `AHEAD_DAILY_DOLLARS` (0 = none) is one daily budget the rails edition shares with the mixes' edition and prefetch (`ahead_budget.py`); whichever ceiling comes first stops it, and /admin says which.
 **The rails edition** *(PROBLEMS.md §359, at the owner's direction).* The
 rails (myFAM in code, "DailyFAM" on the listener's screen) are written whole
@@ -877,6 +880,7 @@ strongest available lever on the remaining problem is untouched — and unlike
 the rest of this list it needs taste rather than a key.
 
 <!-- rule:episode-quality -->
+> **Current (PROBLEMS.md §711):** a code score is read against the house examples' own score on the same measure (`house_benchmark`, the page's first row), not against 1.00; code storytelling only checks the ending, so it is shown as an "ending check" and never moves Overall - only a trusted grade of it does; the report gives the same means by origin, story shape, writer and effort, and length.
 **Episode quality is measured, by category, three ways** *(PROBLEMS.md §309,
 at the owner's direction: "properly categorize episode quality based on their
 category/subcategory in the tree ... information quality, story flow,

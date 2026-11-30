@@ -138,7 +138,7 @@ def test_made_for_you_mixes_live_stories_with_the_evergreen_bank(store):
     stories.seed(_world_takes_four_louder_ones()
                  + [story("the chip export rules", ("tech", "chips"), strength=0.5)])
 
-    feed = T.build_feed(store, "me", floors={})
+    feed = T.build_feed(store, "me", floors={}, interests=("chips",))
     made = [s for s in feed["sections"] if s["key"] == "from_history"][0]
     ids = [t["id"] for t in made["topics"]]
     assert any(i.startswith("st-") for i in ids), "no live story reached the rail"
@@ -153,7 +153,7 @@ def test_a_fresh_story_outranks_a_standing_explainer_on_the_same_taste(store):
     play(store, "me", "chip-supply", kind="complete", tags=("tech", "chips"))
     stories.seed(_world_takes_four_louder_ones()
                  + [story("the chip export rules", ("tech", "chips"), strength=0.5)])
-    feed = T.build_feed(store, "me", floors={})
+    feed = T.build_feed(store, "me", floors={}, interests=("chips",))
     made = [s for s in feed["sections"] if s["key"] == "from_history"][0]
     assert made["topics"][0]["id"] == stories.story_id("the chip export rules")
 
@@ -163,7 +163,7 @@ def test_a_story_nobody_in_this_listener_cares_about_stays_off_their_rail(store)
     story with no affinity is not "made for you" however hot it is."""
     play(store, "me", "chip-supply", kind="complete", tags=("tech", "chips"))
     stories.seed([story("the transfer window", ("sports",))])
-    feed = T.build_feed(store, "me", floors={})
+    feed = T.build_feed(store, "me", floors={}, interests=("chips",))
     made = [s for s in feed["sections"] if s["key"] == "from_history"][0]
     assert "sports" not in {tag for t in made["topics"] for tag in t["tags"]}
 
@@ -287,11 +287,11 @@ def test_a_listener_with_one_interest_gets_variety_not_a_samey_rail(store):
                   for n in range(8)])
     for _ in range(4):
         play(store, "me", "golf-evolution", kind="complete", tags=("sports",))
-    feed = T.build_feed(store, "me", floors={})
+    feed = T.build_feed(store, "me", floors={}, interests=("sports",))
     made = [s for s in feed["sections"] if s["key"] == "from_history"][0]
     assert len(made["topics"]) == T.MAX_PER_FACET
 
-    feed = T.build_feed(store, "me")
+    feed = T.build_feed(store, "me", interests=("sports",))
     made = [s for s in feed["sections"] if s["key"] == "from_history"][0]
     assert len(made["topics"]) == T.SECTION_SIZE
     sport = [t for t in made["topics"] if "sports" in t["tags"]]
