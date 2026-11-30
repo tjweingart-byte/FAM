@@ -699,3 +699,4 @@ and `limit` = Lines.
 | 42511 | 33 | 708. The owner signed Hermione's rule book: manifest version 10 (2026-11-30) |
 | 42544 | 44 | 709. Live games are swept whoever is looking (2026-11-30) |
 | 42588 | 146 | 710. Go Deeper goes down, not across: a narrower NEXT line, more threads, new articles, no retelling (2026-11-30) |
+| 42734 | 24 | 711. The bare address is the website for everybody, never a redirect (2026-11-30) |

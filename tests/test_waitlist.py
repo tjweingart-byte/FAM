@@ -256,8 +256,9 @@ def test_guests_and_waitlisted_are_kept_out_of_the_app(world):
     assert guest.get("/?person=a", follow_redirects=False).headers[
         "location"] == "/app?person=a"
     assert guest.get("/?utm_source=x", follow_redirects=False).status_code == 200
+    # A referral link is the website's own, read where it lands (§711).
     r = guest.get("/?referralCode=abc", follow_redirects=False)
-    assert r.headers["location"] == "/waitlist?referralCode=abc"
+    assert r.status_code == 200 and r.text == website
     r = guest.get("/api/friends")
     assert r.status_code == 403 and r.headers["X-FAM-Waitlist"] == "/waitlist"
     assert guest.get("/api/v1/friends").status_code == 403
@@ -272,9 +273,11 @@ def test_guests_and_waitlisted_are_kept_out_of_the_app(world):
 
     member, body = _join("w@fam.test")
     assert body["status"] == "waitlisted" and body["redirect"] == "/waitlist/me"
-    for page_path in ("/", "/app"):
-        r = member.get(page_path, follow_redirects=False)
-        assert r.headers["location"] == "/waitlist/me", page_path
+    r = member.get("/app", follow_redirects=False)
+    assert r.headers["location"] == "/waitlist/me"
+    # The bare address is the website for them too, never a redirect (§711).
+    r = member.get("/", follow_redirects=False)
+    assert r.status_code == 200 and r.text == website
     assert member.get("/api/audio?q=x").status_code == 403
     assert member.get("/m/abc", follow_redirects=False).status_code == 302
     assert member.get("/api/waitlist/me").status_code == 200
@@ -284,8 +287,9 @@ def test_granted_accounts_get_in(world):
     member, _ = _join("w@fam.test")
     user = member.get("/api/auth/me").json()["user_id"]
     appmod.WAITLIST.grant([user])
-    # Let in, the address sends them on to the app (§701).
-    assert member.get("/", follow_redirects=False).headers["location"] == "/app"
+    # Let in, the bare address is still the website, served in place (§711).
+    r = member.get("/", follow_redirects=False)
+    assert r.status_code == 200 and "location" not in r.headers
     assert member.get("/app", follow_redirects=False).status_code == 200
     assert member.get("/api/friends").status_code == 200
 
@@ -311,7 +315,7 @@ def test_the_apps_sign_in_sends_each_account_where_it_belongs(world):
                                            "password": PASSWORD})
     assert r.status_code == 200, r.text
     assert door.get("/app", follow_redirects=False).status_code == 200
-    assert door.get("/", follow_redirects=False).headers["location"] == "/app"
+    assert door.get("/", follow_redirects=False).status_code == 200
     assert door.get("/api/friends").status_code == 200
 
 
@@ -464,7 +468,7 @@ def test_profile_setup_cannot_write_status_or_place(world):
                                  "is_admin": True, "referred_by": "x"})
     member.post("/api/preferences", json={"interests": ["sports"], "status": "active"})
     assert appmod.WAITLIST.status_of(user) == "waitlisted"
-    assert member.get("/", follow_redirects=False).status_code == 302
+    assert member.get("/app", follow_redirects=False).status_code == 302
     profile = member.get("/api/waitlist/me").json()["profile"]
     assert profile["name"] == "Ian" and profile["handle"] == "ian"
 
@@ -615,9 +619,12 @@ def test_the_shell_is_closed_under_every_spelling(world):
     # A guest is let onto the app's front door (§217); a waitlisted account
     # is not, under any spelling of it.
     member, _ = _join("s@fam.test")
-    for path in ("/", "/app", "/app/", "/index.html", "/index.html/", "//"):
+    for path in ("/app", "/app/", "/index.html", "/index.html/"):
         r = member.get(path, follow_redirects=False)
         assert r.status_code == 302 and r.headers["location"] == "/waitlist/me", path
+    # The bare address is the website, not the shell (§711).
+    for path in ("/", "//"):
+        assert member.get(path, follow_redirects=False).status_code == 200, path
 
 
 def test_an_invite_code_credits_a_limited_number_an_hour(acc, wl):
@@ -1351,7 +1358,7 @@ def test_the_let_in_link_signs_a_passwordless_account_in_on_another_device(world
     _member, body, code = _passwordless_let_in("link@fam.test")
     phone = TestClient(appmod.app)
     r = phone.get(f"/claim/{code}", follow_redirects=False)
-    assert r.status_code == 303 and r.headers["location"] == "/"
+    assert r.status_code == 303 and r.headers["location"] == "/app"
     me = phone.get("/api/auth/me").json()
     assert me["user_id"] == body["user_id"] and me["password_needed"] is True
     assert phone.post("/api/auth/password/set", json={"new": PASSWORD}).status_code == 200

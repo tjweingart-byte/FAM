@@ -304,7 +304,7 @@ def test_only_a_public_mix_can_be_shared():
 def test_a_shared_mix_link_opens_the_app_on_that_mix():
     res = TestClient(appmod.app).get("/m/abc123", follow_redirects=False)
     assert res.status_code == 302
-    assert res.headers["location"] == "/?mix=abc123"
+    assert res.headers["location"] == "/app?mix=abc123"
 
 
 def test_a_shared_mix_has_a_story_card():
