@@ -341,3 +341,34 @@ def test_the_eval_keeps_what_the_writer_wrote_after_the_script():
     reader.finish()
     assert go_deeper_eval.MARKERS[-1] == ["<<TITLE: A Title>>",
                                           "<<NEXT: how a saver's rate follows>>"]
+
+
+# --- a writer that skips its closing lines is on /admin (the eval) -----------
+
+def test_a_script_ending_without_its_closing_lines_is_a_notice(monkeypatch):
+    recorded = []
+    monkeypatch.setattr(pipeline_errors, "record", lambda *a, **k: recorded.append(a))
+    reader = sg._ScriptReader(_plan(), sg.ScriptNotes())
+    reader.feed("Banks moved within a day. The cut reached savers by Friday. ")
+    reader.finish()
+    reader.note_if_short("ok")
+    unclosed = [a for a in recorded if a[1] == "ended without its closing lines"]
+    assert len(unclosed) == 1
+    assert "missing: TITLE, SUMMARY, CATEGORY, NEXT, THREADS" in unclosed[0][2]
+    assert unclosed[0][4] == pipeline_errors.NOTICE
+
+
+def test_a_closed_script_or_one_stopped_for_a_reason_is_not(monkeypatch):
+    recorded = []
+    monkeypatch.setattr(pipeline_errors, "record", lambda *a, **k: recorded.append(a))
+    closed = sg._ScriptReader(_plan(), sg.ScriptNotes())
+    closed.feed("Banks moved within a day. <<TITLE: Banks Moved>>\n"
+                "<<NEXT: how a saver's rate follows>>")
+    closed.finish()
+    closed.note_if_short("ok")
+    # Stopped at its budget: counted elsewhere, not here.
+    stopped = sg._ScriptReader(_plan(), sg.ScriptNotes())
+    stopped.feed("Banks moved within a day. ")
+    stopped.finish()
+    stopped.note_if_short("over_budget")
+    assert not [a for a in recorded if a[1] == "ended without its closing lines"]

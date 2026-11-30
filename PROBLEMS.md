@@ -42598,3 +42598,15 @@ leads. The eval now logs the writer's warnings and records how each writer
 call ended (`_writer_outcome`), so (c) is told apart next time:
 `over_budget` is FAM stopping the writer at 1.35 times its word budget
 before the trailing lines, which was so before §708.
+**The skipped closing lines, both halves** (the owner: "Do both for the
+skipped lines"). Across three eval runs 8 of 18 first episodes ended with
+no closing lines at all - no title, summary, category, NEXT or THREADS -
+on a call that ended `ok`: neither the token ceiling nor the word budget
+stopped them (run 3 printed what each writer wrote; for Fed and Webb it was
+nothing after the script). The same instructions gave 5 misses in run 2 and
+2 in run 3. (1) `_ScriptReader._note_if_unclosed`: a script that ended `ok`
+without its TITLE or NEXT line is a notice on /admin's errors ("ended
+without its closing lines", naming which are missing and how it ended), so
+production says how often. (2) A baseline on `Main` - `write.py` on the
+eval's six questions at 2 min, one Writing run each - to tell whether §708's
+five closing lines made it more common than four.

@@ -2808,6 +2808,38 @@ class _ScriptReader:
         if outcome == "ok":
             self._note_if_short(
                 self.finished_words - self.emitted_words, cut_off=False)
+            self._note_if_unclosed()
+
+    #: The lines a writer owes after its script, by the marker that opens each.
+    CLOSING_LINES = ("TITLE", "SUMMARY", "CATEGORY", "NEXT", "THREADS")
+
+    def _note_if_unclosed(self) -> None:
+        """A script that ended on its own without its title or NEXT line, on
+        /admin's errors (§708, the owner: "do both").
+
+        The Go Deeper eval found writers stopping straight after the script
+        - no title, no summary, no NEXT - while the call ended `ok`, so no
+        ceiling and no budget explains it. Go Deeper then falls back to
+        "What's the bigger story behind ...", which leads back to the episode
+        heard (§693). Nothing counted how often; this does. Report only: the
+        episode is spoken as written. A call cut off or stopped at its budget
+        loses these lines for a reason already recorded, so only `ok` is
+        judged (`note_if_short`).
+        """
+        if not self.emitted_words and not self.finished_words:
+            return
+        written = self.written or ""
+        missing = [m for m in self.CLOSING_LINES
+                   if not re.search(r"<<\s*" + m + r"\s*:", written, re.I)]
+        if "TITLE" not in missing and "NEXT" not in missing:
+            return
+        log.warning("the writer ended without its closing lines (%s missing) "
+                    "for %r", ", ".join(missing), getattr(self.plan, "query", ""))
+        pipeline_errors.record(
+            "writer", "ended without its closing lines",
+            f"missing: {', '.join(missing)}; it ended: "
+            f"{' '.join(written.split())[-160:]}",
+            getattr(self.plan, "query", ""), pipeline_errors.NOTICE)
 
     def _note_if_short(self, tail_words: int, cut_off: bool) -> None:
         """A script well under its length, on /admin's errors (§286).

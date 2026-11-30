@@ -378,9 +378,11 @@ def test_a_check_that_removed_sentences_is_a_notice():
                                brief=ei.Brief(query="nvda stock",
                                               live_domain="markets"))
     _write(gen, plan, ScriptNotes())
-    # A two-word script is also noted as well under its length (§286).
+    # A two-word script is also noted as well under its length (§286), and
+    # one with no closing lines as missing them (§708).
     rows = [r for r in _rows() if r["stage"] == "writer"
-            and r["kind"] != "script well under its length"]
+            and r["kind"] not in ("script well under its length",
+                                  "ended without its closing lines")]
     assert rows and rows[0]["kind"] == "figure check removed 1 sentence"
     assert rows[0]["severity"] == "notice"
 
