@@ -160,6 +160,8 @@ FAM_ENVIRONMENT = (
     "COMMUNITIES_MAX_SEARCHES", "COMMUNITIES_DAILY_SEARCHES",
     "COMMUNITIES_SUBJECTS", "COMMUNITIES_SHORTLIST",
     "OUTREACH_AGENT", "OUTREACH_MODEL", "OUTREACH_TIMEOUT_SECONDS", "OUTREACH_MAX_TOKENS",
+    "PRONUNCIATION_AGENT", "PRONUNCIATION_MODEL", "PRONUNCIATION_TIMEOUT_SECONDS",
+    "PRONUNCIATION_MAX_TOKENS",
     # GDELT and the live provider credentials. A developer with any of these
     # set must not run a suite that quietly has a real provider in it - a test
     # asserting FAM says "no live feed" would then pass or fail on their shell.
