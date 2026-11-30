@@ -330,11 +330,10 @@ Research and truth
 - **A score or market figure is checked before it is spoken**. [score-guard]
 - **Sports BALLDONTLIE's, markets Tiingo's** [sports-balldontlie]
   Tiingo: ends "Market data powered by Tiingo.", 1st source. [tiingo-credit]
-- **Ask outside services when somebody is looking and there is something to
-  see**: sports sweep only `balldontlie_scores.SWEPT`, only while one
-  of their games is on, only if myFAM was drawn recently or names
-  a finals follower's team; others on demand; Tiingo every 2h;
-  a refused endpoint is not re-asked that day. [sweep-on-demand]
+- **Ask outside services only when there is something to see**: sports
+  sweep only `balldontlie_scores.SWEPT`, every 15 min while one of their
+  games is on, whoever is looking (§708), else a card read a day; others
+  on demand; Tiingo every 2h; a refused endpoint not re-asked that day. [sweep-on-demand]
 - **The listener's clock, never the server's**: `listener_clock` from
   the device's `X-FAM-TZ` (Settings can pin one), never a location; prefetch
   and editions use the edition's zone; the zone is not in `key_for`. [listener-clock]

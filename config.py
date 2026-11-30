@@ -875,13 +875,13 @@ class Settings:
     stories_markets_interval_seconds: float = _env_float(
         "STORIES_MARKETS_INTERVAL_SECONDS", 7200.0)
     # How often a followed sport is swept while one of its games is on
-    # (§191). Only then, and only on demand - see the next setting.
+    # (§191). Only then, but whoever is looking (§708).
     stories_sports_interval_seconds: float = _env_float(
         "STORIES_SPORTS_INTERVAL_SECONDS", 900.0)
-    # How recently somebody must have drawn myFAM for the sports sweep to
-    # spend anything (§191): with nobody looking, no scores are fetched. Two
-    # ticks, so a listener who opens the page keeps scores current while
-    # they come and go.
+    # How recently somebody drew myFAM (§191): the first look after a longer
+    # quiet spell starts a refresh at once rather than at the next tick.
+    # Since §708 the sports sweep no longer waits on it: a game on is swept
+    # whoever is looking.
     stories_demand_seconds: float = _env_float("STORIES_DEMAND_SECONDS", 1800.0)
     # Generous, because this never sits in front of the first word: the pool
     # refreshes in the background and myFAM renders from whatever it holds.

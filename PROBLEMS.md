@@ -42507,3 +42507,47 @@ skill's tables, not on the production list; how many of its 1,800 rows they
 flag is unseen. Scoring is on the bare word because the recogniser hears a
 whole sentence as one string; a name garbled only inside a sentence, or
 only on some seeds, is found by neither check.
+
+## 708. Live games are swept whoever is looking (2026-11-30)
+
+**What the owner saw.** `/admin`'s services table on Monday 11.30: NFL 22
+requests on Sunday 11.29, a full slate, against a 7-day average of 39.4;
+NCAAF 1 today. "There are supposed to be live updates for events that are
+active, but not have to do sweeps when events aren't happening."
+
+**Why.** §191 made the sports sweep wait on two things: a game on, *and*
+somebody having drawn myFAM in the last `STORIES_DEMAND_SECONDS` (30 min).
+§563 added people with finals on as demand, for their own teams' games only.
+With few listeners the second gate was closed for most of a Sunday, so the
+sweep read NFL only in the half-hours after somebody opened the page -
+22 reads where a 17:45-04:40 UTC slate at one read a quarter hour is about
+44. The tiles' scores, the finals push and the history archive's finals all
+ride on that sweep, so all three went quiet with it.
+
+**Now.** `balldontlie_scores.Signals.idle` and `due` ask only whether a
+league has a game on or within 15 minutes of starting (`watching`), and
+read it every `STORIES_SPORTS_INTERVAL_SECONDS`, whoever is looking. With
+nothing on, each league's card is read once a UTC day (about a dozen
+requests) and nothing more. The demand gate is gone from the sweep, and with
+it §563's narrowing, which only cut down a sweep that now watches every
+game: `push_stories.publish_finals_followed`, `stories.note_finals_followed`
+/ `finals_followed` / `names_a_followed` and `balldontlie_scores.followed_game`
+are deleted. `stories.note_demand` stays: the first look after a quiet spell
+still starts a refresh at once.
+
+**Cost.** BALLDONTLIE is a flat plan; the sweep is paced to its minute as
+before (`SWEEP_RESERVE`). A busy evening across the twelve leagues is at most
+one request per league per quarter hour while it has a game on. New games
+are composed into tiles once each, as before.
+
+**Tests.** `tests/test_sweep_on_demand_191.py`: a game on is swept with
+nobody looking; a simulated Sunday (18:00, 21:25, 01:20 UTC kick-offs) is
+read on every tick from fifteen minutes before the first until the last is
+final, and at most once a UTC day otherwise; nothing on, nothing asked. The
+new tests fail on the old code. The §562 sweep tests are removed with what
+they tested.
+
+**Not verified.** Production's counts: this container cannot read `/admin`.
+That demand was what closed the gate is the reading of the code and the
+numbers, not of production's log; the next NFL Sunday's NFL row on `/admin`
+should be in the forties.
