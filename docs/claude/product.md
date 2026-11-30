@@ -523,6 +523,7 @@ speculative brief costs a fraction of a cent and a speculative episode costs an
 episode. See the settled constraint below.
 
 <!-- rule:rails-edition -->
+> **Current (PROBLEMS.md §712):** the hold below bridges **one** gap between editions, never a chain: a sports story already past its own shelf life (on the shelf only by an earlier hold, `stories.only_held`) is neither held again nor written again. Re-held at every edition, written games never left the pool, and since held stories count against the sports cap, five of them shut out every new game.
 > **Current (PROBLEMS.md §568):** "No ceiling by default" below is still true of the rails edition's own ceilings, and they still apply per edition. On top of them, `AHEAD_DAILY_DOLLARS` (0 = none) is one daily budget the rails edition shares with the mixes' edition and prefetch (`ahead_budget.py`); whichever ceiling comes first stops it, and /admin says which.
 **The rails edition** *(PROBLEMS.md §359, at the owner's direction).* The
 rails (myFAM in code, "DailyFAM" on the listener's screen) are written whole

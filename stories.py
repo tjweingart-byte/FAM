@@ -786,6 +786,17 @@ def _apply_holds(rows: list, now: float) -> list:
     return out
 
 
+def only_held(story, now: Optional[float] = None) -> bool:
+    """Whether this story is past its domain's own shelf life and still on
+    the shelf only because an edition held it (§712). Read from the story,
+    not `_HELD`, so it holds across a restart."""
+    natural = DOMAIN_SHELF_LIFE.get(story.domain)
+    if not natural:
+        return False
+    now = time.time() if now is None else now
+    return now - float(story.first_seen or 0.0) >= natural
+
+
 def hold_until(story_id: str, until: float) -> bool:
     """Keep a written story on the shelf until `until` (§359). True if held.
 
@@ -798,6 +809,12 @@ def hold_until(story_id: str, until: float) -> bool:
         if story.id != story_id:
             continue
         if story.domain not in HELD_FOR_EDITION:
+            return False
+        if only_held(story):
+            # §712: a hold bridges one gap between editions, never a chain.
+            # Re-held at every edition, a written game never left the shelf
+            # (one Predators final was written 37 times), and held games
+            # count against the sports cap, so they shut every new game out.
             return False
         wanted = float(until) - float(story.first_seen or 0.0)
         if wanted > story.shelf_life:

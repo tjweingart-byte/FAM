@@ -151,7 +151,9 @@ def test_a_game_under_way_is_swept_on_the_interval_not_faster(provider):
 def test_last_night_s_late_game_is_followed_past_midnight(provider):
     bs.CARDS["nfl"] = {
         TODAY: (NOON, []),
-        YESTERDAY: (NOON, [game("in_progress", NOON - 13 * 3600)]),
+        # Two hours in, filed under yesterday's card. §712: it was 13 hours
+        # in, which is a stuck scoreboard and no longer counts as a game on.
+        YESTERDAY: (NOON, [game("in_progress", NOON - 2 * 3600)]),
     }
     assert YESTERDAY in signals().due("nfl", NOON)
 
