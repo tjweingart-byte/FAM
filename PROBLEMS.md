@@ -42449,5 +42449,12 @@ THREADS line is unmeasured: `tools/go_deeper_eval.py` through the Writing
 run workflow answers both. The guard's thresholds (six words, 75%) are set
 on hand-made sentences, not on logged follow-ups; the eval's drop count is
 where to tune them. GDELT, the keyless last rung, does not put the parent's
-articles last. The iPhone app does not show the extra threads yet (its
-`/api/next` decoding ignores the new field); the Swift sheet is a follow-up.
+articles last. Go Deeper opened from an Explore card that already carries
+its thread shows no extra threads (it asks `/api/next` only when it has none).
+**The iPhone, the same day** (the owner: "Add the extra threads to the iPhone
+app too"): `NextThread.threads`, `NowPlayingModel.threads` (taken with the
+thread, cleared with it), and `GoDeeperSheet` draws them under the chip as
+hairline rows - a shared episode's too, off its cached answer. A tap sends
+the line as FAM's own suggestion: `go(_:typed:offered:)` holds `own` to the
+line tapped, not the chip's, or a thread would be logged as the listener's
+words. Not compiled here (no Xcode); the iOS workflow builds it on push.

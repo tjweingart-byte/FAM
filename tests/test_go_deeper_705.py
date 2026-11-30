@@ -256,3 +256,28 @@ def test_the_eval_is_offered_by_the_writing_run():
     assert "tools/go_deeper_eval.py" in writing_run.TOOLS
     assert "- tools/go_deeper_eval.py" in (
         ROOT / ".github/workflows/writing.yml").read_text()
+
+
+# --- the iPhone app offers the other threads too ------------------------------
+
+IOS = ROOT / "ios" / "FAM" / "FAM"
+
+
+def test_the_iphone_decodes_and_keeps_the_threads():
+    api = (IOS / "API.swift").read_text()
+    assert "let threads: [String]?" in api.split("struct NextThread")[1][:400]
+    now = (IOS / "NowPlaying.swift").read_text()
+    assert "@Published private(set) var threads: [String] = []" in now
+    assert "threads = Array((answer.threads ?? []).prefix(3))" in now
+
+
+def test_the_iphone_go_deeper_sheet_offers_them_as_fams_own_words():
+    sheet = (IOS / "Views" / "PlayerSheets.swift").read_text()
+    assert "ForEach(otherThreads, id: \\.self) { line in otherThread(line) }" in sheet
+    assert "$0 != thread" in sheet
+    # Not the listener's words: the line it came from is what it is held to.
+    assert "go(line, typed: false, offered: line)" in sheet
+    assert "suggested: offered ?? chipLine" in sheet
+    assert "let suggested = offered ?? chipLine" in sheet
+    # A shared episode's own threads, off the same cached answer.
+    assert "baseThreads = Array((next.threads ?? []).prefix(3))" in sheet

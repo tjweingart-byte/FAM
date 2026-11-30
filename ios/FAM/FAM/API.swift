@@ -1442,6 +1442,9 @@ struct QuotaVerdict: Decodable, Equatable {
 /// `/api/next`.
 struct NextThread: Decodable {
     let thread: String?
+    /// The episode's other loose ends (`<<THREADS:>>`, §705): more ways
+    /// down, offered under Go Deeper's chip. Absent from older servers.
+    let threads: [String]?
     let title: String?
     let titleFinal: Bool?
     let sourcedAt: Double?
