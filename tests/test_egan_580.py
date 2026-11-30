@@ -126,10 +126,11 @@ def test_nothing_but_the_model_layer_calls_a_model():
 
 def test_he_is_signed_and_on_the_roster():
     assert names.AGENTS["outreach"] == ("Egan", "egan.md", "outreach_agent", ("outreach_model",))
-    assert "outreach" in roster.ROSTER and not names.PROPOSED and not roster.PROPOSED
+    # Signed, so no longer waiting (Higgins waits there since §705).
+    assert "outreach" in roster.ROSTER
+    assert "outreach" not in names.PROPOSED and "outreach" not in roster.PROPOSED
     assert (RULES / "egan.md").exists()
     assert not (ROOT / "docs" / "agent_rule_proposals" / "egan.md").exists()
-    assert not (RULES / rulebooks.PENDING).exists()
     rulebooks.reset()
     lock = rulebooks.check("egan.md")
     assert lock.ok, lock.reason

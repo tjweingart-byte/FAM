@@ -695,3 +695,4 @@ and `limit` = Lines.
 | 42223 | 32 | 702. A reworded search re-voiced a cached episode in the searcher's voice (2026-11-27) |
 | 42255 | 59 | 703. The original voice is out of the app (2026-11-27) |
 | 42314 | 80 | 704. Where you are is one box; Find your friends is out of sign-up; the Friends page is Instagram's (2026-11-27) |
+| 42394 | 82 | 705. Respellings worth a listen: flags, the owner's ear, and Higgins (2026-11-30) |

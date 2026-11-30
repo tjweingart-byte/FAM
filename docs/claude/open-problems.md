@@ -119,6 +119,18 @@
    > and leave famous names plain (`pronunciation.PLAIN`). **How to write or
    > edit a pronunciation is the `pronunciation` skill**
    > (`.claude/skills/pronunciation/SKILL.md`) - read it first.
+   > **Current (PROBLEMS.md §705, the owner: "it should not be able to
+   > correct it itself, but should flag the word on the admin page so we can
+   > hear and fix it ourselves"):** a respelling is **flagged, never fixed**
+   > (`pronounce_flags.py`). Code, the heard-back comparison (respelled
+   > against plain) and Higgins, the pronunciation agent, each say which
+   > respellings are worth a listen and why; none of them writes the
+   > lexicon. The admin's ear is the ruling: "Sounds right" retires every
+   > flag on that respelling for good, "Sounds wrong" keeps it under /admin's
+   > "Worth a listen" until it is edited or removed, and a flag, a read and
+   > a verdict all belong to one (name, respelling). Verdicts are what
+   > Higgins is shown and what the recogniser is measured against. Judge by
+   > "In a sentence", never the word alone.
 <!-- rule:op-voice-bank -->
 > **Current (PROBLEMS.md §703, at the owner's direction, 11.27):** the original voice - the recording every worker is built with, shown as "Ian" - is **not part of the bank** ("That was the original voice and should no longer be a part of the app"). The bank is its stored voices only: nothing lists, offers or draws the original. No voice named means the **house voice** (`voice_bank.house_slug`, the bank's oldest), under whose name that audio is kept. The last voice cannot be removed; the built-in recording speaks only while the bank is empty. Wherever "the default voice" is written below, read the house voice.
 > **Current (PROBLEMS.md §702, at the owner's direction, 11.27):** "the voice it was already made in" is asked of the episode the search will be *answered from*, not only its exact key: a reworded search served by a near match (`CACHE_VECTOR`) plays the voice the neighbour's audio is kept in (`app._served_keys`), and a cached episode with no audio kept is voiced in the voice beside its script (`voice_of`) before the listener's standing choice. Only a voice picked for that search (`voice_picked=1`) overrides it.

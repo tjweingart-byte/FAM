@@ -256,6 +256,10 @@
   .ghost.tiny { padding:3px 8px; font-size:11.5px; }
   /* What the voice was heard to say (§325). */
   .heard { grid-column:1 / -1; font-size:12px; color:var(--muted); }
+  .flag { grid-column:1 / -1; font-size:12px; color:var(--amber); }
+  .flag.wrong { color:var(--rose); }
+  .flag.right { color:var(--green); }
+  .sayacts .ghost.on { border-color:var(--ink); color:var(--ink); }
   .heard.matches { color:var(--green); }
   .heard.unsure { color:var(--amber); }
   .heard.differs { color:var(--rose); }
@@ -814,6 +818,12 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
         <div><b>Heard back from the voice</b><span id="hearState">Hear sends a name through the production voice exactly as an episode would, and a phoneme recogniser on the same card writes down what it heard. The match is an estimate - listen to the audio before changing anything.</span></div>
         <button class="go" id="hearAll" type="button">Hear every name</button>
       </div>
+      <div class="wikibar" id="flagBar">
+        <div><b>Worth a listen</b><span id="flagState">Finds the respellings most likely to be wrong, so you listen to those first. Nothing here changes a respelling: a flag is a reason to listen, and only what you hear decides. Sounds right clears a name for good; Sounds wrong keeps it here until you edit or remove it.</span></div>
+        <button class="go" id="flagRun" type="button" title="Code reads every respelling now: free, no voice, no model">Find them</button>
+        <button class="ghost" id="flagHear" type="button" title="The voice says each unheard name respelled and as spelled, and the recogniser hears both">Hear and compare</button>
+        <button class="ghost" id="flagAgent" type="button" title="Higgins, the pronunciation agent, reads the names he has not: a model call, a few cents">Ask Higgins</button>
+      </div>
       <div class="wikibar" id="capsBar">
         <div><b>Words in capitals</b><span id="capsState">NASCAR, NVIDIA, FBI: type one and hear it five ways - letters apart, dotted, the letters' names, as written and in ordinary case. The one the voice is handed today is marked. Which sounds smoothest decides how every word in capitals is said.</span></div>
         <form id="capsForm" class="capsform">
@@ -854,6 +864,7 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
       </form>
       <div class="chips" id="sayFilter">
         <button class="chip on" type="button" data-sayf="all">All</button>
+        <button class="chip" type="button" data-sayf="flagged">Worth a listen</button>
         <button class="chip" type="button" data-sayf="differs">Wikipedia differs</button>
         <button class="chip" type="button" data-sayf="unchecked">Not checked yet</button>
       </div>
@@ -2690,6 +2701,7 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
   function drawSay() {
     var rows = sayRows.filter(function (x) {
       var w = x.wikipedia;
+      if (sayFilter === "flagged") return x.flagged;
       if (sayFilter === "differs") return w && w.status === "differs";
       if (sayFilter === "unchecked") return !w;
       return true;
@@ -2706,22 +2718,77 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
       }
       return '<div class="vrow sayrow"><div class="sayname"><b>' + esc(x.name) + '</b> = <code>' + esc(x.say) + '</code> ' +
         '<span class="srctag ' + esc(x.source) + '">' + esc(sourceWord(x.source)) + '</span></div>' + wiki +
+        flagsHTML(x) +
         heardHTML(x.voice, heardAudio[x.name]) +
+        sentenceHTML(x.name) +
         waysHTML(x.name) +
         '<div class="sayacts"><button class="ghost tiny" type="button" data-hear="' + esc(x.name) + '">Hear</button> ' +
+        '<button class="ghost tiny" type="button" data-hear-sentence="' + esc(x.name) + '" title="In the sentence an episode last said it in - a word alone is where the voice garbles most">In a sentence</button> ' +
+        '<button class="ghost tiny' + (x.verdict === "right" ? " on" : "") + '" type="button" data-verdict="right" data-verdict-name="' + esc(x.name) + '"' + (x.verdict === "right" ? ' data-verdict-on="1"' : '') + '>Sounds right</button> ' +
+        '<button class="ghost tiny' + (x.verdict === "wrong" ? " on" : "") + '" type="button" data-verdict="wrong" data-verdict-name="' + esc(x.name) + '"' + (x.verdict === "wrong" ? ' data-verdict-on="1"' : '') + '>Sounds wrong</button> ' +
         '<button class="ghost tiny" type="button" data-ways="' + esc(x.name) + '" title="The respelling as the voice gets it now, and three spellings that might carry its stress">Hear 4 ways</button> ' +
         '<button class="ghost tiny" type="button" data-say-edit="' + esc(x.name) + '" data-say="' + esc(x.say) + '">Edit</button>' +
         ' <button class="ghost tiny" type="button" data-say-rm="' + esc(x.name) + '">Remove</button></div></div>';
     }).join("") : '<p class="sub">' + (sayRows.length ? "No names match this filter." : "No names on file yet.") + '</p>';
   }
+  // Worth a listen (§705): why code, the recogniser or Higgins flagged a
+  // respelling, and what you heard. A flag never changes a respelling.
+  var FLAG_BY = { code: "", heard: "Heard: ", agent: "Higgins: " };
+  var sentenceAudio = {};
+  function flagsHTML(x) {
+    var out = "";
+    if (x.verdict === "wrong") out += '<span class="flag wrong">You heard this wrong. Edit or remove it; it stays here until the respelling changes.</span>';
+    if (x.verdict === "right") out += '<span class="flag right">You heard this right.</span>';
+    if (x.verdict !== "right") (x.flags || []).forEach(function (f) {
+      out += '<span class="flag">' + esc(FLAG_BY[f.by] || "") + esc(f.text) + (f.why ? ' <span class="faint">' + esc(f.why) + '</span>' : '') + '</span>';
+    });
+    return out;
+  }
+  function sentenceHTML(name) {
+    var s = sentenceAudio[name];
+    return s ? '<span class="heard">In a sentence: “' + esc(s.sentence) + '”<audio controls src="' + esc(s.audio) + '"></audio></span>' : "";
+  }
+  var flagPoll = null;
+  function drawFlagging(f) {
+    f = f || {};
+    var c = f.counts || {}, h = f.heard || {}, a = f.agent || {}, k = f.calibration || {}, code = f.code || {};
+    $("sayFilter").children[1].innerHTML = 'Worth a listen <b>' + (c.flagged || 0) + '</b>';
+    $("flagHear").disabled = !!h.running;
+    $("flagAgent").disabled = !!a.running || !a.may_run;
+    $("flagAgent").title = a.may_run ? "Higgins reads the names he has not: a model call, a few cents" : "Higgins cannot read yet: " + (a.why_not || "off");
+    var parts = [];
+    if (code.at) parts.push("Code read " + code.read + " respellings " + when(code.at) + " and flagged " + code.flagged + ".");
+    if (h.running) parts.push("Hearing and comparing: " + h.done + " of " + h.total + "…");
+    else if (h.error) parts.push("Hearing stopped: " + h.error);
+    else if (h.finished) parts.push("Heard " + h.done + ", flagged " + h.flagged + ".");
+    if (a.running) parts.push("Higgins is reading: " + a.done + " of " + a.total + "…");
+    else if (a.error) parts.push("Higgins stopped: " + a.error);
+    else if (a.finished) parts.push("Higgins read " + a.done + " and flagged " + a.flagged + " ($" + (a.cost_usd || 0).toFixed(3) + ").");
+    else if (!a.may_run) parts.push("Higgins is not reading (" + (a.why_not || "off") + "); code and the recogniser flag without him.");
+    if (c.right || c.wrong) parts.push("You have heard " + ((c.right || 0) + (c.wrong || 0)) + ": " + (c.right || 0) + " right, " + (c.wrong || 0) + " wrong.");
+    if (k.judged) parts.push("The recogniser agreed with your ear on " + k.agreed + " of " + k.judged + ".");
+    if (parts.length) $("flagState").textContent = parts.join(" ");
+    if (flagPoll) { clearTimeout(flagPoll); flagPoll = null; }
+    if (h.running || a.running) flagPoll = setTimeout(loadSay, 5000);
+  }
+  function flagRun(body, btn) {
+    btn.disabled = true;
+    api("/api/admin/pronunciations/flags", body).then(function (r) {
+      if (body.agent && !r.agent_queued && r.agent_why_not) alert("Higgins cannot read yet: " + r.agent_why_not);
+      return loadSay();
+    }).catch(function (e) { alert(e.message); }).then(function () { btn.disabled = false; });
+  }
+  $("flagRun").addEventListener("click", function () { flagRun({}, $("flagRun")); });
+  $("flagHear").addEventListener("click", function () { flagRun({ hear: true }, $("flagHear")); });
+  $("flagAgent").addEventListener("click", function () { flagRun({ agent: true }, $("flagAgent")); });
   function drawWiki(st) {
     st = st || {};
     $("wikiAll").disabled = $("wikiAgain").disabled = !st.enabled || !!st.running;
     var counts = { differs: 0, unchecked: 0 };
     sayRows.forEach(function (x) { if (!x.wikipedia) counts.unchecked++; else if (x.wikipedia.status === "differs") counts.differs++; });
     var f = $("sayFilter").children;
-    f[1].innerHTML = 'Wikipedia differs <b>' + counts.differs + '</b>';
-    f[2].innerHTML = 'Not checked yet <b>' + counts.unchecked + '</b>';
+    f[2].innerHTML = 'Wikipedia differs <b>' + counts.differs + '</b>';
+    f[3].innerHTML = 'Not checked yet <b>' + counts.unchecked + '</b>';
     if (!st.enabled) { $("wikiState").textContent = "The Wikipedia look is off on this server (WIKIPEDIA=0), so names are not checked."; return; }
     if (st.running) $("wikiState").textContent = "Checking with Wikipedia: " + st.done + " of " + st.total + " names" + (st.applied ? ", " + st.applied + " corrected so far" : "") + "…";
     else if (st.finished) $("wikiState").textContent = "Last check " + when(st.finished) + ": " + st.last_done + " names, " + st.last_applied + " corrected. Model guesses Wikipedia disagrees with are replaced; yours are only shown beside it.";
@@ -2731,7 +2798,7 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
   function loadSay() {
     return api("/api/admin/pronunciations").then(function (v) {
       sayRows = v.pronunciations || [];
-      drawSay(); drawWiki(v.wikipedia); drawHearing(v.hearing);
+      drawSay(); drawWiki(v.wikipedia); drawHearing(v.hearing); drawFlagging(v.flagging);
     }).catch(function () {});
   }
   // Heard back from the voice (§325): what a phoneme recogniser heard the
@@ -2859,6 +2926,22 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
     var t = ev.target;
     var hear = t && t.getAttribute("data-hear");
     if (hear) { hearOne(t, hear, function () { loadSay(); }); return; }
+    var inSentence = t && t.getAttribute("data-hear-sentence");
+    if (inSentence) {
+      t.disabled = true; t.textContent = "Hearing…";
+      api("/api/admin/pronunciations/hear-sentence", { name: inSentence }).then(function (v) {
+        sentenceAudio[inSentence] = v; drawSay();
+      }).catch(function (e) { alert(e.message); t.disabled = false; t.textContent = "In a sentence"; });
+      return;
+    }
+    var said = t && t.getAttribute("data-verdict");
+    if (said) {
+      t.disabled = true;
+      // Pressing the one already chosen takes it back.
+      api("/api/admin/pronunciations/verdict", { name: t.getAttribute("data-verdict-name"), verdict: t.getAttribute("data-verdict-on") ? "" : said })
+        .then(loadSay).catch(function (e) { t.disabled = false; alert(e.message); });
+      return;
+    }
     var edit = t && t.getAttribute("data-say-edit");
     if (edit) { $("sayName").value = edit; $("saySay").value = t.getAttribute("data-say") || ""; $("saySay").focus(); return; }
     var ways = t && t.getAttribute("data-ways");

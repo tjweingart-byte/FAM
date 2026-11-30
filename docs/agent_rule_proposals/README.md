@@ -7,7 +7,23 @@ file, until the owner signs it. Nothing reads this folder at run time.
 
 ## Waiting now
 
-Nothing. Manifest version 9 - `egan.md`, a new agent, Egan (§580-§583) -
+**`higgins.md`, a new agent's (manifest version 10, PROBLEMS.md §705).**
+Higgins, the pronunciation agent: he reads the respellings on /admin's "How
+names are said" and flags the ones worth a listen. He changes none. The
+name is a placeholder - rename him before signing if you like, because the
+name is in the book and the book is what is signed.
+`docs/agent_rules/MANIFEST.pending.json` is version 9 with `higgins.md`
+added and nothing else changed.
+
+To activate him: sign as below, uploading `higgins.md`, `MANIFEST.json` and
+`MANIFEST.json.sig` to `docs/agent_rules/`. The session then verifies it,
+moves `pronunciation` from `PROPOSED` into `agents.names.AGENTS` and
+`agents.roster.ROSTER`, adds his tab to `docs/FAM_AGENTS.md` and his row to
+`docs/agent_rules/README.md`, and deletes the proposal and the pending
+manifest. He stays off until `AGENTS=1` and `PRONUNCIATION_AGENT=1`.
+Until then /admin flags from code and the recogniser alone, and says so.
+
+Before that: manifest version 9 - `egan.md`, a new agent, Egan (§580-§583) -
 was signed on 2026-11-13 on the owner's MacBook Air with
 `tools/sign_rulebooks.py` and uploaded with the book; the session verified
 it, registered him and deleted the proposal (§583).

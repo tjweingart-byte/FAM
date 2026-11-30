@@ -485,6 +485,35 @@ class VoiceBank:
                        score    REAL,
                        verdict  TEXT NOT NULL DEFAULT ''
                    )""")
+            # Respellings worth a listen (§705, `pronounce_flags.py`): what
+            # code, the heard-back check and Higgins each said about one
+            # name's respelling. A row counts only while `say` is still the
+            # name's respelling; `flag` 0 is "read, and nothing found".
+            # Nothing here changes how a name is said.
+            conn.execute(
+                """CREATE TABLE IF NOT EXISTS pronunciation_flags (
+                       name   TEXT NOT NULL,
+                       by     TEXT NOT NULL,
+                       say    TEXT NOT NULL,
+                       flag   INTEGER NOT NULL DEFAULT 0,
+                       reason TEXT NOT NULL DEFAULT '',
+                       why    TEXT NOT NULL DEFAULT '',
+                       at     REAL NOT NULL,
+                       PRIMARY KEY (name, by)
+                   )""")
+            # What an admin's own ear said of one respelling (§705): the only
+            # ruling there is, and what the checks are measured against.
+            conn.execute(
+                """CREATE TABLE IF NOT EXISTS pronunciation_verdicts (
+                       name      TEXT NOT NULL,
+                       say       TEXT NOT NULL,
+                       voiced    TEXT NOT NULL DEFAULT '',
+                       verdict   TEXT NOT NULL,
+                       heard_say TEXT NOT NULL DEFAULT '',
+                       machine   TEXT NOT NULL DEFAULT '',
+                       at        REAL NOT NULL,
+                       PRIMARY KEY (name, say)
+                   )""")
 
     def _conn(self) -> sqlite3.Connection:
         conn = getattr(self._local, "conn", None)
@@ -687,6 +716,44 @@ class VoiceBank:
             "SELECT word, at, sent, expected, heard, heard_say, score, verdict"
             " FROM voice_checks").fetchall()
         cols = ("word", "at", "sent", "expected", "heard", "heard_say", "score", "verdict")
+        return [dict(zip(cols, r)) for r in rows]
+
+    # -- respellings worth a listen, and what an admin heard (§705) ---------
+
+    def keep_flag(self, name: str, by: str, say: str, flag: bool,
+                  reason: str = "", why: str = "") -> None:
+        self._conn().execute(
+            "INSERT OR REPLACE INTO pronunciation_flags (name, by, say, flag,"
+            " reason, why, at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (name[:60], by[:20], say[:120], 1 if flag else 0, reason[:40],
+             why[:300], time.time()))
+
+    def pronunciation_flags(self) -> list[dict]:
+        rows = self._conn().execute(
+            "SELECT name, by, say, flag, reason, why, at"
+            " FROM pronunciation_flags").fetchall()
+        cols = ("name", "by", "say", "flag", "reason", "why", "at")
+        return [dict(zip(cols, r)) for r in rows]
+
+    def keep_verdict(self, name: str, say: str, voiced: str, verdict: str,
+                     heard_say: str = "", machine: str = "") -> None:
+        self._conn().execute(
+            "INSERT OR REPLACE INTO pronunciation_verdicts (name, say, voiced,"
+            " verdict, heard_say, machine, at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (name[:60], say[:120], voiced[:160], verdict[:20], heard_say[:160],
+             machine[:20], time.time()))
+
+    def forget_verdict(self, name: str, say: str) -> bool:
+        cur = self._conn().execute(
+            "DELETE FROM pronunciation_verdicts WHERE name = ? AND say = ?",
+            (name, say))
+        return bool(cur.rowcount)
+
+    def pronunciation_verdicts(self) -> list[dict]:
+        rows = self._conn().execute(
+            "SELECT name, say, voiced, verdict, heard_say, machine, at"
+            " FROM pronunciation_verdicts ORDER BY at DESC").fetchall()
+        cols = ("name", "say", "voiced", "verdict", "heard_say", "machine", "at")
         return [dict(zip(cols, r)) for r in rows]
 
     def forget_pronunciation(self, name: str) -> bool:
