@@ -6373,7 +6373,7 @@ async def admin_hear_pronunciation(req: HearRequest, request: Request) -> dict:
 class FlagRunRequest(BaseModel):
     #: Also hear the unheard names, respelled and as spelled (the voice).
     hear: bool = False
-    #: Also have Higgins read the names he has not (a model, a few cents).
+    #: Also have Hermione read the names it has not (a model, a few cents).
     agent: bool = False
 
 
@@ -6387,7 +6387,7 @@ class VerdictRequest(BaseModel):
 async def admin_flag_pronunciations(req: FlagRunRequest, request: Request) -> dict:
     """Find the respellings worth a listen (§705, `pronounce_flags.py`):
     code reads every one now; `hear` and `agent` start the voice's and
-    Higgins's reads in the background. Changes no respelling."""
+    Hermione's reads in the background. Changes no respelling."""
     _require_admin(request)
     import pronounce_flags
 

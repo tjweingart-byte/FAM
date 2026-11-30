@@ -42391,7 +42391,7 @@ all - is unseen until somebody types on a deployment with
 `OPEN_METEO_API_KEY`. The Swift was not compiled on this machine; the iOS
 workflow builds it on push.
 
-## 705. Respellings worth a listen: flags, the owner's ear, and Higgins (2026-11-30)
+## 705. Respellings worth a listen: flags, the owner's ear, and Hermione (2026-11-30)
 
 **What was asked.** Mispronunciations "are still coming up intermittently,
 but they are random and it's a hard problem to solve all at once"; then: an
@@ -42425,12 +42425,12 @@ lexicon's or the bank's writers, and a test reads the file for them:
   the recogniser hears both. Flagged when the plain spelling was heard as
   close to what was meant, or the respelling was heard differently. 150
   names a run, the least trusted source first.
-- **agent**: Higgins (role `pronunciation`, Haiku 5.5, 20 names a call, 20
-  calls a run), through `agents/models.py`. He is given each name's
+- **agent**: Hermione (role `pronunciation`, Haiku 5.5, 20 names a call, 20
+  calls a run), through `agents/models.py`. It is given each name's
   respelling, voiced form, source, the dictionary's and Wikipedia's
   readings, what the recogniser heard, the sentence it was met in
   (`script`: the writer's words, never a query) and the owner's last 80
-  verdicts (`teaching`). His answer is a flag, a reason from a closed list
+  verdicts (`teaching`). Its answer is a flag, a reason from a closed list
   and one sentence; the schema has no field for a respelling, and code
   sends back an answer that writes one, misses a name or adds one.
 
@@ -42445,18 +42445,22 @@ sentence** plays a name in the sentence an episode last said it in (else
 the carrier): the skill's lesson that a word alone is where this voice
 garbles most (§679).
 
-**Waiting for the signature.** As Egan did (§580): `higgins.md` is in
-`docs/agent_rule_proposals/`, `MANIFEST.pending.json` is version 9 plus his
-book, he is in `names.PROPOSED` and `roster.PROPOSED`, and the model layer
-refuses his calls as not an agent. Until the owner signs, and then sets
-`AGENTS=1` and `PRONUNCIATION_AGENT=1`, the Ask Higgins button is disabled
-and says why; code and the recogniser flag without him. "Higgins" is a
-placeholder for the owner to rename before signing.
+**Waiting for the signature.** As Egan did (§580): `hermione.md` is in
+`docs/agent_rule_proposals/`, `MANIFEST.pending.json` is version 9 plus its
+book, it is in `names.PROPOSED` and `roster.PROPOSED`, and the model layer
+refuses its calls as not an agent. Until the owner signs, and then sets
+`AGENTS=1` and `PRONUNCIATION_AGENT=1`, the Ask Hermione button is disabled
+and says why; code and the recogniser flag without it.
+
+**Named by the owner** (2026-11-30): Hermione, first built as "Higgins".
+The owner also read the drafted rules and let "never" 2 stand - no
+respelling of its own, not even as a suggestion - "but tentatively": it is
+the rule to revisit once its flags have been heard against.
 
 **The rule** is added to `[op-voice]`'s full text rather than given a line
 of its own: `CLAUDE.md` had 13 bytes of its budget left.
 
-**Cost.** Estimated, not measured: about 15 cents for Higgins to read
+**Cost.** Estimated, not measured: about 15 cents for Hermione to read
 1,800 names on Haiku 5.5, and three to five hours of the always-on worker
 for the heard pass.
 
@@ -42464,8 +42468,8 @@ for the heard pass.
 no longer assumes nobody is waiting.
 
 **Not verified.** Nothing here was heard: this container has no GPU, so
-the heard pass and In a sentence ran only against a stand-in voice. Higgins
-has never been called - no key here and he is unsigned - so whether Haiku's
+the heard pass and In a sentence ran only against a stand-in voice. Hermione
+has never been called - no key here and it is unsigned - so whether Haiku's
 flags are any good against the owner's ear is unknown, and is exactly what
 the verdicts will show. The code checks were run on eight names from the
 skill's tables, not on the production list; how many of its 1,800 rows they

@@ -151,12 +151,12 @@ ROSTER: dict = {a.role: a for a in (
 
 
 #: Agents built and waiting for the owner's signature (`names.PROPOSED`,
-#: §580), ready to join `ROSTER` with the signed book. Higgins (§705) waits.
+#: §580), ready to join `ROSTER` with the signed book. Hermione (§705) waits.
 PROPOSED: dict = {a.role: a for a in (
     _agent("pronunciation",
            "For the respellings on /admin's list: which ones a person should "
            "listen to, and why, from what code and the recogniser found and what "
-           "the owner has heard; he changes none",
+           "the owner has heard; it changes none",
            ("read respellings",), (BACKGROUND,), "monitor",
            ((BACKGROUND, "pronunciation_timeout_seconds", "pronunciation_max_tokens"),),
            "/admin flags respellings from code and the recogniser alone",

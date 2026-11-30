@@ -1,4 +1,4 @@
-# Higgins (pronunciation) - rule book
+# Hermione (pronunciation) - rule book
 
 Draft v1, 2026-11-30. The owner holds the governing copy outside Claude.
 You also follow every rule in `every-agent.md`.

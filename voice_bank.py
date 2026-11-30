@@ -486,7 +486,7 @@ class VoiceBank:
                        verdict  TEXT NOT NULL DEFAULT ''
                    )""")
             # Respellings worth a listen (§705, `pronounce_flags.py`): what
-            # code, the heard-back check and Higgins each said about one
+            # code, the heard-back check and Hermione each said about one
             # name's respelling. A row counts only while `say` is still the
             # name's respelling; `flag` 0 is "read, and nothing found".
             # Nothing here changes how a name is said.

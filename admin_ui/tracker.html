@@ -822,7 +822,7 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
         <div><b>Worth a listen</b><span id="flagState">Finds the respellings most likely to be wrong, so you listen to those first. Nothing here changes a respelling: a flag is a reason to listen, and only what you hear decides. Sounds right clears a name for good; Sounds wrong keeps it here until you edit or remove it.</span></div>
         <button class="go" id="flagRun" type="button" title="Code reads every respelling now: free, no voice, no model">Find them</button>
         <button class="ghost" id="flagHear" type="button" title="The voice says each unheard name respelled and as spelled, and the recogniser hears both">Hear and compare</button>
-        <button class="ghost" id="flagAgent" type="button" title="Higgins, the pronunciation agent, reads the names he has not: a model call, a few cents">Ask Higgins</button>
+        <button class="ghost" id="flagAgent" type="button" title="Hermione, the pronunciation agent, reads the names it has not: a model call, a few cents">Ask Hermione</button>
       </div>
       <div class="wikibar" id="capsBar">
         <div><b>Words in capitals</b><span id="capsState">NASCAR, NVIDIA, FBI: type one and hear it five ways - letters apart, dotted, the letters' names, as written and in ordinary case. The one the voice is handed today is marked. Which sounds smoothest decides how every word in capitals is said.</span></div>
@@ -2731,9 +2731,9 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
         ' <button class="ghost tiny" type="button" data-say-rm="' + esc(x.name) + '">Remove</button></div></div>';
     }).join("") : '<p class="sub">' + (sayRows.length ? "No names match this filter." : "No names on file yet.") + '</p>';
   }
-  // Worth a listen (§705): why code, the recogniser or Higgins flagged a
+  // Worth a listen (§705): why code, the recogniser or Hermione flagged a
   // respelling, and what you heard. A flag never changes a respelling.
-  var FLAG_BY = { code: "", heard: "Heard: ", agent: "Higgins: " };
+  var FLAG_BY = { code: "", heard: "Heard: ", agent: "Hermione: " };
   var sentenceAudio = {};
   function flagsHTML(x) {
     var out = "";
@@ -2755,16 +2755,16 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
     $("sayFilter").children[1].innerHTML = 'Worth a listen <b>' + (c.flagged || 0) + '</b>';
     $("flagHear").disabled = !!h.running;
     $("flagAgent").disabled = !!a.running || !a.may_run;
-    $("flagAgent").title = a.may_run ? "Higgins reads the names he has not: a model call, a few cents" : "Higgins cannot read yet: " + (a.why_not || "off");
+    $("flagAgent").title = a.may_run ? "Hermione reads the names it has not: a model call, a few cents" : "Hermione cannot read yet: " + (a.why_not || "off");
     var parts = [];
     if (code.at) parts.push("Code read " + code.read + " respellings " + when(code.at) + " and flagged " + code.flagged + ".");
     if (h.running) parts.push("Hearing and comparing: " + h.done + " of " + h.total + "…");
     else if (h.error) parts.push("Hearing stopped: " + h.error);
     else if (h.finished) parts.push("Heard " + h.done + ", flagged " + h.flagged + ".");
-    if (a.running) parts.push("Higgins is reading: " + a.done + " of " + a.total + "…");
-    else if (a.error) parts.push("Higgins stopped: " + a.error);
-    else if (a.finished) parts.push("Higgins read " + a.done + " and flagged " + a.flagged + " ($" + (a.cost_usd || 0).toFixed(3) + ").");
-    else if (!a.may_run) parts.push("Higgins is not reading (" + (a.why_not || "off") + "); code and the recogniser flag without him.");
+    if (a.running) parts.push("Hermione is reading: " + a.done + " of " + a.total + "…");
+    else if (a.error) parts.push("Hermione stopped: " + a.error);
+    else if (a.finished) parts.push("Hermione read " + a.done + " and flagged " + a.flagged + " ($" + (a.cost_usd || 0).toFixed(3) + ").");
+    else if (!a.may_run) parts.push("Hermione is not reading (" + (a.why_not || "off") + "); code and the recogniser flag without it.");
     if (c.right || c.wrong) parts.push("You have heard " + ((c.right || 0) + (c.wrong || 0)) + ": " + (c.right || 0) + " right, " + (c.wrong || 0) + " wrong.");
     if (k.judged) parts.push("The recogniser agreed with your ear on " + k.agreed + " of " + k.judged + ".");
     if (parts.length) $("flagState").textContent = parts.join(" ");
@@ -2774,7 +2774,7 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
   function flagRun(body, btn) {
     btn.disabled = true;
     api("/api/admin/pronunciations/flags", body).then(function (r) {
-      if (body.agent && !r.agent_queued && r.agent_why_not) alert("Higgins cannot read yet: " + r.agent_why_not);
+      if (body.agent && !r.agent_queued && r.agent_why_not) alert("Hermione cannot read yet: " + r.agent_why_not);
       return loadSay();
     }).catch(function (e) { alert(e.message); }).then(function () { btn.disabled = false; });
   }

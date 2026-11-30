@@ -20,16 +20,16 @@ Three readers flag, each under its own name (`BY`):
   spelling was heard as close. Bare words only: in a sentence the recogniser
   hears the sentence, so the *listening* is in a sentence
   (`hear_in_sentence`) and the *scoring* is not.
-* **agent** - Higgins (role `pronunciation`, `docs/agent_rule_proposals/
-  higgins.md` until the owner signs it), one call per batch of names through
-  `agents/models.py`. He reads what code and the recogniser found, the
+* **agent** - Hermione (role `pronunciation`, `docs/agent_rule_proposals/
+  hermione.md` until the owner signs it), one call per batch of names through
+  `agents/models.py`. It reads what code and the recogniser found, the
   sentence the name was met in and every verdict the owner has given, and
-  says which to listen to and why, from a closed list of reasons. His answer
+  says which to listen to and why, from a closed list of reasons. Its answer
   has no field for a respelling and one that suggests one is sent back.
 
 **The owner's verdict is the ruling** (`verdict`): "right" retires every
 flag on that respelling for good; "wrong" keeps it in the queue until the
-respelling changes. Verdicts are also what Higgins learns from, and what
+respelling changes. Verdicts are also what Hermione learns from, and what
 the recogniser's thresholds are measured against (`calibration`).
 
 A flag, a read and a verdict all belong to one (name, respelling): when the
@@ -54,7 +54,7 @@ RIGHT, WRONG = "right", "wrong"
 VERDICTS = (RIGHT, WRONG)
 
 #: Why a respelling is worth a listen: the one vocabulary code, the heard
-#: check and Higgins share, each with the sentence /admin shows.
+#: check and Hermione share, each with the sentence /admin shows.
 REASONS = {
     # code
     "dictionary_same": "An everyday dictionary word, and the respelling says the "
@@ -74,7 +74,7 @@ REASONS = {
     "heard_differs": "The recogniser heard the voice say something else.",
     "plain_as_close": "The recogniser heard the plain spelling as close to what "
                       "was meant as the respelling.",
-    # Higgins
+    # Hermione
     "ordinary_word": "An ordinary English word or a famous name English already "
                      "spells as it is said.",
     "wrong_sound": "The letters the voice is handed would be read as a different "
@@ -376,20 +376,20 @@ async def hear_in_sentence(name: str, cache=None) -> dict:
 
 
 # --------------------------------------------------------------------------
-# Higgins
+# Hermione
 # --------------------------------------------------------------------------
 
 AGENT = "pronunciation"
-AGENT_NAME = "Higgins"
-RULE_BOOK = "higgins.md"
+AGENT_NAME = "Hermione"
+RULE_BOOK = "hermione.md"
 TASK = "read respellings"
 #: Names a call, and calls a run: 400 names for a few cents on Haiku.
 BATCH = 20
 CALLS_PER_RUN = 20
-#: The owner's verdicts he is shown, newest first.
+#: The owner's verdicts it is shown, newest first.
 TEACHING_VERDICTS = 80
 
-#: The task's fixed instructions, after the preamble and his rule books.
+#: The task's fixed instructions, after the preamble and its rule books.
 INSTRUCTIONS = """FAM's voice reads English spelling and nothing else. A hard name is
 respelled before it is spoken, and the respelling's syllables are joined into
 one word: the "voiced form" is the exact letters the voice is handed. Each
@@ -426,7 +426,7 @@ try:
         why: str = Field(..., max_length=300)
 
     class Review(BaseModel):
-        """Higgins's answer for one batch of names."""
+        """Hermione's answer for one batch of names."""
         model_config = ConfigDict(extra="forbid")
         findings: list[Finding]
 except ImportError:  # pragma: no cover - pydantic is a dependency
@@ -437,7 +437,7 @@ _RESPELLING = re.compile(r"\b[A-Za-z]+(?:-[A-Za-z]+)+\b")
 
 
 def agent_status() -> dict:
-    """Whether Higgins may read now, and why not, in /admin's words."""
+    """Whether Hermione may read now, and why not, in /admin's words."""
     from agents import names, roster
 
     if AGENT not in names.AGENTS:
@@ -456,7 +456,7 @@ def _line(text: str, limit: int) -> str:
 
 
 def material(rows: list[dict], teaching: Iterable[dict] = ()) -> tuple:
-    """What Higgins reads: the names with what FAM's code and the recogniser
+    """What Hermione reads: the names with what FAM's code and the recogniser
     found (`evidence`), the sentences they were met in (`script` - the
     writer's words, never a listener's: a query is never among them) and the
     owner's verdicts (`teaching`). `rows` carry `name`, `say`, `source` and
@@ -487,7 +487,7 @@ def material(rows: list[dict], teaching: Iterable[dict] = ()) -> tuple:
 
 
 def request(rows: list[dict], teaching: Iterable[dict] = ()):
-    """Higgins's one call for a batch, through `agents/models.py`."""
+    """Hermione's one call for a batch, through `agents/models.py`."""
     import config
     from agents import models
 
@@ -501,11 +501,11 @@ def request(rows: list[dict], teaching: Iterable[dict] = ()):
 
 
 def refused(rows: list[dict], review) -> str:
-    """Why code sends his answer back, "" when it stands."""
+    """Why code sends its answer back, "" when it stands."""
     given = {r["name"]: r for r in rows}
     seen = [f.name for f in review.findings]
     if sorted(seen) != sorted(given):
-        return "his answer does not cover exactly the names given, each once"
+        return "its answer does not cover exactly the names given, each once"
     for f in review.findings:
         if f.flag != (f.reason not in NOT_FLAGS):
             return f"{f.name}: a flag needs a reason from the list, and no flag needs fine or unsure"
@@ -516,7 +516,7 @@ def refused(rows: list[dict], review) -> str:
             word = m.group(0)
             if word.lower() in ours or word == word.lower() or word.istitle():
                 continue  # the row's own, or an ordinary hyphenated word
-            return f"{f.name}: his sentence writes a respelling ({word}); he flags, a person fixes"
+            return f"{f.name}: its sentence writes a respelling ({word}); it flags, a person fixes"
     return ""
 
 
@@ -545,8 +545,8 @@ def _evidence_rows(bank, rows: list[dict], cache=None) -> list[dict]:
 
 
 async def read_batch(bank, rows: list[dict], teaching: list, ask=None) -> tuple:
-    """One batch: his call, and one retry when code sends his answer back.
-    Returns `(flagged, dollars, why_not)`; keeps nothing unless his answer
+    """One batch: its call, and one retry when code sends its answer back.
+    Returns `(flagged, dollars, why_not)`; keeps nothing unless its answer
     stands. Never raises but cancellation."""
     dollars = 0.0
     try:
@@ -581,9 +581,9 @@ async def read_batch(bank, rows: list[dict], teaching: list, ask=None) -> tuple:
 
 
 def read_in_background(bank, cache=None, ask=None) -> int:
-    """Have Higgins read the names he has not, least trusted first: at most
+    """Have Hermione read the names it has not, least trusted first: at most
     `CALLS_PER_RUN` calls of `BATCH` names. Returns how many were queued; 0
-    when a run is going or nothing is left. Stops at the first batch he
+    when a run is going or nothing is left. Stops at the first batch it
     cannot answer and says why."""
     state = STATE["agent"]
     wanted = _unread(bank, AGENT_BY)[:BATCH * CALLS_PER_RUN]

@@ -38,11 +38,11 @@ AGENTS: dict[str, tuple[str, str, str, tuple[str, ...]]] = {
 #: the signed folder would hold every agent. Until it moves into `AGENTS`, in
 #: the commit that brings its signed book, `agents/models.py` refuses its
 #: calls (not an agent) and its work runs in code, as it did before. Egan
-#: was signed in §583; Higgins (§705) waits now.
+#: was signed in §583; Hermione (§705) waits now.
 PROPOSED: dict[str, tuple[str, str, str, tuple[str, ...]]] = {
-    # Higgins, the pronunciation agent (§705, `pronounce_flags.py`): flags
+    # Hermione, the pronunciation agent (§705, `pronounce_flags.py`): flags
     # respellings worth a listen on /admin, and changes none.
-    "pronunciation": ("Higgins", "higgins.md", "pronunciation_agent",
+    "pronunciation": ("Hermione", "hermione.md", "pronunciation_agent",
                       ("pronunciation_model",)),
 }
 
