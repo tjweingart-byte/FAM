@@ -397,5 +397,7 @@ def test_episode_meta_computes_the_key_once(monkeypatch):
     assert meta == {"thread": "next", "title": "Bonds", "title_final": True,
                     "summary": "What moves them.", "explicit": False,
                     # §696: the brief's subject, while its live track lasts.
-                    "subject": ""}
+                    "subject": "",
+                    # §705: the episode's other loose ends, beside the thread.
+                    "threads": []}
     assert len(calls) == 1
