@@ -2221,6 +2221,13 @@ class Settings:
     outreach_agent: bool = field(
         default_factory=lambda: os.environ.get("OUTREACH_AGENT", "0")
         not in ("0", "false", "False", ""))
+    # Hermione, the pronunciation agent (§707, /admin's "How names are
+    # said"): flags respellings worth a listen and changes none. Waiting for
+    # the owner's signature on its rule book: until it is signed its calls
+    # are refused whatever this says, and code and the recogniser flag alone.
+    pronunciation_agent: bool = field(
+        default_factory=lambda: os.environ.get("PRONUNCIATION_AGENT", "0")
+        not in ("0", "false", "False", ""))
     # **Each agent's model, its own setting** (§346, the owner's decisions of
     # 2026-10-30): `vendor:model-id`, an exact model and never a moving
     # alias, and never `MODEL` - an empty value means the agent makes no
@@ -2284,6 +2291,9 @@ class Settings:
     outreach_model: str = field(
         default_factory=lambda: os.environ.get(
             "OUTREACH_MODEL", "anthropic:claude-haiku-5-5").strip())
+    pronunciation_model: str = field(
+        default_factory=lambda: os.environ.get(
+            "PRONUNCIATION_MODEL", "anthropic:claude-haiku-5-5").strip())
     # **The rule-book lock** (§348, `agents/rulebooks.py`). Where the rule
     # books are read from (empty: `docs/agent_rules/`), the owner's public
     # key (always the committed `docs/agent_rules/owner.pub`, whatever
@@ -2463,6 +2473,10 @@ class Settings:
     # pressed a button; one retry when code sends his answer back.
     outreach_timeout_seconds: float = _env_float("OUTREACH_TIMEOUT_SECONDS", 45.0)
     outreach_max_tokens: int = _env_int("OUTREACH_MAX_TOKENS", 1200)
+    # Hermione reads twenty respellings a call (§707): nobody waits on it, an
+    # admin pressed a button; one retry when code sends its answer back.
+    pronunciation_timeout_seconds: float = _env_float("PRONUNCIATION_TIMEOUT_SECONDS", 60.0)
+    pronunciation_max_tokens: int = _env_int("PRONUNCIATION_MAX_TOKENS", 3000)
     # **Keith's usage monitors** (§483, keith.md "always" 6): the owner's
     # monthly budget per service in dollars, "runpod=300,anthropic=200".
     # Empty: the spend is shown with no share of anything. A warning at

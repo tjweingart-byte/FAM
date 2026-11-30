@@ -104,7 +104,7 @@ final class NowPlayingModel: ObservableObject {
     @Published private(set) var title = ""
     @Published private(set) var explicit = false
     @Published private(set) var thread = ""
-    /// The episode's other loose ends (§705), beside `thread` and off the
+    /// The episode's other loose ends (§708), beside `thread` and off the
     /// same `/api/next` answer (`episodeThreads`).
     @Published private(set) var threads: [String] = []
     @Published private(set) var picture: URL?

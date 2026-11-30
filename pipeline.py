@@ -372,7 +372,7 @@ class GenerationStats:
     #: would ask for. Drives the one-tap suggestion in Go Deeper; empty when
     #: the model named none.
     thread: str = ""
-    #: The episode's other loose ends (§705), for Go Deeper beside `thread`.
+    #: The episode's other loose ends (§708), for Go Deeper beside `thread`.
     threads: tuple = ()
     #: What this episode consumed. Copied off ScriptNotes when generation
     #: finishes, because `stats` is the object that reaches the endpoint and
@@ -1191,7 +1191,7 @@ class PodcastPipeline:
             return out
         if self.cache:
             out["thread"] = self.cache.thread(key) or ""
-            # The other ways down (§705), for Go Deeper's further chips.
+            # The other ways down (§708), for Go Deeper's further chips.
             out["threads"] = list(getattr(self.cache, "threads", lambda _k: ())(key) or ())
             stored = getattr(self.cache, "title", lambda _k: "")(key)
             if stored:

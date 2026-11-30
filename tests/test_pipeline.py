@@ -885,7 +885,7 @@ def test_the_next_line_is_a_prediction_the_script_never_hints_at():
 
     It is read off what the episode covered and the script is explicitly
     barred from gesturing at it, which is what the listener was hearing as a
-    tease. Since §705 (the owner) it is the way down - a narrower thing the
+    tease. Since §708 (the owner) it is the way down - a narrower thing the
     episode touched in passing - not the likeliest next question, which
     usually led back across the same ground.
     """

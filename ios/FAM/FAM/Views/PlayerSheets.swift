@@ -31,7 +31,7 @@ struct GoDeeperSheet: View {
     @State private var typed = ""
     @State private var minutes: Double = 1.5
     @State private var baseThread = ""
-    /// A shared episode's other loose ends (§705), off the same answer.
+    /// A shared episode's other loose ends (§708), off the same answer.
     @State private var baseThreads: [String] = []
     /// The AI question is up over the sheet (`withAiConsent`): one ask at a time.
     @State private var asking = false
@@ -55,7 +55,7 @@ struct GoDeeperSheet: View {
     private static let lengths: [Double] = [1, 1.5, 2, 3, 4, 5]
 
     private var thread: String { base == nil ? now.thread : baseThread }
-    /// The other ways down (`goDeeperThreads`, §705): only beside the
+    /// The other ways down (`goDeeperThreads`, §708): only beside the
     /// episode's own NEXT line, never the lead again, at most three.
     private var otherThreads: [String] {
         guard !thread.isEmpty else { return [] }

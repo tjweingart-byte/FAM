@@ -1702,7 +1702,7 @@
   .deeper-len{ transition:background-color var(--dur-colour) var(--ease-out), border-color var(--dur-colour) var(--ease-out),
     color var(--dur-colour) var(--ease-out); }
   .deeper-chip .chip-line{ display:block; }
-  /* The episode's other loose ends (§705): more ways down, quieter than the
+  /* The episode's other loose ends (§708): more ways down, quieter than the
      lead chip - a hairline instead of copper, one line each. */
   .deeper-threads{ display:flex; flex-direction:column; gap:6px; margin:-4px 0 10px; }
   .deeper-threads:empty{ display:none; }
@@ -6060,7 +6060,7 @@
           <div class="modal-title">Go deeper</div>
           <div class="gc-label" style="margin-bottom:8px;">Ask a follow-up, or steer where this goes next</div>
           <button class="deeper-chip" id="goDeeperSuggestion" style="display:none;" onclick="useThreadSuggestion()"></button>
-          <!-- The episode's other loose ends (§705): more ways down. -->
+          <!-- The episode's other loose ends (§708): more ways down. -->
           <div class="deeper-threads" id="goDeeperThreads"></div>
           <input class="modal-input" id="goDeeperInput" data-enter="goDeeperGo" type="text" autocomplete="off" autocorrect="on" autocapitalize="sentences" spellcheck="true" data-autocorrect placeholder="Or type your own follow-up">
           <!-- How long the follow-up runs. Chosen here rather than inherited
@@ -12161,7 +12161,7 @@
   // response headers have gone - so it is fetched separately, from the cache,
   // at no token cost. Missing is normal and falls back to the empty field.
   var episodeThread = "";
-  //: The episode's other loose ends (`threads`, §705): Go Deeper offers them
+  //: The episode's other loose ends (`threads`, §708): Go Deeper offers them
   //: under the lead suggestion, so the listener picks which way down.
   var episodeThreads = [];
   //: The episode's own name, off the model's trailing `<<TITLE:>>` line. Read

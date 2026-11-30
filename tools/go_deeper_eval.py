@@ -1,4 +1,4 @@
-"""Does Go Deeper go deeper? Write episode-and-follow-up pairs and measure (§705).
+"""Does Go Deeper go deeper? Write episode-and-follow-up pairs and measure (§708).
 
     python tools/go_deeper_eval.py                       # the default questions, 2 min
     python tools/go_deeper_eval.py --minutes 3 --questions "why the fed held rates" "how mrna vaccines work"
@@ -6,7 +6,7 @@
     python tools/go_deeper_eval.py --score parent.txt child.txt   # free: score two scripts you have
 
 A tester heard a Go Deeper as "just rephrasing what it said in the previous
-episode" (§693), and §705 changed four things: the `<<NEXT:>>` line names a
+episode" (§693), and §708 changed four things: the `<<NEXT:>>` line names a
 narrower thing the episode touched in passing, `<<THREADS:>>` offers more of
 them, the follow-up's search puts the parent's own articles last, and
 `RetellGuard` drops a sentence that tells the parent again. None of it had

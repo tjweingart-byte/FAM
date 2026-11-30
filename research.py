@@ -1029,7 +1029,7 @@ def _address(url: str) -> str:
 
 
 def put_seen_last(results, seen) -> list:
-    """`results` with the articles in `seen` moved to the end (§705).
+    """`results` with the articles in `seen` moved to the end (§708).
 
     A Go Deeper's search lands near its parent's subject and finds the same
     articles, and a writer handed the same articles can only tell them again.
@@ -1230,7 +1230,7 @@ def _retrieve_blocking(query: str, num_results: int, packet_sources: int,
     results = within_window(results, recency_days)
     if must_name:
         results = names_place(results, must_name)
-    # A Go Deeper's parent's own articles last (§705).
+    # A Go Deeper's parent's own articles last (§708).
     results = put_seen_last(results, seen)
     import provenance as provenance_mod
 
@@ -1730,7 +1730,7 @@ async def retrieve(query: str, backend: Optional[str] = None,
     live_domain = str(getattr(brief, "live_domain", "") or "")
     include_domains = tuple(overrides.get("include_domains", ()) or ())
     must_name = str(overrides.get("must_name", "") or "")
-    # The articles a Go Deeper's parent was written from, put last (§705).
+    # The articles a Go Deeper's parent was written from, put last (§708).
     seen = tuple(overrides.get("seen", ()) or ())
     # **The tapped story's own outlets, beside the main search** (§267).
     # Started first and never awaited for longer than the rest of this
