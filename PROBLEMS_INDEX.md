@@ -701,3 +701,4 @@ and `limit` = Lines.
 | 42631 | 74 | 708. Made for you inside the chosen topics: the subject next door, labels, rows, and a question from listening (2026-11-30) |
 | 42705 | 42 | 709. A followed company's ticker joins Tiingo's sweep (2026-11-30) |
 | 42747 | 32 | 710. A followed company: smaller moves for its followers, larger ones said plainly (2026-11-30) |
+| 42779 | 87 | 711. The branch double-checked: §705-§710 reviewed (2026-11-30) |

@@ -3968,8 +3968,9 @@ def subject_shelves(interests: Iterable[str], raised: list, why_watched: dict,
     for subject in chosen_subjects(interests):
         if len(out) >= SHELF_COUNT:
             break
-        own_kin = chosen_kin([subject.interest])
-        own_kin = {t: l for t, l in own_kin.items() if l == subject.label}
+        own_kin = {near: subject.label for tag in subject.tags
+                   for near in ([tag] + lineage(tag)[:1])
+                   if near and near not in TAG_LABELS}
         tiles = [t for t in raised if why_watched.get(t.id) == subject.label
                  and t.id not in taken]
         named, near = [], []
@@ -4026,7 +4027,8 @@ def listening_suggestion(events: Iterable[Event], interests: Iterable[str],
     counts: dict = {}
     labels: dict = {}
     for event in events:
-        if event.kind not in ("play", "complete", "search"):
+        # Heard, not asked about: the card says "played".
+        if event.kind not in ("play", "complete"):
             continue
         if now - event.at > HALF_LIFE or not (event.text or event.topic_id):
             continue
@@ -4035,6 +4037,13 @@ def listening_suggestion(events: Iterable[Event], interests: Iterable[str],
         subjects: dict = {}
         for full, node in teams.items():
             if f" {full} " in f" {text} ":
+                # Followed already under a shorter name ("Eagles"), or as
+                # its node: nothing to ask (§711).
+                if (node in followed_tags
+                        or any(f" {f} " in f" {full} " for f in following if f)):
+                    subjects.clear()
+                    subjects["\0followed"] = ""
+                    break
                 label = follow_label(node) if node else full.title()
                 subjects[" ".join(_WORD.findall(label.lower()))] = label
         if not subjects:
@@ -4049,7 +4058,7 @@ def listening_suggestion(events: Iterable[Event], interests: Iterable[str],
             except Exception:  # noqa: BLE001
                 continue
         for name, label in subjects.items():
-            if not name or name in following:
+            if not name or not label or name in following:
                 continue
             counts.setdefault(name, set()).add(heard)
             labels[name] = label
@@ -4059,6 +4068,16 @@ def listening_suggestion(events: Iterable[Event], interests: Iterable[str],
         return {}
     plays, name = ranked[0]
     return {"topic": labels[name], "plays": plays}
+
+
+def _without_told(own: list, raised: list, why_watched: dict,
+                  exclude: set) -> list:
+    """The composed tiles, less those of a subject with an event the page
+    can still show (§706, §711)."""
+    told = {INTEREST_TILE_PREFIX + "-".join(_WORD.findall(
+                (why_watched.get(t.id) or "").lower()))
+            for t in raised if t.id not in exclude}
+    return [t for t in own if t.id not in told]
 
 
 def follow_reasons(interests: Iterable[str]) -> dict:
@@ -5878,11 +5897,6 @@ def build_feed(store: EventStore, user_id: str, now: Optional[float] = None,
     raised = trending_for([t for t, _label in watched], heard, now)
     why_watched.update({t.id: why_watched.get(t.follows, "")
                         for t in raised if t.follows})
-    # A subject with an event does not also show its standing tile: the
-    # event is what is new on it.
-    told = {INTEREST_TILE_PREFIX + "-".join(_WORD.findall(label.lower()))
-            for label in why_watched.values()}
-    own = [t for t in own if t.id not in told]
     # What every rail below is allowed to *offer*, decided once for the page.
     # One list rather than four `live + list(TOPIC_BANK)` expressions, because
     # a rule spelled out at each call site is a rule one of them will spell
@@ -5908,6 +5922,12 @@ def build_feed(store: EventStore, user_id: str, now: Optional[float] = None,
     waved_off = (not_wanted(universe, store.not_interested(user_id))
                  if user_id else set())
     mine = set(mine) | waved_off
+    # A subject with an event **on this page** does not also show its
+    # standing tile: the event is what is new on it. Counted after the
+    # no-repeats check, from the events that can still be shown - a heard or
+    # waved-off event took the standing tile with it, and the subject was
+    # left with nothing (§711).
+    own = _without_told(own, raised, why_watched, mine)
     # What this listener has actually said, for `rank_from_history`'s broad
     # match check. Read once for the page, like the fatigue table, and off
     # the events already in hand.
@@ -6150,7 +6170,7 @@ def build_feed(store: EventStore, user_id: str, now: Optional[float] = None,
     # with picks that pretend to be personal or current.
     reasons = follow_reasons(interests)
 
-    def drawn(key: str, topic: Topic) -> dict:
+    def drawn(key: str, topic: Topic, shelf: str = "") -> dict:
         tile = topic.as_dict()
         if key == "from_history" or key.startswith(SHELF_PREFIX):
             # Why this one is here, when the answer is "you chose it" (§696).
@@ -6162,7 +6182,9 @@ def build_feed(store: EventStore, user_id: str, now: Optional[float] = None,
                 tile["filler"] = FILLER_LABEL
             else:
                 # Filed under the subject next to one they chose (§708).
-                related = kin.get(_kin_tag(topic, kin))
+                # On a subject's own row it is that subject's, whichever
+                # interest the page-wide table names first (§711).
+                related = shelf or kin.get(_kin_tag(topic, kin))
                 if related:
                     tile["related"] = related
         return tile
@@ -6199,7 +6221,8 @@ def build_feed(store: EventStore, user_id: str, now: Optional[float] = None,
             key = SHELF_PREFIX + "-".join(subject.name.split())
             sections.insert(at + n, {
                 "key": key, "title": f"More {subject.label}", "shelf": True,
-                "topics": [drawn(key, t) for t in tiles], "empty_reason": ""})
+                "topics": [drawn(key, t, subject.label) for t in tiles],
+                "empty_reason": ""})
     return {"sections": sections, "personalised": bool(profile),
             # The one subject they keep playing and do not follow (§708):
             # asked about, never ranked on.
@@ -6429,9 +6452,9 @@ def build_section(store: EventStore, user_id: str, key: str,
     live = trending_for(live, heard, now)
     # The rail's own treatment of the watcher's events (§706).
     raised = trending_for([t for t, _label in watched], heard, now)
-    told = {INTEREST_TILE_PREFIX + "-".join(_WORD.findall(label.lower()))
-            for _t, label in watched}
-    own = [t for t in own if t.id not in told]
+    why_watched = {t.id: label for t, label in watched}
+    why_watched.update({t.id: why_watched.get(t.follows, "")
+                        for t in raised if t.follows})
     # The rail's inventory, on the rail's rule. See the docstring.
     inventory = browse_inventory(live, has_account)
     # The same no-repeats check as the rail, or "View more" would offer back
@@ -6447,6 +6470,7 @@ def build_section(store: EventStore, user_id: str, key: str,
     waved_off = (not_wanted(universe, store.not_interested(user_id))
                  if user_id else set())
     mine = set(mine) | waved_off
+    own = _without_told(own, raised, why_watched, mine)
     # `exclude` is what they have already played, and *not* the other
     # sections' picks. On the page the sections take turns so no tile appears
     # twice; here there is only one section, and hiding its best tiles because

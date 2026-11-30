@@ -1249,9 +1249,10 @@ class Settings:
     # of the last `WATCH_WINDOW_HOURS` in the GDELT copy (a local read), and
     # one small model call judges the matches. A yes is a tile on Made for
     # you and the episode a playlist holding the subject plays, for as long
-    # as it is still being reported within `WATCH_EVENT_HOURS`. Needs
-    # `GDELT=1` and a key; with neither it makes nothing and every surface
-    # is as it was. `WATCH=0` turns it off.
+    # as it is still being reported within `WATCH_EVENT_HOURS`. Needs an
+    # Anthropic key and something to read or ask (the GDELT copy, GNews or
+    # a web search key, §707); without them it makes nothing and every
+    # surface is as it was. `WATCH=0` turns it off.
     watch: bool = field(
         default_factory=lambda: os.environ.get("WATCH", "1")
         not in ("0", "false", "False", ""))

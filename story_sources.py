@@ -547,8 +547,11 @@ class TiingoSignals(stories.StorySource):
         peak = abs(moved[0][1]) or 1.0
         now = datetime.now(timezone.utc)
         out = []
-        # Followed companies are never the ones a short list drops.
-        moved.sort(key=lambda row: (row[0] not in followed, -abs(row[1])))
+        # What the page would show first, by size, exactly as before; a
+        # followed company's smaller move takes a place only after them, so
+        # forty followed tickers cannot crowd a real mover off the page
+        # (§711).
+        moved.sort(key=lambda row: (abs(row[1]) < threshold, -abs(row[1])))
         for symbol, change, price in moved[:limit]:
             # Named as the listener named it, so the story says what they
             # follow; the watchlist's own name otherwise.
@@ -567,7 +570,10 @@ class TiingoSignals(stories.StorySource):
                 source=FOLLOWED_ONLY if only_followers else self.name,
                 # The figure beside the title, for a company somebody
                 # follows: a larger move says so (§710).
-                live_line=(move_line(change, big > 0 and abs(change) >= big)
+                # Big by the figure as it is printed, so a card and the
+                # notification read off it (`move_of`) never disagree.
+                live_line=(move_line(change, big > 0
+                                     and round(abs(change), 1) >= big)
                            if mine else ""),
                 # Filed as what it is - a move in the stock market - and not
                 # by the words of the company's name (§187): "Taiwan

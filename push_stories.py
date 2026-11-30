@@ -443,9 +443,14 @@ def note_moves(now: Optional[float] = None, pool=None) -> int:
     except Exception:  # noqa: BLE001 - an unreadable pool tells nobody
         return 0
     day = time.strftime("%Y%m%d", time.gmtime(now))
+    # Once a company in twenty hours, not once a UTC date: a move seen at
+    # 23:50 and again at 00:10 is one move (§711).
+    told = {row.get("subject") for row in store().recent(now - 20 * 3600, MOVE)}
     n = 0
     for story in held:
         if story.domain != stories.MARKETS or not (story.query or "").strip():
+            continue
+        if (story.subject or story.title) in told:
             continue
         change = story_sources.move_of(story.live_line)
         if abs(change) < float(s.watch_big_move_percent):

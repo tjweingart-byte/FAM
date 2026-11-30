@@ -204,7 +204,7 @@ def test_a_judge_that_cannot_be_asked_makes_nothing_and_says_so(on, monkeypatch)
     assert not watch.events_for("Cal Football")
     # Nothing was remembered, so the same story is judged once it can be.
     model(monkeypatch, verdicts=[yes()])
-    watch._SNAPSHOT.clear()
+    watch._forget_snapshot()
     assert run()["made"] == 1
     assert watch.report()["model_error"] is None
 
@@ -341,10 +341,10 @@ def test_quiet_needs_a_watcher_that_is_demonstrably_working(on, monkeypatch):
     assert daily_edition.is_quiet(item, now)
     # The pass stopped: after two and a half intervals nobody is watching.
     later = now + 2.6 * config.settings.watch_seconds
-    watch._SNAPSHOT.clear()
+    watch._forget_snapshot()
     assert daily_edition.watched(item, later) is None
     # The model stopped answering: the same.
-    watch._SNAPSHOT.clear()
+    watch._forget_snapshot()
     watch.store().note(model_failed_at=now + 5)
     assert daily_edition.watched(item, now + 10) is None
 
@@ -415,7 +415,11 @@ def test_a_playlist_row_says_quiet_and_an_event_names_it(on, monkeypatch):
     headlines(FIRED, start=20)
     run()
     body = {"items": [item.as_dict()]}
-    A._mix_watch(mix, body)
+    found = A._mix_watch(mix, body)
+    # The title is set last (§711): nothing that orders the mix reads an
+    # unwritten event as written.
+    assert "episode_title" not in body["items"][0]
+    A._mix_event_titles(body, found)
     row = body["items"][0]
     assert "quiet" not in row
     assert row["episode_title"] == "Cal fires Tosh Lupoi after one year"

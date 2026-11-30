@@ -651,6 +651,10 @@ def message_for(user_id: str, mix_store, now: Optional[float] = None,
     queries, headline = [], ""
     for mix in active:
         for item in mix.items:
+            # A watched topic with nothing new has no episode today (§706):
+            # counting it would announce one that does not exist (§711).
+            if daily_edition.is_quiet(item, now):
+                continue
             query = (daily_edition.prompt_for(item, now) or "").strip()
             if not query or query in queries:
                 continue
@@ -659,6 +663,10 @@ def message_for(user_id: str, mix_store, now: Optional[float] = None,
                 written = episodes.get(query) or {}
                 headline = (written.get("title") or "").strip()
     count = len(queries)
+    if not count:
+        return {"title": "Nothing new on your topics yet",
+                "body": "FAM is watching them, and will have it when there is.",
+                "url": "/?mixes=1", "tag": "fam-daily"}
     where = (f"in {active[0].name}" if len(active) == 1
              else f"across {_count(len(active), 'mix', 'mixes')}")
     if headline:

@@ -1904,6 +1904,15 @@ def _seen_again(previous: Story, signal, now: float,
                                    or previous.region_hint)
     live_line = signal.live_line or previous.live_line
     live_status = signal.live_status or previous.live_status
+    source = previous.source
+    if previous.domain == MARKETS and signal.domain == MARKETS:
+        # A price is this sweep's or nobody's (§711): the figure beside a
+        # followed company's title, and whether the move is big enough for
+        # the page or only for its followers, are both re-read every sweep.
+        # A 1.6% move that became 8% must not stay hidden, nor "Up 1.6%"
+        # stay on its card.
+        live_line = signal.live_line
+        source = signal.source or previous.source
     query = previous.query
     if (previous.domain == SPORTS and signal.live_status
             and signal.live_status != previous.live_status):
@@ -1911,6 +1920,7 @@ def _seen_again(previous: Story, signal, now: float,
         query = sports_query(previous.subject, signal.live_status)
     return replace(
         previous,
+        source=source,
         strength=strength,
         last_seen=now,
         countries=countries,

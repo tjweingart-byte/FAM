@@ -16367,6 +16367,8 @@
   // since the listener last heard it (§545) says so after "DAILY".
   function playlistTopicsLine(m){
     var names = todayOrder(m).map(function(t){ return t.title; }).filter(Boolean);
+    // Topics, and none with anything new (§711): not "no topics".
+    if(!names.length && (m.items || []).some(function(t){ return t.quiet; })) return "Nothing new yet";
     if(!names.length) return "No topics yet";
     if(names.length <= 3) return names.join(", ");
     var more = names.length - 3;
@@ -17084,7 +17086,9 @@
     // Is this the playlist that is playing (§691)? Then the pill says where
     // it has got to and pauses it, and the rows say heard / now / up next.
     var live = mixLive(m);
-    var changed = items.filter(function(t){ return t.since; });
+    // What can be played today: a watched topic with nothing new cannot (§706).
+    var playable = items.filter(function(t){ return !t.quiet; }).length;
+    var changed = items.filter(function(t){ return t.since && !t.quiet; });
     if(editing){
       // Nothing plays from the page while it is being edited.
     } else if(live){
@@ -17093,19 +17097,19 @@
         + (paused ? PL_PLAY_SVG : PL_PAUSE_SVG)
         + (paused ? "Paused " : "Playing ") + escapeHtml(m.name) + ' \u00b7 ' + (mixPlay.pos + 1) + ' of ' + mixPlay.order.length
         + '</button>';
-    } else if(items.length && changed.length){
+    } else if(playable && changed.length){
       // Q5 (§545): something changed since this listener last heard the mix,
       // so the one button starts there; the whole mix is a link under it.
       html += '<button class="mix-play pl-pill" onclick="playWhatChanged()">'
         + sigIconSVG(changed[0].signal && changed[0].signal.kind, 14)
         + (changed.length === 1 ? "Start with what changed" : "Start with the " + changed.length + " that changed")
         + '</button>'
-        + '<button class="mix-play-all" onclick="playMixListed()">or play all ' + items.length
+        + '<button class="mix-play-all" onclick="playMixListed()">or play all ' + playable
         + ' from the top</button>';
-    } else if(items.length){
+    } else if(playable){
       html += '<button class="mix-play pl-pill" onclick="playMix()">' + PL_PLAY_SVG
-        + 'Play ' + escapeHtml(m.name) + ' \u00b7 ' + items.length
-        + (items.length === 1 ? " story" : " stories") + '</button>';
+        + 'Play ' + escapeHtml(m.name) + ' \u00b7 ' + playable
+        + (playable === 1 ? " story" : " stories") + '</button>';
     }
     if(items.length && !editing){
       // **Today's stories, in the order they play** (§691): best first
@@ -17240,8 +17244,12 @@
   function quietLine(t){
     var at = Number(t.quiet_since) || 0;
     if(!at) return "Nothing new yet";
-    var then = new Date(at * 1000), days = Math.floor((Date.now() - then.getTime()) / 86400000);
+    // Calendar days, not 24 hours: last night is "yesterday" this morning.
+    var then = new Date(at * 1000), today = new Date();
+    var days = Math.round((new Date(today.getFullYear(), today.getMonth(), today.getDate())
+                           - new Date(then.getFullYear(), then.getMonth(), then.getDate())) / 86400000);
     if(days < 1) return "Nothing new since earlier today";
+    if(days === 1) return "Nothing new since yesterday";
     if(days <= 6) return "Nothing new since " + then.toLocaleDateString(undefined, { weekday: "long" });
     return "Nothing new since " + then.toLocaleDateString(undefined, { month: "short", day: "numeric" });
   }
@@ -20240,7 +20248,15 @@
       .then(function(r){ if(!r.ok) throw new Error(); return r.json(); })
       .then(function(d){
         // The server says whether it was kept: a full list keeps nothing.
-        if(!d || !d.following){ toast("You follow as many topics as FAM keeps. Remove one in Settings first."); return; }
+        if(!d || !d.following){
+          // Not asked again on every page: the list is full until they
+          // make room (§711).
+          var full = followAskState();
+          full.no = (full.no || []).concat([ask.topic.toLowerCase()]).slice(-50);
+          saveFollowAsk(full);
+          toast("You follow as many topics as FAM keeps. Remove one in Settings first.");
+          return;
+        }
         if(!hasChosenTopic(ask.topic)) chosenTopics.push({ id: ask.topic, label: ask.topic, typed: true });
         toast("Following " + ask.topic);
         // The row is rebuilt around it at once.
@@ -20289,6 +20305,8 @@
       // Before the empty rail returns, so a rail that empties is not opened
       // on the tiles it used to have (§286).
       railTiles[sec.key] = sec.topics.slice();
+      // A followed topic's row with nothing left in it is not a row (§711).
+      if(sec.shelf && !sec.topics.length) return "";
       if(!sec.topics.length){
         // Honest rather than padded. A new listener has no history and no
         // co-listeners, and inventing picks to fill the space is the kind of

@@ -443,6 +443,13 @@ class WatchStore:
             rows = db.execute("SELECT key, source, at FROM watch_looks").fetchall()
         return {(r[0], r[1]): float(r[2]) for r in rows}
 
+    def answered(self, since: float) -> set:
+        """The subjects some service answered about since `since`."""
+        with self._connect() as db:
+            rows = db.execute("SELECT DISTINCT key FROM watch_looks"
+                              " WHERE at >= ? AND found >= 0", (since,)).fetchall()
+        return {r[0] for r in rows}
+
     def note_look(self, key: str, source: str, at: float, found: int) -> None:
         with self._lock, self._connect() as db:
             db.execute("DELETE FROM watch_looks WHERE key = ? AND source = ?",
@@ -503,7 +510,14 @@ class WatchStore:
 
 
 _STORE: Optional[WatchStore] = None
+#: The page-load path's read of the store. **Replaced whole, never emptied
+#: and refilled** (§711): other threads index it.
 _SNAPSHOT: dict = {}
+
+
+def _forget_snapshot() -> None:
+    global _SNAPSHOT
+    _SNAPSHOT = {}
 
 
 def store() -> WatchStore:
@@ -517,7 +531,7 @@ def reset(watch_store: Optional[WatchStore] = None) -> None:
     """Forget process state (and use this store). For tests and a wipe."""
     global _STORE
     _STORE = watch_store
-    _SNAPSHOT.clear()
+    _forget_snapshot()
 
 
 # --------------------------------------------------------------------------
@@ -579,7 +593,13 @@ async def enrich(spec: Spec) -> Optional[Spec]:
         metering.count_call("watch spec", s.watch_model,
                             getattr(response, "usage", None))
         if getattr(response, "stop_reason", "") == "refusal":
-            return None
+            # Asked and refused: the code spec stands, and is not re-asked
+            # every pass.
+            return Spec(key=spec.key, label=spec.label, names=spec.names,
+                        people=spec.people, exclude=spec.exclude,
+                        kind=spec.kind, source="refused",
+                        made_at=spec.made_at, checked_at=spec.checked_at,
+                        judgeable=spec.judgeable)
         text = next(b.text for b in response.content if b.type == "text")
         row = json.loads(text) or {}
     except Exception as exc:  # noqa: BLE001 - the code spec is the fallback
@@ -648,28 +668,77 @@ def detect(spec: Spec, now: float, remembered: Iterable[Event] = (),
     if not rows:
         return [], []
     seen_at = {r[1]: float(r[2]) for r in rows}
-    groups = news_clusters.cluster(
-        gdelt._results([(r[0], r[1], r[2], r[3]) for r in rows]),  # noqa: SLF001
-        min_outlets=max(1, int(s.watch_min_outlets)))
+    said = {r[1]: r[0] for r in rows}
+    # Every headline here says the subject's name, and two shared words and
+    # a name are all `news_clusters` asks of one story - so an album and an
+    # engagement became one, and a story turned down last week swallowed
+    # this week's (§711). So: the press's own grouping first, then each
+    # group split on what its headlines say **besides** the name.
+    own_words: set = set()
+    for name in spec.names:
+        own_words |= set(news_clusters.tokens(name))
+    groups = []
+    for group in news_clusters.cluster(
+            gdelt._results([(r[0], r[1], r[2], r[3]) for r in rows]),  # noqa: SLF001
+            min_outlets=1):
+        groups.extend(_split(group.urls, said, own_words))
+    need = max(1, int(s.watch_min_outlets))
+    groups = [g for g in groups if g["outlets"] >= need]
+    groups.sort(key=lambda g: (-g["outlets"], -len(g["urls"]), g["urls"][0]))
     past = [e for e in remembered if e.key == spec.key]
     candidates, touched = [], []
     for group in groups:
-        words = tuple(sorted(group.core() or news_clusters.tokens(group.headline())))
-        stamps = [seen_at.get(u, now) for u in group.urls]
+        words = group["words"]
+        stamps = [seen_at.get(u, now) for u in group["urls"]]
         known = next((e for e in past
                       if news_clusters.same_story(words, e.words)), None)
         if known is not None:
-            touched.append((known.id, max(stamps), group.outlets))
+            touched.append((known.id, max(stamps), group["outlets"]))
             continue
         if len(candidates) >= PER_SUBJECT:
             continue
-        titles = list(dict.fromkeys(group.titles))[:HEADLINES]
+        # The judge reads the headlines as the outlets wrote them.
+        titles = list(dict.fromkeys(said[u] for u in group["urls"]))[:HEADLINES]
         candidates.append(Candidate(
-            spec=spec, headlines=titles, outlets=group.outlets,
+            spec=spec, headlines=titles, outlets=group["outlets"],
             first_seen=min(stamps), last_seen=max(stamps), words=words,
-            urls=tuple(group.urls[:8]),
+            urls=tuple(group["urls"][:8]),
             told=[e.title for e in past if e.verdict == "yes"][:5]))
     return candidates, touched
+
+
+def _split(urls: list, said: dict, own_words: set) -> list:
+    """One press cluster as the stories it holds once the subject's own
+    name is set aside: `[{"urls", "outlets", "words"}]`. Greedy - a headline
+    joins the first story it shares two words with (one, when it has only
+    one left to share), else starts another. `words` is the story's
+    fingerprint: its commonest words, never the name."""
+    import news_clusters
+    from collections import Counter
+
+    stories_: list = []
+    for url in urls:
+        title = said.get(url, "")
+        if not title:
+            continue
+        full = set(news_clusters.tokens(title))
+        mine = (full - own_words) or full
+        for story in stories_:
+            shared = len(mine & set(story["count"]))
+            if shared >= min(2, len(mine), len(story["count"])):
+                story["urls"].append(url)
+                story["count"].update(mine)
+                break
+        else:
+            stories_.append({"urls": [url], "count": Counter(mine)})
+    out = []
+    for story in stories_:
+        common = [w for w, _n in sorted(story["count"].items(),
+                                        key=lambda kv: (-kv[1], kv[0]))][:6]
+        out.append({"urls": story["urls"],
+                    "outlets": len({news_clusters.host(u) for u in story["urls"]}),
+                    "words": tuple(sorted(common))})
+    return out
 
 
 # --------------------------------------------------------------------------
@@ -723,7 +792,8 @@ async def ask_gnews(spec: Spec, now: float) -> list:
         now - max(86400.0, float(_settings().watch_window_hours) * 3600.0),
         tz=timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     client = gnews.Client(spend=lambda _endpoint: _spend(GNEWS))
-    found = await client.search(f'"{spec.label}"', since, LOOK_ARTICLES)
+    words = " ".join(spec.label.replace('"', " ").split())
+    found = await client.search(f'"{words}"', since, LOOK_ARTICLES)
     return _recent([(a.title, a.url, _stamp(a.published_date, now), a.country)
                     for a in found.articles], now)
 
@@ -769,12 +839,12 @@ def _due(looked: dict, key: str, source: str, now: float, hours: float) -> bool:
 
 
 def _per_pass(daily: int) -> int:
-    """How many of a day's requests one pass may make: twice an even share,
-    so a late start catches up and nothing spends the day in an hour."""
+    """How many of a day's requests one pass may make: an even share,
+    rounded up, so the ceiling lasts the day rather than the morning."""
     if int(daily) <= 0:
         return 0
     passes = max(1.0, 86400.0 / max(60.0, float(_settings().watch_seconds)))
-    return max(1, int(2 * int(daily) / passes + 0.999))
+    return max(1, int(int(daily) / passes + 0.999))
 
 
 async def looks(specs: list, now: float, quiet: Iterable[str] = ()) -> tuple:
@@ -798,7 +868,9 @@ async def looks(specs: list, now: float, quiet: Iterable[str] = ()) -> tuple:
             detail = f"{source}: {type(exc).__name__}: {exc}"[:200]
             log.warning("watch: could not ask %s", detail)
             store().note(**{f"{source}_error": detail, f"{source}_error_at": now})
-            store().note_look(spec.key, source, now, 0)
+            # -1: asked and not answered. The gap still applies, and the
+            # subject is not counted as looked for (`looked_for`).
+            store().note_look(spec.key, source, now, -1)
             return
         counts[source] += 1
         store().note_look(spec.key, source, now, len(rows))
@@ -811,8 +883,14 @@ async def looks(specs: list, now: float, quiet: Iterable[str] = ()) -> tuple:
         gnews_ok = gnews.available()[0]
     except Exception:  # noqa: BLE001
         gnews_ok = False
+    # Whoever has waited longest first, most followed among equals: a fixed
+    # most-followed order asked about the same head every time and never
+    # reached the rest (§711).
+    def waiting(source: str) -> list:
+        return sorted(specs, key=lambda sp: looked.get((sp.key, source), 0.0))
+
     left = _per_pass(s.watch_gnews_daily) if gnews_ok else 0
-    for spec in specs:
+    for spec in waiting(GNEWS):
         if left <= 0:
             break
         if _due(looked, spec.key, GNEWS, now, s.watch_gnews_hours):
@@ -829,7 +907,7 @@ async def looks(specs: list, now: float, quiet: Iterable[str] = ()) -> tuple:
     left = _per_pass(s.watch_search_daily) if search_ok else 0
     turn = int(state.get("search_turn") or 0)
     wanted = set(quiet)
-    for spec in specs:
+    for spec in waiting(SEARCH):
         if left <= 0:
             break
         if (spec.key in wanted and spec.key not in out
@@ -986,7 +1064,11 @@ async def judge(candidates: list, now: Optional[float] = None) -> Optional[list]
             continue
     out = []
     for n, c in enumerate(candidates, 1):
-        row = by_n.get(n) or {}
+        row = by_n.get(n)
+        if not isinstance(row, dict):
+            # Left out of the answer: not a no. Nothing is kept, so it is
+            # judged on the next pass (§711).
+            continue
         title = " ".join(str(row.get("title") or "").split())
         angle = " ".join(str(row.get("direction") or "").split())
         query = " ".join(str(row.get("query") or "").split())
@@ -1051,12 +1133,13 @@ async def run_pass(subjects: Iterable[dict], now: Optional[float] = None) -> dic
             report["detail"] = ("nothing to read or ask: "
                                 + (why if not ok else "the news copy is stale")
                                 + ", and no news service has a key")
-            store().note(last_pass=report)
+            _note_pass(report)
             return report
         order = sorted(wanted, key=lambda k: (-wanted[k]["followers"], k))
         order = order[:max(1, int(s.watch_max_subjects))]
-        specs = store().specs()
-        remembered = store().remembered(now - MEMORY_SECONDS)
+        specs = await asyncio.to_thread(store().specs)
+        remembered = await asyncio.to_thread(store().remembered,
+                                             now - MEMORY_SECONDS)
         candidates, judgeable, enriched = [], {}, 0
         ready: dict = {}
         for key in order:
@@ -1108,30 +1191,57 @@ async def run_pass(subjects: Iterable[dict], now: Optional[float] = None) -> dic
         report["listings_asked"] = await resolve_listings(
             [ready[k] for k in order if judgeable[k]],
             {k: wanted[k]["followers"] for k in order}, now)
-        # Watched means looked for in the news: a pass that could only look
-        # up tickers has checked nothing, and no playlist goes quiet on it.
-        if copy_ok or can_ask:
-            store().checked(order, judgeable, now)
-        report["checked"] = len(order)
         report["candidates"] = len(candidates)
         candidates.sort(key=lambda c: (-c.outlets, c.spec.key))
-        candidates = candidates[:max(0, int(s.watch_max_judged))]
+        cap = max(0, int(s.watch_max_judged))
+        # A subject with a story nobody has judged yet is not "checked":
+        # past the pass's ceiling, in a batch the judge did not answer, or
+        # left out of its answer (§711).
+        unjudged = {c.spec.key for c in candidates[cap:]}
+        candidates = candidates[:cap]
         for start in range(0, len(candidates), JUDGE_BATCH):
-            verdicts = await judge(candidates[start:start + JUDGE_BATCH], now)
+            batch = candidates[start:start + JUDGE_BATCH]
+            verdicts = await judge(batch, now)
             if verdicts is None:
                 report["detail"] = "the judge could not be asked; nothing made"
+                unjudged |= {c.spec.key for c in candidates[start:]}
                 break
+            answered = {e.id for e in verdicts}
+            unjudged |= {c.spec.key for c in batch if c.id not in answered}
             for event in verdicts:
                 store().save_event(event, now)
                 report["judged"] += 1
                 report["made" if event.verdict == "yes" else "turned_down"] += 1
-        store().prune(now)
+        # **Watched means looked for in the news, by something that
+        # answered** (§711). The copy covers every subject. Without it a
+        # subject counts only while a service answered about it inside the
+        # longest gap between two looks - never because a key exists, a
+        # ceiling was spent, or a request failed.
+        if copy_ok:
+            looked_for = set(order)
+        else:
+            gap = max(float(s.watch_gnews_hours), float(s.watch_search_hours))
+            looked_for = store().answered(now - (gap * 3600.0 + 2 * max(
+                60.0, float(s.watch_seconds))))
+        checked = [k for k in order if k in looked_for and k not in unjudged]
+        await asyncio.to_thread(store().checked, checked, judgeable, now)
+        report["checked"] = len(checked)
+        await asyncio.to_thread(store().prune, now)
     except Exception as exc:  # noqa: BLE001 - a pass never takes the loop down
         log.exception("watch: the pass failed")
         report["detail"] = f"{type(exc).__name__}: {exc}"
-    store().note(last_pass=report)
-    _SNAPSHOT.clear()
+    _note_pass(report)
+    _forget_snapshot()
     return report
+
+
+def _note_pass(report: dict) -> None:
+    """Keep the pass's report. Never raises: a store that cannot be written
+    is already the pass's own failure."""
+    try:
+        store().note(last_pass=report)
+    except Exception:  # noqa: BLE001
+        log.exception("watch: could not keep the pass's report")
 
 
 def _can_ask() -> bool:
@@ -1170,7 +1280,9 @@ async def run_forever(subjects, initial_delay: float = 0.0, after=None) -> None:
                      report["subjects"], report["candidates"], report["made"],
                      f" ({report['detail']})" if report["detail"] else "")
             if after is not None and report.get("made"):
-                after(report)
+                done = after(report)
+                if asyncio.iscoroutine(done):
+                    await done
         except Exception:  # noqa: BLE001
             log.exception("watch: the pass failed")
         await asyncio.sleep(max(60.0, float(_settings().watch_seconds)))
@@ -1183,9 +1295,11 @@ def _snapshot(now: float) -> dict:
     """The store as the page-load path reads it: current events by subject,
     and which subjects are being watched right now. Reused for
     `SNAPSHOT_SECONDS`, so a page costs no query."""
-    made = _SNAPSHOT.get("at", 0.0)
-    if _SNAPSHOT and 0 <= now - made < SNAPSHOT_SECONDS:
-        return _SNAPSHOT
+    global _SNAPSHOT
+    held = _SNAPSHOT
+    # A caller a little behind the clock that built it reads it too.
+    if held and abs(now - held.get("at", 0.0)) < SNAPSHOT_SECONDS:
+        return held
     events: dict = {}
     last: dict = {}
     alive: set = set()
@@ -1208,8 +1322,7 @@ def _snapshot(now: float) -> dict:
     except Exception:  # noqa: BLE001 - the page falls back to how it was
         log.exception("watch: could not read the store")
         events, last, alive = {}, {}, set()
-    _SNAPSHOT.clear()
-    _SNAPSHOT.update(at=now, events=events, last=last, alive=alive)
+    _SNAPSHOT = {"at": now, "events": events, "last": last, "alive": alive}
     return _SNAPSHOT
 
 
@@ -1293,6 +1406,8 @@ def query_for(tile_id: str) -> str:
         event = store().event(tile_id)
     except Exception:  # noqa: BLE001
         return ""
+    # Kept for the week it is remembered: a client holding yesterday's page
+    # still taps a tile FAM served.
     return event.query if event and event.verdict == "yes" else ""
 
 

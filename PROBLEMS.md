@@ -42775,3 +42775,90 @@ the shared story pool with the others (it is only *offered* to followers),
 so on a day with many of them it competes for the pool's forty places.
 The iPhone app draws the line (it is the field a score uses) but has not
 been checked.
+
+## 711. The branch double-checked: §705-§710 reviewed (2026-11-30)
+
+**The owner:** "double check all changes made in this branch." Three
+independent readings of the diff against `Main` - the ranking, the watcher
+and its sources, the server and client around playlists - each told what
+the change was for and asked only what was wrong with it. Eighteen things
+were changed. Those that could have reached a listener:
+
+**The watcher said "watching" when it was not.** `checked` was stamped for
+every subject whenever a news key existed. With no copy and GNews failing
+or its ceiling spent, a subject nobody had looked for was `alive`, so its
+playlist topic read "Nothing new" and was never written - the exact
+failure `alive` exists to prevent. Now a subject is checked only when the
+copy was read, or a service *answered* about it inside the longest gap
+between looks (`WatchStore.answered`; a failed look is recorded as -1); and
+never while one of its stories is unjudged - past `WATCH_MAX_JUDGED`, in a
+batch the judge did not answer, or left out of its answer. The looks went
+most-followed-first every pass, so the same head was asked and the tail
+never; they go longest-waiting first. A pass spent twice an even share and
+ran out by midday; it spends an even share.
+
+**The subject's own name made two stories one.** Every headline about
+Taylor Swift says "Taylor Swift", and two shared words is what one story
+takes - in the week's memory and in the clustering before it. A turned-down
+album announcement swallowed an engagement, and renewed its own clock doing
+it. Each press cluster is now split on what its headlines say besides the
+name (`watch._split`), and the fingerprint leaves the name out.
+
+**A verdict the judge left out was kept as a no** for a week. It is
+skipped, and judged next pass.
+
+**A heard event took the subject's standing tile with it.** The standing
+tile was dropped for any subject with an event, shown or not; play the
+event and the rail had neither. `_without_told` counts only events the page
+can still show.
+
+**The daily reminder counted episodes that do not exist**: a playlist of
+two quiet topics was "2 episodes in Sports". Quiet topics are not counted,
+and an all-quiet day says so.
+
+**An unwritten event was read as written.** Its title went into
+`episode_title` before `_mix_today`, which takes that field to mean today's
+episode exists (cover, order, picture). The title is set afterwards.
+
+**Quiet was only the owner's.** Today's order, headline and cover, the
+"N stories" pills, the playlist card and a non-owner's copy of the mix all
+still counted or played quiet topics; prefetch warmed briefs for them.
+All now leave them out; the count of who follows what keeps them
+(`subjects(include_quiet=True)`).
+
+**Markets.** A story's `source` and `live_line` were set once and kept, so
+a 1.6% followers-only move that became 8% stayed hidden from the page with
+"Up 1.6%" on its card; both are this sweep's now. Followed companies were
+sorted ahead of everything, so forty of them at 1.5% could take every
+place from a real mover; real movers come first. "Once a day" for a
+big-move notification was a UTC date, so one move either side of midnight
+was told twice; it is twenty hours a company.
+
+**Smaller.** A topic's own row said "Related to" the first interest that
+shared its league; it names its own topic. "Follow the Philadelphia
+Eagles?" was asked of somebody following "Eagles", and three searches
+counted as three plays. Waitlisted and suspended accounts' topics were
+watched and spent lookups. The page-load snapshot was emptied and refilled
+under other threads; it is replaced whole. A refused spec was re-asked
+every pass. The pass's report could raise outside its own guard. The
+playlist write-ahead after a pass read every mix on the event loop. A
+followed topic's row with nothing left drew an empty heading. "Nothing new
+since earlier today" was said of last night. A full follow list was asked
+about again on every page.
+
+**Left, and said.** `INTEREST_LEAD if played` (§695): before a first play
+the whole rail is the chosen subjects' tiles, after it two lead. That is
+listening changing the rail's *composition*, which §705 read strictly
+forbids; it is the owner's own earlier rule, so it is theirs to change. An
+event's question does not change with the day, so a listen yesterday marks
+it heard today even after the edition rewrote it. A "what's new" follow-up
+of an event is not recognised by the free tier's "is this a tile I served"
+check, as a story's follow-up never was. Most of the pass's small writes
+are still on the event loop; the large reads and the per-subject stamp are
+not.
+
+**Tests.** `tests/test_branch_review_711.py` (12), one per finding that
+could be reached from a test.
+
+**Not verified.** As before: nothing here has run against a real copy, a
+real model, GNews, a search backend, Tiingo or a push service.

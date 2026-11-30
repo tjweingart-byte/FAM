@@ -251,7 +251,7 @@ def is_active(mix, now: Optional[float] = None) -> bool:
 
 
 def subjects(mix_store, now: Optional[float] = None,
-             include_dormant: bool = False) -> list:
+             include_dormant: bool = False, include_quiet: bool = False) -> list:
     """Every distinct thing a DailyFAM tap could send today from an **active**
     mix, most-followed first. `[{"query", "mixes", "title"}]`.
 
@@ -277,8 +277,9 @@ def subjects(mix_store, now: Optional[float] = None,
             continue
         seen_here: set = set()
         for item in getattr(mix, "items", []) or []:
-            # A watched subject with nothing new is not written (§706).
-            if is_quiet(item, now):
+            # A watched subject with nothing new is not written (§706);
+            # `include_quiet` is for a count of who follows what (§711).
+            if not include_quiet and is_quiet(item, now):
                 continue
             query = (prompt_for(item, now) or "").strip()
             if not query or query in seen_here or not is_shareable(query):

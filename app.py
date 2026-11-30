@@ -9042,11 +9042,19 @@ def _mix_out(mix, viewer: str, people: dict, joint: bool, history=None,
     body = _mix_body(mix, viewer, people, joint)
     _mix_pictures(mix, body)
     _mix_episode_titles(body)
-    _mix_watch(mix, body)
+    # Quiet first, so nothing below counts, orders or headlines a topic
+    # with no episode today; an event's title last, so an episode nobody
+    # has written is never read as written (§711).
+    found = _mix_watch(mix, body)
     if history is None:
         history = _mix_history(viewer)
     _mix_signals(viewer, [(mix, body)], history)
+    for out in body.get("items") or ():
+        if out.get("quiet"):
+            out.pop("signal", None)
+            out.pop("since", None)
     _mix_today(viewer, mix, body, history, profile, today)
+    _mix_event_titles(body, found)
     return body
 
 
@@ -9136,6 +9144,10 @@ def _mix_today(user: str, mix, body: dict, history: list, profile=None,
         heard = {normalize_query(r.get("query") or "") for r in history or ()}
         entries = []
         for n, (item, out) in enumerate(zip(mix.items, body.get("items") or ())):
+            # A watched topic with nothing new has no place in today's
+            # order, headline or cover (§711).
+            if out.get("quiet"):
+                continue
             cover = signals_mod.coverage(item, ctx["edition"], ctx["pool"], now,
                                          mix_today.COVERAGE_WINDOW, ctx["subject_of"])
             tags = mixes_mod.taste_tags(item)
@@ -9212,13 +9224,13 @@ def _mix_episode_titles(body: dict) -> None:
                 out["episode_hook"] = hook
 
 
-def _mix_watch(mix, body: dict) -> None:
-    """What the watcher holds for each followed topic (§706). A topic with
-    an event is called by it until its episode is written (`episode_title`,
-    `episode_hook`: the event's title and direction); a watched topic with
-    nothing new carries `quiet` and when it last had something
+def _mix_watch(mix, body: dict) -> dict:
+    """What the watcher holds for each followed topic (§706): a watched
+    topic with nothing new carries `quiet` and when it last had something
     (`quiet_since`, 0 for never) - the client draws "Nothing new" and does
-    not play it. New fields only; never fails the mix."""
+    not play it. Returns `{item id: event}` for `_mix_event_titles`. New
+    fields only; never fails the mix."""
+    events: dict = {}
     by_id = {item.id: item for item in getattr(mix, "items", ()) or ()}
     for out in body.get("items") or ():
         try:
@@ -9231,9 +9243,22 @@ def _mix_watch(mix, body: dict) -> None:
             out["quiet"] = True
             out["quiet_since"] = round(float(found[1] or 0.0), 1)
         elif found[0] == watch_mod.EVENT:
-            out.setdefault("episode_title", found[1].title)
-            if found[1].angle:
-                out.setdefault("episode_hook", found[1].angle)
+            events[out.get("id")] = found[1]
+    return events
+
+
+def _mix_event_titles(body: dict, events: dict) -> None:
+    """A topic with an event is called by it until its episode is written:
+    the event's title and direction as `episode_title` / `episode_hook`
+    (§706). After `_mix_today`, which reads `episode_title` as "today's
+    episode exists" (§711)."""
+    for out in body.get("items") or ():
+        event = (events or {}).get(out.get("id"))
+        if event is None:
+            continue
+        out.setdefault("episode_title", event.title)
+        if event.angle:
+            out.setdefault("episode_hook", event.angle)
 
 
 def _watch_subjects() -> list:
@@ -9271,12 +9296,17 @@ def _watch_subjects() -> list:
         row["users"].add(user)
         row["sendable"] = row["sendable"] or known or ours(key) or user in agreed
 
+    # Only accounts that are let in (§711): a waitlisted or suspended
+    # account's topics spend no lookups and take no place under the pass's
+    # ceiling. `_may_be_notified` is the waitlist's own question.
     for user, interests, typed in PREFS.all_followed():
+        if not _may_be_notified(user):
+            continue
         for subject in topics_mod.chosen_subjects(tuple(interests) + tuple(typed)):
             add(subject.label, user,
                 subject.interest in topics_mod.CATALOGUE_BY_ID)
     for mix in MIXES.all_mixes():
-        if not daily_edition.is_active(mix):
+        if not daily_edition.is_active(mix) or not _may_be_notified(mix.user_id):
             continue
         for item in mix.items:
             focused = "~" in str(item.id)
@@ -9286,17 +9316,21 @@ def _watch_subjects() -> list:
              "sendable": r["sendable"]} for r in rows.values()]
 
 
-def _watch_made(_report: dict) -> None:
+async def _watch_made(_report: dict) -> None:
     """A pass raised an event: an active playlist holding its subject gets
     the new episode written ahead, as any topic added between editions is
     (§706, the owner: "continue to write the scripts for episodes on
-    playlists that have been listened to in the last 48 hours")."""
-    try:
-        for mix in MIXES.all_mixes():
-            if daily_edition.is_active(mix) and any(
+    playlists that have been listened to in the last 48 hours"). The read
+    of every mix is off the event loop (§711); the scheduling is on it."""
+    def holding() -> list:
+        return [mix for mix in MIXES.all_mixes()
+                if daily_edition.is_active(mix) and any(
                     (daily_edition.watched(i) or ("",))[0] == watch_mod.EVENT
-                    for i in mix.items):
-                _write_mix_ahead(mix, None)
+                    for i in mix.items)]
+
+    try:
+        for mix in await asyncio.to_thread(holding):
+            _write_mix_ahead(mix, None)
     except Exception:  # noqa: BLE001 - the tap writes it instead
         log.exception("watch: could not write a playlist's event ahead")
 
@@ -9733,6 +9767,9 @@ def _public_mix(mix: "mixes_mod.Mix", viewer: str, added: set,
         people[mix.user_id] = SOCIAL.person(mix.user_id)
     owner = people[mix.user_id] or {}
     body = mix.public_dict()
+    # Quiet is the topic's, not the owner's: whoever plays the mix is told
+    # (§711), or their client would write the daily episode on the tap.
+    _mix_event_titles(body, _mix_watch(mix, body))
     who = mixes_mod.owner_label(owner.get("name") or "", owner.get("handle") or "")
     for item in body["items"]:
         # "Added by you" is the owner's own view of a typed topic.
@@ -11790,7 +11827,8 @@ def _mix_counts() -> dict:
         # Every mix, dormant ones included (§359): this counts followers,
         # not what the edition writes.
         return {s["query"]: s["mixes"]
-                for s in daily_edition.subjects(MIXES, include_dormant=True)}
+                for s in daily_edition.subjects(MIXES, include_dormant=True,
+                                                include_quiet=True)}
     except Exception:  # noqa: BLE001 - a count is never worth a failure
         log.exception("could not count mixes for the category pages")
         return {}
@@ -12417,6 +12455,10 @@ def _draw_myfam(request: Request, user: str, minutes: int, interests: str,
         section["topics"] = _drop_removed(user, section["topics"], minutes)
         for topic in section["topics"]:
             topic["cached"] = written(topic.get("query", ""))
+    # A followed topic's row with nothing left in it is not a row (§711).
+    feed["sections"] = [s for s in feed["sections"]
+                        if s["topics"] or not s.get("shelf")]
+    for section in feed["sections"]:
         _name_written_tiles(section["topics"], minutes)
     feed["friend_faces"] = _mark_friends_listened(
         user, [t for sec in feed["sections"] for t in sec["topics"]])
