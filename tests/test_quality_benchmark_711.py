@@ -1,4 +1,4 @@
-"""§709: the Episode quality page read against the house standard.
+"""§711: the Episode quality page read against the house standard.
 
 Pinned here:
 
@@ -108,7 +108,7 @@ def _pairs():
 
 
 def test_story_flow_still_tells_the_house_from_the_drafts():
-    """§709 tried widening the joins flow counts (more cause and contrast
+    """§711 tried widening the joins flow counts (more cause and contrast
     words; openers that point back). Each lifted the drafts with the
     examples and narrowed the gap, +0.22 to +0.09 and +0.05. This holds the
     gap the measure has now."""

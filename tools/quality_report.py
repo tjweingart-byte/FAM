@@ -44,7 +44,7 @@ def show(report: dict, every: bool) -> None:
             + "".join(f"{Q.LABELS[m][:10]:>11}" for m in Q.METRICS)
             + f"{'out<20s':>9}{'finished':>9}")
     print(head)
-    # What the house examples score on the same code measures (§709): a
+    # What the house examples score on the same code measures (§711): a
     # node's code score is read against this row, not against 1.00.
     house = report.get("house") or {}
     if house.get("examples"):
@@ -74,7 +74,7 @@ def show(report: dict, every: bool) -> None:
     print(f"\n  grading: {g['mode']} on {g['model']} ({g['effort']}), "
           f"{g['graded_today']} today of {g['daily_ceiling']}, ${g['spent_today']}")
     # Each origin's means side by side: a search, prefetch, the editions -
-    # and the same by story shape, writer and effort, and length (§709).
+    # and the same by story shape, writer and effort, and length (§711).
     breakdowns = report.get("breakdowns") or {"origin": report.get("origins") or {}}
     labels = report.get("breakdown_labels") or {"origin": "Where it came from"}
     for name, groups in breakdowns.items():

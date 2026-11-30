@@ -121,10 +121,10 @@ FLOW_TARGET = 0.3
 #: script passes, so the code score sits at 1.00 while the grader marks
 #: storytelling the lowest of the six (§629: 1.9-2.3 of 5). They are shown,
 #: as an ending check, but they never move Overall: only a trusted grade of
-#: these does (§709).
+#: these does (§711).
 CODE_NOT_IN_OVERALL = frozenset({"storytelling"})
 #: The breakdowns `report` gives beside the tree: each a column of the row,
-#: and the words a page shows for it (§709).
+#: and the words a page shows for it (§711).
 BREAKDOWNS = {
     "origin": "Where it came from",
     "structure": "Story shape",
@@ -492,7 +492,7 @@ class QualityStore:
                            "TEXT NOT NULL DEFAULT ''")
             except sqlite3.OperationalError:
                 pass  # already there
-            # The writer's effort beside its model (§709): the breakdown by
+            # The writer's effort beside its model (§711): the breakdown by
             # writer reads them together.
             try:
                 db.execute("ALTER TABLE episodes ADD COLUMN writer_effort "
@@ -1956,13 +1956,13 @@ def report(days: float = 30.0, now: Optional[float] = None,
             # editions (§310).
             "origins": _by_origin(episodes, overall),
             # The same, by story shape, by writer and effort and by length
-            # (§709): whether a weak metric belongs to one kind of episode
+            # (§711): whether a weak metric belongs to one kind of episode
             # or to all of them.
             "breakdowns": {name: _by(episodes, overall, _BREAKDOWN_KEYS[name])
                            for name in BREAKDOWNS},
             "breakdown_labels": dict(BREAKDOWNS),
             # What the house examples score on the same code measures
-            # (§709): the standard a node's code score is read against.
+            # (§711): the standard a node's code score is read against.
             "house": house_benchmark(),
             "code_not_in_overall": sorted(CODE_NOT_IN_OVERALL)}
 
@@ -2086,10 +2086,10 @@ def house_benchmark(directory: Optional[str] = None) -> dict:
 
     The code proxies are not on a scale where 1.0 is the standard: the house
     examples themselves average about 0.76 on flow, and the F1 sprint scores
-    0.51 (§709). So a node's 0.37 is read against this, not against 1.0.
+    0.51 (§711). So a node's 0.37 is read against this, not against 1.0.
     The measures were *not* loosened to lift the examples: every rewording
     tried also lifted the weak drafts and narrowed the gap between them
-    (`tests/test_quality_benchmark_709.py`). Read once per process; never
+    (`tests/test_quality_benchmark_711.py`). Read once per process; never
     raises."""
     import os
 

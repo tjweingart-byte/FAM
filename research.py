@@ -1016,6 +1016,42 @@ def queries_for(query: str, brief) -> tuple:
                  if str(a).strip() and str(a).strip().lower() != retrieval)
 
 
+def _address(url: str) -> str:
+    """A web address as two finds of one article compare: no scheme, no
+    `www.`, no query or fragment, no trailing slash, lower case."""
+    text = str(url or "").strip().lower()
+    text = text.split("#", 1)[0].split("?", 1)[0]
+    if "//" in text:
+        text = text.split("//", 1)[1]
+    if text.startswith("www."):
+        text = text[4:]
+    return text.rstrip("/")
+
+
+def put_seen_last(results, seen) -> list:
+    """`results` with the articles in `seen` moved to the end (§710).
+
+    A Go Deeper's search lands near its parent's subject and finds the same
+    articles, and a writer handed the same articles can only tell them again.
+    So the parent's own sources (`EpisodePlan.heard_sources`) go last: the
+    packet's places are filled with what the parent never read first, and an
+    article it did read is still used when there is nothing else - a layer
+    that adds quality never subtracts availability ([ei-before-search]).
+    Order is otherwise kept.
+    """
+    results = list(results)
+    wanted = {_address(u) for u in (seen or ()) if u}
+    wanted.discard("")
+    if not wanted:
+        return results
+    fresh = [r for r in results if _address(getattr(r, "url", "")) not in wanted]
+    old = [r for r in results if _address(getattr(r, "url", "")) in wanted]
+    if old:
+        log.info("putting %d article(s) the episode it follows already read "
+                 "after %d new one(s)", len(old), len(fresh))
+    return fresh + old
+
+
 def build_packet(results, packet_sources: int, highlights_per_source: int,
                  now: Optional[datetime] = None) -> str:
     """The evidence packet: what was found, who published it, and when.
@@ -1156,7 +1192,8 @@ def _retrieve_blocking(query: str, num_results: int, packet_sources: int,
                        include_domains: tuple = (), must_name: str = "",
                        backend: str = "parallel", objective: str = "",
                        extra_queries: tuple = (),
-                       hints: Optional[dict] = None) -> Packet:
+                       hints: Optional[dict] = None,
+                       seen: tuple = ()) -> Packet:
     """One web search, ranked, packed and costed.
 
     `recency_days` becomes the backend's after-date filter, which is the
@@ -1193,6 +1230,8 @@ def _retrieve_blocking(query: str, num_results: int, packet_sources: int,
     results = within_window(results, recency_days)
     if must_name:
         results = names_place(results, must_name)
+    # A Go Deeper's parent's own articles last (§710).
+    results = put_seen_last(results, seen)
     import provenance as provenance_mod
 
     return Packet(
@@ -1220,7 +1259,8 @@ async def _second_look(query: str, num_results: int, packet_sources: int,
                        include_domains: tuple = (), must_name: str = "",
                        backend: str = "parallel", objective: str = "",
                        recency_days: int = 0,
-                       hints: Optional[dict] = None) -> Optional[Packet]:
+                       hints: Optional[dict] = None,
+                       seen: tuple = ()) -> Optional[Packet]:
     """The one extra search, which is allowed to fail quietly. `retrieve` is not.
 
     The distinction is the whole reason this is a separate function, and it is
@@ -1243,7 +1283,7 @@ async def _second_look(query: str, num_results: int, packet_sources: int,
         return await asyncio.to_thread(
             _retrieve_blocking, query, num_results, packet_sources,
             highlights_per_source, recency_days, live_domain,
-            include_domains, must_name, backend, objective, (), hints)
+            include_domains, must_name, backend, objective, (), hints, seen)
     except Exception as exc:  # noqa: BLE001 - see docstring
         log.warning("the second look failed for %r: %s; keeping the first "
                     "packet", query, exc)
@@ -1690,6 +1730,8 @@ async def retrieve(query: str, backend: Optional[str] = None,
     live_domain = str(getattr(brief, "live_domain", "") or "")
     include_domains = tuple(overrides.get("include_domains", ()) or ())
     must_name = str(overrides.get("must_name", "") or "")
+    # The articles a Go Deeper's parent was written from, put last (§710).
+    seen = tuple(overrides.get("seen", ()) or ())
     # **The tapped story's own outlets, beside the main search** (§267).
     # Started first and never awaited for longer than the rest of this
     # function takes: whatever it has found when the main packet (and its one
@@ -1708,7 +1750,7 @@ async def retrieve(query: str, backend: Optional[str] = None,
             _retrieve_blocking, query, num_results, packet_sources,
             highlights_per_source, recency_days, live_domain,
             include_domains, must_name, chosen, objective,
-            queries_for(query, brief), hints)
+            queries_for(query, brief), hints, seen)
         searched = True
     finally:
         # A main search that raised takes the story look with it: there is
@@ -1751,7 +1793,7 @@ async def retrieve(query: str, backend: Optional[str] = None,
                                     highlights_per_source,
                                     live_domain, include_domains, must_name,
                                     other, written or objective_for(brief, wider),
-                                    wider, hints)
+                                    wider, hints, seen)
         if second is not None:
             _, second_missing = packet_covers(second.context, must_establish)
             # Keep whichever packet answers more of the brief; on a tie keep

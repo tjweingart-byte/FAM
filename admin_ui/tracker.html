@@ -596,7 +596,7 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
         standard scores on the same measure - not against 1.00: the examples average about 0.76 on story flow.
         Colours are set against that row. Code storytelling only checks the ending (no recap, tease or question),
         so it is shown but left out of Overall until the grader is trusted on it. The examples are mostly
-        explainers, so depth (names and figures a sentence) runs lower there than in news (§709).</p>
+        explainers, so depth (names and figures a sentence) runs lower there than in news (§711).</p>
       <div class="kpis" id="qKpis"></div>
       <div class="q-bar">
         <span class="sub" style="margin:0">Over the last</span>
@@ -1920,7 +1920,7 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
   function qScore(v, house) {
     if (v == null) return '<span class="q-tag">-</span>';
     // Against the house examples' own score on the same measure when there
-    // is one (§709): a proxy's 1.00 is not the standard.
+    // is one (§711): a proxy's 1.00 is not the standard.
     var cls = house ? (v >= house * 0.95 ? "q-hi" : (v < house * 0.66 ? "q-lo" : "q-mid"))
       : (v >= 0.75 ? "q-hi" : (v < 0.5 ? "q-lo" : "q-mid"));
     return '<span class="q-score ' + cls + '">' + v.toFixed(2) + '</span>';

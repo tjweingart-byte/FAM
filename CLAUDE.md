@@ -129,9 +129,10 @@ ends in an ID; `grep -n 'rule:ID' docs/claude/*.md` jumps to the full text.
  , else the writer's stripped `<<TITLE:>>`; no extra call, never a result;
   derived title first, then swapped; `titleOverridden` never replaced; own column;
   a written live-story tile takes the episode's title, summary, category. [title-from-content]
-- `<<NEXT: ...>>` predicts the likeliest follow-up, stored beside the
-  script, free from `/api/next`, offered by Go Deeper, never gestured at, never
-  circling back; a follow-up reads its parent's script. Every Go Deeper: that line, else one from the title, a box,
+- `<<NEXT:>>` is the way down, `<<THREADS:>>` more, beside the
+  script, free from `/api/next`, never hinted at or circling back; a
+  follow-up reads its parent's script, puts its articles last, drops a retold
+  line. Every Go Deeper: that line, else one from the title, a box,
   1-5 min; opening never stops the episode, one ending under it starts none. [next-is-prediction]
 - After an episode: four recommendations, **none starts itself** - a tap
   only (§686); the lead is Go Deeper's own suggestion, played as its follow-up,
@@ -330,11 +331,10 @@ Research and truth
 - **A score or market figure is checked before it is spoken**. [score-guard]
 - **Sports BALLDONTLIE's, markets Tiingo's** [sports-balldontlie]
   Tiingo: ends "Market data powered by Tiingo.", 1st source. [tiingo-credit]
-- **Ask outside services when somebody is looking and there is something to
-  see**: sports sweep only `balldontlie_scores.SWEPT`, only while one
-  of their games is on, only if myFAM was drawn recently or names
-  a finals follower's team; others on demand; Tiingo every 2h;
-  a refused endpoint is not re-asked that day. [sweep-on-demand]
+- **Ask outside services only when there is something to see**: sports
+  sweep only `balldontlie_scores.SWEPT`, every 15 min while one of their
+  games is on, whoever is looking (§709), else a card read a day; others
+  on demand; Tiingo every 2h; a refused endpoint not re-asked that day. [sweep-on-demand]
 - **The listener's clock, never the server's**: `listener_clock` from
   the device's `X-FAM-TZ` (Settings can pin one), never a location; prefetch
   and editions use the edition's zone; the zone is not in `key_for`. [listener-clock]

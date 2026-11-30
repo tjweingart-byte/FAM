@@ -31,6 +31,8 @@ struct GoDeeperSheet: View {
     @State private var typed = ""
     @State private var minutes: Double = 1.5
     @State private var baseThread = ""
+    /// A shared episode's other loose ends (§710), off the same answer.
+    @State private var baseThreads: [String] = []
     /// The AI question is up over the sheet (`withAiConsent`): one ask at a time.
     @State private var asking = false
     @FocusState private var typing: Bool
@@ -53,6 +55,13 @@ struct GoDeeperSheet: View {
     private static let lengths: [Double] = [1, 1.5, 2, 3, 4, 5]
 
     private var thread: String { base == nil ? now.thread : baseThread }
+    /// The other ways down (`goDeeperThreads`, §710): only beside the
+    /// episode's own NEXT line, never the lead again, at most three.
+    private var otherThreads: [String] {
+        guard !thread.isEmpty else { return [] }
+        let list = base == nil ? now.threads : baseThreads
+        return Array(list.filter { !$0.isEmpty && $0 != thread }.prefix(3))
+    }
     private var baseTitle: String { base?.title ?? now.title }
 
     private var suggestion: String {
@@ -83,6 +92,13 @@ struct GoDeeperSheet: View {
                 .padding(.bottom, 8)
             if !chipLine.isEmpty {
                 chip.padding(.bottom, 10)
+            }
+            if !otherThreads.isEmpty {
+                VStack(spacing: 6) {
+                    ForEach(otherThreads, id: \.self) { line in otherThread(line) }
+                }
+                .padding(.top, -4)
+                .padding(.bottom, 10)
             }
             TextField("", text: $typed, prompt: Text("Or type your own follow-up").foregroundColor(FAMColor.textFaint))
                 .font(FAMFont.body(13))
@@ -134,7 +150,10 @@ struct GoDeeperSheet: View {
             // A shared episode's own predicted follow-up, from what is kept.
             guard let base else { return }
             let key = EpisodeKey(query: base.query, minutes: base.minutes)
-            if let next = try? await now.api.next(key, cachedOnly: true) { baseThread = next.thread ?? "" }
+            if let next = try? await now.api.next(key, cachedOnly: true) {
+                baseThread = next.thread ?? ""
+                baseThreads = Array((next.threads ?? []).prefix(3))
+            }
         }
     }
 
@@ -201,6 +220,25 @@ struct GoDeeperSheet: View {
             })
     }
 
+    /// One of the other ways down (`.deeper-thread`): quieter than the
+    /// lead chip - a hairline, not copper - and sent as FAM's own
+    /// suggestion is, as written (`useOtherThread`).
+    private func otherThread(_ line: String) -> some View {
+        Button { go(line, typed: false, offered: line) } label: {
+            Text(line)
+                .font(FAMFont.body(12, .medium))
+                .foregroundStyle(FAMColor.text)
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 9)
+                .background(FAMColor.surface, in: RoundedRectangle(cornerRadius: 12))
+                .overlay(RoundedRectangle(cornerRadius: 12).stroke(FAMColor.borderStrong))
+        }
+        .buttonStyle(.press)
+    }
+
     private var lengthRow: some View {
         HStack(spacing: 6) {
             ForEach(Self.lengths, id: \.self) { value in
@@ -244,13 +282,16 @@ struct GoDeeperSheet: View {
     /// this still open over the player (`confirmGoDeeper`). A message's Go
     /// Deeper is a sheet, which would cover the question, so it closes
     /// first and asks over the conversation.
-    private func go(_ words: String, typed: Bool) {
+    /// `offered` is the suggestion the words came from when it was not the
+    /// chip's - one of the other threads - so it is not taken for the
+    /// listener's own words (`own`, consent.py).
+    private func go(_ words: String, typed: Bool, offered: String? = nil) {
         guard !asking else { return }
         if base != nil {
             shut()
             now.goDeeperOpen = false
             let chosen = minutes
-            let suggested = chipLine
+            let suggested = offered ?? chipLine
             let send = onGo
             let ensure = now.ensureConsent
             Task { @MainActor in
@@ -270,7 +311,8 @@ struct GoDeeperSheet: View {
             guard allowed else { return }
             shut()
             now.goDeeperOpen = false
-            now.followUp(words, minutes: minutes, typed: typed, suggested: chipLine)
+            now.followUp(words, minutes: minutes, typed: typed,
+                         suggested: offered ?? chipLine)
         }
     }
 }
