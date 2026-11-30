@@ -42584,3 +42584,149 @@ they tested.
 That demand was what closed the gate is the reading of the code and the
 numbers, not of production's log; the next NFL Sunday's NFL row on `/admin`
 should be in the forties.
+
+## 710. Go Deeper goes down, not across: a narrower NEXT line, more threads, new articles, no retelling (2026-11-30)
+**Asked** (the owner): "Right now, go deeper seems to be kind of repurposing
+the same information that was in the original episode. We want a go deeper
+episode to be a more specific topic attached to the original topic (kind of
+like going down a rabbit hole) but that provides new interesting information
+to the user that build on what they learned in the first episode." Nine
+ideas were brainstormed; the owner chose five: 1, 2, 3, 5 and 8.
+**Why §693 was not enough.** §693 showed the follow-up's writer and brief
+the parent's script. Three causes were left: (a) the NEXT line asked for
+"the most likely follow-up, not the most obscure one", and the likeliest
+question after a story is usually a level up or sideways - the same ground;
+(b) the follow-up's search lands near the parent's subject and returns the
+same articles, and a writer handed the same articles can only retell them;
+(c) nothing checked whether the writer obeyed "never tell it again".
+1. **The NEXT line is the way down** (`script_generator`, system prompt
+   and user prompt): one specific thing the episode touched only in passing
+   - a person, a mechanism, a precedent, a number, a place - narrower than
+   the episode, never broader, never the same subject, never simply what
+   happens next to the same story. This reverses the "likeliest, not the
+   most obscure" sentence of [next-is-prediction], at the owner's direction.
+2. **`<<THREADS: a | b | c>>`**: two or three more loose ends of the same
+   kind, written on the same trailing lines (no extra call). Extracted by
+   `extract_threads` (cleaned, scrubbed, `circles_back` against the request,
+   the briefing followed and the NEXT line, at most `MAX_THREADS` = 3),
+   stripped before speech, kept on `ScriptNotes.threads`, stored in a new
+   `threads` column (one per line; memory cache too), returned by
+   `/api/next` as `threads`. When the NEXT line circled back, the first
+   thread takes the lead. The web Go Deeper sheet shows them under the lead
+   chip (`#goDeeperThreads`, a hairline rather than copper), sent as FAM's
+   own suggestion is - as written. Old clients ignore the field.
+3. **The parent's articles go last.** `app._parent_episode` reads the
+   parent's script *and* its stored provenance's web addresses (at most
+   `HEARD_SOURCES` = 40) into `EpisodePlan.heard_sources` - never in the
+   key. `research.put_seen_last` moves those articles behind every new one
+   in `_retrieve_blocking` (first search and second look), so the packet's
+   places fill with what the parent never read. Last, never dropped: with
+   nothing new the parent's articles are still used ([ei-before-search]).
+5. **`RetellGuard`**: on a follow-up only (`plan.heard`), a sentence of six
+   or more content words, three quarters of which are in one parent
+   sentence, is not said. Named in a clause and built on, a sentence keeps
+   enough new words to pass. Drops are an /admin notice ("retell check"),
+   and a follow-up with 40% or more of its sentences dropped is a second
+   notice ("mostly retold") - a research gap a person should see. A
+   follow-up that was nothing but retelling is spoken rather than silence,
+   as the material check does.
+8. **`tools/go_deeper_eval.py`** writes episode-and-follow-up pairs through
+   the production path, tapping Go Deeper as the app does, and measures in
+   code: new words, near retell (≥50% shared with one parent sentence - what
+   got past the guard), retell drops, new articles, whether the NEXT line is
+   narrower, how many threads. `--no-seen` compares without (3); `--score`
+   scores two files for nothing. Offered by the Writing run workflow.
+Tests: `tests/test_go_deeper_710.py`.
+**Not verified.** No paid run was made (no key here), so whether follow-ups
+now *sound* deeper is unheard, and whether the writer reliably writes the
+THREADS line is unmeasured: `tools/go_deeper_eval.py` through the Writing
+run workflow answers both. The guard's thresholds (six words, 75%) are set
+on hand-made sentences, not on logged follow-ups; the eval's drop count is
+where to tune them. GDELT, the keyless last rung, does not put the parent's
+articles last. Go Deeper opened from an Explore card that already carries
+its thread shows no extra threads (it asks `/api/next` only when it has none).
+**The iPhone, the same day** (the owner: "Add the extra threads to the iPhone
+app too"): `NextThread.threads`, `NowPlayingModel.threads` (taken with the
+thread, cleared with it), and `GoDeeperSheet` draws them under the chip as
+hairline rows - a shared episode's too, off its cached answer. A tap sends
+the line as FAM's own suggestion: `go(_:typed:offered:)` holds `own` to the
+line tapped, not the chip's, or a thread would be logged as the listener's
+words. Not compiled here (no Xcode); the iOS workflow builds it on push.
+**The first measured run, the same day** (the owner: "Run the go deeper
+eval through the writing workflow"; Writing run 46516627977, six default
+questions, 2 min). Five pairs written; the sixth ("what caused the 2008
+financial crisis") wrote no NEXT line. Narrower 5/5, three threads each,
+76% new words, 1% near retell, 0 retell drops, 100% new articles. Read
+whole, the follow-ups went a level down (mRNA -> how lipid nanoparticles
+escape the endosome; Webb -> starspots that fake an atmosphere). Found by
+reading, not by the numbers: (a) the Panama episode never named John
+Stevens, yet its NEXT line was "John Stevens's sanitation campaign", and the
+follow-up opened by correcting its own request; (b) the pickleball
+follow-up ended on a tease ("the piece worth going to next") and on talk of
+its material ("the version I can stand behind"), which the material check
+missed - [endings-do-not-tease], not new with §710; (c) two of twelve
+episodes lost their trailing lines (no NEXT; no title), cause unrecorded.
+**Fix for (a), at the owner's yes:** both prompts say to name only what the
+script named, as it named it, and `names_unsaid` checks it in code - a NEXT
+or THREADS line naming a capitalised word or code (WASP-17) that neither
+the script (`_ScriptReader.written`, kept whole now) nor the request nor
+the briefing it follows contains is dropped, and the first clean thread
+leads. The eval now logs the writer's warnings and records how each writer
+call ended (`_writer_outcome`), so (c) is told apart next time:
+`over_budget` is FAM stopping the writer at 1.35 times its word budget
+before the trailing lines, which was so before §710.
+**The skipped closing lines, both halves** (the owner: "Do both for the
+skipped lines"). Across three eval runs 8 of 18 first episodes ended with
+no closing lines at all - no title, summary, category, NEXT or THREADS -
+on a call that ended `ok`: neither the token ceiling nor the word budget
+stopped them (run 3 printed what each writer wrote; for Fed and Webb it was
+nothing after the script). The same instructions gave 5 misses in run 2 and
+2 in run 3. (1) `_ScriptReader._note_if_unclosed`: a script that ended `ok`
+without its TITLE or NEXT line is a notice on /admin's errors ("ended
+without its closing lines", naming which are missing and how it ended), so
+production says how often. (2) A baseline on `Main` - `write.py` on the
+eval's six questions at 2 min, one Writing run each - to tell whether §710's
+five closing lines made it more common than four.
+**The baseline** (Writing runs 46524089135-46524851353, `Main` at
+3cecb68e, `write.py` at 2 min): `Main` wrote no NEXT line on 2 of 6 - the
+Fed and Webb questions, the same two that wrote none in §710's third eval
+run. Across the branch's three runs 8 of 18 were missing. Six samples
+cannot tell 33% from 44%; the same two questions failing on both says the
+cause is older than §710 and tied to those questions, not to the fifth
+closing line. The notice above will give the production rate. The
+baseline's NEXT lines show what §710 changed: "How much does it cost to
+start playing pickleball?" and "How did the government rescue the banks in
+2008?" (across) against "how Bainbridge Island's 1965 backyard game was
+invented" and "how mortgage-backed securities were rated AAA" (down).
+**The third review** (the owner: "Check the changes again", then "Fix
+whatever the reviewer finds and push"; an independent reviewer read the
+branch diff without the earlier conclusions). Found and fixed:
+- **Bug: three writers ahead of the tap never stored threads.** Prefetch
+  (`prefetch.py`), Trending (`trending_bank.py`) and the edition
+  (`daily_edition.py`) passed only `notes.thread`, so every tile written
+  ahead had no other threads - and, since a write replaces `threads`, a
+  prefetch or edition re-write wiped a live write's. All three pass them.
+- **`names_unsaid` dropped good lines**, each drop handing Go Deeper back to
+  "What's the bigger story behind ...": the prompt's own example ("the
+  Fed's dot plot" against "Federal Reserve"), "1990s", "U.S.", "Dr." and a
+  verb opening ("Explaining ..."). Now a part is said when a word begins
+  with it, parts under three letters and digits are not looked for, and the
+  first word only counts when it has a capital past its first letter.
+  "Stevens", "Gorgas", "MIRI" are still caught. Traded: "WASP-17" passes
+  wherever "WASP" was said.
+- **One article per outlet.** Provenance keeps one line per outlet, so a
+  parent's second article from the same outlet was not put last. An outlet's
+  line now carries its other addresses (`Attribution.also`, at most
+  `MAX_ALSO` = 5); the panel still shows the outlet once, and
+  `_parent_episode` reads both. Still not covered: the story-outlet look,
+  the reference look, the GDELT rung and cross-check, the local rung.
+- **The web could send a thread as the listener's words.** `useOtherThread`
+  wrote the thread into the box; with the AI question turned down and
+  Continue pressed after, the box held it beside a chip showing another, and
+  it went corrected and `own`. It now clears the box and sends the line as
+  the offer, and a card that carried its thread still asks `/api/next` for
+  the others.
+- Nits: the retell rescue no longer speaks a dropped sentence about the
+  writer's material; the memory cache keeps threads as the database does
+  (four, one line each); the eval cuts the parent at `HEARD_CHARS` as the
+  app does and reads `also`.
