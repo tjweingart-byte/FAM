@@ -42507,3 +42507,36 @@ skill's tables, not on the production list; how many of its 1,800 rows they
 flag is unseen. Scoring is on the bare word because the recogniser hears a
 whole sentence as one string; a name garbled only inside a sentence, or
 only on some seeds, is found by neither check.
+
+## 708. The owner signed Hermione's rule book: manifest version 10 (2026-11-30)
+
+[tjweingart-byte/FAM#351](https://github.com/tjweingart-byte/FAM/pull/351)
+(§707) merged into `Main` with Hermione still waiting. The owner then
+signed `MANIFEST.pending.json` (version 10) on their MacBook Air with
+`tools/sign_rulebooks.py` and uploaded `hermione.md`, `MANIFEST.json` and
+`MANIFEST.json.sig` to `docs/agent_rules/` on the branch (15bce6b),
+exactly those three. The branch was restarted from `Main` with that commit
+on top, and verified before anything else touched it:
+`python tools/rulebook_manifest.py --verify` passes, every one of the nine
+agents may still run, the signed manifest is the pending one byte for byte,
+and `hermione.md` is the proposal byte for byte.
+
+**Registered.** `pronunciation` moved from `agents.names.PROPOSED` and
+`agents.roster.PROPOSED` (both empty again) into `AGENTS` and `ROSTER`; its
+tab is `docs/FAM_AGENTS.md` "## 10. Pronunciation (Hermione)" with the four
+sub-tabs; its row in `docs/agent_rules/README.md`; the proposal and the
+pending manifest deleted; `tests/test_pronounce_flags_707.py`'s waiting
+tests are signed ones (its lock passes, off by default the layer sends
+nothing). It stays **off** until the owner sets `AGENTS=1` and
+`PRONUNCIATION_AGENT=1`; until then /admin's Ask Hermione is disabled and
+says `AGENTS=0`, and code and the recogniser flag without it.
+
+**Signing took three tries**, none of them the signer's fault: the three
+downloads landed in `Downloads`, not the folder the steps had made, and
+the browser had named the script `sign_rulebooks (2).py`. What worked was
+one command that copies the newest download of each file into a fresh
+folder under its exact name; that is the step to give first next time.
+
+**Not verified.** Hermione has still never been called: there is no key
+here, and it is off. The first run on production, and how its flags
+compare with the owner's verdicts, are unseen.

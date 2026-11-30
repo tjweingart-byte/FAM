@@ -2222,9 +2222,9 @@ class Settings:
         default_factory=lambda: os.environ.get("OUTREACH_AGENT", "0")
         not in ("0", "false", "False", ""))
     # Hermione, the pronunciation agent (§707, /admin's "How names are
-    # said"): flags respellings worth a listen and changes none. Waiting for
-    # the owner's signature on its rule book: until it is signed its calls
-    # are refused whatever this says, and code and the recogniser flag alone.
+    # said"): flags respellings worth a listen and changes none. Signed in
+    # §708; off until this and AGENTS are set, and code and the recogniser
+    # flag without it.
     pronunciation_agent: bool = field(
         default_factory=lambda: os.environ.get("PRONUNCIATION_AGENT", "0")
         not in ("0", "false", "False", ""))
