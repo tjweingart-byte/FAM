@@ -123,6 +123,10 @@ async def _write(generator, plan, notes) -> str:
 #: or no title is told apart by this: `over_budget` is FAM stopping the
 #: writer at its word ceiling before the trailing lines.
 OUTCOMES: list = []
+#: The trailing marker lines each episode's writer actually wrote, verbatim,
+#: so an episode with no NEXT line shows whether the writer left it out or
+#: a check removed it.
+MARKERS: list = []
 
 
 def _watch_outcomes() -> None:
@@ -140,6 +144,18 @@ def _watch_outcomes() -> None:
     watched.watched = True
     script_generator._writer_outcome = watched
 
+    reader = script_generator._ScriptReader
+    real_finish = reader.finish
+
+    def finishing(self, *args, **kwargs):
+        out = real_finish(self, *args, **kwargs)
+        written = getattr(self, "written", "") or ""
+        MARKERS.append([line.strip() for line in written.splitlines()
+                        if "<<" in line][-8:])
+        return out
+
+    reader.finish = finishing
+
 
 async def one(generator, question: str, minutes: float, seen: bool) -> dict:
     import script_generator
@@ -148,15 +164,17 @@ async def one(generator, question: str, minutes: float, seen: bool) -> dict:
     started = time.perf_counter()
     notes = ScriptNotes()
     OUTCOMES.clear()
+    MARKERS.clear()
     parent = await _write(generator, plan_episode(question, minutes), notes)
     parent_ended = list(OUTCOMES)
+    parent_markers = [m for batch in MARKERS for m in batch]
     title = notes.title or question
     parent_urls = _urls(notes)
     thread = notes.thread
     record = {"question": question, "title": title, "parent": parent,
               "next": thread, "threads": list(notes.threads),
               "narrower": bool(thread) and not circles_back(thread, question, title),
-              "parent_ended": parent_ended}
+              "parent_ended": parent_ended, "parent_markers": parent_markers}
     if not thread:
         record["error"] = "the episode wrote no NEXT line"
         return record
@@ -261,6 +279,8 @@ async def main(argv=None) -> int:
         except Exception as exc:  # noqa: BLE001 - one question never ends the run
             record = {"question": question, "error": f"{type(exc).__name__}: {exc}"}
         records.append(record)
+        for line in record.get("parent_markers", []):
+            print(f"  [{question[:30]}] wrote: {line[:240]}")
         if "error" not in record:
             print(f"\n=== {question}\n--- {record['title']}\n{record['parent']}\n"
                   f"NEXT: {record['next']}\nTHREADS: {' | '.join(record['threads'])}\n"

@@ -292,7 +292,7 @@ def test_names_unsaid_finds_a_name_the_episode_never_gave():
         == ["John", "Stevens"]
     assert sg.names_unsaid("The 1977 Carter-Torrijos treaties and their terms", said) == []
     assert sg.names_unsaid("how NIRSpec splits starlight", said) == []
-    assert sg.names_unsaid("what the WASP-17 observation measured", said) == ["WASP-17"]
+    assert sg.names_unsaid("what the MIRI observation measured", said) == ["MIRI"]
     # An ordinary opening word is not a name; lower case names nothing.
     assert sg.names_unsaid("How the dual mandate is measured", said) == []
 
@@ -324,3 +324,20 @@ def test_the_eval_records_how_each_writer_call_ended(monkeypatch):
     text = go_deeper_eval.table([{"question": "q", "error": "the episode wrote no NEXT line",
                                   "parent_ended": ["over_budget"]}])
     assert "(writer: over_budget)" in text
+
+
+def test_digits_in_a_name_are_not_looked_for():
+    # Spoken scripts write numbers as words.
+    said = "Webb watched WASP thirty nine b, and the COVID vaccines came after."
+    assert sg.names_unsaid("what WASP-39 b's air holds", said) == []
+    assert sg.names_unsaid("how COVID-19 vaccines were tested", said) == []
+
+
+def test_the_eval_keeps_what_the_writer_wrote_after_the_script():
+    go_deeper_eval._watch_outcomes()
+    go_deeper_eval.MARKERS.clear()
+    reader = sg._ScriptReader(_plan(), sg.ScriptNotes())
+    reader.feed("Banks moved within a day.\n<<TITLE: A Title>>\n<<NEXT: how a saver's rate follows>>")
+    reader.finish()
+    assert go_deeper_eval.MARKERS[-1] == ["<<TITLE: A Title>>",
+                                          "<<NEXT: how a saver's rate follows>>"]

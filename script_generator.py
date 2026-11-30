@@ -1524,7 +1524,10 @@ def names_unsaid(line: str, said: str) -> list:
             continue
         if index == 0 and word.lower() in _OPENING_WORDS:
             continue
-        parts = [p for p in re.split(r"[^A-Za-z0-9]+", word.lower()) if p]
+        # Digits are spoken as words in a script ("WASP-39" is "WASP thirty
+        # nine"), so only a name's lettered parts are looked for.
+        parts = [p for p in re.split(r"[^A-Za-z0-9]+", word.lower())
+                 if p and not p.isdigit()]
         if parts and not all(f" {p} " in text for p in parts):
             missing.append(word)
     return missing
