@@ -42610,3 +42610,14 @@ without its closing lines", naming which are missing and how it ended), so
 production says how often. (2) A baseline on `Main` - `write.py` on the
 eval's six questions at 2 min, one Writing run each - to tell whether §708's
 five closing lines made it more common than four.
+**The baseline** (Writing runs 46524089135-46524851353, `Main` at
+3cecb68e, `write.py` at 2 min): `Main` wrote no NEXT line on 2 of 6 - the
+Fed and Webb questions, the same two that wrote none in §708's third eval
+run. Across the branch's three runs 8 of 18 were missing. Six samples
+cannot tell 33% from 44%; the same two questions failing on both says the
+cause is older than §708 and tied to those questions, not to the fifth
+closing line. The notice above will give the production rate. The
+baseline's NEXT lines show what §708 changed: "How much does it cost to
+start playing pickleball?" and "How did the government rescue the banks in
+2008?" (across) against "how Bainbridge Island's 1965 backyard game was
+invented" and "how mortgage-backed securities were rated AAA" (down).
