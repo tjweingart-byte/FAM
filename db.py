@@ -1008,6 +1008,49 @@ def connect(path, *args, **kwargs):
     return Connection(schema, implicit=isolation is not None)
 
 
+#: One process-wide lock for switching a SQLite file into WAL (§721).
+_WAL_LOCK = threading.Lock()
+#: How many times a switch refused as "locked" is tried, and the first wait.
+WAL_TRIES = 6
+WAL_FIRST_WAIT = 0.02
+
+
+def use_wal(conn) -> None:
+    """Put a SQLite store in WAL mode, safely from any number of threads.
+
+    `PRAGMA journal_mode=WAL` on every connection was the pattern, and on a
+    brand-new file the switch needs an exclusive lock that SQLite may refuse
+    at once with "database is locked" - without waiting out the connection's
+    timeout - when another connection opened in the same instant. Two threads
+    opening the agents' store together failed that way on CI (§721). WAL is
+    kept in the file, so it is read first (a read needs no exclusive lock)
+    and switched only when it is not already on: under one lock for the
+    process, retried briefly when refused. Postgres connections have no
+    journal mode and are left alone."""
+    if not isinstance(conn, sqlite3.Connection):
+        return
+    try:
+        row = conn.execute("PRAGMA journal_mode").fetchone()
+        if row and str(row[0]).lower() == "wal":
+            return
+    except sqlite3.OperationalError:
+        pass                      # asked again under the lock below
+    with _WAL_LOCK:
+        wait = WAL_FIRST_WAIT
+        for attempt in range(WAL_TRIES):
+            try:
+                row = conn.execute("PRAGMA journal_mode").fetchone()
+                if row and str(row[0]).lower() == "wal":
+                    return
+                conn.execute("PRAGMA journal_mode=WAL")
+                return
+            except sqlite3.OperationalError as exc:
+                if "locked" not in str(exc).lower() or attempt == WAL_TRIES - 1:
+                    raise
+                time.sleep(wait)
+                wait *= 2
+
+
 def close_all() -> int:
     """Close every Postgres connection this process holds: the idle ones
     now, and each one a thread still holds when it gives it back (§604).

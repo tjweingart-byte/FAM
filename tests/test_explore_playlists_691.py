@@ -92,7 +92,22 @@ def test_a_row_carries_its_one_line(client):
     _put("k2", "nfl trade deadline", "The trade deadline", category="nfl")
     rows = {e["title"]: e for e in _episodes(client, "all")["episodes"]}
     assert rows["The Fed holds"]["hook"] == "Twelve people, one decision."
-    assert rows["The trade deadline"]["hook"] == ""
+    # §720: no summary, so the episode's own first sentence ("Some don't
+    # have any descriptions", the owner 11.29).
+    assert rows["The trade deadline"]["hook"] == "A sentence."
+
+
+def test_a_long_opening_is_cut_at_a_word(client):
+    long = ("The deadline passed at four in the afternoon with eleven trades "
+            "agreed, three of them involving quarterbacks, and the league "
+            "office still counting the paperwork well into the night.")
+    appmod.SCRIPT_CACHE.put("k9", [long, "Second."], 600, "deadline", "", 2, "", "",
+                            "someone", title="Deadline day", category="nfl",
+                            origin="search")
+    rows = {e["title"]: e for e in _episodes(client, "all")["episodes"]}
+    hook = rows["Deadline day"]["hook"]
+    assert hook.endswith("\u2026") and len(hook) <= appmod.OPENING_HOOK_CHARS + 1
+    assert long.startswith(hook[:-1])
 
 
 def test_all_is_capped(client, monkeypatch):

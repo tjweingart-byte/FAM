@@ -43439,3 +43439,172 @@ and in messages and the bare address has no query. The server's own links
 `/app` directly instead of going through `/`, and so do the two "Open FAM"
 links that used to rely on the redirect: the let-in email/text
 (`_notice_bases`) and the free-month claim page.
+
+## 720. The 11.29 implementations packet: TestFlight in the let-in email, Explore's missing lines, no "What's New This Week", score cards and followed stocks, the website's collage and Playlists (2026-12-01)
+
+The owner sent a twelve-page PDF of screenshots and notes. Seven asks, taken
+one at a time.
+
+**1. "Change the 'you're off the waitlist' email to include the instructions
+and link to beta test flight."** `TESTFLIGHT_URL` (config, `.env.example`)
+is the beta's public link; `waitlist_notify.beta_steps` writes three steps
+into the email before the free month: install TestFlight from the App Store
+(`TESTFLIGHT_APP`, Apple's own listing), open the link on the same iPhone
+and tap Accept then Install, open FAM and sign in (the way you joined, or
+with this email and set a password, §606). Unset, the email says nothing
+about an iPhone app - the rule `APP_STORE_URL` keeps: no link that is not
+there. The text message is unchanged (one segment). **The link itself is
+the owner's to set** on both services: nothing here knows it.
+
+**2. "Some don't have any descriptions."** The screenshot is Explore's
+cards. A card's line was the episode's stored `<<SUMMARY:>>`, empty when the
+writer gave none (older rows, some batch writes). Now it falls back to the
+episode's own first sentence (`app._opening_line`), cut at a word with an
+ellipsis past 150 characters - the writer's words about the episode, never
+composed. Memoised with the summary, so no extra read on a repeat draw.
+
+**3. "WAY too much going on here" (Friends).** The screenshot is an iPhone
+build from before §704: the invite pill, the profile link, the contacts
+button and the Discover people carousel above the tabs. §704 already made
+the page Instagram's - search, Friends | Following, your people, and the
+ways to find more at the foot as rows - on the web and in the Swift source
+(`FriendsView.findSection`). Nothing changed here; it reaches the iPhone
+with the next build.
+
+**4. Live scores, "Is it displayed on DailyFAM or myFAM?", and followed
+stocks that play an episode on a tap.** It is on the first tab (the rails,
+which the listener sees as DailyFAM), above the rails, only when a followed
+major-league team has a game held. It drew a title and the line; now each
+game is a card after Google's: where it stands and a red Live mark (or
+Final, or the start time on the device's clock), then both sides with
+their scores. The card is read back off `live_line` by
+`balldontlie_scores.score_card` - the one format that function writes, so no
+new field rides through the pool - and a live score older than
+`SCORE_CARD_MAX_AGE` (30 minutes, two missed sweeps) is withheld rather
+than shown as current. No team logos: nothing in FAM holds them, so a badge
+of initials. Beside the games, each followed company the watcher resolved a
+ticker for (§714, `watch.symbol_for`) gets a price card - symbol, name,
+price, the day's change in green or red - from the markets sweep's own
+quote (`live_sources.swept_quote`), only while `usable_sweep` says it may
+stand; none at all rather than an old one. A tap plays the held market
+story naming the company when there is one, else "what is moving X stock
+today" under a `quote-<SYMBOL>` id that `_served_tile_query` answers from
+the listener's own subjects (so it is a free browse tile, and a made-up id
+buys nothing). The heading says "Your teams", "Your stocks" or both.
+`/api/myfam` adds `quotes` and `teams[].card`; `teams[]` keeps every old
+field, so the iPhone's strip still draws (games only, PARITY.md).
+
+**5. "This is NOT the solution to displaying the topics people are
+interested in" (the "Lakers: What's New This Week / Because you follow
+Lakers / The latest, and why it matters" cards), "not on Made for you or
+myFAM playlists".** `topics.INTEREST_TILES_ON_RAIL = False`: the composed
+tiles (§695) no longer stand on Made for you or its View more. A chosen
+subject reaches the rail as what is held about it - the watcher's events,
+stories naming it, the subject next door (§706, §713) - then the floor.
+They are still composed, for two things: `cold` (somebody who chose a
+subject is never shown Start here) and an installed client's old `int-` id,
+which still plays. The tests that pinned their placement run with the
+switch on. On playlists the same words came from the first mix ("My
+topics", §696), whose items were the tile's question - so a playlist asked
+for 'Today's daily episode of "what is the latest news on Lakers this
+week"'. Its items are now the subject's name. The follow step's preview row
+showed the composed tiles; it is now `topics.follow_preview` - the
+watcher's events and live stories naming a chosen subject - and empty when
+nothing is held ("Stories about what you follow show up here as they
+happen.", web and iPhone alike). **An existing "My topics" playlist keeps
+its old items**; the owner can delete and remake it, or a migration can
+rename them if wanted.
+
+**6. The website's collage: "remove that sunset image ... make these be the
+four images".** The hero's collage is the owner's four screenshots, cut
+from the PDF: the player on "Why Congress's Return Has Nvidia Investors
+Watching", and the Cyber Monday, Kim Jong Un and Jensen Huang cards
+(`static/landing/home/`). The sunset mix cover and the three old cards are
+deleted.
+
+**7. "Change mixes to say Playlists"** on the website: the section is
+"Playlists, new every morning", "+ Name a playlist", the screens' tab and
+callouts. The app already says Playlists on its tab; code and ids keep
+`mix` (`rule:names-swapped`'s practice).
+
+**Tests.** `tests/test_implementations_719.py` (the email with and without
+a link, the collage and the page's wording, every line `live_line` writes
+read back, an old live score withheld, a price card from a fresh sweep and
+none from an old one, a held story played in its place, the strip's
+drawing); `test_chosen_subjects_695` (no composed tile on the rail or View
+more, still not Start here), `test_follow_696` (the first mix by name, the
+preview from a held story), `test_explore_playlists_691` (the opening as
+the line, a long one cut). The browse smoke run checks the preview's note
+and draws a score card and a price.
+
+**Not verified.** No real BALLDONTLIE or Tiingo data was read: the cards
+were drawn from fixtures. The TestFlight steps were not sent to a real
+inbox. The iPhone draws neither the cards nor the prices yet.
+
+## 721. Three CI failures at random: one race fixed, two made to name themselves (2026-12-01)
+
+**Asked** (the owner): "track down both flaky tests". Each failed once on CI,
+on the SQLite job, in code the change under test did not touch: #357's head
+(89e80ce) and Main after #358 (3f45720). Production runs on Postgres; both
+are SQLite paths, so CI and local runs are what they cost.
+
+**1. `test_review_fixes_376::test_a_hold_from_the_listeners_path_is_written_in_the_background`
+- root cause found and fixed.** CI's log: `netenyahu could not write the
+hold of supervisor` ... `TaskStore.__init__` -> `_connect` -> `PRAGMA
+journal_mode=WAL` -> `sqlite3.OperationalError: database is locked`. Two
+defects together:
+- `agents.tasks.store()` built the store lazily with no lock, so the hold
+  written in the background and a read on the request path could build two
+  stores at once, both creating the tables.
+- Every connection ran `PRAGMA journal_mode=WAL`. On a new file the switch
+  needs an exclusive lock, which SQLite can refuse at once as "locked"
+  without waiting out the connection's timeout.
+Reproduced: eight threads opening a fresh store together failed in 40 of 40
+trials. Now `db.use_wal(conn)` reads the mode first (WAL is kept in the file)
+and switches only when it is not on, under one process lock, retried briefly
+on "locked"; Postgres connections are left alone. `tasks.store()` is built
+under a lock. 0 of 40 after. The account store uses `use_wal` too, since it
+opened its connections the same way. 32 other stores still run the bare
+pragma; they can move to `use_wal` one at a time.
+
+**2. `test_account_management::test_a_phone_number_can_carry_an_account` -
+not root-caused; made to name its cause.** Sign-up returned 200 with the
+phone missing: the handler's re-read (`ACCOUNTS.listener_of`, on the request
+thread) found no account just after the insert (`sign_up_phone`, on a worker
+thread). No error was logged. It was the first test of the run (cold start),
+and the memory watch crossed 800 MB during that request.
+Ruled out: state from earlier tests (it ran first); a stale per-thread
+connection (each test has a fresh store); a swallowed read error (none
+logged); the response merge (`_signup_session` adds no account fields);
+Python 3.12 against 3.13 (10/10 and 15/15 passes). Shown possible but not
+found on this path: a SQLite cursor that took one row of several and is
+kept alive - as the memory watch's walk of every object can - keeps its
+connection on an old WAL snapshot, so that connection does not see a row
+another thread just wrote. The account store's single-row reads are all on
+unique keys, which finish at once, so no statement on the sign-up path was
+found to do it.
+Now when a sign-up's re-read misses the account it just wrote, the server
+logs `signup: the account just written ... read back as missing` with
+`AccountStore.why_missing`: what the request thread's connection and a
+fresh connection each see, the path, the thread and the journal mode. A row
+only the fresh connection sees is a stale snapshot; a row neither sees was
+never written where the store reads. The response is not changed, so the
+test still fails when it happens - with its cause beside it.
+
+**3. `tools/smoke_opus.py` on #357's pull-request run - made to name
+itself.** All 8,467 tests passed on the same commit whose push run had
+failed the sign-up test (so that failure is not the code's). This run instead
+failed the Opus smoke test: the server answered `/api/auth/me`, then
+`/app` came back `net::ERR_EMPTY_RESPONSE` - a server that had died or
+dropped the connection. Its output went to `DEVNULL`, so nothing said
+which. It passed in every local run. `smoke_opus.start_server` now keeps
+the server's output in the run's temporary directory, and `server_said`
+prints whether the process is still running (or its exit code) and the end
+of its log whenever a check fails or the browser half throws.
+`smoke_activation.py`, which started its server the same way, uses both.
+
+**Tests.** `tests/test_flaky_ci_721.py`: eight threads open a fresh task
+store as one store with no error (fails on the old code); `use_wal` from
+eight fresh connections at once; a non-SQLite connection is left alone; a
+sign-up whose re-read comes back empty is logged with both connections'
+counts; `why_missing` before and after a sign-up.

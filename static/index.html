@@ -3493,19 +3493,38 @@
     text-transform:uppercase; color:var(--copper); margin-top:5px; line-height:1.35;
     overflow-wrap:anywhere; }
   .seed-because.filler{ color:var(--text-faint); }
-  /* The followed teams' games, above the rails (§696). */
+  /* The followed teams' games and companies' prices, above the rails
+     (§696; score cards and prices §720, after Google's: where the game
+     stands and a Live mark on top, the two sides with their scores below). */
   .team-strip{ margin:0 0 16px; }
   .team-strip-h{ font-family:'Geist Mono', monospace; font-size:9.5px; letter-spacing:0.14em;
     text-transform:uppercase; color:var(--text-muted); margin:0 2px 8px; }
   .team-rail{ display:flex; gap:9px; overflow-x:auto; scrollbar-width:none; padding-bottom:2px; }
   .team-rail::-webkit-scrollbar{ display:none; }
-  .team-game{ flex:0 0 auto; max-width:230px; min-height:52px; padding:9px 13px; border-radius:14px;
+  .team-game{ flex:0 0 auto; width:188px; min-height:86px; padding:10px 12px; border-radius:14px;
     background:var(--surface); border:1px solid var(--border); color:var(--text); cursor:pointer;
     text-align:left; font-family:'Geist', sans-serif; display:flex; flex-direction:column;
-    justify-content:center; gap:3px; }
+    gap:6px; }
   .team-game:active{ background:rgba(var(--fg-rgb),0.06); }
-  .team-game b{ font-size:12.5px; font-weight:600; line-height:1.25; }
-  .team-game span{ font-family:'Geist Mono', monospace; font-size:10.5px; color:var(--copper); }
+  .team-game > b{ font-size:12.5px; font-weight:600; line-height:1.25; }
+  .team-game > span{ font-family:'Geist Mono', monospace; font-size:10.5px; color:var(--copper); }
+  .sc-top{ display:flex; align-items:center; justify-content:space-between; gap:6px; min-height:18px;
+    font-family:'Geist Mono', monospace; font-size:10px; color:var(--text-muted); }
+  .sc-top i{ font-style:normal; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; min-width:0; }
+  .sc-live{ flex:0 0 auto; font-family:'Geist', sans-serif; font-size:10px; font-weight:700;
+    color:#fff; background:#b3261e; border-radius:6px; padding:2px 7px; }
+  .sc-side{ display:flex; align-items:center; gap:8px; font-size:12.5px; line-height:1.2; }
+  .sc-badge{ flex:0 0 auto; width:22px; height:22px; border-radius:50%; display:grid; place-items:center;
+    font-family:'Geist Mono', monospace; font-size:8.5px; font-weight:600;
+    background:rgba(var(--fg-rgb),0.08); color:var(--text-muted); }
+  .sc-name{ flex:1 1 auto; min-width:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+  .sc-score{ flex:0 0 auto; font-family:'Geist Mono', monospace; font-size:14px; font-weight:600; }
+  .sc-side.is-behind .sc-name, .sc-side.is-behind .sc-score{ color:var(--text-muted); }
+  .qt-name{ font-size:12.5px; font-weight:600; line-height:1.25; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+  .qt-price{ display:flex; align-items:baseline; gap:8px; }
+  .qt-price b{ font-family:'Geist Mono', monospace; font-size:16px; font-weight:600; }
+  .qt-up{ color:#2e9e5b; } .qt-down{ color:#d0453b; }
+  .qt-move{ font-family:'Geist Mono', monospace; font-size:11px; font-weight:600; }
   .intro-picked{ font-family:'Geist Mono', monospace; font-size:9.5px;
     letter-spacing:0.05em; color:var(--copper); margin:6px 0 2px;
     min-height:12px; }
@@ -20468,21 +20487,62 @@
     Object.keys(now).forEach(function(id){ liveLinesShown[id] = now[id]; });
   }
   var feedSectionsLast = null;
-  //: The followed teams' held games (`/api/myfam`'s `teams`, §696), drawn
-  //: as a strip above the rails. Empty when none of them has a game held.
-  var myFamTeams = [];
+  //: The followed teams' held games (`/api/myfam`'s `teams`, §696) and
+  //: followed companies' prices (`quotes`, §720), drawn as a strip of cards
+  //: above the rails. Empty when there is neither. A tap plays the game's or
+  //: the company's episode.
+  var myFamTeams = [], myFamQuotes = [];
+  function teamBadge(name){
+    var words = String(name || "").split(/\s+/).filter(Boolean);
+    return escapeHtml(words.slice(-2).map(function(w){ return w.charAt(0); }).join("").toUpperCase());
+  }
+  // "20:15" UTC today, on this device's clock: "Today 3:15 PM".
+  function scoreStart(utc){
+    var m = /^(\d{2}):(\d{2})$/.exec(utc || "");
+    if(!m) return "Today";
+    var d = new Date(), at = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), +m[1], +m[2]));
+    var day = at.toDateString() === d.toDateString() ? "Today" : at.toLocaleDateString([], { weekday: "short" });
+    return day + " " + at.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  }
+  function scoreCardHTML(t){
+    var c = t.card || {};
+    if(!c.state) return '<b>' + escapeHtml(t.title) + '</b>'
+      + (t.live_line ? '<span>' + escapeHtml(t.live_line) + '</span>' : '');
+    var scored = c.home_score !== null && c.home_score !== undefined;
+    var top = c.state === "live" ? '<i>' + escapeHtml(c.detail || "") + '</i><span class="sc-live">Live</span>'
+      : c.state === "final" ? '<i>Final</i>' : '<i>' + escapeHtml(scoreStart(c.starts_utc)) + '</i>';
+    var side = function(name, mine, theirs){
+      var behind = scored && c.state === "final" && mine < theirs;
+      return '<div class="sc-side' + (behind ? ' is-behind' : '') + '"><span class="sc-badge">' + teamBadge(name) + '</span>'
+        + '<span class="sc-name">' + escapeHtml(name || t.title) + '</span>'
+        + (scored ? '<span class="sc-score">' + mine + '</span>' : '') + '</div>';
+    };
+    return '<div class="sc-top">' + top + '</div>'
+      + side(c.away, c.away_score, c.home_score) + side(c.home, c.home_score, c.away_score);
+  }
+  function quoteCardHTML(q){
+    var up = Number(q.change) >= 0;
+    var asOf = q.as_of ? new Date(q.as_of * 1000).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "";
+    return '<div class="sc-top"><i>' + escapeHtml(q.symbol) + '</i><i>' + (q.open ? escapeHtml(asOf) : "At close") + '</i></div>'
+      + '<div class="qt-name">' + escapeHtml(q.name) + '</div>'
+      + '<div class="qt-price"><b>' + Number(q.price).toFixed(2) + '</b>'
+      + '<span class="qt-move ' + (up ? 'qt-up' : 'qt-down') + '">' + (up ? '\u25b2' : '\u25bc') + ' '
+      + Math.abs(Number(q.change)).toFixed(2) + '%</span></div>';
+  }
   function teamStripHTML(){
     var games = (myFamTeams || []).filter(function(t){ return t && t.title; });
-    if(!games.length) return "";
-    return '<div class="team-strip"><div class="team-strip-h">Your teams</div><div class="team-rail">'
-      + games.map(function(t){
-          myFamTopics[t.id] = t;
-          return '<button type="button" class="team-game" data-topic="' + escapeHtml(t.id) + '"'
-            + ' onclick="startBankTopic(this.dataset.topic)">'
-            + '<b>' + escapeHtml(t.title) + '</b>'
-            + (t.live_line ? '<span>' + escapeHtml(t.live_line) + '</span>' : '')
-            + '</button>';
-        }).join("") + '</div></div>';
+    var quotes = (myFamQuotes || []).filter(function(q){ return q && q.id && q.symbol; });
+    if(!games.length && !quotes.length) return "";
+    var head = games.length && quotes.length ? "Your teams and stocks" : games.length ? "Your teams" : "Your stocks";
+    var card = function(t, inner, label){
+      myFamTopics[t.id] = t;
+      return '<button type="button" class="team-game" data-topic="' + escapeHtml(t.id) + '"'
+        + ' aria-label="' + escapeHtml(label) + '" onclick="startBankTopic(this.dataset.topic)">' + inner + '</button>';
+    };
+    return '<div class="team-strip"><div class="team-strip-h">' + head + '</div><div class="team-rail">'
+      + games.map(function(t){ return card(t, scoreCardHTML(t), "Play " + t.title); }).join("")
+      + quotes.map(function(q){ return card(q, quoteCardHTML(q), "Play " + q.name + " stock"); }).join("")
+      + '</div></div>';
   }
 
   // **"Follow this?"** (§696, the owner: "more easily add topics to what
@@ -21585,6 +21645,7 @@
         if(famOffline) setOffline(false);
         attachFriendFaces(data);
         myFamTeams = data.teams || [];
+        myFamQuotes = data.quotes || [];
         renderMyFamFeed(data.sections);
         noteListeningAsk(data.follow_ask);
         paintFollowAsk();
@@ -31171,7 +31232,7 @@
                     + '<span class="fw-tile-art"' + (hue ? ' style="--fw-hue:' + hue + '"' : '') + '>'
                     + catIcon(t.icon) + '</span><b>' + escapeHtml(t.title) + '</b></div>';
                 }).join("") + '</div>'
-              : '<p class="fw-preview-note">Follow something specific and its episode shows up here.</p>');
+              : '<p class="fw-preview-note">Stories about what you follow show up here as they happen.</p>');
           var rail = el.querySelector(".fw-rail");
           if(rail) rail.scrollLeft = rail.scrollWidth;
         })

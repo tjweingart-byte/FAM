@@ -3097,7 +3097,16 @@ async def auth_signup(req: CredentialsRequest, request: Request) -> dict:
     if req.accept_terms:
         _record_terms(request, listener.user_id)
     _waitlist_after_signup(listener.user_id, req.referral_code or "")
+    signed_up = listener
     listener = ACCOUNTS.listener_of(listener.user_id)
+    if signed_up.has_account and not listener.has_account:
+        # §721: once on CI the account a sign-up had just written read back
+        # as missing (`test_a_phone_number_can_carry_an_account`), and nothing
+        # was logged. Said with what each connection sees, so the next time
+        # names its cause; the response is left as it is.
+        log.error("signup: the account just written for %r read back as "
+                  "missing - %s", signed_up.user_id,
+                  json.dumps(ACCOUNTS.why_missing(signed_up.user_id), default=str))
     return {**listener.as_dict(), "admin": _allowed_admin(listener),
             **_signup_session(request, listener.user_id, fresh, req.want_token)}
 
@@ -8308,6 +8317,15 @@ def _served_tile_query(topic_id: str, user: str = "") -> str:
                     tuple(prefs.interests) + tuple(prefs.topics)):
                 if tile.id == topic_id:
                     return tile.query
+        if user and topic_id.startswith(topics_mod.QUOTE_TILE_PREFIX):
+            # A followed company's price card with no story held (§720):
+            # theirs only, by the ticker the watcher resolved for it.
+            prefs = PREFS.get(user)
+            symbol = topic_id[len(topics_mod.QUOTE_TILE_PREFIX):]
+            for subject in topics_mod.chosen_subjects(
+                    tuple(prefs.interests) + tuple(prefs.topics)):
+                if symbol and watch_mod.symbol_for(subject.name) == symbol:
+                    return topics_mod.quote_query(subject.label)
         for tile in topics_mod.live_topics(now):
             if tile.id == topic_id:
                 return tile.query
@@ -9689,16 +9707,17 @@ async def follow_mix(request: Request) -> dict:
         tuple(prefs.interests) + tuple(prefs.topics))[:mixes_mod.MAX_TOPICS]
     if not subjects:
         return {"mix": None, "made": False}
-    tiles = {t.id: t for t in topics_mod.interest_topics(
-        tuple(prefs.interests) + tuple(prefs.topics))}
+    # Each subject is followed by its name (§720): the playlist's daily
+    # prompt is "today's episode of <name>", never the composed tile's
+    # "what is the latest news on <name> this week".
     entries = []
+    seen: set = set()
     for subject in subjects:
-        tile = tiles.get(topics_mod.INTEREST_TILE_PREFIX
-                         + "-".join(subject.name.split()))
-        if tile is not None:
+        label = content_filter.scrub(subject.label)
+        if label and label.lower() not in seen:
+            seen.add(label.lower())
             # A public mix shows its titles to other people (§697).
-            entries.append({"query": tile.query,
-                            "title": content_filter.scrub(subject.label)})
+            entries.append({"query": label, "title": label})
     try:
         # A suspended account posts nothing that reaches anybody: theirs is
         # made private (`_require_can_post`'s rule, without refusing a mix
@@ -10616,15 +10635,17 @@ async def follow_tree(request: Request) -> dict:
 @app.post("/api/follow/preview")
 async def follow_preview(req: FollowPreviewRequest, request: Request) -> dict:
     """The Made for you tiles these choices would lead with, before they
-    are saved (§696): `topics.interest_topics`, the same tiles the rail
-    draws. Composed in code; nothing is written, logged or generated."""
+    are saved (§696): `topics.follow_preview`, what the rail leads with -
+    the watcher's events and live stories naming a chosen subject (§720:
+    the composed "What's New This Week" tiles are off the rail). Read from
+    memory; nothing is written, logged or generated."""
     _read_limit(request)
     try:
         chosen = (prefs_mod.clean_interests(req.interests)
                   + prefs_mod.clean_topics(req.topics))
     except prefs_mod.PreferenceError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
-    tiles = [t.as_dict() for t in topics_mod.interest_topics(chosen)]
+    tiles = [t.as_dict() for t in topics_mod.follow_preview(chosen)]
     return {"topics": tiles[:topics_mod.VIEW_MORE_PAGE]}
 
 
@@ -12129,11 +12150,33 @@ def _trending_keys(now: float) -> dict:
 _HOOK_MEMO: dict = {"store": None, "lines": {}}
 
 
+#: The longest a card's line taken from the episode's opening may be.
+OPENING_HOOK_CHARS = 150
+
+
+def _opening_line(key: str) -> str:
+    """The episode's own first sentence, for a card whose episode has no
+    summary (§720, the owner 11.29: "Some don't have any descriptions"):
+    the writer's own words about it, never composed here. Cut at a word
+    with an ellipsis past `OPENING_HOOK_CHARS`; "" when there is no script."""
+    read = getattr(SCRIPT_CACHE, "script", None)
+    if read is None:
+        return ""
+    try:
+        sentences = read(key) or []
+    except Exception:  # noqa: BLE001 - a line is never worth the page
+        return ""
+    first = " ".join(str(sentences[0] if sentences else "").split())
+    if len(first) > OPENING_HOOK_CHARS:
+        first = first[:OPENING_HOOK_CHARS].rsplit(" ", 1)[0].rstrip(",;:-") + "\u2026"
+    return first
+
+
 def _hook_episodes(episodes: list[dict]) -> None:
-    """Each row's one line (`hook`): the episode's own stored summary, ""
-    when it has none. A local cache read per row not read in the last
-    `CATEGORY_MEMO_SECONDS`, the first `EXPLORE_ALL_LIMIT` rows only; never
-    fails the page."""
+    """Each row's one line (`hook`): the episode's own stored summary, else
+    its own first sentence (§720), "" when it has neither. A local cache
+    read per row not read in the last `CATEGORY_MEMO_SECONDS`, the first
+    `EXPLORE_ALL_LIMIT` rows only; never fails the page."""
     read = getattr(SCRIPT_CACHE, "summary", None)
     # The store itself, not its id: an id is reused once a store is gone.
     if _HOOK_MEMO["store"] is not SCRIPT_CACHE:
@@ -12153,6 +12196,8 @@ def _hook_episodes(episodes: list[dict]) -> None:
                     hook = content_filter.scrub((read(key) or "").strip())
                 except Exception:  # noqa: BLE001 - a line is never worth the page
                     hook = ""
+                if not hook:
+                    hook = _opening_line(key)
                 lines[key] = (hook, now)
         episode["hook"] = hook
 
@@ -16938,7 +16983,8 @@ def _notice_bases() -> tuple[str, str]:
 def _drain_notices(base: str = "", home: str = "") -> dict:
     if not base:
         base, home = _notice_bases()
-    return waitlist_notify.drain(WAITLIST, base, home)
+    return waitlist_notify.drain(WAITLIST, base, home,
+                                 testflight=settings.testflight_url)
 
 
 def _kick_notices() -> None:
