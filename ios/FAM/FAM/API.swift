@@ -2983,6 +2983,15 @@ extension FAMAPI {
         try await get("api/v1/profile", [URLQueryItem(name: "notes", value: "1")], as: MyProfile.self)
     }
 
+    /// yourFAM's Listening and Rankings tabs (§727, `loadProfileStats`):
+    /// your own numbers for "week", "month" or "all". Only ever your own -
+    /// the server takes the listener from the session, never a parameter
+    /// (`[listener-id-server]`). A guest is answered `account: false`.
+    func profileStats(period: String) async throws -> ProfileStats {
+        try await get("api/v1/profile/stats", [URLQueryItem(name: "period", value: period)],
+                      as: ProfileStats.self)
+    }
+
     /// `/api/me` writes the name, handle and picture together: `avatar` nil
     /// leaves the picture alone, "" takes it off (`set_me`).
     func setMe(name: String, handle: String, avatar: String?) async throws {
@@ -3240,6 +3249,195 @@ struct ProfileMix: Decodable, Hashable, Identifiable {
     let name: String?
     let cover: String?
     let thumb: String?
+}
+
+// MARK: - yourFAM's Listening and Rankings (§727, `profile_stats.py`)
+//
+// `GET /api/profile/stats?period=week|month|all`. Every field is read
+// leniently - a missing or mistyped one falls back to nothing, never a
+// failed page - and a whole number is taken whichever way Python wrote it.
+
+/// The whole answer: `account` false for a guest, who has nothing kept.
+struct ProfileStats: Decodable {
+    let account: Bool
+    let period: String
+    let listening: StatsListening?
+    let rankings: StatsRankings?
+
+    enum CodingKeys: String, CodingKey { case account, period, listening, rankings }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        account = (try? c.decodeIfPresent(Bool.self, forKey: .account)) ?? false
+        period = (try? c.decodeIfPresent(String.self, forKey: .period)) ?? "month"
+        listening = (try? c.decodeIfPresent(StatsListening.self, forKey: .listening)) ?? nil
+        rankings = (try? c.decodeIfPresent(StatsRankings.self, forKey: .rankings)) ?? nil
+    }
+}
+
+/// A whole number from a JSON number, an int or a float (`round` in
+/// Python 3 sends an int, but a float must not empty the page).
+private func statsInt<K: CodingKey>(_ c: KeyedDecodingContainer<K>, _ key: K) -> Int? {
+    if let n = (try? c.decodeIfPresent(Int.self, forKey: key)) ?? nil { return n }
+    if let d = (try? c.decodeIfPresent(Double.self, forKey: key)) ?? nil, d.isFinite {
+        return Int(d.rounded())
+    }
+    return nil
+}
+
+/// The Listening tab (L1/L2, `profile_stats.listening`).
+struct StatsListening: Decodable {
+    /// "the last 7 days", "the last 30 days", "all time".
+    let periodWords: String
+    let minutes: Int
+    /// When minutes started counting (a UTC day's start, in seconds), nil
+    /// before any were measured: "counts from your next story".
+    let minutesSince: Double?
+    let stories: Int
+    let streak: Int
+    let longestStreak: Int
+    /// Biggest first, as the ring draws them from twelve o'clock.
+    let categories: [StatsCategory]
+    let unfiled: Int
+    let topSubject: StatsSubject?
+
+    enum CodingKeys: String, CodingKey {
+        case periodWords, minutes, minutesSince, stories, streak, longestStreak, categories, unfiled, topSubject
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        periodWords = (try? c.decodeIfPresent(String.self, forKey: .periodWords)) ?? ""
+        minutes = statsInt(c, .minutes) ?? 0
+        minutesSince = (try? c.decodeIfPresent(Double.self, forKey: .minutesSince)) ?? nil
+        stories = statsInt(c, .stories) ?? 0
+        streak = statsInt(c, .streak) ?? 0
+        longestStreak = statsInt(c, .longestStreak) ?? 0
+        categories = (try? c.decodeIfPresent([StatsCategory].self, forKey: .categories)) ?? []
+        unfiled = statsInt(c, .unfiled) ?? 0
+        topSubject = (try? c.decodeIfPresent(StatsSubject.self, forKey: .topSubject)) ?? nil
+    }
+}
+
+/// One heading you listened to: its share of your filed stories and its
+/// top subjects (`SUBJECTS_SHOWN`).
+struct StatsCategory: Decodable, Identifiable {
+    let id: String
+    let label: String
+    let stories: Int
+    /// 0-100.
+    let share: Int
+    let subjects: [StatsSubject]
+
+    enum CodingKeys: String, CodingKey { case id, label, stories, share, subjects }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = (try? c.decodeIfPresent(String.self, forKey: .id)) ?? ""
+        label = (try? c.decodeIfPresent(String.self, forKey: .label)) ?? ""
+        stories = statsInt(c, .stories) ?? 0
+        share = statsInt(c, .share) ?? 0
+        subjects = (try? c.decodeIfPresent([StatsSubject].self, forKey: .subjects)) ?? []
+    }
+}
+
+/// A subject under a heading, and `top_subject` (which also names its
+/// heading in `category`, not read here).
+struct StatsSubject: Decodable, Identifiable {
+    let id: String
+    let label: String
+    let stories: Int
+
+    enum CodingKeys: String, CodingKey { case id, label, stories }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = (try? c.decodeIfPresent(String.self, forKey: .id)) ?? ""
+        label = (try? c.decodeIfPresent(String.self, forKey: .label)) ?? ""
+        stories = statsInt(c, .stories) ?? 0
+    }
+}
+
+/// The Rankings tab (R2, `profile_stats.rankings`).
+struct StatsRankings: Decodable {
+    let periodWords: String
+    let stories: Int
+    /// Among everyone on FAM.
+    let fam: StatsRank?
+    /// Among the people you follow; nil when you follow nobody comparable.
+    let follows: StatsRank?
+    let followCount: Int
+    let categories: [StatsCategoryRank]
+    /// Closest first; every one carries a handle, so it always opens somebody.
+    let matches: [StatsMatch]
+
+    enum CodingKeys: String, CodingKey {
+        case periodWords, stories, fam, follows, followCount, categories, matches
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        periodWords = (try? c.decodeIfPresent(String.self, forKey: .periodWords)) ?? ""
+        stories = statsInt(c, .stories) ?? 0
+        fam = (try? c.decodeIfPresent(StatsRank.self, forKey: .fam)) ?? nil
+        follows = (try? c.decodeIfPresent(StatsRank.self, forKey: .follows)) ?? nil
+        followCount = statsInt(c, .followCount) ?? 0
+        categories = (try? c.decodeIfPresent([StatsCategoryRank].self, forKey: .categories)) ?? []
+        matches = (try? c.decodeIfPresent([StatsMatch].self, forKey: .matches)) ?? []
+    }
+}
+
+/// A field's size and "top N%"; `top` nil when there is nothing of yours
+/// to rank or the field is under `MIN_FIELD` ("too few to rank").
+struct StatsRank: Decodable {
+    let field: Int
+    let top: Int?
+
+    enum CodingKeys: String, CodingKey { case field, top }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        field = statsInt(c, .field) ?? 0
+        top = statsInt(c, .top)
+    }
+}
+
+/// Your rank within one heading you listen to.
+struct StatsCategoryRank: Decodable, Identifiable {
+    let id: String
+    let label: String
+    let stories: Int
+    let field: Int
+    let top: Int?
+
+    enum CodingKeys: String, CodingKey { case id, label, stories, field, top }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = (try? c.decodeIfPresent(String.self, forKey: .id)) ?? ""
+        label = (try? c.decodeIfPresent(String.self, forKey: .label)) ?? ""
+        stories = statsInt(c, .stories) ?? 0
+        field = statsInt(c, .field) ?? 0
+        top = statsInt(c, .top)
+    }
+}
+
+/// Somebody you follow and how alike your tastes are, 0-100.
+struct StatsMatch: Decodable {
+    let name: String
+    let handle: String
+    let avatar: String
+    let match: Int
+
+    enum CodingKeys: String, CodingKey { case name, handle, avatar, match }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        name = (try? c.decodeIfPresent(String.self, forKey: .name)) ?? ""
+        handle = (try? c.decodeIfPresent(String.self, forKey: .handle)) ?? ""
+        avatar = (try? c.decodeIfPresent(String.self, forKey: .avatar)) ?? ""
+        match = statsInt(c, .match) ?? 0
+    }
 }
 
 /// `GET/POST /api/preferences`: the parts YourFAM reads.

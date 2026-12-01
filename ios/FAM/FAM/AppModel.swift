@@ -2106,6 +2106,15 @@ extension AppModel {
         showPlayer = false
     }
 
+    /// myFAM's playlists from anywhere (`openPlayFAM('mixes')`): yourFAM's
+    /// playlists number (§727) - the list itself, no mix opened on it.
+    func openPlaylists() {
+        tabRequest = .myfam
+        mixes.playfamTab = .mixes
+        mixPath = []
+        showPlayer = false
+    }
+
     /// Somebody else's public mix from anywhere (a profile's Mixes tile):
     /// the myFAM tab, its public page.
     func openPublicMix(_ id: String) {
