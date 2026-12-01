@@ -4415,6 +4415,154 @@ def followed_quotes(interests: Iterable[str], now: Optional[float] = None,
     return out
 
 
+#: How many popular cards follow the listener's own on each of Explore's
+#: live rails (§726): a starting number, the deck's, not a measured one.
+POPULAR_PER_RAIL = 6
+
+
+def _name_key(name: str) -> str:
+    """A team's or subject's words, lower-cased - what `ChosenSubject.name`
+    is, and what `category_seed.all_teams()` lists."""
+    return " ".join(_WORD.findall(str(name or "").lower()))
+
+
+def _followable_teams(card: dict, teams: set) -> list:
+    """The sides of a game a listener can follow from its card (§726): only
+    a team the tree seeds (`category_seed.all_teams`), because only a
+    followed team of those is what `followed_teams` puts in the listener's
+    own group - a + that moved nothing would be a control with nothing
+    behind it (`rule:no-dead-controls`)."""
+    out = []
+    for side in ("away", "home"):
+        label = str(card.get(side) or "").strip()
+        if label and _name_key(label) in teams:
+            out.append(label)
+    return out
+
+
+def score_rails(interests: Iterable[str], now: Optional[float] = None,
+                team_followers: Optional[dict] = None,
+                held: Optional[list] = None, quotes: Optional[dict] = None) -> dict:
+    """Explore's two live rails (§726, the owner 12.1: "build B, but take
+    away the big yellow plus in the top right"; "sports on a rail above
+    markets"): `{"sports": [...], "markets": [...]}`, each the listener's
+    own first, then what is popular.
+
+    **Sports.** Their followed teams' held games (`team_scores`, as the
+    DailyFAM strip draws them), live first, then finals, then games to come.
+    Then up to `POPULAR_PER_RAIL` other games **under way** in the held
+    pool, the ones whose teams most FAM listeners follow first
+    (`team_followers`, `{team name: listeners}`), never one of theirs, never
+    one whose score is too old to show (`SCORE_CARD_MAX_AGE`).
+
+    **Markets.** Their followed companies' prices (`followed_quotes`), the
+    biggest move first. Then up to `POPULAR_PER_RAIL` of the prices the
+    markets sweep holds that moved at least `stories_market_move_percent`
+    - the bar a move needs to be a story at all - biggest first, never one
+    of theirs, never a price `usable_sweep` will not stand behind.
+
+    Each card says whether it is `popular`, `why` ("Popular", "Big mover"),
+    and `follow`: the names a + may follow, empty where following would
+    move nothing. Reads memory only: the held pool and the sweep's quotes.
+    Never the network, never a model (`rule:sweep-on-demand`: nothing a
+    listener does asks an outside service)."""
+    import category_seed
+
+    now = time.time() if now is None else now
+    try:
+        if held is None:
+            held = topics_from_stories(stories.pool().held(now), now=now)
+    except Exception:  # noqa: BLE001 - a rail never takes the page away
+        log.exception("could not read the pool for Explore's live rails")
+        held = []
+    try:
+        teams = set(category_seed.all_teams())
+    except Exception:  # noqa: BLE001
+        teams = set()
+    counts = {_name_key(k): int(v) for k, v in (team_followers or {}).items()}
+
+    # Sports: theirs.
+    order = {"live": 0, "final": 1, "scheduled": 2}
+    mine = score_cards(team_scores(interests, now, held), now)
+    mine.sort(key=lambda d: order.get((d.get("card") or {}).get("state"), 3))
+    sports = [dict(d, popular=False, why="", follow=[]) for d in mine]
+    taken = {d.get("id") for d in sports}
+    # Sports: popular, under way only (§726: "only what's live").
+    popular = []
+    for d in score_cards([t for t in held
+                          if getattr(t, "domain", "") == stories.SPORTS
+                          and t.id not in taken], now):
+        card = d.get("card") or {}
+        if card.get("state") != "live" or card.get("home_score") is None:
+            continue
+        crowd = (counts.get(_name_key(card.get("home")), 0)
+                 + counts.get(_name_key(card.get("away")), 0))
+        popular.append((crowd, d))
+    popular.sort(key=lambda row: (-row[0], row[1].get("title") or ""))
+    for crowd, d in popular[:POPULAR_PER_RAIL]:
+        sports.append(dict(d, popular=True, why="Popular",
+                           follow=_followable_teams(d["card"], teams)))
+
+    # Markets: theirs, the biggest move first.
+    own = followed_quotes(interests, now, held)
+    own.sort(key=lambda q: -abs(float(q.get("change") or 0.0)))
+    markets = [dict(q, popular=False, why="", follow=[]) for q in own]
+    have = {q.get("symbol") for q in markets}
+    # Already chosen, though its price has no card yet (the watcher has not
+    # resolved its ticker): a mover, never a + to follow it twice.
+    chosen = {s.name for s in chosen_subjects(interests)}
+    # Markets: the sweep's big movers.
+    try:
+        import live_sources
+        import story_sources
+        from config import settings
+
+        held_quotes = live_sources.QUOTES if quotes is None else quotes
+        names = dict(story_sources.WATCHLIST)
+        try:
+            import watch
+
+            names.update(watch.listings())
+        except Exception:  # noqa: BLE001
+            pass
+        bar = float(settings.stories_market_move_percent)
+        movers = []
+        for symbol, quote in list((held_quotes or {}).items()):
+            if symbol in have or not live_sources.usable_sweep(quote, now):
+                continue
+            data = quote.get("data") or {}
+            price, change = data.get("c"), data.get("dp")
+            if price in (None, 0) or change is None or abs(float(change)) < bar:
+                continue
+            movers.append((symbol, float(price), float(change), quote))
+        movers.sort(key=lambda row: (-abs(row[2]), row[0]))
+        market_tiles = [t for t in held if getattr(t, "domain", "") == stories.MARKETS]
+        for symbol, price, change, quote in movers[:POPULAR_PER_RAIL]:
+            label = names.get(symbol, symbol)
+            # A company, not an index or a fund ("the S&P 500"), can be
+            # followed; and a tap plays only a held story about it - a
+            # company nobody follows has no question of its own to ask.
+            company = (not label.lower().startswith("the ")
+                       and _name_key(label) not in chosen)
+            words = FamiliarWords().naming((_name_key(label),)) if company else None
+            tile = next((t for t in market_tiles
+                         if words is not None and names_followed(t, words)), None)
+            markets.append({
+                "id": tile.id if tile else "", "symbol": symbol, "name": label,
+                "price": round(price, 2), "change": round(change, 2),
+                "open": bool(quote.get("is_open")),
+                "as_of": round(float(quote.get("at") or 0.0), 1),
+                "title": tile.title if tile else f"{label} stock today",
+                "query": tile.query if tile else "",
+                "tags": list(tile.tags) if tile else ["money", "markets"],
+                "popular": True, "why": "Big mover",
+                "follow": [label] if company else [],
+            })
+    except Exception:  # noqa: BLE001 - a rail never takes the page away
+        log.exception("could not read the sweep's prices for Explore")
+    return {"sports": sports, "markets": markets}
+
+
 def lead_with_interests(picks: list, own: list, familiar, damp: dict,
                         exclude: set, limit: int,
                         lead: int = INTEREST_LEAD) -> tuple:

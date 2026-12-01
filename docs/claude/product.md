@@ -1005,6 +1005,22 @@ to the writer is judged.
   title, the most played. Typing swaps it for the closest matches
   (`rank_similar`, unchanged); clearing the box brings it back.
 
+<!-- rule:explore-live-rails -->
+- **Explore's live rails** *(PROBLEMS.md §726, the owner 12.1: "build B, but
+  take away the big yellow plus in the top right"; "sports on a rail above
+  markets")*: at the top of Explore, above the chips, a **Sports** rail
+  above a **Markets** rail (`topics.score_rails`, `/api/explore/live`).
+  Each is the listener's followed teams or companies first (the cards of
+  DailyFAM's strip, §720), then at most `POPULAR_PER_RAIL` popular ones:
+  games **under way** ranked by how many FAM listeners follow either team
+  (`app._team_followers`), and the sweep's prices that moved past
+  `STORIES_MARKET_MOVE_PERCENT`. A popular card is outlined, says why
+  ("Popular", "Big mover") and has its own + - offered only where following
+  moves something (a seeded team, a company, never an index) - which follows
+  after a five-second Undo. **No + for the rail.** Read from memory only;
+  nothing asks an outside service; no stale score or price; Tiingo credited
+  under Markets.
+
 <!-- rule:your-categories -->
 > **Current (PROBLEMS.md §720, the owner 11.29: "Some don't have any descriptions"):** an Explore card's line is the episode's stored summary, else its own first sentence (`app._opening_line`, cut at a word past `OPENING_HOOK_CHARS`), never composed.
 > **Current (PROBLEMS.md §694, the owner's 11.25 packet):** (1) **The chip row is All and the main categories, always** - the facets in the server's order, the same row whether or not one is picked; the one picked is lit, a followed one keeps its star in place, and All or the lit chip again goes back. The X, the level below, the followed sub-categories and More are gone from the row. (2) **A card plays that story alone**, by the id of the kept episode (`episode` on each row, `cache.episode_id`, replayed as the history replays one), so What's next follows it; Play all still queues the category. (3) **Explore's shelf is wider than today** for `sort=trending` only: today's episodes and those of the previous `EXPLORE_PAST_DAYS` that are still current (`ttl_for`'s word, never a keyword), ordered by `_explore_order` - the Trending edition first, then the page dealt in turn from its strands (`EXPLORE_LEADING`: the major leagues lead Sport), `EXPLORE_FRESH_RUN` of today's then one from before. `popular`, `az` and `recent` are today's only, unchanged. (4) **A Go Deeper's episode is never a card** (`_is_follow_up`, read off the stored bucket). (5) The card says the day it was made (`episodeDayLabel`, the catalogue's) and its play is a round play button with no wordmark. Still cached only, replay only, screened per viewer; nothing here writes or asks a model.

@@ -3525,6 +3525,35 @@
   .qt-price b{ font-family:'Geist Mono', monospace; font-size:16px; font-weight:600; }
   .qt-up{ color:#2e9e5b; } .qt-down{ color:#d0453b; }
   .qt-move{ font-family:'Geist Mono', monospace; font-size:11px; font-weight:600; }
+  /* Explore's live rails (§726): Sports above Markets, the same cards as
+     the strip above, the listener's own filled, popular ones outlined with
+     a line saying why and a + of their own. No + for the rail. */
+  .lr{ margin:0 0 14px; }
+  .lr-rail{ margin:0 0 12px; }
+  .lr-h{ font-family:'Bricolage Grotesque', sans-serif; font-weight:600; font-size:16px;
+    line-height:1.25; margin:0 2px 8px; color:var(--text); }
+  .lr-row{ align-items:stretch; }
+  .lr-card{ flex:0 0 auto; width:188px; display:flex; flex-direction:column; border-radius:14px;
+    background:var(--surface); border:1px solid var(--border); }
+  .lr-card.lr-pop{ background:transparent; border-color:var(--border-strong); }
+  .lr-card > .team-game{ width:auto; flex:1 1 auto; background:none; border:0; border-radius:14px; }
+  .lr-card > .lr-still{ cursor:default; }
+  .lr-card > .lr-still:active{ background:none; }
+  .lr-foot{ display:flex; align-items:center; justify-content:space-between; gap:6px;
+    min-height:40px; margin:0 12px; padding:6px 0 8px; border-top:1px solid var(--border); }
+  .lr-why{ font-family:'Geist Mono', monospace; font-size:9.5px; letter-spacing:0.1em;
+    text-transform:uppercase; color:var(--text-muted); white-space:nowrap; }
+  .lr-plus{ flex:0 0 auto; width:28px; height:28px; border-radius:50%; display:grid; place-items:center;
+    border:1.5px solid var(--copper); color:var(--copper); background:none; padding:0; cursor:pointer; }
+  .lr-plus.on{ background:var(--copper); color:var(--sig-ink); cursor:default; }
+  .lr-plus:not(.on):active{ background:rgba(var(--fg-rgb),0.08); }
+  .lr-pick{ display:flex; gap:6px; min-width:0; flex:1 1 auto; }
+  .lr-pick button{ flex:1 1 0; min-width:0; min-height:28px; padding:4px 8px; border-radius:14px;
+    border:1.5px solid var(--copper); background:none; color:var(--copper); cursor:pointer;
+    font-family:'Geist', sans-serif; font-size:11.5px; font-weight:600;
+    overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+  .lr-credit{ font-family:'Geist Mono', monospace; font-size:9px; letter-spacing:0.06em;
+    color:var(--text-faint); margin:-4px 2px 0; }
   .intro-picked{ font-family:'Geist Mono', monospace; font-size:9.5px;
     letter-spacing:0.05em; color:var(--copper); margin:6px 0 2px;
     min-height:12px; }
@@ -5710,6 +5739,13 @@
                find any category in the tree. Picking one filters this page
                in place (`#catPanel` in place of `#mixesPane`); there is no
                separate category page. Cached episodes only. -->
+          <!-- **Live rails** (§726, the owner 12.1: "build B, but take away
+               the big yellow plus"): Sports above Markets, each the
+               listener's followed teams or stocks first, then popular ones -
+               outlined, saying why, each with its own + to follow it.
+               Explore only; drawn from `/api/explore/live`; hidden when
+               neither rail holds anything. -->
+          <div class="lr" id="liveRails" hidden></div>
           <div class="catchips" id="catChips" role="tablist" aria-label="Categories"></div>
           <!-- Explore's cards (§691): "All" before a chip is picked - the
                Trending edition's stories first, then today's most played -
@@ -16982,6 +17018,10 @@
       });
       var chips = document.getElementById("catChips");
       if(chips) chips.hidden = !cats;
+      // The live rails are Explore's alone, read again on every arrival.
+      var rails = document.getElementById("liveRails");
+      if(rails) rails.hidden = !cats || !rails.innerHTML;
+      if(cats) loadLiveRails();
       // Leaving Explore forgets the category that was open; arriving shows
       // All, read again.
       if(!cats && (catPage.root || catPage.finding)) clearCategory();
@@ -20615,6 +20655,131 @@
       + games.map(function(t){ return card(t, scoreCardHTML(t), "Play " + t.title); }).join("")
       + quotes.map(function(q){ return card(q, quoteCardHTML(q), "Play " + q.name + " stock"); }).join("")
       + '</div></div>';
+  }
+
+  // **Explore's live rails** (§726, the owner 12.1: "build B, but take away
+  // the big yellow plus in the top right"; "sports on a rail above
+  // markets"). `/api/explore/live` gives each rail the listener's own cards
+  // first, then popular ones. A popular card is outlined, says why it is
+  // there, and has a + of its own: one tap follows the team or company (a
+  // game asks which of its two teams), with five seconds to Undo before the
+  // follow is sent. It moves into the listener's own cards the next time
+  // the rails load, never under their thumb.
+  var liveRails = {}, liveRailsReq = 0, liveItems = {}, liveFollowed = {}, livePicking = "";
+  var LR_PLUS = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+  var LR_CHECK = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  function loadLiveRails(){
+    var req = ++liveRailsReq;
+    fetch(withInterests("/api/explore/live"))
+      .then(function(r){ if(!r.ok) throw new Error(); return r.json(); })
+      .then(function(d){
+        if(req !== liveRailsReq) return;
+        liveRails = d || {};
+        drawLiveRails();
+      })
+      // A rail that could not load keeps what it last drew: it is a report,
+      // and an old report is withheld by the server, never by a blank here.
+      .catch(function(){});
+  }
+  function drawLiveRails(){
+    var el = document.getElementById("liveRails");
+    if(!el) return;
+    liveItems = {};
+    livePicking = "";
+    var sports = (liveRails.sports || []).filter(function(t){ return t && t.title; });
+    var markets = (liveRails.markets || []).filter(function(q){ return q && q.symbol; });
+    var html = "";
+    if(sports.length) html += liveRailHTML("Sports", "s", sports, scoreCardHTML,
+      function(t){ return "Play " + t.title; });
+    if(markets.length) html += liveRailHTML("Markets", "m", markets, quoteCardHTML,
+      function(q){ return "Play " + q.name + " stock"; })
+      + '<div class="lr-credit">Market data powered by Tiingo</div>';
+    el.innerHTML = html;
+    el.hidden = !html || playfamTab !== "categories";
+  }
+  function liveRailHTML(title, prefix, items, inner, label){
+    return '<section class="lr-rail" aria-label="' + title + '"><h3 class="lr-h">' + title + '</h3>'
+      + '<div class="team-rail lr-row">'
+      + items.map(function(t, i){ return liveCardHTML(t, inner(t), label(t), prefix + i); }).join("")
+      + '</div></section>';
+  }
+  function liveCardHTML(t, inner, label, key){
+    liveItems[key] = t;
+    var body;
+    if(t.id){
+      myFamTopics[t.id] = t;
+      body = '<button type="button" class="team-game" data-topic="' + escapeHtml(t.id) + '"'
+        + ' aria-label="' + escapeHtml(label) + '" onclick="startBankTopic(this.dataset.topic)">' + inner + '</button>';
+    } else {
+      // A company nobody follows has no story held and no question of its
+      // own: its card reports the price and plays nothing.
+      body = '<div class="team-game lr-still">' + inner + '</div>';
+    }
+    if(!t.popular) return '<div class="lr-card">' + body + '</div>';
+    return '<div class="lr-card lr-pop" data-lr="' + key + '">' + body
+      + '<div class="lr-foot">' + liveFootHTML(key) + '</div></div>';
+  }
+  // "Kansas City Chiefs" -> "Chiefs"; "Boston Red Sox" -> "Red Sox".
+  function shortTeam(name){
+    var w = String(name || "").split(/\s+/).filter(Boolean);
+    if(w.length > 2 && /^(red|white|blue|maple|golden|trail|blue|black|sporting)$/i.test(w[w.length - 2])){
+      return w.slice(-2).join(" ");
+    }
+    return w.length ? w[w.length - 1] : "";
+  }
+  function liveFootHTML(key){
+    var t = liveItems[key] || {}, names = t.follow || [];
+    var why = '<span class="lr-why">' + escapeHtml(t.why || "Popular") + '</span>';
+    if(!names.length) return why;
+    var done = names.filter(function(n){ return liveFollowed[n]; });
+    if(done.length){
+      return why + '<span class="lr-plus on" role="img" aria-label="Following ' + escapeHtml(done[0]) + '">' + LR_CHECK + '</span>';
+    }
+    if(livePicking === key){
+      return '<span class="lr-pick">' + names.map(function(n, i){
+        return '<button type="button" onclick="followFromRail(\'' + key + '\',' + i + ')"'
+          + ' aria-label="Follow ' + escapeHtml(n) + '">' + escapeHtml(shortTeam(n)) + '</button>';
+      }).join("") + '</span>';
+    }
+    return why + '<button type="button" class="lr-plus" onclick="tapRailPlus(\'' + key + '\')"'
+      + ' aria-label="Follow ' + escapeHtml(names.join(" or ")) + '">' + LR_PLUS + '</button>';
+  }
+  function redrawLiveFeet(){
+    document.querySelectorAll("#liveRails [data-lr]").forEach(function(card){
+      var foot = card.querySelector(".lr-foot");
+      if(foot) foot.innerHTML = liveFootHTML(card.getAttribute("data-lr"));
+    });
+  }
+  function tapRailPlus(key){
+    // Following is kept on an account; a guest is offered one.
+    if(!AUTH.authenticated){ openAuth("signup"); return; }
+    var names = (liveItems[key] || {}).follow || [];
+    if(names.length > 1){
+      livePicking = key;
+      redrawLiveFeet();
+      var first = document.querySelector('#liveRails [data-lr="' + key + '"] .lr-pick button');
+      if(first) first.focus();
+      return;
+    }
+    followFromRail(key, 0);
+  }
+  function followFromRail(key, i){
+    var name = ((liveItems[key] || {}).follow || [])[i];
+    livePicking = "";
+    if(!name) return;
+    liveFollowed[name] = true;
+    redrawLiveFeet();
+    var undo = function(){ delete liveFollowed[name]; redrawLiveFeet(); };
+    snack("Following " + name, {
+      label: "Undo", run: undo,
+      done: function(){
+        return fetch("/api/follow", {
+          method: "POST", headers: {"Content-Type": "application/json"},
+          body: JSON.stringify({ topic: name })
+        }).then(function(r){ if(!r.ok) throw new Error(); })
+          .catch(function(){ undo(); toast("Could not follow " + name); });
+      }
+    });
   }
 
   // **"Follow this?"** (§696, the owner: "more easily add topics to what
