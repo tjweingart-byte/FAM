@@ -236,3 +236,14 @@ def test_on_a_phone_one_at_a_time_turning_every_two_seconds():
     assert "if(homeStill() || !narrow.matches || count < 2) return;" in turns
     phone = "".join(b.split("\n  }\n", 1)[0] for b in PAGE.split("@media (max-width: 760px){")[1:])
     assert ".hm-eps-track .hm-ep{ flex:0 0 100%; max-width:100%; }" in phone
+
+
+def test_the_video_is_the_founders_film_in_a_wide_frame():
+    # The owner's 12.1 notes: "This video should be replaced by this one",
+    # then the link, https://youtu.be/7WGrKzy-eYY. It is wide, so the frame
+    # is 16:9, no longer the upright Short's 9:16.
+    assert '<div class="yt" data-yt="7WGrKzy-eYY">' in PAGE
+    assert "https://i.ytimg.com/vi/7WGrKzy-eYY/hqdefault.jpg" in PAGE
+    assert "qhS5jRtMkHs" not in PAGE
+    frame = re.search(r"  \.yt\{[^}]*\}", PAGE).group(0)
+    assert "aspect-ratio:16/9" in frame and "9/16" not in frame

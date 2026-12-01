@@ -44154,10 +44154,12 @@ have time to sit and read it." / "Your friends are learning things you never
 hear about."
 
 **6. "This video should be replaced by this one"** (the founders' LinkedIn
-video). **Not done:** the file is not reachable from here (LinkedIn is
-blocked, and a post is not a file). The owner was asked to put it on
-YouTube; the swap is the `data-yt` id and the frame's shape (it is wide,
-16:9; the frame is upright for a Short).
+video). The file was not reachable from here (LinkedIn is blocked, and a
+post is not a file), so the owner put it on YouTube: `7WGrKzy-eYY`. It is
+the `data-yt` id and the thumbnail now, and the frame is wide (16:9, up to
+880px) rather than the Short's upright 9:16. Still asked of YouTube only on
+a tap. **Not seen here:** YouTube is blocked from this machine, so neither
+the thumbnail nor the player was loaded.
 
 **Tests.** `tests/test_website_730.py`; `test_waitlist`'s card wording.
 
