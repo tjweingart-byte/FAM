@@ -7810,6 +7810,15 @@ def carry_the_session(app):
                 log.exception("could not mint a session; continuing without one")
         request.state.listener = listener
 
+        # HeyCatch's short links (`/a`-`/z`, `/0`-`/9`): the website with the
+        # channel in the query, which is the attribution. Before the waitlist
+        # gate, since the website is open to everybody.
+        if request.method in ("GET", "HEAD") and HEYCATCH_SHORT_LINK.fullmatch(path):
+            await RedirectResponse(
+                "/?utm_source=heycatch&utm_campaign=" + path[1],
+                status_code=302)(scope, receive, send)
+            return
+
         closed = _waitlist_refusal(request, listener)
         if closed is not None:
             await closed(scope, receive, send)
@@ -7990,6 +7999,11 @@ APP_PATH = "/app"
 #: Query parameters the website itself reads; anything else on the bare
 #: address is a link into the app, written before the app moved.
 _WEBSITE_PARAMS = (waitlist_mod.REFERRAL_PARAM,)
+
+
+#: A HeyCatch short link: one lowercase letter or digit as the whole path,
+#: reserved for HeyCatch's channel attribution (heycatch.ai/agents.md, step 4).
+HEYCATCH_SHORT_LINK = re.compile(r"/[a-z0-9]")
 
 
 def _front_door(request: Request, listener):

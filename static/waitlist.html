@@ -12,6 +12,22 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="description" content="FAM is social information, not social media: the things you care about, as personalized audio stories, so you can be part of the conversation. Join the waitlist.">
+<!-- HeyCatch analytics (heycatch.ai/agents.md): the website only, so it is
+     tagged `site: 'landing'`. No build step here, so the SDK comes from esm.sh,
+     pinned to the npm `latest` version (never a prerelease). Full page loads
+     leave this page (the app, the legal pages, the join), so events are sent
+     unbatched. `window.famAnalytics` lets the page's own script report the
+     waitlist join. -->
+<script type="module">
+  import { analytics } from 'https://esm.sh/@heycatch/sdk@0.8.5';
+  analytics.init({
+    projectKey: 'hck_pk_pwrrDpw3KegKBE_uB3KhSiFXTdyDA0Kp',
+    site: 'landing',
+    requestBatching: false,
+    install: { framework: 'web', agent: 'claude-code' },
+  });
+  window.famAnalytics = analytics;
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..700&family=Barlow+Condensed:wght@500;600&family=Geist:wght@400..700&display=swap" rel="stylesheet">
 <!--
@@ -2003,6 +2019,7 @@
           // Straight on to the profile - the app's sign-up fields - with a
           // way to skip it; the status page comes after.
           var to = d.redirect || "/waitlist/me";
+          try { if(window.famAnalytics) window.famAnalytics.trackEvent("waitlist_joined"); } catch(e){}
           WaitMotion.joined($("joinBtn"));
           location.replace(to === "/waitlist/me" ? to + "?setup=1" : to);
         })

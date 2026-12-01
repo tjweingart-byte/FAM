@@ -44298,3 +44298,39 @@ real episode playing through the sheet (no kept episodes or voice here);
 which kept episodes the three default titles find in production (a title
 that does not match exactly is left out - a share link in the setting is the
 sure way); Safari and a real phone.
+
+## 733. HeyCatch analytics on the website (2026-12-01)
+
+The owner asked for HeyCatch analytics on the website, following
+`heycatch.ai/agents.md` exactly. What was done:
+
+- **The SDK, on the website only.** `static/waitlist.html` (served at `/`,
+  §719) has no build step, so it imports `@heycatch/sdk` from esm.sh in a
+  `<script type="module">` in `<head>`, pinned to the npm `latest` version
+  (0.8.5, read from `registry.npmjs.org/@heycatch/sdk/latest`; never a
+  prerelease - a `-dev.N` build sends to the wrong backend). `init` carries
+  the project key inline (publishable), `site: 'landing'` (the website reads
+  apart from the app), `install: {framework: 'web', agent: 'claude-code'}`,
+  and `requestBatching: false`: the page is left by full page loads (the
+  join's `location.replace`, `/app`, the legal pages), which would take a
+  held batch with them. The app (`/app`, `static/index.html`) has none.
+- **The join is reported.** `trackEvent("waitlist_joined")` right before the
+  join's `location.replace`. The guide prefers a server event when the
+  backend knows, but its server SDK is JavaScript and FAM's server is
+  Python, so the browser sends it. No `setIdentity`: that would send the
+  email to HeyCatch, which the privacy policy does not yet say.
+- **Short links.** `/a`-`/z` and `/0`-`/9` are reserved for HeyCatch;
+  `HEYCATCH_SHORT_LINK` in the identity middleware 302s them to
+  `/?utm_source=heycatch&utm_campaign=<char>`, before the waitlist gate (the
+  website is open to all). `_front_door` already keeps `utm_` params at `/`.
+  No FAM route is one character.
+- **CSP:** FAM's policy has no `connect-src` or `default-src`, so
+  `in.heycatch.ai` needs nothing.
+
+**Tests.** `tests/test_heycatch_733.py`.
+
+**Not verified:** events arriving in the HeyCatch dashboard - headless
+browsers are filtered as bots, so the check is a person clicking around the
+live site, then "I've installed" on the dashboard's Install page. Staging
+serves the same page, so its visits count too. The privacy policy
+(`pages/privacy.html`) does not mention HeyCatch - the owner's call.
