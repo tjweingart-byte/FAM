@@ -126,7 +126,7 @@ def test_a_quiet_row_says_since_when_and_is_not_a_button():
 
 def test_a_pasted_reset_code_keeps_its_six_digits():
     auth = _swift("Views/AuthView.swift")
-    assert "String(typed.filter(\\.isNumber).prefix(6))" in auth
+    assert "typed.compactMap { $0.wholeNumberValue }" in auth and ".joined().prefix(6))" in auth
     assert 'input.value.replace(/\\D/g, "").slice(0, 6)' in HTML
 
 

@@ -521,6 +521,8 @@ struct PlaylistRow: View {
 
     /// "UP NEXT · AI": the state, then the topic unless the title is it.
     private var kick: String {
+        // A quiet row says when it last had news and nothing else (`quietLine`).
+        if state == .quiet { return item.quietLine }
         var parts: [String] = []
         switch state {
         case .now: parts.append("Now playing")

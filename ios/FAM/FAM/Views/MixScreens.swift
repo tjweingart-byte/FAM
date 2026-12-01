@@ -388,8 +388,13 @@ struct PublicMixView: View {
                         if mix.items.isEmpty {
                             EmptyNote(text: "This playlist is empty.").padding(.top, 16)
                         } else {
-                            MixPlayButton(count: mix.items.count) { model.playMix(mix) }
-                                .padding(.top, 18)
+                            // What can be played today (§706): a watched topic
+                            // with nothing new is not counted, and with none
+                            // there is no button.
+                            if mix.playableCount > 0 {
+                                MixPlayButton(count: mix.playableCount) { model.playMix(mix) }
+                                    .padding(.top, 18)
+                            }
                             Text("Today’s edition · \(MixView.today)")
                                 .monoLabel(8.5, tracking: 0.425)
                                 .padding(.top, 16)
