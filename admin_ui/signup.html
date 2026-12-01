@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>FAM admin — Sign-up walkthrough</title>
+<!--
+  The sign-up walkthrough (PROBLEMS.md §722, `signup_walkthrough.py`). Every
+  step of joining and signing in, on the real pages, one click apart: the
+  waitlist's landing and status pages and the app's first run, each drawn in
+  a phone-sized frame by the real page with `admin_ui/signup_frame.js` in
+  front of it, which answers every API call with sample data. Nothing a step
+  does is stored, sent or logged. A shell: the steps come from
+  /api/admin/signup/steps and the frames from /admin/signup/frame/*, which
+  check who is asking (`_require_admin`). Signing in is the same admin form
+  as /admin.
+-->
+<style>
+  :root{ --bg:#1E1B27; --card:#26222F; --line:#3A3548; --text:#F4EFE4; --muted:#A9A2B8; --gold:#F0C35E; --bad:#FFB4A2; }
+  *{ box-sizing:border-box; }
+  html, body{ height:100%; }
+  body{ margin:0; background:var(--bg); color:var(--text); font:15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  input, button{ font:inherit; color:inherit; }
+  input{ background:#2E2A3A; border:1px solid var(--line); border-radius:8px; padding:8px 10px; }
+  button{ background:var(--gold); color:#1E1B27; border:0; border-radius:8px; padding:8px 14px; cursor:pointer; font-weight:600; }
+  button.ghost{ background:transparent; color:var(--text); border:1px solid var(--line); }
+  button:disabled{ opacity:.45; cursor:default; }
+  button:focus-visible, .step:focus-visible{ outline:2px solid var(--gold); outline-offset:2px; }
+  .card{ background:var(--card); border-radius:12px; padding:16px; }
+  .err{ color:var(--bad); } .muted{ color:var(--muted); }
+  .login{ max-width:360px; margin:12vh auto; }
+  .login input{ width:100%; margin-bottom:10px; }
+  h1{ font-size:20px; margin:0; }
+
+  .wrap{ display:grid; grid-template-columns:300px 1fr; height:100vh; }
+  .side{ border-right:1px solid var(--line); overflow-y:auto; padding:18px 14px 30px; }
+  .side .sub{ color:var(--muted); font-size:13px; margin:6px 0 14px; }
+  .side a.back{ color:var(--muted); font-size:13px; text-decoration:none; }
+  .group{ color:var(--muted); font-size:11px; letter-spacing:.12em; text-transform:uppercase; margin:16px 4px 6px; }
+  .step{ display:flex; gap:10px; align-items:flex-start; width:100%; text-align:left; background:transparent;
+    color:var(--text); border:0; border-radius:10px; padding:8px 10px; font-weight:500; cursor:pointer; }
+  .step:hover{ background:#2B2735; }
+  .step .n{ flex:none; width:22px; height:22px; border-radius:50%; border:1px solid var(--line); display:grid;
+    place-items:center; font-size:11px; color:var(--muted); margin-top:1px; }
+  .step.on{ background:#332D21; }
+  .step.on .n{ background:var(--gold); color:#1E1B27; border-color:var(--gold); }
+  .step .t{ display:block; }
+  .step .c{ display:block; color:var(--muted); font-size:12.5px; font-weight:400; margin-top:2px; }
+
+  .stage{ display:flex; flex-direction:column; min-width:0; }
+  .bar{ display:flex; flex-wrap:wrap; gap:8px; align-items:center; padding:12px 16px; border-bottom:1px solid var(--line); }
+  .bar .spacer{ flex:1; }
+  .toggle{ display:flex; gap:6px; align-items:center; color:var(--muted); font-size:13px; cursor:pointer; }
+  .caption{ padding:12px 16px 0; }
+  .caption .t{ font-weight:600; }
+  .caption .c{ color:var(--muted); font-size:14px; }
+  .notes{ padding:4px 16px 0; font-size:13px; height:24px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+  .notes .held{ color:#8FAE9A; }
+  .notes .warn{ color:var(--bad); }
+  .phone-area{ flex:1; min-height:0; overflow:hidden; display:flex; align-items:center; justify-content:center; padding:14px; }
+  .phone{ width:390px; height:844px; border-radius:36px; overflow:hidden; background:#000;
+    box-shadow:0 0 0 10px #0E0C13, 0 20px 60px rgba(0,0,0,.5); transform-origin:center center; flex:none; }
+  .phone iframe{ width:390px; height:844px; border:0; display:block; background:#fff; }
+  kbd{ font:12px ui-monospace, Menlo, monospace; border:1px solid var(--line); border-radius:4px; padding:0 4px; }
+
+  @media (max-width: 760px){
+    .wrap{ grid-template-columns:1fr; height:auto; }
+    .side{ border-right:0; border-bottom:1px solid var(--line); max-height:40vh; }
+    .phone-area{ min-height:80vh; }
+  }
+</style>
+</head>
+<body>
+<form class="card login" id="loginForm">
+  <h1>Sign-up walkthrough</h1>
+  <p class="muted" style="margin:6px 0 14px;">Sign in with an admin account.</p>
+  <input id="adminEmail" type="email" placeholder="Email" autocomplete="username" required>
+  <input id="adminPassword" type="password" placeholder="Password" autocomplete="current-password" required>
+  <button id="loginBtn" type="submit">Sign in</button>
+  <p class="err" id="loginErr" hidden></p>
+</form>
+
+<div class="wrap" id="app" hidden>
+  <aside class="side">
+    <a class="back" href="/admin">← Admin</a>
+    <h1 style="margin-top:8px;">Sign-up walkthrough</h1>
+    <p class="sub">The real pages, step by step. Everything is answered in this browser with sample data: no account is made, nothing is joined, sent, saved or logged.</p>
+    <nav id="steps" aria-label="Steps"></nav>
+  </aside>
+  <section class="stage">
+    <div class="bar">
+      <button class="ghost" id="prevBtn" type="button" aria-label="Previous step">← Prev</button>
+      <button id="nextBtn" type="button" aria-label="Next step">Next →</button>
+      <button class="ghost" id="replayBtn" type="button" title="Load this step again so its entrance plays">↻ Replay</button>
+      <span class="spacer"></span>
+      <label class="toggle"><input type="checkbox" id="rmToggle"> Reduce motion</label>
+      <label class="toggle" title="The app only; the waitlist pages have one look"><input type="checkbox" id="darkToggle"> Dark app</label>
+      <a class="toggle" id="openFull" href="#" target="_blank" rel="noopener">Open full size ↗</a>
+    </div>
+    <div class="caption"><span class="t" id="capTitle"></span> <span class="muted" id="capCount"></span><div class="c" id="capText"></div></div>
+    <div class="notes" id="notes" aria-live="polite"></div>
+    <div class="phone-area" id="phoneArea">
+      <div class="phone" id="phone"><iframe id="frame" title="Sign-up step"></iframe></div>
+    </div>
+    <p class="muted" style="font-size:12px; padding:0 16px 12px; margin:0;"><kbd>←</kbd> <kbd>→</kbd> move between steps. Inside the frame, forms work: submitting moves on as the real flow would (on Log in, a password with “wrong” in it is refused; an empty one signs in as somebody just let in).</p>
+  </section>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var STEPS = [], at = 0, held = 0, loadedPage = "", loadedKey = "";
+
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) {
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function api(path, body) {
+    var headers = { "Accept": "application/json" };
+    if (body) headers["Content-Type"] = "application/json";
+    return fetch(path, { method: body ? "POST" : "GET", headers: headers, credentials: "same-origin",
+                         body: body ? JSON.stringify(body) : undefined })
+      .then(function (r) {
+        return r.json().catch(function () { return {}; }).then(function (j) {
+          if (!r.ok) { var e = new Error(j.error || j.detail || ("HTTP " + r.status)); e.status = r.status; throw e; }
+          return j;
+        });
+      });
+  }
+
+  function drawSteps() {
+    var html = "", group = "";
+    STEPS.forEach(function (s, i) {
+      if (s.group !== group) { group = s.group; html += '<div class="group">' + esc(group) + '</div>'; }
+      html += '<button type="button" class="step" data-i="' + i + '">'
+        + '<span class="n">' + (i + 1) + '</span><span><span class="t">' + esc(s.title) + '</span>'
+        + '<span class="c">' + esc(s.caption) + '</span></span></button>';
+    });
+    $("steps").innerHTML = html;
+  }
+  function mark() {
+    var s = STEPS[at];
+    Array.prototype.forEach.call(document.querySelectorAll(".step"), function (b) {
+      var on = +b.getAttribute("data-i") === at;
+      b.classList.toggle("on", on);
+      if (on) { b.setAttribute("aria-current", "step"); } else { b.removeAttribute("aria-current"); }
+    });
+    $("capTitle").textContent = s.title;
+    $("capCount").textContent = "· step " + (at + 1) + " of " + STEPS.length + " · " + (s.page === "app" ? "the app" : "the waitlist page");
+    $("capText").textContent = s.caption;
+    $("prevBtn").disabled = at === 0;
+    $("nextBtn").disabled = at === STEPS.length - 1;
+    $("openFull").href = frameUrl(s);
+    try { history.replaceState(null, "", "#" + s.id); } catch (e) {}
+  }
+  function frameUrl(s) {
+    return "/admin/signup/frame/" + s.page + "?step=" + encodeURIComponent(s.id)
+      + ($("rmToggle").checked ? "&rm=1" : "")
+      + ($("darkToggle").checked ? "&theme=dark" : "");
+  }
+  function note(html) { $("notes").innerHTML = html; }
+
+  // A step on the page already loaded is put up in place, so the real
+  // screen change plays; anything else, or Replay, loads the page again.
+  function show(i, reload) {
+    if (i < 0 || i >= STEPS.length) return;
+    at = i; mark(); note(held ? '<span class="held">' + held + ' request' + (held === 1 ? "" : "s") + ' held back in this browser, nothing sent.</span>' : "");
+    var s = STEPS[i], win = $("frame").contentWindow, key = frameUrl(s).replace(/step=[^&]*/, "");
+    var ready = win && win.FAMWalkthrough && win.FAMWalkthrough.ready;
+    if (!reload && s.page === "app" && loadedPage === "app" && loadedKey === key && ready) {
+      try { if (win.FAMWalkthrough.go(s.id)) return; } catch (e) {}
+    }
+    loadedPage = s.page; loadedKey = key;
+    $("frame").src = frameUrl(s);
+  }
+  function indexOf(id) {
+    for (var i = 0; i < STEPS.length; i++) if (STEPS[i].id === id) return i;
+    return -1;
+  }
+
+  // What the frame says: a step the flow moved to on its own, a step to go
+  // to (the page would have left for another), a write it held back.
+  window.addEventListener("message", function (ev) {
+    if (ev.origin !== location.origin || ev.source !== $("frame").contentWindow) return;
+    var m = ev.data || {};
+    if (!m.famWalkthrough) return;
+    if (m.type === "held") {
+      held = m.count > held ? m.count : held + 1;
+      note('<span class="held">Held back in this browser, nothing sent: ' + esc(m.method) + " " + esc(m.path)
+        + ' (' + held + ' so far).</span>');
+    } else if (m.type === "go") {
+      var i = indexOf(m.step);
+      if (i >= 0) show(i);
+    } else if (m.type === "at" && m.followed) {
+      var j = indexOf(m.step);
+      if (j >= 0 && j !== at) { at = j; mark(); }
+    }
+  });
+
+  // A control that leaves the walkthrough's frame for a real page is
+  // brought back, and said: the real page would not be held back.
+  $("frame").addEventListener("load", function () {
+    var win = $("frame").contentWindow, here = "";
+    try { here = win.location.pathname; if (win.FAM_WALKTHROUGH) return; } catch (e) { here = "another site"; }
+    if (!$("frame").getAttribute("src")) return;
+    note('<span class="warn">That control left the walkthrough (for ' + esc(here) + '); brought back to “'
+      + esc(STEPS[at].title) + '”.</span>');
+    show(at, true);
+  });
+
+  $("steps").addEventListener("click", function (ev) {
+    var b = ev.target.closest(".step");
+    if (b) show(+b.getAttribute("data-i"), true);
+  });
+  $("prevBtn").addEventListener("click", function () { show(at - 1); });
+  $("nextBtn").addEventListener("click", function () { show(at + 1); });
+  $("replayBtn").addEventListener("click", function () { show(at, true); });
+  $("rmToggle").addEventListener("change", function () { show(at, true); });
+  $("darkToggle").addEventListener("change", function () { show(at, true); });
+  document.addEventListener("keydown", function (ev) {
+    var t = ev.target;
+    if (t && (/TEXTAREA|SELECT/.test(t.tagName) || (t.tagName === "INPUT" && t.type !== "checkbox"))) return;
+    if (ev.key === "ArrowRight") { ev.preventDefault(); show(at + 1); }
+    if (ev.key === "ArrowLeft") { ev.preventDefault(); show(at - 1); }
+  });
+
+  // The phone, scaled down to fit and never up.
+  function fit() {
+    var area = $("phoneArea"), phone = $("phone");
+    var s = Math.min(1, (area.clientWidth - 28) / 390, (area.clientHeight - 28) / 844);
+    phone.style.transform = "scale(" + Math.max(0.3, s) + ")";
+    phone.style.margin = (-(844 * (1 - s)) / 2) + "px " + (-(390 * (1 - s)) / 2) + "px";
+  }
+  window.addEventListener("resize", fit);
+  if (window.ResizeObserver) new ResizeObserver(fit).observe($("phoneArea"));
+
+  function load() {
+    return api("/api/admin/signup/steps").then(function (d) {
+      STEPS = d.steps || [];
+      $("loginForm").hidden = true; $("app").hidden = false;
+      drawSteps(); fit();
+      var start = indexOf((location.hash || "").slice(1));
+      show(start >= 0 ? start : 0, true);
+    });
+  }
+  $("loginForm").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    $("loginErr").hidden = true; $("loginBtn").disabled = true;
+    api("/api/admin/login", { email: $("adminEmail").value.trim(), password: $("adminPassword").value })
+      .then(function () { $("adminPassword").value = ""; return load(); })
+      .catch(function (e) {
+        $("loginErr").textContent = e.status === 429 ? "Too many attempts. Wait a moment and try again."
+                                                     : (e.message || "That did not work.");
+        $("loginErr").hidden = false;
+      })
+      .then(function () { $("loginBtn").disabled = false; });
+  });
+  load().catch(function () { /* not signed in: the form stays */ });
+})();
+</script>
+</body>
+</html>
