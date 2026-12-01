@@ -113,6 +113,7 @@ import communities
 import accounts as accounts_mod
 import viral_loops as viral_loops_mod
 import waitlist as waitlist_mod
+import website_episodes as website_episodes_mod
 from paths import PROJECT_ROOT
 import mixes as mixes_mod
 import topic_title
@@ -12761,6 +12762,163 @@ async def welcome_samples(request: Request) -> dict:
     return {"episodes": [e for e in episodes
                          if not _episode_removed("", e.get("query") or "",
                                                  e.get("minutes") or BROWSE_MINUTES)]}
+
+
+#: How long one reading of the website's episodes serves every visitor (§732).
+WEBSITE_EPISODES_SECONDS = 600.0
+_WEBSITE_MEMO: dict = {}
+_WEBSITE_LOCK = threading.Lock()
+
+
+def _website_shares() -> list[dict]:
+    """The shares `WEBSITE_EPISODES` names, in its order (§732).
+
+    A link or an id is read as it stands. A title is found among the
+    website's own shares, else among the kept episodes - its own title or
+    the question it answers - and shared once under
+    `website_episodes.SHARER`, which is what keeps it a week past its
+    cache life (`rule:sent-is-kept`). Nothing kept under a title: that entry
+    is left out. Local reads and at most one row written per title; never a
+    model call. Memoised for `WEBSITE_EPISODES_SECONDS`."""
+    now = time.time()
+    raw = settings.website_episodes
+    with _WEBSITE_LOCK:
+        if (_WEBSITE_MEMO.get("raw") == raw
+                and now - _WEBSITE_MEMO.get("at", 0.0) < WEBSITE_EPISODES_SECONDS):
+            return list(_WEBSITE_MEMO["shares"])
+        sharer = website_episodes_mod.SHARER
+        mine = SHARES.made_by(sharer)
+        kept = None
+        out: list[dict] = []
+        for entry in website_episodes_mod.entries(raw):
+            share_id = website_episodes_mod.share_id_of(entry)
+            found = SHARES.get(share_id) if share_id else None
+            if found is None and "/s/" not in entry:
+                found = next((s for s in mine if website_episodes_mod.matches(entry, s)), None)
+                if found is None and SCRIPT_CACHE is not None:
+                    if kept is None:
+                        try:
+                            kept = SCRIPT_CACHE.recent(limit=5000)
+                        except Exception:  # noqa: BLE001 - the page keeps its pictures
+                            log.exception("website episodes: the cache could not be read")
+                            kept = []
+                    # Only a copy whose audio is kept: a share made to one
+                    # without would leave the title off the page for good.
+                    row = website_episodes_mod.best(entry, [
+                        r for r in kept if _key_has_audio(r.get("key") or "")])
+                    # The same question already shared by the website keeps
+                    # its link and its episode: `create` would re-point it.
+                    same = row and next((s for s in mine if s.get("query") == row["query"]
+                                         and as_minutes(s.get("minutes")) == as_minutes(row["minutes"])), None)
+                    if same:
+                        found = same
+                    elif row is not None:
+                        try:
+                            found = SHARES.create(
+                                sharer, row["query"], row["minutes"], row.get("title") or "",
+                                episode=cache_mod.episode_id(row["key"], row.get("sourced_at")))
+                        except sharing.ShareError:
+                            found = None
+            if found and found.get("id") not in {s.get("id") for s in out}:
+                out.append(found)
+            elif not found:
+                log.info("website episodes: nothing kept is %r", entry)
+        # Whole and kept only, held a week and a day ahead - once per memo
+        # window, not on every visit to the homepage.
+        kept_out = []
+        for share in out:
+            if _website_kept(share):
+                kept_out.append(share)
+            else:
+                log.warning("website episodes: %s is not fully kept; left off the page",
+                            share.get("id"))
+        _WEBSITE_MEMO.update(raw=raw, at=now, shares=kept_out, titled={},
+                             cards={s["id"]: _website_card(s) for s in kept_out})
+        return list(kept_out)
+
+
+def _key_has_audio(key: str) -> bool:
+    """Whether any voice's audio is kept under this exact key. Never raises."""
+    has = getattr(SCRIPT_CACHE, "has_any_audio", None)
+    try:
+        return bool(key and has and has(key))
+    except Exception:  # noqa: BLE001 - not a candidate rather than a 500
+        return False
+
+
+def _website_kept(share: dict) -> bool:
+    """Whether a website episode is whole and kept (§732, the owner: "an
+    actual episode link that will not change or expire ... fully cached"):
+    the share names its episode, the script is held and its audio is kept,
+    so a tap replays it by id and never writes. Each reading holds it a
+    week and a day ahead, as the sweep does every share (§612). Local reads
+    and one hold; never a model call."""
+    episode = share.get("episode") or ""
+    if not episode or SCRIPT_CACHE is None:
+        return False
+    try:
+        SCRIPT_CACHE.hold_episode(episode, time.time() + cache_mod.kept_pin_seconds())
+        key = SCRIPT_CACHE.resolve_episode(episode)
+        has = getattr(SCRIPT_CACHE, "has_any_audio", None)
+        return bool(key) and bool(has and has(key))
+    except Exception:  # noqa: BLE001 - left out rather than played half-kept
+        log.exception("website episodes: could not check %r is kept", episode)
+        return False
+
+
+def _website_card(share: dict) -> dict:
+    """What one website card draws (§732): its chip and its own picture,
+    never a borrowed one (§621's rule for a link), else "" and the page
+    draws the link's preview. Local reads only."""
+    query, minutes = share.get("query") or "", as_minutes(share.get("minutes"), 1)
+    category = picture = ""
+    try:
+        parsed = parse_episode_id(share.get("episode") or "")
+        node = _episode_category(parsed[0]) if parsed else ""
+        if node:
+            tree = topics_mod.category_tree()
+            category = (website_episodes_mod.facet_label(
+                node, tree.ancestors(node), topics_mod.TAG_LABELS)
+                or _category_label(node))
+        found = _player_picture(query, share.get("title") or "", minutes,
+                                share.get("episode") or "")
+        if found and not found.get("fallback"):
+            picture = found.get("url") or ""
+    except Exception:  # noqa: BLE001 - a card without a chip still plays
+        log.exception("website episodes: a card could not be dressed")
+    return {"category": category, "picture": picture}
+
+
+@app.get("/api/waitlist/episodes")
+async def website_episodes(request: Request) -> dict:
+    """The homepage's playable episodes (§732): each a share - its link, its
+    question and episode for the player, its title, chip and picture. Open
+    past the waitlist gate like everything under `/api/waitlist/`, and the
+    audio is a shared episode's, which the gate already lets anybody play.
+    No listener id in the response; nothing generated."""
+    _read_limit(request)
+    # Whole, kept episodes only (`_website_shares`): a tap never writes one.
+    shares = await asyncio.to_thread(_website_shares)
+    cards = _WEBSITE_MEMO.get("cards") or {}
+    out = []
+    for share in shares:
+        # A reviewer's takedown is read on every request, not memoised.
+        if _episode_removed("", share.get("query") or "", share.get("minutes") or 1):
+            continue
+        # The written title (§615), read once per memo window.
+        titled = _WEBSITE_MEMO.setdefault("titled", {})
+        if share["id"] not in titled:
+            titled[share["id"]] = await _share_titled(share) or share
+        share = titled[share["id"]]
+        payload = sharing.landing_payload(share, url=_share_url(share["id"], request)[0])
+        card = cards.get(share["id"]) or {"category": "", "picture": ""}
+        out.append({
+            "id": payload["id"], "title": payload["title"], "question": payload["question"],
+            "minutes": payload["minutes"], "episode": payload["episode"], "url": payload["url"],
+            "path": f"/s/{share['id']}", "join": payload["join"],
+            "preview": f"/api/share/{quote(share['id'])}/preview.jpg",
+            **card})
+    return {"episodes": out}
 
 
 @app.get("/api/explorenew")

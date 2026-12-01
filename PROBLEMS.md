@@ -44159,3 +44159,142 @@ system edge swipe on the Messages tab is untested.
 **Confirmed by the owner (12.01):** "the save button meant the rails'
 plus" - item 4 is the live rails' +, as built; the Explore cards' "Add to
 playlist" is unchanged.
+
+## 732. The owner's 12.1 website notes: three playable episodes, the arrow, searchFAM's mark, the dot, the problem lines, and the video (2026-12-01)
+
+The owner sent a five-page PDF of the website with six notes.
+
+**1. "The landing page on the website should have 3 episodes that are
+clickable, in a similar format to the external link sent through text ...
+make a slideshow with 3 options ... immediately playable and go to the
+external link that has a button directing to the waitlist."** Each episode
+is a **share**, so it *is* the texted link (`/s/<id>`, with "Be a part of
+the conversation with FAM" to the waitlist) and its audio is what the
+waitlist gate already lets a stranger play (`_shared_episode_request`) -
+nothing new is opened. `WEBSITE_EPISODES` (config, `.env.example`) names
+them by share link, id or **title**; `website_episodes.py` reads it. A title
+is found among the website's own shares (`ShareStore.made_by`), else among
+the kept episodes (its title or question, most played first), and shared
+once under the sharer `website` - so it is one link from then on and is kept
+past its cache week like any shared episode (`rule:sent-is-kept`). An entry
+naming nothing kept is left out and logged. `GET /api/waitlist/episodes`
+(open, under the waitlist prefix; memoised ten minutes; no model call, no
+listener id; a taken-down episode left out) returns each one's link,
+question, episode id, title, chip (the broadest facet above its node) and
+its **own** picture, never a borrowed one (§621), else the link's preview.
+
+On the page (`homeEpisodes`), a tap plays at once in a sheet that is the
+link: the address becomes `/s/<id>` (`history.pushState`), the open is
+counted as the link counts it, the sheet has the link's door, and Back or X
+closes it. Played inside the tap, not after loading the share page, because
+an iPhone will not start sound on a page that has not been tapped. Closing
+the sheet any way - X, Back, Escape, the door to the waitlist - stops the
+episode, because nothing should play with no control on screen to stop it. Until the episodes arrive, and if
+none do, the collage stands as it was.
+
+**Three layouts were built** behind `?hero=`: the app's own cards three
+across; each as the texted link looks in Messages; the headline centred
+over a row of three. The slideshow of the three is an artifact for the
+owner, photographed from this page with the owner's own card screenshots
+standing in for the episodes' pictures. **The owner chose the row** ("Go
+with option 3 and center the thumbnail pictures more. Also, make them a
+little taller"): once episodes are drawn the hero is the headline centred
+over three rows, each a picture, the title, the length and a play button;
+the pictures are taller than wide (100x128, 84x108 on a phone; were
+square) and centred (`object-position:50% 50%`). The other two and
+`?hero=` are deleted, and with them the card's category chip. (A commit in
+between, 3f61981, had chosen the cards on a quoted "option 1" that is not in
+this conversation; the owner's message here says option 3, and this
+replaces it.)
+
+**The third episode swapped** (the owner: "Take out the kim jong un episode
+and replace it with the space one"): `website_episodes.DEFAULT` is now
+Thanksgiving, the NBA's West vs East and "Asteroid Pallas Turns Around in
+December".
+
+**Then: "still not very centered, make sure the episode tile looks better,
+and it is an actual episode link that will not change or expire. These
+episodes should be fully cached"; and "for the phone version it should show
+one episode at a time and rotate every 2 seconds".**
+- *The tile.* The picture fills its left edge top to bottom (118 wide, the
+  tile at least 140 tall), centred on its subject; the words sit in the
+  middle of what is left, the play button beside them; a hairline edge. The
+  off-centre look in the owner's screenshot was partly the stand-ins: the
+  pictures were cut from app screenshots with READY tags and chips at their
+  corners. They are now cut from each painting's middle. On the site each
+  tile shows the episode's own picture.
+- *Fully kept, one link.* `_website_kept`: an episode is offered only when
+  its share names the episode, the script is held and its audio is kept
+  (`has_any_audio` on the key `resolve_episode` finds, the archive copy
+  included). Each reading holds it a week and a day ahead, as the sweep
+  holds every share (§612, `rule:sent-is-kept`), and the share row is never
+  deleted (only a listener's erasure deletes shares, and `website` is no
+  listener). So the link is the same link and plays the same kept episode,
+  by id, never writing. A title whose kept episode is the same question as
+  a website share already made answers with that share rather than
+  `create`, which would re-point it. The sheet no longer falls back to the
+  question on a 409: it says the episode could not be played, because a
+  website tap must never write an episode. One not fully kept is left off
+  the page and logged as a warning.
+- *The phone.* One at a time, turning every two seconds (`HOME_EP_MS`),
+  with dots and a swipe; a copy of the first after the last so the turn back
+  goes the same way (as `homeCards`). Still while one plays in the sheet,
+  while the page is hidden, and for reduced motion. A swipe does not also
+  open the episode. The two buttons under the headline are centred on a
+  phone, as the headline is.
+
+**Then: "Double check all changes made in this branch".** Read the whole
+diff from `7a184a5`. Fixed:
+- Back, and the waitlist door, closed the sheet with the episode still
+  playing and nothing on screen to stop it. Every way of closing stops it.
+- The kept check, the hold and the share's written title ran on every
+  homepage visit - three holds (database writes) and three cache reads per
+  visitor. They run once per memo window (ten minutes); only a reviewer's
+  takedown is read per request.
+- A title's first share could be made to a copy of the episode with no
+  audio kept, which would then leave that title off the page for good:
+  only a copy with kept audio is a candidate now.
+- The list role sat on a box that also held the dots; it is on the row
+  itself. Closing the sheet returns focus to the tile that opened it.
+Checked and left: the sign-up samples' player and the sheet share
+`FamAudio`, so opening the sheet stops a playing sample without its card
+being told (it shows play again on the next tap); the 3f61981 commit's
+changes are all superseded (the branch's diff holds none of it).
+
+**2. "There's this weird white line around the arrow. Remove it."** It was a
+halo line drawn under the arrow (`hm-arrow-halo`). Gone, and the arrow is
+the wordmark's deep gold (#B8862B): ink vanished where it crossed the dark
+phone once the halo was not under it.
+
+**3. "This doesn't look right"** (searchFAM's tab mark): a rounded square
+around a round button. searchFAM's mark is now a ring that hugs it
+(`round: true`, `.hm-mark-round`).
+
+**4. "This yellow dot feels intrusive."** The filled, pulsing gold dot at
+the arrow's point is gone on a wide page, where the arrow already points;
+on a phone, which has no arrows, it is a thin gold ring with no pulse.
+
+**5. "Better problem statements on these."** The three cards' problems now
+say the problem rather than name it, keeping the doctrine's three (§246) and
+their answers: "Your feed picks what you know, by what keeps you
+scrolling." / "Everything worth knowing is written to be read, and you never
+have time to sit and read it." / "Your friends are learning things you never
+hear about."
+
+**6. "This video should be replaced by this one"** (the founders' LinkedIn
+video). The file was not reachable from here (LinkedIn is blocked, and a
+post is not a file), so the owner put it on YouTube: `7WGrKzy-eYY`. It is
+the `data-yt` id and the thumbnail now, and the frame is wide (16:9, up to
+880px) rather than the Short's upright 9:16. Still asked of YouTube only on
+a tap. **Not seen here:** YouTube is blocked from this machine, so neither
+the thumbnail nor the player was loaded.
+
+**Tests.** `tests/test_website_732.py`; `test_waitlist`'s card wording.
+
+**Verified:** the page served here and photographed at 1280 and 390 wide in
+all three layouts, then the row alone, with stand-in episodes, no script errors; a tap opened
+the sheet at `/s/<id>` and X brought the address back. **Not verified:** a
+real episode playing through the sheet (no kept episodes or voice here);
+which kept episodes the three default titles find in production (a title
+that does not match exactly is left out - a share link in the setting is the
+sure way); Safari and a real phone.
