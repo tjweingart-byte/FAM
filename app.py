@@ -13422,7 +13422,7 @@ async def profile(request: Request, notes: int = Query(0, ge=0, le=1)):
 
 @app.get("/api/profile/stats")
 async def profile_stats_read(request: Request, period: str = Query("month", max_length=8)):
-    """yourFAM's Listening and Rankings tabs (§726): this listener's own
+    """yourFAM's Listening and Rankings tabs (§727): this listener's own
     numbers for a week, 30 days or all time. Only ever their own - the
     listener comes from the session, never a parameter - because what
     somebody has listened to is theirs (`[op-friend-profile]`). Read from

@@ -226,7 +226,7 @@ MAX_PLAYBACK_SPEED = 2.0
 #: make it heard. Longer than any episode at the slowest speed, paused.
 HEARD_PLAY_LOOKBACK = 6 * 3600
 #: The most one progress report can add to a listener's listening time
-#: (§726): the player reports every fifteen seconds, so two minutes covers a
+#: (§727): the player reports every fifteen seconds, so two minutes covers a
 #: dropped report or two at 2x and no more.
 LISTEN_CREDIT_MAX = 120.0
 #: The least time between a play and its `complete` for the completion to
@@ -2608,7 +2608,7 @@ class EventStore:
                 "CREATE INDEX IF NOT EXISTS heard_days_day ON heard_days(day)")
             self._backfill_heard_days(conn)
             # How long each listener listened, a row a listener a UTC day
-            # (§726, yourFAM's Listening tab). Measured from the player's own
+            # (§727, yourFAM's Listening tab). Measured from the player's own
             # progress reports - the audio the position advanced, never more
             # than the wall clock allows at `MAX_PLAYBACK_SPEED` - because no
             # store held listening time: `progress` deletes a finished
@@ -3101,7 +3101,7 @@ class EventStore:
 
     def note_listen_time(self, user_id: str, question: str, seconds: float,
                          now: float, played: float) -> float:
-        """Credit the audio heard since this listener's last report (§726).
+        """Credit the audio heard since this listener's last report (§727).
 
         The credit is how far the position moved forward, held to what the
         wall clock allows at `MAX_PLAYBACK_SPEED` since the last report (or
@@ -3143,7 +3143,7 @@ class EventStore:
             return 0.0
 
     def listen_seconds(self, user_id: str, since: float = 0.0) -> float:
-        """Seconds this listener listened on the UTC days from `since` (§726)."""
+        """Seconds this listener listened on the UTC days from `since` (§727)."""
         try:
             row = self._conn().execute(
                 "SELECT SUM(seconds) FROM listen_time WHERE user_id = ? AND day >= ?",
@@ -3155,7 +3155,7 @@ class EventStore:
 
     def listen_measured_since(self, user_id: str) -> Optional[float]:
         """The start of the first UTC day listening time was kept for this
-        listener (§726), or None before any was: minutes count from then."""
+        listener (§727), or None before any was: minutes count from then."""
         try:
             row = self._conn().execute(
                 "SELECT MIN(day) FROM listen_time WHERE user_id = ?",
@@ -3167,7 +3167,7 @@ class EventStore:
 
     def listen_days(self, user_id: str) -> list[int]:
         """Every UTC day this listener heard something or listened at all,
-        oldest first: `heard_days` (§639) and `listen_time` (§726)."""
+        oldest first: `heard_days` (§639) and `listen_time` (§727)."""
         days: set[int] = set()
         for table in ("heard_days", "listen_time"):
             try:
@@ -3198,7 +3198,7 @@ class EventStore:
     def played_tags(self, since: float = 0.0,
                     user_id: str = "") -> dict[tuple[str, str], tuple[str, ...]]:
         """(user_id, normalised question) -> the tags its latest play or
-        finish carried, from `since`, for one listener or all (§726). The
+        finish carried, from `since`, for one listener or all (§727). The
         tags are the episode's one category and the subjects logged with it
         (`app._episode_category`, §209)."""
         sql = ("SELECT user_id, text, tags FROM events"
@@ -3543,7 +3543,7 @@ class EventStore:
         try:
             self._conn().execute("DELETE FROM heard_listens")
             self._conn().execute("DELETE FROM heard_days")
-            # Listening time (§726) is measured against the same plays.
+            # Listening time (§727) is measured against the same plays.
             self._conn().execute("DELETE FROM listen_time")
             self._conn().execute("DELETE FROM listen_clock")
         except Exception:

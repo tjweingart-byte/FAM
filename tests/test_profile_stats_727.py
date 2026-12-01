@@ -1,4 +1,4 @@
-"""yourFAM's Listening and Rankings tabs (PROBLEMS.md §726).
+"""yourFAM's Listening and Rankings tabs (PROBLEMS.md §727).
 
 What is pinned: listening time is measured from the player's reports and
 never more than the clock allows; a story is a heard listen, filed under its

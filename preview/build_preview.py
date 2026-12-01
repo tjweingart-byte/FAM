@@ -1712,7 +1712,7 @@ __PREVIEW_PICTURE__
       PEOPLE.myStories = PEOPLE.myStories.filter(function (v) { return String(v.id) !== decodeURIComponent(unnote[1]); });
       return json({ ok: true });
     }
-    // yourFAM's Listening and Rankings tabs (§726): a fixed listener's
+    // yourFAM's Listening and Rankings tabs (§727): a fixed listener's
     // numbers, the shape `/api/profile/stats` sends. Layout only - the
     // numbers are made up for the fixture, like every number on this page.
     if (path === "/api/profile/stats") {

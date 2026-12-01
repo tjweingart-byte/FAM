@@ -55,7 +55,7 @@ def test_the_hero_then_three_numbers_then_the_buttons():
                          body.index('yf-acts yf-acts-centre'))
     assert hero < stats < acts < body.index("interestLineHTML(")
     # Each number is a door: friends to the Friends page, vibes to My Vibe,
-    # playlists to myFAM's playlists (§726: the grid they turned is gone).
+    # playlists to myFAM's playlists (§727: the grid they turned is gone).
     assert body.count('class="yf-stat"') == 3
     assert 'onclick="openFriends()"' in body
     assert 'onclick="openMyVibe()"' in body
@@ -71,8 +71,8 @@ def test_the_hub_cards_are_gone():
         assert gone not in body, gone
 
 
-def test_your_page_is_listening_and_rankings_tabs_since_726():
-    # The owner's round-five picks (§726) replaced the Vibes / Playlists grid
+def test_your_page_is_listening_and_rankings_tabs_since_727():
+    # The owner's round-five picks (§727) replaced the Vibes / Playlists grid
     # on your own page; a friend's page keeps its grid (`showPersonShelf`).
     body = _fn("renderProfile")
     assert body.index('data-shelf="listening"') < body.index('data-shelf="rankings"')

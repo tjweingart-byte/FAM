@@ -3207,7 +3207,7 @@ def main() -> int:
                          roll: document.querySelectorAll('#profileBody .motion-roll').length > 0 }; }""")
             assert rolled == {"same": True, "roll": True}, f"a changed count did not roll in place: {rolled}"
             page.wait_for_timeout(500)
-            # Listening | Rankings (§726): one underline, slid by the bar's class.
+            # Listening | Rankings (§727): one underline, slid by the bar's class.
             shelf = page.evaluate("""() => { showProfileStats('rankings');
                 return document.querySelector('#screen-profile .yf-tabs').classList.contains('mixes'); }""")
             assert shelf, "the underline did not slide to Rankings"
@@ -4134,7 +4134,7 @@ def main() -> int:
             page.wait_for_timeout(1200)
             assert page.eval_on_selector(".screen.active", "e => e.id") == "screen-profile"
             assert page.query_selector("#screen-profile .yf-name"), "no identity block"
-            # The hero, three numbers, then Listening and Rankings (§726).
+            # The hero, three numbers, then Listening and Rankings (§727).
             assert page.query_selector("#screen-profile .yf-hero .yf-photo"), "no hero picture"
             labels = page.eval_on_selector_all(
                 "#screen-profile .yf-stat", "e => e.map(x => x.textContent.replace(/[0-9]/g, '').trim())")

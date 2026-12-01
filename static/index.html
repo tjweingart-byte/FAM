@@ -4307,7 +4307,7 @@
     letter-spacing:.18em; text-transform:uppercase; color:var(--text-faint); cursor:pointer; }
   .yf-tab.on{ color:var(--text); border-bottom-color:var(--copper); }
   .yf-pics{ display:grid; grid-template-columns:repeat(3, 1fr); gap:3px; margin-top:3px; }
-  /* yourFAM's Listening and Rankings tabs (§726): the owner's L1 + L2 and
+  /* yourFAM's Listening and Rankings tabs (§727): the owner's L1 + L2 and
      R2 from the round-five deck. Colours per category are fixed in
      `PS_COLOURS`; everything else follows the theme. */
   .ps-body{ padding:14px 0 8px; }
@@ -22969,7 +22969,7 @@
     // Three numbers, each a door, each worded for the number it holds - "1
     // vibes" is the tell that a count was printed rather than read. Friends
     // opens the Friends page, which is also where new friends are found.
-    // Vibes opens My Vibe and playlists opens myFAM's playlists (§726): the
+    // Vibes opens My Vibe and playlists opens myFAM's playlists (§727): the
     // grid they used to turn is gone, and a number that opens nothing is a
     // dead control ([no-dead-controls]).
     html += '<div class="yf-stats" data-part="stats">'
@@ -23020,7 +23020,7 @@
     yfCircle = p.circle || [];
     paintMyFamCircle();
 
-    // Your listening, in two tabs (§726, the owner's picks from the
+    // Your listening, in two tabs (§727, the owner's picks from the
     // round-five deck): Listening - the ring of your categories, minutes,
     // stories and streak, a bar per category that opens its subjects - and
     // Rankings - where you stand on FAM, among the people you follow and in
@@ -23185,7 +23185,7 @@
   // **The number rolls on the confirm** (vibe-delete: A, §645): yourFAM's
   // vibes number rolls down once the sheet has dropped. The request goes
   // at once; a refusal puts it back and says so. Your own page has no grid
-  // of vibe tiles since §726 - the tabs below the header are your stats -
+  // of vibe tiles since §727 - the tabs below the header are your stats -
   // so the tile that receded here is gone with it.
   function deleteMyVibe(v, then){
     var at = profileVibes.indexOf(v);
@@ -23228,7 +23228,7 @@
       return p;
     });
   }
-  // ---------------- yourFAM: Listening and Rankings (§726) ----------------
+  // ---------------- yourFAM: Listening and Rankings (§727) ----------------
   // The owner's picks from the round-five deck. **Listening** (L1): the
   // ring of sound - one arc of bars per category, as long as its share -
   // with your #1 subject in the middle, then minutes, stories and streak,

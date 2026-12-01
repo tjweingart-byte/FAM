@@ -110,7 +110,7 @@ __MIX_ITEMS__
   var THREADS = {}, NEXT_MSG_ID = 1;
   //: Part-heard episodes for this page's account, newest first (§127).
   var PROGRESS = [];
-  //: Listening time this page measured (§726), as the server's
+  //: Listening time this page measured (§727), as the server's
   //: `listen_time` does: the audio the position advanced, held to the clock
   //: at 2x. Kept for this visit only - the preview's database has no table
   //: for it - and so it starts at nothing on every load.
@@ -887,7 +887,7 @@ __MIX_ITEMS__
     ).slice(0, n || 4);
   }
 
-  // yourFAM's Listening and Rankings tabs (§726), answered as
+  // yourFAM's Listening and Rankings tabs (§727), answered as
   // `profile_stats` answers them, from this database. A story is a finished
   // episode here - the page keeps no heard listens - filed under its first
   // heading and its most specific tag. Nobody else is in this database, so

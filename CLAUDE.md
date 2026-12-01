@@ -272,7 +272,7 @@ ends in an ID; `grep -n 'rule:ID' docs/claude/*.md` jumps to the full text.
   first run again; interests are **one sideways-scrolling line** under Edit
   profile / Saved for Later on yours and a friend's page, labels that open nothing - Edit profile
   holds the five, ranked by `taste`; showing ≠ liking; yours has
-  Listening/Rankings tabs (§726);
+  Listening/Rankings tabs (§727);
   `/api/person` shows pinned or declared-minus-hidden, never history. [op-profile-hub]
 - Attachments: extracted at attach time, never on the generation path; failures
   are actionable sentences; an attached episode is **never cached**. [op-attachments]

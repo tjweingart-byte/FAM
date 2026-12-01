@@ -43776,7 +43776,7 @@ Tests that pinned the old wording were moved with it
 **Not verified:** the iPhone app was not built (no Swift compiler here);
 only string-literal contents changed.
 
-## 726. yourFAM: Listening and Rankings in place of the vibes and playlists grid (2026-12-01)
+## 727. yourFAM: Listening and Rankings in place of the vibes and playlists grid (2026-12-01)
 
 The owner, over five rounds of decks: "In the profile page (yourFAM) we want
 to remove the mixes and vibes entirely. This should be replaced with the
@@ -43846,7 +43846,7 @@ ranks nothing - one listener is under `MIN_FIELD`.
 two lines follow. Tests that pinned your own grid were moved with it
 (`test_yourfam_hero_341`, `test_packet_1103`, `test_vibe_posts`, two smoke
 checks), and a smoke check still expecting a friend's "mixes" tab after
-§725 now expects "playlists". New: `tests/test_profile_stats_726.py`.
+§725 now expects "playlists". New: `tests/test_profile_stats_727.py`.
 
 **Not verified:** with real listening on a deployed server; minutes start at
 zero for everyone until they next listen. The category tree is empty here,

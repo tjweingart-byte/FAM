@@ -1,4 +1,4 @@
-"""yourFAM's two tabs, Listening and Rankings (PROBLEMS.md §726).
+"""yourFAM's two tabs, Listening and Rankings (PROBLEMS.md §727).
 
 The owner's picks from the round-five deck: **Listening** is the ring of
 sound - your categories, your #1 subject, minutes, stories heard and your
@@ -17,7 +17,7 @@ Everything here is read off what the stores hold and nothing is invented
   which is the episode's one category (`app._episode_category`, §209), and
   its **subject** the most specific of those tags;
 * **minutes** are the audio the player reported advancing (`listen_time`,
-  §726), which nothing measured before, so they count from the day it
+  §727), which nothing measured before, so they count from the day it
   shipped and say so (`minutes_since`);
 * the **streak** is consecutive days with something heard or listened to,
   UTC days, as `heard_days` keeps them (§639).

@@ -269,7 +269,7 @@ def test_a_close_friends_vibe_stays_out_of_a_strangers_reach(client):
 # --- the interface -----------------------------------------------------------
 
 def test_a_tap_on_a_friends_grid_opens_the_posts_not_the_player():
-    # Your own page has no vibe grid since §726; a friend's still does.
+    # Your own page has no vibe grid since §727; a friend's still does.
     assert "openVibePosts(" in _fn("playPersonVibe")
     assert 'id="screen-vibeposts"' in INDEX
 

@@ -156,8 +156,8 @@ def test_the_catalogue_sends_each_rows_age(monkeypatch, tmp_path):
 
 # --- 4. A vibe deleted from your profile -----------------------------------
 
-def test_your_own_page_has_no_vibe_grid_to_hold_since_726():
-    # §726 (the owner's round-five picks) replaced your own page's Vibes /
+def test_your_own_page_has_no_vibe_grid_to_hold_since_727():
+    # §727 (the owner's round-five picks) replaced your own page's Vibes /
     # Playlists grid with the Listening and Rankings tabs, so the hold on a
     # grid tile went with it. A vibe is still deleted whole - from My Vibe
     # or the story's menu - by the same request.
