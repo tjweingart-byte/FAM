@@ -304,14 +304,18 @@ def test_your_teams_is_above_the_rails_with_each_score_line_and_nothing_when_emp
     feed = _func(daily, "@ViewBuilder private var feed", 900)
     assert feed.index("TeamStrip()") < feed.index("ForEach(Array(model.rails.filter")
     strip = _struct(_swift("Views/FollowParts.swift"), "TeamStrip")
-    assert "if !games.isEmpty {" in strip and 'Text("Your teams")' in strip
+    assert "if !games.isEmpty || !prices.isEmpty {" in strip
     assert "model.teams.filter { !$0.title.isEmpty }" in strip
-    assert "if !game.liveLine.isEmpty {" in strip and "Text(game.liveLine)" in strip
-    assert "model.play(game)" in strip
-    # The web's heading says stocks too when it holds prices (§720); the
-    # iPhone's strip has games alone until its build draws `quotes`.
+    # A game is a score card since §720 (Views/LiveCards.swift), which
+    # still draws the title and score line when the card could not be read.
+    assert "ScoreCardFace(game: game)" in strip and "model.play(tile)" in strip
+    face = _struct(_swift("Views/LiveCards.swift"), "ScoreCardFace")
+    assert "if !game.liveLine.isEmpty {" in face and "Text(game.liveLine)" in face
+    # The heading says stocks too when it holds prices (§720), as the web's.
     assert '<div class="team-strip-h">\' + head + \'</div>' in HTML
     assert 'games.length ? "Your teams" : "Your stocks"' in HTML
+    for head in ('"Your teams and stocks"', '"Your stocks"', '"Your teams"'):
+        assert head in strip, head
 
 
 # --- 7. the first mix ------------------------------------------------------------

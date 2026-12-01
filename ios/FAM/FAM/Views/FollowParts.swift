@@ -266,28 +266,46 @@ struct FollowAskCard: View {
     }
 }
 
-/// "Your teams" (`.team-strip`, §696): the followed teams' games the live
-/// pool is holding (`/api/myfam`'s `teams`), above the rails, each with
-/// its score line. A game plays as a DailyFAM tile does. Nothing is drawn
-/// when none is held - never a made-up line.
+/// "Your teams" (`.team-strip`, §696; `teamStripHTML`, §720): the
+/// followed teams' games the live pool is holding (`/api/myfam`'s `teams`)
+/// as score cards, then the followed companies' prices (`quotes`) as price
+/// cards, above the rails. The heading says "Your teams", "Your stocks" or
+/// "Your teams and stocks". A card plays as a DailyFAM tile does - a price
+/// through its tile (`StockQuote.tile`). Nothing is drawn when neither is
+/// held - never a made-up line. The cards are Views/LiveCards.swift's,
+/// shared with Explore's live rails (§726).
 struct TeamStrip: View {
     @EnvironmentObject private var model: AppModel
 
     private var games: [Tile] { model.teams.filter { !$0.title.isEmpty } }
+    /// `q && q.id && q.symbol`: a price with nothing to play is not drawn.
+    private var prices: [StockQuote] { model.quotes.filter { !$0.id.isEmpty && !$0.symbol.isEmpty } }
+
+    private var heading: String {
+        if !games.isEmpty && !prices.isEmpty { return "Your teams and stocks" }
+        return games.isEmpty ? "Your stocks" : "Your teams"
+    }
 
     var body: some View {
-        if !games.isEmpty {
+        if !games.isEmpty || !prices.isEmpty {
             VStack(alignment: .leading, spacing: 0) {
-                Text("Your teams")
+                Text(heading)
                     .monoLabel(9.5, tracking: 1.33)
                     .padding(.horizontal, 2)
                     .padding(.bottom, 8)
+                    .accessibilityAddTraits(.isHeader)
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(alignment: .top, spacing: 9) {
                         ForEach(games) { game in
-                            CappedWidth(most: 230) { card(game) }
+                            card(game) { ScoreCardFace(game: game) }
+                        }
+                        ForEach(prices, id: \.symbol) { quote in
+                            card(quote.tile) { QuoteCardFace(quote: quote) }
                         }
                     }
+                    // Every card as tall as the tallest (`.team-rail`'s
+                    // stretch); 86 is the floor, never a cap.
+                    .fixedSize(horizontal: false, vertical: true)
                     .padding(.bottom, 2)
                     .padding(.trailing, 14)
                 }
@@ -298,31 +316,16 @@ struct TeamStrip: View {
         }
     }
 
-    /// `.team-game`: 52 tall (a floor), padding 9 13, radius 14; the title
-    /// Geist 12.5 semibold, the score line Geist Mono 10.5 in copper.
-    private func card(_ game: Tile) -> some View {
-        Button { model.play(game) } label: {
-            VStack(alignment: .leading, spacing: 3) {
-                Text(game.title)
-                    .font(FAMFont.body(12.5, .semibold))
-                    .foregroundStyle(FAMColor.text)
-                    .multilineTextAlignment(.leading)
-                    .fixedSize(horizontal: false, vertical: true)
-                if !game.liveLine.isEmpty {
-                    Text(game.liveLine)
-                        .font(FAMFont.mono(10.5))
-                        .foregroundStyle(FAMColor.copper)
-                        .multilineTextAlignment(.leading)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-            .padding(.horizontal, 13)
-            .padding(.vertical, 9)
-            .frame(minHeight: 52, alignment: .leading)
-            .background(FAMColor.surface, in: RoundedRectangle(cornerRadius: 14))
-            .overlay(RoundedRectangle(cornerRadius: 14).stroke(FAMColor.border))
+    /// `.team-game`: the card's box, and a tap that plays it
+    /// (`startBankTopic`).
+    private func card<Face: View>(_ tile: Tile, @ViewBuilder face: () -> Face) -> some View {
+        let inner = face()
+        return Button { model.play(tile) } label: {
+            LiveCardBox { inner }
+                .frame(maxHeight: .infinity, alignment: .top)
         }
         .buttonStyle(.press)
+        .accessibilityElement(children: .combine)
         .accessibilityHint("Plays the episode")
     }
 }

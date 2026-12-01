@@ -851,8 +851,12 @@ struct RailsPage: Decodable {
     let friendFaces: [FriendFace]?
     /// The followed teams' held games (§696, `topics.team_scores`), for
     /// the "Your teams" strip above the rails. Absent from an older
-    /// server and from a guest's page: nothing is drawn.
+    /// server and from a guest's page: nothing is drawn. Each game carries
+    /// its `card` since §720.
     let teams: [Tile]?
+    /// The followed companies' prices (§720, `topics.followed_quotes`), the
+    /// strip's second half ("Your stocks"). Absent from an older server.
+    let quotes: [StockQuote]?
     /// "Follow X?" from listening (§713): the one topic they keep playing
     /// and do not follow. `{}` or absent when there is none.
     let followAsk: ListeningAsk?
@@ -870,6 +874,133 @@ struct ListeningAsk: Decodable {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         topic = (try? c.decodeIfPresent(String.self, forKey: .topic)) ?? ""
         plays = try? c.decodeIfPresent(Int.self, forKey: .plays)
+    }
+}
+
+/// A game's score card (§720, `balldontlie_scores.score_card`, the web's
+/// `scoreCardHTML`): where it stands, both sides and, once there is one,
+/// the score. `state` is "live", "final" or "scheduled"; "" (the server's
+/// `{}`) means the line could not be read back, and the card shows the
+/// tile's title and line instead. `startsUtc` is "20:15", UTC, today.
+/// Lenient: every field defaults, so a card never takes a tile away.
+struct ScoreCard: Decodable, Hashable {
+    let state: String
+    let home: String
+    let away: String
+    let homeScore: Int?
+    let awayScore: Int?
+    let detail: String
+    let startsUtc: String
+
+    enum CodingKeys: String, CodingKey {
+        case state, home, away, homeScore, awayScore, detail, startsUtc
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        state = (try? c.decodeIfPresent(String.self, forKey: .state)) ?? ""
+        home = (try? c.decodeIfPresent(String.self, forKey: .home)) ?? ""
+        away = (try? c.decodeIfPresent(String.self, forKey: .away)) ?? ""
+        homeScore = (try? c.decodeIfPresent(Int.self, forKey: .homeScore)) ?? nil
+        awayScore = (try? c.decodeIfPresent(Int.self, forKey: .awayScore)) ?? nil
+        detail = (try? c.decodeIfPresent(String.self, forKey: .detail)) ?? ""
+        startsUtc = (try? c.decodeIfPresent(String.self, forKey: .startsUtc)) ?? ""
+    }
+
+    /// Both scores are there (`c.home_score !== null`): a live score too
+    /// old to stand comes without them (`SCORE_CARD_MAX_AGE`).
+    var scored: Bool { homeScore != nil && awayScore != nil }
+}
+
+/// A followed company's price (§720, `topics.followed_quotes`; the web's
+/// `quoteCardHTML`), or on Explore a big mover's (§726). `id`, `title`,
+/// `query` and `tags` are the tile a tap plays; a popular mover nobody
+/// follows has `id` "" and plays nothing. `change` is the day's move in
+/// percent; `open` whether the market is, `asOf` when the price was read
+/// (epoch seconds). Lenient throughout: one odd price never empties the
+/// page it rides on.
+struct StockQuote: Decodable, Hashable {
+    let id: String
+    let symbol: String
+    let name: String
+    let price: Double
+    let change: Double
+    let open: Bool
+    let asOf: Double
+    let title: String
+    let query: String
+    let tags: [String]
+
+    enum CodingKeys: String, CodingKey {
+        case id, symbol, name, price, change, open, asOf, title, query, tags
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = (try? c.decodeIfPresent(String.self, forKey: .id)) ?? ""
+        symbol = (try? c.decodeIfPresent(String.self, forKey: .symbol)) ?? ""
+        name = (try? c.decodeIfPresent(String.self, forKey: .name)) ?? ""
+        price = (try? c.decodeIfPresent(Double.self, forKey: .price)) ?? 0
+        change = (try? c.decodeIfPresent(Double.self, forKey: .change)) ?? 0
+        open = (try? c.decodeIfPresent(Bool.self, forKey: .open)) ?? false
+        asOf = (try? c.decodeIfPresent(Double.self, forKey: .asOf)) ?? 0
+        title = (try? c.decodeIfPresent(String.self, forKey: .title)) ?? ""
+        query = (try? c.decodeIfPresent(String.self, forKey: .query)) ?? ""
+        tags = (try? c.decodeIfPresent([String].self, forKey: .tags)) ?? []
+    }
+
+    /// The tile a tap plays (`startBankTopic(q.id)`): the held market
+    /// story about the company, else "what is moving X stock today" under
+    /// its `quote-` id, which the server answers from the listener's own
+    /// subjects.
+    var tile: Tile {
+        let heading = title.isEmpty ? name : title
+        return Tile(id: id, title: heading, query: query.isEmpty ? heading : query, tags: tags)
+    }
+}
+
+/// One card on Explore's live rails (§726, `topics.score_rails`): a game
+/// (`Tile` with its `card`) or a price (`StockQuote`), plus what the rail
+/// adds - `popular` (outlined, with a foot line), `why` ("Popular", "Big
+/// mover") and `follow`, the names its + may follow (empty: no +, since a
+/// + that moved nothing would be a dead control).
+struct ExploreLiveItem<Body: Decodable>: Decodable {
+    let body: Body
+    let popular: Bool
+    let why: String
+    let follow: [String]
+
+    private enum Extra: String, CodingKey {
+        case popular, why, follow
+    }
+
+    init(from decoder: Decoder) throws {
+        body = try Body(from: decoder)
+        let c = try decoder.container(keyedBy: Extra.self)
+        popular = (try? c.decodeIfPresent(Bool.self, forKey: .popular)) ?? false
+        why = (try? c.decodeIfPresent(String.self, forKey: .why)) ?? ""
+        follow = (try? c.decodeIfPresent([String].self, forKey: .follow)) ?? []
+    }
+}
+
+/// `GET /api/explore/live` (§726): Sports above Markets, each the
+/// listener's own first, then popular ones; `signed_in` whether the
+/// server knows an account (a guest's + is offered sign-up). A rail that
+/// will not decode is an empty rail, never a failed page.
+struct ExploreLivePage: Decodable {
+    let sports: [ExploreLiveItem<Tile>]
+    let markets: [ExploreLiveItem<StockQuote>]
+    let signedIn: Bool?
+
+    enum CodingKeys: String, CodingKey {
+        case sports, markets, signedIn
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        sports = (try? c.decodeIfPresent([ExploreLiveItem<Tile>].self, forKey: .sports)) ?? []
+        markets = (try? c.decodeIfPresent([ExploreLiveItem<StockQuote>].self, forKey: .markets)) ?? []
+        signedIn = (try? c.decodeIfPresent(Bool.self, forKey: .signedIn)) ?? nil
     }
 }
 
@@ -1264,6 +1395,10 @@ struct Tile: Decodable, Identifiable, Hashable {
     /// ("More to explore"). Both "" from an older server.
     let related: String
     let filler: String
+    /// A followed team's game as a score card (§720, `teams[].card`; on
+    /// Explore's Sports rail too, §726). nil on every other tile, from an
+    /// older server, and when the server could not read the line back.
+    let card: ScoreCard?
 
     /// The card's one line under the title: the angle, else the subtitle
     /// (`seedHook` on the web).
@@ -1272,6 +1407,7 @@ struct Tile: Decodable, Identifiable, Hashable {
     enum CodingKeys: String, CodingKey {
         case id, title, subtitle, angle, query, thumb, thumbFacet, cached
         case liveLine, liveStatus, liveAsOf, friendsListened, friendsFaces, tags, icon, why, related, filler
+        case card
     }
 
     /// Lenient: a tile from any rail decodes even if a field is missing,
@@ -1296,6 +1432,35 @@ struct Tile: Decodable, Identifiable, Hashable {
         why = (try? c.decodeIfPresent(String.self, forKey: .why)) ?? ""
         related = (try? c.decodeIfPresent(String.self, forKey: .related)) ?? ""
         filler = (try? c.decodeIfPresent(String.self, forKey: .filler)) ?? ""
+        // `{}` (a line the server could not read back) decodes with no
+        // state and is dropped: the card then shows the title and line.
+        let read = (try? c.decodeIfPresent(ScoreCard.self, forKey: .card)) ?? nil
+        card = (read?.state.isEmpty ?? true) ? nil : read
+    }
+
+    /// A tile made here rather than decoded: a followed company's price
+    /// card played as a tile (`StockQuote.tile`, §720). Everything not
+    /// given is a tile's default.
+    init(id: String, title: String, query: String, tags: [String]) {
+        self.id = id
+        self.title = title
+        subtitle = ""
+        angle = ""
+        self.query = query
+        thumb = ""
+        thumbFacet = ""
+        cached = false
+        liveLine = ""
+        liveStatus = ""
+        liveAsOf = 0
+        friendsListened = 0
+        friendsFaces = []
+        self.tags = tags
+        icon = ""
+        why = ""
+        related = ""
+        filler = ""
+        card = nil
     }
 
     /// The word on the picture (`seedTagText`): the picture's own facet,
@@ -3907,6 +4072,13 @@ extension FAMAPI {
     /// the list is full and nothing was kept.
     func followTopic(_ topic: String) async throws -> FollowTopicAnswer {
         try await send("POST", "api/v1/follow", body: ["topic": topic], as: FollowTopicAnswer.self)
+    }
+
+    /// Explore's live rails (`loadLiveRails`, §726): Sports above Markets,
+    /// read from the server's memory only. No `interests`: the server
+    /// takes an account's own, as it does for every other call here.
+    func exploreLive() async throws -> ExploreLivePage {
+        try await get("api/v1/explore/live", [], as: ExploreLivePage.self)
     }
 
     /// The chosen topics as a first mix, "My topics" (`/api/follow/mix`):
