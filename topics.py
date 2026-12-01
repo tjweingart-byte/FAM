@@ -197,6 +197,18 @@ def _crowd_changed(path: str) -> None:
         _CROWD.pop(path, None)
 
 
+#: Bumped when a store's log is wiped or a listener's is erased (§727), so a
+#: tally kept over the whole log (`profile_stats._field`) is dropped with it
+#: ([wipe-derived]). `_CROWD_GEN` changes on every play and every heard
+#: listen, too often for a five-minute tally to key on.
+_WIPE_GEN: dict[str, int] = {}
+
+
+def _wiped(path: str) -> None:
+    with _CROWD_LOCK:
+        _WIPE_GEN[path] = _WIPE_GEN.get(path, 0) + 1
+
+
 def reset_crowd() -> None:
     """Forget every crowd snapshot (tests; a wipe calls `_crowd_changed`)."""
     with _CROWD_LOCK:
@@ -3143,11 +3155,13 @@ class EventStore:
             return 0.0
 
     def listen_seconds(self, user_id: str, since: float = 0.0) -> float:
-        """Seconds this listener listened on the UTC days from `since` (§727)."""
+        """Seconds this listener listened on the whole UTC days after the
+        one `since` falls in (§727): a rolling week is today and the six days
+        before it, never eight partial ones. 0 for `since` is all of it."""
         try:
             row = self._conn().execute(
-                "SELECT SUM(seconds) FROM listen_time WHERE user_id = ? AND day >= ?",
-                (user_id, heard_day(since) if since else 0)).fetchone()
+                "SELECT SUM(seconds) FROM listen_time WHERE user_id = ? AND day > ?",
+                (user_id, heard_day(since) if since else -1)).fetchone()
         except Exception:
             log.exception("could not read listening time")
             return 0.0
@@ -3546,6 +3560,7 @@ class EventStore:
             # Listening time (§727) is measured against the same plays.
             self._conn().execute("DELETE FROM listen_time")
             self._conn().execute("DELETE FROM listen_clock")
+            _wiped(self.path)
         except Exception:
             log.exception("could not clear the heard listens")
         finally:
@@ -3580,6 +3595,7 @@ class EventStore:
             except Exception:
                 log.exception("could not erase %s for %r", table, user_id)
         _crowd_changed(self.path)
+        _wiped(self.path)
         return removed
 
 

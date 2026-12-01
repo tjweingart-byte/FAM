@@ -56,8 +56,10 @@ MIN_FIELD = 3
 #: Taste matches shown, and how many followed people are compared at most.
 MATCHES_SHOWN = 3
 MATCH_CANDIDATES = 60
-#: How long the whole-of-FAM tallies are kept before being read again. They
-#: also go the moment a play or a wipe changes the log (`topics._CROWD_GEN`).
+#: How long the whole-of-FAM tallies are kept before being read again. Not
+#: dropped by each new play - that happens every few seconds on a live
+#: server - but dropped at once by a wipe or an account deleted
+#: (`topics._WIPE_GEN`), so nothing erased is still ranked against.
 FIELD_TTL = 300.0
 
 _FIELD_LOCK = threading.Lock()
@@ -137,7 +139,7 @@ def _field(store, period: str, now: float) -> dict:
     """Every listener's story count, overall and per category, for one
     period - the field the Rankings tab ranks against. Kept `FIELD_TTL` and
     dropped when the log changes, because it reads the whole period's log."""
-    gen = topics._CROWD_GEN.get(store.path, 0)
+    gen = topics._WIPE_GEN.get(store.path, 0)
     key = (store.path, gen, period_of(period))
     with _FIELD_LOCK:
         hit = _FIELD.get(key)
@@ -275,9 +277,12 @@ def rankings(store, user_id: str, period: str, follows: list[dict],
         by_category.append(entry)
     by_category.sort(key=lambda e: (e["top"] is None, e["top"] or 0, -e["stories"]))
     matches = []
-    if follows:
+    # Only somebody with a handle can be opened from the card, so only they
+    # are matched ([no-dead-controls]).
+    matchable = [p for p in follows if p.get("handle")][:MATCH_CANDIDATES]
+    if matchable:
         me = topics.taste(store.for_user(user_id), now)
-        for person in follows[:MATCH_CANDIDATES]:
+        for person in matchable:
             them = topics.taste(store.for_user(person["user_id"]), now)
             score = taste_match(me, them)
             if score > 0:

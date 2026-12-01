@@ -199,3 +199,43 @@ def test_a_followed_listener_in_private_mode_is_never_compared(client, monkeypat
     r = client.get("/api/profile/stats").json()["rankings"]
     assert r["follow_count"] == 1
     assert [m["handle"] for m in r["matches"]] == ["open"]
+
+
+# --- found in review -----------------------------------------------------
+
+
+def test_a_week_of_minutes_is_today_and_the_six_days_before(store):
+    day = T.heard_day(NOW)
+    conn = store._conn()
+    for d, secs in ((day - 7, 600.0), (day - 6, 60.0), (day, 120.0)):
+        conn.execute("INSERT INTO listen_time (user_id, day, seconds) VALUES (?, ?, ?)",
+                     ("u", d, secs))
+    assert store.listen_seconds("u", NOW - 7 * DAY) == 180.0
+    assert store.listen_seconds("u") == 780.0
+
+
+def test_a_followed_listener_without_a_handle_is_never_a_match(store):
+    heard(store, "u", "space a", ("science", "space"), NOW - DAY)
+    heard(store, "a", "space b", ("science", "space"), NOW - DAY)
+    out = P.rankings(store, "u", "week",
+                     [{"user_id": "a", "name": "Ann", "handle": "", "avatar": ""}], NOW)
+    assert out["matches"] == []
+
+
+def test_the_field_outlives_a_play_but_not_a_wipe(store):
+    heard(store, "u", "space a", ("science", "space"), NOW - DAY)
+    assert P.rankings(store, "u", "week", [], NOW)["stories"] == 1
+    heard(store, "u", "space b", ("science", "space"), NOW - DAY)
+    # A new listen does not throw the five-minute tally away...
+    assert P.rankings(store, "u", "week", [], NOW + 1)["stories"] == 1
+    # ...but a listener erased is gone from it at once.
+    store.forget("u")
+    assert P.rankings(store, "u", "week", [], NOW + 2)["stories"] == 0
+
+
+def test_signing_out_forgets_the_stats_and_playlists_opens_playlists():
+    index = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                              "static", "index.html")).read()
+    assert "resetProfileStats();" in index
+    assert "onclick=\"openPlayFAM(\\'mixes\\')\"" in index
+    assert "Pull down" not in index[index.index("function drawProfileStats"):][:3000]

@@ -43881,16 +43881,22 @@ Vibes / Playlists tiles (§345); nothing about it changed.
   player's existing fifteen-second reports: how far the position moved,
   never more than the wall clock allows at 2x, at most two minutes a report,
   into `listen_time` (a row a listener a UTC day; `listen_clock` holds the
-  last position). They count from this change on and the page says since
+  last position). A week of minutes is today and the six UTC days before. They count from this change on and the page says since
   when; nothing was back-filled, because a guessed minute is an invented one;
 * the **streak** is consecutive UTC days in `heard_days` or `listen_time`,
   unbroken until a whole day passes without;
 * **ranks** count stories heard in the period; a rank needs a field of
   `MIN_FIELD` (3) or the page says there are too few to rank; the whole-FAM
-  tallies are kept five minutes and dropped when the log changes
-  (`topics._CROWD_GEN`);
+  tallies are kept five minutes and dropped at once by a wipe or an account
+  erased (`topics._WIPE_GEN`) - not by each play, which on a live server is
+  every few seconds;
 * **taste match** is the cosine of the two `taste` profiles' positive parts,
-  0-100, for up to sixty people followed.
+  0-100, for up to sixty people followed who have a handle, so the card
+  always opens somebody.
+
+The page draws what it holds and reads a period again when it is older than
+a minute (a failed read after ten seconds, or on a tap); signing out forgets
+it, so the next account never sees the last one's numbers.
 
 **Privacy.** Only the session's own listener is answered - never a parameter
 (`[listener-id-server]`) - because what somebody listened to is theirs
@@ -43911,6 +43917,15 @@ two lines follow. Tests that pinned your own grid were moved with it
 (`test_yourfam_hero_341`, `test_packet_1103`, `test_vibe_posts`, two smoke
 checks), and a smoke check still expecting a friend's "mixes" tab after
 §725 now expects "playlists". New: `tests/test_profile_stats_727.py`.
+
+**Review.** An independent read of the diff found the playlists number
+opening Explore (`openPlayFAM()` with no tab), stats kept across a sign-out,
+a page that never read again and a failed read never retried, eight days of
+minutes in a week, a tally dropped by every play, and a match card with no
+handle; all are fixed and tested. Left as they are: the all-time field reads
+the whole log every five minutes, and matches read up to sixty taste
+profiles per request - both fine at today's size, both the first place to
+look if `/api/profile/stats` slows.
 
 **Not verified:** with real listening on a deployed server; minutes start at
 zero for everyone until they next listen. The category tree is empty here,

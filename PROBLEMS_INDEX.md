@@ -717,4 +717,4 @@ and `limit` = Lines.
 | 43721 | 27 | 724. `/app` and the bare address sent nothing under uvicorn 0.55 (2026-12-01) |
 | 43748 | 31 | 725. "Mix" is "playlist" everywhere a listener reads it (2026-12-01) |
 | 43779 | 64 | 726. Explore's live rails: Sports above Markets, theirs then popular, a + on each popular card and none for the rail (2026-12-01) |
-| 43843 | 79 | 727. yourFAM: Listening and Rankings in place of the vibes and playlists grid (2026-12-01) |
+| 43843 | 94 | 727. yourFAM: Listening and Rankings in place of the vibes and playlists grid (2026-12-01) |

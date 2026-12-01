@@ -59,7 +59,7 @@ def test_the_hero_then_three_numbers_then_the_buttons():
     assert body.count('class="yf-stat"') == 3
     assert 'onclick="openFriends()"' in body
     assert 'onclick="openMyVibe()"' in body
-    assert 'onclick="openPlayFAM()"' in body
+    assert "onclick=\"openPlayFAM(\\'mixes\\')\"" in body
     # Worded for the number held.
     assert 'plural(friends, "friend")' in body and 'plural(vibes, "vibe")' in body
     assert '(mixCount === 1 ? "playlist" : "playlists")' in body
