@@ -669,19 +669,13 @@ private struct StatsRankingsPage: View {
             .fixedSize(horizontal: false, vertical: true)
     }
 
-    /// "Top 20% of the 6 people you follow"; with a field too small to
-    /// rank, says so (the web draws nothing there). Nothing when you follow
-    /// nobody comparable (`follows` null) or have heard nothing.
+    /// "Top 20% of the 6 people you follow" (`r.follows && r.follows.top`);
+    /// nothing otherwise, as on the web.
     @ViewBuilder private var followsLine: some View {
-        if let f = r.follows {
+        if let top = r.follows?.top {
             let people = statsWord(r.followCount, "person", "people")
-            if let top = f.top {
-                muted("Top \(top)% of the \(r.followCount) \(people) you follow")
-                    .padding(.top, 6)
-            } else if r.stories > 0 {
-                muted("Of the \(r.followCount) \(people) you follow: too few to rank")
-                    .padding(.top, 6)
-            }
+            muted("Top \(top)% of the \(r.followCount) \(people) you follow")
+                .padding(.top, 6)
         }
     }
 
