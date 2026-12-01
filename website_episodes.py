@@ -28,11 +28,12 @@ import re
 from typing import Iterable, Optional
 
 #: The three the owner chose (12.1 notes, §730), by their titles in the app.
-#: A fourth, "Asteroid Pallas Turns Around in December", was in the notes
-#: too; it is one `|` away.
+#: Kim Jong Un's State Visit to Beijing was the third until the owner swapped
+#: in the asteroid ("Take out the kim jong un episode and replace it with the
+#: space one").
 DEFAULT = ("How Thanksgiving Became a Fixed Federal Holiday"
            "|Why is the western conference so much better than the eastern one in the nba"
-           "|Kim Jong Un's State Visit to Beijing")
+           "|Asteroid Pallas Turns Around in December")
 
 #: The account the website's shares are made under. Not a listener: no row
 #: in `people`, so a share's card names nobody, and authorship stays

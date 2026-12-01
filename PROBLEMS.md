@@ -44097,6 +44097,11 @@ between, 3f61981, had chosen the cards on a quoted "option 1" that is not in
 this conversation; the owner's message here says option 3, and this
 replaces it.)
 
+**The third episode swapped** (the owner: "Take out the kim jong un episode
+and replace it with the space one"): `website_episodes.DEFAULT` is now
+Thanksgiving, the NBA's West vs East and "Asteroid Pallas Turns Around in
+December".
+
 **2. "There's this weird white line around the arrow. Remove it."** It was a
 halo line drawn under the arrow (`hm-arrow-halo`). Gone, and the arrow is
 the wordmark's deep gold (#B8862B): ink vanished where it crossed the dark

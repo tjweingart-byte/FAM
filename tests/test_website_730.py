@@ -47,7 +47,7 @@ def test_the_default_is_the_three_the_owner_chose():
     assert we.entries(we.DEFAULT) == [
         "How Thanksgiving Became a Fixed Federal Holiday",
         "Why is the western conference so much better than the eastern one in the nba",
-        "Kim Jong Un's State Visit to Beijing"]
+        "Asteroid Pallas Turns Around in December"]
     assert appmod.settings.website_episodes or True  # read without raising
 
 
