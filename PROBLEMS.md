@@ -43540,3 +43540,59 @@ and draws a score card and a price.
 **Not verified.** No real BALLDONTLIE or Tiingo data was read: the cards
 were drawn from fixtures. The TestFlight steps were not sent to a real
 inbox. The iPhone draws neither the cards nor the prices yet.
+
+## 721. Two tests that failed CI at random: one race fixed, one made to name itself (2026-12-01)
+
+**Asked** (the owner): "track down both flaky tests". Each failed once on CI,
+on the SQLite job, in code the change under test did not touch: #357's head
+(89e80ce) and Main after #358 (3f45720). Production runs on Postgres; both
+are SQLite paths, so CI and local runs are what they cost.
+
+**1. `test_review_fixes_376::test_a_hold_from_the_listeners_path_is_written_in_the_background`
+- root cause found and fixed.** CI's log: `netenyahu could not write the
+hold of supervisor` ... `TaskStore.__init__` -> `_connect` -> `PRAGMA
+journal_mode=WAL` -> `sqlite3.OperationalError: database is locked`. Two
+defects together:
+- `agents.tasks.store()` built the store lazily with no lock, so the hold
+  written in the background and a read on the request path could build two
+  stores at once, both creating the tables.
+- Every connection ran `PRAGMA journal_mode=WAL`. On a new file the switch
+  needs an exclusive lock, which SQLite can refuse at once as "locked"
+  without waiting out the connection's timeout.
+Reproduced: eight threads opening a fresh store together failed in 40 of 40
+trials. Now `db.use_wal(conn)` reads the mode first (WAL is kept in the file)
+and switches only when it is not on, under one process lock, retried briefly
+on "locked"; Postgres connections are left alone. `tasks.store()` is built
+under a lock. 0 of 40 after. The account store uses `use_wal` too, since it
+opened its connections the same way. 32 other stores still run the bare
+pragma; they can move to `use_wal` one at a time.
+
+**2. `test_account_management::test_a_phone_number_can_carry_an_account` -
+not root-caused; made to name its cause.** Sign-up returned 200 with the
+phone missing: the handler's re-read (`ACCOUNTS.listener_of`, on the request
+thread) found no account just after the insert (`sign_up_phone`, on a worker
+thread). No error was logged. It was the first test of the run (cold start),
+and the memory watch crossed 800 MB during that request.
+Ruled out: state from earlier tests (it ran first); a stale per-thread
+connection (each test has a fresh store); a swallowed read error (none
+logged); the response merge (`_signup_session` adds no account fields);
+Python 3.12 against 3.13 (10/10 and 15/15 passes). Shown possible but not
+found on this path: a SQLite cursor that took one row of several and is
+kept alive - as the memory watch's walk of every object can - keeps its
+connection on an old WAL snapshot, so that connection does not see a row
+another thread just wrote. The account store's single-row reads are all on
+unique keys, which finish at once, so no statement on the sign-up path was
+found to do it.
+Now when a sign-up's re-read misses the account it just wrote, the server
+logs `signup: the account just written ... read back as missing` with
+`AccountStore.why_missing`: what the request thread's connection and a
+fresh connection each see, the path, the thread and the journal mode. A row
+only the fresh connection sees is a stale snapshot; a row neither sees was
+never written where the store reads. The response is not changed, so the
+test still fails when it happens - with its cause beside it.
+
+**Tests.** `tests/test_flaky_ci_721.py`: eight threads open a fresh task
+store as one store with no error (fails on the old code); `use_wal` from
+eight fresh connections at once; a non-SQLite connection is left alone; a
+sign-up whose re-read comes back empty is logged with both connections'
+counts; `why_missing` before and after a sign-up.
