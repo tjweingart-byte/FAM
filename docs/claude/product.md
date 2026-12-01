@@ -248,6 +248,7 @@ replaced when the same episode is vibed again.
 > no episode menu; a reply or heart is a text message quoting it.
 
 <!-- rule:vibe-posts -->
+> **Current (PROBLEMS.md §727):** your own page has no vibe grid any more (it carries the Listening / Rankings tabs), so "your own grid" below - the tap that opens posts and the hold that deletes - is gone; a friend's grid still opens posts, and your own vibe is deleted from My Vibe's X or the story's menu.
 **A vibe tapped on a YourFAM grid opens as posts** *(PROBLEMS.md §547, the
 owner's "Vibes as Posts", option C of two rounds of ten and six)*. Only
 from the two grids - your own and a friend's; a story, My Vibe's list and

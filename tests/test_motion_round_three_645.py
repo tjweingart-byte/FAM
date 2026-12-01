@@ -88,7 +88,9 @@ def test_the_hub_is_reconciled_not_rebuilt():
     assert "hubArrived = true" in _mfn("hubArrive")
     # The stale number and ring.
     delete = _fn("deleteMyVibe")
-    assert "leaveScale: 0.92" in delete and "rollDelay" in delete and "refreshHub()" in delete
+    # The tile that receded here went with your own grid (§727); the
+    # number still rolls and the hub is still read again.
+    assert "rollDelay" in delete and "refreshHub()" in delete
     assert delete.index("profileVibes.splice(at, 1)") < delete.index("fetch(")
     assert "refreshHub();" in _fn("removeFromMyStory")
 

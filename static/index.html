@@ -4336,6 +4336,80 @@
     letter-spacing:.18em; text-transform:uppercase; color:var(--text-faint); cursor:pointer; }
   .yf-tab.on{ color:var(--text); border-bottom-color:var(--copper); }
   .yf-pics{ display:grid; grid-template-columns:repeat(3, 1fr); gap:3px; margin-top:3px; }
+  /* yourFAM's Listening and Rankings tabs (§727): the owner's L1 + L2 and
+     R2 from the round-five deck. Colours per category are fixed in
+     `PS_COLOURS`; everything else follows the theme. */
+  .ps-body{ padding:14px 0 8px; }
+  .ps-retry{ display:block; width:100%; margin-top:12px; background:none; color:var(--text-muted);
+    font-family:inherit; font-size:13px; cursor:pointer; }
+  .ps-seg{ display:flex; background:var(--surface); border-radius:18px; padding:3px; }
+  .ps-seg button{ flex:1; border:none; background:none; font-family:inherit; font-size:12px;
+    color:var(--text-muted); padding:7px 0; border-radius:15px; cursor:pointer; }
+  .ps-seg button.on{ background:var(--text); color:var(--bg); font-weight:600; }
+  .ps-ring{ position:relative; width:200px; height:200px; margin:16px auto 6px; }
+  .ps-ring svg{ position:absolute; inset:0; width:100%; height:100%; }
+  .ps-arc{ cursor:pointer; }
+  .ps-ring-mid{ position:absolute; left:50%; top:50%; width:92px; height:92px; margin:-46px 0 0 -46px;
+    border-radius:50%; border:none; background:var(--surface); color:var(--text); cursor:pointer;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; padding:0 6px;
+    font-family:inherit; }
+  .ps-mid-a{ font-family:'Geist Mono', monospace; font-size:11px; color:var(--copper); }
+  .ps-mid-b{ font-family:'Bricolage Grotesque', sans-serif; font-size:15px; font-weight:600;
+    line-height:1.1; max-width:100%; overflow:hidden; text-overflow:ellipsis; }
+  .ps-nums{ display:grid; grid-template-columns:repeat(3, 1fr); gap:7px; margin-top:12px; }
+  .ps-num{ background:var(--surface); border-radius:14px; padding:9px 6px; text-align:center;
+    display:flex; flex-direction:column; }
+  .ps-num b{ font-family:'Bricolage Grotesque', sans-serif; font-size:21px; font-weight:600; line-height:1.15; }
+  .ps-num span{ font-size:11px; color:var(--text-muted); }
+  .ps-num.hot{ background:var(--coral); color:#18151F; }
+  .ps-num.hot span{ color:inherit; opacity:.8; }
+  .ps-note{ font-size:11px; color:var(--text-muted); text-align:center; margin-top:8px; }
+  .ps-rows{ display:flex; flex-direction:column; gap:3px; margin-top:12px; }
+  .ps-row{ display:flex; align-items:center; gap:9px; border:none; background:none; padding:6px 2px;
+    font-family:inherit; color:var(--text); cursor:pointer; text-align:left; }
+  .ps-dot{ width:10px; height:10px; border-radius:5px; flex:none; }
+  .ps-row-l{ font-size:13px; width:96px; flex:none; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .ps-bar{ flex:1; height:8px; border-radius:4px; background:var(--surface); overflow:hidden; display:flex; }
+  .ps-bar span{ border-radius:4px; }
+  .ps-row-r{ font-family:'Geist Mono', monospace; font-size:11px; width:36px; text-align:right; color:var(--text-muted); }
+  .ps-chips{ display:flex; gap:6px; overflow-x:auto; scrollbar-width:none; margin-top:10px; }
+  .ps-chips::-webkit-scrollbar{ display:none; }
+  .ps-chip{ flex:none; height:28px; border-radius:14px; padding:0 12px; border:1px solid var(--border-strong);
+    background:none; color:var(--text); font-family:inherit; font-size:12px; cursor:pointer; }
+  .ps-chip.on{ border-color:transparent; color:#18151F; font-weight:600; }
+  .ps-card{ display:block; width:100%; box-sizing:border-box; background:var(--surface); border-radius:16px;
+    padding:12px 14px; margin-top:10px; border:none; border-left:4px solid var(--copper);
+    color:var(--text); font-family:inherit; text-align:left; }
+  .ps-card-h{ display:flex; justify-content:space-between; align-items:baseline; margin-bottom:4px; }
+  .ps-card-h b{ font-family:'Bricolage Grotesque', sans-serif; font-size:16px; font-weight:600; }
+  .ps-card-h span{ font-size:11px; color:var(--text-muted); }
+  .ps-sub{ display:flex; justify-content:space-between; font-size:13px; padding:3px 0; }
+  .ps-sub span:last-child{ font-family:'Geist Mono', monospace; font-size:12px; color:var(--text-muted); }
+  .ps-sub.muted{ color:var(--text-muted); }
+  .ps-back{ border:none; background:none; color:var(--copper); font-family:inherit; font-size:12px;
+    padding:6px 0 0; cursor:pointer; }
+  .ps-strip{ font-size:12px; color:var(--text-muted); text-align:center; margin-top:10px; }
+  .ps-strip b{ color:var(--text); }
+  .ps-rank-head{ display:flex; align-items:baseline; gap:8px; flex-wrap:wrap; margin-top:14px; }
+  .ps-rank-head span{ font-size:12px; color:var(--text-muted); }
+  .ps-big{ font-family:'Bricolage Grotesque', sans-serif; font-size:26px; font-weight:700; color:var(--copper); }
+  .ps-rank-sub{ font-size:12px; color:var(--text-muted); margin-top:6px; }
+  .ps-ranks{ display:flex; flex-direction:column; gap:12px; border-left:none; }
+  .ps-crk{ display:block; }
+  .ps-crk-h{ display:flex; justify-content:space-between; font-size:13px; font-weight:600; }
+  .ps-crk-h b{ font-family:'Geist Mono', monospace; font-size:12px; font-weight:500; color:var(--copper); }
+  .ps-track{ position:relative; height:6px; border-radius:3px; margin-top:7px;
+    background:linear-gradient(90deg, var(--surface-2), var(--copper)); }
+  .ps-track span{ position:absolute; top:-5px; width:16px; height:16px; margin-left:-8px; border-radius:8px;
+    background:var(--paper); border:3px solid var(--bg); box-sizing:border-box; }
+  .ps-match{ display:flex; align-items:center; gap:12px; cursor:pointer; border-left-color:var(--sage); }
+  .ps-match-av{ width:40px; height:40px; flex:none; border-radius:20px; overflow:hidden; display:flex; }
+  .ps-match-av .av{ width:100%; height:100%; display:flex; align-items:center; justify-content:center;
+    font-size:14px; font-weight:600; color:#fff; }
+  .ps-match-t{ display:flex; flex-direction:column; gap:2px; min-width:0; }
+  .ps-match-t b{ font-family:'Bricolage Grotesque', sans-serif; font-size:15px; font-weight:600; }
+  .ps-match-t span{ font-size:12px; color:var(--text-muted); }
+
   .yf-pics .pf-empty{ grid-column:1 / -1; margin-top:8px; }
   /* Held for its menu on your own grid (11.3 #4): the phone's own callout
      and text selection would otherwise answer the hold first. */
@@ -22309,6 +22383,8 @@
         // The hub and Settings as this account had them (§645): the next
         // account's are drawn and read afresh.
         profileNow = null;
+        // Their Listening and Rankings too (§727): never drawn for the next.
+        resetProfileStats();
         var hubBody = document.getElementById("profileBody");
         if(hubBody) hubBody.innerHTML = "";
         settingsPreloaded = null;
@@ -23061,14 +23137,16 @@
 
     // Three numbers, each a door, each worded for the number it holds - "1
     // vibes" is the tell that a count was printed rather than read. Friends
-    // opens the Friends page, which is also where new friends are found;
-    // vibes and mixes turn the grid below to that shelf.
+    // opens the Friends page, which is also where new friends are found.
+    // Vibes opens My Vibe and playlists opens myFAM's playlists (§727): the
+    // grid they used to turn is gone, and a number that opens nothing is a
+    // dead control ([no-dead-controls]).
     html += '<div class="yf-stats" data-part="stats">'
       + '<button class="yf-stat" onclick="openFriends()"><b>' + friends + '</b>'
       + plural(friends, "friend") + '</button>'
-      + '<button class="yf-stat" onclick="showProfileShelf(\'vibes\', true)"><b>' + vibes + '</b>'
+      + '<button class="yf-stat" onclick="openMyVibe()"><b>' + vibes + '</b>'
       + plural(vibes, "vibe") + '</button>'
-      + '<button class="yf-stat" onclick="showProfileShelf(\'mixes\', true)"><b>' + mixCount + '</b>'
+      + '<button class="yf-stat" onclick="openPlayFAM(\'mixes\')"><b>' + mixCount + '</b>'
       + (mixCount === 1 ? "playlist" : "playlists") + '</button>'
       + '</div>';
 
@@ -23111,21 +23189,24 @@
     yfCircle = p.circle || [];
     paintMyFamCircle();
 
-    // What friends see, as pictures (§341): your vibes and your public
-    // mixes, two tabs over one grid of tiles. Saved episodes are private,
-    // so they are not on it.
+    // Your listening, in two tabs (§727, the owner's picks from the
+    // round-five deck): Listening - the ring of your categories, minutes,
+    // stories and streak, a bar per category that opens its subjects - and
+    // Rankings - where you stand on FAM, among the people you follow and in
+    // each category, and whose taste is closest to yours. They replace the
+    // Vibes / Playlists grid; the header above is unchanged. Drawn from
+    // `/api/profile/stats` by `drawProfileStats`.
     profileVibes = p.echoes || [];
-    profileMixes = p.mixes || [];
     html += '<div class="yf-tabs" role="tablist" data-part="tabs">'
-      + '<button class="yf-tab" role="tab" data-shelf="vibes" onclick="showProfileShelf(\'vibes\')">Vibes</button>'
-      + '<button class="yf-tab" role="tab" data-shelf="mixes" onclick="showProfileShelf(\'mixes\')">Playlists</button>'
-      + '</div><div class="yf-pics" id="yfGrid" data-part="grid"></div>';
+      + '<button class="yf-tab" role="tab" data-shelf="listening" onclick="showProfileStats(\'listening\')">Listening</button>'
+      + '<button class="yf-tab" role="tab" data-shelf="rankings" onclick="showProfileStats(\'rankings\')">Rankings</button>'
+      + '</div><div class="ps-body" id="yfStats" data-part="statsbody"></div>';
 
     var body = document.getElementById("profileBody");
     var first = patchParts(body, html, function(part, was, now){
       return patchHubPart(part, was, now, o);
     });
-    showProfileShelf(profileShelf);
+    drawProfileStats();
     if(first) Motion.hubArrive(body);
     loadHubMessages();
   }
@@ -23221,11 +23302,9 @@
     return false;
   }
 
-  //: Which shelf YourFAM's grid shows, and the rows it was drawn from, so a
-  //: tap plays or opens the right one without free text in an onclick.
-  var profileShelf = "vibes";
+  //: Your vibes as `/api/profile` sent them, so deleting one from a story
+  //: or My Vibe can roll the header's number at once.
   var profileVibes = [];
-  var profileMixes = [];
   // One tile: the episode's picture where the server found one, a plain
   // gradient otherwise, the words at the foot. `key` names it across
   // redraws: an episode by its words and length, a mix by its id.
@@ -23269,110 +23348,26 @@
   function scrollToGrid(grid){
     grid.scrollIntoView({ block: "nearest", behavior: Motion.on() ? "smooth" : "auto" });
   }
-  function profileShelfHTML(){
-    if(profileShelf === "vibes"){
-      return profileVibes.length
-        ? profileVibes.map(function(v, i){
-            return profileTileHTML("playProfileVibe(" + i + ")", v.thumb, v.title || v.query, i, vibeKey(v));
-          }).join("")
-          + (vibesCount() > profileVibes.length
-              ? '<button class="yf-pic more" data-key="more" onclick="openMyVibe()">See all</button>' : '')
-        : '<div class="pf-empty">Nothing vibed yet. Tap VIBE! on any episode and it shows here.</div>';
-    }
-    return profileMixes.length
-      ? profileMixes.map(function(m, i){
-          return profileTileHTML("openProfileMix(" + i + ")", m.cover || m.thumb, m.name, null, "m:" + m.id);
-        }).join("")
-      : '<div class="pf-empty">No public playlists yet. A new DailyFAM playlist is public unless you switch it off.</div>';
-  }
-  function showProfileShelf(which, scroll){
-    profileShelf = which === "mixes" ? "mixes" : "vibes";
-    var grid = document.getElementById("yfGrid");
-    if(!grid) return;
-    drawShelf(grid, Array.prototype.slice.call(document.querySelectorAll("#screen-profile .yf-tab")),
-              profileShelf, profileShelfHTML(), function(g){ if(profileShelf === "vibes") armVibeHolds(g); });
-    if(scroll) scrollToGrid(grid);
-  }
-  // **Press and hold a vibe on your own grid** (the 11.3 packet #4): a
-  // sheet that offers "Remove vibe from profile", which deletes the vibe
-  // outright - off the grid, off your story, out of its folder - the same
-  // act as My Vibe's X (`DELETE /api/vibe`). Only your own grid: a
-  // friend's page draws its tiles without `data-hold`. A hold that opened
-  // the sheet swallows the click that follows it, so lifting the finger
-  // does not also play the episode; a finger that moves is a scroll.
-  var VIBE_HOLD_MS = 500;
-  function armVibeHolds(grid){
-    Array.prototype.forEach.call(grid.querySelectorAll(".yf-pic[data-hold]"), function(tile){
-      var timer = null, held = false, x = 0, y = 0;
-      function cancel(){ clearTimeout(timer); timer = null; }
-      tile.addEventListener("pointerdown", function(e){
-        held = false; x = e.clientX; y = e.clientY;
-        cancel();
-        timer = setTimeout(function(){
-          timer = null; held = true;
-          if(navigator.vibrate){ try { navigator.vibrate(10); } catch(err){} }
-          openVibeTileMenu(+tile.getAttribute("data-hold"));
-        }, VIBE_HOLD_MS);
-      });
-      tile.addEventListener("pointermove", function(e){
-        if(timer && (Math.abs(e.clientX - x) > 10 || Math.abs(e.clientY - y) > 10)) cancel();
-      });
-      ["pointerup", "pointercancel", "pointerleave"].forEach(function(ev){ tile.addEventListener(ev, cancel); });
-      tile.addEventListener("click", function(e){
-        if(held){ held = false; e.preventDefault(); e.stopImmediatePropagation(); }
-      }, true);
-      // A right-click on a computer is the same question.
-      // On Android a long press fires this as well: the hold already
-      // opened the sheet, so it is not opened twice, and the click that may
-      // follow is still swallowed.
-      tile.addEventListener("contextmenu", function(e){
-        e.preventDefault();
-        var opened = held;
-        cancel(); held = true;
-        if(!opened) openVibeTileMenu(+tile.getAttribute("data-hold"));
-      });
-    });
-  }
-  function openVibeTileMenu(i){
-    var v = profileVibes[i];
-    if(!v) return;
-    showActionSheet([
-      { head: menuHead(v.title || v.query, "Your vibe", v.thumb || "") },
-      { label: menuLabel("remove", "Remove vibe from profile"), danger: true,
-        action: function(){ deleteMyVibe(v); } }
-    ]);
-  }
-  // A vibe deleted is deleted everywhere: the one row behind the grid tile,
-  // the story and My Vibe (`social.unecho`).
+  // A vibe deleted is deleted everywhere: the one row behind it, the story
+  // and My Vibe (`social.unecho`).
   //
-  // **Off the grid on the confirm** (vibe-delete: A, §645): the tile
-  // recedes as a copy (.92 and a fade, 150 ms `in`) once the sheet has
-  // dropped, the tiles after it slide back into place (250 ms `in-out`,
-  // 30 ms apart) and the vibes number rolls down as they land. The request
-  // goes at once; a refusal puts it all back and says so. It used to wait
-  // for the server and leave the number stale.
+  // **The number rolls on the confirm** (vibe-delete: A, §645): yourFAM's
+  // vibes number rolls down once the sheet has dropped. The request goes
+  // at once; a refusal puts it back and says so. Your own page has no grid
+  // of vibe tiles since §727 - the tabs below the header are your stats -
+  // so the tile that receded here is gone with it.
   function deleteMyVibe(v, then){
     var at = profileVibes.indexOf(v);
     if(at === -1){
       profileVibes.forEach(function(p, j){ if(p.query === v.query && p.minutes === v.minutes) at = j; });
     }
     var kept = at !== -1 ? profileVibes[at] : null;
-    var grid = document.getElementById("yfGrid");
-    var hub = grid && profileNow && profileShelf === "vibes";
-    var before = hub ? Motion.layout(grid, "[data-key]", tileKey) : null;
-    var wait = Motion.DUR.sheetOut;
     if(kept) profileVibes.splice(at, 1);
     if(profileNow){
       if(profileNow.echo_count) profileNow.echo_count -= 1;
       profileNow.echoes = profileVibes;
-    }
-    if(hub){
-      grid._html = profileShelfHTML();
-      grid.innerHTML = grid._html;
-      armVibeHolds(grid);
-      Motion.relist(before, grid, "[data-key]", tileKey, { host: function(){ return grid; }, delay: wait,
-        leaveScale: 0.92, leaveMs: Motion.DUR.tileGone, moveMs: Motion.DUR.gridClose, stagger: Motion.DUR.stagger });
-      renderProfile(profileNow, { rollDelay: wait + Motion.DUR.gridClose });
+      if(document.querySelector('#profileBody [data-part="hero"]'))
+        renderProfile(profileNow, { rollDelay: Motion.DUR.sheetOut });
     }
     fetch("/api/vibe?q=" + encodeURIComponent(v.query) + "&minutes=" + (v.minutes || BROWSE_MINUTES),
           { method: "DELETE" })
@@ -23388,7 +23383,7 @@
         if(kept){
           profileVibes.splice(Math.min(at, profileVibes.length), 0, kept);
           if(profileNow){ profileNow.echo_count = (profileNow.echo_count || 0) + 1; profileNow.echoes = profileVibes; }
-          if(document.getElementById("yfGrid") && profileNow) renderProfile(profileNow);
+          if(document.querySelector('#profileBody [data-part="hero"]') && profileNow) renderProfile(profileNow);
         }
         toast("Could not delete that vibe");
       });
@@ -23402,21 +23397,256 @@
       return p;
     });
   }
-  function vibesCount(){
-    return (profileNow && profileNow.echo_count) || profileVibes.length;
+  // ---------------- yourFAM: Listening and Rankings (§727) ----------------
+  // The owner's picks from the round-five deck. **Listening** (L1): the
+  // ring of sound - one arc of bars per category, as long as its share -
+  // with your #1 subject in the middle, then minutes, stories and streak,
+  // then a bar per category. Tapping a colour on the ring, or a category's
+  // bar, opens that category in place (L2): the rest of the ring fades, the
+  // middle shows its share, and a card lists its subjects. **Rankings**
+  // (R2): where you stand on FAM and among the people you follow, a rank in
+  // each category, and whose taste is closest to yours. Everything is read
+  // from `/api/profile/stats`, your own only; nothing is drawn that the
+  // server did not count.
+  var profileStatTab = "listening";
+  var profileStatPeriod = "month";
+  var profileStatCat = "";
+  var profileStatData = {};
+  var profileStatLoading = {};
+  //: When each period was last read: a page opened again after
+  //: `PS_STALE_MS` reads it again, and a failed read is retried after
+  //: `PS_RETRY_MS` rather than in a loop.
+  var profileStatAt = {};
+  var PS_STALE_MS = 60000, PS_RETRY_MS = 10000;
+  function resetProfileStats(){
+    profileStatData = {}; profileStatLoading = {}; profileStatAt = {};
+    profileStatCat = ""; profileStatTab = "listening"; profileStatPeriod = "month";
   }
-  // A vibe on your own grid opens as a post (§547), at the one tapped.
-  function playProfileVibe(i){
-    if(!profileVibes[i]) return;
-    openVibePosts("", i);
+  //: One colour per heading, the same on the ring, the bars and the ranks.
+  var PS_COLOURS = { sports: "#D9A441", world: "#E2694F", science: "#6FA287",
+    money: "#8C7FD0", tech: "#4F8FCB", business: "#B5774A", health: "#D46A9B",
+    culture: "#9C8F5E" };
+  function psColour(id, i){
+    return PS_COLOURS[id] || ["#8A83A0", "#6E8FA8", "#A8846E"][i % 3];
   }
-  // Your own mix opens as you edit it; one the list has not loaded yet
-  // opens as anybody sees it.
-  function openProfileMix(i){
-    var m = profileMixes[i];
-    if(!m) return;
-    if(mixById(m.id)){ openMix(m.id); return; }
-    openPublicMix(m);
+  function showProfileStats(tab){
+    profileStatTab = tab === "rankings" ? "rankings" : "listening";
+    drawProfileStats();
+  }
+  function setProfileStatPeriod(period){
+    if(period === profileStatPeriod) return;
+    profileStatPeriod = period;
+    profileStatCat = "";
+    drawProfileStats();
+  }
+  function pickProfileStatCat(id){
+    profileStatCat = profileStatCat === id ? "" : id;
+    drawProfileStats();
+  }
+  function loadProfileStats(period, fresh){
+    if(profileStatLoading[period]) return;
+    if(profileStatData[period] && !fresh) return;
+    profileStatLoading[period] = true;
+    profileStatAt[period] = Date.now();
+    fetch("/api/profile/stats?period=" + encodeURIComponent(period))
+      .then(function(r){ if(!r.ok) throw new Error(); return r.json(); })
+      .then(function(d){ profileStatData[period] = d; })
+      .catch(function(){ profileStatData[period] = profileStatData[period] || { failed: true }; })
+      .then(function(){
+        profileStatLoading[period] = false;
+        if(period === profileStatPeriod) drawProfileStats();
+      });
+  }
+  function retryProfileStats(){
+    delete profileStatData[profileStatPeriod];
+    loadProfileStats(profileStatPeriod, false);
+    drawProfileStats();
+  }
+  function drawProfileStats(){
+    var box = document.getElementById("yfStats");
+    if(!box) return;
+    Array.prototype.forEach.call(document.querySelectorAll("#screen-profile .yf-tab"), function(t){
+      var on = t.getAttribute("data-shelf") === profileStatTab;
+      t.classList.toggle("on", on);
+      t.setAttribute("aria-selected", on ? "true" : "false");
+    });
+    var bar = document.querySelector("#screen-profile .yf-tabs");
+    if(bar) bar.classList.toggle("mixes", profileStatTab === "rankings");
+    var d = profileStatData[profileStatPeriod];
+    // Drawn from what is held, and read again when it is older than
+    // `PS_STALE_MS` (or a failed read older than `PS_RETRY_MS`), so a page
+    // opened again later shows what was heard since.
+    var age = Date.now() - (profileStatAt[profileStatPeriod] || 0);
+    if(!d || age > (d.failed ? PS_RETRY_MS : PS_STALE_MS)) loadProfileStats(profileStatPeriod, !!d);
+    var html = psPeriodHTML();
+    if(!d) html += '<div class="pf-empty">Loading…</div>';
+    else if(d.failed) html += '<button class="pf-empty ps-retry" onclick="retryProfileStats()">Your stats could not be loaded. Tap to try again.</button>';
+    else if(!d.account) html += '<div class="pf-empty">Sign up to keep your listening and see your stats here.</div>';
+    else html += profileStatTab === "rankings" ? psRankingsHTML(d.rankings) : psListeningHTML(d.listening);
+    if(box._html === html) return;
+    box.innerHTML = html;
+    box._html = html;
+  }
+  function psPeriodHTML(){
+    var words = { week: "Week", month: "Month", all: "All time" };
+    return '<div class="ps-seg" role="group" aria-label="Time">'
+      + ["week", "month", "all"].map(function(p){
+          var on = p === profileStatPeriod;
+          return '<button class="' + (on ? "on" : "") + '" aria-pressed="' + on
+            + '" onclick="setProfileStatPeriod(\'' + p + '\')">' + words[p] + '</button>';
+        }).join("") + '</div>';
+  }
+  //: The ring's bars and the length of each, fixed so a redraw is still.
+  var PS_BARS = 60;
+  function psBarLength(i){ return 34 + ((i * 37) % 13) * 6; }
+  // The ring: `PS_BARS` bars round a circle, each category given bars in
+  // proportion to its share (at least one), biggest from twelve o'clock.
+  // Under the bars, one invisible wedge per category takes the tap.
+  function psRingHTML(cats, picked, centre){
+    var total = cats.reduce(function(n, c){ return n + c.stories; }, 0) || 1;
+    var counts = cats.map(function(c){ return Math.max(1, Math.round(PS_BARS * c.stories / total)); });
+    var sum = counts.reduce(function(a, b){ return a + b; }, 0);
+    while(sum > PS_BARS){ var big = counts.indexOf(Math.max.apply(null, counts)); counts[big]--; sum--; }
+    while(sum < PS_BARS && counts.length){ counts[0]++; sum++; }
+    var step = 360 / PS_BARS, bar = 0, svg = "";
+    cats.forEach(function(c, ci){
+      var from = bar * step - step / 2, to = (bar + counts[ci]) * step - step / 2;
+      var fade = picked && picked !== c.id ? ' opacity="0.22"' : '';
+      var lines = "";
+      for(var k = 0; k < counts[ci]; k++, bar++){
+        lines += '<line x1="220" y1="102" x2="220" y2="' + (102 - psBarLength(bar))
+          + '" transform="rotate(' + (bar * step) + ' 220 220)"/>';
+      }
+      svg += '<g class="ps-arc" onclick="pickProfileStatCat(\'' + escapeHtml(c.id) + '\')" role="button"'
+        + ' aria-label="' + escapeHtml(c.label + ", " + c.share + " percent") + '">'
+        + '<path d="' + psWedge(from, to) + '" fill="transparent"/>'
+        + '<g stroke="' + psColour(c.id, ci) + '"' + fade + '>' + lines + '</g></g>';
+    });
+    return '<div class="ps-ring"><svg viewBox="0 0 440 440" aria-hidden="false" role="img"'
+      + ' aria-label="Your categories as a ring">'
+      + '<g stroke-width="9" stroke-linecap="round">' + svg + '</g></svg>'
+      + '<button class="ps-ring-mid" onclick="pickProfileStatCat(\'\')">' + centre + '</button></div>';
+  }
+  function psWedge(a0, a1){
+    function pt(r, a){
+      var rad = (a - 90) * Math.PI / 180;
+      return (220 + r * Math.cos(rad)).toFixed(1) + " " + (220 + r * Math.sin(rad)).toFixed(1);
+    }
+    var big = a1 - a0 > 180 ? 1 : 0;
+    return "M" + pt(210, a0) + " A210 210 0 " + big + " 1 " + pt(210, a1)
+      + " L" + pt(100, a1) + " A100 100 0 " + big + " 0 " + pt(100, a0) + " Z";
+  }
+  function psWord(n, one, many){ return Number(n) === 1 ? one : many; }
+  function psNumber(n){ return Number(n || 0).toLocaleString(); }
+  function psListeningHTML(l){
+    if(!l) return "";
+    var cats = l.categories || [];
+    if(!l.stories && !l.minutes){
+      return '<div class="pf-empty">Nothing heard in ' + escapeHtml(l.period_words)
+        + ' yet. Listen to a story and it shows here.</div>';
+    }
+    var picked = "";
+    cats.forEach(function(c){ if(c.id === profileStatCat) picked = c.id; });
+    var pc = null;
+    cats.forEach(function(c){ if(c.id === picked) pc = c; });
+    var centre = pc
+      ? '<span class="ps-mid-a" style="color:' + psColour(pc.id, cats.indexOf(pc)) + '">' + pc.share + '%</span>'
+        + '<span class="ps-mid-b">' + escapeHtml(pc.label) + '</span>'
+      : (l.top_subject
+          ? '<span class="ps-mid-a">#1</span><span class="ps-mid-b">' + escapeHtml(l.top_subject.label) + '</span>'
+          : (cats[0] ? '<span class="ps-mid-a">#1</span><span class="ps-mid-b">' + escapeHtml(cats[0].label) + '</span>'
+                     : '<span class="ps-mid-b">' + psNumber(l.stories) + '</span><span class="ps-mid-a">'
+                       + psWord(l.stories, "story", "stories") + '</span>'));
+    var html = cats.length ? psRingHTML(cats, picked, centre) : "";
+    var minutesNote = l.minutes_since === null || l.minutes_since === undefined
+      ? "Listening time counts from your next story"
+      : "Listening time counted since " + new Date(l.minutes_since * 1000).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+    if(pc){
+      html += '<div class="ps-chips">' + cats.map(function(c, i){
+          return '<button class="ps-chip' + (c.id === picked ? " on" : "") + '"'
+            + (c.id === picked ? ' style="background:' + psColour(c.id, i) + '"' : '')
+            + ' onclick="pickProfileStatCat(\'' + escapeHtml(c.id) + '\')">' + escapeHtml(c.label) + '</button>';
+        }).join("") + '</div>'
+        + '<div class="ps-card" style="border-left-color:' + psColour(pc.id, cats.indexOf(pc)) + '">'
+        + '<div class="ps-card-h"><b>' + psNumber(pc.stories) + ' ' + psWord(pc.stories, "story", "stories") + '</b>'
+        + '<span>' + escapeHtml(pc.label) + '</span></div>'
+        + (pc.subjects.length
+            ? pc.subjects.map(function(s){
+                return '<div class="ps-sub"><span>' + escapeHtml(s.label) + '</span><span>' + psNumber(s.stories) + '</span></div>';
+              }).join("")
+            : '<div class="ps-sub muted"><span>No single subject stands out yet</span></div>')
+        + '<button class="ps-back" onclick="pickProfileStatCat(\'\')">All categories</button></div>'
+        + '<div class="ps-strip"><b>' + psNumber(l.minutes) + '</b> min · <b>' + psNumber(l.stories) + '</b> '
+        + psWord(l.stories, "story", "stories") + ' · <b>' + psNumber(l.streak) + '</b>-day streak</div>';
+      return html;
+    }
+    html += '<div class="ps-nums">'
+      + '<div class="ps-num"><b>' + psNumber(l.minutes) + '</b><span>' + plural(l.minutes, "minute") + '</span></div>'
+      + '<div class="ps-num"><b>' + psNumber(l.stories) + '</b><span>' + psWord(l.stories, "story", "stories") + '</span></div>'
+      + '<div class="ps-num hot"><b>' + psNumber(l.streak) + '</b><span>day streak</span></div></div>'
+      + '<div class="ps-note">Longest streak: ' + psNumber(l.longest_streak) + ' ' + plural(l.longest_streak, "day")
+      + ' · ' + escapeHtml(minutesNote) + '</div>';
+    if(cats.length){
+      var most = cats[0].share || 1;
+      html += '<div class="ps-rows">' + cats.map(function(c, i){
+          return '<button class="ps-row" onclick="pickProfileStatCat(\'' + escapeHtml(c.id) + '\')">'
+            + '<span class="ps-dot" style="background:' + psColour(c.id, i) + '"></span>'
+            + '<span class="ps-row-l">' + escapeHtml(c.label) + '</span>'
+            + '<span class="ps-bar"><span style="width:' + Math.max(4, Math.round(100 * c.share / most))
+            + '%;background:' + psColour(c.id, i) + '"></span></span>'
+            + '<span class="ps-row-r">' + c.share + '%</span></button>';
+        }).join("") + '</div>';
+    }
+    return html;
+  }
+  // A rank as words and a dot on a line from least to most listening; the
+  // words say it, so the dot never has to.
+  function psRankLine(top){
+    if(!top) return "";
+    return '<div class="ps-track"><span style="left:' + (100 - top) + '%"></span></div>';
+  }
+  function psRankingsHTML(r){
+    if(!r) return "";
+    var html = '<div class="ps-rank-head">';
+    if(r.fam && r.fam.top){
+      html += '<b class="ps-big">Top ' + r.fam.top + '%</b><span>of everyone listening on FAM · '
+        + escapeHtml(r.period_words) + '</span>';
+    } else if(!r.stories){
+      html += '<span>Hear a story in ' + escapeHtml(r.period_words) + ' and you are ranked here.</span>';
+    } else {
+      html += '<span>Not enough listeners in ' + escapeHtml(r.period_words) + ' to rank yet.</span>';
+    }
+    html += '</div>';
+    if(r.follows && r.follows.top){
+      html += '<div class="ps-rank-sub">Top ' + r.follows.top + '% of the ' + r.follow_count
+        + ' ' + psWord(r.follow_count, "person", "people") + ' you follow</div>';
+    }
+    var cats = r.categories || [];
+    if(cats.length){
+      html += '<div class="ps-card ps-ranks">' + cats.map(function(c, i){
+          return '<div class="ps-crk"><div class="ps-crk-h"><span style="color:' + psColour(c.id, i) + '">'
+            + escapeHtml(c.label) + '</span><b>' + (c.top ? "Top " + c.top + "%" : "Too few to rank")
+            + '</b></div>' + psRankLine(c.top) + '</div>';
+        }).join("") + '</div>';
+    }
+    var m = (r.matches || [])[0];
+    if(m){
+      // Every match carries a handle (the server leaves out anyone without
+      // one), so the card always opens somebody.
+      html += '<button class="ps-card ps-match" onclick="openPersonProfile(\'' + escapeHtml(m.handle) + '\')">'
+        + '<span class="ps-match-av">' + personAvHTML(m) + '</span>'
+        + '<span class="ps-match-t"><b>' + escapeHtml(firstName(m)) + ' · ' + m.match + '% match</b>'
+        + '<span>Closest taste among the people you follow</span></span></button>';
+      if((r.matches || []).length > 1){
+        html += '<div class="ps-rank-sub">Then ' + r.matches.slice(1).map(function(o){
+            return escapeHtml(firstName(o)) + ' ' + o.match + '%';
+          }).join(" · ") + '</div>';
+      }
+    } else if(!r.follow_count){
+      html += '<button class="ps-card ps-match" onclick="openFriends()"><span class="ps-match-t">'
+        + '<b>Whose taste is closest to yours?</b><span>Follow people to see your match with each.</span></span></button>';
+    }
+    return html;
   }
 
   // The faces, one sideways-scrolling row: the rails screen (shown as

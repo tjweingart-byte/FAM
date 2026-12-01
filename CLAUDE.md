@@ -103,8 +103,8 @@ ends in an ID; `grep -n 'rule:ID' docs/claude/*.md` jumps to the full text.
   clients; no dislike anywhere. [explore-reel]
 - **VIBE! is a story editor**: a clamped layout, never an image;
   Your story only; holding pauses; your story rings your face; (+)
-  posts a note, no episode; a vibe is deleted whole (story ⋯ or grid
-  hold, §499); a grid tap: posts. [vibe-caption] [vibe-posts]
+  posts a note, no episode; a vibe is deleted whole (story ⋯, My
+  Vibe X); a friend's grid tap: posts. [vibe-caption] [vibe-posts]
 - **A friend's vibe** has a reply / heart / share-to-your-story row; a
   reply or like is a message carrying the episode. [story-reply]
 - **Group chats**: one row per message to a `g:` thread; graph only. [group-chats]
@@ -271,7 +271,8 @@ ends in an ID; `grep -n 'rule:ID' docs/claude/*.md` jumps to the full text.
   X, button label and return target; a settings row is an editor, never the
   first run again; interests are **one sideways-scrolling line** under Edit
   profile / Saved for Later on yours and a friend's page, labels that open nothing - Edit profile
-  holds the five, ranked by `taste`; hero + Vibes/Mixes tiles, friends' too; showing ≠ liking;
+  holds the five, ranked by `taste`; showing ≠ liking; yours has
+  Listening/Rankings tabs (§727);
   `/api/person` shows pinned or declared-minus-hidden, never history. [op-profile-hub]
 - Attachments: extracted at attach time, never on the generation path; failures
   are actionable sentences; an attached episode is **never cached**. [op-attachments]

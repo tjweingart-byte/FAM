@@ -197,6 +197,18 @@ def _crowd_changed(path: str) -> None:
         _CROWD.pop(path, None)
 
 
+#: Bumped when a store's log is wiped or a listener's is erased (§727), so a
+#: tally kept over the whole log (`profile_stats._field`) is dropped with it
+#: ([wipe-derived]). `_CROWD_GEN` changes on every play and every heard
+#: listen, too often for a five-minute tally to key on.
+_WIPE_GEN: dict[str, int] = {}
+
+
+def _wiped(path: str) -> None:
+    with _CROWD_LOCK:
+        _WIPE_GEN[path] = _WIPE_GEN.get(path, 0) + 1
+
+
 def reset_crowd() -> None:
     """Forget every crowd snapshot (tests; a wipe calls `_crowd_changed`)."""
     with _CROWD_LOCK:
@@ -225,6 +237,10 @@ MAX_PLAYBACK_SPEED = 2.0
 #: How long after the server began serving a play its progress may still
 #: make it heard. Longer than any episode at the slowest speed, paused.
 HEARD_PLAY_LOOKBACK = 6 * 3600
+#: The most one progress report can add to a listener's listening time
+#: (§727): the player reports every fifteen seconds, so two minutes covers a
+#: dropped report or two at 2x and no more.
+LISTEN_CREDIT_MAX = 120.0
 #: The least time between a play and its `complete` for the completion to
 #: count: the shortest threshold any episode has (a one-minute episode's
 #: 30%) at the fastest speed. A `complete` sooner than this was scrubbed to.
@@ -2603,6 +2619,31 @@ class EventStore:
             conn.execute(
                 "CREATE INDEX IF NOT EXISTS heard_days_day ON heard_days(day)")
             self._backfill_heard_days(conn)
+            # How long each listener listened, a row a listener a UTC day
+            # (§727, yourFAM's Listening tab). Measured from the player's own
+            # progress reports - the audio the position advanced, never more
+            # than the wall clock allows at `MAX_PLAYBACK_SPEED` - because no
+            # store held listening time: `progress` deletes a finished
+            # episode's position. Counts from the day it shipped; nothing is
+            # back-filled, since a guessed minute is an invented one.
+            conn.execute(
+                """CREATE TABLE IF NOT EXISTS listen_time (
+                       user_id TEXT NOT NULL,
+                       day     INTEGER NOT NULL,
+                       seconds REAL NOT NULL,
+                       PRIMARY KEY (user_id, day)
+                   )"""
+            )
+            # The last position each listener reported, so the next report
+            # credits only what was heard in between. One row a listener.
+            conn.execute(
+                """CREATE TABLE IF NOT EXISTS listen_clock (
+                       user_id  TEXT NOT NULL PRIMARY KEY,
+                       question TEXT NOT NULL,
+                       seconds  REAL NOT NULL,
+                       at       REAL NOT NULL
+                   )"""
+            )
             # The fitted ranking order (`learned_rank`, §131). One row, in
             # this database rather than a file of its own, because it is
             # *derived from* this log: it lives where the log lives, is on
@@ -3063,10 +3104,135 @@ class EventStore:
         if not user_id or not norm:
             return False
         played = self.last_play_at(user_id, query, now - HEARD_PLAY_LOOKBACK)
+        if played is not None:
+            self.note_listen_time(user_id, norm, seconds, now, played)
         if played is None or not counts_as_heard(seconds, minutes, duration,
                                                  now - played):
             return False
         return self.mark_heard(user_id, query, now)
+
+    def note_listen_time(self, user_id: str, question: str, seconds: float,
+                         now: float, played: float) -> float:
+        """Credit the audio heard since this listener's last report (§727).
+
+        The credit is how far the position moved forward, held to what the
+        wall clock allows at `MAX_PLAYBACK_SPEED` since the last report (or
+        since the server began serving the play, for an episode's first
+        report): a drag along the bar is not listening, and a report after a
+        long pause credits only the gap a player could have played. A step
+        back or a new episode starts the count again. Returns the seconds
+        credited; never raises."""
+        norm = _norm_question(question)
+        seconds = max(0.0, float(seconds or 0))
+        if not user_id or not norm:
+            return 0.0
+        try:
+            conn = self._conn()
+            row = conn.execute(
+                "SELECT question, seconds, at FROM listen_clock WHERE user_id = ?",
+                (user_id[:64],)).fetchone()
+            if row and row[0] == norm and float(row[2]) >= played:
+                moved, since = seconds - float(row[1]), float(row[2])
+            else:
+                moved, since = seconds, float(played)
+            credit = max(0.0, min(moved, (now - since) * MAX_PLAYBACK_SPEED,
+                                  LISTEN_CREDIT_MAX))
+            conn.execute(
+                "INSERT INTO listen_clock (user_id, question, seconds, at)"
+                " VALUES (?, ?, ?, ?) ON CONFLICT(user_id) DO UPDATE SET"
+                " question = excluded.question, seconds = excluded.seconds,"
+                " at = excluded.at",
+                (user_id[:64], norm[:300], seconds, float(now)))
+            if credit > 0:
+                conn.execute(
+                    "INSERT INTO listen_time (user_id, day, seconds) VALUES (?, ?, ?)"
+                    " ON CONFLICT(user_id, day) DO UPDATE SET"
+                    " seconds = listen_time.seconds + excluded.seconds",
+                    (user_id[:64], heard_day(now), credit))
+            return credit
+        except Exception:
+            log.exception("could not keep listening time")
+            return 0.0
+
+    def listen_seconds(self, user_id: str, since: float = 0.0) -> float:
+        """Seconds this listener listened on the whole UTC days after the
+        one `since` falls in (§727): a rolling week is today and the six days
+        before it, never eight partial ones. 0 for `since` is all of it."""
+        try:
+            row = self._conn().execute(
+                "SELECT SUM(seconds) FROM listen_time WHERE user_id = ? AND day > ?",
+                (user_id, heard_day(since) if since else -1)).fetchone()
+        except Exception:
+            log.exception("could not read listening time")
+            return 0.0
+        return float(row[0] or 0.0) if row else 0.0
+
+    def listen_measured_since(self, user_id: str) -> Optional[float]:
+        """The start of the first UTC day listening time was kept for this
+        listener (§727), or None before any was: minutes count from then."""
+        try:
+            row = self._conn().execute(
+                "SELECT MIN(day) FROM listen_time WHERE user_id = ?",
+                (user_id,)).fetchone()
+        except Exception:
+            log.exception("could not read listening time")
+            return None
+        return float(row[0]) * 86400.0 if row and row[0] is not None else None
+
+    def listen_days(self, user_id: str) -> list[int]:
+        """Every UTC day this listener heard something or listened at all,
+        oldest first: `heard_days` (§639) and `listen_time` (§727)."""
+        days: set[int] = set()
+        for table in ("heard_days", "listen_time"):
+            try:
+                rows = self._conn().execute(
+                    f"SELECT day FROM {table} WHERE user_id = ?", (user_id,)).fetchall()
+            except Exception:
+                log.exception("could not read %s", table)
+                continue
+            days.update(int(r[0]) for r in rows)
+        return sorted(days)
+
+    def heard_questions(self, since: float = 0.0,
+                        user_id: str = "") -> list[tuple[str, str]]:
+        """(user_id, normalised question) for every heard listen whose
+        latest hearing is from `since` (§433), for one listener or all."""
+        sql = "SELECT user_id, question FROM heard_listens WHERE at >= ?"
+        args: list = [float(since)]
+        if user_id:
+            sql += " AND user_id = ?"
+            args.append(user_id)
+        try:
+            rows = self._conn().execute(sql, tuple(args)).fetchall()
+        except Exception:
+            log.exception("could not read heard listens")
+            return []
+        return [(r[0], r[1]) for r in rows]
+
+    def played_tags(self, since: float = 0.0,
+                    user_id: str = "") -> dict[tuple[str, str], tuple[str, ...]]:
+        """(user_id, normalised question) -> the tags its latest play or
+        finish carried, from `since`, for one listener or all (§727). The
+        tags are the episode's one category and the subjects logged with it
+        (`app._episode_category`, §209)."""
+        sql = ("SELECT user_id, text, tags FROM events"
+               " WHERE kind IN ('play', 'complete') AND at >= ?")
+        args: list = [float(since)]
+        if user_id:
+            sql += " AND user_id = ?"
+            args.append(user_id)
+        try:
+            rows = self._conn().execute(sql + " ORDER BY at", tuple(args)).fetchall()
+        except Exception:
+            log.exception("could not read played tags")
+            return {}
+        out: dict[tuple[str, str], tuple[str, ...]] = {}
+        for user, text, tags in rows:
+            norm = _norm_question(text)
+            found = tuple(t for t in (tags or "").split(",") if t)
+            if norm and found:
+                out[(user, norm)] = found
+        return out
 
     def _backfill_heard_days(self, conn) -> None:
         """Once, when `heard_days` is first made: the days `heard_listens`
@@ -3391,6 +3557,10 @@ class EventStore:
         try:
             self._conn().execute("DELETE FROM heard_listens")
             self._conn().execute("DELETE FROM heard_days")
+            # Listening time (§727) is measured against the same plays.
+            self._conn().execute("DELETE FROM listen_time")
+            self._conn().execute("DELETE FROM listen_clock")
+            _wiped(self.path)
         except Exception:
             log.exception("could not clear the heard listens")
         finally:
@@ -3416,7 +3586,8 @@ class EventStore:
         than that it tried.
         """
         removed = 0
-        for table in ('events', 'heard_listens', 'heard_days'):
+        for table in ('events', 'heard_listens', 'heard_days',
+                      'listen_time', 'listen_clock'):
             try:
                 cur = self._conn().execute(
                     f"DELETE FROM {table} WHERE user_id = ?", (user_id,))
@@ -3424,6 +3595,7 @@ class EventStore:
             except Exception:
                 log.exception("could not erase %s for %r", table, user_id)
         _crowd_changed(self.path)
+        _wiped(self.path)
         return removed
 
 
