@@ -54,7 +54,7 @@ struct ChatScreen: View {
     /// `#threadInput`), made once the screen has the app's speller.
     @State private var corrector: LiveCorrector?
     @FocusState private var typing: Bool
-    /// How far a swipe right has carried the conversation (§730).
+    /// How far a swipe right has carried the conversation (§731).
     @State private var swipeX: CGFloat = 0
 
     /// The conversation as kept in memory (`SocialModel.chat(for:)`).
@@ -99,7 +99,7 @@ struct ChatScreen: View {
         .onDisappear { if social.chatOnScreen == who.with { social.chatOnScreen = nil } }
     }
 
-    /// **Swipe right out of the chat** (§730, the 12.01 packet: "Ability to
+    /// **Swipe right out of the chat** (§731, the 12.01 packet: "Ability to
     /// swipe right out of chat"): a sideways drag to the right follows the
     /// finger and, past a third of the screen or flicked, goes back as the
     /// back arrow does (`social.back()`, which closes a cover too); short

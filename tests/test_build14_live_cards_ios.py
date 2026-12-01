@@ -173,7 +173,7 @@ def test_the_rails_sit_above_the_chips_on_explore_and_are_asked_on_every_arrival
     rails = _struct(_swift("Views/LiveCards.swift"), "ExploreLiveRails")
     assert ".task(id: mixes.exploreAsk) { await load() }" in rails
     # Sports above Markets, each heading always drawn with its search
-    # (§730), a line in place of an empty row.
+    # (§731), a line in place of an empty row.
     assert rails.index('rail("Sports", search: .teams') < rails.index('rail("Markets", search: .stocks')
     assert "No games on today" in rails and "No prices right now." in rails
     assert "searching = search" in rails and "LiveSearchSheet(kind: kind)" in rails
@@ -183,14 +183,14 @@ def test_the_rails_sit_above_the_chips_on_explore_and_are_asked_on_every_arrival
     # The credit under Markets (`rule:tiingo-credit`).
     assert 'Text("Market data powered by Tiingo.")' in rails
     assert "Market data powered by Tiingo" in HTML
-    # No + for a rail as a whole, and none on a card: a star (§730).
+    # No + for a rail as a whole, and none on a card: a star (§731).
     assert "Icons.plus" not in rails
 
 
 def test_a_popular_card_is_outlined_with_its_reason_and_a_star():
     rails = _struct(_swift("Views/LiveCards.swift"), "ExploreLiveRails")
     # Every card that can be followed has a foot with the star, theirs too
-    # (§730: it stays, and pressed again it unfollows).
+    # (§731: it stays, and pressed again it unfollows).
     assert "if popular || !follow.isEmpty {" in rails
     assert "popular ? FAMColor.borderStrong : FAMColor.border" in rails
     # A popular price nobody follows plays nothing.
@@ -215,7 +215,7 @@ def test_a_follow_waits_five_seconds_under_undo_and_a_failure_undoes_it():
     assert 'self.nowPlaying.say("Could not follow " + name)' in follow
     assert follow.count("self.liveFollowed.remove(name)") >= 2
     assert "static let undoLine = 5.0" in _swift("Motion.swift")
-    # The web's one toggle (§730) says both, and undoes a failure.
+    # The web's one toggle (§731) says both, and undoes a failure.
     assert '(on ? "Following " : "Unfollowed ") + name' in HTML
     assert 'toast("Could not " + (on ? "follow " : "unfollow ") + name)' in HTML
     # The tick once followed.

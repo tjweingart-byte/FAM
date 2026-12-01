@@ -2252,7 +2252,7 @@ __WRITING_SIM__
       // left it out, so the card said the list was full (§699).
       var followOne = true;
     }
-    // Unfollowing (§730) is a save of the chosen topics with that one gone.
+    // Unfollowing (§731) is a save of the chosen topics with that one gone.
     if (path === "/api/follow/remove" && method === "POST") {
       if (!EMAIL) return json({ error: ACCOUNT_REQUIRED }, 401);
       var goneKey = String(body.topic || "").toLowerCase().replace(/\s+/g, " ").trim();

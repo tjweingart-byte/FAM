@@ -266,7 +266,7 @@ struct LiveCardBox<Content: View>: View {
 /// above markets"): Sports, then Markets, each a sideways row of the same
 /// cards as DailyFAM's strip - the listener's own filled, popular ones
 /// outlined with a foot line saying why. Every card that can be followed
-/// has a star in its bottom right that stays (§730); each heading has a
+/// has a star in its bottom right that stays (§731); each heading has a
 /// search on its right. Asked again on every arrival on the tab
 /// (`exploreAsk`); a read that fails keeps what was last drawn (an old
 /// report is withheld by the server, never by a blank here). There is no +
@@ -280,7 +280,7 @@ struct ExploreLiveRails: View {
     /// The card whose star is asking which of a game's two teams
     /// (`livePicking`); "" when none.
     @State private var picking = ""
-    /// The search open over the rails (§730), if any.
+    /// The search open over the rails (§731), if any.
     @State private var searching: LiveSearchKind?
 
     private var sports: [ExploreLiveItem<Tile>] {
@@ -294,7 +294,7 @@ struct ExploreLiveRails: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             // Both headings are always drawn, each with its search on the
-            // right (§730): a team or a stock can be found and favourited
+            // right (§731): a team or a stock can be found and favourited
             // from here whatever the rail holds.
             rail("Sports", search: .teams, empty: sports.isEmpty ? "No games on today\u{2019}s card yet." : nil) {
                 ForEach(Array(sports.enumerated()), id: \.offset) { i, item in
@@ -347,7 +347,7 @@ struct ExploreLiveRails: View {
     }
 
     /// `.lr-rail`: the heading (Bricolage 16 semibold) with its search on
-    /// the right (§730), then the row, stretched to its tallest card,
+    /// the right (§731), then the row, stretched to its tallest card,
     /// running to the screen's edge - or, holding nothing, a line saying so.
     private func rail<Cards: View>(_ title: String, search: LiveSearchKind, empty: String?,
                                    @ViewBuilder cards: () -> Cards) -> some View {
@@ -424,7 +424,7 @@ struct ExploreLiveRails: View {
     }
 
     /// `liveFootHTML`: the reason, then the star in the bottom right
-    /// (§730, the 12.01 packet: "changed from a plus to a star so its like
+    /// (§731, the 12.01 packet: "changed from a plus to a star so its like
     /// the person is favoriting the team or stock"); once favourited a
     /// filled check that stays, and pressed again it unfollows. A game's
     /// two short team names in place of the star while it asks which. No
@@ -507,7 +507,7 @@ struct ExploreLiveRails: View {
     }
 }
 
-/// The star in a card's or a search row's bottom right (§730): an outlined
+/// The star in a card's or a search row's bottom right (§731): an outlined
 /// copper star to favourite; once favourited, a filled copper circle with
 /// the ink's check, which stays and unfollows when pressed again.
 struct LiveStar: View {
@@ -560,13 +560,13 @@ struct LiveStar: View {
     }()
 }
 
-/// Which search the rails opened (§730).
+/// Which search the rails opened (§731).
 enum LiveSearchKind: String, Identifiable {
     case teams, stocks
     var id: String { rawValue }
 }
 
-/// **Search teams / stock prices** (§730, the 12.01 packet): the web's
+/// **Search teams / stock prices** (§731, the 12.01 packet): the web's
 /// `#screen-livesearch` as a sheet. Teams are the tree's seeded list,
 /// answered with no network; a stock is Tiingo's search with its price.
 /// Each row has the same star as a card, through the same Undo line.

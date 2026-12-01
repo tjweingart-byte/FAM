@@ -10632,7 +10632,7 @@ class FollowPreviewRequest(BaseModel):
 
 class FollowRequest(BaseModel):
     topic: str = Field(..., min_length=1, max_length=prefs_mod.MAX_TOPIC)
-    # The ticker a stock search found it under (§730): kept as the
+    # The ticker a stock search found it under (§731): kept as the
     # watcher's listing so its price is on the rail at once, never looked
     # up again. Only a symbol shaped like one.
     symbol: str = Field("", max_length=12, pattern=r"^[A-Za-z0-9.\-]*$")
@@ -10762,7 +10762,7 @@ async def explore_live(
     return dict(rails, signed_in=_has_account(request))
 
 
-#: The most rows a team or stock search answers with (§730).
+#: The most rows a team or stock search answers with (§731).
 LIVE_SEARCH_ROWS = 12
 
 
@@ -10782,7 +10782,7 @@ async def teams_search(
     q: str = Query("", max_length=60),
     interests: str = Query("", max_length=200),
 ) -> dict:
-    """The search beside Explore's Sports rail (§730, the 12.01 packet:
+    """The search beside Explore's Sports rail (§731, the 12.01 packet:
     "a button even with the word sports where a person can search any team
     they want and favorite them"). Every seeded major-league team
     (`category_seed.all_teams`) whose words begin with what was typed, the
@@ -10853,7 +10853,7 @@ async def markets_search(
     q: str = Query("", max_length=40),
     interests: str = Query("", max_length=200),
 ) -> dict:
-    """The search beside Explore's Markets rail (§730, the 12.01 packet: "a
+    """The search beside Explore's Markets rail (§731, the 12.01 packet: "a
     search button ... where someone can search for any stock price").
     Tiingo's own search for the listing (never a guessed ticker, §88), then
     the top rows' prices in one IEX request; a symbol the sweep priced
@@ -10943,7 +10943,7 @@ async def markets_search(
 
 @app.post("/api/follow/remove")
 async def unfollow_topic(req: FollowRequest, request: Request) -> dict:
-    """Stop following one topic (§730, the 12.01 packet: a card's star
+    """Stop following one topic (§731, the 12.01 packet: a card's star
     "is then unselected if pressed again"). Every chosen topic that names
     the same thing goes - "Nvidia" and "nvidia" are one - and nothing
     else; a team followed only as part of a wider choice ("Boston sports")

@@ -3518,7 +3518,7 @@
   /* Explore's live rails (§726): Sports above Markets, the same cards as
      the strip above, the listener's own filled, popular ones outlined with
      a line saying why. Every card that can be followed has a star in its
-     bottom right that stays, a check once followed (§730). No + for the
+     bottom right that stays, a check once followed (§731). No + for the
      rail. */
   .lr{ margin:0 0 14px; }
   .lr-rail{ margin:0 0 12px; }
@@ -3540,7 +3540,7 @@
   .lr-plus.on{ background:var(--copper); color:var(--sig-ink); }
   .lr-plus:active{ transform:scale(.92); }
   .lr-plus:not(.on):active{ background:rgba(var(--fg-rgb),0.08); }
-  /* A rail's heading with its search on the right (§730). */
+  /* A rail's heading with its search on the right (§731). */
   .lr-head{ display:flex; align-items:center; justify-content:space-between; gap:8px; margin:0 0 8px; }
   .lr-head .lr-h{ margin:0 2px; }
   .lr-search{ flex:0 0 auto; width:36px; height:36px; border-radius:50%; display:grid; place-items:center;
@@ -5515,7 +5515,7 @@
         <div class="scroll" id="mfsBody"></div>
       </section>
 
-      <!-- Search teams / stock prices (§730): opened by the search beside
+      <!-- Search teams / stock prices (§731): opened by the search beside
            Explore's Sports and Markets headings. -->
       <section class="screen" id="screen-livesearch">
         <div class="screen-top" aria-hidden="true"></div>
@@ -20700,7 +20700,7 @@
   // follow is sent. It moves into the listener's own cards the next time
   // the rails load, never under their thumb.
   var liveRails = {}, liveRailsReq = 0, liveItems = {}, liveFollowed = {}, livePicking = "";
-  // A card's favourite is a star, not a + (§730, the 12.01 packet: "changed
+  // A card's favourite is a star, not a + (§731, the 12.01 packet: "changed
   // from a plus to a star so its like the person is favoriting the team or
   // stock"); once favourited it is a check that stays, and pressed again
   // it unfollows.
@@ -20733,7 +20733,7 @@
     var sports = (liveRails.sports || []).filter(function(t){ return t && t.title; });
     var markets = (liveRails.markets || []).filter(function(q){ return q && q.symbol; });
     // Both headings are always drawn, each with its search on the right
-    // (§730): a team or a stock can be found and favourited from here
+    // (§731): a team or a stock can be found and favourited from here
     // whatever the rail holds.
     var html = liveRailHTML("Sports", "s", sports, scoreCardHTML,
       function(t){ return "Play " + t.title; }, "teams", "No games on today’s card yet.")
@@ -20856,7 +20856,7 @@
     });
   }
 
-  // **Swipe right out of a chat** (§730, the 12.01 packet: "Ability to swipe
+  // **Swipe right out of a chat** (§731, the 12.01 packet: "Ability to swipe
   // right out of chat"). A sideways drag to the right that starts anywhere
   // on the conversation but the message box follows the finger, and past a
   // third of the width (or flicked) goes back as the back arrow does; short
@@ -20904,7 +20904,7 @@
     el.addEventListener("touchcancel", end);
   })();
 
-  // **Search teams / stock prices** (§730, the 12.01 packet: "a search
+  // **Search teams / stock prices** (§731, the 12.01 packet: "a search
   // button ... even with the word markets where someone can search for any
   // stock price"; "a button even with the word sports where a person can
   // search any team they want and favorite them"). Teams are the tree's
@@ -21166,7 +21166,7 @@
           + seedActsHtml(t)
           + (tag ? '<span class="seed-tag">' + escapeHtml(tag) + '</span>' : '')
           + seedFriendsHtml(t)
-          // No "ready" marker (§730, the 12.01 packet: "Remove 'ready' from
+          // No "ready" marker (§731, the 12.01 packet: "Remove 'ready' from
           // tiles" - a listener found one that still made them wait).
           + '</div>'
           + '<div class="seed-card-body">'
@@ -21458,7 +21458,7 @@
       arriving();
       return;
     }
-    // No "N of these play instantly" (§730): it made the claim the tile's
+    // No "N of these play instantly" (§731): it made the claim the tile's
     // "ready" marker made, and that marker is gone.
     reason.textContent = "";
     // Where the refresh has got to, when that is not obvious: back at the

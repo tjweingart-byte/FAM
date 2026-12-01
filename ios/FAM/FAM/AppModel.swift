@@ -72,7 +72,7 @@ final class AppModel: ObservableObject {
     /// strip's "Your stocks" half. Like `teams`, only from a fresh answer.
     @Published private(set) var quotes: [StockQuote] = []
     /// Names followed, as Explore's live rails draw their stars
-    /// (`liveFollowed`, §726, §730): seeded from the server on every read of
+    /// (`liveFollowed`, §726, §731): seeded from the server on every read of
     /// the rails, then a tap flips one at once; Undo or a failure flips it
     /// back. The card moves into the listener's own only when the rails are
     /// next read, never under their thumb.
@@ -2642,7 +2642,7 @@ extension AppModel {
         })
     }
 
-    /// A lit star pressed again (§730, `setLiveFollow(name, false)`): the
+    /// A lit star pressed again (§731, `setLiveFollow(name, false)`): the
     /// star at once, "Unfollowed X · Undo", and `POST /api/follow/remove`
     /// once the line's five seconds pass. Still followed through a wider
     /// choice, the check comes back and says so.
@@ -2669,7 +2669,7 @@ extension AppModel {
     }
 
     /// What the server says is followed, on every read of the rails
-    /// (§730): the stars start from the truth, not from this session.
+    /// (§731): the stars start from the truth, not from this session.
     func seedLiveFollowed(_ names: [String], replacing: Bool) {
         if replacing { liveFollowed = Set(names) } else { liveFollowed.formUnion(names) }
     }

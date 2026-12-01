@@ -1,4 +1,4 @@
-"""The 12.01 packet (§730): no "ready" on tiles; swipe right out of a chat;
+"""The 12.01 packet (§731): no "ready" on tiles; swipe right out of a chat;
 Explore's Markets rail holds twenty prices with a stock search beside it;
 the Sports rail shows the major leagues' games later today with a team
 search beside it; every card's favourite is a star that stays, a check

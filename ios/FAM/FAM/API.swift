@@ -969,7 +969,7 @@ struct ExploreLiveItem<Body: Decodable>: Decodable {
     let popular: Bool
     let why: String
     let follow: [String]
-    /// Which of `follow` the listener already follows (§730): the star is
+    /// Which of `follow` the listener already follows (§731): the star is
     /// a check for these, and pressed again it unfollows.
     let following: [String]
 
@@ -987,7 +987,7 @@ struct ExploreLiveItem<Body: Decodable>: Decodable {
     }
 }
 
-/// One row of the team search beside the Sports rail (§730,
+/// One row of the team search beside the Sports rail (§731,
 /// `/api/teams/search`): a seeded major-league team, its league, and
 /// whether the listener follows it.
 struct TeamSearchRow: Decodable, Hashable {
@@ -1016,7 +1016,7 @@ struct TeamSearchPage: Decodable {
     }
 }
 
-/// One row of the stock search beside the Markets rail (§730,
+/// One row of the stock search beside the Markets rail (§731,
 /// `/api/markets/search`): the listing, its price and move when one
 /// stands (`nil` otherwise - never a made-up figure), and what its star
 /// may follow.
@@ -4145,21 +4145,21 @@ extension FAMAPI {
         return try await send("POST", "api/v1/follow", body: body, as: FollowTopicAnswer.self)
     }
 
-    /// Stop following one topic (`/api/follow/remove`, §730): a lit star
+    /// Stop following one topic (`/api/follow/remove`, §731): a lit star
     /// pressed again. `following` true means it is still followed through
     /// a wider choice ("Boston sports").
     func unfollowTopic(_ topic: String) async throws -> FollowTopicAnswer {
         try await send("POST", "api/v1/follow/remove", body: ["topic": topic], as: FollowTopicAnswer.self)
     }
 
-    /// The team search beside the Sports rail (`/api/teams/search`, §730):
+    /// The team search beside the Sports rail (`/api/teams/search`, §731):
     /// the tree's seeded teams, no network behind it.
     func teamsSearch(_ q: String) async throws -> TeamSearchPage {
         try await get("api/v1/teams/search", [URLQueryItem(name: "q", value: q)], as: TeamSearchPage.self)
     }
 
     /// The stock search beside the Markets rail (`/api/markets/search`,
-    /// §730): Tiingo's listings with their prices.
+    /// §731): Tiingo's listings with their prices.
     func marketsSearch(_ q: String) async throws -> StockSearchPage {
         try await get("api/v1/markets/search", [URLQueryItem(name: "q", value: q)], as: StockSearchPage.self)
     }

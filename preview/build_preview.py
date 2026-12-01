@@ -80,7 +80,7 @@ def _follow_tree() -> dict:
 #: subjects, and since §720 no composed "What's New This Week" tile - a
 #: fixture holds no stories, so the row says so. The server's are the real ones.
 def _preview_teams() -> list:
-    """The team search's list (§730), from the tree's own seed, as
+    """The team search's list (§731), from the tree's own seed, as
     `/api/teams/search` names them."""
     sys.path.insert(0, str(ROOT))
     import category_seed
@@ -97,7 +97,7 @@ def _preview_teams() -> list:
 
 
 FOLLOW_JS = """
-    // Explore's live rails (§726, §730): this page holds no scores and no
+    // Explore's live rails (§726, §731): this page holds no scores and no
     // prices, so both rails are empty - their headings and searches still
     // draw. The team search is the tree's own list; a stock search needs
     // Tiingo, which a preview never reaches.
@@ -128,7 +128,7 @@ FOLLOW_JS = """
 
 
 def follow_js() -> str:
-    """`FOLLOW_JS` with the team list it searches (§730)."""
+    """`FOLLOW_JS` with the team list it searches (§731)."""
     return ("    var PREVIEW_TEAMS = " + json.dumps(_preview_teams()) + ";\n" + FOLLOW_JS)
 
 

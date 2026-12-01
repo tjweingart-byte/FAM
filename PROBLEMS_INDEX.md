@@ -720,4 +720,5 @@ and `limit` = Lines.
 | 43843 | 94 | 727. yourFAM: Listening and Rankings in place of the vibes and playlists grid (2026-12-01) |
 | 43937 | 64 | 728. iOS build 14: the audit of Main since build 13, and what the iPhone lacked (2026-12-01) |
 | 44001 | 53 | 729. CI hung for hours on §724's own test; jobs now have a time limit (2026-12-01) |
-| 44054 | 86 | 730. The 12.01 packet: no "ready" on tiles, swipe out of a chat, twenty prices, games later today, a star that stays, and a search beside each rail (2026-12-01) |
+| 44054 | 21 | 730. /admin hid why the image model failed: the reasons were past the ellipsis (2026-12-01) |
+| 44075 | 86 | 731. The 12.01 packet: no "ready" on tiles, swipe out of a chat, twenty prices, games later today, a star that stays, and a search beside each rail (2026-12-01) |

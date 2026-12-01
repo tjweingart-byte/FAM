@@ -138,7 +138,7 @@ struct MixDeckCard: View {
         let radius: CGFloat = photo ? 6 : 10
         return MixPicture(source: t.picture)
             .background(FAMColor.surface2)
-            // No "READY" marker (§730, the 12.01 packet: "Remove 'ready'
+            // No "READY" marker (§731, the 12.01 packet: "Remove 'ready'
             // from tiles").
             .overlay(alignment: .bottomLeading) {
                 if !t.label.isEmpty && !photo {

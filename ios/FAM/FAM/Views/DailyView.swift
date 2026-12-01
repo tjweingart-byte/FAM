@@ -747,7 +747,7 @@ struct TileCard: View {
             // owner's call for iOS: the web lifts the faces above the chip).
             // A tappable pill is drawn by `thumbControls` over this one.
             bottomRow(onPicture: url != nil, controls: false)
-            // No "ready" marker (§730, the 12.01 packet: "Remove 'ready'
+            // No "ready" marker (§731, the 12.01 packet: "Remove 'ready'
             // from tiles" - a listener found one that still made them wait).
         }
         // The whole picture, at its own 4:3 - never the web's 96 pt strip,
@@ -1503,7 +1503,7 @@ struct SectionView: View {
         guard let page else { return preview == nil ? "Loading…" : "" }
         if cycles && page.caughtUp == true { return "" }
         if page.topics.isEmpty && page.caughtUp != true { return page.emptyReason ?? "Nothing in this section yet." }
-        // No "N of these play instantly" (§730): the claim the tiles'
+        // No "N of these play instantly" (§731): the claim the tiles'
         // "ready" marker made, and that marker is gone.
         return wrappedNote
     }
