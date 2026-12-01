@@ -113,6 +113,7 @@ import communities
 import accounts as accounts_mod
 import viral_loops as viral_loops_mod
 import waitlist as waitlist_mod
+import website_episodes as website_episodes_mod
 from paths import PROJECT_ROOT
 import mixes as mixes_mod
 import topic_title
@@ -10632,6 +10633,10 @@ class FollowPreviewRequest(BaseModel):
 
 class FollowRequest(BaseModel):
     topic: str = Field(..., min_length=1, max_length=prefs_mod.MAX_TOPIC)
+    # The ticker a stock search found it under (§731): kept as the
+    # watcher's listing so its price is on the rail at once, never looked
+    # up again. Only a symbol shaped like one.
+    symbol: str = Field("", max_length=12, pattern=r"^[A-Za-z0-9.\-]*$")
 
 
 @app.get("/api/follow/tree")
@@ -10699,6 +10704,15 @@ async def follow_topic(req: FollowRequest, request: Request) -> dict:
     for topic in added:
         EVENTS.record(topics_mod.Event(
             user, "pick", topic, "", topics_mod.tags_for_id(topic, topic)))
+    if req.symbol:
+        try:
+            import watch
+
+            if watch.enabled() and not watch.symbol_for(req.topic):
+                watch.store().save_listing(watch.key_of(req.topic), req.topic,
+                                           req.symbol.upper(), req.topic, 1, time.time())
+        except Exception:  # noqa: BLE001 - the follow stands; the watcher finds it
+            log.exception("could not keep %s's listing", req.symbol)
     return {"topics": list(prefs.topics), "following": bool(added) or
             req.topic.strip().lower() in {t.lower() for t in prefs.topics}}
 
@@ -10747,6 +10761,206 @@ async def explore_live(
         topics_mod.score_rails, _interests_for(request, interests),
         None, _team_followers())
     return dict(rails, signed_in=_has_account(request))
+
+
+#: The most rows a team or stock search answers with (§731).
+LIVE_SEARCH_ROWS = 12
+
+
+def _team_league(node: str) -> str:
+    import category_seed
+
+    for label, roster in (("NFL", category_seed.NFL_TEAMS), ("NBA", category_seed.NBA_TEAMS),
+                          ("MLB", category_seed.MLB_TEAMS), ("NHL", category_seed.NHL_TEAMS)):
+        if node and node in roster:
+            return label
+    return ""
+
+
+@app.get("/api/teams/search")
+async def teams_search(
+    request: Request,
+    q: str = Query("", max_length=60),
+    interests: str = Query("", max_length=200),
+) -> dict:
+    """The search beside Explore's Sports rail (§731, the 12.01 packet:
+    "a button even with the word sports where a person can search any team
+    they want and favorite them"). Every seeded major-league team
+    (`category_seed.all_teams`) whose words begin with what was typed, the
+    ones they already follow lit. The tree's own list: no network, no
+    model. A team outside the seed is not offered, because following it
+    would put nothing on the rail (`rule:no-dead-controls`)."""
+    import category_seed
+
+    _read_limit(request)
+    words = topics_mod._name_key(q).split()  # noqa: SLF001
+    followed = {topics_mod._name_key(n)  # noqa: SLF001
+                for n in topics_mod.followed_teams(_interests_for(request, interests))}
+    rows = []
+    for name, node in category_seed.all_teams().items():
+        said = name.split()
+        if words and not all(any(w.startswith(t) for w in said) for t in words):
+            continue
+        label = " ".join(w if w[:1].isdigit() else w.capitalize() for w in said)
+        rows.append({"name": label, "league": _team_league(node),
+                     "following": name in followed})
+    rows.sort(key=lambda r: (not r["following"] if not words else 0, r["name"]))
+    return {"teams": rows[:LIVE_SEARCH_ROWS if words else 200],
+            "signed_in": _has_account(request)}
+
+
+#: Stock searches kept in memory: `{query: (at, rows)}` for a day, and the
+#: prices a search read for a minute - Tiingo is asked only when a listener
+#: types, never on a clock (`rule:sweep-on-demand`: others on demand).
+MARKET_SEARCHES: dict = {}
+MARKET_SEARCH_SECONDS = 86400.0
+MARKET_PRICE_SECONDS = 60.0
+#: The most Tiingo requests stock searches may make in a UTC day, whatever
+#: the plan; past it the search says so.
+MARKET_SEARCH_DAILY = 2000
+_MARKET_SEARCH_SPENT: dict = {"day": "", "n": 0}
+
+
+def _market_search_spend(n: int) -> bool:
+    day = time.strftime("%Y-%m-%d", time.gmtime())
+    if _MARKET_SEARCH_SPENT["day"] != day:
+        _MARKET_SEARCH_SPENT.update(day=day, n=0)
+    if _MARKET_SEARCH_SPENT["n"] + n > MARKET_SEARCH_DAILY:
+        return False
+    _MARKET_SEARCH_SPENT["n"] += n
+    return True
+
+
+def _company_label(symbol: str, name: str) -> str:
+    """What a stock is followed as: the watchlist's own name when it has
+    one ("Nvidia"), else Tiingo's without its legal ending."""
+    import story_sources
+
+    kept = story_sources.WATCHLIST.get(symbol)
+    if kept:
+        return kept
+    words = [w for w in str(name or symbol).replace(",", " ").split()]
+    while len(words) > 1 and words[-1].lower().strip(".") in (
+            "inc", "corp", "corporation", "co", "company", "ltd", "plc", "sa",
+            "nv", "ag", "holdings", "group", "class", "a", "b", "c"):
+        words.pop()
+    text = " ".join(words) or symbol
+    return text if any(ch.islower() for ch in text) else text.title()
+
+
+@app.get("/api/markets/search")
+async def markets_search(
+    request: Request,
+    q: str = Query("", max_length=40),
+    interests: str = Query("", max_length=200),
+) -> dict:
+    """The search beside Explore's Markets rail (§731, the 12.01 packet: "a
+    search button ... where someone can search for any stock price").
+    Tiingo's own search for the listing (never a guessed ticker, §88), then
+    the top rows' prices in one IEX request; a symbol the sweep priced
+    recently is read from memory instead. Each row says whether it can be
+    followed (a company, not a fund) and whether it is. Asked only when a
+    listener types; kept a day per query, prices a minute."""
+    import live_sources
+    import story_sources
+    import tiingo
+
+    _read_limit(request)
+    query = " ".join(q.split())[:40]
+    if not query:
+        return {"stocks": [], "signed_in": _has_account(request)}
+    if not settings.tiingo_api_key or (live_sources.configured().get("markets") or "") != "tiingo":
+        raise HTTPException(status_code=503, detail="Stock prices aren\u2019t available right now.")
+    now = time.time()
+    key = query.lower()
+    kept = MARKET_SEARCHES.get(key)
+    if kept and now - kept[0] < MARKET_SEARCH_SECONDS:
+        rows = kept[1]
+    else:
+        if not _market_search_spend(1):
+            raise HTTPException(status_code=429, detail="Stock search has reached today\u2019s limit. Try again tomorrow.")
+        try:
+            found = await tiingo.TiingoSource()._search(query)  # noqa: SLF001
+        except Exception as exc:  # noqa: BLE001 - said to the listener
+            log.info("markets search failed for %r: %s", query, exc)
+            raise HTTPException(status_code=502, detail="Could not reach stock prices. Try again.") from exc
+        rows = []
+        seen = set()
+        for r in found:
+            if not isinstance(r, dict) or not r.get("ticker"):
+                continue
+            if r.get("isActive", True) is False or str(r.get("countryCode") or "US").upper() != "US":
+                continue
+            kind = str(r.get("assetType") or "")
+            if kind not in ("Stock", "ETF"):
+                continue
+            symbol = str(r["ticker"]).upper()
+            if symbol in seen:
+                continue
+            seen.add(symbol)
+            rows.append({"symbol": symbol, "name": str(r.get("name") or symbol),
+                         "company": kind == "Stock"})
+            if len(rows) >= 6:
+                break
+        MARKET_SEARCHES[key] = (now, rows)
+        if len(MARKET_SEARCHES) > 2000:
+            for old in sorted(MARKET_SEARCHES, key=lambda k: MARKET_SEARCHES[k][0])[:500]:
+                MARKET_SEARCHES.pop(old, None)
+    # Prices: the sweep's when it stands, else one request for the rest.
+    def stands(symbol: str) -> bool:
+        held = live_sources.swept_quote(symbol)
+        return bool(held) and (now - float(held.get("at") or 0) < MARKET_PRICE_SECONDS
+                               or live_sources.usable_sweep(held, now))
+
+    want = [r["symbol"] for r in rows if not stands(r["symbol"])]
+    if want and _market_search_spend(1):
+        try:
+            fresh = await tiingo.iex(want)
+            latest = max((q_.get("t") or 0 for q_ in fresh.values()), default=0) or None
+            is_open = tiingo.session(last_sale=latest)
+            for symbol, data in fresh.items():
+                live_sources.remember_quote(symbol, data, is_open, now)
+        except Exception as exc:  # noqa: BLE001 - the rows stand without prices
+            log.info("markets search prices failed: %s", exc)
+    chosen = {s.name for s in topics_mod.chosen_subjects(_interests_for(request, interests))}
+    out = []
+    for r in rows:
+        label = _company_label(r["symbol"], r["name"])
+        held = live_sources.swept_quote(r["symbol"]) or {}
+        data = held.get("data") or {}
+        price, change = data.get("c"), data.get("dp")
+        fresh = bool(held) and now - float(held.get("at") or 0) < 3 * 3600
+        out.append({
+            "symbol": r["symbol"], "name": label,
+            "price": round(float(price), 2) if fresh and price else None,
+            "change": round(float(change), 2) if fresh and change is not None else None,
+            "open": bool(held.get("is_open")),
+            "as_of": round(float(held.get("at") or 0.0), 1) if fresh else 0,
+            "follow": [label] if r["company"] and not label.lower().startswith("the ") else [],
+            "following": [label] if topics_mod._name_key(label) in chosen else [],  # noqa: SLF001
+        })
+    return {"stocks": out, "signed_in": _has_account(request)}
+
+
+@app.post("/api/follow/remove")
+async def unfollow_topic(req: FollowRequest, request: Request) -> dict:
+    """Stop following one topic (§731, the 12.01 packet: a card's star
+    "is then unselected if pressed again"). Every chosen topic that names
+    the same thing goes - "Nvidia" and "nvidia" are one - and nothing
+    else; a team followed only as part of a wider choice ("Boston sports")
+    is still followed, and `following` says so."""
+    _read_limit(request)
+    user = _require_account(request)
+    current = PREFS.get(user)
+    gone = topics_mod._name_key(req.topic)  # noqa: SLF001
+    kept = [t for t in current.topics if topics_mod._name_key(t) != gone]  # noqa: SLF001
+    try:
+        prefs = PREFS.save(user, topics=kept)
+    except prefs_mod.PreferenceError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    still = any(s.name == gone for s in topics_mod.chosen_subjects(
+        tuple(prefs.interests) + tuple(prefs.topics)))
+    return {"topics": list(prefs.topics), "following": still}
 
 
 @app.get("/api/nextup")
@@ -12548,6 +12762,163 @@ async def welcome_samples(request: Request) -> dict:
     return {"episodes": [e for e in episodes
                          if not _episode_removed("", e.get("query") or "",
                                                  e.get("minutes") or BROWSE_MINUTES)]}
+
+
+#: How long one reading of the website's episodes serves every visitor (§732).
+WEBSITE_EPISODES_SECONDS = 600.0
+_WEBSITE_MEMO: dict = {}
+_WEBSITE_LOCK = threading.Lock()
+
+
+def _website_shares() -> list[dict]:
+    """The shares `WEBSITE_EPISODES` names, in its order (§732).
+
+    A link or an id is read as it stands. A title is found among the
+    website's own shares, else among the kept episodes - its own title or
+    the question it answers - and shared once under
+    `website_episodes.SHARER`, which is what keeps it a week past its
+    cache life (`rule:sent-is-kept`). Nothing kept under a title: that entry
+    is left out. Local reads and at most one row written per title; never a
+    model call. Memoised for `WEBSITE_EPISODES_SECONDS`."""
+    now = time.time()
+    raw = settings.website_episodes
+    with _WEBSITE_LOCK:
+        if (_WEBSITE_MEMO.get("raw") == raw
+                and now - _WEBSITE_MEMO.get("at", 0.0) < WEBSITE_EPISODES_SECONDS):
+            return list(_WEBSITE_MEMO["shares"])
+        sharer = website_episodes_mod.SHARER
+        mine = SHARES.made_by(sharer)
+        kept = None
+        out: list[dict] = []
+        for entry in website_episodes_mod.entries(raw):
+            share_id = website_episodes_mod.share_id_of(entry)
+            found = SHARES.get(share_id) if share_id else None
+            if found is None and "/s/" not in entry:
+                found = next((s for s in mine if website_episodes_mod.matches(entry, s)), None)
+                if found is None and SCRIPT_CACHE is not None:
+                    if kept is None:
+                        try:
+                            kept = SCRIPT_CACHE.recent(limit=5000)
+                        except Exception:  # noqa: BLE001 - the page keeps its pictures
+                            log.exception("website episodes: the cache could not be read")
+                            kept = []
+                    # Only a copy whose audio is kept: a share made to one
+                    # without would leave the title off the page for good.
+                    row = website_episodes_mod.best(entry, [
+                        r for r in kept if _key_has_audio(r.get("key") or "")])
+                    # The same question already shared by the website keeps
+                    # its link and its episode: `create` would re-point it.
+                    same = row and next((s for s in mine if s.get("query") == row["query"]
+                                         and as_minutes(s.get("minutes")) == as_minutes(row["minutes"])), None)
+                    if same:
+                        found = same
+                    elif row is not None:
+                        try:
+                            found = SHARES.create(
+                                sharer, row["query"], row["minutes"], row.get("title") or "",
+                                episode=cache_mod.episode_id(row["key"], row.get("sourced_at")))
+                        except sharing.ShareError:
+                            found = None
+            if found and found.get("id") not in {s.get("id") for s in out}:
+                out.append(found)
+            elif not found:
+                log.info("website episodes: nothing kept is %r", entry)
+        # Whole and kept only, held a week and a day ahead - once per memo
+        # window, not on every visit to the homepage.
+        kept_out = []
+        for share in out:
+            if _website_kept(share):
+                kept_out.append(share)
+            else:
+                log.warning("website episodes: %s is not fully kept; left off the page",
+                            share.get("id"))
+        _WEBSITE_MEMO.update(raw=raw, at=now, shares=kept_out, titled={},
+                             cards={s["id"]: _website_card(s) for s in kept_out})
+        return list(kept_out)
+
+
+def _key_has_audio(key: str) -> bool:
+    """Whether any voice's audio is kept under this exact key. Never raises."""
+    has = getattr(SCRIPT_CACHE, "has_any_audio", None)
+    try:
+        return bool(key and has and has(key))
+    except Exception:  # noqa: BLE001 - not a candidate rather than a 500
+        return False
+
+
+def _website_kept(share: dict) -> bool:
+    """Whether a website episode is whole and kept (§732, the owner: "an
+    actual episode link that will not change or expire ... fully cached"):
+    the share names its episode, the script is held and its audio is kept,
+    so a tap replays it by id and never writes. Each reading holds it a
+    week and a day ahead, as the sweep does every share (§612). Local reads
+    and one hold; never a model call."""
+    episode = share.get("episode") or ""
+    if not episode or SCRIPT_CACHE is None:
+        return False
+    try:
+        SCRIPT_CACHE.hold_episode(episode, time.time() + cache_mod.kept_pin_seconds())
+        key = SCRIPT_CACHE.resolve_episode(episode)
+        has = getattr(SCRIPT_CACHE, "has_any_audio", None)
+        return bool(key) and bool(has and has(key))
+    except Exception:  # noqa: BLE001 - left out rather than played half-kept
+        log.exception("website episodes: could not check %r is kept", episode)
+        return False
+
+
+def _website_card(share: dict) -> dict:
+    """What one website card draws (§732): its chip and its own picture,
+    never a borrowed one (§621's rule for a link), else "" and the page
+    draws the link's preview. Local reads only."""
+    query, minutes = share.get("query") or "", as_minutes(share.get("minutes"), 1)
+    category = picture = ""
+    try:
+        parsed = parse_episode_id(share.get("episode") or "")
+        node = _episode_category(parsed[0]) if parsed else ""
+        if node:
+            tree = topics_mod.category_tree()
+            category = (website_episodes_mod.facet_label(
+                node, tree.ancestors(node), topics_mod.TAG_LABELS)
+                or _category_label(node))
+        found = _player_picture(query, share.get("title") or "", minutes,
+                                share.get("episode") or "")
+        if found and not found.get("fallback"):
+            picture = found.get("url") or ""
+    except Exception:  # noqa: BLE001 - a card without a chip still plays
+        log.exception("website episodes: a card could not be dressed")
+    return {"category": category, "picture": picture}
+
+
+@app.get("/api/waitlist/episodes")
+async def website_episodes(request: Request) -> dict:
+    """The homepage's playable episodes (§732): each a share - its link, its
+    question and episode for the player, its title, chip and picture. Open
+    past the waitlist gate like everything under `/api/waitlist/`, and the
+    audio is a shared episode's, which the gate already lets anybody play.
+    No listener id in the response; nothing generated."""
+    _read_limit(request)
+    # Whole, kept episodes only (`_website_shares`): a tap never writes one.
+    shares = await asyncio.to_thread(_website_shares)
+    cards = _WEBSITE_MEMO.get("cards") or {}
+    out = []
+    for share in shares:
+        # A reviewer's takedown is read on every request, not memoised.
+        if _episode_removed("", share.get("query") or "", share.get("minutes") or 1):
+            continue
+        # The written title (§615), read once per memo window.
+        titled = _WEBSITE_MEMO.setdefault("titled", {})
+        if share["id"] not in titled:
+            titled[share["id"]] = await _share_titled(share) or share
+        share = titled[share["id"]]
+        payload = sharing.landing_payload(share, url=_share_url(share["id"], request)[0])
+        card = cards.get(share["id"]) or {"category": "", "picture": ""}
+        out.append({
+            "id": payload["id"], "title": payload["title"], "question": payload["question"],
+            "minutes": payload["minutes"], "episode": payload["episode"], "url": payload["url"],
+            "path": f"/s/{share['id']}", "join": payload["join"],
+            "preview": f"/api/share/{quote(share['id'])}/preview.jpg",
+            **card})
+    return {"episodes": out}
 
 
 @app.get("/api/explorenew")

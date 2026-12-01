@@ -71,10 +71,11 @@ final class AppModel: ObservableObject {
     /// The followed companies' prices (`/api/myfam`'s `quotes`, §720), the
     /// strip's "Your stocks" half. Like `teams`, only from a fresh answer.
     @Published private(set) var quotes: [StockQuote] = []
-    /// Names followed from Explore's live rails this session (`liveFollowed`,
-    /// §726): the + is a filled check from the tap; Undo or a failure takes
-    /// the name out again. The card moves into the listener's own only when
-    /// the rails are next read, never under their thumb.
+    /// Names followed, as Explore's live rails draw their stars
+    /// (`liveFollowed`, §726, §731): seeded from the server on every read of
+    /// the rails, then a tap flips one at once; Undo or a failure flips it
+    /// back. The card moves into the listener's own only when the rails are
+    /// next read, never under their thumb.
     @Published private(set) var liveFollowed: Set<String> = []
     /// "Follow this?" (§696): the subject a search named, waiting on this
     /// phone until it is answered. Drawn first on DailyFAM (`FollowAskCard`).
@@ -2618,7 +2619,7 @@ extension AppModel {
     /// line's commit, `snack`'s `done`, §641). A refusal undoes it and says
     /// "Could not follow X"; a full list says so. Never for a guest
     /// (`askForAccount`).
-    func followFromLiveRail(_ name: String) {
+    func followFromLiveRail(_ name: String, symbol: String = "") {
         guard !name.isEmpty, !liveFollowed.contains(name) else { return }
         liveFollowed.insert(name)
         let who = listener?.userId
@@ -2627,7 +2628,7 @@ extension AppModel {
         }, commit: { [weak self] in
             guard let self else { return }
             do {
-                let answer = try await self.api.followTopic(name)
+                let answer = try await self.api.followTopic(name, symbol: symbol)
                 guard answer.following != false else {
                     self.liveFollowed.remove(name)
                     self.nowPlaying.say(AppModel.followFullLine)
@@ -2639,6 +2640,38 @@ extension AppModel {
                 self.nowPlaying.say("Could not follow " + name)
             }
         })
+    }
+
+    /// A lit star pressed again (§731, `setLiveFollow(name, false)`): the
+    /// star at once, "Unfollowed X · Undo", and `POST /api/follow/remove`
+    /// once the line's five seconds pass. Still followed through a wider
+    /// choice, the check comes back and says so.
+    func unfollowFromLiveRail(_ name: String) {
+        guard !name.isEmpty, liveFollowed.contains(name) else { return }
+        liveFollowed.remove(name)
+        let who = listener?.userId
+        nowPlaying.undoLine("Unfollowed " + name, undo: { [weak self] in
+            _ = self?.liveFollowed.insert(name)
+        }, commit: { [weak self] in
+            guard let self else { return }
+            do {
+                let answer = try await self.api.unfollowTopic(name)
+                if answer.following == true {
+                    self.liveFollowed.insert(name)
+                    self.nowPlaying.say(name + " is still followed through your interests")
+                }
+            } catch {
+                guard self.listener?.userId == who else { return }
+                self.liveFollowed.insert(name)
+                self.nowPlaying.say("Could not unfollow " + name)
+            }
+        })
+    }
+
+    /// What the server says is followed, on every read of the rails
+    /// (§731): the stars start from the truth, not from this session.
+    func seedLiveFollowed(_ names: [String], replacing: Bool) {
+        if replacing { liveFollowed = Set(names) } else { liveFollowed.formUnion(names) }
     }
 
     /// A guest's + (`tapRailPlus`: `openAuth("signup")`). The app's tabs are

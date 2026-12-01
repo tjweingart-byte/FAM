@@ -982,9 +982,9 @@ def test_the_landing_page_tells_why_fam_exists():
     assert at == sorted(at), "the page is told out of order"
     # Each answer stands under the problem it answers.
     cards = re.findall(r'<div class="hm-card"><p>(.*?)</p><h3>(.*?)</h3></div>', landing)
-    assert cards == [("You’re shown what keeps you watching.", "Hear what you care about."),
-                     ("It’s all built for your eyes.", "Built for your ears."),
-                     ("Your friends’ interests are invisible.", "See what your friends play.")]
+    assert cards == [("Your feed picks what you know, by what keeps you scrolling.", "Hear what you care about."),
+                     ("Everything worth knowing is written to be read, and you never have time to sit and read it.", "Built for your ears."),
+                     ("Your friends are learning things you never hear about.", "See what your friends play.")]
     # The older tellings are gone: each replaced the last, none joined it.
     for gone in ("full-time job", 'class="condense"', 'class="pass-card"', "ab-why", "ab-origin",
                  "Venn", "That’s why we built FAM.", 'class="ab-wrap ab-intro', 'class="ab-wrap ab-problem',
