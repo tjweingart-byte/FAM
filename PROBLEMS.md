@@ -44128,10 +44128,12 @@ ready or have smaller lag time".
    NCAAB, MLB). There should also be a button ... where a person can search
    any team they want and favorite them."** After the live games, up to
    `LATER_PER_RAIL` (12) games starting within `LATER_HOURS` (16), taken in
-   turn across those six leagues, soonest first: the held pool's games to
-   come (which play their story), then the sweep's own day cards
-   (`balldontlie_scores.CARDS`, read once a UTC day whoever is looking,
-   §709), which play nothing. Footed "Later today · NBA". Beside the
+   turn across those six leagues only, soonest first: the sweep's own day
+   cards (`balldontlie_scores.CARDS`, read once a UTC day whoever is
+   looking, §709), each playing the held pool's story about that game when
+   there is one and nothing otherwise, then any held game to come in those
+   leagues the cards did not list. A held game in another league (the
+   Premier League, the WNBA) is not offered here. Footed "Later today · NBA". Beside the
    heading, a team search (`GET /api/teams/search`) over the tree's seeded
    NFL, NBA, MLB and NHL teams (`category_seed.all_teams`) - no network, no
    model - each row with the star. College teams are not seeded, so they
