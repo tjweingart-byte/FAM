@@ -43933,3 +43933,67 @@ so subjects under a grown node (an NFL team) were exercised only through the
 built-in subtags. The iPhone app still draws whatever it drew; this endpoint
 is additive and `/api/profile` is unchanged, so no installed client breaks
 (`[old-clients]`).
+
+## 728. iOS build 14: the audit of Main since build 13, and what the iPhone lacked (2026-12-01)
+
+**Asked.** The owner, with the session list open (Replace mix/mixes with
+playlists, yourFAM profile statistics, Hockey episodes, Sign-in/signup
+animations, myFAM categories live scores, Familiarize.net redirect, Made for
+you personalization, Story flow episode quality, Go Deeper episode content,
+Live event updates, Testing admin page pronunciation, App Store review delay,
+Admin voice removal, Cached episode voice, familiarize.net domain routing,
+Interest selection): "New iOS build time ... run a full audit of the
+differences between the iOS app and the github", then "double check
+everything that is built. Then, open a PR into main and walk me through the
+steps to upload the new build into testflight."
+
+**Is everything on Main?** Build 13 merged in #346. Every PR since (#347 -
+#368) is merged; the branches still ahead of Main hold only merges or a test
+change Main already has (`eager-faraday` a smoke wording #367 carried,
+`busy-euler` the `/app` test #359 rewrote).
+
+**The first audit** (four readers, each told to open the Swift and not to
+trust a log entry's claim):
+
+| Change | On the iPhone |
+|---|---|
+| #347, #358, #363 (§701, §719, §724: the website at `/`, the app at `/app`) | Nothing: every call is `api/v1/...`; `/app?mix=` parses; the AASA paths are unchanged |
+| #348, #349 (§702, §703: a cached search's voice; the original voice out) | Already: the app lists only `/api/voices`; build 13's stored original choice is taken as no choice |
+| #351, #352, #353, #355, #357 (pronunciation, the sweep, quality, hockey) | Server and admin only |
+| #350 (§704: the place box, sign-up in three, the Friends page) | Already, in the PR; **missing:** eight suggestions at most (`SUGGEST_ROWS`) - built; PARITY.md's two rows were stale - rewritten |
+| #354 (§710: Go Deeper's other threads) | Already, in the PR |
+| #356 (§705, §706, §712 - §716) | **Missing, built:** "Related to X" and the filler's words on a card; the "More X" rows (`shelves=1`); "Follow X?" from listening and a full list not asked again; a watched topic with nothing new left out of a playlist's play |
+| #359, #362 (§720: score cards and followed stocks) | **Missing, built:** the strip's game cards and price cards |
+| #364 (§722, §723: the walkthrough; sign-up motion) | Admin and motion; **missing behaviour, built:** a pasted reset code ("419 273" was cut to five digits and refused), "Passwords match", the identity card |
+| #365 (§725: playlist, never mix) | Already: no listener-visible "mix" left in the Swift |
+| #366 (§726: Explore's live rails) | **Missing, built:** Sports above Markets, popular cards with their +, the five-second Undo, the Tiingo line |
+| #368 (§727: Listening and Rankings) | **Missing, built:** both tabs in place of the vibes and playlists grid; the header's vibes and playlists numbers open My Vibe and Playlists |
+
+**Built.** `Views/LiveCards.swift` (the game and price faces, the strip,
+`ExploreLiveRails`) and `Views/ProfileStats.swift` (the ring, the rows, the
+ranks, the period chips, the re-read after 60 s or 10 s after a failure,
+cleared on sign-out with a generation counter so a late read never lands on
+the next account) are new. Every new field is optional and decoded
+leniently, so an older server still decodes. PARITY.md has a row for each.
+
+**The build.** `CURRENT_PROJECT_VERSION` 14. **The contract is recut**
+(`tools/cut_release.py --platform ios --version 1.0.0 --build 14 --force`):
+the app now names `/api/explore/live`, `/api/profile/stats` and
+`/api/places/suggest` (the last already in build 13's code, after its cut).
+The recut only added - no route or shape build 13 was promised is gone.
+
+**Build 13 on phones** (`old-clients`): nothing it decodes was removed. It
+shows no labels, rows, cards or stats, says "mix" where the server now says
+"playlist", and plays a quiet topic's daily words, which writes the episode
+§716 chose not to write ahead - a cost, not a break, until phones update.
+
+**Differs from the web on purpose.** A guest's + on Explore goes to the
+front door (the app's tabs exist only for an account). The motion picks of
+§723 (the rising letters, the code boxes, the odometer, the arcs) are not
+built; a refused form's coral underline under the field (7B) is not either.
+
+Tests: `tests/test_build14_ios.py`, `tests/test_build14_live_cards_ios.py`,
+`tests/test_build14_profile_stats_ios.py`; the contract test and §700's
+tests follow the moved code.
+
+**Not verified here:** nothing has run on a phone.

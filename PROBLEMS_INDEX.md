@@ -718,3 +718,4 @@ and `limit` = Lines.
 | 43748 | 31 | 725. "Mix" is "playlist" everywhere a listener reads it (2026-12-01) |
 | 43779 | 64 | 726. Explore's live rails: Sports above Markets, theirs then popular, a + on each popular card and none for the rail (2026-12-01) |
 | 43843 | 94 | 727. yourFAM: Listening and Rankings in place of the vibes and playlists grid (2026-12-01) |
+| 43937 | 64 | 728. iOS build 14: the audit of Main since build 13, and what the iPhone lacked (2026-12-01) |
