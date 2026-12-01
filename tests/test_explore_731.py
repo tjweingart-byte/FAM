@@ -155,7 +155,13 @@ def test_games_later_today_fill_the_sports_rail_with_nothing_live(monkeypatch):
     now = time.time()
     hhmm = lambda at: datetime.fromtimestamp(at, tz=timezone.utc).strftime("%H:%M")  # noqa: E731
     held = [_scheduled("tonight", "Boston Celtics", "Utah Jazz", hhmm(now + 2 * 3600)),
-            _scheduled("gone", "Phoenix Suns", "Utah Jazz", hhmm(now - 3 * 3600))]
+            _scheduled("gone", "Phoenix Suns", "Utah Jazz", hhmm(now - 3 * 3600)),
+            # Not one of the six leagues the packet names.
+            _scheduled("epl", "Arsenal FC", "Chelsea FC", hhmm(now + 2 * 3600),
+                       tags=("sports", "premier league")),
+            # On the day card below too: the card's game plays this story.
+            _scheduled("held-nhl", "Boston Bruins", "Buffalo Sabres",
+                       hhmm(now + 3 * 3600), tags=("sports",))]
     at = datetime.fromtimestamp(now + 3 * 3600, tz=timezone.utc)
     row = {"id": 7, "status_state": "scheduled", "datetime": at.isoformat(),
            "date": at.date().isoformat(),
@@ -166,16 +172,30 @@ def test_games_later_today_fill_the_sports_rail_with_nothing_live(monkeypatch):
     ids = [d["id"] for d in sports]
     # The held game plays its story; one that started this morning is not
     # "later today".
-    assert "tonight" in ids and "gone" not in ids
+    assert "tonight" in ids and "gone" not in ids and "epl" not in ids
     tonight = next(d for d in sports if d["id"] == "tonight")
     assert tonight["popular"] and tonight["why"] == "Later today \u00b7 NBA"
-    # The sweep's own card for the day: a game nobody asked about plays
-    # nothing, and either side can be starred.
+    # The sweep's own card for the day, playing the held story about it;
+    # either side can be starred.
     bruins = next(d for d in sports if d["title"] == "Boston Bruins vs Buffalo Sabres")
-    assert bruins["id"] == "" and bruins["why"] == "Later today \u00b7 NHL"
+    assert bruins["id"] == "held-nhl" and bruins["why"] == "Later today \u00b7 NHL"
+    assert ids.count("held-nhl") == 1
     assert bruins["card"]["state"] == "scheduled"
     assert set(bruins["follow"]) == {"Boston Bruins", "Buffalo Sabres"}
     assert len(sports) <= T.POPULAR_PER_RAIL + T.LATER_PER_RAIL
+
+
+def test_a_day_card_game_nobody_asked_about_plays_nothing(monkeypatch):
+    now = time.time()
+    at = datetime.fromtimestamp(now + 3 * 3600, tz=timezone.utc)
+    row = {"id": 8, "status_state": "scheduled", "datetime": at.isoformat(),
+           "date": at.date().isoformat(),
+           "home_team": {"full_name": "Denver Nuggets"},
+           "visitor_team": {"full_name": "Utah Jazz"}}
+    monkeypatch.setitem(balldontlie_scores.CARDS, "nba", {at.date().isoformat(): (now, [row])})
+    sports = T.score_rails((), now, held=[], quotes={})["sports"]
+    game = next(d for d in sports if d["title"] == "Denver Nuggets vs Utah Jazz")
+    assert game["id"] == "" and game["why"] == "Later today \u00b7 NBA"
 
 
 def test_the_team_search_is_the_trees_own_list(client):

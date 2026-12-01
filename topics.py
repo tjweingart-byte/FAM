@@ -4646,20 +4646,18 @@ def _later_today(held: list, now: float, shown: set, teams: set,
     def soon(at: Optional[float]) -> bool:
         return at is not None and now - 60 <= at <= now + LATER_HOURS * 3600
 
+    # The held pool's games to come, by matchup: a day card's game that
+    # has one plays its story.
+    stories_for: dict = {}
     for t in held or ():
         if getattr(t, "domain", "") != stories.SPORTS:
             continue
         card = balldontlie_scores.score_card(getattr(t, "live_line", ""), t.title)
         if not card or card.get("state") != "scheduled" or _game_key(card) in shown:
             continue
-        league = _league_of(t)
-        at = _start_at(card.get("starts_utc"), now)
-        if not soon(at):
-            continue
         d = t.as_dict()
         d["card"] = card
-        shown.add(_game_key(card))
-        by_league.setdefault(league, []).append((at, d, league))
+        stories_for[_game_key(card)] = (t, d)
     for key in leagues:
         league = balldontlie_scores.LEAGUES.get(key)
         days = balldontlie_scores.CARDS.get(key) or {}
@@ -4680,23 +4678,29 @@ def _later_today(held: list, now: float, shown: set, teams: set,
                 if not card or _game_key(card) in shown or not soon(at):
                     continue
                 shown.add(_game_key(card))
-                by_league[key].append((at, {
+                kept = stories_for.pop(_game_key(card), None)
+                by_league[key].append((at, kept[1] if kept else {
                     "id": "", "title": title, "live_line": line,
                     "tags": ["sports"], "card": card}, key))
+    # Held games to come the day cards did not list, in the six leagues
+    # only (the packet names them; a held Premier League game is not one).
+    for game, (t, d) in stories_for.items():
+        league = _league_of(t)
+        at = _start_at(d["card"].get("starts_utc"), now)
+        if league in leagues and game not in shown and soon(at):
+            shown.add(game)
+            by_league[league].append((at, d, league))
     out: list = []
     for key in by_league:
         by_league[key].sort(key=lambda row: (row[0], -(
             counts.get(_game_key(row[1]["card"])[0], 0)
             + counts.get(_game_key(row[1]["card"])[1], 0))))
     while len(out) < LATER_PER_RAIL and any(by_league.values()):
-        for key, _label in LATER_LEAGUES + tuple(
-                (k, "") for k in by_league if k not in leagues):
+        for key, label in LATER_LEAGUES:
             rows = by_league.get(key) or []
             if rows and len(out) < LATER_PER_RAIL:
-                _at, d, league = rows.pop(0)
-                out.append(dict(d, popular=True,
-                                why="Later today" + (f" \u00b7 {leagues[league]}"
-                                                     if league in leagues else "")))
+                _at, d, _league = rows.pop(0)
+                out.append(dict(d, popular=True, why=f"Later today \u00b7 {label}"))
     return out
 
 
