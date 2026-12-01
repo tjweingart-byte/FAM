@@ -110,7 +110,7 @@ ends in an ID; `grep -n 'rule:ID' docs/claude/*.md` jumps to the full text.
 - **Group chats**: one row per message to a `g:` thread; graph only. [group-chats]
 
 - **Names swapped for the listener**: rails *show* "DailyFAM", mixes
-  *show* "myFAM", a mix *shows* "playlist" (§721); code, ids and docs keep the
+  *show* "myFAM", a mix *shows* "playlist" (§725); code, ids and docs keep the
   old names; tabs dailyFAM/myFAM/yourFAM. [names-swapped]
 
 ## What an episode is (`product.md`)

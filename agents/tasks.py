@@ -77,7 +77,7 @@ class TaskStore:
 
     def _connect(self) -> sqlite3.Connection:
         conn = store_db.connect(self.path, timeout=10, isolation_level=None)
-        conn.execute("PRAGMA journal_mode=WAL")
+        store_db.use_wal(conn)    # §721: never "database is locked" on open
         return conn
 
     # ------------------------------------------------------------ tasks
@@ -255,12 +255,20 @@ class TaskStore:
 
 
 _STORE: list = [None]
+_STORE_LOCK = threading.Lock()
 
 
 def store() -> TaskStore:
-    if _STORE[0] is None:
-        _STORE[0] = TaskStore()
-    return _STORE[0]
+    """The process's one store. Made under a lock (§721): a hold written in
+    the background and a read on the request path both reached here first
+    and built two stores at once, each creating the tables."""
+    found = _STORE[0]
+    if found is not None:
+        return found
+    with _STORE_LOCK:
+        if _STORE[0] is None:
+            _STORE[0] = TaskStore()
+        return _STORE[0]
 
 
 def reset(task_store: Optional[TaskStore] = None) -> None:

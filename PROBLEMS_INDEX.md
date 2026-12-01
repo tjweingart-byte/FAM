@@ -711,4 +711,8 @@ and `limit` = Lines.
 | 43342 | 75 | 718. Why hockey: five games that never left the shelf, and a league swept all day (2026-11-30) |
 | 43417 | 26 | 719. The bare address is the website for everybody, never a redirect (2026-11-30) |
 | 43443 | 101 | 720. The 11.29 implementations packet: TestFlight in the let-in email, Explore's missing lines, no "What's New This Week", score cards and followed stocks, the website's collage and Playlists (2026-12-01) |
-| 43544 | 31 | 721. "Mix" is "playlist" everywhere a listener reads it (2026-12-01) |
+| 43544 | 68 | 721. Three CI failures at random: one race fixed, two made to name themselves (2026-12-01) |
+| 43612 | 51 | 722. The sign-up walkthrough: every step of joining, on the real pages, in /admin (2026-12-01) |
+| 43663 | 58 | 723. Sign-up and sign-in, in motion: the owner's twelve picks (2026-12-01) |
+| 43721 | 27 | 724. `/app` and the bare address sent nothing under uvicorn 0.55 (2026-12-01) |
+| 43748 | 31 | 725. "Mix" is "playlist" everywhere a listener reads it (2026-12-01) |
