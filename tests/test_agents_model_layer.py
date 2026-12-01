@@ -420,6 +420,10 @@ def test_nothing_on_the_listener_path_imports_the_model_layer():
         # Egan (§580): /admin/groups' reader, a person's button on an admin
         # page, never a listener's path. His one call goes through the layer.
         "communities.py": {"models"},
+        # Hermione (§707): /admin's "How names are said", an admin's button,
+        # never a listener's path. Its one call a batch goes through the
+        # layer; `names` and `roster` say whether it may read yet.
+        "pronounce_flags.py": {"models", "names", "roster"},
     }
     found = {}
     for p in ROOT.glob("*.py"):

@@ -91,7 +91,10 @@ BREAKING = "breaking"
 FINAL = "final"
 KINDS = (DAILY, BREAKING, FINAL)
 #: Which `push_prefs` column switches each kind.
-SWITCH = {DAILY: "daily", BREAKING: "breaking", FINAL: "finals"}
+SWITCH = {DAILY: "daily", BREAKING: "breaking", FINAL: "finals",
+          # §715: a big move in a followed company is told under the same
+          # switch a big story is - it is one, about something they follow.
+          "move": "breaking"}
 
 #: §562: the daily reminder's time for somebody who chose none and has too
 #: little history to learn one from.
@@ -648,6 +651,10 @@ def message_for(user_id: str, mix_store, now: Optional[float] = None,
     queries, headline = [], ""
     for mix in active:
         for item in mix.items:
+            # A watched topic with nothing new has no episode today (§706):
+            # counting it would announce one that does not exist (§716).
+            if daily_edition.is_quiet(item, now):
+                continue
             query = (daily_edition.prompt_for(item, now) or "").strip()
             if not query or query in queries:
                 continue
@@ -656,8 +663,12 @@ def message_for(user_id: str, mix_store, now: Optional[float] = None,
                 written = episodes.get(query) or {}
                 headline = (written.get("title") or "").strip()
     count = len(queries)
+    if not count:
+        return {"title": "Nothing new on your topics yet",
+                "body": "FAM is watching them, and will have it when there is.",
+                "url": "/?mixes=1", "tag": "fam-daily"}
     where = (f"in {active[0].name}" if len(active) == 1
-             else f"across {_count(len(active), 'mix', 'mixes')}")
+             else f"across {_count(len(active), 'playlist', 'playlists')}")
     if headline:
         rest = count - 1
         body = (f"{headline}, and {_count(rest, 'more', 'more')} {where}." if rest

@@ -119,6 +119,18 @@
    > and leave famous names plain (`pronunciation.PLAIN`). **How to write or
    > edit a pronunciation is the `pronunciation` skill**
    > (`.claude/skills/pronunciation/SKILL.md`) - read it first.
+   > **Current (PROBLEMS.md §707, the owner: "it should not be able to
+   > correct it itself, but should flag the word on the admin page so we can
+   > hear and fix it ourselves"):** a respelling is **flagged, never fixed**
+   > (`pronounce_flags.py`). Code, the heard-back comparison (respelled
+   > against plain) and Hermione, the pronunciation agent, each say which
+   > respellings are worth a listen and why; none of them writes the
+   > lexicon. The admin's ear is the ruling: "Sounds right" retires every
+   > flag on that respelling for good, "Sounds wrong" keeps it under /admin's
+   > "Worth a listen" until it is edited or removed, and a flag, a read and
+   > a verdict all belong to one (name, respelling). Verdicts are what
+   > Hermione is shown and what the recogniser is measured against. Judge by
+   > "In a sentence", never the word alone.
 <!-- rule:op-voice-bank -->
 > **Current (PROBLEMS.md §703, at the owner's direction, 11.27):** the original voice - the recording every worker is built with, shown as "Ian" - is **not part of the bank** ("That was the original voice and should no longer be a part of the app"). The bank is its stored voices only: nothing lists, offers or draws the original. No voice named means the **house voice** (`voice_bank.house_slug`, the bank's oldest), under whose name that audio is kept. The last voice cannot be removed; the built-in recording speaks only while the bank is empty. Wherever "the default voice" is written below, read the house voice.
 > **Current (PROBLEMS.md §702, at the owner's direction, 11.27):** "the voice it was already made in" is asked of the episode the search will be *answered from*, not only its exact key: a reworded search served by a near match (`CACHE_VECTOR`) plays the voice the neighbour's audio is kept in (`app._served_keys`), and a cached episode with no audio kept is voiced in the voice beside its script (`voice_of`) before the listener's standing choice. Only a voice picked for that search (`voice_picked=1`) overrides it.
@@ -170,6 +182,7 @@
    which existed only to measure it. The interface now shows an honest wait
    that names what it is waiting for and counts the seconds.
 <!-- rule:op-myfam -->
+> **Current (PROBLEMS.md §712):** GNews is now spent for Made for you in one place: the watcher asks it about followed subjects, under its own daily ceiling (`rule:watcher`). The live pool still never reads it, and Trending's edition is unchanged.
 > **Current (PROBLEMS.md §669):** the friends rail's ending is a card while the listener follows fewer than three - who to follow and how far to go (`rule:find-friends`) - and the "Find new friends" pill from three on. It is still never strangers' episodes: the card offers people, not tiles.
 > **Current (PROBLEMS.md §499, the owner's 11.3 packet):** one personal exception joins the heard story (§136): a story the listener said "Not interested" to (a tile's ⋯) is not offered to them on Trending or its View more. It removes that one story for that one listener and changes nothing else in the world row's order - no taste, fatigue or engagement reaches it.
 > **Current (PROBLEMS.md §280):** API-Sports is removed; the live pool's sports source is BALLDONTLIE's sweep (`balldontlie_scores.make_signals`). Wherever the text below names API-Sports, read BALLDONTLIE.
@@ -463,6 +476,145 @@
   rail ranks every story the pool holds (`made_for_you_candidates`), not
   only what the shared cap shows.
 
+<!-- rule:mfy-chosen-only -->
+- **Made for you is ranked on the topics a listener chose, and on nothing
+  else** *(PROBLEMS.md §705, the owner 11.30: "Right now it is influenced by
+  a lot different things (what you've listened to, vibed, etc) and not
+  enough by the interests you choose. This should be entirely determined by
+  the interests the user has selected in their bio, and not by any other
+  source")*. `topics.chosen_taste(interests)` is the rail's whole input:
+  `taste` over no events, and a `FamiliarWords` holding only the followed
+  names. `build_feed` and `build_section` (View more) hand
+  `rank_from_history`, `lead_with_interests` and the top-up exactly that.
+  **Off this rail**: every `EVENT_WEIGHT` signal (search, play, finish,
+  skip, pick, share, save, vibe, mix add, and `not_interested` as a
+  weight), the words of what they searched or played (`familiar_words`),
+  where they live (`LOCAL_BOOST`, place words), the crowd's tap rate
+  (`engagement`), the fitted order (`learned_rank`) and the meaning match
+  (`taste_vectors`). **Still applied**, because they remove or rotate a
+  tile and never bring one in: no repeats (`is_repeat`), a tile waved off
+  with Not interested, fatigue for a tile shown and never taken,
+  `ready_first`, freshness, the variety cap, `_far_minor_league`. **Nothing
+  chosen is the cold start**, whatever has been played: `cold` is "no
+  chosen profile and no composed tile", so that listener's rail is headed
+  **Start here** and ordered by the prior (which still leads with their
+  town's question) - never "Made for you" over an order their listening
+  made. This narrows `rule:mfy-field-variety` (its weights no longer reach
+  this rail; its field, variety and far-league rules stand),
+  `rule:op-taste-scoring` (`familiar_words`, the semantic near-match and
+  place no longer vouch for a live story here - a followed subject or name
+  does), `rule:dec-embedding` (the semantic term and `learned_rank` reach
+  the post-episode grid only) and `rule:op-empty-deployment` ("one play
+  retires it" - a chosen topic does, a play does not). The listening
+  profile is unchanged everywhere else: What you missed, Explore New, the
+  post-episode grid, mix recommendations, the profile's ranked interests.
+  Do not let a signal back onto this rail without asking.
+
+<!-- rule:watcher -->
+> **Current (PROBLEMS.md §716, the branch reviewed):** "watched" (`watch.alive`) is stricter than the text below says: a subject is checked only when the copy was read **or a service answered about it** inside the longest gap between looks, and never while one of its stories is unjudged (past the pass's ceiling, in an unanswered batch, or left out of the judge's answer - which is skipped, not kept as a no). Stories are told apart on what their headlines say **besides the subject's name** (`watch._split`). Looks go longest-waiting first, an even share of the day a pass. Quiet topics are left out of today's order, the cover, the counts, the daily reminder, prefetch and a non-owner's copy of a mix; an event's title is set after `_mix_today`. Only let-in accounts' topics are watched.
+> **Current (PROBLEMS.md §715, the owner 11.30: "A follower should hear about smaller moves in their own companies, but should be more clearly alerted about larger moves in the same companies"):** a followed company has two bars of its own. A move of `WATCH_MOVE_PERCENT` (1.5; never above the page's `STORIES_MARKET_MOVE_PERCENT`, 3) is a story **for its followers only** - filed `story_sources.FOLLOWED_ONLY`, which `topics._follows_markets` refuses, so it reaches a rail by naming what they follow and never by a money taste. Every followed company's story carries Tiingo's figure beside its title (`move_line`: "Up 2.1% today"). A move of `WATCH_BIG_MOVE_PERCENT` (6) says "Big move · up 7.5% today" there and, with `PUSH_MOVES`, is told to its followers' phones (`push_stories.note_moves`, kind `move`, under the "breaking" switch): once a company a day, written before it is told, and only within `FRESH_SECONDS` of the sweep that saw it - a notification held by quiet hours is dropped rather than say "today" tomorrow.
+> **Current (PROBLEMS.md §714, the owner 11.30: "Tiingo should be able to support market episodes though"):** Tiingo's prices do what its news could not. A followed subject the spec calls an organisation is looked up once in Tiingo's listing search (`watch.resolve_listings`, five a pass; only a row named for the subject or carrying it as the ticker is taken, `rule:live-facts`; "nothing listed" is believed a week), and its ticker joins the markets sweep's one request (`watch.listings` -> `story_sources.TiingoSignals.watchlist`, at most `WATCH_LISTINGS` 40, most followed first). A move past the sweep's threshold is a market story titled with the name the listener follows, so it leads their rail (`followed_name`). A pass that could only look up tickers marks nothing "checked": no playlist goes quiet on it.
+> **Current (PROBLEMS.md §713, the owner 11.30: "Tiingo does not have news, just ticker prices"):** the Tiingo look described in the next note is removed, with its two settings. The watcher asks GNews and the web search, and reads the copy.
+> **Current (PROBLEMS.md §712, the owner 11.30: "we can definitely utilize GNEWS to fuel more of the dailyfam stories, on top of that Perplexity, Parallel, and Tiingo news should be used to fuel the headlines and directions for these stories"):** step 2 also **asks** (`watch.looks`): GNews `search` for each subject's name, most followed first; Tiingo's news for a subject in money, business or technology or one the spec calls an organisation; and Perplexity and Parallel, taking turns, only for a subject nothing else found anything about. Each has its own requests-a-day ceiling (`WATCH_GNEWS_DAILY` 600, `WATCH_TIINGO_DAILY` 500, `WATCH_SEARCH_DAILY` 100; 0 never asks), its own ledger line beside the Trending bank's, an even share a pass, and a gap before one subject is asked about again (3, 2 and 8 hours). What comes back is headlines, read by the same `_about`, clustering and judge as the copy's; an undated page is never new; a headline is never evidence. A name that may not leave (`sendable`) is asked of nobody. A Tiingo endpoint the plan refuses is not asked again that day. The watcher no longer needs `GDELT=1`: a pass runs while it can read the copy or ask at least one service. This narrows `rule:op-myfam` ("GNews is never spent on" Made for you) and `rule:sweep-on-demand` (these are asked on a clock, for what is followed, whoever is looking) for the watcher only.
+- **The watcher: news about what somebody follows, found as it emerges**
+  *(PROBLEMS.md §706, the owner's board of 11.30: "Is it something that runs
+  in the background and knows when new, relevant information emerges ...
+  This is how it should work and it's not", with Cal Football and its head
+  coach's firing as the example; and of playlists, "random house fire with
+  zero relevance to anyone ... if there is no relevance, then there is no
+  value"; then, of the six steps proposed, "do 1, 2, 3, 5, 6")*. `watch.py`:
+  1. **A spec per subject, once, shared** - its names from the tree in code
+     (`code_spec`), plus one small model call for the people it turns on and
+     the look-alikes to leave out (`enrich`).
+  2. **Detect, free**: every `WATCH_SECONDS` each spec is matched against the
+     last `WATCH_WINDOW_HOURS` of headlines in the GDELT copy
+     (`ExportStore.naming` - a local read, `rule:gdelt-exports`) and the
+     matches clustered; a story needs `WATCH_MIN_OUTLETS` outlets.
+  3. **Judge, one call a pass**: code first - the subject is in the
+     *headline* (`_about`), and the story was neither told nor turned down
+     before (`same_story` over a week) - then the model: about, matters, new,
+     and the tile's title, direction and question. **A no makes nothing; a
+     judge that cannot be asked makes nothing and remembers nothing**, and
+     says so on /api/health (`watch`) and in the pipeline's errors.
+  4. *Not built, on purpose*: nothing is written ahead for the rail. An
+     event is a title and a direction (`rule:rails-edition`'s note).
+  5. **Place**: `topics.watched_events` / `lead_with_events` put a chosen
+     subject's events first on Made for you and its View more, with "Because
+     you follow X", in place of that subject's standing tile; a heard one
+     returns only as "what's new since" once the story kept being reported
+     (`trending_for`, on the event's `last_seen`). A playlist item following
+     the subject plays the event's own question (`daily_edition.prompt_for`)
+     - the key the rail's tile computes, so one script serves both - and an
+     active playlist's is written ahead when the event appears
+     (`app._watch_made`).
+  6. **Quiet says so**: a watched subject with nothing new carries `quiet`
+     and `quiet_since` on its playlist row, is drawn "Nothing new since
+     Tuesday", is not played and is not written by the edition.
+  **It never subtracts availability**: quiet needs a watcher that is
+  demonstrably working for that subject (`watch.alive`: checked within two
+  and a half intervals, judgeable, last model call answered); anything less
+  and the item is its daily episode exactly as before, as it is for a typed
+  question, a bank episode or a whole heading. **A name only a listener
+  typed reaches a model only when somebody following it said yes**
+  (`app._watch_subjects`' `sendable`; `rule:app-review-safety`); FAM's own
+  vocabulary is FAM's. **A title says what the outlets' headlines say
+  happened** - the board's "Cal fires Tosh Lupoi after 1 year" - which
+  narrows `rule:tile-title-angle` ("a signal is never a result") for these
+  tiles only; `stories._safe` still refuses the words of a score or result,
+  and the episode is researched on the tap like any other. Off on staging
+  (`spend_guard.FORCED`), in demo mode, without `GDELT=1`, and with
+  `WATCH=0`. The standing tile ("X: What's New This Week") stays for a
+  subject with no event. Not on the iPhone yet: an older client plays a
+  quiet item's daily words on the tap.
+
+<!-- rule:mfy-topics -->
+- **Made for you stays inside the topics somebody chose, and says so**
+  *(PROBLEMS.md §713, the owner 11.30: "Make sure that made for you is
+  accurately placing episodes within topics (if there is no cal football, it
+  should be able to go to another football story rather than a generic
+  episode). Have story priority ordered effectively based on someone's
+  interests", and, choosing from the list of ideas: the "Follow X?" prompt
+  from listening, the top-up under a different label, and shelves per
+  topic)*. Four things:
+  1. **The subject next door before anything generic.** `topics.chosen_kin`
+     is each chosen subject's own tags and the one subject above them - Cal
+     Football is football, the Celtics the NBA, college football American
+     football - never a root heading, and **one step and no further**
+     (§155's Division II fixture reached an Eagles listener through
+     "American football"; it still cannot). `rank_from_history(kin=)` no
+     longer turns such a live story away as "off subject" (`_kin_tag`);
+     never a `minor_league` fixture, and `_far_minor_league` stands. It is
+     scored like any tile, so the nearer subject ranks first. The ranking
+     keeps the variety cap; what the cap took off comes back in the top-up
+     ahead of every generic tile (`kin_spare`, `theirs`) - more of what they
+     follow beats a tile chosen for nobody, and a second interest keeps its
+     place. **This narrows §155** ("a live story is offered only when it
+     names something they follow") for a chosen subject's nearest heading.
+  2. **The order**: the watcher's events; stories that say a chosen name;
+     the chosen subject's standing tile; everything the chosen profile
+     ranks (nearest subject first); the subject next door the cap held
+     back; and only then the generic top-up. Interests are dealt one at a
+     time in the order they were chosen.
+  3. **A card says why it is there.** `why` ("Because you follow X") as
+     before; `related` ("Related to X") for a story from the subject next
+     door; `filler` (`FILLER_LABEL`, "More to explore") for a tile that only
+     filled the floor - never on the cold start, which is headed Start here.
+     A tile under a heading they chose carries none: it is theirs.
+  4. **A row per topic**: `subject_shelves` gives each chosen subject, in
+     order, a section "More X" (`key` `shelf-...`, `shelf: true`) of what
+     the page does not already show - its events, stories that name it,
+     stories next door - when there are `SHELF_MINIMUM` (2), for at most
+     `SHELF_COUNT` (3) subjects. Sent only when asked (`/api/myfam?shelves=1`,
+     which the web client sends), so an installed client gets the sections
+     it was built for; a shelf has no View more.
+  And **listening may ask, never rank**: `listening_suggestion` names the
+  one unfollowed subject heard in `FOLLOW_ASK_PLAYS` (3) different episodes
+  inside `HALF_LIFE` - a team named, else the deepest tree subject, never a
+  heading - as `follow_ask` on the page; the client asks "Follow X?" with
+  the same card a search uses (`rule:follow-topics`), one question at a
+  time, "Not now" remembered. `rule:mfy-chosen-only` is unchanged by it.
+  Not on the iPhone yet.
+
 <!-- rule:taste-tree -->
 > **Current (PROBLEMS.md §511, the owner 11.9):** an everyday word that is a subject only inside a phrase is **never a node on its own** (`category_seed.NEVER_ALONE`: `lead` and, §512, thirty-seven more - a word a headline uses every day whose subject senses sit on different facets): never minted alone, and a one-word node already grown under it never matches (`CategoryStore.match`), so a deployed tree needs no migration. **§513, the owner 11.9: nor is any grown phrase holding one** ("world record", "power grid", "lead poisoning" - "not important categories to have"): refused at mint and left out of the tree as read (`CategoryStore.reload`; no match, no `get`, not offered by `category_near`), the row kept on disk so taking a word off the list restores them; the seed's own phrases ("super bowl", "world cup", "stock market", "supreme court"; §514 adds "nfl draft", "trade deadline", "salary cap"; §515 "world cup qualifiers", "power outage"; §516 "power grid", "world record"; §517 "nfl trade rumors") and its aliases are exempt, by name - a phrase worth keeping is seeded. `tools/categories_report.py --alone` lists the one-word nodes a deployment grew and every phrase the check leaves out.
 > **Current (PROBLEMS.md §507, the owner 11.9):** a node may also be matched by **another name** (`category_seed.ALIASES`: "lakers", "pga tour", "senate"), answered as the node with its ancestry and never a node itself. The rule for teams holds for aliases: a short name only where it means nothing but the team or subject - no "kings", "eagles", "spurs", "packers", "governor", "shutdown", and no initials another field owns ("atp", "ucl", "mls", "midterms") - and a test holds the everyday phrases out.
@@ -481,6 +633,7 @@
   matches any text holding all its words and the deepest match wins.
 
 <!-- rule:chosen-subjects -->
+> **Current (PROBLEMS.md §720, the owner 11.29: "This is NOT the solution to displaying the topics people are interested in ... This should not be the way to do it on 'made for you' or 'myFAM playlists'"):** the composed tiles ("X: What's New This Week") are off Made for you and its View more (`topics.INTEREST_TILES_ON_RAIL`, False). A chosen subject reaches the rail only as what is held about it - the watcher's events, stories naming it, the subject next door (`rule:mfy-topics`) - then the floor's filler. `interest_topics` is still composed: it decides `cold` (a listener who chose something is never Start here) and an installed client's old `int-` id still plays. The first mix ("My topics") follows each subject by its name, so its daily prompt is today's episode of it, never "what is the latest news on X this week".
 - **What a listener chose reaches Made for you, whatever they chose**
   *(PROBLEMS.md §695, the owner 11.26, relaying a first-week listener: "He's
   a diehard Boston sports fan and hasn't gotten a single Boston sports
@@ -509,6 +662,7 @@
   A listener's own composed tile is a served tile (`_served_tile_query`).
 
 <!-- rule:follow-topics -->
+> **Current (PROBLEMS.md §720, the owner 11.29: "Is it displayed on DailyFAM or myFAM? Can we display live scores? ... can we display stocks that they choose to follow? And then if they click on the score or stock, then it goes into an episode about it"):** `/api/follow/preview` is `topics.follow_preview` - the watcher's events and live stories naming a chosen subject, empty when nothing is held ("Stories about what you follow show up here as they happen."). The strip above the rails (the first tab, shown as DailyFAM) draws each game as a score card - `teams[].card`, read back off `live_line` by `balldontlie_scores.score_card`; a live score older than `topics.SCORE_CARD_MAX_AGE` (30 min) is withheld - and each followed company the watcher resolved a ticker for (`watch.symbol_for`) with the markets sweep's price (`quotes`, `topics.followed_quotes`, only while `live_sources.usable_sweep`). A price card plays the held market story about the company, else `quote_query` under a `quote-<SYMBOL>` id `_served_tile_query` answers from the listener's own subjects. The iPhone draws games only until its build (PARITY.md).
 > **Current (PROBLEMS.md §700, iOS build 13):** all of this is on the iPhone as well - the two-page step (`InterestsView`), the preview row, "Follow this?", "Because you follow X", "Your teams" and the first mix - function for function after the web; the differences are in `ios/FAM/PARITY.md`'s row.
 - **"What topics do you want to follow", and following from inside the
   app** *(PROBLEMS.md §696, the owner 11.26, choosing from the ten designs:
@@ -1021,6 +1175,7 @@ the door. `private` tells the page to say the account is private.
    against their own allowances. Mixes are private by default and appear on the
    profile once made public.
 <!-- rule:op-profile-hub -->
+> **Current (PROBLEMS.md §727, the owner's picks from the round-five deck, reversing §341's grid on your own page):** under your own page's header - unchanged, hero, three numbers, buttons, interests - the Vibes / Playlists tabs and their grid are replaced by two tabs. **Listening** (L1): the ring of your categories with your #1 subject in the middle, minutes, stories heard and day streak, a bar per category; a colour on the ring or a bar opens that category in place (L2: the ring fades but for it, the middle shows its share, a card lists its subjects). **Rankings** (R2): top N% of everyone on FAM and of the people you follow, a rank in each category you listen to, and your closest taste match among the people you follow. Week / Month (30 days) / All time on both. `GET /api/profile/stats` (`profile_stats.py`) answers for the session's listener only - what somebody listened to is theirs (`op-friend-profile`) - and leaves followed listeners in private mode, blocked or suspended out of every comparison and match. A story is a heard listen (§433); minutes are measured from the player's progress reports into `listen_time` from §727 on, never estimated; a rank needs a field of `MIN_FIELD`. The header's vibes number opens My Vibe and its playlists number myFAM's playlists, since the grid they turned is gone. A friend's page keeps its Vibes / Playlists tiles (§345).
 > **Current (PROBLEMS.md §662, the owner's 11.19 note, reversing "a Topic screen behind every interest chip"):** an interest pill on a profile - your own, a friend's, a chat's header - is a label, not a door: tapping it opens nothing (`<span class="yf-chip label">`, no onclick). The Topic screen stays for the places that still open it.
 > **Current (PROBLEMS.md §345):** a friend's page (`screen-person`) takes the same layout - hero over the gold wash with how you stand under the handle, three numbers (friends scrolls to their friends list only when you may see it), Message and Follow centred, the interests line, and Vibes / Mixes tabs over the same grid of picture tiles (`showPersonShelf`; `/api/person` gives each vibe and mix a `thumb`); a mix tile carries the (+). Their friends list and the "only what they chose to share" note stay below.
 > **Current (PROBLEMS.md §341, the owner's pick from the ten-layout deck):** your own YourFAM page is a hero - your picture large and centred over a gold wash, name, then place · handle - then three numbers (friends, vibes, mixes; friends opens the Friends page, the other two turn the grid), Edit profile and Saved for Later, the interests line, and **Vibes / Mixes** tabs over a three-across grid of picture tiles (`showProfileShelf`; each vibe and mix carries the player's picture as `thumb` from `/api/profile`, a mix's own cover first). The Messages card, the "Your shelf" count tiles, the "View Your FAM" pill and YourFAM's "Find new friends" pill are gone: Messages is a tab, and the friends number opens the Friends page, which carries Invite new users. myFAM's friends rail keeps its Find new friends pill.
@@ -1154,6 +1309,7 @@ the door. `private` tells the page to say the account is private.
    is a real argument for making them the prominent buttons in the app.
 
 <!-- rule:mix-dormancy -->
+> **Current (PROBLEMS.md §706):** an active mix is still written ahead - the owner, 11.30: "continue to write the scripts for episodes on playlists that have been listened to in the last 48 hours" - except a watched topic with nothing new, which is not written and not played (`rule:watcher`); a topic with an event is written under the event's question.
 - **A dormant mix is not written every morning** *(PROBLEMS.md §359, at the
   owner's direction).* A mix nobody has played, made or edited in
   `DAILY_EDITION_ACTIVE_HOURS` (48) is skipped by the edition
@@ -1169,6 +1325,7 @@ the door. `private` tells the page to say the account is private.
   active again. The edition's ceilings are lifted (0, settable), and its
   report counts `dormant_mixes`. `0` hours writes every mix, as before.
 <!-- rule:mix-listen-time -->
+> **Current (PROBLEMS.md §715):** a fourth thing is told, under the "breaking" switch: a big move in a company somebody follows (`rule:watcher`'s note) - once a day a company, written first, never held past its freshness.
 > **Current (PROBLEMS.md §696, the owner 11.26):** the daily reminder's title names the first followed subject an active mix holds ("Boston Celtics: your myFAM is ready"); with none it is "Your myFAM is ready" as before - see `follow-topics`.
 > **Current (PROBLEMS.md §562, at the owner's direction, 11.12):** the phone
 > is told three things, each once, and each only once what it opens is
@@ -1195,8 +1352,8 @@ the door. `private` tells the page to say the account is private.
 >   Send in `/admin/push`**, offered only for the one story past
 >   `PUSH_BREAKING_EVERYONE_OUTLETS` and `PUSH_BREAKING_RATIO` times the next.
 > - **Followed finals** - a game the sports sweep saw end, to whoever follows
->   a team in it, "<score> · Final - the recap is ready". Since §563 the sweep
->   also runs for those followers' own teams' games with nobody drawing myFAM
+>   a team in it, "<score> · Final - the recap is ready". Since §709 the sweep
+>   watches every game in its leagues while it is on, whoever is looking
 >   (rule:sweep-on-demand); nothing in the push path asks BALLDONTLIE itself.
 > - **Quiet hours 22:00-08:00** in the listener's zone hold the two story
 >   kinds; a breaking story goes at 08:00 only if the detector still saw it in

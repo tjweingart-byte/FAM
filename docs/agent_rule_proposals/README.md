@@ -7,7 +7,12 @@ file, until the owner signs it. Nothing reads this folder at run time.
 
 ## Waiting now
 
-Nothing. Manifest version 9 - `egan.md`, a new agent, Egan (§580-§583) -
+Nothing. Manifest version 10 - `hermione.md`, a new agent, Hermione
+(§707) - was signed on 2026-11-30 on the owner's MacBook Air with
+`tools/sign_rulebooks.py` and uploaded with the book; the session verified
+it, registered it and deleted the proposal (§708).
+
+Before that: manifest version 9 - `egan.md`, a new agent, Egan (§580-§583) -
 was signed on 2026-11-13 on the owner's MacBook Air with
 `tools/sign_rulebooks.py` and uploaded with the book; the session verified
 it, registered him and deleted the proposal (§583).

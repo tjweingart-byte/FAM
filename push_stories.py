@@ -33,10 +33,9 @@ A followed final (`final`)
 A game in a followed team's league that the sports sweep saw end
 (`balldontlie_scores`, a `stories` story with `live_status == final`): the
 people who follow a team in it are told "<score> · Final - the recap is
-ready". The sweep (§191) runs while somebody drew myFAM recently **or**, at
-the owner's direction (§562), while a game naming a team followed by somebody
-with finals on is under way: `publish_finals_followed` hands it those names.
-Nothing here asks BALLDONTLIE anything itself.
+ready". The sweep watches every game in its leagues while it is on (§709),
+so a followed team's final is seen whoever is looking. Nothing here asks
+BALLDONTLIE anything itself.
 
 Both kinds wait out the listener's quiet hours (`push.in_quiet_hours`) and go
 in the morning if still current: a breaking story while the detector saw it
@@ -62,6 +61,9 @@ log = logging.getLogger("fam.push.stories")
 
 BREAKING = "breaking"
 FINAL = "final"
+#: A big move in a company somebody follows (§715). Not a third switch:
+#: `push.SWITCH` files it under "breaking".
+MOVE = "move"
 
 #: A breaking story the followed bar caught: told to followers only.
 WATCHING = "watching"
@@ -291,6 +293,16 @@ class StoryStore:
                               WATCHING, now, now, line[:200]))
             return cur.rowcount == 1
 
+    def note_move(self, story_id: str, subject: str, query: str, line: str,
+                  day: str, now: float) -> bool:
+        """A big move the markets sweep saw. True the first time that day."""
+        with self._lock, self._connect() as db:
+            cur = db.execute(f"INSERT OR IGNORE INTO push_stories ({self._COLUMNS}) VALUES "
+                             "(?, ?, ?, ?, '[]', 0, 0, ?, ?, ?, 0, 0, '', ?, '')",
+                             (f"m-{day}-{story_id[:48]}", MOVE, subject[:300],
+                              query[:400], WATCHING, now, now, line[:200]))
+            return cur.rowcount == 1
+
     def decide(self, story_id: str, status: str, now: float) -> Optional[dict]:
         if status not in (APPROVED, DISMISSED):
             raise ValueError("A story is approved or dismissed.")
@@ -324,7 +336,6 @@ def reset(story_store: Optional[StoryStore] = None) -> None:
     global _STORE, _LAST_DETECT
     _STORE = story_store
     _LAST_DETECT = 0.0
-    _LAST_FOLLOWED[0] = 0.0
 
 
 # --------------------------------------------------------------------------
@@ -412,6 +423,48 @@ def note_finals(now: Optional[float] = None, pool=None) -> int:
     return n
 
 
+def note_moves(now: Optional[float] = None, pool=None) -> int:
+    """Every big move in a followed company the markets sweep put in the
+    story pool, noted once a day (§715, the owner: a follower "should be
+    more clearly alerted about larger moves in the same companies"). Big is
+    `WATCH_BIG_MOVE_PERCENT`, read off the story's own line
+    (`story_sources.move_of`); only a company somebody follows carries one."""
+    import stories
+    import story_sources
+    s = _settings()
+    if not s.push_moves or float(s.watch_big_move_percent) <= 0:
+        return 0
+    now = time.time() if now is None else now
+    try:
+        pool = stories.pool() if pool is None else pool
+        held = list(pool.stories)
+    except Exception:  # noqa: BLE001 - an unreadable pool tells nobody
+        return 0
+    day = time.strftime("%Y%m%d", time.gmtime(now))
+    # Once a company in twenty hours, not once a UTC date: a move seen at
+    # 23:50 and again at 00:10 is one move (§716).
+    told = {row.get("subject") for row in store().recent(now - 20 * 3600, MOVE)}
+    n = 0
+    for story in held:
+        if story.domain != stories.MARKETS or not (story.query or "").strip():
+            continue
+        if (story.subject or story.title) in told:
+            continue
+        change = story_sources.move_of(story.live_line)
+        if abs(change) < float(s.watch_big_move_percent):
+            continue
+        # Only while the figure is this sweep's: "today" must be today.
+        if now - float(story.live_as_of or 0) > FRESH_SECONDS:
+            continue
+        subject = story.subject or story.title
+        way = "up" if change >= 0 else "down"
+        if store().note_move(story.id, subject, story.query,
+                             f"{subject} is {way} {abs(change):.1f}% today",
+                             day, now):
+            n += 1
+    return n
+
+
 # --------------------------------------------------------------------------
 # Writing, then telling
 # --------------------------------------------------------------------------
@@ -428,6 +481,10 @@ def message_for(row: dict) -> dict:
     url = "/?" + urlencode({"listen": row["query"], "title": title})
     minutes = config.BROWSE_MINUTES
     shown = f"{minutes:g}"
+    if row["kind"] == MOVE:
+        return {"title": row.get("line") or title,
+                "body": f"Hear why on FAM, {shown} min.",
+                "url": url, "tag": f"fam-{row['id']}"}
     if row["kind"] == FINAL:
         line = (row.get("line") or "").replace("Final · ", "").strip()
         return {"title": f"{line} · Final" if line else "Final",
@@ -478,6 +535,8 @@ def audience(row: dict, users: list, push_store, follows_of, now: float) -> list
         everyone = False
     if row["kind"] == BREAKING and not everyone and now - row["last_seen"] > FRESH_SECONDS:
         return []  # no longer big; whoever quiet hours held misses it
+    if row["kind"] == MOVE and now - row["first_seen"] > FRESH_SECONDS:
+        return []  # "today" has passed: a held one is not sent stale
     text = text_of(row)
     for user_id in users:
         prefs = push_store.prefs(user_id)
@@ -508,6 +567,7 @@ async def tick(push_store, follows_of, allowed=None, generator=None, cache=None,
         except Exception:  # noqa: BLE001 - a bad read never stops the finals
             log.exception("push: breaking detector failed")
     note_finals(now)
+    note_moves(now)
     users = [u for u in push_store.subscribers() if allowed is None or allowed(u)]
     names: dict = {}
 
@@ -519,7 +579,6 @@ async def tick(push_store, follows_of, allowed=None, generator=None, cache=None,
                 names[user_id] = []
         return names[user_id]
 
-    publish_finals_followed(users, push_store, named, now)
     if not users:
         return []
 
@@ -543,30 +602,6 @@ async def tick(push_store, follows_of, allowed=None, generator=None, cache=None,
     if sent:
         log.info("push: story notifications sent: %s", sent)
     return sent
-
-
-#: How often the names followed by people with finals on are handed to the
-#: sports sweep (§562). Well inside `stories.FINALS_FOLLOWED_SECONDS`.
-FOLLOWED_SECONDS = 5 * 60
-_LAST_FOLLOWED = [0.0]
-
-
-def publish_finals_followed(users: list, push_store, named, now: float) -> tuple:
-    """§562, the owner: "sweep scores for followers with finals on". The
-    teams followed by everybody here who can be told and has finals on,
-    handed to `stories` for the sports sweep to count as demand. Only what
-    they chose (`named`), and nothing when finals are off on the server."""
-    import stories
-    if now - _LAST_FOLLOWED[0] < FOLLOWED_SECONDS and _LAST_FOLLOWED[0] <= now:
-        return stories.finals_followed(now)
-    _LAST_FOLLOWED[0] = now
-    wanted: set = set()
-    if _settings().push_finals:
-        for user_id in users:
-            if push_store.prefs(user_id)["finals"]:
-                wanted.update(named(user_id))
-    stories.note_finals_followed(wanted, now)
-    return stories.finals_followed(now)
 
 
 def admin_list(push_store, now: Optional[float] = None) -> list:

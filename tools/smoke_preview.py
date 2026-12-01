@@ -207,10 +207,12 @@ def main() -> int:
             body = page.text_content("#introPageInterests") or ""
             for word in ("limit", "up to six", "at most"):
                 assert word not in body.lower(), f"the page still mentions a cap: {word!r}"
-            # And the Made for you row is built as they choose (§696).
-            page.wait_for_function(
-                "document.querySelectorAll('#followPreview .fw-tile').length === 7",
-                timeout=5000)
+            # And the Made for you row is asked as they choose (§696): what
+            # is held about them, no composed tile (§720) - the fixture
+            # holds no stories, so it says so.
+            page.wait_for_selector("#followPreview .fw-preview-note", timeout=5000)
+            assert not page.query_selector("#followPreview .fw-tile"), \
+                "the preview row still draws a composed tile"
             assert not page.eval_on_selector("#followPreview", "e => e.hidden")
             # Interests is the last step now - the language page is gone
             # (§100), so this button finishes the run rather than chaining on
@@ -1131,7 +1133,7 @@ def main() -> int:
             assert page.eval_on_selector_all("#personBody .yf-interests .yf-chips-line .yf-chip",
                                              "e => e.length") >= 1, \
                 "no interest line on a friend's profile"
-            assert "mixes" in body.lower(), "no mixes tab on their profile"
+            assert "playlists" in body.lower(), "no playlists tab on their profile"
             # Message is the primary action and opens the chat with them.
             page.evaluate("document.querySelector('#personBody .yf-btn.gold').click()")
             page.wait_for_selector("#screen-thread.active", timeout=8000)
@@ -3205,13 +3207,11 @@ def main() -> int:
                          roll: document.querySelectorAll('#profileBody .motion-roll').length > 0 }; }""")
             assert rolled == {"same": True, "roll": True}, f"a changed count did not roll in place: {rolled}"
             page.wait_for_timeout(500)
-            # Vibes | Mixes: one underline, the grid nudged as a copy.
-            shelf = page.evaluate("""() => { showProfileShelf('mixes');
-                return { bar: document.querySelector('#screen-profile .yf-tabs').classList.contains('mixes'),
-                         copy: document.querySelectorAll('.motion-panel').length }; }""")
-            assert shelf == {"bar": True, "copy": 1}, f"the shelf did not slide: {shelf}"
-            page.wait_for_timeout(400)
-            page.evaluate("showProfileShelf('vibes')")
+            # Listening | Rankings (§727): one underline, slid by the bar's class.
+            shelf = page.evaluate("""() => { showProfileStats('rankings');
+                return document.querySelector('#screen-profile .yf-tabs').classList.contains('mixes'); }""")
+            assert shelf, "the underline did not slide to Rankings"
+            page.evaluate("showProfileStats('listening')")
             page.wait_for_timeout(400)
             # Follow: a transform, never a width; the tick in its markup.
             follow = page.evaluate("""() => { var row = document.createElement('div');
@@ -3974,7 +3974,7 @@ def main() -> int:
             assert page.is_visible("#dailyResults") and not page.is_visible("#mixList"), \
                 "tapping the search bar did not swap the mixes for results"
             if not page.evaluate("publicResults.length"):
-                assert "No public mixes yet" in page.inner_text("#dailyResults"), \
+                assert "No public playlists yet" in page.inner_text("#dailyResults"), \
                     page.inner_text("#dailyResults")[:200]
                 page.click("#dailySearchX")
                 return
@@ -4054,7 +4054,7 @@ def main() -> int:
                 confirm.click()
             page.wait_for_selector("#shareOverlay.active #shareTargets .sh-target",
                                    timeout=8000)
-            assert page.text_content("#shareTitle").strip() == "Share this mix"
+            assert page.text_content("#shareTitle").strip() == "Share this playlist"
             # Every destination the server has: eleven since Reddit and
             # Threads joined (§558).
             assert len(page.query_selector_all("#shareTargets .sh-target")) == 11
@@ -4134,28 +4134,51 @@ def main() -> int:
             page.wait_for_timeout(1200)
             assert page.eval_on_selector(".screen.active", "e => e.id") == "screen-profile"
             assert page.query_selector("#screen-profile .yf-name"), "no identity block"
-            # The hero, three numbers, then Vibes and Mixes as tiles (§341).
+            # The hero, three numbers, then Listening and Rankings (§727).
             assert page.query_selector("#screen-profile .yf-hero .yf-photo"), "no hero picture"
             labels = page.eval_on_selector_all(
                 "#screen-profile .yf-stat", "e => e.map(x => x.textContent.replace(/[0-9]/g, '').trim())")
             assert len(labels) == 3 and labels[0].startswith("friend") \
-                and labels[1].startswith("vibe") and labels[2].startswith("mix"), \
-                f"the numbers are not friends, vibes and mixes: {labels}"
+                and labels[1].startswith("vibe") and labels[2].startswith("playlist"), \
+                f"the numbers are not friends, vibes and playlists: {labels}"
             assert page.eval_on_selector_all("#screen-profile .yf-tab",
                                              "e => e.map(x => x.textContent.trim())") \
-                == ["Vibes", "Mixes"], "the shelf tabs are not Vibes and Mixes"
-            assert page.query_selector("#screen-profile .yf-tab.on[data-shelf='vibes']"), \
-                "the grid does not open on Vibes"
-            assert page.query_selector("#yfGrid .yf-pic, #yfGrid .pf-empty"), \
-                "the vibes grid drew nothing, not even its empty line"
-            page.evaluate("showProfileShelf('mixes')")
-            assert page.query_selector("#screen-profile .yf-tab.on[data-shelf='mixes']")
-            assert page.query_selector("#yfGrid .yf-pic, #yfGrid .pf-empty"), \
-                "the mixes grid drew nothing, not even its empty line"
-            page.evaluate("showProfileShelf('vibes')")
-            assert page.eval_on_selector(
-                "#yfGrid", "e => getComputedStyle(e).gridTemplateColumns.split(' ').length") == 3, \
-                "the tiles are not three across"
+                == ["Listening", "Rankings"], "the tabs are not Listening and Rankings"
+            assert page.query_selector("#screen-profile .yf-tab.on[data-shelf='listening']"), \
+                "the page does not open on Listening"
+            assert not page.query_selector("#yfGrid"), "the own-page grid is back"
+            page.wait_for_selector("#yfStats .ps-seg", timeout=4000)
+            page.wait_for_timeout(600)
+            # The fixture listens, so the ring, the numbers and the bars draw;
+            # a colour on the ring opens that category (L2) and the middle
+            # closes it again.
+            assert page.query_selector("#yfStats .ps-ring svg .ps-arc"), "no ring"
+            assert len(page.query_selector_all("#yfStats .ps-num")) == 3, "not three numbers"
+            assert page.query_selector_all("#yfStats .ps-row"), "no category bars"
+            page.evaluate("document.querySelector('#yfStats .ps-arc').dispatchEvent(new MouseEvent('click', {bubbles:true}))")
+            page.wait_for_timeout(200)
+            assert page.query_selector("#yfStats .ps-chip.on"), "a ring colour did not open its category"
+            assert page.query_selector("#yfStats .ps-card .ps-sub"), "the category card lists no subjects"
+            page.evaluate("document.querySelector('#yfStats .ps-ring-mid').click()")
+            page.wait_for_timeout(200)
+            assert page.query_selector("#yfStats .ps-rows"), "the middle did not close the category"
+            page.evaluate("showProfileStats('rankings')")
+            page.wait_for_timeout(200)
+            # The fixture ranks against a field of 1,200; the live build has
+            # one listener in its database, under `MIN_FIELD`, so the honest
+            # line is that there are not enough listeners to rank yet.
+            if "live" not in target.name:
+                assert page.query_selector("#yfStats .ps-big"), "Rankings drew no overall rank"
+            else:
+                head = page.inner_text("#yfStats .ps-rank-head")
+                assert page.query_selector("#yfStats .ps-big") or "Not enough listeners" in head \
+                    or "you are ranked here" in head, f"Rankings drew no overall line: {head!r}"
+            assert page.query_selector_all("#yfStats .ps-crk"), "Rankings drew no category ranks"
+            assert page.query_selector("#yfStats .ps-match"), "Rankings drew no taste match"
+            page.evaluate("setProfileStatPeriod('week')")
+            page.wait_for_timeout(600)
+            assert page.query_selector("#yfStats .ps-seg button.on").text_content().strip() == "Week"
+            page.evaluate("setProfileStatPeriod('month'); showProfileStats('listening')")
             # The faces stay at DailyFAM's top (10.11 packet).
             assert not page.query_selector("#screen-profile .yf-friends"), \
                 "the faces row is still on YourFAM"
@@ -5300,6 +5323,23 @@ def main() -> int:
                 "a followed topic's card does not say why it is there"
             strip = page.text_content("#myfamFeed .team-strip") or ""
             assert "Boston Celtics vs New York Knicks" in strip and "102" in strip, strip
+            # §720: a game as a score card, and a followed company's price.
+            page.evaluate("""
+                myFamTeams = [{ id: 'st-game2', title: 'Boston Celtics vs New York Knicks',
+                                query: 'celtics knicks', tags: ['sports'],
+                                card: { state: 'live', home: 'Boston Celtics', away: 'New York Knicks',
+                                        home_score: 7, away_score: 38, detail: 'the 3rd quarter',
+                                        starts_utc: '' } }];
+                myFamQuotes = [{ id: 'quote-NVDA', symbol: 'NVDA', name: 'Nvidia', price: 182.4,
+                                 change: -2.13, open: true, as_of: Date.now() / 1000,
+                                 title: 'Nvidia stock today', query: 'what is moving Nvidia stock today',
+                                 tags: ['money'] }];
+                renderMyFamFeed([{ key: 'from_history', title: 'Made for you', topics: [first] }]);
+            """.replace("[first]", "[railTiles.from_history[0] || railTiles.world_trending[0]]"))
+            strip = page.text_content("#myfamFeed .team-strip") or ""
+            for said in ("Your teams and stocks", "Live", "38", "NVDA", "182.40", "2.13%"):
+                assert said in strip, (said, strip)
+            page.evaluate("myFamQuotes = []")
             page.evaluate("myFamTeams = []; loadMyFamFeed()")
             page.wait_for_timeout(600)
 

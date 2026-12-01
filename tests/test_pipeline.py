@@ -883,16 +883,18 @@ def test_the_prompt_says_the_episode_closes():
 def test_the_next_line_is_a_prediction_the_script_never_hints_at():
     """Go Deeper still needs a suggestion; the episode just stops supplying it.
 
-    It is now read off what the episode covered - the likeliest next question,
-    not the most obscure one - and the script is explicitly barred from
-    gesturing at it, which is what the listener was hearing as a tease.
+    It is read off what the episode covered and the script is explicitly
+    barred from gesturing at it, which is what the listener was hearing as a
+    tease. Since §710 (the owner) it is the way down - a narrower thing the
+    episode touched in passing - not the likeliest next question, which
+    usually led back across the same ground.
     """
     from script_generator import SYSTEM_PROMPT
 
     assert "<<NEXT:" in SYSTEM_PROMPT
     assert "This is a *prediction*, not a promise" in SYSTEM_PROMPT
     assert "must not gesture at it" in SYSTEM_PROMPT
-    assert "Not the most obscure follow-up, the most likely one." in SYSTEM_PROMPT
+    assert "way down, not the way across" in SYSTEM_PROMPT
     assert "never spoken" in SYSTEM_PROMPT
 
 

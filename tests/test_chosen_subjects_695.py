@@ -109,7 +109,9 @@ def test_every_boston_game_is_on_the_rail(log):
     assert set(titles) == {s.title for s in BOSTON}
 
 
-def test_with_no_game_on_the_first_open_is_still_theirs(log):
+def test_with_no_game_on_the_first_open_is_still_theirs(log, monkeypatch):
+    # The composed tile, behind the switch §720 turned off.
+    monkeypatch.setattr(T, "INTEREST_TILES_ON_RAIL", True)
     feed, titles = rail(log, ("Boston sports",))
     assert feed["taste_source"] == "taste"
     assert titles == [f"{team}: What's New This Week" for team in
@@ -121,7 +123,9 @@ def test_with_no_game_on_the_first_open_is_still_theirs(log):
 
 @pytest.mark.parametrize("typed", ["Taylor Swift", "Tesla", "Bitcoin",
                                    "Arsenal", "China", "running"])
-def test_an_interest_the_vocabulary_cannot_place_still_counts(log, typed):
+def test_an_interest_the_vocabulary_cannot_place_still_counts(log, typed, monkeypatch):
+    # The composed tile, behind the switch §720 turned off.
+    monkeypatch.setattr(T, "INTEREST_TILES_ON_RAIL", True)
     feed, titles = rail(log, (typed,))
     assert feed["taste_source"] == "taste"
     assert titles[0].lower() == f"{typed.lower()}: what's new this week"
@@ -166,11 +170,21 @@ def test_a_composed_tile_claims_nothing(log):
 def test_one_followed_name_is_capped(log):
     stories.seed([story(f"NFL story number {w}", ("sports",))
                   for w in ("one", "two", "three", "four")])
-    _feed, titles = rail(log, ("nfl",))
-    assert sum("NFL story" in t for t in titles) <= T.MAX_PER_FACET
+    _feed, titles = rail(log, ("nfl", "money"))
+    assert sum("NFL story" in t for t in titles[:3]) <= T.MAX_PER_FACET
+    # Since §713 a third comes back only in place of a tile chosen for
+    # nobody: with nothing else of theirs to show, more of what they follow
+    # beats filler. `floors={}` is the ranking alone, and the cap holds.
+    feed = T.build_feed(log, "me", has_account=True, country="US",
+                        interests=("nfl",), floors={})
+    ranked = [t["title"] for s in feed["sections"] if s["key"] == "from_history"
+              for t in s["topics"]]
+    assert sum("NFL story" in t for t in ranked) <= T.MAX_PER_FACET
 
 
-def test_once_they_listen_half_the_rail_is_the_rankings(log):
+def test_once_they_listen_half_the_rail_is_the_rankings(log, monkeypatch):
+    # The composed tile, behind the switch §720 turned off.
+    monkeypatch.setattr(T, "INTEREST_TILES_ON_RAIL", True)
     now = time.time()
     tags = T.tags_for_text("how are chips made")
     log.record(T.Event("me", "complete", "", "how are chips made", tags,
@@ -181,8 +195,32 @@ def test_once_they_listen_half_the_rail_is_the_rankings(log):
     assert len(titles) == T.SECTION_SIZE
 
 
-def test_view_more_leads_with_every_chosen_subject(log):
+def test_view_more_leads_with_every_chosen_subject(log, monkeypatch):
+    # The composed tile, behind the switch §720 turned off.
+    monkeypatch.setattr(T, "INTEREST_TILES_ON_RAIL", True)
     section = T.build_section(log, "me", "from_history", has_account=True,
                               country="US", interests=("Boston sports",))
     titles = [t["title"] for t in section["topics"]]
     assert all("What's New This Week" in t for t in titles[:4])
+
+
+# --- §720: the composed tile is off the rail --------------------------------
+
+def test_no_whats_new_this_week_tile_reaches_made_for_you(log):
+    """The owner, 11.29: "This is NOT the solution to displaying the topics
+    people are interested in". A chosen subject still makes the rail theirs
+    (never Start here), but by what is held about it, not a standing tile."""
+    assert T.INTEREST_TILES_ON_RAIL is False
+    for chosen in (("Boston sports",), ("Taylor Swift",), ("Lakers", "Los Angeles Dodgers")):
+        feed, titles = rail(log, chosen)
+        assert feed["taste_source"] == "taste"
+        assert not any("What's New This Week" in t for t in titles), titles
+        section = T.build_section(log, "me", "from_history", has_account=True,
+                                  country="US", interests=chosen)
+        assert not any("What's New This Week" in t["title"] for t in section["topics"])
+
+
+def test_a_story_naming_the_subject_still_leads(log):
+    stories.seed(BOSTON)
+    _feed, titles = rail(log, ("Boston sports",))
+    assert set(titles) == {s.title for s in BOSTON}

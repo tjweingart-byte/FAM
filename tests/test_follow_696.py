@@ -124,7 +124,9 @@ def test_the_briefs_subject_never_opens_a_track():
 
 # --- the feed --------------------------------------------------------------
 
-def test_a_card_says_which_followed_topic_it_is_there_for(tree, tmp_path):
+def test_a_card_says_which_followed_topic_it_is_there_for(tree, tmp_path, monkeypatch):
+    # The composed tile, behind the switch §720 turned off.
+    monkeypatch.setattr(T, "INTEREST_TILES_ON_RAIL", True)
     stories.seed([game("Boston Celtics", "New York Knicks")])
     log = T.EventStore(str(tmp_path / "e.db"))
     feed = T.build_feed(log, "me", has_account=True, country="US",
@@ -186,8 +188,9 @@ def test_the_tree_and_the_preview_are_apis(client):
     assert len(worlds) == 8 and worlds[0]["subtopics"]
     tiles = client.post("/api/follow/preview", json={
         "interests": ["sports"], "topics": ["Boston Celtics", "Taylor Swift"]}).json()["topics"]
-    assert [t["title"] for t in tiles] == ["Boston Celtics: What's New This Week",
-                                           "Taylor Swift: What's New This Week"]
+    # §720: what the rail leads with - nothing composed, and nothing held
+    # about either subject here, so the step says so.
+    assert tiles == []
 
 
 def test_following_from_inside_the_app(client):
@@ -333,3 +336,24 @@ def test_a_preview_of_an_unknown_heading_is_refused_not_broken(client):
 def test_follow_this_is_kept_with_whose_it_is():
     assert "kept.who === (AUTH.user_id" in _fn("followAskState")
     assert 'localStorage.removeItem("fam.followAsk")' in _fn("forgetOfflineCopies")
+
+
+def test_the_first_mix_follows_each_subject_by_name(client):
+    """§720: a playlist item is the subject itself, so its daily prompt is
+    today's episode of it - never "what is the latest news on X this week"."""
+    client.post("/api/preferences", json={"topics": ["Boston Celtics"]})
+    made = client.post("/api/follow/mix").json()["mix"]
+    owner = client.get("/api/auth/me").json()["user_id"]
+    item = appmod.MIXES.get(owner, made["id"]).items[0]
+    assert item.query == "Boston Celtics"
+    assert "this week" not in M.prompt_for(item).lower()
+
+
+def test_the_preview_shows_a_held_story_about_a_chosen_subject(client):
+    stories.seed([game("Boston Celtics", "New York Knicks")])
+    try:
+        tiles = client.post("/api/follow/preview", json={
+            "interests": [], "topics": ["Boston Celtics"]}).json()["topics"]
+        assert [t["title"] for t in tiles] == ["Boston Celtics vs New York Knicks"]
+    finally:
+        stories.seed([])

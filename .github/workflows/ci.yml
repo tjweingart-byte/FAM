@@ -15,6 +15,10 @@ concurrency:
 jobs:
   test:
     runs-on: ubuntu-latest
+    # §729: a run takes about an hour. Without a limit a hung job holds its
+    # runner for GitHub's default six hours, and ten of them left Main's run
+    # queued behind every branch's.
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
 
@@ -113,6 +117,10 @@ jobs:
   # that read a store's SQLite file are marked `sqlite_file` and skip here.
   postgres:
     runs-on: ubuntu-latest
+    # §729: a run takes about an hour. Without a limit a hung job holds its
+    # runner for GitHub's default six hours, and ten of them left Main's run
+    # queued behind every branch's.
+    timeout-minutes: 120
     services:
       postgres:
         image: postgres:16

@@ -197,6 +197,9 @@ class MixSource:
         import daily_edition
         for mix in self.store.list_for_user(listener):
             for item in getattr(mix, "items", []):
+                # Nothing is warmed for a topic with no episode today (§716).
+                if daily_edition.is_quiet(item):
+                    continue
                 custom = bool(getattr(item, "custom", False))
                 out.append(Candidate(
                     # The words a tap on it will send - for a followed or
@@ -208,7 +211,7 @@ class MixSource:
                     minutes=daily_edition.minutes(),
                     pinned_length=True,
                     source=self.name,
-                    reason=f"in their {mix.name!r} mix"
+                    reason=f"in their {mix.name!r} playlist"
                            + (" (typed, so shared with nobody)" if custom else ""),
                     topic_id="" if custom or getattr(item, "follow", False) else item.id,
                     weight=1.0 if custom else 2.0,

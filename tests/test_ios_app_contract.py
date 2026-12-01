@@ -128,8 +128,17 @@ def test_rails_and_tiles_decode():
     # tile that is there for a followed topic; the app decodes it leniently.
     assert 'tile["why"] = label' in inspect.getsource(topics_mod)
     added = added | {"why"}
+    # `related` / `filler` likewise, on a Made-for-you tile only (§713);
+    # `card` on a followed team's game alone (§720, `topics.score_cards`).
+    topics_source = inspect.getsource(topics_mod)
+    assert 'tile["related"] = related' in topics_source
+    assert 'tile["filler"] = FILLER_LABEL' in topics_source
+    assert 'd["card"] = card' in topics_source
+    added = added | {"related", "filler", "card"}
     assert _fields("Tile") - added <= set(tile), sorted(_fields("Tile") - added - set(tile))
-    assert _fields("Rail") <= {"key", "title", "topics", "empty_reason", "has_circle"}
+    # `shelf` is on a followed topic's own row alone (§713, `shelves=1`).
+    assert '"shelf": True' in topics_source
+    assert _fields("Rail") <= {"key", "title", "topics", "empty_reason", "has_circle", "shelf"}
 
 
 def test_rails_answer_has_sections(monkeypatch):
@@ -138,8 +147,9 @@ def test_rails_answer_has_sections(monkeypatch):
                                       headers={"X-FAM-Client": "ios/1.0.0+2"}).json()
     assert "sections" in page
     for section in page["sections"]:
-        # `has_circle` is the friends rail's alone.
-        assert _fields("Rail") - {"has_circle"} <= set(section), section.keys()
+        # `has_circle` is the friends rail's alone; `shelf` a followed
+        # topic's "More X" row's alone (§713, `topics.feed`).
+        assert _fields("Rail") - {"has_circle", "shelf"} <= set(section), section.keys()
 
 
 def test_the_browse_length_is_the_servers():
@@ -808,7 +818,7 @@ def test_links_for_somebody_signed_out_or_with_a_dead_share_584():
     """`/j/` signed out is the web's sheet; a dead `/s/` for a member is the
     listen page's expired state; a phone drawn ahead waits for `/api/auth/me`."""
     web = (ROOT / "static" / "index.html").read_text()
-    words = "You’ve been invited to a joint mix. Sign up or log in to add topics to it."
+    words = "You’ve been invited to a joint playlist. Sign up or log in to add topics to it."
     assert words in web
     door = _swift("Views", "FrontDoor.swift")
     assert words.replace("’", "\\u{2019}") in door
@@ -1163,7 +1173,8 @@ def test_the_iphone_catches_up_part_two_652():
     assert "Motion.Dur.sheetIn" in motion and "0.97" in motion
     # The sliding underlines, the deck's deal, the drag's tilt.
     assert "SlidingRule(" in (views / "CategoryViews.swift").read_text()
-    assert "SlidingRule(" in (views / "YouView.swift").read_text()
+    # yourFAM's tabs moved with Listening | Rankings (§727, build 14).
+    assert "SlidingRule(" in (views / "ProfileStats.swift").read_text()
     assert "fanned" in (views / "MixDeck.swift").read_text()
     assert "dragTilt" in (views / "MixView.swift").read_text()
     # A friend's story turns under the finger.

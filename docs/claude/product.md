@@ -248,6 +248,7 @@ replaced when the same episode is vibed again.
 > no episode menu; a reply or heart is a text message quoting it.
 
 <!-- rule:vibe-posts -->
+> **Current (PROBLEMS.md §727):** your own page has no vibe grid any more (it carries the Listening / Rankings tabs), so "your own grid" below - the tap that opens posts and the hold that deletes - is gone; a friend's grid still opens posts, and your own vibe is deleted from My Vibe's X or the story's menu.
 **A vibe tapped on a YourFAM grid opens as posts** *(PROBLEMS.md §547, the
 owner's "Vibes as Posts", option C of two rounds of ten and six)*. Only
 from the two grids - your own and a friend's; a story, My Vibe's list and
@@ -303,6 +304,7 @@ Responses name members and carry no listener ids.
 > reported group takes the photo down.
 
 <!-- rule:names-swapped -->
+> **Current (PROBLEMS.md §725, the owner 12.1: "remove the word mix and mixes and replace it with playlist/playlists ... throughout the whole app"):** a listener never reads or hears "mix": every listener-facing word - web, iPhone, the server's sentences, pushes, emails, the share page, the website, the legal pages, admin - says **playlist** / **playlists** ("New playlist", "Add topics to playlist", "That playlist is already in your myFAM."). As with the swap below, only what is read changed: `mixes.py`, `/api/mixes`, `f:` ids, `data-mix`, `mix-*` classes, JSON fields, stored values and these docs keep "mix", because every installed client reads those names (`[old-clients]`). A new listener-facing string says playlist.
 > **Current (PROBLEMS.md §519):** the tab bar spells them as the wordmarks do - **dailyFAM**, **myFAM**, **yourFAM** - lower-case first letter; the other listener-facing sentences are unchanged.
 **The listener sees myFAM and DailyFAM with their names swapped (§185), at
 the owner's direction.** The rails screen (the first tab, `screen-myfam`) is
@@ -511,6 +513,7 @@ and where a speculative script is far more likely to be used than one triggered
 by a keystroke pause. That is where to spend it.
 
 <!-- rule:myfam-warms-briefs -->
+> **Current (PROBLEMS.md §706):** the note below is reversed: the rails edition is off by default, so the rails wait for the tap again and the brief warmed on a draw is what is paid ahead.
 > **Current (PROBLEMS.md §359):** the rails no longer wait for a tap to be written. The rails edition (`rails_edition.py`, rule `rails-edition` below) writes every story the pool holds, whole, at 05:00 and 17:00 Eastern; the draw-scheduled cycle below still warms briefs, and finds a written story already cached.
 **The framework for spending it there is now built, and myFAM now drives it**
 *(PROBLEMS.md §83 for the framework, §105 for the driving).* Drawing the page
@@ -523,6 +526,8 @@ speculative brief costs a fraction of a cent and a speculative episode costs an
 episode. See the settled constraint below.
 
 <!-- rule:rails-edition -->
+> **Current (PROBLEMS.md §706, the owner 11.30):** **off by default** (`RAILS_EDITION=0`). "Now that the number of episodes in dailyfam is increasing, we want to revert to the old system on dailyfam of having a title and direction but not writing the whole script. Writing the whole script for that many episodes would get far too expensive and the title and direction works perfectly." A rail tile is a title and an angle and its script is written on the tap; drawing the page still warms briefs (`rule:myfam-warms-briefs`). Everything below describes what `RAILS_EDITION=1` does. Untouched: the mixes' edition for playlists played in 48 hours, Trending's ten and the Start here write-ahead.
+> **Current (PROBLEMS.md §718):** the hold below bridges **one** gap between editions, never a chain: a sports story already past its own shelf life (on the shelf only by an earlier hold, `stories.only_held`) is neither held again nor written again. Re-held at every edition, written games never left the pool, and since held stories count against the sports cap, five of them shut out every new game.
 > **Current (PROBLEMS.md §568):** "No ceiling by default" below is still true of the rails edition's own ceilings, and they still apply per edition. On top of them, `AHEAD_DAILY_DOLLARS` (0 = none) is one daily budget the rails edition shares with the mixes' edition and prefetch (`ahead_budget.py`); whichever ceiling comes first stops it, and /admin says which.
 **The rails edition** *(PROBLEMS.md §359, at the owner's direction).* The
 rails (myFAM in code, "DailyFAM" on the listener's screen) are written whole
@@ -635,6 +640,7 @@ is cached in its own column beside the script for the same reason `thread` is
 whoever-asked-first's wording - and a re-write keeps the title it has.
 
 <!-- rule:next-is-prediction -->
+> **Current (PROBLEMS.md §710, the owner: "We want a go deeper episode to be a more specific topic attached to the original topic (kind of like going down a rabbit hole) but that provides new interesting information"):** the `<<NEXT:>>` line is no longer the *likeliest* follow-up but **the way down, not the way across**: one specific thing the episode touched only in passing - a person, a mechanism, a precedent, a number, a place - narrower than the episode, never broader, never the same subject again. The paragraph below that says "not the most obscure follow-up, the most likely one" is superseded. Beside it the writer names two or three more such loose ends on a `<<THREADS: a | b>>` line, stored in their own cache column (`threads`), returned by `/api/next` as `threads` and offered by Go Deeper under the lead chip; one that circles back is dropped, and a thread takes the lead when the NEXT line circled back. A follow-up's search puts the articles its parent was written from last (`research.put_seen_last`, from the parent's stored provenance as `EpisodePlan.heard_sources`, never in the key) - last, never dropped, so availability is unchanged. And `script_generator.RetellGuard` drops a follow-up sentence of six or more content words, three quarters of which are in one parent sentence; drops are a notice on /admin, a follow-up that was mostly retold is another, and one that was nothing but retelling is spoken rather than silence. `tools/go_deeper_eval.py` measures all of it. Both lines name only what the script named: one naming a person, place or code the script, the request and the briefing followed never did is dropped in code (`script_generator.names_unsaid`; the eval's Panama episode offered "John Stevens's sanitation campaign" without having mentioned him). A writer call that ends `ok` without its TITLE or NEXT line is a notice on /admin ("ended without its closing lines"); a baseline on `Main` showed that predates §710.
 > **Current (PROBLEMS.md §693, a tester's report):** a `<<NEXT:>>` line that only leads back to the episode's own request, or to the briefing it follows, is dropped in code (`script_generator.circles_back`) and the follow-up's writer is told its line "leads somewhere neither briefing has been". And a follow-up is no longer written from its parent's *title* alone: `app._heard_before` reads the parent's script from the cache (by the id the player sends as `heard=`, else from the listener's history by title) into `EpisodePlan.heard`, which the brief and the writer are shown - never in the cache key, like `covered`.
 > **Current (PROBLEMS.md §186):** opening Go Deeper no longer stops the episode playing (the player's or an Explore card's). If it ends while the sheet is up, the sound stops and the sheet stays: no album advance, no What's next countdown, no next Explore card, until a prompt is sent, the suggestion taken, or the sheet closed.
 
@@ -876,6 +882,7 @@ strongest available lever on the remaining problem is untouched — and unlike
 the rest of this list it needs taste rather than a key.
 
 <!-- rule:episode-quality -->
+> **Current (PROBLEMS.md §711):** a code score is read against the house examples' own score on the same measure (`house_benchmark`, the page's first row), not against 1.00; code storytelling only checks the ending, so it is shown as an "ending check" and never moves Overall - only a trusted grade of it does; the report gives the same means by origin, story shape, writer and effort, and length.
 **Episode quality is measured, by category, three ways** *(PROBLEMS.md §309,
 at the owner's direction: "properly categorize episode quality based on their
 category/subcategory in the tree ... information quality, story flow,
@@ -998,7 +1005,24 @@ to the writer is judged.
   title, the most played. Typing swaps it for the closest matches
   (`rank_similar`, unchanged); clearing the box brings it back.
 
+<!-- rule:explore-live-rails -->
+- **Explore's live rails** *(PROBLEMS.md §726, the owner 12.1: "build B, but
+  take away the big yellow plus in the top right"; "sports on a rail above
+  markets")*: at the top of Explore, above the chips, a **Sports** rail
+  above a **Markets** rail (`topics.score_rails`, `/api/explore/live`).
+  Each is the listener's followed teams or companies first (the cards of
+  DailyFAM's strip, §720), then at most `POPULAR_PER_RAIL` popular ones:
+  games **under way** ranked by how many FAM listeners follow either team
+  (`app._team_followers`), and the sweep's prices that moved past
+  `STORIES_MARKET_MOVE_PERCENT`. A popular card is outlined, says why
+  ("Popular", "Big mover") and has its own + - offered only where following
+  moves something (a seeded team, a company, never an index) - which follows
+  after a five-second Undo. **No + for the rail.** Read from memory only;
+  nothing asks an outside service; no stale score or price; Tiingo credited
+  under Markets.
+
 <!-- rule:your-categories -->
+> **Current (PROBLEMS.md §720, the owner 11.29: "Some don't have any descriptions"):** an Explore card's line is the episode's stored summary, else its own first sentence (`app._opening_line`, cut at a word past `OPENING_HOOK_CHARS`), never composed.
 > **Current (PROBLEMS.md §694, the owner's 11.25 packet):** (1) **The chip row is All and the main categories, always** - the facets in the server's order, the same row whether or not one is picked; the one picked is lit, a followed one keeps its star in place, and All or the lit chip again goes back. The X, the level below, the followed sub-categories and More are gone from the row. (2) **A card plays that story alone**, by the id of the kept episode (`episode` on each row, `cache.episode_id`, replayed as the history replays one), so What's next follows it; Play all still queues the category. (3) **Explore's shelf is wider than today** for `sort=trending` only: today's episodes and those of the previous `EXPLORE_PAST_DAYS` that are still current (`ttl_for`'s word, never a keyword), ordered by `_explore_order` - the Trending edition first, then the page dealt in turn from its strands (`EXPLORE_LEADING`: the major leagues lead Sport), `EXPLORE_FRESH_RUN` of today's then one from before. `popular`, `az` and `recent` are today's only, unchanged. (4) **A Go Deeper's episode is never a card** (`_is_follow_up`, read off the stored bucket). (5) The card says the day it was made (`episodeDayLabel`, the catalogue's) and its play is a round play button with no wordmark. Still cached only, replay only, screened per viewer; nothing here writes or asks a model.
 > **Current (PROBLEMS.md §691, the owner's 11.24 mock, "it should look exactly like this"):** the screen that shows "myFAM" is **Explore | Playlists**. **Explore** is the Categories tab under a new name and in first place, and the tab an arrival opens on (reversing §550's "opens on Mixes"; a tab whose dot says a playlist is new this morning still opens on Playlists). It is the chip row - **All** (on), the followed with a star, the facets, More - over **cards**: a story's picture beside its category ("SPORT · NBA"), its title, its one line (the episode's stored summary, `hook`), then **FAM** (plays it, replay only, the rest of the page queued after it) and **Add to playlist** (`openAddToMix`, the player's sheet). **All** is `/api/categories/episodes?id=all&sort=trending`: every category at once, the Trending edition's stories first in the edition's order (`_trending_keys`: the edition in memory matched to today's cache by key - never a write, a model call or the network), then the rest by popularity, at most `EXPLORE_ALL_LIMIT`. A chip opens that category in place as before (X, the category, the level below), drawn as the same cards under Play all and Follow, trending first there too; the hero picture and the list of category rows (§550's landing) are gone. Still cached only, today's only, screened per viewer. This is not exploreFAM's reel (`[explore-reel]`), which stays out of the app; `popular` is unchanged for installed clients.
 > **Current (PROBLEMS.md §550, the owner 11.11, "two tabs: Mixes | Categories", like Groups | Messages):** the screen that shows "myFAM" is two tabs under the wordmark. **Mixes** is Create new mix, the search and the mix cards; **Categories** is the chip row without **All** (followed with a star, the facets, More) over a list of rows - "Your categories" with today's count, then the rest of the facets with what is under them. A chip or a row opens the category in place as below; its X goes back to that list. Every arrival on the screen opens on Mixes. Everything §500 says about a category's panel stands.

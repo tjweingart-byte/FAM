@@ -279,9 +279,9 @@ def test_a_notice_is_never_about_somebody_you_follow_and_goes_with_an_account(gr
 
 def test_a_profile_link_opens_the_app_on_that_profile(client):
     r = client.get("/@Ana.B", follow_redirects=False)
-    assert r.status_code == 302 and r.headers["location"] == "/?person=ana.b"
+    assert r.status_code == 302 and r.headers["location"] == "/app?person=ana.b"
     bad = client.get("/@x", follow_redirects=False)
-    assert bad.status_code == 302 and bad.headers["location"] == "/"
+    assert bad.status_code == 302 and bad.headers["location"] == "/app"
 
 
 def test_group_members_say_whether_you_follow_them(client):

@@ -294,7 +294,7 @@ final class MixesModel: ObservableObject {
             keep(mix)
             return mix
         } catch {
-            say(Self.sentence(error, else: "Could not save that mix"), nil, nil)
+            say(Self.sentence(error, else: "Could not save that playlist"), nil, nil)
             return nil
         }
     }
@@ -334,20 +334,20 @@ final class MixesModel: ObservableObject {
     /// `mixWhenNote`, for this phone: the server's reason where it cannot
     /// deliver at all, the reminder's state, and the sentence above.
     var reminderNote: String {
-        guard let push = push else { return "One reminder a day for all your mixes." }
+        guard let push = push else { return "One reminder a day for all your playlists." }
         if !push.available {
             let reason = push.reason ?? ""
             return reason.isEmpty ? Self.iPhoneLater : reason
         }
         guard let p = pushPrefs else {
-            return "One reminder a day for all your mixes. " + Self.iPhoneLater
+            return "One reminder a day for all your playlists. " + Self.iPhoneLater
         }
         if !p.daily { return "Your daily reminder is off. Turn it on in Settings." }
         if push.subscribed == true {
             return "We\u{2019}ll tell you in your browser at " + dailyTimeSummary
-                + ", once a day for all your mixes. " + Self.iPhoneLater
+                + ", once a day for all your playlists. " + Self.iPhoneLater
         }
-        return "One reminder a day for all your mixes, at " + dailyTimeSummary + ". " + Self.iPhoneLater
+        return "One reminder a day for all your playlists, at " + dailyTimeSummary + ". " + Self.iPhoneLater
     }
 
     /// `savePushPrefs`: one or more choices, with the listener's clock

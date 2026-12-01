@@ -557,6 +557,8 @@
   Tiingo lookup is in neither. With `ALLOW_TOPUPS=1` (off by default) a
   top-up would follow the credit.
 <!-- rule:sweep-on-demand -->
+> **Current (PROBLEMS.md §712):** one asker is on a clock whoever is looking: the watcher asks GNews, Tiingo's news and the web search about followed subjects, each under a daily ceiling and a per-subject gap (`rule:watcher`). The sweeps below are unchanged. (§713: not Tiingo, which has prices and no news.)
+> **Current (PROBLEMS.md §709, at the owner's direction, 11.30: "there are supposed to be live updates for events that are active, but not sweeps when events aren't happening"; a full NFL Sunday drew 22 requests):** a followed league is swept every `STORIES_SPORTS_INTERVAL_SECONDS` (15 min) **while one of its games is on or within 15 minutes of starting, whoever is looking**, and not at all otherwise; its card is still read once a UTC day to know what is on. The demand gate (`Signals.idle` asking `stories.recent_demand`) is removed from the sweep, and with it §563's finals-followers exception (`publish_finals_followed`, `stories.finals_followed`, `balldontlie_scores.followed_game`), which only narrowed a sweep that now watches every game. `note_demand` still starts a refresh on the first look after a quiet spell. "Only if myFAM was drawn recently" and the §563 note below are history.
 > **Current (PROBLEMS.md §563, at the owner's direction, 11.12: "sweep scores for followers with finals on"):** somebody with finals notifications on (and somewhere to receive them) is demand too, **for their own teams' games only**. The push loop hands the sweep the team names those people *chose* to follow (`push_stories.publish_finals_followed`, every 5 min; stale after 15, so a stopped loop stops the sweep it asked for). With nobody drawing myFAM, `Signals.idle` lets the sweep run while that list is non-empty, and `Signals.due` reads a league only for a game on or about to start that names one of those teams (`balldontlie_scores.followed_game`; a soccer row whose teams are not named yet counts), until the sweep sees it final. Each league's card is still read once per UTC day to know what is on - about a dozen requests a day with nobody looking - and myFAM demand keeps the old rule (every game on is watched). "Only if myFAM was drawn recently" below is history.
 > **Current (PROBLEMS.md §418):** the markets sweep is Tiingo's alone (`story_sources.TiingoSignals`): the watchlist (`MARKETS_WATCHLIST`, was `FINNHUB_WATCHLIST`) in one request every two hours, swept only while Tiingo is the markets provider. Read "Finnhub" below as the markets sweep.
 > **Current (PROBLEMS.md §290, temporary):** a league API-Sports answers is swept on API-Sports' own day: the sweep stops while `API_SPORTS_LOOKUP_RESERVE` of the sport's requests are left, so listeners' questions keep the end of the day (`api_sports.Client.sweep_may`). With `TIINGO_API_KEY` set, markets are Tiingo's and its sweep (`story_sources.TiingoSignals`) is one request for the whole watchlist; only the markets provider the episodes read is swept.
@@ -912,6 +914,7 @@
   mechanism, not yet about the writing.
 
 <!-- rule:tile-title-angle -->
+> **Current (PROBLEMS.md §706):** one more exception to "a signal is never a result": a tile the watcher raises for a followed subject is titled by what the outlets' headlines say happened (`rule:watcher`), never a score or a figure. And the watcher's judge is a second small call per pass, for every follower of a subject at once - still nothing per listener, nothing on the page-load path.
 > **Current (PROBLEMS.md §280):** API-Sports is removed; a game's `live_line` is written by BALLDONTLIE's sweep (`balldontlie_scores.live_line`).
 > **Current (PROBLEMS.md §267):** the pool and its ledgers are saved after every refresh and restored at boot (`story_store.py`, `STORY_POOL_DB`), so a redeploy no longer forgets a story's clock.
 - **A browse tile is a title and an angle; the script waits for the tap.**
@@ -1519,6 +1522,7 @@
   time: a second sign-up form left standing is one somebody wires a new gate
   to by accident.
 <!-- rule:waitlist-gate -->
+> **Current (PROBLEMS.md §719, the owner 30/11: "Familiarize.net should go to the website, and familiarize.net/app should go to the web version of the app, there should be no redirecting here"):** `/` is the website **for everybody** - signed in, let in, waiting or admin - served in place, never a redirect. Only an old link carrying something for the app (`/?person=`, `/?mix=`, `/?listen=`...) still forwards to `/app`; the server's own links point at `/app` directly. The §701 note below that sends a signed-in account from `/` to `/app` is superseded.
 > **Current (PROBLEMS.md §701, the owner 27/11: "make the website be on familiarize.net and make the web version on familiarize.net/app"):** the bare address `/` **is the website** (`static/waitlist.html`, served in place) for anybody not signed in, waitlist on or off, and **`/app` is the web app**. §231 stands at `/app`: a guest there gets the app's own sign-in and sign-up, a waitlisted account goes to `/waitlist/me`. Nothing older breaks (`app._front_door`): a signed-in account the app is open to is sent from `/` on to `/app`, and so is any `/` link carrying something for the app (`/?person=`, `/?mix=`, `/?billing=`, `/?listen=`; only `referralCode` and `utm_*` are the website's). `/waitlist` still serves the website and `/index.html` the shell. A session is minted for `/app`, never for `/`. Below, "typing the address opens the app's front door" now describes `/app`.
 > **Current (PROBLEMS.md §619, the owner 16/11, narrowing §606's "typing the email alone never sets the password"):** let in, **the email alone signs in** - no link, no inbox. `/api/auth/login` with the email of a `_password_needed` account (let in, no password, no Google or Apple) signs it in whatever was typed as the password (`accounts.signed_in_by_email`) and answers `password_needed`; the app's first screen is then **You're in. Set your password**, which asks it **twice** (Password, Confirm password; "Those passwords don't match." before any request), **each box with its own show/hide eye** - web `#passwordFirstConfirm`, iOS `FirstPasswordFields`. Log in sends an empty password and says "Just off the waitlist? Leave the password empty - you'll set one next." (`#authLetInNote`). The owner chose this over a code or the link, knowing the trade: until the password is set, anyone who knows a let-in address can sign in as it. **Never an admin account** (`FAM_ADMIN_ACCOUNTS`): it keeps the link or Forgot password?. Once set, the email alone is "do not match" again; still waiting, a Google/Apple account and a phone sign-in are told how they get in. The let-in email and text say to sign in with the email; the link still claims the month (and still signs in, as before). Below, §606's link as the other device's way in, and "typing the email alone never sets the password", are superseded.
 > **Current (PROBLEMS.md §606, the owner 13/11, reversing §571's password):** joining is **the email and the Terms box, nothing else** - on `/waitlist`, the app's Sign Up and iOS's join (which sends `password` empty); the owner: "a user should only have to put their email in ... you should not need to create a password for the waitlist". The status page's "Set a password" card is gone. **Let in, the account is recognised and its first step is setting a password:** `/api/auth/me` (and `/api/account`) `password_needed` is true for an account the app is open to (`active`, or any once `WAITLIST=0` - launch day) with no password and no Google or Apple (`app._password_needed`), and the app's first screen is **You're in. Set your password** (`#screen-password-first`, iOS `PasswordFirstView`; before the first run, no X, no skip). Another device gets in by the let-in link: `/claim/<code>` signs a `_password_needed` account in (a fresh session, 303 to `/`) - it reached their own address or number, as a reset code would - and once a password is set the link only claims the month again, never a standing way in. The let-in email and text say the link sets the password (`notice_view` `can_sign_in`: a password, or Google/Apple, which keep "sign in the way you joined"; the text still one segment). The date-of-birth activation card waits behind it. Typing the email at a sign-in is recognised, not "do not match" (`accounts.NoPasswordYet`, `_no_password_words`): waiting, "You're on the waitlist, so there's no password yet..."; let in, "Open the link we sent you when you were let in..." (plus Forgot password? when mail exists); a Google/Apple account is named. A join that still sends a password (§571's web page, iOS builds 6-7) is set in the INSERT as before (`old-clients`). Below, §571's "email, a password and the Terms box" and its status-page card describe a join no current client makes.
@@ -1575,6 +1579,7 @@
   everyone; it only raises a plan. The page's "five" is pinned to
   `FREE_MONTH_INVITES` by a test.
 <!-- rule:waitlist-notice -->
+> **Current (PROBLEMS.md §720, the owner 11.29: "change the 'you're off the waitlist' email to include the instructions and link to beta test flight"):** with `TESTFLIGHT_URL` set, the let-in email carries the iPhone beta's steps - install TestFlight (its App Store link), open the public link on the same iPhone and tap Accept then Install, open FAM and sign in - before the free month (`waitlist_notify.beta_steps`). Unset, it says nothing about an iPhone app. The text message is unchanged.
 - **Letting somebody off the waitlist tells them** (PROBLEMS.md §587, the
   owner 13/11): `Waitlist.grant` queues `notify_email` (if the account has an
   address) and `notify_sms` (if it has a phone) in the waitlist outbox, beside
@@ -2311,6 +2316,27 @@
   > photo and a ring draws round it** - two moves (380 + 400 ms) after the
   > post exists, the line at 780 ms. Reduced motion: all of it instant
   > (page sheets too, not B's 120 ms crossfade - the shared pick).
+  > **Current:** sign-up and sign-in, round four (PROBLEMS.md §723, the
+  > owner's picks of 12.1 from the sign-up motion deck: 1B 2A 3A 4B 5C on
+  > the waitlist page, 6B-12A in the app), on the same terms - nothing
+  > held, no move over 450 ms, every new time a named token, and all of it
+  > off with reduced motion. **Waitlist:** the headline rises word by word
+  > and the Join arrow nudges once; a join that succeeded turns its arrow
+  > into a tick; the place number rolls like an odometer and the rail fills;
+  > friends who joined since the last visit drop into the free-month dots
+  > and squash as they land; "You're in." is behind a place card whose two
+  > halves part. **App** (`SignupMotion` in `index.html`): the welcome
+  > sample's dot is a clock that fills until the next sample slides in (held
+  > under a finger, full once one plays); a wrong field gets a coral line
+  > drawn under it and the focus, with the reason beside an icon - no shake;
+  > the reset code is six boxes, three and three, over one real input
+  > (pasted separators are read), turning green with a tick on the sixth
+  > digit, which opens the new password; set-password says "Passwords
+  > match" with a tick the moment they do, never red while typing; Who are
+  > you? draws a card of how friends will see them from the fields alone;
+  > a topic followed arcs into the Following row and the count rolls; and
+  > Start listening gathers the picks into the button on the same frame
+  > the wordmark's hand-off starts.
 <!-- rule:speed-pitch -->
 - **A speed change must not change the voice.** *(§95, `fam-audio.js`.)*
   `playbackRate` on a buffer source resamples, so 1.5x came back a fifth

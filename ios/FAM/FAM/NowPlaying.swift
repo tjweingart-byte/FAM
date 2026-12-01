@@ -104,6 +104,9 @@ final class NowPlayingModel: ObservableObject {
     @Published private(set) var title = ""
     @Published private(set) var explicit = false
     @Published private(set) var thread = ""
+    /// The episode's other loose ends (§710), beside `thread` and off the
+    /// same `/api/next` answer (`episodeThreads`).
+    @Published private(set) var threads: [String] = []
     @Published private(set) var picture: URL?
     @Published private(set) var searcher = ""
     @Published private(set) var sources: Sources?
@@ -291,6 +294,7 @@ final class NowPlayingModel: ObservableObject {
         earlyTitle = nil
         explicit = false
         thread = ""
+        threads = []
         picture = ep.picture
         cardBorrowed = false
         cardPlaced = false
@@ -466,7 +470,10 @@ final class NowPlayingModel: ObservableObject {
         // title (`episodeReplay`, §143).
         guard let ep = episode, let answer = try? await api.next(ep.key, cachedOnly: ep.cachedOnly),
               mine == run else { return }
-        if thread.isEmpty, let t = answer.thread, !t.isEmpty { thread = t }
+        if thread.isEmpty, let t = answer.thread, !t.isEmpty {
+            thread = t
+            threads = Array((answer.threads ?? []).prefix(3))
+        }
         if answer.explicit == true { explicit = true }
         // "Follow this?" (§696): never off a replay, which has no brief
         // (`if(!episodeReplay) maybeAskFollow(...)`).

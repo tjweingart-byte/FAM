@@ -115,12 +115,13 @@ def test_the_crowd_row_never_reaches_past_what_was_played(store):
 # 2 and 3. who the bank is for
 # --------------------------------------------------------------------------
 def test_a_guest_is_offered_the_bank(store):
-    """With some listening behind them, so this is the warm ranker rather
-    than the cold-start one. A guest who has done nothing at all gets the
-    startup set leading the rail either way - that is §116 and it is not what
-    this rule changed."""
+    """With a chosen topic behind them, so this is the warm ranker rather
+    than the cold-start one (§705: listening alone no longer is). A guest
+    who has chosen nothing gets the startup set leading the rail either way
+    - that is §116 and it is not what this rule changed."""
     play(store, "guest", "golf-evolution", kind="complete")
-    offered = set(ids(T.build_feed(store, "guest", has_account=False),
+    offered = set(ids(T.build_feed(store, "guest", has_account=False,
+                                   interests=("sports",)),
                       "from_history"))
     assert offered & BANK_IDS, "a listener with no account got no bank tiles"
 

@@ -3,11 +3,11 @@ import SwiftUI
 
 /// YourFAM, the listener's own profile (`#screen-profile`, `renderProfile`,
 /// shots 04-12): the wordmark and the gear, the hero (your face, the name,
-/// place · @handle), friends / vibes / mixes, Edit profile and Saved for
-/// Later, the interests line the server chose (`op-profile-hub`), and the
-/// Vibes / Mixes grid - a vibe held for half a second is deleted whole
-/// (`vibe-caption`). Settings and the shelves are pushed on this tab's
-/// stack; Edit profile comes up over it and goes back to it.
+/// place · @handle), friends / vibes / playlists, Edit profile and Saved
+/// for Later, the interests line the server chose (`op-profile-hub`), and
+/// Listening | Rankings (§727, `ProfileStats.swift`), which replaced the
+/// Vibes / Playlists grid. Settings and the shelves are pushed on this
+/// tab's stack; Edit profile comes up over it and goes back to it.
 struct YouView: View {
     @EnvironmentObject private var model: AppModel
     @EnvironmentObject private var social: SocialModel
@@ -16,7 +16,6 @@ struct YouView: View {
     @State private var editing = false
     /// Your QR code (§671).
     @State private var qr: QRSubject?
-    @State private var held: MyVibe?
     @State private var story: StoryReel?
     /// The note composer, from your picture or its (+) (§297).
     @State private var composing: StoryEditorSubject?
@@ -40,7 +39,6 @@ struct YouView: View {
         .pageSheetCover(isPresented: $editing) {
             IdentityView(mode: .edit).famObjects(model)
         }
-        .famSheet(item: $held) { v in holdSheet(v) }
         .famSheet(item: $qr) { subject in ProfileQRCard(subject: subject).famObjects(model) }
         .fullScreenCover(item: $story) { reel in
             StoryViewer(reel: reel, markSeen: markSeen, seenAt: { seen[$0] ?? 0 },
@@ -60,7 +58,7 @@ struct YouView: View {
             await you.loadProfile()
             await social.loadGraph()
             social.checkNewFollowers()
-            // A mix on this page opens its own page when it is yours: the
+            // The playlists number opens myFAM's playlists (§727): the
             // mixes are no longer asked at launch, so if myFAM has not been
             // warmed or shown yet, they are asked now (a faster start).
             if model.mixes.state != .ready { await model.mixes.load() }
@@ -77,42 +75,44 @@ struct YouView: View {
     }
 
     private var hub: some View {
-        ScrollViewReader { proxy in
-            ScrollView {
-                VStack(spacing: 0) {
-                    header
-                    content(proxy)
-                }
-                .padding(.horizontal, 18)
-                .padding(.top, 2)
-                .padding(.bottom, 18)
-                .background(alignment: .top) {
-                    // Attached to the content, so the wash scrolls with it.
-                    LinearGradient(colors: [Self.wash, FAMColor.background], startPoint: .top, endPoint: .bottom)
-                        .frame(height: 290)
-                }
+        ScrollView {
+            VStack(spacing: 0) {
+                header
+                content
             }
-            .refreshable { await you.loadProfile() }
-            // The strip under the clock is opaque (`.screen-top`): nothing
-            // scrolls under it.
-            .clipped()
+            .padding(.horizontal, 18)
+            .padding(.top, 2)
+            .padding(.bottom, 18)
+            .background(alignment: .top) {
+                // Attached to the content, so the wash scrolls with it.
+                LinearGradient(colors: [Self.wash, FAMColor.background], startPoint: .top, endPoint: .bottom)
+                    .frame(height: 290)
+            }
         }
+        .refreshable {
+            await you.loadProfile()
+            await you.refreshStats(force: true)
+        }
+        // The strip under the clock is opaque (`.screen-top`): nothing
+        // scrolls under it.
+        .clipped()
         .background(FAMColor.background, ignoresSafeAreaEdges: [])
         .background(Self.wash)
     }
 
-    @ViewBuilder private func content(_ proxy: ScrollViewProxy) -> some View {
+    @ViewBuilder private var content: some View {
         if let p = you.profile {
             // The first draw of a session builds top down (round three,
             // §645 `hub-arrival` A): photo, numbers, buttons, interests,
-            // the shelf - 8 pt up out of a 2 pt blur, 300 ms on
+            // the stats - 8 pt up out of a 2 pt blur, 300 ms on
             // `--ease-out`, 80 ms apart. Later opens move nothing.
             hero(p).modifier(Self.arrive(0))
-            stats(p, proxy: proxy).modifier(Self.arrive(1))
+            stats(p).modifier(Self.arrive(1))
             buttons(p).modifier(Self.arrive(2))
             interests(p).modifier(Self.arrive(3))
-            tabs.id("shelf").modifier(Self.arrive(4))
-            grid(p).modifier(Self.arrive(5))
+            // Listening | Rankings (§727), in place of the Vibes /
+            // Playlists grid; the header above is unchanged.
+            ProfileStatsSection().modifier(Self.arrive(4))
         } else if you.profileState == .failed {
             // The web clears the header and offers nothing (Q2): here the
             // gear stays and the page can be asked again.
@@ -262,7 +262,11 @@ struct YouView: View {
 
     // MARK: - Stats
 
-    private func stats(_ p: MyProfile, proxy: ScrollViewProxy) -> some View {
+    /// Three numbers, each a door. Friends opens Friends; vibes opens My
+    /// Vibe (`openMyVibe`) and playlists myFAM's playlists
+    /// (`openPlayFAM('mixes')`, §727): the grid they used to turn is gone,
+    /// and a number that opens nothing is a dead control (`no-dead-controls`).
+    private func stats(_ p: MyProfile) -> some View {
         let friends = p.follows?.friends ?? 0
         let vibes = p.echoCount ?? (p.echoes ?? []).count
         let mixes = (p.mixes ?? []).count
@@ -272,12 +276,10 @@ struct YouView: View {
                 social.open(.friends)
             }
             stat(vibes, vibes == 1 ? "vibe" : "vibes", badge: 0) {
-                you.shelfTab = 0
-                withAnimation { proxy.scrollTo("shelf", anchor: .top) }
+                model.youPath.append(.myVibe)
             }
-            stat(mixes, mixes == 1 ? "mix" : "mixes", badge: 0) {
-                you.shelfTab = 1
-                withAnimation { proxy.scrollTo("shelf", anchor: .top) }
+            stat(mixes, mixes == 1 ? "playlist" : "playlists", badge: 0) {
+                model.openPlaylists()
             }
         }
         .padding(.top, 16)
@@ -398,152 +400,6 @@ struct YouView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.top, 16)
-    }
-
-    // MARK: - Vibes | Mixes
-
-    private var tabs: some View {
-        HStack(spacing: 0) {
-            tabButton("Vibes", 0)
-            tabButton("Mixes", 1)
-        }
-        .overlay(alignment: .bottom) { Rectangle().fill(FAMColor.border).frame(height: 1) }
-        // One underline that slides to the tab (round three, §645
-        // `shelf-switch` A: 250 ms on `--ease-in-out`).
-        .overlay(alignment: .bottom) { SlidingRule(count: 2, index: you.shelfTab, duration: 0.25) }
-        .padding(.top, 20)
-    }
-
-    private func tabButton(_ title: String, _ which: Int) -> some View {
-        let on = you.shelfTab == which
-        return Button { you.shelfTab = which } label: {
-            Text(title)
-                .monoLabel(10.5, color: on ? FAMColor.text : FAMColor.textFaint, tracking: 1.89)
-                .frame(maxWidth: .infinity)
-                .frame(minHeight: 34)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.press)
-        .accessibilityAddTraits(on ? .isSelected : [])
-    }
-
-    private var columns: [GridItem] {
-        [GridItem(.flexible(), spacing: 3), GridItem(.flexible(), spacing: 3), GridItem(.flexible(), spacing: 3)]
-    }
-
-    /// The grid nudges out the way the tab moved and the other slides in
-    /// (110 ms out, 200 ms in after 90 ms).
-    @ViewBuilder private func grid(_ p: MyProfile) -> some View {
-        if you.shelfTab == 0 {
-            VStack(spacing: 0) { vibesGrid(p) }
-                .transition(.tabSwap(forward: you.shelfTab == 1))
-        } else {
-            VStack(spacing: 0) { mixesGrid(p) }
-                .transition(.tabSwap(forward: you.shelfTab == 1))
-        }
-    }
-
-    @ViewBuilder private func vibesGrid(_ p: MyProfile) -> some View {
-        let vibes = p.echoes ?? []
-        let total = p.echoCount ?? vibes.count
-        if vibes.isEmpty {
-            SocialNote(text: "Nothing vibed yet. Tap VIBE! on any episode and it shows here.")
-                .padding(.top, 8)
-        } else {
-            LazyVGrid(columns: columns, spacing: 3) {
-                ForEach(vibes) { v in vibeTile(v, at: vibes.firstIndex(of: v) ?? 0) }
-                if total > vibes.count {
-                    Button { model.youPath.append(.myVibe) } label: {
-                        Color.clear
-                            .aspectRatio(3.0 / 4.0, contentMode: .fit)
-                            .background(LinearGradient(colors: [FAMColor.surface2, FAMColor.surface],
-                                                       startPoint: .topLeading, endPoint: .bottomTrailing))
-                            .overlay {
-                                Text("See all")
-                                    .font(FAMFont.body(12))
-                                    .foregroundStyle(FAMColor.text)
-                            }
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.press)
-                }
-            }
-            .padding(.top, 3)
-        }
-    }
-
-    /// A tap opens your vibes as posts at this one (§547, `playProfileVibe`);
-    /// held still for half a second (a move of more than 10 pt cancels) it
-    /// offers "Remove vibe from profile" (`armVibeHolds`).
-    private func vibeTile(_ v: MyVibe, at index: Int) -> some View {
-        PicTile(thumb: v.thumb ?? "", title: v.title ?? v.query, titleLines: nil)
-            .contentShape(Rectangle())
-            .tapSqueeze()
-            .onTapGesture {
-                model.youPath.append(.vibePosts(VibePostsOpen(handle: "", index: index, fromYou: true)))
-            }
-            .onLongPressGesture(minimumDuration: 0.5, maximumDistance: 10) {
-                UIImpactFeedbackGenerator(style: .light).impactOccurred()
-                held = v
-            }
-            .accessibilityElement(children: .combine)
-            .accessibilityAddTraits(.isButton)
-            .accessibilityAction(named: "Remove vibe from profile") { held = v }
-    }
-
-    @ViewBuilder private func mixesGrid(_ p: MyProfile) -> some View {
-        let mixes = p.mixes ?? []
-        if mixes.isEmpty {
-            SocialNote(text: "No public mixes yet. A new DailyFAM mix is public unless you switch it off.")
-                .padding(.top, 8)
-        } else {
-            LazyVGrid(columns: columns, spacing: 3) {
-                ForEach(mixes) { m in
-                    Button { openMix(m) } label: {
-                        PicTile(thumb: mixPicture(m), title: m.name ?? "", titleLines: nil)
-                    }
-                    .buttonStyle(.press)
-                }
-            }
-            .padding(.top, 3)
-        }
-    }
-
-    private func mixPicture(_ m: ProfileMix) -> String {
-        let cover = m.cover ?? ""
-        return cover.isEmpty ? (m.thumb ?? "") : cover
-    }
-
-    /// `openProfileMix`: your own mix opens its page; otherwise its public page.
-    private func openMix(_ m: ProfileMix) {
-        if model.mixes.mixes.contains(where: { $0.id == m.id }) {
-            model.openMix(m.id)
-        } else {
-            model.openPublicMix(m.id)
-        }
-    }
-
-    // MARK: - The hold sheet
-
-    private func holdSheet(_ v: MyVibe) -> some View {
-        let item = YouSheetItem(label: "Remove vibe from profile", danger: true, icon: YouIcons.remove) {
-            remove(v)
-        }
-        return YouSheet(headTitle: v.title ?? v.query, headSub: "Your vibe", headThumb: v.thumb ?? "",
-                        items: [item])
-            .environmentObject(model)
-    }
-
-    private func remove(_ v: MyVibe) {
-        let you = self.you
-        Task {
-            let ok = await you.deleteVibe(query: v.query, minutes: v.minutes ?? FAMAPI.browseMinutes)
-            if ok {
-                model.nowPlaying.snack("Vibe deleted")
-            } else {
-                model.nowPlaying.say("Could not delete that vibe")
-            }
-        }
     }
 
     // MARK: - Your story

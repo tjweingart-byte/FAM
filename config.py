@@ -875,13 +875,13 @@ class Settings:
     stories_markets_interval_seconds: float = _env_float(
         "STORIES_MARKETS_INTERVAL_SECONDS", 7200.0)
     # How often a followed sport is swept while one of its games is on
-    # (§191). Only then, and only on demand - see the next setting.
+    # (§191). Only then, but whoever is looking (§709).
     stories_sports_interval_seconds: float = _env_float(
         "STORIES_SPORTS_INTERVAL_SECONDS", 900.0)
-    # How recently somebody must have drawn myFAM for the sports sweep to
-    # spend anything (§191): with nobody looking, no scores are fetched. Two
-    # ticks, so a listener who opens the page keeps scores current while
-    # they come and go.
+    # How recently somebody drew myFAM (§191): the first look after a longer
+    # quiet spell starts a refresh at once rather than at the next tick.
+    # Since §709 the sports sweep no longer waits on it: a game on is swept
+    # whoever is looking.
     stories_demand_seconds: float = _env_float("STORIES_DEMAND_SECONDS", 1800.0)
     # Generous, because this never sits in front of the first word: the pool
     # refreshes in the background and myFAM renders from whatever it holds.
@@ -1243,6 +1243,56 @@ class Settings:
     push_finals: bool = field(
         default_factory=lambda: os.environ.get("PUSH_FINALS", "1")
         not in ("0", "false", "False", ""))
+    # --- the watcher (§706, `watch.py`) -----------------------------------
+    # News about what somebody follows, found as it emerges: every
+    # `WATCH_SECONDS` each followed subject is matched against the headlines
+    # of the last `WATCH_WINDOW_HOURS` in the GDELT copy (a local read), and
+    # one small model call judges the matches. A yes is a tile on Made for
+    # you and the episode a playlist holding the subject plays, for as long
+    # as it is still being reported within `WATCH_EVENT_HOURS`. Needs an
+    # Anthropic key and something to read or ask (the GDELT copy, GNews or
+    # a web search key, §712); without them it makes nothing and every
+    # surface is as it was. `WATCH=0` turns it off.
+    watch: bool = field(
+        default_factory=lambda: os.environ.get("WATCH", "1")
+        not in ("0", "false", "False", ""))
+    watch_seconds: float = _env_float("WATCH_SECONDS", 900.0)
+    watch_window_hours: float = _env_float("WATCH_WINDOW_HOURS", 6.0)
+    watch_event_hours: float = _env_float("WATCH_EVENT_HOURS", 48.0)
+    # Distinct outlets a story needs before the judge is asked about it.
+    watch_min_outlets: int = _env_int("WATCH_MIN_OUTLETS", 2)
+    # Ceilings on one pass: subjects looked for (most followed first) and
+    # stories shown to the judge (most outlets first).
+    watch_max_subjects: int = _env_int("WATCH_MAX_SUBJECTS", 500)
+    watch_max_judged: int = _env_int("WATCH_MAX_JUDGED", 30)
+    watch_timeout_seconds: float = _env_float("WATCH_TIMEOUT_SECONDS", 45.0)
+    # What the watcher asks besides reading the copy (§712, at the owner's
+    # direction; no Tiingo, §713): each service has its own requests-a-day ceiling (0 = never
+    # asked) and the hours before one subject is asked about again. GNews's
+    # is beside the Trending bank's `GNEWS_DAILY_REQUESTS`, not inside it;
+    # keep the two under the plan's allowance. The web search (Perplexity
+    # and Parallel, taking turns) is paid per request and kept for subjects
+    # nothing else found anything about.
+    watch_gnews_daily: int = _env_int("WATCH_GNEWS_DAILY", 600)
+    watch_gnews_hours: float = _env_float("WATCH_GNEWS_HOURS", 3.0)
+    watch_search_daily: int = _env_int("WATCH_SEARCH_DAILY", 100)
+    watch_search_hours: float = _env_float("WATCH_SEARCH_HOURS", 8.0)
+    # Followed companies whose tickers join Tiingo's markets sweep (§714),
+    # most followed first; still one request a sweep. 0 adds none.
+    watch_listings: int = _env_int("WATCH_LISTINGS", 40)
+    # A followed company's own bars (§715, at the owner's direction): a
+    # move this size is a story for its followers (never above
+    # `STORIES_MARKET_MOVE_PERCENT`; 0 uses that), and one this size is
+    # said plainly on the card and told to their phones (`PUSH_MOVES`).
+    watch_move_percent: float = _env_float("WATCH_MOVE_PERCENT", 1.5)
+    watch_big_move_percent: float = _env_float("WATCH_BIG_MOVE_PERCENT", 6.0)
+    push_moves: bool = field(
+        default_factory=lambda: os.environ.get("PUSH_MOVES", "1")
+        not in ("0", "false", "False", ""))
+    # The judge's model: a small call (`rule:small-calls-haiku`).
+    watch_model: str = field(
+        default_factory=lambda: os.environ.get(
+            "WATCH_MODEL", SMALL_MODEL).strip() or SMALL_MODEL)
     # Email (`mail.py`, §244): the delivery password reset needs. Any SMTP
     # provider (Resend, Postmark, SES, Gmail); SMTP_PASSWORD is a credential
     # and is read through `credentials`, never from here. Without a host and
@@ -1316,8 +1366,14 @@ class Settings:
     # a rail tile is a cache hit and only the voice is left. A sports story
     # it wrote is held on the shelf until the next rails edition. No
     # ceiling by default (0); `RAILS_EDITION=0` leaves the rails to the tap.
+    #
+    # **Off by default since §706, at the owner's direction**: the rails are
+    # a title and a direction again and the script is written on the tap -
+    # followed topics now put far more tiles on them than one edition could
+    # afford to write whole. The mixes' edition is untouched: a playlist
+    # played in the last `DAILY_EDITION_ACTIVE_HOURS` is still written ahead.
     rails_edition: bool = field(
-        default_factory=lambda: os.environ.get("RAILS_EDITION", "1")
+        default_factory=lambda: os.environ.get("RAILS_EDITION", "0")
         not in ("0", "false", "False", ""))
     rails_edition_hours: str = field(
         default_factory=lambda: os.environ.get(
@@ -2116,6 +2172,12 @@ class Settings:
     # same rule `public_base_url` above keeps, for the same reason.
     app_store_url: str = field(
         default_factory=lambda: os.environ.get("APP_STORE_URL", "").strip())
+    # The iPhone beta's public TestFlight link (https://testflight.apple.com
+    # /join/...), which the "you're off the waitlist" email carries with the
+    # steps to install it (§720, `waitlist_notify.beta_steps`). Unset, the
+    # email says nothing about an iPhone app - the rule `app_store_url` keeps.
+    testflight_url: str = field(
+        default_factory=lambda: os.environ.get("TESTFLIGHT_URL", "").strip())
     # The iOS app's identity, for universal links (APP_STORE.md): Apple's
     # ten-character Team ID from the developer account, and the app's bundle
     # id. Both unset until the account exists, and then
@@ -2221,6 +2283,13 @@ class Settings:
     outreach_agent: bool = field(
         default_factory=lambda: os.environ.get("OUTREACH_AGENT", "0")
         not in ("0", "false", "False", ""))
+    # Hermione, the pronunciation agent (§707, /admin's "How names are
+    # said"): flags respellings worth a listen and changes none. Signed in
+    # §708; off until this and AGENTS are set, and code and the recogniser
+    # flag without it.
+    pronunciation_agent: bool = field(
+        default_factory=lambda: os.environ.get("PRONUNCIATION_AGENT", "0")
+        not in ("0", "false", "False", ""))
     # **Each agent's model, its own setting** (§346, the owner's decisions of
     # 2026-10-30): `vendor:model-id`, an exact model and never a moving
     # alias, and never `MODEL` - an empty value means the agent makes no
@@ -2284,6 +2353,9 @@ class Settings:
     outreach_model: str = field(
         default_factory=lambda: os.environ.get(
             "OUTREACH_MODEL", "anthropic:claude-haiku-5-5").strip())
+    pronunciation_model: str = field(
+        default_factory=lambda: os.environ.get(
+            "PRONUNCIATION_MODEL", "anthropic:claude-haiku-5-5").strip())
     # **The rule-book lock** (§348, `agents/rulebooks.py`). Where the rule
     # books are read from (empty: `docs/agent_rules/`), the owner's public
     # key (always the committed `docs/agent_rules/owner.pub`, whatever
@@ -2463,6 +2535,10 @@ class Settings:
     # pressed a button; one retry when code sends his answer back.
     outreach_timeout_seconds: float = _env_float("OUTREACH_TIMEOUT_SECONDS", 45.0)
     outreach_max_tokens: int = _env_int("OUTREACH_MAX_TOKENS", 1200)
+    # Hermione reads twenty respellings a call (§707): nobody waits on it, an
+    # admin pressed a button; one retry when code sends its answer back.
+    pronunciation_timeout_seconds: float = _env_float("PRONUNCIATION_TIMEOUT_SECONDS", 60.0)
+    pronunciation_max_tokens: int = _env_int("PRONUNCIATION_MAX_TOKENS", 3000)
     # **Keith's usage monitors** (§483, keith.md "always" 6): the owner's
     # monthly budget per service in dollars, "runpod=300,anthropic=200".
     # Empty: the spend is shown with no share of anything. A warning at

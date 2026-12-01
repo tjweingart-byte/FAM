@@ -575,7 +575,7 @@ class AccountStore:
         conn = getattr(self._local, "conn", None)
         if conn is None:
             conn = store_db.connect(self.path, timeout=5.0, isolation_level=None)
-            conn.execute("PRAGMA journal_mode=WAL")
+            store_db.use_wal(conn)    # §721: never "database is locked" on open
             self._local.conn = conn
         return conn
 
@@ -1215,6 +1215,36 @@ class AccountStore:
             (hash_password(new), now, user_id))
         self.end_all_sessions(user_id)
         return self.listener_of(user_id)
+
+    def why_missing(self, user_id: str) -> dict:
+        """What each connection sees of an account a sign-up just wrote but a
+        read could not find (§721). `this_connection` is the reading thread's
+        own connection, `fresh_connection` a new one opened for the question:
+        a row only the fresh one sees means the thread's connection was
+        reading an old snapshot; a row neither sees was never written where
+        this store reads. Never raises."""
+        out = {"user_id": user_id, "path": self.path,
+               "thread": threading.current_thread().name}
+        try:
+            out["this_connection"] = self._conn().execute(
+                "SELECT COUNT(*) FROM accounts WHERE user_id = ?",
+                (user_id,)).fetchone()[0]
+        except Exception as exc:  # noqa: BLE001 - a diagnosis, never a crash
+            out["this_connection"] = repr(exc)
+        try:
+            fresh = store_db.connect(self.path, timeout=5.0, isolation_level=None)
+            try:
+                out["fresh_connection"] = fresh.execute(
+                    "SELECT COUNT(*) FROM accounts WHERE user_id = ?",
+                    (user_id,)).fetchone()[0]
+                if isinstance(fresh, sqlite3.Connection):
+                    out["journal_mode"] = fresh.execute(
+                        "PRAGMA journal_mode").fetchone()[0]
+            finally:
+                fresh.close()
+        except Exception as exc:  # noqa: BLE001
+            out["fresh_connection"] = repr(exc)
+        return out
 
     def listener_of(self, user_id: str) -> Listener:
         """The Listener for an id, read straight from the account row.

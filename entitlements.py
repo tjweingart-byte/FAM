@@ -243,7 +243,7 @@ def _build_tiers() -> dict[str, "Tier"]:
             # §656 (the owner, 11.18): after the free month, one search or Go
             # Deeper a week; DailyFAM's tiles free; others' mixes to half way;
             # no mixes of your own (`FEATURES["mixes"]`).
-            blurb="DailyFAM free, one search or Go Deeper a week, and half of any myFAM mix.",
+            blurb="DailyFAM free, one search or Go Deeper a week, and half of any myFAM playlist.",
             limits=(
                 Limit("ask", "week", _env_int("FREE_ASKS_PER_WEEK", 1)),
                 Limit("episode", "day", _env_int("FREE_EPISODES_PER_DAY", UNLIMITED)),
@@ -256,7 +256,7 @@ def _build_tiers() -> dict[str, "Tier"]:
             label="FAM Premium",
             # Every paid plan - Student, Single, the FAM plan - and the free
             # month buy this tier; all of it unlimited (the owner, 11.18).
-            blurb="Unlimited searches, Go Deepers and myFAM mixes of your own.",
+            blurb="Unlimited searches, Go Deepers and myFAM playlists of your own.",
             limits=(
                 Limit("ask", "week", _env_int("PLUS_ASKS_PER_WEEK", UNLIMITED)),
                 Limit("episode", "week", _env_int("PLUS_EPISODES_PER_WEEK", UNLIMITED)),
@@ -333,7 +333,7 @@ FEATURES: tuple[Feature, ...] = (
     Feature("voice_choice", "Choose a voice", "free",
             "Voice is not part of the cache key, so switching reuses the "
             "script at ~90ms and zero API cost. Nearly free to give away."),
-    Feature("mixes", "Daily mixes", "plus",
+    Feature("mixes", "Daily playlists", "plus",
             "§656, the owner 11.18: making a myFAM mix of your own - naming "
             "one, adding topics, copying a public one - is paid. Listening "
             "to somebody else's is free to half way (`billing.mix_allowance`)."),

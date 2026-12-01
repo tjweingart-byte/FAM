@@ -706,8 +706,9 @@ _RETIRED: dict = {}
 _FIRST_SEEN: dict = {}
 #: source name -> when it was last asked. See `StorySource.min_interval_seconds`.
 _LAST_SWEPT: dict = {}
-#: When a listener last drew myFAM (§191). The sources that sweep on demand
-#: (BALLDONTLIE's sports) ask `recent_demand` before spending anything.
+#: When a listener last drew myFAM (§191). Since §709 no source waits on it:
+#: the first look after a quiet spell only starts a refresh now
+#: (`note_demand`) rather than at the next tick.
 _DEMAND = [0.0]
 
 
@@ -728,47 +729,6 @@ def recent_demand(now: Optional[float] = None) -> bool:
     """Whether somebody drew myFAM in the last `STORIES_DEMAND_SECONDS`."""
     now = time.time() if now is None else now
     return bool(_DEMAND[0]) and now - _DEMAND[0] <= float(settings.stories_demand_seconds)
-
-
-#: §562 (the owner, 11.12, "sweep scores for followers with finals on"): the
-#: names followed by people who have finals notifications on and somewhere
-#: to receive them, published by the push loop (`push_stories.tick`). The
-#: sports sweep counts them as demand - for games naming one of them only
-#: (`balldontlie_scores`). Stale after `FINALS_FOLLOWED_SECONDS`, so a push
-#: loop that stopped stops the sweep it asked for.
-_FINALS_FOLLOWED: dict = {"names": (), "at": 0.0}
-FINALS_FOLLOWED_SECONDS = 15 * 60.0
-
-
-def note_finals_followed(names, now: Optional[float] = None) -> None:
-    """The push loop's current list. Never raises."""
-    now = time.time() if now is None else now
-    _FINALS_FOLLOWED["names"] = tuple(sorted({str(n).strip() for n in names or ()
-                                              if str(n).strip()}))
-    _FINALS_FOLLOWED["at"] = now
-
-
-def finals_followed(now: Optional[float] = None) -> tuple:
-    """The names whose games the sweep may follow for finals, or () when
-    nobody wants one (or the list is stale)."""
-    now = time.time() if now is None else now
-    if now - float(_FINALS_FOLLOWED["at"] or 0.0) > FINALS_FOLLOWED_SECONDS:
-        return ()
-    return _FINALS_FOLLOWED["names"]
-
-
-_NAME_WORD = re.compile(r"[a-z0-9]+")
-
-
-def names_a_followed(text: str, names) -> bool:
-    """Whether any of `names` is in `text` as whole words, in order."""
-    have = _NAME_WORD.findall((text or "").lower())
-    for name in names or ():
-        want = _NAME_WORD.findall(str(name).lower())
-        n = len(want)
-        if n and any(have[i:i + n] == want for i in range(len(have) - n + 1)):
-            return True
-    return False
 
 
 def register(source: StorySource) -> None:
@@ -826,6 +786,17 @@ def _apply_holds(rows: list, now: float) -> list:
     return out
 
 
+def only_held(story, now: Optional[float] = None) -> bool:
+    """Whether this story is past its domain's own shelf life and still on
+    the shelf only because an edition held it (§718). Read from the story,
+    not `_HELD`, so it holds across a restart."""
+    natural = DOMAIN_SHELF_LIFE.get(story.domain)
+    if not natural:
+        return False
+    now = time.time() if now is None else now
+    return now - float(story.first_seen or 0.0) >= natural
+
+
 def hold_until(story_id: str, until: float) -> bool:
     """Keep a written story on the shelf until `until` (§359). True if held.
 
@@ -838,6 +809,12 @@ def hold_until(story_id: str, until: float) -> bool:
         if story.id != story_id:
             continue
         if story.domain not in HELD_FOR_EDITION:
+            return False
+        if only_held(story):
+            # §718: a hold bridges one gap between editions, never a chain.
+            # Re-held at every edition, a written game never left the shelf
+            # (one Predators final was written 37 times), and held games
+            # count against the sports cap, so they shut every new game out.
             return False
         wanted = float(until) - float(story.first_seen or 0.0)
         if wanted > story.shelf_life:
@@ -875,7 +852,6 @@ def reset() -> None:
     _HELD.clear()
     _LAST_SWEPT.clear()
     _DEMAND[0] = 0.0
-    _FINALS_FOLLOWED.update(names=(), at=0.0)
     _SOURCES.clear()
 
 
@@ -1904,6 +1880,15 @@ def _seen_again(previous: Story, signal, now: float,
                                    or previous.region_hint)
     live_line = signal.live_line or previous.live_line
     live_status = signal.live_status or previous.live_status
+    source = previous.source
+    if previous.domain == MARKETS and signal.domain == MARKETS:
+        # A price is this sweep's or nobody's (§716): the figure beside a
+        # followed company's title, and whether the move is big enough for
+        # the page or only for its followers, are both re-read every sweep.
+        # A 1.6% move that became 8% must not stay hidden, nor "Up 1.6%"
+        # stay on its card.
+        live_line = signal.live_line
+        source = signal.source or previous.source
     query = previous.query
     if (previous.domain == SPORTS and signal.live_status
             and signal.live_status != previous.live_status):
@@ -1911,6 +1896,7 @@ def _seen_again(previous: Story, signal, now: float,
         query = sports_query(previous.subject, signal.live_status)
     return replace(
         previous,
+        source=source,
         strength=strength,
         last_seen=now,
         countries=countries,

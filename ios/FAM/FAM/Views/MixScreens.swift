@@ -34,7 +34,7 @@ struct NewMixView: View {
                 }
                 .buttonStyle(.press)
                 .accessibilityLabel("Cancel")
-                Text("New mix")
+                Text("New playlist")
                     .monoLabel(9.5, tracking: 1.14)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -49,7 +49,7 @@ struct NewMixView: View {
                     Text(cover.isEmpty ? "Tap to add a cover photo" : "Tap to change the cover")
                         .monoLabel(8.5, color: FAMColor.copper, tracking: 0.85)
                         .padding(.top, 14)
-                    Text("Name your mix")
+                    Text("Name your playlist")
                         .font(FAMFont.heading(24, .medium))
                         .foregroundStyle(FAMColor.text)
                         .padding(.top, 16)
@@ -77,7 +77,7 @@ struct NewMixView: View {
                         }
                         .padding(.horizontal, 18)
                         .padding(.top, 20)
-                        .accessibilityLabel("Mix name")
+                        .accessibilityLabel("Playlist name")
                 }
             }
             // Create, pinned under the scroller (`.np-save-btn.nm-create`).
@@ -145,7 +145,7 @@ struct NewMixView: View {
                                startPoint: .bottom, endPoint: .top)
                 VStack {
                     Spacer()
-                    Text(trimmed.isEmpty ? "Your mix" : trimmed)
+                    Text(trimmed.isEmpty ? "Your playlist" : trimmed)
                         .font(FAMFont.heading(13, .semibold))
                         .foregroundStyle(Color(hex: 0xF4EFE4))
                         .lineLimit(1)
@@ -155,7 +155,7 @@ struct NewMixView: View {
             } else {
                 VStack(spacing: 10) {
                     WebIcon(path: Icons.folder, size: 34, line: 1.7).foregroundStyle(FAMColor.ink)
-                    Text(trimmed.isEmpty ? "Your mix" : trimmed)
+                    Text(trimmed.isEmpty ? "Your playlist" : trimmed)
                         .font(FAMFont.heading(13, .semibold))
                         .foregroundStyle(FAMColor.ink.opacity(trimmed.isEmpty ? 0.4 : 1))
                         .lineLimit(1)
@@ -184,7 +184,7 @@ struct NewMixView: View {
     private func create() async {
         guard !trimmed.isEmpty else { focused = true; return }
         if mixes.mixes.contains(where: { $0.isOwner && $0.name.lowercased() == trimmed.lowercased() }) {
-            model.nowPlaying.say("You already have a mix called \(trimmed)")
+            model.nowPlaying.say("You already have a playlist called \(trimmed)")
             return
         }
         working = true
@@ -203,7 +203,7 @@ struct NewMixView: View {
                 withTransaction(still) { path = [.mix(mix.id)] }
             }
         } catch {
-            model.nowPlaying.say(MixesModel.sentence(error, else: "Could not save that mix"))
+            model.nowPlaying.say(MixesModel.sentence(error, else: "Could not save that playlist"))
         }
     }
 }
@@ -280,7 +280,7 @@ struct AddTopicsView: View {
         let wordCount = typed.split(separator: " ").count
         SubjectRow(subject: nil, title: typed,
                    sub: wordCount > 4 ? "Add it · we’ll give it a short name" : "Add as your own topic",
-                   added: false, label: "Add it to this mix") { Task { await addTyped() } }
+                   added: false, label: "Add it to this playlist") { Task { await addTyped() } }
             .contentShape(Rectangle())
             .onTapGesture { Task { await addTyped() } }
             // `.typed-offer` has an onclick, so it squeezes (PRESSABLE).
@@ -311,7 +311,7 @@ struct AddTopicsView: View {
     private func row(_ s: Subject, id topicID: String, title: String, sub: String, label: String) -> some View {
         let added = inMix(topicID)
         return SubjectRow(subject: s, title: title, sub: sub, added: added,
-                          label: added ? "Remove \(title) from this mix" : "Add \(title) to this mix") {
+                          label: added ? "Remove \(title) from this playlist" : "Add \(title) to this playlist") {
             Task { await toggle(topicID, label: label) }
         }
     }
@@ -381,15 +381,20 @@ struct PublicMixView: View {
                         }
                         .padding(.top, 8)
                         if mix.mine {
-                            Text("This is one of your mixes").monoLabel(8.5, tracking: 0.425).padding(.top, 16)
+                            Text("This is one of your playlists").monoLabel(8.5, tracking: 0.425).padding(.top, 16)
                         } else {
                             AddMixButton(mix: mix, wide: true).padding(.top, 16)
                         }
                         if mix.items.isEmpty {
-                            EmptyNote(text: "This mix is empty.").padding(.top, 16)
+                            EmptyNote(text: "This playlist is empty.").padding(.top, 16)
                         } else {
-                            MixPlayButton(count: mix.items.count) { model.playMix(mix) }
-                                .padding(.top, 18)
+                            // What can be played today (§706): a watched topic
+                            // with nothing new is not counted, and with none
+                            // there is no button.
+                            if mix.playableCount > 0 {
+                                MixPlayButton(count: mix.playableCount) { model.playMix(mix) }
+                                    .padding(.top, 18)
+                            }
                             Text("Today’s edition · \(MixView.today)")
                                 .monoLabel(8.5, tracking: 0.425)
                                 .padding(.top, 16)
@@ -415,7 +420,7 @@ struct PublicMixView: View {
                 // shared link opens your own page (`openLinkedMix`).
                 mix = try await model.api.publicMix(id)
             } catch {
-                problem = MixesModel.sentence(error, else: "That mix is private or no longer exists.")
+                problem = MixesModel.sentence(error, else: "That playlist is private or no longer exists.")
             }
         }
     }
@@ -491,7 +496,7 @@ struct AddToMixSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             if let topic {
-                SheetGroupLabel(text: "Add \(topic.label) to a myFAM mix")
+                SheetGroupLabel(text: "Add \(topic.label) to a myFAM playlist")
                 ScrollView {
                     VStack(spacing: 0) {
                         ForEach(mixes.mixes) { mix in
@@ -571,7 +576,7 @@ struct AddToMixSheet: View {
             answer = try await model.api.episodeTopic(query: query, title: title)
             try await mixes.loadOrThrow()
         } catch {
-            fail("Could not load your myFAM mixes")
+            fail("Could not load your myFAM playlists")
             return
         }
         if answer.id.isEmpty && (answer.query ?? "").isEmpty {
@@ -616,7 +621,7 @@ struct AddToMixSheet: View {
             mixes.keep(mix)
             model.nowPlaying.say("Added to \(mix.name)", action: "Open") { model.openMix(mix.id) }
         } catch {
-            model.nowPlaying.say(MixesModel.sentence(error, else: "Could not save that mix"))
+            model.nowPlaying.say(MixesModel.sentence(error, else: "Could not save that playlist"))
         }
     }
 }

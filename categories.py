@@ -1305,7 +1305,54 @@ def holds(tree, node: str) -> bool:
         return False
 
 
-def outline(store, episodes: Optional[dict] = None) -> dict:
+def node_stats(rows, heard) -> dict:
+    """{node: {"made", "heard", "listens", "origins"}} from the kept episodes
+    (`(node, question, origin)`, `ScriptCache.node_rows`) and who heard what
+    (`(listener, normalised question)`, `EventStore.heard_since`) - §717.
+
+    `made` is every kept episode filed there; `heard` how many of them at
+    least one listener heard past the threshold (§433: 30s/30% or a finish);
+    `listens` how many listener-episode pairs that was; `origins` which
+    surface wrote them (search, myfam = the rails edition, dailyfam,
+    startup, push, archive = an older version a rewrite kept...).
+
+    An episode is a question, as on the crowd rows: `made` counts every kept
+    row, but `heard` and `listens` count each question **once** per node. A
+    rewrite archives the old row under the same question (§173), so counting
+    rows would call every copy of a game written 37 times heard the moment
+    one listener heard it - hiding exactly the waste this view is for
+    (§718)."""
+    import topics
+
+    listeners: dict = {}
+    for _user, question in heard or ():
+        listeners[question] = listeners.get(question, 0) + 1
+    out: dict = {}
+    counted: dict = {}
+    for node, question, origin in rows or ():
+        if not node:
+            continue
+        got = out.setdefault(node, {"made": 0, "heard": 0, "listens": 0, "origins": {}})
+        got["made"] += 1
+        norm = topics._norm_question(question)  # noqa: SLF001
+        n = listeners.get(norm, 0)
+        if n and norm not in counted.setdefault(node, set()):
+            counted[node].add(norm)
+            got["heard"] += 1
+            got["listens"] += n
+        key = origin or "unknown"
+        got["origins"][key] = got["origins"].get(key, 0) + 1
+    return out
+
+
+def _merge_origins(into: dict, more: dict) -> dict:
+    for k, v in (more or {}).items():
+        into[k] = into.get(k, 0) + int(v)
+    return into
+
+
+def outline(store, episodes: Optional[dict] = None,
+            stats: Optional[dict] = None) -> dict:
     """The whole tree as the admin page draws it (11.12): the eight facets,
     each with its nodes nested beneath, every node with where it came from
     and how many kept episodes Nando filed under it (`episodes`, its own)
@@ -1315,10 +1362,29 @@ def outline(store, episodes: Optional[dict] = None) -> dict:
     filed at the facet itself - Nando's last step - beside its branches'.
     A node whose parent the tree no longer holds cannot be placed, and is
     counted under `orphans` rather than silently left out.
+
+    `stats` (`node_stats`, §717) adds, beside the counts, how many of those
+    episodes were heard (`heard` / `heard_total`), by how many listens, and
+    which surface wrote them (`origins`, rolled up like `total`).
     """
     import topics
 
     episodes = dict(episodes or {})
+    stats = dict(stats or {})
+
+    def own_stats(node_id: str) -> tuple:
+        got = stats.get(node_id) or {}
+        return (int(got.get("heard", 0)), int(got.get("listens", 0)),
+                dict(got.get("origins") or {}))
+
+    def rolled(own: tuple, children: list) -> dict:
+        heard, listens, origins = own
+        for c in children:
+            heard += c["heard_total"]
+            listens += c["listens_total"]
+            _merge_origins(origins, c["origins"])
+        return {"heard": own[0], "heard_total": heard,
+                "listens_total": listens, "origins": origins}
     try:
         nodes = store.nodes()
     except Exception:  # noqa: BLE001 - an admin view, never a broken page
@@ -1345,6 +1411,7 @@ def outline(store, episodes: Optional[dict] = None) -> dict:
                         "episodes": own,
                         "total": own + sum(c["total"] for c in children),
                         "size": 1 + sum(c["size"] for c in children),
+                        **rolled(own_stats(node.id), children),
                         "children": children})
         out.sort(key=lambda c: (-c["total"], -c["size"], c["id"]))
         return out
@@ -1357,12 +1424,19 @@ def outline(store, episodes: Optional[dict] = None) -> dict:
                       "episodes": own,
                       "total": own + sum(c["total"] for c in children),
                       "size": sum(c["size"] for c in children),
+                      **rolled(own_stats(facet), children),
                       "children": children})
+    everywhere: dict = {}
+    for f in drawn:
+        _merge_origins(everywhere, f["origins"])
     sources: dict[str, int] = {}
     for node in nodes.values():
         sources[node.source] = sources.get(node.source, 0) + 1
     return {"facets": drawn, "nodes": len(nodes), "orphans": orphans,
             "sources": sources, "episodes": sum(f["total"] for f in drawn),
+            "heard": sum(f["heard_total"] for f in drawn),
+            "listens": sum(f["listens_total"] for f in drawn),
+            "origins": everywhere,
             "max_depth": max((n.depth for n in nodes.values()), default=0)}
 
 

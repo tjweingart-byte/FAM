@@ -147,6 +147,16 @@ ROSTER: dict = {a.role: a for a in (
            ((BACKGROUND, "outreach_timeout_seconds", "outreach_max_tokens"),),
            "/admin/groups composes the pitches and the message in code",
            False),
+    # Signed in §708 (manifest v10): /admin's "How names are said", an
+    # admin's button, never a listener's path.
+    _agent("pronunciation",
+           "For the respellings on /admin's list: which ones a person should "
+           "listen to, and why, from what code and the recogniser found and what "
+           "the owner has heard; it changes none",
+           ("read respellings",), (BACKGROUND,), "monitor",
+           ((BACKGROUND, "pronunciation_timeout_seconds", "pronunciation_max_tokens"),),
+           "/admin flags respellings from code and the recogniser alone",
+           False),
 )}
 
 

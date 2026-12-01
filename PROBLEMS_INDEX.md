@@ -695,3 +695,28 @@ and `limit` = Lines.
 | 42223 | 32 | 702. A reworded search re-voiced a cached episode in the searcher's voice (2026-11-27) |
 | 42255 | 59 | 703. The original voice is out of the app (2026-11-27) |
 | 42314 | 80 | 704. Where you are is one box; Find your friends is out of sign-up; the Friends page is Instagram's (2026-11-27) |
+| 42394 | 66 | 705. Made for you is ranked on the chosen topics alone (2026-11-30) |
+| 42460 | 115 | 706. The watcher, and the rails back to a title and a direction (2026-11-30) |
+| 42575 | 117 | 707. Respellings worth a listen: flags, the owner's ear, and Hermione (2026-11-30) |
+| 42692 | 33 | 708. The owner signed Hermione's rule book: manifest version 10 (2026-11-30) |
+| 42725 | 44 | 709. Live games are swept whoever is looking (2026-11-30) |
+| 42769 | 146 | 710. Go Deeper goes down, not across: a narrower NEXT line, more threads, new articles, no retelling (2026-11-30) |
+| 42915 | 72 | 711. Episode quality, read against the house standard (2026-11-30) |
+| 42987 | 56 | 712. The watcher asks GNews, Tiingo's news and the web search (2026-11-30) |
+| 43043 | 74 | 713. Made for you inside the chosen topics: the subject next door, labels, rows, and a question from listening (2026-11-30) |
+| 43117 | 42 | 714. A followed company's ticker joins Tiingo's sweep (2026-11-30) |
+| 43159 | 32 | 715. A followed company: smaller moves for its followers, larger ones said plainly (2026-11-30) |
+| 43191 | 87 | 716. The branch double-checked: §705, §706 and §712-§715 reviewed (2026-11-30) |
+| 43278 | 64 | 717. Ninety-seven hockey episodes nobody follows; the tree now shows made against heard (2026-11-30) |
+| 43342 | 75 | 718. Why hockey: five games that never left the shelf, and a league swept all day (2026-11-30) |
+| 43417 | 26 | 719. The bare address is the website for everybody, never a redirect (2026-11-30) |
+| 43443 | 101 | 720. The 11.29 implementations packet: TestFlight in the let-in email, Explore's missing lines, no "What's New This Week", score cards and followed stocks, the website's collage and Playlists (2026-12-01) |
+| 43544 | 68 | 721. Three CI failures at random: one race fixed, two made to name themselves (2026-12-01) |
+| 43612 | 51 | 722. The sign-up walkthrough: every step of joining, on the real pages, in /admin (2026-12-01) |
+| 43663 | 58 | 723. Sign-up and sign-in, in motion: the owner's twelve picks (2026-12-01) |
+| 43721 | 27 | 724. `/app` and the bare address sent nothing under uvicorn 0.55 (2026-12-01) |
+| 43748 | 31 | 725. "Mix" is "playlist" everywhere a listener reads it (2026-12-01) |
+| 43779 | 64 | 726. Explore's live rails: Sports above Markets, theirs then popular, a + on each popular card and none for the rail (2026-12-01) |
+| 43843 | 94 | 727. yourFAM: Listening and Rankings in place of the vibes and playlists grid (2026-12-01) |
+| 43937 | 64 | 728. iOS build 14: the audit of Main since build 13, and what the iPhone lacked (2026-12-01) |
+| 44001 | 53 | 729. CI hung for hours on §724's own test; jobs now have a time limit (2026-12-01) |

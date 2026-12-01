@@ -42390,3 +42390,1663 @@ answer for a half-typed name looks like in production - its ordering above
 all - is unseen until somebody types on a deployment with
 `OPEN_METEO_API_KEY`. The Swift was not compiled on this machine; the iOS
 workflow builds it on push.
+
+## 705. Made for you is ranked on the chosen topics alone (2026-11-30)
+
+**The owner, 11.30:** "The first thing we want to change is the weighting
+of the episodes for each person's 'made for you' rail. Right now it is
+influenced by a lot different things (what you've listened to, vibed, etc)
+and not enough by the interests you choose. This should be entirely
+determined by the interests the user has selected in their bio, and not by
+any other source, please make sure this is the case."
+
+**What reached the rail before.** `build_feed` ranked `from_history` on
+`taste(events, now, interests)` - nine weighted kinds of action, decayed
+and normalised, with the chosen interests added on top at
+`INTEREST_WEIGHT` - and five more inputs beside it: the words of every
+search and play (`familiar_words`), the listener's place (`LOCAL_BOOST`
+and the place words), everybody's tap rate (`engagement_for`), the fitted
+order (`learned_rank`) and the meaning of their history against each tile
+(`taste_vectors`). §202 made a chosen interest twice the strongest
+listening and §695 put chosen subjects in front, but both left everything
+else on the scale.
+
+**What reaches it now.** `topics.chosen_taste(interests)` returns the two
+things the rail is ranked on: `taste` over no events - so the chosen
+topics through the tree at `INTEREST_WEIGHT` and nothing else - and a
+`FamiliarWords` holding no word of the listener's, only the names of what
+they follow. `build_feed` and `build_section` (the rail's View more) pass
+those to `rank_from_history`, `lead_with_interests` and `_rail_fallback`,
+and pass no `local`, `engage`, `semantic` or `learned`. One function so
+the rail and the screen behind it cannot disagree.
+
+**What is still applied, and why it is not a second source.** No repeats,
+a tile waved off with Not interested, fatigue for a tile shown and never
+taken, `ready_first`, freshness, the variety cap and the far minor-league
+rule. Each removes or rotates a tile among what the chosen topics already
+selected; none can bring a tile onto the rail or lift a subject. If the
+owner means these gone too, fatigue is the one to ask about: without it a
+composed tile nobody taps holds its slot until it is heard.
+
+**A listener who follows nothing** is the cold start now, whatever they
+have played: `cold` is "no chosen profile and no composed tile". Their
+rail is headed Start here and ordered by the prior, as a brand-new
+listener's is. Before, one play made it "Made for you". The alternative -
+an empty rail - was not taken: `RAIL_MINIMUM` is the owner's (§127).
+
+**Unchanged.** The listening profile still orders What you missed,
+Explore New, the post-episode grid, mix recommendations and the profile's
+ranked interests; the event weights are still logged. The rail's top-up
+to four from evergreen tiles stands, now in order of the chosen topics.
+`ALGO_VERSION` is `2026-11-30.1`, and the algorithm documents say the
+rule (their worked example now follows the Bengals rather than only
+listening to them).
+
+**The preview** mirrors it (`chosenTaste` in `build_live_preview.py`).
+
+**Tests.** `tests/test_mfy_chosen_only_705.py`: two listeners with the
+same topics and opposite histories get the same rail and the same View
+more; plays, vibes and searches with no topic chosen leave Start here;
+the listener's place does not lift a tile; the call sites pass no crowd,
+learned or semantic term. Tests that pinned the old inputs now give their
+listener a chosen topic, or assert the listening profile where it still
+applies.
+
+**Not verified.** Nothing was measured on a real listener's rail: how
+many of the four tiles a typical follower's topics fill before the
+top-up is unknown here, and that - supply, not weighting - is what the
+brainstorm before this change named as the larger cause.
+
+## 706. The watcher, and the rails back to a title and a direction (2026-11-30)
+
+**The owner's board, 11.30.** "Is it something that runs in the background
+and knows when new, relevant information emerges ... This is how it should
+work and it's not." Interest: Cal Football. Event: Cal fires its head
+coach. Tile: on Made for you, a Cal picture, "Cal fires Tosh Lupoi after 1
+year". And: "myFAM playlists will work very similarly. Right now, the
+episodes are random and sort of related - LA News: random house fire with
+zero relevance to anyone. If there is no relevance, then there is no
+VALUE." Six steps were proposed (spec, detect, judge, write ahead, place,
+afterwards); the owner: "do 1, 2, 3, 5, 6. Also, now that the number of
+episodes in dailyfam is increasing, we want to revert to the old system on
+dailyfam of having a title and direction but not writing the whole script.
+Writing the whole script for that many episodes would get far too expensive
+and the title and direction works perfectly. For myFAM, continue to write
+the scripts for episodes on playlists that have been listened to in the
+last 48 hours."
+
+**What was there.** A followed subject had one standing tile, composed in
+code ("Cal Football: What's New This Week", §695), asking a general
+question on the tap. A playlist wrote "the latest on X as of <date>" for
+every subject every morning, whether or not anything had happened - which
+is where a house fire comes from: the writer was asked for a day of Los
+Angeles and took what the search returned. The only thing that matched a
+story to a followed subject as it broke was the notification detector
+(§562), behind a fifteen-outlet bar, and it placed nothing on a rail.
+
+**1. The rails are a title and a direction again.** `RAILS_EDITION`
+defaults to 0 (`config.py`, `.env.example`). The rails edition's code and
+tests are untouched and `RAILS_EDITION=1` restores it. Left on, and said
+here because the owner's sentence could be read to cover them: Trending's
+ten episodes an edition (§139) and the Start here write-ahead (§174) - both
+fixed in number, neither grows with followed topics. The mixes' edition
+already writes only playlists played, made or edited in 48 hours (§359).
+
+**2. `watch.py`.** One pass every `WATCH_SECONDS` (15 minutes, the news
+copy's own clock) over every subject anybody follows
+(`app._watch_subjects`: every listener's chosen topics and every active
+playlist's followed topics, most followed first):
+
+- *Spec.* `code_spec` gives a subject its own name and the tree's other
+  names for it, with no model; `enrich` is one small call per subject, once,
+  for the names a headline would use, the people it turns on and the
+  look-alikes to leave out. Shared by every follower.
+- *Detect.* `ExportStore.naming` reads the headlines of the last
+  `WATCH_WINDOW_HOURS` (6) from the GDELT copy; `_about` keeps those that
+  say a name or a person of the spec's as whole words and no look-alike;
+  `news_clusters.cluster` groups them, and a story needs
+  `WATCH_MIN_OUTLETS` (2) outlets. Local, free, nothing per listener.
+- *Judge.* A cluster that is the same story as one judged in the last week
+  (`same_story`) is not a candidate: if it was told, its clock moves
+  (`touch`), if it was turned down it stays turned down. The rest go to one
+  model call per ten: about, matters, new, and for a yes the title, the
+  direction and the question (pinned to the subject's names,
+  `stories.pin_query`). The instructions name the house fire's kind - one
+  fire, one crash, one arrest, one forecast is not news for a place. A no
+  is kept, so it is asked about once. **A judge that cannot be asked makes
+  nothing and keeps nothing.**
+- *Place.* `topics.watched_events` and `lead_with_events`: events stand
+  first on Made for you and its View more, one subject at a time, with
+  "Because you follow X", and that subject's standing tile gives way. They
+  pass through `trending_for`, so a heard event is gone until the story has
+  kept being reported six hours on, then returns as "what's new since". A
+  playlist item following the subject plays the event's question
+  (`daily_edition.prompt_for`), which is the key the rail's tile computes;
+  `_mix_plays` knows those words are a mix episode, not a search, and
+  `_served_tile_query` knows the tile.
+- *Quiet.* A watched subject with nothing new is `quiet` on its playlist
+  row with when it last had something; the web client draws "Nothing new
+  since Tuesday", does not play it, and the edition does not write it.
+
+**What decides "watched".** The owner's rule cuts both ways: a playlist
+must not play filler, and it must not go empty because a background job
+stopped. `watch.alive` is true for a subject only while it was checked
+within two and a half intervals, its name may be shown to the judge, and
+the last model call answered. Otherwise the item is its daily episode
+exactly as before - which is also what a typed question, a bank episode
+and a whole heading always are.
+
+**Consent.** A subject FAM's own vocabulary names (the catalogue, the
+tree, a seeded team) is FAM's word. A name only a listener typed is shown
+to a model only when somebody following it has said yes to AI processing;
+until then it has a code spec, is matched, and is never judged - so it is
+never "watched" and its playlist item stays daily.
+
+**Titles.** A watch tile says what happened, as the board draws it. That
+is a narrow exception to "a signal is never a result" (§88, §102): it
+needs two outlets' headlines and a judge that read them, the episode is
+researched on the tap, and `stories._safe` refuses a title carrying the
+words of a score or a result.
+
+**Not built.** Step 4 (writing ahead for the rail), by instruction.
+Sources other than the GDELT copy: the town RSS items and the scoreboard
+are not read here (a followed team's game already leads the rail through
+the story pool). The notification detector is unchanged and still writes
+before it tells. The iPhone app: an older client reads `prompt` and plays
+the event; it does not know `quiet` and plays that item's daily words on
+the tap.
+
+**Tests.** `tests/test_watch_706.py` (22): the spec, the match and the
+look-alike, one outlet, yes and no, the house fire asked about once, the
+judge unreachable, a result word refused, a story still reported, a typed
+name never sent, the rail's lead and reason and View more, a heard event,
+the playlist's event, quiet, alive, off, the rails default, staging.
+
+**Not verified.** No pass has run against a real copy or a real model:
+there is no key in this container and `GDELT` is off here. Unknown until
+one does: how many followed subjects the copy's English headlines cover at
+all (the check proposed before building - replay two weeks of headlines
+against twenty real followed subjects - is still the first thing to do);
+what the judge costs a day (bounded by `WATCH_MAX_JUDGED`, 30 stories a
+pass, and each story is judged once); and whether Haiku's verdicts match
+the owner's. `tools/` has no report for it yet; `/api/health`'s `watch`
+block carries the last pass's counts.
+
+## 707. Respellings worth a listen: flags, the owner's ear, and Hermione (2026-11-30)
+
+*Numbered 707, not 705: another session's branch, unmerged when this one
+was ready, had already taken 705 and 706 (Made for you on the chosen
+topics; the watcher). 705 and 706 are theirs.*
+
+**What was asked.** Mispronunciations "are still coming up intermittently,
+but they are random and it's a hard problem to solve all at once"; then: an
+agent on the admin page that knows how Chatterbox says what it is handed,
+checks the list against that and flags errors - "it should not be able to
+correct it itself, but should flag the word on the admin page so we can
+hear and fix it ourselves". On Haiku.
+
+**Translated.** The list is 1,800 rows and the only thing that can rule on
+one is the owner's ear, so the job is choosing which rows to listen to
+first and keeping what the ear said. "Trained on how Chatterbox pronounces"
+cannot be a model trained on audio: the agents' models read text. What it
+can be is (a) the recogniser that already hears the voice
+(`voice_check.py`, §325) and (b) the owner's verdicts, kept as data and
+shown to the agent - until now about twenty of them, hand-written into the
+pronunciation skill.
+
+**What was built** (`pronounce_flags.py`). Three readers flag, each under
+its own name, and none can change a respelling - the module never calls the
+lexicon's or the bank's writers, and a test reads the file for them:
+
+- **code**, free, on a button: an everyday dictionary word a model
+  respelled, and whether the respelling says the same as the dictionary
+  (Detroit, Duet, Emery: §677's commonest finding) or differently (Gemini);
+  a respelling that hands the voice the same letters; a hyphen that reaches
+  the voice (a long pause, Raúl) or "oow" before a vowel (Duet, Fuad,
+  §679); no stress marked; Wikipedia differing. Never an admin's own row,
+  and the dictionary checks only on a model's (the seed respelled Iran on
+  purpose).
+- **heard**: the voice says each unheard name respelled and as spelled and
+  the recogniser hears both. Flagged when the plain spelling was heard as
+  close to what was meant, or the respelling was heard differently. 150
+  names a run, the least trusted source first.
+- **agent**: Hermione (role `pronunciation`, Haiku 5.5, 20 names a call, 20
+  calls a run), through `agents/models.py`. It is given each name's
+  respelling, voiced form, source, the dictionary's and Wikipedia's
+  readings, what the recogniser heard, the sentence it was met in
+  (`script`: the writer's words, never a query) and the owner's last 80
+  verdicts (`teaching`). Its answer is a flag, a reason from a closed list
+  and one sentence; the schema has no field for a respelling, and code
+  sends back an answer that writes one, misses a name or adds one.
+
+**The ear rules.** Each row on /admin has Sounds right and Sounds wrong.
+"Right" retires every flag on that respelling for good; "wrong" keeps the
+row under the new **Worth a listen** chip until the respelling changes. A
+flag, a read and a verdict belong to one (name, respelling): edit it and
+all three stop counting. Each verdict keeps what the recogniser had said of
+that respelling, and the bar reports how often the two agreed - the first
+measurement of `voice_check`'s thresholds against the owner. **In a
+sentence** plays a name in the sentence an episode last said it in (else
+the carrier): the skill's lesson that a word alone is where this voice
+garbles most (§679).
+
+**Waiting for the signature.** As Egan did (§580): `hermione.md` is in
+`docs/agent_rule_proposals/`, `MANIFEST.pending.json` is version 9 plus its
+book, it is in `names.PROPOSED` and `roster.PROPOSED`, and the model layer
+refuses its calls as not an agent. Until the owner signs, and then sets
+`AGENTS=1` and `PRONUNCIATION_AGENT=1`, the Ask Hermione button is disabled
+and says why; code and the recogniser flag without it.
+
+**Named by the owner** (2026-11-30): Hermione, first built as "Higgins".
+The owner also read the drafted rules and let "never" 2 stand - no
+respelling of its own, not even as a suggestion - "but tentatively": it is
+the rule to revisit once its flags have been heard against.
+
+**The rule** is added to `[op-voice]`'s full text rather than given a line
+of its own: `CLAUDE.md` had 13 bytes of its budget left.
+
+**A second reader found five things** (an independent review of the
+branch, before merging), all fixed:
+
+- The heard check compared a name with itself whenever the lexicon does
+  not use the respelling - a name on the plain list (Detroit) or capitals
+  respelled as letters' names (ASML) - and flagged every such name
+  "plain as close". And code and Hermione were judging `voiced(say)`
+  ("Ayessemel"), which for those names is never spoken. `handed(name, say,
+  source)` is now the one answer to "what does the voice get": such rows
+  are not flagged, heard or sent to Hermione, and /admin marks them "Not
+  used".
+- Code sent back an answer that quoted one word of a several-word
+  respelling ("jin-PING"), the dictionary's reading it had been handed, or
+  "T-shirt". And a batch sent back twice stopped the run with the same
+  twenty names at the head of the next one, for good. Quoting what it was
+  handed is allowed, only the respelling's own shape is refused, and a
+  batch sent back twice is written off as "unsure" so the run goes on. The
+  heard run writes off one name the voice chokes on the same way, and
+  stops at two failures in a row (a voice that is down).
+- A verdict now also carries the letters that were heard: if the joining
+  rules or the plain list change under the same respelling, "Sounds right"
+  no longer retires it.
+- "Hear every name" no longer starts while the compare run is going; a
+  second look writes only the flags that changed, not 1,800 rows.
+- The heard test passed for the wrong reason (it used Detroit and never
+  looked at what was sent). It now asserts the two texts.
+
+**Cost.** Estimated, not measured: about 15 cents for Hermione to read
+1,800 names on Haiku 5.5, and three to five hours of the always-on worker
+for the heard pass.
+
+**Tests.** `tests/test_pronounce_flags_707.py` (29). `tests/test_egan_580.py`
+no longer assumes nobody is waiting.
+
+**Not verified.** Nothing here was heard: this container has no GPU, so
+the heard pass and In a sentence ran only against a stand-in voice. Hermione
+has never been called - no key here and it is unsigned - so whether Haiku's
+flags are any good against the owner's ear is unknown, and is exactly what
+the verdicts will show. The code checks were run on eight names from the
+skill's tables, not on the production list; how many of its 1,800 rows they
+flag is unseen. Scoring is on the bare word because the recogniser hears a
+whole sentence as one string; a name garbled only inside a sentence, or
+only on some seeds, is found by neither check.
+
+## 708. The owner signed Hermione's rule book: manifest version 10 (2026-11-30)
+
+[tjweingart-byte/FAM#351](https://github.com/tjweingart-byte/FAM/pull/351)
+(§707) merged into `Main` with Hermione still waiting. The owner then
+signed `MANIFEST.pending.json` (version 10) on their MacBook Air with
+`tools/sign_rulebooks.py` and uploaded `hermione.md`, `MANIFEST.json` and
+`MANIFEST.json.sig` to `docs/agent_rules/` on the branch (15bce6b),
+exactly those three. The branch was restarted from `Main` with that commit
+on top, and verified before anything else touched it:
+`python tools/rulebook_manifest.py --verify` passes, every one of the nine
+agents may still run, the signed manifest is the pending one byte for byte,
+and `hermione.md` is the proposal byte for byte.
+
+**Registered.** `pronunciation` moved from `agents.names.PROPOSED` and
+`agents.roster.PROPOSED` (both empty again) into `AGENTS` and `ROSTER`; its
+tab is `docs/FAM_AGENTS.md` "## 10. Pronunciation (Hermione)" with the four
+sub-tabs; its row in `docs/agent_rules/README.md`; the proposal and the
+pending manifest deleted; `tests/test_pronounce_flags_707.py`'s waiting
+tests are signed ones (its lock passes, off by default the layer sends
+nothing). It stays **off** until the owner sets `AGENTS=1` and
+`PRONUNCIATION_AGENT=1`; until then /admin's Ask Hermione is disabled and
+says `AGENTS=0`, and code and the recogniser flag without it.
+
+**Signing took three tries**, none of them the signer's fault: the three
+downloads landed in `Downloads`, not the folder the steps had made, and
+the browser had named the script `sign_rulebooks (2).py`. What worked was
+one command that copies the newest download of each file into a fresh
+folder under its exact name; that is the step to give first next time.
+
+**Not verified.** Hermione has still never been called: there is no key
+here, and it is off. The first run on production, and how its flags
+compare with the owner's verdicts, are unseen.
+
+## 709. Live games are swept whoever is looking (2026-11-30)
+
+**What the owner saw.** `/admin`'s services table on Monday 11.30: NFL 22
+requests on Sunday 11.29, a full slate, against a 7-day average of 39.4;
+NCAAF 1 today. "There are supposed to be live updates for events that are
+active, but not have to do sweeps when events aren't happening."
+
+**Why.** §191 made the sports sweep wait on two things: a game on, *and*
+somebody having drawn myFAM in the last `STORIES_DEMAND_SECONDS` (30 min).
+§563 added people with finals on as demand, for their own teams' games only.
+With few listeners the second gate was closed for most of a Sunday, so the
+sweep read NFL only in the half-hours after somebody opened the page -
+22 reads where a 17:45-04:40 UTC slate at one read a quarter hour is about
+44. The tiles' scores, the finals push and the history archive's finals all
+ride on that sweep, so all three went quiet with it.
+
+**Now.** `balldontlie_scores.Signals.idle` and `due` ask only whether a
+league has a game on or within 15 minutes of starting (`watching`), and
+read it every `STORIES_SPORTS_INTERVAL_SECONDS`, whoever is looking. With
+nothing on, each league's card is read once a UTC day (about a dozen
+requests) and nothing more. The demand gate is gone from the sweep, and with
+it §563's narrowing, which only cut down a sweep that now watches every
+game: `push_stories.publish_finals_followed`, `stories.note_finals_followed`
+/ `finals_followed` / `names_a_followed` and `balldontlie_scores.followed_game`
+are deleted. `stories.note_demand` stays: the first look after a quiet spell
+still starts a refresh at once.
+
+**Cost.** BALLDONTLIE is a flat plan; the sweep is paced to its minute as
+before (`SWEEP_RESERVE`). A busy evening across the twelve leagues is at most
+one request per league per quarter hour while it has a game on. New games
+are composed into tiles once each, as before.
+
+**Tests.** `tests/test_sweep_on_demand_191.py`: a game on is swept with
+nobody looking; a simulated Sunday (18:00, 21:25, 01:20 UTC kick-offs) is
+read on every tick from fifteen minutes before the first until the last is
+final, and at most once a UTC day otherwise; nothing on, nothing asked. The
+new tests fail on the old code. The §562 sweep tests are removed with what
+they tested.
+
+**Not verified.** Production's counts: this container cannot read `/admin`.
+That demand was what closed the gate is the reading of the code and the
+numbers, not of production's log; the next NFL Sunday's NFL row on `/admin`
+should be in the forties.
+
+## 710. Go Deeper goes down, not across: a narrower NEXT line, more threads, new articles, no retelling (2026-11-30)
+**Asked** (the owner): "Right now, go deeper seems to be kind of repurposing
+the same information that was in the original episode. We want a go deeper
+episode to be a more specific topic attached to the original topic (kind of
+like going down a rabbit hole) but that provides new interesting information
+to the user that build on what they learned in the first episode." Nine
+ideas were brainstormed; the owner chose five: 1, 2, 3, 5 and 8.
+**Why §693 was not enough.** §693 showed the follow-up's writer and brief
+the parent's script. Three causes were left: (a) the NEXT line asked for
+"the most likely follow-up, not the most obscure one", and the likeliest
+question after a story is usually a level up or sideways - the same ground;
+(b) the follow-up's search lands near the parent's subject and returns the
+same articles, and a writer handed the same articles can only retell them;
+(c) nothing checked whether the writer obeyed "never tell it again".
+1. **The NEXT line is the way down** (`script_generator`, system prompt
+   and user prompt): one specific thing the episode touched only in passing
+   - a person, a mechanism, a precedent, a number, a place - narrower than
+   the episode, never broader, never the same subject, never simply what
+   happens next to the same story. This reverses the "likeliest, not the
+   most obscure" sentence of [next-is-prediction], at the owner's direction.
+2. **`<<THREADS: a | b | c>>`**: two or three more loose ends of the same
+   kind, written on the same trailing lines (no extra call). Extracted by
+   `extract_threads` (cleaned, scrubbed, `circles_back` against the request,
+   the briefing followed and the NEXT line, at most `MAX_THREADS` = 3),
+   stripped before speech, kept on `ScriptNotes.threads`, stored in a new
+   `threads` column (one per line; memory cache too), returned by
+   `/api/next` as `threads`. When the NEXT line circled back, the first
+   thread takes the lead. The web Go Deeper sheet shows them under the lead
+   chip (`#goDeeperThreads`, a hairline rather than copper), sent as FAM's
+   own suggestion is - as written. Old clients ignore the field.
+3. **The parent's articles go last.** `app._parent_episode` reads the
+   parent's script *and* its stored provenance's web addresses (at most
+   `HEARD_SOURCES` = 40) into `EpisodePlan.heard_sources` - never in the
+   key. `research.put_seen_last` moves those articles behind every new one
+   in `_retrieve_blocking` (first search and second look), so the packet's
+   places fill with what the parent never read. Last, never dropped: with
+   nothing new the parent's articles are still used ([ei-before-search]).
+5. **`RetellGuard`**: on a follow-up only (`plan.heard`), a sentence of six
+   or more content words, three quarters of which are in one parent
+   sentence, is not said. Named in a clause and built on, a sentence keeps
+   enough new words to pass. Drops are an /admin notice ("retell check"),
+   and a follow-up with 40% or more of its sentences dropped is a second
+   notice ("mostly retold") - a research gap a person should see. A
+   follow-up that was nothing but retelling is spoken rather than silence,
+   as the material check does.
+8. **`tools/go_deeper_eval.py`** writes episode-and-follow-up pairs through
+   the production path, tapping Go Deeper as the app does, and measures in
+   code: new words, near retell (≥50% shared with one parent sentence - what
+   got past the guard), retell drops, new articles, whether the NEXT line is
+   narrower, how many threads. `--no-seen` compares without (3); `--score`
+   scores two files for nothing. Offered by the Writing run workflow.
+Tests: `tests/test_go_deeper_710.py`.
+**Not verified.** No paid run was made (no key here), so whether follow-ups
+now *sound* deeper is unheard, and whether the writer reliably writes the
+THREADS line is unmeasured: `tools/go_deeper_eval.py` through the Writing
+run workflow answers both. The guard's thresholds (six words, 75%) are set
+on hand-made sentences, not on logged follow-ups; the eval's drop count is
+where to tune them. GDELT, the keyless last rung, does not put the parent's
+articles last. Go Deeper opened from an Explore card that already carries
+its thread shows no extra threads (it asks `/api/next` only when it has none).
+**The iPhone, the same day** (the owner: "Add the extra threads to the iPhone
+app too"): `NextThread.threads`, `NowPlayingModel.threads` (taken with the
+thread, cleared with it), and `GoDeeperSheet` draws them under the chip as
+hairline rows - a shared episode's too, off its cached answer. A tap sends
+the line as FAM's own suggestion: `go(_:typed:offered:)` holds `own` to the
+line tapped, not the chip's, or a thread would be logged as the listener's
+words. Not compiled here (no Xcode); the iOS workflow builds it on push.
+**The first measured run, the same day** (the owner: "Run the go deeper
+eval through the writing workflow"; Writing run 46516627977, six default
+questions, 2 min). Five pairs written; the sixth ("what caused the 2008
+financial crisis") wrote no NEXT line. Narrower 5/5, three threads each,
+76% new words, 1% near retell, 0 retell drops, 100% new articles. Read
+whole, the follow-ups went a level down (mRNA -> how lipid nanoparticles
+escape the endosome; Webb -> starspots that fake an atmosphere). Found by
+reading, not by the numbers: (a) the Panama episode never named John
+Stevens, yet its NEXT line was "John Stevens's sanitation campaign", and the
+follow-up opened by correcting its own request; (b) the pickleball
+follow-up ended on a tease ("the piece worth going to next") and on talk of
+its material ("the version I can stand behind"), which the material check
+missed - [endings-do-not-tease], not new with §710; (c) two of twelve
+episodes lost their trailing lines (no NEXT; no title), cause unrecorded.
+**Fix for (a), at the owner's yes:** both prompts say to name only what the
+script named, as it named it, and `names_unsaid` checks it in code - a NEXT
+or THREADS line naming a capitalised word or code (WASP-17) that neither
+the script (`_ScriptReader.written`, kept whole now) nor the request nor
+the briefing it follows contains is dropped, and the first clean thread
+leads. The eval now logs the writer's warnings and records how each writer
+call ended (`_writer_outcome`), so (c) is told apart next time:
+`over_budget` is FAM stopping the writer at 1.35 times its word budget
+before the trailing lines, which was so before §710.
+**The skipped closing lines, both halves** (the owner: "Do both for the
+skipped lines"). Across three eval runs 8 of 18 first episodes ended with
+no closing lines at all - no title, summary, category, NEXT or THREADS -
+on a call that ended `ok`: neither the token ceiling nor the word budget
+stopped them (run 3 printed what each writer wrote; for Fed and Webb it was
+nothing after the script). The same instructions gave 5 misses in run 2 and
+2 in run 3. (1) `_ScriptReader._note_if_unclosed`: a script that ended `ok`
+without its TITLE or NEXT line is a notice on /admin's errors ("ended
+without its closing lines", naming which are missing and how it ended), so
+production says how often. (2) A baseline on `Main` - `write.py` on the
+eval's six questions at 2 min, one Writing run each - to tell whether §710's
+five closing lines made it more common than four.
+**The baseline** (Writing runs 46524089135-46524851353, `Main` at
+3cecb68e, `write.py` at 2 min): `Main` wrote no NEXT line on 2 of 6 - the
+Fed and Webb questions, the same two that wrote none in §710's third eval
+run. Across the branch's three runs 8 of 18 were missing. Six samples
+cannot tell 33% from 44%; the same two questions failing on both says the
+cause is older than §710 and tied to those questions, not to the fifth
+closing line. The notice above will give the production rate. The
+baseline's NEXT lines show what §710 changed: "How much does it cost to
+start playing pickleball?" and "How did the government rescue the banks in
+2008?" (across) against "how Bainbridge Island's 1965 backyard game was
+invented" and "how mortgage-backed securities were rated AAA" (down).
+**The third review** (the owner: "Check the changes again", then "Fix
+whatever the reviewer finds and push"; an independent reviewer read the
+branch diff without the earlier conclusions). Found and fixed:
+- **Bug: three writers ahead of the tap never stored threads.** Prefetch
+  (`prefetch.py`), Trending (`trending_bank.py`) and the edition
+  (`daily_edition.py`) passed only `notes.thread`, so every tile written
+  ahead had no other threads - and, since a write replaces `threads`, a
+  prefetch or edition re-write wiped a live write's. All three pass them.
+- **`names_unsaid` dropped good lines**, each drop handing Go Deeper back to
+  "What's the bigger story behind ...": the prompt's own example ("the
+  Fed's dot plot" against "Federal Reserve"), "1990s", "U.S.", "Dr." and a
+  verb opening ("Explaining ..."). Now a part is said when a word begins
+  with it, parts under three letters and digits are not looked for, and the
+  first word only counts when it has a capital past its first letter.
+  "Stevens", "Gorgas", "MIRI" are still caught. Traded: "WASP-17" passes
+  wherever "WASP" was said.
+- **One article per outlet.** Provenance keeps one line per outlet, so a
+  parent's second article from the same outlet was not put last. An outlet's
+  line now carries its other addresses (`Attribution.also`, at most
+  `MAX_ALSO` = 5); the panel still shows the outlet once, and
+  `_parent_episode` reads both. Still not covered: the story-outlet look,
+  the reference look, the GDELT rung and cross-check, the local rung.
+- **The web could send a thread as the listener's words.** `useOtherThread`
+  wrote the thread into the box; with the AI question turned down and
+  Continue pressed after, the box held it beside a chip showing another, and
+  it went corrected and `own`. It now clears the box and sends the line as
+  the offer, and a card that carried its thread still asks `/api/next` for
+  the others.
+- Nits: the retell rescue no longer speaks a dropped sentence about the
+  writer's material; the memory cache keeps threads as the database does
+  (four, one line each); the eval cuts the parent at `HEARD_CHARS` as the
+  app does and reads `also`.
+
+## 711. Episode quality, read against the house standard (2026-11-30)
+
+**The owner** (11.30, a screenshot of /admin → Episode quality): "The story
+flow is the clearest and consistent weakness ... how do we improve upon this
+and what is causing such a low grade", then: "This is not just for hockey, it
+is for everything ... look into more holistic fixes", and, of the five fixes
+proposed, "build fix 1": make the page's measures honest before any writing
+change is judged by them.
+
+**What the page was showing.** With the grader off, every column is the code
+proxy. Story flow is the share of sentences after the first that carry a
+cause or contrast word, against a target of 0.3 (`FLOW_TARGET`). Measured on
+the house examples themselves, it averages **0.76** (the F1 sprint 0.51,
+the marathon 0.51, flight cancellations 0.50). Code storytelling only checks
+the ending and signposts, so it sat at 1.00 on every node while the Opus
+grader marked storytelling the lowest of the six (§629: 1.9-2.3 of 5) - the
+page hid the actual weakest metric and ranked Overall on a constant.
+
+**The flow measure was not loosened.** Three rewordings were tried on the 12
+examples and the six drafts kept in `examples/candidates/pairs` (BEFORE):
+
+| version | examples | drafts | gap |
+|---|---|---|---|
+| as it is | 0.76 | 0.54 | **+0.22** |
+| + contrast and consequence words ("only", "still", "rather than", "not ...") | 0.95 | 0.86 | +0.09 |
+| + openers that point back or sequence ("that", "then", "when") | 0.99 | 0.94 | +0.05 |
+| + any content word shared with the sentence before | 1.00 | 0.95 | +0.05 |
+
+Every one lifted the drafts with the examples. A greener page that tells
+less is a worse measure ([episode-quality]: reworded, not optimised), and a
+changed proxy would also make rows inside one window incomparable. So:
+
+* **The house row.** `episode_quality.house_benchmark()` scores
+  `examples/*.txt` on the same code measures (read once per process); the
+  report carries it as `house`, the page draws it as the table's first row and
+  colours each code cell against it (at or above 95% of the house score
+  green, under 66% red), and `tools/quality_report.py` prints it. Depth runs
+  lower on the examples (0.52) than on most nodes, because they are mostly
+  explainers with few names and figures; the page says so.
+* **Storytelling is an ending check.** `CODE_NOT_IN_OVERALL`: its code score
+  is shown, labelled "ending check", and left out of Overall (and so of "vs
+  heading", the ranking and a node's weakest episodes); a trusted grade of it
+  counts as any trusted grade does.
+* **Side by side.** The origins table (§310) is now one of four:
+  `report["breakdowns"]` by origin, story shape (`structure`, empty is
+  `general`), writer and effort, and length. The writer's effort is recorded
+  for the first time: `ScriptNotes.writer_effort`, from the request a stream
+  sent or `writer_for` on a batch, kept in a new `writer_effort` column
+  (added to an existing file as `editor_arm` was). Older rows read
+  "effort not recorded".
+
+`tests/test_quality_benchmark_711.py` pins the house row, holds the flow
+measure to a gap of at least 0.15 between the examples and the drafts, and
+pins storytelling out of Overall and the breakdowns.
+
+**What the diagnosis found, for the next steps (not built).** On the six
+production drafts the failure is the same in every kind of question: each
+sentence a standalone fact (the Eagles draft, 1 causal join in 17). Three
+causes, none particular to a category: the brief's `must_establish` never
+asks for the reason, so the packet holds what happened and rarely why; the
+writer is rightly told to drop a beat with nothing behind it, and the
+because/but beats are the ones most often empty; and "how are X doing",
+"what's happening with Y" have no shape of their own and fall to `breaking`
+or `general`. Proposed, to be measured on the 50 fixed questions before
+anything moves in (about $10-15 on the owner's key): a required "reason for"
+item in the brief, a status shape (the playbook's wording, which the owner
+signs), and the ahead writer's effort.
+
+**Not verified.** The production numbers on the page were read from the
+owner's screenshot; this container has no production data, so the new
+breakdowns have not been seen on real rows, and whether flow predicts
+listening is still the validity table's to say.
+## 712. The watcher asks GNews, Tiingo's news and the web search (2026-11-30)
+
+**The owner, 11.30**, with the admin page's allowances (GNews at 3% of its
+day's 950, Tiingo at 0% of 570,000): "I don't think we are close to using
+our max GNEWS tokens for each day, and we can definitely utilize GNEWS to
+fuel more of the dailyfam stories, on top of that Perplexity, Parallel, and
+Tiingo news should be used to fuel the headlines and directions for these
+stories."
+
+**What changed.** §706's watcher read one place, the GDELT copy, whose
+headlines are English, a day deep and thin on anything small. `watch.looks`
+now also asks, after the copy is read and before the judge:
+
+| Service | Asked about | Ceiling a day | Same subject again after |
+|---|---|---|---|
+| GNews `search` | every followed subject, most followed first | `WATCH_GNEWS_DAILY` 600 | 3 hours |
+| Tiingo `/tiingo/news` | money, business and technology subjects, and organisations | `WATCH_TIINGO_DAILY` 500 | 2 hours |
+| Perplexity / Parallel, taking turns | only a subject nothing else found anything about | `WATCH_SEARCH_DAILY` 100 | 8 hours |
+
+Each has its own ledger line in the bank's per-day `spend` table ("GNews
+watch" beside the Trending edition's "GNews"), so the watcher cannot spend
+the edition's allowance; 600 and the edition's ceiling together must stay
+under the plan's 950. One pass may make twice an even share of a day's
+requests. Everything returned is put in the copy's row shape, so `_about`,
+the clustering, the week's memory and the judge are the ones §706 built. A
+page with no date is dropped: it cannot be called new. A headline is still
+never evidence - the episode is researched on the tap.
+
+**Rules it narrows, at the owner's direction.** "GNews is never spent on"
+Made for you (§139) - now it is, here only. "Ask outside services when
+somebody is looking" (§191) - these are asked on a clock, for what is
+followed. Both notes are at their rules.
+
+**Unchanged.** A name that may not leave goes to no service. The live
+story pool, Trending's edition and the sweeps. `WATCH=0` and staging stop
+all of it. The watcher no longer waits for `GDELT=1`: with any one service
+keyed it runs.
+
+**Failures.** A look that fails is counted in the pass (`asked.failed`),
+its reason kept for `/api/health` (`watch.ask_errors`), and never raised;
+the subject is not asked again until its gap has passed. A Tiingo answer of
+401, 403 or 404 ends Tiingo's day (`rule:sweep-on-demand`).
+
+**Tests.** `tests/test_watch_sources_712.py` (8).
+
+**Not verified.** No request was made to any of the four from here (no
+keys; Tiingo's host is blocked in this container). Written from memory of
+its documentation and unseen: that Tiingo's news endpoint is
+`/tiingo/news` with `tags`, `startDate`, `limit` and answers a list with
+`title`, `url`, `publishedDate`; whether the owner's Tiingo plan includes
+news at all; and whether its licence allows news headlines to shape a tile
+(the tile's words are the judge's, not Tiingo's - `rule:tiingo-credit` was
+written about prices). The web search's dollars are counted as requests on
+the admin page, not yet as dollars in `metering`: at `research.SEARCH_COSTS`
+(0.1 cent) the ceiling of 100 is about ten cents a day.
+
+## 713. Made for you inside the chosen topics: the subject next door, labels, rows, and a question from listening (2026-11-30)
+
+**The owner, 11.30**, on the revisited list of ideas - "I like all of the
+photos attached" (the "Follow X?" prompt from listening; the top-up under a
+different label; shelves per topic) - and: "Tiingo does not have news, just
+ticker prices. Also, make sure that made for you is accurately placing
+episodes within topics (if there is no cal football, it should be able to
+go to another football story rather than a generic episode). Have story
+priority ordered effectively based on someone's interests."
+
+**1. Tiingo's look is removed.** §712 wrote one from memory of a news
+endpoint and said it was unverified; the owner says the account has prices
+only. `ask_tiingo`, its ledger line and `WATCH_TIINGO_*` are gone. The
+watcher reads the copy and asks GNews and the web search.
+
+**2. Why a football follower got "The Biggest AI News".** Measured: "Cal
+Football" is filed as `football` (depth 1) under `sports`. §155 made a live
+story eligible only when it names something followed or carries a subject
+at depth two or more, so every football story was "off subject" for
+somebody who had chosen a football team the tree does not hold, and the
+rail was one composed tile, one sports evergreen and two tiles from other
+headings.
+
+`topics.chosen_kin` is the fix: each chosen subject's own tags and the one
+subject above them. A live story filed there is no longer turned away
+(`rank_from_history(kin=)`, `_kin_tag`). Three limits, each from a rule
+that was already the owner's:
+
+- *One step and no further.* The first version walked the whole lineage,
+  and `test_one_eagles_game_does_not_buy_every_football_fixture` (§155)
+  failed at once: an Eagles follower was offered Slippery Rock vs Shepherd
+  through "American football". The Eagles' step is the NFL.
+- *Never a minor-league fixture*, and `_far_minor_league` is untouched.
+- *The variety cap holds in the ranking.* What it takes off comes back only
+  in the top-up, ahead of generic tiles, so a listener with a second
+  interest still sees it and one with a single interest sees more football
+  rather than filler (§697's test now pins both halves).
+
+**3. The order**, stated: the watcher's events; stories that say a chosen
+name; the subject's standing tile; what the chosen profile ranks, nearest
+subject first; the subject next door the cap held back; the generic
+top-up. Interests in the order chosen, one at a time.
+
+**4. Cards say why.** `related` ("Related to Cal Football") and `filler`
+("More to explore") join `why`. A tile under a heading they chose carries
+none. Nothing is labelled on the cold start.
+
+**5. A row per topic.** `subject_shelves`: "More Cal Football" under Made
+for you when there are two tiles the page does not already show, for up to
+three topics. Only when the client asks (`?shelves=1`), so installed
+clients get the sections they were built for.
+
+**6. Listening asks.** `listening_suggestion`: three different episodes on
+one unfollowed subject in fourteen days puts `follow_ask` on the page and
+the web client asks "Follow X?" with the card a search already uses. It
+changes no order - a test compares the rail before and after.
+
+**Found on the way.** `test_the_live_pool_never_spends_gnews` failed in the
+full run of §712's commit: it lists who may import the GNews client, and
+the watcher now does. The list is updated; the pool still asks nothing.
+And the smoke runs: see `rule:setup-deps`.
+
+**Tests.** `tests/test_mfy_topics_713.py` (9); §155's, §187's, §695's and
+the trending bank's updated where they pinned the old reach.
+
+**Not verified.** The page was not looked at in a browser: the row, the
+two new card lines and the question are checked by the script and CSS
+checks and the server tests only. "Football" in the tree is one node for
+two sports, so a Cal Football follower can be shown a soccer story from it;
+the watcher's spec knows the difference, the tree does not. A subject the
+tree cannot place at all (a typed name with no tags: Taylor Swift, Nvidia)
+has no subject next door, and still falls to the generic top-up. The
+iPhone app draws none of this.
+
+## 714. A followed company's ticker joins Tiingo's sweep (2026-11-30)
+
+**The owner, 11.30**, after §713 took Tiingo's news look out: "Tiingo
+should be able to support market episodes though."
+
+**What Tiingo already did, checked rather than assumed.** Nothing in
+§705, §706, §712 and §713 touched it: the markets sweep (`story_sources.TiingoSignals`)
+prices a fixed watchlist of twelve in one request every two hours and
+makes a market story of whatever moved past
+`STORIES_MARKET_MOVE_PERCENT`; a market episode reads the live quote on the
+tap (`tiingo.TiingoSource`); a story about a move reaches Made for you for
+anybody who chose money, or who follows the company it names (§187, §695).
+
+**What was missing.** Only those twelve were ever priced. Somebody who
+follows a company outside them could never be shown its move.
+
+**What changed.** `watch.resolve_listings` looks a followed subject up in
+Tiingo's listing search - once, five a pass, and only a subject whose spec
+says it is an organisation, so a team or a town is never searched for as a
+stock. The row taken must be named for the subject or carry it as the
+ticker (`_listing_named`): `pick_listing` alone returns the first active US
+stock, which for "Zorblat Quarterly" would be whatever the search
+happened to rank first. "Nothing listed" is kept and believed for a week.
+`watch.listings` hands the sweep at most `WATCH_LISTINGS` (40) tickers,
+most followed first, and `TiingoSignals.watchlist` adds them to its one
+request; the story is titled with the name the listener follows, so
+`followed_name` leads their rail with it.
+
+**A guard added while here.** A pass that can only look up tickers (no
+news copy, no news service) now marks no subject "checked", so
+`watch.alive` stays false and no playlist topic is called quiet on the
+strength of a ticker lookup.
+
+**Tests.** `tests/test_watch_listings_714.py` (7).
+
+**Not verified.** No request to Tiingo was made from here (no key, and its
+host is blocked in this container): the search endpoint and its row shape
+are the ones `tiingo.TiingoSource.resolve` already uses, also never run
+from this repository. A followed company's move uses the same threshold as
+the watchlist's; whether a follower would want a smaller move reported is
+the owner's call.
+
+## 715. A followed company: smaller moves for its followers, larger ones said plainly (2026-11-30)
+
+**The owner, 11.30**, answering §714's question: "A follower should hear
+about smaller moves in their own companies, but should be more clearly
+alerted about larger moves in the same companies."
+
+**Smaller.** `WATCH_MOVE_PERCENT` (1.5) is a followed company's own bar in
+the markets sweep, under the page's 3. A move between the two is filed
+`FOLLOWED_ONLY`: `topics._follows_markets` - the rule that shows a market
+move to anybody with a money taste (§187) - refuses that source, so the
+story reaches Made for you only by naming what somebody follows. A
+company nobody follows that moved as much is still no story.
+
+**Clearer.** Every followed company's story carries Tiingo's own figure
+beside its title, in the slot a game's score uses (`live_line`, with its
+age): "Up 2.1% today". Past `WATCH_BIG_MOVE_PERCENT` (6) it reads "Big
+move · up 7.5% today", and `push_stories.note_moves` tells its followers'
+phones - "Palantir is down 8.0% today / Hear why on FAM". Once a company a
+day; the episode is written before anything is sent, as every notification
+is; under the existing "breaking" switch rather than a fourth; and only
+inside three hours of the sweep that saw it, because a line that says
+"today" must not be delivered after a night of quiet hours.
+
+**Tests.** `tests/test_watch_listings_714.py` (11 with §714's).
+
+**Not verified.** Nothing ran against Tiingo or a push service. The two
+bars are first guesses: 1.5 and 6 percent. A small followed move sits in
+the shared story pool with the others (it is only *offered* to followers),
+so on a day with many of them it competes for the pool's forty places.
+The iPhone app draws the line (it is the field a score uses) but has not
+been checked.
+
+## 716. The branch double-checked: §705, §706 and §712-§715 reviewed (2026-11-30)
+
+**The owner:** "double check all changes made in this branch." Three
+independent readings of the diff against `Main` - the ranking, the watcher
+and its sources, the server and client around playlists - each told what
+the change was for and asked only what was wrong with it. Eighteen things
+were changed. Those that could have reached a listener:
+
+**The watcher said "watching" when it was not.** `checked` was stamped for
+every subject whenever a news key existed. With no copy and GNews failing
+or its ceiling spent, a subject nobody had looked for was `alive`, so its
+playlist topic read "Nothing new" and was never written - the exact
+failure `alive` exists to prevent. Now a subject is checked only when the
+copy was read, or a service *answered* about it inside the longest gap
+between looks (`WatchStore.answered`; a failed look is recorded as -1); and
+never while one of its stories is unjudged - past `WATCH_MAX_JUDGED`, in a
+batch the judge did not answer, or left out of its answer. The looks went
+most-followed-first every pass, so the same head was asked and the tail
+never; they go longest-waiting first. A pass spent twice an even share and
+ran out by midday; it spends an even share.
+
+**The subject's own name made two stories one.** Every headline about
+Taylor Swift says "Taylor Swift", and two shared words is what one story
+takes - in the week's memory and in the clustering before it. A turned-down
+album announcement swallowed an engagement, and renewed its own clock doing
+it. Each press cluster is now split on what its headlines say besides the
+name (`watch._split`), and the fingerprint leaves the name out.
+
+**A verdict the judge left out was kept as a no** for a week. It is
+skipped, and judged next pass.
+
+**A heard event took the subject's standing tile with it.** The standing
+tile was dropped for any subject with an event, shown or not; play the
+event and the rail had neither. `_without_told` counts only events the page
+can still show.
+
+**The daily reminder counted episodes that do not exist**: a playlist of
+two quiet topics was "2 episodes in Sports". Quiet topics are not counted,
+and an all-quiet day says so.
+
+**An unwritten event was read as written.** Its title went into
+`episode_title` before `_mix_today`, which takes that field to mean today's
+episode exists (cover, order, picture). The title is set afterwards.
+
+**Quiet was only the owner's.** Today's order, headline and cover, the
+"N stories" pills, the playlist card and a non-owner's copy of the mix all
+still counted or played quiet topics; prefetch warmed briefs for them.
+All now leave them out; the count of who follows what keeps them
+(`subjects(include_quiet=True)`).
+
+**Markets.** A story's `source` and `live_line` were set once and kept, so
+a 1.6% followers-only move that became 8% stayed hidden from the page with
+"Up 1.6%" on its card; both are this sweep's now. Followed companies were
+sorted ahead of everything, so forty of them at 1.5% could take every
+place from a real mover; real movers come first. "Once a day" for a
+big-move notification was a UTC date, so one move either side of midnight
+was told twice; it is twenty hours a company.
+
+**Smaller.** A topic's own row said "Related to" the first interest that
+shared its league; it names its own topic. "Follow the Philadelphia
+Eagles?" was asked of somebody following "Eagles", and three searches
+counted as three plays. Waitlisted and suspended accounts' topics were
+watched and spent lookups. The page-load snapshot was emptied and refilled
+under other threads; it is replaced whole. A refused spec was re-asked
+every pass. The pass's report could raise outside its own guard. The
+playlist write-ahead after a pass read every mix on the event loop. A
+followed topic's row with nothing left drew an empty heading. "Nothing new
+since earlier today" was said of last night. A full follow list was asked
+about again on every page.
+
+**Left, and said.** `INTEREST_LEAD if played` (§695): before a first play
+the whole rail is the chosen subjects' tiles, after it two lead. That is
+listening changing the rail's *composition*, which §705 read strictly
+forbids; it is the owner's own earlier rule, so it is theirs to change. An
+event's question does not change with the day, so a listen yesterday marks
+it heard today even after the edition rewrote it. A "what's new" follow-up
+of an event is not recognised by the free tier's "is this a tile I served"
+check, as a story's follow-up never was. Most of the pass's small writes
+are still on the event loop; the large reads and the per-subject stamp are
+not.
+
+**Tests.** `tests/test_branch_review_716.py` (12), one per finding that
+could be reached from a test.
+
+**Not verified.** As before: nothing here has run against a real copy, a
+real model, GNews, a search backend, Tiingo or a push service.
+
+## 717. Ninety-seven hockey episodes nobody follows; the tree now shows made against heard (2026-11-30)
+
+**What the owner saw.** `/admin`'s Categories card: Sport, ice hockey 97
+kept episodes, american football 36, basketball 17, "and nobody on the app
+right now pays attention to hockey." Asked for the root cause, and for each
+category to show how many episodes were made and how many were listened to.
+
+**Why (from the code; production's rows were not read from here).** No
+listener asks for those episodes. The rails edition (§359,
+`rails_edition.subjects`) writes **every story the live pool holds** at
+05:00 and 17:00 ET, per story and never per listener, with no taste in the
+choice. The pool's sports half is the BALLDONTLIE sweep: every game on the
+card in every `balldontlie_scores.SWEPT` league, one story per game, and
+since §709 those leagues are swept whoever is looking. The NHL plays nearly
+every night, often ten or more games. A game's query follows its state
+(`stories.sports_query`: what to watch for / what is happening / how it
+played out), so the same game is a different key at 17:00 (preview) and at
+05:00 (final), and the edition can write it twice. Each one is filed under
+ice hockey > nhl.
+
+These episodes cannot even be offered on Made for you: a live story
+reaches Made for you only when it names something the listener follows
+(`op-taste-scoring`). So on a deployment where nobody follows hockey, every
+hockey game the rails edition writes is spent on an episode no rail will
+put in front of anyone. Search and the A-Z catalogue can still reach them.
+
+(Since §706, merged from Main, the rails edition is off by default, so this
+taste-blind writing stops once deployed unless `RAILS_EDITION=1` is set.)
+
+Not settled here: why hockey runs so far ahead of basketball when the NBA
+also plays nightly. (Answered in §718: the same few games, re-held and
+rewritten at every edition, holding the sports cap shut.) The new breakdown below answers it from production in
+one look (the tree's CSV download already lists a few titles per node,
+§599).
+
+**Now.** The tree shows, per node and rolled up: **made** (kept episodes
+filed there and below), **heard** (how many of them somebody heard past the
+§433 threshold - 30s/30% or a finish, `EventStore.heard_since` over the
+cache's week plus a day), and heard / made as a percentage, amber under
+20%. The bar's pale length is made, its solid part heard. Each facet says
+which surface wrote its episodes (`scripts.origin`: rails = `myfam`, the
+rails edition or a myFAM tile tap; search; mixes = `dailyfam`; start here;
+push; prefetch; "older versions" = `archive`, the copy a rewrite keeps, which
+loses its first writer's origin), and a row's hover says the same for its
+branch. Heard counts a question once per node, however many archived copies
+it has: counting rows called a game written 37 times 100% heard after one
+listen.
+`ScriptCache.node_rows`, `categories.node_stats`, `categories.outline(...,
+stats)`.
+
+**Found on the way.** `ScriptCache.record_play` has no caller, so
+`scripts.plays` is always 0 and Explore's play count never shows. Heard is
+read from `heard_listens` for that reason, not from `plays`.
+
+**Not changed: the rails edition.** Writing only what somebody would be
+offered (a story naming something an account follows) reverses §359's
+"every story the pool holds", an owner decision; it is put to the owner,
+not made here.
+
+**Tests.** `tests/test_admin_category_tree.py`: made, heard, listens and
+origins roll up node -> branch -> facet -> tree; a question heard in other
+casing counts; no stats draws zero heard; both caches list filed rows with
+their origin; the endpoint carries the new fields.
+
+## 718. Why hockey: five games that never left the shelf, and a league swept all day (2026-11-30)
+
+**What the owner saw, with §717's question answered.** The tree's CSV:
+ice hockey 97, of which Nashville Predators 37 (mostly one result, "Predators
+Beat Hurricanes 4-1" under several titles), Boston Bruins 14 (one
+Canadiens-Bruins overtime game), Seattle Kraken 13 ("Carolina sweeps
+Seattle in Helsinki"). Not many hockey games: **the same few, written again
+and again.** And `/admin`'s services table: NHL ~92 BALLDONTLIE requests a
+day (7-day average 92.1), every quarter hour around the clock, against
+NBA's 32.
+
+**Why: two defects, the first doing the damage.**
+
+1. *A hold chained forever.* The rails edition holds every sports story it
+   writes until the next edition plus the grace hour (§359), so a 05:00
+   game is still offered at 13:00. `daily_edition.run_slot` calls that hold
+   for `written` **and `cached`** results, and `rails_edition.subjects` takes
+   everything the pool holds. So at the next edition the held story was in
+   the pool, was written again (or found current), and was held again: a
+   written game never left the shelf, and was rewritten whenever its
+   episode stopped being current. Every rewrite archives the old row, so
+   one game piled up under its team's node.
+2. *The cap counts the shelf.* `_worth_composing` budgets new stories per
+   facet within a place (`sports@north america`, `MAX_PER_FACET` = 5) and
+   seeds that budget from what is held. Five held hockey games filled
+   sports' five: every new NBA, NFL or college game the sweep read was
+   refused before it was composed. NBA was still being read; nothing it
+   returned could get in. That is the favouritism - whichever league held
+   the shelf when the chain started kept it. Hockey's games run late and
+   nightly, so at an edition they were the ones on the shelf.
+3. *A stuck scoreboard counted as a game on.* `balldontlie_scores.watching`
+   read the raw status, so a row stuck at `in_progress` kept its league
+   "watched" and swept every `STORIES_SPORTS_INTERVAL_SECONDS` all day.
+   `live_line` already treated such a row as unknown (`believable`, §259);
+   `watching` did not. This fits NHL's 92 a day; which row was stuck is not
+   verified from here.
+
+**Now.**
+- `stories.only_held(story)`: past its domain's own shelf life, on the
+  shelf only by a hold. Such a story is not held again (`hold_until`) and
+  not written again (`rails_edition.subjects`); it leaves when that hold
+  ends. One gap bridged, as §359 meant, never a chain. Read from the story,
+  not `_HELD`, so a restart does not restart the chain.
+- `watching(rows, now, shape)` asks `believable`: a game "under way" longer
+  than its league's `max_live_hours` is not a game on.
+
+**Traded, found on review.**
+- A game the 05:00 edition wrote as a preview, still on the shelf at 17:00
+  only by that hold, is no longer rewritten at 17:00 once it is final: its
+  hold ends within the grace hour, and a tap writes the recap. That rewrite
+  is what kept the chain alive.
+- `believable` also says a game still "scheduled" four hours past its start
+  is stuck (`STUCK_SCHEDULED_HOURS`), where `watching` used to wait six, so
+  a delayed start stops being watched two hours sooner.
+
+**Since §706 (merged from Main).** The rails edition is now off by default
+(`RAILS_EDITION=0`, not set in `render.yaml`), so once deployed nothing makes
+a hold at all and the chain cannot form: that alone ends the hockey
+rewriting. The hold fix here is what keeps it from coming back if the
+rails edition is ever switched on again; the stuck-scoreboard fix stands on
+its own either way (it is what the NHL's 92 requests a day come from).
+
+**What production should show.** Within a day of deploy the stuck hockey
+stories drop off at the end of their last hold, other leagues' games are
+composed again, NHL requests fall to roughly NBA's, and the tree's hockey
+count stops growing (kept rows age out over the week).
+
+**Tests.** `tests/test_hockey_lockin_712.py` (all four fail on the old
+code): one hold, never a chain; an edition skips a story kept only by a
+hold; the loop ends after one edition; a 10-hour "in progress" row is not a
+game on. Two older tests had scenarios the fix now refuses, and were
+corrected to their stated point: §191's "late game past midnight" was 13
+hours in (now two), §359's "held subject not retired" held a 10-hour story
+(now 7.5, inside its own shelf).
+
+## 719. The bare address is the website for everybody, never a redirect (2026-11-30)
+
+**What the owner saw.** Typing familiarize.net while signed in landed on the
+app (`/app`, the "Who are you?" step), not the website. The owner: "Familiarize.net
+should go to the website, and familiarize.net/app should go to the web version
+of the app, there should be no redirecting here."
+
+**Why.** §701 made `/` the website only for visitors *not signed in*:
+`app._front_door` sent a signed-in account the app was open to on to `/app`,
+`WAITLIST_CLOSED_PAGES` held `/` so a waitlisted account was sent to
+`/waitlist/me`, and the `/waitlist` handler (which serves `/`) did the same.
+
+**What changed.** `/` serves `static/waitlist.html` in place for everybody -
+guest, member, waitlisted, admin. `_front_door` no longer looks at the
+listener; `/` left `WAITLIST_CLOSED_PAGES`; the middleware marks
+`request.state.bare_address` so the `/waitlist` handler sends nobody on from
+the bare address (`/waitlist` itself still does). A referral link `/?referralCode=`
+is now read where it lands instead of hopping to `/waitlist`. Kept: an old
+deep link that carries something for the app (`/?person=`, `/?mix=`,
+`/?listen=`...) still forwards to `/app?...`, because those links are on phones
+and in messages and the bare address has no query. The server's own links
+(`/j/`, `/p/`, `/m/`, the let-in claim, Stripe's return) now point at
+`/app` directly instead of going through `/`, and so do the two "Open FAM"
+links that used to rely on the redirect: the let-in email/text
+(`_notice_bases`) and the free-month claim page.
+
+## 720. The 11.29 implementations packet: TestFlight in the let-in email, Explore's missing lines, no "What's New This Week", score cards and followed stocks, the website's collage and Playlists (2026-12-01)
+
+The owner sent a twelve-page PDF of screenshots and notes. Seven asks, taken
+one at a time.
+
+**1. "Change the 'you're off the waitlist' email to include the instructions
+and link to beta test flight."** `TESTFLIGHT_URL` (config, `.env.example`)
+is the beta's public link; `waitlist_notify.beta_steps` writes three steps
+into the email before the free month: install TestFlight from the App Store
+(`TESTFLIGHT_APP`, Apple's own listing), open the link on the same iPhone
+and tap Accept then Install, open FAM and sign in (the way you joined, or
+with this email and set a password, §606). Unset, the email says nothing
+about an iPhone app - the rule `APP_STORE_URL` keeps: no link that is not
+there. The text message is unchanged (one segment). **The link itself is
+the owner's to set** on both services: nothing here knows it.
+
+**2. "Some don't have any descriptions."** The screenshot is Explore's
+cards. A card's line was the episode's stored `<<SUMMARY:>>`, empty when the
+writer gave none (older rows, some batch writes). Now it falls back to the
+episode's own first sentence (`app._opening_line`), cut at a word with an
+ellipsis past 150 characters - the writer's words about the episode, never
+composed. Memoised with the summary, so no extra read on a repeat draw.
+
+**3. "WAY too much going on here" (Friends).** The screenshot is an iPhone
+build from before §704: the invite pill, the profile link, the contacts
+button and the Discover people carousel above the tabs. §704 already made
+the page Instagram's - search, Friends | Following, your people, and the
+ways to find more at the foot as rows - on the web and in the Swift source
+(`FriendsView.findSection`). Nothing changed here; it reaches the iPhone
+with the next build.
+
+**4. Live scores, "Is it displayed on DailyFAM or myFAM?", and followed
+stocks that play an episode on a tap.** It is on the first tab (the rails,
+which the listener sees as DailyFAM), above the rails, only when a followed
+major-league team has a game held. It drew a title and the line; now each
+game is a card after Google's: where it stands and a red Live mark (or
+Final, or the start time on the device's clock), then both sides with
+their scores. The card is read back off `live_line` by
+`balldontlie_scores.score_card` - the one format that function writes, so no
+new field rides through the pool - and a live score older than
+`SCORE_CARD_MAX_AGE` (30 minutes, two missed sweeps) is withheld rather
+than shown as current. No team logos: nothing in FAM holds them, so a badge
+of initials. Beside the games, each followed company the watcher resolved a
+ticker for (§714, `watch.symbol_for`) gets a price card - symbol, name,
+price, the day's change in green or red - from the markets sweep's own
+quote (`live_sources.swept_quote`), only while `usable_sweep` says it may
+stand; none at all rather than an old one. A tap plays the held market
+story naming the company when there is one, else "what is moving X stock
+today" under a `quote-<SYMBOL>` id that `_served_tile_query` answers from
+the listener's own subjects (so it is a free browse tile, and a made-up id
+buys nothing). The heading says "Your teams", "Your stocks" or both.
+`/api/myfam` adds `quotes` and `teams[].card`; `teams[]` keeps every old
+field, so the iPhone's strip still draws (games only, PARITY.md).
+
+**5. "This is NOT the solution to displaying the topics people are
+interested in" (the "Lakers: What's New This Week / Because you follow
+Lakers / The latest, and why it matters" cards), "not on Made for you or
+myFAM playlists".** `topics.INTEREST_TILES_ON_RAIL = False`: the composed
+tiles (§695) no longer stand on Made for you or its View more. A chosen
+subject reaches the rail as what is held about it - the watcher's events,
+stories naming it, the subject next door (§706, §713) - then the floor.
+They are still composed, for two things: `cold` (somebody who chose a
+subject is never shown Start here) and an installed client's old `int-` id,
+which still plays. The tests that pinned their placement run with the
+switch on. On playlists the same words came from the first mix ("My
+topics", §696), whose items were the tile's question - so a playlist asked
+for 'Today's daily episode of "what is the latest news on Lakers this
+week"'. Its items are now the subject's name. The follow step's preview row
+showed the composed tiles; it is now `topics.follow_preview` - the
+watcher's events and live stories naming a chosen subject - and empty when
+nothing is held ("Stories about what you follow show up here as they
+happen.", web and iPhone alike). **An existing "My topics" playlist keeps
+its old items**; the owner can delete and remake it, or a migration can
+rename them if wanted.
+
+**6. The website's collage: "remove that sunset image ... make these be the
+four images".** The hero's collage is the owner's four screenshots, cut
+from the PDF: the player on "Why Congress's Return Has Nvidia Investors
+Watching", and the Cyber Monday, Kim Jong Un and Jensen Huang cards
+(`static/landing/home/`). The sunset mix cover and the three old cards are
+deleted.
+
+**7. "Change mixes to say Playlists"** on the website: the section is
+"Playlists, new every morning", "+ Name a playlist", the screens' tab and
+callouts. The app already says Playlists on its tab; code and ids keep
+`mix` (`rule:names-swapped`'s practice).
+
+**Tests.** `tests/test_implementations_719.py` (the email with and without
+a link, the collage and the page's wording, every line `live_line` writes
+read back, an old live score withheld, a price card from a fresh sweep and
+none from an old one, a held story played in its place, the strip's
+drawing); `test_chosen_subjects_695` (no composed tile on the rail or View
+more, still not Start here), `test_follow_696` (the first mix by name, the
+preview from a held story), `test_explore_playlists_691` (the opening as
+the line, a long one cut). The browse smoke run checks the preview's note
+and draws a score card and a price.
+
+**Not verified.** No real BALLDONTLIE or Tiingo data was read: the cards
+were drawn from fixtures. The TestFlight steps were not sent to a real
+inbox. The iPhone draws neither the cards nor the prices yet.
+
+## 721. Three CI failures at random: one race fixed, two made to name themselves (2026-12-01)
+
+**Asked** (the owner): "track down both flaky tests". Each failed once on CI,
+on the SQLite job, in code the change under test did not touch: #357's head
+(89e80ce) and Main after #358 (3f45720). Production runs on Postgres; both
+are SQLite paths, so CI and local runs are what they cost.
+
+**1. `test_review_fixes_376::test_a_hold_from_the_listeners_path_is_written_in_the_background`
+- root cause found and fixed.** CI's log: `netenyahu could not write the
+hold of supervisor` ... `TaskStore.__init__` -> `_connect` -> `PRAGMA
+journal_mode=WAL` -> `sqlite3.OperationalError: database is locked`. Two
+defects together:
+- `agents.tasks.store()` built the store lazily with no lock, so the hold
+  written in the background and a read on the request path could build two
+  stores at once, both creating the tables.
+- Every connection ran `PRAGMA journal_mode=WAL`. On a new file the switch
+  needs an exclusive lock, which SQLite can refuse at once as "locked"
+  without waiting out the connection's timeout.
+Reproduced: eight threads opening a fresh store together failed in 40 of 40
+trials. Now `db.use_wal(conn)` reads the mode first (WAL is kept in the file)
+and switches only when it is not on, under one process lock, retried briefly
+on "locked"; Postgres connections are left alone. `tasks.store()` is built
+under a lock. 0 of 40 after. The account store uses `use_wal` too, since it
+opened its connections the same way. 32 other stores still run the bare
+pragma; they can move to `use_wal` one at a time.
+
+**2. `test_account_management::test_a_phone_number_can_carry_an_account` -
+not root-caused; made to name its cause.** Sign-up returned 200 with the
+phone missing: the handler's re-read (`ACCOUNTS.listener_of`, on the request
+thread) found no account just after the insert (`sign_up_phone`, on a worker
+thread). No error was logged. It was the first test of the run (cold start),
+and the memory watch crossed 800 MB during that request.
+Ruled out: state from earlier tests (it ran first); a stale per-thread
+connection (each test has a fresh store); a swallowed read error (none
+logged); the response merge (`_signup_session` adds no account fields);
+Python 3.12 against 3.13 (10/10 and 15/15 passes). Shown possible but not
+found on this path: a SQLite cursor that took one row of several and is
+kept alive - as the memory watch's walk of every object can - keeps its
+connection on an old WAL snapshot, so that connection does not see a row
+another thread just wrote. The account store's single-row reads are all on
+unique keys, which finish at once, so no statement on the sign-up path was
+found to do it.
+Now when a sign-up's re-read misses the account it just wrote, the server
+logs `signup: the account just written ... read back as missing` with
+`AccountStore.why_missing`: what the request thread's connection and a
+fresh connection each see, the path, the thread and the journal mode. A row
+only the fresh connection sees is a stale snapshot; a row neither sees was
+never written where the store reads. The response is not changed, so the
+test still fails when it happens - with its cause beside it.
+
+**3. `tools/smoke_opus.py` on #357's pull-request run - made to name
+itself.** All 8,467 tests passed on the same commit whose push run had
+failed the sign-up test (so that failure is not the code's). This run instead
+failed the Opus smoke test: the server answered `/api/auth/me`, then
+`/app` came back `net::ERR_EMPTY_RESPONSE` - a server that had died or
+dropped the connection. Its output went to `DEVNULL`, so nothing said
+which. It passed in every local run. `smoke_opus.start_server` now keeps
+the server's output in the run's temporary directory, and `server_said`
+prints whether the process is still running (or its exit code) and the end
+of its log whenever a check fails or the browser half throws.
+`smoke_activation.py`, which started its server the same way, uses both.
+
+**Tests.** `tests/test_flaky_ci_721.py`: eight threads open a fresh task
+store as one store with no error (fails on the old code); `use_wal` from
+eight fresh connections at once; a non-SQLite connection is left alone; a
+sign-up whose re-read comes back empty is logged with both connections'
+counts; `why_missing` before and after a sign-up.
+
+## 722. The sign-up walkthrough: every step of joining, on the real pages, in /admin (2026-12-01)
+
+**The owner's ask.** "We want to be able to see the signup process so make a
+place in the admin page where we can quickly click through the process and
+examine it to see changes." Before this, seeing a step meant making a real
+account and walking it: joining the waitlist with a fresh address, being let
+in, setting a password - and the first run is shown once by design.
+
+**What it is.** `/admin/signup` (linked from /admin's "Other admin pages"):
+seventeen steps in the order a member meets them - the waitlist's landing
+page, its ambassador code, the profile set-up after joining, the place in
+line, "You're in"; the app's front door, Log in, a refused password, both
+halves of Forgot password; then the first run - Set your password (§606),
+Who are you?, the two follow pages (§696), the wordmark's hand-off into
+DailyFAM (§201), the activation step it holds back until then (§414) and the
+tour's first card (§594). A step list, a 390 x 844 phone scaled to fit,
+Prev / Next and the arrow keys, Replay (loads the step again so its entrance
+plays), Reduce motion, a dark app, and "Open full size". Steps on the app
+are put up in place, so the real screen changes play between them; forms in
+the frame work and move the flow on as they would (an empty password on Log
+in signs in as somebody just let in; one with "wrong" in it is refused with
+the server's own words), and the step list follows. The step list lives in
+`signup_walkthrough.STEPS`.
+
+**Why nothing it does is real.** Each step is the real page served by an
+admin-only route (`/admin/signup/frame/{page}`, 404 to anybody else) with
+`admin_ui/signup_frame.js` put in front of it. That script answers every
+`/api/` call the page makes in the browser, from a small pretend server with
+sample data ("Sample Listener", sample@example.com, place #1,284): no
+account is made, nobody joins, no email or text is sent, no preference is
+saved and no event is logged. The one request it lets out is a read - the
+follow screen's Made for you preview, asked of the admin-only GET
+`/api/admin/signup/preview`, which composes it in code. Its localStorage and
+sessionStorage live in memory, so walking the first run leaves the admin's
+own app as it was; no service worker is registered; a sample tap does not
+play. Anything that would leave the page (Open FAM, Sign Up, a join that
+succeeds) asks the admin page to change step instead, and if a control does
+leave for a real page anyway, the admin page says so and brings the step
+back. Each write held back is counted on the admin page. Measured with
+Playwright over all seventeen steps and the forms: no request other than a
+GET left the browser, and no `/api/` request but the preview.
+
+**What the pages carry.** Nothing: the flag that switches the script on is
+put there only by the admin route; the walkthrough adds nothing to
+`static/index.html` or `static/waitlist.html` (§723's motion, built beside it,
+is the listener's own). The script drives the app's own
+functions (`openAuth`, `openPasswordFirst`, `openIdentity`,
+`openInterestsStep`, `introPrimary`, `openActivation`, `Tour.start`...), so a
+rename would break a step quietly; a test names each one and fails if it
+goes. Tests: `tests/test_admin_signup_walkthrough.py`.
+
+## 723. Sign-up and sign-in, in motion: the owner's twelve picks (2026-12-01)
+
+**The owner's ask (12.1).** "We want to add animations to the signin/create
+your account experience ... create a slideshow with different places within
+this experience with three examples for each option." The way in had very
+little motion: the screen push, the three set-up bars and the wordmark's
+hand-off (§201, §298), and nothing on the waitlist site or in any form. A
+fifteen-slide deck (a Slides artifact, every option playing live in a phone,
+not in the repo: https://claude.ai/artifact/5SkTBVnGWrsZba8oRrc7KB) offered
+twelve places in the order a new listener meets them, three options each.
+**The picks: 1B 2A 3A 4B 5C 6B 7B 8A 9B 10A 11B 12A.**
+
+| Where | Pick |
+|---|---|
+| 1 Waitlist, first look | Word by word: the headline rises a word at a time (300 ms, 60 ms apart), then what follows it; the Join arrow nudges once |
+| 2 Joining | The arrow becomes a tick, the label says "You're on the list", the button turns sage |
+| 3 Your place | Odometer: each digit rolls up to its value (420 ms, 40 ms apart), the rail fills |
+| 4 Inviting | Friends land: each friend who joined since the last visit drops into the free-month dots and squashes (440 ms) |
+| 5 Getting in | The doors open: two blank halves over "You're in." part (440 ms) |
+| 6 App welcome | Samples on a timer: the shown sample's dot fills as a clock; the next slides in (320 ms) |
+| 7 A log-in mistake | The line says it: a coral line draws under the wrong field (260 ms), which takes the focus; the reason beside an icon; no shake |
+| 8 The reset code | Each digit lands: six boxes, three and three; the sixth turns them green with a tick and opens the new password |
+| 9 Your password | They match: "Passwords match" and a tick the moment they do |
+| 10 Who are you? | The card builds as you type: how friends will see them, from the fields |
+| 11 Topics | It joins your list: a followed topic arcs into the Following row (400 ms), the count rolls |
+| 12 Arriving | Your picks gather into Start listening (240 ms) as the hand-off starts |
+
+**How.** `WaitMotion` in `static/waitlist.html` and `SignupMotion` in
+`static/index.html` (beside `Motion`, through its `on()`), every time a
+token on `:root`; constraints.md's motion rule has the note. What each keeps
+to is the rule's: the element is in its final state and usable on the frame
+the movement starts, no move is over 450 ms, and with reduced motion none of
+it plays (the welcome clock's bar shows full and still).
+
+**Where a pick met the page as it is.** *1B:* the landing's first headline
+has no form under it, so its words and its two buttons rise there; the whole
+pick (words, email, Join, the arrow) plays on the headline over the form the
+first time it scrolls into view. *2A:* a join's yes goes straight to the
+profile step (`location.replace`), which is not held for it, so the tick is
+drawn on that frame and mostly plays over the next page's load. *4B:* the
+dots are plain pills, so the pills land; what was seen is a count kept in
+the browser (`famFreeMonthSeen`); *5C* plays once per browser
+(`famGrantedSeen`). *8A:* one real input lies over the boxes, so typing,
+pasting and the keyboard's code suggestion work as before, and a pasted
+"419 273" is now read as six digits (the old `maxlength="6"` cut it to
+"419 27"); the new password is shown once the code is whole. *7B* covers
+the reset and set-password errors too, and names the field from what the
+error says (a refused sign-in is the password). *10A* draws only what is in
+the fields and the chosen picture - never a sample person - and only on the
+first run. *11B* plays on a tap that changes what is followed, never when the
+screen opens. *12A* starts on the same frame as the wordmark's hand-off over
+a DailyFAM already open.
+
+Checked in Chromium on the built preview and a stubbed /waitlist, with motion
+and with reduced motion (no animation, same end states, no page errors).
+Tests: `tests/test_signup_motion_app.py`, `tests/test_waitlist_motion.py`.
+The admin walkthrough (§722) shows every one of these on the real pages.
+
+## 724. `/app` and the bare address sent nothing under uvicorn 0.55 (2026-12-01)
+
+**Found by §721's diagnostics.** CI on Main (4e2e738) passed all 8,486
+tests, then `tools/smoke_opus.py` failed as it had on #357's run: `/app`
+came back `net::ERR_EMPTY_RESPONSE`. This time `server_said` printed it:
+`server: still running`, and the log ended in uvicorn's
+`httptools_impl.send` -> `get_path_with_query_string` ->
+`scope["raw_path"].decode("latin1")` -> `KeyError: 'raw_path'`.
+
+**Why.** §701's rewrites (`/app` -> the static shell, `/` -> `/waitlist`)
+set `scope["path"]` and *popped* `raw_path`. uvicorn 0.55.0, which CI's
+fresh install picks up (`uvicorn[standard]>=0.27`), reads `raw_path` as it
+sends a response; 0.54.0, in this container, did not. So on any fresh
+install - CI, and the next production deploy - the web app and the website
+closed the connection with nothing sent. Not a flake: it failed on every
+fresh install since 0.55 was released, and passed everywhere 0.54 was
+cached. Reproduced with 0.55 in a Python 3.12 environment.
+
+**Now.** `app._rewrite_path(scope, path)` sets `path` and `raw_path`
+together, so both keys name the page served. `smoke_opus.py` passes under
+0.55 and 0.54.
+
+**Tests.** `tests/test_raw_path_722.py` (both fail on the old code): `/app`
+and `/` answer, and keep a `raw_path` equal to their path, through the
+whole app with a `send` that reads `raw_path` as uvicorn 0.55 does;
+`_rewrite_path` sets both keys.
+
+## 725. "Mix" is "playlist" everywhere a listener reads it (2026-12-01)
+
+The owner: "We want to remove the word mix and mixes and replace it with
+playlist/playlists. This should be throughout the whole app."
+
+Done the way §185 swapped myFAM and DailyFAM: **only what is read
+changed.** The web client (`static/index.html`: New playlist, Name your
+playlist, Add topics to playlist, Share this playlist, the profile counts and
+tabs, every toast and empty state, the share image's file name), the iPhone
+app (48 Swift string literals across ten files, its share image
+`fam-playlist.png`), the server's sentences (`app.py` and `mixes.py` errors
+and refusals, the free tier's "half of this playlist", plan descriptions in
+`entitlements.py`, share wording in `sharing.py`, `push.py`'s count, the
+topic-namer's prompt line in `topic_title.py`), the admin tracker, and the
+legal pages (`pages/privacy.html`, `pages/terms.html`).
+
+**Kept, on purpose:** `mixes.py`, `/api/mixes` and `/api/follow/mix`, JSON
+fields (`mix`, `mixes`, `resource: "mix"`), `f:` ids, `data-mix`, `mix-*`
+classes, table names, `/?mixes=1`, comments and `docs/claude/`. Installed
+clients read those names (`[old-clients]`), and the release contracts pin
+routes and keys, not wording, so no contract changed. The archived web
+releases under `releases/web/` keep their words: they are what those
+versions shipped. "Mix up" in the Terms is a verb and stays.
+
+Tests that pinned the old wording were moved with it
+(`test_public_mixes`, `test_push_562`, `test_ahead_budget_568`,
+`test_yourfam_hero_341`, `test_ios_app_contract`, two smoke checks).
+
+**Not verified:** the iPhone app was not built (no Swift compiler here);
+only string-literal contents changed.
+
+## 726. Explore's live rails: Sports above Markets, theirs then popular, a + on each popular card and none for the rail (2026-12-01)
+
+The owner asked for the top of myFAM's Explore ("the categories section")
+to show live scores and prices: the teams and stocks somebody follows, and
+a way to follow more. Two decks of options were made. From the second
+(yours first, then popular) the owner chose **B** - popular cards outlined,
+each saying why it is there with a + of its own - with two changes: "sports
+on a rail above markets", and "take away the big yellow plus in the top
+right". Built as that.
+
+**Server.** `topics.score_rails` gives `{"sports", "markets"}`, read from
+memory only - the held pool and the markets sweep's quotes - so nothing a
+listener does asks an outside service (`rule:sweep-on-demand`).
+- *Sports:* the listener's followed teams' held games (`team_scores` and
+  `score_cards`, exactly as DailyFAM's strip, §720), live then final then
+  to come; then at most `POPULAR_PER_RAIL` (6, the deck's number, not a
+  measured one) other games **under way**, never one of theirs, never one
+  whose score `SCORE_CARD_MAX_AGE` withholds, the games whose teams most
+  FAM listeners follow first. The count is `app._team_followers`: every
+  listener's chosen topics, seeded teams only, recounted at most every
+  `TEAM_FOLLOWERS_SECONDS` (10 minutes); names and numbers, never who.
+- *Markets:* the followed companies' prices (`followed_quotes`, §720),
+  biggest move first; then at most six of the sweep's quotes that
+  `usable_sweep` stands behind and that moved at least
+  `STORIES_MARKET_MOVE_PERCENT` - the bar a move needs to be a story at
+  all - biggest first.
+- Each card says `popular`, `why` ("Popular", "Big mover") and `follow`:
+  what its + may follow. A game offers only sides the tree seeds
+  (`category_seed.all_teams`), because only those reach the listener's own
+  group (`followed_teams`); a soccer club or an index ("the S&P 500") has no
+  + rather than one that moves nothing (`rule:no-dead-controls`). A popular
+  game plays its held story; a popular company plays a held market story
+  about it, else its card is a price and plays nothing - a company nobody
+  follows has no question of its own (`_served_tile_query` answers
+  `quote-` ids from the listener's own subjects only).
+- `GET /api/explore/live` serves it, with `signed_in`.
+
+**Screen.** Above the category chips on Explore only, re-read on every
+arrival: "Sports", then "Markets", each a sideways row of the same cards as
+DailyFAM's strip. The listener's own are filled; popular ones are outlined
+with a foot line - the reason, then a copper +. A game's + asks which team
+(two short names in place of the +); one tap follows and says "Following X
+· Undo", the follow sent only once the five seconds pass (`snack`'s
+`done`, §641), then the + is a filled check. The card stays where it is;
+it moves into the listener's own cards the next time the rails load, never
+under their thumb. A guest's + opens sign-up. Neither rail draws when it
+holds nothing; under Markets, "Market data powered by Tiingo"
+(`rule:tiingo-credit`: credited wherever its data was used). There is no +
+for the rail: the big one in the deck's top right was taken away.
+
+**Unchanged.** DailyFAM's strip above the rails (§720) is still there. The
+owner may want one of the two gone; that is theirs to say.
+
+**Tests.** `tests/test_explore_live_726.py`: theirs first and once, popular
+live games by followers, nothing to come or stale, the cap, no + on an
+unseeded side; markets theirs first, then movers over the bar from a fresh
+sweep only, a held story played, an index not followable; the endpoint;
+the page's two rails in order above the chips.
+
+**Not verified.** No real BALLDONTLIE or Tiingo data was read; the rails
+were drawn from fixtures. Following a company from a popular card puts its
+price in the listener's own cards only once the watcher has resolved its
+ticker (§714), a pass later. The iPhone draws none of this yet.
+
+## 727. yourFAM: Listening and Rankings in place of the vibes and playlists grid (2026-12-01)
+
+The owner, over five rounds of decks: "In the profile page (yourFAM) we want
+to remove the mixes and vibes entirely. This should be replaced with the
+users statistics", then, from the last deck, "build R2. For L: Build L1 and
+if you click on the color in the top image it should show like L2", with
+"the top of the yourFAM page shouldn't be changed at all" and "just two
+[tabs] actually, listening and rankings".
+
+**What a listener sees.** The header is untouched. Under it, where Vibes |
+Playlists sat over a grid of tiles, are **Listening** and **Rankings**
+(same tab bar, same sliding underline), each with Week / Month / All time:
+
+* **Listening (L1).** A ring of sixty bars, one arc per category as long as
+  its share, biggest from twelve o'clock, your #1 subject in the middle;
+  minutes, stories and day streak; longest streak and when minutes started
+  counting; a bar per category. A colour on the ring, or a bar, opens that
+  category in place (**L2**): the other arcs fade, the middle shows its
+  share, chips switch between categories, a card lists its top subjects with
+  story counts, and the middle or "All categories" closes it.
+* **Rankings (R2).** "Top N% of everyone on FAM", "Top N% of the people you
+  follow", a rank with a dot on a line for each category you listen to, and
+  the closest taste match among the people you follow (tap opens them), with
+  the next two named under it. No follows: a card that opens Find friends.
+
+The header's vibes number now opens My Vibe and its playlists number
+myFAM's playlists: the grid they turned is gone, and a number that opens
+nothing is a dead control (`[no-dead-controls]`). A friend's page keeps its
+Vibes / Playlists tiles (§345); nothing about it changed.
+
+**Where the numbers come from** (`profile_stats.py`, `GET
+/api/profile/stats?period=`), no model call:
+
+* a **story** is a heard listen (`heard_listens`, §433), once per episode at
+  its latest hearing; filed under the heading of the tags its play was
+  logged with (the episode's one category, §209) and its most specific tag;
+* **minutes** had no store - `progress` deletes a finished episode's
+  position - so `EventStore.note_listen_time` now measures them from the
+  player's existing fifteen-second reports: how far the position moved,
+  never more than the wall clock allows at 2x, at most two minutes a report,
+  into `listen_time` (a row a listener a UTC day; `listen_clock` holds the
+  last position). A week of minutes is today and the six UTC days before. They count from this change on and the page says since
+  when; nothing was back-filled, because a guessed minute is an invented one;
+* the **streak** is consecutive UTC days in `heard_days` or `listen_time`,
+  unbroken until a whole day passes without;
+* **ranks** count stories heard in the period; a rank needs a field of
+  `MIN_FIELD` (3) or the page says there are too few to rank; the whole-FAM
+  tallies are kept five minutes and dropped at once by a wipe or an account
+  erased (`topics._WIPE_GEN`) - not by each play, which on a live server is
+  every few seconds;
+* **taste match** is the cosine of the two `taste` profiles' positive parts,
+  0-100, for up to sixty people followed who have a handle, so the card
+  always opens somebody.
+
+The page draws what it holds and reads a period again when it is older than
+a minute (a failed read after ten seconds, or on a tap); signing out forgets
+it, so the next account never sees the last one's numbers.
+
+**Privacy.** Only the session's own listener is answered - never a parameter
+(`[listener-id-server]`) - because what somebody listened to is theirs
+(`[op-friend-profile]`). Followed listeners in private mode (`_listening_shown`),
+blocked either way or suspended are left out of the follows rank and every
+match. The whole-FAM rank reads everyone only as a count beside your own.
+
+**Wipes.** `listen_time` and `listen_clock` are emptied by `EventStore.clear`
+and by account deletion (`forget`), beside `heard_days` (`[wipe-derived]`).
+
+**Previews.** The fixture preview answers `/api/profile/stats` with a fixed
+listener; the live preview counts its own finished episodes (it keeps no
+heard listens), measures minutes from that visit's progress reports, and
+ranks nothing - one listener is under `MIN_FIELD`.
+
+**Rules.** `op-profile-hub` and `vibe-posts` carry the change; `CLAUDE.md`'s
+two lines follow. Tests that pinned your own grid were moved with it
+(`test_yourfam_hero_341`, `test_packet_1103`, `test_vibe_posts`, two smoke
+checks), and a smoke check still expecting a friend's "mixes" tab after
+§725 now expects "playlists". New: `tests/test_profile_stats_727.py`.
+
+**Review.** An independent read of the diff found the playlists number
+opening Explore (`openPlayFAM()` with no tab), stats kept across a sign-out,
+a page that never read again and a failed read never retried, eight days of
+minutes in a week, a tally dropped by every play, and a match card with no
+handle; all are fixed and tested. Left as they are: the all-time field reads
+the whole log every five minutes, and matches read up to sixty taste
+profiles per request - both fine at today's size, both the first place to
+look if `/api/profile/stats` slows.
+
+**Not verified:** with real listening on a deployed server; minutes start at
+zero for everyone until they next listen. The category tree is empty here,
+so subjects under a grown node (an NFL team) were exercised only through the
+built-in subtags. The iPhone app still draws whatever it drew; this endpoint
+is additive and `/api/profile` is unchanged, so no installed client breaks
+(`[old-clients]`).
+
+## 728. iOS build 14: the audit of Main since build 13, and what the iPhone lacked (2026-12-01)
+
+**Asked.** The owner, with the session list open (Replace mix/mixes with
+playlists, yourFAM profile statistics, Hockey episodes, Sign-in/signup
+animations, myFAM categories live scores, Familiarize.net redirect, Made for
+you personalization, Story flow episode quality, Go Deeper episode content,
+Live event updates, Testing admin page pronunciation, App Store review delay,
+Admin voice removal, Cached episode voice, familiarize.net domain routing,
+Interest selection): "New iOS build time ... run a full audit of the
+differences between the iOS app and the github", then "double check
+everything that is built. Then, open a PR into main and walk me through the
+steps to upload the new build into testflight."
+
+**Is everything on Main?** Build 13 merged in #346. Every PR since (#347 -
+#368) is merged; the branches still ahead of Main hold only merges or a test
+change Main already has (`eager-faraday` a smoke wording #367 carried,
+`busy-euler` the `/app` test #359 rewrote).
+
+**The first audit** (four readers, each told to open the Swift and not to
+trust a log entry's claim):
+
+| Change | On the iPhone |
+|---|---|
+| #347, #358, #363 (§701, §719, §724: the website at `/`, the app at `/app`) | Nothing: every call is `api/v1/...`; `/app?mix=` parses; the AASA paths are unchanged |
+| #348, #349 (§702, §703: a cached search's voice; the original voice out) | Already: the app lists only `/api/voices`; build 13's stored original choice is taken as no choice |
+| #351, #352, #353, #355, #357 (pronunciation, the sweep, quality, hockey) | Server and admin only |
+| #350 (§704: the place box, sign-up in three, the Friends page) | Already, in the PR; **missing:** eight suggestions at most (`SUGGEST_ROWS`) - built; PARITY.md's two rows were stale - rewritten |
+| #354 (§710: Go Deeper's other threads) | Already, in the PR |
+| #356 (§705, §706, §712 - §716) | **Missing, built:** "Related to X" and the filler's words on a card; the "More X" rows (`shelves=1`); "Follow X?" from listening and a full list not asked again; a watched topic with nothing new left out of a playlist's play |
+| #359, #362 (§720: score cards and followed stocks) | **Missing, built:** the strip's game cards and price cards |
+| #364 (§722, §723: the walkthrough; sign-up motion) | Admin and motion; **missing behaviour, built:** a pasted reset code ("419 273" was cut to five digits and refused), "Passwords match", the identity card |
+| #365 (§725: playlist, never mix) | Already: no listener-visible "mix" left in the Swift |
+| #366 (§726: Explore's live rails) | **Missing, built:** Sports above Markets, popular cards with their +, the five-second Undo, the Tiingo line |
+| #368 (§727: Listening and Rankings) | **Missing, built:** both tabs in place of the vibes and playlists grid; the header's vibes and playlists numbers open My Vibe and Playlists |
+
+**Built.** `Views/LiveCards.swift` (the game and price faces, the strip,
+`ExploreLiveRails`) and `Views/ProfileStats.swift` (the ring, the rows, the
+ranks, the period chips, the re-read after 60 s or 10 s after a failure,
+cleared on sign-out with a generation counter so a late read never lands on
+the next account) are new. Every new field is optional and decoded
+leniently, so an older server still decodes. PARITY.md has a row for each.
+
+**The build.** `CURRENT_PROJECT_VERSION` 14. **The contract is recut**
+(`tools/cut_release.py --platform ios --version 1.0.0 --build 14 --force`):
+the app now names `/api/explore/live`, `/api/profile/stats` and
+`/api/places/suggest` (the last already in build 13's code, after its cut).
+The recut only added - no route or shape build 13 was promised is gone.
+
+**Build 13 on phones** (`old-clients`): nothing it decodes was removed. It
+shows no labels, rows, cards or stats, says "mix" where the server now says
+"playlist", and plays a quiet topic's daily words, which writes the episode
+§716 chose not to write ahead - a cost, not a break, until phones update.
+
+**Differs from the web on purpose.** A guest's + on Explore goes to the
+front door (the app's tabs exist only for an account). The motion picks of
+§723 (the rising letters, the code boxes, the odometer, the arcs) are not
+built; a refused form's coral underline under the field (7B) is not either.
+
+Tests: `tests/test_build14_ios.py`, `tests/test_build14_live_cards_ios.py`,
+`tests/test_build14_profile_stats_ios.py`; the contract test and §700's
+tests follow the moved code.
+
+**Not verified here:** nothing has run on a phone.
+
+## 729. CI hung for hours on §724's own test; jobs now have a time limit (2026-12-01)
+
+**What happened.** From 03:17, every CI run that included #363 sat in its
+Tests step for hours: ten runs on feature branches stayed "in progress"
+for up to three hours, against a normal hour. With no `timeout-minutes`,
+each held its two runners for GitHub's default six hours. That filled the
+account's concurrent jobs, so Main's run after #368 waited in the queue for
+over an hour without starting.
+
+**Why.** `tests/test_raw_path_724.py` drove the app with a hand-made ASGI
+`receive` that answered `http.request` on every call, at once. Starlette
+1.10, which CI's fresh install picks up, listens for a disconnect while it
+streams a file; its listener called that `receive` in a loop that never
+yielded, so the response never finished. Starlette 1.7, in this container,
+has no such listener, and the test passed in seconds here. Reproduced in a
+fresh Python 3.12 environment (Starlette 1.10.0): the test timed out,
+stuck in `receive`.
+
+**Now.**
+- The test's `receive` behaves like a real client: the request once, then
+  it waits for the response to finish and reports a disconnect. The call
+  is under `asyncio.wait_for(..., 30)`, so it cannot hold a runner again.
+  It passes under Starlette 1.10 and 1.7, and still fails on the old
+  `raw_path`-dropping rewrite.
+- `.github/workflows/ci.yml`: `timeout-minutes: 120` on both jobs (a run
+  takes about an hour), so a future hang releases its runners after two
+  hours instead of six.
+
+**Found by this PR's own CI, once it ran.** No hang: the suite finished in
+44 minutes. One failure, in code this PR does not touch:
+`test_daily_edition_143::test_a_game_in_progress_is_current_for_its_window_then_left_for_the_tap`
+asserted that a live game's 30-minute window ends before the next edition
+slot, at whatever moment the test ran. CI ran it at 04:59 ET, so the window
+ended at 05:29, past the 05:00 slot. A real edition is built just after its
+own slot, twelve hours before the next, so the code is right and the test's
+clock was not: it failed for anyone running it in the half hour before
+05:00 or 17:00 ET. The test now builds the edition a minute after its slot
+(`daily_edition.time.time` pinned), and passes with the clock set ten
+minutes before a slot, where the old one failed.
+
+**And the smoke run's Rankings check (§727's).** The second CI run passed all
+8,529 tests, then `smoke_preview.py preview/fam-live.html` failed: "Rankings
+drew no overall rank". The check asserted "Top N%" on both builds, but the
+live build has one real listener, and a field of one is never ranked
+(`profile_stats.MIN_FIELD`). Main's #370 made the same fix to the check in
+parallel (§728's branch); the merge keeps Main's version.
+
+**Not done from here.** The ten hung runs keep their runners until they end
+or are cancelled; cancelling them was refused to this session. They are on
+the branches `sleepy-heisenberg-iyqw36` (2), `eager-faraday-kf8sxj` (2),
+`great-curie-rnuky9` (2), `exciting-hypatia-0q2wjs` (2) and
+`elegant-tesla-c3m83g` (2).

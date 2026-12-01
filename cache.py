@@ -660,12 +660,15 @@ class ScriptCache(Protocol):
         minutes: int = 0, bucket: str = "", sources: str = "", author: str = "",
         title: str = "", summary: str = "", slide: bool = False,
         sourced_at: Optional[float] = None, category: str = "",
-        category_node: str = ""
+        category_node: str = "", threads: tuple = ()
     ) -> None: ...
     #: The go-deeper thread stored with the script, or "" if there was none.
     #: Kept beside the sentences rather than inside them so a replayed episode
     #: can never speak it by accident.
     def thread(self, key: str) -> str: ...
+    #: The episode's other loose ends (`<<THREADS:>>`, §710), beside `thread`
+    #: and for the same reason; () when it wrote none.
+    def threads(self, key: str) -> tuple: ...
     #: The episode's own title, written by the model on the same kind of
     #: trailing line as `thread` and stored for the same reason: a replayed
     #: episode has no `notes`, so without this a shared or Explore episode
@@ -892,6 +895,8 @@ class MemoryScriptCache:
         #: key -> the writer's `<<CATEGORY:>>` words (§189).
         self._categories: dict[str, str] = {}
         self._category_nodes: dict[str, str] = {}
+        #: key -> its other loose ends (§710).
+        self._threads: dict[str, tuple] = {}
         #: key -> (bucket, packed vector). Kept beside the entries rather than
         #: in the tuple so the shape the tests already assert on is unchanged.
         self._vectors: dict[str, tuple[str, bytes]] = {}
@@ -982,7 +987,7 @@ class MemoryScriptCache:
         thread: str = "", minutes: int = 0, bucket: str = "", sources: str = "",
         author: str = "", title: str = "", summary: str = "", slide: bool = False,
         sourced_at: Optional[float] = None, origin: str = "", voice: str = "",
-        category: str = "", category_node: str = ""
+        category: str = "", category_node: str = "", threads: tuple = ()
     ) -> None:
         before = self._data.get(key)
         # A search re-writing an entry makes it a search episode; nothing
@@ -1011,6 +1016,9 @@ class MemoryScriptCache:
             self._titles[key] = title
         if summary:
             self._summaries[key] = summary
+        # As the database keeps them: at most four, each one line (§710).
+        self._threads[key] = tuple(t.replace("\n", " ")[:160]
+                                   for t in (threads or ())[:4])
         if category:
             self._categories[key] = category
         elif before is not None and list(before[1]) != list(sentences):
@@ -1038,7 +1046,7 @@ class MemoryScriptCache:
         self._origins[target] = ARCHIVE_ORIGIN
         for table in (self._authors, self._voices, self._sources, self._titles,
                       self._summaries, self._categories, self._category_nodes,
-                      self._plays):
+                      self._threads, self._plays):
             if key in table:
                 table[target] = table[key]
         self._drop_audio(target)
@@ -1181,6 +1189,12 @@ class MemoryScriptCache:
             return ""
         return entry[2]
 
+    def threads(self, key: str) -> tuple:
+        entry = self._data.get(key)
+        if not entry or entry[0] < time.time():
+            return ()
+        return tuple(self._threads.get(key, ()))
+
     def sources(self, key: str) -> str:
         entry = self._data.get(key)
         if not entry or entry[0] < time.time():
@@ -1239,6 +1253,13 @@ class MemoryScriptCache:
             if n:
                 counts[n] = counts.get(n, 0) + 1
         return counts
+
+    def node_rows(self) -> list:
+        """(node, question, origin) for every kept episode Nando filed: the
+        admin tree's made / heard / who-wrote-it (§717)."""
+        return [(n, (self._data.get(k) or [0, 0, 0, ""])[3] or "",
+                 self._origins.get(k, "")) for k, n in self._category_nodes.items()
+                if n and k in self._data]
 
     def node_titles(self, per_node: int = 3) -> dict:
         """{node: [title, ...]} - a few kept episodes Nando filed under each
@@ -1381,6 +1402,7 @@ class MemoryScriptCache:
             self._summaries.pop(key, None)
             self._categories.pop(key, None)
             self._category_nodes.pop(key, None)
+            self._threads.pop(key, None)
             self._vectors.pop(key, None)
             self._clocks.pop(key, None)
             self._drop_audio(key)
@@ -1400,7 +1422,7 @@ class MemoryScriptCache:
         for table in (self._data, self._authors, self._origins, self._voices,
                       self._sources, self._titles,
                       self._summaries, self._categories, self._category_nodes,
-                      self._vectors, self._audio, self._clocks):
+                      self._threads, self._vectors, self._audio, self._clocks):
             table.clear()
         return removed
 
@@ -1520,6 +1542,9 @@ class SqliteScriptCache:
                 # category tag for life. '' for rows Nando did not file,
                 # which keep `category`'s words.
                 ("category_node", "ALTER TABLE scripts ADD COLUMN category_node TEXT NOT NULL DEFAULT ''"),
+                # §710: the episode's other loose ends, one per line, beside
+                # `thread` for Go Deeper. '' for rows written before it.
+                ("threads", "ALTER TABLE scripts ADD COLUMN threads TEXT NOT NULL DEFAULT ''"),
             ):
                 try:
                     conn.execute(ddl)
@@ -1790,7 +1815,7 @@ class SqliteScriptCache:
         thread: str = "", minutes: int = 0, bucket: str = "", sources: str = "",
         author: str = "", title: str = "", summary: str = "", slide: bool = False,
         sourced_at: Optional[float] = None, origin: str = "", voice: str = "",
-        category: str = "", category_node: str = ""
+        category: str = "", category_node: str = "", threads: tuple = ()
     ) -> None:
         """Store the script, and the vector for the question that produced it.
 
@@ -1844,14 +1869,16 @@ class SqliteScriptCache:
                 "INSERT INTO scripts"
                 " (key, expires, created, hits, query, sentences, thread, minutes,"
                 "  bucket, vector, sources, author, title, summary, ttl,"
-                "  sourced_at, fresh_until, origin, voice, category, category_node)"
-                " VALUES (?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+                "  sourced_at, fresh_until, origin, voice, category, category_node,"
+                "  threads)"
+                " VALUES (?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
                 " ON CONFLICT(key) DO UPDATE SET"
                 "  expires = excluded.expires, created = excluded.created,"
                 "  ttl = excluded.ttl, sourced_at = excluded.sourced_at,"
                 "  fresh_until = excluded.fresh_until,"
                 "  query = excluded.query, sentences = excluded.sentences,"
-                "  thread = excluded.thread, minutes = excluded.minutes,"
+                "  thread = excluded.thread, threads = excluded.threads,"
+                "  minutes = excluded.minutes,"
                 "  bucket = excluded.bucket, vector = excluded.vector,"
                 "  sources = excluded.sources,"
                 "  author = CASE WHEN scripts.author != '' THEN scripts.author"
@@ -1889,7 +1916,9 @@ class SqliteScriptCache:
                  (author or "")[:64], (title or "")[:120], (summary or "")[:240],
                  int(ttl) if slide else 0, sourced, fresh_until,
                  (origin or "")[:16], (voice or "")[:80], (category or "")[:60],
-                 (category_node or "")[:80]),
+                 (category_node or "")[:80],
+                 "\n".join(t.replace("\n", " ")[:160]
+                           for t in (threads or ())[:4])),
             )
             # New words under this key, so audio kept for the old ones would
             # replay an episode that no longer matches its own captions.
@@ -2505,6 +2534,20 @@ class SqliteScriptCache:
             log.exception("script cache sources read failed; continuing")
             return ""
 
+    def threads(self, key: str) -> tuple:
+        """The episode's other loose ends (§710), or () - never raises."""
+        try:
+            row = self._conn().execute(
+                "SELECT threads, expires FROM scripts WHERE key = ?", (key,)
+            ).fetchone()
+            if not row or row[1] < time.time():
+                return ()
+            return tuple(content_filter.scrub(t) for t in (row[0] or "").split("\n")
+                         if t.strip())
+        except Exception:
+            log.exception("script cache threads read failed")
+            return ()
+
     def thread(self, key: str) -> str:
         try:
             row = self._conn().execute(
@@ -2590,6 +2633,18 @@ class SqliteScriptCache:
         except Exception:
             log.exception("script cache node count failed")
             return {}
+
+    def node_rows(self) -> list:
+        """(node, question, origin) for every kept episode Nando filed: the
+        admin tree's made / heard / who-wrote-it (§717). [] when it cannot
+        be read."""
+        try:
+            return [(r[0], r[1] or "", r[2] or "") for r in self._conn().execute(
+                "SELECT category_node, query, origin FROM scripts "
+                "WHERE category_node != ''").fetchall()]
+        except Exception:
+            log.exception("script cache node rows failed")
+            return []
 
     def node_titles(self, per_node: int = 3) -> dict:
         """{node: [title, ...]} - a few kept episodes Nando filed under each

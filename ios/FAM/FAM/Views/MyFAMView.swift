@@ -48,6 +48,10 @@ struct MyFAMView: View {
                       // three, §642 `playfam-tabs` B); Explore is on the
                       // left, so it comes from that side.
                       VStack(alignment: .leading, spacing: 0) {
+                        // Explore's live rails (§726): Sports above
+                        // Markets, above the chips, Explore only; nothing
+                        // drawn while both are empty.
+                        ExploreLiveRails()
                         CategoryChipsRow(state: $mixes.categoryState)
                             .padding(.top, 4)
                         // One panel kept across All and every category:
@@ -540,7 +544,7 @@ struct AddMixButton: View {
                 model.openMix(copy.id)
             }
         } catch {
-            model.nowPlaying.say(MixesModel.sentence(error, else: "Could not add that mix"))
+            model.nowPlaying.say(MixesModel.sentence(error, else: "Could not add that playlist"))
         }
     }
 
@@ -553,7 +557,7 @@ struct AddMixButton: View {
             added = false
             model.nowPlaying.say("Removed from your myFAM")
         } catch {
-            model.nowPlaying.say(MixesModel.sentence(error, else: "Could not remove that mix"))
+            model.nowPlaying.say(MixesModel.sentence(error, else: "Could not remove that playlist"))
         }
     }
 }

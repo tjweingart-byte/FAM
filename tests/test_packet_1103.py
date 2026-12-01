@@ -156,16 +156,13 @@ def test_the_catalogue_sends_each_rows_age(monkeypatch, tmp_path):
 
 # --- 4. A vibe deleted from your profile -----------------------------------
 
-def test_holding_a_vibe_on_your_grid_offers_to_remove_it():
-    # Drawn by `profileShelfHTML` and armed after each draw (§645).
-    assert 'profileTileHTML("playProfileVibe(" + i + ")", v.thumb, v.title || v.query, i, vibeKey(v))' \
-        in _fn("profileShelfHTML")
-    assert "armVibeHolds(g)" in _fn("showProfileShelf")
-    hold = _fn("armVibeHolds")
-    assert "VIBE_HOLD_MS" in hold and "contextmenu" in hold
-    assert "stopImmediatePropagation" in hold      # lifting does not also play it
-    menu = _fn("openVibeTileMenu")
-    assert '"Remove vibe from profile"' in menu and "deleteMyVibe(v)" in menu
+def test_your_own_page_has_no_vibe_grid_to_hold_since_727():
+    # §727 (the owner's round-five picks) replaced your own page's Vibes /
+    # Playlists grid with the Listening and Rankings tabs, so the hold on a
+    # grid tile went with it. A vibe is still deleted whole - from My Vibe
+    # or the story's menu - by the same request.
+    for gone in ("armVibeHolds", "openVibeTileMenu", "profileShelfHTML", "showProfileShelf"):
+        assert "function " + gone + "(" not in INDEX, gone
     assert 'method: "DELETE"' in _fn("deleteMyVibe")
     # A friend's grid draws no hold.
     assert "data-hold" not in _fn("showPersonShelf")
@@ -249,6 +246,3 @@ def test_see_all_forgets_a_waved_off_tile():
     assert "railTiles[k] = (railTiles[k] || []).filter(" in act
 
 
-def test_an_android_long_press_opens_the_sheet_once():
-    hold = _fn("armVibeHolds")
-    assert "if(!opened) openVibeTileMenu(" in hold

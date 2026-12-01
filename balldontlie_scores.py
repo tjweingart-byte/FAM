@@ -283,6 +283,39 @@ def live_line(league: League, row: dict, teams: Optional[dict] = None) -> tuple:
     return status, "Live · " + score + (f" · {where}" if where else "")
 
 
+def score_card(line: str, title: str = "") -> dict:
+    """A score strip's card, read back off `live_line` - the one format that
+    function writes (§720, the owner 11.29: "Can we display live scores?",
+    with Google's score cards). `{state, home, away, home_score,
+    away_score, detail, starts_utc}`; {} for anything it did not write.
+    A scheduled line names no teams, so they come from a "Home vs Away"
+    title when the tile has one (`Signals._signal`'s subject), else stay
+    "" and the card shows the title. Never a figure the line does not hold."""
+    line = str(line or "").strip()
+    home, sep, away = str(title or "").partition(" vs ")
+    names = (home.strip(), away.strip()) if sep else ("", "")
+    card = {"home": names[0], "away": names[1], "home_score": None,
+            "away_score": None, "detail": "", "starts_utc": ""}
+    start = re.fullmatch(r"Starts (\d{2}:\d{2}) UTC", line)
+    if start or line == "Today":
+        return dict(card, state="scheduled", starts_utc=start.group(1) if start else "")
+    head, _, rest = line.partition(" \u00b7 ")
+    state = {"Live": "live", "Final": "final"}.get(head)
+    if not state or not rest:
+        return {}
+    shown, _, detail = rest.partition(" \u00b7 ")
+    scored = re.fullmatch(r"(.+?) (\d+)\u2013(\d+) (.+)", shown)
+    if scored:
+        card.update(home=scored.group(1), away=scored.group(4),
+                    home_score=int(scored.group(2)), away_score=int(scored.group(3)))
+    else:
+        bare = re.fullmatch(r"(.+?) v (.+)", shown)
+        if not bare:
+            return {}
+        card.update(home=bare.group(1), away=bare.group(2))
+    return dict(card, state=state, detail=detail if state == "live" else "")
+
+
 def _when(at: Optional[datetime]) -> str:
     """On the listener's clock ([listener-clock]), never the server's."""
     if at is None:
@@ -938,11 +971,15 @@ def sweepable(key: str) -> bool:
     return sweeps_on_plan()
 
 
-def watching(rows: list, now: float) -> bool:
+def watching(rows: list, now: float, shape: Optional[Shape] = None) -> bool:
     """A held card with a game under way, about to start, or started in the
-    last few hours and not yet final (§191)."""
+    last few hours and not yet final (§191). A game "under way" longer than
+    one can run is a stuck scoreboard (`believable`, §259), not a game on:
+    read raw, one stuck NHL row kept the league swept every quarter hour
+    around the clock (§718)."""
+    when = datetime.fromtimestamp(now, tz=timezone.utc)
     for row in rows or ():
-        status = status_of(row)
+        status = believable(status_of(row), row, shape or Shape("games"), when)
         if status == live_facts.IN_PROGRESS:
             return True
         start = start_of(row)
@@ -951,23 +988,6 @@ def watching(rows: list, now: float) -> bool:
             if at - 900.0 <= now and at >= now - 6 * 3600:
                 return True
     return False
-
-
-def followed_game(row: dict, names, catalogue: Optional[dict] = None) -> bool:
-    """§562: whether this game names a team somebody with finals on follows.
-    A row whose teams cannot be named yet (soccer before its catalogue is
-    read) counts, so a followed club's final is never missed for want of a
-    name."""
-    home, away = sides(row, catalogue)
-    said = []
-    for team in (home, away):
-        said += [str(team.get(k) or "") for k in
-                 ("full_name", "display_name", "name", "city", "location", "short_name")]
-    text = " ".join(x for x in said if x)
-    if not text.strip():
-        return True
-    import stories
-    return stories.names_a_followed(text, names)
 
 
 def _keep_finals(league: League, rows: list, catalogue: dict, source: str) -> None:
@@ -1039,9 +1059,13 @@ def make_signals():
 
     class Signals(stories.StorySource):
         """Today's games in the followed leagues, with the score (§277,
-        §280: the only sports sweep; §191's pacing:
-        swept only when somebody drew myFAM recently, and only while a
-        followed game is on or about to start)."""
+        §280: the only sports sweep). §709, at the owner's direction: a
+        league is swept every `STORIES_SPORTS_INTERVAL_SECONDS` while one of
+        its games is on or about to start, whoever is looking, and not at
+        all otherwise - its card is read once a UTC day to know what is on.
+        §191's "only if somebody drew myFAM recently" and §562's
+        finals-followers exception are gone: a full NFL Sunday was swept
+        22 times because nobody happened to be on the page."""
 
         name = "BALLDONTLIE"
         domain = stories.SPORTS
@@ -1086,19 +1110,9 @@ def make_signals():
             days = [today.isoformat(), (today - timedelta(days=1)).isoformat()]
             held = CARDS.get(key, {})
             if today.isoformat() in held and not any(
-                    watching(held.get(d, (0, []))[1], now) for d in days):
+                    watching(held.get(d, (0, []))[1], now, SHAPES.get(key))
+                    for d in days):
                 return []
-            if (today.isoformat() in held and not stories.recent_demand(now)
-                    and stories.finals_followed(now)):
-                # §562: nobody drew myFAM, so the only demand is people with
-                # finals on - and only for a game naming a team they follow.
-                # Swept until the sweep sees it final (`watching` stops then).
-                names = stories.finals_followed(now)
-                catalogue = TEAMS.get(key, (0, {}))[1]
-                if not any(followed_game(row, names, catalogue)
-                           for d in days for row in held.get(d, (0, []))[1]
-                           if watching([row], now)):
-                    return []
             last = SWEPT_AT.get(key)
             if last is not None and now - last < 0.9 * float(
                     settings.stories_sports_interval_seconds):
@@ -1109,11 +1123,6 @@ def make_signals():
             if not any(sweepable(k) for k in SWEPT):
                 return (f"BALLDONTLIE's {settings.balldontlie_tier} plan cannot "
                         "carry the sweep; sports are looked up on demand")
-            if not stories.recent_demand(now) and not stories.finals_followed(now):
-                return ("nobody has drawn myFAM in the last "
-                        f"{settings.stories_demand_seconds / 60:.0f} min and "
-                        "nobody with finals notifications on follows a team; "
-                        "sports are swept on demand")
             if not any(self.due(k, now) for k in SWEPT):
                 return "nothing to watch: no followed league has a game on"
             return ""

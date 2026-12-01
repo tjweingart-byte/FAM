@@ -125,7 +125,7 @@ def test_adding_makes_a_copy_that_remembers_where_it_came_from(store):
     assert copy.source_id == source.id
     assert [i.id for i in copy.items] == [i.id for i in source.items]
     # A typed topic's "Added by you" is the owner's words, not the copier's.
-    assert [i.subtitle for i in copy.items if i.custom] == ["From @bee's mix"]
+    assert [i.subtitle for i in copy.items if i.custom] == ["From @bee's playlist"]
     # The copy is theirs: the original changing does not change it.
     store.update("b", source.id, name="Renamed")
     assert store.get("a", copy.id).name == "Gym"
@@ -304,7 +304,7 @@ def test_only_a_public_mix_can_be_shared():
 def test_a_shared_mix_link_opens_the_app_on_that_mix():
     res = TestClient(appmod.app).get("/m/abc123", follow_redirects=False)
     assert res.status_code == 302
-    assert res.headers["location"] == "/?mix=abc123"
+    assert res.headers["location"] == "/app?mix=abc123"
 
 
 def test_a_shared_mix_has_a_story_card():
@@ -313,7 +313,7 @@ def test_a_shared_mix_has_a_story_card():
     card = TestClient(appmod.app).get(f"/api/mixes/{gym['id']}/card")
     assert card.status_code == 200
     assert card.headers["content-type"].startswith("image/svg+xml")
-    assert "Daily mix" in card.text and "Gym" in card.text
+    assert "Daily playlist" in card.text and "Gym" in card.text
 
 
 def test_mix_share_templates_cover_every_destination():

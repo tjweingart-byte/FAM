@@ -9,8 +9,9 @@ on any tile):
   league is looked up on demand by the episode that asks. Since §280 the
   sweep is BALLDONTLIE's (`balldontlie_scores.SWEPT`, `Signals`).
 * A followed league's card is read once a day, then again only while a
-  followed game is on or about to start - and only if somebody drew myFAM
-  recently.
+  followed game is on or about to start. §709 (the owner, after a full NFL
+  Sunday was swept 22 times): whoever is looking - §191's "only if somebody
+  drew myFAM recently" and §562's finals-followers exception are gone.
 * Markets (Finnhub then, Tiingo since §418) are asked every two hours,
   round the clock.
 * An endpoint the provider refused is not asked again that day.
@@ -150,7 +151,9 @@ def test_a_game_under_way_is_swept_on_the_interval_not_faster(provider):
 def test_last_night_s_late_game_is_followed_past_midnight(provider):
     bs.CARDS["nfl"] = {
         TODAY: (NOON, []),
-        YESTERDAY: (NOON, [game("in_progress", NOON - 13 * 3600)]),
+        # Two hours in, filed under yesterday's card. §718: it was 13 hours
+        # in, which is a stuck scoreboard and no longer counts as a game on.
+        YESTERDAY: (NOON, [game("in_progress", NOON - 2 * 3600)]),
     }
     assert YESTERDAY in signals().due("nfl", NOON)
 
@@ -165,33 +168,105 @@ def test_watching_is_a_game_on_or_about_to_start():
 
 
 # --------------------------------------------------------------------------
-# Only on demand
+# §709: a game on is swept whoever is looking; nothing on, nothing asked
 # --------------------------------------------------------------------------
-def test_nobody_looking_means_no_sweep(provider):
+def test_a_game_on_is_swept_with_nobody_looking(provider):
     stories.reset()
+    assert not stories.recent_demand(NOON)
+    provider.card = [game("in_progress", NOON - 3600)]
     source = signals()
-    assert "on demand" in source.idle(1_000_000.0)
-    assert stories.note_demand(1_000_000.0) is True
-    assert source.idle(1_000_000.0) == ""
-    # A second look inside the window does not wake anything again.
-    assert stories.note_demand(1_000_100.0) is False
-    window = config.settings.stories_demand_seconds
-    assert stories.note_demand(1_000_100.0 + window + 1) is True
+    # The day's first read, then every interval while the game is on.
+    assert source.idle(NOON) == ""
+    run(source.collect(8))
+    gap = config.settings.stories_sports_interval_seconds
+    for tick in range(1, 9):
+        assert source.idle(NOON + tick * gap) == "", tick
+        assert TODAY in source.due("nfl", NOON + tick * gap)
+    stories.reset()
+
+
+def test_a_full_sunday_is_swept_through_every_window(provider, monkeypatch):
+    """The owner's count: a full NFL slate drew 22 requests in a day. Kick-offs
+    at 18:00, 21:25 and 01:20 UTC, swept on the background tick with nobody
+    on the page: every quarter hour from fifteen minutes before the first
+    until the last is final, and nothing before or after."""
+    stories.reset()
+    day = datetime(2026, 11, 29, tzinfo=timezone.utc).timestamp()
+    kicks = [day + 18 * 3600, day + 21.4 * 3600, day + 25.33 * 3600]
+    ends = [k + 3.3 * 3600 for k in kicks]
+    gap = config.settings.stories_sports_interval_seconds
+    clock = [day + 3600.0]
+
+    class Clock:
+        @staticmethod
+        def time():
+            return clock[0]
+
+    monkeypatch.setattr(bs, "time", Clock)
+
+    def card():
+        rows = []
+        for i, (k, e) in enumerate(zip(kicks, ends)):
+            state = ("final" if clock[0] >= e else
+                     "in_progress" if clock[0] >= k else "scheduled")
+            rows.append(game(state, k, gid=i))
+        return rows
+
+    async def _json(url, headers, params, timeout):
+        provider.calls.append((url, dict(params)))
+        return {"data": card()}
+
+    monkeypatch.setattr(LS, "_json", _json)
+    source = signals()
+    swept = []
+    while clock[0] < day + 36 * 3600:
+        if not source.idle(clock[0]):
+            run(source.collect(8))
+            swept.append(clock[0])
+        clock[0] += gap
+    def on(t):
+        return any(k - 900 <= t <= e + gap for k, e in zip(kicks, ends))
+    # Watched end to end: every tick while a game is on or about to start.
+    ticks = [day + 3600.0 + i * gap for i in range(int(35 * 3600 / gap))]
+    assert [t for t in ticks if on(t) and t not in swept] == []
+    # And quiet otherwise: one read of each UTC day's card, nothing more.
+    assert len([t for t in swept if not on(t)]) <= 2
+    stories.reset()
+
+
+def test_nothing_on_means_no_sweep(provider):
+    stories.reset()
+    provider.card = [game("final", NOON - 4 * 3600)]
+    source = signals()
+    run(source.collect(8))
+    assert "nothing to watch" in source.idle(NOON + 3600)
     stories.reset()
 
 
 def test_an_idle_source_is_skipped_and_said(provider):
     stories.reset()
+    provider.card = [game("final", NOON - 4 * 3600)]
     stories.register(signals())
     try:
-        found, reports = run(stories.collect(now=1_000_000.0))
-        assert found == [] and provider.calls == []
+        run(stories.collect(now=NOON))
+        assert len(provider.calls) == 1
+        found, reports = run(stories.collect(now=NOON + 3600))
+        assert found == [] and len(provider.calls) == 1
         assert reports[0].outcome == stories.SKIPPED
-        assert "on demand" in reports[0].detail
+        assert "nothing to watch" in reports[0].detail
     finally:
         stories.reset()
         for source in list(stories._SOURCES):
             stories.unregister(source.name)
+
+
+def test_the_first_look_after_a_quiet_spell_still_starts_a_refresh():
+    stories.reset()
+    assert stories.note_demand(1_000_000.0) is True
+    assert stories.note_demand(1_000_100.0) is False
+    window = config.settings.stories_demand_seconds
+    assert stories.note_demand(1_000_100.0 + window + 1) is True
+    stories.reset()
 
 
 # --------------------------------------------------------------------------
@@ -257,48 +332,3 @@ def test_a_failed_first_read_waits_the_interval_not_every_tick(provider, monkeyp
     gap = config.settings.stories_sports_interval_seconds
     assert source.due("nfl", NOON + 60) == []
     assert source.due("nfl", NOON + gap) == [TODAY, YESTERDAY]
-
-
-# --------------------------------------------------------------------------
-# §562: people with finals on are demand too, for their own teams' games
-# --------------------------------------------------------------------------
-def test_a_finals_follower_wakes_the_sweep_with_nobody_looking(provider):
-    stories.reset()
-    source = signals()
-    assert "on demand" in source.idle(NOON)
-    stories.note_finals_followed(["Chiefs"], NOON)
-    assert source.idle(NOON) == ""
-    # Stale once the push loop stops handing the list over.
-    assert "on demand" in source.idle(NOON + stories.FINALS_FOLLOWED_SECONDS + 1)
-    stories.reset()
-
-
-def test_only_games_naming_a_followed_team_are_swept_for_finals(provider):
-    stories.reset()
-    provider.card = [game("in_progress", NOON - 3600)]
-    source = signals()
-    stories.note_finals_followed(["Eagles"], NOON)
-    run(source.collect(8))  # the day's first read happens either way
-    gap = config.settings.stories_sports_interval_seconds
-    later = NOON + gap
-    stories.note_finals_followed(["Eagles"], later)
-    assert source.due("nfl", later) == [], "swept a game nobody follows"
-    stories.note_finals_followed(["Chiefs"], later)
-    assert TODAY in source.due("nfl", later)
-    # Once the sweep has seen it final, nothing more is asked.
-    bs.CARDS["nfl"][TODAY] = (later, [game("final", NOON - 3600)])
-    assert source.due("nfl", later + gap) == []
-    # myFAM demand keeps the old rule: every game on is watched.
-    stories.note_finals_followed(["Eagles"], later)
-    stories.note_demand(later)
-    bs.CARDS["nfl"][TODAY] = (later, [game("in_progress", NOON - 3600)])
-    assert TODAY in source.due("nfl", later + gap)
-    stories.reset()
-
-
-def test_a_game_whose_teams_cannot_be_named_yet_counts():
-    row = {"id": 9, "status_state": "in_progress", "home_team_id": 5, "away_team_id": 6}
-    assert bs.followed_game(row, ["Arsenal"], {})
-    named = {5: {"id": 5, "name": "Arsenal"}, 6: {"id": 6, "name": "Chelsea"}}
-    assert bs.followed_game(row, ["Arsenal"], named)
-    assert not bs.followed_game(row, ["Liverpool"], named)

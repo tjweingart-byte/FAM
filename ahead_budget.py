@@ -61,7 +61,7 @@ WRITERS = ("dailyfam", "rails", "prefetch")
 #: What the listener calls each one (names-swapped, §185): the mixes are
 #: "myFAM" on the screen and DailyFAM in code; the rails the reverse.
 LABELS = {
-    "dailyfam": "myFAM mixes (05:00 edition)",
+    "dailyfam": "myFAM playlists (05:00 edition)",
     "rails": "DailyFAM news (05:00 and 17:00 editions)",
     "prefetch": "DailyFAM cards (written after a page is drawn)",
 }

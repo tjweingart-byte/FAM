@@ -92,7 +92,22 @@ def test_a_row_carries_its_one_line(client):
     _put("k2", "nfl trade deadline", "The trade deadline", category="nfl")
     rows = {e["title"]: e for e in _episodes(client, "all")["episodes"]}
     assert rows["The Fed holds"]["hook"] == "Twelve people, one decision."
-    assert rows["The trade deadline"]["hook"] == ""
+    # §720: no summary, so the episode's own first sentence ("Some don't
+    # have any descriptions", the owner 11.29).
+    assert rows["The trade deadline"]["hook"] == "A sentence."
+
+
+def test_a_long_opening_is_cut_at_a_word(client):
+    long = ("The deadline passed at four in the afternoon with eleven trades "
+            "agreed, three of them involving quarterbacks, and the league "
+            "office still counting the paperwork well into the night.")
+    appmod.SCRIPT_CACHE.put("k9", [long, "Second."], 600, "deadline", "", 2, "", "",
+                            "someone", title="Deadline day", category="nfl",
+                            origin="search")
+    rows = {e["title"]: e for e in _episodes(client, "all")["episodes"]}
+    hook = rows["Deadline day"]["hook"]
+    assert hook.endswith("\u2026") and len(hook) <= appmod.OPENING_HOOK_CHARS + 1
+    assert long.startswith(hook[:-1])
 
 
 def test_all_is_capped(client, monkeypatch):
@@ -271,9 +286,13 @@ def test_the_playlists_page_catches_up_when_it_is_shown_again():
 
 def test_every_topic_in_the_playlist_is_on_its_page():
     """Rows are drawn in play order, which leaves out a topic still being
-    added and one added while the playlist plays; both are appended."""
+    added, one added while the playlist plays, and (§706) a watched topic
+    with nothing new; all are appended, the last as a "quiet" row."""
     order = _fn("playlistPageOrder")
-    assert "items.forEach(function(t){ if(!seen[t.id]) out.push({ t: t, state: \"\" }); });" in order
+    assert ("items.forEach(function(t){ if(!seen[t.id]) out.push("
+            "{ t: t, state: t.quiet ? \"quiet\" : \"\" }); });") in order
+    assert 'state === "quiet"' in _fn("playlistRowHTML")
+    assert "!t.pending && !t.quiet" in _fn("todayOrder")
     assert "if(!held[t.id] && n !== mixPlay.pos) return;" in order
     assert "playlistPageOrder(m, live)" in _fn("renderMixBody")
 

@@ -145,6 +145,15 @@ This container has no GPU: nothing here can hear Chatterbox. Say so.
   heard ("The voice said it a little differently: eef-rahn"); **hear all**
   runs the list, 150 a run. Its verdict is a hint; the owner's ear decides.
 - "Hear 4 ways" (`tools/stress_trial.py`) compares spellings of one name.
+- **Worth a listen** (§707, `pronounce_flags.py`) is where to start: code,
+  the heard-back comparison of respelled against plain, and Hermione (the
+  pronunciation agent) flag the respellings most likely to be wrong, with
+  the reason. "In a sentence" plays one in the sentence an episode said it
+  in. **Sounds right / Sounds wrong** is the owner's ruling and is kept
+  (`pronunciation_verdicts`): right retires the flags for good, wrong keeps
+  the row listed until it is edited. A flag never changes a respelling, and
+  nothing you build may let one. The verdicts are the heard evidence from
+  now on - read them before reasoning about a rule.
 - `hard_words.py` lists words in episodes the CMU dictionary lacks.
 - The owner's export (/admin download) is the whole list with a sentence
   per name; audit it by reading the voiced form of every row, as §677 did

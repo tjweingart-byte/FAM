@@ -62,7 +62,7 @@ struct FrontDoorView: View {
     private func askJoin() {
         model.askJoinSignIn = false
         invite = SheetSpec(
-            header: "You\u{2019}ve been invited to a joint mix. Sign up or log in to add topics to it.",
+            header: "You\u{2019}ve been invited to a joint playlist. Sign up or log in to add topics to it.",
             actions: [
                 SheetAction(label: "Sign up") { go(.signUp) },
                 SheetAction(label: "Log in") { go(.logIn) },
@@ -906,6 +906,9 @@ struct FirstPasswordFields: View {
 
     enum Field { case password, confirm }
 
+    /// `drawPasswordMatch`: both typed, the same, and long enough.
+    private var matched: Bool { !confirm.isEmpty && confirm == password && password.count >= 8 }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text("Password").monoLabel(9).padding(.bottom, 7)
@@ -920,6 +923,21 @@ struct FirstPasswordFields: View {
                    label: "Confirm password", which: .confirm)
                 .onSubmit { Task { await set() } }
                 .submitLabel(.go)
+            // "Passwords match" with a tick once they agree (9B, §723,
+            // `drawPasswordMatch`); never "don't match" while the second
+            // is still being typed - that is said on Set password.
+            if matched {
+                HStack(spacing: 6) {
+                    WebIcon(path: Icons.check, size: 15, line: 3)
+                    Text("Passwords match")
+                        .font(FAMFont.body(12.5, .semibold))
+                }
+                .foregroundStyle(FAMColor.sage)
+                .padding(.top, 8)
+                .transition(.opacity)
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.updatesFrequently)
+            }
             if !problem.isEmpty {
                 Text(problem)
                     .font(FAMFont.body(12.5))

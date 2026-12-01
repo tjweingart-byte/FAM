@@ -76,24 +76,12 @@ def _follow_tree() -> dict:
 
 
 #: The follow endpoints both preview builds answer in the page (§696). The
-#: tiles mirror `topics.interest_topics`: one per followed topic, titled by
-#: its name. A fixture - the server's are the real ones.
+#: preview row mirrors `topics.follow_preview`: what is held about the chosen
+#: subjects, and since §720 no composed "What's New This Week" tile - a
+#: fixture holds no stories, so the row says so. The server's are the real ones.
 FOLLOW_JS = """
     if (path === "/api/follow/preview" && method === "POST") {
-      var fpBody = JSON.parse((init && init.body) || "{}");
-      var fpSeen = {}, fpTiles = [];
-      (fpBody.topics || []).forEach(function (t) {
-        var name = String(t || "").trim();
-        var key = name.toLowerCase();
-        if (!name || fpSeen[key]) return;
-        fpSeen[key] = 1;
-        fpTiles.push({ id: "int-" + key.split(/[^a-z0-9]+/).join("-"),
-                       title: name.charAt(0).toUpperCase() + name.slice(1)
-                              + ": What's New This Week",
-                       subtitle: "The latest, and why it matters",
-                       tags: [], icon: "news" });
-      });
-      return json({ topics: fpTiles.slice(0, 16) });
+      return json({ topics: [] });
     }
     if (path === "/api/follow/suggest") return json({ topic: "" });
     if (path === "/api/follow/mix" && method === "POST") {
@@ -1723,6 +1711,39 @@ __PREVIEW_PICTURE__
     if (unnote && method === "DELETE") {
       PEOPLE.myStories = PEOPLE.myStories.filter(function (v) { return String(v.id) !== decodeURIComponent(unnote[1]); });
       return json({ ok: true });
+    }
+    // yourFAM's Listening and Rankings tabs (§727): a fixed listener's
+    // numbers, the shape `/api/profile/stats` sends. Layout only - the
+    // numbers are made up for the fixture, like every number on this page.
+    if (path === "/api/profile/stats") {
+      var per = { week: "week", all: "all" }[qs.get("period")] || "month";
+      var scale = { week: 0.25, month: 1, all: 4 }[per];
+      var words = { week: "the last 7 days", month: "the last 30 days", all: "all time" }[per];
+      var cats = [
+        ["sports", "Sport", 38, [["Eagles", 41], ["Phillies", 17], ["F1", 9]]],
+        ["world", "World", 22, [["Elections", 19], ["Courts", 12], ["Congress", 9]]],
+        ["science", "Science", 18, [["Space", 21], ["Climate", 14]]],
+        ["money", "Money & markets", 12, [["Fed rates", 15], ["Rent", 10]]],
+        ["culture", "Culture", 10, [["Film & TV", 8]]]
+      ].map(function (c) {
+        return { id: c[0], label: c[1], share: c[2], stories: Math.max(1, Math.round(c[2] * 2.14 * scale)),
+                 subjects: c[3].map(function (x) { return { id: x[0].toLowerCase(), label: x[0],
+                   stories: Math.max(1, Math.round(x[1] * scale)) }; }) };
+      });
+      var tops = { sports: 3, world: 15, science: 9, money: 40, culture: 22 };
+      return json({ account: true, period: per,
+        listening: { period: per, period_words: words, minutes: Math.round(2840 * scale),
+                     minutes_since: Date.now() / 1000 - 40 * 86400, stories: Math.round(214 * scale),
+                     streak: 23, longest_streak: 31, categories: cats, unfiled: 0,
+                     top_subject: { id: "eagles", label: "Eagles", stories: Math.max(1, Math.round(41 * scale)), category: "sports" } },
+        rankings: { period: per, period_words: words, stories: Math.round(214 * scale),
+                    fam: { field: 1200, top: 6 }, follows: { field: 13, top: 18 }, follow_count: 12,
+                    categories: cats.map(function (c) { return { id: c.id, label: c.label, stories: c.stories,
+                                                                 field: 400, top: tops[c.id] }; })
+                      .sort(function (a, b) { return a.top - b.top; }),
+                    matches: [{ name: "Jordan Lee", handle: "jordan", avatar: "", match: 87 },
+                              { name: "Priya Shah", handle: "priya", avatar: "", match: 81 },
+                              { name: "Sam Ortiz", handle: "sam", avatar: "", match: 74 }] } });
     }
     if (path === "/api/profile") {
       var prof = FIXTURES["/api/profile"];

@@ -109,7 +109,7 @@ def style_example_block() -> str:
         "sounds - and how much one answer holds at its length: each says how "
         "many minutes it was asked for and how many words it took. They show "
         "the spoken script only; you must still end with the "
-        "<<NEXT: ...>> line:\n"
+        "<<NEXT: ...>> and <<THREADS: ...>> lines:\n"
     ]
     for query, script in STYLE_EXAMPLES:
         words = len(script.split())
@@ -354,6 +354,13 @@ _SUMMARY_MARKER = re.compile(r"<<\s*SUMMARY\s*:\s*([^<>]{1,240}?)\s*>>", re.I)
 #: logged tags are read from - the writer has read the research, and the
 #: composer that categorised the tile beforehand had read only headlines.
 _CATEGORY_MARKER = re.compile(r"<<\s*CATEGORY\s*:\s*([^<>]{1,80}?)\s*>>", re.I)
+#: The episode's other loose ends (§710): two or three narrower things it
+#: named without explaining, beside the NEXT line and for the same reason -
+#: free, written off what was said, never spoken. Go Deeper offers them as
+#: more ways down, so the listener picks the rabbit hole rather than FAM.
+_THREADS_MARKER = re.compile(r"<<\s*THREADS\s*:\s*([^<>]{1,600}?)\s*>>", re.I)
+#: At most this many loose ends are kept beside the NEXT line.
+MAX_THREADS = 3
 # Anything that would be read aloud as punctuation noise rather than speech.
 _MARKDOWN = re.compile(r"[*_`#>\[\]]|^\s*[-•]\s+", re.MULTILINE)
 
@@ -671,6 +678,93 @@ class RepeatGuard:
         return True
 
 
+def split_sentences(text: str) -> list[str]:
+    """`text` cut where the stream cuts it (`find_sentence_end`), whole."""
+    out: list[str] = []
+    rest = " ".join(str(text or "").split())
+    while rest:
+        match = find_sentence_end(rest)
+        if not match:
+            break
+        out.append(rest[: match.end()].strip())
+        rest = rest[match.end():]
+    if rest.strip():
+        out.append(rest.strip())
+    return [t for t in out if t]
+
+
+#: Words that say nothing about what a sentence reports, for `RetellGuard`.
+_RETELL_SMALL = frozenset(
+    "a about after again all also an and any are as at be been before being "
+    "both but by can could did do does each even first for from had has have "
+    "he her here him his how i if in into is it its just last like made make "
+    "many may more most much new no not now of on one only or other our out "
+    "over said says she so some still such than that the their them then "
+    "there these they this those through to too two up us very was way we "
+    "were what when where whether which while who why will with would year "
+    "years you".split())
+
+
+class RetellGuard:
+    """Drop a Go Deeper sentence that tells the episode it follows again (§710).
+
+    A tester heard a Go Deeper as "just rephrasing what it said in the
+    previous episode" (§693). The writer is shown that episode's words and
+    told to build on them, but nothing checked that it did. This does, on
+    every sentence and only when there is a parent (`plan.heard`): a
+    sentence of `MIN_WORDS` or more content words, `SHARE` of which are in
+    one sentence of the parent, is the parent told again and is not said.
+    A sentence that names the parent in a clause and then adds something
+    keeps enough new words to pass - that is the building the writer is asked
+    for. A drop is logged and reported on /admin's errors; nothing is said
+    in its place (no-filler). And when most of a follow-up was dropped,
+    that is reported too (`mostly_retold`), because a follow-up whose
+    evidence held nothing new is a research gap a person should see.
+    """
+
+    MIN_WORDS = 6
+    SHARE = 0.75
+    #: A follow-up with at least this share of its sentences dropped retold
+    #: its parent, and says so on /admin.
+    MOSTLY = 0.4
+
+    def __init__(self, heard: str = "") -> None:
+        self.parent = [w for w in (self.words(t) for t in split_sentences(heard or ""))
+                       if len(w) >= self.MIN_WORDS // 2]
+        self.dropped: list[str] = []
+        self.seen = 0
+
+    @staticmethod
+    def words(sentence: str) -> set:
+        found = re.findall(r"[a-z0-9]+", (sentence or "").lower().replace("'", ""))
+        return {w[:-1] if len(w) > 3 and w.endswith("s")
+                and not w.endswith(("ss", "us")) else w
+                for w in found if w not in _RETELL_SMALL}
+
+    def retold(self, sentence: str) -> bool:
+        """Whether `sentence` is one of the parent's told again."""
+        mine = self.words(sentence)
+        if len(mine) < self.MIN_WORDS:
+            return False
+        return any(len(mine & theirs) / len(mine) >= self.SHARE
+                   for theirs in self.parent)
+
+    def allow(self, sentence: str) -> bool:
+        if not self.parent:
+            return True
+        self.seen += 1
+        if not self.retold(sentence):
+            return True
+        self.dropped.append(sentence.strip())
+        log.warning("dropped a Go Deeper sentence that retold its parent: %r",
+                    sentence.strip()[:120])
+        return False
+
+    @property
+    def mostly_retold(self) -> bool:
+        return bool(self.seen) and len(self.dropped) / self.seen >= self.MOSTLY
+
+
 class OpeningGuard:
     """Hold back a disclaimer before it becomes the first thing spoken.
 
@@ -862,7 +956,7 @@ directions, speaker labels or emoji.
 point. Numbers in words, as said: "six hundred twelve yards".
 - No greeting, no sign-off, no naming the show, and never mention being an AI.
 
-Four lines after the script, never spoken:
+Five lines after the script, never spoken:
 
 <<TITLE: three to eight words>>
 
@@ -874,16 +968,17 @@ Costly Pause". No colon, no question mark.
 
 <<CATEGORY: its most specific kind - "heavyweight boxing", never "sport">>
 
-<<NEXT: what they would most likely wonder about next>>
+<<NEXT: the one narrower thing this opened up>>
 
-This is a *prediction*, not a promise, and the script must not gesture at it in \
-any way. Having just heard this, what is the single most natural thing this \
-listener would go on to ask? Read it off what you actually covered - the \
-mechanism with an obvious next step, the figure that invites "compared to \
-what". Not the most obscure follow-up, the most likely one.
+This is a *prediction*, not a promise; the script must not gesture at it. The \
+way down, not the way across: one thing you said only in passing, named as \
+you said it, with a story of its own. Narrower, never broader, never this \
+subject again. A request of six to twelve words - "how the Fed's dot plot \
+gets drawn".
 
-A request, not a title - "whether the appeal actually gets heard". Six to \
-twelve words; nothing after it.
+<<THREADS: another | and another>>
+
+Two or three more such loose ends, each a request, " | " between. Nothing after.
 """
 
 
@@ -940,6 +1035,9 @@ class ScriptNotes:
     #: in the script - it exists to fill the Go Deeper suggestion.
     #: a listener would ask for. Empty when the model did not name one.
     thread: str = ""
+    #: The episode's other loose ends (`<<THREADS:>>`, §710), each a narrower
+    #: request than the episode, none the same as `thread` or circling back.
+    threads: tuple = ()
     #: What retrieval did, when a backend retrieved: sources, seconds, cost,
     #: packet size. Written to and never read back by the writing path -
     #: instrumentation must not be able to change what a listener hears - and
@@ -1134,6 +1232,8 @@ class ScriptNotes:
     structure: str = ""
     word_budget: int = 0
     writer_model: str = ""
+    #: The effort the writer was asked for, beside its model (§711).
+    writer_effort: str = ""
 
 
 async def _live_by(task, plan, domain: str, began: float):
@@ -1377,6 +1477,63 @@ def extract_thread(text: str) -> str:
     return content_filter.scrub(thread[:160])
 
 
+def extract_threads(text: str, *heard: str) -> tuple:
+    """The episode's other loose ends, off its `<<THREADS:>>` line (§710).
+
+    Each is cleaned as the NEXT line is; one that circles back to anything in
+    `heard` (the request, the briefing it follows, the NEXT line) or repeats
+    another is left out, and at most `MAX_THREADS` are kept. () when the
+    writer wrote no such line.
+    """
+    match = _THREADS_MARKER.search(text or "")
+    if not match:
+        return ()
+    out: list[str] = []
+    for part in re.split(r"\s*[|;]\s*", match.group(1)):
+        line = content_filter.scrub(re.sub(r"\s+", " ", part).strip(" .\"'")[:160])
+        if len(line.split()) < 2:
+            continue
+        if circles_back(line, *heard, *out):
+            continue
+        out.append(line)
+        if len(out) >= MAX_THREADS:
+            break
+    return tuple(out)
+
+
+def names_unsaid(line: str, said: str) -> list:
+    """The names in a follow-up line that `said` never names (§710).
+
+    A name is a word with a capital, or a code mixing letters and digits
+    (WASP-17). Left alone, because a script says them another way or they
+    name nothing: the first word, unless it has a capital past its first
+    letter ("Explaining how ..." is a verb, "NIRSpec" a name); digits
+    (scripts spell numbers out, so "1990s" is "nineteen nineties"); and any
+    part under three letters ("U.S.", "Dr."). A possessive 's is ignored, a
+    hyphenated name is said when each part is, and a part is said when a
+    word of `said` is it or begins with it ("Fed" for "Federal"). Any case.
+    [] when every name is in `said`, which is what a NEXT or THREADS line
+    must be: the way down from what the episode said, never a name it did
+    not give.
+    """
+    words = set(re.findall(r"[a-z0-9]+", (said or "").lower()))
+    missing = []
+    for index, raw in enumerate(re.findall(r"[A-Za-z0-9][\w'’.-]*", line or "")):
+        word = re.sub(r"['’]s$", "", raw).strip("'’.-")
+        if not word:
+            continue
+        coded = any(c.isdigit() for c in word) and any(c.isalpha() for c in word)
+        if not (word[0].isupper() or coded):
+            continue
+        if index == 0 and not coded and not any(c.isupper() for c in word[1:]):
+            continue
+        parts = [re.sub(r"[0-9]", "", p) for p in re.split(r"[^A-Za-z0-9]+", word.lower())]
+        parts = [p for p in parts if len(p) >= 3]
+        if any(not (p in words or any(w.startswith(p) for w in words)) for p in parts):
+            missing.append(word)
+    return missing
+
+
 #: Words that say nothing about which subject a follow-up is on.
 _THREAD_SMALL = frozenset(
     "a an and are as at be behind bigger but by did do does for from had has "
@@ -1553,6 +1710,13 @@ class EpisodePlan:
     #: **Never in the cache key**: `context` already names the episode this
     #: follows, and this is that episode's own words.
     heard: str = ""
+    #: The web addresses the episode a Go Deeper follows was written from
+    #: (its stored provenance, read by `app._heard_before`, §710). The
+    #: follow-up's search puts these last (`research.put_seen_last`), so its
+    #: packet is made of what that episode never read - new material, not
+    #: the same articles told again. **Never in the cache key**, as `heard`
+    #: is not.
+    heard_sources: tuple = ()
     #: What the local ladder found, when the brief names a town (§194): a
     #: `local_news.LocalResult` - which rung answered, whether the town
     #: itself had nothing, and the weather there. **Never in the cache
@@ -2009,8 +2173,9 @@ clause, to build on it; never tell it again in other words. If the evidence
 holds nothing beyond what it said, say the little that is new and stop early.
 """
         follow_up += """
-Your <<NEXT:>> line leads somewhere neither briefing has been. Never back to
-the one they already heard, and never this request reworded.
+Your <<NEXT:>> line leads somewhere neither briefing has been, and so does
+each <<THREADS:>> one. Never back to the one they already heard, and never
+this request reworded.
 """
 
     # A daily episode's earlier editions. Said to the writer as well as to EI:
@@ -2111,7 +2276,7 @@ Finish when the answer is finished. Land on the most concrete thing you have
 and stop. Do not tease what you are not covering, do not end on a question, and
 do not summarise what they just heard.
 
-{pronounce}Then four lines after the script. Name the episode by what it turned out to be
+{pronounce}Then five lines after the script. Name the episode by what it turned out to be
 about, never by the question you were asked - three to eight words, no colon and
 no question mark. Clear first, curious second: name the actual subject plainly
 (the person, team, company, place or event), so nobody reading it cold wonders
@@ -2132,12 +2297,20 @@ Name the most specific kind of thing it is about, in two to four plain words - \
 {categories}
 <<CATEGORY: two to four words>>
 
-And predict the single most likely thing they would go on to ask, having heard
-this:
+And name where a listener who wants more goes down from here: the one
+narrower thing this episode said only in passing that has a story of its
+own - a person, a mechanism, a precedent, a number, a place - never this
+subject again, never broader. Name only what the script itself named, as it
+named it: never a person or fact it did not give:
 
 <<NEXT: six to twelve words>>
 
-Read all four off what you actually said. All four lines are stripped before
+Then two or three more loose ends of the same kind, each a different thing
+you named without explaining, separated by " | ":
+
+<<THREADS: six to twelve words | six to twelve words>>
+
+Read all five off what you actually said. All five lines are stripped before
 anything is spoken and the script must not hint at any of them. Nothing goes
 after them.
 
@@ -2381,6 +2554,9 @@ class _ScriptReader:
         self.plan = plan
         self.notes = notes
         self.buffer = ""
+        #: Everything the writer wrote, kept whole: `buffer` is only what is
+        #: not yet spoken. What a NEXT line may name is checked against it.
+        self.written = ""
         self.emitted_words = 0
         self.finished_words = 0
         self.guard = OpeningGuard()
@@ -2389,6 +2565,9 @@ class _ScriptReader:
         # The opening is not said twice: last, so only a sentence that would
         # have been spoken is remembered or dropped.
         self.repeats = RepeatGuard()
+        # A Go Deeper does not tell its parent again (§710); a no-op with
+        # no parent.
+        self.retell = RetellGuard(getattr(plan, "heard", "") or "")
         # A sports episode's scores, periods and results, held to the
         # scoreboard before they are spoken (§259).
         self.scores = score_guard.ScoreGuard(plan)
@@ -2474,6 +2653,7 @@ class _ScriptReader:
     def feed(self, text: str) -> list[str]:
         out: list[str] = []
         self.buffer += text
+        self.written += text
         # The writer's pronunciations (§165), written before the script: kept
         # the moment each line is complete - before the sentence that names
         # them reaches the voice - and taken out of the text, so the "<<"
@@ -2490,8 +2670,12 @@ class _ScriptReader:
                 break
             sentence = clean_for_speech(speech[: match.end()])
             speech = speech[match.end() :]
+            # The retell check before the opening check: a sentence the
+            # opening check lets through ends its watch, so it must be one
+            # that is then said.
             if sentence and self.scores.allow(sentence) \
-                    and self.figures.allow(sentence) and self._may_say(sentence) \
+                    and self.figures.allow(sentence) \
+                    and self.retell.allow(sentence) and self._may_say(sentence) \
                     and self.repeats.allow(sentence):
                 self.emitted_words += count_words(sentence)
                 out.append(self._checked(sentence))
@@ -2523,7 +2707,8 @@ class _ScriptReader:
             log.info("writer cut off mid-sentence; not speaking %r", tail[-80:])
             tail = ""
         if tail and self.scores.allow(tail) and self.figures.allow(tail) \
-                and self._may_say(tail) and self.repeats.allow(tail):
+                and self.retell.allow(tail) and self._may_say(tail) \
+                and self.repeats.allow(tail):
             out.append(self._checked(tail))
         # Nothing but disclaimer is still better than nothing at all - and
         # only then (§633): once anything has been said, a dropped opening
@@ -2537,6 +2722,16 @@ class _ScriptReader:
             log.error("the whole script was about its material; speaking it "
                       "rather than nothing")
             out.append(" ".join(self.material.dropped))
+        # Nothing but the parent told again is still better than silence:
+        # the listener asked, and a Go Deeper that says nothing is broken.
+        # A sentence about the writer's own material is still not said: the
+        # retell check ran before the material check, so the dropped ones
+        # never met it.
+        retold = [t for t in self.retell.dropped if not is_material_sentence(t)]
+        if not out and not self.emitted_words and retold:
+            log.error("a Go Deeper was nothing but its parent told again; "
+                      "speaking it rather than nothing")
+            out.append(" ".join(retold))
         # Nothing but unvouched scores is not (§259): one fixed line instead.
         if not out and not self.emitted_words:
             line = self.scores.rescue() or self.figures.rescue()
@@ -2553,6 +2748,27 @@ class _ScriptReader:
                 log.info("dropping a <<NEXT>> line that leads back to what "
                          "was heard: %r", self.notes.thread)
                 self.notes.thread = ""
+            # The other ways down (§710): none that leads back, none that is
+            # the NEXT line again.
+            self.notes.threads = extract_threads(
+                self.buffer, getattr(self.plan, "query", ""),
+                getattr(self.plan, "context", ""), self.notes.thread)
+            # Nothing the episode did not name (§710, the eval: a Panama
+            # episode that never mentioned John Stevens offered "John
+            # Stevens's sanitation campaign", and the follow-up opened by
+            # correcting its own request).
+            said = " ".join((re.sub(r"<<[^<>]*>>", " ", self.written),
+                             getattr(self.plan, "query", ""),
+                             getattr(self.plan, "context", "")))
+            if self.notes.thread and names_unsaid(self.notes.thread, said):
+                log.warning("dropping a <<NEXT>> line naming what the episode "
+                            "never said: %r", self.notes.thread)
+                self.notes.thread = ""
+            self.notes.threads = tuple(t for t in self.notes.threads
+                                       if not names_unsaid(t, said))
+            if not self.notes.thread and self.notes.threads:
+                self.notes.thread, self.notes.threads = (
+                    self.notes.threads[0], self.notes.threads[1:])
             # C3P0's title is the episode's title when he wrote one (decided
             # item 1, §375); the writer's names it otherwise, as before.
             self.notes.title = (getattr(self.notes, "c3p0_title", "")
@@ -2572,6 +2788,7 @@ class _ScriptReader:
         for check, dropped in (("opening check", self.guard.dropped),
                                ("material check", self.material.dropped),
                                ("repeat check", self.repeats.dropped),
+                               ("retell check", self.retell.dropped),
                                ("score check", self.scores.dropped),
                                ("figure check", self.figures.dropped)):
             if dropped:
@@ -2579,6 +2796,12 @@ class _ScriptReader:
                     "writer", f"{check} removed {len(dropped)} sentence"
                     f"{'s' if len(dropped) != 1 else ''}", dropped[0],
                     self.plan.query, pipeline_errors.NOTICE)
+        if self.retell.mostly_retold:
+            pipeline_errors.record(
+                "writer", "a Go Deeper mostly retold the episode it follows",
+                f"{len(self.retell.dropped)} of {self.retell.seen} sentences "
+                "dropped; its evidence likely held little that was new",
+                self.plan.query, pipeline_errors.NOTICE)
         self.finished_words = self.emitted_words + sum(
             count_words(getattr(line, "sentence", line)) for line in out)
         return out
@@ -2590,6 +2813,38 @@ class _ScriptReader:
         if outcome == "ok":
             self._note_if_short(
                 self.finished_words - self.emitted_words, cut_off=False)
+            self._note_if_unclosed()
+
+    #: The lines a writer owes after its script, by the marker that opens each.
+    CLOSING_LINES = ("TITLE", "SUMMARY", "CATEGORY", "NEXT", "THREADS")
+
+    def _note_if_unclosed(self) -> None:
+        """A script that ended on its own without its title or NEXT line, on
+        /admin's errors (§710, the owner: "do both").
+
+        The Go Deeper eval found writers stopping straight after the script
+        - no title, no summary, no NEXT - while the call ended `ok`, so no
+        ceiling and no budget explains it. Go Deeper then falls back to
+        "What's the bigger story behind ...", which leads back to the episode
+        heard (§693). Nothing counted how often; this does. Report only: the
+        episode is spoken as written. A call cut off or stopped at its budget
+        loses these lines for a reason already recorded, so only `ok` is
+        judged (`note_if_short`).
+        """
+        if not self.emitted_words and not self.finished_words:
+            return
+        written = self.written or ""
+        missing = [m for m in self.CLOSING_LINES
+                   if not re.search(r"<<\s*" + m + r"\s*:", written, re.I)]
+        if "TITLE" not in missing and "NEXT" not in missing:
+            return
+        log.warning("the writer ended without its closing lines (%s missing) "
+                    "for %r", ", ".join(missing), getattr(self.plan, "query", ""))
+        pipeline_errors.record(
+            "writer", "ended without its closing lines",
+            f"missing: {', '.join(missing)}; it ended: "
+            f"{' '.join(written.split())[-160:]}",
+            getattr(self.plan, "query", ""), pipeline_errors.NOTICE)
 
     def _note_if_short(self, tail_words: int, cut_off: bool) -> None:
         """A script well under its length, on /admin's errors (§286).
@@ -2635,6 +2890,7 @@ def clean_for_speech(text: str) -> str:
     text = _TITLE_MARKER.sub("", text)
     text = _SUMMARY_MARKER.sub("", text)
     text = _CATEGORY_MARKER.sub("", text)
+    text = _THREADS_MARKER.sub("", text)
     text = re.sub(r"<<.*$", "", text, flags=re.S)
     # Stage directions first, while their brackets are still intact.
     text = re.sub(r"\[[^\]]{0,60}\]", "", text)
@@ -2927,7 +3183,8 @@ class ScriptGenerator:
         # search was the last rung and is deleted.
         packet = await self._retrieve(query, plan.brief, configured, plan.minutes,
                                       story_hosts=story.hosts if story else (),
-                                      reference_name=reference)
+                                      reference_name=reference,
+                                      seen=getattr(plan, "heard_sources", ()))
         _mark(notes, "first_rung_ready")
         spent = [packet]
 
@@ -2953,7 +3210,8 @@ class ScriptGenerator:
             log.info("%s found nothing usable for %r; trying %s on %r before "
                      "writing", configured, query, rung, wider)
             better = await self._retrieve(wider, plan.brief, rung, plan.minutes,
-                                          reference_name=reference)
+                                          reference_name=reference,
+                                          seen=getattr(plan, "heard_sources", ()))
             spent.append(better)
             if better:
                 better.fell_back_from = configured
@@ -3122,7 +3380,7 @@ class ScriptGenerator:
 
     async def _retrieve(self, query: str, brief, backend: str,
                         minutes: int = 0, story_hosts: tuple = (),
-                        reference_name: str = ""):
+                        reference_name: str = "", seen: tuple = ()):
         """One rung of the retrieval ladder. Never raises.
 
         **Every failure is caught here, not just `ResearchUnavailable`.** A
@@ -3148,6 +3406,8 @@ class ScriptGenerator:
                 size = {**size, "story_hosts": tuple(story_hosts)}
             if reference_name:
                 size = {**size, "reference_name": reference_name}
+            if seen:
+                size = {**size, "seen": tuple(seen)}
             return await research_mod.retrieve(query, backend=backend, brief=brief,
                                                **size)
         except research_mod.ResearchUnavailable as exc:
@@ -3729,6 +3989,8 @@ class ScriptGenerator:
         model = request["model"]
         if notes is not None:
             notes.writer_model = model   # for the quality record (§309)
+            notes.writer_effort = str(
+                (request.get("output_config") or {}).get("effort") or "")
         # Shakespeare on searchFAM, in tandem (§456): his plan starts once
         # the writer's request is built, beside it, never in front of the
         # first word. None when he does not work on this episode or
@@ -4102,6 +4364,7 @@ class ScriptGenerator:
             # For the quality record (§309): the model the batch answered with.
             notes.writer_model = (getattr(message, "model", None)
                                   or writer_for(notes)[0])
+            notes.writer_effort = str(writer_for(notes)[1] or "")
         out: list[str] = list(reader.opening())
         opened = len(out)
         for start in range(0, len(text), _BATCH_SLICE):

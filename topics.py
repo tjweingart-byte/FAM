@@ -197,6 +197,18 @@ def _crowd_changed(path: str) -> None:
         _CROWD.pop(path, None)
 
 
+#: Bumped when a store's log is wiped or a listener's is erased (§727), so a
+#: tally kept over the whole log (`profile_stats._field`) is dropped with it
+#: ([wipe-derived]). `_CROWD_GEN` changes on every play and every heard
+#: listen, too often for a five-minute tally to key on.
+_WIPE_GEN: dict[str, int] = {}
+
+
+def _wiped(path: str) -> None:
+    with _CROWD_LOCK:
+        _WIPE_GEN[path] = _WIPE_GEN.get(path, 0) + 1
+
+
 def reset_crowd() -> None:
     """Forget every crowd snapshot (tests; a wipe calls `_crowd_changed`)."""
     with _CROWD_LOCK:
@@ -225,6 +237,10 @@ MAX_PLAYBACK_SPEED = 2.0
 #: How long after the server began serving a play its progress may still
 #: make it heard. Longer than any episode at the slowest speed, paused.
 HEARD_PLAY_LOOKBACK = 6 * 3600
+#: The most one progress report can add to a listener's listening time
+#: (§727): the player reports every fifteen seconds, so two minutes covers a
+#: dropped report or two at 2x and no more.
+LISTEN_CREDIT_MAX = 120.0
 #: The least time between a play and its `complete` for the completion to
 #: count: the shortest threshold any episode has (a one-minute episode's
 #: 30%) at the fastest speed. A `complete` sooner than this was scrubbed to.
@@ -1242,6 +1258,18 @@ FOLLOWED_NAME_AFFINITY = INTEREST_WEIGHT
 #: The id every composed interest tile starts with (`interest_topics`).
 INTEREST_TILE_PREFIX = "int-"
 
+#: Whether the composed "X: What's New This Week" tiles stand on Made for
+#: you and its View more. **Off** (§720, the owner 11.29: "This is NOT the
+#: solution to displaying the topics people are interested in ... This
+#: should not be the way to do it on 'made for you' or 'myFAM playlists'").
+#: A chosen subject reaches the rail as real things about it - the watcher's
+#: events, stories that name it, the subject next door (§706, §713) - and
+#: never as a standing tile that says nothing happened. The tiles are still
+#: composed: they decide the cold start (a listener who chose something is
+#: not shown Start here) and an installed client's old tile id still plays
+#: (`app._served_tile_query`).
+INTEREST_TILES_ON_RAIL = False
+
 #: How many composed interest tiles lead Made for you once a listener has
 #: played something. Half the rail: the other half stays the ranking's, and
 #: the top-up reads the rest of them before anything generic. **Before the
@@ -1857,7 +1885,11 @@ def _follows_markets(topic: Topic, profile: dict[str, float]) -> bool:
     subject rather than one corner of it, so the field is enough - the
     reverse of a fixture, where the field ("sport") says nothing about which
     of a thousand games. The variety cap still holds it to its share."""
+    # A small move in a company somebody follows is for its followers
+    # (§715): it reaches a rail by naming what they follow, never by money
+    # alone - the page's own threshold is what a money taste is shown.
     return (getattr(topic, "domain", "") == stories.MARKETS
+            and getattr(topic, "source", "") != "Tiingo followed"
             and profile.get("money", 0.0) > 0)
 
 
@@ -2368,7 +2400,7 @@ EVENT_KINDS = frozenset(EVENT_WEIGHT) | {IMPRESSION}
 #: rather than an archaeology project. Date-and-counter rather than a plain
 #: integer, because the useful question is nearly always "what were we running
 #: in September" and not "what was the sixth version".
-ALGO_VERSION = "2026-10-05.1"
+ALGO_VERSION = "2026-11-30.3"
 
 #: **Fatigue**: how a tile that keeps being shown and never played stops being
 #: offered quite so hard. This is the one thing impressions are allowed to do
@@ -2587,6 +2619,31 @@ class EventStore:
             conn.execute(
                 "CREATE INDEX IF NOT EXISTS heard_days_day ON heard_days(day)")
             self._backfill_heard_days(conn)
+            # How long each listener listened, a row a listener a UTC day
+            # (§727, yourFAM's Listening tab). Measured from the player's own
+            # progress reports - the audio the position advanced, never more
+            # than the wall clock allows at `MAX_PLAYBACK_SPEED` - because no
+            # store held listening time: `progress` deletes a finished
+            # episode's position. Counts from the day it shipped; nothing is
+            # back-filled, since a guessed minute is an invented one.
+            conn.execute(
+                """CREATE TABLE IF NOT EXISTS listen_time (
+                       user_id TEXT NOT NULL,
+                       day     INTEGER NOT NULL,
+                       seconds REAL NOT NULL,
+                       PRIMARY KEY (user_id, day)
+                   )"""
+            )
+            # The last position each listener reported, so the next report
+            # credits only what was heard in between. One row a listener.
+            conn.execute(
+                """CREATE TABLE IF NOT EXISTS listen_clock (
+                       user_id  TEXT NOT NULL PRIMARY KEY,
+                       question TEXT NOT NULL,
+                       seconds  REAL NOT NULL,
+                       at       REAL NOT NULL
+                   )"""
+            )
             # The fitted ranking order (`learned_rank`, §131). One row, in
             # this database rather than a file of its own, because it is
             # *derived from* this log: it lives where the log lives, is on
@@ -3047,10 +3104,135 @@ class EventStore:
         if not user_id or not norm:
             return False
         played = self.last_play_at(user_id, query, now - HEARD_PLAY_LOOKBACK)
+        if played is not None:
+            self.note_listen_time(user_id, norm, seconds, now, played)
         if played is None or not counts_as_heard(seconds, minutes, duration,
                                                  now - played):
             return False
         return self.mark_heard(user_id, query, now)
+
+    def note_listen_time(self, user_id: str, question: str, seconds: float,
+                         now: float, played: float) -> float:
+        """Credit the audio heard since this listener's last report (§727).
+
+        The credit is how far the position moved forward, held to what the
+        wall clock allows at `MAX_PLAYBACK_SPEED` since the last report (or
+        since the server began serving the play, for an episode's first
+        report): a drag along the bar is not listening, and a report after a
+        long pause credits only the gap a player could have played. A step
+        back or a new episode starts the count again. Returns the seconds
+        credited; never raises."""
+        norm = _norm_question(question)
+        seconds = max(0.0, float(seconds or 0))
+        if not user_id or not norm:
+            return 0.0
+        try:
+            conn = self._conn()
+            row = conn.execute(
+                "SELECT question, seconds, at FROM listen_clock WHERE user_id = ?",
+                (user_id[:64],)).fetchone()
+            if row and row[0] == norm and float(row[2]) >= played:
+                moved, since = seconds - float(row[1]), float(row[2])
+            else:
+                moved, since = seconds, float(played)
+            credit = max(0.0, min(moved, (now - since) * MAX_PLAYBACK_SPEED,
+                                  LISTEN_CREDIT_MAX))
+            conn.execute(
+                "INSERT INTO listen_clock (user_id, question, seconds, at)"
+                " VALUES (?, ?, ?, ?) ON CONFLICT(user_id) DO UPDATE SET"
+                " question = excluded.question, seconds = excluded.seconds,"
+                " at = excluded.at",
+                (user_id[:64], norm[:300], seconds, float(now)))
+            if credit > 0:
+                conn.execute(
+                    "INSERT INTO listen_time (user_id, day, seconds) VALUES (?, ?, ?)"
+                    " ON CONFLICT(user_id, day) DO UPDATE SET"
+                    " seconds = listen_time.seconds + excluded.seconds",
+                    (user_id[:64], heard_day(now), credit))
+            return credit
+        except Exception:
+            log.exception("could not keep listening time")
+            return 0.0
+
+    def listen_seconds(self, user_id: str, since: float = 0.0) -> float:
+        """Seconds this listener listened on the whole UTC days after the
+        one `since` falls in (§727): a rolling week is today and the six days
+        before it, never eight partial ones. 0 for `since` is all of it."""
+        try:
+            row = self._conn().execute(
+                "SELECT SUM(seconds) FROM listen_time WHERE user_id = ? AND day > ?",
+                (user_id, heard_day(since) if since else -1)).fetchone()
+        except Exception:
+            log.exception("could not read listening time")
+            return 0.0
+        return float(row[0] or 0.0) if row else 0.0
+
+    def listen_measured_since(self, user_id: str) -> Optional[float]:
+        """The start of the first UTC day listening time was kept for this
+        listener (§727), or None before any was: minutes count from then."""
+        try:
+            row = self._conn().execute(
+                "SELECT MIN(day) FROM listen_time WHERE user_id = ?",
+                (user_id,)).fetchone()
+        except Exception:
+            log.exception("could not read listening time")
+            return None
+        return float(row[0]) * 86400.0 if row and row[0] is not None else None
+
+    def listen_days(self, user_id: str) -> list[int]:
+        """Every UTC day this listener heard something or listened at all,
+        oldest first: `heard_days` (§639) and `listen_time` (§727)."""
+        days: set[int] = set()
+        for table in ("heard_days", "listen_time"):
+            try:
+                rows = self._conn().execute(
+                    f"SELECT day FROM {table} WHERE user_id = ?", (user_id,)).fetchall()
+            except Exception:
+                log.exception("could not read %s", table)
+                continue
+            days.update(int(r[0]) for r in rows)
+        return sorted(days)
+
+    def heard_questions(self, since: float = 0.0,
+                        user_id: str = "") -> list[tuple[str, str]]:
+        """(user_id, normalised question) for every heard listen whose
+        latest hearing is from `since` (§433), for one listener or all."""
+        sql = "SELECT user_id, question FROM heard_listens WHERE at >= ?"
+        args: list = [float(since)]
+        if user_id:
+            sql += " AND user_id = ?"
+            args.append(user_id)
+        try:
+            rows = self._conn().execute(sql, tuple(args)).fetchall()
+        except Exception:
+            log.exception("could not read heard listens")
+            return []
+        return [(r[0], r[1]) for r in rows]
+
+    def played_tags(self, since: float = 0.0,
+                    user_id: str = "") -> dict[tuple[str, str], tuple[str, ...]]:
+        """(user_id, normalised question) -> the tags its latest play or
+        finish carried, from `since`, for one listener or all (§727). The
+        tags are the episode's one category and the subjects logged with it
+        (`app._episode_category`, §209)."""
+        sql = ("SELECT user_id, text, tags FROM events"
+               " WHERE kind IN ('play', 'complete') AND at >= ?")
+        args: list = [float(since)]
+        if user_id:
+            sql += " AND user_id = ?"
+            args.append(user_id)
+        try:
+            rows = self._conn().execute(sql + " ORDER BY at", tuple(args)).fetchall()
+        except Exception:
+            log.exception("could not read played tags")
+            return {}
+        out: dict[tuple[str, str], tuple[str, ...]] = {}
+        for user, text, tags in rows:
+            norm = _norm_question(text)
+            found = tuple(t for t in (tags or "").split(",") if t)
+            if norm and found:
+                out[(user, norm)] = found
+        return out
 
     def _backfill_heard_days(self, conn) -> None:
         """Once, when `heard_days` is first made: the days `heard_listens`
@@ -3375,6 +3557,10 @@ class EventStore:
         try:
             self._conn().execute("DELETE FROM heard_listens")
             self._conn().execute("DELETE FROM heard_days")
+            # Listening time (§727) is measured against the same plays.
+            self._conn().execute("DELETE FROM listen_time")
+            self._conn().execute("DELETE FROM listen_clock")
+            _wiped(self.path)
         except Exception:
             log.exception("could not clear the heard listens")
         finally:
@@ -3400,7 +3586,8 @@ class EventStore:
         than that it tried.
         """
         removed = 0
-        for table in ('events', 'heard_listens', 'heard_days'):
+        for table in ('events', 'heard_listens', 'heard_days',
+                      'listen_time', 'listen_clock'):
             try:
                 cur = self._conn().execute(
                     f"DELETE FROM {table} WHERE user_id = ?", (user_id,))
@@ -3408,6 +3595,7 @@ class EventStore:
             except Exception:
                 log.exception("could not erase %s for %r", table, user_id)
         _crowd_changed(self.path)
+        _wiped(self.path)
         return removed
 
 
@@ -3463,6 +3651,27 @@ def taste(events: Iterable[Event], now: Optional[float] = None,
     for tag, share in interest_shares(interests).items():
         profile[tag] = INTEREST_WEIGHT * share + max(0.0, profile.get(tag, 0.0))
     return profile
+
+
+def chosen_taste(interests: Iterable[str],
+                 now: Optional[float] = None) -> tuple:
+    """What Made for you is ranked on: **the topics a listener chose, and
+    nothing else** (§705, at the owner's direction).
+
+    Returns `(profile, familiar)` - `taste` over no events at all, and a
+    `FamiliarWords` holding no word they ever typed or played, only the
+    names of what they follow. So no search, play, finish, skip, share,
+    save, vibe or mix reaches the rail's order; nor does where they live,
+    what other listeners tap (`engagement`), a fitted order (`learned_rank`)
+    or meaning read off their history (`taste_vectors`). `build_feed` and
+    `build_section` pass exactly these two and none of those.
+
+    One function so the rail and its View more cannot drift apart, and so
+    the rule has one place a test can pin.
+    """
+    interests = list(interests or ())
+    return (taste((), now, interests),
+            FamiliarWords().naming(followed_names(interests)))
 
 
 def _parent_tag(tag: str) -> str:
@@ -3854,6 +4063,229 @@ def interest_topics(interests: Iterable[str]) -> list:
     return tiles
 
 
+def follow_preview(interests: Iterable[str], now: Optional[float] = None,
+                   limit: int = 0) -> list:
+    """The Made for you tiles these choices would lead with (§696), now that
+    the composed "What's New This Week" tiles are off the rail (§720): the
+    watcher's events for the chosen subjects, then live stories that say a
+    chosen name - what the rail itself leads with. Never a mock-up: with
+    nothing held about them it is empty, and the step says so."""
+    now = time.time() if now is None else now
+    interests = list(interests or ())
+    limit = limit or VIEW_MORE_PAGE
+    out = [t for t, _label in watched_events(interests, now)]
+    _profile, familiar = chosen_taste(interests, now)
+    seen = {t.id for t in out}
+    for topic in live_topics(now):
+        if len(out) >= limit:
+            break
+        if topic.id not in seen and followed_name(topic, familiar):
+            out.append(topic)
+            seen.add(topic.id)
+    return out[:limit]
+
+
+def watched_events(interests: Iterable[str], now: Optional[float] = None) -> list:
+    """`[(tile, label)]`: what the watcher is holding for the subjects this
+    listener chose (§706, `watch.py`) - a real event, titled by what
+    happened, a title and a direction written on the tap. Empty wherever
+    the watcher is off or has made nothing. Never raises: without it the
+    rail is exactly the rail it was."""
+    try:
+        import watch
+
+        return watch.tiles_for(chosen_subjects(interests), now)
+    except Exception:  # noqa: BLE001
+        log.exception("could not read the watcher's events")
+        return []
+
+
+def lead_with_events(picks: list, events: list, exclude: set,
+                     limit: int) -> tuple:
+    """Made for you with the watcher's events in front of everything (§706):
+    `(rail, ids)`. An event is the news about a subject they chose, so it
+    stands ahead of a story that merely names the subject and of the
+    subject's composed tile. `events` arrive dealt one subject at a time
+    (`watch.tiles_for`), so one loud subject is not the whole rail."""
+    front = [t for t in events if t.id not in exclude][:limit]
+    ids = {t.id for t in front}
+    # A follow-up stands in for its story; neither is offered twice.
+    ids |= {t.follows for t in front if t.follows}
+    return front + [t for t in picks if t.id not in ids], {t.id for t in front}
+
+
+def chosen_kin(interests: Iterable[str]) -> dict:
+    """`{tag: label}`: every subject a chosen subject sits under, short of
+    its whole heading, and the chosen subject it is there for (§713, the
+    owner: "if there is no cal football, it should be able to go to another
+    football story rather than a generic episode"). Cal Football is filed
+    under football; the Celtics under the NBA; college football under
+    American football. **One step up and no further**: the Eagles sit under
+    the NFL, and American football as a whole - a Division II fixture
+    (§155) - is not theirs. A tag two interests share keeps the first one's
+    name. Never a root heading: "sport" is not kin to anything."""
+    out: dict = {}
+    for subject in chosen_subjects(interests):
+        for tag in subject.tags:
+            for near in [tag] + lineage(tag)[:1]:
+                if near in TAG_LABELS or not near:
+                    continue
+                out.setdefault(near, subject.label)
+    return out
+
+
+def _kin_tag(topic: Topic, kin: dict) -> str:
+    """The nearest chosen subject's tag this live story is filed under, or
+    "". Never a minor-league fixture (§155: "a random division II college
+    football game" is not what a football follower asked for) - one of
+    those is offered only when it names what they follow."""
+    if not kin or not _is_live_story(topic) or getattr(topic, "minor_league", False):
+        return ""
+    found = [t for t in topic_tags(topic) if t in kin]
+    if not found:
+        return ""
+    tree = category_tree()
+    try:
+        return max(found, key=lambda t: (tree.depth_of(t), t))
+    except Exception:  # noqa: BLE001
+        return found[0]
+
+
+#: Rows under Made for you named for one chosen subject, "More Cal
+#: Football" (§713): how many, and the fewest tiles that make one.
+SHELF_COUNT = 3
+SHELF_MINIMUM = 2
+SHELF_PREFIX = "shelf-"
+#: What a tile that only filled the rail's floor is called on its card.
+FILLER_LABEL = "More to explore"
+
+
+def subject_shelves(interests: Iterable[str], raised: list, why_watched: dict,
+                    candidates: list, familiar, exclude: set,
+                    continent: str = "") -> list:
+    """`[(subject, tiles)]`: for each chosen subject, in the order it was
+    chosen, what there is about it that the page does not already show -
+    its own events, then stories that say its name, then stories filed
+    under it or the nearest subject above it. Only a subject with
+    `SHELF_MINIMUM` tiles gets a row, and no tile is on two."""
+    tree = category_tree()
+    taken = set(exclude)
+    out = []
+    for subject in chosen_subjects(interests):
+        if len(out) >= SHELF_COUNT:
+            break
+        own_kin = {near: subject.label for tag in subject.tags
+                   for near in ([tag] + lineage(tag)[:1])
+                   if near and near not in TAG_LABELS}
+        tiles = [t for t in raised if why_watched.get(t.id) == subject.label
+                 and t.id not in taken]
+        named, near = [], []
+        for topic in candidates:
+            if topic.id in taken or any(topic.id == t.id for t in tiles):
+                continue
+            if followed_name(topic, familiar) == subject.name:
+                named.append(topic)
+                continue
+            if _far_minor_league(topic, {}, continent):
+                continue
+            tag = _kin_tag(topic, own_kin)
+            if tag:
+                try:
+                    depth = tree.depth_of(tag)
+                except Exception:  # noqa: BLE001
+                    depth = 0
+                near.append((-depth, -topic.freshness, topic.id, topic))
+        near.sort(key=lambda row: row[:3])
+        tiles = (tiles + named + [row[3] for row in near])[:SECTION_SIZE]
+        if len(tiles) < SHELF_MINIMUM:
+            continue
+        taken |= {t.id for t in tiles}
+        out.append((subject, tiles))
+    return out
+
+
+#: Heard episodes on one unfollowed subject, inside `HALF_LIFE`, before the
+#: listener is asked whether to follow it (§713).
+FOLLOW_ASK_PLAYS = 3
+
+
+def listening_suggestion(events: Iterable[Event], interests: Iterable[str],
+                         now: Optional[float] = None) -> dict:
+    """`{"topic", "plays"}` for the one subject this listener keeps playing
+    and does not follow, or `{}` (§713, the owner choosing it from the
+    list: "Three Bengals plays would prompt a follow rather than silently
+    changing the rail"). Listening never orders Made for you
+    (`rule:mfy-chosen-only`); this is the one thing it may do instead -
+    ask. A team named, else the most specific tree subject, counted once
+    an episode; never a bare heading, never what they already follow.
+    No model, no network."""
+    import category_seed
+
+    now = time.time() if now is None else now
+    following = {s.name for s in chosen_subjects(interests)}
+    following |= {" ".join(_WORD.findall(str(i).lower())) for i in interests or ()}
+    followed_tags = set(chosen_kin(interests))
+    try:
+        tree = category_tree()
+        teams = category_seed.all_teams()
+    except Exception:  # noqa: BLE001
+        return {}
+    counts: dict = {}
+    labels: dict = {}
+    for event in events:
+        # Heard, not asked about: the card says "played".
+        if event.kind not in ("play", "complete"):
+            continue
+        if now - event.at > HALF_LIFE or not (event.text or event.topic_id):
+            continue
+        text = " ".join(_WORD.findall((event.text or "").lower()))
+        heard = text or event.topic_id
+        subjects: dict = {}
+        for full, node in teams.items():
+            if f" {full} " in f" {text} ":
+                # Followed already under a shorter name ("Eagles"), or as
+                # its node: nothing to ask (§716).
+                if (node in followed_tags
+                        or any(f" {f} " in f" {full} " for f in following if f)):
+                    subjects.clear()
+                    subjects["\0followed"] = ""
+                    break
+                label = follow_label(node) if node else full.title()
+                subjects[" ".join(_WORD.findall(label.lower()))] = label
+        if not subjects:
+            try:
+                found = {t for t in set(event.tags) | set(tree.match(event.text or ""))
+                         if _names_a_subject(t)}
+                if found:
+                    best = max(found, key=lambda t: (tree.depth_of(t), t))
+                    if best not in followed_tags:
+                        label = follow_label(best)
+                        subjects[" ".join(_WORD.findall(label.lower()))] = label
+            except Exception:  # noqa: BLE001
+                continue
+        for name, label in subjects.items():
+            if not name or not label or name in following:
+                continue
+            counts.setdefault(name, set()).add(heard)
+            labels[name] = label
+    ranked = sorted(((len(v), k) for k, v in counts.items()
+                     if len(v) >= FOLLOW_ASK_PLAYS), key=lambda r: (-r[0], r[1]))
+    if not ranked:
+        return {}
+    plays, name = ranked[0]
+    return {"topic": labels[name], "plays": plays}
+
+
+def _without_told(own: list, raised: list, why_watched: dict,
+                  exclude: set) -> list:
+    """The composed tiles, less those of a subject with an event the page
+    can still show (§706, §716)."""
+    told = {INTEREST_TILE_PREFIX + "-".join(_WORD.findall(
+                (why_watched.get(t.id) or "").lower()))
+            for t in raised if t.id not in exclude}
+    return [t for t in own if t.id not in told]
+
+
 def follow_reasons(interests: Iterable[str]) -> dict:
     """What each chosen subject is called, by the phrase a tile says and by
     its own composed tile's id: the words after "Because you follow" on a
@@ -3896,6 +4328,255 @@ def team_scores(interests: Iterable[str], now: Optional[float] = None,
     return [t for t in held
             if getattr(t, "domain", "") == stories.SPORTS
             and names_followed(t, watch)]
+
+
+#: How old a live game's score may be and still be drawn on its card
+#: (§720). The sweep reads a followed game every 15 minutes (§709); two
+#: missed sweeps and the card says "Live" without a score rather than an
+#: old one. Its time is always printed beside it.
+SCORE_CARD_MAX_AGE = 1800.0
+
+
+def score_cards(games: list, now: Optional[float] = None) -> list:
+    """`team_scores`' tiles as the strip draws them (§720): each tile's
+    dict with a `card` read back off its `live_line`
+    (`balldontlie_scores.score_card`); the tile's own `live_as_of` says when
+    the score was read. A live score older
+    than `SCORE_CARD_MAX_AGE` is withheld, never shown as current."""
+    import balldontlie_scores
+
+    now = time.time() if now is None else now
+    out = []
+    for t in games:
+        d = t.as_dict()
+        card = balldontlie_scores.score_card(getattr(t, "live_line", ""), t.title)
+        if card and card["state"] == "live":
+            age = now - float(getattr(t, "live_as_of", 0.0) or 0.0)
+            if age > SCORE_CARD_MAX_AGE:
+                card.update(home_score=None, away_score=None, detail="")
+        d["card"] = card
+        out.append(d)
+    return out
+
+
+#: The id a followed company's price card carries when no story about it is
+#: held (§720); `app._served_tile_query` answers it from the listener's own
+#: chosen subjects, so a made-up id buys nothing.
+QUOTE_TILE_PREFIX = "quote-"
+
+
+def quote_query(label: str) -> str:
+    """What a tap on a company's price card asks when no story is held."""
+    return f"what is moving {label} stock today"
+
+
+def followed_quotes(interests: Iterable[str], now: Optional[float] = None,
+                    held: Optional[list] = None) -> list:
+    """The followed companies' prices, for the strip beside the scores
+    (§720, the owner 11.29: "Along with scores can we display stocks that
+    they choose to follow? And then if they click on the score of stock,
+    then it goes into an episode about it").
+
+    A company is here when the watcher has resolved its ticker
+    (`watch.symbol_for`, §714) and the markets sweep has priced it
+    (`live_sources.swept_quote`) recently enough to stand
+    (`live_sources.usable_sweep`) - never a price from memory, and none at
+    all rather than an old one (`rule:live-facts`). A tap plays the held
+    market story about the company when there is one (the tile the rail
+    would show), else `quote_query`. Reads memory and the watcher's store;
+    never the network."""
+    now = time.time() if now is None else now
+    try:
+        import live_sources
+        import watch
+    except Exception:  # noqa: BLE001
+        return []
+    stories_held = held
+    out = []
+    for subject in chosen_subjects(interests):
+        try:
+            symbol = watch.symbol_for(subject.name)
+        except Exception:  # noqa: BLE001 - a strip never takes the page away
+            symbol = ""
+        if not symbol:
+            continue
+        quote = live_sources.swept_quote(symbol)
+        if not live_sources.usable_sweep(quote, now):
+            continue
+        data = quote.get("data") or {}
+        price, change = data.get("c"), data.get("dp")
+        if price in (None, 0) or change is None:
+            continue
+        tile = None
+        if stories_held is None:
+            try:
+                stories_held = topics_from_stories(stories.pool().held(now), now=now)
+            except Exception:  # noqa: BLE001
+                stories_held = []
+        watch_words = FamiliarWords().naming((subject.name,))
+        for t in stories_held:
+            if getattr(t, "domain", "") == stories.MARKETS and names_followed(t, watch_words):
+                tile = t
+                break
+        out.append({
+            "id": tile.id if tile else QUOTE_TILE_PREFIX + symbol,
+            "symbol": symbol, "name": subject.label,
+            "price": round(float(price), 2), "change": round(float(change), 2),
+            "open": bool(quote.get("is_open")),
+            "as_of": round(float(quote.get("at") or 0.0), 1),
+            "title": tile.title if tile else f"{subject.label} stock today",
+            "query": tile.query if tile else quote_query(subject.label),
+            "tags": list(tile.tags) if tile else ["money", "markets"],
+        })
+    return out
+
+
+#: How many popular cards follow the listener's own on each of Explore's
+#: live rails (§726): a starting number, the deck's, not a measured one.
+POPULAR_PER_RAIL = 6
+
+
+def _name_key(name: str) -> str:
+    """A team's or subject's words, lower-cased - what `ChosenSubject.name`
+    is, and what `category_seed.all_teams()` lists."""
+    return " ".join(_WORD.findall(str(name or "").lower()))
+
+
+def _followable_teams(card: dict, teams: set) -> list:
+    """The sides of a game a listener can follow from its card (§726): only
+    a team the tree seeds (`category_seed.all_teams`), because only a
+    followed team of those is what `followed_teams` puts in the listener's
+    own group - a + that moved nothing would be a control with nothing
+    behind it (`rule:no-dead-controls`)."""
+    out = []
+    for side in ("away", "home"):
+        label = str(card.get(side) or "").strip()
+        if label and _name_key(label) in teams:
+            out.append(label)
+    return out
+
+
+def score_rails(interests: Iterable[str], now: Optional[float] = None,
+                team_followers: Optional[dict] = None,
+                held: Optional[list] = None, quotes: Optional[dict] = None) -> dict:
+    """Explore's two live rails (§726, the owner 12.1: "build B, but take
+    away the big yellow plus in the top right"; "sports on a rail above
+    markets"): `{"sports": [...], "markets": [...]}`, each the listener's
+    own first, then what is popular.
+
+    **Sports.** Their followed teams' held games (`team_scores`, as the
+    DailyFAM strip draws them), live first, then finals, then games to come.
+    Then up to `POPULAR_PER_RAIL` other games **under way** in the held
+    pool, the ones whose teams most FAM listeners follow first
+    (`team_followers`, `{team name: listeners}`), never one of theirs, never
+    one whose score is too old to show (`SCORE_CARD_MAX_AGE`).
+
+    **Markets.** Their followed companies' prices (`followed_quotes`), the
+    biggest move first. Then up to `POPULAR_PER_RAIL` of the prices the
+    markets sweep holds that moved at least `stories_market_move_percent`
+    - the bar a move needs to be a story at all - biggest first, never one
+    of theirs, never a price `usable_sweep` will not stand behind.
+
+    Each card says whether it is `popular`, `why` ("Popular", "Big mover"),
+    and `follow`: the names a + may follow, empty where following would
+    move nothing. Reads memory only: the held pool and the sweep's quotes.
+    Never the network, never a model (`rule:sweep-on-demand`: nothing a
+    listener does asks an outside service)."""
+    import category_seed
+
+    now = time.time() if now is None else now
+    try:
+        if held is None:
+            held = topics_from_stories(stories.pool().held(now), now=now)
+    except Exception:  # noqa: BLE001 - a rail never takes the page away
+        log.exception("could not read the pool for Explore's live rails")
+        held = []
+    try:
+        teams = set(category_seed.all_teams())
+    except Exception:  # noqa: BLE001
+        teams = set()
+    counts = {_name_key(k): int(v) for k, v in (team_followers or {}).items()}
+
+    # Sports: theirs.
+    order = {"live": 0, "final": 1, "scheduled": 2}
+    mine = score_cards(team_scores(interests, now, held), now)
+    mine.sort(key=lambda d: order.get((d.get("card") or {}).get("state"), 3))
+    sports = [dict(d, popular=False, why="", follow=[]) for d in mine]
+    taken = {d.get("id") for d in sports}
+    # Sports: popular, under way only (§726: "only what's live").
+    popular = []
+    for d in score_cards([t for t in held
+                          if getattr(t, "domain", "") == stories.SPORTS
+                          and t.id not in taken], now):
+        card = d.get("card") or {}
+        if card.get("state") != "live" or card.get("home_score") is None:
+            continue
+        crowd = (counts.get(_name_key(card.get("home")), 0)
+                 + counts.get(_name_key(card.get("away")), 0))
+        popular.append((crowd, d))
+    popular.sort(key=lambda row: (-row[0], row[1].get("title") or ""))
+    for crowd, d in popular[:POPULAR_PER_RAIL]:
+        sports.append(dict(d, popular=True, why="Popular",
+                           follow=_followable_teams(d["card"], teams)))
+
+    # Markets: theirs, the biggest move first.
+    own = followed_quotes(interests, now, held)
+    own.sort(key=lambda q: -abs(float(q.get("change") or 0.0)))
+    markets = [dict(q, popular=False, why="", follow=[]) for q in own]
+    have = {q.get("symbol") for q in markets}
+    # Already chosen, though its price has no card yet (the watcher has not
+    # resolved its ticker): a mover, never a + to follow it twice.
+    chosen = {s.name for s in chosen_subjects(interests)}
+    # Markets: the sweep's big movers.
+    try:
+        import live_sources
+        import story_sources
+        from config import settings
+
+        held_quotes = live_sources.QUOTES if quotes is None else quotes
+        names = dict(story_sources.WATCHLIST)
+        try:
+            import watch
+
+            names.update(watch.listings())
+        except Exception:  # noqa: BLE001
+            pass
+        bar = float(settings.stories_market_move_percent)
+        movers = []
+        for symbol, quote in list((held_quotes or {}).items()):
+            if symbol in have or not live_sources.usable_sweep(quote, now):
+                continue
+            data = quote.get("data") or {}
+            price, change = data.get("c"), data.get("dp")
+            if price in (None, 0) or change is None or abs(float(change)) < bar:
+                continue
+            movers.append((symbol, float(price), float(change), quote))
+        movers.sort(key=lambda row: (-abs(row[2]), row[0]))
+        market_tiles = [t for t in held if getattr(t, "domain", "") == stories.MARKETS]
+        for symbol, price, change, quote in movers[:POPULAR_PER_RAIL]:
+            label = names.get(symbol, symbol)
+            # A company, not an index or a fund ("the S&P 500"), can be
+            # followed; and a tap plays only a held story about it - a
+            # company nobody follows has no question of its own to ask.
+            company = (not label.lower().startswith("the ")
+                       and _name_key(label) not in chosen)
+            words = FamiliarWords().naming((_name_key(label),)) if company else None
+            tile = next((t for t in market_tiles
+                         if words is not None and names_followed(t, words)), None)
+            markets.append({
+                "id": tile.id if tile else "", "symbol": symbol, "name": label,
+                "price": round(price, 2), "change": round(change, 2),
+                "open": bool(quote.get("is_open")),
+                "as_of": round(float(quote.get("at") or 0.0), 1),
+                "title": tile.title if tile else f"{label} stock today",
+                "query": tile.query if tile else "",
+                "tags": list(tile.tags) if tile else ["money", "markets"],
+                "popular": True, "why": "Big mover",
+                "follow": [label] if company else [],
+            })
+    except Exception:  # noqa: BLE001 - a rail never takes the page away
+        log.exception("could not read the sweep's prices for Explore")
+    return {"sports": sports, "markets": markets}
 
 
 def lead_with_interests(picks: list, own: list, familiar, damp: dict,
@@ -4860,8 +5541,15 @@ def rank_from_history(profile: dict[str, float], exclude: set[str],
                       engage: Optional[dict[str, float]] = None,
                       floor: float = RELEVANCE_FLOOR,
                       semantic: Optional[dict[str, float]] = None,
-                      learned=None, continent: str = "") -> list[Topic]:
+                      learned=None, continent: str = "",
+                      kin: Optional[dict] = None) -> list[Topic]:
     """Closest match to what they already play. Exploitation.
+
+    `kin` is `chosen_kin`'s answer (§713): a live story filed under the
+    subject a chosen one sits under is offered, where §155 turned it away
+    for matching "only a field" - somebody who follows Cal Football is
+    shown another football story before anything generic. It is scored like
+    every other tile, so the story on the nearer subject still ranks first.
 
     `damp` is the fatigue multiplier: a tile offered here again and again and
     never taken loses ground to one that has not been asked yet.
@@ -4942,7 +5630,8 @@ def rank_from_history(profile: dict[str, float], exclude: set[str],
         # A live story is one specific thing that happened, and one this
         # listener has given no sign of caring about is not offered (§155) -
         # see `_off_subject` and `BROAD_MATCH_PENALTY`.
-        if score > 0 and _off_subject(topic, profile, familiar, semantic):
+        if (score > 0 and _off_subject(topic, profile, familiar, semantic)
+                and not _kin_tag(topic, kin or {})):
             score *= BROAD_MATCH_PENALTY
         # After the penalty rather than before it, so the two multiply in a
         # stated order rather than one silently cancelling the other. In
@@ -5518,8 +6207,13 @@ def build_feed(store: EventStore, user_id: str, now: Optional[float] = None,
                place_name: str = "", has_account: bool = False,
                floors: Optional[dict] = None, country: str = "",
                written_at=None, episode_info=None,
-               authored: Iterable[dict] = ()) -> dict:
+               authored: Iterable[dict] = (), shelves: bool = False) -> dict:
     """The whole myFAM page for one listener.
+
+    `shelves` adds a row per chosen subject under Made for you ("More Cal
+    Football", §713) to `sections`, keyed `shelf-...` and marked `shelf`.
+    Off unless asked for: an installed app is sent the sections it was
+    built for (the old-apps rule).
 
     **The order of operations** (the owner's, stated as a path): decide what
     this listener is into (`taste`, or the startup prior with nothing to go
@@ -5603,8 +6297,18 @@ def build_feed(store: EventStore, user_id: str, now: Optional[float] = None,
     profile = taste(events, now, interests)
     # What they chose, as tiles of their own and as names a story can say
     # (§695). An interest the vocabulary cannot place is still an interest.
-    own = interest_topics(interests)
+    composed = interest_topics(interests)
+    own = composed if INTEREST_TILES_ON_RAIL else []
     own_ids = {t.id for t in own}
+    # **Made for you is ranked on what they chose and nothing else** (§705).
+    # `profile` above - listening and all - is still what "What you missed"
+    # and Explore New read; this rail reads `chosen_profile`.
+    chosen_profile, chosen_names = chosen_taste(interests, now)
+    # The subjects each chosen one sits under (§713): where the rail goes
+    # when there is nothing about the subject itself.
+    kin = chosen_kin(interests)
+    # What the watcher holds for those subjects (§706): events lead the rail.
+    watched = watched_events(interests, now)
     # **The cold start, decided by measurement rather than by a flag.**
     #
     # An empty `taste` is exactly the listener `startup.py` exists for: no
@@ -5614,7 +6318,12 @@ def build_feed(store: EventStore, user_id: str, now: Optional[float] = None,
     # object - and it is strictly better than a flag, because a flag cannot
     # say whether behaviour has since arrived. One play, one search or one
     # chosen interest and this is False again for good.
-    cold = not profile and not own
+    #
+    # **Since §705 it is "nothing chosen", whatever they have played**: the
+    # rail is ranked on chosen topics alone, so a listener who follows
+    # nothing has nothing to rank on and gets the prior under "Start here"
+    # - never a rail headed "Made for you" that their listening ordered.
+    cold = not chosen_profile and not composed
     startup_source = ""
     prior: dict[str, float] = {}
     if cold:
@@ -5638,6 +6347,12 @@ def build_feed(store: EventStore, user_id: str, now: Optional[float] = None,
     # rail sees the pool, so Trending and the personal rails cannot disagree.
     heard = heard_from(store.heard(user_id)) if user_id else None
     live = trending_for(live, heard, now)
+    # The same for a watched event (§706): heard, it comes back only as
+    # "what's new since" once the story has kept being reported.
+    why_watched = {t.id: label for t, label in watched}
+    raised = trending_for([t for t, _label in watched], heard, now)
+    why_watched.update({t.id: why_watched.get(t.follows, "")
+                        for t in raised if t.follows})
     # What every rail below is allowed to *offer*, decided once for the page.
     # One list rather than four `live + list(TOPIC_BANK)` expressions, because
     # a rule spelled out at each call site is a rule one of them will spell
@@ -5657,39 +6372,40 @@ def build_feed(store: EventStore, user_id: str, now: Optional[float] = None,
     local_topic = local_startup_topic(place_name)
     universe = (list(known_topics(now).values()) + list(inventory)
                 + list(live_held) + ([local_topic] if local_topic else [])
-                + own)
+                + own + raised)
     mine = repeats(universe, heard, now, written_at) if heard else set()
     # And every tile they said "not interested" to (11.3 #2), the same way.
     waved_off = (not_wanted(universe, store.not_interested(user_id))
                  if user_id else set())
     mine = set(mine) | waved_off
+    # A subject with an event **on this page** does not also show its
+    # standing tile: the event is what is new on it. Counted after the
+    # no-repeats check, from the events that can still be shown - a heard or
+    # waved-off event took the standing tile with it, and the subject was
+    # left with nothing (§716).
+    own = _without_told(own, raised, why_watched, mine)
     # What this listener has actually said, for `rank_from_history`'s broad
     # match check. Read once for the page, like the fatigue table, and off
     # the events already in hand.
-    familiar = familiar_words(events).naming(followed_names(interests))
-    # Where they say they are, folded straight into the familiar set. This is
-    # the free half of the location change and the better half: living
-    # somewhere is a complete answer to "has this listener ever been near this
-    # subject", so a story about their own town stops being damped for being
-    # a place they have never typed into a search box. `LOCAL_BOOST` is the
-    # other half and is the only part that is a thumb on the scale.
+    #
+    # **Since §705 it holds no word of theirs** - only the names of what
+    # they follow (`chosen_taste`). Where they say they are still reaches
+    # the cold start, which leads with a question about their own town; it
+    # no longer reaches a rail ranked on chosen topics.
+    familiar = chosen_names
     place = frozenset(w for w in place if w)
-    familiar = familiar | place
     # The second question, read once for the page and shared by every
     # listener on this deployment. See `ENGAGEMENT_WEIGHT` for which rails
     # are allowed to use it.
     engage = engagement_for(store, now)
-    # Meaning and a fitted order, for Made for you only (§131). Both are `{}`
-    # / None on a deployment with no model and no trained ranking, which is
-    # the page that shipped before either existed. Never on a cold start:
-    # there is no history to mean anything, and the prior is not a taste.
+    # Meaning and a fitted order (§131) no longer reach Made for you: both
+    # are read off listening - this listener's and everybody's - and the
+    # rail is ranked on chosen topics alone (§705). The post-episode grid
+    # still reads them (`rank_next_up`).
     import geography
 
     continent = geography.listener_continent(country)
     candidates = made_for_you_candidates(inventory, live_held)
-    semantic = ({} if cold
-                else taste_vectors.for_listener(events, candidates, now))
-    learned = learned_rank.active(store, now)
     wide = SECTION_SIZE * CANDIDATE_FACTOR
     # How deep the personal rails look for a written tile. Only deeper when
     # there is a cache to ask, so a caller with none ranks exactly as before.
@@ -5740,11 +6456,20 @@ def build_feed(store: EventStore, user_id: str, now: Optional[float] = None,
     unshelved_held: set[str] = set()
     own_spare: list = []
     led_ids: set = set()
+    kin_ids: set = set()
+    kin_spare: list = []
+    filler_ids: set = set()
 
     def chosen(topic: Topic) -> bool:
         # What `lead_with_interests` put in front, and a composed tile the
         # top-up reaches for - never every tile that says a followed name.
         return topic.id in led_ids or topic.id in own_ids
+
+    def theirs(topic: Topic) -> bool:
+        # In the top-up only: a story on the subject next door beats a tile
+        # chosen for nobody, whatever the variety cap says (§713). The
+        # ranking above keeps the cap, so a second interest keeps its place.
+        return chosen(topic) or topic.id in kin_ids
 
     for key in FILL_ORDER:
         # Nothing they have already played, in any section. The feed's job is
@@ -5780,15 +6505,26 @@ def build_feed(store: EventStore, user_id: str, now: Optional[float] = None,
                 # question about their own town when they have given one.
                 picks = rank_startup(prior, seen, limit=reach,
                                      candidates=candidates,
-                                     damp=damp, familiar=familiar, local=place,
+                                     damp=damp, familiar=familiar | place,
+                                     local=place,
                                      local_topic=local_topic,
                                      engage=engage, continent=continent)
             else:
-                picks = rank_from_history(profile, seen, damp, limit=reach,
-                                          candidates=candidates,
-                                          familiar=familiar, local=place,
-                                          engage=engage, semantic=semantic,
-                                          learned=learned, continent=continent)
+                # Chosen topics alone (§705): no listening, no place, no
+                # crowd, no fitted order - see `chosen_taste`.
+                picks = rank_from_history(chosen_profile, seen, damp,
+                                          limit=reach, candidates=candidates,
+                                          familiar=familiar,
+                                          continent=continent, kin=kin)
+                # A story on the subject next door is theirs too (§713): it
+                # is not capped out in favour of a tile chosen for nobody.
+                # A story that says a followed name keeps that name's own
+                # cap (§697) and is not one of these.
+                kin_ids = {t.id for t in picks if _kin_tag(t, kin)
+                           and not followed_name(t, familiar)}
+                # Kept in the ranking's order: what the variety cap takes
+                # off the rail below comes back ahead of the top-up.
+                kin_spare = [t for t in picks if t.id in kin_ids]
         elif key == "followers":
             picks = rank_friends(store, circle, seen, damp, limit=wide, now=now,
                                  written=written, episode_info=episode_info,
@@ -5824,6 +6560,9 @@ def build_feed(store: EventStore, user_id: str, now: Optional[float] = None,
             picks, own_spare, led_ids = lead_with_interests(
                 picks, own, familiar, damp, seen, reach,
                 lead=INTEREST_LEAD if played else SECTION_SIZE)
+            # And the watcher's events in front of those (§706).
+            picks, event_ids = lead_with_events(picks, raised, seen, reach)
+            led_ids = led_ids | event_ids
         if key not in RANKED_BY_LISTENS:
             picks = diversify(picks, SECTION_SIZE,
                               strict=key == "from_history",
@@ -5851,20 +6590,27 @@ def build_feed(store: EventStore, user_id: str, now: Optional[float] = None,
             continue
         on_page = {t.id for rail, tiles in picked.items()
                    if rail not in UNSHELVED for t in tiles}
-        fallback = _rail_fallback(key, profile, live, live_held, inventory)
+        fallback = _rail_fallback(key, chosen_profile, live, live_held,
+                                  inventory)
         # A top-up is chosen for nobody in particular, so a written tile is
         # the better filler by every measure. Only the head is asked about:
         # the fallback is the whole inventory, and one cache read per tile of
         # it on every short rail is a cost nothing on the page would repay.
         fallback = (ready_first(fallback[:READY_REACH], written)
                     + fallback[READY_REACH:])
-        # Their own subjects before anything chosen for nobody (§695).
-        fallback = own_spare + fallback
+        # Their own subjects before anything chosen for nobody (§695), and
+        # the subject next door before that too (§713).
+        fallback = own_spare + kin_spare + fallback
         extra = _fill_to_minimum(picked[key], floors[key], fallback,
                                  on_page | mine, max_per_facet=MAX_PER_FACET,
-                                 keep=chosen)
+                                 keep=theirs)
         picked[key] = picked[key] + extra
         used |= {t.id for t in extra}
+        # What only filled the floor says so on its card (§713): nothing
+        # under "Made for you" passes as chosen for them when it was not.
+        if not cold:
+            filler_ids = {t.id for t in extra
+                          if t.id not in own_ids and t.id not in kin_ids}
     # **Exactly `SECTION_SIZE` on the page, never more** (§134). Every ranker
     # is asked for this many already; this is the line that makes it a fact
     # about the page rather than a habit of each ranker, so a rail added
@@ -5880,14 +6626,23 @@ def build_feed(store: EventStore, user_id: str, now: Optional[float] = None,
     # with picks that pretend to be personal or current.
     reasons = follow_reasons(interests)
 
-    def drawn(key: str, topic: Topic) -> dict:
+    def drawn(key: str, topic: Topic, shelf: str = "") -> dict:
         tile = topic.as_dict()
-        if key == "from_history" and reasons:
+        if key == "from_history" or key.startswith(SHELF_PREFIX):
             # Why this one is here, when the answer is "you chose it" (§696).
-            label = (reasons.get(topic.id)
+            label = (why_watched.get(topic.id) or reasons.get(topic.id)
                      or reasons.get(followed_name(topic, familiar)))
             if label:
                 tile["why"] = label
+            elif topic.id in filler_ids:
+                tile["filler"] = FILLER_LABEL
+            else:
+                # Filed under the subject next to one they chose (§713).
+                # On a subject's own row it is that subject's, whichever
+                # interest the page-wide table names first (§716).
+                related = shelf or kin.get(_kin_tag(topic, kin))
+                if related:
+                    tile["related"] = related
         return tile
 
     sections = [
@@ -5912,9 +6667,27 @@ def build_feed(store: EventStore, user_id: str, now: Optional[float] = None,
     # keep a generic rail from being headed "Made for you", and the second
     # distinction exists for the reason `popular_facets` already draws it: a
     # declared order and a measured one look identical on a screen.
+    if shelves and not cold:
+        on_page = {t.id for tiles in picked.values() for t in tiles}
+        rows = subject_shelves(interests, raised, why_watched, candidates,
+                               familiar, on_page | mine | reserved, continent)
+        at = next((i for i, s in enumerate(sections)
+                   if s["key"] == "from_history"), -1) + 1
+        for n, (subject, tiles) in enumerate(rows):
+            key = SHELF_PREFIX + "-".join(subject.name.split())
+            sections.insert(at + n, {
+                "key": key, "title": f"More {subject.label}", "shelf": True,
+                "topics": [drawn(key, t, subject.label) for t in tiles],
+                "empty_reason": ""})
     return {"sections": sections, "personalised": bool(profile),
+            # The one subject they keep playing and do not follow (§713):
+            # asked about, never ranked on.
+            "follow_ask": (listening_suggestion(events, interests, now)
+                           if user_id else {}),
             # The followed teams' held games, for the strip above the rails.
-            "teams": [t.as_dict() for t in team_scores(interests, now, held_all)],
+            "teams": score_cards(team_scores(interests, now, held_all), now),
+            # The followed companies' prices beside them (§720).
+            "quotes": followed_quotes(interests, now, held_all),
             "live_stories": len(live),
             "taste_source": "startup" if cold else "taste",
             "startup_order": startup_source}
@@ -6115,15 +6888,20 @@ def build_section(store: EventStore, user_id: str, key: str,
     # object - and it is strictly better than a flag, because a flag cannot
     # say whether behaviour has since arrived. One play, one search or one
     # chosen interest and this is False again for good.
-    own = interest_topics(interests) if key == "from_history" else []
-    cold = not profile and not own
+    composed = interest_topics(interests) if key == "from_history" else []
+    own = composed if INTEREST_TILES_ON_RAIL else []
+    # Made for you reads what they chose and nothing else (§705), here as on
+    # the rail; every other section keeps `profile`.
+    chosen_profile, chosen_names = chosen_taste(interests, now)
+    made_for_you = key == "from_history"
+    watched = watched_events(interests, now) if made_for_you else []
+    cold = (not chosen_profile and not composed) if made_for_you else not profile
     damp = (fatigue(store.impression_occasions(user_id), _played_ids(events))
             if user_id else {})
     # The same two reads the rail does, for the same two thumbs. See the note
     # in the docstring about why their absence here was invisible.
-    familiar = (familiar_words(events).naming(followed_names(interests))
-                | frozenset(w for w in place if w))
     place = frozenset(w for w in place if w)
+    familiar = chosen_names
     engage = engagement_for(store, now)
     limit = FULL_SECTION_SIZE
     live = live_topics(now)
@@ -6131,6 +6909,11 @@ def build_section(store: EventStore, user_id: str, key: str,
     # would offer back the story the rail had just replaced (§136).
     heard = heard_from(store.heard(user_id)) if user_id else None
     live = trending_for(live, heard, now)
+    # The rail's own treatment of the watcher's events (§706).
+    raised = trending_for([t for t, _label in watched], heard, now)
+    why_watched = {t.id: label for t, label in watched}
+    why_watched.update({t.id: why_watched.get(t.follows, "")
+                        for t in raised if t.follows})
     # The rail's inventory, on the rail's rule. See the docstring.
     inventory = browse_inventory(live, has_account)
     # The same no-repeats check as the rail, or "View more" would offer back
@@ -6140,12 +6923,13 @@ def build_section(store: EventStore, user_id: str, key: str,
     local_topic = local_startup_topic(place_name)
     universe = (list(known_topics(now).values()) + list(inventory)
                 + list(live_held) + ([local_topic] if local_topic else [])
-                + own)
+                + own + raised)
     mine = repeats(universe, heard, now, written_at) if heard else set()
     # And every tile they said "not interested" to (11.3 #2), the same way.
     waved_off = (not_wanted(universe, store.not_interested(user_id))
                  if user_id else set())
     mine = set(mine) | waved_off
+    own = _without_told(own, raised, why_watched, mine)
     # `exclude` is what they have already played, and *not* the other
     # sections' picks. On the page the sections take turns so no tile appears
     # twice; here there is only one section, and hiding its best tiles because
@@ -6165,17 +6949,17 @@ def build_section(store: EventStore, user_id: str, key: str,
             prior, _order = startup_profile(store, now)
             picks = rank_startup(prior, mine, limit=limit,
                                  candidates=candidates, damp=damp,
-                                 familiar=familiar, local=place,
+                                 familiar=familiar | place, local=place,
                                  local_topic=local_topic,
                                  engage=engage, continent=continent)
         else:
-            # The same two §131 terms the rail reads, or this screen would
-            # be a different ranking from the rail that opened it.
+            # The rail's own inputs - chosen topics alone (§705) - or this
+            # screen would be a different ranking from the rail that
+            # opened it.
             picks = rank_from_history(
-                profile, mine, damp, limit=limit, candidates=candidates,
-                familiar=familiar, local=place, engage=engage,
-                semantic=taste_vectors.for_listener(events, candidates, now),
-                learned=learned_rank.active(store, now), continent=continent)
+                chosen_profile, mine, damp, limit=limit,
+                candidates=candidates, familiar=familiar,
+                continent=continent, kin=chosen_kin(interests))
     elif key == "might_like":
         picks = rank_might_like(profile, mine, damp, limit=limit)
     elif key == "missed":
@@ -6215,6 +6999,8 @@ def build_section(store: EventStore, user_id: str, key: str,
         led = [t for t in picks if t.id in led_ids]
         picks = (led + spare
                  + [t for t in picks if t.id not in led_ids])[:limit]
+        picks, event_ids = lead_with_events(picks, raised, mine, limit)
+        led_ids = led_ids | event_ids
 
         def chosen(topic: Topic) -> bool:
             return topic.id in led_ids or topic.id in own_ids
@@ -6226,7 +7012,8 @@ def build_section(store: EventStore, user_id: str, key: str,
     if floors.get(key):
         picks = picks + _fill_to_minimum(
             picks, floors[key],
-            _rail_fallback(key, profile, live, live_held, inventory), mine,
+            _rail_fallback(key, chosen_profile if made_for_you else profile,
+                           live, live_held, inventory), mine,
             max_per_facet=cap if key == "from_history" else 0)
     section = {
         "key": key,
