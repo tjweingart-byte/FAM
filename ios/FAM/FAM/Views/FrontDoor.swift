@@ -62,7 +62,7 @@ struct FrontDoorView: View {
     private func askJoin() {
         model.askJoinSignIn = false
         invite = SheetSpec(
-            header: "You\u{2019}ve been invited to a joint mix. Sign up or log in to add topics to it.",
+            header: "You\u{2019}ve been invited to a joint playlist. Sign up or log in to add topics to it.",
             actions: [
                 SheetAction(label: "Sign up") { go(.signUp) },
                 SheetAction(label: "Log in") { go(.logIn) },

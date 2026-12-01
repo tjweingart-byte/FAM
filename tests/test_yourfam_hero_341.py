@@ -62,7 +62,7 @@ def test_the_hero_then_three_numbers_then_the_buttons():
     assert "showProfileShelf(\\'mixes\\', true)" in body
     # Worded for the number held.
     assert 'plural(friends, "friend")' in body and 'plural(vibes, "vibe")' in body
-    assert '(mixCount === 1 ? "mix" : "mixes")' in body
+    assert '(mixCount === 1 ? "playlist" : "playlists")' in body
 
 
 def test_the_hub_cards_are_gone():

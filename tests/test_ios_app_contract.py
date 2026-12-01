@@ -808,7 +808,7 @@ def test_links_for_somebody_signed_out_or_with_a_dead_share_584():
     """`/j/` signed out is the web's sheet; a dead `/s/` for a member is the
     listen page's expired state; a phone drawn ahead waits for `/api/auth/me`."""
     web = (ROOT / "static" / "index.html").read_text()
-    words = "You’ve been invited to a joint mix. Sign up or log in to add topics to it."
+    words = "You’ve been invited to a joint playlist. Sign up or log in to add topics to it."
     assert words in web
     door = _swift("Views", "FrontDoor.swift")
     assert words.replace("’", "\\u{2019}") in door

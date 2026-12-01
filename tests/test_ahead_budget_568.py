@@ -264,7 +264,7 @@ def test_the_report_shape(monkeypatch):
     r = ahead_budget.report()
     assert [w["writer"] for w in r["writers"]] == ["dailyfam", "rails", "prefetch"]
     labels = [w["label"] for w in r["writers"]]
-    assert labels == ["myFAM mixes (05:00 edition)",
+    assert labels == ["myFAM playlists (05:00 edition)",
                       "DailyFAM news (05:00 and 17:00 editions)",
                       "DailyFAM cards (written after a page is drawn)"]
     rails = r["writers"][1]
@@ -335,7 +335,7 @@ def test_the_card_draws_on_the_real_page(monkeypatch):
         page.wait_for_selector("#aheadSpend table")
         text = page.inner_text("#aheadSpend")
         browser.close()
-    assert "myFAM mixes (05:00 edition)" in text
+    assert "myFAM playlists (05:00 edition)" in text
     assert "DailyFAM news (05:00 and 17:00 editions)" in text
     assert "DailyFAM cards (written after a page is drawn)" in text
     assert "AHEAD_DAILY_DOLLARS" in text and "PREFETCH_LEVEL" in text

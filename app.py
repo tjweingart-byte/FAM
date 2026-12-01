@@ -1971,7 +1971,7 @@ def _require_feature(request: Request, key: str) -> None:
         return
     known = entitlements.feature(key)
     words = {
-        "mixes": "Making your own myFAM mixes comes with FAM Premium. "
+        "mixes": "Making your own myFAM playlists comes with FAM Premium. "
                  "You can still listen to anybody's.",
     }.get(key, f"{known.label if known else 'That'} comes with FAM Premium.")
     raise HTTPException(status_code=403, detail=words,
@@ -8428,9 +8428,9 @@ def _take_half_a_mix(request: Request, user: str, mix_id: str,
         "allowed": False, "resource": "mix", "tier": tier_name,
         "window": "day", "used": allowance, "limit": allowance,
         "unlimited": False, "remaining": 0, "resets_at": resets,
-        "charged": False, "service": "this mix",
-        "title": "You've heard half of this mix",
-        "message": (f"FAM Free plays {allowance} of this mix's {episodes} "
+        "charged": False, "service": "this playlist",
+        "title": "You've heard half of this playlist",
+        "message": (f"FAM Free plays {allowance} of this playlist's {episodes} "
                     "episodes a day. FAM Premium plays all of it."),
     }
     log.info("half a mix refused %s for %s", mix_id, user)
@@ -9016,7 +9016,7 @@ async def update_mix(mix_id: str, req: MixRequest, request: Request):
     if kept is None:
         # Before anything is named or checked: a stranger's PATCH must not
         # spend a paid title call on somebody else's mix.
-        raise HTTPException(status_code=404, detail="That mix no longer exists.")
+        raise HTTPException(status_code=404, detail="That playlist no longer exists.")
     ops = req.topic_ids is None and (req.add is not None or req.remove is not None)
     edits_topics = req.topic_ids is not None or ops
     before = kept if edits_topics else None
@@ -9036,7 +9036,7 @@ async def update_mix(mix_id: str, req: MixRequest, request: Request):
             adds = await _title_typed_topics(request, account, req.add or [])
             now = MIXES.get(account, mix_id)
             if now is None:
-                raise mixes_mod.MixError("That mix no longer exists.")
+                raise mixes_mod.MixError("That playlist no longer exists.")
             topic_ids = _merged_topics(now, adds, req.remove)
         else:
             topic_ids = (await _title_typed_topics(request, account, req.topic_ids)
@@ -9053,7 +9053,7 @@ async def update_mix(mix_id: str, req: MixRequest, request: Request):
 
 #: What a member of a joint mix is told when they try to change what only
 #: its owner may.
-JOINT_OWNER_ONLY = ("Only the mix's owner can rename it, change its cover, "
+JOINT_OWNER_ONLY = ("Only the playlist's owner can rename it, change its cover, "
                     "make it public or private, or set its listen time.")
 
 
@@ -9065,10 +9065,10 @@ async def _update_joint_mix(mix_id: str, req: "MixRequest", request: Request,
         raise HTTPException(status_code=403, detail=JOINT_OWNER_ONLY)
     before = MIXES.get_editable(account, mix_id)
     if before is None:
-        raise HTTPException(status_code=404, detail="That mix no longer exists.")
+        raise HTTPException(status_code=404, detail="That playlist no longer exists.")
     # A block made after joining is held to as well as one made before.
     if MODERATION.is_apart(before.user_id, account):
-        raise HTTPException(status_code=404, detail="That mix no longer exists.")
+        raise HTTPException(status_code=404, detail="That playlist no longer exists.")
     ops = req.topic_ids is None and (req.add is not None or req.remove is not None)
     if req.topic_ids is None and not ops:
         return _mix_out(before, account, {}, True)
@@ -9078,7 +9078,7 @@ async def _update_joint_mix(mix_id: str, req: "MixRequest", request: Request,
             adds = await _title_typed_topics(request, account, req.add or [])
             now = MIXES.get_editable(account, mix_id)
             if now is None:
-                raise mixes_mod.MixError("That mix no longer exists.")
+                raise mixes_mod.MixError("That playlist no longer exists.")
             topic_ids = _merged_topics(now, adds, req.remove)
         else:
             topic_ids = await _title_typed_topics(request, account, req.topic_ids)
@@ -9609,8 +9609,8 @@ async def delete_mix(mix_id: str, request: Request):
     if not MIXES.delete(account, mix_id):
         if MIXES.is_member(mix_id, account):
             raise HTTPException(status_code=403, detail=(
-                "Only the mix's owner can delete it. You can leave it instead."))
-        raise HTTPException(status_code=404, detail="That mix no longer exists.")
+                "Only the playlist's owner can delete it. You can leave it instead."))
+        raise HTTPException(status_code=404, detail="That playlist no longer exists.")
     return {"ok": True}
 
 
@@ -9633,7 +9633,7 @@ async def open_mix(mix_id: str, request: Request,
     account = _require_account(request)
     mix = MIXES.get_editable(account, mix_id)
     if mix is None:
-        raise HTTPException(status_code=404, detail="That mix no longer exists.")
+        raise HTTPException(status_code=404, detail="That playlist no longer exists.")
     dormant = not daily_edition.is_active(mix)
     writing = _write_mix_on_open(mix) if dormant else False
     if req is not None and req.played:
@@ -9951,7 +9951,7 @@ async def stop_joint_mix(mix_id: str, request: Request) -> dict:
     _read_limit(request)
     user = _require_account(request)
     if not MIXES.stop_joint(user, mix_id):
-        raise HTTPException(status_code=404, detail="That mix no longer exists.")
+        raise HTTPException(status_code=404, detail="That playlist no longer exists.")
     mix = MIXES.get(user, mix_id)
     return _mix_out(mix, user, {}, False) if mix else {"ok": True}
 
@@ -9977,7 +9977,7 @@ async def join_mix(req: JoinRequest, request: Request) -> dict:
     if owner and owner != user and (MODERATION.is_apart(owner, user) or any(
             MODERATION.is_apart(m, user) for m in others)):
         raise HTTPException(status_code=404,
-                            detail="That invite has been turned off, or the mix no longer exists.")
+                            detail="That invite has been turned off, or the playlist no longer exists.")
     try:
         mix = MIXES.join(user, req.token)
     except mixes_mod.MixError as exc:
@@ -9991,7 +9991,7 @@ async def leave_mix(mix_id: str, request: Request) -> dict:
     """A member takes themselves off a joint mix."""
     _read_limit(request)
     if not MIXES.leave(_require_account(request), mix_id):
-        raise HTTPException(status_code=404, detail="You are not in that mix.")
+        raise HTTPException(status_code=404, detail="You are not in that playlist.")
     return {"ok": True}
 
 
@@ -10054,7 +10054,7 @@ async def public_mix(mix_id: str, request: Request) -> dict:
     mix = _public_mix_for(mix_id, viewer)
     if not mix:
         raise HTTPException(status_code=404,
-                            detail="That mix is private or no longer exists.")
+                            detail="That playlist is private or no longer exists.")
     added = MIXES.added_from(viewer) if viewer and _has_account(request) else set()
     body = _public_mix(mix, viewer, added)
     _mix_episode_titles(body)
@@ -10077,7 +10077,7 @@ async def add_public_mix(mix_id: str, request: Request) -> dict:
     source = _public_mix_for(mix_id, user)
     if not source:
         raise HTTPException(status_code=404,
-                            detail="That mix is private or no longer exists.")
+                            detail="That playlist is private or no longer exists.")
     owner = SOCIAL.person(source.user_id) or {}
     try:
         mix = MIXES.add_copy(user, source, mixes_mod.owner_label(
@@ -10095,7 +10095,7 @@ async def remove_public_mix(mix_id: str, request: Request) -> dict:
     DailyFAM. `mix_id` is the original's, as on the add."""
     _read_limit(request)
     if not MIXES.remove_copy(_require_account(request), mix_id):
-        raise HTTPException(status_code=404, detail="That mix is not in your myFAM.")
+        raise HTTPException(status_code=404, detail="That playlist is not in your myFAM.")
     return {"ok": True}
 
 
@@ -10118,10 +10118,10 @@ async def share_mix(mix_id: str, request: Request) -> dict:
     user = _require_account(request)
     mix = MIXES.get(user, mix_id)
     if not mix:
-        raise HTTPException(status_code=404, detail="That mix no longer exists.")
+        raise HTTPException(status_code=404, detail="That playlist no longer exists.")
     if not mix.public:
         raise HTTPException(status_code=409,
-                            detail="Only a public mix can be shared. Make it public first.")
+                            detail="Only a public playlist can be shared. Make it public first.")
     url, public = _mix_url(mix.id, request)
     titles = [i.title for i in mix.items]
     base = _public_base(request)
@@ -10142,10 +10142,10 @@ async def mix_card(mix_id: str, request: Request) -> Response:
     _read_limit(request)
     mix = _public_mix_for(mix_id, _listener(request))
     if not mix:
-        raise HTTPException(status_code=404, detail="That mix is private or no longer exists.")
+        raise HTTPException(status_code=404, detail="That playlist is private or no longer exists.")
     owner = SOCIAL.person(mix.user_id) or {}
     svg = sharing.story_card(mix.name, sharing.mix_topics_line([i.title for i in mix.items], 3),
-                             0, owner.get("handle") or "", pill="Daily mix")
+                             0, owner.get("handle") or "", pill="Daily playlist")
     return Response(content=svg, media_type="image/svg+xml",
                     headers={"Cache-Control": "public, max-age=300"})
 

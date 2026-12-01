@@ -312,7 +312,7 @@ def catalogue() -> list[dict]:
              "One of the sign-up options", "Free", "Free", 0, "/month", "",
              "oauth.py"),
         _row(DEV, "Web Push (VAPID)", "Push notifications",
-             "Mix-ready pushes", "Free, no vendor", "Free", 0, "/month", "",
+             "Playlist-ready pushes", "Free, no vendor", "Free", 0, "/month", "",
              "push.py"),
         _row(CONFIRM, "-", "Domain name",
              "The address people type", "Enter yours", "Enter amount", 0,

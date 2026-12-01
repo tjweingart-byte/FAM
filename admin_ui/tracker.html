@@ -727,7 +727,7 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
     </section>
     <section class="card section" id="aheadCard">
       <h2>Written ahead today</h2>
-      <p class="sub">Episodes written before anybody taps (§568), by the three writers, named as listeners see them: the mixes are <b>myFAM</b> on the screen (DailyFAM in the code), the cards and news are <b>DailyFAM</b> (myFAM in the code). Each stops at its own ceilings or the shared daily budget, whichever comes first. The day runs from the 05:00 edition to the next. Read-only: every figure is a setting in Render, named beside it.</p>
+      <p class="sub">Episodes written before anybody taps (§568), by the three writers, named as listeners see them: the playlists are <b>myFAM</b> on the screen (DailyFAM in the code), the cards and news are <b>DailyFAM</b> (myFAM in the code). Each stops at its own ceilings or the shared daily budget, whichever comes first. The day runs from the 05:00 edition to the next. Read-only: every figure is a setting in Render, named beside it.</p>
       <div id="aheadSpend"></div>
     </section>
     <section class="card section" id="listensCard">
@@ -983,7 +983,7 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
         fmt(m.active_24h) + " active today · " + fmt(m.active_7d) + " this week"),
       kpi("Friendships", fmt(m.friendships),
         fmt(m.accounts_with_friend) + " accounts have a friend · " + fmt(m.follows) + " follows"),
-      kpi("Mixes", fmt(m.mixes_total),
+      kpi("Playlists", fmt(m.mixes_total),
         fmt(m.mixes_public) + " public · " + fmt(m.accounts_public_mix) + " accounts share one"),
       kpi("Messages", fmt(m.messages), fmt(m.messages_24h) + " today · " + fmt(m.threads) + " chats"),
       kpi("Plays this week", fmt(m.plays_7d),
@@ -2237,7 +2237,7 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
     return out;
   }
   // §717: which surface wrote a branch's episodes, and how many were heard.
-  var CT_ORIGIN = { myfam: "rails", dailyfam: "mixes", search: "search", startup: "start here",
+  var CT_ORIGIN = { myfam: "rails", dailyfam: "playlists", search: "search", startup: "start here",
                     push: "push", prefetch: "prefetch", tap: "tap", archive: "older versions (rewrites)",
                     "private": "private", unknown: "unrecorded" };
   function ctWho(origins, plain) {

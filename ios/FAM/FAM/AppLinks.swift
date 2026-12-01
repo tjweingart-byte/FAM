@@ -208,7 +208,7 @@ extension AppModel {
                 openPublicMix(found.id)
             }
         } catch {
-            nowPlaying.say(MixesModel.sentence(error, else: "That mix is private or no longer exists."))
+            nowPlaying.say(MixesModel.sentence(error, else: "That playlist is private or no longer exists."))
         }
     }
 
@@ -221,7 +221,7 @@ extension AppModel {
             openMix(mix.id)
             if mix.role == "member" { nowPlaying.say("You\u{2019}re in \u{2014} add the topics you want to hear") }
         } catch {
-            nowPlaying.say(MixesModel.sentence(error, else: "Could not join that mix"))
+            nowPlaying.say(MixesModel.sentence(error, else: "Could not join that playlist"))
         }
     }
 

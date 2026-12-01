@@ -289,20 +289,20 @@ def render(target_key: str, *, title: str, question: str, minutes: int,
 #: briefing every day on these", and the ask is to add it rather than to
 #: listen once. The owner is the one sharing it, hence "my".
 MIX_TEMPLATES: dict[str, tuple[str, str]] = {
-    "copy": ("{name} - a daily FAM mix: {topics}. {url}", ""),
-    "sms": ("My daily FAM mix, {name} - a new briefing every day on {topics}. "
+    "copy": ("{name} - a daily FAM playlist: {topics}. {url}", ""),
+    "sms": ("My daily FAM playlist, {name} - a new briefing every day on {topics}. "
             "Add it to yours: {url}", ""),
-    "email": ("I made a daily mix on FAM called \"{name}\". Every day it is a "
+    "email": ("I made a daily playlist on FAM called \"{name}\". Every day it is a "
               "fresh briefing on {topics}.\n\nAdd it to your myFAM: {url}",
-              "{name} - a daily FAM mix"),
-    "whatsapp": ("My daily FAM mix, {name} - a new briefing every day on {topics}. "
+              "{name} - a daily FAM playlist"),
+    "whatsapp": ("My daily FAM playlist, {name} - a new briefing every day on {topics}. "
                  "Add it to yours: {url}", ""),
-    "x": ("My daily FAM mix, {name}: {topics}. {url}", ""),
-    "facebook": ("My daily FAM mix, {name} - a fresh briefing every day on {topics}. {url}", ""),
-    "linkedin": ("\"{name}\" is my daily FAM mix - a fresh briefing every morning on "
+    "x": ("My daily FAM playlist, {name}: {topics}. {url}", ""),
+    "facebook": ("My daily FAM playlist, {name} - a fresh briefing every day on {topics}. {url}", ""),
+    "linkedin": ("\"{name}\" is my daily FAM playlist - a fresh briefing every morning on "
                  "{topics}.\n\n{url}", ""),
-    "reddit": ("{name} - a daily FAM mix on {topics}", ""),
-    "threads": ("My daily FAM mix, {name}: {topics}. {url}", ""),
+    "reddit": ("{name} - a daily FAM playlist on {topics}", ""),
+    "threads": ("My daily FAM playlist, {name}: {topics}. {url}", ""),
     "instagram_story": ("{name}", ""),
     "snapchat_story": ("{name}", ""),
 }
@@ -331,7 +331,7 @@ def render_mix(target_key: str, *, name: str, topics: list[str], url: str) -> di
         raise ShareError(f"Unknown share destination {target_key!r}.")
     template, subject = MIX_TEMPLATES.get(chosen.key, (chosen.template, chosen.subject))
     values = {
-        "name": (name or "A myFAM mix").strip()[:MAX_TITLE],
+        "name": (name or "A myFAM playlist").strip()[:MAX_TITLE],
         "topics": mix_topics_line(list(topics))[:MAX_QUERY],
         "url": url or "",
     }

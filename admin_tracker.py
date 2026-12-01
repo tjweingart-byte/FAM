@@ -806,23 +806,23 @@ def _simple(sql: str, label: str, time_column: Optional[str] = None):
 
 
 RECIPES: list[Recipe] = [
-    Recipe("accounts_public_mix", "How many accounts have made public mixes?",
+    Recipe("accounts_public_mix", "How many accounts have made public playlists?",
            (r"\b(account|user|people|listener|person)s?\b", r"\bpublic\b", r"\b(mix|mixes|playlist)s?\b"),
            _simple("SELECT COUNT(DISTINCT m.user_id) FROM mixes.mixes m "
                    "JOIN accounts.accounts ac ON ac.user_id = m.user_id WHERE m.public = 1",
-                   "Accounts with at least one public mix", "m.created_at")),
-    Recipe("accounts_any_mix", "How many accounts have made a mix?",
+                   "Accounts with at least one public playlist", "m.created_at")),
+    Recipe("accounts_any_mix", "How many accounts have made a playlist?",
            (r"\b(account|user|people|listener|person)s?\b", r"\b(mix|mixes|playlist)s?\b", r"\b(made|created|have|has|with|own)\b"),
            _simple("SELECT COUNT(DISTINCT m.user_id) FROM mixes.mixes m "
                    "JOIN accounts.accounts ac ON ac.user_id = m.user_id WHERE 1 = 1",
-                   "Accounts with at least one mix", "m.created_at")),
-    Recipe("public_mixes", "How many public mixes are there?",
+                   "Accounts with at least one playlist", "m.created_at")),
+    Recipe("public_mixes", "How many public playlists are there?",
            (r"\bpublic\b", r"\b(mix|mixes|playlist)s?\b"),
            _simple("SELECT COUNT(*) FROM mixes.mixes WHERE public = 1",
-                   "Public mixes", "created_at")),
-    Recipe("mixes", "How many mixes are there?",
+                   "Public playlists", "created_at")),
+    Recipe("mixes", "How many playlists are there?",
            (r"\b(mix|mixes|playlist)s?\b",),
-           _simple("SELECT COUNT(*) FROM mixes.mixes WHERE 1 = 1", "Mixes", "created_at")),
+           _simple("SELECT COUNT(*) FROM mixes.mixes WHERE 1 = 1", "Playlists", "created_at")),
     # §669: which way into the graph works - contacts, suggestions, the
     # sign-up step ("signup_..."), and the rest.
     Recipe("follow_sources", "Where did follows come from this week?",
@@ -933,7 +933,7 @@ What things mean:
 
 Rules: one SELECT (or WITH ... SELECT) statement, no semicolons, no PRAGMA, no writes. Prefer a single number when the question asks "how many". Name output columns readably. Add LIMIT 100 to anything that lists rows. Some columns (passwords, tokens, message text, binary data) always read as NULL - never select them.
 
-Reply with JSON: {"sql": "...", "label": "a short noun phrase naming what the result is, e.g. 'Accounts with a public mix'"}."""
+Reply with JSON: {"sql": "...", "label": "a short noun phrase naming what the result is, e.g. 'Accounts with a public playlist'"}."""
 
 ASK_SCHEMA = {
     "type": "object",

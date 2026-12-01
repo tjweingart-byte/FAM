@@ -715,3 +715,4 @@ and `limit` = Lines.
 | 43612 | 51 | 722. The sign-up walkthrough: every step of joining, on the real pages, in /admin (2026-12-01) |
 | 43663 | 58 | 723. Sign-up and sign-in, in motion: the owner's twelve picks (2026-12-01) |
 | 43721 | 27 | 724. `/app` and the bare address sent nothing under uvicorn 0.55 (2026-12-01) |
+| 43748 | 31 | 725. "Mix" is "playlist" everywhere a listener reads it (2026-12-01) |
