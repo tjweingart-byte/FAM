@@ -183,7 +183,10 @@ final class FAMAPI: @unchecked Sendable {
     /// The same answer as it came, so the last page that drew can be kept
     /// on the phone for an offline open (`rememberFeed`).
     func railsData() async throws -> Data {
-        let items = [URLQueryItem(name: "minutes", value: Self.minutes(Self.browseMinutes))]
+        // `shelves=1`: a "More X" row per followed topic under Made for
+        // you (§713), as the web asks; an older server ignores it.
+        let items = [URLQueryItem(name: "shelves", value: "1"),
+                     URLQueryItem(name: "minutes", value: Self.minutes(Self.browseMinutes))]
         let (data, response) = try await readPaced(request("GET", "api/v1/myfam", query: items))
         try Self.check(response, data)
         return data
@@ -848,8 +851,157 @@ struct RailsPage: Decodable {
     let friendFaces: [FriendFace]?
     /// The followed teams' held games (§696, `topics.team_scores`), for
     /// the "Your teams" strip above the rails. Absent from an older
-    /// server and from a guest's page: nothing is drawn.
+    /// server and from a guest's page: nothing is drawn. Each game carries
+    /// its `card` since §720.
     let teams: [Tile]?
+    /// The followed companies' prices (§720, `topics.followed_quotes`), the
+    /// strip's second half ("Your stocks"). Absent from an older server.
+    let quotes: [StockQuote]?
+    /// "Follow X?" from listening (§713): the one topic they keep playing
+    /// and do not follow. `{}` or absent when there is none.
+    let followAsk: ListeningAsk?
+}
+
+/// `follow_ask` on the page: the topic, and how many of its episodes were
+/// played. Lenient: `{}` decodes to an empty topic, which asks nothing.
+struct ListeningAsk: Decodable {
+    let topic: String
+    let plays: Int?
+
+    enum CodingKeys: String, CodingKey { case topic, plays }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        topic = (try? c.decodeIfPresent(String.self, forKey: .topic)) ?? ""
+        plays = try? c.decodeIfPresent(Int.self, forKey: .plays)
+    }
+}
+
+/// A game's score card (§720, `balldontlie_scores.score_card`, the web's
+/// `scoreCardHTML`): where it stands, both sides and, once there is one,
+/// the score. `state` is "live", "final" or "scheduled"; "" (the server's
+/// `{}`) means the line could not be read back, and the card shows the
+/// tile's title and line instead. `startsUtc` is "20:15", UTC, today.
+/// Lenient: every field defaults, so a card never takes a tile away.
+struct ScoreCard: Decodable, Hashable {
+    let state: String
+    let home: String
+    let away: String
+    let homeScore: Int?
+    let awayScore: Int?
+    let detail: String
+    let startsUtc: String
+
+    enum CodingKeys: String, CodingKey {
+        case state, home, away, homeScore, awayScore, detail, startsUtc
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        state = (try? c.decodeIfPresent(String.self, forKey: .state)) ?? ""
+        home = (try? c.decodeIfPresent(String.self, forKey: .home)) ?? ""
+        away = (try? c.decodeIfPresent(String.self, forKey: .away)) ?? ""
+        homeScore = (try? c.decodeIfPresent(Int.self, forKey: .homeScore)) ?? nil
+        awayScore = (try? c.decodeIfPresent(Int.self, forKey: .awayScore)) ?? nil
+        detail = (try? c.decodeIfPresent(String.self, forKey: .detail)) ?? ""
+        startsUtc = (try? c.decodeIfPresent(String.self, forKey: .startsUtc)) ?? ""
+    }
+
+    /// Both scores are there (`c.home_score !== null`): a live score too
+    /// old to stand comes without them (`SCORE_CARD_MAX_AGE`).
+    var scored: Bool { homeScore != nil && awayScore != nil }
+}
+
+/// A followed company's price (§720, `topics.followed_quotes`; the web's
+/// `quoteCardHTML`), or on Explore a big mover's (§726). `id`, `title`,
+/// `query` and `tags` are the tile a tap plays; a popular mover nobody
+/// follows has `id` "" and plays nothing. `change` is the day's move in
+/// percent; `open` whether the market is, `asOf` when the price was read
+/// (epoch seconds). Lenient throughout: one odd price never empties the
+/// page it rides on.
+struct StockQuote: Decodable, Hashable {
+    let id: String
+    let symbol: String
+    let name: String
+    let price: Double
+    let change: Double
+    let open: Bool
+    let asOf: Double
+    let title: String
+    let query: String
+    let tags: [String]
+
+    enum CodingKeys: String, CodingKey {
+        case id, symbol, name, price, change, open, asOf, title, query, tags
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = (try? c.decodeIfPresent(String.self, forKey: .id)) ?? ""
+        symbol = (try? c.decodeIfPresent(String.self, forKey: .symbol)) ?? ""
+        name = (try? c.decodeIfPresent(String.self, forKey: .name)) ?? ""
+        price = (try? c.decodeIfPresent(Double.self, forKey: .price)) ?? 0
+        change = (try? c.decodeIfPresent(Double.self, forKey: .change)) ?? 0
+        open = (try? c.decodeIfPresent(Bool.self, forKey: .open)) ?? false
+        asOf = (try? c.decodeIfPresent(Double.self, forKey: .asOf)) ?? 0
+        title = (try? c.decodeIfPresent(String.self, forKey: .title)) ?? ""
+        query = (try? c.decodeIfPresent(String.self, forKey: .query)) ?? ""
+        tags = (try? c.decodeIfPresent([String].self, forKey: .tags)) ?? []
+    }
+
+    /// The tile a tap plays (`startBankTopic(q.id)`): the held market
+    /// story about the company, else "what is moving X stock today" under
+    /// its `quote-` id, which the server answers from the listener's own
+    /// subjects.
+    var tile: Tile {
+        let heading = title.isEmpty ? name : title
+        return Tile(id: id, title: heading, query: query.isEmpty ? heading : query, tags: tags)
+    }
+}
+
+/// One card on Explore's live rails (§726, `topics.score_rails`): a game
+/// (`Tile` with its `card`) or a price (`StockQuote`), plus what the rail
+/// adds - `popular` (outlined, with a foot line), `why` ("Popular", "Big
+/// mover") and `follow`, the names its + may follow (empty: no +, since a
+/// + that moved nothing would be a dead control).
+struct ExploreLiveItem<Body: Decodable>: Decodable {
+    let body: Body
+    let popular: Bool
+    let why: String
+    let follow: [String]
+
+    private enum Extra: String, CodingKey {
+        case popular, why, follow
+    }
+
+    init(from decoder: Decoder) throws {
+        body = try Body(from: decoder)
+        let c = try decoder.container(keyedBy: Extra.self)
+        popular = (try? c.decodeIfPresent(Bool.self, forKey: .popular)) ?? false
+        why = (try? c.decodeIfPresent(String.self, forKey: .why)) ?? ""
+        follow = (try? c.decodeIfPresent([String].self, forKey: .follow)) ?? []
+    }
+}
+
+/// `GET /api/explore/live` (§726): Sports above Markets, each the
+/// listener's own first, then popular ones; `signed_in` whether the
+/// server knows an account (a guest's + is offered sign-up). A rail that
+/// will not decode is an empty rail, never a failed page.
+struct ExploreLivePage: Decodable {
+    let sports: [ExploreLiveItem<Tile>]
+    let markets: [ExploreLiveItem<StockQuote>]
+    let signedIn: Bool?
+
+    enum CodingKeys: String, CodingKey {
+        case sports, markets, signedIn
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        sports = (try? c.decodeIfPresent([ExploreLiveItem<Tile>].self, forKey: .sports)) ?? []
+        markets = (try? c.decodeIfPresent([ExploreLiveItem<StockQuote>].self, forKey: .markets)) ?? []
+        signedIn = (try? c.decodeIfPresent(Bool.self, forKey: .signedIn)) ?? nil
+    }
 }
 
 /// A face a card's "friends listened" pill points into (`friend_faces`).
@@ -1203,6 +1355,10 @@ struct Rail: Decodable, Identifiable, Equatable {
     let emptyReason: String?
     /// The friends rail: does this listener follow anyone at all?
     let hasCircle: Bool?
+    /// A followed topic's own "More X" row (§713): no screen behind it, so
+    /// no View more; and with nothing left in it, not a row at all (§716).
+    let shelf: Bool?
+    var isShelf: Bool { shelf == true }
     var id: String { key }
 }
 
@@ -1234,6 +1390,15 @@ struct Tile: Decodable, Identifiable, Hashable {
     /// X" on a line of its own. "" on every other tile and from an older
     /// server.
     let why: String
+    /// When `why` is empty: the followed subject a card sits next to
+    /// ("Related to X", `chosen_kin`, §713), else the filler's words
+    /// ("More to explore"). Both "" from an older server.
+    let related: String
+    let filler: String
+    /// A followed team's game as a score card (§720, `teams[].card`; on
+    /// Explore's Sports rail too, §726). nil on every other tile, from an
+    /// older server, and when the server could not read the line back.
+    let card: ScoreCard?
 
     /// The card's one line under the title: the angle, else the subtitle
     /// (`seedHook` on the web).
@@ -1241,7 +1406,8 @@ struct Tile: Decodable, Identifiable, Hashable {
 
     enum CodingKeys: String, CodingKey {
         case id, title, subtitle, angle, query, thumb, thumbFacet, cached
-        case liveLine, liveStatus, liveAsOf, friendsListened, friendsFaces, tags, icon, why
+        case liveLine, liveStatus, liveAsOf, friendsListened, friendsFaces, tags, icon, why, related, filler
+        case card
     }
 
     /// Lenient: a tile from any rail decodes even if a field is missing,
@@ -1264,6 +1430,37 @@ struct Tile: Decodable, Identifiable, Hashable {
         tags = (try? c.decodeIfPresent([String].self, forKey: .tags)) ?? []
         icon = (try? c.decodeIfPresent(String.self, forKey: .icon)) ?? ""
         why = (try? c.decodeIfPresent(String.self, forKey: .why)) ?? ""
+        related = (try? c.decodeIfPresent(String.self, forKey: .related)) ?? ""
+        filler = (try? c.decodeIfPresent(String.self, forKey: .filler)) ?? ""
+        // `{}` (a line the server could not read back) decodes with no
+        // state and is dropped: the card then shows the title and line.
+        let read = (try? c.decodeIfPresent(ScoreCard.self, forKey: .card)) ?? nil
+        card = (read?.state.isEmpty ?? true) ? nil : read
+    }
+
+    /// A tile made here rather than decoded: a followed company's price
+    /// card played as a tile (`StockQuote.tile`, §720). Everything not
+    /// given is a tile's default.
+    init(id: String, title: String, query: String, tags: [String]) {
+        self.id = id
+        self.title = title
+        subtitle = ""
+        angle = ""
+        self.query = query
+        thumb = ""
+        thumbFacet = ""
+        cached = false
+        liveLine = ""
+        liveStatus = ""
+        liveAsOf = 0
+        friendsListened = 0
+        friendsFaces = []
+        self.tags = tags
+        icon = ""
+        why = ""
+        related = ""
+        filler = ""
+        card = nil
     }
 
     /// The word on the picture (`seedTagText`): the picture's own facet,
@@ -2030,7 +2227,8 @@ struct Mix: Decodable, Identifiable, Equatable {
     /// then anything it did not name in the owner's order; the owner's
     /// order alone from an older server.
     var playOrder: [Int] {
-        var left = Array(items.indices)
+        // A watched topic with nothing new is not played (§706, `todayOrder`).
+        var left = items.indices.filter { !items[$0].quiet }
         var out: [Int] = []
         for id in todayOrder {
             if let at = left.firstIndex(where: { items[$0].id == id }) {
@@ -2039,6 +2237,11 @@ struct Mix: Decodable, Identifiable, Equatable {
         }
         return out + left
     }
+
+    /// The items that can be played today (`playable` on the web).
+    var playableCount: Int { items.filter { !$0.quiet }.count }
+    /// Topics, and none with anything new (§716).
+    var allQuiet: Bool { playableCount == 0 && items.contains { $0.quiet } }
 
     enum CodingKeys: String, CodingKey {
         case id, name, items, `public`, cover, sourceId, listenAt, role, joint, people, from, owner, mine, added
@@ -2144,10 +2347,16 @@ struct MixItem: Decodable, Identifiable, Equatable {
     /// Heard today by this listener (§691, `heard_today`): the playlist's
     /// page draws it as one quiet line with a tick.
     let heardToday: Bool
+    /// A watched topic with nothing new today (§706, §716): not played,
+    /// not counted, drawn as "Nothing new since …". `quietSince` is when it
+    /// last had news (epoch seconds), 0 when it never has. Both off from an
+    /// older server.
+    let quiet: Bool
+    let quietSince: Double
 
     enum CodingKeys: String, CodingKey {
         case id, title, query, custom, subtitle, dailyPrompt, prompt, minutes, follow, addedBy
-        case icon, picture, signal, since, episodeTitle, episodeHook, heardToday
+        case icon, picture, signal, since, episodeTitle, episodeHook, heardToday, quiet, quietSince
     }
 
     init(from decoder: Decoder) throws {
@@ -2169,6 +2378,24 @@ struct MixItem: Decodable, Identifiable, Equatable {
         episodeTitle = (try? c.decode(String.self, forKey: .episodeTitle)) ?? ""
         episodeHook = (try? c.decode(String.self, forKey: .episodeHook)) ?? ""
         heardToday = (try? c.decode(Bool.self, forKey: .heardToday)) ?? false
+        quiet = (try? c.decode(Bool.self, forKey: .quiet)) ?? false
+        quietSince = (try? c.decode(Double.self, forKey: .quietSince)) ?? 0
+    }
+
+    /// `quietLine`: "Nothing new since Tuesday" - calendar days on the
+    /// phone's clock, a date past six days, "yet" when it never had news.
+    var quietLine: String {
+        guard quietSince > 0 else { return "Nothing new yet" }
+        let cal = Calendar.current
+        let then = Date(timeIntervalSince1970: quietSince)
+        let days = cal.dateComponents([.day], from: cal.startOfDay(for: then),
+                                      to: cal.startOfDay(for: Date())).day ?? 0
+        if days < 1 { return "Nothing new since earlier today" }
+        if days == 1 { return "Nothing new since yesterday" }
+        let f = DateFormatter()
+        f.locale = Locale.current
+        f.setLocalizedDateFormatFromTemplate(days <= 6 ? "EEEE" : "MMMd")
+        return "Nothing new since " + f.string(from: then)
     }
 
     /// What a row and the player call it (§570): today's episode by its
@@ -2969,6 +3196,15 @@ extension FAMAPI {
         try await get("api/v1/profile", [URLQueryItem(name: "notes", value: "1")], as: MyProfile.self)
     }
 
+    /// yourFAM's Listening and Rankings tabs (§727, `loadProfileStats`):
+    /// your own numbers for "week", "month" or "all". Only ever your own -
+    /// the server takes the listener from the session, never a parameter
+    /// (`[listener-id-server]`). A guest is answered `account: false`.
+    func profileStats(period: String) async throws -> ProfileStats {
+        try await get("api/v1/profile/stats", [URLQueryItem(name: "period", value: period)],
+                      as: ProfileStats.self)
+    }
+
     /// `/api/me` writes the name, handle and picture together: `avatar` nil
     /// leaves the picture alone, "" takes it off (`set_me`).
     func setMe(name: String, handle: String, avatar: String?) async throws {
@@ -3226,6 +3462,195 @@ struct ProfileMix: Decodable, Hashable, Identifiable {
     let name: String?
     let cover: String?
     let thumb: String?
+}
+
+// MARK: - yourFAM's Listening and Rankings (§727, `profile_stats.py`)
+//
+// `GET /api/profile/stats?period=week|month|all`. Every field is read
+// leniently - a missing or mistyped one falls back to nothing, never a
+// failed page - and a whole number is taken whichever way Python wrote it.
+
+/// The whole answer: `account` false for a guest, who has nothing kept.
+struct ProfileStats: Decodable {
+    let account: Bool
+    let period: String
+    let listening: StatsListening?
+    let rankings: StatsRankings?
+
+    enum CodingKeys: String, CodingKey { case account, period, listening, rankings }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        account = (try? c.decodeIfPresent(Bool.self, forKey: .account)) ?? false
+        period = (try? c.decodeIfPresent(String.self, forKey: .period)) ?? "month"
+        listening = (try? c.decodeIfPresent(StatsListening.self, forKey: .listening)) ?? nil
+        rankings = (try? c.decodeIfPresent(StatsRankings.self, forKey: .rankings)) ?? nil
+    }
+}
+
+/// A whole number from a JSON number, an int or a float (`round` in
+/// Python 3 sends an int, but a float must not empty the page).
+private func statsInt<K: CodingKey>(_ c: KeyedDecodingContainer<K>, _ key: K) -> Int? {
+    if let n = (try? c.decodeIfPresent(Int.self, forKey: key)) ?? nil { return n }
+    if let d = (try? c.decodeIfPresent(Double.self, forKey: key)) ?? nil, d.isFinite {
+        return Int(d.rounded())
+    }
+    return nil
+}
+
+/// The Listening tab (L1/L2, `profile_stats.listening`).
+struct StatsListening: Decodable {
+    /// "the last 7 days", "the last 30 days", "all time".
+    let periodWords: String
+    let minutes: Int
+    /// When minutes started counting (a UTC day's start, in seconds), nil
+    /// before any were measured: "counts from your next story".
+    let minutesSince: Double?
+    let stories: Int
+    let streak: Int
+    let longestStreak: Int
+    /// Biggest first, as the ring draws them from twelve o'clock.
+    let categories: [StatsCategory]
+    let unfiled: Int
+    let topSubject: StatsSubject?
+
+    enum CodingKeys: String, CodingKey {
+        case periodWords, minutes, minutesSince, stories, streak, longestStreak, categories, unfiled, topSubject
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        periodWords = (try? c.decodeIfPresent(String.self, forKey: .periodWords)) ?? ""
+        minutes = statsInt(c, .minutes) ?? 0
+        minutesSince = (try? c.decodeIfPresent(Double.self, forKey: .minutesSince)) ?? nil
+        stories = statsInt(c, .stories) ?? 0
+        streak = statsInt(c, .streak) ?? 0
+        longestStreak = statsInt(c, .longestStreak) ?? 0
+        categories = (try? c.decodeIfPresent([StatsCategory].self, forKey: .categories)) ?? []
+        unfiled = statsInt(c, .unfiled) ?? 0
+        topSubject = (try? c.decodeIfPresent(StatsSubject.self, forKey: .topSubject)) ?? nil
+    }
+}
+
+/// One heading you listened to: its share of your filed stories and its
+/// top subjects (`SUBJECTS_SHOWN`).
+struct StatsCategory: Decodable, Identifiable {
+    let id: String
+    let label: String
+    let stories: Int
+    /// 0-100.
+    let share: Int
+    let subjects: [StatsSubject]
+
+    enum CodingKeys: String, CodingKey { case id, label, stories, share, subjects }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = (try? c.decodeIfPresent(String.self, forKey: .id)) ?? ""
+        label = (try? c.decodeIfPresent(String.self, forKey: .label)) ?? ""
+        stories = statsInt(c, .stories) ?? 0
+        share = statsInt(c, .share) ?? 0
+        subjects = (try? c.decodeIfPresent([StatsSubject].self, forKey: .subjects)) ?? []
+    }
+}
+
+/// A subject under a heading, and `top_subject` (which also names its
+/// heading in `category`, not read here).
+struct StatsSubject: Decodable, Identifiable {
+    let id: String
+    let label: String
+    let stories: Int
+
+    enum CodingKeys: String, CodingKey { case id, label, stories }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = (try? c.decodeIfPresent(String.self, forKey: .id)) ?? ""
+        label = (try? c.decodeIfPresent(String.self, forKey: .label)) ?? ""
+        stories = statsInt(c, .stories) ?? 0
+    }
+}
+
+/// The Rankings tab (R2, `profile_stats.rankings`).
+struct StatsRankings: Decodable {
+    let periodWords: String
+    let stories: Int
+    /// Among everyone on FAM.
+    let fam: StatsRank?
+    /// Among the people you follow; nil when you follow nobody comparable.
+    let follows: StatsRank?
+    let followCount: Int
+    let categories: [StatsCategoryRank]
+    /// Closest first; every one carries a handle, so it always opens somebody.
+    let matches: [StatsMatch]
+
+    enum CodingKeys: String, CodingKey {
+        case periodWords, stories, fam, follows, followCount, categories, matches
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        periodWords = (try? c.decodeIfPresent(String.self, forKey: .periodWords)) ?? ""
+        stories = statsInt(c, .stories) ?? 0
+        fam = (try? c.decodeIfPresent(StatsRank.self, forKey: .fam)) ?? nil
+        follows = (try? c.decodeIfPresent(StatsRank.self, forKey: .follows)) ?? nil
+        followCount = statsInt(c, .followCount) ?? 0
+        categories = (try? c.decodeIfPresent([StatsCategoryRank].self, forKey: .categories)) ?? []
+        matches = (try? c.decodeIfPresent([StatsMatch].self, forKey: .matches)) ?? []
+    }
+}
+
+/// A field's size and "top N%"; `top` nil when there is nothing of yours
+/// to rank or the field is under `MIN_FIELD` ("too few to rank").
+struct StatsRank: Decodable {
+    let field: Int
+    let top: Int?
+
+    enum CodingKeys: String, CodingKey { case field, top }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        field = statsInt(c, .field) ?? 0
+        top = statsInt(c, .top)
+    }
+}
+
+/// Your rank within one heading you listen to.
+struct StatsCategoryRank: Decodable, Identifiable {
+    let id: String
+    let label: String
+    let stories: Int
+    let field: Int
+    let top: Int?
+
+    enum CodingKeys: String, CodingKey { case id, label, stories, field, top }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = (try? c.decodeIfPresent(String.self, forKey: .id)) ?? ""
+        label = (try? c.decodeIfPresent(String.self, forKey: .label)) ?? ""
+        stories = statsInt(c, .stories) ?? 0
+        field = statsInt(c, .field) ?? 0
+        top = statsInt(c, .top)
+    }
+}
+
+/// Somebody you follow and how alike your tastes are, 0-100.
+struct StatsMatch: Decodable {
+    let name: String
+    let handle: String
+    let avatar: String
+    let match: Int
+
+    enum CodingKeys: String, CodingKey { case name, handle, avatar, match }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        name = (try? c.decodeIfPresent(String.self, forKey: .name)) ?? ""
+        handle = (try? c.decodeIfPresent(String.self, forKey: .handle)) ?? ""
+        avatar = (try? c.decodeIfPresent(String.self, forKey: .avatar)) ?? ""
+        match = statsInt(c, .match) ?? 0
+    }
 }
 
 /// `GET/POST /api/preferences`: the parts YourFAM reads.
@@ -3647,6 +4072,13 @@ extension FAMAPI {
     /// the list is full and nothing was kept.
     func followTopic(_ topic: String) async throws -> FollowTopicAnswer {
         try await send("POST", "api/v1/follow", body: ["topic": topic], as: FollowTopicAnswer.self)
+    }
+
+    /// Explore's live rails (`loadLiveRails`, §726): Sports above Markets,
+    /// read from the server's memory only. No `interests`: the server
+    /// takes an account's own, as it does for every other call here.
+    func exploreLive() async throws -> ExploreLivePage {
+        try await get("api/v1/explore/live", [], as: ExploreLivePage.self)
     }
 
     /// The chosen topics as a first mix, "My topics" (`/api/follow/mix`):

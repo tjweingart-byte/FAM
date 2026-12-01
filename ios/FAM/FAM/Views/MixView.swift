@@ -411,7 +411,7 @@ struct MixView: View {
 
     /// Items that changed since this listener last heard them (§545).
     private func changedCount(_ mix: Mix) -> Int {
-        mix.items.filter { $0.since != nil }.count
+        mix.items.filter { $0.since != nil && !$0.quiet }.count
     }
 
     /// The playlist that is playing, when it is this one (`mixLive`).
@@ -462,21 +462,24 @@ struct MixView: View {
     /// under it; else "Play Morning · 7 stories".
     @ViewBuilder
     private func playSection(_ mix: Mix) -> some View {
-        let changed = mix.items.filter { $0.since != nil }
+        // What can be played today: a watched topic with nothing new
+        // cannot (§706); with none, there is no button.
+        let changed = mix.items.filter { $0.since != nil && !$0.quiet }
+        let playable = mix.playableCount
         if let list = live(mix) {
             PlaylistPill(name: mix.name, at: max(list.pos, 0) + 1, count: list.order.count) {
                 model.player.toggle()
             }
             .padding(.top, 2)
-        } else if let first = changed.first {
+        } else if playable > 0, let first = changed.first {
             MixChangedButton(count: changed.count, isUpdate: first.signal?.isUpdate ?? false) {
                 model.playMixChangedFirst(mix)
             }
             .padding(.top, 2)
-            MixPlayAllLink(count: mix.items.count) { model.playMix(mix, listed: true) }
+            MixPlayAllLink(count: playable) { model.playMix(mix, listed: true) }
                 .padding(.top, 12)
-        } else {
-            PlaylistPill(name: mix.name, at: nil, count: mix.items.count) { model.playMix(mix) }
+        } else if playable > 0 {
+            PlaylistPill(name: mix.name, at: nil, count: playable) { model.playMix(mix) }
                 .padding(.top, 2)
         }
     }

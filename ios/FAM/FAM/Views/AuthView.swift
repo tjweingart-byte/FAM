@@ -550,9 +550,14 @@ struct ResetPasswordView: View {
                 .keyboardType(.numberPad)
                 .textContentType(.oneTimeCode)
                 .focused($focus, equals: .code)
-                // Six characters at most (`maxlength="6"`).
+                // Digits only, then six at most (`resetCodeTyped`, 8A,
+                // §723): a pasted "419 273" is the code, not "419 27".
                 .onChange(of: code) { _, typed in
-                    if typed.count > 6 { code = String(typed.prefix(6)) }
+                    // 0-9 only, as the web's `\D` strips: another script's
+                    // digits become 0-9, a "½" goes.
+                    let digits = String(typed.compactMap { $0.wholeNumberValue }
+                        .map(String.init).joined().prefix(6))
+                    if digits != typed { code = digits }
                 }
                 .modifier(FieldBox())
             label("New password").padding(.top, 18)

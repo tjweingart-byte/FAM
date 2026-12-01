@@ -1,6 +1,6 @@
 {
-  "commit": "caa1861afbdbd36d96056606db79bba1892e722c",
-  "cut": "2026-11-26",
+  "commit": "64a72279396947918620f3016dbd302d341b38ed",
+  "cut": "2026-12-01",
   "platform": "ios",
   "routes": [
     "/api/account",
@@ -35,6 +35,7 @@
     "/api/episode/card",
     "/api/episode/topic",
     "/api/event",
+    "/api/explore/live",
     "/api/feedback",
     "/api/follow",
     "/api/follow/mix",
@@ -79,9 +80,11 @@
     "/api/notifications",
     "/api/people",
     "/api/person",
+    "/api/places/suggest",
     "/api/plans",
     "/api/preferences",
     "/api/profile",
+    "/api/profile/stats",
     "/api/progress",
     "/api/push",
     "/api/push/prefs",
@@ -306,6 +309,11 @@
       "label": "string",
       "title": "string"
     },
+    "/api/explore/live": {
+      "markets": [],
+      "signed_in": "boolean",
+      "sports": []
+    },
     "/api/follow/suggest": {
       "topic": "string"
     },
@@ -399,6 +407,7 @@
       "voice_ahead": "any",
       "voice_store": "any",
       "waitlist": "any",
+      "watch": "any",
       "weather": "any",
       "web_search_default": "any",
       "wikipedia": "any",
@@ -706,6 +715,10 @@
       "stories": [],
       "subjects": [],
       "taste_tree": []
+    },
+    "/api/profile/stats": {
+      "account": "boolean",
+      "period": "string"
     },
     "/api/push": {
       "available": "boolean",
