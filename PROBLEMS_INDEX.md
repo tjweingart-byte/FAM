@@ -718,4 +718,4 @@ and `limit` = Lines.
 | 43748 | 31 | 725. "Mix" is "playlist" everywhere a listener reads it (2026-12-01) |
 | 43779 | 64 | 726. Explore's live rails: Sports above Markets, theirs then popular, a + on each popular card and none for the rail (2026-12-01) |
 | 43843 | 94 | 727. yourFAM: Listening and Rankings in place of the vibes and playlists grid (2026-12-01) |
-| 43937 | 46 | 728. CI hung for hours on §724's own test; jobs now have a time limit (2026-12-01) |
+| 43937 | 56 | 728. CI hung for hours on §724's own test; jobs now have a time limit (2026-12-01) |

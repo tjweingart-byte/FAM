@@ -43974,6 +43974,16 @@ clock was not: it failed for anyone running it in the half hour before
 (`daily_edition.time.time` pinned), and passes with the clock set ten
 minutes before a slot, where the old one failed.
 
+**And the smoke run's Rankings check (§727's).** The second CI run passed all
+8,529 tests, then `smoke_preview.py preview/fam-live.html` failed: "Rankings
+drew no overall rank". The check asserted "Top N%" on both builds, but the
+live build has one real listener, and a field of one is never ranked
+(`profile_stats.MIN_FIELD`, as the server does): the page truthfully said
+"Not enough listeners ... to rank yet". The check now expects that sentence,
+and no rank, on the live build, and the rank on the fixture build. Both
+builds pass; locally only the fixture build had been run, which is why
+§727 shipped with it.
+
 **Not done from here.** The ten hung runs keep their runners until they end
 or are cancelled; cancelling them was refused to this session. They are on
 the branches `sleepy-heisenberg-iyqw36` (2), `eager-faraday-kf8sxj` (2),
