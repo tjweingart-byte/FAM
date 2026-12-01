@@ -196,6 +196,10 @@ private struct StatsListeningPage: View {
     /// `.ps-row-l`'s 96 px and `.ps-row-r`'s 36 px, grown with the text.
     @ScaledMetric(relativeTo: .body) private var labelWidth: CGFloat = 96
     @ScaledMetric(relativeTo: .caption) private var shareWidth: CGFloat = 36
+    /// At the accessibility sizes the name takes a line of its own and the
+    /// bar and share go under it: side by side they need more than a phone
+    /// is wide (`large-text`).
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         if l.stories == 0 && l.minutes == 0 {
@@ -304,32 +308,59 @@ private struct StatsListeningPage: View {
         return "Listening time counted since " + day
     }
 
+    private func rowBar(_ colour: Color, _ fraction: Double) -> some View {
+        GeometryReader { geo in
+            ZStack(alignment: .leading) {
+                Capsule().fill(FAMColor.surface)
+                Capsule().fill(colour).frame(width: geo.size.width * CGFloat(fraction))
+            }
+        }
+        .frame(height: 8)
+    }
+
+    private func rowShare(_ c: StatsCategory) -> some View {
+        Text("\(c.share)%")
+            .font(FAMFont.mono(11))
+            .foregroundStyle(FAMColor.textMuted)
+            .lineLimit(1)
+    }
+
     /// `.ps-row`: the dot, the name, the bar as long as its share against
     /// the biggest, the share. A tap opens the category (L2).
     private func row(_ c: StatsCategory, at i: Int, most: Int) -> some View {
         let colour = StatsColour.of(c.id, i)
         let fraction = max(0.04, min(1, Double(c.share) / Double(most)))
         return Button { pick(c.id) } label: {
-            HStack(spacing: 9) {
-                Circle().fill(colour).frame(width: 10, height: 10)
-                Text(c.label)
-                    .font(FAMFont.body(13))
-                    .foregroundStyle(FAMColor.text)
-                    .lineLimit(1)
-                    .truncationMode(.tail)
-                    .frame(width: labelWidth, alignment: .leading)
-                GeometryReader { geo in
-                    ZStack(alignment: .leading) {
-                        Capsule().fill(FAMColor.surface)
-                        Capsule().fill(colour).frame(width: geo.size.width * CGFloat(fraction))
+            Group {
+                if typeSize.isAccessibilitySize {
+                    VStack(alignment: .leading, spacing: 6) {
+                        HStack(spacing: 9) {
+                            Circle().fill(colour).frame(width: 10, height: 10)
+                            Text(c.label)
+                                .font(FAMFont.body(13))
+                                .foregroundStyle(FAMColor.text)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                        HStack(spacing: 9) {
+                            rowBar(colour, fraction)
+                            rowShare(c)
+                        }
+                    }
+                } else {
+                    HStack(spacing: 9) {
+                        Circle().fill(colour).frame(width: 10, height: 10)
+                        Text(c.label)
+                            .font(FAMFont.body(13))
+                            .foregroundStyle(FAMColor.text)
+                            .lineLimit(1)
+                            .truncationMode(.tail)
+                            .frame(width: labelWidth, alignment: .leading)
+                        rowBar(colour, fraction)
+                        rowShare(c)
+                            .frame(width: shareWidth, alignment: .trailing)
                     }
                 }
-                .frame(height: 8)
-                Text("\(c.share)%")
-                    .font(FAMFont.mono(11))
-                    .foregroundStyle(FAMColor.textMuted)
-                    .lineLimit(1)
-                    .frame(width: shareWidth, alignment: .trailing)
             }
             .padding(.vertical, 6)
             .padding(.horizontal, 2)

@@ -2612,8 +2612,6 @@ struct FollowAskKept: Codable {
 extension AppModel {
     /// Where "Follow this?" is kept on this phone (the web's `fam.followAsk`).
     static let followAskKey = "fam.followAsk"
-    /// "The list is full" (§697, review fix 8): the server kept nothing,
-    /// so the card never says "Following X".
     /// The + on a popular card on Explore's live rails (`followFromRail`,
     /// §726): the check at once, "Following X · Undo", and `POST
     /// /api/follow` only once the line's five seconds pass (the Undo
@@ -2647,12 +2645,17 @@ extension AppModel {
     /// an account's alone, so a server that answers `signed_in: false` does
     /// not know this session: to the front door and its Sign up, as every
     /// other signed-out answer goes (§217, `refused(.signedOut)`).
-    func askForAccount() {
+    func askForAccount() async {
+        // An Undo line's held request goes first, under this session, as
+        // at sign-out (§647).
+        await nowPlaying.flushCommitBeforeSignOut()
         api.token = nil
         forgetEverything()
         showPlayer = false
     }
 
+    /// "The list is full" (§697, review fix 8): the server kept nothing,
+    /// so the card never says "Following X".
     static let followFullLine = "You follow as many topics as FAM keeps. Remove one in Settings first."
 
     /// `followAskState`: what is kept, only if it is this listener's.

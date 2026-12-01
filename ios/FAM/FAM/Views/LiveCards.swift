@@ -10,6 +10,10 @@ import SwiftUI
 
 /// The words the cards say, worked out as the web works them out.
 enum LiveCardText {
+    /// A card grows with the text, never past this (`large-text`): at the
+    /// largest sizes 188 x the scale is wider than the phone.
+    static let most: CGFloat = 300
+
     /// `teamBadge`: the first letters of a team's last two words
     /// ("Kansas City Chiefs" -> "CC").
     static func badge(_ name: String) -> String {
@@ -239,7 +243,7 @@ struct LiveCardBox<Content: View>: View {
         content
             .padding(.horizontal, 12)
             .padding(.vertical, 10)
-            .frame(width: bare ? nil : width, alignment: .topLeading)
+            .frame(width: bare ? nil : min(width, LiveCardText.most), alignment: .topLeading)
             .frame(minHeight: 86, alignment: .topLeading)
             .background {
                 if !bare {
@@ -455,7 +459,7 @@ struct ExploreLiveRails: View {
     /// team; anything else follows at once.
     private func plus(_ key: String, follow: [String]) {
         guard page?.signedIn != false, model.listener?.authenticated == true else {
-            model.askForAccount()
+            Task { await model.askForAccount() }
             return
         }
         if follow.count > 1 {
@@ -477,6 +481,6 @@ private struct LiveCardWidth: ViewModifier {
     @ScaledMetric(relativeTo: .body) private var width: CGFloat = 188
 
     func body(content: Content) -> some View {
-        content.frame(width: width)
+        content.frame(width: min(width, LiveCardText.most))
     }
 }
