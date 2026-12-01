@@ -7738,6 +7738,17 @@ def _on_response_start(send, edit):
     return wrapped
 
 
+
+def _rewrite_path(scope: dict, path: str) -> None:
+    """Serve `path` in place of what was asked (§701), keeping `raw_path`.
+
+    The rewrite used to drop `raw_path`, and uvicorn 0.55 reads it when it
+    sends the response: on a fresh install `/app` and the bare address threw
+    `KeyError: 'raw_path'` and closed the connection with nothing sent
+    (§722). Both keys say the path the app serves."""
+    scope["path"] = path
+    scope["raw_path"] = path.encode("latin-1")
+
 def carry_the_session(app):
     """Resolve who is asking, from a cookie the client cannot forge.
 
@@ -7809,14 +7820,12 @@ def carry_the_session(app):
                 if onward is not None:
                     await onward(scope, receive, send)
                     return
-                scope["path"] = "/waitlist"
-                scope.pop("raw_path", None)
+                _rewrite_path(scope, "/waitlist")
                 # The website in place, for everybody (§719): the
                 # `/waitlist` handler sends nobody on from the bare address.
                 request.state.bare_address = True
             elif page == APP_PATH:
-                scope["path"] = "/"
-                scope.pop("raw_path", None)
+                _rewrite_path(scope, "/")
 
         def cookies(headers):
             new_token = getattr(request.state, "set_session", None)

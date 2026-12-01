@@ -43608,3 +43608,30 @@ store as one store with no error (fails on the old code); `use_wal` from
 eight fresh connections at once; a non-SQLite connection is left alone; a
 sign-up whose re-read comes back empty is logged with both connections'
 counts; `why_missing` before and after a sign-up.
+
+## 722. `/app` and the bare address sent nothing under uvicorn 0.55 (2026-12-01)
+
+**Found by §721's diagnostics.** CI on Main (4e2e738) passed all 8,486
+tests, then `tools/smoke_opus.py` failed as it had on #357's run: `/app`
+came back `net::ERR_EMPTY_RESPONSE`. This time `server_said` printed it:
+`server: still running`, and the log ended in uvicorn's
+`httptools_impl.send` -> `get_path_with_query_string` ->
+`scope["raw_path"].decode("latin1")` -> `KeyError: 'raw_path'`.
+
+**Why.** §701's rewrites (`/app` -> the static shell, `/` -> `/waitlist`)
+set `scope["path"]` and *popped* `raw_path`. uvicorn 0.55.0, which CI's
+fresh install picks up (`uvicorn[standard]>=0.27`), reads `raw_path` as it
+sends a response; 0.54.0, in this container, did not. So on any fresh
+install - CI, and the next production deploy - the web app and the website
+closed the connection with nothing sent. Not a flake: it failed on every
+fresh install since 0.55 was released, and passed everywhere 0.54 was
+cached. Reproduced with 0.55 in a Python 3.12 environment.
+
+**Now.** `app._rewrite_path(scope, path)` sets `path` and `raw_path`
+together, so both keys name the page served. `smoke_opus.py` passes under
+0.55 and 0.54.
+
+**Tests.** `tests/test_raw_path_722.py` (both fail on the old code): `/app`
+and `/` answer, and keep a `raw_path` equal to their path, through the
+whole app with a `send` that reads `raw_path` as uvicorn 0.55 does;
+`_rewrite_path` sets both keys.
