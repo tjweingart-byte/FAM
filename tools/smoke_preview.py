@@ -3976,7 +3976,7 @@ def main() -> int:
             assert page.is_visible("#dailyResults") and not page.is_visible("#mixList"), \
                 "tapping the search bar did not swap the mixes for results"
             if not page.evaluate("publicResults.length"):
-                assert "No public mixes yet" in page.inner_text("#dailyResults"), \
+                assert "No public playlists yet" in page.inner_text("#dailyResults"), \
                     page.inner_text("#dailyResults")[:200]
                 page.click("#dailySearchX")
                 return
@@ -4056,7 +4056,7 @@ def main() -> int:
                 confirm.click()
             page.wait_for_selector("#shareOverlay.active #shareTargets .sh-target",
                                    timeout=8000)
-            assert page.text_content("#shareTitle").strip() == "Share this mix"
+            assert page.text_content("#shareTitle").strip() == "Share this playlist"
             # Every destination the server has: eleven since Reddit and
             # Threads joined (§558).
             assert len(page.query_selector_all("#shareTargets .sh-target")) == 11
