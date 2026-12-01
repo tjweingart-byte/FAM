@@ -21161,7 +21161,7 @@
         + sec.topics.map(function(t){
         myFamTopics[t.id] = t;
         var tag = seedTagText(sec.key, t);
-        return '<div class="seed-card has-acts" data-topic="' + escapeHtml(t.id) + '" onclick="startBankTopic(\'' + t.id + '\')">'
+        return '<div class="seed-card" data-topic="' + escapeHtml(t.id) + '" onclick="startBankTopic(\'' + t.id + '\')">'
           + seedThumbOpen(t)
           + seedActsHtml(t)
           + (tag ? '<span class="seed-tag">' + escapeHtml(tag) + '</span>' : '')
@@ -21477,7 +21477,7 @@
       // the rail's does.
       myFamTopics[t.id] = t;
       var tag = seedTagText(d.key, t);
-      return '<div class="seed-card has-acts" data-topic="' + escapeHtml(t.id) + '" onclick="startSectionTopic(\'' + t.id + '\')">'
+      return '<div class="seed-card" data-topic="' + escapeHtml(t.id) + '" onclick="startSectionTopic(\'' + t.id + '\')">'
         + seedThumbOpen(t) + seedActsHtml(t)
         + (tag ? '<span class="seed-tag">' + escapeHtml(tag) + '</span>' : '')
         + seedFriendsHtml(t)
