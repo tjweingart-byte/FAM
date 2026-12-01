@@ -68,6 +68,14 @@ final class AppModel: ObservableObject {
     /// The followed teams' held games (`/api/myfam`'s `teams`, §696):
     /// the "Your teams" strip above the rails. Empty draws nothing.
     @Published private(set) var teams: [Tile] = []
+    /// The followed companies' prices (`/api/myfam`'s `quotes`, §720), the
+    /// strip's "Your stocks" half. Like `teams`, only from a fresh answer.
+    @Published private(set) var quotes: [StockQuote] = []
+    /// Names followed from Explore's live rails this session (`liveFollowed`,
+    /// §726): the + is a filled check from the tap; Undo or a failure takes
+    /// the name out again. The card moves into the listener's own only when
+    /// the rails are next read, never under their thumb.
+    @Published private(set) var liveFollowed: Set<String> = []
     /// "Follow this?" (§696): the subject a search named, waiting on this
     /// phone until it is answered. Drawn first on DailyFAM (`FollowAskCard`).
     @Published private(set) var followAsk: FollowAsk?
@@ -1021,6 +1029,8 @@ final class AppModel: ObservableObject {
         emptiedRails = []
         tasteSource = "taste"
         teams = []
+        quotes = []
+        liveFollowed = []
         // "Follow this?" names a search: never the next account's (§697).
         forgetFollowAsk()
         forgetDevicePrefs()
@@ -1106,8 +1116,11 @@ final class AppModel: ObservableObject {
             // Only ever from a fresh answer (`myFamTeams = data.teams || []`):
             // a remembered page's score is never drawn as today's.
             teams = page.teams ?? []
+            // The same for the prices (`myFamQuotes = data.quotes || []`).
+            quotes = page.quotes ?? []
             railsProblem = ""
             if requestFailed { setOffline(false) }
+            noteListeningAsk(page.followAsk)
             paintFollowAsk()
             // Remembered only once it has drawn, so a page that fails to
             // draw is never the one an offline open falls back to.
@@ -2106,6 +2119,15 @@ extension AppModel {
         showPlayer = false
     }
 
+    /// myFAM's playlists from anywhere (`openPlayFAM('mixes')`): yourFAM's
+    /// playlists number (§727) - the list itself, no mix opened on it.
+    func openPlaylists() {
+        tabRequest = .myfam
+        mixes.playfamTab = .mixes
+        mixPath = []
+        showPlayer = false
+    }
+
     /// Somebody else's public mix from anywhere (a profile's Mixes tile):
     /// the myFAM tab, its public page.
     func openPublicMix(_ id: String) {
@@ -2122,7 +2144,13 @@ extension AppModel {
     /// else's public mix plays the same way.
     func playMix(_ mix: Mix, from itemID: String? = nil, listed: Bool = false) {
         guard !mix.items.isEmpty else { nowPlaying.say("Add a topic first"); return }
-        let sequence = listed ? Array(mix.items.indices) : mix.playOrder
+        // A watched topic with nothing new has no episode today (§706).
+        if let itemID, let item = mix.items.first(where: { $0.id == itemID }), item.quiet {
+            nowPlaying.say("Nothing new on " + (item.title.isEmpty ? "this" : item.title) + " yet")
+            return
+        }
+        let sequence = listed ? mix.items.indices.filter { !mix.items[$0].quiet } : mix.playOrder
+        guard !sequence.isEmpty else { nowPlaying.say("Nothing new on these topics yet"); return }
         let start = itemID.flatMap { id in sequence.firstIndex { mix.items[$0].id == id } } ?? 0
         let order = Array(sequence[start...]) + Array(sequence[..<start])
         mixPlay = MixPlaylist(mixID: mix.id, name: mix.name, items: mix.items, order: order, pos: 0,
@@ -2138,7 +2166,7 @@ extension AppModel {
         var first: [Int] = []
         var rest: [Int] = []
         // Each half in today's order (§616).
-        for index in mix.playOrder {
+        for index in mix.playOrder {   // quiet topics are not in it (§716)
             if mix.items[index].since != nil {
                 first.append(index)
             } else {
@@ -2561,6 +2589,10 @@ extension AppModel {
 struct FollowAsk: Codable, Equatable {
     let topic: String
     let q: String
+    /// From listening (§713): how many episodes on it they have played;
+    /// nil for a question a search raised. Optional, so a question kept by
+    /// an earlier build still decodes.
+    var plays: Int? = nil
 }
 
 /// What this phone keeps about "Follow this?": the question waiting, and
@@ -2580,6 +2612,48 @@ struct FollowAskKept: Codable {
 extension AppModel {
     /// Where "Follow this?" is kept on this phone (the web's `fam.followAsk`).
     static let followAskKey = "fam.followAsk"
+    /// The + on a popular card on Explore's live rails (`followFromRail`,
+    /// §726): the check at once, "Following X · Undo", and `POST
+    /// /api/follow` only once the line's five seconds pass (the Undo
+    /// line's commit, `snack`'s `done`, §641). A refusal undoes it and says
+    /// "Could not follow X"; a full list says so. Never for a guest
+    /// (`askForAccount`).
+    func followFromLiveRail(_ name: String) {
+        guard !name.isEmpty, !liveFollowed.contains(name) else { return }
+        liveFollowed.insert(name)
+        let who = listener?.userId
+        nowPlaying.undoLine("Following " + name, undo: { [weak self] in
+            _ = self?.liveFollowed.remove(name)
+        }, commit: { [weak self] in
+            guard let self else { return }
+            do {
+                let answer = try await self.api.followTopic(name)
+                guard answer.following != false else {
+                    self.liveFollowed.remove(name)
+                    self.nowPlaying.say(AppModel.followFullLine)
+                    return
+                }
+            } catch {
+                guard self.listener?.userId == who else { return }
+                self.liveFollowed.remove(name)
+                self.nowPlaying.say("Could not follow " + name)
+            }
+        })
+    }
+
+    /// A guest's + (`tapRailPlus`: `openAuth("signup")`). The app's tabs are
+    /// an account's alone, so a server that answers `signed_in: false` does
+    /// not know this session: to the front door and its Sign up, as every
+    /// other signed-out answer goes (§217, `refused(.signedOut)`).
+    func askForAccount() async {
+        // An Undo line's held request goes first, under this session, as
+        // at sign-out (§647).
+        await nowPlaying.flushCommitBeforeSignOut()
+        api.token = nil
+        forgetEverything()
+        showPlayer = false
+    }
+
     /// "The list is full" (§697, review fix 8): the server kept nothing,
     /// so the card never says "Following X".
     static let followFullLine = "You follow as many topics as FAM keeps. Remove one in Settings first."
@@ -2642,6 +2716,20 @@ extension AppModel {
         }
     }
 
+    /// `noteListeningAsk` (§713): the server names the one topic they keep
+    /// playing and do not follow (`follow_ask` on the page). What they
+    /// play never orders Made for you; it may ask this. One question at a
+    /// time, never one they said "Not now" to, never one already followed.
+    func noteListeningAsk(_ found: ListeningAsk?) {
+        guard listener?.authenticated == true, let found, !found.topic.isEmpty else { return }
+        var state = followAskState()
+        if state.ask != nil { return }
+        if (state.no ?? []).contains(found.topic.lowercased()) { return }
+        if you.prefs?.topicsChosen?.contains(where: { $0.id == found.topic }) == true { return }
+        state.ask = FollowAsk(topic: found.topic, q: "", plays: found.plays ?? 0)
+        saveFollowAsk(state)
+    }
+
     /// `answerFollowAsk`: "Not now" is remembered on this phone; Follow
     /// adds the topic (`POST /api/follow`) and the page is drawn around it.
     func answerFollowAsk(_ yes: Bool) {
@@ -2663,6 +2751,13 @@ extension AppModel {
                 let answer = try await self.api.followTopic(ask.topic)
                 // The server says whether it was kept: a full list keeps nothing.
                 guard answer.following == true else {
+                    // Not asked again on every page: the list is full until
+                    // they make room (§716).
+                    if self.listener?.userId == who {
+                        var full = self.followAskState()
+                        full.no = Array(((full.no ?? []) + [ask.topic.lowercased()]).suffix(50))
+                        self.saveFollowAsk(full)
+                    }
                     self.nowPlaying.say(AppModel.followFullLine)
                     return
                 }

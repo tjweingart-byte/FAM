@@ -29,7 +29,7 @@ def _get(path: str) -> tuple[dict, int]:
             # response is over, then a disconnect. Answering the request on
             # every call never yields, and Starlette 1.10's disconnect
             # listener spun on it forever - this test hung CI for hours
-            # (§728).
+            # (§729).
             if not asked:
                 asked.append(1)
                 return {"type": "http.request", "body": b"", "more_body": False}

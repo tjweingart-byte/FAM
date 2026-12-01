@@ -191,6 +191,8 @@ extension Mix {
     /// in today's order.
     var topicsLine: String {
         let names: [String] = playOrder.map { items[$0].title }.filter { !$0.isEmpty }
+        // Topics, and none with anything new (§716): not "no topics".
+        if names.isEmpty && allQuiet { return "Nothing new yet" }
         if names.isEmpty { return "No topics yet" }
         if names.count <= 3 { return names.joined(separator: ", ") }
         return names.prefix(3).joined(separator: ", ") + " and \(names.count - 3) more"
@@ -446,6 +448,8 @@ enum PlaylistRowState: Equatable {
     case heard
     case now
     case next
+    /// A watched topic with nothing new today (§706): not a button.
+    case quiet
 }
 
 /// One row of the page: the topic and its state.
@@ -487,7 +491,7 @@ extension Mix {
         }
         for item in items where !seen.contains(item.id) {
             seen.insert(item.id)
-            out.append(PlaylistEntry(item: item, state: .none))
+            out.append(PlaylistEntry(item: item, state: item.quiet ? .quiet : .none))
         }
         return out
     }
@@ -517,11 +521,14 @@ struct PlaylistRow: View {
 
     /// "UP NEXT · AI": the state, then the topic unless the title is it.
     private var kick: String {
+        // A quiet row says when it last had news and nothing else (`quietLine`).
+        if state == .quiet { return item.quietLine }
         var parts: [String] = []
         switch state {
         case .now: parts.append("Now playing")
         case .next: parts.append("Up next")
         case .heard: parts.append("Heard")
+        case .quiet: parts.append(item.quietLine)
         case .none: break
         }
         if !item.episodeTitle.isEmpty && !item.title.isEmpty { parts.append(item.title) }
@@ -547,11 +554,48 @@ struct PlaylistRow: View {
     }
 
     var body: some View {
-        if state == .heard {
+        if state == .quiet {
+            quietRow
+        } else if state == .heard {
             heard
         } else {
             full
         }
+    }
+
+    /// `.pl-row.heard.quiet`: not a button - there is no episode behind it
+    /// today. "Nothing new since Tuesday" over the topic's name.
+    private var quietRow: some View {
+        HStack(alignment: .center, spacing: 13) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 10).fill(FAMColor.surface2)
+                if item.picture.isEmpty {
+                    SubjectIcon(name: item.icon, size: 40 * 0.42)
+                        .foregroundStyle(FAMColor.textMuted)
+                        .opacity(0.35)
+                } else {
+                    MixPicture(source: item.picture)
+                        .frame(width: 40, height: 40)
+                        .opacity(0.45)
+                }
+            }
+            .frame(width: 40, height: 40)
+            .clipShape(RoundedRectangle(cornerRadius: 10))
+            .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                kicker
+                Text(item.title)
+                    .font(FAMFont.body(13))
+                    .foregroundStyle(FAMColor.textMuted)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(.horizontal, 18)
+        .padding(.vertical, 10)
+        .overlay(alignment: .bottom) { Rectangle().fill(FAMColor.border).frame(height: 1) }
+        .accessibilityElement(children: .combine)
     }
 
     private var heard: some View {

@@ -218,6 +218,7 @@ struct MixDeckCard: View {
     /// No headline yet: the topics in today's order, else "No topics yet".
     private var quietLine: String {
         let names = mix.playOrder.prefix(3).map { mix.items[$0].shownTitle }.filter { !$0.isEmpty }
+        if names.isEmpty && mix.allQuiet { return "Nothing new yet" }
         return names.isEmpty ? "No topics yet" : names.joined(separator: " \u{00B7} ")
     }
 }

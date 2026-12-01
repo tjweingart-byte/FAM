@@ -370,6 +370,55 @@ struct IdentityView: View {
             .task { await fill() }
     }
 
+    /// **How friends will see you** (10A, §723, `paintIdentityCard`): the
+    /// first run only, drawn from what is in the fields and the picture
+    /// they chose - never a sample person. "Your name" faint while empty.
+    private var idCard: some View {
+        let shownName = String(name.drop(while: { $0.isWhitespace }))
+        let shownHandle = handle.trimmingCharacters(in: .whitespacesAndNewlines)
+        let shownPlace = place.text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let avatar = pendingAvatar ?? you.avatar
+        return VStack(alignment: .leading, spacing: 0) {
+            Text("How friends will see you")
+                .monoLabel(9.5, color: FAMColor.textMuted, tracking: 1.33)
+                .padding(.top, 4)
+                .padding(.bottom, 7)
+            HStack(spacing: 12) {
+                if shownName.isEmpty && avatar.isEmpty {
+                    Circle().fill(FAMColor.border).frame(width: 50, height: 50)
+                } else {
+                    Face(name: shownName, handle: shownHandle, avatar: avatar, size: 50, initialsSize: 21)
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(shownName.isEmpty ? "Your name" : shownName)
+                        .font(FAMFont.heading(16, shownName.isEmpty ? .medium : .bold))
+                        .foregroundStyle(shownName.isEmpty ? FAMColor.textFaint : FAMColor.text)
+                        .fixedSize(horizontal: false, vertical: true)
+                    if !shownHandle.isEmpty {
+                        Text("@" + shownHandle)
+                            .font(FAMFont.body(12.5))
+                            .foregroundStyle(FAMColor.copper)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    if !shownPlace.isEmpty {
+                        Text(shownPlace)
+                            .font(FAMFont.body(12))
+                            .foregroundStyle(FAMColor.textMuted)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .padding(12)
+            // A floor, never a height: large text grows it (`large-text`).
+            .frame(minHeight: 76)
+            .background(FAMColor.surface, in: RoundedRectangle(cornerRadius: 16))
+            .overlay(RoundedRectangle(cornerRadius: 16).stroke(FAMColor.border))
+            .padding(.bottom, 16)
+            .accessibilityHidden(true)
+        }
+    }
+
     private var screen: some View {
         VStack(spacing: 0) {
             if editing {
@@ -385,6 +434,7 @@ struct IdentityView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     heading
+                    if !editing { idCard }
                     pictureRow
                     nameField
                     handleField

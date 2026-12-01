@@ -260,7 +260,7 @@ def test_a_game_in_progress_is_current_for_its_window_then_left_for_the_tap(
         edition, monkeypatch):
     # §359, at the owner's direction: kept with its title, current for
     # `EDITION_IN_PROGRESS_SECONDS`, and a tap after that writes a new one.
-    # Built a minute after its slot, as an edition is (§728): at the test's
+    # Built a minute after its slot, as an edition is (§729): at the test's
     # own wall clock, a run in the half hour before 05:00 or 17:00 ET put
     # the 30-minute window past the next slot and failed CI.
     built = daily_edition.last_slot().timestamp() + 60
