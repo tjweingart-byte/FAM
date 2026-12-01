@@ -128,8 +128,15 @@ def test_rails_and_tiles_decode():
     # tile that is there for a followed topic; the app decodes it leniently.
     assert 'tile["why"] = label' in inspect.getsource(topics_mod)
     added = added | {"why"}
+    # `related` / `filler` likewise, on a Made-for-you tile only (§713);
+    # `card` on a followed team's game alone (§720, `topics.score_cards`).
+    topics_source = inspect.getsource(topics_mod)
+    assert 'tile["related"] = related' in topics_source
+    assert 'tile["filler"] = FILLER_LABEL' in topics_source
+    assert 'd["card"] = card' in topics_source
+    added = added | {"related", "filler", "card"}
     assert _fields("Tile") - added <= set(tile), sorted(_fields("Tile") - added - set(tile))
-    assert _fields("Rail") <= {"key", "title", "topics", "empty_reason", "has_circle"}
+    assert _fields("Rail") <= {"key", "title", "topics", "empty_reason", "has_circle", "shelf"}
 
 
 def test_rails_answer_has_sections(monkeypatch):
@@ -138,8 +145,9 @@ def test_rails_answer_has_sections(monkeypatch):
                                       headers={"X-FAM-Client": "ios/1.0.0+2"}).json()
     assert "sections" in page
     for section in page["sections"]:
-        # `has_circle` is the friends rail's alone.
-        assert _fields("Rail") - {"has_circle"} <= set(section), section.keys()
+        # `has_circle` is the friends rail's alone; `shelf` a followed
+        # topic's "More X" row's alone (§713, `topics.feed`).
+        assert _fields("Rail") - {"has_circle", "shelf"} <= set(section), section.keys()
 
 
 def test_the_browse_length_is_the_servers():

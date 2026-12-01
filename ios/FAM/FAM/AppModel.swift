@@ -68,6 +68,14 @@ final class AppModel: ObservableObject {
     /// The followed teams' held games (`/api/myfam`'s `teams`, §696):
     /// the "Your teams" strip above the rails. Empty draws nothing.
     @Published private(set) var teams: [Tile] = []
+    /// The followed companies' prices (`/api/myfam`'s `quotes`, §720), the
+    /// strip's "Your stocks" half. Like `teams`, only from a fresh answer.
+    @Published private(set) var quotes: [StockQuote] = []
+    /// Names followed from Explore's live rails this session (`liveFollowed`,
+    /// §726): the + is a filled check from the tap; Undo or a failure takes
+    /// the name out again. The card moves into the listener's own only when
+    /// the rails are next read, never under their thumb.
+    @Published private(set) var liveFollowed: Set<String> = []
     /// "Follow this?" (§696): the subject a search named, waiting on this
     /// phone until it is answered. Drawn first on DailyFAM (`FollowAskCard`).
     @Published private(set) var followAsk: FollowAsk?
@@ -1021,6 +1029,8 @@ final class AppModel: ObservableObject {
         emptiedRails = []
         tasteSource = "taste"
         teams = []
+        quotes = []
+        liveFollowed = []
         // "Follow this?" names a search: never the next account's (§697).
         forgetFollowAsk()
         forgetDevicePrefs()
@@ -1106,6 +1116,8 @@ final class AppModel: ObservableObject {
             // Only ever from a fresh answer (`myFamTeams = data.teams || []`):
             // a remembered page's score is never drawn as today's.
             teams = page.teams ?? []
+            // The same for the prices (`myFamQuotes = data.quotes || []`).
+            quotes = page.quotes ?? []
             railsProblem = ""
             if requestFailed { setOffline(false) }
             paintFollowAsk()
@@ -2582,6 +2594,45 @@ extension AppModel {
     static let followAskKey = "fam.followAsk"
     /// "The list is full" (§697, review fix 8): the server kept nothing,
     /// so the card never says "Following X".
+    /// The + on a popular card on Explore's live rails (`followFromRail`,
+    /// §726): the check at once, "Following X · Undo", and `POST
+    /// /api/follow` only once the line's five seconds pass (the Undo
+    /// line's commit, `snack`'s `done`, §641). A refusal undoes it and says
+    /// "Could not follow X"; a full list says so. Never for a guest
+    /// (`askForAccount`).
+    func followFromLiveRail(_ name: String) {
+        guard !name.isEmpty, !liveFollowed.contains(name) else { return }
+        liveFollowed.insert(name)
+        let who = listener?.userId
+        nowPlaying.undoLine("Following " + name, undo: { [weak self] in
+            _ = self?.liveFollowed.remove(name)
+        }, commit: { [weak self] in
+            guard let self else { return }
+            do {
+                let answer = try await self.api.followTopic(name)
+                guard answer.following != false else {
+                    self.liveFollowed.remove(name)
+                    self.nowPlaying.say(AppModel.followFullLine)
+                    return
+                }
+            } catch {
+                guard self.listener?.userId == who else { return }
+                self.liveFollowed.remove(name)
+                self.nowPlaying.say("Could not follow " + name)
+            }
+        })
+    }
+
+    /// A guest's + (`tapRailPlus`: `openAuth("signup")`). The app's tabs are
+    /// an account's alone, so a server that answers `signed_in: false` does
+    /// not know this session: to the front door and its Sign up, as every
+    /// other signed-out answer goes (§217, `refused(.signedOut)`).
+    func askForAccount() {
+        api.token = nil
+        forgetEverything()
+        showPlayer = false
+    }
+
     static let followFullLine = "You follow as many topics as FAM keeps. Remove one in Settings first."
 
     /// `followAskState`: what is kept, only if it is this listener's.
