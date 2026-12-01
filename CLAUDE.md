@@ -109,8 +109,8 @@ ends in an ID; `grep -n 'rule:ID' docs/claude/*.md` jumps to the full text.
   reply or like is a message carrying the episode. [story-reply]
 - **Group chats**: one row per message to a `g:` thread; graph only. [group-chats]
 
-- **Names swapped for the listener**: the rails screen *shows*
-  "DailyFAM", the mixes screen *shows* "myFAM"; code, ids and docs keep the
+- **Names swapped for the listener**: rails *show* "DailyFAM", mixes
+  *show* "myFAM", a mix *shows* "playlist" (§721); code, ids and docs keep the
   old names; tabs dailyFAM/myFAM/yourFAM. [names-swapped]
 
 ## What an episode is (`product.md`)
