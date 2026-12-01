@@ -43541,7 +43541,7 @@ and draws a score card and a price.
 were drawn from fixtures. The TestFlight steps were not sent to a real
 inbox. The iPhone draws neither the cards nor the prices yet.
 
-## 721. Two tests that failed CI at random: one race fixed, one made to name itself (2026-12-01)
+## 721. Three CI failures at random: one race fixed, two made to name themselves (2026-12-01)
 
 **Asked** (the owner): "track down both flaky tests". Each failed once on CI,
 on the SQLite job, in code the change under test did not touch: #357's head
@@ -43590,6 +43590,18 @@ fresh connection each see, the path, the thread and the journal mode. A row
 only the fresh connection sees is a stale snapshot; a row neither sees was
 never written where the store reads. The response is not changed, so the
 test still fails when it happens - with its cause beside it.
+
+**3. `tools/smoke_opus.py` on #357's pull-request run - made to name
+itself.** All 8,467 tests passed on the same commit whose push run had
+failed the sign-up test (so that failure is not the code's). This run instead
+failed the Opus smoke test: the server answered `/api/auth/me`, then
+`/app` came back `net::ERR_EMPTY_RESPONSE` - a server that had died or
+dropped the connection. Its output went to `DEVNULL`, so nothing said
+which. It passed in every local run. `smoke_opus.start_server` now keeps
+the server's output in the run's temporary directory, and `server_said`
+prints whether the process is still running (or its exit code) and the end
+of its log whenever a check fails or the browser half throws.
+`smoke_activation.py`, which started its server the same way, uses both.
 
 **Tests.** `tests/test_flaky_ci_721.py`: eight threads open a fresh task
 store as one store with no error (fails on the old code); `use_wal` from
