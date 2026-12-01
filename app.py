@@ -10683,6 +10683,52 @@ async def follow_topic(req: FollowRequest, request: Request) -> dict:
             req.topic.strip().lower() in {t.lower() for t in prefs.topics}}
 
 
+#: How long one count of every listener's followed teams stands (§721).
+TEAM_FOLLOWERS_SECONDS = 600.0
+_TEAM_FOLLOWERS: dict = {"at": 0.0, "counts": {}}
+
+
+def _team_followers(now: Optional[float] = None) -> dict:
+    """`{team name: listeners following it}` for the seeded major-league
+    teams (§721): what puts one popular game ahead of another on Explore's
+    Sports rail. Counted from everybody's chosen topics, at most once every
+    `TEAM_FOLLOWERS_SECONDS`; names and numbers only, never who."""
+    import category_seed
+
+    now = time.time() if now is None else now
+    if now - _TEAM_FOLLOWERS["at"] < TEAM_FOLLOWERS_SECONDS:
+        return _TEAM_FOLLOWERS["counts"]
+    counts: dict = {}
+    try:
+        teams = set(category_seed.all_teams())
+        for _user, interests, typed in PREFS.all_followed():
+            for subject in topics_mod.chosen_subjects(tuple(interests) + tuple(typed)):
+                if subject.name in teams:
+                    counts[subject.name] = counts.get(subject.name, 0) + 1
+    except Exception:  # noqa: BLE001 - unranked is better than no rail
+        log.exception("could not count followed teams")
+        return _TEAM_FOLLOWERS["counts"]
+    _TEAM_FOLLOWERS.update(at=now, counts=counts)
+    return counts
+
+
+@app.get("/api/explore/live")
+async def explore_live(
+    request: Request,
+    interests: str = Query("", max_length=200),
+) -> dict:
+    """The top of Explore (§721): a Sports rail above a Markets rail, each
+    the listener's followed teams or stocks first, then what is popular
+    (`topics.score_rails`). Read from memory - the held pool and the
+    markets sweep's quotes - so the page never waits on an outside
+    service, and nothing here asks one (`rule:sweep-on-demand`)."""
+    _read_limit(request)
+    rails = await asyncio.to_thread(
+        topics_mod.score_rails, _interests_for(request, interests),
+        None, _team_followers())
+    return dict(rails, signed_in=_has_account(request))
+
+
 @app.get("/api/nextup")
 async def next_up(
     request: Request,

@@ -1,0 +1,122 @@
+"""Explore's live rails (§721): Sports above Markets, the listener's own
+first, then popular ones, each popular card with a + of its own and no +
+for the rail."""
+from __future__ import annotations
+
+import time
+from pathlib import Path
+
+import live_sources
+import stories
+import topics as T
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def _game(id_, home, hs, away, as_, as_of, state="Live"):
+    if state == "Live":
+        line = f"Live · {home} {hs}–{as_} {away} · the 2nd quarter"
+    elif state == "Final":
+        line = f"Final · {home} {hs}–{as_} {away}"
+    else:
+        line = "Starts 23:00 UTC"
+    return T.Topic(id=id_, title=f"{home} vs {away}", subtitle="", query=f"q {id_}",
+                   tags=("sports",), icon="", domain=stories.SPORTS, live_line=line,
+                   live_status="in_progress", live_as_of=as_of)
+
+
+def test_theirs_first_then_popular_live_games_by_followers():
+    now = time.time()
+    held = [
+        _game("mine", "Boston Celtics", 50, "New York Knicks", 48, now - 60),
+        _game("quiet", "Utah Jazz", 10, "Orlando Magic", 12, now - 60),
+        _game("big", "Kansas City Chiefs", 10, "Buffalo Bills", 14, now - 60),
+        _game("later", "Dallas Cowboys", 0, "New York Giants", 0, now - 60, state="Starts"),
+        _game("stale", "Denver Broncos", 3, "Miami Dolphins", 0,
+              now - T.SCORE_CARD_MAX_AGE - 5),
+    ]
+    rails = T.score_rails(("Boston Celtics",), now, held=held, quotes={},
+                          team_followers={"kansas city chiefs": 40, "utah jazz": 2})
+    ids = [d["id"] for d in rails["sports"]]
+    # Theirs first and once; then live games, most followed first; never a
+    # game to come or one whose score is too old to show.
+    assert ids == ["mine", "big", "quiet"]
+    assert [d["popular"] for d in rails["sports"]] == [False, True, True]
+    assert rails["sports"][1]["why"] == "Popular"
+    # Both sides of a seeded matchup can be followed; theirs carries no +.
+    assert set(rails["sports"][1]["follow"]) == {"Kansas City Chiefs", "Buffalo Bills"}
+    assert rails["sports"][0]["follow"] == []
+
+
+def test_a_side_the_tree_does_not_seed_has_no_plus():
+    now = time.time()
+    held = [_game("ars", "Arsenal FC", 2, "Chelsea FC", 1, now - 60)]
+    card = T.score_rails((), now, held=held, quotes={})["sports"][0]
+    # Following it would put nothing in the listener's own cards.
+    assert card["popular"] and card["follow"] == []
+
+
+def test_popular_games_are_capped():
+    now = time.time()
+    held = [_game(f"g{i}", f"Home{i} Club", i, f"Away{i} Club", 0, now - 60)
+            for i in range(T.POPULAR_PER_RAIL + 3)]
+    assert len(T.score_rails((), now, held=held, quotes={})["sports"]) == T.POPULAR_PER_RAIL
+
+
+def _quote(price, change, now, age=60):
+    return {"data": {"c": price, "dp": change, "t": "2026-12-01T15:00:00Z"},
+            "is_open": True, "at": now - age}
+
+
+def test_markets_theirs_first_then_big_movers(monkeypatch):
+    import watch
+    from config import settings
+
+    now = time.time()
+    bar = float(settings.stories_market_move_percent)
+    monkeypatch.setattr(watch, "symbol_for", lambda name: "NVDA" if name == "nvidia" else "")
+    monkeypatch.setitem(live_sources.QUOTES, "NVDA", _quote(182.4, 0.3, now))
+    quotes = {
+        "NVDA": _quote(182.4, 0.3, now),
+        "TSLA": _quote(248.9, -(bar + 2), now),
+        "AAPL": _quote(231.1, bar + 1, now),
+        "MSFT": _quote(400.0, bar / 4, now),           # too small to be a mover
+        "META": _quote(500.0, bar + 5, now, age=10 ** 6),  # an old sweep
+        "SPY": _quote(640.0, bar + 0.5, now),
+    }
+    story = T.Topic(id="m-tsla", title="Tesla slides", subtitle="",
+                    query="why is tesla stock down today", tags=("money",), icon="",
+                    domain=stories.MARKETS)
+    rails = T.score_rails(("Nvidia",), now, held=[story], quotes=quotes)
+    rows = rails["markets"]
+    assert [r["symbol"] for r in rows] == ["NVDA", "TSLA", "AAPL", "SPY"]
+    assert [r["popular"] for r in rows] == [False, True, True, True]
+    tsla = rows[1]
+    assert (tsla["why"], tsla["follow"], tsla["id"]) == ("Big mover", ["Tesla"], "m-tsla")
+    # No story held: a price to read, nothing to play.
+    assert rows[2]["id"] == "" and rows[2]["follow"] == ["Apple"]
+    # An index is not a company to follow.
+    assert rows[3]["follow"] == []
+
+
+def test_the_endpoint_answers_from_memory():
+    from fastapi.testclient import TestClient
+
+    import app
+
+    body = TestClient(app.app).get("/api/explore/live").json()
+    assert set(body) >= {"sports", "markets", "signed_in"}
+    assert body["signed_in"] is False
+
+
+def test_the_page_draws_two_rails_and_no_rail_plus():
+    page = (ROOT / "static" / "index.html").read_text(encoding="utf-8")
+    for needle in ('id="liveRails"', "function loadLiveRails(", 'liveRailHTML("Sports"',
+                   'liveRailHTML("Markets"', "Market data powered by Tiingo",
+                   'class="lr-card lr-pop"', "function followFromRail(",
+                   'fetch("/api/follow"'):
+        assert needle in page, needle
+    # Sports is drawn before Markets.
+    assert page.index('liveRailHTML("Sports"') < page.index('liveRailHTML("Markets"')
+    # The rails come before the category chips, at the top of Explore.
+    assert page.index('id="liveRails"') < page.index('id="catChips"')

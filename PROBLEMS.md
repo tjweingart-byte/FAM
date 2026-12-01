@@ -43540,3 +43540,67 @@ and draws a score card and a price.
 **Not verified.** No real BALLDONTLIE or Tiingo data was read: the cards
 were drawn from fixtures. The TestFlight steps were not sent to a real
 inbox. The iPhone draws neither the cards nor the prices yet.
+
+## 721. Explore's live rails: Sports above Markets, theirs then popular, a + on each popular card and none for the rail (2026-12-01)
+
+The owner asked for the top of myFAM's Explore ("the categories section")
+to show live scores and prices: the teams and stocks somebody follows, and
+a way to follow more. Two decks of options were made. From the second
+(yours first, then popular) the owner chose **B** - popular cards outlined,
+each saying why it is there with a + of its own - with two changes: "sports
+on a rail above markets", and "take away the big yellow plus in the top
+right". Built as that.
+
+**Server.** `topics.score_rails` gives `{"sports", "markets"}`, read from
+memory only - the held pool and the markets sweep's quotes - so nothing a
+listener does asks an outside service (`rule:sweep-on-demand`).
+- *Sports:* the listener's followed teams' held games (`team_scores` and
+  `score_cards`, exactly as DailyFAM's strip, §720), live then final then
+  to come; then at most `POPULAR_PER_RAIL` (6, the deck's number, not a
+  measured one) other games **under way**, never one of theirs, never one
+  whose score `SCORE_CARD_MAX_AGE` withholds, the games whose teams most
+  FAM listeners follow first. The count is `app._team_followers`: every
+  listener's chosen topics, seeded teams only, recounted at most every
+  `TEAM_FOLLOWERS_SECONDS` (10 minutes); names and numbers, never who.
+- *Markets:* the followed companies' prices (`followed_quotes`, §720),
+  biggest move first; then at most six of the sweep's quotes that
+  `usable_sweep` stands behind and that moved at least
+  `STORIES_MARKET_MOVE_PERCENT` - the bar a move needs to be a story at
+  all - biggest first.
+- Each card says `popular`, `why` ("Popular", "Big mover") and `follow`:
+  what its + may follow. A game offers only sides the tree seeds
+  (`category_seed.all_teams`), because only those reach the listener's own
+  group (`followed_teams`); a soccer club or an index ("the S&P 500") has no
+  + rather than one that moves nothing (`rule:no-dead-controls`). A popular
+  game plays its held story; a popular company plays a held market story
+  about it, else its card is a price and plays nothing - a company nobody
+  follows has no question of its own (`_served_tile_query` answers
+  `quote-` ids from the listener's own subjects only).
+- `GET /api/explore/live` serves it, with `signed_in`.
+
+**Screen.** Above the category chips on Explore only, re-read on every
+arrival: "Sports", then "Markets", each a sideways row of the same cards as
+DailyFAM's strip. The listener's own are filled; popular ones are outlined
+with a foot line - the reason, then a copper +. A game's + asks which team
+(two short names in place of the +); one tap follows and says "Following X
+· Undo", the follow sent only once the five seconds pass (`snack`'s
+`done`, §641), then the + is a filled check. The card stays where it is;
+it moves into the listener's own cards the next time the rails load, never
+under their thumb. A guest's + opens sign-up. Neither rail draws when it
+holds nothing; under Markets, "Market data powered by Tiingo"
+(`rule:tiingo-credit`: credited wherever its data was used). There is no +
+for the rail: the big one in the deck's top right was taken away.
+
+**Unchanged.** DailyFAM's strip above the rails (§720) is still there. The
+owner may want one of the two gone; that is theirs to say.
+
+**Tests.** `tests/test_explore_live_721.py`: theirs first and once, popular
+live games by followers, nothing to come or stale, the cap, no + on an
+unseeded side; markets theirs first, then movers over the bar from a fresh
+sweep only, a held story played, an index not followable; the endpoint;
+the page's two rails in order above the chips.
+
+**Not verified.** No real BALLDONTLIE or Tiingo data was read; the rails
+were drawn from fixtures. Following a company from a popular card puts its
+price in the listener's own cards only once the watcher has resolved its
+ticker (§714), a pass later. The iPhone draws none of this yet.
