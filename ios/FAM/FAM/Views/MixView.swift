@@ -236,7 +236,7 @@ struct MixView: View {
                             .background(FAMColor.surface2, in: Capsule())
                             .overlay(Capsule().stroke(FAMColor.borderStrong))
                             .buttonStyle(.press)
-                            .accessibilityLabel("Rename this mix")
+                            .accessibilityLabel("Rename this playlist")
                     }
                 }
                 peopleRow(mix)
@@ -264,7 +264,7 @@ struct MixView: View {
             Button { people = true } label: { peopleLine(mix.people) }
                 .buttonStyle(.press)
                 .padding(.top, 7)
-                .accessibilityHint("Shows who is in this mix")
+                .accessibilityHint("Shows who is in this playlist")
         } else if let me = mixes.ownFace(fallbackName: model.listener?.displayName) {
             peopleLine([me])
                 .padding(.top, 7)
@@ -400,7 +400,7 @@ struct MixView: View {
         Task {
             if let saved = await mixes.update(id, ["topic_ids": rest.map(\.entry)]) {
                 if saved.items.isEmpty { editing = false }
-                let from = saved.name.isEmpty ? "this mix" : saved.name
+                let from = saved.name.isEmpty ? "this playlist" : saved.name
                 model.nowPlaying.say("Removed \(gone) from \(from)")
             }
             removing = false
@@ -743,7 +743,7 @@ struct MixView: View {
                 .padding(.bottom, 10)
                 ForEach(rows) { s in
                     SubjectRow(subject: s, sub: mixes.subjectSub(s), added: false,
-                               label: "Add \(s.label) to this mix") {
+                               label: "Add \(s.label) to this playlist") {
                         // In the mix on the tap (§642's rec-joins): the
                         // suggestion leaves at once and is put back if the
                         // server refuses.
@@ -771,7 +771,7 @@ struct MixView: View {
 
     private func recommendedSub(_ mix: Mix) -> String {
         if mixes.recommended?.personalised == true { return "Based on what you listen to" }
-        return mix.items.isEmpty ? "Topics to follow, based on your interests" : "Topics to follow, based on this mix"
+        return mix.items.isEmpty ? "Topics to follow, based on your interests" : "Topics to follow, based on this playlist"
     }
 
     /// Whatever is now in the mix leaves the five, and the next not yet
@@ -939,7 +939,7 @@ struct MixView: View {
     private func words(isPublic: Bool) -> some View {
         VStack(alignment: .leading, spacing: 3) {
             Text(isPublic ? "Public" : "Private").font(FAMFont.body(12.5)).foregroundStyle(FAMColor.text)
-            Text(isPublic ? "Public will be displayed on your profile" : "Only you can see this mix")
+            Text(isPublic ? "Public will be displayed on your profile" : "Only you can see this playlist")
                 .font(FAMFont.body(10)).foregroundStyle(FAMColor.textMuted)
         }
     }
@@ -1033,7 +1033,7 @@ struct MixView: View {
     /// and any name - the same one too - is saved.
     private func startRename(_ mix: Mix) {
         let mixID = id
-        renameAsk = TextAsk(title: "Rename mix", placeholder: mix.name, button: "Save") { name in
+        renameAsk = TextAsk(title: "Rename playlist", placeholder: mix.name, button: "Save") { name in
             Task { await mixes.update(mixID, ["name": name]) }
         }
     }
@@ -1046,7 +1046,7 @@ struct MixView: View {
             path.removeAll()
             model.nowPlaying.say("Deleted \(name)")
         } catch {
-            model.nowPlaying.say(MixesModel.sentence(error, else: "Could not delete that mix"))
+            model.nowPlaying.say(MixesModel.sentence(error, else: "Could not delete that playlist"))
         }
     }
 
@@ -1056,7 +1056,7 @@ struct MixView: View {
             mixes.keep(fresh)
             model.nowPlaying.say("It’s yours alone now")
         } catch {
-            model.nowPlaying.say(MixesModel.sentence(error, else: "Could not change that mix"))
+            model.nowPlaying.say(MixesModel.sentence(error, else: "Could not change that playlist"))
         }
     }
 
@@ -1068,7 +1068,7 @@ struct MixView: View {
             path.removeAll()
             model.nowPlaying.say("You left \(name)")
         } catch {
-            model.nowPlaying.say(MixesModel.sentence(error, else: "Could not leave that mix"))
+            model.nowPlaying.say(MixesModel.sentence(error, else: "Could not leave that playlist"))
         }
     }
 
@@ -1258,7 +1258,7 @@ struct MixPeopleSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            SheetGroupLabel(text: "\(mix.name) · a joint mix")
+            SheetGroupLabel(text: "\(mix.name) · a joint playlist")
             ScrollView {
                 VStack(spacing: 0) {
                     ForEach(Array(mix.people.enumerated()), id: \.offset) { _, p in
@@ -1333,7 +1333,7 @@ struct MixShareSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text("Share this mix")
+            Text("Share this playlist")
                 .font(FAMFont.heading(16, .semibold))
                 .foregroundStyle(FAMColor.text)
                 .padding(.horizontal, 22)
@@ -1351,7 +1351,7 @@ struct MixShareSheet: View {
                     if let link {
                         ShareTargetRows(url: link.url, targets: link.targets ?? [:],
                                         isPublic: link.public,
-                                        card: link.card ?? "", cardName: "fam-mix.png") { dismiss() }
+                                        card: link.card ?? "", cardName: "fam-playlist.png") { dismiss() }
                     } else {
                         Text(problem.isEmpty ? "Making a link\u{2026}" : problem)
                             .font(FAMFont.body(12))

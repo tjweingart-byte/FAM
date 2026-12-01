@@ -105,7 +105,7 @@ struct PersonView: View {
     /// The numbers row before the page answers: its place, with dashes.
     private var reservedStats: some View {
         HStack(spacing: 0) {
-            ForEach(["friends", "vibes", "mixes"], id: \.self) { word in
+            ForEach(["friends", "vibes", "playlists"], id: \.self) { word in
                 VStack(spacing: 2) {
                     Text("\u{2013}")
                         .font(FAMFont.heading(21, .semibold))
@@ -269,7 +269,7 @@ struct PersonView: View {
                 tab = 0
                 withAnimation { proxy.scrollTo("tabs", anchor: .top) }
             }
-            stat(mixes, mixes == 1 ? "mix" : "mixes", enabled: true) {
+            stat(mixes, mixes == 1 ? "playlist" : "playlists", enabled: true) {
                 tab = 1
                 withAnimation { proxy.scrollTo("tabs", anchor: .top) }
             }
@@ -395,7 +395,7 @@ struct PersonView: View {
     private var tabs: some View {
         HStack(spacing: 0) {
             tabButton("Vibes", 0)
-            tabButton("Mixes", 1)
+            tabButton("Playlists", 1)
         }
         .overlay(alignment: .bottom) { Rectangle().fill(FAMColor.border).frame(height: 1) }
         // One underline that slides (round three, §645 `shelf-switch` A).
@@ -443,7 +443,7 @@ struct PersonView: View {
             } else {
                 let mixes = page.mixes ?? []
                 if mixes.isEmpty {
-                    SocialNote(text: "No public mixes yet.")
+                    SocialNote(text: "No public playlists yet.")
                 } else {
                     LazyVGrid(columns: columns, spacing: 3) {
                         ForEach(mixes) { m in mixTile(m) }
@@ -470,7 +470,7 @@ struct PersonView: View {
                     // `confirmRemoveMix`: the copy may have been renamed
                     // since, so FAM's own sheet asks first.
                     if added {
-                        confirm = SheetSpec(header: "Remove \(m.name ?? "this mix") from your myFAM?",
+                        confirm = SheetSpec(header: "Remove \(m.name ?? "this playlist") from your myFAM?",
                                             actions: [SheetAction(label: "Yes, remove it", danger: true) {
                                                 toggleMix(m, added: true)
                                             }])
@@ -696,7 +696,7 @@ struct PersonView: View {
                 await model.mixes.load()
             } catch {
                 addedMixes[m.id] = added
-                let fallback = added ? "Could not remove that mix" : "Could not add that mix"
+                let fallback = added ? "Could not remove that playlist" : "Could not add that playlist"
                 model.nowPlaying.say(SocialModel.sentence(error, else: fallback))
             }
         }

@@ -872,7 +872,7 @@ struct TabBar: View {
             Text(label)
         }
         .accessibilityLabel(badge > 0 ? "\(label), \(badge) unread"
-                            : (dot ? "\(label), A new mix is ready" : label))
+                            : (dot ? "\(label), A new playlist is ready" : label))
         .accessibilityAddTraits(on ? .isSelected : [])
     }
 
