@@ -685,7 +685,7 @@ class ShareStore:
                 "opens": row[6], "episode": row[7] or ""}
 
     def made_by(self, user_id: str, limit: int = 50) -> list[dict]:
-        """One sharer's shares, newest first: the website's (§730), which
+        """One sharer's shares, newest first: the website's (§732), which
         looks its titles up here before it shares anything again."""
         try:
             rows = self._conn().execute(

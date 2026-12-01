@@ -2179,7 +2179,7 @@ class Settings:
     # email says nothing about an iPhone app - the rule `app_store_url` keeps.
     testflight_url: str = field(
         default_factory=lambda: os.environ.get("TESTFLIGHT_URL", "").strip())
-    # The website's playable episodes (§730, `website_episodes`): share
+    # The website's playable episodes (§732, `website_episodes`): share
     # links, share ids or episode titles, separated by `|`. Each plays on the
     # homepage and is the `/s/<id>` link with its door to the waitlist.
     website_episodes: str = field(

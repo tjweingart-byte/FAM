@@ -172,27 +172,32 @@ def test_the_rails_sit_above_the_chips_on_explore_and_are_asked_on_every_arrival
     assert view.index("ExploreLiveRails()") < view.index("CategoryChipsRow(state:")
     rails = _struct(_swift("Views/LiveCards.swift"), "ExploreLiveRails")
     assert ".task(id: mixes.exploreAsk) { await load() }" in rails
-    # Sports above Markets, each hidden when empty.
-    assert rails.index('rail("Sports")') < rails.index('rail("Markets")')
-    assert "if !sports.isEmpty {" in rails and "if !markets.isEmpty {" in rails
+    # Sports above Markets, each heading always drawn with its search
+    # (§731), a line in place of an empty row.
+    assert rails.index('rail("Sports", search: .teams') < rails.index('rail("Markets", search: .stocks')
+    assert "No games on today" in rails and "No prices right now." in rails
+    assert "searching = search" in rails and "LiveSearchSheet(kind: kind)" in rails
     # A failed read keeps what was drawn.
     load = _func(rails, "private func load() async", 500)
     assert "catch {" in load and "page = nil" not in load
     # The credit under Markets (`rule:tiingo-credit`).
     assert 'Text("Market data powered by Tiingo.")' in rails
     assert "Market data powered by Tiingo" in HTML
-    # No + for a rail as a whole: the + is on a card's foot only.
-    assert rails.count("Icons.plus") == 1
+    # No + for a rail as a whole, and none on a card: a star (§731).
+    assert "Icons.plus" not in rails
 
 
-def test_a_popular_card_is_outlined_with_its_reason_and_a_plus():
+def test_a_popular_card_is_outlined_with_its_reason_and_a_star():
     rails = _struct(_swift("Views/LiveCards.swift"), "ExploreLiveRails")
-    assert "if popular {" in rails and "foot(key, why: why, follow: follow)" in rails
+    # Every card that can be followed has a foot with the star, theirs too
+    # (§731: it stays, and pressed again it unfollows).
+    assert "if popular || !follow.isEmpty {" in rails
     assert "popular ? FAMColor.borderStrong : FAMColor.border" in rails
     # A popular price nobody follows plays nothing.
     assert "if id.isEmpty {" in rails
-    # No + where following would move nothing.
-    assert "} else if !follow.isEmpty {" in rails
+    # No star where following would move nothing.
+    assert "if !follow.isEmpty {" in rails and "LiveStar(on: done != nil" in rails
+    assert "model.unfollowFromLiveRail(name)" in rails
     # A game with two sides asks which, by short name.
     assert "if follow.count > 1 {" in rails and "LiveCardText.shortTeam(name)" in rails
     assert 'accessibilityLabel("Follow " + name)' in rails
@@ -203,17 +208,20 @@ def test_a_popular_card_is_outlined_with_its_reason_and_a_plus():
 
 def test_a_follow_waits_five_seconds_under_undo_and_a_failure_undoes_it():
     model = _swift("AppModel.swift")
-    follow = _func(model, "func followFromLiveRail(_ name: String)", 1400)
+    follow = _func(model, "func followFromLiveRail(_ name: String", 1400)
     assert 'nowPlaying.undoLine("Following " + name' in follow
     # Sent only in the commit, once the line's five seconds pass.
-    assert follow.index("commit:") < follow.index("self.api.followTopic(name)")
+    assert follow.index("commit:") < follow.index("self.api.followTopic(name")
     assert 'self.nowPlaying.say("Could not follow " + name)' in follow
     assert follow.count("self.liveFollowed.remove(name)") >= 2
     assert "static let undoLine = 5.0" in _swift("Motion.swift")
-    assert '"Following " + name' in HTML and 'toast("Could not follow " + name)' in HTML
+    # The web's one toggle (§731) says both, and undoes a failure.
+    assert '(on ? "Following " : "Unfollowed ") + name' in HTML
+    assert 'toast("Could not " + (on ? "follow " : "unfollow ") + name)' in HTML
     # The tick once followed.
     rails = _struct(_swift("Views/LiveCards.swift"), "ExploreLiveRails")
-    assert "model.liveFollowed.contains($0)" in rails and "Icons.check" in rails
+    assert "model.liveFollowed.contains($0)" in rails
+    assert "Icons.check" in _struct(_swift("Views/LiveCards.swift"), "LiveStar")
 
 
 def test_reduce_motion_and_large_text_are_respected():

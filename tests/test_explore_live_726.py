@@ -38,14 +38,18 @@ def test_theirs_first_then_popular_live_games_by_followers():
     rails = T.score_rails(("Boston Celtics",), now, held=held, quotes={},
                           team_followers={"kansas city chiefs": 40, "utah jazz": 2})
     ids = [d["id"] for d in rails["sports"]]
-    # Theirs first and once; then live games, most followed first; never a
-    # game to come or one whose score is too old to show.
-    assert ids == ["mine", "big", "quiet"]
-    assert [d["popular"] for d in rails["sports"]] == [False, True, True]
+    # Theirs first and once; then live games, most followed first; never one
+    # whose score is too old to show. A game to come follows them when it
+    # starts later today (12.01 packet; §731), which depends on the clock.
+    assert ids[:3] == ["mine", "big", "quiet"]
+    assert set(ids[3:]) <= {"later"}
+    assert [d["popular"] for d in rails["sports"]][:3] == [False, True, True]
     assert rails["sports"][1]["why"] == "Popular"
-    # Both sides of a seeded matchup can be followed; theirs carries no +.
+    # Both sides of a seeded matchup can be followed; theirs carries its star
+    # too (§731), lit for the side they follow.
     assert set(rails["sports"][1]["follow"]) == {"Kansas City Chiefs", "Buffalo Bills"}
-    assert rails["sports"][0]["follow"] == []
+    assert rails["sports"][1]["following"] == []
+    assert rails["sports"][0]["following"] == ["Boston Celtics"]
 
 
 def test_a_side_the_tree_does_not_seed_has_no_plus():
@@ -89,17 +93,23 @@ def test_markets_theirs_first_then_big_movers(monkeypatch):
                     domain=stories.MARKETS)
     rails = T.score_rails(("Nvidia",), now, held=[story], quotes=quotes)
     rows = rails["markets"]
-    assert [r["symbol"] for r in rows] == ["NVDA", "TSLA", "AAPL", "SPY"]
-    assert [r["popular"] for r in rows] == [False, True, True, True]
+    # The movers, then the rest of the sweep's fresh prices (§731): never
+    # an old one.
+    assert [r["symbol"] for r in rows] == ["NVDA", "TSLA", "AAPL", "SPY", "MSFT"]
+    assert [r["popular"] for r in rows] == [False, True, True, True, True]
+    assert rows[0]["following"] == ["nvidia"] or rows[0]["following"] == [rows[0]["name"]]
+    assert rows[4]["why"] == "Watchlist"
     tsla = rows[1]
     assert (tsla["why"], tsla["follow"], tsla["id"]) == ("Big mover", ["Tesla"], "m-tsla")
     # No story held: a price to read, nothing to play.
     assert rows[2]["id"] == "" and rows[2]["follow"] == ["Apple"]
     # An index is not a company to follow.
     assert rows[3]["follow"] == []
-    # Nor is one already chosen whose ticker the watcher has not resolved.
+    # One already chosen whose ticker the watcher has not resolved keeps its
+    # star, lit (§731: pressed again, it unfollows).
     again = T.score_rails(("Nvidia", "Tesla"), now, held=[story], quotes=quotes)
-    assert next(r for r in again["markets"] if r["symbol"] == "TSLA")["follow"] == []
+    tsla = next(r for r in again["markets"] if r["symbol"] == "TSLA")
+    assert (tsla["follow"], tsla["following"]) == (["Tesla"], ["Tesla"])
 
 
 def test_the_endpoint_answers_from_memory():
@@ -113,11 +123,15 @@ def test_the_endpoint_answers_from_memory():
 
 
 def test_the_page_draws_two_rails_and_no_rail_plus():
+    # §731: a star on each followable card, not a +, and a search beside
+    # each heading.
     page = (ROOT / "static" / "index.html").read_text(encoding="utf-8")
     for needle in ('id="liveRails"', "function loadLiveRails(", 'liveRailHTML("Sports"',
                    'liveRailHTML("Markets"', "Market data powered by Tiingo",
-                   'class="lr-card lr-pop"', "function followFromRail(",
-                   'fetch("/api/follow"'):
+                   "' lr-pop'", "function followFromRail(", "function unfollowFromRail(",
+                   "LR_STAR", "function openLiveSearch(", 'id="screen-livesearch"',
+                   'fetch(on ? "/api/follow" : "/api/follow/remove"',
+                   ):
         assert needle in page, needle
     # Sports is drawn before Markets.
     assert page.index('liveRailHTML("Sports"') < page.index('liveRailHTML("Markets"')

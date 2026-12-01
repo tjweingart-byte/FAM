@@ -2252,6 +2252,15 @@ __WRITING_SIM__
       // left it out, so the card said the list was full (§699).
       var followOne = true;
     }
+    // Unfollowing (§731) is a save of the chosen topics with that one gone.
+    if (path === "/api/follow/remove" && method === "POST") {
+      if (!EMAIL) return json({ error: ACCOUNT_REQUIRED }, 401);
+      var goneKey = String(body.topic || "").toLowerCase().replace(/\s+/g, " ").trim();
+      body = { topics: (myPrefs().topics || []).filter(function (t) {
+        return String(t).toLowerCase().replace(/\s+/g, " ").trim() !== goneKey; }) };
+      path = "/api/preferences";
+      var unfollowOne = true;
+    }
     var init = { body: JSON.stringify(body) };
 __FOLLOW_JS__
     if (path === "/api/preferences" && method === "POST") {
@@ -2311,6 +2320,7 @@ __FOLLOW_JS__
       }).then(function () {
         paint();
         return json(followOne ? { topics: myPrefs().topics || [], following: true }
+                    : unfollowOne ? { topics: myPrefs().topics || [], following: false }
                               : myPrefs());
       });
     }
@@ -3301,7 +3311,7 @@ def build() -> pathlib.Path:
 
     shim = (LIVE_SHIM
             .replace("__WRITING_SIM__", bp.WRITING_SIM_JS)
-            .replace("__FOLLOW_JS__", bp.FOLLOW_JS)
+            .replace("__FOLLOW_JS__", bp.follow_js())
             .replace("__FIXTURES__", json.dumps(bp.load_fixtures()))
             .replace("__ALGO__", json.dumps(topics.ALGO_VERSION))
             .replace("__MIX_ITEMS__", bp.mix_items_js())

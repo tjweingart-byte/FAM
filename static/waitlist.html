@@ -169,7 +169,7 @@
     border:7px solid #0E0C14; background:#2A2733;
     box-shadow:0 30px 60px rgba(0,0,0,0.5), 0 0 0 1px rgba(255,255,255,0.06); }
   .shot img{ display:block; width:100%; height:100%; object-fit:cover; }
-  /* The video: the founders' film (the owner's 12.1 notes, §730), wide,
+  /* The video: the founders' film (the owner's 12.1 notes, §732), wide,
      16:9. YouTube's thumbnail is 4:3 with black bars; cover crops to the
      picture. (It was an upright Short, §284.) */
   .ab-video{ margin-top:110px; display:flex; justify-content:center; }
@@ -512,7 +512,7 @@
   .hm-phone{ position:relative; width:320px; max-width:100%; }
   .hm-phone img{ width:100%; height:auto; border-radius:13% / 6%; box-shadow:0 28px 70px rgba(30,27,39,0.3); }
   /* Where the lit callout points, on a phone only: a wide page has the
-     arrow (the owner's 12.1 notes, §730: the gold dot "feels intrusive"),
+     arrow (the owner's 12.1 notes, §732: the gold dot "feels intrusive"),
      so it is a thin ring there, never a filled, pulsing dot. */
   .hm-dot{ display:none; position:absolute; left:50%; top:50%; width:22px; height:22px; margin:-11px 0 0 -11px; border-radius:50%;
     border:2px solid var(--hm-gold); opacity:0;
@@ -521,11 +521,11 @@
   .hm-mark{ position:absolute; left:12.3%; top:95.3%; width:18%; height:7.4%; transform:translate(-50%,-50%);
     border-radius:30% / 34%; border:2px solid var(--hm-gold); background:rgba(240,195,94,0.1);
     box-shadow:0 0 18px rgba(240,195,94,0.55); transition:left .5s cubic-bezier(.2,.8,.2,1), top .5s cubic-bezier(.2,.8,.2,1); }
-  /* searchFAM's button is a circle, so its ring is one, hugging it (§730). */
+  /* searchFAM's button is a circle, so its ring is one, hugging it (§732). */
   .hm-mark.hm-mark-round{ width:16%; height:auto; aspect-ratio:1; border-radius:50%; background:none; }
   .hm-where{ padding:9px 16px; border-radius:14px; background:var(--hm-ink); color:#F4EFE4; font-size:14px; font-weight:500; }
   .hm-arrows{ position:absolute; left:0; top:0; width:100%; height:100%; pointer-events:none; overflow:visible; }
-  /* No white outline (the owner's 12.1 notes, §730), so the arrow is the
+  /* No white outline (the owner's 12.1 notes, §732), so the arrow is the
      wordmark's deep gold, which reads on the light page and the dark
      screen alike; ink vanished where it crossed the phone. */
   .hm-arrow-line{ stroke:#B8862B; stroke-width:3; stroke-linecap:round; }
@@ -592,7 +592,7 @@
   @media (prefers-reduced-motion: reduce){
     .hm-dot, .hm-mark, .hm-bubble, .hm-bubble span, .hm-cap, .hm-cards, .hm-tab{ transition:none; }
   }
-  /* The episodes you can play (§730, the owner's 12.1 notes): the shares
+  /* The episodes you can play (§732, the owner's 12.1 notes): the shares
      `WEBSITE_EPISODES` names, each a tap from playing in the sheet below,
      which is its `/s/<id>` link; until the episodes arrive, and if none
      do, the collage stands as it was. */
@@ -614,7 +614,7 @@
   .hm-ep:hover .hm-ep-play, .hm-ep:focus-visible .hm-ep-play{ transform:scale(1.08); }
 
   /* The headline centred over a row of three, each a line to play (the
-     owner's pick of three layouts, 12.1, §730). The picture fills the
+     owner's pick of three layouts, 12.1, §732). The picture fills the
      tile's left edge, top to bottom, centred on its subject; the words sit
      in the middle of what is left, the play button beside them. On a phone
      one at a time, turning every two seconds. Only once episodes are
@@ -728,11 +728,11 @@
       <img class="hm-collage-phone" src="/landing/home/player-nvidia.jpg" alt="The FAM player on an episode, Why Congress's Return Has Nvidia Investors Watching" style="left:30%; top:3%; width:40%" width="943" height="1898">
       <img class="hm-lift" src="/landing/home/kimjongun.jpg" alt="An episode card: Kim Jong Un's Announced State Visit to China, which your friends played" style="left:69%; top:14%; width:28%" width="447" height="912" loading="lazy">
     </div>
-    <!-- The episodes you can play (§730): drawn by `homeEpisodes` from
+    <!-- The episodes you can play (§732): drawn by `homeEpisodes` from
          /api/waitlist/episodes, in place of the collage above. -->
     <div class="hm-eps" id="hmEps"></div>
   </div>
-  <!-- One shared episode, playing (§730): what its /s/<id> link plays, with
+  <!-- One shared episode, playing (§732): what its /s/<id> link plays, with
        the link's door to the waitlist, and the address is the link while
        it is open. -->
   <div class="hm-sheet" id="hmSheet" role="dialog" aria-modal="true" aria-labelledby="hmSheetTitle" hidden>
@@ -880,7 +880,7 @@
     <!-- "Stay in the loop" and "Better together" were taken out in the
          10.10 packet (PROBLEMS.md §250) to become a video; it is here
          (§284), drawn as its own picture until it is tapped, so nothing of
-         YouTube's loads for anyone who does not watch. Since §730 the
+         YouTube's loads for anyone who does not watch. Since §732 the
          founders' film, wide, in place of the upright Short. -->
     <section class="ab-wrap ab-video reveal">
       <div class="yt" data-yt="7WGrKzy-eYY">
@@ -1543,7 +1543,7 @@
     view.addEventListener("pointercancel", function(){ downAt = null; });
     go(0); wait();
   }
-  // The episodes you can play (§730, the owner's 12.1 notes: "clickable, in
+  // The episodes you can play (§732, the owner's 12.1 notes: "clickable, in
   // a similar format to the external link sent through text ... immediately
   // playable and go to the external link that has a button directing to the
   // waitlist"). Each is a share: a tap plays it at once, in the sheet, and
@@ -1656,7 +1656,7 @@
         onFirstAudio: function(){ say(""); },
         onEnd: function(){ state = "ended"; say("That’s the episode."); draw(); },
         onError: function(err){
-          // Never the question in its place (§730): these are kept whole,
+          // Never the question in its place (§732): these are kept whole,
           // and a website tap must not write an episode.
           state = ""; draw();
           say((err && err.message) || "That episode could not be played just now.");

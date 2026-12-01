@@ -1,4 +1,4 @@
-"""The website's playable episodes (PROBLEMS.md §730).
+"""The website's playable episodes (PROBLEMS.md §732).
 
 The owner (12.1 notes): "The landing page on the website should have 3
 episodes that are clickable, in a similar format to the external link sent
@@ -27,7 +27,7 @@ from __future__ import annotations
 import re
 from typing import Iterable, Optional
 
-#: The three the owner chose (12.1 notes, §730), by their titles in the app.
+#: The three the owner chose (12.1 notes, §732), by their titles in the app.
 #: Kim Jong Un's State Visit to Beijing was the third until the owner swapped
 #: in the asteroid ("Take out the kim jong un episode and replace it with the
 #: space one").
