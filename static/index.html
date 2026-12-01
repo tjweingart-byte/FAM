@@ -760,10 +760,6 @@
   /* The rail sets this on its own thumbs; the grid needs it too, or the
      "ready" badge positions itself against the page. */
   .sec-grid .seed-thumb{ position:relative; height:96px; }
-  /* "Ready" is the honest word for a script that already exists: the episode
-     starts at once and costs nothing but the audio. Said on the tile rather
-     than only in the summary, because which ones are instant is the reason
-     this screen orders them the way it does. */
   /* A card's button (27/09 packet): save it for later. Top right, over the
      picture, where the "ready" marker used to sit - so on a card that has it
      the marker moves to the left. It had a "not interested" beside it until
@@ -792,17 +788,12 @@
   @media (prefers-reduced-motion: reduce){
     .tile-save.swap, .tile-save.swap svg{ transition:none; }
   }
-  .seed-card.has-acts .sec-ready{ right:auto; left:8px; }
   .sec-caught-up{ grid-column:1 / -1; text-align:center; padding:48px 16px; }
   .sec-caught-up h3{ margin:0 0 6px; font-family:'Bricolage Grotesque', sans-serif;
     font-weight:600; font-size:22px; color:var(--text); }
   .sec-caught-up p{ margin:0 0 18px; font-size:13px; color:var(--text-muted); }
   .sec-caught-up-again{ background:none; border:1px solid var(--border-strong); border-radius:999px;
     padding:9px 16px; font:inherit; font-size:13px; color:var(--text); cursor:pointer; }
-  .sec-ready{ position:absolute; right:8px; top:8px; padding:3px 7px;
-    border-radius:999px; background:var(--copper); color:var(--ink);
-    font-family:'Geist Mono', monospace; font-size:7px; font-weight:700;
-    letter-spacing:0.1em; text-transform:uppercase; }
 
   /* A rail gives no hint that it moves until you touch it. This does - and
      once there is nothing left to scroll it stops pretending there is, and
@@ -2352,7 +2343,6 @@
     background:rgba(237,230,214,0.92); color:#2A2530; padding:3px 6px 2px;
     border-radius:4px; max-width:calc(100% - 18px); white-space:normal;
     overflow-wrap:break-word; line-height:1.25; }
-  .seed-thumb .sec-ready{ z-index:1; }
   /* "7 friends listened" (10.31 notebook): the subject chip's twin, bottom
      right, so the picture keeps its subject on the left. */
   .seed-card .seed-friends{ position:absolute; right:8px; bottom:8px; z-index:1;
@@ -3527,7 +3517,9 @@
   .qt-move{ font-family:'Geist Mono', monospace; font-size:11px; font-weight:600; }
   /* Explore's live rails (§726): Sports above Markets, the same cards as
      the strip above, the listener's own filled, popular ones outlined with
-     a line saying why and a + of their own. No + for the rail. */
+     a line saying why. Every card that can be followed has a star in its
+     bottom right that stays, a check once followed (§730). No + for the
+     rail. */
   .lr{ margin:0 0 14px; }
   .lr-rail{ margin:0 0 12px; }
   .lr-h{ font-family:'Bricolage Grotesque', sans-serif; font-weight:600; font-size:16px;
@@ -3545,8 +3537,29 @@
     text-transform:uppercase; color:var(--text-muted); white-space:nowrap; }
   .lr-plus{ flex:0 0 auto; width:28px; height:28px; border-radius:50%; display:grid; place-items:center;
     border:1.5px solid var(--copper); color:var(--copper); background:none; padding:0; cursor:pointer; }
-  .lr-plus.on{ background:var(--copper); color:var(--sig-ink); cursor:default; }
+  .lr-plus.on{ background:var(--copper); color:var(--sig-ink); }
+  .lr-plus:active{ transform:scale(.92); }
   .lr-plus:not(.on):active{ background:rgba(var(--fg-rgb),0.08); }
+  /* A rail's heading with its search on the right (§730). */
+  .lr-head{ display:flex; align-items:center; justify-content:space-between; gap:8px; margin:0 0 8px; }
+  .lr-head .lr-h{ margin:0 2px; }
+  .lr-search{ flex:0 0 auto; width:36px; height:36px; border-radius:50%; display:grid; place-items:center;
+    border:1px solid var(--border-strong); background:none; color:var(--text); padding:0; cursor:pointer; }
+  .lr-search:active{ background:rgba(var(--fg-rgb),0.08); }
+  .lr-empty{ margin:0 2px 4px; font-size:13px; color:var(--text-muted); }
+  .ls-row{ display:flex; align-items:center; gap:12px; min-height:56px; padding:8px 18px;
+    border-bottom:1px solid var(--border); }
+  .ls-row .sc-badge{ flex:0 0 auto; }
+  .ls-sym{ flex:0 0 52px; font-family:'Geist Mono', monospace; font-size:11px; font-weight:600;
+    color:var(--text-muted); overflow:hidden; text-overflow:ellipsis; }
+  .ls-main{ flex:1 1 auto; min-width:0; display:flex; flex-direction:column; gap:2px; }
+  .ls-main > b{ font-size:14px; font-weight:600; color:var(--text); overflow:hidden;
+    text-overflow:ellipsis; white-space:nowrap; }
+  .ls-main > i{ font-style:normal; font-family:'Geist Mono', monospace; font-size:10px;
+    letter-spacing:0.06em; color:var(--text-muted); }
+  .ls-main .qt-price{ display:flex; align-items:baseline; gap:8px; }
+  .ls-note{ padding:16px 18px; }
+  .ls-credit{ margin:12px 18px; }
   .lr-pick{ display:flex; gap:6px; min-width:0; flex:1 1 auto; }
   .lr-pick button{ flex:1 1 0; min-width:0; min-height:28px; padding:4px 8px; border-radius:14px;
     border:1.5px solid var(--copper); background:none; color:var(--copper); cursor:pointer;
@@ -5500,6 +5513,23 @@
                  oninput="onMyFamSearchInput()">
         </label>
         <div class="scroll" id="mfsBody"></div>
+      </section>
+
+      <!-- Search teams / stock prices (§730): opened by the search beside
+           Explore's Sports and Markets headings. -->
+      <section class="screen" id="screen-livesearch">
+        <div class="screen-top" aria-hidden="true"></div>
+        <div class="back-row">
+          <span class="back" onclick="goBack()"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M17 6l-6 6 6 6"/><path d="M10 6l-6 6 6 6"/></svg></span>
+          <h2 id="lsTitle">Search teams</h2>
+        </div>
+        <label class="yf-search">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+          <input id="lsInput" data-enter="blur" type="search" autocomplete="off" spellcheck="false"
+                 placeholder="Any NFL, NBA, MLB or NHL team" aria-label="Any NFL, NBA, MLB or NHL team"
+                 oninput="onLiveSearchInput()">
+        </label>
+        <div class="scroll" id="lsBody"></div>
       </section>
 
       <section class="screen" id="screen-saved">
@@ -10292,6 +10322,8 @@
     // to be drawn once when Messages opened, so a thread you had only *sent*
     // to did not appear until you left Messages and came back.
     if(prev === "messages") renderThreadList();
+    // A team or stock favourited from the search joins their own cards.
+    if(leaving === "livesearch") loadLiveRails();
   }
 
   function toast(msg){
@@ -20668,8 +20700,13 @@
   // follow is sent. It moves into the listener's own cards the next time
   // the rails load, never under their thumb.
   var liveRails = {}, liveRailsReq = 0, liveItems = {}, liveFollowed = {}, livePicking = "";
-  var LR_PLUS = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+  // A card's favourite is a star, not a + (§730, the 12.01 packet: "changed
+  // from a plus to a star so its like the person is favoriting the team or
+  // stock"); once favourited it is a check that stays, and pressed again
+  // it unfollows.
+  var LR_STAR = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg>';
   var LR_CHECK = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  var LR_SEARCH = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>';
   function loadLiveRails(){
     var req = ++liveRailsReq;
     fetch(withInterests("/api/explore/live"))
@@ -20677,6 +20714,11 @@
       .then(function(d){
         if(req !== liveRailsReq) return;
         liveRails = d || {};
+        // What the server says they follow is the truth on every arrival.
+        liveFollowed = {};
+        (liveRails.sports || []).concat(liveRails.markets || []).forEach(function(t){
+          ((t && t.following) || []).forEach(function(n){ liveFollowed[n] = true; });
+        });
         drawLiveRails();
       })
       // A rail that could not load keeps what it last drew: it is a report,
@@ -20690,20 +20732,25 @@
     livePicking = "";
     var sports = (liveRails.sports || []).filter(function(t){ return t && t.title; });
     var markets = (liveRails.markets || []).filter(function(q){ return q && q.symbol; });
-    var html = "";
-    if(sports.length) html += liveRailHTML("Sports", "s", sports, scoreCardHTML,
-      function(t){ return "Play " + t.title; });
-    if(markets.length) html += liveRailHTML("Markets", "m", markets, quoteCardHTML,
-      function(q){ return "Play " + q.name + " stock"; })
-      + '<div class="lr-credit">Market data powered by Tiingo</div>';
+    // Both headings are always drawn, each with its search on the right
+    // (§730): a team or a stock can be found and favourited from here
+    // whatever the rail holds.
+    var html = liveRailHTML("Sports", "s", sports, scoreCardHTML,
+      function(t){ return "Play " + t.title; }, "teams", "No games on today’s card yet.")
+      + liveRailHTML("Markets", "m", markets, quoteCardHTML,
+      function(q){ return "Play " + q.name + " stock"; }, "stocks", "No prices right now.")
+      + (markets.length ? '<div class="lr-credit">Market data powered by Tiingo</div>' : '');
     el.innerHTML = html;
-    el.hidden = !html || playfamTab !== "categories";
+    el.hidden = playfamTab !== "categories";
   }
-  function liveRailHTML(title, prefix, items, inner, label){
-    return '<section class="lr-rail" aria-label="' + title + '"><h3 class="lr-h">' + title + '</h3>'
-      + '<div class="team-rail lr-row">'
-      + items.map(function(t, i){ return liveCardHTML(t, inner(t), label(t), prefix + i); }).join("")
-      + '</div></section>';
+  function liveRailHTML(title, prefix, items, inner, label, search, empty){
+    return '<section class="lr-rail" aria-label="' + title + '"><div class="lr-head"><h3 class="lr-h">' + title + '</h3>'
+      + '<button type="button" class="lr-search" onclick="openLiveSearch(\'' + search + '\')"'
+      + ' aria-label="Search ' + (search === "teams" ? "teams" : "stock prices") + '">' + LR_SEARCH + '</button></div>'
+      + (items.length ? '<div class="team-rail lr-row">'
+        + items.map(function(t, i){ return liveCardHTML(t, inner(t), label(t), prefix + i); }).join("")
+        + '</div>' : '<p class="lr-empty">' + empty + '</p>')
+      + '</section>';
   }
   function liveCardHTML(t, inner, label, key){
     liveItems[key] = t;
@@ -20713,13 +20760,13 @@
       body = '<button type="button" class="team-game" data-topic="' + escapeHtml(t.id) + '"'
         + ' aria-label="' + escapeHtml(label) + '" onclick="startBankTopic(this.dataset.topic)">' + inner + '</button>';
     } else {
-      // A company nobody follows has no story held and no question of its
-      // own: its card reports the price and plays nothing.
+      // A company nobody follows, or a game nobody asked about, has no
+      // story held: its card reports and plays nothing.
       body = '<div class="team-game lr-still">' + inner + '</div>';
     }
-    if(!t.popular) return '<div class="lr-card">' + body + '</div>';
-    return '<div class="lr-card lr-pop" data-lr="' + key + '">' + body
-      + '<div class="lr-foot">' + liveFootHTML(key) + '</div></div>';
+    var foot = t.popular || (t.follow || []).length;
+    return '<div class="lr-card' + (t.popular ? ' lr-pop' : '') + '" data-lr="' + key + '">' + body
+      + (foot ? '<div class="lr-foot">' + liveFootHTML(key) + '</div>' : '') + '</div>';
   }
   // "Kansas City Chiefs" -> "Chiefs"; "Boston Red Sox" -> "Red Sox".
   function shortTeam(name){
@@ -20729,28 +20776,34 @@
     }
     return w.length ? w[w.length - 1] : "";
   }
-  function liveFootHTML(key){
-    var t = liveItems[key] || {}, names = t.follow || [];
-    var why = '<span class="lr-why">' + escapeHtml(t.why || "Popular") + '</span>';
-    if(!names.length) return why;
+  // The star (or, once favourited, the check) in a foot's bottom right.
+  function liveStarHTML(names, onTap, onPick){
     var done = names.filter(function(n){ return liveFollowed[n]; });
     if(done.length){
-      return why + '<span class="lr-plus on" role="img" aria-label="Following ' + escapeHtml(done[0]) + '">' + LR_CHECK + '</span>';
+      return '<button type="button" class="lr-plus on" onclick="' + onTap + '"'
+        + ' aria-pressed="true" aria-label="Following ' + escapeHtml(done[0]) + '. Unfollow">' + LR_CHECK + '</button>';
     }
-    if(livePicking === key){
+    return '<button type="button" class="lr-plus" onclick="' + (onPick || onTap) + '"'
+      + ' aria-pressed="false" aria-label="Follow ' + escapeHtml(names.join(" or ")) + '">' + LR_STAR + '</button>';
+  }
+  function liveFootHTML(key){
+    var t = liveItems[key] || {}, names = t.follow || [];
+    var why = '<span class="lr-why">' + escapeHtml(t.why || (t.popular ? "Popular" : "")) + '</span>';
+    if(!names.length) return why;
+    if(livePicking === key && !names.some(function(n){ return liveFollowed[n]; })){
       return '<span class="lr-pick">' + names.map(function(n, i){
         return '<button type="button" onclick="followFromRail(\'' + key + '\',' + i + ')"'
           + ' aria-label="Follow ' + escapeHtml(n) + '">' + escapeHtml(shortTeam(n)) + '</button>';
       }).join("") + '</span>';
     }
-    return why + '<button type="button" class="lr-plus" onclick="tapRailPlus(\'' + key + '\')"'
-      + ' aria-label="Follow ' + escapeHtml(names.join(" or ")) + '">' + LR_PLUS + '</button>';
+    return why + liveStarHTML(names, "unfollowFromRail('" + key + "')", "tapRailPlus('" + key + "')");
   }
   function redrawLiveFeet(){
     document.querySelectorAll("#liveRails [data-lr]").forEach(function(card){
       var foot = card.querySelector(".lr-foot");
       if(foot) foot.innerHTML = liveFootHTML(card.getAttribute("data-lr"));
     });
+    drawLiveSearch();
   }
   function tapRailPlus(key){
     // Following is kept on an account; a guest is offered one.
@@ -20768,20 +20821,179 @@
   function followFromRail(key, i){
     var name = ((liveItems[key] || {}).follow || [])[i];
     livePicking = "";
-    if(!name) return;
-    liveFollowed[name] = true;
+    if(name) setLiveFollow(name, true, "");
+  }
+  function unfollowFromRail(key){
+    if(!AUTH.authenticated){ openAuth("signup"); return; }
+    var done = ((liveItems[key] || {}).follow || []).filter(function(n){ return liveFollowed[n]; });
+    if(done.length) setLiveFollow(done[0], false, "");
+  }
+  // One favourite, on or off: drawn at once, sent once the five seconds to
+  // Undo have passed (`snack`'s `done`, §641), the same from a card or
+  // from the search.
+  function setLiveFollow(name, on, symbol){
+    if(!AUTH.authenticated){ openAuth("signup"); return; }
+    liveFollowed[name] = on;
     redrawLiveFeet();
-    var undo = function(){ delete liveFollowed[name]; redrawLiveFeet(); };
-    snack("Following " + name, {
+    var undo = function(){ liveFollowed[name] = !on; redrawLiveFeet(); };
+    snack((on ? "Following " : "Unfollowed ") + name, {
       label: "Undo", run: undo,
       done: function(){
-        return fetch("/api/follow", {
+        var body = { topic: name };
+        if(on && symbol) body.symbol = symbol;
+        return fetch(on ? "/api/follow" : "/api/follow/remove", {
           method: "POST", headers: {"Content-Type": "application/json"},
-          body: JSON.stringify({ topic: name })
-        }).then(function(r){ if(!r.ok) throw new Error(); })
-          .catch(function(){ undo(); toast("Could not follow " + name); });
+          body: JSON.stringify(body)
+        }).then(function(r){ if(!r.ok) throw new Error(); return r.json(); })
+          .then(function(d){
+            if(!on && d && d.following){
+              liveFollowed[name] = true; redrawLiveFeet();
+              toast(name + " is still followed through your interests");
+            }
+          })
+          .catch(function(){ undo(); toast("Could not " + (on ? "follow " : "unfollow ") + name); });
       }
     });
+  }
+
+  // **Swipe right out of a chat** (§730, the 12.01 packet: "Ability to swipe
+  // right out of chat"). A sideways drag to the right that starts anywhere
+  // on the conversation but the message box follows the finger, and past a
+  // third of the width (or flicked) goes back as the back arrow does; short
+  // of that it settles back. Up and down stays the conversation's scroll.
+  (function(){
+    var el = document.getElementById("screen-thread");
+    if(!el) return;
+    var x0 = 0, y0 = 0, t0 = 0, dx = 0, live = false, decided = false;
+    var still = function(){
+      try{ return window.matchMedia("(prefers-reduced-motion: reduce)").matches; }catch(e){ return false; }
+    };
+    el.addEventListener("touchstart", function(e){
+      if(e.touches.length !== 1 || !el.classList.contains("active")) return;
+      if(e.target.closest && e.target.closest("input, textarea, [contenteditable], .yf-chips")) return;
+      x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; t0 = Date.now();
+      dx = 0; live = true; decided = false;
+    }, { passive: true });
+    el.addEventListener("touchmove", function(e){
+      if(!live) return;
+      var mx = e.touches[0].clientX - x0, my = e.touches[0].clientY - y0;
+      if(!decided){
+        if(Math.abs(mx) < 10 && Math.abs(my) < 10) return;
+        decided = true;
+        if(mx <= 0 || Math.abs(mx) < Math.abs(my) * 1.5){ live = false; return; }
+      }
+      dx = Math.max(0, mx);
+      el.style.transition = "none";
+      if(!still()) el.style.transform = "translateX(" + dx + "px)";
+    }, { passive: true });
+    var end = function(){
+      if(!live) return;
+      live = false;
+      var fast = dx > 40 && dx / Math.max(1, Date.now() - t0) > 0.5;
+      var go = decided && (dx > el.clientWidth / 3 || fast);
+      el.style.transition = still() ? "none" : "transform 220ms cubic-bezier(.2,.7,.2,1)";
+      el.style.transform = go && !still() ? "translateX(100%)" : "";
+      var done = function(){ el.style.transition = ""; el.style.transform = ""; };
+      if(go){
+        setTimeout(function(){ done(); if(el.classList.contains("active")) goBack(); }, still() ? 0 : 200);
+      } else {
+        setTimeout(done, 240);
+      }
+    };
+    el.addEventListener("touchend", end);
+    el.addEventListener("touchcancel", end);
+  })();
+
+  // **Search teams / stock prices** (§730, the 12.01 packet: "a search
+  // button ... even with the word markets where someone can search for any
+  // stock price"; "a button even with the word sports where a person can
+  // search any team they want and favorite them"). Teams are the tree's
+  // seeded list, answered with no network; a stock is Tiingo's search with
+  // its price. Each row has the same star as a card.
+  var liveSearchKind = "teams", liveSearchRows = [], liveSearchReq = 0, liveSearchTimer = 0, liveSearchNote = "";
+  function openLiveSearch(kind){
+    liveSearchKind = kind === "stocks" ? "stocks" : "teams";
+    liveSearchRows = [];
+    liveSearchNote = "";
+    var box = document.getElementById("lsInput");
+    document.getElementById("lsTitle").textContent = liveSearchKind === "teams" ? "Search teams" : "Search stock prices";
+    box.placeholder = liveSearchKind === "teams" ? "Any NFL, NBA, MLB or NHL team" : "A company or ticker";
+    box.setAttribute("aria-label", box.placeholder);
+    box.value = "";
+    navigate("livesearch");
+    if(liveSearchKind === "teams") runLiveSearch();
+    else drawLiveSearch();
+    setTimeout(function(){ try{ box.focus(); }catch(e){} }, 60);
+  }
+  function onLiveSearchInput(){
+    clearTimeout(liveSearchTimer);
+    // Stocks ask Tiingo: only once typing pauses, never per letter.
+    liveSearchTimer = setTimeout(runLiveSearch, liveSearchKind === "teams" ? 0 : 350);
+  }
+  function runLiveSearch(){
+    var q = document.getElementById("lsInput").value.trim();
+    var req = ++liveSearchReq;
+    if(liveSearchKind === "stocks" && !q){ liveSearchRows = []; liveSearchNote = ""; drawLiveSearch(); return; }
+    var url = (liveSearchKind === "teams" ? "/api/teams/search" : "/api/markets/search") + "?q=" + encodeURIComponent(q);
+    if(liveSearchKind === "stocks"){ liveSearchNote = "Searching…"; drawLiveSearch(); }
+    fetch(withInterests(url))
+      .then(function(r){
+        return r.json().catch(function(){ return {}; }).then(function(d){
+          if(!r.ok) throw new Error((d && (d.error || d.detail)) || "Could not search right now.");
+          return d;
+        });
+      })
+      .then(function(d){
+        if(req !== liveSearchReq) return;
+        liveSearchRows = (liveSearchKind === "teams" ? d.teams : d.stocks) || [];
+        liveSearchRows.forEach(function(row){
+          var on = liveSearchKind === "teams" ? (row.following ? [row.name] : []) : (row.following || []);
+          on.forEach(function(n){ if(liveFollowed[n] === undefined) liveFollowed[n] = true; });
+        });
+        liveSearchNote = liveSearchRows.length ? "" : (q ? "Nothing found for “" + q + "”." : "");
+        drawLiveSearch();
+      })
+      .catch(function(e){
+        if(req !== liveSearchReq) return;
+        liveSearchRows = [];
+        liveSearchNote = (e && e.message) || "Could not search right now.";
+        drawLiveSearch();
+      });
+  }
+  function drawLiveSearch(){
+    var body = document.getElementById("lsBody");
+    if(!body) return;
+    var html = liveSearchRows.map(function(row, i){
+      var names = liveSearchKind === "teams" ? [row.name] : (row.follow || []);
+      var star = names.length ? liveStarHTML(names, "tapLiveSearchStar(" + i + ")") : "";
+      if(liveSearchKind === "teams"){
+        return '<div class="ls-row"><span class="sc-badge">' + teamBadge(row.name) + '</span>'
+          + '<span class="ls-main"><b>' + escapeHtml(row.name) + '</b>'
+          + (row.league ? '<i>' + escapeHtml(row.league) + '</i>' : '') + '</span>' + star + '</div>';
+      }
+      var priced = row.price !== null && row.price !== undefined;
+      var up = Number(row.change) >= 0;
+      return '<div class="ls-row"><span class="ls-sym">' + escapeHtml(row.symbol) + '</span>'
+        + '<span class="ls-main"><b>' + escapeHtml(row.name) + '</b>'
+        + (priced ? '<span class="qt-price"><b>' + Number(row.price).toFixed(2) + '</b>'
+          + (row.change !== null && row.change !== undefined
+            ? '<span class="qt-move ' + (up ? 'qt-up' : 'qt-down') + '">' + (up ? '▲' : '▼') + ' '
+              + Math.abs(Number(row.change)).toFixed(2) + '%</span>' : '') + '</span>'
+          : '<i>No price right now</i>') + '</span>' + star + '</div>';
+    }).join("");
+    if(liveSearchNote) html += '<p class="lr-empty ls-note">' + escapeHtml(liveSearchNote) + '</p>';
+    if(liveSearchKind === "stocks" && liveSearchRows.some(function(r){ return r.price !== null && r.price !== undefined; })){
+      html += '<div class="lr-credit ls-credit">Market data powered by Tiingo</div>';
+    }
+    body.innerHTML = html;
+  }
+  function tapLiveSearchStar(i){
+    var row = liveSearchRows[i];
+    if(!row) return;
+    var names = liveSearchKind === "teams" ? [row.name] : (row.follow || []);
+    var done = names.filter(function(n){ return liveFollowed[n]; });
+    if(done.length) setLiveFollow(done[0], false, "");
+    else if(names.length) setLiveFollow(names[0], true, liveSearchKind === "stocks" ? row.symbol : "");
   }
 
   // **"Follow this?"** (§696, the owner: "more easily add topics to what
@@ -20954,11 +21166,8 @@
           + seedActsHtml(t)
           + (tag ? '<span class="seed-tag">' + escapeHtml(tag) + '</span>' : '')
           + seedFriendsHtml(t)
-          // Already written, so it starts instantly and costs nothing to
-          // serve. The same marker the "view more" screen uses, and the same
-          // class - two spellings of "ready" is how one of them stops being
-          // styled without anybody noticing.
-          + (t.cached ? '<span class="sec-ready">ready</span>' : '')
+          // No "ready" marker (§730, the 12.01 packet: "Remove 'ready' from
+          // tiles" - a listener found one that still made them wait).
           + '</div>'
           + '<div class="seed-card-body">'
           + seedTitleHTML(t.title)
@@ -21249,11 +21458,9 @@
       arriving();
       return;
     }
-    // Says what the order means, because "ready first" is not guessable and
-    // is the reason this screen exists in the shape it does.
-    reason.textContent = d.ready
-      ? d.ready + " of these " + (d.ready === 1 ? "plays" : "play") + " instantly."
-      : "";
+    // No "N of these play instantly" (§730): it made the claim the tile's
+    // "ready" marker made, and that marker is gone.
+    reason.textContent = "";
     // Where the refresh has got to, when that is not obvious: back at the
     // top after dealing everything, or on the last of them.
     if(d.page_size && d.wrapped){
@@ -21274,7 +21481,6 @@
         + seedThumbOpen(t) + seedActsHtml(t)
         + (tag ? '<span class="seed-tag">' + escapeHtml(tag) + '</span>' : '')
         + seedFriendsHtml(t)
-        + (t.cached ? '<span class="sec-ready">ready</span>' : '')
         + '</div>'
         + '<div class="seed-card-body">'
         + seedTitleHTML(t.title)

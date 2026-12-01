@@ -71,6 +71,7 @@ import sqlite3
 import db as store_db
 import threading
 import time
+from datetime import datetime, timezone
 from dataclasses import dataclass, field, replace
 from typing import Iterable, Optional
 
@@ -4434,6 +4435,9 @@ def followed_quotes(interests: Iterable[str], now: Optional[float] = None,
 #: How many popular cards follow the listener's own on each of Explore's
 #: live rails (§726): a starting number, the deck's, not a measured one.
 POPULAR_PER_RAIL = 6
+#: How many prices Explore's Markets rail holds (12.01 packet: "there
+#: should be 20 ticker numbers that can be slid from left to right").
+MARKETS_RAIL_SIZE = 20
 
 
 def _name_key(name: str) -> str:
@@ -4497,6 +4501,7 @@ def score_rails(interests: Iterable[str], now: Optional[float] = None,
         teams = set()
     counts = {_name_key(k): int(v) for k, v in (team_followers or {}).items()}
 
+    own_teams = {_name_key(n) for n in followed_teams(interests)}
     # Sports: theirs.
     order = {"live": 0, "final": 1, "scheduled": 2}
     mine = score_cards(team_scores(interests, now, held), now)
@@ -4518,11 +4523,22 @@ def score_rails(interests: Iterable[str], now: Optional[float] = None,
     for crowd, d in popular[:POPULAR_PER_RAIL]:
         sports.append(dict(d, popular=True, why="Popular",
                            follow=_followable_teams(d["card"], teams)))
+    # Sports: later today (12.01 packet, the owner: "even if there are no
+    # live games, it should display games in major sports that are
+    # happening later in the day"). The held pool's games to come first -
+    # they play their story - then the sweep's own cards for the day.
+    shown = {_game_key(d.get("card") or {}) for d in sports}
+    sports.extend(_later_today(held, now, shown, teams, counts))
+    for d in sports:
+        names = _followable_teams(d.get("card") or {}, teams)
+        d["follow"] = names
+        d["following"] = [n for n in names if _name_key(n) in own_teams]
 
     # Markets: theirs, the biggest move first.
     own = followed_quotes(interests, now, held)
     own.sort(key=lambda q: -abs(float(q.get("change") or 0.0)))
-    markets = [dict(q, popular=False, why="", follow=[]) for q in own]
+    markets = [dict(q, popular=False, why="", follow=[q.get("name") or ""],
+                    following=[q.get("name") or ""]) for q in own]
     have = {q.get("symbol") for q in markets}
     # Already chosen, though its price has no card yet (the watcher has not
     # resolved its ticker): a mover, never a + to follow it twice.
@@ -4552,14 +4568,31 @@ def score_rails(interests: Iterable[str], now: Optional[float] = None,
                 continue
             movers.append((symbol, float(price), float(change), quote))
         movers.sort(key=lambda row: (-abs(row[2]), row[0]))
+        # Then the rest of what the sweep priced, so the rail holds
+        # `MARKETS_RAIL_SIZE` whatever moved (12.01 packet: "there should
+        # be 20 ticker numbers"): the same one request's prices, the
+        # biggest move first, said as the watchlist rather than a mover.
+        big = movers[:POPULAR_PER_RAIL]
+        rest = [row for row in movers[POPULAR_PER_RAIL:]]
+        for symbol, quote in list((held_quotes or {}).items()):
+            if symbol in have or any(symbol == row[0] for row in movers) \
+                    or not live_sources.usable_sweep(quote, now):
+                continue
+            data = quote.get("data") or {}
+            price, change = data.get("c"), data.get("dp")
+            if price in (None, 0) or change is None:
+                continue
+            rest.append((symbol, float(price), float(change), quote))
+        rest.sort(key=lambda row: (-abs(row[2]), row[0]))
+        room = max(0, MARKETS_RAIL_SIZE - len(markets) - len(big))
         market_tiles = [t for t in held if getattr(t, "domain", "") == stories.MARKETS]
-        for symbol, price, change, quote in movers[:POPULAR_PER_RAIL]:
+        for n, (symbol, price, change, quote) in enumerate(big + rest[:room]):
             label = names.get(symbol, symbol)
             # A company, not an index or a fund ("the S&P 500"), can be
             # followed; and a tap plays only a held story about it - a
             # company nobody follows has no question of its own to ask.
-            company = (not label.lower().startswith("the ")
-                       and _name_key(label) not in chosen)
+            company = not label.lower().startswith("the ")
+            mine = _name_key(label) in chosen
             words = FamiliarWords().naming((_name_key(label),)) if company else None
             tile = next((t for t in market_tiles
                          if words is not None and names_followed(t, words)), None)
@@ -4571,12 +4604,131 @@ def score_rails(interests: Iterable[str], now: Optional[float] = None,
                 "title": tile.title if tile else f"{label} stock today",
                 "query": tile.query if tile else "",
                 "tags": list(tile.tags) if tile else ["money", "markets"],
-                "popular": True, "why": "Big mover",
+                "popular": True,
+                "why": "Big mover" if n < len(big) else "Watchlist",
                 "follow": [label] if company else [],
+                "following": [label] if company and mine else [],
             })
     except Exception:  # noqa: BLE001 - a rail never takes the page away
         log.exception("could not read the sweep's prices for Explore")
-    return {"sports": sports, "markets": markets}
+    return {"sports": sports, "markets": markets[:max(MARKETS_RAIL_SIZE, len(own))]}
+
+
+#: The leagues whose games to come Explore's Sports rail shows when nothing
+#: is live (12.01 packet: "NFL, NBA, NHL, CFB, NCAAB, MLB"), in the order
+#: they take turns, with the short name the card's foot says.
+LATER_LEAGUES = (("nfl", "NFL"), ("nba", "NBA"), ("nhl", "NHL"),
+                 ("ncaaf", "CFB"), ("ncaab", "NCAAB"), ("mlb", "MLB"))
+#: How many games to come the rail shows, and how far ahead "later today"
+#: looks - a starting number, not a measured one.
+LATER_PER_RAIL = 12
+LATER_HOURS = 16.0
+
+
+def _game_key(card: dict) -> tuple:
+    return (_name_key(card.get("home")), _name_key(card.get("away")))
+
+
+def _later_today(held: list, now: float, shown: set, teams: set,
+                 counts: dict) -> list:
+    """Games in the major leagues that start in the next `LATER_HOURS`,
+    never one already on the rail: the held pool's (which play their
+    story), then the sweep's cards for the day (`balldontlie_scores.CARDS`,
+    read once a UTC day whoever is looking, §709), which play nothing - a
+    game nobody asked about has no story held. Taken in turn across the
+    leagues, the soonest first in each. Memory only."""
+    import balldontlie_scores
+    import live_facts
+
+    leagues = dict(LATER_LEAGUES)
+    by_league: dict = {key: [] for key in leagues}
+
+    def soon(at: Optional[float]) -> bool:
+        return at is not None and now - 60 <= at <= now + LATER_HOURS * 3600
+
+    for t in held or ():
+        if getattr(t, "domain", "") != stories.SPORTS:
+            continue
+        card = balldontlie_scores.score_card(getattr(t, "live_line", ""), t.title)
+        if not card or card.get("state") != "scheduled" or _game_key(card) in shown:
+            continue
+        league = _league_of(t)
+        at = _start_at(card.get("starts_utc"), now)
+        if not soon(at):
+            continue
+        d = t.as_dict()
+        d["card"] = card
+        shown.add(_game_key(card))
+        by_league.setdefault(league, []).append((at, d, league))
+    for key in leagues:
+        league = balldontlie_scores.LEAGUES.get(key)
+        days = balldontlie_scores.CARDS.get(key) or {}
+        if league is None:
+            continue
+        for _day, (_at, rows) in sorted(days.items()):
+            for row in rows or ():
+                status, line = balldontlie_scores.live_line(league, row)
+                if status != live_facts.SCHEDULED or not line:
+                    continue
+                home_t, away_t = balldontlie_scores.sides(row)
+                home = balldontlie_scores.team_said(home_t)
+                away = balldontlie_scores.team_said(away_t)
+                title = f"{home} vs {away}"
+                card = balldontlie_scores.score_card(line, title)
+                start = balldontlie_scores.start_of(row)
+                at = start.timestamp() if start else None
+                if not card or _game_key(card) in shown or not soon(at):
+                    continue
+                shown.add(_game_key(card))
+                by_league[key].append((at, {
+                    "id": "", "title": title, "live_line": line,
+                    "tags": ["sports"], "card": card}, key))
+    out: list = []
+    for key in by_league:
+        by_league[key].sort(key=lambda row: (row[0], -(
+            counts.get(_game_key(row[1]["card"])[0], 0)
+            + counts.get(_game_key(row[1]["card"])[1], 0))))
+    while len(out) < LATER_PER_RAIL and any(by_league.values()):
+        for key, _label in LATER_LEAGUES + tuple(
+                (k, "") for k in by_league if k not in leagues):
+            rows = by_league.get(key) or []
+            if rows and len(out) < LATER_PER_RAIL:
+                _at, d, league = rows.pop(0)
+                out.append(dict(d, popular=True,
+                                why="Later today" + (f" \u00b7 {leagues[league]}"
+                                                     if league in leagues else "")))
+    return out
+
+
+#: The words on a held game's tile that say its league (`Signals._signal`
+#: tags it with the league's spoken name).
+_LEAGUE_WORDS = (("ncaaf", ("college football", "ncaaf")),
+                 ("ncaab", ("college basketball", "ncaab")),
+                 ("nfl", ("nfl",)), ("nba", ("nba",)), ("nhl", ("nhl",)),
+                 ("mlb", ("mlb",)))
+
+
+def _league_of(tile) -> str:
+    """Which of `LATER_LEAGUES` a held game is in, "" when its tile does
+    not say."""
+    said = " ".join(str(w).lower() for w in (getattr(tile, "tags", ()) or ()))
+    for key, words in _LEAGUE_WORDS:
+        if any(w in said for w in words):
+            return key
+    return ""
+
+
+def _start_at(starts_utc: str, now: float) -> Optional[float]:
+    """A card's "HH:MM" UTC as a time: today's, or tomorrow's when today's
+    has passed by more than a few hours (an evening game in the Americas
+    starts after UTC midnight)."""
+    found = re.fullmatch(r"(\d{2}):(\d{2})", str(starts_utc or ""))
+    if not found:
+        return None
+    day = datetime.fromtimestamp(now, tz=timezone.utc).replace(
+        hour=int(found.group(1)), minute=int(found.group(2)), second=0, microsecond=0)
+    at = day.timestamp()
+    return at + 86400 if at < now - 6 * 3600 else at
 
 
 def lead_with_interests(picks: list, own: list, familiar, damp: dict,

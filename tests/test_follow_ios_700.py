@@ -53,7 +53,9 @@ def test_the_five_routes_are_called_with_the_servers_methods():
     assert 'get("api/v1/follow/tree", [], as: FollowTree.self)' in api
     assert 'send("POST", "api/v1/follow/preview", body: body' in api
     assert 'get("api/v1/follow/suggest", [' in api
-    assert 'send("POST", "api/v1/follow", body: ["topic": topic], as: FollowTopicAnswer.self)' in api
+    # §730: a stock search's ticker may ride along.
+    assert 'send("POST", "api/v1/follow", body: body, as: FollowTopicAnswer.self)' in api
+    assert 'var body: [String: Any] = ["topic": topic]' in api
     assert 'send("POST", "api/v1/follow/mix", as: FollowMixAnswer.self)' in api
     served = {(m, r.path) for r in appmod.app.routes for m in (getattr(r, "methods", None) or ())}
     for method, path in ROUTES:

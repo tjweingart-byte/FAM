@@ -54,6 +54,8 @@ struct ChatScreen: View {
     /// `#threadInput`), made once the screen has the app's speller.
     @State private var corrector: LiveCorrector?
     @FocusState private var typing: Bool
+    /// How far a swipe right has carried the conversation (§730).
+    @State private var swipeX: CGFloat = 0
 
     /// The conversation as kept in memory (`SocialModel.chat(for:)`).
     init(chat: ChatModel) {
@@ -78,6 +80,8 @@ struct ChatScreen: View {
         .background(FAMColor.background)
         .safeAreaInset(edge: .bottom, spacing: 0) { composer }
         .toolbar(.hidden, for: .navigationBar)
+        .offset(x: swipeX)
+        .simultaneousGesture(swipeOut)
         // Polls only while on screen (`THREAD_POLL_MS`): leaving the tab
         // stops it, coming back starts it again.
         .task(id: live) {
@@ -93,6 +97,40 @@ struct ChatScreen: View {
             }
         }
         .onDisappear { if social.chatOnScreen == who.with { social.chatOnScreen = nil } }
+    }
+
+    /// **Swipe right out of the chat** (§730, the 12.01 packet: "Ability to
+    /// swipe right out of chat"): a sideways drag to the right follows the
+    /// finger and, past a third of the screen or flicked, goes back as the
+    /// back arrow does (`social.back()`, which closes a cover too); short
+    /// of that it settles. On the Messages tab the first 28 points are left
+    /// to iOS's own edge swipe (`EdgeSwipeBack`) so one swipe is never two
+    /// backs; in a cover, where iOS has none, it starts anywhere.
+    private var swipeOut: some Gesture {
+        DragGesture(minimumDistance: 18, coordinateSpace: .global)
+            .onChanged { value in
+                let dx = value.translation.width, dy = value.translation.height
+                guard value.startLocation.x > (inCover ? 0 : 28),
+                      dx > 0, abs(dx) > abs(dy) * 1.5 else { return }
+                if !reduceMotion { swipeX = dx }
+            }
+            .onEnded { value in
+                let dx = value.translation.width, dy = value.translation.height
+                let width = UIScreen.main.bounds.width
+                let flicked = value.predictedEndTranslation.width > width * 0.5
+                let go = value.startLocation.x > (inCover ? 0 : 28) && dx > 0
+                    && abs(dx) > abs(dy) * 1.5 && (dx > width / 3 || flicked)
+                if go {
+                    typing = false
+                    withAnimation(reduceMotion ? nil : Motion.easeOut(0.2)) { swipeX = reduceMotion ? 0 : width }
+                    DispatchQueue.main.asyncAfter(deadline: .now() + (reduceMotion ? 0 : 0.18)) {
+                        social.back()
+                        swipeX = 0
+                    }
+                } else {
+                    withAnimation(reduceMotion ? nil : Motion.easeOut(0.22)) { swipeX = 0 }
+                }
+            }
     }
 
     /// The ⋯ sheets, the report and block, Go Deeper and the confirmations.

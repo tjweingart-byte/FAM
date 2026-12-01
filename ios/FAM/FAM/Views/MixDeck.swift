@@ -138,18 +138,8 @@ struct MixDeckCard: View {
         let radius: CGFloat = photo ? 6 : 10
         return MixPicture(source: t.picture)
             .background(FAMColor.surface2)
-            .overlay(alignment: .topLeading) {
-                if index == 0 && t.ready && !photo {
-                    Text("READY")
-                        .font(FAMFont.mono(7))
-                        .tracking(0.56)
-                        .foregroundStyle(FAMColor.ink)
-                        .padding(.horizontal, 5)
-                        .padding(.vertical, 2)
-                        .background(FAMColor.copper, in: Capsule())
-                        .padding(5)
-                }
-            }
+            // No "READY" marker (§730, the 12.01 packet: "Remove 'ready'
+            // from tiles").
             .overlay(alignment: .bottomLeading) {
                 if !t.label.isEmpty && !photo {
                     Text(t.label)

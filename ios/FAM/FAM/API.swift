@@ -969,9 +969,12 @@ struct ExploreLiveItem<Body: Decodable>: Decodable {
     let popular: Bool
     let why: String
     let follow: [String]
+    /// Which of `follow` the listener already follows (§730): the star is
+    /// a check for these, and pressed again it unfollows.
+    let following: [String]
 
     private enum Extra: String, CodingKey {
-        case popular, why, follow
+        case popular, why, follow, following
     }
 
     init(from decoder: Decoder) throws {
@@ -980,6 +983,72 @@ struct ExploreLiveItem<Body: Decodable>: Decodable {
         popular = (try? c.decodeIfPresent(Bool.self, forKey: .popular)) ?? false
         why = (try? c.decodeIfPresent(String.self, forKey: .why)) ?? ""
         follow = (try? c.decodeIfPresent([String].self, forKey: .follow)) ?? []
+        following = (try? c.decodeIfPresent([String].self, forKey: .following)) ?? []
+    }
+}
+
+/// One row of the team search beside the Sports rail (§730,
+/// `/api/teams/search`): a seeded major-league team, its league, and
+/// whether the listener follows it.
+struct TeamSearchRow: Decodable, Hashable {
+    let name: String
+    let league: String
+    let following: Bool
+
+    enum CodingKeys: String, CodingKey { case name, league, following }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        name = (try? c.decodeIfPresent(String.self, forKey: .name)) ?? ""
+        league = (try? c.decodeIfPresent(String.self, forKey: .league)) ?? ""
+        following = (try? c.decodeIfPresent(Bool.self, forKey: .following)) ?? false
+    }
+}
+
+struct TeamSearchPage: Decodable {
+    let teams: [TeamSearchRow]
+
+    enum CodingKeys: String, CodingKey { case teams }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        teams = (try? c.decodeIfPresent([TeamSearchRow].self, forKey: .teams)) ?? []
+    }
+}
+
+/// One row of the stock search beside the Markets rail (§730,
+/// `/api/markets/search`): the listing, its price and move when one
+/// stands (`nil` otherwise - never a made-up figure), and what its star
+/// may follow.
+struct StockSearchRow: Decodable, Hashable {
+    let symbol: String
+    let name: String
+    let price: Double?
+    let change: Double?
+    let follow: [String]
+    let following: [String]
+
+    enum CodingKeys: String, CodingKey { case symbol, name, price, change, follow, following }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        symbol = (try? c.decodeIfPresent(String.self, forKey: .symbol)) ?? ""
+        name = (try? c.decodeIfPresent(String.self, forKey: .name)) ?? ""
+        price = try? c.decodeIfPresent(Double.self, forKey: .price)
+        change = try? c.decodeIfPresent(Double.self, forKey: .change)
+        follow = (try? c.decodeIfPresent([String].self, forKey: .follow)) ?? []
+        following = (try? c.decodeIfPresent([String].self, forKey: .following)) ?? []
+    }
+}
+
+struct StockSearchPage: Decodable {
+    let stocks: [StockSearchRow]
+
+    enum CodingKeys: String, CodingKey { case stocks }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        stocks = (try? c.decodeIfPresent([StockSearchRow].self, forKey: .stocks)) ?? []
     }
 }
 
@@ -4070,8 +4139,29 @@ extension FAMAPI {
 
     /// Follow one more topic (`POST /api/follow`). `following` false means
     /// the list is full and nothing was kept.
-    func followTopic(_ topic: String) async throws -> FollowTopicAnswer {
-        try await send("POST", "api/v1/follow", body: ["topic": topic], as: FollowTopicAnswer.self)
+    func followTopic(_ topic: String, symbol: String = "") async throws -> FollowTopicAnswer {
+        var body: [String: Any] = ["topic": topic]
+        if !symbol.isEmpty { body["symbol"] = symbol }
+        return try await send("POST", "api/v1/follow", body: body, as: FollowTopicAnswer.self)
+    }
+
+    /// Stop following one topic (`/api/follow/remove`, §730): a lit star
+    /// pressed again. `following` true means it is still followed through
+    /// a wider choice ("Boston sports").
+    func unfollowTopic(_ topic: String) async throws -> FollowTopicAnswer {
+        try await send("POST", "api/v1/follow/remove", body: ["topic": topic], as: FollowTopicAnswer.self)
+    }
+
+    /// The team search beside the Sports rail (`/api/teams/search`, §730):
+    /// the tree's seeded teams, no network behind it.
+    func teamsSearch(_ q: String) async throws -> TeamSearchPage {
+        try await get("api/v1/teams/search", [URLQueryItem(name: "q", value: q)], as: TeamSearchPage.self)
+    }
+
+    /// The stock search beside the Markets rail (`/api/markets/search`,
+    /// §730): Tiingo's listings with their prices.
+    func marketsSearch(_ q: String) async throws -> StockSearchPage {
+        try await get("api/v1/markets/search", [URLQueryItem(name: "q", value: q)], as: StockSearchPage.self)
     }
 
     /// Explore's live rails (`loadLiveRails`, §726): Sports above Markets,

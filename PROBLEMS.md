@@ -44050,3 +44050,87 @@ or are cancelled; cancelling them was refused to this session. They are on
 the branches `sleepy-heisenberg-iyqw36` (2), `eager-faraday-kf8sxj` (2),
 `great-curie-rnuky9` (2), `exciting-hypatia-0q2wjs` (2) and
 `elegant-tesla-c3m83g` (2).
+
+## 730. The 12.01 packet: no "ready" on tiles, swipe out of a chat, twenty prices, games later today, a star that stays, and a search beside each rail (2026-12-01)
+
+The owner sent a two-page PDF of iPhone screenshots with five changes. A
+friend's message in one of them says why the first matters: "when the
+episode says ready, it should be actually ready ... either don't have the
+ready or have smaller lag time".
+
+1. **"Remove 'ready' from tiles."** Gone from every tile on both clients:
+   the web's `sec-ready` (the rails and View more) and its CSS, iOS's
+   `TileCard` marker and the `READY` on a playlist's cover (`MixDeck`). View
+   more's "N of these play instantly." made the same claim and went with
+   it (web and iOS). `cached` is still sent and still orders View more
+   (`ready_first`); only the word is gone.
+2. **"Ability to swipe right out of chat."** iOS hides the navigation bar
+   on a conversation, and a chat opened in a cover (a vibe reply, a share)
+   is the root of its own stack, so neither had a working swipe back.
+   `ChatScreen` now has a sideways drag (`swipeOut`): it follows the finger
+   and, past a third of the width or flicked, calls `social.back()` - which
+   closes a cover too. On the Messages tab the first 28 points are left to
+   iOS's own edge swipe (`EdgeSwipeBack`) so one swipe is never two backs.
+   The web had no swipe back anywhere; `#screen-thread` now has the same
+   drag (touch only, not from the message box), going back as the arrow
+   does. Reduced motion: no follow, the back still happens.
+3. **Markets: "there should be 20 ticker numbers that can be slid from left
+   to right, and a search button ... where someone can search for any stock
+   price."** `topics.score_rails` fills the Markets rail to
+   `MARKETS_RAIL_SIZE` (20): theirs, then up to six big movers ("Big
+   mover"), then the rest of the sweep's fresh prices, biggest move first,
+   footed "Watchlist". The sweep's `WATCHLIST` grows from 12 symbols to 24
+   (twelve companies added) so twenty exist - still one Tiingo request every
+   two hours. Beside the heading, a search (`GET /api/markets/search`):
+   Tiingo's own search for the listing (US stocks and funds, never a guessed
+   ticker, §88), then the rows' prices in one IEX request, or the sweep's
+   when it stands. **This is the one new request a listener's action makes:**
+   it is asked only when somebody types (350 ms after typing pauses),, kept a day per query and a minute per price, and capped
+   at `MARKET_SEARCH_DAILY` (2,000) requests a UTC day whatever the plan.
+   Without Tiingo it says "Stock prices aren't available right now."
+4. **"The save button in the bottom right of the tile should not go away
+   when it is selected ... changed from a plus to a star."** Read as the
+   live rails' + (the screenshot's tiles are the Markets and Sports cards;
+   "the team or stock"). Every card that can be followed - theirs as well
+   as popular ones - now has a foot with a copper star in its bottom right;
+   once followed it is the filled check, which stays, and pressed again it
+   unfollows. Both directions go through the same five-second Undo line
+   (`setLiveFollow` on the web, `followFromLiveRail` /
+   `unfollowFromLiveRail` on iOS). `POST /api/follow/remove` is new: it
+   drops every chosen topic naming the same thing and says `following`
+   true when the team is still followed through a wider choice ("Boston
+   sports"), which both clients say aloud. Each card carries `following`,
+   so the stars start from the server's truth on every read. A followed
+   card still moves into their own cards only on the next read.
+5. **Sports: "even if there are no live games, it should display games in
+   major sports that are happening later in the day (NFL, NBA, NHL, CFB,
+   NCAAB, MLB). There should also be a button ... where a person can search
+   any team they want and favorite them."** After the live games, up to
+   `LATER_PER_RAIL` (12) games starting within `LATER_HOURS` (16), taken in
+   turn across those six leagues, soonest first: the held pool's games to
+   come (which play their story), then the sweep's own day cards
+   (`balldontlie_scores.CARDS`, read once a UTC day whoever is looking,
+   §709), which play nothing. Footed "Later today · NBA". Beside the
+   heading, a team search (`GET /api/teams/search`) over the tree's seeded
+   NFL, NBA, MLB and NHL teams (`category_seed.all_teams`) - no network, no
+   model - each row with the star. College teams are not seeded, so they
+   appear on the rail but cannot be starred (`rule:no-dead-controls`).
+
+Both headings are now always drawn, with a line in place of an empty row
+("No games on today's card yet.", "No prices right now."), so the searches
+are always reachable; §726's "neither rail draws when it holds nothing" is
+reversed for that reason. A stock starred from the search sends its ticker
+with the follow, kept as the watcher's listing (§714) so its price joins
+their own cards without waiting a pass.
+
+**Tests.** `tests/test_explore_730.py` (new); §726's and build 14's tests
+updated where they pinned the +, the hidden empty rail and "never a game to
+come".
+
+**Not verified.** No real Tiingo or BALLDONTLIE data was read: the search
+and the day cards were exercised with fixtures. Tiingo's search ranking for
+a typed company name is unseen. The iOS code was written without a
+compiler and has never run on a phone; the chat swipe's feel against the
+system edge swipe on the Messages tab is untested. Whether "the save
+button" meant the rails' + (built) or the Explore cards' "Add to playlist"
+is the owner's to confirm.
