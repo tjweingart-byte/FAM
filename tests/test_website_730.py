@@ -3,7 +3,7 @@
 The homepage's playable episodes: `WEBSITE_EPISODES` names shares by link,
 id or title; a title is shared once under the website's name and is the
 same link after that; the endpoint is open past the waitlist and its audio
-is a shared episode's. Then the page: the the cards, the sheet that is
+is a shared episode's. Then the page: the row of three, the sheet that is
 the link, and the smaller fixes - the arrow without its white outline, no
 gold dot on a wide page, searchFAM's round mark.
 """
@@ -142,13 +142,16 @@ def test_the_endpoint_is_open_past_the_waitlist_and_its_audio_is_a_shared_episod
 
 # --- the page ----------------------------------------------------------------
 
-def test_the_owners_pick_alone_with_taller_centred_pictures_and_the_sheet_is_the_link():
-    # Option 1, cards, chosen of three (12.1); the other two are gone.
-    for gone in ("hm-v-", "HOME_HEROES", "?hero=", "hm-v-texts", "hm-v-row"):
+def test_the_owners_pick_a_row_of_three_with_taller_centred_pictures_and_the_sheet_is_the_link():
+    # Option 3, the row, chosen of three (12.1); the other two are gone.
+    for gone in ("hm-v-", "HOME_HERO", "?hero=", "hm-ep-chip"):
         assert gone not in PAGE
-    pic = re.search(r"  \.hm-ep-pic\{[^}]*\}", PAGE).group(0)
-    assert "aspect-ratio:1;" in pic
-    assert "object-position:50% 50%" in re.search(r"  \.hm-ep img\{[^}]*\}", PAGE).group(0)
+    assert ".hm-hero.hm-live .hm-eps{ display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:16px; }" in PAGE
+    # Taller than wide, and centred on the picture's middle.
+    pic = re.findall(r"  \.hm-ep-pic\{[^}]*\}", PAGE)[-1]
+    w, h = (int(x) for x in re.search(r"width:(\d+)px; height:(\d+)px", pic).groups())
+    assert h > w
+    assert "object-position:50% 50%" in PAGE
     sheet = PAGE.split("var episodeSheet", 1)[1].split("return { open: open };", 1)[0]
     # The address becomes the /s/<id> link while it plays, and goes back.
     assert "history.pushState({ hmEp: ep.id }, \"\", ep.path)" in sheet

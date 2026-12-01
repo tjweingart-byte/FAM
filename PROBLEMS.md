@@ -44086,11 +44086,16 @@ none do, the collage stands as it was.
 across; each as the texted link looks in Messages; the headline centred
 over a row of three. The slideshow of the three is an artifact for the
 owner, photographed from this page with the owner's own card screenshots
-standing in for the episodes' pictures. **The owner chose the cards** ("Go
-with option 1 and center the thumbnail pictures more. Also, make them a
-little taller"): the other two and `?hero=` are deleted; the pictures are
-square (were 4:3), centred (`object-position:50% 50%`), and the play button
-sits in the picture's corner, where the taller picture no longer clips it.
+standing in for the episodes' pictures. **The owner chose the row** ("Go
+with option 3 and center the thumbnail pictures more. Also, make them a
+little taller"): once episodes are drawn the hero is the headline centred
+over three rows, each a picture, the title, the length and a play button;
+the pictures are taller than wide (100x128, 84x108 on a phone; were
+square) and centred (`object-position:50% 50%`). The other two and
+`?hero=` are deleted, and with them the card's category chip. (A commit in
+between, 3f61981, had chosen the cards on a quoted "option 1" that is not in
+this conversation; the owner's message here says option 3, and this
+replaces it.)
 
 **2. "There's this weird white line around the arrow. Remove it."** It was a
 halo line drawn under the arrow (`hm-arrow-halo`). Gone, and the arrow is
@@ -44121,7 +44126,7 @@ YouTube; the swap is the `data-yt` id and the frame's shape (it is wide,
 **Tests.** `tests/test_website_730.py`; `test_waitlist`'s card wording.
 
 **Verified:** the page served here and photographed at 1280 and 390 wide in
-all three layouts, then the cards alone, with stand-in episodes, no script errors; a tap opened
+all three layouts, then the row alone, with stand-in episodes, no script errors; a tap opened
 the sheet at `/s/<id>` and X brought the address back. **Not verified:** a
 real episode playing through the sheet (no kept episodes or voice here);
 which kept episodes the three default titles find in production (a title
