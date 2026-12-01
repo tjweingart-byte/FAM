@@ -77,7 +77,7 @@ def _follow_tree() -> dict:
 
 #: The follow endpoints both preview builds answer in the page (§696). The
 #: preview row mirrors `topics.follow_preview`: what is held about the chosen
-#: subjects, and since §719 no composed "What's New This Week" tile - a
+#: subjects, and since §720 no composed "What's New This Week" tile - a
 #: fixture holds no stories, so the row says so. The server's are the real ones.
 FOLLOW_JS = """
     if (path === "/api/follow/preview" && method === "POST") {

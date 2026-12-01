@@ -131,7 +131,7 @@ def made(log, interests, **more):
 
 def test_a_heard_event_leaves_the_subject_its_standing_tile(on, monkeypatch,
                                                             tmp_path):
-    # The composed tile, behind the switch §719 turned off.
+    # The composed tile, behind the switch §720 turned off.
     monkeypatch.setattr(T, "INTEREST_TILES_ON_RAIL", True)
     model(monkeypatch, verdicts=[yes()])
     headlines(FIRED)

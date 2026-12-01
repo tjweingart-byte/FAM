@@ -2174,7 +2174,7 @@ class Settings:
         default_factory=lambda: os.environ.get("APP_STORE_URL", "").strip())
     # The iPhone beta's public TestFlight link (https://testflight.apple.com
     # /join/...), which the "you're off the waitlist" email carries with the
-    # steps to install it (§719, `waitlist_notify.beta_steps`). Unset, the
+    # steps to install it (§720, `waitlist_notify.beta_steps`). Unset, the
     # email says nothing about an iPhone app - the rule `app_store_url` keeps.
     testflight_url: str = field(
         default_factory=lambda: os.environ.get("TESTFLIGHT_URL", "").strip())

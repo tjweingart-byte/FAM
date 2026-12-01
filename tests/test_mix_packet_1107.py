@@ -240,7 +240,7 @@ def test_an_invite_needs_an_account(other):
 
 def test_the_invite_link_lands_in_the_app(client):
     r = client.get("/j/abc123", follow_redirects=False)
-    assert r.status_code == 302 and r.headers["location"] == "/?join=abc123"
+    assert r.status_code == 302 and r.headers["location"] == "/app?join=abc123"
 
 
 def test_a_copy_carries_nobodys_name(tmp_path):

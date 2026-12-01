@@ -285,7 +285,7 @@ def live_line(league: League, row: dict, teams: Optional[dict] = None) -> tuple:
 
 def score_card(line: str, title: str = "") -> dict:
     """A score strip's card, read back off `live_line` - the one format that
-    function writes (§719, the owner 11.29: "Can we display live scores?",
+    function writes (§720, the owner 11.29: "Can we display live scores?",
     with Google's score cards). `{state, home, away, home_score,
     away_score, detail, starts_utc}`; {} for anything it did not write.
     A scheduled line names no teams, so they come from a "Home vs Away"

@@ -1243,7 +1243,7 @@ FOLLOWED_NAME_AFFINITY = INTEREST_WEIGHT
 INTEREST_TILE_PREFIX = "int-"
 
 #: Whether the composed "X: What's New This Week" tiles stand on Made for
-#: you and its View more. **Off** (§719, the owner 11.29: "This is NOT the
+#: you and its View more. **Off** (§720, the owner 11.29: "This is NOT the
 #: solution to displaying the topics people are interested in ... This
 #: should not be the way to do it on 'made for you' or 'myFAM playlists'").
 #: A chosen subject reaches the rail as real things about it - the watcher's
@@ -3894,7 +3894,7 @@ def interest_topics(interests: Iterable[str]) -> list:
 def follow_preview(interests: Iterable[str], now: Optional[float] = None,
                    limit: int = 0) -> list:
     """The Made for you tiles these choices would lead with (§696), now that
-    the composed "What's New This Week" tiles are off the rail (§719): the
+    the composed "What's New This Week" tiles are off the rail (§720): the
     watcher's events for the chosen subjects, then live stories that say a
     chosen name - what the rail itself leads with. Never a mock-up: with
     nothing held about them it is empty, and the step says so."""
@@ -4159,16 +4159,17 @@ def team_scores(interests: Iterable[str], now: Optional[float] = None,
 
 
 #: How old a live game's score may be and still be drawn on its card
-#: (§719). The sweep reads a followed game every 15 minutes (§709); two
+#: (§720). The sweep reads a followed game every 15 minutes (§709); two
 #: missed sweeps and the card says "Live" without a score rather than an
 #: old one. Its time is always printed beside it.
 SCORE_CARD_MAX_AGE = 1800.0
 
 
 def score_cards(games: list, now: Optional[float] = None) -> list:
-    """`team_scores`' tiles as the strip draws them (§719): each tile's
+    """`team_scores`' tiles as the strip draws them (§720): each tile's
     dict with a `card` read back off its `live_line`
-    (`balldontlie_scores.score_card`) and `card_as_of`. A live score older
+    (`balldontlie_scores.score_card`); the tile's own `live_as_of` says when
+    the score was read. A live score older
     than `SCORE_CARD_MAX_AGE` is withheld, never shown as current."""
     import balldontlie_scores
 
@@ -4187,7 +4188,7 @@ def score_cards(games: list, now: Optional[float] = None) -> list:
 
 
 #: The id a followed company's price card carries when no story about it is
-#: held (§719); `app._served_tile_query` answers it from the listener's own
+#: held (§720); `app._served_tile_query` answers it from the listener's own
 #: chosen subjects, so a made-up id buys nothing.
 QUOTE_TILE_PREFIX = "quote-"
 
@@ -4200,7 +4201,7 @@ def quote_query(label: str) -> str:
 def followed_quotes(interests: Iterable[str], now: Optional[float] = None,
                     held: Optional[list] = None) -> list:
     """The followed companies' prices, for the strip beside the scores
-    (§719, the owner 11.29: "Along with scores can we display stocks that
+    (§720, the owner 11.29: "Along with scores can we display stocks that
     they choose to follow? And then if they click on the score of stock,
     then it goes into an episode about it").
 
@@ -6365,7 +6366,7 @@ def build_feed(store: EventStore, user_id: str, now: Optional[float] = None,
                            if user_id else {}),
             # The followed teams' held games, for the strip above the rails.
             "teams": score_cards(team_scores(interests, now, held_all), now),
-            # The followed companies' prices beside them (§719).
+            # The followed companies' prices beside them (§720).
             "quotes": followed_quotes(interests, now, held_all),
             "live_stories": len(live),
             "taste_source": "startup" if cold else "taste",

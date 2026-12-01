@@ -14,7 +14,7 @@ month.
 * **Never lost:** a send that fails (or a server with no mail or texting set
   up yet) is retried on the outbox's delays and stays counted on /admin.
 * **Nothing about the account but its own name** goes in a message.
-* **The iPhone beta** (§719, the owner 11.29: "change the 'you're off the
+* **The iPhone beta** (§720, the owner 11.29: "change the 'you're off the
   waitlist' email to include the instructions and link to beta test
   TestFlight"): with `TESTFLIGHT_URL` set, the email says how to install
   TestFlight and join the beta, step by step, with the public link. Unset,
@@ -56,7 +56,7 @@ def _when(starts: float) -> str:
 
 
 def beta_steps(testflight: str, can_sign_in: bool = True) -> str:
-    """How to get the iPhone beta, or "" with no TestFlight link (§719)."""
+    """How to get the iPhone beta, or "" with no TestFlight link (§720)."""
     if not testflight:
         return ""
     sign_in = ("Open FAM and sign in the way you joined."

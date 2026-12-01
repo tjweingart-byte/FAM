@@ -110,7 +110,7 @@ def test_every_boston_game_is_on_the_rail(log):
 
 
 def test_with_no_game_on_the_first_open_is_still_theirs(log, monkeypatch):
-    # The composed tile, behind the switch §719 turned off.
+    # The composed tile, behind the switch §720 turned off.
     monkeypatch.setattr(T, "INTEREST_TILES_ON_RAIL", True)
     feed, titles = rail(log, ("Boston sports",))
     assert feed["taste_source"] == "taste"
@@ -124,7 +124,7 @@ def test_with_no_game_on_the_first_open_is_still_theirs(log, monkeypatch):
 @pytest.mark.parametrize("typed", ["Taylor Swift", "Tesla", "Bitcoin",
                                    "Arsenal", "China", "running"])
 def test_an_interest_the_vocabulary_cannot_place_still_counts(log, typed, monkeypatch):
-    # The composed tile, behind the switch §719 turned off.
+    # The composed tile, behind the switch §720 turned off.
     monkeypatch.setattr(T, "INTEREST_TILES_ON_RAIL", True)
     feed, titles = rail(log, (typed,))
     assert feed["taste_source"] == "taste"
@@ -183,7 +183,7 @@ def test_one_followed_name_is_capped(log):
 
 
 def test_once_they_listen_half_the_rail_is_the_rankings(log, monkeypatch):
-    # The composed tile, behind the switch §719 turned off.
+    # The composed tile, behind the switch §720 turned off.
     monkeypatch.setattr(T, "INTEREST_TILES_ON_RAIL", True)
     now = time.time()
     tags = T.tags_for_text("how are chips made")
@@ -196,7 +196,7 @@ def test_once_they_listen_half_the_rail_is_the_rankings(log, monkeypatch):
 
 
 def test_view_more_leads_with_every_chosen_subject(log, monkeypatch):
-    # The composed tile, behind the switch §719 turned off.
+    # The composed tile, behind the switch §720 turned off.
     monkeypatch.setattr(T, "INTEREST_TILES_ON_RAIL", True)
     section = T.build_section(log, "me", "from_history", has_account=True,
                               country="US", interests=("Boston sports",))
@@ -204,7 +204,7 @@ def test_view_more_leads_with_every_chosen_subject(log, monkeypatch):
     assert all("What's New This Week" in t for t in titles[:4])
 
 
-# --- §719: the composed tile is off the rail --------------------------------
+# --- §720: the composed tile is off the rail --------------------------------
 
 def test_no_whats_new_this_week_tile_reaches_made_for_you(log):
     """The owner, 11.29: "This is NOT the solution to displaying the topics

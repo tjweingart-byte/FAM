@@ -208,7 +208,7 @@ def main() -> int:
             for word in ("limit", "up to six", "at most"):
                 assert word not in body.lower(), f"the page still mentions a cap: {word!r}"
             # And the Made for you row is asked as they choose (§696): what
-            # is held about them, no composed tile (§719) - the fixture
+            # is held about them, no composed tile (§720) - the fixture
             # holds no stories, so it says so.
             page.wait_for_selector("#followPreview .fw-preview-note", timeout=5000)
             assert not page.query_selector("#followPreview .fw-tile"), \
@@ -5302,7 +5302,7 @@ def main() -> int:
                 "a followed topic's card does not say why it is there"
             strip = page.text_content("#myfamFeed .team-strip") or ""
             assert "Boston Celtics vs New York Knicks" in strip and "102" in strip, strip
-            # §719: a game as a score card, and a followed company's price.
+            # §720: a game as a score card, and a followed company's price.
             page.evaluate("""
                 myFamTeams = [{ id: 'st-game2', title: 'Boston Celtics vs New York Knicks',
                                 query: 'celtics knicks', tags: ['sports'],

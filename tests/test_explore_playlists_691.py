@@ -92,7 +92,7 @@ def test_a_row_carries_its_one_line(client):
     _put("k2", "nfl trade deadline", "The trade deadline", category="nfl")
     rows = {e["title"]: e for e in _episodes(client, "all")["episodes"]}
     assert rows["The Fed holds"]["hook"] == "Twelve people, one decision."
-    # §719: no summary, so the episode's own first sentence ("Some don't
+    # §720: no summary, so the episode's own first sentence ("Some don't
     # have any descriptions", the owner 11.29).
     assert rows["The trade deadline"]["hook"] == "A sentence."
 

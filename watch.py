@@ -991,7 +991,7 @@ async def resolve_listings(specs: list, followers: dict, now: float) -> int:
 def symbol_for(name: str) -> str:
     """The ticker the watcher resolved for one followed subject (§714), ""
     when it has none or it was never looked up. Read for the price card
-    beside the scores (§719, `topics.followed_quotes`). Never raises."""
+    beside the scores (§720, `topics.followed_quotes`). Never raises."""
     try:
         if not enabled():
             return ""

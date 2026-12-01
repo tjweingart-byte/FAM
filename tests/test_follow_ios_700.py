@@ -307,7 +307,7 @@ def test_your_teams_is_above_the_rails_with_each_score_line_and_nothing_when_emp
     assert "model.teams.filter { !$0.title.isEmpty }" in strip
     assert "if !game.liveLine.isEmpty {" in strip and "Text(game.liveLine)" in strip
     assert "model.play(game)" in strip
-    # The web's heading says stocks too when it holds prices (§719); the
+    # The web's heading says stocks too when it holds prices (§720); the
     # iPhone's strip has games alone until its build draws `quotes`.
     assert '<div class="team-strip-h">\' + head + \'</div>' in HTML
     assert 'games.length ? "Your teams" : "Your stocks"' in HTML
