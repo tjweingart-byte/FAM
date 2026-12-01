@@ -4352,6 +4352,9 @@ def score_rails(interests: Iterable[str], now: Optional[float] = None,
     own.sort(key=lambda q: -abs(float(q.get("change") or 0.0)))
     markets = [dict(q, popular=False, why="", follow=[]) for q in own]
     have = {q.get("symbol") for q in markets}
+    # Already chosen, though its price has no card yet (the watcher has not
+    # resolved its ticker): a mover, never a + to follow it twice.
+    chosen = {s.name for s in chosen_subjects(interests)}
     # Markets: the sweep's big movers.
     try:
         import live_sources
@@ -4383,7 +4386,8 @@ def score_rails(interests: Iterable[str], now: Optional[float] = None,
             # A company, not an index or a fund ("the S&P 500"), can be
             # followed; and a tap plays only a held story about it - a
             # company nobody follows has no question of its own to ask.
-            company = not label.lower().startswith("the ")
+            company = (not label.lower().startswith("the ")
+                       and _name_key(label) not in chosen)
             words = FamiliarWords().naming((_name_key(label),)) if company else None
             tile = next((t for t in market_tiles
                          if words is not None and names_followed(t, words)), None)

@@ -97,6 +97,9 @@ def test_markets_theirs_first_then_big_movers(monkeypatch):
     assert rows[2]["id"] == "" and rows[2]["follow"] == ["Apple"]
     # An index is not a company to follow.
     assert rows[3]["follow"] == []
+    # Nor is one already chosen whose ticker the watcher has not resolved.
+    again = T.score_rails(("Nvidia", "Tesla"), now, held=[story], quotes=quotes)
+    assert next(r for r in again["markets"] if r["symbol"] == "TSLA")["follow"] == []
 
 
 def test_the_endpoint_answers_from_memory():
