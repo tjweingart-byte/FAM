@@ -265,9 +265,10 @@ struct LiveCardBox<Content: View>: View {
 /// take away the big yellow plus in the top right"; "sports on a rail
 /// above markets"): Sports, then Markets, each a sideways row of the same
 /// cards as DailyFAM's strip - the listener's own filled, popular ones
-/// outlined with a foot line saying why and a + of their own. Asked again
-/// on every arrival on the tab (`exploreAsk`); a rail that holds nothing is
-/// not drawn, and a read that fails keeps what was last drawn (an old
+/// outlined with a foot line saying why. Every card that can be followed
+/// has a star in its bottom right that stays (§731); each heading has a
+/// search on its right. Asked again on every arrival on the tab
+/// (`exploreAsk`); a read that fails keeps what was last drawn (an old
 /// report is withheld by the server, never by a blank here). There is no +
 /// for a rail as a whole.
 struct ExploreLiveRails: View {
@@ -276,9 +277,11 @@ struct ExploreLiveRails: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var page: ExploreLivePage?
-    /// The card whose + is asking which of a game's two teams
+    /// The card whose star is asking which of a game's two teams
     /// (`livePicking`); "" when none.
     @State private var picking = ""
+    /// The search open over the rails (§731), if any.
+    @State private var searching: LiveSearchKind?
 
     private var sports: [ExploreLiveItem<Tile>] {
         (page?.sports ?? []).filter { !$0.body.title.isEmpty }
@@ -290,28 +293,26 @@ struct ExploreLiveRails: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            // Always something to hang the ask on, so an empty answer is
-            // asked again on the next arrival.
-            Color.clear.frame(height: 0)
-            if !sports.isEmpty {
-                rail("Sports") {
-                    ForEach(Array(sports.enumerated()), id: \.offset) { i, item in
-                        card(item.body.id, popular: item.popular, why: item.why,
-                             follow: item.follow, key: "s\(i)", play: { model.play(item.body) }) {
-                            ScoreCardFace(game: item.body)
-                        }
+            // Both headings are always drawn, each with its search on the
+            // right (§731): a team or a stock can be found and favourited
+            // from here whatever the rail holds.
+            rail("Sports", search: .teams, empty: sports.isEmpty ? "No games on today\u{2019}s card yet." : nil) {
+                ForEach(Array(sports.enumerated()), id: \.offset) { i, item in
+                    card(item.body.id, popular: item.popular, why: item.why,
+                         follow: item.follow, key: "s\(i)", play: { model.play(item.body) }) {
+                        ScoreCardFace(game: item.body)
+                    }
+                }
+            }
+            rail("Markets", search: .stocks, empty: markets.isEmpty ? "No prices right now." : nil) {
+                ForEach(Array(markets.enumerated()), id: \.offset) { i, item in
+                    card(item.body.id, popular: item.popular, why: item.why,
+                         follow: item.follow, key: "m\(i)", play: { model.play(item.body.tile) }) {
+                        QuoteCardFace(quote: item.body)
                     }
                 }
             }
             if !markets.isEmpty {
-                rail("Markets") {
-                    ForEach(Array(markets.enumerated()), id: \.offset) { i, item in
-                        card(item.body.id, popular: item.popular, why: item.why,
-                             follow: item.follow, key: "m\(i)", play: { model.play(item.body.tile) }) {
-                            QuoteCardFace(quote: item.body)
-                        }
-                    }
-                }
                 // `rule:tiingo-credit`: credited wherever its data is used.
                 Text("Market data powered by Tiingo.")
                     .font(FAMFont.mono(9))
@@ -321,9 +322,14 @@ struct ExploreLiveRails: View {
                     .padding(.top, -4)
             }
         }
-        .padding(.top, sports.isEmpty && markets.isEmpty ? 0 : 4)
-        .padding(.bottom, sports.isEmpty && markets.isEmpty ? 0 : 14)
+        .padding(.top, 4)
+        .padding(.bottom, 14)
         .task(id: mixes.exploreAsk) { await load() }
+        .sheet(item: $searching, onDismiss: { Task { await load() } }) { kind in
+            LiveSearchSheet(kind: kind)
+                .environmentObject(model)
+                .presentationDetents([.large])
+        }
     }
 
     private func load() async {
@@ -332,26 +338,52 @@ struct ExploreLiveRails: View {
             if Task.isCancelled { return }
             picking = ""
             page = answer
+            // What the server says they follow is the truth on every read.
+            model.seedLiveFollowed(answer.sports.flatMap(\.following) + answer.markets.flatMap(\.following),
+                                   replacing: true)
         } catch {
             // Kept as it was: see the type's note.
         }
     }
 
-    /// `.lr-rail`: the heading (Bricolage 16 semibold), then the row,
-    /// stretched to its tallest card, running to the screen's edge.
-    private func rail<Cards: View>(_ title: String, @ViewBuilder cards: () -> Cards) -> some View {
+    /// `.lr-rail`: the heading (Bricolage 16 semibold) with its search on
+    /// the right (§731), then the row, stretched to its tallest card,
+    /// running to the screen's edge - or, holding nothing, a line saying so.
+    private func rail<Cards: View>(_ title: String, search: LiveSearchKind, empty: String?,
+                                   @ViewBuilder cards: () -> Cards) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(title)
-                .font(FAMFont.heading(16, .semibold))
-                .foregroundStyle(FAMColor.text)
-                .accessibilityAddTraits(.isHeader)
-                .padding(.horizontal, 20)
-                .padding(.bottom, 8)
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(alignment: .top, spacing: 9) { cards() }
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.horizontal, 18)
-                    .padding(.bottom, 2)
+            HStack(spacing: 8) {
+                Text(title)
+                    .font(FAMFont.heading(16, .semibold))
+                    .foregroundStyle(FAMColor.text)
+                    .accessibilityAddTraits(.isHeader)
+                Spacer(minLength: 0)
+                Button { searching = search } label: {
+                    WebIcon(path: Icons.search, size: 17, line: 2.2)
+                        .foregroundStyle(FAMColor.text)
+                        .frame(width: 36, height: 36)
+                        .overlay(Circle().stroke(FAMColor.borderStrong))
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.press)
+                .accessibilityLabel(search == .teams ? "Search teams" : "Search stock prices")
+            }
+            .padding(.leading, 20)
+            .padding(.trailing, 12)
+            .padding(.bottom, 4)
+            if let empty {
+                Text(empty)
+                    .font(FAMFont.body(13))
+                    .foregroundStyle(FAMColor.textMuted)
+                    .padding(.horizontal, 20)
+            } else {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(alignment: .top, spacing: 9) { cards() }
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.horizontal, 18)
+                        .padding(.bottom, 2)
+                }
             }
         }
         .padding(.bottom, 12)
@@ -380,8 +412,8 @@ struct ExploreLiveRails: View {
                 }
             }
             .frame(maxHeight: .infinity, alignment: .top)
-            if popular {
-                foot(key, why: why, follow: follow)
+            if popular || !follow.isEmpty {
+                foot(key, why: why.isEmpty && popular ? "Popular" : why, follow: follow)
             }
         }
         .modifier(LiveCardWidth())
@@ -391,9 +423,12 @@ struct ExploreLiveRails: View {
         .overlay(shape.stroke(popular ? FAMColor.borderStrong : FAMColor.border))
     }
 
-    /// `liveFootHTML`: the reason, then a copper +; a filled check once
-    /// followed; a game's two short team names in place of the + while it
-    /// asks which. No + where following would move nothing.
+    /// `liveFootHTML`: the reason, then the star in the bottom right
+    /// (§731, the 12.01 packet: "changed from a plus to a star so its like
+    /// the person is favoriting the team or stock"); once favourited a
+    /// filled check that stays, and pressed again it unfollows. A game's
+    /// two short team names in place of the star while it asks which. No
+    /// star where following would move nothing.
     private func foot(_ key: String, why: String, follow: [String]) -> some View {
         let done = follow.first { model.liveFollowed.contains($0) }
         return HStack(spacing: 6) {
@@ -416,31 +451,14 @@ struct ExploreLiveRails: View {
                     }
                 }
             } else {
-                Text(why.isEmpty ? "Popular" : why)
+                Text(why)
                     .monoLabel(9.5, tracking: 9.5 * 0.1)
                     .lineLimit(1)
                 Spacer(minLength: 0)
-                if let name = done {
-                    // `.lr-plus.on`: copper, the ink's check.
-                    WebIcon(path: Icons.check, size: 14, line: 2.8)
-                        .foregroundStyle(FAMColor.ink)
-                        .frame(width: 28, height: 28)
-                        .background(FAMColor.copper, in: Circle())
-                        .accessibilityElement()
-                        .accessibilityLabel("Following " + name)
-                        .transition(reduceMotion ? .identity : .scale(scale: 0.6).combined(with: .opacity))
-                } else if !follow.isEmpty {
-                    Button { plus(key, follow: follow) } label: {
-                        WebIcon(path: Icons.plus, size: 14, line: 2.6)
-                            .foregroundStyle(FAMColor.copper)
-                            .frame(width: 28, height: 28)
-                            .overlay(Circle().stroke(FAMColor.copper, lineWidth: 1.5))
-                            // A larger target round the 28 pt mark, inside
-                            // the foot's 40 pt floor.
-                            .frame(width: 38, height: 38)
+                if !follow.isEmpty {
+                    LiveStar(on: done != nil, names: done.map { [$0] } ?? follow) {
+                        if let name = done { unfollow(name) } else { plus(key, follow: follow) }
                     }
-                    .buttonStyle(.press)
-                    .accessibilityLabel("Follow " + follow.joined(separator: " or "))
                 }
             }
         }
@@ -455,10 +473,14 @@ struct ExploreLiveRails: View {
         .animation(reduceMotion ? nil : Motion.easeOut(0.18), value: picking)
     }
 
+    private var guest: Bool {
+        page?.signedIn == false || model.listener?.authenticated != true
+    }
+
     /// `tapRailPlus`: a guest is offered an account; a game asks which
     /// team; anything else follows at once.
     private func plus(_ key: String, follow: [String]) {
-        guard page?.signedIn != false, model.listener?.authenticated == true else {
+        guard !guest else {
             Task { await model.askForAccount() }
             return
         }
@@ -473,6 +495,261 @@ struct ExploreLiveRails: View {
     private func pick(_ name: String) {
         picking = ""
         model.followFromLiveRail(name)
+    }
+
+    /// `unfollowFromRail`: the star now, the unfollow after the Undo line.
+    private func unfollow(_ name: String) {
+        guard !guest else {
+            Task { await model.askForAccount() }
+            return
+        }
+        model.unfollowFromLiveRail(name)
+    }
+}
+
+/// The star in a card's or a search row's bottom right (§731): an outlined
+/// copper star to favourite; once favourited, a filled copper circle with
+/// the ink's check, which stays and unfollows when pressed again.
+struct LiveStar: View {
+    let on: Bool
+    let names: [String]
+    let tap: () -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        Button(action: tap) {
+            ZStack {
+                if on {
+                    WebIcon(path: Icons.check, size: 14, line: 2.8)
+                        .foregroundStyle(FAMColor.ink)
+                        .frame(width: 28, height: 28)
+                        .background(FAMColor.copper, in: Circle())
+                        .transition(reduceMotion ? .identity : .scale(scale: 0.6).combined(with: .opacity))
+                } else {
+                    WebIcon(path: LiveStar.star, size: 15, line: 2.2)
+                        .foregroundStyle(FAMColor.copper)
+                        .frame(width: 28, height: 28)
+                        .overlay(Circle().stroke(FAMColor.copper, lineWidth: 1.5))
+                        .transition(reduceMotion ? .identity : .scale(scale: 0.6).combined(with: .opacity))
+                }
+            }
+            // A larger target round the 28 pt mark, inside the foot's floor.
+            .frame(width: 38, height: 38)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.press)
+        .animation(reduceMotion ? nil : Motion.easeOut(0.18), value: on)
+        .accessibilityLabel(on ? "Following " + (names.first ?? "") + ". Unfollow"
+                               : "Follow " + names.joined(separator: " or "))
+        .accessibilityAddTraits(on ? .isSelected : [])
+    }
+
+    /// The web's `LR_STAR` (`M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.9l-5.2
+    /// 2.7 1-5.8-4.2-4.1 5.8-.8z`).
+    static let star: Path = {
+        var p = Path()
+        let points: [CGPoint] = [
+            CGPoint(x: 12, y: 3.6), CGPoint(x: 14.6, y: 8.9), CGPoint(x: 20.4, y: 9.7),
+            CGPoint(x: 16.2, y: 13.8), CGPoint(x: 17.2, y: 19.6), CGPoint(x: 12, y: 16.9),
+            CGPoint(x: 6.8, y: 19.6), CGPoint(x: 7.8, y: 13.8), CGPoint(x: 3.6, y: 9.7),
+            CGPoint(x: 9.4, y: 8.9)]
+        p.move(to: points[0])
+        for point in points.dropFirst() { p.addLine(to: point) }
+        p.closeSubpath()
+        return p
+    }()
+}
+
+/// Which search the rails opened (§731).
+enum LiveSearchKind: String, Identifiable {
+    case teams, stocks
+    var id: String { rawValue }
+}
+
+/// **Search teams / stock prices** (§731, the 12.01 packet): the web's
+/// `#screen-livesearch` as a sheet. Teams are the tree's seeded list,
+/// answered with no network; a stock is Tiingo's search with its price.
+/// Each row has the same star as a card, through the same Undo line.
+struct LiveSearchSheet: View {
+    let kind: LiveSearchKind
+    @EnvironmentObject private var model: AppModel
+    @Environment(\.dismiss) private var dismiss
+    @State private var text = ""
+    @State private var teams: [TeamSearchRow] = []
+    @State private var stocks: [StockSearchRow] = []
+    @State private var note = ""
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 8) {
+                Text(kind == .teams ? "Search teams" : "Search stock prices")
+                    .font(FAMFont.heading(20, .semibold))
+                    .foregroundStyle(FAMColor.text)
+                    .accessibilityAddTraits(.isHeader)
+                Spacer(minLength: 0)
+                Button("Done") { dismiss() }
+                    .font(FAMFont.body(15, .semibold))
+                    .foregroundStyle(FAMColor.copper)
+            }
+            .padding(.horizontal, 18)
+            .padding(.top, 18)
+            .padding(.bottom, 10)
+            HStack(spacing: 8) {
+                WebIcon(path: Icons.search, size: 15, line: 2)
+                    .foregroundStyle(FAMColor.textMuted)
+                TextField(kind == .teams ? "Any NFL, NBA, MLB or NHL team" : "A company or ticker", text: $text)
+                    .font(FAMFont.body(15))
+                    .foregroundStyle(FAMColor.text)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .submitLabel(.search)
+                    .focused($focused)
+            }
+            .padding(.horizontal, 14)
+            .frame(minHeight: 44)
+            .background(FAMColor.surface, in: Capsule())
+            .padding(.horizontal, 16)
+            .padding(.bottom, 8)
+            ScrollView {
+                LazyVStack(spacing: 0) {
+                    if kind == .teams {
+                        ForEach(teams, id: \.name) { row in teamRow(row) }
+                    } else {
+                        ForEach(stocks, id: \.symbol) { row in stockRow(row) }
+                    }
+                    if !note.isEmpty {
+                        Text(note)
+                            .font(FAMFont.body(13))
+                            .foregroundStyle(FAMColor.textMuted)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(18)
+                    }
+                    if kind == .stocks && stocks.contains(where: { $0.price != nil }) {
+                        Text("Market data powered by Tiingo.")
+                            .font(FAMFont.mono(9))
+                            .foregroundStyle(FAMColor.textFaint)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(18)
+                    }
+                }
+            }
+            .scrollDismissesKeyboard(.interactively)
+        }
+        .background(FAMColor.background)
+        // Teams answer as each letter is typed (no network); stocks once
+        // typing pauses, never per letter.
+        .task(id: text) {
+            if kind == .stocks {
+                try? await Task.sleep(nanoseconds: 350_000_000)
+                if Task.isCancelled { return }
+            }
+            await search()
+        }
+        .onAppear { focused = true }
+    }
+
+    private func search() async {
+        let q = text.trimmingCharacters(in: .whitespaces)
+        do {
+            if kind == .teams {
+                let page = try await model.api.teamsSearch(q)
+                if Task.isCancelled { return }
+                teams = page.teams
+                model.seedLiveFollowed(page.teams.filter(\.following).map(\.name), replacing: false)
+                note = teams.isEmpty && !q.isEmpty ? "Nothing found for \u{201C}\(q)\u{201D}." : ""
+            } else {
+                guard !q.isEmpty else { stocks = []; note = ""; return }
+                note = "Searching\u{2026}"
+                let page = try await model.api.marketsSearch(q)
+                if Task.isCancelled { return }
+                stocks = page.stocks
+                model.seedLiveFollowed(page.stocks.flatMap(\.following), replacing: false)
+                note = stocks.isEmpty ? "Nothing found for \u{201C}\(q)\u{201D}." : ""
+            }
+        } catch {
+            if Task.isCancelled { return }
+            if kind == .stocks { stocks = [] } else { teams = [] }
+            note = error.localizedDescription
+        }
+    }
+
+    private func teamRow(_ row: TeamSearchRow) -> some View {
+        let on = model.liveFollowed.contains(row.name)
+        return HStack(spacing: 12) {
+            Text(LiveCardText.badge(row.name))
+                .font(FAMFont.mono(8.5, bold: true))
+                .foregroundStyle(FAMColor.textMuted)
+                .frame(width: 28, height: 28)
+                .background(FAMColor.text.opacity(0.08), in: Circle())
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(row.name)
+                    .font(FAMFont.body(14, .semibold))
+                    .foregroundStyle(FAMColor.text)
+                    .lineLimit(1)
+                if !row.league.isEmpty {
+                    Text(row.league).monoLabel(10, tracking: 0.6)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            LiveStar(on: on, names: [row.name]) { toggle(row.name, on: on, symbol: "") }
+        }
+        .padding(.horizontal, 18)
+        .frame(minHeight: 56)
+        .overlay(alignment: .bottom) { Rectangle().fill(FAMColor.border).frame(height: 1) }
+    }
+
+    private func stockRow(_ row: StockSearchRow) -> some View {
+        let done = row.follow.first { model.liveFollowed.contains($0) }
+        let up = (row.change ?? 0) >= 0
+        return HStack(spacing: 12) {
+            Text(row.symbol)
+                .font(FAMFont.mono(11, bold: true))
+                .foregroundStyle(FAMColor.textMuted)
+                .lineLimit(1)
+                .frame(width: 52, alignment: .leading)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(row.name)
+                    .font(FAMFont.body(14, .semibold))
+                    .foregroundStyle(FAMColor.text)
+                    .lineLimit(1)
+                if let price = row.price {
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        Text(LiveCardText.twoPlaces(price))
+                            .font(FAMFont.mono(15, bold: true))
+                            .foregroundStyle(FAMColor.text)
+                        if let change = row.change {
+                            Text((up ? "\u{25B2} " : "\u{25BC} ") + LiveCardText.twoPlaces(abs(change)) + "%")
+                                .font(FAMFont.mono(11, bold: true))
+                                .foregroundStyle(up ? LiveCardColor.up : LiveCardColor.down)
+                        }
+                    }
+                } else {
+                    Text("No price right now")
+                        .font(FAMFont.body(12))
+                        .foregroundStyle(FAMColor.textMuted)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if !row.follow.isEmpty {
+                LiveStar(on: done != nil, names: done.map { [$0] } ?? row.follow) {
+                    toggle(done ?? row.follow[0], on: done != nil, symbol: row.symbol)
+                }
+            }
+        }
+        .padding(.horizontal, 18)
+        .frame(minHeight: 56)
+        .overlay(alignment: .bottom) { Rectangle().fill(FAMColor.border).frame(height: 1) }
+    }
+
+    private func toggle(_ name: String, on: Bool, symbol: String) {
+        guard model.listener?.authenticated == true else {
+            dismiss()
+            Task { await model.askForAccount() }
+            return
+        }
+        if on { model.unfollowFromLiveRail(name) } else { model.followFromLiveRail(name, symbol: symbol) }
     }
 }
 

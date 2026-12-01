@@ -384,6 +384,11 @@ WATCHLIST = {
     "AAPL": "Apple", "MSFT": "Microsoft", "NVDA": "Nvidia",
     "GOOGL": "Alphabet", "AMZN": "Amazon", "META": "Meta",
     "TSLA": "Tesla", "JPM": "JPMorgan", "XOM": "ExxonMobil",
+    # The 12.01 packet (§731): Explore's Markets rail holds twenty prices,
+    # so the list is long enough to fill it. Still one request a sweep.
+    "AVGO": "Broadcom", "AMD": "AMD", "NFLX": "Netflix", "COST": "Costco",
+    "WMT": "Walmart", "V": "Visa", "LLY": "Eli Lilly", "DIS": "Disney",
+    "BA": "Boeing", "ORCL": "Oracle", "PLTR": "Palantir", "KO": "Coca-Cola",
     "SPY": "the S&P 500", "QQQ": "the Nasdaq 100", "GLD": "the gold price",
 }
 

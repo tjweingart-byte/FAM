@@ -550,7 +550,7 @@ private struct RailEndKey: PreferenceKey {
 // MARK: - A card
 
 /// `.seed-card`: picture (or, with none, the web's drawing) with its
-/// subject chip, the save bookmark and ⋯ top right, "ready" top left, the
+/// subject chip, the save bookmark and ⋯ top right, the
 /// friends pill bottom right; then the whole title (stepped down when
 /// long), the live line and the hook. `faces` is the face book of the page
 /// the card came from - the rails' or this View more's (`friend_faces`).
@@ -747,16 +747,8 @@ struct TileCard: View {
             // owner's call for iOS: the web lifts the faces above the chip).
             // A tappable pill is drawn by `thumbControls` over this one.
             bottomRow(onPicture: url != nil, controls: false)
-            // "ready": written already, plays at once.
-            if tile.cached {
-                Text("ready")
-                    .monoLabel(7, color: FAMColor.ink, bold: true)
-                    .padding(.horizontal, 7)
-                    .padding(.vertical, 3)
-                    .background(FAMColor.copper, in: Capsule())
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                    .padding(8)
-            }
+            // No "ready" marker (§731, the 12.01 packet: "Remove 'ready'
+            // from tiles" - a listener found one that still made them wait).
         }
         // The whole picture, at its own 4:3 - never the web's 96 pt strip,
         // which cropped the top and bottom off every one (the owner, on iOS).
@@ -1511,9 +1503,9 @@ struct SectionView: View {
         guard let page else { return preview == nil ? "Loading…" : "" }
         if cycles && page.caughtUp == true { return "" }
         if page.topics.isEmpty && page.caughtUp != true { return page.emptyReason ?? "Nothing in this section yet." }
-        let ready = page.ready ?? 0
-        let line = ready == 0 ? "" : ready == 1 ? "1 of these plays instantly." : "\(ready) of these play instantly."
-        return [wrappedNote, line].filter { !$0.isEmpty }.joined(separator: " ")
+        // No "N of these play instantly" (§731): the claim the tiles'
+        // "ready" marker made, and that marker is gone.
+        return wrappedNote
     }
 
     /// Two across; "Not interested" takes a card off here as well as off
