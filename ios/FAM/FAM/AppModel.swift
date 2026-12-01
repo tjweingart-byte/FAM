@@ -1108,6 +1108,7 @@ final class AppModel: ObservableObject {
             teams = page.teams ?? []
             railsProblem = ""
             if requestFailed { setOffline(false) }
+            noteListeningAsk(page.followAsk)
             paintFollowAsk()
             // Remembered only once it has drawn, so a page that fails to
             // draw is never the one an offline open falls back to.
@@ -2122,7 +2123,13 @@ extension AppModel {
     /// else's public mix plays the same way.
     func playMix(_ mix: Mix, from itemID: String? = nil, listed: Bool = false) {
         guard !mix.items.isEmpty else { nowPlaying.say("Add a topic first"); return }
-        let sequence = listed ? Array(mix.items.indices) : mix.playOrder
+        // A watched topic with nothing new has no episode today (§706).
+        if let itemID, let item = mix.items.first(where: { $0.id == itemID }), item.quiet {
+            nowPlaying.say("Nothing new on " + (item.title.isEmpty ? "this" : item.title) + " yet")
+            return
+        }
+        let sequence = listed ? mix.items.indices.filter { !mix.items[$0].quiet } : mix.playOrder
+        guard !sequence.isEmpty else { nowPlaying.say("Nothing new on these topics yet"); return }
         let start = itemID.flatMap { id in sequence.firstIndex { mix.items[$0].id == id } } ?? 0
         let order = Array(sequence[start...]) + Array(sequence[..<start])
         mixPlay = MixPlaylist(mixID: mix.id, name: mix.name, items: mix.items, order: order, pos: 0,
@@ -2138,7 +2145,7 @@ extension AppModel {
         var first: [Int] = []
         var rest: [Int] = []
         // Each half in today's order (§616).
-        for index in mix.playOrder {
+        for index in mix.playOrder {   // quiet topics are not in it (§716)
             if mix.items[index].since != nil {
                 first.append(index)
             } else {
@@ -2561,6 +2568,10 @@ extension AppModel {
 struct FollowAsk: Codable, Equatable {
     let topic: String
     let q: String
+    /// From listening (§713): how many episodes on it they have played;
+    /// nil for a question a search raised. Optional, so a question kept by
+    /// an earlier build still decodes.
+    var plays: Int? = nil
 }
 
 /// What this phone keeps about "Follow this?": the question waiting, and
@@ -2642,6 +2653,20 @@ extension AppModel {
         }
     }
 
+    /// `noteListeningAsk` (§713): the server names the one topic they keep
+    /// playing and do not follow (`follow_ask` on the page). What they
+    /// play never orders Made for you; it may ask this. One question at a
+    /// time, never one they said "Not now" to, never one already followed.
+    func noteListeningAsk(_ found: ListeningAsk?) {
+        guard listener?.authenticated == true, let found, !found.topic.isEmpty else { return }
+        var state = followAskState()
+        if state.ask != nil { return }
+        if (state.no ?? []).contains(found.topic.lowercased()) { return }
+        if you.prefs?.topicsChosen?.contains(where: { $0.id == found.topic }) == true { return }
+        state.ask = FollowAsk(topic: found.topic, q: "", plays: found.plays ?? 0)
+        saveFollowAsk(state)
+    }
+
     /// `answerFollowAsk`: "Not now" is remembered on this phone; Follow
     /// adds the topic (`POST /api/follow`) and the page is drawn around it.
     func answerFollowAsk(_ yes: Bool) {
@@ -2663,6 +2688,13 @@ extension AppModel {
                 let answer = try await self.api.followTopic(ask.topic)
                 // The server says whether it was kept: a full list keeps nothing.
                 guard answer.following == true else {
+                    // Not asked again on every page: the list is full until
+                    // they make room (§716).
+                    if self.listener?.userId == who {
+                        var full = self.followAskState()
+                        full.no = Array(((full.no ?? []) + [ask.topic.lowercased()]).suffix(50))
+                        self.saveFollowAsk(full)
+                    }
                     self.nowPlaying.say(AppModel.followFullLine)
                     return
                 }

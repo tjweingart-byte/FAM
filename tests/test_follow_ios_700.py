@@ -235,7 +235,7 @@ def test_the_card_is_first_on_dailyfam_and_answers_as_the_web_does():
     assert 'FollowChip(label: "Follow", on: true) { model.answerFollowAsk(true) }' in card
     assert 'FollowChip(label: "Not now") { model.answerFollowAsk(false) }' in card
     model = _swift("AppModel.swift")
-    answer = _func(model, "func answerFollowAsk(", 1900)
+    answer = _func(model, "func answerFollowAsk(", 2600)
     assert "suffix(50)" in answer
     assert "api.followTopic(ask.topic)" in answer
     # §697 (8): a full list keeps nothing, and the card never says "Following".
@@ -280,9 +280,10 @@ def test_a_cards_reason_is_its_own_line_and_the_hook_is_untouched():
     assert "let why: String" in _struct(api, "Tile")
     card = _struct(_swift("Views/DailyView.swift"), "TileCard")
     body = _func(card, "private func card(faded: Bool)", 1200)
-    assert "if !tile.why.isEmpty { because.padding(.top, 5) }" in body
+    # Since §713 the line is the reason, "Related to X" or the filler's words.
+    assert "if !becauseText.isEmpty { because.padding(.top, 5) }" in body
     assert body.index("because.padding") < body.index("hook.padding(.top, 6)")
-    assert 'Text("Because you follow " + tile.why)' in card
+    assert 'return "Because you follow " + tile.why' in card
     assert "Because you follow ' + escapeHtml(topic.why)" in HTML
     # The hook reads what it always read.
     hook = _func(card, "private var hook: some View", 900)
@@ -301,7 +302,7 @@ def test_your_teams_is_above_the_rails_with_each_score_line_and_nothing_when_emp
     assert "teams = []" in _func(model, "func forgetEverything()", 1800)
     daily = _swift("Views/DailyView.swift")
     feed = _func(daily, "@ViewBuilder private var feed", 900)
-    assert feed.index("TeamStrip()") < feed.index("ForEach(Array(model.rails.enumerated())")
+    assert feed.index("TeamStrip()") < feed.index("ForEach(Array(model.rails.filter")
     strip = _struct(_swift("Views/FollowParts.swift"), "TeamStrip")
     assert "if !games.isEmpty {" in strip and 'Text("Your teams")' in strip
     assert "model.teams.filter { !$0.title.isEmpty }" in strip

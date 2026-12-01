@@ -332,10 +332,14 @@ struct SuggestedList: View {
     @ObservedObject private var find = FindFriendsModel.shared
     let people: [FollowPerson]
     let via: String
+    /// How many suggestions the Friends page lists (`SUGGEST_ROWS`).
+    static let rows = 8
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            ForEach(find.visible(people)) { p in
+            // Eight at most (`SUGGEST_ROWS`, §704): the server sends more
+            // so a dismissed row has one to take its place.
+            ForEach(Array(find.visible(people).prefix(Self.rows))) { p in
                 FindPersonRow(person: p, note: p.reason ?? "Suggested for you", via: via,
                               dismiss: { find.dismiss(p.userId) })
                     .transition(.opacity)

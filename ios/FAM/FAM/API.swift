@@ -853,6 +853,24 @@ struct RailsPage: Decodable {
     /// the "Your teams" strip above the rails. Absent from an older
     /// server and from a guest's page: nothing is drawn.
     let teams: [Tile]?
+    /// "Follow X?" from listening (§713): the one topic they keep playing
+    /// and do not follow. `{}` or absent when there is none.
+    let followAsk: ListeningAsk?
+}
+
+/// `follow_ask` on the page: the topic, and how many of its episodes were
+/// played. Lenient: `{}` decodes to an empty topic, which asks nothing.
+struct ListeningAsk: Decodable {
+    let topic: String
+    let plays: Int?
+
+    enum CodingKeys: String, CodingKey { case topic, plays }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        topic = (try? c.decodeIfPresent(String.self, forKey: .topic)) ?? ""
+        plays = try? c.decodeIfPresent(Int.self, forKey: .plays)
+    }
 }
 
 /// A face a card's "friends listened" pill points into (`friend_faces`).
@@ -2044,7 +2062,8 @@ struct Mix: Decodable, Identifiable, Equatable {
     /// then anything it did not name in the owner's order; the owner's
     /// order alone from an older server.
     var playOrder: [Int] {
-        var left = Array(items.indices)
+        // A watched topic with nothing new is not played (§706, `todayOrder`).
+        var left = items.indices.filter { !items[$0].quiet }
         var out: [Int] = []
         for id in todayOrder {
             if let at = left.firstIndex(where: { items[$0].id == id }) {
@@ -2053,6 +2072,11 @@ struct Mix: Decodable, Identifiable, Equatable {
         }
         return out + left
     }
+
+    /// The items that can be played today (`playable` on the web).
+    var playableCount: Int { items.filter { !$0.quiet }.count }
+    /// Topics, and none with anything new (§716).
+    var allQuiet: Bool { playableCount == 0 && items.contains { $0.quiet } }
 
     enum CodingKeys: String, CodingKey {
         case id, name, items, `public`, cover, sourceId, listenAt, role, joint, people, from, owner, mine, added
@@ -2158,10 +2182,16 @@ struct MixItem: Decodable, Identifiable, Equatable {
     /// Heard today by this listener (§691, `heard_today`): the playlist's
     /// page draws it as one quiet line with a tick.
     let heardToday: Bool
+    /// A watched topic with nothing new today (§706, §716): not played,
+    /// not counted, drawn as "Nothing new since …". `quietSince` is when it
+    /// last had news (epoch seconds), 0 when it never has. Both off from an
+    /// older server.
+    let quiet: Bool
+    let quietSince: Double
 
     enum CodingKeys: String, CodingKey {
         case id, title, query, custom, subtitle, dailyPrompt, prompt, minutes, follow, addedBy
-        case icon, picture, signal, since, episodeTitle, episodeHook, heardToday
+        case icon, picture, signal, since, episodeTitle, episodeHook, heardToday, quiet, quietSince
     }
 
     init(from decoder: Decoder) throws {
@@ -2183,6 +2213,24 @@ struct MixItem: Decodable, Identifiable, Equatable {
         episodeTitle = (try? c.decode(String.self, forKey: .episodeTitle)) ?? ""
         episodeHook = (try? c.decode(String.self, forKey: .episodeHook)) ?? ""
         heardToday = (try? c.decode(Bool.self, forKey: .heardToday)) ?? false
+        quiet = (try? c.decode(Bool.self, forKey: .quiet)) ?? false
+        quietSince = (try? c.decode(Double.self, forKey: .quietSince)) ?? 0
+    }
+
+    /// `quietLine`: "Nothing new since Tuesday" - calendar days on the
+    /// phone's clock, a date past six days, "yet" when it never had news.
+    var quietLine: String {
+        guard quietSince > 0 else { return "Nothing new yet" }
+        let cal = Calendar.current
+        let then = Date(timeIntervalSince1970: quietSince)
+        let days = cal.dateComponents([.day], from: cal.startOfDay(for: then),
+                                      to: cal.startOfDay(for: Date())).day ?? 0
+        if days < 1 { return "Nothing new since earlier today" }
+        if days == 1 { return "Nothing new since yesterday" }
+        let f = DateFormatter()
+        f.locale = Locale.current
+        f.setLocalizedDateFormatFromTemplate(days <= 6 ? "EEEE" : "MMMd")
+        return "Nothing new since " + f.string(from: then)
     }
 
     /// What a row and the player call it (§570): today's episode by its

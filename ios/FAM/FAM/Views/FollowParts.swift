@@ -223,12 +223,23 @@ struct FollowPreviewRow: View {
 struct FollowAskCard: View {
     @EnvironmentObject private var model: AppModel
 
+    /// `.follow-ask-from`: what raised it - their listening (§713), else
+    /// the search.
+    private func from(_ ask: FollowAsk) -> Text {
+        if let plays = ask.plays, plays > 0 {
+            return Text("You have played ")
+                + Text("\(plays) episodes").font(FAMFont.body(12, .semibold)).foregroundColor(FAMColor.text)
+                + Text(" on this")
+        }
+        return Text("After you searched ")
+            + Text("\u{201C}" + ask.q + "\u{201D}").font(FAMFont.body(12, .semibold))
+                .foregroundColor(FAMColor.text)
+    }
+
     var body: some View {
         if let ask = model.followAsk {
             VStack(alignment: .leading, spacing: 0) {
-                (Text("After you searched ")
-                    + Text("\u{201C}" + ask.q + "\u{201D}").font(FAMFont.body(12, .semibold))
-                        .foregroundColor(FAMColor.text))
+                from(ask)
                     .font(FAMFont.body(12))
                     .foregroundStyle(FAMColor.textMuted)
                     .lineSpacing(2)
