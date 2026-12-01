@@ -74,6 +74,7 @@ import feedback as feedback_mod
 import surveys as surveys_mod
 import consent as consent_mod
 import activation as activation_mod
+import signup_walkthrough
 import image_check
 import moderation as moderation_mod
 import saved as saved_mod
@@ -7745,7 +7746,7 @@ def _rewrite_path(scope: dict, path: str) -> None:
     The rewrite used to drop `raw_path`, and uvicorn 0.55 reads it when it
     sends the response: on a fresh install `/app` and the bare address threw
     `KeyError: 'raw_path'` and closed the connection with nothing sent
-    (§722). Both keys say the path the app serves."""
+    (§724). Both keys say the path the app serves."""
     scope["path"] = path
     scope["raw_path"] = path.encode("latin-1")
 
@@ -17454,6 +17455,105 @@ async def admin_waitlist_page(request: Request):
         ACCOUNTS.end_session(old)
         response.delete_cookie(ADMIN_COOKIE, path="/")
     return response
+
+
+@app.get("/admin/signup", include_in_schema=False)
+async def admin_signup_page(request: Request):
+    """The sign-up walkthrough (§722, `signup_walkthrough.py`): every step of
+    joining and signing in, on the real pages, one click apart. A shell like
+    /admin/waitlist: the steps come from `/api/admin/signup/steps` and the
+    frames from `/admin/signup/frame/*`, which are what check who is asking."""
+    if not _admin_configured():
+        raise HTTPException(status_code=404, detail="Not found")
+    page = PROJECT_ROOT / "admin_ui" / "signup.html"
+    return HTMLResponse(page.read_text(encoding="utf-8"),
+                        headers={"Cache-Control": "no-store",
+                                 "X-Robots-Tag": "noindex"})
+
+
+@app.get("/api/admin/signup/steps")
+async def admin_signup_steps(request: Request) -> dict:
+    """The walkthrough's steps, in the order a new member meets them."""
+    _require_admin(request)
+    return {"steps": signup_walkthrough.steps_payload(),
+            "sample": signup_walkthrough.SAMPLE}
+
+
+def _walkthrough_data() -> dict:
+    """What a walkthrough frame answers the page's reads with: the shared
+    vocabulary and today's samples, which are public and the same for
+    everybody, and an empty account's activation screen. Nothing of any
+    listener is in it."""
+    picker, _ = topics_mod.popular_facets(EVENTS)
+    blank = prefs_mod.Preferences("walkthrough")
+    prefs = {
+        "interests_available": [{"id": tag, "label": topics_mod.TAG_LABELS[tag],
+                                 "short": topics_mod.TAG_SHORT[tag]} for tag in picker],
+        "interests_all": [{"id": tag, "label": label}
+                          for tag, label in topics_mod.TAG_LABELS.items()],
+        "interests_yours": [],
+        "catalogue": [i.as_dict() for i in topics_mod.INTEREST_CATALOGUE],
+        "tag_parent": dict(topics_mod.TAG_PARENT),
+        "tag_labels": dict(topics_mod.TAG_LABELS),
+        "languages": [dict(lang) for lang in prefs_mod.LANGUAGES],
+        "language_active": prefs_mod.LANGUAGE_ACTIVE,
+        "topics_chosen": [],
+        "account_required": ACCOUNT_REQUIRED,
+        **blank.as_dict(),
+    }
+    try:
+        welcome = [e for e in _welcome_episodes()
+                   if not _episode_removed("", e.get("query") or "",
+                                           e.get("minutes") or BROWSE_MINUTES)]
+    except Exception:
+        log.exception("walkthrough: the welcome samples could not be read")
+        welcome = []
+    return {"tree": topics_mod.follow_tree(),
+            "welcome": {"episodes": welcome},
+            "prefs": prefs,
+            "activation": activation_mod.state({}, {}, None)}
+
+
+@app.get("/admin/signup/frame/{page}", include_in_schema=False)
+async def admin_signup_frame(page: str, request: Request,
+                             step: str = Query("", max_length=40),
+                             rm: bool = False,
+                             theme: str = Query("", max_length=8)):
+    """One real page - the waitlist's or the app's - with the walkthrough's
+    script in front of it (`admin_ui/signup_frame.js`): every API call the
+    page makes is answered in the browser with sample data, so nothing a step
+    does is stored, sent or logged. Admin only (404 otherwise); never cached."""
+    if not _admin_configured():
+        raise HTTPException(status_code=404, detail="Not found")
+    _require_admin(request)
+    found = signup_walkthrough.step(step)
+    if page not in signup_walkthrough.PAGES or found is None or found.page != page:
+        raise HTTPException(status_code=404, detail="Not found")
+    data = await asyncio.to_thread(_walkthrough_data)
+    body = signup_walkthrough.frame_html(page, step, data=data,
+                                         reduce_motion=rm, theme=theme)
+    return HTMLResponse(body, headers={"Cache-Control": "no-store",
+                                       "X-Robots-Tag": "noindex"})
+
+
+@app.get("/api/admin/signup/preview")
+async def admin_signup_preview(
+    request: Request,
+    interests: list[str] = Query([]),
+    topics: list[str] = Query([]),
+) -> dict:
+    """The follow screen's Made for you preview, for a walkthrough frame:
+    what `/api/follow/preview` answers, composed in code, nothing written,
+    asked as a GET by an admin rather than as the listener the page would
+    otherwise be."""
+    _require_admin(request)
+    try:
+        chosen = (prefs_mod.clean_interests(interests[:20])
+                  + prefs_mod.clean_topics(topics[:200]))
+    except prefs_mod.PreferenceError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    tiles = [t.as_dict() for t in topics_mod.interest_topics(chosen)]
+    return {"topics": tiles[:topics_mod.VIEW_MORE_PAGE]}
 
 
 @app.get("/api/admin/waitlist")

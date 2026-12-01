@@ -114,6 +114,10 @@
     --dur-label:900ms;
     --dur-nextup:280ms;
     --dur-step:260ms; --dur-roll:300ms;
+    /* Sign-up, round four (§723): the owner's picks 6B-12A. */
+    --dur-clock-swap:320ms; --dur-wrong-line:260ms; --dur-code-pop:180ms;
+    --dur-code-open:280ms; --dur-match:240ms; --dur-card-letter:200ms;
+    --dur-join-arc:400ms; --dur-gather:240ms; --dur-gather-stagger:40ms;
     --dur-tour:340ms;
     /* dailyFAM (round three, §641): the rails screen, its loader and the
        story viewer. The develop and the friends' flight are the owner's
@@ -3239,8 +3243,7 @@
   .welcome-samples[hidden]{ display:none; }
   .ws-kicker{ font-size:10.5px; letter-spacing:0.08em; text-transform:uppercase;
     color:var(--text-muted); margin-bottom:8px; }
-  .ws-card{ width:100%; text-align:left; transition:opacity 260ms ease; }
-  .ws-card.fading{ opacity:0; }
+  .ws-card{ width:100%; text-align:left; }
   .ws-card .seed-thumb{ aspect-ratio:16/9; }
   /* The whole title here: the rail clamps it to two lines to keep a row of
      four even, and this card is alone. */
@@ -3256,6 +3259,67 @@
   .ws-dot{ width:6px; height:6px; border-radius:50%; background:var(--border-strong);
     border:0; padding:0; cursor:pointer; }
   .ws-dot.on{ background:var(--copper); }
+  /* Samples on a timer (6B, §723): the shown sample's dot is a short bar
+     that fills as a clock until the next one turns over; full and still once
+     one is playing, or with reduced motion. The dot's tap area is 24px. */
+  .ws-dot{ position:relative; }
+  .ws-dot::after{ content:""; position:absolute; left:50%; top:50%; width:24px; height:24px;
+    transform:translate(-50%,-50%); }
+  .ws-dot.on{ width:22px; border-radius:3px; background:var(--border-strong); }
+  .ws-clock{ position:absolute; inset:0; border-radius:inherit; background:var(--copper);
+    transform-origin:left center; pointer-events:none; }
+  /* The line says it (7B, §723): a coral line under the field that is wrong,
+     and the reason beside an icon - never colour alone. */
+  .auth-field, .pw-row{ position:relative; }
+  .wrong-line{ position:absolute; left:10px; right:10px; bottom:0; height:2px; border-radius:1px;
+    background:var(--coral); transform-origin:left center; pointer-events:none; }
+  .auth-error:not([hidden]){ display:flex; gap:7px; align-items:flex-start; }
+  .auth-error::before{ content:"!"; flex:none; width:15px; height:15px; margin-top:1px;
+    border-radius:50%; background:var(--coral); color:var(--ink); font-size:10.5px;
+    font-weight:700; line-height:15px; text-align:center; }
+  /* Each digit lands (8A, §723). */
+  .code-boxes{ position:relative; display:flex; gap:7px; align-items:center; }
+  .code-boxes .cb{ flex:1; max-width:46px; min-height:50px; border-radius:11px; background:var(--bg);
+    border:1.5px solid var(--border-strong); display:flex; align-items:center; justify-content:center;
+    font-family:'Geist Mono', monospace; font-size:20px; font-weight:600; color:var(--text);
+    transition:border-color var(--dur-colour) ease; }
+  .code-boxes .cb-gap{ width:6px; flex:none; }
+  .code-boxes.focus .cb.at{ border-color:var(--copper); }
+  .code-boxes.done .cb{ border-color:var(--sage); }
+  .code-boxes .cb span{ display:block; }
+  .cb-tick{ width:20px; height:20px; flex:none; margin-left:4px; visibility:hidden; }
+  .cb-tick path, .pw-match path{ fill:none; stroke:var(--sage); stroke-width:3; stroke-linecap:round;
+    stroke-linejoin:round; stroke-dasharray:1; stroke-dashoffset:0; }
+  .code-boxes.done .cb-tick{ visibility:visible; }
+  .code-input{ position:absolute; inset:0; width:100%; height:100%; opacity:0; border:0; padding:0;
+    margin:0; font-size:16px; color:transparent; caret-color:transparent; background:none; }
+  /* They match (9B, §723). */
+  .pw-row.matched .modal-input{ border-color:var(--sage); }
+  .pw-match:not([hidden]){ display:flex; align-items:center; gap:6px; color:var(--sage);
+    font-size:12.5px; font-weight:600; margin:-4px 0 10px; }
+  .pw-match svg{ width:15px; height:15px; flex:none; }
+  /* The card builds as you type (10A, §723). */
+  .id-card-kicker{ font-family:'Geist Mono', monospace; font-size:9.5px; letter-spacing:.14em;
+    text-transform:uppercase; color:var(--text-muted); margin:4px 0 7px; }
+  .id-card{ display:flex; align-items:center; gap:12px; padding:12px; border-radius:16px;
+    background:var(--surface, rgba(244,239,228,0.05)); border:1px solid var(--border); margin-bottom:16px;
+    min-height:76px; }
+  .id-card-kicker[hidden], .id-card[hidden]{ display:none; }
+  .id-card-av{ width:50px; height:50px; flex:none; border-radius:50%; overflow:hidden;
+    background:var(--copper); color:var(--ink); display:flex; align-items:center; justify-content:center;
+    font-family:'Bricolage Grotesque', sans-serif; font-weight:700; font-size:21px; }
+  .id-card-av:empty{ background:var(--border); }
+  .id-card-av img{ width:100%; height:100%; object-fit:cover; display:block; }
+  .id-card-words{ min-width:0; }
+  .id-card-name{ font-family:'Bricolage Grotesque', sans-serif; font-weight:700; font-size:16px;
+    color:var(--text); overflow-wrap:anywhere; }
+  .id-card-name:empty::before{ content:"Your name"; color:var(--text-faint); font-weight:500; }
+  .id-card-handle{ font-size:12.5px; color:var(--copper); overflow-wrap:anywhere; }
+  .id-card-place{ font-size:12px; color:var(--text-muted); }
+  .id-card-handle:empty, .id-card-place:empty{ display:none; }
+  .id-card-name span{ display:inline-block; white-space:pre; }
+  /* It joins your list (11B, §723): the copy that flies. */
+  .motion-chip-ghost{ position:absolute; z-index:490; pointer-events:none; margin:0; }
   .entry-acts{ display:flex; flex-direction:column; gap:11px; margin-top:auto; }
   .entry-btn{ width:100%; height:46px; border-radius:23px; border:1px solid var(--border-strong);
     background:none; color:var(--text); font-family:'Geist',sans-serif;
@@ -4774,6 +4838,8 @@
                    myFAM's rails use (`seedThumbOpen`, `seedHook`). -->
               <div class="seed-card ws-card" id="wsCard" role="button" tabindex="0"
                    onclick="playWelcomeSample()"
+                   onpointerdown="holdWelcomeClock(true)" onpointerup="holdWelcomeClock(false)"
+                   onpointercancel="holdWelcomeClock(false)" onpointerleave="holdWelcomeClock(false)"
                    onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();playWelcomeSample();}"></div>
               <div class="ws-dots" id="wsDots"></div>
               <div class="ws-note" id="wsNote" role="status" aria-live="polite"></div>
@@ -4869,14 +4935,24 @@
                        style="margin-bottom:0;" oninput="showResetError('')">
               </div>
               <div id="resetStep2" hidden>
+                <!-- The code as six boxes, three and three (sign-up motion
+                     8A, §723): one real input laid over them, so typing,
+                     pasting and the keyboard's code suggestion all work as
+                     they did; the boxes only draw what it holds. A pasted
+                     "419 273" or "419-273" is read as its six digits. -->
                 <div class="auth-field">
-                  <div class="auth-label">6-digit code</div>
-                  <input class="modal-input" id="resetCode" type="text"
-                         inputmode="numeric" autocomplete="one-time-code"
-                         maxlength="6" placeholder="123456"
-                         style="margin-bottom:0;" oninput="showResetError('')">
+                  <div class="auth-label" id="resetCodeLabel">6-digit code</div>
+                  <div class="code-boxes" id="resetCodeBoxes">
+                    <span class="cb" aria-hidden="true"></span><span class="cb" aria-hidden="true"></span><span class="cb" aria-hidden="true"></span><span class="cb-gap" aria-hidden="true"></span><span class="cb" aria-hidden="true"></span><span class="cb" aria-hidden="true"></span><span class="cb" aria-hidden="true"></span>
+                    <svg class="cb-tick" viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+                    <input class="code-input" id="resetCode" type="text"
+                           inputmode="numeric" autocomplete="one-time-code"
+                           aria-labelledby="resetCodeLabel" spellcheck="false"
+                           oninput="resetCodeTyped(this)"
+                           onfocus="drawResetCode()" onblur="drawResetCode()">
+                  </div>
                 </div>
-                <div class="auth-field">
+                <div class="auth-field" id="resetNewField" hidden>
                   <div class="auth-label">New password</div>
                   <div class="pw-row">
                     <input class="modal-input" id="resetPassword" type="password"
@@ -4992,7 +5068,7 @@
                   <input class="modal-input" id="passwordFirstInput" type="password"
                          autocomplete="new-password" maxlength="1024"
                          placeholder="at least 8 characters" style="margin-bottom:0;"
-                         oninput="passwordFirstError('')">
+                         oninput="passwordFirstError(''); drawPasswordMatch()">
                   <button class="pw-eye" type="button" id="passwordFirstEye"
                           onclick="togglePasswordShown('passwordFirstInput', this)" aria-label="Show password"
                           aria-pressed="false"><svg class="pw-eye-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><svg class="pw-eye-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.1A10.7 10.7 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.2M6.6 6.6C3.9 8.3 2 12 2 12s3.6 7 10 7a9.9 9.9 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg></button>
@@ -5006,12 +5082,15 @@
                   <input class="modal-input" id="passwordFirstConfirm" type="password"
                          autocomplete="new-password" maxlength="1024"
                          placeholder="type it again" style="margin-bottom:0;"
-                         oninput="passwordFirstError('')">
+                         oninput="passwordFirstError(''); drawPasswordMatch()">
                   <button class="pw-eye" type="button" id="passwordFirstConfirmEye"
                           onclick="togglePasswordShown('passwordFirstConfirm', this)" aria-label="Show password"
                           aria-pressed="false"><svg class="pw-eye-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><svg class="pw-eye-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.1A10.7 10.7 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.2M6.6 6.6C3.9 8.3 2 12 2 12s3.6 7 10 7a9.9 9.9 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg></button>
                 </div>
               </div>
+              <!-- Said the moment the two agree (sign-up motion 9B, §723);
+                   never red while the second one is still being typed. -->
+              <p class="pw-match" id="passwordFirstMatch" role="status" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="M5 12.5l4.5 4.5L19 7.5"/></svg>Passwords match</p>
               <p class="auth-error" id="passwordFirstError" role="alert" hidden></p>
               <button class="entry-btn primary" id="passwordFirstSubmit" type="submit">Set password</button>
             </form>
@@ -5029,6 +5108,18 @@
           <div class="entry-wrap" style="min-height:0;">
             <div class="entry-h" id="identityHeading">Who are you?</div>
             <p class="entry-lede" id="identityLede">Your name and @handle are how friends find you. You can change them any time.</p>
+
+            <!-- How friends will see them, drawn from what they type and
+                 nothing else (sign-up motion 10A, §723): the first run only. -->
+            <div class="id-card-kicker" data-first-run>How friends will see you</div>
+            <div class="id-card" id="identityCard" data-first-run aria-hidden="true">
+              <div class="id-card-av" id="identityCardAv"></div>
+              <div class="id-card-words">
+                <div class="id-card-name" id="identityCardName"></div>
+                <div class="id-card-handle" id="identityCardHandle"></div>
+                <div class="id-card-place" id="identityCardPlace"></div>
+              </div>
+            </div>
 
             <div class="id-pic-row">
               <div class="pf-pic" id="identityPic" onclick="pickAvatar()"
@@ -9821,6 +9912,187 @@
              SNAP: "cubic-bezier(.3,1.25,.5,1)" };
   })();
   Motion.watchOverlays();
+
+  // ---- Sign-up and sign-in, round four (§723) ----
+  // The owner's picks from the sign-up motion deck for the app's half of
+  // the way in: 6B the welcome samples' clock, 7B the line under a wrong
+  // field, 8A the reset code's boxes, 9B the passwords matching, 10A the
+  // card that builds as you type, 11B a followed topic joining the list,
+  // 12A the picks gathering into Start listening. The same terms as every
+  // other movement here: each is drawn over a change already made, nothing
+  // waits on it, no move is longer than 450 ms, and with reduced motion
+  // none of it runs (the clock's bar shows full and still).
+  var SignupMotion = (function(){
+    var M = Motion, EASE = M.EASE, DUR = M.DUR;
+    var css = getComputedStyle(document.documentElement);
+    function ms(name, fallback){
+      var v = parseFloat(css.getPropertyValue(name));
+      return isFinite(v) ? v : fallback;
+    }
+    var T = {
+      clockSwap: ms("--dur-clock-swap", 320), wrongLine: ms("--dur-wrong-line", 260),
+      codePop: ms("--dur-code-pop", 180), codeOpen: ms("--dur-code-open", 280),
+      match: ms("--dur-match", 240), letter: ms("--dur-card-letter", 200),
+      joinArc: ms("--dur-join-arc", 400), gather: ms("--dur-gather", 240),
+      gatherStagger: ms("--dur-gather-stagger", 40)
+    };
+    function play(el, frames, dur, o){
+      o = o || {};
+      return el.animate(frames, { duration: dur, easing: o.easing || EASE.OUT,
+                                  delay: o.delay || 0, fill: o.fill || "both" });
+    }
+    function shown(el){
+      if(!el || !el.isConnected) return false;
+      var r = el.getBoundingClientRect();
+      return r.width > 4 && r.height > 4;
+    }
+    function frame(){ return document.querySelector(".frame"); }
+    function gone(el){ return function(){ if(el.parentNode) el.parentNode.removeChild(el); }; }
+    // A copy of a chip, inert, laid out at `r` (frame coordinates).
+    function chipCopy(chip, r){
+      var g = chip.cloneNode(true);
+      g.removeAttribute("id"); g.removeAttribute("onclick"); g.removeAttribute("data-id");
+      g.setAttribute("aria-hidden", "true"); g.tabIndex = -1;
+      g.classList.add("motion-chip-ghost");
+      g.style.left = r.x + "px"; g.style.top = r.y + "px";
+      g.style.width = r.w + "px"; g.style.height = r.h + "px";
+      frame().appendChild(g);
+      return g;
+    }
+
+    // 6B: the shown sample's bar fills as a clock. `left` is what remains
+    // of `total`, so a clock let go after a hold carries on from where it was.
+    function clock(bar, total, left){
+      if(!bar || !M.on() || !(total > 0)) return null;
+      var a = bar.animate([{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }],
+                          { duration: total, easing: "linear", fill: "both" });
+      a.currentTime = Math.max(0, total - (left === undefined ? total : left));
+      return a;
+    }
+    // The next sample slides in from the right over the one it replaces.
+    function sampleIn(card){
+      if(!card || !M.on()) return;
+      play(card, [{ opacity: 0, transform: "translateX(16px)" }, { opacity: 1, transform: "none" }], T.clockSwap);
+    }
+
+    // 7B: a coral line draws under the field that is wrong; the reason
+    // beside it fades in. No shake.
+    function clearWrong(scope){
+      Array.prototype.forEach.call((scope || document).querySelectorAll(".wrong-line"),
+        function(l){ l.parentNode.removeChild(l); });
+    }
+    function wrong(input, said){
+      var host = input && input.parentNode;
+      if(!host) return;
+      clearWrong(host);
+      var line = document.createElement("span");
+      line.className = "wrong-line";
+      line.setAttribute("aria-hidden", "true");
+      host.appendChild(line);
+      if(!M.on()) return;
+      play(line, [{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], T.wrongLine, { easing: EASE.IO });
+      if(said && !said.hidden) play(said, [{ opacity: 0 }, { opacity: 1 }], DUR.fadeIn, { delay: 60 });
+    }
+
+    // 8A and 9B: a digit pops into its box; a tick draws; a field opens.
+    function digit(span){
+      if(!span || !M.on()) return;
+      play(span, [{ opacity: 0, transform: "scale(.5)" },
+                  { opacity: 1, transform: "scale(1.12)", offset: 0.6 },
+                  { opacity: 1, transform: "none" }], T.codePop);
+    }
+    function tick(path, delay){
+      if(!path || !M.on()) return;
+      play(path, [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], DUR.tick, { delay: delay || 0 });
+    }
+    function open(el){
+      if(!el || !M.on()) return;
+      play(el, [{ opacity: 0, transform: "translateY(-8px)" }, { opacity: 1, transform: "none" }],
+           T.codeOpen, { easing: EASE.IO });
+    }
+    function said(el){
+      if(!el || !M.on()) return;
+      play(el, [{ opacity: 0, transform: "translateY(-6px)" }, { opacity: 1, transform: "none" }], T.match);
+    }
+
+    // 10A: letters just typed rise into the card; the picture pops.
+    function letters(spans){
+      if(!M.on()) return;
+      spans.forEach(function(sp){
+        play(sp, [{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }], T.letter);
+      });
+    }
+    function pop(el){
+      if(!el || !M.on()) return;
+      play(el, [{ opacity: 0, transform: "scale(.6)" }, { opacity: 1, transform: "scale(1.08)", offset: 0.6 },
+                { opacity: 1, transform: "none" }], DUR.check + 80);
+    }
+    function rise(el){
+      if(!el || !M.on()) return;
+      play(el, [{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }], T.letter + 40);
+    }
+
+    // 11B: each topic just followed arcs from the chip that was tapped into
+    // the Following row, and lands there; the count rolls. The row's chip
+    // is there, and can be tapped, from the first frame.
+    function joinList(beforeIds, beforeCount){
+      var num = document.getElementById("introPickedN");
+      if(num && beforeCount !== undefined) M.roll(num, String(beforeCount));
+      var tray = document.getElementById("followFollowing");
+      if(!tray || !M.on()) return;
+      var sources = document.querySelectorAll("#catalogBody [data-label], #followFound [data-label]");
+      Array.prototype.forEach.call(tray.querySelectorAll(".intro-facet"), function(chip){
+        if(beforeIds.indexOf(chip.getAttribute("data-id")) !== -1 || !shown(chip)) return;
+        var label = chip.textContent.trim().toLowerCase(), src = null;
+        Array.prototype.forEach.call(sources, function(c){
+          if(!src && shown(c) && (c.getAttribute("data-label") || "").toLowerCase() === label) src = c;
+        });
+        var landAt = 0;
+        if(src){
+          var to = M.box(chip), from = M.box(src);
+          var dx = (from.x + from.w / 2) - (to.x + to.w / 2), dy = (from.y + from.h / 2) - (to.y + to.h / 2);
+          var lift = Math.max(20, Math.sqrt(dx * dx + dy * dy) * 0.15), frames = [];
+          for(var i = 0; i <= 8; i++){
+            var q = i / 8, u = 1 - q;
+            frames.push({ transform: "translate(" + (dx * u).toFixed(1) + "px," + (dy * u - 4 * lift * q * u).toFixed(1)
+                          + "px) scale(" + (1 + 0.12 * Math.sin(q * Math.PI)).toFixed(3) + ")" });
+          }
+          var g = chipCopy(chip, to);
+          play(g, frames, T.joinArc, { easing: EASE.IO }).finished.then(gone(g), gone(g));
+          landAt = T.joinArc;
+        }
+        play(chip, [{ opacity: 0, transform: "scale(.85)" }, { opacity: 1, transform: "scale(1.06)", offset: 0.5 },
+                    { opacity: 1, transform: "none" }], DUR.check + 40, { delay: landAt });
+      });
+    }
+
+    // 12A: the picks gather into Start listening, over the wordmark's
+    // hand-off, which starts on the same frame - DailyFAM is already there.
+    function gather(){
+      var btn = document.getElementById("introNextBtn");
+      if(!M.on() || !shown(btn)) return;
+      var to = M.box(btn), cx = to.x + to.w / 2, cy = to.y + to.h / 2, n = 0;
+      Array.prototype.forEach.call(document.querySelectorAll("#followFollowing .intro-facet, #catalogBody .fw-world[aria-pressed=\"true\"]"),
+        function(chip){
+          if(n >= 6 || !shown(chip)) return;
+          var r = M.box(chip);
+          // Only what is on screen gathers; a chip scrolled away stays put.
+          if(r.y + r.h < 0 || r.y > frame().clientHeight) return;
+          var g = chipCopy(chip, r);
+          var dx = cx - (r.x + r.w / 2), dy = cy - (r.y + r.h / 2);
+          play(g, [{ transform: "none", opacity: 1 },
+                   { transform: "translate(" + dx.toFixed(1) + "px," + dy.toFixed(1) + "px) scale(.4)", opacity: 0 }],
+               T.gather, { easing: EASE.IO, delay: n * T.gatherStagger }).finished.then(gone(g), gone(g));
+          n++;
+        });
+      if(n) play(btn, [{ transform: "scale(1)" }, { transform: "scale(1.05)", offset: 0.5 }, { transform: "scale(1)" }],
+                 DUR.bump, { easing: EASE.IO, delay: T.gather - 40, fill: "none" });
+    }
+
+    return { clock: clock, sampleIn: sampleIn, wrong: wrong, clearWrong: clearWrong, digit: digit,
+             tick: tick, open: open, said: said, letters: letters, pop: pop, rise: rise,
+             joinList: joinList, gather: gather };
+  })();
 
   function showScreen(id, how){
     // Find the target BEFORE deactivating anything. The other order clears
@@ -21997,6 +22269,32 @@
     if(!el) return;
     el.textContent = words || "";
     el.hidden = !words;
+    SignupMotion.clearWrong(document.getElementById("passwordFirstForm"));
+    if(!words) return;
+    var again = /again|match/.test(words.toLowerCase());
+    var field = document.getElementById(again ? "passwordFirstConfirm" : "passwordFirstInput");
+    if(field){
+      SignupMotion.wrong(field, el);
+      try { field.focus({ preventScroll: true }); } catch(e){}
+    }
+  }
+  // They match (9B, §723): said as soon as the second password equals the
+  // first (eight characters or more), with a tick; a mismatch is only ever
+  // said on Set password, never while the second one is being typed.
+  var passwordMatched = false;
+  function drawPasswordMatch(){
+    var a = document.getElementById("passwordFirstInput");
+    var b = document.getElementById("passwordFirstConfirm");
+    var line = document.getElementById("passwordFirstMatch");
+    if(!a || !b || !line) return;
+    var now = !!b.value && b.value === a.value && a.value.length >= 8;
+    b.parentNode.classList.toggle("matched", now);
+    line.hidden = !now;
+    if(now && !passwordMatched){
+      SignupMotion.said(line);
+      SignupMotion.tick(line.querySelector("path"), 60);
+    }
+    passwordMatched = now;
   }
   function submitPasswordFirst(){
     var input = document.getElementById("passwordFirstInput");
@@ -22018,6 +22316,7 @@
       });
     }).then(function(){
       input.value = ""; again.value = "";
+      drawPasswordMatch();
       togglePasswordShown("passwordFirstInput", document.getElementById("passwordFirstEye"), false);
       togglePasswordShown("passwordFirstConfirm", document.getElementById("passwordFirstConfirmEye"), false);
       toast("Password set");
@@ -26652,6 +26951,7 @@
       }
     }
     drawIdentityRequired();
+    paintIdentityCard(true);
     renderIdentityAccountRows();
     prepareIdentityInterests(editing);
     // Edit profile is a page sheet (edit-profile-open: B, §645); the first
@@ -26661,6 +26961,74 @@
       document.getElementById("identityName").focus();
     }, 80);
   }
+
+  // The card builds as you type (10A, §723): how friends will see them,
+  // drawn from what is in the fields and the picture they chose, and
+  // nothing else - never a sample person. Letters just typed rise into it;
+  // the picture or initial pops in when there first is one. `quiet` draws
+  // what is there without movement (the screen opening on saved values).
+  var idCardShown = { name: "", handle: "", place: "", pic: "" };
+  function paintIdentityCard(quiet){
+    var card = document.getElementById("identityCard");
+    if(!card || card.hidden) return;
+    var name = (document.getElementById("identityName").value || "").replace(/^\s+/, "");
+    var handle = (document.getElementById("identityHandle").value || "").trim();
+    var place = (document.getElementById("identityPlace").value || "").trim();
+    var img = document.querySelector("#identityPic img");
+    var pic = img ? (img.getAttribute("src") || "") : "";
+    var was = idCardShown;
+    var nameEl = document.getElementById("identityCardName");
+    if(name !== was.name){
+      var keep = !quiet && name.indexOf(was.name) === 0;
+      if(!keep) nameEl.textContent = "";
+      var added = [];
+      name.slice(keep ? was.name.length : 0).split("").forEach(function(ch){
+        var sp = document.createElement("span");
+        sp.textContent = ch;
+        nameEl.appendChild(sp);
+        added.push(sp);
+      });
+      if(keep) SignupMotion.letters(added);
+    }
+    var av = document.getElementById("identityCardAv");
+    var initial = name ? name.charAt(0).toUpperCase() : "";
+    var avKey = pic || initial;
+    var avWas = was.pic || (was.name ? was.name.charAt(0).toUpperCase() : "");
+    if(avKey !== avWas){
+      av.innerHTML = "";
+      if(pic){
+        var im = document.createElement("img");
+        im.alt = ""; im.src = pic;
+        av.appendChild(im);
+      } else av.textContent = initial;
+      if(!quiet && avKey && (!avWas || pic !== was.pic)) SignupMotion.pop(av);
+    }
+    var h = document.getElementById("identityCardHandle");
+    if(handle !== was.handle){
+      h.textContent = handle ? "@" + handle : "";
+      if(!quiet && handle && !was.handle) SignupMotion.rise(h);
+    }
+    var pl = document.getElementById("identityCardPlace");
+    if(place !== was.place){
+      pl.textContent = place;
+      if(!quiet && place && !was.place) SignupMotion.rise(pl);
+    }
+    idCardShown = { name: name, handle: handle, place: place, pic: pic };
+  }
+  (function(){
+    var screen = document.getElementById("screen-identity");
+    if(!screen) return;
+    var repaint = function(){ paintIdentityCard(false); };
+    // Typing, a place picked from the list, a picture chosen or developed.
+    screen.addEventListener("input", repaint);
+    screen.addEventListener("change", repaint);
+    screen.addEventListener("click", function(){ setTimeout(repaint, 0); });
+    var pic = document.getElementById("identityPic");
+    if(pic && window.MutationObserver){
+      new MutationObserver(repaint).observe(pic, { childList: true, subtree: true,
+                                                    attributes: true, attributeFilter: ["src"] });
+    }
+  })();
 
   function drawIdentityPicture(p){
     var box = document.getElementById("identityPic");
@@ -29862,27 +30230,60 @@
         welcomeAt = Math.max(0, welcomeSamples.map(function(e){ return e.query; })
                                               .indexOf(welcomePlaying));
         drawWelcomeSample();
-        clearInterval(welcomeTimer);
-        if(welcomeSamples.length > 1){
-          welcomeTimer = setInterval(function(){
-            if(!document.getElementById("screen-welcome").classList.contains("active")) return;
-            // Never turn away from the one being listened to.
-            if(welcomeState) return;
-            turnWelcomeSample(welcomeAt + 1);
-          }, WELCOME_TURN_MS);
-        }
+        scheduleWelcomeTurn(WELCOME_TURN_MS);
       })
       .catch(function(){ welcomeSamples = []; drawWelcomeSample(); });
+  }
+  // The turn is a clock the listener can see (samples on a timer: 6B,
+  // §723): the shown sample's dot fills until the next one slides in. A
+  // finger held on the card stops the clock where it is, and it carries on
+  // when let go; once a sample is playing, nothing turns.
+  var welcomeDue = 0, welcomeLeft = 0, welcomeHeld = false, welcomeClock = null;
+  function scheduleWelcomeTurn(ms){
+    clearTimeout(welcomeTimer);
+    welcomeTimer = null;
+    if(welcomeSamples.length < 2){ paintWelcomeClock(); return; }
+    welcomeLeft = ms;
+    welcomeDue = Date.now() + ms;
+    welcomeTimer = setTimeout(welcomeTick, ms);
+    paintWelcomeClock();
+  }
+  function welcomeTick(){
+    welcomeTimer = null;
+    // Away from the welcome screen, or listening: try again a whole turn on.
+    if(!document.getElementById("screen-welcome").classList.contains("active") || welcomeState){
+      scheduleWelcomeTurn(WELCOME_TURN_MS);
+      return;
+    }
+    turnWelcomeSample(welcomeAt + 1);
+  }
+  function holdWelcomeClock(held){
+    if(held === welcomeHeld || welcomeSamples.length < 2 || welcomeState) return;
+    welcomeHeld = held;
+    if(held){
+      clearTimeout(welcomeTimer);
+      welcomeTimer = null;
+      welcomeLeft = Math.max(0, welcomeDue - Date.now());
+      if(welcomeClock) welcomeClock.pause();
+    } else {
+      scheduleWelcomeTurn(Math.max(600, welcomeLeft));
+    }
+  }
+  function paintWelcomeClock(){
+    if(welcomeClock){ try { welcomeClock.cancel(); } catch(e){} welcomeClock = null; }
+    var bar = document.querySelector("#wsDots .ws-dot.on .ws-clock");
+    // Playing, or no next sample: the bar stands full.
+    if(!bar || welcomeState || !welcomeTimer) return;
+    welcomeClock = SignupMotion.clock(bar, WELCOME_TURN_MS, Math.max(0, welcomeDue - Date.now()));
   }
   function turnWelcomeSample(i){
     var card = document.getElementById("wsCard");
     if(!welcomeSamples.length || !card) return;
-    card.classList.add("fading");
-    setTimeout(function(){
-      welcomeAt = (i + welcomeSamples.length) % welcomeSamples.length;
-      drawWelcomeSample();
-      card.classList.remove("fading");
-    }, 260);
+    welcomeAt = (i + welcomeSamples.length) % welcomeSamples.length;
+    welcomeHeld = false;
+    drawWelcomeSample();
+    SignupMotion.sampleIn(card);
+    scheduleWelcomeTurn(WELCOME_TURN_MS);
   }
   function drawWelcomeSample(){
     var box = document.getElementById("welcomeSamples");
@@ -29908,9 +30309,12 @@
     document.getElementById("wsDots").innerHTML = welcomeSamples.length > 1
       ? welcomeSamples.map(function(_, j){
           return '<button type="button" class="ws-dot' + (j === welcomeAt ? ' on' : '')
-            + '" aria-label="Sample ' + (j + 1) + '" onclick="turnWelcomeSample(' + j + ')"></button>';
+            + '" aria-label="Sample ' + (j + 1) + '"' + (j === welcomeAt ? ' aria-current="true"' : '')
+            + ' onclick="turnWelcomeSample(' + j + ')">'
+            + (j === welcomeAt ? '<i class="ws-clock" aria-hidden="true"></i>' : '') + '</button>';
         }).join("")
       : "";
+    paintWelcomeClock();
   }
   // A tap plays or pauses in place, as the waitlist page's card does
   // (§190): the sample is something to hear before deciding, so it never
@@ -30033,6 +30437,51 @@
     var el = document.getElementById("resetError");
     el.textContent = message;
     el.hidden = !message;
+    var form = document.getElementById("authReset");
+    SignupMotion.clearWrong(form);
+    if(!message) return;
+    var m = message.toLowerCase();
+    var field = document.getElementById(/code/.test(m) ? "resetCodeBoxes"
+      : /password/.test(m) ? "resetPassword" : "resetEmail");
+    if(field && !field.closest("[hidden]")) SignupMotion.wrong(field.id === "resetCodeBoxes" ? field.querySelector(".code-input") : field, el);
+  }
+  // Each digit lands (8A, §723): the one input under the boxes holds the
+  // code; the boxes draw it. Anything typed or pasted is read as its digits
+  // (so "419 273" and "419-273" both work), six at most. The sixth turns the
+  // boxes green with a tick and opens the new password below.
+  var resetCodeShown = "";
+  function resetCodeTyped(input){
+    var digits = input.value.replace(/\D/g, "").slice(0, 6);
+    if(input.value !== digits) input.value = digits;
+    showResetError("");
+    drawResetCode();
+  }
+  function drawResetCode(){
+    var input = document.getElementById("resetCode");
+    var boxes = document.getElementById("resetCodeBoxes");
+    if(!input || !boxes) return;
+    var code = input.value, was = resetCodeShown;
+    var cells = boxes.querySelectorAll(".cb");
+    Array.prototype.forEach.call(cells, function(cell, i){
+      var ch = code.charAt(i);
+      var span = cell.firstChild;
+      if(!ch){ cell.textContent = ""; }
+      else if(!span || span.textContent !== ch){
+        cell.innerHTML = "<span>" + ch + "</span>";
+        if(i >= was.length) SignupMotion.digit(cell.firstChild);
+      }
+      cell.classList.toggle("at", code.length < 6 && i === code.length);
+    });
+    boxes.classList.toggle("focus", document.activeElement === input);
+    var done = code.length === 6;
+    boxes.classList.toggle("done", done);
+    if(done && was.length !== 6) SignupMotion.tick(boxes.querySelector(".cb-tick path"), 120);
+    var field = document.getElementById("resetNewField");
+    if(field && done && field.hidden){
+      field.hidden = false;
+      SignupMotion.open(field);
+    }
+    resetCodeShown = code;
   }
   function openReset(){
     document.getElementById("authForm").hidden = true;
@@ -30043,6 +30492,9 @@
     var typed = document.getElementById("authEmail").value.trim();
     if(typed) document.getElementById("resetEmail").value = typed;
     document.getElementById("resetStep2").hidden = true;
+    document.getElementById("resetNewField").hidden = true;
+    document.getElementById("resetCode").value = "";
+    drawResetCode();
     document.getElementById("resetResendRow").hidden = true;
     togglePasswordShown("resetPassword", document.getElementById("resetPwEye"), false);
     document.getElementById("resetSubmit").textContent = "Email me a code";
@@ -30057,6 +30509,8 @@
     document.getElementById("authForm").hidden = false;
     document.getElementById("resetCode").value = "";
     document.getElementById("resetPassword").value = "";
+    document.getElementById("resetNewField").hidden = true;
+    drawResetCode();
     drawForgot();
   }
   function resetPost(path, body){
@@ -30139,10 +30593,28 @@
   }
   // What went wrong, under the fields rather than only in a toast that is
   // gone before it is read.
+  // The line says it (7B, §723): the reason under the fields, and a coral
+  // line drawn under the one that is wrong, which takes the focus. Which
+  // one is read from what is said; a sign-in the server refused is the
+  // password, since that is the part a person retypes.
+  function wrongAuthField(message){
+    var m = (message || "").toLowerCase();
+    if(/terms|tick the box/.test(m)) return null;
+    if(/phone|number/.test(m) && authMode === "signup") return document.getElementById("authPhone");
+    if(/email|address/.test(m) && !/password/.test(m)) return document.getElementById("authEmail");
+    return document.getElementById(authMode === "login" || /password/.test(m) ? "authPassword" : "authEmail");
+  }
   function showAuthError(message){
     var el = document.getElementById("authError");
     el.textContent = message;
     el.hidden = !message;
+    SignupMotion.clearWrong(document.getElementById("authForm"));
+    if(!message) return;
+    var field = wrongAuthField(message);
+    if(field && !field.closest("[hidden]")){
+      SignupMotion.wrong(field, el);
+      try { field.focus({ preventScroll: true }); } catch(e){}
+    }
   }
   function clearAuthError(){ showAuthError(""); }
   function backToWelcome(){
@@ -30677,14 +31149,14 @@
     if(open){ setFollowLabel(label, false); delete followOpen[worldId]; }
     else { if(!followsLabel(label)) setFollowLabel(label, true); followOpen[worldId] = label; }
     renderFollowBody();
-    renderPickedSummary();
+    renderPickedSummary(true);
     paintFollowPreview();
   }
 
   function tapFollowLeaf(worldId, label){
     setFollowLabel(label, !followsLabel(label));
     paintFollowLeaves(worldId);
-    renderPickedSummary();
+    renderPickedSummary(true);
     paintFollowPreview();
   }
 
@@ -30698,7 +31170,7 @@
     followTyped(raw);
     box.value = "";
     paintFollowLeaves(worldId);
-    renderPickedSummary();
+    renderPickedSummary(true);
     paintFollowPreview();
   }
 
@@ -30976,7 +31448,7 @@
     setFollowLabel(label, !followsLabel(label));
     renderTopicCatalog();
     renderFollowBody();
-    renderPickedSummary();
+    renderPickedSummary(true);
     paintFollowPreview();
   }
 
@@ -30990,7 +31462,7 @@
     if(box) box.value = "";
     renderTopicCatalog();
     renderFollowBody();
-    renderPickedSummary();
+    renderPickedSummary(true);
     paintFollowPreview();
   }
 
@@ -31000,13 +31472,19 @@
     delete catalogPicked[id];
     renderTopicCatalog();
     renderFollowBody();
-    renderPickedSummary();
+    renderPickedSummary(true);
     paintFollowPreview();
   }
 
   // Everything followed, as chips that take it off, and how many.
-  function renderPickedSummary(){
+  // `moved` is a tap that changed what is followed (it joins your list:
+  // 11B, §723): what is new arcs into the row and the count rolls.
+  function renderPickedSummary(moved){
     var tray = document.getElementById("followFollowing");
+    var before = tray ? Array.prototype.map.call(tray.querySelectorAll(".intro-facet"),
+      function(c){ return c.getAttribute("data-id"); }) : [];
+    var beforeN = document.getElementById("introPickedN");
+    beforeN = beforeN ? beforeN.textContent : undefined;
     if(tray){
       tray.innerHTML = chosenTopics.map(function(t){
         return '<button type="button" class="intro-facet" data-id="' + escapeHtml(t.id) + '"'
@@ -31018,7 +31496,8 @@
     var el = document.getElementById("introPicked");
     if(!el) return;
     var n = chosenTopics.length;
-    el.textContent = n ? "Following " + n + (n === 1 ? " topic" : " topics") : "";
+    el.innerHTML = n ? 'Following <span id="introPickedN">' + n + '</span>' + (n === 1 ? " topic" : " topics") : "";
+    if(moved) SignupMotion.joinList(before, beforeN);
   }
 
   // Chosen, and not yet saved.
@@ -31060,6 +31539,9 @@
     // The tour is owed from here, the end of sign-up's own steps (§594), and
     // starts once the hand-off and the activation step are out of the way.
     Tour.owe();
+    // Your picks gather into the button (12A, §723), on the same frame the
+    // wordmark's hand-off starts over a DailyFAM that is already open.
+    SignupMotion.gather();
     finishEntry();
     // Somebody whose profile link brought them here: that profile, now that
     // there is an account to follow as (§704; it was first on the Find

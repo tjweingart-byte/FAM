@@ -43609,7 +43609,116 @@ eight fresh connections at once; a non-SQLite connection is left alone; a
 sign-up whose re-read comes back empty is logged with both connections'
 counts; `why_missing` before and after a sign-up.
 
-## 722. `/app` and the bare address sent nothing under uvicorn 0.55 (2026-12-01)
+## 722. The sign-up walkthrough: every step of joining, on the real pages, in /admin (2026-12-01)
+
+**The owner's ask.** "We want to be able to see the signup process so make a
+place in the admin page where we can quickly click through the process and
+examine it to see changes." Before this, seeing a step meant making a real
+account and walking it: joining the waitlist with a fresh address, being let
+in, setting a password - and the first run is shown once by design.
+
+**What it is.** `/admin/signup` (linked from /admin's "Other admin pages"):
+seventeen steps in the order a member meets them - the waitlist's landing
+page, its ambassador code, the profile set-up after joining, the place in
+line, "You're in"; the app's front door, Log in, a refused password, both
+halves of Forgot password; then the first run - Set your password (§606),
+Who are you?, the two follow pages (§696), the wordmark's hand-off into
+DailyFAM (§201), the activation step it holds back until then (§414) and the
+tour's first card (§594). A step list, a 390 x 844 phone scaled to fit,
+Prev / Next and the arrow keys, Replay (loads the step again so its entrance
+plays), Reduce motion, a dark app, and "Open full size". Steps on the app
+are put up in place, so the real screen changes play between them; forms in
+the frame work and move the flow on as they would (an empty password on Log
+in signs in as somebody just let in; one with "wrong" in it is refused with
+the server's own words), and the step list follows. The step list lives in
+`signup_walkthrough.STEPS`.
+
+**Why nothing it does is real.** Each step is the real page served by an
+admin-only route (`/admin/signup/frame/{page}`, 404 to anybody else) with
+`admin_ui/signup_frame.js` put in front of it. That script answers every
+`/api/` call the page makes in the browser, from a small pretend server with
+sample data ("Sample Listener", sample@example.com, place #1,284): no
+account is made, nobody joins, no email or text is sent, no preference is
+saved and no event is logged. The one request it lets out is a read - the
+follow screen's Made for you preview, asked of the admin-only GET
+`/api/admin/signup/preview`, which composes it in code. Its localStorage and
+sessionStorage live in memory, so walking the first run leaves the admin's
+own app as it was; no service worker is registered; a sample tap does not
+play. Anything that would leave the page (Open FAM, Sign Up, a join that
+succeeds) asks the admin page to change step instead, and if a control does
+leave for a real page anyway, the admin page says so and brings the step
+back. Each write held back is counted on the admin page. Measured with
+Playwright over all seventeen steps and the forms: no request other than a
+GET left the browser, and no `/api/` request but the preview.
+
+**What the pages carry.** Nothing: the flag that switches the script on is
+put there only by the admin route; the walkthrough adds nothing to
+`static/index.html` or `static/waitlist.html` (§723's motion, built beside it,
+is the listener's own). The script drives the app's own
+functions (`openAuth`, `openPasswordFirst`, `openIdentity`,
+`openInterestsStep`, `introPrimary`, `openActivation`, `Tour.start`...), so a
+rename would break a step quietly; a test names each one and fails if it
+goes. Tests: `tests/test_admin_signup_walkthrough.py`.
+
+## 723. Sign-up and sign-in, in motion: the owner's twelve picks (2026-12-01)
+
+**The owner's ask (12.1).** "We want to add animations to the signin/create
+your account experience ... create a slideshow with different places within
+this experience with three examples for each option." The way in had very
+little motion: the screen push, the three set-up bars and the wordmark's
+hand-off (§201, §298), and nothing on the waitlist site or in any form. A
+fifteen-slide deck (a Slides artifact, every option playing live in a phone,
+not in the repo: https://claude.ai/artifact/5SkTBVnGWrsZba8oRrc7KB) offered
+twelve places in the order a new listener meets them, three options each.
+**The picks: 1B 2A 3A 4B 5C 6B 7B 8A 9B 10A 11B 12A.**
+
+| Where | Pick |
+|---|---|
+| 1 Waitlist, first look | Word by word: the headline rises a word at a time (300 ms, 60 ms apart), then what follows it; the Join arrow nudges once |
+| 2 Joining | The arrow becomes a tick, the label says "You're on the list", the button turns sage |
+| 3 Your place | Odometer: each digit rolls up to its value (420 ms, 40 ms apart), the rail fills |
+| 4 Inviting | Friends land: each friend who joined since the last visit drops into the free-month dots and squashes (440 ms) |
+| 5 Getting in | The doors open: two blank halves over "You're in." part (440 ms) |
+| 6 App welcome | Samples on a timer: the shown sample's dot fills as a clock; the next slides in (320 ms) |
+| 7 A log-in mistake | The line says it: a coral line draws under the wrong field (260 ms), which takes the focus; the reason beside an icon; no shake |
+| 8 The reset code | Each digit lands: six boxes, three and three; the sixth turns them green with a tick and opens the new password |
+| 9 Your password | They match: "Passwords match" and a tick the moment they do |
+| 10 Who are you? | The card builds as you type: how friends will see them, from the fields |
+| 11 Topics | It joins your list: a followed topic arcs into the Following row (400 ms), the count rolls |
+| 12 Arriving | Your picks gather into Start listening (240 ms) as the hand-off starts |
+
+**How.** `WaitMotion` in `static/waitlist.html` and `SignupMotion` in
+`static/index.html` (beside `Motion`, through its `on()`), every time a
+token on `:root`; constraints.md's motion rule has the note. What each keeps
+to is the rule's: the element is in its final state and usable on the frame
+the movement starts, no move is over 450 ms, and with reduced motion none of
+it plays (the welcome clock's bar shows full and still).
+
+**Where a pick met the page as it is.** *1B:* the landing's first headline
+has no form under it, so its words and its two buttons rise there; the whole
+pick (words, email, Join, the arrow) plays on the headline over the form the
+first time it scrolls into view. *2A:* a join's yes goes straight to the
+profile step (`location.replace`), which is not held for it, so the tick is
+drawn on that frame and mostly plays over the next page's load. *4B:* the
+dots are plain pills, so the pills land; what was seen is a count kept in
+the browser (`famFreeMonthSeen`); *5C* plays once per browser
+(`famGrantedSeen`). *8A:* one real input lies over the boxes, so typing,
+pasting and the keyboard's code suggestion work as before, and a pasted
+"419 273" is now read as six digits (the old `maxlength="6"` cut it to
+"419 27"); the new password is shown once the code is whole. *7B* covers
+the reset and set-password errors too, and names the field from what the
+error says (a refused sign-in is the password). *10A* draws only what is in
+the fields and the chosen picture - never a sample person - and only on the
+first run. *11B* plays on a tap that changes what is followed, never when the
+screen opens. *12A* starts on the same frame as the wordmark's hand-off over
+a DailyFAM already open.
+
+Checked in Chromium on the built preview and a stubbed /waitlist, with motion
+and with reduced motion (no animation, same end states, no page errors).
+Tests: `tests/test_signup_motion_app.py`, `tests/test_waitlist_motion.py`.
+The admin walkthrough (§722) shows every one of these on the real pages.
+
+## 724. `/app` and the bare address sent nothing under uvicorn 0.55 (2026-12-01)
 
 **Found by §721's diagnostics.** CI on Main (4e2e738) passed all 8,486
 tests, then `tools/smoke_opus.py` failed as it had on #357's run: `/app`

@@ -1,4 +1,4 @@
-"""§722: the §701 rewrites of `/app` and `/` dropped `raw_path`, and uvicorn
+"""§724: the §701 rewrites of `/app` and `/` dropped `raw_path`, and uvicorn
 0.55 reads it when it sends the response, so on a fresh install both pages
 closed the connection with nothing sent (`KeyError: 'raw_path'`)."""
 from __future__ import annotations
