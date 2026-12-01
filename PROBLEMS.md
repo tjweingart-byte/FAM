@@ -43540,3 +43540,34 @@ and draws a score card and a price.
 **Not verified.** No real BALLDONTLIE or Tiingo data was read: the cards
 were drawn from fixtures. The TestFlight steps were not sent to a real
 inbox. The iPhone draws neither the cards nor the prices yet.
+
+## 721. "Mix" is "playlist" everywhere a listener reads it (2026-12-01)
+
+The owner: "We want to remove the word mix and mixes and replace it with
+playlist/playlists. This should be throughout the whole app."
+
+Done the way §185 swapped myFAM and DailyFAM: **only what is read
+changed.** The web client (`static/index.html`: New playlist, Name your
+playlist, Add topics to playlist, Share this playlist, the profile counts and
+tabs, every toast and empty state, the share image's file name), the iPhone
+app (48 Swift string literals across ten files, its share image
+`fam-playlist.png`), the server's sentences (`app.py` and `mixes.py` errors
+and refusals, the free tier's "half of this playlist", plan descriptions in
+`entitlements.py`, share wording in `sharing.py`, `push.py`'s count, the
+topic-namer's prompt line in `topic_title.py`), the admin tracker, and the
+legal pages (`pages/privacy.html`, `pages/terms.html`).
+
+**Kept, on purpose:** `mixes.py`, `/api/mixes` and `/api/follow/mix`, JSON
+fields (`mix`, `mixes`, `resource: "mix"`), `f:` ids, `data-mix`, `mix-*`
+classes, table names, `/?mixes=1`, comments and `docs/claude/`. Installed
+clients read those names (`[old-clients]`), and the release contracts pin
+routes and keys, not wording, so no contract changed. The archived web
+releases under `releases/web/` keep their words: they are what those
+versions shipped. "Mix up" in the Terms is a verb and stays.
+
+Tests that pinned the old wording were moved with it
+(`test_public_mixes`, `test_push_562`, `test_ahead_budget_568`,
+`test_yourfam_hero_341`, `test_ios_app_contract`, two smoke checks).
+
+**Not verified:** the iPhone app was not built (no Swift compiler here);
+only string-literal contents changed.
