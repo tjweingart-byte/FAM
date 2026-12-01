@@ -12,6 +12,7 @@ from dataclasses import dataclass, field
 import credentials
 import spend_guard
 import voice_store
+import website_episodes as website_episodes_mod
 from paths import data_path
 
 
@@ -2178,6 +2179,12 @@ class Settings:
     # email says nothing about an iPhone app - the rule `app_store_url` keeps.
     testflight_url: str = field(
         default_factory=lambda: os.environ.get("TESTFLIGHT_URL", "").strip())
+    # The website's playable episodes (§730, `website_episodes`): share
+    # links, share ids or episode titles, separated by `|`. Each plays on the
+    # homepage and is the `/s/<id>` link with its door to the waitlist.
+    website_episodes: str = field(
+        default_factory=lambda: os.environ.get(
+            "WEBSITE_EPISODES", website_episodes_mod.DEFAULT).strip())
     # The iOS app's identity, for universal links (APP_STORE.md): Apple's
     # ten-character Team ID from the developer account, and the app's bundle
     # id. Both unset until the account exists, and then

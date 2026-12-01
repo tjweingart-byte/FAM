@@ -684,6 +684,18 @@ class ShareStore:
                 "minutes": row[3], "title": row[4], "created": row[5],
                 "opens": row[6], "episode": row[7] or ""}
 
+    def made_by(self, user_id: str, limit: int = 50) -> list[dict]:
+        """One sharer's shares, newest first: the website's (§730), which
+        looks its titles up here before it shares anything again."""
+        try:
+            rows = self._conn().execute(
+                "SELECT id FROM shares WHERE user_id = ? ORDER BY created DESC LIMIT ?",
+                (user_id, int(limit))).fetchall()
+        except Exception:
+            log.exception("could not list a sharer's shares")
+            return []
+        return [s for s in (self.get(r[0]) for r in rows) if s]
+
     def is_shared_episode(self, query: str, minutes, episode: str) -> bool:
         """`is_shared`, for a replay by id (§612): somebody shared exactly
         this episode of this question. The gate's door for a link's own

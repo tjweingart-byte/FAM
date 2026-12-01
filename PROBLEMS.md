@@ -44050,3 +44050,77 @@ or are cancelled; cancelling them was refused to this session. They are on
 the branches `sleepy-heisenberg-iyqw36` (2), `eager-faraday-kf8sxj` (2),
 `great-curie-rnuky9` (2), `exciting-hypatia-0q2wjs` (2) and
 `elegant-tesla-c3m83g` (2).
+
+## 730. The owner's 12.1 website notes: three playable episodes, the arrow, searchFAM's mark, the dot, the problem lines, and the video (2026-12-01)
+
+The owner sent a five-page PDF of the website with six notes.
+
+**1. "The landing page on the website should have 3 episodes that are
+clickable, in a similar format to the external link sent through text ...
+make a slideshow with 3 options ... immediately playable and go to the
+external link that has a button directing to the waitlist."** Each episode
+is a **share**, so it *is* the texted link (`/s/<id>`, with "Be a part of
+the conversation with FAM" to the waitlist) and its audio is what the
+waitlist gate already lets a stranger play (`_shared_episode_request`) -
+nothing new is opened. `WEBSITE_EPISODES` (config, `.env.example`) names
+them by share link, id or **title**; `website_episodes.py` reads it. A title
+is found among the website's own shares (`ShareStore.made_by`), else among
+the kept episodes (its title or question, most played first), and shared
+once under the sharer `website` - so it is one link from then on and is kept
+past its cache week like any shared episode (`rule:sent-is-kept`). An entry
+naming nothing kept is left out and logged. `GET /api/waitlist/episodes`
+(open, under the waitlist prefix; memoised ten minutes; no model call, no
+listener id; a taken-down episode left out) returns each one's link,
+question, episode id, title, chip (the broadest facet above its node) and
+its **own** picture, never a borrowed one (§621), else the link's preview.
+
+On the page (`homeEpisodes`), a tap plays at once in a sheet that is the
+link: the address becomes `/s/<id>` (`history.pushState`), the open is
+counted as the link counts it, the sheet has the link's door, and Back or X
+closes it. Played inside the tap, not after loading the share page, because
+an iPhone will not start sound on a page that has not been tapped. Joining
+from the sheet keeps the episode playing. Until the episodes arrive, and if
+none do, the collage stands as it was.
+
+**Three layouts**, `?hero=cards|texts|row` (`HOME_HERO` is the default,
+`cards`): the app's own cards three across; each as the texted link looks
+in Messages; the headline centred over a row of three. The slideshow of the
+three is an artifact for the owner, photographed from this page with the
+owner's own card screenshots standing in for the episodes' pictures. The
+two not chosen are to be deleted once one is.
+
+**2. "There's this weird white line around the arrow. Remove it."** It was a
+halo line drawn under the arrow (`hm-arrow-halo`). Gone, and the arrow is
+the wordmark's deep gold (#B8862B): ink vanished where it crossed the dark
+phone once the halo was not under it.
+
+**3. "This doesn't look right"** (searchFAM's tab mark): a rounded square
+around a round button. searchFAM's mark is now a ring that hugs it
+(`round: true`, `.hm-mark-round`).
+
+**4. "This yellow dot feels intrusive."** The filled, pulsing gold dot at
+the arrow's point is gone on a wide page, where the arrow already points;
+on a phone, which has no arrows, it is a thin gold ring with no pulse.
+
+**5. "Better problem statements on these."** The three cards' problems now
+say the problem rather than name it, keeping the doctrine's three (§246) and
+their answers: "Your feed picks what you know, by what keeps you
+scrolling." / "Everything worth knowing is written to be read, and you never
+have time to sit and read it." / "Your friends are learning things you never
+hear about."
+
+**6. "This video should be replaced by this one"** (the founders' LinkedIn
+video). **Not done:** the file is not reachable from here (LinkedIn is
+blocked, and a post is not a file). The owner was asked to put it on
+YouTube; the swap is the `data-yt` id and the frame's shape (it is wide,
+16:9; the frame is upright for a Short).
+
+**Tests.** `tests/test_website_730.py`; `test_waitlist`'s card wording.
+
+**Verified:** the page served here and photographed at 1280 and 390 wide in
+all three layouts with stand-in episodes, no script errors; a tap opened
+the sheet at `/s/<id>` and X brought the address back. **Not verified:** a
+real episode playing through the sheet (no kept episodes or voice here);
+which kept episodes the three default titles find in production (a title
+that does not match exactly is left out - a share link in the setting is the
+sure way); Safari and a real phone.
