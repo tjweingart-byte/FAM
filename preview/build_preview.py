@@ -79,7 +79,44 @@ def _follow_tree() -> dict:
 #: preview row mirrors `topics.follow_preview`: what is held about the chosen
 #: subjects, and since §720 no composed "What's New This Week" tile - a
 #: fixture holds no stories, so the row says so. The server's are the real ones.
+def _preview_teams() -> list:
+    """The team search's list (§730), from the tree's own seed, as
+    `/api/teams/search` names them."""
+    sys.path.insert(0, str(ROOT))
+    import category_seed
+
+    leagues = (("NFL", category_seed.NFL_TEAMS), ("NBA", category_seed.NBA_TEAMS),
+               ("MLB", category_seed.MLB_TEAMS), ("NHL", category_seed.NHL_TEAMS))
+    out = []
+    for name, node in sorted(category_seed.all_teams().items()):
+        league = next((label for label, roster in leagues if node and node in roster), "")
+        out.append({"name": " ".join(w if w[:1].isdigit() else w.capitalize()
+                                     for w in name.split()),
+                    "league": league})
+    return out
+
+
 FOLLOW_JS = """
+    // Explore's live rails (§726, §730): this page holds no scores and no
+    // prices, so both rails are empty - their headings and searches still
+    // draw. The team search is the tree's own list; a stock search needs
+    // Tiingo, which a preview never reaches.
+    if (path === "/api/explore/live") return json({ sports: [], markets: [], signed_in: true });
+    if (path === "/api/teams/search") {
+      var tsWords = String(qs.get("q") || "").toLowerCase().split(/\\s+/).filter(Boolean);
+      var tsRows = PREVIEW_TEAMS.filter(function (t) {
+        var said = t.name.toLowerCase().split(/\\s+/);
+        return tsWords.every(function (w) {
+          return said.some(function (x) { return x.indexOf(w) === 0; }); });
+      }).map(function (t) { return { name: t.name, league: t.league, following: false }; });
+      return json({ teams: tsRows.slice(0, tsWords.length ? 12 : 200), signed_in: true });
+    }
+    if (path === "/api/markets/search") {
+      return json({ error: "Stock prices aren\u2019t available in this preview." }, 503);
+    }
+    if (path === "/api/follow/remove" && method === "POST") {
+      return json({ topics: [], following: false });
+    }
     if (path === "/api/follow/preview" && method === "POST") {
       return json({ topics: [] });
     }
@@ -88,6 +125,11 @@ FOLLOW_JS = """
       return json({ mix: null, made: false });
     }
 """
+
+
+def follow_js() -> str:
+    """`FOLLOW_JS` with the team list it searches (§730)."""
+    return ("    var PREVIEW_TEAMS = " + json.dumps(_preview_teams()) + ";\n" + FOLLOW_JS)
 
 
 def load_fixtures() -> dict:
@@ -2519,7 +2561,7 @@ def build() -> pathlib.Path:
         at += len(line) / 15.0 + 0.35
     transcript["starts"] = starts
     shim = (SHIM.replace("__WRITING_SIM__", WRITING_SIM_JS)
-               .replace("__FOLLOW_JS__", FOLLOW_JS)
+               .replace("__FOLLOW_JS__", follow_js())
                .replace("__FIXTURES__", json.dumps(fixtures))
                .replace("__MIX_ITEMS__", mix_items_js())
                .replace("__PREVIEW_PICTURE__", PREVIEW_PICTURE_JS)
