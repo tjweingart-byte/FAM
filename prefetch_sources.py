@@ -211,7 +211,7 @@ class MixSource:
                     minutes=daily_edition.minutes(),
                     pinned_length=True,
                     source=self.name,
-                    reason=f"in their {mix.name!r} mix"
+                    reason=f"in their {mix.name!r} playlist"
                            + (" (typed, so shared with nobody)" if custom else ""),
                     topic_id="" if custom or getattr(item, "follow", False) else item.id,
                     weight=1.0 if custom else 2.0,

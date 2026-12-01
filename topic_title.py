@@ -46,7 +46,7 @@ MAX_MODEL_PER_SAVE = 3
 
 #: Asked of the model. The example is the owner's own.
 SYSTEM = (
-    "You name topics in a listener's daily audio mix. Given what they typed, "
+    "You name topics in a listener's daily audio playlist. Given what they typed, "
     "reply with a short title of at most five words that says what they will "
     "hear, the way a playlist names a track. Paraphrase; never copy the whole "
     "request. Keep any names (people, teams, companies, places) exactly. "

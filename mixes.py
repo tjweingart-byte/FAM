@@ -512,7 +512,7 @@ def clean_name(name: str) -> str:
     # A public mix's name is read by strangers: slurs out (§224).
     name = content_filter.clean_line(name, MAX_NAME)
     if not name:
-        raise MixError("Give the mix a name.")
+        raise MixError("Give the playlist a name.")
     return name
 
 
@@ -552,13 +552,13 @@ def clean_items(raw: Sequence) -> list[MixItem]:
         elif isinstance(entry, dict) and entry.get("id") in BANK_BY_ID:
             item = _bank_item(entry["id"])
         else:
-            raise MixError("A mix entry needs either a topic id or a question.")
+            raise MixError("A playlist entry needs either a topic id or a question.")
         # Case-folded, so "Eagles" and "eagles" are one briefing, not two.
         if item.id.lower() not in seen:
             seen.add(item.id.lower())
             items.append(item)
     if len(items) > MAX_TOPICS:
-        raise MixError(f"A mix holds up to {MAX_TOPICS} topics.")
+        raise MixError(f"A playlist holds up to {MAX_TOPICS} topics.")
     return items
 
 
@@ -791,15 +791,15 @@ class MixStore:
         added by other listeners in DailyFAM search, and one that starts
         private is one nobody else ever sees."""
         if not user_id:
-            raise MixError("No listener id; mixes are saved per person.")
+            raise MixError("No listener id; playlists are saved per person.")
         name = clean_name(name)
         items = stamp(clean_items(topic_ids), user_id)
         cover = clean_cover(cover)
         existing = self.list_for_user(user_id)
         if len(existing) >= MAX_MIXES_PER_USER:
-            raise MixError(f"You already have {MAX_MIXES_PER_USER} mixes.")
+            raise MixError(f"You already have {MAX_MIXES_PER_USER} playlists.")
         if any(m.name.lower() == name.lower() for m in existing):
-            raise MixError(f"You already have a mix called {name}.")
+            raise MixError(f"You already have a playlist called {name}.")
         cover = image_store.keep("cover", cover)
         now = time.time()
         # `made_from` is kept where a copy keeps the mix it came from: the
@@ -831,7 +831,7 @@ class MixStore:
         `listen_at=""` the listen time."""
         mix = self.get(user_id, mix_id)
         if not mix:
-            raise MixError("That mix no longer exists.")
+            raise MixError("That playlist no longer exists.")
         if name is not None:
             mix.name = clean_name(name)
             clash = [
@@ -839,7 +839,7 @@ class MixStore:
                 if m.id != mix_id and m.name.lower() == mix.name.lower()
             ]
             if clash:
-                raise MixError(f"You already have a mix called {mix.name}.")
+                raise MixError(f"You already have a playlist called {mix.name}.")
         if topic_ids is not None:
             mix.items = stamp(clean_items(topic_ids), user_id, mix.items)
         if public is not None:
@@ -923,14 +923,14 @@ class MixStore:
         mixes called Gym needs to know which is which.
         """
         if not user_id:
-            raise MixError("No listener id; mixes are saved per person.")
+            raise MixError("No listener id; playlists are saved per person.")
         if source.user_id == user_id:
-            raise MixError("That mix is already yours.")
+            raise MixError("That playlist is already yours.")
         existing = self.list_for_user(user_id)
         if any(m.source_id == source.id for m in existing):
-            raise MixError("That mix is already in your myFAM.")
+            raise MixError("That playlist is already in your myFAM.")
         if len(existing) >= MAX_MIXES_PER_USER:
-            raise MixError(f"You already have {MAX_MIXES_PER_USER} mixes.")
+            raise MixError(f"You already have {MAX_MIXES_PER_USER} playlists.")
         taken = {m.name.lower() for m in existing}
         name = source.name
         if name.lower() in taken and owner:
@@ -942,7 +942,7 @@ class MixStore:
             n += 1
         # A typed topic says "Added by you" under it, which on a copy is
         # somebody else's words about somebody else.
-        items = [replace(i, subtitle=f"From {owner}'s mix" if owner else "From the original mix")
+        items = [replace(i, subtitle=f"From {owner}'s playlist" if owner else "From the original playlist")
                  if i.custom else i for i in source.items]
         # A copy is the copier's alone: nobody else's name rides along.
         items = [replace(i, added_by="") for i in items]
@@ -1045,7 +1045,7 @@ class MixStore:
         """A member's edit: the topics, in their order, and nothing else."""
         mix = self.get_editable(editor, mix_id)
         if mix is None:
-            raise MixError("That mix no longer exists.")
+            raise MixError("That playlist no longer exists.")
         mix.items = stamp(clean_items(topic_ids), editor, mix.items)
         mix.updated_at = time.time()
         self._conn().execute(
@@ -1060,7 +1060,7 @@ class MixStore:
         for and the same link every time after, until `stop_joint`."""
         mix = self.get(owner, mix_id)
         if mix is None:
-            raise MixError("That mix no longer exists.")
+            raise MixError("That playlist no longer exists.")
         # Minted only where there is none, then read back: two requests at
         # once agree on one link instead of the second killing the first's.
         self._conn().execute(
@@ -1084,22 +1084,22 @@ class MixStore:
         """Open an invite: this listener becomes a member of that mix.
         Opening it again, or opening your own, changes nothing."""
         if not user_id:
-            raise MixError("No listener id; mixes are saved per person.")
+            raise MixError("No listener id; playlists are saved per person.")
         token = str(token or "").strip()[:64]
         row = None
         if token:
             row = self._conn().execute(
                 "SELECT id, user_id FROM mixes WHERE join_token = ?", (token,)).fetchone()
         if not row:
-            raise MixError("That invite has been turned off, or the mix no longer exists.")
+            raise MixError("That invite has been turned off, or the playlist no longer exists.")
         mix_id, owner = row[0], row[1]
         mix = self._get_any(mix_id)
         if mix is None:
-            raise MixError("That invite has been turned off, or the mix no longer exists.")
+            raise MixError("That invite has been turned off, or the playlist no longer exists.")
         if owner == user_id or self.is_member(mix_id, user_id):
             return mix
         if len(self.members(mix_id)) >= MAX_COLLABORATORS:
-            raise MixError(f"A joint mix holds up to {MAX_COLLABORATORS} people besides its owner.")
+            raise MixError(f"A joint playlist holds up to {MAX_COLLABORATORS} people besides its owner.")
         self._conn().execute(
             "INSERT OR IGNORE INTO mix_members (mix_id, user_id, joined_at) VALUES (?, ?, ?)",
             (mix_id, user_id, time.time()))

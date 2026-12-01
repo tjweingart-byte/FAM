@@ -5618,7 +5618,7 @@
         <div class="screen-top" aria-hidden="true"></div>
         <div class="back-row">
           <span class="back" onclick="closePublicMix()"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M17 6l-6 6 6 6"/><path d="M10 6l-6 6 6 6"/></svg></span>
-          <h2 id="publicMixTitle">Mix</h2>
+          <h2 id="publicMixTitle">Playlist</h2>
         </div>
         <div class="scroll" id="publicMixBody"></div>
       </section>
@@ -5628,22 +5628,22 @@
         <div class="screen-top" aria-hidden="true"></div>
         <div class="back-row">
           <span class="back" onclick="cancelNewMix()" aria-label="Cancel"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></span>
-          <h2 class="nm-step">New mix</h2>
+          <h2 class="nm-step">New playlist</h2>
         </div>
         <div class="scroll nm-body">
           <button class="nm-folder" id="nmFolder" onclick="coverTapped('new')" aria-label="Choose a cover photo">
             <span class="nm-folder-art" id="nmArt">
               <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg>
             </span>
-            <span class="nm-folder-name" id="nmPreview">Your mix</span>
+            <span class="nm-folder-name" id="nmPreview">Your playlist</span>
             <span class="nm-cam" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span>
           </button>
           <div class="nm-cover-hint" id="nmCoverHint">Tap to add a cover photo</div>
           <input type="file" id="coverFile" hidden accept="image/*" onchange="coverChosen(this)">
-          <h3 class="nm-h">Name your mix</h3>
+          <h3 class="nm-h">Name your playlist</h3>
           <p class="nm-sub">You&rsquo;ll add topics once it&rsquo;s made.</p>
           <input class="nm-input" id="nmInput" type="text" maxlength="40" autocomplete="off" autocorrect="off" spellcheck="false"
-                 placeholder="Morning commute" aria-label="Mix name"
+                 placeholder="Morning commute" aria-label="Playlist name"
                  oninput="onNewMixName()" onkeydown="if(event.key==='Enter') confirmNewMix()">
         </div>
         <div style="padding:0 18px 18px;">
@@ -5658,8 +5658,8 @@
       <section class="screen" id="screen-addtopics">
         <div class="screen-top" aria-hidden="true"></div>
         <div class="back-row">
-          <span class="back" onclick="closeAddTopics()" aria-label="Back to the mix"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M17 6l-6 6 6 6"/><path d="M10 6l-6 6 6 6"/></svg></span>
-          <h2 id="addTopicsTitle">Add topics to mix</h2>
+          <span class="back" onclick="closeAddTopics()" aria-label="Back to the playlist"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M17 6l-6 6 6 6"/><path d="M10 6l-6 6 6 6"/></svg></span>
+          <h2 id="addTopicsTitle">Add topics to playlist</h2>
         </div>
         <div class="at-search">
           <input class="modal-input" id="addTopicsSearch" type="search" enterkeyhint="done" autocomplete="off" autocorrect="on" autocapitalize="sentences" spellcheck="true"
@@ -17817,7 +17817,7 @@
     }
     if(!recState.shown.length) return "";
     var basis = recServerPersonal ? "Based on what you listen to"
-      : (m.items && m.items.length) ? "Topics to follow, based on this mix" : "Topics to follow, based on your interests";
+      : (m.items && m.items.length) ? "Topics to follow, based on this playlist" : "Topics to follow, based on your interests";
     return '<div class="rec-head" data-flip="rec-head"><div><div class="rec-title">Recommended topics</div>'
       + '<div class="rec-sub">' + basis + '</div></div>'
       + '<button class="rec-shuffle" onclick="shuffleRecs()" aria-label="Shuffle recommendations">'
@@ -17971,7 +17971,7 @@
       // The last one out ends the edit: there is nothing left to remove.
       if(!(saved.items || []).length) mixEditing = false;
       rerenderMixKeepScroll(saved);
-      toast("Removed " + (gone.title || "that") + " from " + (saved.name || "this mix"));
+      toast("Removed " + (gone.title || "that") + " from " + (saved.name || "this playlist"));
     }, function(){ mixRemoving = false; });
   }
 
@@ -18373,7 +18373,7 @@
               }
               toast("It’s yours alone now");
             })
-            .catch(function(){ toast("Could not change that mix"); });
+            .catch(function(){ toast("Could not change that playlist"); });
         } }
     ]);
   }
@@ -18391,7 +18391,7 @@
               closeMixPage();
               toast("You left " + m.name);
             })
-            .catch(function(){ toast("Could not leave that mix"); });
+            .catch(function(){ toast("Could not leave that playlist"); });
         } }
     ]);
   }
@@ -18411,7 +18411,7 @@
     pendingJoin = token;
     if(!AUTH.authenticated){
       showActionSheet([
-        { group: "You’ve been invited to a joint mix. Sign up or log in to add topics to it." },
+        { group: "You’ve been invited to a joint playlist. Sign up or log in to add topics to it." },
         { label: "Sign up", action: function(){ openAuth("signup"); } },
         { label: "Log in", action: function(){ openAuth("login"); } }
       ]);
@@ -18428,7 +18428,7 @@
       body: JSON.stringify({ token: token })
     }).then(function(r){
       return r.json().then(function(d){
-        if(!r.ok) throw new Error(d.error || d.detail || "Could not join that mix");
+        if(!r.ok) throw new Error(d.error || d.detail || "Could not join that playlist");
         return d;
       });
     }).then(function(m){
@@ -18478,13 +18478,13 @@
     return when;
   }
   function mixWhenNote(){
-    if(!pushState) return "One reminder a day for all your mixes.";
+    if(!pushState) return "One reminder a day for all your playlists.";
     if(!pushState.available) return pushState.reason;
     if(notificationsBlocked()) return "Notifications are blocked for FAM in this browser’s settings.";
     var p = pushPrefs();
     if(p && !p.daily) return "Your daily reminder is off. Turn it on in Settings.";
-    if(!pushState.subscribed) return "Allow notifications and we’ll tell you once a day when all your mixes are ready.";
-    return "We’ll tell you at " + dailyTimeSummary() + ", once a day for all your mixes.";
+    if(!pushState.subscribed) return "Allow notifications and we’ll tell you once a day when all your playlists are ready.";
+    return "We’ll tell you at " + dailyTimeSummary() + ", once a day for all your playlists.";
   }
   // Clearing is the Automatic button only: a desktop time field fires an
   // empty change while one half of it is being retyped.
@@ -18711,7 +18711,7 @@
         renderMixList();
         closeMixPage();
       })
-      .catch(function(){ toast("Could not delete that mix"); });
+      .catch(function(){ toast("Could not delete that playlist"); });
   }
 
   // ---------------- Other listeners' mixes ----------------
@@ -18779,7 +18779,7 @@
       })
       .catch(function(){
         if(seq !== publicSearchSeq) return;
-        el.innerHTML = '<div class="mix-empty">Search isn\u2019t working right now. Tap Cancel to see your mixes.</div>';
+        el.innerHTML = '<div class="mix-empty">Search isn\u2019t working right now. Tap Cancel to see your playlists.</div>';
       });
   }
 
@@ -18830,13 +18830,13 @@
     var el = document.getElementById("dailyResults");
     if(!publicResults.length){
       el.innerHTML = q
-        ? '<div class="mix-empty">No public mixes match “' + escapeHtml(q) + '”. '
-          + 'Try a mix name, a topic, or somebody’s @handle.</div>'
-        : '<div class="mix-empty">No public mixes yet. Make one of yours public and others can find it here.</div>';
+        ? '<div class="mix-empty">No public playlists match “' + escapeHtml(q) + '”. '
+          + 'Try a playlist name, a topic, or somebody’s @handle.</div>'
+        : '<div class="mix-empty">No public playlists yet. Make one of yours public and others can find it here.</div>';
       return;
     }
-    el.innerHTML = '<div class="dm-res-h">' + (q ? "Public mixes matching “" + escapeHtml(q) + "”"
-                                                   : "Public mixes") + '</div>'
+    el.innerHTML = '<div class="dm-res-h">' + (q ? "Public playlists matching “" + escapeHtml(q) + "”"
+                                                   : "Public playlists") + '</div>'
       + publicResults.map(publicMixCardHTML).join("");
   }
 
@@ -18887,7 +18887,7 @@
           : '<div class="mix-hero-c" style="cursor:default;">by ' + escapeHtml(o.name || "another listener") + '</div>')
       + '</div></div>';
     if(m.mine){
-      html += '<div class="mix-meta" style="margin:0 0 11px;">This is one of your mixes</div>';
+      html += '<div class="mix-meta" style="margin:0 0 11px;">This is one of your playlists</div>';
     } else {
       html += '<button class="pub-add-btn async-btn' + (m.added ? ' on' : '') + '" data-add-mix="' + escapeHtml(m.id) + '"'
         + ' data-name="' + escapeHtml(m.name) + '" onclick="addMixFrom(\'view\', 0)">' + addFacesHTML(true, !!m.added) + '</button>';
@@ -18912,7 +18912,7 @@
           + '</div>';
       }).join("");
     } else {
-      html += '<div class="mix-empty">This mix is empty.</div>';
+      html += '<div class="mix-empty">This playlist is empty.</div>';
     }
     document.getElementById("publicMixBody").innerHTML = html;
   }
@@ -18948,7 +18948,7 @@
     if(m.added){ confirmRemoveMix(m); return; }
     if(!AUTH.authenticated){
       showActionSheet([
-        { group: "Adding a mix to your myFAM needs an account. Listening never does." },
+        { group: "Adding a playlist to your myFAM needs an account. Listening never does." },
         { label: "Sign up", action: function(){ openAuth("signup"); } },
         { label: "Log in", action: function(){ openAuth("login"); } }
       ]);
@@ -18959,7 +18959,7 @@
       .then(function(r){
         return r.json().then(function(d){
           if(r.status === 403 && r.headers.get("X-FAM-Upgrade")) upgradeFor(d.detail);
-          if(!r.ok) throw new Error(d.error || d.detail || "Could not add that mix");
+          if(!r.ok) throw new Error(d.error || d.detail || "Could not add that playlist");
           return d;
         });
       })
@@ -19003,7 +19003,7 @@
     fetch("/api/mixes/" + encodeURIComponent(m.id) + "/add", { method: "DELETE" })
       .then(function(r){
         return r.json().then(function(d){
-          if(!r.ok) throw new Error(d.error || d.detail || "Could not remove that mix");
+          if(!r.ok) throw new Error(d.error || d.detail || "Could not remove that playlist");
           return d;
         });
       })
@@ -19033,7 +19033,7 @@
         if(f.classList.contains("ab-added") === on) f.removeAttribute("aria-hidden");
         else f.setAttribute("aria-hidden", "true");
       });
-      var name = b.getAttribute("data-name") || "this mix";
+      var name = b.getAttribute("data-name") || "this playlist";
       if(b.classList.contains("mix-add"))
         b.setAttribute("aria-label", on ? "Remove " + name + " from your myFAM" : "Add " + name + " to your myFAM");
     });
@@ -19055,7 +19055,7 @@
     fetch("/api/mixes/public/" + encodeURIComponent(id))
       .then(function(r){
         return r.json().then(function(d){
-          if(!r.ok) throw new Error(d.error || d.detail || "That mix is private or no longer exists.");
+          if(!r.ok) throw new Error(d.error || d.detail || "That playlist is private or no longer exists.");
           return d;
         });
       })
@@ -19155,7 +19155,7 @@
 
   function openMixShareModal(m){
     shareSubject = { kind: "mix", mix: m };
-    document.getElementById("shareTitle").textContent = "Share this mix";
+    document.getElementById("shareTitle").textContent = "Share this playlist";
     document.getElementById("shareOverlay").classList.add("active");
     loadShareContacts();
     var grid = document.getElementById("shareTargets");
@@ -19280,7 +19280,7 @@
     var box = document.getElementById("nmInput");
     var v = box.value.trim();
     var prev = document.getElementById("nmPreview");
-    prev.textContent = v || "Your mix";
+    prev.textContent = v || "Your playlist";
     prev.classList.toggle("empty", !v);
     document.getElementById("nmCreate").disabled = !v;
   }
@@ -19291,7 +19291,7 @@
     var value = document.getElementById("nmInput").value.trim();
     if(!value){ document.getElementById("nmInput").focus(); return; }
     if(mixes.some(function(m){ return m.role !== "member" && m.name.toLowerCase() === value.toLowerCase(); })){
-      toast("You already have a mix called " + value);
+      toast("You already have a playlist called " + value);
       return;
     }
     var btn = document.getElementById("nmCreate");
@@ -19369,7 +19369,7 @@
       + '<div class="mix-topic-title">' + escapeHtml(title) + '</div>'
       + '<div class="mix-topic-sub">' + escapeHtml(sub) + '</div></div>'
       + '<button class="mix-topic-act" data-id="' + escapeHtml(id) + '" '
-      + 'aria-label="' + (on ? "Remove " : "Add ") + escapeHtml(title) + (on ? " from" : " to") + ' this mix" '
+      + 'aria-label="' + (on ? "Remove " : "Add ") + escapeHtml(title) + (on ? " from" : " to") + ' this playlist" '
       + 'onclick="toggleTopicInMix(this.dataset.id, this)">'
       // Both glyphs in one cell (topic-toggle: A, §642): the row's class
       // says which shows, and the swap is a transition that turns round.
@@ -19483,7 +19483,7 @@
       if(row) row.classList.toggle("chosen", on);
       var title = row && row.querySelector(".mix-topic-title");
       var name = title ? title.textContent : "this topic";
-      b.setAttribute("aria-label", (on ? "Remove " : "Add ") + name + (on ? " from" : " to") + " this mix");
+      b.setAttribute("aria-label", (on ? "Remove " : "Add ") + name + (on ? " from" : " to") + " this playlist");
     });
   }
 
@@ -19519,7 +19519,7 @@
       return r.json().then(function(data){
         if(r.status === 403 && r.headers.get("X-FAM-Upgrade")) upgradeFor(data.detail);
         if(!r.ok) throw new Error(data.error || (typeof data.detail === "string" && data.detail)
-                                  || "Could not save that mix");
+                                  || "Could not save that playlist");
         return data;
       });
     }).then(function(saved){
@@ -19527,7 +19527,7 @@
       renderMixList();
       if(done) done(saved);
     }).catch(function(err){
-      toast(err.message || "Could not save that mix");
+      toast(err.message || "Could not save that playlist");
       if(failed) failed(err);
     });
   }
@@ -22605,7 +22605,7 @@
       + '<button class="yf-stat" onclick="showProfileShelf(\'vibes\', true)"><b>' + vibes + '</b>'
       + plural(vibes, "vibe") + '</button>'
       + '<button class="yf-stat" onclick="showProfileShelf(\'mixes\', true)"><b>' + mixCount + '</b>'
-      + (mixCount === 1 ? "mix" : "mixes") + '</button>'
+      + (mixCount === 1 ? "playlist" : "playlists") + '</button>'
       + '</div>';
 
     // Saved for Later is the strongest button because it is the most-used
@@ -22654,7 +22654,7 @@
     profileMixes = p.mixes || [];
     html += '<div class="yf-tabs" role="tablist" data-part="tabs">'
       + '<button class="yf-tab" role="tab" data-shelf="vibes" onclick="showProfileShelf(\'vibes\')">Vibes</button>'
-      + '<button class="yf-tab" role="tab" data-shelf="mixes" onclick="showProfileShelf(\'mixes\')">Mixes</button>'
+      + '<button class="yf-tab" role="tab" data-shelf="mixes" onclick="showProfileShelf(\'mixes\')">Playlists</button>'
       + '</div><div class="yf-pics" id="yfGrid" data-part="grid"></div>';
 
     var body = document.getElementById("profileBody");
@@ -22819,7 +22819,7 @@
       ? profileMixes.map(function(m, i){
           return profileTileHTML("openProfileMix(" + i + ")", m.cover || m.thumb, m.name, null, "m:" + m.id);
         }).join("")
-      : '<div class="pf-empty">No public mixes yet. A new DailyFAM mix is public unless you switch it off.</div>';
+      : '<div class="pf-empty">No public playlists yet. A new DailyFAM playlist is public unless you switch it off.</div>';
   }
   function showProfileShelf(which, scroll){
     profileShelf = which === "mixes" ? "mixes" : "vibes";
@@ -24063,7 +24063,7 @@
               "setPushSwitch('breaking', " + (pp.breaking ? "false" : "true") + ")")
           + settingsSwitch("Your teams\u2019 final scores", !!pp.finals,
               "setPushSwitch('finals', " + (pp.finals ? "false" : "true") + ")")
-          + '<div class="set-note">One reminder a day when all your mixes are ready. Big stories reach you on their own when they name something you follow; a story for everyone is checked by a person first. Nothing arrives between 10 PM and 8 AM except your daily reminder.</div>';
+          + '<div class="set-note">One reminder a day when all your playlists are ready. Big stories reach you on their own when they name something you follow; a story for everyone is checked by a person first. Nothing arrives between 10 PM and 8 AM except your daily reminder.</div>';
       }
     }
     // "Hey FAM" (§158), only where the browser can recognise speech at all.
@@ -24130,7 +24130,7 @@
     } else {
       html += settingsRow("Sign up", "", "openAuth('signup')")
         + settingsRow("Log in", "", "openAuth('login')")
-        + '<div class="set-note">Listening needs no account. One keeps your mixes, interests and saved episodes, and makes DailyFAM yours.</div>';
+        + '<div class="set-note">Listening needs no account. One keeps your playlists, interests and saved episodes, and makes DailyFAM yours.</div>';
     }
 
     // No "Replay the first run" row, and no "This app" group left to hold it.
@@ -25124,7 +25124,7 @@
       + '<button class="yf-stat" onclick="showPersonShelf(\'vibes\', true)"><b>' + (published ? vibes : dash) + '</b>'
       + plural(vibes, "vibe") + '</button>'
       + '<button class="yf-stat" onclick="showPersonShelf(\'mixes\', true)"><b>' + (published ? mixes.length : dash) + '</b>'
-      + (published && mixes.length === 1 ? "mix" : "mixes") + '</button>'
+      + (published && mixes.length === 1 ? "playlist" : "playlists") + '</button>'
       + '</div>';
 
     if(person.user_id){
@@ -25178,7 +25178,7 @@
     // published - as the same two tabs over one grid of picture tiles.
     html += '<div class="yf-tabs" role="tablist" data-part="tabs">'
       + '<button class="yf-tab" role="tab" data-shelf="vibes" onclick="showPersonShelf(\'vibes\')">Vibes</button>'
-      + '<button class="yf-tab" role="tab" data-shelf="mixes" onclick="showPersonShelf(\'mixes\')">Mixes</button>'
+      + '<button class="yf-tab" role="tab" data-shelf="mixes" onclick="showPersonShelf(\'mixes\')">Playlists</button>'
       + '</div><div class="yf-pics" id="personGrid" data-part="grid"></div>';
     personVibes = theirVibes;
     personMixes = mixes;
@@ -25290,7 +25290,7 @@
               + profileTileHTML("openPersonMix(" + i + ")", m.cover || m.thumb, m.name)
               + mixAddButtonHTML(m, "person", i) + '</div>';
           }).join("")
-        : '<div class="pf-empty">No public mixes yet.</div>';
+        : '<div class="pf-empty">No public playlists yet.</div>';
     }
     // Their tiles arrive into the place kept for them (person-fill: A):
     // up 8 px, 260 ms `out`, 40 ms apart, the first six.
@@ -29061,7 +29061,7 @@
     if(!query){ toast("Play something first"); return; }
     if(!AUTH.authenticated){
       showActionSheet([
-        { group: "Create an account to keep myFAM mixes" },
+        { group: "Create an account to keep myFAM playlists" },
         { label: "Sign up", action: function(){ openAuth("signup"); } },
         { label: "Log in", action: function(){ openAuth("login"); } }
       ]);
@@ -29077,7 +29077,7 @@
       mixes = res[1].mixes || [];
       if(!topic.id && !topic.query){ toast("Could not tell what this episode is about"); return; }
       var entry = topic.id || { query: topic.query, title: topic.title };
-      var items = [{ group: "Add " + escapeHtml(topic.label) + " to a myFAM mix" }];
+      var items = [{ group: "Add " + escapeHtml(topic.label) + " to a myFAM playlist" }];
       mixes.forEach(function(m){
         items.push({ label: mixPickRow(m), action: function(){ addTopicToMix(m, entry, topic.label); } });
       });
@@ -29087,7 +29087,7 @@
           + '</span><span class="mix-pick-body"><span class="mix-pick-name">Create new playlist</span></span></span>',
         action: function(){ createMixWithTopic(entry, topic.label); } });
       showActionSheet(items);
-    }).catch(function(){ toast("Could not load your myFAM mixes"); });
+    }).catch(function(){ toast("Could not load your myFAM playlists"); });
   }
   // One playlist in the add sheet: cover (or the folder a mix without one
   // shows on the myFAM screen), name, and how many briefings it holds.
@@ -29499,7 +29499,7 @@
     made
       .then(function(blob){
         var type = story ? "image/jpeg" : "image/png";
-        var file = new File([blob], (shareSubject.kind === "mix" ? "fam-mix" : "fam-episode")
+        var file = new File([blob], (shareSubject.kind === "mix" ? "fam-playlist" : "fam-episode")
                             + (story ? ".jpg" : ".png"), { type: type });
         if(navigator.canShare && navigator.share
            && navigator.canShare({ files: [file] })){

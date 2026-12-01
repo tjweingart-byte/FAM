@@ -115,10 +115,10 @@ def test_the_headline_is_an_episode_the_edition_wrote(tmp_path, monkeypatch):
         "episodes": {query: {"status": "written", "title": "Eagles trade for a corner"}}})
     msg = push.message_for("u", store, now)
     assert msg["title"] == "Your myFAM is ready"
-    assert msg["body"] == "Eagles trade for a corner, and 1 more across 2 mixes."
+    assert msg["body"] == "Eagles trade for a corner, and 1 more across 2 playlists."
     # No written title: counts only, never an invented headline.
     monkeypatch.setattr(push, "_edition_report", lambda now: {})
-    assert push.message_for("u", store, now)["body"] == "2 episodes across 2 mixes."
+    assert push.message_for("u", store, now)["body"] == "2 episodes across 2 playlists."
 
 
 def test_dormant_mixes_are_waiting_never_ready(tmp_path, monkeypatch):
