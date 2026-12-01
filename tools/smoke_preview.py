@@ -207,10 +207,12 @@ def main() -> int:
             body = page.text_content("#introPageInterests") or ""
             for word in ("limit", "up to six", "at most"):
                 assert word not in body.lower(), f"the page still mentions a cap: {word!r}"
-            # And the Made for you row is built as they choose (§696).
-            page.wait_for_function(
-                "document.querySelectorAll('#followPreview .fw-tile').length === 7",
-                timeout=5000)
+            # And the Made for you row is asked as they choose (§696): what
+            # is held about them, no composed tile (§720) - the fixture
+            # holds no stories, so it says so.
+            page.wait_for_selector("#followPreview .fw-preview-note", timeout=5000)
+            assert not page.query_selector("#followPreview .fw-tile"), \
+                "the preview row still draws a composed tile"
             assert not page.eval_on_selector("#followPreview", "e => e.hidden")
             # Interests is the last step now - the language page is gone
             # (§100), so this button finishes the run rather than chaining on
@@ -5300,6 +5302,23 @@ def main() -> int:
                 "a followed topic's card does not say why it is there"
             strip = page.text_content("#myfamFeed .team-strip") or ""
             assert "Boston Celtics vs New York Knicks" in strip and "102" in strip, strip
+            # §720: a game as a score card, and a followed company's price.
+            page.evaluate("""
+                myFamTeams = [{ id: 'st-game2', title: 'Boston Celtics vs New York Knicks',
+                                query: 'celtics knicks', tags: ['sports'],
+                                card: { state: 'live', home: 'Boston Celtics', away: 'New York Knicks',
+                                        home_score: 7, away_score: 38, detail: 'the 3rd quarter',
+                                        starts_utc: '' } }];
+                myFamQuotes = [{ id: 'quote-NVDA', symbol: 'NVDA', name: 'Nvidia', price: 182.4,
+                                 change: -2.13, open: true, as_of: Date.now() / 1000,
+                                 title: 'Nvidia stock today', query: 'what is moving Nvidia stock today',
+                                 tags: ['money'] }];
+                renderMyFamFeed([{ key: 'from_history', title: 'Made for you', topics: [first] }]);
+            """.replace("[first]", "[railTiles.from_history[0] || railTiles.world_trending[0]]"))
+            strip = page.text_content("#myfamFeed .team-strip") or ""
+            for said in ("Your teams and stocks", "Live", "38", "NVDA", "182.40", "2.13%"):
+                assert said in strip, (said, strip)
+            page.evaluate("myFamQuotes = []")
             page.evaluate("myFamTeams = []; loadMyFamFeed()")
             page.wait_for_timeout(600)
 

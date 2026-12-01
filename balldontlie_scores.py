@@ -283,6 +283,39 @@ def live_line(league: League, row: dict, teams: Optional[dict] = None) -> tuple:
     return status, "Live · " + score + (f" · {where}" if where else "")
 
 
+def score_card(line: str, title: str = "") -> dict:
+    """A score strip's card, read back off `live_line` - the one format that
+    function writes (§720, the owner 11.29: "Can we display live scores?",
+    with Google's score cards). `{state, home, away, home_score,
+    away_score, detail, starts_utc}`; {} for anything it did not write.
+    A scheduled line names no teams, so they come from a "Home vs Away"
+    title when the tile has one (`Signals._signal`'s subject), else stay
+    "" and the card shows the title. Never a figure the line does not hold."""
+    line = str(line or "").strip()
+    home, sep, away = str(title or "").partition(" vs ")
+    names = (home.strip(), away.strip()) if sep else ("", "")
+    card = {"home": names[0], "away": names[1], "home_score": None,
+            "away_score": None, "detail": "", "starts_utc": ""}
+    start = re.fullmatch(r"Starts (\d{2}:\d{2}) UTC", line)
+    if start or line == "Today":
+        return dict(card, state="scheduled", starts_utc=start.group(1) if start else "")
+    head, _, rest = line.partition(" \u00b7 ")
+    state = {"Live": "live", "Final": "final"}.get(head)
+    if not state or not rest:
+        return {}
+    shown, _, detail = rest.partition(" \u00b7 ")
+    scored = re.fullmatch(r"(.+?) (\d+)\u2013(\d+) (.+)", shown)
+    if scored:
+        card.update(home=scored.group(1), away=scored.group(4),
+                    home_score=int(scored.group(2)), away_score=int(scored.group(3)))
+    else:
+        bare = re.fullmatch(r"(.+?) v (.+)", shown)
+        if not bare:
+            return {}
+        card.update(home=bare.group(1), away=bare.group(2))
+    return dict(card, state=state, detail=detail if state == "live" else "")
+
+
 def _when(at: Optional[datetime]) -> str:
     """On the listener's clock ([listener-clock]), never the server's."""
     if at is None:
