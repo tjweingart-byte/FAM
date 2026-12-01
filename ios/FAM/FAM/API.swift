@@ -183,7 +183,10 @@ final class FAMAPI: @unchecked Sendable {
     /// The same answer as it came, so the last page that drew can be kept
     /// on the phone for an offline open (`rememberFeed`).
     func railsData() async throws -> Data {
-        let items = [URLQueryItem(name: "minutes", value: Self.minutes(Self.browseMinutes))]
+        // `shelves=1`: a "More X" row per followed topic under Made for
+        // you (§713), as the web asks; an older server ignores it.
+        let items = [URLQueryItem(name: "shelves", value: "1"),
+                     URLQueryItem(name: "minutes", value: Self.minutes(Self.browseMinutes))]
         let (data, response) = try await readPaced(request("GET", "api/v1/myfam", query: items))
         try Self.check(response, data)
         return data
@@ -1203,6 +1206,10 @@ struct Rail: Decodable, Identifiable, Equatable {
     let emptyReason: String?
     /// The friends rail: does this listener follow anyone at all?
     let hasCircle: Bool?
+    /// A followed topic's own "More X" row (§713): no screen behind it, so
+    /// no View more; and with nothing left in it, not a row at all (§716).
+    let shelf: Bool?
+    var isShelf: Bool { shelf == true }
     var id: String { key }
 }
 
@@ -1234,6 +1241,11 @@ struct Tile: Decodable, Identifiable, Hashable {
     /// X" on a line of its own. "" on every other tile and from an older
     /// server.
     let why: String
+    /// When `why` is empty: the followed subject a card sits next to
+    /// ("Related to X", `chosen_kin`, §713), else the filler's words
+    /// ("More to explore"). Both "" from an older server.
+    let related: String
+    let filler: String
 
     /// The card's one line under the title: the angle, else the subtitle
     /// (`seedHook` on the web).
@@ -1241,7 +1253,7 @@ struct Tile: Decodable, Identifiable, Hashable {
 
     enum CodingKeys: String, CodingKey {
         case id, title, subtitle, angle, query, thumb, thumbFacet, cached
-        case liveLine, liveStatus, liveAsOf, friendsListened, friendsFaces, tags, icon, why
+        case liveLine, liveStatus, liveAsOf, friendsListened, friendsFaces, tags, icon, why, related, filler
     }
 
     /// Lenient: a tile from any rail decodes even if a field is missing,
@@ -1264,6 +1276,8 @@ struct Tile: Decodable, Identifiable, Hashable {
         tags = (try? c.decodeIfPresent([String].self, forKey: .tags)) ?? []
         icon = (try? c.decodeIfPresent(String.self, forKey: .icon)) ?? ""
         why = (try? c.decodeIfPresent(String.self, forKey: .why)) ?? ""
+        related = (try? c.decodeIfPresent(String.self, forKey: .related)) ?? ""
+        filler = (try? c.decodeIfPresent(String.self, forKey: .filler)) ?? ""
     }
 
     /// The word on the picture (`seedTagText`): the picture's own facet,

@@ -120,7 +120,9 @@ struct DailyView: View {
             // The followed teams' games, above the rails (§696,
             // `teamStripHTML() + html`); nothing when none is held.
             TeamStrip()
-            ForEach(Array(model.rails.enumerated()), id: \.element.id) { n, rail in
+            // A followed topic's row with nothing left in it is not a row (§716).
+            ForEach(Array(model.rails.filter { !($0.isShelf && $0.topics.isEmpty) }.enumerated()),
+                    id: \.element.id) { n, rail in
                 RailRow(rail: rail, order: n, tight: n == 0 && tight)
                     .tourFeedPart()
             }
@@ -407,7 +409,8 @@ struct RailRow: View {
                     .transition(.foldAway)
                     .arriving(tile.id, index: i, rail: order, book: model.arrivals)
             }
-            viewMore
+            // A followed topic's own row is all there is of it (§713).
+            if !rail.isShelf { viewMore }
         }
         .scrollTargetLayout()
         .fixedSize(horizontal: false, vertical: true)
@@ -652,7 +655,9 @@ struct TileCard: View {
                 // Why it is here, when the answer is "you follow it" (§696,
                 // `seedBecauseHTML`): a line of its own; the hook stays the
                 // episode's.
-                if !tile.why.isEmpty { because.padding(.top, 5) }
+                // Else what it sits next to, else the filler's honest
+                // words (§713).
+                if !becauseText.isEmpty { because.padding(.top, 5) }
                 hook.padding(.top, 6)
             }
             .padding(.horizontal, 11)
@@ -902,9 +907,17 @@ struct TileCard: View {
 
     /// `.seed-because`: Geist Mono 8.5, spaced 0.08em, upper case, copper;
     /// it wraps, never cut.
+    private var becauseText: String {
+        if !tile.why.isEmpty { return "Because you follow " + tile.why }
+        if !tile.related.isEmpty { return "Related to " + tile.related }
+        return tile.filler
+    }
+
     private var because: some View {
-        Text("Because you follow " + tile.why)
-            .monoLabel(8.5, color: FAMColor.copper, tracking: 0.68)
+        // `.seed-because.filler` is faint: filler, said as filler.
+        let filler = tile.why.isEmpty && tile.related.isEmpty
+        return Text(becauseText)
+            .monoLabel(8.5, color: filler ? FAMColor.textFaint : FAMColor.copper, tracking: 0.68)
             .lineSpacing(1)
             .multilineTextAlignment(.leading)
             .fixedSize(horizontal: false, vertical: true)
