@@ -1170,7 +1170,8 @@ def test_the_iphone_catches_up_part_two_652():
     assert "Motion.Dur.sheetIn" in motion and "0.97" in motion
     # The sliding underlines, the deck's deal, the drag's tilt.
     assert "SlidingRule(" in (views / "CategoryViews.swift").read_text()
-    assert "SlidingRule(" in (views / "YouView.swift").read_text()
+    # yourFAM's tabs moved with Listening | Rankings (§727, build 14).
+    assert "SlidingRule(" in (views / "ProfileStats.swift").read_text()
     assert "fanned" in (views / "MixDeck.swift").read_text()
     assert "dragTilt" in (views / "MixView.swift").read_text()
     # A friend's story turns under the finger.

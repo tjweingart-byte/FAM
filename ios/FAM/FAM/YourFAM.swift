@@ -12,7 +12,9 @@ enum YouRoute: Hashable {
     case settings, saved, history, myVibe, signInMethods
     /// One of the hub's interest chips (`openInterestAt`).
     case topic(TopicOpen)
-    /// A vibe tapped on your own grid: your vibes as posts (§547).
+    /// Your vibes as posts (§547). Your own grid pushed it until it gave
+    /// way to Listening | Rankings (§727); nothing pushes it now, and
+    /// `VibePostsOpen.fromYou` keeps its path for when something does.
     case vibePosts(VibePostsOpen)
 }
 
@@ -41,8 +43,28 @@ final class YouModel: ObservableObject {
     @Published private(set) var voices: VoicesPage?
     /// nil while loading (the row shows nothing), else the count.
     @Published private(set) var blockedCount: Int?
-    /// Vibes (0) or Mixes (1) on the hub; kept across redraws (`profileShelf`).
-    @Published var shelfTab = 0
+    /// Listening (0) or Rankings (1) on the hub (§727, `profileStatTab`);
+    /// kept across redraws. They replaced the Vibes / Playlists grid.
+    @Published var statsTab = 0
+    /// Week / Month / All time (`profileStatPeriod`): "week", "month", "all".
+    @Published var statsPeriod = "month"
+    /// The category opened in place on the ring (L2, `profileStatCat`); ""
+    /// for none.
+    @Published var statsCategory = ""
+    /// Each period's last answer (`profileStatData`).
+    @Published private(set) var stats: [String: ProfileStats] = [:]
+    /// Periods whose read failed with nothing held (`{ failed: true }`).
+    @Published private(set) var statsFailed: Set<String> = []
+    private var statsLoading: Set<String> = []
+    /// When each period was last asked (`profileStatAt`).
+    private var statsAt: [String: Date] = [:]
+    /// Bumped by `reset`, so an answer asked for the last account never
+    /// lands on the next one.
+    private var statsGeneration = 0
+    /// `PS_STALE_MS` and `PS_RETRY_MS`: a period older than a minute is
+    /// read again when the page is drawn, a failed one after ten seconds.
+    static let statsStale: TimeInterval = 60
+    static let statsRetry: TimeInterval = 10
     /// A photo chosen in Settings, shown at once on this device while the
     /// image check runs (§645's changes-land B, §682): nil for none.
     @Published var pendingAvatar: String?
@@ -82,7 +104,16 @@ final class YouModel: ObservableObject {
         planLabel = nil
         voices = nil
         blockedCount = nil
-        shelfTab = 0
+        // The stats go with the account (`resetProfileStats`, §727's review):
+        // the next one never sees the last one's numbers.
+        stats = [:]
+        statsFailed = []
+        statsLoading = []
+        statsAt = [:]
+        statsGeneration += 1
+        statsTab = 0
+        statsPeriod = "month"
+        statsCategory = ""
         AvatarSource.clear()
     }
 
@@ -98,6 +129,56 @@ final class YouModel: ObservableObject {
         } catch {
             if profile == nil { profileState = .failed }
         }
+    }
+
+    /// `drawProfileStats`' read: the shown period when nothing is held, when
+    /// what is held is older than `statsStale`, or when a failed read is
+    /// older than `statsRetry`; `force` (a pull to refresh) reads it anyway.
+    /// One read per period at a time (`loadProfileStats`). A failure keeps
+    /// whatever was held; only with nothing held does the page say so.
+    func refreshStats(force: Bool = false) async {
+        let period = statsPeriod
+        let age = statsAt[period].map { Date().timeIntervalSince($0) } ?? .infinity
+        let due: Bool
+        if stats[period] != nil {
+            due = age > Self.statsStale
+        } else if statsFailed.contains(period) {
+            due = age > Self.statsRetry
+        } else {
+            due = true
+        }
+        guard force || due, !statsLoading.contains(period) else { return }
+        statsLoading.insert(period)
+        statsAt[period] = Date()
+        let generation = statsGeneration
+        let answer = try? await api.profileStats(period: period)
+        guard generation == statsGeneration else { return }
+        statsLoading.remove(period)
+        if let answer {
+            stats[period] = answer
+            statsFailed.remove(period)
+        } else if stats[period] == nil {
+            statsFailed.insert(period)
+        }
+    }
+
+    /// `retryProfileStats`: "Tap to try again" asks at once.
+    func retryStats() async {
+        statsFailed.remove(statsPeriod)
+        statsAt[statsPeriod] = nil
+        await refreshStats()
+    }
+
+    /// `setProfileStatPeriod`: another period closes the opened category.
+    func setStatsPeriod(_ period: String) {
+        guard period != statsPeriod else { return }
+        statsPeriod = period
+        statsCategory = ""
+    }
+
+    /// `pickProfileStatCat`: the same category again (or "") closes it.
+    func pickStatsCategory(_ id: String) {
+        statsCategory = statsCategory == id ? "" : id
     }
 
     func loadPrefs() async {
