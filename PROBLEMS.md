@@ -44050,3 +44050,24 @@ or are cancelled; cancelling them was refused to this session. They are on
 the branches `sleepy-heisenberg-iyqw36` (2), `eager-faraday-kf8sxj` (2),
 `great-curie-rnuky9` (2), `exciting-hypatia-0q2wjs` (2) and
 `elegant-tesla-c3m83g` (2).
+
+## 730. /admin hid why the image model failed: the reasons were past the ellipsis (2026-12-01)
+
+The owner saw "Google image model 6 (6 failed)" on /admin and asked why.
+The page already says why (§220: "failed since boot: HTTP ### ×n"), but it
+appended that to the limit cell, and every `td` is `white-space:nowrap;
+max-width:320px; text-overflow:ellipsis` - the long limit text ("pay per
+image, $0.067 each; FAM stops at 60...") filled the cell and the reason was
+cut off. The same was true of a licence warning and a provider's alert.
+
+What the counts alone did say: every failure stopped its run after one
+request (six a day = six sweeps, `THUMBNAILS_PER_SWEEP` 20), so it is not a
+prompt (a 400 marks the node and the run goes on) and not a retired model
+name (a 404 asks the key's model list, which would show as its own row). It
+is the key, billing or quota - most likely a key whose project has no
+billing, which the Gemini image models need.
+
+Fix: the reasons, licence warnings and alerts go in a `.said` block on their
+own line that wraps (`tests/test_admin_failure_reasons_730.py`). The full
+Google response is also under the Paint button on `/admin/thumbnails`
+(`last_run.stopped`, §164).
