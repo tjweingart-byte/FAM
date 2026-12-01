@@ -593,17 +593,18 @@
   }
   /* The episodes you can play (§730, the owner's 12.1 notes): the shares
      `WEBSITE_EPISODES` names, each a tap from playing in the sheet below,
-     which is its `/s/<id>` link. Three layouts for the owner to choose from
-     (`?hero=cards|texts|row`, `HOME_HERO` the default); until the episodes
-     arrive, and if none do, the collage stands as it was. */
+     which is its `/s/<id>` link: the app's own cards, three across (the
+     owner chose them of three layouts, 12.1, and asked for the pictures
+     taller and centred); until the episodes arrive, and if none do, the
+     collage stands as it was. */
   .hm-eps{ display:none; }
   .hm-hero.hm-live .hm-collage{ display:none; }
   .hm-hero.hm-live .hm-eps{ display:flex; }
   .hm-ep{ position:relative; display:flex; flex-direction:column; padding:0; border:0; background:none; color:inherit;
     font:inherit; text-align:left; cursor:pointer; -webkit-tap-highlight-color:transparent; }
-  .hm-ep img{ display:block; width:100%; height:100%; object-fit:cover; }
-  .hm-ep-pic, .hm-ep-text{ display:flex; flex-direction:column; }
-  .hm-ep-pic{ display:block; overflow:hidden; }
+  .hm-ep img{ display:block; width:100%; height:100%; object-fit:cover; object-position:50% 50%; }
+  .hm-ep-text{ display:flex; flex-direction:column; }
+  .hm-ep-pic{ position:relative; display:block; overflow:hidden; aspect-ratio:1; }
   .hm-ep-pic img{ position:absolute; inset:0; }
   .hm-ep-title{ font-weight:600; line-height:1.25; }
   .hm-ep-meta{ font-size:13px; color:var(--hm-faint); }
@@ -616,39 +617,14 @@
     color:#2A2733; font-family:'Geist Mono', monospace; font-size:10px; letter-spacing:0.12em; text-transform:uppercase; }
   .hm-ep-chip:empty{ display:none; }
 
-  /* Option 1, cards: the app's own episode cards, three across */
-  .hm-v-cards .hm-eps{ flex:1.15 1 440px; min-width:0; gap:16px; align-items:flex-start; }
-  .hm-v-cards .hm-ep{ flex:1 1 0; min-width:0; border-radius:20px; overflow:hidden; background:#2A2733; color:#F4EFE4;
+  .hm-eps{ flex:1.15 1 440px; min-width:0; gap:16px; align-items:flex-start; }
+  .hm-eps .hm-ep{ flex:1 1 0; min-width:0; border-radius:20px; overflow:hidden; background:#2A2733; color:#F4EFE4;
     box-shadow:0 18px 44px rgba(30,27,39,0.22); }
-  .hm-v-cards .hm-ep:nth-child(2){ margin-top:44px; }
-  .hm-v-cards .hm-ep-pic{ position:relative; aspect-ratio:4 / 3; }
-  .hm-v-cards .hm-ep-play{ right:10px; bottom:-23px; }
-  .hm-v-cards .hm-ep-title{ padding:30px 16px 6px; font-size:17px; }
-  .hm-v-cards .hm-ep-meta{ padding:0 16px 18px; color:#A9A2B8; }
+  .hm-eps .hm-ep:nth-child(2){ margin-top:44px; }
+  .hm-ep-play{ right:10px; bottom:10px; }
+  .hm-ep-title{ padding:16px 16px 6px; font-size:17px; }
+  .hm-ep-meta{ padding:0 16px 18px; color:#A9A2B8; }
 
-  /* Option 2, texts: each as the link looks when it is texted */
-  .hm-v-texts .hm-eps{ flex:1 1 380px; min-width:0; flex-direction:column; gap:10px; }
-  .hm-v-texts .hm-ep{ width:min(240px, 80%); border-radius:20px; overflow:hidden; background:#E9E9EB; color:#1C1C1E; }
-  .hm-v-texts .hm-ep:nth-child(2){ align-self:flex-end; }
-  .hm-v-texts .hm-ep:nth-child(3){ margin-left:8%; }
-  .hm-v-texts .hm-ep-pic{ position:relative; aspect-ratio:2 / 1; }
-  .hm-v-texts .hm-ep-title{ padding:10px 14px 0; font-size:15px; }
-  .hm-v-texts .hm-ep-meta{ padding:2px 14px 12px; color:#8A8A8E; }
-  .hm-v-texts .hm-ep-play{ display:none; }
-  .hm-v-texts .hm-ep-chip{ display:none; }
-
-  /* Option 3, row: the headline over a row of three, each a line to play */
-  .hm-v-row{ flex-direction:column; align-items:stretch; text-align:center; }
-  .hm-v-row .hm-hero-copy{ flex:none; align-items:center; }
-  .hm-v-row .hm-h1{ max-width:13em; }
-  .hm-v-row .hm-eps{ display:none; gap:16px; }
-  .hm-v-row.hm-live .hm-eps{ display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); }
-  .hm-v-row .hm-ep{ flex-direction:row; align-items:center; gap:14px; padding:12px; border-radius:22px; background:var(--hm-grey); }
-  .hm-v-row .hm-ep-pic{ position:relative; flex:none; width:96px; height:96px; border-radius:14px; overflow:hidden; }
-  .hm-v-row .hm-ep-chip{ display:none; }
-  .hm-v-row .hm-ep-text{ display:flex; flex-direction:column; gap:4px; min-width:0; flex:1; }
-  .hm-v-row .hm-ep-title{ font-size:16px; }
-  .hm-v-row .hm-ep-play{ position:static; flex:none; width:42px; height:42px; }
 
   /* the sheet: the shared link, playing */
   .hm-sheet{ position:fixed; inset:0; z-index:50; display:flex; align-items:center; justify-content:center; padding:16px;
@@ -676,14 +652,11 @@
   .hm-sheet .hm-btn{ justify-content:center; text-align:center; color:var(--hm-ink); }
 
   @media (max-width: 760px){
-    .hm-v-cards .hm-eps{ flex-basis:100%; overflow-x:auto; scroll-snap-type:x mandatory; margin:0 -24px; padding:4px 24px 30px;
+    .hm-eps{ flex-basis:100%; overflow-x:auto; scroll-snap-type:x mandatory; margin:0 -24px; padding:4px 24px 30px;
       scrollbar-width:none; }
-    .hm-v-cards .hm-eps::-webkit-scrollbar{ display:none; }
-    .hm-v-cards .hm-ep{ flex:0 0 68%; scroll-snap-align:center; }
-    .hm-v-cards .hm-ep:nth-child(2){ margin-top:0; }
-    .hm-v-texts .hm-eps{ flex-basis:100%; }
-    .hm-v-row.hm-live .hm-eps{ grid-template-columns:minmax(0,1fr); }
-    .hm-v-row .hm-ep-pic{ width:76px; height:76px; }
+    .hm-eps::-webkit-scrollbar{ display:none; }
+    .hm-eps .hm-ep{ flex:0 0 68%; scroll-snap-align:center; }
+    .hm-eps .hm-ep:nth-child(2){ margin-top:0; }
   }
   @media (prefers-reduced-motion: reduce){ .hm-ep-play{ transition:none; } }
   /* The sign-up is the foot of the page now, so it no longer points down at
@@ -1561,38 +1534,29 @@
   // the address becomes its /s/<id> link - the page a text opens, with the
   // same door to the waitlist - so it starts inside the tap on every
   // browser rather than after a page load that iPhones would make silent.
-  // Three layouts for the owner to choose from; `?hero=` shows another.
-  var HOME_HERO = "cards", HOME_HEROES = ["cards", "texts", "row"];
+  // The app's own cards (the owner's pick of three layouts, 12.1).
   var PLAY_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>';
   var PAUSE_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>';
-  function homeHero(){
-    var asked = (location.search.match(/[?&]hero=(\w+)/) || [])[1];
-    return HOME_HEROES.indexOf(asked) >= 0 ? asked : HOME_HERO;
-  }
   function homeEpisodes(){
     var box = $("hmEps"), hero = box && box.parentNode;
     if(!box || box.getAttribute("data-drawn")) return;
     box.setAttribute("data-drawn", "1");
-    var layout = homeHero();
-    hero.classList.add("hm-v-" + layout);
     fetch("/api/waitlist/episodes", { credentials: "same-origin" })
       .then(function(r){ return r.ok ? r.json() : { episodes: [] }; })
-      .then(function(body){ drawEpisodes(box, hero, layout, (body && body.episodes) || []); })
+      .then(function(body){ drawEpisodes(box, hero, (body && body.episodes) || []); })
       .catch(function(){ /* the collage stays */ });
   }
-  function drawEpisodes(box, hero, layout, eps){
+  function drawEpisodes(box, hero, eps){
     if(!eps.length || !window.FamAudio) return;
-    var host = location.host;
     box.innerHTML = eps.map(function(ep, i){
-      var pic = layout === "texts" ? ep.preview : (ep.picture || ep.preview);
+      var pic = ep.picture || ep.preview;
       var len = ep.minutes + " min";
       return '<button type="button" class="hm-ep" role="listitem" data-i="' + i + '" aria-label="Play ' + esc(ep.title) + '">'
         + '<span class="hm-ep-pic"><img src="' + esc(pic) + '" alt="" loading="lazy" decoding="async">'
         + '<span class="hm-ep-chip">' + esc(ep.category || "") + '</span>'
-        + (layout === "row" ? '' : '<span class="hm-ep-play" aria-hidden="true">' + PLAY_SVG + '</span>') + '</span>'
+        + '<span class="hm-ep-play" aria-hidden="true">' + PLAY_SVG + '</span></span>'
         + '<span class="hm-ep-text"><span class="hm-ep-title">' + esc(ep.title) + '</span>'
-        + '<span class="hm-ep-meta">' + esc(layout === "texts" ? host : len + " · Tap to play") + '</span></span>'
-        + (layout === "row" ? '<span class="hm-ep-play" aria-hidden="true">' + PLAY_SVG + '</span>' : '')
+        + '<span class="hm-ep-meta">' + esc(len + " · Tap to play") + '</span></span>'
         + '</button>';
     }).join("");
     Array.prototype.forEach.call(box.querySelectorAll(".hm-ep"), function(b){

@@ -44082,12 +44082,15 @@ an iPhone will not start sound on a page that has not been tapped. Joining
 from the sheet keeps the episode playing. Until the episodes arrive, and if
 none do, the collage stands as it was.
 
-**Three layouts**, `?hero=cards|texts|row` (`HOME_HERO` is the default,
-`cards`): the app's own cards three across; each as the texted link looks
-in Messages; the headline centred over a row of three. The slideshow of the
-three is an artifact for the owner, photographed from this page with the
-owner's own card screenshots standing in for the episodes' pictures. The
-two not chosen are to be deleted once one is.
+**Three layouts were built** behind `?hero=`: the app's own cards three
+across; each as the texted link looks in Messages; the headline centred
+over a row of three. The slideshow of the three is an artifact for the
+owner, photographed from this page with the owner's own card screenshots
+standing in for the episodes' pictures. **The owner chose the cards** ("Go
+with option 1 and center the thumbnail pictures more. Also, make them a
+little taller"): the other two and `?hero=` are deleted; the pictures are
+square (were 4:3), centred (`object-position:50% 50%`), and the play button
+sits in the picture's corner, where the taller picture no longer clips it.
 
 **2. "There's this weird white line around the arrow. Remove it."** It was a
 halo line drawn under the arrow (`hm-arrow-halo`). Gone, and the arrow is
@@ -44118,7 +44121,7 @@ YouTube; the swap is the `data-yt` id and the frame's shape (it is wide,
 **Tests.** `tests/test_website_730.py`; `test_waitlist`'s card wording.
 
 **Verified:** the page served here and photographed at 1280 and 390 wide in
-all three layouts with stand-in episodes, no script errors; a tap opened
+all three layouts, then the cards alone, with stand-in episodes, no script errors; a tap opened
 the sheet at `/s/<id>` and X brought the address back. **Not verified:** a
 real episode playing through the sheet (no kept episodes or voice here);
 which kept episodes the three default titles find in production (a title

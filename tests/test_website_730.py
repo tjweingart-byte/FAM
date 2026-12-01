@@ -3,7 +3,7 @@
 The homepage's playable episodes: `WEBSITE_EPISODES` names shares by link,
 id or title; a title is shared once under the website's name and is the
 same link after that; the endpoint is open past the waitlist and its audio
-is a shared episode's. Then the page: the three layouts, the sheet that is
+is a shared episode's. Then the page: the the cards, the sheet that is
 the link, and the smaller fixes - the arrow without its white outline, no
 gold dot on a wide page, searchFAM's round mark.
 """
@@ -142,10 +142,13 @@ def test_the_endpoint_is_open_past_the_waitlist_and_its_audio_is_a_shared_episod
 
 # --- the page ----------------------------------------------------------------
 
-def test_three_layouts_one_default_and_the_sheet_is_the_link():
-    assert 'var HOME_HERO = "cards", HOME_HEROES = ["cards", "texts", "row"];' in PAGE
-    for layout in ("cards", "texts", "row"):
-        assert f".hm-v-{layout} .hm-ep" in PAGE
+def test_the_owners_pick_alone_with_taller_centred_pictures_and_the_sheet_is_the_link():
+    # Option 1, cards, chosen of three (12.1); the other two are gone.
+    for gone in ("hm-v-", "HOME_HEROES", "?hero=", "hm-v-texts", "hm-v-row"):
+        assert gone not in PAGE
+    pic = re.search(r"  \.hm-ep-pic\{[^}]*\}", PAGE).group(0)
+    assert "aspect-ratio:1;" in pic
+    assert "object-position:50% 50%" in re.search(r"  \.hm-ep img\{[^}]*\}", PAGE).group(0)
     sheet = PAGE.split("var episodeSheet", 1)[1].split("return { open: open };", 1)[0]
     # The address becomes the /s/<id> link while it plays, and goes back.
     assert "history.pushState({ hmEp: ep.id }, \"\", ep.path)" in sheet
