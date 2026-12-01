@@ -43997,3 +43997,56 @@ Tests: `tests/test_build14_ios.py`, `tests/test_build14_live_cards_ios.py`,
 tests follow the moved code.
 
 **Not verified here:** nothing has run on a phone.
+
+## 729. CI hung for hours on §724's own test; jobs now have a time limit (2026-12-01)
+
+**What happened.** From 03:17, every CI run that included #363 sat in its
+Tests step for hours: ten runs on feature branches stayed "in progress"
+for up to three hours, against a normal hour. With no `timeout-minutes`,
+each held its two runners for GitHub's default six hours. That filled the
+account's concurrent jobs, so Main's run after #368 waited in the queue for
+over an hour without starting.
+
+**Why.** `tests/test_raw_path_724.py` drove the app with a hand-made ASGI
+`receive` that answered `http.request` on every call, at once. Starlette
+1.10, which CI's fresh install picks up, listens for a disconnect while it
+streams a file; its listener called that `receive` in a loop that never
+yielded, so the response never finished. Starlette 1.7, in this container,
+has no such listener, and the test passed in seconds here. Reproduced in a
+fresh Python 3.12 environment (Starlette 1.10.0): the test timed out,
+stuck in `receive`.
+
+**Now.**
+- The test's `receive` behaves like a real client: the request once, then
+  it waits for the response to finish and reports a disconnect. The call
+  is under `asyncio.wait_for(..., 30)`, so it cannot hold a runner again.
+  It passes under Starlette 1.10 and 1.7, and still fails on the old
+  `raw_path`-dropping rewrite.
+- `.github/workflows/ci.yml`: `timeout-minutes: 120` on both jobs (a run
+  takes about an hour), so a future hang releases its runners after two
+  hours instead of six.
+
+**Found by this PR's own CI, once it ran.** No hang: the suite finished in
+44 minutes. One failure, in code this PR does not touch:
+`test_daily_edition_143::test_a_game_in_progress_is_current_for_its_window_then_left_for_the_tap`
+asserted that a live game's 30-minute window ends before the next edition
+slot, at whatever moment the test ran. CI ran it at 04:59 ET, so the window
+ended at 05:29, past the 05:00 slot. A real edition is built just after its
+own slot, twelve hours before the next, so the code is right and the test's
+clock was not: it failed for anyone running it in the half hour before
+05:00 or 17:00 ET. The test now builds the edition a minute after its slot
+(`daily_edition.time.time` pinned), and passes with the clock set ten
+minutes before a slot, where the old one failed.
+
+**And the smoke run's Rankings check (§727's).** The second CI run passed all
+8,529 tests, then `smoke_preview.py preview/fam-live.html` failed: "Rankings
+drew no overall rank". The check asserted "Top N%" on both builds, but the
+live build has one real listener, and a field of one is never ranked
+(`profile_stats.MIN_FIELD`). Main's #370 made the same fix to the check in
+parallel (§728's branch); the merge keeps Main's version.
+
+**Not done from here.** The ten hung runs keep their runners until they end
+or are cancelled; cancelling them was refused to this session. They are on
+the branches `sleepy-heisenberg-iyqw36` (2), `eager-faraday-kf8sxj` (2),
+`great-curie-rnuky9` (2), `exciting-hypatia-0q2wjs` (2) and
+`elegant-tesla-c3m83g` (2).

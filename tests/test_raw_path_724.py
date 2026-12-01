@@ -20,16 +20,33 @@ def _get(path: str) -> tuple[dict, int]:
              "server": ("testserver", 80)}
     status = {}
 
-    async def receive():
-        return {"type": "http.request", "body": b"", "more_body": False}
+    async def run():
+        done = asyncio.Event()
+        asked = []
 
-    async def send(message):
-        if message["type"] == "http.response.start":
-            # What uvicorn 0.55 does as it sends: read raw_path.
-            scope["raw_path"].decode("latin1")
-            status["code"] = message["status"]
+        async def receive():
+            # As a real client: the request once, then nothing until the
+            # response is over, then a disconnect. Answering the request on
+            # every call never yields, and Starlette 1.10's disconnect
+            # listener spun on it forever - this test hung CI for hours
+            # (§729).
+            if not asked:
+                asked.append(1)
+                return {"type": "http.request", "body": b"", "more_body": False}
+            await done.wait()
+            return {"type": "http.disconnect"}
 
-    asyncio.run(appmod.app(scope, receive, send))
+        async def send(message):
+            if message["type"] == "http.response.start":
+                # What uvicorn 0.55 does as it sends: read raw_path.
+                scope["raw_path"].decode("latin1")
+                status["code"] = message["status"]
+            if message["type"] == "http.response.body" and not message.get("more_body"):
+                done.set()
+
+        await asyncio.wait_for(appmod.app(scope, receive, send), timeout=30)
+
+    asyncio.run(run())
     return scope, status.get("code", 0)
 
 
