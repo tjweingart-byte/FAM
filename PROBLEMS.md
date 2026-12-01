@@ -43600,6 +43600,13 @@ unseeded side; markets theirs first, then movers over the bar from a fresh
 sweep only, a held story played, an index not followable; the endpoint;
 the page's two rails in order above the chips.
 
+**Two tests left failing by §720, fixed.** `test_hermetic` found
+`TESTFLIGHT_URL` read by `config.py` and not cleared by `tests/conftest.py`
+(now cleared). `test_mfy_topics_713::test_a_filler_says_so...` pins the
+label of the composed interest tile §720 took off the rail; it now runs with
+`INTEREST_TILES_ON_RAIL` on, as §720's other placement tests do. Both failed
+on the commit before this one too.
+
 **Not verified.** No real BALLDONTLIE or Tiingo data was read; the rails
 were drawn from fixtures. Following a company from a popular card puts its
 price in the listener's own cards only once the watcher has resolved its
