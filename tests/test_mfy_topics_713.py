@@ -112,7 +112,10 @@ def test_a_minor_league_fixture_is_still_not_bought_by_kinship(log):
     assert "Wofford vs Mercer" not in titles and FOOTBALL.title in titles
 
 
-def test_a_filler_says_so_and_a_cold_rail_labels_nothing(log):
+def test_a_filler_says_so_and_a_cold_rail_labels_nothing(log, monkeypatch):
+    # The labelled lead is a composed interest tile, off the rail since
+    # §719; turned back on here, as the other label tests do.
+    monkeypatch.setattr(T, "INTEREST_TILES_ON_RAIL", True)
     _feed, tiles = made(log, ["Cal Football"])
     assert tiles[0]["why"] == "Cal Football"
     # A tile under their own heading is theirs; one from another heading
