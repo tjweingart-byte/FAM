@@ -3097,7 +3097,16 @@ async def auth_signup(req: CredentialsRequest, request: Request) -> dict:
     if req.accept_terms:
         _record_terms(request, listener.user_id)
     _waitlist_after_signup(listener.user_id, req.referral_code or "")
+    signed_up = listener
     listener = ACCOUNTS.listener_of(listener.user_id)
+    if signed_up.has_account and not listener.has_account:
+        # §721: once on CI the account a sign-up had just written read back
+        # as missing (`test_a_phone_number_can_carry_an_account`), and nothing
+        # was logged. Said with what each connection sees, so the next time
+        # names its cause; the response is left as it is.
+        log.error("signup: the account just written for %r read back as "
+                  "missing - %s", signed_up.user_id,
+                  json.dumps(ACCOUNTS.why_missing(signed_up.user_id), default=str))
     return {**listener.as_dict(), "admin": _allowed_admin(listener),
             **_signup_session(request, listener.user_id, fresh, req.want_token)}
 
