@@ -191,8 +191,8 @@ def test_the_row_is_drawn_in_the_dock_on_every_change_debounced():
     assert dock.index("FollowPreviewRow(tiles: preview)") < dock.index("EntryButton(label: primaryLabel")
     row = _struct(_swift("Views/FollowParts.swift"), "FollowPreviewRow")
     assert "Made for you \\u{00B7} preview" in row
-    assert "Follow something specific and its episode shows up here." in row
-    assert "Follow something specific and its episode shows up here." in HTML
+    assert "Stories about what you follow show up here as they happen." in row
+    assert "Stories about what you follow show up here as they happen." in HTML
 
 
 # --- 3. the wording --------------------------------------------------------------
@@ -307,7 +307,10 @@ def test_your_teams_is_above_the_rails_with_each_score_line_and_nothing_when_emp
     assert "model.teams.filter { !$0.title.isEmpty }" in strip
     assert "if !game.liveLine.isEmpty {" in strip and "Text(game.liveLine)" in strip
     assert "model.play(game)" in strip
-    assert '<div class="team-strip-h">Your teams</div>' in HTML
+    # The web's heading says stocks too when it holds prices (§719); the
+    # iPhone's strip has games alone until its build draws `quotes`.
+    assert '<div class="team-strip-h">\' + head + \'</div>' in HTML
+    assert 'games.length ? "Your teams" : "Your stocks"' in HTML
 
 
 # --- 7. the first mix ------------------------------------------------------------

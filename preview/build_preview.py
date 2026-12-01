@@ -76,24 +76,12 @@ def _follow_tree() -> dict:
 
 
 #: The follow endpoints both preview builds answer in the page (§696). The
-#: tiles mirror `topics.interest_topics`: one per followed topic, titled by
-#: its name. A fixture - the server's are the real ones.
+#: preview row mirrors `topics.follow_preview`: what is held about the chosen
+#: subjects, and since §719 no composed "What's New This Week" tile - a
+#: fixture holds no stories, so the row says so. The server's are the real ones.
 FOLLOW_JS = """
     if (path === "/api/follow/preview" && method === "POST") {
-      var fpBody = JSON.parse((init && init.body) || "{}");
-      var fpSeen = {}, fpTiles = [];
-      (fpBody.topics || []).forEach(function (t) {
-        var name = String(t || "").trim();
-        var key = name.toLowerCase();
-        if (!name || fpSeen[key]) return;
-        fpSeen[key] = 1;
-        fpTiles.push({ id: "int-" + key.split(/[^a-z0-9]+/).join("-"),
-                       title: name.charAt(0).toUpperCase() + name.slice(1)
-                              + ": What's New This Week",
-                       subtitle: "The latest, and why it matters",
-                       tags: [], icon: "news" });
-      });
-      return json({ topics: fpTiles.slice(0, 16) });
+      return json({ topics: [] });
     }
     if (path === "/api/follow/suggest") return json({ topic: "" });
     if (path === "/api/follow/mix" && method === "POST") {

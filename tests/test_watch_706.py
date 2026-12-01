@@ -281,7 +281,9 @@ def test_a_heard_event_is_not_offered_again(on, monkeypatch, tmp_path):
     assert first["id"] not in [t["id"] for t in made(log, ["Cal Football"])]
 
 
-def test_with_nothing_raised_the_rail_is_the_rail_it_was(on, tmp_path):
+def test_with_nothing_raised_the_rail_is_the_rail_it_was(on, tmp_path, monkeypatch):
+    # The composed tile, behind the switch §719 turned off.
+    monkeypatch.setattr(T, "INTEREST_TILES_ON_RAIL", True)
     log = T.EventStore(str(tmp_path / "events.db"))
     titles = [t["title"] for t in made(log, ["Cal Football"])]
     assert titles[0] == "Cal Football: What's New This Week"

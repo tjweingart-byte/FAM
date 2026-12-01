@@ -162,7 +162,7 @@ struct FollowPreviewRow: View {
                 .padding(.horizontal, 4)
                 .padding(.bottom, 7)
             if tiles.isEmpty {
-                Text("Follow something specific and its episode shows up here.")
+                Text("Stories about what you follow show up here as they happen.")
                     .font(FAMFont.body(11.5))
                     .foregroundStyle(FAMColor.textMuted)
                     .lineSpacing(2)

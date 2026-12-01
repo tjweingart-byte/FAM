@@ -966,7 +966,7 @@ def test_the_landing_page_tells_why_fam_exists():
     # player, the mixes, the idea and its three answers, the video, the
     # founders, the way in.
     order = ["Listen to everything you want to know about</h1>",
-             "Take a look around", "Tap any card and it plays", "Mixes, new every morning",
+             "Take a look around", "Tap any card and it plays", "Playlists, new every morning",
              "Social media connects people. Social information connects what they know.",
              "Hear what you care about.", "Built for your ears.", "See what your friends play.",
              'class="ab-wrap ab-video', "Brady Weingart, Ian Solomon &amp; TJ Weingart",
@@ -1008,7 +1008,7 @@ def test_the_six_screens_stand_behind_six_tabs():
     assert 'class="ab-wrap ab-how"' not in page and "Learn more. Go deeper." not in page
     screens = page.split("var HOME_SCREENS = [", 1)[1].split("];", 1)[0]
     assert re.findall(r'\{ name: "([\w ]+)", where:', screens) \
-        == ["DailyFAM", "Explore", "Mixes", "searchFAM", "Messages", "Profile"]
+        == ["DailyFAM", "Explore", "Playlists", "searchFAM", "Messages", "Profile"]
     # Every callout is on its screen: a side, a name, a line, and a point
     # inside a 390-point-wide picture.
     points = re.findall(r'\["([LR])", "[^"]+", "[^"]+", (\d+), (\d+)\]', screens)

@@ -988,6 +988,19 @@ async def resolve_listings(specs: list, followers: dict, now: float) -> int:
         return 0
 
 
+def symbol_for(name: str) -> str:
+    """The ticker the watcher resolved for one followed subject (§714), ""
+    when it has none or it was never looked up. Read for the price card
+    beside the scores (§719, `topics.followed_quotes`). Never raises."""
+    try:
+        if not enabled():
+            return ""
+        row = store().listings().get(key_of(name))
+        return (row[1] if row else "") or ""
+    except Exception:  # noqa: BLE001
+        return ""
+
+
 def listings() -> dict:
     """`{SYMBOL: label}` for the followed companies Tiingo lists, most
     followed first, at most `WATCH_LISTINGS`: what the markets sweep adds to

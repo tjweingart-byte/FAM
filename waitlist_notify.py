@@ -14,6 +14,12 @@ month.
 * **Never lost:** a send that fails (or a server with no mail or texting set
   up yet) is retried on the outbox's delays and stays counted on /admin.
 * **Nothing about the account but its own name** goes in a message.
+* **The iPhone beta** (§719, the owner 11.29: "change the 'you're off the
+  waitlist' email to include the instructions and link to beta test
+  TestFlight"): with `TESTFLIGHT_URL` set, the email says how to install
+  TestFlight and join the beta, step by step, with the public link. Unset,
+  it says nothing about an iPhone app - never a link that is not there,
+  the rule `APP_STORE_URL` keeps.
 """
 from __future__ import annotations
 
@@ -28,6 +34,9 @@ import waitlist as waitlist_mod
 log = logging.getLogger("fam.waitlist_notify")
 
 SUBJECT = "You're off the FAM waitlist"
+
+#: TestFlight, Apple's own app for beta builds, on the App Store.
+TESTFLIGHT_APP = "https://apps.apple.com/app/testflight/id899247664"
 
 #: One drain at a time in this process: the drain kicked by a grant and the
 #: five-minute timer would otherwise read the same due rows and both send.
@@ -46,17 +55,36 @@ def _when(starts: float) -> str:
     return f"It starts on {day}, the day the full FAM app is published."
 
 
+def beta_steps(testflight: str, can_sign_in: bool = True) -> str:
+    """How to get the iPhone beta, or "" with no TestFlight link (§719)."""
+    if not testflight:
+        return ""
+    sign_in = ("Open FAM and sign in the way you joined."
+               if can_sign_in else
+               "Open FAM and sign in with this email address; the first "
+               "thing it asks is to set your password.")
+    return ("Get FAM on your iPhone. The app is in beta on TestFlight, "
+            "Apple's app for trying apps before they reach the App Store:\n"
+            "1. On your iPhone, install TestFlight from the App Store:\n"
+            f"   {TESTFLIGHT_APP}\n"
+            "2. On the same iPhone, open this link and tap Accept, then "
+            f"Install:\n   {testflight}\n"
+            f"3. {sign_in}\n\n")
+
+
 def email_body(name: str, link: str, home: str, starts: float,
-               can_sign_in: bool = True) -> str:
+               can_sign_in: bool = True, testflight: str = "") -> str:
     """The let-in email. An account that joined with the email alone has
     no password (§606); it signs in with that email and the app's first
     screen sets one (§619) - the email is a notice, never a step."""
     hello = f"Hi {name}," if name else "Hi,"
+    beta = beta_steps(testflight, can_sign_in)
     if not can_sign_in:
         return (f"{hello}\n\n"
                 "You're off the waitlist - FAM is open to you now. Open FAM "
                 "and sign in with this email address; the first thing it "
                 f"asks is to set your password:\n{home}\n\n"
+                f"{beta}"
                 "You also get a free month of FAM Plus. Claim it here:\n"
                 f"{link}\n\n"
                 f"{_when(starts)} Nothing to pay, and nothing is billed after.\n\n"
@@ -64,6 +92,7 @@ def email_body(name: str, link: str, home: str, starts: float,
     return (f"{hello}\n\n"
             "You're off the waitlist - FAM is open to you now. Sign in the "
             f"way you joined:\n{home}\n\n"
+            f"{beta}"
             "You also get a free month of FAM Plus. Claim it here:\n"
             f"{link}\n\n"
             f"{_when(starts)} Nothing to pay, and nothing is billed after.\n\n"
@@ -82,7 +111,8 @@ def sms_body(link: str, starts: float, can_sign_in: bool = True) -> str:
             f"({when}): {link} Reply STOP to opt out.")
 
 
-def drain(waitlist, base: str, home: str, limit: int = 50) -> dict:
+def drain(waitlist, base: str, home: str, limit: int = 50,
+          testflight: str = "") -> dict:
     """Send whatever notices are due. Never raises. Blocking (SMTP, HTTP):
     callers run it in a thread. A drain already running in this process
     is not joined: whatever it leaves is the next one's."""
@@ -90,12 +120,13 @@ def drain(waitlist, base: str, home: str, limit: int = 50) -> dict:
     if not _drain_lock.acquire(blocking=False):
         return result
     try:
-        return _drain(waitlist, base, home, limit, result)
+        return _drain(waitlist, base, home, limit, result, testflight)
     finally:
         _drain_lock.release()
 
 
-def _drain(waitlist, base: str, home: str, limit: int, result: dict) -> dict:
+def _drain(waitlist, base: str, home: str, limit: int, result: dict,
+           testflight: str = "") -> dict:
     starts = waitlist.free_month_starts()
     for item in waitlist.due(limit=limit, actions=waitlist_mod.NOTIFY_ACTIONS):
         try:
@@ -113,7 +144,8 @@ def _drain(waitlist, base: str, home: str, limit: int, result: dict) -> dict:
                     continue
                 ok = mail.send(view["email"], SUBJECT,
                                email_body(view["name"], link, home, starts,
-                                          view.get("can_sign_in", True)))
+                                          view.get("can_sign_in", True),
+                                          testflight))
                 why = mail.status()["reason"] or "the mail server refused it"
             else:
                 if not view["phone"]:

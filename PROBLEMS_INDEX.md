@@ -709,3 +709,4 @@ and `limit` = Lines.
 | 43191 | 87 | 716. The branch double-checked: §705, §706 and §712-§715 reviewed (2026-11-30) |
 | 43278 | 64 | 717. Ninety-seven hockey episodes nobody follows; the tree now shows made against heard (2026-11-30) |
 | 43342 | 75 | 718. Why hockey: five games that never left the shelf, and a league swept all day (2026-11-30) |
+| 43417 | 101 | 719. The 11.29 implementations packet: TestFlight in the let-in email, Explore's missing lines, no "What's New This Week", score cards and followed stocks, the website's collage and Playlists (2026-12-01) |

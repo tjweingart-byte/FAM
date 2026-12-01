@@ -1242,6 +1242,18 @@ FOLLOWED_NAME_AFFINITY = INTEREST_WEIGHT
 #: The id every composed interest tile starts with (`interest_topics`).
 INTEREST_TILE_PREFIX = "int-"
 
+#: Whether the composed "X: What's New This Week" tiles stand on Made for
+#: you and its View more. **Off** (§719, the owner 11.29: "This is NOT the
+#: solution to displaying the topics people are interested in ... This
+#: should not be the way to do it on 'made for you' or 'myFAM playlists'").
+#: A chosen subject reaches the rail as real things about it - the watcher's
+#: events, stories that name it, the subject next door (§706, §713) - and
+#: never as a standing tile that says nothing happened. The tiles are still
+#: composed: they decide the cold start (a listener who chose something is
+#: not shown Start here) and an installed client's old tile id still plays
+#: (`app._served_tile_query`).
+INTEREST_TILES_ON_RAIL = False
+
 #: How many composed interest tiles lead Made for you once a listener has
 #: played something. Half the rail: the other half stays the ranking's, and
 #: the top-up reads the rest of them before anything generic. **Before the
@@ -3879,6 +3891,28 @@ def interest_topics(interests: Iterable[str]) -> list:
     return tiles
 
 
+def follow_preview(interests: Iterable[str], now: Optional[float] = None,
+                   limit: int = 0) -> list:
+    """The Made for you tiles these choices would lead with (§696), now that
+    the composed "What's New This Week" tiles are off the rail (§719): the
+    watcher's events for the chosen subjects, then live stories that say a
+    chosen name - what the rail itself leads with. Never a mock-up: with
+    nothing held about them it is empty, and the step says so."""
+    now = time.time() if now is None else now
+    interests = list(interests or ())
+    limit = limit or VIEW_MORE_PAGE
+    out = [t for t, _label in watched_events(interests, now)]
+    _profile, familiar = chosen_taste(interests, now)
+    seen = {t.id for t in out}
+    for topic in live_topics(now):
+        if len(out) >= limit:
+            break
+        if topic.id not in seen and followed_name(topic, familiar):
+            out.append(topic)
+            seen.add(topic.id)
+    return out[:limit]
+
+
 def watched_events(interests: Iterable[str], now: Optional[float] = None) -> list:
     """`[(tile, label)]`: what the watcher is holding for the subjects this
     listener chose (§706, `watch.py`) - a real event, titled by what
@@ -4122,6 +4156,106 @@ def team_scores(interests: Iterable[str], now: Optional[float] = None,
     return [t for t in held
             if getattr(t, "domain", "") == stories.SPORTS
             and names_followed(t, watch)]
+
+
+#: How old a live game's score may be and still be drawn on its card
+#: (§719). The sweep reads a followed game every 15 minutes (§709); two
+#: missed sweeps and the card says "Live" without a score rather than an
+#: old one. Its time is always printed beside it.
+SCORE_CARD_MAX_AGE = 1800.0
+
+
+def score_cards(games: list, now: Optional[float] = None) -> list:
+    """`team_scores`' tiles as the strip draws them (§719): each tile's
+    dict with a `card` read back off its `live_line`
+    (`balldontlie_scores.score_card`) and `card_as_of`. A live score older
+    than `SCORE_CARD_MAX_AGE` is withheld, never shown as current."""
+    import balldontlie_scores
+
+    now = time.time() if now is None else now
+    out = []
+    for t in games:
+        d = t.as_dict()
+        card = balldontlie_scores.score_card(getattr(t, "live_line", ""), t.title)
+        if card and card["state"] == "live":
+            age = now - float(getattr(t, "live_as_of", 0.0) or 0.0)
+            if age > SCORE_CARD_MAX_AGE:
+                card.update(home_score=None, away_score=None, detail="")
+        d["card"] = card
+        out.append(d)
+    return out
+
+
+#: The id a followed company's price card carries when no story about it is
+#: held (§719); `app._served_tile_query` answers it from the listener's own
+#: chosen subjects, so a made-up id buys nothing.
+QUOTE_TILE_PREFIX = "quote-"
+
+
+def quote_query(label: str) -> str:
+    """What a tap on a company's price card asks when no story is held."""
+    return f"what is moving {label} stock today"
+
+
+def followed_quotes(interests: Iterable[str], now: Optional[float] = None,
+                    held: Optional[list] = None) -> list:
+    """The followed companies' prices, for the strip beside the scores
+    (§719, the owner 11.29: "Along with scores can we display stocks that
+    they choose to follow? And then if they click on the score of stock,
+    then it goes into an episode about it").
+
+    A company is here when the watcher has resolved its ticker
+    (`watch.symbol_for`, §714) and the markets sweep has priced it
+    (`live_sources.swept_quote`) recently enough to stand
+    (`live_sources.usable_sweep`) - never a price from memory, and none at
+    all rather than an old one (`rule:live-facts`). A tap plays the held
+    market story about the company when there is one (the tile the rail
+    would show), else `quote_query`. Reads memory and the watcher's store;
+    never the network."""
+    now = time.time() if now is None else now
+    try:
+        import live_sources
+        import watch
+    except Exception:  # noqa: BLE001
+        return []
+    stories_held = held
+    out = []
+    for subject in chosen_subjects(interests):
+        try:
+            symbol = watch.symbol_for(subject.name)
+        except Exception:  # noqa: BLE001 - a strip never takes the page away
+            symbol = ""
+        if not symbol:
+            continue
+        quote = live_sources.swept_quote(symbol)
+        if not live_sources.usable_sweep(quote, now):
+            continue
+        data = quote.get("data") or {}
+        price, change = data.get("c"), data.get("dp")
+        if price in (None, 0) or change is None:
+            continue
+        tile = None
+        if stories_held is None:
+            try:
+                stories_held = topics_from_stories(stories.pool().held(now), now=now)
+            except Exception:  # noqa: BLE001
+                stories_held = []
+        watch_words = FamiliarWords().naming((subject.name,))
+        for t in stories_held:
+            if getattr(t, "domain", "") == stories.MARKETS and names_followed(t, watch_words):
+                tile = t
+                break
+        out.append({
+            "id": tile.id if tile else QUOTE_TILE_PREFIX + symbol,
+            "symbol": symbol, "name": subject.label,
+            "price": round(float(price), 2), "change": round(float(change), 2),
+            "open": bool(quote.get("is_open")),
+            "as_of": round(float(quote.get("at") or 0.0), 1),
+            "title": tile.title if tile else f"{subject.label} stock today",
+            "query": tile.query if tile else quote_query(subject.label),
+            "tags": list(tile.tags) if tile else ["money", "markets"],
+        })
+    return out
 
 
 def lead_with_interests(picks: list, own: list, familiar, damp: dict,
@@ -5842,7 +5976,8 @@ def build_feed(store: EventStore, user_id: str, now: Optional[float] = None,
     profile = taste(events, now, interests)
     # What they chose, as tiles of their own and as names a story can say
     # (§695). An interest the vocabulary cannot place is still an interest.
-    own = interest_topics(interests)
+    composed = interest_topics(interests)
+    own = composed if INTEREST_TILES_ON_RAIL else []
     own_ids = {t.id for t in own}
     # **Made for you is ranked on what they chose and nothing else** (§705).
     # `profile` above - listening and all - is still what "What you missed"
@@ -5867,7 +6002,7 @@ def build_feed(store: EventStore, user_id: str, now: Optional[float] = None,
     # rail is ranked on chosen topics alone, so a listener who follows
     # nothing has nothing to rank on and gets the prior under "Start here"
     # - never a rail headed "Made for you" that their listening ordered.
-    cold = not chosen_profile and not own
+    cold = not chosen_profile and not composed
     startup_source = ""
     prior: dict[str, float] = {}
     if cold:
@@ -6229,7 +6364,9 @@ def build_feed(store: EventStore, user_id: str, now: Optional[float] = None,
             "follow_ask": (listening_suggestion(events, interests, now)
                            if user_id else {}),
             # The followed teams' held games, for the strip above the rails.
-            "teams": [t.as_dict() for t in team_scores(interests, now, held_all)],
+            "teams": score_cards(team_scores(interests, now, held_all), now),
+            # The followed companies' prices beside them (§719).
+            "quotes": followed_quotes(interests, now, held_all),
             "live_stories": len(live),
             "taste_source": "startup" if cold else "taste",
             "startup_order": startup_source}
@@ -6430,13 +6567,14 @@ def build_section(store: EventStore, user_id: str, key: str,
     # object - and it is strictly better than a flag, because a flag cannot
     # say whether behaviour has since arrived. One play, one search or one
     # chosen interest and this is False again for good.
-    own = interest_topics(interests) if key == "from_history" else []
+    composed = interest_topics(interests) if key == "from_history" else []
+    own = composed if INTEREST_TILES_ON_RAIL else []
     # Made for you reads what they chose and nothing else (§705), here as on
     # the rail; every other section keeps `profile`.
     chosen_profile, chosen_names = chosen_taste(interests, now)
     made_for_you = key == "from_history"
     watched = watched_events(interests, now) if made_for_you else []
-    cold = (not chosen_profile and not own) if made_for_you else not profile
+    cold = (not chosen_profile and not composed) if made_for_you else not profile
     damp = (fatigue(store.impression_occasions(user_id), _played_ids(events))
             if user_id else {})
     # The same two reads the rail does, for the same two thumbs. See the note
