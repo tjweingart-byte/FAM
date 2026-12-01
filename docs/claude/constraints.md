@@ -2315,6 +2315,27 @@
   > photo and a ring draws round it** - two moves (380 + 400 ms) after the
   > post exists, the line at 780 ms. Reduced motion: all of it instant
   > (page sheets too, not B's 120 ms crossfade - the shared pick).
+  > **Current:** sign-up and sign-in, round four (PROBLEMS.md §721, the
+  > owner's picks of 12.1 from the sign-up motion deck: 1B 2A 3A 4B 5C on
+  > the waitlist page, 6B-12A in the app), on the same terms - nothing
+  > held, no move over 450 ms, every new time a named token, and all of it
+  > off with reduced motion. **Waitlist:** the headline rises word by word
+  > and the Join arrow nudges once; a join that succeeded turns its arrow
+  > into a tick; the place number rolls like an odometer and the rail fills;
+  > friends who joined since the last visit drop into the free-month dots
+  > and squash as they land; "You're in." is behind a place card whose two
+  > halves part. **App** (`SignupMotion` in `index.html`): the welcome
+  > sample's dot is a clock that fills until the next sample slides in (held
+  > under a finger, full once one plays); a wrong field gets a coral line
+  > drawn under it and the focus, with the reason beside an icon - no shake;
+  > the reset code is six boxes, three and three, over one real input
+  > (pasted separators are read), turning green with a tick on the sixth
+  > digit, which opens the new password; set-password says "Passwords
+  > match" with a tick the moment they do, never red while typing; Who are
+  > you? draws a card of how friends will see them from the fields alone;
+  > a topic followed arcs into the Following row and the count rolls; and
+  > Start listening gathers the picks into the button on the same frame
+  > the wordmark's hand-off starts.
 <!-- rule:speed-pitch -->
 - **A speed change must not change the voice.** *(§95, `fam-audio.js`.)*
   `playbackRate` on a buffer source resamples, so 1.5x came back a fifth

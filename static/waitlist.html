@@ -43,6 +43,13 @@
     --page-bg:#1E1B27; --card:#26222F; --card-2:#2E2A3A; --line:#3A3548;
     --text:#F4EFE4; --muted:#A9A2B8; --faint:#6F6882;
     --gold:#F0C35E; --gold-ink:#1E1B27; --coral:#E2694F; --sage:#8FAE9A;
+    /* Motion (the owner's sign-up picks, `WaitMotion` below): every curve
+       and time is named here and read by the script, as the app's are. */
+    --ease-out:cubic-bezier(.32,.72,0,1); --ease-in:cubic-bezier(.55,0,1,.45);
+    --ease-in-out:cubic-bezier(.77,0,.175,1);
+    --dur-press:150ms; --dur-word:300ms; --dur-word-gap:60ms; --dur-rise-gap:80ms;
+    --dur-tick:240ms; --dur-odo:420ms; --dur-odo-gap:40ms; --dur-fill:400ms;
+    --dur-land:440ms; --dur-land-gap:330ms; --dur-doors:440ms; --dur-rise:280ms;
   }
   *{ box-sizing:border-box; }
   html,body{ margin:0; background:var(--page-bg); color:var(--text);
@@ -216,7 +223,28 @@
   @media (min-width:820px){
     .ab-founders{ grid-template-columns:1fr 1.1fr; gap:64px; }
   }
+  /* The owner's sign-up picks (WaitMotion): only what the script cannot do
+     alone - the press, the odometer's digit strips, the doors. */
+  .cta{ transition:transform var(--dur-press) var(--ease-out); }
+  .cta:active:not(:disabled){ transform:scale(0.96); }
+  .cta.joined:disabled{ opacity:1; background:var(--sage); }
+  .cta .tick-ic path{ stroke-dasharray:24; }
+  .mw{ display:inline-block; }
+  #placeBig{ font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .odo{ display:inline-block; height:1em; line-height:1em; overflow:hidden; vertical-align:top; }
+  .odo-s{ display:block; }
+  .odo-s i{ display:block; height:1em; font-style:normal; }
+  .rail .fill{ transform-origin:left center; }
+  .fm-dots span{ transform-origin:50% 100%; }
+  .granted{ position:relative; overflow:hidden; }
+  .door{ position:absolute; top:0; bottom:0; width:50%; background:var(--card-2);
+    pointer-events:none; z-index:2; }
+  .door.l{ left:0; box-shadow:inset -1px 0 0 var(--gold); }
+  .door.r{ right:0; box-shadow:inset 1px 0 0 var(--gold); }
   @media (prefers-reduced-motion: reduce){
+    .cta{ transition:none; }
+    .cta:active:not(:disabled){ transform:none; }
+    .door{ display:none; }
     .can-reveal .reveal{ transform:none; transition:none; }
     .hero-more svg{ animation:none; }
   }
@@ -1483,11 +1511,186 @@
   /* ---------------- landing ---------------- */
   // Whether the server can email a reset code (`/api/auth/reset`).
   var canReset = false;
+  // ---------------- WaitMotion: the owner's sign-up picks ----------------
+  // From the sign-up motion deck (the owner 12.1): 1B word by word, 2A the
+  // arrow becomes a tick, 3A the odometer, 4B friends land, 5C the doors
+  // open. What every one keeps to (rule motion): the element is already in
+  // its final state, and usable, on the frame its movement starts - the
+  // movement is a picture drawn over it, so nothing waits on it; every move
+  // is 450 ms or less; every curve and time is a token on :root; and with
+  // the system's reduced motion none of it plays, fades included.
+  var WaitMotion = (function(){
+    var css = getComputedStyle(document.documentElement);
+    function tok(name, fallback){ return css.getPropertyValue(name).trim() || fallback; }
+    function ms(name, fallback){ var v = parseFloat(tok(name, "")); return isNaN(v) ? fallback : v; }
+    var EASE = tok("--ease-out", "cubic-bezier(.32,.72,0,1)");
+    var EASE_IN = tok("--ease-in", "cubic-bezier(.55,0,1,.45)");
+    var EASE_IO = tok("--ease-in-out", "cubic-bezier(.77,0,.175,1)");
+    var DUR = { word: ms("--dur-word", 300), wordGap: ms("--dur-word-gap", 60),
+                riseGap: ms("--dur-rise-gap", 80), tick: ms("--dur-tick", 240),
+                odo: ms("--dur-odo", 420), odoGap: ms("--dur-odo-gap", 40),
+                fill: ms("--dur-fill", 400), land: ms("--dur-land", 440),
+                landGap: ms("--dur-land-gap", 330), doors: ms("--dur-doors", 440),
+                rise: ms("--dur-rise", 280), press: ms("--dur-press", 150) };
+    function still(){
+      return !document.body.animate
+        || !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
+    }
+    // `backwards`: the start pose holds through a delay, and once the
+    // movement ends the element is simply itself again.
+    function run(el, frames, opts){
+      return el.animate(frames, Object.assign({ easing: EASE, fill: "backwards" }, opts));
+    }
+    function store(key, value){
+      try { if(value === undefined) return localStorage.getItem(key); localStorage.setItem(key, value); }
+      catch(e){ return null; }
+    }
+    var RISE = [{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }];
+
+    // 1B. The headline rises a word at a time, then what follows it, then
+    // the Join arrow nudges once. The words are wrapped once; the heading
+    // keeps its words for a screen reader in `aria-label`.
+    function words(h1, after, arrow){
+      if(!h1 || h1.dataset.wm || still()) return;
+      h1.dataset.wm = "1";
+      var text = h1.textContent.trim();
+      h1.setAttribute("aria-label", text);
+      h1.innerHTML = text.split(/\s+/).map(function(w){
+        return '<span class="mw" aria-hidden="true">' + esc(w) + '</span>';
+      }).join(" ");
+      var spans = h1.querySelectorAll(".mw");
+      Array.prototype.forEach.call(spans, function(w, i){
+        run(w, RISE, { duration: DUR.word, delay: i * DUR.wordGap });
+      });
+      var at = spans.length * DUR.wordGap + DUR.wordGap;
+      (after || []).forEach(function(el, i){
+        if(el) run(el, RISE, { duration: DUR.word, delay: at + i * DUR.riseGap });
+      });
+      if(arrow){
+        run(arrow, [{ transform: "none" }, { transform: "translateX(6px)", offset: 0.5 }, { transform: "none" }],
+            { duration: DUR.word, delay: at + (after || []).length * DUR.riseGap + DUR.word, easing: EASE_IO });
+      }
+    }
+    // The landing's two headlines: the one at the top on first paint, the
+    // one over the form when it first comes into view.
+    function landing(){
+      words(document.querySelector(".hm-h1"),
+            Array.prototype.slice.call(document.querySelectorAll(".hm-hero-btns .hm-btn")), null);
+      var foot = document.querySelector(".headline");
+      if(!foot || !window.IntersectionObserver || still()) return;
+      var seen = new IntersectionObserver(function(entries){
+        if(!entries.some(function(e){ return e.isIntersecting; })) return;
+        seen.disconnect();
+        var btn = $("joinBtn");
+        words(foot, [$("email"), btn], btn.querySelector("svg"));
+      }, { threshold: 0.35 });
+      seen.observe(foot);
+    }
+
+    // 2A. Joined: the arrow leaves to the right, the label says so with a
+    // tick that draws, and the button turns sage. Drawn on the server's yes
+    // and never before; the page moves on to the profile on that same frame,
+    // so this plays only over the next page's own load and delays nothing.
+    var TICK = '<svg class="tick-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"'
+      + ' stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+    function joined(btn){
+      var arrow = btn.querySelector("svg"), label = $("joinLabel");
+      btn.classList.add("joined");
+      if(still()){ label.textContent = "You’re on the list"; if(arrow) arrow.outerHTML = TICK; return; }
+      if(arrow) run(arrow, [{ transform: "none", opacity: 1 }, { transform: "translateX(14px)", opacity: 0 }],
+                    { duration: DUR.press, easing: EASE_IN, fill: "forwards" });
+      run(btn, [{ backgroundColor: tok("--gold", "#F0C35E") }, { backgroundColor: tok("--sage", "#8FAE9A") }],
+          { duration: DUR.press + 50 });
+      label.textContent = "You’re on the list";
+      run(label, RISE, { duration: DUR.tick, delay: DUR.press - 100 });
+      var t = document.createElement("span");
+      t.innerHTML = TICK;
+      var ic = t.firstChild;
+      if(arrow) arrow.replaceWith(ic); else btn.appendChild(ic);
+      run(ic.querySelector("path"), [{ strokeDashoffset: 24 }, { strokeDashoffset: 0 }],
+          { duration: DUR.tick, delay: DUR.press });
+    }
+
+    // 3A. The place rolls up digit by digit, commas held, and the rail fills
+    // from its start to where they are. Once per page load: a later redraw
+    // (saving the profile) only changes the number. The text is the real
+    // number throughout for a screen reader, and whole again at the end.
+    var rolled = false;
+    function place(el, text){
+      el.textContent = text;
+      if(rolled || !/\d/.test(text) || still()) return;
+      rolled = true;
+      el.setAttribute("aria-label", text);
+      var n = 0, last = null;
+      el.innerHTML = text.split("").map(function(c){
+        if(!/\d/.test(c)) return '<span class="odo" aria-hidden="true">' + esc(c) + '</span>';
+        var strip = "";
+        for(var d = 0; d <= +c; d++) strip += "<i>" + d + "</i>";
+        return '<span class="odo" aria-hidden="true"><span class="odo-s" data-d="' + c + '">' + strip + '</span></span>';
+      }).join("");
+      Array.prototype.forEach.call(el.querySelectorAll(".odo-s"), function(s){
+        last = run(s, [{ transform: "translateY(0)" }, { transform: "translateY(-" + s.dataset.d + "em)" }],
+                   { duration: DUR.odo, delay: (n++) * DUR.odoGap, fill: "both" });
+      });
+      function whole(){ el.textContent = text; el.removeAttribute("aria-label"); }
+      if(last) last.finished.then(whole, whole); else whole();
+      var fill = $("railFill");
+      if(fill) run(fill, [{ transform: "scaleX(0)" }, { transform: "none" }],
+                   { duration: DUR.fill, delay: 220, easing: EASE_IO });
+    }
+
+    // 4B. The free month's five slots: each friend who joined since this
+    // viewer last saw the card drops into theirs and squashes as it lands.
+    // Slots already seen are drawn full and still. The count seen is a
+    // convenience kept in this browser only; without it, every filled slot
+    // counts as new once.
+    function friends(box, have){
+      var key = "famFreeMonthSeen", before = parseInt(store(key), 10);
+      if(isNaN(before)) before = 0;
+      store(key, String(have));
+      if(have <= before || still()) return;
+      var slots = box.querySelectorAll("span");
+      for(var i = before, k = 0; i < have && i < slots.length; i++, k++){
+        run(slots[i], [
+          { opacity: 0, transform: "translateY(-16px)" },
+          { opacity: 1, transform: "translateY(0) scaleX(0.9) scaleY(1.1)", offset: 0.62 },
+          { opacity: 1, transform: "translateY(0) scaleX(1.15) scaleY(0.87)", offset: 0.75 },
+          { opacity: 1, transform: "none" }
+        ], { duration: DUR.land, delay: k * DUR.landGap, easing: EASE_IN });
+      }
+    }
+
+    // 5C. Let in: the card is there and Open FAM works from the first frame;
+    // two blank halves over it part down the middle (a 4 px wind-up first),
+    // the card settles from 97%, and Open FAM rises. A moment met once, so
+    // it plays once per browser.
+    function granted(card){
+      if(card.dataset.doors || store("famGrantedSeen") || still()){ store("famGrantedSeen", "1"); return; }
+      card.dataset.doors = "1";
+      store("famGrantedSeen", "1");
+      var l = document.createElement("div"), r = document.createElement("div");
+      l.className = "door l"; r.className = "door r";
+      l.setAttribute("aria-hidden", "true"); r.setAttribute("aria-hidden", "true");
+      card.appendChild(l); card.appendChild(r);
+      var open = { duration: DUR.doors, delay: 120, easing: EASE_IO, fill: "forwards" };
+      run(l, [{ transform: "none" }, { transform: "translateX(4px)", offset: 0.15 }, { transform: "translateX(-102%)" }], open);
+      var last = run(r, [{ transform: "none" }, { transform: "translateX(-4px)", offset: 0.15 }, { transform: "translateX(102%)" }], open);
+      function gone(){ l.remove(); r.remove(); }
+      last.finished.then(gone, gone);
+      run(card, [{ transform: "scale(0.97)" }, { transform: "none" }], { duration: DUR.doors, delay: 120 });
+      var btn = card.querySelector(".cta");
+      if(btn) run(btn, RISE, { duration: DUR.rise, delay: 120 + DUR.doors - 80 });
+    }
+
+    return { landing: landing, joined: joined, place: place, friends: friends, granted: granted };
+  })();
+
   function showLanding(){
     $("landing").classList.remove("hidden");
     loadSamples();
     showAbout();
     homeDoors();
+    WaitMotion.landing();
     if(referral) $("invited").classList.remove("hidden");
     // The email alone (§606): the account the app opens with later, made
     // here with no password and put on the list. The password is the first
@@ -1515,6 +1718,7 @@
           // Straight on to the profile - the app's sign-up fields - with a
           // way to skip it; the status page comes after.
           var to = d.redirect || "/waitlist/me";
+          WaitMotion.joined($("joinBtn"));
           location.replace(to === "/waitlist/me" ? to + "?setup=1" : to);
         })
         .catch(function(e){
@@ -1680,12 +1884,13 @@
     if(d.status === "active"){
       $("placeCard").classList.add("hidden");
       $("grantedCard").classList.remove("hidden");
+      WaitMotion.granted($("grantedCard"));
       $("placeTag").textContent = "";
       return;
     }
     $("placeTag").textContent = d.place ? "· #" + fmt(d.place) : "";
     // Their exact place, the biggest thing on the page (10.2 packet).
-    $("placeBig").textContent = d.place ? "#" + fmt(d.place) : "—";
+    WaitMotion.place($("placeBig"), d.place ? "#" + fmt(d.place) : "—");
     var rail = $("rail");
     Array.prototype.slice.call(rail.querySelectorAll(".tick,.you")).forEach(function(n){ n.remove(); });
     // How much of the line in front of them is already inside the cutoff.
@@ -2254,6 +2459,7 @@
     var dots = "";
     for(var i = 0; i < fm.needed; i++) dots += '<span' + (i < have ? ' class="on"' : '') + '></span>';
     $("freeMonthDots").innerHTML = dots;
+    WaitMotion.friends($("freeMonthDots"), have);
     var day = function(t){ return new Date(t * 1000).toLocaleDateString(undefined, { month: "long", day: "numeric", timeZone: "UTC" }); };
     var line;
     if(fm.earned){
