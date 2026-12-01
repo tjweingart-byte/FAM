@@ -43962,6 +43962,18 @@ stuck in `receive`.
   takes about an hour), so a future hang releases its runners after two
   hours instead of six.
 
+**Found by this PR's own CI, once it ran.** No hang: the suite finished in
+44 minutes. One failure, in code this PR does not touch:
+`test_daily_edition_143::test_a_game_in_progress_is_current_for_its_window_then_left_for_the_tap`
+asserted that a live game's 30-minute window ends before the next edition
+slot, at whatever moment the test ran. CI ran it at 04:59 ET, so the window
+ended at 05:29, past the 05:00 slot. A real edition is built just after its
+own slot, twelve hours before the next, so the code is right and the test's
+clock was not: it failed for anyone running it in the half hour before
+05:00 or 17:00 ET. The test now builds the edition a minute after its slot
+(`daily_edition.time.time` pinned), and passes with the clock set ten
+minutes before a slot, where the old one failed.
+
 **Not done from here.** The ten hung runs keep their runners until they end
 or are cancelled; cancelling them was refused to this session. They are on
 the branches `sleepy-heisenberg-iyqw36` (2), `eager-faraday-kf8sxj` (2),
