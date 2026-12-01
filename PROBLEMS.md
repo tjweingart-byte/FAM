@@ -43717,3 +43717,30 @@ Checked in Chromium on the built preview and a stubbed /waitlist, with motion
 and with reduced motion (no animation, same end states, no page errors).
 Tests: `tests/test_signup_motion_app.py`, `tests/test_waitlist_motion.py`.
 The admin walkthrough (§722) shows every one of these on the real pages.
+
+## 724. `/app` and the bare address sent nothing under uvicorn 0.55 (2026-12-01)
+
+**Found by §721's diagnostics.** CI on Main (4e2e738) passed all 8,486
+tests, then `tools/smoke_opus.py` failed as it had on #357's run: `/app`
+came back `net::ERR_EMPTY_RESPONSE`. This time `server_said` printed it:
+`server: still running`, and the log ended in uvicorn's
+`httptools_impl.send` -> `get_path_with_query_string` ->
+`scope["raw_path"].decode("latin1")` -> `KeyError: 'raw_path'`.
+
+**Why.** §701's rewrites (`/app` -> the static shell, `/` -> `/waitlist`)
+set `scope["path"]` and *popped* `raw_path`. uvicorn 0.55.0, which CI's
+fresh install picks up (`uvicorn[standard]>=0.27`), reads `raw_path` as it
+sends a response; 0.54.0, in this container, did not. So on any fresh
+install - CI, and the next production deploy - the web app and the website
+closed the connection with nothing sent. Not a flake: it failed on every
+fresh install since 0.55 was released, and passed everywhere 0.54 was
+cached. Reproduced with 0.55 in a Python 3.12 environment.
+
+**Now.** `app._rewrite_path(scope, path)` sets `path` and `raw_path`
+together, so both keys name the page served. `smoke_opus.py` passes under
+0.55 and 0.54.
+
+**Tests.** `tests/test_raw_path_722.py` (both fail on the old code): `/app`
+and `/` answer, and keep a `raw_path` equal to their path, through the
+whole app with a `send` that reads `raw_path` as uvicorn 0.55 does;
+`_rewrite_path` sets both keys.
