@@ -1133,7 +1133,7 @@ def main() -> int:
             assert page.eval_on_selector_all("#personBody .yf-interests .yf-chips-line .yf-chip",
                                              "e => e.length") >= 1, \
                 "no interest line on a friend's profile"
-            assert "mixes" in body.lower(), "no mixes tab on their profile"
+            assert "playlists" in body.lower(), "no playlists tab on their profile"
             # Message is the primary action and opens the chat with them.
             page.evaluate("document.querySelector('#personBody .yf-btn.gold').click()")
             page.wait_for_selector("#screen-thread.active", timeout=8000)
@@ -3207,13 +3207,11 @@ def main() -> int:
                          roll: document.querySelectorAll('#profileBody .motion-roll').length > 0 }; }""")
             assert rolled == {"same": True, "roll": True}, f"a changed count did not roll in place: {rolled}"
             page.wait_for_timeout(500)
-            # Vibes | Mixes: one underline, the grid nudged as a copy.
-            shelf = page.evaluate("""() => { showProfileShelf('mixes');
-                return { bar: document.querySelector('#screen-profile .yf-tabs').classList.contains('mixes'),
-                         copy: document.querySelectorAll('.motion-panel').length }; }""")
-            assert shelf == {"bar": True, "copy": 1}, f"the shelf did not slide: {shelf}"
-            page.wait_for_timeout(400)
-            page.evaluate("showProfileShelf('vibes')")
+            # Listening | Rankings (§726): one underline, slid by the bar's class.
+            shelf = page.evaluate("""() => { showProfileStats('rankings');
+                return document.querySelector('#screen-profile .yf-tabs').classList.contains('mixes'); }""")
+            assert shelf, "the underline did not slide to Rankings"
+            page.evaluate("showProfileStats('listening')")
             page.wait_for_timeout(400)
             # Follow: a transform, never a width; the tick in its markup.
             follow = page.evaluate("""() => { var row = document.createElement('div');
@@ -4136,28 +4134,43 @@ def main() -> int:
             page.wait_for_timeout(1200)
             assert page.eval_on_selector(".screen.active", "e => e.id") == "screen-profile"
             assert page.query_selector("#screen-profile .yf-name"), "no identity block"
-            # The hero, three numbers, then Vibes and Mixes as tiles (§341).
+            # The hero, three numbers, then Listening and Rankings (§726).
             assert page.query_selector("#screen-profile .yf-hero .yf-photo"), "no hero picture"
             labels = page.eval_on_selector_all(
                 "#screen-profile .yf-stat", "e => e.map(x => x.textContent.replace(/[0-9]/g, '').trim())")
             assert len(labels) == 3 and labels[0].startswith("friend") \
-                and labels[1].startswith("vibe") and labels[2].startswith("mix"), \
-                f"the numbers are not friends, vibes and mixes: {labels}"
+                and labels[1].startswith("vibe") and labels[2].startswith("playlist"), \
+                f"the numbers are not friends, vibes and playlists: {labels}"
             assert page.eval_on_selector_all("#screen-profile .yf-tab",
                                              "e => e.map(x => x.textContent.trim())") \
-                == ["Vibes", "Mixes"], "the shelf tabs are not Vibes and Mixes"
-            assert page.query_selector("#screen-profile .yf-tab.on[data-shelf='vibes']"), \
-                "the grid does not open on Vibes"
-            assert page.query_selector("#yfGrid .yf-pic, #yfGrid .pf-empty"), \
-                "the vibes grid drew nothing, not even its empty line"
-            page.evaluate("showProfileShelf('mixes')")
-            assert page.query_selector("#screen-profile .yf-tab.on[data-shelf='mixes']")
-            assert page.query_selector("#yfGrid .yf-pic, #yfGrid .pf-empty"), \
-                "the mixes grid drew nothing, not even its empty line"
-            page.evaluate("showProfileShelf('vibes')")
-            assert page.eval_on_selector(
-                "#yfGrid", "e => getComputedStyle(e).gridTemplateColumns.split(' ').length") == 3, \
-                "the tiles are not three across"
+                == ["Listening", "Rankings"], "the tabs are not Listening and Rankings"
+            assert page.query_selector("#screen-profile .yf-tab.on[data-shelf='listening']"), \
+                "the page does not open on Listening"
+            assert not page.query_selector("#yfGrid"), "the own-page grid is back"
+            page.wait_for_selector("#yfStats .ps-seg", timeout=4000)
+            page.wait_for_timeout(600)
+            # The fixture listens, so the ring, the numbers and the bars draw;
+            # a colour on the ring opens that category (L2) and the middle
+            # closes it again.
+            assert page.query_selector("#yfStats .ps-ring svg .ps-arc"), "no ring"
+            assert len(page.query_selector_all("#yfStats .ps-num")) == 3, "not three numbers"
+            assert page.query_selector_all("#yfStats .ps-row"), "no category bars"
+            page.evaluate("document.querySelector('#yfStats .ps-arc').dispatchEvent(new MouseEvent('click', {bubbles:true}))")
+            page.wait_for_timeout(200)
+            assert page.query_selector("#yfStats .ps-chip.on"), "a ring colour did not open its category"
+            assert page.query_selector("#yfStats .ps-card .ps-sub"), "the category card lists no subjects"
+            page.evaluate("document.querySelector('#yfStats .ps-ring-mid').click()")
+            page.wait_for_timeout(200)
+            assert page.query_selector("#yfStats .ps-rows"), "the middle did not close the category"
+            page.evaluate("showProfileStats('rankings')")
+            page.wait_for_timeout(200)
+            assert page.query_selector("#yfStats .ps-big"), "Rankings drew no overall rank"
+            assert page.query_selector_all("#yfStats .ps-crk"), "Rankings drew no category ranks"
+            assert page.query_selector("#yfStats .ps-match"), "Rankings drew no taste match"
+            page.evaluate("setProfileStatPeriod('week')")
+            page.wait_for_timeout(600)
+            assert page.query_selector("#yfStats .ps-seg button.on").text_content().strip() == "Week"
+            page.evaluate("setProfileStatPeriod('month'); showProfileStats('listening')")
             # The faces stay at DailyFAM's top (10.11 packet).
             assert not page.query_selector("#screen-profile .yf-friends"), \
                 "the faces row is still on YourFAM"

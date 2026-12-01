@@ -54,12 +54,12 @@ def test_the_hero_then_three_numbers_then_the_buttons():
     hero, stats, acts = (body.index('class="yf-hero"'), body.index('class="yf-stats"'),
                          body.index('yf-acts yf-acts-centre'))
     assert hero < stats < acts < body.index("interestLineHTML(")
-    # Each number is a door: friends to the Friends page, the other two to
-    # their shelf in the grid.
+    # Each number is a door: friends to the Friends page, vibes to My Vibe,
+    # playlists to myFAM's playlists (§726: the grid they turned is gone).
     assert body.count('class="yf-stat"') == 3
     assert 'onclick="openFriends()"' in body
-    assert "showProfileShelf(\\'vibes\\', true)" in body
-    assert "showProfileShelf(\\'mixes\\', true)" in body
+    assert 'onclick="openMyVibe()"' in body
+    assert 'onclick="openPlayFAM()"' in body
     # Worded for the number held.
     assert 'plural(friends, "friend")' in body and 'plural(vibes, "vibe")' in body
     assert '(mixCount === 1 ? "playlist" : "playlists")' in body
@@ -71,16 +71,13 @@ def test_the_hub_cards_are_gone():
         assert gone not in body, gone
 
 
-def test_vibes_and_mixes_are_tabs_over_one_grid_of_tiles():
+def test_your_page_is_listening_and_rankings_tabs_since_726():
+    # The owner's round-five picks (§726) replaced the Vibes / Playlists grid
+    # on your own page; a friend's page keeps its grid (`showPersonShelf`).
     body = _fn("renderProfile")
-    assert body.index('data-shelf="vibes"') < body.index('data-shelf="mixes"')
-    assert 'id="yfGrid"' in body
-    # The tiles are drawn by `profileShelfHTML` since §645, reconciled by `drawShelf`.
-    shelf = _fn("profileShelfHTML")
-    assert 'profileTileHTML("playProfileVibe(" + i + ")", v.thumb' in shelf
-    # A mix's own cover wins over the borrowed picture.
-    assert "m.cover || m.thumb" in shelf
-    # Empty shelves say so rather than draw placeholders.
-    assert shelf.count('class="pf-empty"') == 2
+    assert body.index('data-shelf="listening"') < body.index('data-shelf="rankings"')
+    assert 'id="yfStats"' in body and 'id="yfGrid"' not in body
+    assert "drawProfileStats()" in body
+    assert "/api/profile/stats" in _fn("loadProfileStats")
     rule = re.search(r"\.yf-pics\{[^}]*\}", INDEX).group(0)
     assert "repeat(3, 1fr)" in rule

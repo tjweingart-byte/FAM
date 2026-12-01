@@ -110,6 +110,11 @@ __MIX_ITEMS__
   var THREADS = {}, NEXT_MSG_ID = 1;
   //: Part-heard episodes for this page's account, newest first (§127).
   var PROGRESS = [];
+  //: Listening time this page measured (§726), as the server's
+  //: `listen_time` does: the audio the position advanced, held to the clock
+  //: at 2x. Kept for this visit only - the preview's database has no table
+  //: for it - and so it starts at nothing on every load.
+  var LISTEN = { seconds: 0, since: 0, query: "", pos: 0, at: 0 };
   //: Go Deeper tiles closed with their X, for this page's lifetime.
   var DISMISSED = {};
   //: Listening history (§142), in this page's memory like PROGRESS.
@@ -882,6 +887,69 @@ __MIX_ITEMS__
     ).slice(0, n || 4);
   }
 
+  // yourFAM's Listening and Rankings tabs (§726), answered as
+  // `profile_stats` answers them, from this database. A story is a finished
+  // episode here - the page keeps no heard listens - filed under its first
+  // heading and its most specific tag. Nobody else is in this database, so
+  // the field is one listener, under `MIN_FIELD`, and nothing is ranked.
+  function statsBody(period) {
+    period = { week: "week", all: "all" }[period] || "month";
+    if (!EMAIL) return { account: false, period: period };
+    var words = { week: "the last 7 days", month: "the last 30 days", all: "all time" }[period];
+    var since = period === "all" ? 0 : now() - (period === "week" ? 7 : 30) * 86400;
+    var seen = {}, days = {}, cats = {}, subs = {};
+    behavioural(UID).forEach(function (e) {
+      if (e.kind !== "complete") return;
+      days[Math.floor(e.at / 86400)] = 1;
+      if (e.at < since) return;
+      var q = String(e.text || "").toLowerCase().trim();
+      if (!q || seen[q]) return;
+      seen[q] = 1;
+      var tags = e.tags ? String(e.tags).split(",").filter(Boolean) : tagsForText(e.text || "");
+      var facet = "";
+      tags.forEach(function (g) { if (!facet) facet = TAG_LABELS[g] ? g : (TAG_PARENT[g] || ""); });
+      if (!facet) return;
+      cats[facet] = (cats[facet] || 0) + 1;
+      tags.forEach(function (g) {
+        if (TAG_PARENT[g] === facet) {
+          subs[facet] = subs[facet] || {};
+          subs[facet][g] = (subs[facet][g] || 0) + 1;
+        }
+      });
+    });
+    var stories = Object.keys(seen).length;
+    var filed = Object.keys(cats).reduce(function (n, k) { return n + cats[k]; }, 0);
+    var label = function (g) { return TAG_LABELS[g] || g.replace(/-/g, " ").replace(/\b\w/g, function (c) { return c.toUpperCase(); }); };
+    var list = Object.keys(cats).sort(function (a, b) { return cats[b] - cats[a] || (a < b ? -1 : 1); })
+      .map(function (k) {
+        var s = Object.keys(subs[k] || {}).sort(function (a, b) { return subs[k][b] - subs[k][a]; });
+        return { id: k, label: label(k), stories: cats[k], share: Math.round(100 * cats[k] / filed),
+                 subjects: s.slice(0, 4).map(function (g) { return { id: g, label: label(g), stories: subs[k][g] }; }) };
+      });
+    var top = null;
+    list.forEach(function (c) { c.subjects.forEach(function (s) {
+      if (!top || s.stories > top.stories) top = { id: s.id, label: s.label, stories: s.stories, category: c.id };
+    }); });
+    var dayList = Object.keys(days).map(Number).sort(function (a, b) { return a - b; });
+    var today = Math.floor(now() / 86400), current = 0, longest = 0, run = 0;
+    dayList.forEach(function (d, i) { run = i && d === dayList[i - 1] + 1 ? run + 1 : 1; longest = Math.max(longest, run); });
+    if (dayList.length && dayList[dayList.length - 1] >= today - 1) {
+      current = 1;
+      for (var i = dayList.length - 1; i > 0 && dayList[i] === dayList[i - 1] + 1; i--) current++;
+    }
+    var mine = { field: 1, top: null };
+    return {
+      account: true, period: period,
+      listening: { period: period, period_words: words, minutes: Math.floor(LISTEN.seconds / 60),
+                   minutes_since: LISTEN.since || null, stories: stories, streak: current,
+                   longest_streak: longest, categories: list, unfiled: stories - filed, top_subject: top },
+      rankings: { period: period, period_words: words, stories: stories, fam: mine,
+                  follows: null, follow_count: 0, categories: list.map(function (c) {
+                    return { id: c.id, label: c.label, stories: c.stories, field: 1, top: null };
+                  }), matches: [] }
+    };
+  }
+
   // Go Deeper: the follow-up each recently heard episode left behind.
   function threads() {
     var seen = {}, out = [];
@@ -1428,6 +1496,7 @@ __WRITING_SIM__
     // ---- the surfaces
     if (path === "/api/myfam") return json(myfamBody());
     if (path === "/api/profile") return json(profileBody());
+    if (path === "/api/profile/stats") return json(statsBody(qs.get("period")));
     // The rails screen's face row (§195): nobody else is in this database.
     // Your own face leads it (§297), with the (+) to your story.
     if (path === "/api/circle") {
@@ -1481,6 +1550,13 @@ __WRITING_SIM__
       if (!EMAIL) return json({ ok: true, remembered: false });
       var pq = String(body.query || ""), pm = Number(body.minutes || 0);
       var ps = Number(body.seconds || 0);
+      var tnow = now();
+      if (LISTEN.query === pq && LISTEN.at) {
+        var credit = Math.max(0, Math.min(ps - LISTEN.pos, (tnow - LISTEN.at) * 2, 120));
+        if (credit > 0 && !LISTEN.since) LISTEN.since = tnow;
+        LISTEN.seconds += credit;
+      }
+      LISTEN.query = pq; LISTEN.pos = ps; LISTEN.at = tnow;
       PROGRESS = PROGRESS.filter(function (r) { return !(r.query === pq && r.minutes === pm); });
       var keep = ps >= 20 && ps <= pm * 60 - 30;
       if (keep) PROGRESS.unshift({ query: pq, minutes: pm, seconds: ps,

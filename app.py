@@ -107,6 +107,7 @@ import attachments as attachments_mod
 import autocorrect as autocorrect_mod
 import categories as categories_mod
 import topics as topics_mod
+import profile_stats
 import thumbnails as thumbnails_mod
 import communities
 import accounts as accounts_mod
@@ -13417,6 +13418,36 @@ async def profile(request: Request, notes: int = Query(0, ge=0, le=1)):
         [user], time.time() - CIRCLE_VIBE_WINDOW, viewer=user,
         notes=bool(notes)).get(user, [])
     return body
+
+
+@app.get("/api/profile/stats")
+async def profile_stats_read(request: Request, period: str = Query("month", max_length=8)):
+    """yourFAM's Listening and Rankings tabs (§726): this listener's own
+    numbers for a week, 30 days or all time. Only ever their own - the
+    listener comes from the session, never a parameter - because what
+    somebody has listened to is theirs (`[op-friend-profile]`). Read from
+    the stores; no model call. A guest has nothing kept (`_remembers`)."""
+    _read_limit(request)
+    period = profile_stats.period_of(period)
+    if not _remembers(request):
+        return {"account": False, "period": period}
+    user = _listener(request)
+
+    def build() -> dict:
+        now = time.time()
+        shown = set(_listening_shown(
+            [p.get("user_id") for p in SOCIAL.following(user)]))
+        follows = [p for p in _without_apart(user, SOCIAL.following(user))
+                   if p.get("user_id") in shown
+                   and not MODERATION.is_suspended(p.get("user_id"))]
+        return {
+            "account": True,
+            "period": period,
+            "listening": profile_stats.listening(EVENTS, user, period, now),
+            "rankings": profile_stats.rankings(EVENTS, user, period, follows, now),
+        }
+
+    return await asyncio.to_thread(build)
 
 
 #: How long a vibe is a story. A friend's avatar on YourFAM carries the VIBE

@@ -43775,3 +43775,82 @@ Tests that pinned the old wording were moved with it
 
 **Not verified:** the iPhone app was not built (no Swift compiler here);
 only string-literal contents changed.
+
+## 726. yourFAM: Listening and Rankings in place of the vibes and playlists grid (2026-12-01)
+
+The owner, over five rounds of decks: "In the profile page (yourFAM) we want
+to remove the mixes and vibes entirely. This should be replaced with the
+users statistics", then, from the last deck, "build R2. For L: Build L1 and
+if you click on the color in the top image it should show like L2", with
+"the top of the yourFAM page shouldn't be changed at all" and "just two
+[tabs] actually, listening and rankings".
+
+**What a listener sees.** The header is untouched. Under it, where Vibes |
+Playlists sat over a grid of tiles, are **Listening** and **Rankings**
+(same tab bar, same sliding underline), each with Week / Month / All time:
+
+* **Listening (L1).** A ring of sixty bars, one arc per category as long as
+  its share, biggest from twelve o'clock, your #1 subject in the middle;
+  minutes, stories and day streak; longest streak and when minutes started
+  counting; a bar per category. A colour on the ring, or a bar, opens that
+  category in place (**L2**): the other arcs fade, the middle shows its
+  share, chips switch between categories, a card lists its top subjects with
+  story counts, and the middle or "All categories" closes it.
+* **Rankings (R2).** "Top N% of everyone on FAM", "Top N% of the people you
+  follow", a rank with a dot on a line for each category you listen to, and
+  the closest taste match among the people you follow (tap opens them), with
+  the next two named under it. No follows: a card that opens Find friends.
+
+The header's vibes number now opens My Vibe and its playlists number
+myFAM's playlists: the grid they turned is gone, and a number that opens
+nothing is a dead control (`[no-dead-controls]`). A friend's page keeps its
+Vibes / Playlists tiles (§345); nothing about it changed.
+
+**Where the numbers come from** (`profile_stats.py`, `GET
+/api/profile/stats?period=`), no model call:
+
+* a **story** is a heard listen (`heard_listens`, §433), once per episode at
+  its latest hearing; filed under the heading of the tags its play was
+  logged with (the episode's one category, §209) and its most specific tag;
+* **minutes** had no store - `progress` deletes a finished episode's
+  position - so `EventStore.note_listen_time` now measures them from the
+  player's existing fifteen-second reports: how far the position moved,
+  never more than the wall clock allows at 2x, at most two minutes a report,
+  into `listen_time` (a row a listener a UTC day; `listen_clock` holds the
+  last position). They count from this change on and the page says since
+  when; nothing was back-filled, because a guessed minute is an invented one;
+* the **streak** is consecutive UTC days in `heard_days` or `listen_time`,
+  unbroken until a whole day passes without;
+* **ranks** count stories heard in the period; a rank needs a field of
+  `MIN_FIELD` (3) or the page says there are too few to rank; the whole-FAM
+  tallies are kept five minutes and dropped when the log changes
+  (`topics._CROWD_GEN`);
+* **taste match** is the cosine of the two `taste` profiles' positive parts,
+  0-100, for up to sixty people followed.
+
+**Privacy.** Only the session's own listener is answered - never a parameter
+(`[listener-id-server]`) - because what somebody listened to is theirs
+(`[op-friend-profile]`). Followed listeners in private mode (`_listening_shown`),
+blocked either way or suspended are left out of the follows rank and every
+match. The whole-FAM rank reads everyone only as a count beside your own.
+
+**Wipes.** `listen_time` and `listen_clock` are emptied by `EventStore.clear`
+and by account deletion (`forget`), beside `heard_days` (`[wipe-derived]`).
+
+**Previews.** The fixture preview answers `/api/profile/stats` with a fixed
+listener; the live preview counts its own finished episodes (it keeps no
+heard listens), measures minutes from that visit's progress reports, and
+ranks nothing - one listener is under `MIN_FIELD`.
+
+**Rules.** `op-profile-hub` and `vibe-posts` carry the change; `CLAUDE.md`'s
+two lines follow. Tests that pinned your own grid were moved with it
+(`test_yourfam_hero_341`, `test_packet_1103`, `test_vibe_posts`, two smoke
+checks), and a smoke check still expecting a friend's "mixes" tab after
+§725 now expects "playlists". New: `tests/test_profile_stats_726.py`.
+
+**Not verified:** with real listening on a deployed server; minutes start at
+zero for everyone until they next listen. The category tree is empty here,
+so subjects under a grown node (an NFL team) were exercised only through the
+built-in subtags. The iPhone app still draws whatever it drew; this endpoint
+is additive and `/api/profile` is unchanged, so no installed client breaks
+(`[old-clients]`).
