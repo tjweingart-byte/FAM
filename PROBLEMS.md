@@ -44102,6 +44102,37 @@ and replace it with the space one"): `website_episodes.DEFAULT` is now
 Thanksgiving, the NBA's West vs East and "Asteroid Pallas Turns Around in
 December".
 
+**Then: "still not very centered, make sure the episode tile looks better,
+and it is an actual episode link that will not change or expire. These
+episodes should be fully cached"; and "for the phone version it should show
+one episode at a time and rotate every 2 seconds".**
+- *The tile.* The picture fills its left edge top to bottom (118 wide, the
+  tile at least 140 tall), centred on its subject; the words sit in the
+  middle of what is left, the play button beside them; a hairline edge. The
+  off-centre look in the owner's screenshot was partly the stand-ins: the
+  pictures were cut from app screenshots with READY tags and chips at their
+  corners. They are now cut from each painting's middle. On the site each
+  tile shows the episode's own picture.
+- *Fully kept, one link.* `_website_kept`: an episode is offered only when
+  its share names the episode, the script is held and its audio is kept
+  (`has_any_audio` on the key `resolve_episode` finds, the archive copy
+  included). Each reading holds it a week and a day ahead, as the sweep
+  holds every share (§612, `rule:sent-is-kept`), and the share row is never
+  deleted (only a listener's erasure deletes shares, and `website` is no
+  listener). So the link is the same link and plays the same kept episode,
+  by id, never writing. A title whose kept episode is the same question as
+  a website share already made answers with that share rather than
+  `create`, which would re-point it. The sheet no longer falls back to the
+  question on a 409: it says the episode could not be played, because a
+  website tap must never write an episode. One not fully kept is left off
+  the page and logged as a warning.
+- *The phone.* One at a time, turning every two seconds (`HOME_EP_MS`),
+  with dots and a swipe; a copy of the first after the last so the turn back
+  goes the same way (as `homeCards`). Still while one plays in the sheet,
+  while the page is hidden, and for reduced motion. A swipe does not also
+  open the episode. The two buttons under the headline are centred on a
+  phone, as the headline is.
+
 **2. "There's this weird white line around the arrow. Remove it."** It was a
 halo line drawn under the arrow (`hm-arrow-halo`). Gone, and the arrow is
 the wordmark's deep gold (#B8862B): ink vanished where it crossed the dark

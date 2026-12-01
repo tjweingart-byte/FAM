@@ -613,19 +613,25 @@
   .hm-ep:hover .hm-ep-play, .hm-ep:focus-visible .hm-ep-play{ transform:scale(1.08); }
 
   /* The headline centred over a row of three, each a line to play (the
-     owner's pick of three layouts, 12.1, §730), with the pictures taller
-     than wide and centred on their subject. Only once episodes are drawn:
-     the collage keeps the side-by-side hero. */
+     owner's pick of three layouts, 12.1, §730). The picture fills the
+     tile's left edge, top to bottom, centred on its subject; the words sit
+     in the middle of what is left, the play button beside them. On a phone
+     one at a time, turning every two seconds. Only once episodes are
+     drawn: the collage keeps the side-by-side hero. */
   .hm-hero.hm-live{ flex-direction:column; align-items:stretch; text-align:center; }
   .hm-hero.hm-live .hm-hero-copy{ flex:none; align-items:center; }
   .hm-hero.hm-live .hm-h1{ max-width:13em; }
-  .hm-hero.hm-live .hm-eps{ display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:16px; }
-  .hm-ep{ flex-direction:row; align-items:center; gap:16px; padding:12px; border-radius:22px; background:var(--hm-grey); }
-  .hm-ep-pic{ position:relative; flex:none; width:100px; height:128px; border-radius:14px; }
+  .hm-hero.hm-live .hm-hero-btns{ justify-content:center; }
+  .hm-hero.hm-live .hm-eps{ display:block; }
+  .hm-eps-track{ display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:16px; }
+  .hm-ep{ flex-direction:row; align-items:stretch; min-height:140px; border-radius:22px; overflow:hidden;
+    background:var(--hm-grey); box-shadow:inset 0 0 0 1px var(--hm-line); }
+  .hm-ep-pic{ position:relative; flex:none; width:118px; }
   .hm-ep img{ object-position:50% 50%; }
-  .hm-ep-text{ gap:4px; min-width:0; flex:1; }
+  .hm-ep-text{ justify-content:center; gap:6px; min-width:0; flex:1; padding:16px 10px 16px 18px; }
   .hm-ep-title{ font-size:16px; }
-  .hm-ep-play{ position:static; flex:none; width:42px; height:42px; }
+  .hm-ep-play{ position:static; flex:none; align-self:center; width:42px; height:42px; margin-right:16px; }
+  .hm-ep.hm-clone{ display:none; }
 
   /* the sheet: the shared link, playing */
   .hm-sheet{ position:fixed; inset:0; z-index:50; display:flex; align-items:center; justify-content:center; padding:16px;
@@ -653,10 +659,15 @@
   .hm-sheet .hm-btn{ justify-content:center; text-align:center; color:var(--hm-ink); }
 
   @media (max-width: 760px){
-    .hm-hero.hm-live .hm-eps{ grid-template-columns:minmax(0,1fr); }
-    .hm-ep-pic{ width:84px; height:108px; }
+    .hm-hero.hm-live .hm-eps{ width:100%; min-width:0; overflow:hidden; border-radius:22px; touch-action:pan-y; }
+    .hm-eps-track .hm-ep{ min-width:0; }
+    .hm-eps-track{ display:flex; gap:0; transition:transform .6s cubic-bezier(.3,.7,.2,1); }
+    .hm-eps-track.jump{ transition:none; }
+    .hm-eps-track .hm-ep{ flex:0 0 100%; max-width:100%; }
+    .hm-eps-track .hm-ep.hm-clone{ display:flex; }
+    .hm-ep-pic{ width:108px; }
   }
-  @media (prefers-reduced-motion: reduce){ .hm-ep-play{ transition:none; } }
+  @media (prefers-reduced-motion: reduce){ .hm-ep-play, .hm-eps-track{ transition:none; } }
   /* The sign-up is the foot of the page now, so it no longer points down at
      an explainer that sits above it. */
   .hero-more{ display:none; }
@@ -1546,7 +1557,7 @@
   }
   function drawEpisodes(box, hero, eps){
     if(!eps.length || !window.FamAudio) return;
-    box.innerHTML = eps.map(function(ep, i){
+    function tile(ep, i){
       return '<button type="button" class="hm-ep" role="listitem" data-i="' + i + '" aria-label="Play ' + esc(ep.title) + '">'
         + '<span class="hm-ep-pic"><img src="' + esc(ep.picture || ep.preview) + '" alt="" loading="lazy" decoding="async">'
         + '</span>'
@@ -1554,11 +1565,66 @@
         + '<span class="hm-ep-meta">' + esc(ep.minutes + " min · Tap to play") + '</span></span>'
         + '<span class="hm-ep-play" aria-hidden="true">' + PLAY_SVG + '</span>'
         + '</button>';
-    }).join("");
-    Array.prototype.forEach.call(box.querySelectorAll(".hm-ep"), function(b){
-      b.addEventListener("click", function(){ episodeSheet.open(eps[Number(b.getAttribute("data-i"))]); });
+    }
+    // A copy of the first after the last, so a phone's turn from the last
+    // back to the first goes the same way as the others (as homeCards).
+    box.innerHTML = '<div class="hm-eps-track">' + eps.map(tile).join("")
+      + (eps.length > 1 ? tile(eps[0], 0).replace('class="hm-ep"', 'class="hm-ep hm-clone" aria-hidden="true" tabindex="-1"') : '')
+      + '</div><div class="hm-card-dots hm-narrow" role="tablist" aria-label="Episodes"></div>';
+    var swiped = false;
+    box.addEventListener("click", function(ev){
+      var b = ev.target.closest ? ev.target.closest(".hm-ep") : null;
+      if(!b) return;
+      if(swiped){ swiped = false; return; }
+      episodeSheet.open(eps[Number(b.getAttribute("data-i"))]);
     });
+    episodeTurns(box, eps.length, function(){ swiped = true; });
     hero.classList.add("hm-live");
+  }
+  // On a phone, one episode at a time, turning every two seconds (the
+  // owner, 12.1: "it should show one episode at a time and rotate every 2
+  // seconds"), with dots and a swipe; a tap, a swipe or a dot restarts the
+  // wait. It stands still while one is playing in the sheet, while the
+  // page is hidden, and for a device that asks for less motion.
+  var HOME_EP_MS = 2000;
+  function episodeTurns(box, count, onSwipe){
+    var track = box.querySelector(".hm-eps-track"), dots = box.querySelector(".hm-card-dots");
+    var narrow = window.matchMedia ? window.matchMedia("(max-width: 760px)") : { matches: false };
+    var at = 0, timer = null, back = null, downAt = null;
+    function place(){ track.style.transform = narrow.matches ? "translateX(" + (-at * 100) + "%)" : ""; }
+    function go(i){
+      clearTimeout(back);
+      track.classList.remove("jump");
+      at = i; place();
+      Array.prototype.forEach.call(dots.children, function(d, k){ d.setAttribute("aria-selected", k === at % count ? "true" : "false"); });
+      if(at === count) back = setTimeout(function(){ track.classList.add("jump"); at = 0; place(); }, 650);
+    }
+    function wait(){
+      clearInterval(timer);
+      if(homeStill() || !narrow.matches || count < 2) return;
+      timer = setInterval(function(){
+        if(document.hidden || !$("hmSheet").hidden) return;
+        go(at % count + 1);
+      }, HOME_EP_MS);
+    }
+    for(var k = 0; k < count && count > 1; k++) (function(k){
+      var d = document.createElement("button");
+      d.type = "button"; d.setAttribute("role", "tab"); d.setAttribute("aria-label", "Episode " + (k + 1) + " of " + count);
+      d.appendChild(document.createElement("i"));
+      d.addEventListener("click", function(){ go(k); wait(); });
+      dots.appendChild(d);
+    })(k);
+    box.addEventListener("pointerdown", function(ev){ downAt = ev.clientX; });
+    box.addEventListener("pointerup", function(ev){
+      if(downAt === null || !narrow.matches) { downAt = null; return; }
+      var moved = ev.clientX - downAt; downAt = null;
+      if(Math.abs(moved) < 40) return;
+      onSwipe();
+      go(moved < 0 ? at % count + 1 : (at % count + count - 1) % count); wait();
+    });
+    box.addEventListener("pointercancel", function(){ downAt = null; });
+    if(narrow.addEventListener) narrow.addEventListener("change", function(){ go(0); wait(); });
+    go(0); wait();
   }
   var episodeSheet = (function(){
     var ep = null, state = "", timer = null, pushed = false;
@@ -1575,13 +1641,14 @@
     }
     function say(text){ $("hmSheetStatus").textContent = text || ""; }
     function start(episode){
+      if(!episode){ say("That episode could not be played just now."); return; }
       state = "playing"; say("Starting the episode…"); draw();
       window.FamAudio.play(ep.question, ep.minutes, {
         onFirstAudio: function(){ say(""); },
         onEnd: function(){ state = "ended"; say("That’s the episode."); draw(); },
         onError: function(err){
-          // Its own episode is gone (409): the question, as the link does.
-          if(err && err.status === 409 && episode){ start(""); return; }
+          // Never the question in its place (§730): these are kept whole,
+          // and a website tap must not write an episode.
           state = ""; draw();
           say((err && err.message) || "That episode could not be played just now.");
         }

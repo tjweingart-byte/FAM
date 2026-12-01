@@ -94,6 +94,7 @@ def test_a_title_is_shared_once_under_the_website_and_is_the_same_link_after(sit
     key = cache_mod.cache_key(query, 1.5, None, "", True)
     store.put(key, ["Lincoln proclaimed it in 1863."], 86400, query, minutes=1.5,
               title="How Thanksgiving Became a Fixed Federal Holiday")
+    store.put_audio(key, "v", 24000, b"\0\0" * 2400, ["Lincoln proclaimed it in 1863."], [0.0])
     _setting(monkeypatch, "How Thanksgiving Became a Fixed Federal Holiday|Nothing Kept Under This")
     c = TestClient(appmod.app)
     first = c.get("/api/waitlist/episodes").json()["episodes"]
@@ -106,18 +107,26 @@ def test_a_title_is_shared_once_under_the_website_and_is_the_same_link_after(sit
     assert "user_id" not in ep
     made = shares.made_by(we.SHARER)
     assert [s["id"] for s in made] == [ep["id"]]
-    # Asked again after the memo, and after the episode leaves the cache:
-    # the website's own share answers, and no second one is made.
+    # Asked again after the memo: the website's own share answers, and no
+    # second one is made.
     appmod._WEBSITE_MEMO.clear()
-    store._data.clear()
     again = c.get("/api/waitlist/episodes").json()["episodes"]
     assert [e["id"] for e in again] == [ep["id"]]
     assert len(shares.made_by(we.SHARER)) == 1
 
 
+def _kept(store, query, title="", audio=True):
+    key = cache_mod.cache_key(query, 1.5, None, "", True)
+    store.put(key, ["One sentence."], 86400, query, minutes=1.5, title=title)
+    if audio:
+        store.put_audio(key, "v", 24000, b"\0\0" * 2400, ["One sentence."], [0.0])
+    return cache_mod.episode_id(key, store.sourced_at(key))
+
+
 def test_a_link_plays_the_share_it_names(site, monkeypatch):
-    shares, _store = site
-    made = shares.create("someone", "why is the west better in the nba", 1.5, "West vs East")
+    shares, store = site
+    query = "why is the west better in the nba"
+    made = shares.create("someone", query, 1.5, "West vs East", episode=_kept(store, query))
     _setting(monkeypatch, f"https://familiarize.net/s/{made['id']}")
     got = TestClient(appmod.app).get("/api/waitlist/episodes").json()["episodes"]
     assert [e["id"] for e in got] == [made["id"]]
@@ -146,11 +155,14 @@ def test_the_owners_pick_a_row_of_three_with_taller_centred_pictures_and_the_she
     # Option 3, the row, chosen of three (12.1); the other two are gone.
     for gone in ("hm-v-", "HOME_HERO", "?hero=", "hm-ep-chip"):
         assert gone not in PAGE
-    assert ".hm-hero.hm-live .hm-eps{ display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:16px; }" in PAGE
+    assert ".hm-eps-track{ display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:16px; }" in PAGE
     # Taller than wide, and centred on the picture's middle.
+    # The picture fills the tile's left edge top to bottom, and the tile is
+    # taller than the picture is wide.
     pic = re.findall(r"  \.hm-ep-pic\{[^}]*\}", PAGE)[-1]
-    w, h = (int(x) for x in re.search(r"width:(\d+)px; height:(\d+)px", pic).groups())
-    assert h > w
+    tile = re.findall(r"  \.hm-ep\{[^}]*\}", PAGE)[-1]
+    assert "align-items:stretch" in tile
+    assert int(re.search(r"min-height:(\d+)px", tile).group(1)) > int(re.search(r"width:(\d+)px", pic).group(1))
     assert "object-position:50% 50%" in PAGE
     sheet = PAGE.split("var episodeSheet", 1)[1].split("return { open: open };", 1)[0]
     # The address becomes the /s/<id> link while it plays, and goes back.
@@ -175,3 +187,52 @@ def test_searchfam_is_marked_with_a_ring_round_like_its_button():
     assert '{ name: "searchFAM", where: "The centre button: searchFAM", mark: [50, 95.2], round: true,' in PAGE
     assert ".hm-mark.hm-mark-round{" in PAGE
     assert '$("hmMark").classList.toggle("hm-mark-round", !!s.round);' in PAGE
+
+
+def test_only_a_whole_kept_episode_is_offered_and_it_is_held(site, monkeypatch):
+    # The owner: "an actual episode link that will not change or expire ...
+    # fully cached". No audio kept, or no episode named: left off the page,
+    # so a tap never writes one.
+    shares, store = site
+    whole = shares.create("someone", "asteroid pallas", 1.5, "Pallas",
+                          episode=_kept(store, "asteroid pallas"))
+    no_audio = shares.create("someone", "thanksgiving history", 1.5, "Thanksgiving",
+                             episode=_kept(store, "thanksgiving history", audio=False))
+    no_episode = shares.create("someone", "nba west", 1.5, "NBA")
+    _setting(monkeypatch, "|".join(s["id"] for s in (no_audio, whole, no_episode)))
+    held = []
+    real = store.hold_episode
+    monkeypatch.setattr(store, "hold_episode", lambda e, until: held.append(e) or real(e, until))
+    got = TestClient(appmod.app).get("/api/waitlist/episodes").json()["episodes"]
+    assert [e["id"] for e in got] == [whole["id"]]
+    assert whole["episode"] in held
+
+
+def test_the_same_question_keeps_its_link_and_its_episode(site, monkeypatch):
+    # A title that stops matching (a rewritten title) finds the website's
+    # share for the same question again rather than re-pointing it.
+    shares, store = site
+    first = _kept(store, "how did thanksgiving become a federal holiday",
+                  title="How Thanksgiving Became a Fixed Federal Holiday")
+    made = shares.create(we.SHARER, "how did thanksgiving become a federal holiday", 1.5,
+                         "Old title", episode=first)
+    _setting(monkeypatch, "How Thanksgiving Became a Fixed Federal Holiday")
+    got = TestClient(appmod.app).get("/api/waitlist/episodes").json()["episodes"]
+    assert [e["id"] for e in got] == [made["id"]]
+    assert shares.get(made["id"])["episode"] == first
+
+
+def test_the_sheet_never_asks_the_question_in_the_episodes_place():
+    sheet = PAGE.split("var episodeSheet", 1)[1].split("return { open: open };", 1)[0]
+    assert "start(\"\")" not in sheet and "err.status === 409" not in sheet
+    assert 'if(!episode){ say("That episode could not be played just now."); return; }' in sheet
+
+
+def test_on_a_phone_one_at_a_time_turning_every_two_seconds():
+    assert "var HOME_EP_MS = 2000;" in PAGE
+    turns = PAGE.split("function episodeTurns", 1)[1].split("var episodeSheet", 1)[0]
+    # Still while one plays, while hidden, and for less motion.
+    assert 'if(document.hidden || !$("hmSheet").hidden) return;' in turns
+    assert "if(homeStill() || !narrow.matches || count < 2) return;" in turns
+    phone = "".join(b.split("\n  }\n", 1)[0] for b in PAGE.split("@media (max-width: 760px){")[1:])
+    assert ".hm-eps-track .hm-ep{ flex:0 0 100%; max-width:100%; }" in phone

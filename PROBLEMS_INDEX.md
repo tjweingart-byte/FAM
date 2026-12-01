@@ -720,4 +720,4 @@ and `limit` = Lines.
 | 43843 | 94 | 727. yourFAM: Listening and Rankings in place of the vibes and playlists grid (2026-12-01) |
 | 43937 | 64 | 728. iOS build 14: the audit of Main since build 13, and what the iPhone lacked (2026-12-01) |
 | 44001 | 53 | 729. CI hung for hours on §724's own test; jobs now have a time limit (2026-12-01) |
-| 44054 | 87 | 730. The owner's 12.1 website notes: three playable episodes, the arrow, searchFAM's mark, the dot, the problem lines, and the video (2026-12-01) |
+| 44054 | 118 | 730. The owner's 12.1 website notes: three playable episodes, the arrow, searchFAM's mark, the dot, the problem lines, and the video (2026-12-01) |

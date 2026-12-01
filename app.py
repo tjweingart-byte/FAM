@@ -12591,7 +12591,13 @@ def _website_shares() -> list[dict]:
                             log.exception("website episodes: the cache could not be read")
                             kept = []
                     row = website_episodes_mod.best(entry, kept)
-                    if row is not None:
+                    # The same question already shared by the website keeps
+                    # its link and its episode: `create` would re-point it.
+                    same = row and next((s for s in mine if s.get("query") == row["query"]
+                                         and as_minutes(s.get("minutes")) == as_minutes(row["minutes"])), None)
+                    if same:
+                        found = same
+                    elif row is not None:
                         try:
                             found = SHARES.create(
                                 sharer, row["query"], row["minutes"], row.get("title") or "",
@@ -12604,6 +12610,26 @@ def _website_shares() -> list[dict]:
                 log.info("website episodes: nothing kept is %r", entry)
         _WEBSITE_MEMO.update(raw=raw, at=now, shares=out)
         return list(out)
+
+
+def _website_kept(share: dict) -> bool:
+    """Whether a website episode is whole and kept (§730, the owner: "an
+    actual episode link that will not change or expire ... fully cached"):
+    the share names its episode, the script is held and its audio is kept,
+    so a tap replays it by id and never writes. Each reading holds it a
+    week and a day ahead, as the sweep does every share (§612). Local reads
+    and one hold; never a model call."""
+    episode = share.get("episode") or ""
+    if not episode or SCRIPT_CACHE is None:
+        return False
+    try:
+        SCRIPT_CACHE.hold_episode(episode, time.time() + cache_mod.kept_pin_seconds())
+        key = SCRIPT_CACHE.resolve_episode(episode)
+        has = getattr(SCRIPT_CACHE, "has_any_audio", None)
+        return bool(key) and bool(has and has(key))
+    except Exception:  # noqa: BLE001 - left out rather than played half-kept
+        log.exception("website episodes: could not check %r is kept", episode)
+        return False
 
 
 def _website_card(share: dict) -> dict:
@@ -12641,6 +12667,10 @@ async def website_episodes(request: Request) -> dict:
     out = []
     for share in shares:
         if _episode_removed("", share.get("query") or "", share.get("minutes") or 1):
+            continue
+        # Only a whole, kept episode: a tap must never write one (§730).
+        if not await asyncio.to_thread(_website_kept, share):
+            log.warning("website episodes: %s is not fully kept; left off the page", share.get("id"))
             continue
         share = await _share_titled(share) or share
         payload = sharing.landing_payload(share, url=_share_url(share["id"], request)[0])
