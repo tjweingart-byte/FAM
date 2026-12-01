@@ -2316,7 +2316,7 @@
   > photo and a ring draws round it** - two moves (380 + 400 ms) after the
   > post exists, the line at 780 ms. Reduced motion: all of it instant
   > (page sheets too, not B's 120 ms crossfade - the shared pick).
-  > **Current:** sign-up and sign-in, round four (PROBLEMS.md §721, the
+  > **Current:** sign-up and sign-in, round four (PROBLEMS.md §723, the
   > owner's picks of 12.1 from the sign-up motion deck: 1B 2A 3A 4B 5C on
   > the waitlist page, 6B-12A in the app), on the same terms - nothing
   > held, no move over 450 ms, every new time a named token, and all of it

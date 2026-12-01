@@ -1,4 +1,4 @@
-"""Sign-up and sign-in motion, round four: the app's picks (PROBLEMS.md §721).
+"""Sign-up and sign-in motion, round four: the app's picks (PROBLEMS.md §723).
 
 The owner chose 6B 7B 8A 9B 10A 11B 12A from the sign-up motion deck. These
 pin that each is wired where it belongs, that every new duration stays inside
@@ -22,7 +22,7 @@ def _module() -> str:
 
 
 def test_new_duration_tokens_stay_inside_the_motion_rule():
-    start = HTML.index("/* Sign-up, round four (§721)")
+    start = HTML.index("/* Sign-up, round four (§723)")
     block = HTML[start:HTML.index("--dur-gather-stagger", start) + 40]
     values = [int(v) for v in re.findall(r"--dur-[a-z-]+:(\d+)ms", block)]
     assert len(values) == 9, values

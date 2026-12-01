@@ -114,7 +114,7 @@
     --dur-label:900ms;
     --dur-nextup:280ms;
     --dur-step:260ms; --dur-roll:300ms;
-    /* Sign-up, round four (§721): the owner's picks 6B-12A. */
+    /* Sign-up, round four (§723): the owner's picks 6B-12A. */
     --dur-clock-swap:320ms; --dur-wrong-line:260ms; --dur-code-pop:180ms;
     --dur-code-open:280ms; --dur-match:240ms; --dur-card-letter:200ms;
     --dur-join-arc:400ms; --dur-gather:240ms; --dur-gather-stagger:40ms;
@@ -3259,7 +3259,7 @@
   .ws-dot{ width:6px; height:6px; border-radius:50%; background:var(--border-strong);
     border:0; padding:0; cursor:pointer; }
   .ws-dot.on{ background:var(--copper); }
-  /* Samples on a timer (6B, §721): the shown sample's dot is a short bar
+  /* Samples on a timer (6B, §723): the shown sample's dot is a short bar
      that fills as a clock until the next one turns over; full and still once
      one is playing, or with reduced motion. The dot's tap area is 24px. */
   .ws-dot{ position:relative; }
@@ -3268,7 +3268,7 @@
   .ws-dot.on{ width:22px; border-radius:3px; background:var(--border-strong); }
   .ws-clock{ position:absolute; inset:0; border-radius:inherit; background:var(--copper);
     transform-origin:left center; pointer-events:none; }
-  /* The line says it (7B, §721): a coral line under the field that is wrong,
+  /* The line says it (7B, §723): a coral line under the field that is wrong,
      and the reason beside an icon - never colour alone. */
   .auth-field, .pw-row{ position:relative; }
   .wrong-line{ position:absolute; left:10px; right:10px; bottom:0; height:2px; border-radius:1px;
@@ -3277,7 +3277,7 @@
   .auth-error::before{ content:"!"; flex:none; width:15px; height:15px; margin-top:1px;
     border-radius:50%; background:var(--coral); color:var(--ink); font-size:10.5px;
     font-weight:700; line-height:15px; text-align:center; }
-  /* Each digit lands (8A, §721). */
+  /* Each digit lands (8A, §723). */
   .code-boxes{ position:relative; display:flex; gap:7px; align-items:center; }
   .code-boxes .cb{ flex:1; max-width:46px; min-height:50px; border-radius:11px; background:var(--bg);
     border:1.5px solid var(--border-strong); display:flex; align-items:center; justify-content:center;
@@ -3293,12 +3293,12 @@
   .code-boxes.done .cb-tick{ visibility:visible; }
   .code-input{ position:absolute; inset:0; width:100%; height:100%; opacity:0; border:0; padding:0;
     margin:0; font-size:16px; color:transparent; caret-color:transparent; background:none; }
-  /* They match (9B, §721). */
+  /* They match (9B, §723). */
   .pw-row.matched .modal-input{ border-color:var(--sage); }
   .pw-match:not([hidden]){ display:flex; align-items:center; gap:6px; color:var(--sage);
     font-size:12.5px; font-weight:600; margin:-4px 0 10px; }
   .pw-match svg{ width:15px; height:15px; flex:none; }
-  /* The card builds as you type (10A, §721). */
+  /* The card builds as you type (10A, §723). */
   .id-card-kicker{ font-family:'Geist Mono', monospace; font-size:9.5px; letter-spacing:.14em;
     text-transform:uppercase; color:var(--text-muted); margin:4px 0 7px; }
   .id-card{ display:flex; align-items:center; gap:12px; padding:12px; border-radius:16px;
@@ -3318,7 +3318,7 @@
   .id-card-place{ font-size:12px; color:var(--text-muted); }
   .id-card-handle:empty, .id-card-place:empty{ display:none; }
   .id-card-name span{ display:inline-block; white-space:pre; }
-  /* It joins your list (11B, §721): the copy that flies. */
+  /* It joins your list (11B, §723): the copy that flies. */
   .motion-chip-ghost{ position:absolute; z-index:490; pointer-events:none; margin:0; }
   .entry-acts{ display:flex; flex-direction:column; gap:11px; margin-top:auto; }
   .entry-btn{ width:100%; height:46px; border-radius:23px; border:1px solid var(--border-strong);
@@ -4936,7 +4936,7 @@
               </div>
               <div id="resetStep2" hidden>
                 <!-- The code as six boxes, three and three (sign-up motion
-                     8A, §721): one real input laid over them, so typing,
+                     8A, §723): one real input laid over them, so typing,
                      pasting and the keyboard's code suggestion all work as
                      they did; the boxes only draw what it holds. A pasted
                      "419 273" or "419-273" is read as its six digits. -->
@@ -5088,7 +5088,7 @@
                           aria-pressed="false"><svg class="pw-eye-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><svg class="pw-eye-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.1A10.7 10.7 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.2M6.6 6.6C3.9 8.3 2 12 2 12s3.6 7 10 7a9.9 9.9 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg></button>
                 </div>
               </div>
-              <!-- Said the moment the two agree (sign-up motion 9B, §721);
+              <!-- Said the moment the two agree (sign-up motion 9B, §723);
                    never red while the second one is still being typed. -->
               <p class="pw-match" id="passwordFirstMatch" role="status" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="M5 12.5l4.5 4.5L19 7.5"/></svg>Passwords match</p>
               <p class="auth-error" id="passwordFirstError" role="alert" hidden></p>
@@ -5110,7 +5110,7 @@
             <p class="entry-lede" id="identityLede">Your name and @handle are how friends find you. You can change them any time.</p>
 
             <!-- How friends will see them, drawn from what they type and
-                 nothing else (sign-up motion 10A, §721): the first run only. -->
+                 nothing else (sign-up motion 10A, §723): the first run only. -->
             <div class="id-card-kicker" data-first-run>How friends will see you</div>
             <div class="id-card" id="identityCard" data-first-run aria-hidden="true">
               <div class="id-card-av" id="identityCardAv"></div>
@@ -9913,7 +9913,7 @@
   })();
   Motion.watchOverlays();
 
-  // ---- Sign-up and sign-in, round four (§721) ----
+  // ---- Sign-up and sign-in, round four (§723) ----
   // The owner's picks from the sign-up motion deck for the app's half of
   // the way in: 6B the welcome samples' clock, 7B the line under a wrong
   // field, 8A the reset code's boxes, 9B the passwords matching, 10A the
@@ -22278,7 +22278,7 @@
       try { field.focus({ preventScroll: true }); } catch(e){}
     }
   }
-  // They match (9B, §721): said as soon as the second password equals the
+  // They match (9B, §723): said as soon as the second password equals the
   // first (eight characters or more), with a tick; a mismatch is only ever
   // said on Set password, never while the second one is being typed.
   var passwordMatched = false;
@@ -26962,7 +26962,7 @@
     }, 80);
   }
 
-  // The card builds as you type (10A, §721): how friends will see them,
+  // The card builds as you type (10A, §723): how friends will see them,
   // drawn from what is in the fields and the picture they chose, and
   // nothing else - never a sample person. Letters just typed rise into it;
   // the picture or initial pops in when there first is one. `quiet` draws
@@ -30235,7 +30235,7 @@
       .catch(function(){ welcomeSamples = []; drawWelcomeSample(); });
   }
   // The turn is a clock the listener can see (samples on a timer: 6B,
-  // §721): the shown sample's dot fills until the next one slides in. A
+  // §723): the shown sample's dot fills until the next one slides in. A
   // finger held on the card stops the clock where it is, and it carries on
   // when let go; once a sample is playing, nothing turns.
   var welcomeDue = 0, welcomeLeft = 0, welcomeHeld = false, welcomeClock = null;
@@ -30445,7 +30445,7 @@
       : /password/.test(m) ? "resetPassword" : "resetEmail");
     if(field && !field.closest("[hidden]")) SignupMotion.wrong(field.id === "resetCodeBoxes" ? field.querySelector(".code-input") : field, el);
   }
-  // Each digit lands (8A, §721): the one input under the boxes holds the
+  // Each digit lands (8A, §723): the one input under the boxes holds the
   // code; the boxes draw it. Anything typed or pasted is read as its digits
   // (so "419 273" and "419-273" both work), six at most. The sixth turns the
   // boxes green with a tick and opens the new password below.
@@ -30593,7 +30593,7 @@
   }
   // What went wrong, under the fields rather than only in a toast that is
   // gone before it is read.
-  // The line says it (7B, §721): the reason under the fields, and a coral
+  // The line says it (7B, §723): the reason under the fields, and a coral
   // line drawn under the one that is wrong, which takes the focus. Which
   // one is read from what is said; a sign-in the server refused is the
   // password, since that is the part a person retypes.
@@ -31478,7 +31478,7 @@
 
   // Everything followed, as chips that take it off, and how many.
   // `moved` is a tap that changed what is followed (it joins your list:
-  // 11B, §721): what is new arcs into the row and the count rolls.
+  // 11B, §723): what is new arcs into the row and the count rolls.
   function renderPickedSummary(moved){
     var tray = document.getElementById("followFollowing");
     var before = tray ? Array.prototype.map.call(tray.querySelectorAll(".intro-facet"),
@@ -31539,7 +31539,7 @@
     // The tour is owed from here, the end of sign-up's own steps (§594), and
     // starts once the hand-off and the activation step are out of the way.
     Tour.owe();
-    // Your picks gather into the button (12A, §721), on the same frame the
+    // Your picks gather into the button (12A, §723), on the same frame the
     // wordmark's hand-off starts over a DailyFAM that is already open.
     SignupMotion.gather();
     finishEntry();
