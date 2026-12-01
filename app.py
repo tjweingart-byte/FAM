@@ -12579,9 +12579,8 @@ def _website_shares() -> list[dict]:
         out: list[dict] = []
         for entry in website_episodes_mod.entries(raw):
             share_id = website_episodes_mod.share_id_of(entry)
-            if share_id:
-                found = SHARES.get(share_id)
-            else:
+            found = SHARES.get(share_id) if share_id else None
+            if found is None and "/s/" not in entry:
                 found = next((s for s in mine if website_episodes_mod.matches(entry, s)), None)
                 if found is None and SCRIPT_CACHE is not None:
                     if kept is None:
@@ -12590,7 +12589,10 @@ def _website_shares() -> list[dict]:
                         except Exception:  # noqa: BLE001 - the page keeps its pictures
                             log.exception("website episodes: the cache could not be read")
                             kept = []
-                    row = website_episodes_mod.best(entry, kept)
+                    # Only a copy whose audio is kept: a share made to one
+                    # without would leave the title off the page for good.
+                    row = website_episodes_mod.best(entry, [
+                        r for r in kept if _key_has_audio(r.get("key") or "")])
                     # The same question already shared by the website keeps
                     # its link and its episode: `create` would re-point it.
                     same = row and next((s for s in mine if s.get("query") == row["query"]
@@ -12608,8 +12610,27 @@ def _website_shares() -> list[dict]:
                 out.append(found)
             elif not found:
                 log.info("website episodes: nothing kept is %r", entry)
-        _WEBSITE_MEMO.update(raw=raw, at=now, shares=out)
-        return list(out)
+        # Whole and kept only, held a week and a day ahead - once per memo
+        # window, not on every visit to the homepage.
+        kept_out = []
+        for share in out:
+            if _website_kept(share):
+                kept_out.append(share)
+            else:
+                log.warning("website episodes: %s is not fully kept; left off the page",
+                            share.get("id"))
+        _WEBSITE_MEMO.update(raw=raw, at=now, shares=kept_out, titled={},
+                             cards={s["id"]: _website_card(s) for s in kept_out})
+        return list(kept_out)
+
+
+def _key_has_audio(key: str) -> bool:
+    """Whether any voice's audio is kept under this exact key. Never raises."""
+    has = getattr(SCRIPT_CACHE, "has_any_audio", None)
+    try:
+        return bool(key and has and has(key))
+    except Exception:  # noqa: BLE001 - not a candidate rather than a 500
+        return False
 
 
 def _website_kept(share: dict) -> bool:
@@ -12663,18 +12684,21 @@ async def website_episodes(request: Request) -> dict:
     audio is a shared episode's, which the gate already lets anybody play.
     No listener id in the response; nothing generated."""
     _read_limit(request)
+    # Whole, kept episodes only (`_website_shares`): a tap never writes one.
     shares = await asyncio.to_thread(_website_shares)
+    cards = _WEBSITE_MEMO.get("cards") or {}
     out = []
     for share in shares:
+        # A reviewer's takedown is read on every request, not memoised.
         if _episode_removed("", share.get("query") or "", share.get("minutes") or 1):
             continue
-        # Only a whole, kept episode: a tap must never write one (§730).
-        if not await asyncio.to_thread(_website_kept, share):
-            log.warning("website episodes: %s is not fully kept; left off the page", share.get("id"))
-            continue
-        share = await _share_titled(share) or share
+        # The written title (§615), read once per memo window.
+        titled = _WEBSITE_MEMO.setdefault("titled", {})
+        if share["id"] not in titled:
+            titled[share["id"]] = await _share_titled(share) or share
+        share = titled[share["id"]]
         payload = sharing.landing_payload(share, url=_share_url(share["id"], request)[0])
-        card = await asyncio.to_thread(_website_card, share)
+        card = cards.get(share["id"]) or {"category": "", "picture": ""}
         out.append({
             "id": payload["id"], "title": payload["title"], "question": payload["question"],
             "minutes": payload["minutes"], "episode": payload["episode"], "url": payload["url"],

@@ -635,9 +635,15 @@
   .hm-ep.hm-clone{ display:none; }
 
   /* the sheet: the shared link, playing */
-  .hm-sheet{ position:fixed; inset:0; z-index:50; display:flex; align-items:center; justify-content:center; padding:16px;
+  /* Moved to the end of <body> when the page starts (`episodeSheet`): inside
+     the hero's .hm it was in that layer, and the sections under the hero
+     painted over it. So it carries the colours .hm would have given it. */
+  .hm-sheet{ --hm-ink:#1E1B27; --hm-gold:#F0C35E; --hm-chip:#ECE9E3;
+    position:fixed; inset:0; z-index:50; display:flex; align-items:center; justify-content:center; padding:16px;
     background:rgba(20,18,26,0.55); }
   .hm-sheet[hidden]{ display:none; }
+  .hm-sheet a{ text-decoration:none; }
+  .hm-sheet h2, .hm-sheet p{ margin:0; }
   .hm-sheet-card{ position:relative; width:min(420px, 100%); max-height:100%; overflow:auto; border-radius:28px;
     background:#1E1B27; color:#F4EFE4; box-shadow:0 30px 80px rgba(0,0,0,0.45); }
   .hm-sheet-pic{ display:block; width:100%; aspect-ratio:4 / 3; object-fit:cover; background:#2A2733; }
@@ -724,7 +730,7 @@
     </div>
     <!-- The episodes you can play (§730): drawn by `homeEpisodes` from
          /api/waitlist/episodes, in place of the collage above. -->
-    <div class="hm-eps" id="hmEps" role="list" aria-label="Episodes to play"></div>
+    <div class="hm-eps" id="hmEps"></div>
   </div>
   <!-- One shared episode, playing (§730): what its /s/<id> link plays, with
        the link's door to the waitlist, and the address is the link while
@@ -1569,7 +1575,7 @@
     }
     // A copy of the first after the last, so a phone's turn from the last
     // back to the first goes the same way as the others (as homeCards).
-    box.innerHTML = '<div class="hm-eps-track">' + eps.map(tile).join("")
+    box.innerHTML = '<div class="hm-eps-track" role="list" aria-label="Episodes to play">' + eps.map(tile).join("")
       + (eps.length > 1 ? tile(eps[0], 0).replace('class="hm-ep"', 'class="hm-ep hm-clone" aria-hidden="true" tabindex="-1"') : '')
       + '</div><div class="hm-card-dots hm-narrow" role="tablist" aria-label="Episodes"></div>';
     var swiped = false;
@@ -1628,7 +1634,9 @@
     go(0); wait();
   }
   var episodeSheet = (function(){
-    var ep = null, state = "", timer = null, pushed = false;
+    // Out of the hero's layer, over everything (see the .hm-sheet rule).
+    document.body.appendChild($("hmSheet"));
+    var ep = null, state = "", timer = null, pushed = false, opener = null;
     function clock(s){ s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ":" + ("0" + s % 60).slice(-2); }
     function draw(){
       $("hmSheetPlay").innerHTML = state === "playing" ? PAUSE_SVG : PLAY_SVG;
@@ -1657,6 +1665,7 @@
     }
     function open(next){
       if(!next) return;
+      opener = document.activeElement;
       if(window.FamAudio.stop) window.FamAudio.stop();
       ep = next;
       $("hmSheetPic").src = ep.picture || ep.preview;
@@ -1674,23 +1683,27 @@
       } catch(_){ pushed = false; }
       $("hmSheetX").focus({ preventScroll: true });
     }
-    function hide(keepPlaying){
+    function hide(){
       if($("hmSheet").hidden) return;
       $("hmSheet").hidden = true;
       clearInterval(timer);
-      if(!keepPlaying && window.FamAudio.stop){ window.FamAudio.stop(); state = ""; }
+      if(window.FamAudio.stop){ window.FamAudio.stop(); state = ""; }
+      // Back to the tile that opened it, for a keyboard.
+      if(opener && opener.focus) try { opener.focus({ preventScroll: true }); } catch(_){}
     }
-    function close(keepPlaying){
-      hide(keepPlaying);
+    function close(){
+      hide();
       if(pushed){ pushed = false; try { history.back(); } catch(_){} }
     }
-    $("hmSheetX").addEventListener("click", function(){ close(false); });
-    $("hmSheet").addEventListener("click", function(ev){ if(ev.target === $("hmSheet")) close(false); });
-    document.addEventListener("keydown", function(ev){ if(ev.key === "Escape" && !$("hmSheet").hidden) close(false); });
-    window.addEventListener("popstate", function(){ if(pushed){ pushed = false; } hide(state === "playing"); });
+    $("hmSheetX").addEventListener("click", function(){ close(); });
+    $("hmSheet").addEventListener("click", function(ev){ if(ev.target === $("hmSheet")) close(); });
+    document.addEventListener("keydown", function(ev){ if(ev.key === "Escape" && !$("hmSheet").hidden) close(); });
+    // Back closes it as X does, and stops it: nothing plays with no
+    // control left on screen to stop it.
+    window.addEventListener("popstate", function(){ if(pushed){ pushed = false; } hide(); });
     // The door to the waitlist: the form at the foot (homeDoors wires the
-    // scroll); the episode keeps playing while they join.
-    $("hmSheetJoin").addEventListener("click", function(){ close(true); });
+    // scroll). It stops the episode too, for the same reason.
+    $("hmSheetJoin").addEventListener("click", function(){ close(); });
     $("hmSheetPlay").addEventListener("click", function(){
       if(!ep) return;
       if(state === "playing"){ window.FamAudio.pause(); state = "paused"; }

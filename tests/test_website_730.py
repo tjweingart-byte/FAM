@@ -38,9 +38,10 @@ def test_the_setting_reads_links_ids_and_titles_in_order_once_each():
     assert we.share_id_of(got[0]) == "AbC123xyz_-"
     assert we.share_id_of("/s/abcd1234?x=1") == "abcd1234"
     assert we.share_id_of(got[2]) == "AbC123xyz_-9"
-    # A title is never an id, nor is a single plain word.
+    # A title of several words is never an id. One word may be either: an
+    # id can be letters alone, so the caller asks the shares first.
     assert we.share_id_of(got[1]) == ""
-    assert we.share_id_of("Thanksgiving") == ""
+    assert we.share_id_of("AbcdEfghIjkl") == "AbcdEfghIjkl"
 
 
 def test_the_default_is_the_three_the_owner_chose():
@@ -247,3 +248,57 @@ def test_the_video_is_the_founders_film_in_a_wide_frame():
     assert "qhS5jRtMkHs" not in PAGE
     frame = re.search(r"  \.yt\{[^}]*\}", PAGE).group(0)
     assert "aspect-ratio:16/9" in frame and "9/16" not in frame
+
+
+def test_a_visit_does_not_write_the_hold_is_once_per_memo_window(site, monkeypatch):
+    shares, store = site
+    made = shares.create("someone", "asteroid pallas", 1.5, "Pallas",
+                         episode=_kept(store, "asteroid pallas"))
+    _setting(monkeypatch, made["id"])
+    held = []
+    real = store.hold_episode
+    monkeypatch.setattr(store, "hold_episode", lambda e, until: held.append(e) or real(e, until))
+    c = TestClient(appmod.app)
+    for _ in range(3):
+        assert [e["id"] for e in c.get("/api/waitlist/episodes").json()["episodes"]] == [made["id"]]
+    assert held == [made["episode"]]
+
+
+def test_a_title_is_never_shared_to_a_copy_without_audio(site, monkeypatch):
+    shares, store = site
+    _kept(store, "thanksgiving history", title="How Thanksgiving Became a Fixed Federal Holiday",
+          audio=False)
+    _setting(monkeypatch, "How Thanksgiving Became a Fixed Federal Holiday")
+    assert TestClient(appmod.app).get("/api/waitlist/episodes").json() == {"episodes": []}
+    assert shares.made_by(we.SHARER) == []
+
+
+def test_every_way_of_closing_the_sheet_stops_the_episode():
+    sheet = PAGE.split("var episodeSheet", 1)[1].split("return { open: open };", 1)[0]
+    hide = sheet.split("function hide(){", 1)[1].split("\n    }\n", 1)[0]
+    assert "window.FamAudio.stop()" in hide and "keepPlaying" not in sheet
+    assert 'window.addEventListener("popstate", function(){ if(pushed){ pushed = false; } hide(); });' in sheet
+    assert '$("hmSheetJoin").addEventListener("click", function(){ close(); });' in sheet
+
+
+def test_a_bare_id_of_letters_alone_is_still_its_share(site, monkeypatch):
+    # secrets.token_urlsafe(9) is letters alone about one time in twelve;
+    # such an id was read as a title and its episode left off.
+    shares, store = site
+    made = shares.create("someone", "asteroid pallas", 1.5, "Pallas",
+                         episode=_kept(store, "asteroid pallas"))
+    with shares._conn() as conn:
+        conn.execute("UPDATE shares SET id = 'AbcdEfghIjkl' WHERE id = ?", (made["id"],))
+    _setting(monkeypatch, "AbcdEfghIjkl")
+    got = TestClient(appmod.app).get("/api/waitlist/episodes").json()["episodes"]
+    assert [e["id"] for e in got] == ["AbcdEfghIjkl"]
+
+
+def test_the_sheet_is_lifted_out_of_the_heros_layer():
+    # Inside the hero's .hm (z-index 1) the sections under the hero painted
+    # over the open sheet, covering its door to the waitlist.
+    sheet = PAGE.split("var episodeSheet = (function(){", 1)[1][:200]
+    assert 'document.body.appendChild($("hmSheet"));' in sheet
+    rule = re.search(r"  \.hm-sheet\{[^}]*\}", PAGE).group(0)
+    assert "--hm-gold:" in rule and "--hm-ink:" in rule and "position:fixed" in rule
+    assert ".hm-sheet a{ text-decoration:none; }" in PAGE

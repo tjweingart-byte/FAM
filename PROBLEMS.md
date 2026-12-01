@@ -44078,8 +44078,9 @@ On the page (`homeEpisodes`), a tap plays at once in a sheet that is the
 link: the address becomes `/s/<id>` (`history.pushState`), the open is
 counted as the link counts it, the sheet has the link's door, and Back or X
 closes it. Played inside the tap, not after loading the share page, because
-an iPhone will not start sound on a page that has not been tapped. Joining
-from the sheet keeps the episode playing. Until the episodes arrive, and if
+an iPhone will not start sound on a page that has not been tapped. Closing
+the sheet any way - X, Back, Escape, the door to the waitlist - stops the
+episode, because nothing should play with no control on screen to stop it. Until the episodes arrive, and if
 none do, the collage stands as it was.
 
 **Three layouts were built** behind `?hero=`: the app's own cards three
@@ -44132,6 +44133,24 @@ one episode at a time and rotate every 2 seconds".**
   while the page is hidden, and for reduced motion. A swipe does not also
   open the episode. The two buttons under the headline are centred on a
   phone, as the headline is.
+
+**Then: "Double check all changes made in this branch".** Read the whole
+diff from `7a184a5`. Fixed:
+- Back, and the waitlist door, closed the sheet with the episode still
+  playing and nothing on screen to stop it. Every way of closing stops it.
+- The kept check, the hold and the share's written title ran on every
+  homepage visit - three holds (database writes) and three cache reads per
+  visitor. They run once per memo window (ten minutes); only a reviewer's
+  takedown is read per request.
+- A title's first share could be made to a copy of the episode with no
+  audio kept, which would then leave that title off the page for good:
+  only a copy with kept audio is a candidate now.
+- The list role sat on a box that also held the dots; it is on the row
+  itself. Closing the sheet returns focus to the tile that opened it.
+Checked and left: the sign-up samples' player and the sheet share
+`FamAudio`, so opening the sheet stops a playing sample without its card
+being told (it shows play again on the next tap); the 3f61981 commit's
+changes are all superseded (the branch's diff holds none of it).
 
 **2. "There's this weird white line around the arrow. Remove it."** It was a
 halo line drawn under the arrow (`hm-arrow-halo`). Gone, and the arrow is

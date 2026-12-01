@@ -59,15 +59,17 @@ def entries(raw: str) -> list[str]:
 
 
 def share_id_of(entry: str) -> str:
-    """The share id a link or a bare id names, else "" (a title).
+    """The share id a link names, or a bare id might be, else "" (a title).
 
-    A bare id is one word of the alphabet `secrets.token_urlsafe` writes;
-    a title has spaces, so the two never meet."""
+    A bare id is one word of the alphabet `secrets.token_urlsafe` writes,
+    which can be letters alone (about one id in twelve), so one word is only
+    a candidate: the caller reads it as an id when a share has it, and as a
+    title otherwise. A title of several words is never one."""
     entry = (entry or "").strip()
     found = _LINK.search(entry)
     if found:
         return found.group(1)
-    return entry if _BARE.match(entry) and not entry.isalpha() else ""
+    return entry if _BARE.match(entry) else ""
 
 
 def title_key(text: str) -> str:
