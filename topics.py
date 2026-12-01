@@ -4260,7 +4260,7 @@ def followed_quotes(interests: Iterable[str], now: Optional[float] = None,
 
 
 #: How many popular cards follow the listener's own on each of Explore's
-#: live rails (§721): a starting number, the deck's, not a measured one.
+#: live rails (§726): a starting number, the deck's, not a measured one.
 POPULAR_PER_RAIL = 6
 
 
@@ -4271,7 +4271,7 @@ def _name_key(name: str) -> str:
 
 
 def _followable_teams(card: dict, teams: set) -> list:
-    """The sides of a game a listener can follow from its card (§721): only
+    """The sides of a game a listener can follow from its card (§726): only
     a team the tree seeds (`category_seed.all_teams`), because only a
     followed team of those is what `followed_teams` puts in the listener's
     own group - a + that moved nothing would be a control with nothing
@@ -4287,7 +4287,7 @@ def _followable_teams(card: dict, teams: set) -> list:
 def score_rails(interests: Iterable[str], now: Optional[float] = None,
                 team_followers: Optional[dict] = None,
                 held: Optional[list] = None, quotes: Optional[dict] = None) -> dict:
-    """Explore's two live rails (§721, the owner 12.1: "build B, but take
+    """Explore's two live rails (§726, the owner 12.1: "build B, but take
     away the big yellow plus in the top right"; "sports on a rail above
     markets"): `{"sports": [...], "markets": [...]}`, each the listener's
     own first, then what is popular.
@@ -4331,7 +4331,7 @@ def score_rails(interests: Iterable[str], now: Optional[float] = None,
     mine.sort(key=lambda d: order.get((d.get("card") or {}).get("state"), 3))
     sports = [dict(d, popular=False, why="", follow=[]) for d in mine]
     taken = {d.get("id") for d in sports}
-    # Sports: popular, under way only (§721: "only what's live").
+    # Sports: popular, under way only (§726: "only what's live").
     popular = []
     for d in score_cards([t for t in held
                           if getattr(t, "domain", "") == stories.SPORTS

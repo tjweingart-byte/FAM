@@ -74,6 +74,7 @@ import feedback as feedback_mod
 import surveys as surveys_mod
 import consent as consent_mod
 import activation as activation_mod
+import signup_walkthrough
 import image_check
 import moderation as moderation_mod
 import saved as saved_mod
@@ -1970,7 +1971,7 @@ def _require_feature(request: Request, key: str) -> None:
         return
     known = entitlements.feature(key)
     words = {
-        "mixes": "Making your own myFAM mixes comes with FAM Premium. "
+        "mixes": "Making your own myFAM playlists comes with FAM Premium. "
                  "You can still listen to anybody's.",
     }.get(key, f"{known.label if known else 'That'} comes with FAM Premium.")
     raise HTTPException(status_code=403, detail=words,
@@ -3097,7 +3098,16 @@ async def auth_signup(req: CredentialsRequest, request: Request) -> dict:
     if req.accept_terms:
         _record_terms(request, listener.user_id)
     _waitlist_after_signup(listener.user_id, req.referral_code or "")
+    signed_up = listener
     listener = ACCOUNTS.listener_of(listener.user_id)
+    if signed_up.has_account and not listener.has_account:
+        # §721: once on CI the account a sign-up had just written read back
+        # as missing (`test_a_phone_number_can_carry_an_account`), and nothing
+        # was logged. Said with what each connection sees, so the next time
+        # names its cause; the response is left as it is.
+        log.error("signup: the account just written for %r read back as "
+                  "missing - %s", signed_up.user_id,
+                  json.dumps(ACCOUNTS.why_missing(signed_up.user_id), default=str))
     return {**listener.as_dict(), "admin": _allowed_admin(listener),
             **_signup_session(request, listener.user_id, fresh, req.want_token)}
 
@@ -7729,6 +7739,17 @@ def _on_response_start(send, edit):
     return wrapped
 
 
+
+def _rewrite_path(scope: dict, path: str) -> None:
+    """Serve `path` in place of what was asked (§701), keeping `raw_path`.
+
+    The rewrite used to drop `raw_path`, and uvicorn 0.55 reads it when it
+    sends the response: on a fresh install `/app` and the bare address threw
+    `KeyError: 'raw_path'` and closed the connection with nothing sent
+    (§724). Both keys say the path the app serves."""
+    scope["path"] = path
+    scope["raw_path"] = path.encode("latin-1")
+
 def carry_the_session(app):
     """Resolve who is asking, from a cookie the client cannot forge.
 
@@ -7800,14 +7821,12 @@ def carry_the_session(app):
                 if onward is not None:
                     await onward(scope, receive, send)
                     return
-                scope["path"] = "/waitlist"
-                scope.pop("raw_path", None)
+                _rewrite_path(scope, "/waitlist")
                 # The website in place, for everybody (§719): the
                 # `/waitlist` handler sends nobody on from the bare address.
                 request.state.bare_address = True
             elif page == APP_PATH:
-                scope["path"] = "/"
-                scope.pop("raw_path", None)
+                _rewrite_path(scope, "/")
 
         def cookies(headers):
             new_token = getattr(request.state, "set_session", None)
@@ -8409,9 +8428,9 @@ def _take_half_a_mix(request: Request, user: str, mix_id: str,
         "allowed": False, "resource": "mix", "tier": tier_name,
         "window": "day", "used": allowance, "limit": allowance,
         "unlimited": False, "remaining": 0, "resets_at": resets,
-        "charged": False, "service": "this mix",
-        "title": "You've heard half of this mix",
-        "message": (f"FAM Free plays {allowance} of this mix's {episodes} "
+        "charged": False, "service": "this playlist",
+        "title": "You've heard half of this playlist",
+        "message": (f"FAM Free plays {allowance} of this playlist's {episodes} "
                     "episodes a day. FAM Premium plays all of it."),
     }
     log.info("half a mix refused %s for %s", mix_id, user)
@@ -8997,7 +9016,7 @@ async def update_mix(mix_id: str, req: MixRequest, request: Request):
     if kept is None:
         # Before anything is named or checked: a stranger's PATCH must not
         # spend a paid title call on somebody else's mix.
-        raise HTTPException(status_code=404, detail="That mix no longer exists.")
+        raise HTTPException(status_code=404, detail="That playlist no longer exists.")
     ops = req.topic_ids is None and (req.add is not None or req.remove is not None)
     edits_topics = req.topic_ids is not None or ops
     before = kept if edits_topics else None
@@ -9017,7 +9036,7 @@ async def update_mix(mix_id: str, req: MixRequest, request: Request):
             adds = await _title_typed_topics(request, account, req.add or [])
             now = MIXES.get(account, mix_id)
             if now is None:
-                raise mixes_mod.MixError("That mix no longer exists.")
+                raise mixes_mod.MixError("That playlist no longer exists.")
             topic_ids = _merged_topics(now, adds, req.remove)
         else:
             topic_ids = (await _title_typed_topics(request, account, req.topic_ids)
@@ -9034,7 +9053,7 @@ async def update_mix(mix_id: str, req: MixRequest, request: Request):
 
 #: What a member of a joint mix is told when they try to change what only
 #: its owner may.
-JOINT_OWNER_ONLY = ("Only the mix's owner can rename it, change its cover, "
+JOINT_OWNER_ONLY = ("Only the playlist's owner can rename it, change its cover, "
                     "make it public or private, or set its listen time.")
 
 
@@ -9046,10 +9065,10 @@ async def _update_joint_mix(mix_id: str, req: "MixRequest", request: Request,
         raise HTTPException(status_code=403, detail=JOINT_OWNER_ONLY)
     before = MIXES.get_editable(account, mix_id)
     if before is None:
-        raise HTTPException(status_code=404, detail="That mix no longer exists.")
+        raise HTTPException(status_code=404, detail="That playlist no longer exists.")
     # A block made after joining is held to as well as one made before.
     if MODERATION.is_apart(before.user_id, account):
-        raise HTTPException(status_code=404, detail="That mix no longer exists.")
+        raise HTTPException(status_code=404, detail="That playlist no longer exists.")
     ops = req.topic_ids is None and (req.add is not None or req.remove is not None)
     if req.topic_ids is None and not ops:
         return _mix_out(before, account, {}, True)
@@ -9059,7 +9078,7 @@ async def _update_joint_mix(mix_id: str, req: "MixRequest", request: Request,
             adds = await _title_typed_topics(request, account, req.add or [])
             now = MIXES.get_editable(account, mix_id)
             if now is None:
-                raise mixes_mod.MixError("That mix no longer exists.")
+                raise mixes_mod.MixError("That playlist no longer exists.")
             topic_ids = _merged_topics(now, adds, req.remove)
         else:
             topic_ids = await _title_typed_topics(request, account, req.topic_ids)
@@ -9590,8 +9609,8 @@ async def delete_mix(mix_id: str, request: Request):
     if not MIXES.delete(account, mix_id):
         if MIXES.is_member(mix_id, account):
             raise HTTPException(status_code=403, detail=(
-                "Only the mix's owner can delete it. You can leave it instead."))
-        raise HTTPException(status_code=404, detail="That mix no longer exists.")
+                "Only the playlist's owner can delete it. You can leave it instead."))
+        raise HTTPException(status_code=404, detail="That playlist no longer exists.")
     return {"ok": True}
 
 
@@ -9614,7 +9633,7 @@ async def open_mix(mix_id: str, request: Request,
     account = _require_account(request)
     mix = MIXES.get_editable(account, mix_id)
     if mix is None:
-        raise HTTPException(status_code=404, detail="That mix no longer exists.")
+        raise HTTPException(status_code=404, detail="That playlist no longer exists.")
     dormant = not daily_edition.is_active(mix)
     writing = _write_mix_on_open(mix) if dormant else False
     if req is not None and req.played:
@@ -9932,7 +9951,7 @@ async def stop_joint_mix(mix_id: str, request: Request) -> dict:
     _read_limit(request)
     user = _require_account(request)
     if not MIXES.stop_joint(user, mix_id):
-        raise HTTPException(status_code=404, detail="That mix no longer exists.")
+        raise HTTPException(status_code=404, detail="That playlist no longer exists.")
     mix = MIXES.get(user, mix_id)
     return _mix_out(mix, user, {}, False) if mix else {"ok": True}
 
@@ -9958,7 +9977,7 @@ async def join_mix(req: JoinRequest, request: Request) -> dict:
     if owner and owner != user and (MODERATION.is_apart(owner, user) or any(
             MODERATION.is_apart(m, user) for m in others)):
         raise HTTPException(status_code=404,
-                            detail="That invite has been turned off, or the mix no longer exists.")
+                            detail="That invite has been turned off, or the playlist no longer exists.")
     try:
         mix = MIXES.join(user, req.token)
     except mixes_mod.MixError as exc:
@@ -9972,7 +9991,7 @@ async def leave_mix(mix_id: str, request: Request) -> dict:
     """A member takes themselves off a joint mix."""
     _read_limit(request)
     if not MIXES.leave(_require_account(request), mix_id):
-        raise HTTPException(status_code=404, detail="You are not in that mix.")
+        raise HTTPException(status_code=404, detail="You are not in that playlist.")
     return {"ok": True}
 
 
@@ -10035,7 +10054,7 @@ async def public_mix(mix_id: str, request: Request) -> dict:
     mix = _public_mix_for(mix_id, viewer)
     if not mix:
         raise HTTPException(status_code=404,
-                            detail="That mix is private or no longer exists.")
+                            detail="That playlist is private or no longer exists.")
     added = MIXES.added_from(viewer) if viewer and _has_account(request) else set()
     body = _public_mix(mix, viewer, added)
     _mix_episode_titles(body)
@@ -10058,7 +10077,7 @@ async def add_public_mix(mix_id: str, request: Request) -> dict:
     source = _public_mix_for(mix_id, user)
     if not source:
         raise HTTPException(status_code=404,
-                            detail="That mix is private or no longer exists.")
+                            detail="That playlist is private or no longer exists.")
     owner = SOCIAL.person(source.user_id) or {}
     try:
         mix = MIXES.add_copy(user, source, mixes_mod.owner_label(
@@ -10076,7 +10095,7 @@ async def remove_public_mix(mix_id: str, request: Request) -> dict:
     DailyFAM. `mix_id` is the original's, as on the add."""
     _read_limit(request)
     if not MIXES.remove_copy(_require_account(request), mix_id):
-        raise HTTPException(status_code=404, detail="That mix is not in your myFAM.")
+        raise HTTPException(status_code=404, detail="That playlist is not in your myFAM.")
     return {"ok": True}
 
 
@@ -10099,10 +10118,10 @@ async def share_mix(mix_id: str, request: Request) -> dict:
     user = _require_account(request)
     mix = MIXES.get(user, mix_id)
     if not mix:
-        raise HTTPException(status_code=404, detail="That mix no longer exists.")
+        raise HTTPException(status_code=404, detail="That playlist no longer exists.")
     if not mix.public:
         raise HTTPException(status_code=409,
-                            detail="Only a public mix can be shared. Make it public first.")
+                            detail="Only a public playlist can be shared. Make it public first.")
     url, public = _mix_url(mix.id, request)
     titles = [i.title for i in mix.items]
     base = _public_base(request)
@@ -10123,10 +10142,10 @@ async def mix_card(mix_id: str, request: Request) -> Response:
     _read_limit(request)
     mix = _public_mix_for(mix_id, _listener(request))
     if not mix:
-        raise HTTPException(status_code=404, detail="That mix is private or no longer exists.")
+        raise HTTPException(status_code=404, detail="That playlist is private or no longer exists.")
     owner = SOCIAL.person(mix.user_id) or {}
     svg = sharing.story_card(mix.name, sharing.mix_topics_line([i.title for i in mix.items], 3),
-                             0, owner.get("handle") or "", pill="Daily mix")
+                             0, owner.get("handle") or "", pill="Daily playlist")
     return Response(content=svg, media_type="image/svg+xml",
                     headers={"Cache-Control": "public, max-age=300"})
 
@@ -10683,14 +10702,14 @@ async def follow_topic(req: FollowRequest, request: Request) -> dict:
             req.topic.strip().lower() in {t.lower() for t in prefs.topics}}
 
 
-#: How long one count of every listener's followed teams stands (§721).
+#: How long one count of every listener's followed teams stands (§726).
 TEAM_FOLLOWERS_SECONDS = 600.0
 _TEAM_FOLLOWERS: dict = {"at": 0.0, "counts": {}}
 
 
 def _team_followers(now: Optional[float] = None) -> dict:
     """`{team name: listeners following it}` for the seeded major-league
-    teams (§721): what puts one popular game ahead of another on Explore's
+    teams (§726): what puts one popular game ahead of another on Explore's
     Sports rail. Counted from everybody's chosen topics, at most once every
     `TEAM_FOLLOWERS_SECONDS`; names and numbers only, never who."""
     import category_seed
@@ -10717,7 +10736,7 @@ async def explore_live(
     request: Request,
     interests: str = Query("", max_length=200),
 ) -> dict:
-    """The top of Explore (§721): a Sports rail above a Markets rail, each
+    """The top of Explore (§726): a Sports rail above a Markets rail, each
     the listener's followed teams or stocks first, then what is popular
     (`topics.score_rails`). Read from memory - the held pool and the
     markets sweep's quotes - so the page never waits on an outside
@@ -17482,6 +17501,105 @@ async def admin_waitlist_page(request: Request):
         ACCOUNTS.end_session(old)
         response.delete_cookie(ADMIN_COOKIE, path="/")
     return response
+
+
+@app.get("/admin/signup", include_in_schema=False)
+async def admin_signup_page(request: Request):
+    """The sign-up walkthrough (§722, `signup_walkthrough.py`): every step of
+    joining and signing in, on the real pages, one click apart. A shell like
+    /admin/waitlist: the steps come from `/api/admin/signup/steps` and the
+    frames from `/admin/signup/frame/*`, which are what check who is asking."""
+    if not _admin_configured():
+        raise HTTPException(status_code=404, detail="Not found")
+    page = PROJECT_ROOT / "admin_ui" / "signup.html"
+    return HTMLResponse(page.read_text(encoding="utf-8"),
+                        headers={"Cache-Control": "no-store",
+                                 "X-Robots-Tag": "noindex"})
+
+
+@app.get("/api/admin/signup/steps")
+async def admin_signup_steps(request: Request) -> dict:
+    """The walkthrough's steps, in the order a new member meets them."""
+    _require_admin(request)
+    return {"steps": signup_walkthrough.steps_payload(),
+            "sample": signup_walkthrough.SAMPLE}
+
+
+def _walkthrough_data() -> dict:
+    """What a walkthrough frame answers the page's reads with: the shared
+    vocabulary and today's samples, which are public and the same for
+    everybody, and an empty account's activation screen. Nothing of any
+    listener is in it."""
+    picker, _ = topics_mod.popular_facets(EVENTS)
+    blank = prefs_mod.Preferences("walkthrough")
+    prefs = {
+        "interests_available": [{"id": tag, "label": topics_mod.TAG_LABELS[tag],
+                                 "short": topics_mod.TAG_SHORT[tag]} for tag in picker],
+        "interests_all": [{"id": tag, "label": label}
+                          for tag, label in topics_mod.TAG_LABELS.items()],
+        "interests_yours": [],
+        "catalogue": [i.as_dict() for i in topics_mod.INTEREST_CATALOGUE],
+        "tag_parent": dict(topics_mod.TAG_PARENT),
+        "tag_labels": dict(topics_mod.TAG_LABELS),
+        "languages": [dict(lang) for lang in prefs_mod.LANGUAGES],
+        "language_active": prefs_mod.LANGUAGE_ACTIVE,
+        "topics_chosen": [],
+        "account_required": ACCOUNT_REQUIRED,
+        **blank.as_dict(),
+    }
+    try:
+        welcome = [e for e in _welcome_episodes()
+                   if not _episode_removed("", e.get("query") or "",
+                                           e.get("minutes") or BROWSE_MINUTES)]
+    except Exception:
+        log.exception("walkthrough: the welcome samples could not be read")
+        welcome = []
+    return {"tree": topics_mod.follow_tree(),
+            "welcome": {"episodes": welcome},
+            "prefs": prefs,
+            "activation": activation_mod.state({}, {}, None)}
+
+
+@app.get("/admin/signup/frame/{page}", include_in_schema=False)
+async def admin_signup_frame(page: str, request: Request,
+                             step: str = Query("", max_length=40),
+                             rm: bool = False,
+                             theme: str = Query("", max_length=8)):
+    """One real page - the waitlist's or the app's - with the walkthrough's
+    script in front of it (`admin_ui/signup_frame.js`): every API call the
+    page makes is answered in the browser with sample data, so nothing a step
+    does is stored, sent or logged. Admin only (404 otherwise); never cached."""
+    if not _admin_configured():
+        raise HTTPException(status_code=404, detail="Not found")
+    _require_admin(request)
+    found = signup_walkthrough.step(step)
+    if page not in signup_walkthrough.PAGES or found is None or found.page != page:
+        raise HTTPException(status_code=404, detail="Not found")
+    data = await asyncio.to_thread(_walkthrough_data)
+    body = signup_walkthrough.frame_html(page, step, data=data,
+                                         reduce_motion=rm, theme=theme)
+    return HTMLResponse(body, headers={"Cache-Control": "no-store",
+                                       "X-Robots-Tag": "noindex"})
+
+
+@app.get("/api/admin/signup/preview")
+async def admin_signup_preview(
+    request: Request,
+    interests: list[str] = Query([]),
+    topics: list[str] = Query([]),
+) -> dict:
+    """The follow screen's Made for you preview, for a walkthrough frame:
+    what `/api/follow/preview` answers, composed in code, nothing written,
+    asked as a GET by an admin rather than as the listener the page would
+    otherwise be."""
+    _require_admin(request)
+    try:
+        chosen = (prefs_mod.clean_interests(interests[:20])
+                  + prefs_mod.clean_topics(topics[:200]))
+    except prefs_mod.PreferenceError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    tiles = [t.as_dict() for t in topics_mod.interest_topics(chosen)]
+    return {"topics": tiles[:topics_mod.VIEW_MORE_PAGE]}
 
 
 @app.get("/api/admin/waitlist")

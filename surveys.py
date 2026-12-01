@@ -76,7 +76,7 @@ def _opts(*pairs) -> list[dict]:
 #: Where people keep up now, and which part of FAM they used: asked in both
 #: app surveys, so one list each.
 _FEATURES = _opts(("search", "Search"), ("myfam", "myFAM"),
-                  ("mixes", "DailyFAM mixes"), ("friends", "Friends & messages"),
+                  ("mixes", "DailyFAM playlists"), ("friends", "Friends & messages"),
                   ("none", "Haven't really used it yet"))
 _ROUTINE = {"id": "routine", "kind": "scale", "min": 1, "max": 10,
             "low": "Not likely", "high": "Every day",

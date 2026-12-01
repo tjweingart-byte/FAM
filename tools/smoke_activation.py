@@ -31,7 +31,8 @@ import urllib.request
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 
-from smoke_opus import free_port, launch_browser, store_variables  # noqa: E402
+from smoke_opus import (free_port, launch_browser, server_said,  # noqa: E402
+                        start_server, store_variables)
 
 PASSWORD = "correct horse battery"
 SIGN_UP = """async (email) => {
@@ -69,12 +70,9 @@ def main() -> int:
             env[var] = os.path.join(data, name)
         port = free_port()
         base = f"http://127.0.0.1:{port}"
-        import subprocess
-
-        server = subprocess.Popen(
-            [sys.executable, "-m", "uvicorn", "app:app", "--host", "127.0.0.1",
-             "--port", str(port)], cwd=ROOT, env=env,
-            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        # Its output kept, and said when a check fails (§721).
+        server, log_path = start_server(env, port, data)
+        failed_at = len(failures)
         try:
             for _ in range(120):
                 try:
@@ -84,6 +82,7 @@ def main() -> int:
                     time.sleep(0.5)
             else:
                 print("  FAIL  the server did not start", file=sys.stderr)
+                server_said(server, log_path)
                 return 1
 
             with sync_playwright() as pw:
@@ -183,6 +182,12 @@ def main() -> int:
                 page.close()
                 browser.close()
                 check("nothing on the page threw", not errors, "; ".join(errors[:3]))
+        except Exception:
+            server_said(server, log_path)
+            raise
+        else:
+            if len(failures) > failed_at:
+                server_said(server, log_path)
         finally:
             server.terminate()
             server.wait(timeout=10)

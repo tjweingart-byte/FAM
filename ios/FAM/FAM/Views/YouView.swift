@@ -275,7 +275,7 @@ struct YouView: View {
                 you.shelfTab = 0
                 withAnimation { proxy.scrollTo("shelf", anchor: .top) }
             }
-            stat(mixes, mixes == 1 ? "mix" : "mixes", badge: 0) {
+            stat(mixes, mixes == 1 ? "playlist" : "playlists", badge: 0) {
                 you.shelfTab = 1
                 withAnimation { proxy.scrollTo("shelf", anchor: .top) }
             }
@@ -405,7 +405,7 @@ struct YouView: View {
     private var tabs: some View {
         HStack(spacing: 0) {
             tabButton("Vibes", 0)
-            tabButton("Mixes", 1)
+            tabButton("Playlists", 1)
         }
         .overlay(alignment: .bottom) { Rectangle().fill(FAMColor.border).frame(height: 1) }
         // One underline that slides to the tab (round three, §645
@@ -494,7 +494,7 @@ struct YouView: View {
     @ViewBuilder private func mixesGrid(_ p: MyProfile) -> some View {
         let mixes = p.mixes ?? []
         if mixes.isEmpty {
-            SocialNote(text: "No public mixes yet. A new DailyFAM mix is public unless you switch it off.")
+            SocialNote(text: "No public playlists yet. A new DailyFAM playlist is public unless you switch it off.")
                 .padding(.top, 8)
         } else {
             LazyVGrid(columns: columns, spacing: 3) {

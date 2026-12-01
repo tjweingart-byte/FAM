@@ -113,8 +113,7 @@ def test_a_minor_league_fixture_is_still_not_bought_by_kinship(log):
 
 
 def test_a_filler_says_so_and_a_cold_rail_labels_nothing(log, monkeypatch):
-    # The composed tile leads here; it is off the rail since §720, so this
-    # pins its label with the switch on, as §720's other placement tests do.
+    # The composed tile leads here, behind the switch §720 turned off.
     monkeypatch.setattr(T, "INTEREST_TILES_ON_RAIL", True)
     _feed, tiles = made(log, ["Cal Football"])
     assert tiles[0]["why"] == "Cal Football"
@@ -126,6 +125,12 @@ def test_a_filler_says_so_and_a_cold_rail_labels_nothing(log, monkeypatch):
     assert tiles[-1]["filler"] == T.FILLER_LABEL
     feed, cold = made(log, [])
     assert feed["taste_source"] == "startup"
+    # §720, the switch off: nothing names Cal Football here, so nothing
+    # says "Because you follow", and nothing composed stands in for it.
+    monkeypatch.setattr(T, "INTEREST_TILES_ON_RAIL", False)
+    _feed, off = made(log, ["Cal Football"])
+    assert not any("What's New This Week" in t["title"] for t in off)
+    assert not any(t.get("why") for t in off)
     assert not any(t.get("filler") or t.get("related") for t in cold)
 
 

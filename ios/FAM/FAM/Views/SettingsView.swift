@@ -580,7 +580,7 @@ struct NotificationRows: View {
                     await mixes.setPushSwitch("finals", on: on)
                     return mixes.pushPrefs?.finals == on
                 }
-                SetNote(text: "One reminder a day when all your mixes are ready. Big stories reach you on their own when they name something you follow; a story for everyone is checked by a person first. Nothing arrives between 10 PM and 8 AM except your daily reminder.")
+                SetNote(text: "One reminder a day when all your playlists are ready. Big stories reach you on their own when they name something you follow; a story for everyone is checked by a person first. Nothing arrives between 10 PM and 8 AM except your daily reminder.")
                 SetNote(text: MixesModel.iPhoneLater + " Your choices here are kept, and reach any browser where you allowed FAM\u{2019}s notifications.")
             }
         }

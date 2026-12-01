@@ -93,7 +93,7 @@ ends in an ID; `grep -n 'rule:ID' docs/claude/*.md` jumps to the full text.
   lettered (`/api/myfam/catalog`); typing shows the closest; each row
   says the day it was made, then a date past six days. [dailyfam-catalogue]
 - **Explore is a tab**: myFAM is Explore | Playlists (§691); trending
-  first; chips; cache; live rails. [your-categories] [explore-live-rails]
+  first; chips; cache. [your-categories] [explore-live-rails]
 - **A queue**: Add to / Go to Queue from the player's and a DailyFAM
   tile's ⋯; client state; plays before the grid; a mix survives Go Deeper
  . [queue]
@@ -109,8 +109,8 @@ ends in an ID; `grep -n 'rule:ID' docs/claude/*.md` jumps to the full text.
   reply or like is a message carrying the episode. [story-reply]
 - **Group chats**: one row per message to a `g:` thread; graph only. [group-chats]
 
-- **Names swapped for the listener**: the rails screen *shows*
-  "DailyFAM", the mixes screen *shows* "myFAM"; code, ids and docs keep the
+- **Names swapped for the listener**: rails *show* "DailyFAM", mixes
+  *show* "myFAM", a mix *shows* "playlist" (§725); code, ids and docs keep the
   old names; tabs dailyFAM/myFAM/yourFAM. [names-swapped]
 
 ## What an episode is (`product.md`)

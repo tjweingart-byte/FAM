@@ -540,7 +540,7 @@ struct AddMixButton: View {
                 model.openMix(copy.id)
             }
         } catch {
-            model.nowPlaying.say(MixesModel.sentence(error, else: "Could not add that mix"))
+            model.nowPlaying.say(MixesModel.sentence(error, else: "Could not add that playlist"))
         }
     }
 
@@ -553,7 +553,7 @@ struct AddMixButton: View {
             added = false
             model.nowPlaying.say("Removed from your myFAM")
         } catch {
-            model.nowPlaying.say(MixesModel.sentence(error, else: "Could not remove that mix"))
+            model.nowPlaying.say(MixesModel.sentence(error, else: "Could not remove that playlist"))
         }
     }
 }

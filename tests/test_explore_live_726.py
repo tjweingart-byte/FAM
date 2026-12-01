@@ -1,4 +1,4 @@
-"""Explore's live rails (§721): Sports above Markets, the listener's own
+"""Explore's live rails (§726): Sports above Markets, the listener's own
 first, then popular ones, each popular card with a + of its own and no +
 for the rail."""
 from __future__ import annotations

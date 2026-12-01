@@ -668,7 +668,7 @@ def message_for(user_id: str, mix_store, now: Optional[float] = None,
                 "body": "FAM is watching them, and will have it when there is.",
                 "url": "/?mixes=1", "tag": "fam-daily"}
     where = (f"in {active[0].name}" if len(active) == 1
-             else f"across {_count(len(active), 'mix', 'mixes')}")
+             else f"across {_count(len(active), 'playlist', 'playlists')}")
     if headline:
         rest = count - 1
         body = (f"{headline}, and {_count(rest, 'more', 'more')} {where}." if rest

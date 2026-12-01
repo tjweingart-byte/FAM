@@ -68,6 +68,34 @@ def store_variables() -> dict:
     return found
 
 
+def start_server(env: dict, port: int, data: str):
+    """The app under uvicorn, its output kept in `data` (§721). It was sent
+    to DEVNULL, so when CI's browser got an empty response from a server
+    that had answered a moment before, nothing said why. Returns the process
+    and its log's path."""
+    log_path = os.path.join(data, "server.log")
+    out = open(log_path, "w")  # noqa: SIM115 - the server holds it open
+    server = subprocess.Popen(
+        [sys.executable, "-m", "uvicorn", "app:app", "--host", "127.0.0.1",
+         "--port", str(port)], cwd=ROOT, env=env, stdout=out,
+        stderr=subprocess.STDOUT)
+    return server, log_path
+
+
+def server_said(server, log_path: str, lines: int = 60) -> None:
+    """Whether the server is still running, and the end of its log: printed
+    when a smoke run fails, so the failure names its cause (§721)."""
+    code = server.poll()
+    print("  server: " + ("still running" if code is None else f"exited with {code}"),
+          file=sys.stderr)
+    try:
+        tail = pathlib.Path(log_path).read_text(errors="replace").splitlines()[-lines:]
+    except OSError as exc:
+        tail = [f"(no log: {exc})"]
+    for line in tail:
+        print("  | " + line, file=sys.stderr)
+
+
 def free_port() -> int:
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
@@ -161,10 +189,7 @@ def main() -> int:
             env[var] = os.path.join(data, name)
         port = free_port()
         base = f"http://127.0.0.1:{port}"
-        server = subprocess.Popen(
-            [sys.executable, "-m", "uvicorn", "app:app", "--host", "127.0.0.1",
-             "--port", str(port)], cwd=ROOT, env=env,
-            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        server, log_path = start_server(env, port, data)
         try:
             for _ in range(120):
                 try:
@@ -174,63 +199,17 @@ def main() -> int:
                     time.sleep(0.5)
             else:
                 print("  FAIL  the server did not start", file=sys.stderr)
+                server_said(server, log_path)
                 return 1
 
-            with sync_playwright() as pw:
-                browser = launch_browser(pw)
-                whole_file(browser, base, check)
-                page = browser.new_page()
-                asked = []
-                page.on("request", lambda r: asked.append(r.url)
-                        if "/api/audio" in r.url else None)
-                page.goto(base + "/app")
-                page.wait_for_function("window.FamAudio !== undefined")
-                supported = page.evaluate(
-                    "typeof AudioDecoder === 'function' ? AudioDecoder.isConfigSupported("
-                    "{codec:'opus', sampleRate:24000, numberOfChannels:1})"
-                    ".then(r => r.supported) : false")
-                if not supported:
-                    print("  SKIPPED: this browser cannot decode Opus; the player "
-                          "uses PCM here, which the preview smoke tests cover.")
-                    return 1 if failures else 0
-                page.evaluate("fetch('/api/consent', {method:'POST', headers:"
-                              "{'content-type':'application/json'},"
-                              "body: JSON.stringify({allow: true})})")
-                ref = page.evaluate("""async (q) => {
-                    const r = await fetch('/api/audio?q=' + encodeURIComponent(q)
-                                          + '&minutes=1&fmt=pcm');
-                    return (await r.arrayBuffer()).byteLength / 2; }""", QUESTION)
-                opus_bytes = page.evaluate("""async (q) => {
-                    const r = await fetch('/api/audio?q=' + encodeURIComponent(q)
-                                          + '&minutes=1&fmt=opus');
-                    return [r.headers.get('X-FAM-Audio-Format'),
-                            (await r.arrayBuffer()).byteLength]; }""", QUESTION)
-                played = page.evaluate("""(q) => new Promise((resolve) => {
-                    let first = null; const t0 = performance.now();
-                    FamAudio.play(q, 1, {
-                        onFirstAudio: () => { first = performance.now() - t0; },
-                        onError: (e) => resolve({error: String(e && e.message || e)}),
-                    });
-                    const poll = setInterval(() => {
-                        if (FamAudio.isComplete()) { clearInterval(poll);
-                            resolve({first: first,
-                                     samples: Math.round(FamAudio.duration() * 24000)}); }
-                    }, 100);
-                    setTimeout(() => resolve({error: 'timed out'}), 60000);
-                })""", QUESTION)
-                browser.close()
-
-            player_asked = [u for u in asked if "fmt=opus" in u and "fmt=pcm" not in u]
-            check("the player asks for Opus where the browser decodes it",
-                  bool(player_asked), str(asked))
-            check("the server answers a request for Opus with Opus",
-                  opus_bytes[0] == "opus", str(opus_bytes))
-            check("the player plays without an error", "error" not in played, str(played))
-            check("it holds exactly the samples PCM carries",
-                  played.get("samples") == round(ref), f"{played} vs {ref}")
-            check("Opus is under a tenth of PCM's bytes",
-                  opus_bytes[1] < ref * 2 / 10, f"{opus_bytes[1]} vs {ref * 2}")
-            check("first audio arrives", played.get("first") is not None, str(played))
+            try:
+                failed_at = len(failures)
+                _drive(sync_playwright, base, check, failures)
+            except Exception:
+                server_said(server, log_path)
+                raise
+            if len(failures) > failed_at:
+                server_said(server, log_path)
         finally:
             server.terminate()
             server.wait(timeout=10)
@@ -240,6 +219,66 @@ def main() -> int:
         return 1
     print("all Opus checks passed")
     return 0
+
+
+def _drive(sync_playwright, base, check, failures) -> None:
+    """The browser half of `main`, apart so a crash in it can say what the
+    server was doing (§721)."""
+    with sync_playwright() as pw:
+        browser = launch_browser(pw)
+        whole_file(browser, base, check)
+        page = browser.new_page()
+        asked = []
+        page.on("request", lambda r: asked.append(r.url)
+                if "/api/audio" in r.url else None)
+        page.goto(base + "/app")
+        page.wait_for_function("window.FamAudio !== undefined")
+        supported = page.evaluate(
+            "typeof AudioDecoder === 'function' ? AudioDecoder.isConfigSupported("
+            "{codec:'opus', sampleRate:24000, numberOfChannels:1})"
+            ".then(r => r.supported) : false")
+        if not supported:
+            print("  SKIPPED: this browser cannot decode Opus; the player "
+                  "uses PCM here, which the preview smoke tests cover.")
+            return
+        page.evaluate("fetch('/api/consent', {method:'POST', headers:"
+                      "{'content-type':'application/json'},"
+                      "body: JSON.stringify({allow: true})})")
+        ref = page.evaluate("""async (q) => {
+            const r = await fetch('/api/audio?q=' + encodeURIComponent(q)
+                                  + '&minutes=1&fmt=pcm');
+            return (await r.arrayBuffer()).byteLength / 2; }""", QUESTION)
+        opus_bytes = page.evaluate("""async (q) => {
+            const r = await fetch('/api/audio?q=' + encodeURIComponent(q)
+                                  + '&minutes=1&fmt=opus');
+            return [r.headers.get('X-FAM-Audio-Format'),
+                    (await r.arrayBuffer()).byteLength]; }""", QUESTION)
+        played = page.evaluate("""(q) => new Promise((resolve) => {
+            let first = null; const t0 = performance.now();
+            FamAudio.play(q, 1, {
+                onFirstAudio: () => { first = performance.now() - t0; },
+                onError: (e) => resolve({error: String(e && e.message || e)}),
+            });
+            const poll = setInterval(() => {
+                if (FamAudio.isComplete()) { clearInterval(poll);
+                    resolve({first: first,
+                             samples: Math.round(FamAudio.duration() * 24000)}); }
+            }, 100);
+            setTimeout(() => resolve({error: 'timed out'}), 60000);
+        })""", QUESTION)
+        browser.close()
+
+    player_asked = [u for u in asked if "fmt=opus" in u and "fmt=pcm" not in u]
+    check("the player asks for Opus where the browser decodes it",
+          bool(player_asked), str(asked))
+    check("the server answers a request for Opus with Opus",
+          opus_bytes[0] == "opus", str(opus_bytes))
+    check("the player plays without an error", "error" not in played, str(played))
+    check("it holds exactly the samples PCM carries",
+          played.get("samples") == round(ref), f"{played} vs {ref}")
+    check("Opus is under a tenth of PCM's bytes",
+          opus_bytes[1] < ref * 2 / 10, f"{opus_bytes[1]} vs {ref * 2}")
+    check("first audio arrives", played.get("first") is not None, str(played))
 
 
 if __name__ == "__main__":

@@ -43541,7 +43541,242 @@ and draws a score card and a price.
 were drawn from fixtures. The TestFlight steps were not sent to a real
 inbox. The iPhone draws neither the cards nor the prices yet.
 
-## 721. Explore's live rails: Sports above Markets, theirs then popular, a + on each popular card and none for the rail (2026-12-01)
+## 721. Three CI failures at random: one race fixed, two made to name themselves (2026-12-01)
+
+**Asked** (the owner): "track down both flaky tests". Each failed once on CI,
+on the SQLite job, in code the change under test did not touch: #357's head
+(89e80ce) and Main after #358 (3f45720). Production runs on Postgres; both
+are SQLite paths, so CI and local runs are what they cost.
+
+**1. `test_review_fixes_376::test_a_hold_from_the_listeners_path_is_written_in_the_background`
+- root cause found and fixed.** CI's log: `netenyahu could not write the
+hold of supervisor` ... `TaskStore.__init__` -> `_connect` -> `PRAGMA
+journal_mode=WAL` -> `sqlite3.OperationalError: database is locked`. Two
+defects together:
+- `agents.tasks.store()` built the store lazily with no lock, so the hold
+  written in the background and a read on the request path could build two
+  stores at once, both creating the tables.
+- Every connection ran `PRAGMA journal_mode=WAL`. On a new file the switch
+  needs an exclusive lock, which SQLite can refuse at once as "locked"
+  without waiting out the connection's timeout.
+Reproduced: eight threads opening a fresh store together failed in 40 of 40
+trials. Now `db.use_wal(conn)` reads the mode first (WAL is kept in the file)
+and switches only when it is not on, under one process lock, retried briefly
+on "locked"; Postgres connections are left alone. `tasks.store()` is built
+under a lock. 0 of 40 after. The account store uses `use_wal` too, since it
+opened its connections the same way. 32 other stores still run the bare
+pragma; they can move to `use_wal` one at a time.
+
+**2. `test_account_management::test_a_phone_number_can_carry_an_account` -
+not root-caused; made to name its cause.** Sign-up returned 200 with the
+phone missing: the handler's re-read (`ACCOUNTS.listener_of`, on the request
+thread) found no account just after the insert (`sign_up_phone`, on a worker
+thread). No error was logged. It was the first test of the run (cold start),
+and the memory watch crossed 800 MB during that request.
+Ruled out: state from earlier tests (it ran first); a stale per-thread
+connection (each test has a fresh store); a swallowed read error (none
+logged); the response merge (`_signup_session` adds no account fields);
+Python 3.12 against 3.13 (10/10 and 15/15 passes). Shown possible but not
+found on this path: a SQLite cursor that took one row of several and is
+kept alive - as the memory watch's walk of every object can - keeps its
+connection on an old WAL snapshot, so that connection does not see a row
+another thread just wrote. The account store's single-row reads are all on
+unique keys, which finish at once, so no statement on the sign-up path was
+found to do it.
+Now when a sign-up's re-read misses the account it just wrote, the server
+logs `signup: the account just written ... read back as missing` with
+`AccountStore.why_missing`: what the request thread's connection and a
+fresh connection each see, the path, the thread and the journal mode. A row
+only the fresh connection sees is a stale snapshot; a row neither sees was
+never written where the store reads. The response is not changed, so the
+test still fails when it happens - with its cause beside it.
+
+**3. `tools/smoke_opus.py` on #357's pull-request run - made to name
+itself.** All 8,467 tests passed on the same commit whose push run had
+failed the sign-up test (so that failure is not the code's). This run instead
+failed the Opus smoke test: the server answered `/api/auth/me`, then
+`/app` came back `net::ERR_EMPTY_RESPONSE` - a server that had died or
+dropped the connection. Its output went to `DEVNULL`, so nothing said
+which. It passed in every local run. `smoke_opus.start_server` now keeps
+the server's output in the run's temporary directory, and `server_said`
+prints whether the process is still running (or its exit code) and the end
+of its log whenever a check fails or the browser half throws.
+`smoke_activation.py`, which started its server the same way, uses both.
+
+**Tests.** `tests/test_flaky_ci_721.py`: eight threads open a fresh task
+store as one store with no error (fails on the old code); `use_wal` from
+eight fresh connections at once; a non-SQLite connection is left alone; a
+sign-up whose re-read comes back empty is logged with both connections'
+counts; `why_missing` before and after a sign-up.
+
+## 722. The sign-up walkthrough: every step of joining, on the real pages, in /admin (2026-12-01)
+
+**The owner's ask.** "We want to be able to see the signup process so make a
+place in the admin page where we can quickly click through the process and
+examine it to see changes." Before this, seeing a step meant making a real
+account and walking it: joining the waitlist with a fresh address, being let
+in, setting a password - and the first run is shown once by design.
+
+**What it is.** `/admin/signup` (linked from /admin's "Other admin pages"):
+seventeen steps in the order a member meets them - the waitlist's landing
+page, its ambassador code, the profile set-up after joining, the place in
+line, "You're in"; the app's front door, Log in, a refused password, both
+halves of Forgot password; then the first run - Set your password (§606),
+Who are you?, the two follow pages (§696), the wordmark's hand-off into
+DailyFAM (§201), the activation step it holds back until then (§414) and the
+tour's first card (§594). A step list, a 390 x 844 phone scaled to fit,
+Prev / Next and the arrow keys, Replay (loads the step again so its entrance
+plays), Reduce motion, a dark app, and "Open full size". Steps on the app
+are put up in place, so the real screen changes play between them; forms in
+the frame work and move the flow on as they would (an empty password on Log
+in signs in as somebody just let in; one with "wrong" in it is refused with
+the server's own words), and the step list follows. The step list lives in
+`signup_walkthrough.STEPS`.
+
+**Why nothing it does is real.** Each step is the real page served by an
+admin-only route (`/admin/signup/frame/{page}`, 404 to anybody else) with
+`admin_ui/signup_frame.js` put in front of it. That script answers every
+`/api/` call the page makes in the browser, from a small pretend server with
+sample data ("Sample Listener", sample@example.com, place #1,284): no
+account is made, nobody joins, no email or text is sent, no preference is
+saved and no event is logged. The one request it lets out is a read - the
+follow screen's Made for you preview, asked of the admin-only GET
+`/api/admin/signup/preview`, which composes it in code. Its localStorage and
+sessionStorage live in memory, so walking the first run leaves the admin's
+own app as it was; no service worker is registered; a sample tap does not
+play. Anything that would leave the page (Open FAM, Sign Up, a join that
+succeeds) asks the admin page to change step instead, and if a control does
+leave for a real page anyway, the admin page says so and brings the step
+back. Each write held back is counted on the admin page. Measured with
+Playwright over all seventeen steps and the forms: no request other than a
+GET left the browser, and no `/api/` request but the preview.
+
+**What the pages carry.** Nothing: the flag that switches the script on is
+put there only by the admin route; the walkthrough adds nothing to
+`static/index.html` or `static/waitlist.html` (§723's motion, built beside it,
+is the listener's own). The script drives the app's own
+functions (`openAuth`, `openPasswordFirst`, `openIdentity`,
+`openInterestsStep`, `introPrimary`, `openActivation`, `Tour.start`...), so a
+rename would break a step quietly; a test names each one and fails if it
+goes. Tests: `tests/test_admin_signup_walkthrough.py`.
+
+## 723. Sign-up and sign-in, in motion: the owner's twelve picks (2026-12-01)
+
+**The owner's ask (12.1).** "We want to add animations to the signin/create
+your account experience ... create a slideshow with different places within
+this experience with three examples for each option." The way in had very
+little motion: the screen push, the three set-up bars and the wordmark's
+hand-off (§201, §298), and nothing on the waitlist site or in any form. A
+fifteen-slide deck (a Slides artifact, every option playing live in a phone,
+not in the repo: https://claude.ai/artifact/5SkTBVnGWrsZba8oRrc7KB) offered
+twelve places in the order a new listener meets them, three options each.
+**The picks: 1B 2A 3A 4B 5C 6B 7B 8A 9B 10A 11B 12A.**
+
+| Where | Pick |
+|---|---|
+| 1 Waitlist, first look | Word by word: the headline rises a word at a time (300 ms, 60 ms apart), then what follows it; the Join arrow nudges once |
+| 2 Joining | The arrow becomes a tick, the label says "You're on the list", the button turns sage |
+| 3 Your place | Odometer: each digit rolls up to its value (420 ms, 40 ms apart), the rail fills |
+| 4 Inviting | Friends land: each friend who joined since the last visit drops into the free-month dots and squashes (440 ms) |
+| 5 Getting in | The doors open: two blank halves over "You're in." part (440 ms) |
+| 6 App welcome | Samples on a timer: the shown sample's dot fills as a clock; the next slides in (320 ms) |
+| 7 A log-in mistake | The line says it: a coral line draws under the wrong field (260 ms), which takes the focus; the reason beside an icon; no shake |
+| 8 The reset code | Each digit lands: six boxes, three and three; the sixth turns them green with a tick and opens the new password |
+| 9 Your password | They match: "Passwords match" and a tick the moment they do |
+| 10 Who are you? | The card builds as you type: how friends will see them, from the fields |
+| 11 Topics | It joins your list: a followed topic arcs into the Following row (400 ms), the count rolls |
+| 12 Arriving | Your picks gather into Start listening (240 ms) as the hand-off starts |
+
+**How.** `WaitMotion` in `static/waitlist.html` and `SignupMotion` in
+`static/index.html` (beside `Motion`, through its `on()`), every time a
+token on `:root`; constraints.md's motion rule has the note. What each keeps
+to is the rule's: the element is in its final state and usable on the frame
+the movement starts, no move is over 450 ms, and with reduced motion none of
+it plays (the welcome clock's bar shows full and still).
+
+**Where a pick met the page as it is.** *1B:* the landing's first headline
+has no form under it, so its words and its two buttons rise there; the whole
+pick (words, email, Join, the arrow) plays on the headline over the form the
+first time it scrolls into view. *2A:* a join's yes goes straight to the
+profile step (`location.replace`), which is not held for it, so the tick is
+drawn on that frame and mostly plays over the next page's load. *4B:* the
+dots are plain pills, so the pills land; what was seen is a count kept in
+the browser (`famFreeMonthSeen`); *5C* plays once per browser
+(`famGrantedSeen`). *8A:* one real input lies over the boxes, so typing,
+pasting and the keyboard's code suggestion work as before, and a pasted
+"419 273" is now read as six digits (the old `maxlength="6"` cut it to
+"419 27"); the new password is shown once the code is whole. *7B* covers
+the reset and set-password errors too, and names the field from what the
+error says (a refused sign-in is the password). *10A* draws only what is in
+the fields and the chosen picture - never a sample person - and only on the
+first run. *11B* plays on a tap that changes what is followed, never when the
+screen opens. *12A* starts on the same frame as the wordmark's hand-off over
+a DailyFAM already open.
+
+Checked in Chromium on the built preview and a stubbed /waitlist, with motion
+and with reduced motion (no animation, same end states, no page errors).
+Tests: `tests/test_signup_motion_app.py`, `tests/test_waitlist_motion.py`.
+The admin walkthrough (§722) shows every one of these on the real pages.
+
+## 724. `/app` and the bare address sent nothing under uvicorn 0.55 (2026-12-01)
+
+**Found by §721's diagnostics.** CI on Main (4e2e738) passed all 8,486
+tests, then `tools/smoke_opus.py` failed as it had on #357's run: `/app`
+came back `net::ERR_EMPTY_RESPONSE`. This time `server_said` printed it:
+`server: still running`, and the log ended in uvicorn's
+`httptools_impl.send` -> `get_path_with_query_string` ->
+`scope["raw_path"].decode("latin1")` -> `KeyError: 'raw_path'`.
+
+**Why.** §701's rewrites (`/app` -> the static shell, `/` -> `/waitlist`)
+set `scope["path"]` and *popped* `raw_path`. uvicorn 0.55.0, which CI's
+fresh install picks up (`uvicorn[standard]>=0.27`), reads `raw_path` as it
+sends a response; 0.54.0, in this container, did not. So on any fresh
+install - CI, and the next production deploy - the web app and the website
+closed the connection with nothing sent. Not a flake: it failed on every
+fresh install since 0.55 was released, and passed everywhere 0.54 was
+cached. Reproduced with 0.55 in a Python 3.12 environment.
+
+**Now.** `app._rewrite_path(scope, path)` sets `path` and `raw_path`
+together, so both keys name the page served. `smoke_opus.py` passes under
+0.55 and 0.54.
+
+**Tests.** `tests/test_raw_path_722.py` (both fail on the old code): `/app`
+and `/` answer, and keep a `raw_path` equal to their path, through the
+whole app with a `send` that reads `raw_path` as uvicorn 0.55 does;
+`_rewrite_path` sets both keys.
+
+## 725. "Mix" is "playlist" everywhere a listener reads it (2026-12-01)
+
+The owner: "We want to remove the word mix and mixes and replace it with
+playlist/playlists. This should be throughout the whole app."
+
+Done the way §185 swapped myFAM and DailyFAM: **only what is read
+changed.** The web client (`static/index.html`: New playlist, Name your
+playlist, Add topics to playlist, Share this playlist, the profile counts and
+tabs, every toast and empty state, the share image's file name), the iPhone
+app (48 Swift string literals across ten files, its share image
+`fam-playlist.png`), the server's sentences (`app.py` and `mixes.py` errors
+and refusals, the free tier's "half of this playlist", plan descriptions in
+`entitlements.py`, share wording in `sharing.py`, `push.py`'s count, the
+topic-namer's prompt line in `topic_title.py`), the admin tracker, and the
+legal pages (`pages/privacy.html`, `pages/terms.html`).
+
+**Kept, on purpose:** `mixes.py`, `/api/mixes` and `/api/follow/mix`, JSON
+fields (`mix`, `mixes`, `resource: "mix"`), `f:` ids, `data-mix`, `mix-*`
+classes, table names, `/?mixes=1`, comments and `docs/claude/`. Installed
+clients read those names (`[old-clients]`), and the release contracts pin
+routes and keys, not wording, so no contract changed. The archived web
+releases under `releases/web/` keep their words: they are what those
+versions shipped. "Mix up" in the Terms is a verb and stays.
+
+Tests that pinned the old wording were moved with it
+(`test_public_mixes`, `test_push_562`, `test_ahead_budget_568`,
+`test_yourfam_hero_341`, `test_ios_app_contract`, two smoke checks).
+
+**Not verified:** the iPhone app was not built (no Swift compiler here);
+only string-literal contents changed.
+
+## 726. Explore's live rails: Sports above Markets, theirs then popular, a + on each popular card and none for the rail (2026-12-01)
 
 The owner asked for the top of myFAM's Explore ("the categories section")
 to show live scores and prices: the teams and stocks somebody follows, and
@@ -43594,18 +43829,11 @@ for the rail: the big one in the deck's top right was taken away.
 **Unchanged.** DailyFAM's strip above the rails (§720) is still there. The
 owner may want one of the two gone; that is theirs to say.
 
-**Tests.** `tests/test_explore_live_721.py`: theirs first and once, popular
+**Tests.** `tests/test_explore_live_726.py`: theirs first and once, popular
 live games by followers, nothing to come or stale, the cap, no + on an
 unseeded side; markets theirs first, then movers over the bar from a fresh
 sweep only, a held story played, an index not followable; the endpoint;
 the page's two rails in order above the chips.
-
-**Two tests left failing by §720, fixed.** `test_hermetic` found
-`TESTFLIGHT_URL` read by `config.py` and not cleared by `tests/conftest.py`
-(now cleared). `test_mfy_topics_713::test_a_filler_says_so...` pins the
-label of the composed interest tile §720 took off the rail; it now runs with
-`INTEREST_TILES_ON_RAIL` on, as §720's other placement tests do. Both failed
-on the commit before this one too.
 
 **Not verified.** No real BALLDONTLIE or Tiingo data was read; the rails
 were drawn from fixtures. Following a company from a popular card puts its

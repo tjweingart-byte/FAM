@@ -303,6 +303,7 @@ Responses name members and carry no listener ids.
 > reported group takes the photo down.
 
 <!-- rule:names-swapped -->
+> **Current (PROBLEMS.md §725, the owner 12.1: "remove the word mix and mixes and replace it with playlist/playlists ... throughout the whole app"):** a listener never reads or hears "mix": every listener-facing word - web, iPhone, the server's sentences, pushes, emails, the share page, the website, the legal pages, admin - says **playlist** / **playlists** ("New playlist", "Add topics to playlist", "That playlist is already in your myFAM."). As with the swap below, only what is read changed: `mixes.py`, `/api/mixes`, `f:` ids, `data-mix`, `mix-*` classes, JSON fields, stored values and these docs keep "mix", because every installed client reads those names (`[old-clients]`). A new listener-facing string says playlist.
 > **Current (PROBLEMS.md §519):** the tab bar spells them as the wordmarks do - **dailyFAM**, **myFAM**, **yourFAM** - lower-case first letter; the other listener-facing sentences are unchanged.
 **The listener sees myFAM and DailyFAM with their names swapped (§185), at
 the owner's direction.** The rails screen (the first tab, `screen-myfam`) is
@@ -1004,7 +1005,7 @@ to the writer is judged.
   (`rank_similar`, unchanged); clearing the box brings it back.
 
 <!-- rule:explore-live-rails -->
-- **Explore's live rails** *(PROBLEMS.md §721, the owner 12.1: "build B, but
+- **Explore's live rails** *(PROBLEMS.md §726, the owner 12.1: "build B, but
   take away the big yellow plus in the top right"; "sports on a rail above
   markets")*: at the top of Explore, above the chips, a **Sports** rail
   above a **Markets** rail (`topics.score_rails`, `/api/explore/live`).
