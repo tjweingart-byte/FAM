@@ -1133,7 +1133,7 @@ def main() -> int:
             assert page.eval_on_selector_all("#personBody .yf-interests .yf-chips-line .yf-chip",
                                              "e => e.length") >= 1, \
                 "no interest line on a friend's profile"
-            assert "mixes" in body.lower(), "no mixes tab on their profile"
+            assert "playlists" in body.lower(), "no playlists tab on their profile"
             # Message is the primary action and opens the chat with them.
             page.evaluate("document.querySelector('#personBody .yf-btn.gold').click()")
             page.wait_for_selector("#screen-thread.active", timeout=8000)
@@ -4136,16 +4136,17 @@ def main() -> int:
             page.wait_for_timeout(1200)
             assert page.eval_on_selector(".screen.active", "e => e.id") == "screen-profile"
             assert page.query_selector("#screen-profile .yf-name"), "no identity block"
-            # The hero, three numbers, then Vibes and Mixes as tiles (§341).
+            # The hero, three numbers, then Vibes and Playlists as tiles
+            # (§341; "Mixes" became "Playlists" in §720's wording).
             assert page.query_selector("#screen-profile .yf-hero .yf-photo"), "no hero picture"
             labels = page.eval_on_selector_all(
                 "#screen-profile .yf-stat", "e => e.map(x => x.textContent.replace(/[0-9]/g, '').trim())")
             assert len(labels) == 3 and labels[0].startswith("friend") \
-                and labels[1].startswith("vibe") and labels[2].startswith("mix"), \
-                f"the numbers are not friends, vibes and mixes: {labels}"
+                and labels[1].startswith("vibe") and labels[2].startswith("playlist"), \
+                f"the numbers are not friends, vibes and playlists: {labels}"
             assert page.eval_on_selector_all("#screen-profile .yf-tab",
                                              "e => e.map(x => x.textContent.trim())") \
-                == ["Vibes", "Mixes"], "the shelf tabs are not Vibes and Mixes"
+                == ["Vibes", "Playlists"], "the shelf tabs are not Vibes and Playlists"
             assert page.query_selector("#screen-profile .yf-tab.on[data-shelf='vibes']"), \
                 "the grid does not open on Vibes"
             assert page.query_selector("#yfGrid .yf-pic, #yfGrid .pf-empty"), \
