@@ -1579,6 +1579,7 @@
   everyone; it only raises a plan. The page's "five" is pinned to
   `FREE_MONTH_INVITES` by a test.
 <!-- rule:waitlist-notice -->
+> **Current (PROBLEMS.md §720, the owner 11.29: "change the 'you're off the waitlist' email to include the instructions and link to beta test flight"):** with `TESTFLIGHT_URL` set, the let-in email carries the iPhone beta's steps - install TestFlight (its App Store link), open the public link on the same iPhone and tap Accept then Install, open FAM and sign in - before the free month (`waitlist_notify.beta_steps`). Unset, it says nothing about an iPhone app. The text message is unchanged.
 - **Letting somebody off the waitlist tells them** (PROBLEMS.md §587, the
   owner 13/11): `Waitlist.grant` queues `notify_email` (if the account has an
   address) and `notify_sms` (if it has a phone) in the waitlist outbox, beside

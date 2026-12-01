@@ -2172,6 +2172,12 @@ class Settings:
     # same rule `public_base_url` above keeps, for the same reason.
     app_store_url: str = field(
         default_factory=lambda: os.environ.get("APP_STORE_URL", "").strip())
+    # The iPhone beta's public TestFlight link (https://testflight.apple.com
+    # /join/...), which the "you're off the waitlist" email carries with the
+    # steps to install it (§720, `waitlist_notify.beta_steps`). Unset, the
+    # email says nothing about an iPhone app - the rule `app_store_url` keeps.
+    testflight_url: str = field(
+        default_factory=lambda: os.environ.get("TESTFLIGHT_URL", "").strip())
     # The iOS app's identity, for universal links (APP_STORE.md): Apple's
     # ten-character Team ID from the developer account, and the app's bundle
     # id. Both unset until the account exists, and then
