@@ -44131,6 +44131,8 @@ come".
 and the day cards were exercised with fixtures. Tiingo's search ranking for
 a typed company name is unseen. The iOS code was written without a
 compiler and has never run on a phone; the chat swipe's feel against the
-system edge swipe on the Messages tab is untested. Whether "the save
-button" meant the rails' + (built) or the Explore cards' "Add to playlist"
-is the owner's to confirm.
+system edge swipe on the Messages tab is untested.
+
+**Confirmed by the owner (12.01):** "the save button meant the rails'
+plus" - item 4 is the live rails' +, as built; the Explore cards' "Add to
+playlist" is unchanged.
