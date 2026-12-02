@@ -44775,3 +44775,62 @@ be tapped - the row toggles by a tap and the time is its own control.
 
 **Not verified here:** nothing has run on a phone; the Swift was compiled
 only by the iOS build on CI.
+
+## 737. The owner's 12.2 website notes: rings that fit what they name, the profile after §727, and slower cards (2026-12-02)
+
+The owner sent three notes on the website's homepage demo, as annotated
+phone screenshots.
+
+**1. "On the website demo on the phone, the circle is always a little bit
+off on the placement of what it's describing ... take time to look into
+each thing being circled and how the circle fits the size of what's being
+shown."** Three causes, all real:
+
+* A callout was one point, and the point had been placed for the *wide*
+  page's arrow - on the edge of an element nearest its bubble (Pick up at
+  x 14, the bar at x 16, Private at x 374). On a phone there is no arrow
+  (§732), and the ring - a fixed 22px - was centred on that edge, so it sat
+  beside the thing, never round it.
+* DailyFAM, Explore and Profile were retaken (§734, and after §727) and
+  their callouts were not all moved: on DailyFAM, Your stocks now stands
+  above Made for you, so Made for you, Play all and Save for later pointed
+  at empty space or the stock cards. Explore's tab mark still used the
+  owner's Playlists still's tab bar ([30.9, 92.7]); its retaken bar puts
+  myFAM at [33.3, 95.4].
+* The picture was an inline image, so a line box under it made `.hm-phone`
+  a few pixels taller than the picture; every ring and mark, placed in
+  hundredths of that frame, sat a little low, more so near the bottom.
+
+So a callout is now `[side, name, line, x, y, w, h]`: the centre, width and
+height of the thing it names, in the picture's own points (390 across),
+each measured on the shot itself with a grid drawn over it. The player's
+six moved from hundredths to the same points (`HOME_PLAYER_TALL`, 813.5,
+from `player.jpg`'s 780 x 1627). On a phone the ring is drawn round the box
+with 4 points to spare - a circle round a round button, a pill round a
+short control, a rounded rectangle round a block - and glides between
+them. On a wide page the arrow now stops at the box's edge instead of its
+centre. The picture is `display:block`.
+
+**2. "The image of the interface has updated, but the demo still thinks
+it's the old interface (vibes being displayed)."** yourFAM's shot shows
+Listening | Rankings over the ring of what you heard (§727); the last
+callout still read "Vibes - Episodes you posted, with their pictures". It
+is now two: **Listening and Rankings** ("Your week, month or all time, and
+how you rank") on the tabs, and **What you heard** ("A ring of your top
+topics; tap a colour to open it") on the ring. The picture's alt text says
+the same. 36 callouts on the six screens, was 35.
+
+**3. "Slow this down so it doesn't move to the next tile as fast."** The
+three cards on a phone ("Hear what you care about", "Built for your ears",
+"See what your friends play") turned every 3 seconds (`HOME_CARD_MS`, the
+owner's 11.26 "rotate every 3 seconds"); now every 6. The callouts' own
+2.5 seconds was not mentioned and is unchanged.
+
+**Checked:** every callout on all six screens and the player, at 390 wide,
+by screenshot (each ring round its target), and the arrows at 1280 wide.
+Tests: `tests/test_website_737.py`; `test_waitlist.py`'s callout test now
+requires each box to lie inside its picture.
+
+**Not verified:** on a real iPhone's Safari; the boxes were measured on
+the shots as they are, so retaking a screen (`tools/landing_shots.py`)
+means measuring its callouts again.

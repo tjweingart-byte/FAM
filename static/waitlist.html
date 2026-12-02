@@ -510,13 +510,16 @@
   .hm-bubble[aria-pressed="true"] span{ color:#C9C2D6; }
   .hm-phone-col{ position:relative; display:flex; flex-direction:column; align-items:center; gap:16px; }
   .hm-phone{ position:relative; width:320px; max-width:100%; }
-  .hm-phone img{ width:100%; height:auto; border-radius:13% / 6%; box-shadow:0 28px 70px rgba(30,27,39,0.3); }
+  /* Block, so no line box under the picture stretches the frame the ring
+     and the marks are placed in. */
+  .hm-phone img{ display:block; width:100%; height:auto; border-radius:13% / 6%; box-shadow:0 28px 70px rgba(30,27,39,0.3); }
   /* Where the lit callout points, on a phone only: a wide page has the
      arrow (the owner's 12.1 notes, §732: the gold dot "feels intrusive"),
      so it is a thin ring there, never a filled, pulsing dot. */
-  .hm-dot{ display:none; position:absolute; left:50%; top:50%; width:22px; height:22px; margin:-11px 0 0 -11px; border-radius:50%;
-    border:2px solid var(--hm-gold); opacity:0;
-    transition:left .6s cubic-bezier(.3,.7,.2,1), top .6s cubic-bezier(.3,.7,.2,1), opacity .3s ease; }
+  .hm-dot{ display:none; position:absolute; left:50%; top:50%; width:22px; height:22px; transform:translate(-50%,-50%); border-radius:50%;
+    box-sizing:border-box; border:2px solid var(--hm-gold); opacity:0; pointer-events:none;
+    transition:left .6s cubic-bezier(.3,.7,.2,1), top .6s cubic-bezier(.3,.7,.2,1), width .6s cubic-bezier(.3,.7,.2,1),
+      height .6s cubic-bezier(.3,.7,.2,1), border-radius .6s cubic-bezier(.3,.7,.2,1), opacity .3s ease; }
   .hm-dot.on{ opacity:0.9; }
   .hm-mark{ position:absolute; left:12.3%; top:95.3%; width:18%; height:7.4%; transform:translate(-50%,-50%);
     border-radius:30% / 34%; border:2px solid var(--hm-gold); background:rgba(240,195,94,0.1);
@@ -1328,87 +1331,93 @@
   /* ---------------- the homepage ---------------- */
   // The app in pictures (§698): six screens behind six tabs and the player,
   // each walked through one callout at a time. A callout is a name, a line,
-  // and where it is on the picture, in the picture's own points (390 wide);
-  // the arrow is drawn from the lit callout to that spot from where both
-  // really are on the page, so it holds at any width.
+  // and the box of the thing it names on the picture - its centre, width and
+  // height in the picture's own points (390 wide), measured on the shot. On
+  // a phone the ring is drawn around that box; on a wide page the arrow runs
+  // from the lit callout to the box's edge, from where both really are on the
+  // page, so both hold at any width (the owner's 12.2 notes: the ring was "a
+  // little bit off" - one fixed size, set on an edge for the arrow).
   // **These move on a timer, and the three cards do on a phone**, at the
   // owner's direction (11.26: "changing every 2.5 seconds", "rotate every 3
-  // seconds") - the one place on this page that does; the carousel's rule
+  // seconds"; 12.2: the cards "slow this down", so six) - the one place on this page that does; the carousel's rule
   // above (never on a timer) is unchanged for anything a person reads at
   // length. A tap, a swipe or a tab restarts the wait, and a device that
   // asks for less motion gets none: the callouts wait to be tapped.
-  var HOME_STEP_MS = 2500, HOME_CARD_MS = 3000;
+  var HOME_STEP_MS = 2500, HOME_CARD_MS = 6000;
   var HOME_SCREENS = [
     { name: "DailyFAM", where: "First tab: dailyFAM", mark: [12.3, 95.3], crop: "50% 78%", shot: "dailyfam", h: 1688,
       head: "A page that refreshes all day long",
       alt: "DailyFAM: friends’ stories, Pick up where you left off, and Made for you",
-      c: [["L", "Friends’ stories", "What your friends posted, first on the page", 14, 97],
-          ["L", "Pick up where you left off", "Unfinished episodes, and where to go deeper", 14, 300],
-          ["L", "Made for you", "From what you love to hear about", 14, 486],
-          ["R", "Search", "Browse what other people have played", 354, 31],
-          ["R", "Play all", "A whole row, back to back", 376, 497],
-          ["R", "Save for later", "The bookmark on any card", 286, 546]] },
+      c: [["L", "Friends’ stories", "What your friends posted, first on the page", 195, 107, 360, 100],
+          ["L", "Pick up where you left off", "Unfinished episodes, and where to go deeper", 195, 296, 360, 246],
+          ["L", "Made for you", "From what you love to hear about", 115, 591, 200, 52],
+          ["R", "Search", "Browse what other people have played", 335, 31, 36, 36],
+          ["R", "Play all", "A whole row, back to back", 324, 600, 96, 26],
+          ["R", "Save for later", "The bookmark on any card", 113, 650, 26, 26]] },
     // Retaken from the app in §734 (the owner: "Update the website demo
     // with all the new updates"): Sports and Markets above the chips. The
     // callouts are placed on this picture; retaking it with games on the
     // Sports rail (a BALLDONTLIE key) moves everything below it down.
-    { name: "Explore", where: "Second tab: myFAM, under Explore", mark: [30.9, 92.7], crop: "0% 30%", shot: "explore", h: 1688,
+    { name: "Explore", where: "Second tab: myFAM, under Explore", mark: [33.3, 95.4], crop: "0% 30%", shot: "explore", h: 1688,
       head: "Live scores, prices and today’s stories",
       alt: "myFAM’s Explore tab: the Sports and Markets rails with followed stocks, then category chips over today’s stories, each with play and Add to playlist",
-      c: [["L", "Sports", "Your teams’ games and scores, live", 20, 128],
-          ["L", "Markets", "The stocks you follow first, then what’s moving", 20, 200],
-          ["L", "Category chips", "Today’s stories by category", 18, 397],
-          ["R", "Search", "Find any team or stock and follow it", 354, 128],
-          ["R", "Following", "A check on what you follow; tap again to stop", 179, 325],
-          ["R", "Add to playlist", "Send a story’s topic to one of your playlists", 284, 563]] },
+      c: [["L", "Sports", "Your teams’ games and scores, live", 110, 145, 190, 58],
+          ["L", "Markets", "The stocks you follow first, then what’s moving", 195, 268, 360, 158],
+          ["L", "Category chips", "Today’s stories by category", 199, 398, 362, 34],
+          ["R", "Search", "Find any team or stock and follow it", 354, 128, 36, 36],
+          ["R", "Following", "A check on what you follow; tap again to stop", 179, 325, 26, 26],
+          ["R", "Add to playlist", "Send a story’s topic to one of your playlists", 285, 564, 144, 40]] },
     { name: "Playlists", where: "Second tab: myFAM, under Playlists", mark: [30.9, 92.7], crop: "0% 24%", shot: "mixes", h: 1696,
       head: "Your topics, played back to back in one tap",
       alt: "myFAM’s Playlists tab: three playlists, each with a cover and a play button",
-      c: [["L", "Your playlist", "A cover, your topics, a briefing on each", 29, 227],
-          ["L", "New playlist", "Name it, then add topics", 17, 555],
-          ["L", "Search", "Find playlists, topics or people", 17, 616],
-          ["R", "Playlists", "Your playlists live under this tab", 318, 129],
-          ["R", "Play", "Every episode, back to back", 362, 227],
-          ["R", "New today", "Marked when fresh episodes are in", 262, 320]] },
+      c: [["L", "Your playlist", "A cover, your topics, a briefing on each", 195, 227, 356, 116],
+          ["L", "New playlist", "Name it, then add topics", 195, 556, 356, 53],
+          ["L", "Search", "Find playlists, topics or people", 195, 616, 356, 37],
+          ["R", "Playlists", "Your playlists live under this tab", 284, 136, 176, 44],
+          ["R", "Play", "Every episode, back to back", 340, 227, 40, 40],
+          ["R", "New today", "Marked when fresh episodes are in", 227, 320, 64, 16]] },
     { name: "searchFAM", where: "The centre button: searchFAM", mark: [50, 95.2], round: true, crop: "50% 26%", shot: "search", h: 1688,
       head: "Ask for exactly the episode you want",
       alt: "searchFAM: FAMiliarize me about, Length, Voice, Private, and five trending searches",
-      c: [["L", "Bookshelf", "Episodes other people have made, A to Z", 34, 30],
-          ["L", "The bar", "Type any question", 16, 265],
-          ["L", "Length", "One to five minutes", 18, 326],
-          ["R", "Mic and attach", "Say it, or attach a file", 364, 265],
-          ["R", "Private", "A search nobody else sees", 374, 326],
-          ["R", "Trending searches", "What people are asking right now", 374, 470]] },
+      c: [["L", "Bookshelf", "Episodes other people have made, A to Z", 55, 31, 33, 33],
+          ["L", "The bar", "Type any question", 195, 266, 354, 53],
+          ["L", "Length", "One to five minutes", 76, 327, 116, 44],
+          ["R", "Mic and attach", "Say it, or attach a file", 324, 266, 70, 30],
+          ["R", "Private", "A search nobody else sees", 320, 327, 103, 44],
+          ["R", "Trending searches", "What people are asking right now", 195, 466, 356, 204]] },
     { name: "Messages", where: "Fourth tab: Messages", mark: [66.7, 95.3], crop: "0% 12%", shot: "messages", h: 1688,
       head: "Talk about what you heard",
       alt: "Messages: two conversations about episodes, a search field and a new message button",
-      c: [["L", "Search messages", "Find a conversation fast", 14, 88],
-          ["L", "Conversations", "One to one, or a group", 14, 143],
-          ["R", "New message", "Start one with the plus", 374, 36],
-          ["R", "Unread", "A dot marks what’s new", 378, 205],
-          ["R", "Badge", "Shows when a message is waiting", 296, 789]] },
+      c: [["L", "Search messages", "Find a conversation fast", 195, 88, 358, 40],
+          ["L", "Conversations", "One to one, or a group", 195, 177, 358, 116],
+          ["R", "New message", "Start one with the plus", 356, 36, 36, 36],
+          ["R", "Unread", "A dot marks what’s new", 370, 205, 8, 8],
+          ["R", "Badge", "Shows when a message is waiting", 283, 790, 15, 15]] },
+    // Retaken after §727: Listening | Rankings stand where the grid of
+    // vibes was, so the callouts say what is there now.
     { name: "Profile", where: "Last tab: yourFAM", mark: [87.4, 95.3], crop: "50% 62%", shot: "profile", h: 1688,
       head: "Your profile, made of what you listen to",
-      alt: "yourFAM: a profile with friends, vibes and playlists counts, interests, and a grid of vibes with pictures",
-      c: [["L", "Your story", "Tap your picture to open it", 146, 114],
-          ["L", "Friends, vibes, playlists", "Your counts at a glance", 52, 255],
-          ["L", "Interests", "The topics you chose, in one line", 16, 386],
-          ["R", "Settings", "Everything you can change", 372, 39],
-          ["R", "Saved for Later", "Everything you kept", 298, 317],
-          ["R", "Vibes", "Episodes you posted, with their pictures", 376, 560]] }
+      alt: "yourFAM: a profile with friends, vibes and playlists counts, interests, then Listening and Rankings over a ring of what you heard this month",
+      c: [["L", "Your story", "Tap your picture to open it", 195, 115, 96, 96],
+          ["L", "Friends, vibes, playlists", "Your counts at a glance", 195, 264, 300, 50],
+          ["L", "Interests", "The topics you chose, in one line", 185, 376, 340, 52],
+          ["L", "What you heard", "A ring of your top topics; tap a colour to open it", 195, 620, 204, 204],
+          ["R", "Settings", "Everything you can change", 354, 38, 36, 36],
+          ["R", "Saved for Later", "Everything you kept", 223, 318, 142, 34],
+          ["R", "Listening and Rankings", "Your week, month or all time, and how you rank", 195, 440, 356, 32]] }
   ];
-  // The player's are in hundredths of the picture, which is a still and not
-  // a 390-point screen.
-  var HOME_PLAYER = [["L", "Go Deeper", "The follow-up episode, one tap away", 50, 6.1],
-    ["R", "Share, Vibe, Save", "Send it, post it to your story, keep it", 88.4, 37.6],
-    ["R", "Skip and scrub", "Jump 15 seconds, or drag the bar", 72.8, 78.8],
-    ["L", "Speed", "Change how fast it reads, any time", 19.1, 88.1],
-    ["R", "Queue", "Line up what plays next", 88.4, 88.1],
-    ["L", "Closed captions", "Each sentence as it is spoken", 18.8, 97.9]];
+  // The player's still, in the same points: 390 across, 813.5 tall.
+  var HOME_PLAYER_TALL = 813.5;
+  var HOME_PLAYER = [["L", "Go Deeper", "The follow-up episode, one tap away", 195, 51, 182, 42],
+    ["R", "Share, Vibe, Save", "Send it, post it to your story, keep it", 345, 315, 56, 228],
+    ["R", "Skip and scrub", "Jump 15 seconds, or drag the bar", 195, 611, 344, 136],
+    ["L", "Speed", "Change how fast it reads, any time", 75, 717, 102, 38],
+    ["R", "Queue", "Line up what plays next", 345, 725, 48, 62],
+    ["L", "Closed captions", "Each sentence as it is spoken", 78, 798, 116, 18]];
   function homeStill(){
     return window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   }
-  // One stage. `points` are [side, name, line, x%, y%] of the phone.
+  // One stage. `points` are [side, name, line, x%, y%, w%, h%] of the phone.
   function homeStage(stage){
     var sides = { L: stage.querySelector(".hm-left"), R: stage.querySelector(".hm-right") };
     var caps = stage.querySelector(".hm-caps"), dot = stage.querySelector(".hm-dot");
@@ -1427,7 +1436,11 @@
       var sx = (p[0] === "L" ? from.right + 6 : from.left - 6) - box.left, sy = from.top + from.height / 2 - box.top;
       var tx = to.left + to.width * p[3] / 100 - box.left, ty = to.top + to.height * p[4] / 100 - box.top;
       var d = Math.sqrt((tx - sx) * (tx - sx) + (ty - sy) * (ty - sy)) || 1, ux = (tx - sx) / d, uy = (ty - sy) / d;
-      var ex = tx - ux * 16, ey = ty - uy * 16;
+      // Stop at the edge of the thing it names, not in its middle.
+      var hw = to.width * p[5] / 200 + 6, hh = to.height * p[6] / 200 + 6;
+      var edge = Math.min(Math.abs(ux) > 0.001 ? hw / Math.abs(ux) : Infinity, Math.abs(uy) > 0.001 ? hh / Math.abs(uy) : Infinity);
+      var back = Math.min(edge, d - 24);
+      var ex = tx - ux * back, ey = ty - uy * back;
       Array.prototype.forEach.call(svg.querySelectorAll("line"), function(l){
         l.setAttribute("x1", sx); l.setAttribute("y1", sy); l.setAttribute("x2", ex); l.setAttribute("y2", ey);
       });
@@ -1440,8 +1453,19 @@
       at = (i + points.length) % points.length;
       bubbles.forEach(function(b, k){ b.setAttribute("aria-pressed", k === at ? "true" : "false"); });
       lines.forEach(function(l, k){ l.classList.toggle("on", k === at); });
-      dot.style.left = points[at][3] + "%"; dot.style.top = points[at][4] + "%"; dot.classList.add("on");
+      ring(); dot.classList.add("on");
       arrow();
+    }
+    // The ring hugs the box: a circle round a round thing, a pill round a
+    // short one, a rounded rectangle round a block.
+    function ring(){
+      var p = points[at];
+      if(!p) return;
+      var pad = 4 / 390 * 100, tall = phone.offsetHeight / (phone.offsetWidth || 1) * 390;
+      dot.style.left = p[3] + "%"; dot.style.top = p[4] + "%";
+      dot.style.width = (p[5] + 2 * pad) + "%"; dot.style.height = (p[6] + 2 * pad * 390 / tall) + "%";
+      var wpx = phone.offsetWidth * (p[5] + 2 * pad) / 100, hpx = phone.offsetHeight * (p[6] + 2 * pad * 390 / tall) / 100;
+      dot.style.borderRadius = Math.abs(wpx - hpx) < 3 ? "50%" : Math.min(wpx, hpx, 56) / 2 + "px";
     }
     function set(list){
       // Read down the picture, whichever side a callout stands on.
@@ -1463,10 +1487,14 @@
       });
       show(0); wait();
     }
-    window.addEventListener("resize", arrow);
+    window.addEventListener("resize", function(){ ring(); arrow(); });
     var img = phone.querySelector("img");
-    if(img) img.addEventListener("load", arrow);
+    if(img) img.addEventListener("load", function(){ ring(); arrow(); });
     return { set: set, redraw: arrow };
+  }
+  // Points on a picture -> hundredths of it, as a stage draws them.
+  function homePoints(list, tall){
+    return list.map(function(c){ return [c[0], c[1], c[2], c[3] / 390 * 100, c[4] / tall * 100, c[5] / 390 * 100, c[6] / tall * 100]; });
   }
   function homeTour(){
     var screenStage = $("hmScreenStage"), playerStage = $("hmPlayerStage");
@@ -1484,8 +1512,7 @@
       $("hmMark").classList.toggle("hm-mark-round", !!s.round);
       // A screen's callouts are in its own points: 390 across, and as tall
       // as the picture is.
-      var tall = 390 * s.h / 780;
-      screens.set(s.c.map(function(c){ return [c[0], c[1], c[2], c[3] / 390 * 100, c[4] / tall * 100]; }));
+      screens.set(homePoints(s.c, 390 * s.h / 780));
     }
     HOME_SCREENS.forEach(function(s, k){
       var t = document.createElement("button"), img = document.createElement("img"), word = document.createElement("span");
@@ -1503,7 +1530,7 @@
       b.addEventListener("click", function(){ pick(now + 1); });
     });
     pick(0);
-    homeStage(playerStage).set(HOME_PLAYER);
+    homeStage(playerStage).set(homePoints(HOME_PLAYER, HOME_PLAYER_TALL));
     homeCards();
   }
   // The three cards: side by side on a wide page; on a phone one at a time,
