@@ -33,6 +33,7 @@ applied in code, because a quote in a source is exactly where a slur arrives.
 
 from __future__ import annotations
 
+import hashlib
 import re
 from typing import Iterable
 
@@ -134,6 +135,9 @@ _PHRASE = re.compile(
 _EXCEPT = re.compile("|".join("(?:%s)" % e for e in EXCEPTIONS), re.I)
 _PROFANE = re.compile(r"(?<![A-Za-z])(" + _alternation(PROFANITY) + r")(?![A-Za-z])",
                       re.I)
+#: Which swearing list judged a stored script (§737, `cache.explicit_mark`):
+#: changes whenever the list does, so no E is read off an older judgement.
+PROFANITY_VERSION = hashlib.sha1(_PROFANE.pattern.encode("utf-8")).hexdigest()[:10]
 #: What a slur is replaced with, and how the words around it are tidied so the
 #: sentence still reads: "called him a X" and "used the word X" both become
 #: "... a slur", never "a a slur" or "the word a slur".

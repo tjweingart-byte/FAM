@@ -579,6 +579,24 @@ class StoredAudio:
 AUDIO_COMPRESSION = audio_codec.ZLIB_LEVEL
 
 
+def explicit_mark(explicit: bool) -> str:
+    """What `scripts.explicit_mark` holds for a script (§737): the swearing
+    list it was judged by, then 1 or 0. A row judged by an older list - or
+    written before the column - holds another mark, and is read off its
+    sentences as before, so a change to `content_filter.PROFANITY` is never
+    answered from a stale judgement."""
+    return f"{content_filter.PROFANITY_VERSION}:{1 if explicit else 0}"
+
+
+def _explicit_from(mark, sentences_json) -> bool:
+    """The E, from the stored mark when it is this list's, else the script."""
+    if mark == explicit_mark(True):
+        return True
+    if mark == explicit_mark(False):
+        return False
+    return _explicit_json(sentences_json)
+
+
 def _explicit_json(sentences_json) -> bool:
     """Whether a stored script swears (§171). False for anything unreadable:
     an E is a claim about the episode, and nothing is claimed off a guess."""
@@ -1151,7 +1169,10 @@ class MemoryScriptCache:
              "current": self._current(k),
              "origin": self._origins.get(k, ""),
              "voice": self._voices.get(k, ""),
-             "explicit": content_filter.is_explicit(v[1])}
+             "explicit": content_filter.is_explicit(v[1]),
+             "category": self._categories.get(k, ""),
+             "category_node": self._category_nodes.get(k, ""),
+             "summary": self._summaries.get(k, "")}
             for k, v in self._data.items()
             if v[0] >= time.time() and v[3] and v[4] > 0
             and self._origins.get(k, "") != ARCHIVE_ORIGIN
@@ -1566,6 +1587,10 @@ class SqliteScriptCache:
                 # §710: the episode's other loose ends, one per line, beside
                 # `thread` for Go Deeper. '' for rows written before it.
                 ("threads", "ALTER TABLE scripts ADD COLUMN threads TEXT NOT NULL DEFAULT ''"),
+                # §737: whether it swears, judged once at the write
+                # (`explicit_mark`), so a shelf of a thousand rows need not
+                # carry a thousand scripts to draw its Es.
+                ("explicit_mark", "ALTER TABLE scripts ADD COLUMN explicit_mark TEXT NOT NULL DEFAULT ''"),
             ):
                 try:
                     conn.execute(ddl)
@@ -1891,14 +1916,15 @@ class SqliteScriptCache:
                 " (key, expires, created, hits, query, sentences, thread, minutes,"
                 "  bucket, vector, sources, author, title, summary, ttl,"
                 "  sourced_at, fresh_until, origin, voice, category, category_node,"
-                "  threads)"
-                " VALUES (?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+                "  threads, explicit_mark)"
+                " VALUES (?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
                 " ON CONFLICT(key) DO UPDATE SET"
                 "  expires = excluded.expires, created = excluded.created,"
                 "  ttl = excluded.ttl, sourced_at = excluded.sourced_at,"
                 "  fresh_until = excluded.fresh_until,"
                 "  query = excluded.query, sentences = excluded.sentences,"
                 "  thread = excluded.thread, threads = excluded.threads,"
+                "  explicit_mark = excluded.explicit_mark,"
                 "  minutes = excluded.minutes,"
                 "  bucket = excluded.bucket, vector = excluded.vector,"
                 "  sources = excluded.sources,"
@@ -1939,7 +1965,8 @@ class SqliteScriptCache:
                  (origin or "")[:16], (voice or "")[:80], (category or "")[:60],
                  (category_node or "")[:80],
                  "\n".join(t.replace("\n", " ")[:160]
-                           for t in (threads or ())[:4])),
+                           for t in (threads or ())[:4]),
+                 explicit_mark(content_filter.is_explicit(sentences))),
             )
             # New words under this key, so audio kept for the old ones would
             # replay an episode that no longer matches its own captions.
@@ -2903,7 +2930,11 @@ class SqliteScriptCache:
             rows = self._conn().execute(
                 "SELECT key, query, minutes, created, plays, thread, title,"
                 f" author, {_SOURCED}, {_CURRENT_UNTIL}, origin, voice,"
-                " sentences, bucket FROM scripts"
+                # The script only for a row whose E was not judged by this
+                # list (§737): a thousand rows were a thousand scripts.
+                " CASE WHEN explicit_mark IN (?, ?) THEN '' ELSE sentences END,"
+                " bucket, explicit_mark, category, category_node, summary"
+                " FROM scripts"
                 " WHERE expires >= ? AND query != '' AND minutes > 0"
                 f"   AND origin != '{ARCHIVE_ORIGIN}'"
                 + ("" if origin == PRIVATE_ORIGIN
@@ -2911,7 +2942,8 @@ class SqliteScriptCache:
                 "   AND (? = '' OR author != ?)"
                 "   AND (? = '' OR origin = ?)" + only +
                 " ORDER BY scripts.created DESC LIMIT ?",
-                (now, exclude_author or "", exclude_author or "",
+                (explicit_mark(True), explicit_mark(False),
+                 now, exclude_author or "", exclude_author or "",
                  origin or "", origin or "", *wanted, int(limit)),
             ).fetchall()
         except Exception:
@@ -2930,7 +2962,7 @@ class SqliteScriptCache:
              "author": r[7] or "",
              # Whether it swears (§171), read off the script it would play,
              # so every card naming it can draw the E.
-             "explicit": _explicit_json(r[12]),
+             "explicit": _explicit_from(r[14], r[12]),
              # §143: when its information was sourced, and whether a new
              # request would still be served it. Replay surfaces show the
              # first; nothing here hides an entry that is kept but not current.
@@ -2938,9 +2970,41 @@ class SqliteScriptCache:
              "origin": r[10] or "", "voice": r[11] or "",
              # Everything in the key but the question (`key_bucket`), "" when
              # none was stored: how Explore tells a follow-up (§694).
-             "bucket": r[13] or ""}
+             "bucket": r[13] or "",
+             # §737: what `category_pair` and `summary` would each read,
+             # in the same row, so a shelf of these needs no read per row.
+             # Words as stored, resolved by the reader (`_episode_category`).
+             "category": r[15] or "", "category_node": r[16] or "",
+             "summary": content_filter.scrub(r[17] or "")}
             for r in rows
         ]
+
+    def mark_explicit(self, batch: int = 200) -> int:
+        """Judge the E of every kept row not yet judged by this swearing list
+        (§737): written before `explicit_mark`, or under an older list. In
+        batches, from boot, off any listener's time; only that column is
+        written. How many rows it marked. Never raises."""
+        done, seen = 0, set()
+        marks = (explicit_mark(True), explicit_mark(False))
+        try:
+            while True:
+                rows = self._conn().execute(
+                    "SELECT key, sentences FROM scripts"
+                    " WHERE explicit_mark NOT IN (?, ?) AND expires >= ?"
+                    " LIMIT ?", (*marks, time.time(), max(1, int(batch)))).fetchall()
+                # A batch it has already marked means the marks are not
+                # landing: stop rather than read the same rows for ever.
+                if not rows or all(r[0] in seen for r in rows):
+                    return done
+                for key, sentences in rows:
+                    seen.add(key)
+                    self._conn().execute(
+                        "UPDATE scripts SET explicit_mark = ? WHERE key = ?",
+                        (explicit_mark(_explicit_json(sentences)), key))
+                done += len(rows)
+        except Exception:
+            log.exception("could not mark the kept scripts' Es")
+            return done
 
     def authored_by(self, authors, since: float = 0.0,
                     limit: int = 200) -> list[dict]:
