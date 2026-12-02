@@ -44696,3 +44696,65 @@ itself refused (no name, a short handle) held Continue for a second and a
 half. Checked in Chromium: Log In lands in the app, a playlist link stays on
 the playlist (it did not before the fix), one move per double tap, the
 address loses `?invite=`; both smoke runs pass.
+
+## 736. iOS build 15: the two doors on the iPhone, and the audit of Main since build 14 (2026-12-02)
+
+**Asked.** The owner, after merging #376: "I want to build the new iOS
+version now. Please include all of these changes, and take into account all
+of the changes since the iOS build. Run a full audit to make sure there are
+no gaps between the code and the build."
+
+**Since build 14** (#370): #369 (CI only, §729), #371 (admin, §730), #372
+(the 12.01 packet, §731), #373 and #374 (the website, §732-§733), #375 (the
+12.1.26 packet, §734) and #376 (the two doors, §735).
+
+**The audit** - two readers, each told to open the Swift and not to trust a
+log entry's claim (#371-#372; #373-#375), and the two doors, which had no
+Swift at all:
+
+| Change | On the iPhone |
+|---|---|
+| #369, #371, #373, #374 | Nothing: CI, admin, website |
+| #372 (§731) | Already, in its own PR: no "ready", the chat swipe, the stars that stay and unfollow, the two searches. **Missing, built:** the Undo line ("Following X · Undo") hidden under the search sheet; a search re-lighting a star turned off inside its Undo; a swipe starting on the message box; the web's offline line ("Could not search right now.") |
+| #375 (§734) | Already: Friends per letter, the league, Pick up by episode, "Fri close", the chevron picture, the private listen. **Missing, built:** played tiles were one set for the app's life - another account on the phone inherited it, nothing expired, and a cold start forgot it; now per account, 20 hours each, kept across launches, cleared at sign-out (the web's `fam.heardTiles`). The star 26 pt, as the web's |
+| #376 (§735) | **Missing, built:** the two doors - below |
+
+**The two doors on the iPhone** (`Views/Door.swift`). Signed out,
+`FrontDoorView`'s welcome is the door: the promise, or an invite's inviter
+(`/api/invite/<code>`); Get Started walks pick topics and free ears, then
+the account - email, password, phone (optional, with its code), the Terms
+ticked, or Log in - by `/api/auth/signup` with `phone` and the invite's
+`referral_code`. Signed in, the first run's identity step is "Who are
+you?" with no Skip once let in (the owner, 12.2; the waitlist's profile
+keeps it), then `DoorSignedIn`: an invite's or a member's topics and free
+ears (a fresh download's were done before the account), then the arrival
+(topics - an account's own kept, plus these - `intro_done`, the first
+playlist, `moments` for the daily reminder, then DailyFAM). While the
+waitlist runs, Get Started and an invite are the waitlist's join, the
+invite as its referral. **Invite links open the app:** the AASA now lists
+`/app` with an `invite` query. **The Friends page's invite** asks
+`/api/invite` (the referral link or `/app?invite=`), falling back to the
+waitlist's answer on an older server.
+
+**Differs from the web on purpose.** No alerts step: the iPhone has no
+notifications yet ("Notifications on iPhone come in a later version."), and
+the web asks only where it can tell, so it would be a step with nothing
+behind it; the free ears still set the reminder's time for a browser. A
+pick springs into the tray rather than arcing; the opening is the app's own
+FAM intro (§201). The old first-run `InterestsView(.firstRun)` is no longer
+reached (its Settings mode is the editor).
+
+**The build.** `CURRENT_PROJECT_VERSION` 15. **The contract is recut**
+(`tools/cut_release.py --platform ios --version 1.0.0 --build 15 --force`):
+the app now names `/api/teams/search`, `/api/markets/search` and
+`/api/follow/remove` (§731's, in build 14's code after its cut),
+`/api/follow/popular`, `/api/invite` and `/api/invite/<code>`; nothing was
+removed. **Build 14 on phones** (`old-clients`): nothing it decodes was
+removed; it keeps the old welcome, sign-up and interests, which the server
+still answers.
+
+Tests: `tests/test_build15_ios.py`; §700's and §734's tests follow the moved
+first run and the heard tiles; the AASA test names `/app`.
+
+**Not verified here:** nothing has run on a phone; the Swift was compiled
+only by the iOS build on CI.
