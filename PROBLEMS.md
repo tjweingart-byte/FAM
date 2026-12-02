@@ -44298,3 +44298,401 @@ real episode playing through the sheet (no kept episodes or voice here);
 which kept episodes the three default titles find in production (a title
 that does not match exactly is left out - a share link in the setting is the
 sure way); Safari and a real phone.
+
+## 733. The website showed one episode, not three (2026-12-02)
+
+The owner's screenshot of the live site: one tile, Thanksgiving, in the
+first column of the row of three. Production's `/api/waitlist/episodes`
+returned just that one, so the other two entries in `WEBSITE_EPISODES`
+(the NBA's West vs East, Asteroid Pallas) were left out as "nothing kept".
+§732 named the risk: a title was looked for only among the newest 5,000
+cache rows (`recent(limit=5000)`), and only when it matched exactly.
+Production writes thousands of rows a week (editions, tiles, prefetch), so
+an episode a few days old can fall past the newest 5,000. And a title the
+owner typed from the app can differ by a word from the stored title or
+question.
+
+**Fixed.** `_website_candidates` asks the whole cache by the entry's
+rarest words (`website_episodes.search_words`, then
+`ScriptCache.titled_like` on both backends: title or question holds every
+word, case aside, never archived or private rows). If that finds nothing,
+it asks for each word alone. `website_episodes.best` takes an exact match
+first; with none, it takes the closest at `CLOSE` (0.75 of words in common)
+or above, so a near-miss title is still the episode, and a merely similar
+one (another asteroid) is not. Everything else is as §732 left it: only
+episodes with kept audio, shared once under `website`, the same link after.
+
+**Not verified:** which rows production holds. Production logs
+`website episodes: nothing kept is ...` for a title still missing, and the
+cause is then the audio, not the lookup: the episode's audio is not kept
+(not played since it was written, or past its week). A share link in
+`WEBSITE_EPISODES` remains the sure way.
+
+## 734. The 12.1.26 implementations packet: Friends search per letter, the league on a game card, Pick up that carries on, heard tiles off the rails, doubled captions, major leagues only, stocks first and always, the chevron, a private listen, "What Is FAM", and no new rails (2026-12-02)
+
+The owner sent a nine-page PDF of iPhone and website screenshots with
+fourteen notes. Taken one at a time.
+
+1. **"When I search new friends, I want the name to show up immediately ...
+   I don't want friends and following to be displayed when I search ... The
+   names being shown should update with each letter."** The search waited
+   for two letters and 260 ms, and under two letters drew the tabs and the
+   lists. Now from the first letter only matches show, with no tabs: first
+   the people the page already holds (friends, following, followers,
+   suggested; a handle that starts with the letters or a name with a word
+   that does), drawn on the keystroke with no request, then from two
+   letters the directory's matches (90 ms after the last letter) added
+   under them; an answer for a term no longer in the box is dropped.
+   `find_people` still refuses one letter (a directory dump). Web
+   (`searchPeople`, `drawPeopleSearch`) and iOS (`FriendsView.lookUp`,
+   `heldMatches`).
+2. **Game cards: "There's no point in having it say 'later today'. Move
+   'NCAAB' to the top right ... a little thinner vertically."** A game card
+   carries `league` (`topics.score_cards`, `_later_today`), drawn in its top
+   right beside Live (`.sc-lg`, `ScoreCardFace.league`); games to come say
+   no `why`. The card is 68 tall at least (was 86), its foot 32 (was 40).
+3. **Pick up "doesn't let you continue the episode ... It simply creates a
+   new episode."** A progress row now keeps `episode` (the id the player
+   already sent, §309, newly stored), else the latest `history` row's for
+   the same question, length and context. The card replays that episode by
+   id at its position (`episode`, `askIfGone` on the web; `episodeID` on
+   iOS); gone from the cache, the listener is asked rather than handed a
+   new one, as every replay by id does.
+4. **"This Week's Biggest Storylines in Sports ... Very very bad headline,
+   title, and description. ... This was just talking about the 49ers."**
+   The card is a Start here question (`startup.STARTUP_TOPICS`), which is
+   renamed to its episode's own `<<TITLE:>>` once written (§161, §174) - but
+   only when written *at the page's length*. The write-ahead writes at the
+   browse length; a page asked at another length found nothing and drew the
+   question's stand-in. `_startup_written_at` now borrows the title from
+   whichever length is current (browse first). The writer's instructions
+   already say "the subject by name"; they are unchanged. The website's
+   dressed card of that title is also left out (`SKIP_TILES`).
+5. **"After I listen to an episode, I don't want it to still be displayed
+   when I reopen the app."** The server already leaves a heard tile out
+   (`topics.repeats`); the page on screen was the one drawn before - the web
+   never re-read the rails on coming back, and an offline open drew the
+   remembered page. Now a played tile is kept off every rail on the device
+   (two days, web `heardTilesNow`; iOS `heardTileIDs` for the session), and
+   coming back after a minute away re-reads the rails (web
+   `visibilitychange`, iOS `cameToFront`).
+6. **"Captions appeared double along with long latency pauses mid
+   episode."** The doubled lines alternate (A, A, B, B): two speakers
+   publishing into one key's live track - a player that reconnected (§685)
+   asks the same episode again while the first stream is still voicing.
+   `live_captions.open_track` now returns which opening it is; `publish` and
+   `close` take it as `owner`, and a speaker whose track was opened again
+   adds nothing. **The pauses are not fixed**: they are what broke the
+   stream; voice speed on the worker is the open question (no logs of that
+   episode were available here).
+7. **"Get the random college basketball games out of here ... only the four
+   major US sport leagues (NHL, MLB, NBA, NFL), major soccer leagues (EPL,
+   La Liga, Champions league), and major College sports leagues for football
+   and basketball (SEC, Big 10, Big 12, ACC) unless it is a team someone has
+   deliberately favorited. Also add a search button to the right of markets
+   and sports ..."** `topics.major_game` decides every game the rail offers
+   to anybody (popular live and to come): those seven leagues, or a college
+   game with a side in `power_conferences` (the 2026-27 memberships, matched
+   on school *and* nickname, so "Bruins" alone is nobody). `LATER_LEAGUES`
+   adds EPL, La Liga and UCL; `_league_of` reads tags and category as whole
+   words ("wnba" is not the NBA, the Indian Premier League is cricket).
+   A followed team's game is theirs whatever its league. The searches
+   beside both headings were built in §731 (the screenshot predates them);
+   the team search now also offers the 68 power-conference teams, and a
+   starred one is the listener's own (`followed_teams`, `_followable_teams`).
+   **Soccer clubs still cannot be starred**: the tree seeds none.
+8. **"I want all the stocks I follow to appear first in the rail."** A
+   company followed from a popular card (or whose ticker the watcher has not
+   resolved yet) was a sweep card carrying `following`, left in place.
+   Both rails now sort what they follow first (stable).
+9. **"Change the loading thumbnail to look like the double Chevron."**
+   `seedThumbSVG` and iOS `SeedThumb` draw FAM's double chevron for every
+   facet; the per-facet line drawings are no longer drawn.
+10. **"I want the stocks to display on dailyFAM and myFAM at all times."**
+    A followed price disappeared whenever the sweep was past
+    `usable_sweep`'s window - every evening and weekend the market is shut.
+    `live_sources.shown_quote` keeps the last swept price on the card up to
+    four days from its trade time, said as a close with its day ("Fri
+    close", `closed_at`), never as live and never as evidence
+    (`rule:live-facts`' note). After a restart the sweep's memory is empty
+    until its next pass (two hours at most); not persisted here.
+11. **"Press and hold on an episode that a friend sent you ... 'listen as a
+    private search'."** iOS: the card's context menu (where Report already
+    was) gains it, playing with `isPrivate`. Web: half a second's hold on a
+    friend's episode card opens a sheet with it and Report. Played as a
+    Private search plays: no play kept, shown to nobody.
+12. **"I want the one episode displayed to be 'What is FAM' ... replace the
+    thanksgiving one."** A researched "what is FAM" would be about something
+    else: the web knows little of FAM. `house_episodes.py` holds a script
+    written here from the Doctrine (fifteen sentences, about a minute and a
+    half), put at boot into the cache under the key its question's tap finds
+    (origin `startup`, so the idle worker voices it, §610). No model call.
+    `website_episodes.DEFAULT` opens with "What Is FAM". **It reaches the
+    website only once its audio is kept** - voiced by the idle worker, or by
+    playing "what is FAM" once in the app.
+13. **"Update the website demo with all the new updates."** The homepage's
+    pictures retaken (`tools/landing_shots.py`): DailyFAM now with the
+    stocks strip, and Explore - until now the owner's old screenshot - from
+    the app, with the Sports and Markets rails. The preview holds no
+    prices or scores, so the camera is dressed with the owner's own
+    screenshot figures (NVDA, META, AMZN, GOOGL) and two sample games
+    (`CAMERA_LIVE`) - on the website pictures only. The dressed tile
+    pictures had READY painted on them (§731 took the word off the app):
+    painted out (`tools/landing/tiles/`).
+14. **"I do not like it adding more rails like this ... Do not add new
+    rails at all ever."** §713's "More X" rows are off whatever a client
+    asks (`topics.SUBJECT_SHELVES`), and neither client asks
+    (`rule:mfy-topics`' note, CLAUDE.md's line).
+
+**Then: "Double check all changes made in this branch; a full audit".**
+Read the whole diff from `Main`, and ran what could be run. Fixed:
+- **Every test that starts the app failed** (52 errors in the first run):
+  `_put_house_episodes` was written between `lifespan` and its
+  `@asynccontextmanager`, so the decorator wrapped it instead. Moved.
+- The web's played-tile list was the browser's, not the account's: a
+  second account on the same browser would have had tiles hidden. It is
+  kept per account now, and for 20 hours, not two days - under the
+  server's `REMAKE_AFTER` (a day), after which a remade "Start here"
+  question rightly comes back as a new episode and the device must not
+  hide it.
+- A held episode card had no guard against the phone's own long-press
+  callout and text selection, which would have taken the hold
+  (`[data-hold-ep]`).
+- iOS Friends search said "No one by that name" for an instant before the
+  directory answered whenever nothing held matched (`asking`).
+- `house_episodes`' docstring said "no model call": with
+  `CACHE_SEMANTIC_KEY=1` (off by default) naming the key is one small call,
+  the same a tap makes. Said so.
+- §720's iOS test pinned the price card's fields; `closed_at` added.
+Checked and left:
+- Following a power-conference team end to end through the server: search
+  finds "Texas A&M Aggies" (SEC), the star follows it, the search then
+  shows it followed, the star again unfollows.
+- A private listen reaches the server as `private=1` on both clients, the
+  same flag Private search sends; a replay by id records no play under it.
+- iOS already sent the episode id with every position (§309); only the
+  web's was being dropped by the store.
+- **Captions, one edge:** if two listeners' first plays of the same
+  uncached episode ran at once, the second opening now owns the track, so
+  the first sees captions restart rather than doubled. Both were wrong; the
+  reconnect case the owner hit is the one fixed.
+- The website's Explore and DailyFAM pictures show `CAMERA_LIVE`'s games
+  and prices: the stock figures are the owner's own screenshot's; the two
+  games were invented for the picture (Eagles-Cowboys, Duke-Kansas).
+
+**Then, the owner: "Use real games instead of invented ones on the website.
+The website should have the three episodes we already selected, and we will
+choose them manually when we want to change them. For now, keep it as the
+three selected, with one of them explaining what FAM is."**
+- *The games.* This week's results were looked for on the web and the
+  sources disagreed (dates, scores, home sides), so none was used. The
+  picture showed two real finals beyond doubt (2025 NBA Finals Game 7, 2024
+  World Series Game 5), typed in - replaced below by BALLDONTLIE's own.
+- *The episodes.* Already so: `website_episodes.DEFAULT` is "What Is FAM",
+  the NBA's West vs East, and "Asteroid Pallas Turns Around in December",
+  chosen by hand there or in `WEBSITE_EPISODES`; nothing picks them
+  automatically. An entry with no kept audio is still left off the page
+  until it has some (§732) - so "What Is FAM" appears once voiced.
+- `WEBSITE_EPISODES`, if it is set on the service, overrides the new
+  default: "What Is FAM" shows only where it is unset or names it.
+- Whether a searchFAM tap on "what is FAM" lands on the house episode's key
+  (EI and autocorrect run before the key) is unverified; the idle worker's
+  voicing does not depend on it.
+
+**Then, the owner: "All information on the sports tiles should be from data
+received from balldontlie (scores, gametimes, finals)", and straight after:
+"Not all sports information ... For the scores shown on the scores rail, the
+scores and gametime information come from BALLDONTLIE, everything else can
+still be used in other sports episodes."** So: the score cards only - the
+Sports rail and DailyFAM's teams strip. Episodes, stories and their research
+are untouched.
+- Scores, clocks, finals and start times were already BALLDONTLIE's alone:
+  its sweep is the only writer of a game's `live_line`, and a card is read
+  back off it. Two gaps closed (`topics.game_card`): a held story naming a
+  followed team with no BALLDONTLIE line (a news story) was drawn on the
+  strip as a title-only tile - it is no card now and is left off the strip
+  and the rail; and a card's sides for a game to come were read from the
+  tile's title, which the composer may have rewritten - they come from the
+  sweep's own "Home vs Away" (`Topic.subject`, not serialised).
+- The website's picture: the two hand-typed finals are gone.
+  `tools/landing_shots.py` now runs BALLDONTLIE's own sweep and draws its
+  cards through `game_card`; without `BALLDONTLIE_API_KEY` (as here) the
+  Sports rail is drawn empty, as the app draws one - never a typed game.
+  **To put real games on it, run the tool where the key is set.**
+
+**Then, before the PR: the important tests first, and the smoke runs.**
+Three things the targeted runs had missed, all fixed: §288's test read
+`playSharedEpisode(i)` by its old signature; a comment in `build_feed` said
+"client", which the cold-start guard reads as a network call; and the
+website's Explore picture changed height (1696 -> 1688) and layout, so its
+`HOME_SCREENS` entry now declares 1688 and its six callouts point at the
+Sports and Markets rails, the chips and Add to playlist on the new picture.
+**Retaking it with games on the Sports rail (a BALLDONTLIE key) moves
+everything below the rail down: move the callouts with it.** The three
+smoke runs pass (fixture preview, live preview, landing's 15 behaviours);
+here they needed `PLAYWRIGHT_CHROMIUM=/opt/pw-browsers/chromium`, as the
+Playwright installed for this session is newer than this machine's browser.
+
+**Tests.** `tests/test_implementations_734.py` (22); §726's, §696's,
+§720's and the iOS contract's fixtures given a BALLDONTLIE line and league
+where they had none; §731's, §713's, §716's,
+§720's, §732's and the iOS contract's updated where they pinned "Later
+today", the six leagues, the rows, the card's height, the price's fields or
+Thanksgiving.
+
+**Not verified.** No real BALLDONTLIE, Tiingo or GNews data was read.
+BALLDONTLIE's spelling of college names against `power_conferences` is
+unseen beyond its "school nickname" shape. The iOS code was written without
+a compiler. The long-press on the web was not tried on a phone. "What Is
+FAM" has not been heard in the voice.
+
+## 735. Two doors: the Round 2 onboarding, flows 01 and 06, in the app (2026-12-02)
+
+**The owner's ask.** "Changes to the onboarding within the app. Take your time
+and do it right", with the Round 2 deck (six flows; its recommendation: "Two
+doors: 01 for fresh downloads, 06 for invites") and its motion spec
+(`ONBOARDING_MOTION_SPEC.md`: flows 01 and 06, screen by screen, G1-G10).
+Built as the deck draws them, in `static/index.html` (`Onboarding`,
+`#screen-ob`), with the server they needed.
+
+**The flows.** *01, a fresh download:* the opening (S1: the wordmark, its
+chevron drawn, "Serving you curiosity", then the wordmark flies to the
+promise's corner), the promise (S2: Get Started, I Have an Invite, and a Log
+In top right), Pick what you care about (S3), When do you have a free ear?
+(S4), Wake up briefed (S5), Create your account and Who are you? (in the
+deck's S6, see the owner's 12.2 change below), then dailyFAM (S7).
+*06, an invite link* (`/app?invite=<code>`, or the code typed in S2's sheet):
+the inviter (S1: face, a copper ring drawn round it, INVITED YOU, their
+topics), Join <name> on FAM (the account), Who are you?, their topics
+already picked and flying into the tray, free ears, alerts, dailyFAM. *An account that exists
+but never finished the first run* (let in off the waitlist; a Log In on a
+new device) gets the same steps from topics on - "member" in the code. One
+shell: the header (back, step bars, Skip) and the dock (tray, button, link)
+never move; only the stage pushes. Every timing is the spec's, on its
+tokens; `--dur-line`, `--dur-line-stagger` and `--dur-notif-cycle` are the
+three new ones.
+
+**What the server learnt.**
+- *The account is the app's own sign-up* (the owner, 12.2, below): email,
+  a password, a phone if they like, the Terms ticked, by the same
+  `/api/auth/signup` and `/api/auth/login` as before; an invite's code rides
+  on it as `referral_code`.
+- *The moments* (`push_prefs.moments`, `push.clean_moments`): the free ears
+  picked, and **the daily reminder goes at the first of them** - still one a
+  day (rule `mix-listen-time`), never one per moment. Saved with the account
+  (`/api/push/prefs`); iOS's `PushPrefs` decodes them.
+- *The invite door* (`/api/invite` - this member's link, `/app?invite=` or,
+  while the waitlist runs, the referral link - and `/api/invite/<code>`):
+  name, handle, face and the topics their own profile shows, **none while
+  they are in private mode** (rule `private-mode`). Joining by it sets
+  `referred_by` and makes the two friends, as the waitlist's referral does
+  (`_invite_after_signup`, for an account not on the line).
+- *Popular on FAM* (`/api/follow/popular`): topics followed by three or more
+  accounts. The deck's "Popular right now" was a list nobody follows; with
+  fewer than three it is not drawn, and "Start with" (each heading's first
+  subject) is.
+
+**Where the deck met a rule, and what was done.**
+- *The waitlist* (rule `waitlist-gate`): while `WAITLIST=1`, Get Started and
+  an invite still go to `/waitlist` (and `?referralCode=`), as Sign Up did;
+  somebody let in signs in and gets the member steps. With the gate off
+  (launch day) the whole of flow 01 and 06 runs in the app and the account is
+  made at the number. The old front door (`#screen-welcome`, the samples) is
+  no longer where anybody lands; its markup is left for the owner to decide
+  on (the deck has no samples).
+- *No fabricated people* (rule `no-dead-controls`): S2's faces are initials,
+  and its pill says "Listening together", not "3 friends listening". The
+  lock screen shows only kinds FAM sends - the daily reminder titled by the
+  first pick, and a big story on a pick - never "Sarah vibed a story"
+  (nothing tells a phone about a vibe; 06-S5 is "Know when your FAM is
+  ready", not "Know when Sarah shares"). Apple and Google are not drawn on
+  the web: they are the iPhone app's.
+- *Terms* (rule `app-review-safety`): the account step's agreement is a box
+  ticked, not the deck's sentence.
+- *Reduced motion*: the spec's own rule - every move a 150 ms crossfade, the
+  loop on its first frame - where the app's is everything off (rule
+  `motion`); the door keeps the spec's.
+- *The opening's hold*: at least 900 ms from launch, as the spec says, and a
+  tap goes straight on; the screen under it is drawn first.
+- *A follow card* ("Sarah started following you", which an invite now
+  always raises) waits until they are through the door.
+
+**Checked.** Chromium on the fixture and live previews: both flows walked
+end to end, every step photographed against the deck; no page errors, with
+motion and with reduced motion (every move 150 ms, the loop never starts).
+Measured: a push 340 ms and back 260 ms; the header and dock still to the
+half pixel through a push; a double tap advances once; the notification
+loop cycles every 2.6 s and is gone the moment its page leaves; the keyboard
+focus waits for the push. `tools/smoke_preview.py` walks flow 01 now (both
+builds, all checks pass). The admin walkthrough (§722) has the door's steps:
+App front door, From an invite, Create your account, Who are you?, Pick what
+you care about, When do you have a free ear?, Wake up briefed, Into
+dailyFAM. Tests: `tests/test_onboarding_735.py`, and the walkthrough, push
+and iOS contract tests moved with it.
+
+**Not verified:** Safari and a real iPhone, where a programmatic
+focus may not raise the keyboard; the iPhone app, which still has its own
+sign-up and follow screens - the native door is the next piece, on these
+same endpoints; how the arrival's tile flight looks on a dailyFAM whose
+Made for you row is slow to load (it is skipped past 1.2 s, never waited
+for).
+
+**Found on review, fixed:** somebody who logged in to an existing account in
+the middle of flow 01 would have had their followed topics replaced by the
+new picks (they are now theirs plus these).
+
+**The owner's change, the same day (12.2):** "The account setup should be
+similar to before where they should have to put in their email and account
+information, that step is important to have a full profile for a user." So
+the deck's texted code is gone - its endpoints (`/api/auth/phone/*`), the
+`phone_codes` table and the number-and-code page were taken out rather than
+left unused, since a route that sends paid texts with nothing calling it is
+cost and attack surface - and the account step is the app's own sign-up
+again, inside the door: email, password, phone (optional), the Terms. **Who
+are you?** follows it on both doors, with no Skip: not a copy but the very
+form Edit profile uses (`prepareIdentity`, split out of `openIdentity`), lent
+to the door's stage and handed back before its page is removed - the card
+that builds as they type now listens on the form, so it works in either
+place, and Return in a field presses the door's Continue. A member let in
+off the waitlist whose name, handle and place are set skips it, as §214's
+rule did. The steps are now five on each door (01: topics, free ears,
+alerts, account, profile; 06: account, profile, topics, free ears, alerts).
+**The branch double-checked (the owner, 12.2: "double check all changes made
+in this branch"):** a review of the whole branch against Main found nine
+things, all fixed. One person's picks, free ears and alert answer were kept
+for the next run on the same device (a log-out, then Get Started) and saved
+to the next account - every run now starts empty (`resetRun`). A double tap
+on the profile's Continue moved the door on twice (or opened the old topics
+screen); a second account tap could sign up twice; on a slow network the
+alerts step could vanish before `/api/push` answered (`begin` now waits for
+it). The Friends page's invite still shared the bare address with the
+waitlist off, so flow 06 was unreachable - `loadInviteLink` asks
+`/api/invite` now. The invite door showed general topics the inviter had
+hidden (it reads `public_interests` now, as `/api/person` does). "Popular
+on FAM" counted private-mode accounts and read every account's topics on
+every signed-out open: private mode is left out and the answer is kept ten
+minutes. And rule `interface-181` (sign-up rotates three samples) had no
+note saying the door dropped them; it has one now. The merge with Main also
+moved this section from §734 to §735 (Main's packet took §734).
+
+**Double-checked again before the PR (the owner, 12.2), by an independent
+read of the whole branch; nine more, all fixed.** Log In from the door came
+back to the door signed in (`openAuth` kept the door as a gate to return to;
+it is the front door now). The invite door and "Popular on FAM" could show
+a topic somebody typed - a person's name, a private thing - to strangers:
+both now show only subjects FAM offers (`_known_subject`: a catalogue id by
+its label, a follow-tree subject), and the popular list showed catalogue ids
+("movies-tv") rather than names. A signed-out shared-playlist link
+(`?mix=`) was covered by the door when the opening ended; a screen opened
+during the opening is now left in place. A member's run whose
+`/api/preferences` read failed would have saved an empty topic list over
+theirs; it now says nothing about topics unless it read them. Somebody let
+in off the waitlist who logged in at the account step with no password yet
+lost the run after setting one; it carries on now. Skip and the dock's
+second link took a double tap as two moves; `?invite=` stayed in the address
+(a later log-out reopened the invite); the admin walkthrough carried an
+invite and a run's picks from one step to the next; and a profile the form
+itself refused (no name, a short handle) held Continue for a second and a
+half. Checked in Chromium: Log In lands in the app, a playlist link stays on
+the playlist (it did not before the fix), one move per double tap, the
+address loses `?invite=`; both smoke runs pass.

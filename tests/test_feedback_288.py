@@ -159,7 +159,8 @@ def test_a_share_names_the_kept_episode_and_never_another_question(client):
 
 
 def test_listen_replays_the_sent_episode_and_asks_again_only_if_it_is_gone():
-    body = INDEX.split("function playSharedEpisode(i){", 1)[1].split("\n  }", 1)[0]
+    # A second argument since §734 ("Listen as a private search").
+    body = INDEX.split("function playSharedEpisode(i, privately){", 1)[1].split("\n  }", 1)[0]
     assert 'episode: m.episode || ""' in body and "askIfGone: !!m.episode" in body
     failed = INDEX.split("function onGenerationFailed(message, err){", 1)[1][:600]
     assert "err.status === 409" in failed and "gone.askIfGone" in failed

@@ -50,8 +50,10 @@ def test_a_card_says_related_to_or_the_fillers_words_after_because():
 def test_the_page_asks_for_the_followed_topics_rows_and_draws_them_as_the_web():
     api = _swift("API.swift")
     rails = _func(api, "func railsData()", 700)
-    assert 'URLQueryItem(name: "shelves", value: "1")' in rails
-    assert "/api/myfam?shelves=1" in HTML
+    # Neither client asks for the rows since §734 ("Do not add new rails at
+    # all ever"); an older server's row still draws as the web draws it.
+    assert 'name: "shelves"' not in rails
+    assert "shelves=1" not in HTML
     assert "let shelf: Bool?" in api
     daily = _swift("Views/DailyView.swift")
     # Empty: not a row (§716). Its own row: no View more behind it.

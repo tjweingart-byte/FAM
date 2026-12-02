@@ -401,6 +401,7 @@ struct ChatScreen: View {
                              goDeeper: { goDeeper(line.row.message) },
                              save: { save(line.row.message) },
                              report: { reportMessage(line.row.message) },
+                             listenPrivately: { listenPrivately(line.row.message) },
                              retry: { chat.retry(line.row.id) })
                     // Round three (§643 `chat-bubbles` A): the column
                     // slides up by the new message's height and the bubble
@@ -478,13 +479,19 @@ struct ChatScreen: View {
     // MARK: - Card actions
 
     /// Listen: the sender's exact episode (§288), else the question.
-    private func listen(_ m: ChatMessage) {
+    private func listen(_ m: ChatMessage) { listen(m, privately: false) }
+
+    /// Held down: "Listen as a private search" (12.1.26 packet).
+    private func listenPrivately(_ m: ChatMessage) { listen(m, privately: true) }
+
+    private func listen(_ m: ChatMessage, privately: Bool) {
         guard let q = m.query, !q.isEmpty else { return }
         let minutes = m.minutes ?? FAMAPI.browseMinutes
         let title = m.title ?? ""
         let episode = m.episode ?? ""
         let app = model
-        social.closeCover { app.playShared(query: q, minutes: minutes, title: title, episode: episode) }
+        social.closeCover { app.playShared(query: q, minutes: minutes, title: title, episode: episode,
+                                           privately: privately) }
     }
 
     private func goDeeper(_ m: ChatMessage) {
@@ -852,6 +859,9 @@ struct ChatLineView: View {
     let goDeeper: () -> Void
     let save: () -> Void
     let report: () -> Void
+    /// Held down on a friend's episode: "Listen as a private search"
+    /// (12.1.26 packet).
+    var listenPrivately: () -> Void = {}
     /// "Not sent · Tap to retry", or the faded bubble itself (§644).
     var retry: () -> Void = {}
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -1001,6 +1011,13 @@ struct ChatLineView: View {
     @ViewBuilder private func reportable<Inner: View>(_ inner: Inner) -> some View {
         if !mine && m.id > 0 {
             inner.contextMenu {
+                // A friend's episode, held down (12.1.26 packet): heard as
+                // a Private search is - no play kept, shown to nobody.
+                if m.kind == "episode", !(m.query ?? "").isEmpty {
+                    Button(action: listenPrivately) {
+                        Label("Listen as a private search", systemImage: "lock")
+                    }
+                }
                 if !text.isEmpty && text != FAMAPI.storyLike {
                     Button {
                         UIPasteboard.general.string = text

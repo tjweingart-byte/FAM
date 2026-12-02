@@ -1348,15 +1348,19 @@
           ["R", "Search", "Browse what other people have played", 354, 31],
           ["R", "Play all", "A whole row, back to back", 376, 497],
           ["R", "Save for later", "The bookmark on any card", 286, 546]] },
-    { name: "Explore", where: "Second tab: myFAM, under Explore", mark: [30.9, 92.7], crop: "0% 30%", shot: "explore", h: 1696,
-      head: "Today’s stories, by category",
-      alt: "myFAM’s Explore tab: starred category chips over today’s stories, each with a picture, a summary, play and Add to playlist",
-      c: [["L", "Explore", "Today’s stories, the trending ones first", 18, 129],
-          ["L", "Category chips", "A star marks the ones you follow", 17, 187],
-          ["L", "Play", "One tap starts the episode", 29, 401],
-          ["R", "More categories", "Swipe the chips for every one", 388, 187],
-          ["R", "Summary", "What the episode covers, before you play", 345, 340],
-          ["R", "Add to playlist", "Send a story’s topic to one of your playlists", 362, 401]] },
+    // Retaken from the app in §734 (the owner: "Update the website demo
+    // with all the new updates"): Sports and Markets above the chips. The
+    // callouts are placed on this picture; retaking it with games on the
+    // Sports rail (a BALLDONTLIE key) moves everything below it down.
+    { name: "Explore", where: "Second tab: myFAM, under Explore", mark: [30.9, 92.7], crop: "0% 30%", shot: "explore", h: 1688,
+      head: "Live scores, prices and today’s stories",
+      alt: "myFAM’s Explore tab: the Sports and Markets rails with followed stocks, then category chips over today’s stories, each with play and Add to playlist",
+      c: [["L", "Sports", "Your teams’ games and scores, live", 20, 128],
+          ["L", "Markets", "The stocks you follow first, then what’s moving", 20, 200],
+          ["L", "Category chips", "Today’s stories by category", 18, 397],
+          ["R", "Search", "Find any team or stock and follow it", 354, 128],
+          ["R", "Following", "A check on what you follow; tap again to stop", 179, 325],
+          ["R", "Add to playlist", "Send a story’s topic to one of your playlists", 284, 563]] },
     { name: "Playlists", where: "Second tab: myFAM, under Playlists", mark: [30.9, 92.7], crop: "0% 24%", shot: "mixes", h: 1696,
       head: "Your topics, played back to back in one tap",
       alt: "myFAM’s Playlists tab: three playlists, each with a cover and a play button",

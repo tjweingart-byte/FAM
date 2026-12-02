@@ -202,6 +202,10 @@
     --dur-switch:200ms;
     --dur-into-ring:380ms; --dur-ring-draw:400ms;
     --dur-undo-back:200ms;
+    /* The two doors (§735, the owner's Round 2 motion spec): a headline line
+       rises out of its own mask; the lock screen's notifications loop (a
+       loop, not a move - it stops when its page leaves). */
+    --dur-line:300ms; --dur-line-stagger:80ms; --dur-notif-cycle:2600ms;
     /* What a tile shows before its picture lands (pictures: B). No
        dominant colour is sent with a thumbnail yet, so it is one neutral
        colour from the palette (§640). */
@@ -289,6 +293,17 @@
     transition:opacity .35s ease;
   }
   .splash.hide{ opacity:0; pointer-events:none; }
+  /* 01-S1 (§735): the door's opening, dark with the copper glow. */
+  html.ob-boot .splash{ background:
+      radial-gradient(420px 320px at 85% 8%, rgba(224,181,99,0.13), transparent 65%), #2A2733;
+    --copper:#E0B563; --text-muted:#ABA3C4; }
+  html.ob-boot .splash .fam-logo{ color:#E0B563; font-size:46px; }
+  /* Under the wordmark without moving it: the §201 intro starts from the
+     splash's wordmark exactly where it is. */
+  .splash-tag{ position:absolute; left:0; right:0; top:calc(50% + 30px); text-align:center;
+    font-family:'Geist Mono', monospace; font-size:10.5px;
+    letter-spacing:.2em; text-transform:uppercase; color:var(--text-muted); }
+  .splash-tag[hidden]{ display:none; }
   /* The FAM intro, played every time the app opens and when signing in
      (or finishing sign-up) hands over to DailyFAM: the wordmark in the
      middle of the screen, the F and M fold into the A, the double chevron
@@ -3324,6 +3339,215 @@
   .entry-note{ font-size:11.5px; line-height:1.5; color:var(--text-faint);
     margin-top:16px; }
 
+  /* ============ THE TWO DOORS (§735) ============
+     Dark in either theme, as the deck draws it (#2A2733 with a copper glow);
+     the palette is dark's, redeclared here as `.story` keeps its gold. */
+  .ob, .ob-sheet-wrap{
+    --bg:#2A2733; --surface:#38334A; --surface-2:#423C56; --copper:#E0B563; --gold:#E0B563;
+    --coral:#E2694F; --sage:#8FAE9A; --text:#F4EFE4; --text-muted:#ABA3C4; --text-faint:#8A83A0;
+    --border:rgba(244,239,228,0.10); --border-strong:rgba(244,239,228,0.20);
+    --fg-rgb:244,239,228; --bg-rgb:42,39,51; color-scheme:dark; color:var(--text);
+  }
+  .ob{ background:
+      radial-gradient(420px 320px at 85% 8%, rgba(224,181,99,0.13), transparent 65%),
+      radial-gradient(360px 300px at 0% 70%, rgba(224,181,99,0.06), transparent 60%), #2A2733;
+    position:relative; overflow:hidden; }
+  .ob .screen-top{ background:transparent; }
+  .ob-head{ flex:none; display:grid; grid-template-columns:44px 1fr 44px; align-items:center;
+    padding:6px 10px 4px; min-height:48px; }
+  .ob-head[hidden]{ display:none; }
+  .ob-back, .ob-skip{ background:none; border:0; color:var(--text-muted); cursor:pointer;
+    min-height:44px; min-width:44px; display:flex; align-items:center; justify-content:center;
+    font:600 12.5px 'Geist', sans-serif; padding:0; }
+  .ob-back[hidden], .ob-skip[hidden]{ visibility:hidden; display:flex; pointer-events:none; }
+  .ob-progress{ display:flex; flex-direction:column; align-items:center; gap:6px; }
+  .ob-bars{ display:flex; gap:5px; }
+  .ob-bar{ width:26px; height:3px; border-radius:2px; background:var(--border-strong); overflow:hidden; }
+  .ob-bar b{ display:block; height:100%; background:var(--copper); transform-origin:left center;
+    transform:scaleX(0); }
+  .ob-bar.on b{ transform:none; }
+  .ob-stepword{ font-family:'Geist Mono', monospace; font-size:9px; letter-spacing:.16em;
+    text-transform:uppercase; color:var(--text-faint); min-height:11px; }
+  .ob-stage{ flex:1; min-height:0; position:relative; overflow:hidden; }
+  .ob-page{ position:absolute; inset:0; overflow-y:auto; overflow-x:hidden; padding:6px 22px 18px;
+    display:flex; flex-direction:column; -webkit-overflow-scrolling:touch; }
+  .ob-page > *{ flex-shrink:0; }
+  .ob-page.leaving{ pointer-events:none; }
+  .ob-dock{ flex:none; padding:8px 22px calc(12px + env(safe-area-inset-bottom)); position:relative; }
+  .ob-primary{ position:relative; overflow:hidden; transition:opacity var(--dur-colour) ease; }
+  .ob-primary[aria-disabled="true"]{ opacity:.4; }
+  .ob-lbl{ display:inline-flex; align-items:center; gap:.3em; white-space:nowrap; }
+  .ob-lbl-old{ position:absolute; left:0; right:0; top:50%; transform:translateY(-50%);
+    display:flex; justify-content:center; pointer-events:none; }
+  .ob-n{ display:inline-block; position:relative; overflow:hidden; vertical-align:bottom;
+    font-variant-numeric:tabular-nums; }
+  .ob-secondary{ min-height:44px; display:flex; align-items:center; justify-content:center;
+    padding:6px 0 0; text-transform:none; letter-spacing:0; font-family:'Geist', sans-serif;
+    font-size:13px; font-weight:600; color:var(--text); }
+  .ob-secondary[hidden]{ display:none; }
+  /* The tray (G7): the icons picked, a slot each; the next empty one is a
+     dashed outline. */
+  .ob-tray{ display:flex; gap:8px; padding:2px 0 10px; overflow-x:auto; scrollbar-width:none; }
+  .ob-tray::-webkit-scrollbar{ display:none; }
+  .ob-tray[hidden]{ display:none; }
+  .ob-slot{ flex:none; width:34px; height:34px; border-radius:10px; display:flex; align-items:center;
+    justify-content:center; border:1.5px dashed transparent; }
+  .ob-slot.empty{ border-color:var(--border-strong); }
+  .ob-slot.filled{ background:var(--surface); border:1px solid var(--border); color:var(--copper); }
+  .ob-slot svg, .ob-ico svg{ width:18px; height:18px; }
+  .ob-ghost{ position:absolute; z-index:495; pointer-events:none; margin:0; }
+  /* Headlines (G5): each line in its own mask. */
+  .ob-h{ font-family:'Bricolage Grotesque', sans-serif; font-weight:700; font-size:27px;
+    line-height:1.08; letter-spacing:-0.01em; color:var(--text); margin:8px 0 10px; }
+  .ob-h.big{ font-size:34px; }
+  .ob-line{ display:block; overflow:hidden; padding-bottom:.06em; }
+  .ob-line > span{ display:block; }
+  .ob-cu{ color:var(--copper); }
+  .ob-sub{ font-size:13px; line-height:1.5; color:var(--text-muted); margin:0 0 16px; }
+  .ob-logo{ font-size:26px; text-align:left; padding:4px 0 0; color:var(--copper); }
+  .ob-logo-c{ text-align:center; }
+  .ob-login{ position:absolute; top:8px; right:14px; z-index:2; background:none; border:0;
+    color:var(--text-muted); font:600 12.5px 'Geist', sans-serif; min-height:44px; min-width:44px;
+    cursor:pointer; }
+  /* 01-S2: the promise. Initials only - an illustration of the idea, never
+     anybody's account (rule no-dead-controls: no fabricated people). */
+  .ob-faces{ position:relative; height:190px; margin:18px 0 6px; }
+  .ob-face{ position:absolute; border-radius:50%; display:flex; align-items:center; justify-content:center;
+    font-family:'Bricolage Grotesque', sans-serif; font-weight:700; color:#18151F; }
+  .ob-pill{ position:absolute; display:inline-flex; align-items:center; gap:5px; padding:4px 9px;
+    border-radius:999px; background:#A87520; color:#F4EFE4; font-size:10.5px; font-weight:600; }
+  .ob-hero-end{ margin-top:auto; }
+  /* 06-S1: the inviter. */
+  .ob-inviter{ display:flex; flex-direction:column; align-items:center; margin:26px 0 8px; }
+  .ob-av{ position:relative; width:92px; height:92px; }
+  .ob-av-face{ position:absolute; inset:7px; border-radius:50%; overflow:hidden; background:#8FB3E8;
+    color:#18151F; display:flex; align-items:center; justify-content:center;
+    font:700 34px 'Bricolage Grotesque', sans-serif; }
+  .ob-av-face img{ width:100%; height:100%; object-fit:cover; display:block; }
+  .ob-av svg{ position:absolute; inset:0; width:100%; height:100%; transform:rotate(-90deg); }
+  .ob-av circle{ fill:none; stroke:var(--copper); stroke-width:2.5; stroke-dasharray:1; stroke-dashoffset:0; }
+  .ob-badge{ margin-top:-10px; position:relative; z-index:1; padding:3px 9px; border-radius:999px;
+    background:var(--copper); color:#18151F; font-family:'Geist Mono', monospace; font-size:8.5px;
+    font-weight:700; letter-spacing:.12em; }
+  .ob-center{ text-align:center; }
+  .ob-chips{ display:flex; flex-wrap:wrap; gap:7px; justify-content:center; margin:4px 0 0; }
+  .ob-chip{ padding:6px 11px; border-radius:999px; border:1px solid var(--border-strong);
+    font-size:11.5px; color:var(--text); }
+  /* The picker (01-S3, 06-S3). */
+  .ob-search{ display:flex; align-items:center; gap:8px; background:var(--surface); border-radius:12px;
+    padding:0 12px; border:1px solid var(--border); }
+  .ob-search input{ flex:1; min-width:0; height:42px; background:none; border:0; outline:none;
+    color:var(--text); font:14px 'Geist', sans-serif; }
+  .ob-search input::placeholder{ color:var(--text-faint); }
+  .ob-tabs{ position:relative; display:flex; gap:4px; overflow-x:auto; scrollbar-width:none;
+    margin:10px -22px 4px; padding:0 22px; border-bottom:1px solid var(--border); }
+  .ob-tabs::-webkit-scrollbar{ display:none; }
+  .ob-tab{ flex:none; background:none; border:0; color:var(--text-muted); cursor:pointer;
+    font:600 12.5px 'Geist', sans-serif; padding:10px 8px; min-height:40px; }
+  .ob-tab.on{ color:var(--text); }
+  .ob-underline{ position:absolute; left:0; bottom:-1px; height:2px; width:1px; background:var(--copper);
+    transform-origin:left center; pointer-events:none; }
+  .ob-sec{ display:flex; justify-content:space-between; align-items:center; margin:16px 0 4px;
+    font-family:'Geist Mono', monospace; font-size:9.5px; letter-spacing:.14em; text-transform:uppercase;
+    color:var(--text-faint); }
+  .ob-sec button{ background:none; border:0; color:var(--copper); cursor:pointer; min-height:32px;
+    font:600 11.5px 'Geist', sans-serif; letter-spacing:0; text-transform:none; }
+  .ob-row{ display:flex; align-items:center; gap:12px; width:100%; padding:9px 0; background:none; border:0;
+    border-bottom:1px solid var(--border); color:var(--text); cursor:pointer; text-align:left;
+    min-height:54px; font:inherit; }
+  .ob-ico{ flex:none; width:34px; height:34px; border-radius:10px; background:var(--surface);
+    color:var(--copper); display:flex; align-items:center; justify-content:center; }
+  .ob-row-t{ flex:1; min-width:0; display:flex; flex-direction:column; gap:1px; }
+  .ob-row-t small{ font-family:'Geist Mono', monospace; font-size:8.5px; letter-spacing:.14em;
+    text-transform:uppercase; color:var(--text-faint); }
+  .ob-row-t b{ font-size:14px; font-weight:600; overflow-wrap:anywhere; }
+  .ob-row-t em{ font-style:normal; font-size:11.5px; color:var(--copper); }
+  /* The check (G8): a ring with a + that fills copper and draws a tick. */
+  .ob-check{ flex:none; position:relative; width:26px; height:26px; border-radius:50%;
+    border:1.5px solid var(--border-strong); display:flex; align-items:center; justify-content:center;
+    transition:background-color var(--dur-colour) ease, border-color var(--dur-colour) ease; }
+  .ob-check .plus{ width:12px; height:12px; stroke:var(--text-muted); transition:opacity var(--dur-colour) ease; }
+  .ob-check .tick{ position:absolute; width:14px; height:14px; }
+  .ob-check .tick path{ fill:none; stroke:#18151F; stroke-width:3.2; stroke-linecap:round;
+    stroke-linejoin:round; stroke-dasharray:1; stroke-dashoffset:1; }
+  [aria-pressed="true"] > .ob-check{ background:var(--copper); border-color:var(--copper); }
+  [aria-pressed="true"] > .ob-check .plus{ opacity:0; }
+  [aria-pressed="true"] > .ob-check .tick path{ stroke-dashoffset:0; }
+  .ob-rowline{ display:flex; align-items:stretch; border-bottom:1px solid var(--border); }
+  .ob-rowline .ob-row{ border-bottom:0; }
+  .ob-more{ flex:none; background:none; border:0; color:var(--text-muted); cursor:pointer;
+    min-width:40px; min-height:44px; font-size:18px; margin-left:4px; }
+  .ob-sub-rows{ padding-left:22px; }
+  .ob-empty{ font-size:12.5px; color:var(--text-muted); padding:14px 0; }
+  /* The free ears (01-S4). */
+  .ob-moment{ position:relative; overflow:hidden; display:flex; align-items:center; gap:12px; width:100%;
+    min-height:58px; padding:10px 12px; margin:0 0 9px; border-radius:14px; background:var(--surface);
+    border:1.5px solid var(--border); color:var(--text); cursor:pointer; text-align:left; font:inherit;
+    transition:border-color var(--dur-colour) ease; }
+  .ob-moment[aria-pressed="true"]{ border-color:var(--copper); }
+  .ob-flood{ position:absolute; width:20px; height:20px; margin:-10px 0 0 -10px; border-radius:50%;
+    background:rgba(224,181,99,0.16); pointer-events:none; transform:scale(0); }
+  .ob-moment[aria-pressed="true"] .ob-flood{ transform:scale(60); }
+  .ob-emoji{ flex:none; font-size:20px; width:28px; text-align:center; position:relative; }
+  .ob-moment .ob-row-t{ position:relative; }
+  .ob-time{ align-self:flex-start; background:none; border:0; padding:2px 0; margin:0; cursor:pointer;
+    color:var(--copper); font:600 11.5px 'Geist', sans-serif; min-height:24px; }
+  .ob-time[hidden]{ display:none; }
+  .ob-moment .ob-check{ position:relative; }
+  /* The lock screen (01-S5). */
+  .ob-lock{ margin:6px 0 0; border-radius:26px; padding:18px 12px 14px; min-height:300px;
+    background:linear-gradient(180deg, #2F4460 0%, #1B2638 70%); border:4px solid #0A0912;
+    display:flex; flex-direction:column; }
+  .ob-lock-date{ text-align:center; font-size:12px; color:rgba(255,255,255,.85); font-weight:600; }
+  .ob-lock-time{ text-align:center; font:600 58px/1.05 'Geist', sans-serif; color:#fff;
+    letter-spacing:-0.02em; margin:2px 0 0; }
+  .ob-notifs{ position:relative; margin-top:auto; height:132px; }
+  .ob-notif{ position:absolute; left:0; right:0; display:flex; gap:9px; align-items:flex-start;
+    padding:9px 10px; border-radius:14px; background:rgba(40,44,56,.78); color:#fff; }
+  .ob-notif-ic{ flex:none; width:24px; height:24px; border-radius:6px; background:#2A2733;
+    color:#E0B563; display:flex; align-items:center; justify-content:center; font-size:11px; padding:5px; }
+  .ob-notif-ic svg{ width:100%; height:100%; }
+  .ob-notif-t{ flex:1; min-width:0; font-size:11.5px; line-height:1.3; }
+  .ob-notif-t b{ display:flex; justify-content:space-between; gap:6px; font-weight:600; }
+  .ob-notif-t b i{ font-style:normal; font-weight:400; color:rgba(255,255,255,.6); font-size:10px; }
+  .ob-notif-t span{ display:block; color:rgba(255,255,255,.78); overflow:hidden;
+    white-space:nowrap; text-overflow:ellipsis; }
+  /* The number (01-S6, 06-S2). */
+  .ob-label{ font-family:'Geist Mono', monospace; font-size:9.5px; letter-spacing:.14em;
+    text-transform:uppercase; color:var(--text-faint); margin:8px 0 6px; }
+  .ob .modal-input, .ob .phone-cc{ background:var(--surface); color:var(--text);
+    border-color:var(--border-strong); }
+  .ob .phone-row{ display:flex; gap:8px; }
+  .ob .phone-row .phone-cc{ flex:none; width:108px; }
+  .ob .phone-row .phone-num{ flex:1; min-width:0; }
+  .ob-terms{ display:flex; gap:9px; align-items:flex-start; font-size:11.5px; line-height:1.45;
+    color:var(--text-muted); margin:16px 0 0; cursor:pointer; }
+  .ob-terms[hidden]{ display:none; }
+  /* Who are you? hosted in the stage (§735): the form's own padding is the page's. */
+  .ob-profile .entry-wrap{ padding:0; min-height:0; }
+  .ob-terms input{ margin-top:2px; width:18px; height:18px; flex:none; accent-color:#E0B563; }
+  .ob-terms a{ color:var(--copper); }
+  .ob-link{ background:none; border:0; color:var(--text); cursor:pointer; text-decoration:underline;
+    text-underline-offset:3px; font:600 12.5px 'Geist', sans-serif; min-height:44px; padding:0 4px; }
+  .ob-links{ display:flex; justify-content:center; gap:10px; flex-wrap:wrap; margin-top:6px; }
+  .ob-said{ font-size:12px; color:var(--text-muted); margin:10px 0 0; }
+  .ob-said:empty{ display:none; }
+  .ob .code-boxes .cb{ background:var(--surface); }
+  .ob .code-boxes.copper .cb{ border-color:var(--copper); }
+  .ob-reset .auth-field{ margin-bottom:11px; }
+  /* The sheets (G9). */
+  .ob-sheet-wrap{ position:absolute; inset:var(--sb-h) 0 0 0; z-index:520; }
+  .ob-sheet-wrap[hidden]{ display:none; }
+  .ob-sheet-dim{ position:absolute; inset:0; background:#000; opacity:.5; }
+  .ob-sheet{ position:absolute; left:0; right:0; bottom:0; background:#2A2733; border-radius:22px 22px 0 0;
+    padding:10px 22px calc(18px + env(safe-area-inset-bottom)); border-top:1px solid var(--border-strong); }
+  .ob-sheet::before{ content:""; display:block; width:38px; height:4px; border-radius:2px;
+    background:var(--border-strong); margin:0 auto 14px; }
+  .ob-sheet h3{ font:700 19px 'Bricolage Grotesque', sans-serif; margin:0 0 6px; }
+  .ob-sheet .modal-input{ background:var(--surface); color:var(--text); }
+  .ob-sheet input[type="time"]{ font-size:24px; height:56px; text-align:center; width:100%; }
+  .ob-sheet .entry-btn{ margin-top:12px; }
+
   /* The sign-up and log-in form (reviewed in the 27/09 packet). */
   .auth-field{ margin-bottom:13px; }
   .auth-sub{ font-size:13px; color:var(--text-muted); margin:2px 0 18px; }
@@ -3491,16 +3715,24 @@
     text-transform:uppercase; color:var(--text-muted); margin:0 2px 8px; }
   .team-rail{ display:flex; gap:9px; overflow-x:auto; scrollbar-width:none; padding-bottom:2px; }
   .team-rail::-webkit-scrollbar{ display:none; }
-  .team-game{ flex:0 0 auto; width:188px; min-height:86px; padding:10px 12px; border-radius:14px;
+  /* A little thinner (12.1.26 packet: "I want these tiles to be a little
+     thinner vertically"): 86 -> 68 tall, the rows closer. */
+  .team-game{ flex:0 0 auto; width:188px; min-height:68px; padding:8px 12px; border-radius:14px;
     background:var(--surface); border:1px solid var(--border); color:var(--text); cursor:pointer;
     text-align:left; font-family:'Geist', sans-serif; display:flex; flex-direction:column;
-    gap:6px; }
+    gap:4px; }
   .team-game:active{ background:rgba(var(--fg-rgb),0.06); }
   .team-game > b{ font-size:12.5px; font-weight:600; line-height:1.25; }
   .team-game > span{ font-family:'Geist Mono', monospace; font-size:10.5px; color:var(--copper); }
   .sc-top{ display:flex; align-items:center; justify-content:space-between; gap:6px; min-height:18px;
     font-family:'Geist Mono', monospace; font-size:10px; color:var(--text-muted); }
   .sc-top i{ font-style:normal; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; min-width:0; }
+  /* Held down for "Listen as a private search" (12.1.26): no text
+     selection or the phone's own callout under the finger. */
+  [data-hold-ep]{ -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; }
+  /* The league, always the card's top right (12.1.26 packet). */
+  .sc-right{ flex:0 0 auto; display:flex; align-items:center; gap:6px; }
+  .sc-lg{ flex:0 0 auto; letter-spacing:0.08em; text-transform:uppercase; color:var(--text-muted); }
   .sc-live{ flex:0 0 auto; font-family:'Geist', sans-serif; font-size:10px; font-weight:700;
     color:#fff; background:#b3261e; border-radius:6px; padding:2px 7px; }
   .sc-side{ display:flex; align-items:center; gap:8px; font-size:12.5px; line-height:1.2; }
@@ -3532,10 +3764,10 @@
   .lr-card > .lr-still{ cursor:default; }
   .lr-card > .lr-still:active{ background:none; }
   .lr-foot{ display:flex; align-items:center; justify-content:space-between; gap:6px;
-    min-height:40px; margin:0 12px; padding:6px 0 8px; border-top:1px solid var(--border); }
+    min-height:32px; margin:0 12px; padding:4px 0 5px; border-top:1px solid var(--border); }
   .lr-why{ font-family:'Geist Mono', monospace; font-size:9.5px; letter-spacing:0.1em;
     text-transform:uppercase; color:var(--text-muted); white-space:nowrap; }
-  .lr-plus{ flex:0 0 auto; width:28px; height:28px; border-radius:50%; display:grid; place-items:center;
+  .lr-plus{ flex:0 0 auto; width:26px; height:26px; border-radius:50%; display:grid; place-items:center;
     border:1.5px solid var(--copper); color:var(--copper); background:none; padding:0; cursor:pointer; }
   .lr-plus.on{ background:var(--copper); color:var(--sig-ink); }
   .lr-plus:active{ transform:scale(.92); }
@@ -4813,6 +5045,12 @@
   try { if(localStorage.getItem("fam.theme") !== "dark")
     document.documentElement.setAttribute("data-theme", "light"); } catch(e){
     document.documentElement.setAttribute("data-theme", "light"); }
+  // The door is dark in either theme (§735), and so is its opening: a
+  // device that has never been signed in paints the splash dark from the
+  // first frame rather than turning it after `/api/auth/me` answers.
+  try { if(localStorage.getItem("famSignedIn") !== "1")
+    document.documentElement.classList.add("ob-boot"); } catch(e){
+    document.documentElement.classList.add("ob-boot"); }
 </script>
 
   <div class="top">
@@ -4832,8 +5070,11 @@
 
       <div class="splash" id="splashScreen">
         <div class="fam-logo" style="padding:0;" aria-label="FAM">
-          <span class="wm-glyph f" aria-hidden="true"><svg viewBox="4.55 4.55 12.9 16.9" fill="none" stroke="currentColor" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 20V9.2A3.2 3.2 0 0 1 9.2 6H16"/><path d="M6 13h8"/></svg></span><span class="wm-a" aria-hidden="true"><svg viewBox="3.55 4.55 16.9 16.9" fill="none" stroke="currentColor" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l7-7 7 7"/><path d="M5 20l7-7 7 7"/></svg></span><span class="wm-glyph m" aria-hidden="true"><svg viewBox="4.55 4.55 14.9 16.9" fill="none" stroke="currentColor" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 20V6l6 9 6-9v14"/></svg></span>
+          <span class="wm-glyph f" aria-hidden="true"><svg viewBox="4.55 4.55 12.9 16.9" fill="none" stroke="currentColor" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 20V9.2A3.2 3.2 0 0 1 9.2 6H16"/><path d="M6 13h8"/></svg></span><span class="wm-a" aria-hidden="true"><svg viewBox="3.55 4.55 16.9 16.9" fill="none" stroke="currentColor" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round"><path pathLength="1" d="M5 13l7-7 7 7"/><path pathLength="1" d="M5 20l7-7 7 7"/></svg></span><span class="wm-glyph m" aria-hidden="true"><svg viewBox="4.55 4.55 14.9 16.9" fill="none" stroke="currentColor" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 20V6l6 9 6-9v14"/></svg></span>
         </div>
+        <!-- 01-S1 (§735): the front door's opening says what FAM is for.
+             Shown only to somebody not signed in (`Onboarding.boot`). -->
+        <div class="splash-tag" id="splashTag" hidden>Serving you curiosity</div>
       </div>
 
       <!-- The sign-in hand-off (see `playEntryHandoff`). The panel holds a
@@ -4970,6 +5211,41 @@
           </div>
         </div>
       </section>
+
+      <!-- ============ THE TWO DOORS (§735) ============
+           The owner's Round 2 onboarding: flow 01 for a fresh download (the
+           promise, topics, free ears, alerts, then a number), flow 06 for an
+           invite (the inviter, a number, their topics already picked, free
+           ears, alerts). One shell (G1 of the motion spec): the header - back,
+           step bars, Skip - and the dock - the tray, the button, the link -
+           stay put; only the stage between them moves. `Onboarding` draws
+           every page into the stage. -->
+      <section class="screen ob" id="screen-ob" aria-label="Welcome to FAM">
+        <div class="screen-top" aria-hidden="true"></div>
+        <header class="ob-head" id="obHead" hidden>
+          <button type="button" class="ob-back" id="obBack" onclick="Onboarding.back()" aria-label="Back"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+          <div class="ob-progress">
+            <div class="ob-bars" id="obBars" aria-hidden="true"></div>
+            <div class="ob-stepword" id="obStepWord"></div>
+          </div>
+          <button type="button" class="ob-skip" id="obSkip" onclick="Onboarding.skip()">Skip</button>
+        </header>
+        <div class="ob-stage" id="obStage"></div>
+        <footer class="ob-dock" id="obDock">
+          <div class="ob-tray" id="obTray" hidden aria-label="Picked"></div>
+          <button type="button" class="entry-btn primary ob-primary" id="obPrimary"
+                  onclick="Onboarding.primary()"><span class="ob-lbl" id="obLabel">Get Started</span></button>
+          <div class="entry-skip ob-secondary" id="obSecondary" role="button" tabindex="0"
+               onclick="Onboarding.secondary()"
+               onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();Onboarding.secondary();}">I Have an Invite</div>
+        </footer>
+      </section>
+
+      <!-- The door's two sheets (G9): an invite code, and a moment's time. -->
+      <div class="ob-sheet-wrap" id="obSheetWrap" hidden>
+        <div class="ob-sheet-dim" onclick="Onboarding.closeSheet()"></div>
+        <div class="ob-sheet" id="obSheet" role="dialog" aria-modal="true"></div>
+      </div>
 
       <section class="screen" id="screen-auth">
         <div class="screen-top" aria-hidden="true"></div>
@@ -14135,6 +14411,9 @@
   }
 
   var MENU_ICONS = {
+    // A padlock: Private search's own mark (12.1.26, a friend's episode
+    // held down).
+    private: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
     share: '<path d="M4 12v7a2 2 0 002 2h12a2 2 0 002-2v-7M16 6l-4-4-4 4M12 2v13"/>',
     vibe: '<path d="M4 10.4A4.4 4.4 0 0 1 8.4 6H18"/><path d="m15 3 3 3-3 3"/><path d="M20 13.6A4.4 4.4 0 0 1 15.6 18H6"/><path d="m9 21-3-3 3-3"/>',
     save: '<path d="M6 4h12a1 1 0 011 1v15l-7-4-7 4V5a1 1 0 011-1z"/>',
@@ -15463,6 +15742,8 @@
     if(go !== "blur"){
       var btn = document.getElementById(go);
       if(btn && !btn.disabled && btn.offsetParent !== null){ btn.click(); return; }
+      // The profile form hosted in the door (§735): its button is the door's.
+      if(go === "identityNextBtn" && Onboarding.hostingProfile()){ Onboarding.primary(); return; }
     }
     el.blur();
   });
@@ -19281,7 +19562,7 @@
       publicMixFromLink = false;
       // Where a shared link's reader belongs next: DailyFAM, where the mix
       // they may just have added is waiting - or the front door.
-      if(AUTH.authenticated) openPlayFAM(); else showScreen("welcome");
+      if(AUTH.authenticated) openPlayFAM(); else Onboarding.door({ quiet: true });
       return;
     }
     goBack();
@@ -20300,20 +20581,15 @@
     el.remove();
   }
 
+  // **A picture not yet here is FAM's double chevron** (12.1.26 packet:
+  // "Change the loading thumbnail to look like the double Chevron. Whenever
+  // the thumbnail hasn't loaded in yet make the double Chevron be
+  // displayed"). It was a line drawing per facet (a ball for sports, bars
+  // for business). `type` is kept for callers; every facet draws the mark.
   function seedThumbSVG(type){
-    var squiggle = '<path d="M-10 90 Q35 25 75 65 T170 35" fill="none" stroke="#2A2530" stroke-width="1.5" opacity="0.22"/>';
-    var icons = {
-      sports: '<circle cx="80" cy="60" r="26" fill="none" stroke="#2A2530" stroke-width="2.2"/><path d="M58 60h44M80 34v52M64 42l32 36M96 42L64 78" stroke="#2A2530" stroke-width="1.4" fill="none"/>',
-      golf: '<line x1="80" y1="28" x2="80" y2="92" stroke="#2A2530" stroke-width="2.2"/><path d="M80 28 L108 39 L80 50 Z" fill="#2A2530"/><ellipse cx="80" cy="92" rx="24" ry="6" fill="none" stroke="#2A2530" stroke-width="1.6"/>',
-      business: '<rect x="44" y="55" width="14" height="37" fill="none" stroke="#2A2530" stroke-width="2"/><rect x="64" y="40" width="14" height="52" fill="none" stroke="#2A2530" stroke-width="2"/><rect x="84" y="24" width="14" height="68" fill="none" stroke="#2A2530" stroke-width="2"/><rect x="104" y="47" width="14" height="45" fill="none" stroke="#2A2530" stroke-width="2"/>',
-      tech: '<rect x="52" y="34" width="56" height="48" rx="14" fill="none" stroke="#2A2530" stroke-width="2.2"/><circle cx="70" cy="58" r="4" fill="#2A2530"/><circle cx="90" cy="58" r="4" fill="#2A2530"/><line x1="80" y1="34" x2="80" y2="20" stroke="#2A2530" stroke-width="2"/><circle cx="80" cy="17" r="3" fill="none" stroke="#2A2530" stroke-width="2"/>',
-      rocket: '<path d="M80 20 L98 62 L98 84 L62 84 L62 62 Z" fill="none" stroke="#2A2530" stroke-width="2.2"/><path d="M62 74 L44 90 M98 74 L116 90" stroke="#2A2530" stroke-width="2"/><circle cx="80" cy="46" r="6" fill="none" stroke="#2A2530" stroke-width="1.8"/>',
-      camera: '<rect x="44" y="46" width="60" height="40" rx="4" fill="none" stroke="#2A2530" stroke-width="2.2"/><path d="M104 54l16-8v34l-16-8z" fill="none" stroke="#2A2530" stroke-width="2"/><circle cx="74" cy="66" r="11" fill="none" stroke="#2A2530" stroke-width="1.8"/>',
-      music: '<circle cx="66" cy="82" r="9" fill="none" stroke="#2A2530" stroke-width="2.2"/><line x1="75" y1="82" x2="75" y2="28" stroke="#2A2530" stroke-width="2.2"/><path d="M75 28 L102 37 L102 52 L75 43Z" fill="#2A2530"/>',
-      leaf: '<path d="M80 22C112 40 112 82 80 98C48 82 48 40 80 22Z" fill="none" stroke="#2A2530" stroke-width="2.2"/><path d="M80 30v62" stroke="#2A2530" stroke-width="1.6"/>',
-      food: '<line x1="56" y1="20" x2="56" y2="58" stroke="#2A2530" stroke-width="2"/><line x1="66" y1="20" x2="66" y2="58" stroke="#2A2530" stroke-width="2"/><line x1="76" y1="20" x2="76" y2="58" stroke="#2A2530" stroke-width="2"/><path d="M53 58 Q66 70 79 58 L70 92 L62 92Z" fill="none" stroke="#2A2530" stroke-width="2"/>'
-    };
-    return '<svg viewBox="0 0 160 120" preserveAspectRatio="xMidYMid meet">' + squiggle + (icons[type] || icons.leaf) + '</svg>';
+    return '<svg viewBox="0 0 160 120" preserveAspectRatio="xMidYMid meet" aria-hidden="true">'
+      + '<g fill="none" stroke="#2A2530" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">'
+      + '<path d="M60 62 L80 42 L100 62"/><path d="M60 84 L80 64 L100 84"/></g></svg>';
   }
 
   // ---------------- myFAM feed ----------------
@@ -20655,8 +20931,12 @@
     if(!c.state) return '<b>' + escapeHtml(t.title) + '</b>'
       + (t.live_line ? '<span>' + escapeHtml(t.live_line) + '</span>' : '');
     var scored = c.home_score !== null && c.home_score !== undefined;
-    var top = c.state === "live" ? '<i>' + escapeHtml(c.detail || "") + '</i><span class="sc-live">Live</span>'
-      : c.state === "final" ? '<i>Final</i>' : '<i>' + escapeHtml(scoreStart(c.starts_utc)) + '</i>';
+    // The league is always the top right (12.1.26 packet: "Remove the
+    // later today, always have the league in the top right").
+    var lg = t.league ? '<span class="sc-lg">' + escapeHtml(t.league) + '</span>' : '';
+    var top = c.state === "live" ? '<i>' + escapeHtml(c.detail || "") + '</i><span class="sc-right">' + lg + '<span class="sc-live">Live</span></span>'
+      : (c.state === "final" ? '<i>Final</i>' : '<i>' + escapeHtml(scoreStart(c.starts_utc)) + '</i>')
+        + (lg ? '<span class="sc-right">' + lg + '</span>' : '');
     var side = function(name, mine, theirs){
       var behind = scored && c.state === "final" && mine < theirs;
       return '<div class="sc-side' + (behind ? ' is-behind' : '') + '"><span class="sc-badge">' + teamBadge(name) + '</span>'
@@ -20669,7 +20949,16 @@
   function quoteCardHTML(q){
     var up = Number(q.change) >= 0;
     var asOf = q.as_of ? new Date(q.as_of * 1000).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "";
-    return '<div class="sc-top"><i>' + escapeHtml(q.symbol) + '</i><i>' + (q.open ? escapeHtml(asOf) : "At close") + '</i></div>'
+    // A price past the sweep's window is its last close, with its day
+    // when that is not today ("Fri close", 12.1.26: shown at all times).
+    var closed = "At close";
+    if(!q.open && q.closed_at){
+      var on = new Date(q.closed_at * 1000);
+      if(on.toDateString() !== new Date().toDateString()){
+        closed = on.toLocaleDateString([], { weekday: "short" }) + " close";
+      }
+    }
+    return '<div class="sc-top"><i>' + escapeHtml(q.symbol) + '</i><i>' + (q.open ? escapeHtml(asOf) : escapeHtml(closed)) + '</i></div>'
       + '<div class="qt-name">' + escapeHtml(q.name) + '</div>'
       + '<div class="qt-price"><b>' + Number(q.price).toFixed(2) + '</b>'
       + '<span class="qt-move ' + (up ? 'qt-up' : 'qt-down') + '">' + (up ? '\u25b2' : '\u25bc') + ' '
@@ -21104,14 +21393,47 @@
       });
   }
 
+  // **A tile played is off the rails** (12.1.26 packet, the owner: "After
+  // I listen to an episode, I don't want it to still be displayed when I
+  // reopen the app"). The server already leaves out what was heard
+  // (`topics.repeats`); this covers the page drawn before it knew - an
+  // offline open from the remembered feed, a feed that answered before the
+  // play was recorded. Kept on this device for this account, by tile id,
+  // for 20 hours: under the server's `REMAKE_AFTER` (a day), after which a
+  // remade "Start here" question may rightly come back as a new episode.
+  var HEARD_TILES_KEY = "fam.heardTiles";
+  var HEARD_TILES_MS = 20 * 3600 * 1000;
+  var heardTilesNow = {}, heardTilesWho = null;
+  function heardTiles(){
+    var who = (AUTH && AUTH.user_id) || "";
+    if(heardTilesWho === who) return heardTilesNow;
+    heardTilesWho = who;
+    heardTilesNow = {};
+    try {
+      var kept = JSON.parse(localStorage.getItem(HEARD_TILES_KEY) || "{}") || {};
+      var raw = kept.who === who ? (kept.ids || {}) : {};
+      var now = Date.now();
+      Object.keys(raw).forEach(function(id){ if(now - raw[id] < HEARD_TILES_MS) heardTilesNow[id] = raw[id]; });
+    } catch(e){}
+    return heardTilesNow;
+  }
+  function markTileHeard(id){
+    if(!id) return;
+    var ids = heardTiles();
+    ids[id] = Date.now();
+    try { localStorage.setItem(HEARD_TILES_KEY, JSON.stringify({ who: heardTilesWho, ids: ids })); } catch(e){}
+  }
+
   function renderMyFamFeed(sections){
     // What it was asked to draw, before the filter below, so an Undo after
     // a redraw can draw it again with the tile back in (§646).
     feedSectionsLast = sections;
-    // A tile waved off a moment ago stays off while its Undo is offered.
+    // A tile waved off a moment ago stays off while its Undo is offered;
+    // a tile played is off (12.1.26).
+    var heardNow = heardTiles();
     sections = sections.map(function(sec){
       return Object.assign({}, sec, { topics: (sec.topics || []).filter(function(t){
-        return !(t && notInterestedPending[t.id]); }) });
+        return !(t && (notInterestedPending[t.id] || heardNow[t.id])); }) });
     });
     var html = sections.map(function(sec){
       var title = SECTION_TITLE[sec.key];
@@ -21892,6 +22214,9 @@
         title: r.title || deriveTitleFromPrompt(r.query),
         summary: r.summary || "",
         context: r.context || "",
+        // The episode that was half heard (12.1.26 packet): replayed by id,
+        // never written again.
+        episode: r.episode || "",
         at: r.seconds,
         left: Math.max(0, (r.duration || r.minutes * 60) - r.seconds),
         progress: Math.min(1, r.seconds / (r.duration || r.minutes * 60))
@@ -22057,6 +22382,12 @@
       // came from - not a new myFAM episode, so it keeps its own length and
       // the voice it was made in (§147).
       surface: c.kind === "resume" ? "other" : "",
+      // **The same episode, carried on** (12.1.26 packet: "it doesn't let
+      // you continue the episode you were listening to. It simply creates a
+      // new episode"). By its id, as history replays (`rule:heard-is-kept`);
+      // gone from the cache, the listener is asked rather than handed a new one.
+      episode: c.kind === "resume" ? (c.episode || "") : "",
+      askIfGone: c.kind === "resume" && !!c.episode,
       titleOverridden: true
     };
     // "2:41 left" is a promise to carry on from there, not to start again.
@@ -22079,7 +22410,7 @@
     // written depends on the length it would be written at - asking the cache
     // at the wrong one marks ready tiles unready and sorts the rails wrong.
     loadMyFamCircle();
-    fetch(withInterests("/api/myfam?shelves=1&minutes=" + myfamLengthMinutes))
+    fetch(withInterests("/api/myfam?minutes=" + myfamLengthMinutes))
       .catch(function(e){ e.network = true; throw e; })
       .then(function(r){ if(!r.ok) throw new Error("feed unavailable"); return r.json(); })
       .then(function(data){
@@ -22129,6 +22460,7 @@
       return;
     }
     var key = "bank_" + topicId + "_" + Date.now();
+    markTileHeard(topicId);
     TOPICS[key] = {
       title: t.title,
       source: "DailyFAM",
@@ -22479,7 +22811,9 @@
         return d;
       });
     }).then(function(d){
-      toast(okMessage);
+      // The door's steps say nothing in a toast (§735): it would sit over
+      // the button the next step is reached by.
+      if(okMessage) toast(okMessage);
       return refreshAuth().then(function(){
         loadProfile();
         checkTerms().then(checkActivation);
@@ -22607,7 +22941,8 @@
         introMode = "first-run";
         introSelection = [];
         loadPrefChoices();
-        showScreen("welcome");
+        // The door a new install lands on (§735).
+        Onboarding.door({ quiet: true });
       });
   }
 
@@ -22801,6 +23136,17 @@
   document.addEventListener("visibilitychange", function(){
     if(document.visibilityState !== "visible" || !AUTH.authenticated) return;
     fetch("/api/voice/wake", { method: "POST" }).catch(function(){});
+  });
+  // Reopening the app is opening the rails (12.1.26 packet): back after a
+  // minute or more away, on the rails, they are asked again, so what was
+  // heard meanwhile is gone and what is new is there.
+  var myfamHiddenAt = 0;
+  document.addEventListener("visibilitychange", function(){
+    if(document.visibilityState === "hidden"){ myfamHiddenAt = Date.now(); return; }
+    if(!myfamHiddenAt || Date.now() - myfamHiddenAt < 60000) return;
+    myfamHiddenAt = 0;
+    var mf = document.getElementById("screen-myfam");
+    if(mf && mf.classList.contains("active")) loadMyFamFeed();
   });
 
   // What the Profile tab is to somebody with no account: a door, and nothing
@@ -23091,7 +23437,9 @@
     // stored name there would refuse the photo and send somebody back to the
     // screen they are already on.
     var onIdentity = document.getElementById("screen-identity")
-                       .classList.contains("active");
+                       .classList.contains("active")
+                     // or the same form, hosted as the door's step (§735)
+                     || Onboarding.hostingProfile();
     var name = (profileNow && profileNow.name) || "";
     var handle = (profileNow && profileNow.handle) || "";
     if(onIdentity){
@@ -24717,9 +25065,11 @@
   //: tap - Safari refuses one started after a network wait.
   var inviteLink = "";
   function loadInviteLink(){
-    if(inviteLink || !(AUTH && AUTH.authenticated && AUTH.waitlist)) return;
-    fetch("/api/waitlist/me").then(function(r){ return r.ok ? r.json() : null; })
-      .then(function(d){ if(d && d.referral_link) inviteLink = d.referral_link; })
+    if(inviteLink || !(AUTH && AUTH.authenticated)) return;
+    // Gate on or off (§735): the waitlist's referral link while it runs, the
+    // app's invite door (`/app?invite=`, flow 06) once it is off.
+    fetch("/api/invite").then(function(r){ return r.ok ? r.json() : null; })
+      .then(function(d){ if(d && d.link) inviteLink = d.link; })
       .catch(function(){});
   }
   //: The app's address (`APP_HOME_URL`, the owner's 10.1 packet). An invite
@@ -25495,7 +25845,9 @@
         friendsData = d;
         friendsLoaded = true;
         newFollowers = d.new_followers || [];
-        renderFriends();
+        // A search being typed keeps its matches on screen (12.1.26).
+        var typed = ((document.getElementById("friendSearch") || {}).value || "").trim();
+        if(typed) drawPeopleSearch(typed); else renderFriends();
         paintFriendsRailFind();
         return d;
       })
@@ -25540,14 +25892,19 @@
 
   function showFollowerPopup(person){
     // Never two overlays deep, and What's next goes only when the listener
-    // leaves it (§694): this used to close it. It waits its turn instead.
-    if(document.getElementById("nextUpOverlay").classList.contains("active")){
+    // leaves it (§694): this used to close it. It waits its turn instead -
+    // and so does the door's first run (§735): an inviter follows the
+    // person they brought the moment they join, and that is said once they
+    // are in, never over a step.
+    var ob = document.getElementById("screen-ob");
+    var onDoor = !!(ob && ob.classList.contains("active"));
+    if(document.getElementById("nextUpOverlay").classList.contains("active") || onDoor){
       // One wait per person, however often the friends list is re-read.
       if(followerWaiting[person.user_id]) return;
       followerWaiting[person.user_id] = setTimeout(function(){
         delete followerWaiting[person.user_id];
         if(!followerPopupShown[person.user_id]) showFollowerPopup(person);
-      }, 3000);
+      }, onDoor ? 400 : 3000);
       return;
     }
     followerNow = person;
@@ -25791,35 +26148,80 @@
     searchPeople();
     input.focus();
   }
+  // Search on Friends (12.1.26 packet, the owner: "When I search new
+  // friends, I want the name to show up immediately ... I don't want
+  // friends and following to be displayed when I search ... The names
+  // being shown should update with each letter that is typed"). From the
+  // first letter only matches show, with no tabs: first the people already
+  // held on this page (friends, following, followers, suggested), matched
+  // on the spot with no request, then - from two letters, where the
+  // directory answers (`find_people` refuses one letter, a directory dump)
+  // - the server's matches added below them. Each keystroke redraws; an
+  // answer for a term no longer in the box is dropped.
   var peopleSearchTimer = null;
+  var peopleSearchSeq = 0;
+  var peopleSearchFound = { term: "", people: [] };
+  function heldPeople(){
+    var seen = {}, out = [];
+    [friendsData.friends, friendsData.following, friendsData.followers,
+     (typeof suggestLists !== "undefined" && suggestLists.discover) || []].forEach(function(list){
+      (list || []).forEach(function(p){
+        if(p && p.user_id && !seen[p.user_id]){ seen[p.user_id] = true; out.push(p); }
+      });
+    });
+    return out;
+  }
+  function personMatches(p, term){
+    var t = term.toLowerCase().replace(/^@/, "");
+    if(!t) return false;
+    var handle = String(p.handle || "").toLowerCase();
+    var name = String(p.name || "").toLowerCase();
+    if(handle.indexOf(t) === 0) return true;
+    return (" " + name).indexOf(" " + t) >= 0;
+  }
+  function drawPeopleSearch(term){
+    var el = document.getElementById("friendsBody");
+    el.setAttribute("data-via", "search");
+    el._tab = "search";
+    var following = {};
+    (friendsData.following || []).forEach(function(f){ following[f.user_id] = true; });
+    var seen = {}, rows = [];
+    var add = function(p){
+      if(!p || !p.user_id || seen[p.user_id]) return;
+      seen[p.user_id] = true;
+      var on = following[p.user_id] || p.following;
+      rows.push(personRow(p,
+        on ? 'unfollowPerson(\'' + p.user_id + '\')' : 'followPerson(\'' + p.user_id + '\')',
+        on ? "Following" : "Follow"));
+    };
+    heldPeople().filter(function(p){ return personMatches(p, term); }).forEach(add);
+    if(peopleSearchFound.term === term) peopleSearchFound.people.forEach(add);
+    var waiting = term.replace(/^@/, "").length >= 2 && peopleSearchFound.term !== term;
+    el.innerHTML = rows.length ? rows.join("")
+      : (waiting ? "" : '<div class="pf-empty">No one by that name or handle.</div>');
+  }
   function searchPeople(){
     if(peopleSearchTimer) clearTimeout(peopleSearchTimer);
     var term = (document.getElementById("friendSearch").value || "").trim();
     paintFindFriends();
-    if(term.length < 2){ renderFriends({ still: true }); return; }
-    // Debounced: a search per keystroke is a request per keystroke, and the
-    // server paces reads.
+    if(!term){ renderFriends({ still: true }); return; }
+    drawPeopleSearch(term);
+    if(term.replace(/^@/, "").length < 2) return;
+    // A short pause, not a long one: the held matches are already on
+    // screen, and the server paces reads.
+    var seq = ++peopleSearchSeq;
     peopleSearchTimer = setTimeout(function(){
       fetch("/api/people?q=" + encodeURIComponent(term))
         .then(function(r){ if(!r.ok) throw new Error(); return r.json(); })
         .then(function(d){
-          var el = document.getElementById("friendsBody");
-          el.setAttribute("data-via", "search");
-          var found = d.people || [];
-          if(!found.length){
-            el.innerHTML = '<div class="pf-empty">No one by that name or handle.</div>';
-            return;
-          }
-          el.innerHTML = found.map(function(person){
-            return personRow(person,
-              person.following
-                ? 'unfollowPerson(\'' + person.user_id + '\')'
-                : 'followPerson(\'' + person.user_id + '\')',
-              person.following ? "Following" : "Follow");
-          }).join("");
+          if(seq !== peopleSearchSeq) return;
+          var now = (document.getElementById("friendSearch").value || "").trim();
+          if(now !== term) return;
+          peopleSearchFound = { term: term, people: d.people || [] };
+          drawPeopleSearch(term);
         })
         .catch(function(){});
-    }, 260);
+    }, 90);
   }
 
   // Where a Follow was tapped (§669): the nearest `data-via` around the
@@ -26444,7 +26846,7 @@
     var searching = ((document.getElementById("friendSearch") || {}).value || "").trim();
     var clear = document.getElementById("friendSearchClear");
     if(clear) clear.hidden = !searching;
-    put("friendsFind", searching.length >= 2 ? ""
+    put("friendsFind", searching ? ""
         : suggestRowsHTML() + contactsBlockHTML() + profileLinkHTML()
           + '<button class="yf-find invite-users ff-invite" onclick="inviteFriends()">Invite new users'
           + yfIcon("plus", 12) + '</button>');
@@ -27503,6 +27905,18 @@
   //: intro screen fell into three times.
   var identityReturn = "profile";
   function openIdentity(mode, returnTo){
+    prepareIdentity(mode, returnTo);
+    var editing = identityMode === "edit";
+    // Edit profile is a page sheet (edit-profile-open: B, §645); the first
+    // run's step keeps the steps' motion.
+    showScreen("identity", editing ? "sheet-up" : undefined);
+    if(!editing) setTimeout(function(){
+      document.getElementById("identityName").focus();
+    }, 80);
+  }
+  // The form filled and set for `mode`, without showing its screen: the
+  // door hosts the same form as one of its steps (§735).
+  function prepareIdentity(mode, returnTo){
     identityMode = mode || "first-run";
     identityReturn = returnTo || "profile";
     var editing = identityMode === "edit";
@@ -27555,12 +27969,6 @@
     paintIdentityCard(true);
     renderIdentityAccountRows();
     prepareIdentityInterests(editing);
-    // Edit profile is a page sheet (edit-profile-open: B, §645); the first
-    // run's step keeps the steps' motion.
-    showScreen("identity", editing ? "sheet-up" : undefined);
-    if(!editing) setTimeout(function(){
-      document.getElementById("identityName").focus();
-    }, 80);
   }
 
   // The card builds as you type (10A, §723): how friends will see them,
@@ -27617,7 +28025,9 @@
     idCardShown = { name: name, handle: handle, place: place, pic: pic };
   }
   (function(){
-    var screen = document.getElementById("screen-identity");
+    // On the form rather than its screen, so the card still builds while the
+    // door hosts the form as its profile step (§735).
+    var screen = document.querySelector("#screen-identity .entry-wrap");
     if(!screen) return;
     var repaint = function(){ paintIdentityCard(false); };
     // Typing, a place picked from the list, a picture chosen or developed.
@@ -29090,7 +29500,9 @@
         var card = day + fromLabel + '<div class="msg-row ' + dirCls + state + '"' + mi + '>'
           + '<div class="yf-ep"><div class="yf-ep-lab">' + yfIcon("share", 12)
           + '<span>' + escapeHtml(label) + '</span></div>'
-          + '<div class="yf-ep-card">'
+          // Held down, a friend's episode offers "Listen as a private
+          // search" (12.1.26 packet).
+          + '<div class="yf-ep-card"' + (m.mine ? '' : ' data-hold-ep="' + i + '"') + '>'
           + (liked ? '<span class="msg-react" role="img" aria-label="Liked">❤️</span>' : '')
           + '<div class="yf-ep-meta">' + meta + '</div>'
           + '<div class="yf-ep-title">' + escapeHtml(m.title || m.query) + '</div>'
@@ -29233,7 +29645,7 @@
   // (`m.episode`), and the server plays that one, current or not, and never
   // writes - its title, picture and words are the sender's. Only when it is
   // no longer kept (409) is the question asked instead, as it always was.
-  function playSharedEpisode(i){
+  function playSharedEpisode(i, privately){
     var m = threadMessages[i];
     if(!m || !m.query) return;
     var key = "msg_" + i + "_" + Date.now();
@@ -29242,9 +29654,51 @@
                     caption: "Live captions will appear here as this plays—",
                     prompt: m.query, exploreMinutes: m.minutes,
                     titleOverridden: true,
+                    // "Listen as a private search" (12.1.26): played as a
+                    // Private search plays - nothing kept, shown to nobody.
+                    private: !!privately,
                     episode: m.episode || "", askIfGone: !!m.episode };
     generate(key);
   }
+  // Press and hold a friend's episode card (12.1.26 packet, the owner:
+  // "Press and hold on an episode that a friend sent you...display the
+  // option 'listen as a private search'"): half a second still, then the
+  // sheet; a move or a lift before then is a scroll or a tap.
+  (function(){
+    var held = null, timer = null, fired = false;
+    function cancel(){ if(timer){ clearTimeout(timer); timer = null; } held = null; }
+    document.addEventListener("pointerdown", function(e){
+      var card = e.target && e.target.closest && e.target.closest("[data-hold-ep]");
+      if(!card || (e.target.closest && e.target.closest("button"))) return;
+      cancel();
+      fired = false;
+      held = { i: +card.getAttribute("data-hold-ep"), x: e.clientX, y: e.clientY };
+      timer = setTimeout(function(){
+        var at = held;
+        cancel();
+        if(!at) return;
+        fired = true;
+        var m = threadMessages[at.i];
+        if(!m || !m.query) return;
+        var items = [{ label: menuLabel("private", "Listen as a private search"),
+                       action: function(){ playSharedEpisode(at.i, true); } }];
+        if(m.id){
+          items.push({ label: menuLabel("report", "Report"), danger: true, action: function(){
+            reportContent({ kind: "message", target: String(m.id) });
+          } });
+        }
+        showActionSheet(items);
+      }, 500);
+    }, { passive: true });
+    document.addEventListener("pointermove", function(e){
+      if(held && (Math.abs(e.clientX - held.x) > 8 || Math.abs(e.clientY - held.y) > 8)) cancel();
+    }, { passive: true });
+    document.addEventListener("pointerup", cancel, { passive: true });
+    document.addEventListener("pointercancel", cancel, { passive: true });
+    document.addEventListener("contextmenu", function(e){
+      if(e.target && e.target.closest && e.target.closest("[data-hold-ep]")) e.preventDefault();
+    });
+  })();
 
   function sendThreadMessage(){
     var input = document.getElementById("threadInput");
@@ -30964,8 +31418,10 @@
   function startEntry(){
     // Everything an account would change is decided here, so the choices have
     // to be loaded before the intro can draw them.
-    loadPrefChoices();
-    showScreen("welcome");
+    // The two doors (§735): somebody signed in gets the steps they still
+    // owe; anybody else the front door.
+    if(AUTH.authenticated){ Onboarding.startMember(); return; }
+    Onboarding.door({ quiet: true });
   }
 
   var authReturn = "";
@@ -30983,7 +31439,9 @@
     // screen, this is a detour: it has to come back to where it started.
     var active = document.querySelector(".screen.active");
     var here = active ? active.id.replace("screen-", "") : "";
-    authReturn = (here && here !== "welcome" && here !== "auth") ? here : "";
+    // The door (§735) is the front door, not a gate to come back to: a log-in
+    // from it goes on into the app (`afterAccount`).
+    authReturn = (here && here !== "welcome" && here !== "auth" && here !== "ob") ? here : "";
     document.getElementById("authTitle").textContent =
       mode === "login" ? "Log in" : "Sign up";
     document.getElementById("authSubmit").textContent =
@@ -31220,7 +31678,8 @@
   function clearAuthError(){ showAuthError(""); }
   function backToWelcome(){
     if(authReturn){ showScreen(authReturn); return; }
-    showScreen("welcome");
+    // Back from Log in to the door it was opened from (§735).
+    Onboarding.door({ quiet: true });
   }
   function showAuthForm(){
     fillCountryCodes("authPhoneCC");
@@ -31439,9 +31898,11 @@
         finishEntry(opts && opts.fromBoot ? { handoff: false } : null);
         return;
       }
-      // A handle is for other people to find somebody by, which is worth
-      // nothing without an account to find - so this step belongs after
-      // signing up and nowhere else.
+      // The two doors (§735): what an account still owes after signing in -
+      // topics, free ears, alerts - is the door's own steps. "Who are you?"
+      // is no longer a step of the first run (the Round 2 deck has none);
+      // a name and handle are set from Edit profile.
+      if(AUTH.authenticated){ Onboarding.startMember(); return; }
       if(!ask || !AUTH.authenticated){ openInterestsStep(); return; }
       // Already set up, so there is nothing to ask - somebody who filled in
       // who they are and where and stopped before the interests. An account
@@ -31485,6 +31946,8 @@
   // initial set-up (§704): friends are found from the Friends page, which
   // dailyFAM's header, its faces row and YourFAM all open.
   function afterIdentity(){
+    // The door's own profile step (§735) goes on to the door's next step.
+    if(Onboarding.hostingProfile()){ Onboarding.afterProfile(); return; }
     openInterestsStep();
   }
   function openInterestsStep(){
@@ -32274,6 +32737,1520 @@
                { transform: "translateX(-40%)", opacity: 0 }], slide)
       .finished.then(done, done);
   }
+
+  // ================= THE TWO DOORS (§735) =================
+  // The owner's Round 2 onboarding, as its motion spec draws it: flow 01 for
+  // a fresh download - the promise, then topics, free ears and alerts, then
+  // the account and Who are you? - and flow 06 for an invite link - the inviter, the account and Who are you?, then
+  // their topics already picked, free ears and alerts. A third arrangement,
+  // "member", is the same steps for an account that exists already (let in
+  // off the waitlist, or signed in on a device that never finished the first
+  // run): Who are you? (unless it is set up), topics, free ears, alerts.
+  //
+  // One shell (G1): the header and the dock never move; the stage pushes
+  // (G2). What every move keeps to (rule `motion`, and the spec's own rules):
+  // transform and opacity only (colour for a flood), 450 ms or less, the
+  // change made first, a tap mid-move jumps every move to its end, and with
+  // reduced motion each move is a 150 ms crossfade and the lock screen's
+  // loop stops on its first frame.
+  //
+  // What the deck draws and this does not, because nothing would be behind
+  // it (rule `no-dead-controls`): Apple and Google pills on the web (they are
+  // the iPhone app's; the web cannot complete them), a lock-screen
+  // notification that a friend vibed (no such notification is sent), "3
+  // friends listening" (a count of nobody), and a "Popular right now" that
+  // nobody follows - the picker's popular list is what three or more
+  // accounts here follow, or it is not drawn.
+  var Onboarding = (function(){
+    var css = getComputedStyle(document.documentElement);
+    function ms(n, f){ var v = parseFloat(css.getPropertyValue(n)); return isFinite(v) ? v : f; }
+    function tok(n, f){ return (css.getPropertyValue(n) || "").trim() || f; }
+    var T = {
+      page: ms("--dur-page", 340), pageBack: ms("--dur-page-back", 260),
+      rail: ms("--dur-step-rail", 260), railAt: ms("--dur-step-rail-at", 120),
+      colour: ms("--dur-colour", 150), check: ms("--dur-check", 200), checkAt: ms("--dur-check-at", 80),
+      arc: ms("--dur-join-arc", 400), icon: ms("--dur-icon", 350), roll: ms("--dur-roll", 300),
+      rowStagger: ms("--dur-row-stagger", 40), fadeIn: ms("--dur-fade-in", 240), fadeOut: ms("--dur-fade-out", 200),
+      barIn: ms("--dur-bar-in", 260), barOut: ms("--dur-bar-out", 190),
+      sheetIn: ms("--dur-sheet-in", 280), sheetOut: ms("--dur-sheet-out", 200),
+      codePop: ms("--dur-code-pop", 180), badgeIn: ms("--dur-badge-in", 220),
+      underline: ms("--dur-underline", 240), ringDraw: ms("--dur-ring-draw", 400),
+      line: ms("--dur-line", 300), lineStagger: ms("--dur-line-stagger", 80),
+      notif: ms("--dur-notif-cycle", 2600)
+    };
+    var E = { out: tok("--ease-out", "cubic-bezier(.32,.72,0,1)"), "in": tok("--ease-in", "cubic-bezier(.55,0,1,.45)"),
+              swap: tok("--ease-swap", "cubic-bezier(.25,.1,0,1)"), faces: tok("--ease-faces", "cubic-bezier(.2,1.3,.4,1)") };
+    //: With reduced motion every move is this crossfade (the spec's rule).
+    var FADE = 150;
+    var PAPER = "#F4EFE4", COPPER = "#E0B563";
+
+    function $(id){ return document.getElementById(id); }
+    function reduced(){ return !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches); }
+
+    // ---- moves ----
+    // Every one is kept until it ends, so a tap can jump them all to the end.
+    var live = [];
+    function A(el, frames, dur, o){
+      if(!el || !el.animate) return null;
+      o = o || {};
+      var opts = { duration: dur, easing: o.easing || E.out, delay: o.delay || 0, fill: o.fill || "backwards" };
+      if(reduced()){
+        // A 150 ms crossfade where the move shows or hides something;
+        // nothing at all where it only moves it.
+        var rm = o.rm || (("opacity" in frames[0] || "opacity" in frames[frames.length - 1])
+          ? [{ opacity: "opacity" in frames[0] ? frames[0].opacity : 1 },
+             { opacity: "opacity" in frames[frames.length - 1] ? frames[frames.length - 1].opacity : 1 }] : null);
+        if(!rm) return null;
+        frames = rm;
+        opts = { duration: FADE, easing: "linear", delay: 0, fill: o.fill || "backwards" };
+      }
+      var a;
+      try { a = el.animate(frames, opts); } catch(e){ return null; }
+      live.push(a);
+      var gone = function(){ var i = live.indexOf(a); if(i !== -1) live.splice(i, 1); };
+      a.finished.then(gone, gone);
+      return a;
+    }
+    function after(a, fn){ if(a) a.finished.then(fn, fn); else fn(); }
+    // A tap jumps every move to its end, and lands.
+    function jump(){
+      live.slice().forEach(function(a){ try { a.finish(); } catch(e){} });
+    }
+    function frameEl(){ return document.querySelector(".frame"); }
+    function box(el){
+      var f = frameEl().getBoundingClientRect(), r = el.getBoundingClientRect();
+      return { x: r.left - f.left, y: r.top - f.top, w: r.width, h: r.height };
+    }
+    function shown(el){ if(!el || !el.isConnected) return false; var r = el.getBoundingClientRect(); return r.width > 2 && r.height > 2; }
+    function haptic(){ try { if(navigator.vibrate) navigator.vibrate(8); } catch(e){} }
+
+    // ---- state ----
+    var flow = "";        // "fresh" | "invite" | "member"
+    var steps = [];       // e.g. ["topics", "moments", "alerts", "account"]
+    var at = -1;          // the step showing, or -1 for the door page
+    var picks = [];       // [{label, kicker, icon}]
+    var moments = {};     // id -> "HH:MM"
+    var invite = null;    // {code, name, first, avatar, topics}
+    var pushAsk = "";     // the browser's answer at the alerts step
+    var lastAdvance = 0;
+    var trayRects = [];
+    var emailMode = "signup";    // "signup" | "login"
+    var popular = null;
+    var tab = "foryou", searchTerm = "", expanded = {};
+    // Everything one person's run picked: nothing of it is carried to the
+    // next run on this device (a log-out, another account).
+    function resetRun(){
+      picks = []; moments = {}; pushAsk = ""; invite = null; invitedFlown = false;
+      tab = "foryou"; searchTerm = ""; expanded = {}; emailMode = "signup";
+      trayRects = []; profileDone = false; accountDone = false; submitting = false;
+      var tray = $("obTray"); if(tray){ tray.hidden = true; tray.innerHTML = ""; }
+    }
+
+    var MOMENTS = [
+      { id: "coffee", emoji: "☕", label: "Morning coffee", at: "06:30" },
+      { id: "drive", emoji: "🚗", label: "The drive", at: "07:45" },
+      { id: "walk", emoji: "🚶", label: "A walk or workout", at: "12:00" },
+      { id: "dinner", emoji: "🍳", label: "Cooking dinner", at: "18:00" },
+      { id: "winding", emoji: "🌙", label: "Winding down", at: "21:00" }
+    ];
+    var WORLD_TABS = { sports: "Sports", world: "News", tech: "Tech", money: "Markets",
+      culture: "Culture", business: "Business", health: "Health", science: "Science" };
+    var WORLD_ICONS = { sports: "ball", world: "news", tech: "chip", money: "chart", culture: "palette",
+      business: "briefcase", health: "pulse", science: "atom", local: "home" };
+    var WORD_ICONS = [[/baseball|mlb|padres|yankees|dodgers/, "baseball"], [/basketball|nba|wnba/, "basketball"],
+      [/hockey|nhl/, "hockey"], [/golf|pga/, "golf"], [/tennis/, "tennis"], [/cricket/, "cricket"],
+      [/rugby/, "rugby"], [/football|nfl|soccer|premier/, "ball"], [/film|movie|cinema/, "film"],
+      [/music|song|album/, "note"], [/book|novel/, "doc"], [/food|cook|chef|wine|restaurant/, "chef"],
+      [/space|rocket|nasa/, "rocket"], [/artificial|\bai\b|software|tech/, "chip"], [/game|gaming/, "gamepad"],
+      [/market|stock|econom|finance|bank|rate|money/, "chart"], [/weather/, "sparkle"],
+      [/elect|politic|vote/, "ballot"], [/health|medic|mental/, "pulse"], [/travel|airline/, "plane"],
+      [/real estate|housing|home/, "home"], [/car|motor|formula/, "car"], [/pet|dog|cat|wildlife|animal/, "paw"],
+      [/climate|environment/, "tree"]];
+    function iconFor(label, world){
+      var l = String(label || "").toLowerCase();
+      for(var i = 0; i < WORD_ICONS.length; i++) if(WORD_ICONS[i][0].test(l)) return WORD_ICONS[i][1];
+      return WORLD_ICONS[world] || "news";
+    }
+
+    // What the tree knows about a label: its heading and its world.
+    function placeOf(label){
+      var want = String(label || "").toLowerCase(), out = { kicker: "", world: "" };
+      ((FOLLOW_TREE && FOLLOW_TREE.worlds) || []).some(function(w){
+        return (w.subtopics || []).some(function(sub){
+          if(sub.label.toLowerCase() === want){ out = { kicker: w.label, world: w.id }; return true; }
+          return (sub.more || []).some(function(m){
+            if(m.label.toLowerCase() === want){ out = { kicker: sub.label, world: w.id }; return true; }
+            return false;
+          });
+        });
+      });
+      return out;
+    }
+    function entry(label, kicker, world){
+      var p = placeOf(label);
+      return { label: label, kicker: kicker || p.kicker || "Topic", icon: iconFor(label, world || p.world) };
+    }
+    function picked(label){
+      var want = String(label || "").toLowerCase();
+      return picks.some(function(p){ return p.label.toLowerCase() === want; });
+    }
+    function keyOf(label){ return String(label || "").toLowerCase().replace(/[^a-z0-9]+/g, "-"); }
+
+    function ensureTree(){
+      if(FOLLOW_TREE) return Promise.resolve(FOLLOW_TREE);
+      return fetch("/api/follow/tree").then(function(r){ return r.ok ? r.json() : null; })
+        .then(function(d){ if(d && d.worlds && d.worlds.length) FOLLOW_TREE = d; return FOLLOW_TREE; })
+        .catch(function(){ return null; });
+    }
+    function ensurePopular(){
+      if(popular) return Promise.resolve(popular);
+      return fetch("/api/follow/popular").then(function(r){ return r.ok ? r.json() : null; })
+        .then(function(d){ popular = (d && d.topics) || []; return popular; })
+        .catch(function(){ popular = []; return popular; });
+    }
+    // Whether the alerts step can do what it says: this browser can be
+    // told, and this server can tell it.
+    function alertsPossible(){
+      return pushSupported() && !!(pushState && pushState.available) && !notificationsBlocked();
+    }
+
+    // ================= the door =================
+    // Where somebody not signed in lands: an invite link's inviter, or the
+    // promise. `quiet` skips the opening (coming back from Log in).
+    function pendingInvite(){
+      var code = "";
+      try { code = new URLSearchParams(location.search).get("invite") || ""; } catch(e){}
+      if(!code){ try { code = sessionStorage.getItem("fam.invite") || ""; } catch(e){} }
+      code = String(code).replace(/[^A-Za-z0-9_-]/g, "").slice(0, 64);
+      if(code){ try { sessionStorage.setItem("fam.invite", code); } catch(e){} }
+      // Kept for this tab, and out of the address: a later log-out on this
+      // device must not open somebody else's invite again.
+      try {
+        var u = new URL(location.href);
+        if(u.searchParams.has("invite")){
+          u.searchParams.delete("invite");
+          history.replaceState(history.state, "", u.pathname + (u.search || "") + u.hash);
+        }
+      } catch(e){}
+      return code;
+    }
+    function forgetInvite(){ try { sessionStorage.removeItem("fam.invite"); } catch(e){} }
+    // While the waitlist runs nobody new gets into the app (rule
+    // `waitlist-gate`): joining, and an invite, are the website's.
+    function waitlistDoor(){ return !!(AUTH && AUTH.waitlist) && signupGoesToWaitlist(); }
+
+    function door(opts){
+      opts = opts || {};
+      resetRun();
+      loadPrefChoices();
+      loadPushState();
+      ensureTree();
+      var code = pendingInvite();
+      if(code && waitlistDoor()){
+        location.href = "/waitlist?referralCode=" + encodeURIComponent(code);
+        return;
+      }
+      if(code){
+        hideSplash(true);
+        openInvite(code, opts);
+        return;
+      }
+      flow = "fresh";
+      at = -1;
+      if(opts.quiet){ hideSplash(true); showDoorPage(false); return; }
+      splash();
+    }
+
+    // 01-S1: the splash says what FAM is for, then the wordmark flies to
+    // the promise's top-left corner. Held at least 900 ms from launch and
+    // never longer than the entrance; a tap goes straight on.
+    var splashDone = null, splashFrom = null;
+    function splash(){
+      // What was on screen as the opening began: only a screen opened after
+      // it (a link's) is left in place when it ends.
+      splashFrom = document.querySelector(".screen.active");
+      var sp = $("splashScreen"), logo = sp && sp.querySelector(".fam-logo"), tag = $("splashTag");
+      if(!sp || !logo){ showDoorPage(true); return; }
+      document.documentElement.classList.add("ob-boot");
+      sp.classList.remove("hide");
+      tag.hidden = false;
+      var paths = logo.querySelectorAll(".wm-a path");
+      A(logo, [{ opacity: 0, transform: "scale(.96)" }, { opacity: 1, transform: "none" }], 240);
+      Array.prototype.forEach.call(paths, function(p, i){
+        A(p, [{ strokeDasharray: 1, strokeDashoffset: 1 }, { strokeDasharray: 1, strokeDashoffset: 0 }], 400,
+          { delay: 100 + (i ? 60 : 0) });
+      });
+      A(tag, [{ opacity: 0, letterSpacing: ".32em" }, { opacity: 1, letterSpacing: ".2em" }], 300, { delay: 350 });
+      var since = (window.performance && performance.now) ? performance.now() : 900;
+      var wait = Math.max(650, 900 - since);
+      var go = function(){
+        if(!splashDone) return;
+        splashDone = null;
+        clearTimeout(timer);
+        sp.removeEventListener("pointerdown", go);
+        leaveSplash();
+      };
+      splashDone = go;
+      var timer = setTimeout(go, wait);
+      sp.addEventListener("pointerdown", go);
+    }
+    function leaveSplash(){
+      var sp = $("splashScreen"), logo = sp.querySelector(".fam-logo"), tag = $("splashTag");
+      jump();
+      // Signed in meanwhile (another tab, a test): the app is theirs, and
+      // the door is not drawn over it. Nor over a screen a link opened while
+      // the opening played (a shared playlist, `?mix=`).
+      var open_ = document.querySelector(".screen.active");
+      if((AUTH && AUTH.authenticated) || (open_ && open_ !== splashFrom && open_.id !== "screen-ob")){
+        tag.hidden = true; hideSplash(); return;
+      }
+      // The promise is drawn under the splash first, then the wordmark flies.
+      showDoorPage(false);
+      var slot = document.querySelector("#obStage .ob-page.current .ob-logo");
+      if(!slot || reduced() || !shown(logo)){
+        hideSplash(reduced() ? false : true);
+        tag.hidden = true;
+        enterDoorPage(0);
+        return;
+      }
+      var from = box(logo), fF = box(logo.firstElementChild), tF = box(slot.firstElementChild);
+      var ghost = logo.cloneNode(true);
+      ghost.removeAttribute("id");
+      ghost.classList.add("ob-ghost");
+      ghost.style.left = from.x + "px"; ghost.style.top = from.y + "px";
+      ghost.style.width = from.w + "px"; ghost.style.height = from.h + "px";
+      ghost.style.padding = "0";
+      ghost.style.transformOrigin = "0 0";
+      frameEl().appendChild(ghost);
+      slot.style.visibility = "hidden";
+      hideSplash(true);
+      tag.hidden = true;
+      // Scaled about its own top-left corner, so the F lands on the slot's F.
+      var k = fF.h ? tF.h / fF.h : 1;
+      var dx = tF.x - from.x - k * (fF.x - from.x), dy = tF.y - from.y - k * (fF.y - from.y);
+      var a = A(ghost, [{ transform: "none" }, { transform: "translate(" + dx + "px," + dy + "px) scale(" + k + ")" }],
+                T.page, { easing: E.swap, fill: "forwards" });
+      after(a, function(){ slot.style.visibility = ""; if(ghost.parentNode) ghost.parentNode.removeChild(ghost); });
+      enterDoorPage(100);
+    }
+
+    // 01-S2: the promise.
+    function doorPageHTML(){
+      return '<button type="button" class="ob-login" onclick="Onboarding.logIn()">Log In</button>'
+        + '<div class="fam-logo ob-logo" aria-label="FAM">' + wordmark() + '</div>'
+        + '<div class="ob-faces" aria-hidden="true">' + facesHTML() + '</div>'
+        + '<h1 class="ob-h big">' + lines(["Never left out", "of the", '<span class="ob-cu">conversation.</span>']) + '</h1>'
+        + '<p class="ob-sub ob-body">Short audio stories on what you care about — and what your family and friends are listening to.</p>'
+        + '<div class="ob-hero-end"></div>';
+    }
+    function wordmark(){
+      var l = $("splashScreen") && $("splashScreen").querySelector(".fam-logo");
+      return l ? l.innerHTML : "FAM";
+    }
+    // An illustration of the idea in initials, never anybody's account.
+    var FACES = [["M", "#F4B24D", 50, 16, 64], ["J", "#86D39A", 16, 10, 40], ["S", "#9EC3F2", 84, 4, 40],
+                 ["A", "#F2A5B5", 12, 64, 34], ["D", "#C6B4F2", 86, 62, 38]];
+    function facesHTML(){
+      return FACES.map(function(f){
+        return '<span class="ob-face" style="left:calc(' + f[2] + '% - ' + (f[4] / 2) + 'px);top:' + f[3]
+          + '%;width:' + f[4] + 'px;height:' + f[4] + 'px;background:' + f[1] + ';font-size:' + Math.round(f[4] * 0.42)
+          + 'px">' + f[0] + '</span>';
+      }).join("") + '<span class="ob-pill" style="left:0;right:0;margin:0 auto;width:max-content;top:55%">🎧 Listening together</span>';
+    }
+    function lines(list){
+      return list.map(function(t){ return '<span class="ob-line"><span>' + t + '</span></span>'; }).join("");
+    }
+
+    function showDoorPage(animate){
+      at = -1;
+      var page = makePage(flow === "invite" ? invitePageHTML() : doorPageHTML());
+      put(page, 0);
+      paintHead(false);
+      paintDock(false);
+      if(animate) enterDoorPage(0);
+      if(document.querySelector(".screen.active") !== $("screen-ob")) showScreen("ob");
+    }
+    function enterDoorPage(t){
+      var page = current();
+      if(!page) return;
+      if(flow === "invite"){ enterInvitePage(page); return; }
+      dockIn(t);
+      page.querySelectorAll(".ob-face").forEach(function(f, i){
+        A(f, [{ transform: "scale(0)", opacity: 0 }, { transform: "none", opacity: 1 }], 350,
+          { easing: E.faces, delay: t + 80 + i * 80 });
+      });
+      A(page.querySelector(".ob-pill"), [{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }],
+        240, { delay: t + 480 });
+      headline(page, t + 200);
+      A(page.querySelector(".ob-body"), [{ opacity: 0 }, { opacity: 1 }], 240, { delay: t + 560 });
+      A(page.querySelector(".ob-login"), [{ opacity: 0 }, { opacity: 1 }], 240, { delay: t + 560 });
+    }
+    function dockIn(t){
+      [$("obPrimary"), $("obSecondary")].forEach(function(el){
+        if(el && !el.hidden) A(el, [{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], 240, { delay: t });
+      });
+    }
+    // G5: each line rises out of its mask, 80 ms apart; a copper word
+    // arrives in paper and turns copper 150 ms after its line lands.
+    function headline(page, start){
+      var spans = page.querySelectorAll(".ob-h .ob-line > span");
+      Array.prototype.forEach.call(spans, function(sp, i){
+        var d = start + i * T.lineStagger;
+        A(sp, [{ transform: "translateY(100%)" }, { transform: "none" }], T.line,
+          { delay: d, rm: [{ opacity: 0 }, { opacity: 1 }] });
+        sp.querySelectorAll(".ob-cu").forEach(function(cu){
+          if(!reduced()) A(cu, [{ color: PAPER }, { color: COPPER }], T.colour, { delay: d + T.line + 150, easing: "linear" });
+        });
+      });
+    }
+
+    // ================= 06-S1: the inviter =================
+    function openInvite(code, opts){
+      flow = "invite";
+      at = -1;
+      fetch("/api/invite/" + encodeURIComponent(code))
+        .then(function(r){ if(!r.ok) throw new Error(); return r.json(); })
+        .then(function(d){
+          var name = d.name || (d.handle ? "@" + d.handle : "A friend");
+          invite = { code: d.code || code, name: name, first: String(name).split(" ")[0] || name,
+                     avatar: d.avatar || "", topics: d.topics || [] };
+          showDoorPage(true);
+        })
+        .catch(function(){
+          // An invite that names nobody: the ordinary front door.
+          forgetInvite();
+          invite = null;
+          flow = "fresh";
+          showDoorPage(true);
+        });
+    }
+    function invitePageHTML(){
+      var i = invite || { first: "A friend", name: "", topics: [] };
+      var face = i.avatar ? '<img src="' + escapeHtml(i.avatar) + '" alt="">' : escapeHtml((i.first || "?").charAt(0).toUpperCase());
+      return '<button type="button" class="ob-login" onclick="Onboarding.logIn()">Log In</button>'
+        + '<div class="fam-logo ob-logo ob-logo-c" aria-label="FAM">' + wordmark() + '</div>'
+        + '<div class="ob-inviter"><div class="ob-av"><span class="ob-av-face">' + face + '</span>'
+        + '<svg viewBox="0 0 92 92" aria-hidden="true"><circle cx="46" cy="46" r="44" pathLength="1"/></svg></div>'
+        + '<span class="ob-badge">INVITED YOU</span></div>'
+        + '<h1 class="ob-h ob-center">' + lines([escapeHtml(i.first) + " saved", "you a seat."]) + '</h1>'
+        + '<p class="ob-sub ob-center ob-body">' + escapeHtml(i.first) + ' listens to FAM: short audio stories on what they care about.'
+        + (i.topics.length ? " Here’s what they’re hearing." : "") + '</p>'
+        + (i.topics.length ? '<div class="ob-chips">' + i.topics.map(function(t){
+            return '<span class="ob-chip">' + escapeHtml(t) + '</span>'; }).join("") + '</div>' : "")
+        + '<div class="ob-hero-end"></div>';
+    }
+    function enterInvitePage(page){
+      dockIn(0);
+      A(page.querySelector(".ob-logo"), [{ opacity: 0 }, { opacity: 1 }], 240);
+      A(page.querySelector(".ob-av-face"), [{ opacity: 0, transform: "scale(.6)" }, { opacity: 1, transform: "none" }], 350,
+        { easing: E.faces, delay: 80 });
+      A(page.querySelector(".ob-av circle"), [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], T.ringDraw, { delay: 120 });
+      A(page.querySelector(".ob-badge"), [{ opacity: 0, transform: "translateY(-8px)" }, { opacity: 1, transform: "none" }],
+        T.badgeIn, { delay: 330 });
+      headline(page, 300);
+      A(page.querySelector(".ob-body"), [{ opacity: 0 }, { opacity: 1 }], 240, { delay: 480 });
+      page.querySelectorAll(".ob-chip").forEach(function(c, k){
+        A(c, [{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }], 200, { delay: 560 + k * 40 });
+      });
+    }
+
+    // ================= the steps =================
+    // The profile follows the account; a member whose profile is already
+    // set up (a name, a handle and a place, `identitySetUp`) is not asked.
+    function stepsFor(kind){
+      var s = kind === "invite" ? ["account", "profile", "topics", "moments", "alerts"]
+            : kind === "member" ? ["profile", "topics", "moments", "alerts"]
+            : ["topics", "moments", "alerts", "account", "profile"];
+      if(kind === "member" && identitySetUp()) s = s.filter(function(x){ return x !== "profile"; });
+      if(!alertsPossible()) s = s.filter(function(x){ return x !== "alerts"; });
+      return s;
+    }
+    var starting = false;
+    function begin(kind){
+      if(starting) return;
+      starting = true;
+      Promise.all([ensureTree(), ensurePopular(),
+                   new Promise(function(done){ pushState ? done() : loadPushState(done); })]).then(function(){
+        starting = false;
+        flow = kind;
+        steps = stepsFor(kind);
+        if(kind === "invite" && invite){
+          picks = [];
+          invitedFlown = false;
+          invite.topics.forEach(function(t){ if(!picked(t)) picks.push(entry(t)); });
+        }
+        go(0, 1);
+      });
+    }
+    // The account step's way in, for somebody already on an account.
+    var resumeAfterPassword = false, memberRead = false;
+    function startMember(){
+      // Back from setting a first password mid-run: carry on, not over.
+      if(resumeAfterPassword && steps[at] === "account"){
+        resumeAfterPassword = false;
+        showScreen("ob");
+        accountDone = true;
+        accountMade({});
+        return;
+      }
+      resumeAfterPassword = false;
+      forgetInvite();
+      resetRun();
+      flow = "member";
+      at = -1;
+      loadPushState(function(){
+        Promise.all([loadPrefChoices(), ensureTree(), loadProfileQuietly()]).then(function(){
+          // Whether their saved topics were read: only then may the list the
+          // run ends with replace them (a failed read must not erase them).
+          memberRead = !!(PREF_CHOICES && PREF_CHOICES.saved);
+          picks = (memberRead && PREF_CHOICES.topics_chosen || []).map(function(t){ return entry(t.label || t.id); });
+          steps = stepsFor("member");
+          showScreen("ob");
+          go(0, 1);
+        });
+      });
+    }
+
+    function current(){ return document.querySelector("#obStage .ob-page.current"); }
+    function makePage(html){
+      var p = document.createElement("div");
+      p.className = "ob-page";
+      p.innerHTML = html;
+      return p;
+    }
+    // G2: the stage pushes; the header and the dock stay where they are.
+    function put(page, dir){
+      var stage = $("obStage"), old = current();
+      page.classList.add("current");
+      stage.appendChild(page);
+      if(!old) return;
+      old.classList.remove("current");
+      old.classList.add("leaving");
+      old.setAttribute("aria-hidden", "true");
+      if(!dir){ if(old.querySelector(".entry-wrap")) unhostProfile(); old.remove(); return; }
+      var d = dir < 0 ? T.pageBack : T.page;
+      var a = A(old, [{ transform: "translateX(0)" }, { transform: "translateX(" + (-100 * dir) + "%)" }], d,
+                { fill: "forwards", rm: [{ opacity: 1 }, { opacity: 0 }] });
+      A(page, [{ transform: "translateX(" + (100 * dir) + "%)" }, { transform: "translateX(0)" }], d,
+        { rm: [{ opacity: 0 }, { opacity: 1 }] });
+      after(a, function(){
+        // The profile form is the app's own: taken home, never removed with
+        // the page it was lent to.
+        if(old.querySelector(".entry-wrap")) unhostProfile();
+        if(old.parentNode) old.parentNode.removeChild(old);
+      });
+    }
+
+    function go(index, dir){
+      var leaving = at >= 0 ? steps[at] : "door";
+      if(leaving === "alerts") stopLoop();
+      if(leaving === "profile") unhostLater();
+      at = index;
+      var name = steps[at];
+      lastAdvance = Date.now();
+      // The tray leaves with the topics' last use: as the account arrives.
+      if(name === "account" && flow === "fresh") trayOut();
+      if(name === "profile" && !$("obTray").hidden) $("obTray").hidden = true;
+      var page = makePage(pageHTML(name));
+      page.dataset.step = name;
+      put(page, dir);
+      paintHead(true, leaving === "door");
+      paintDock(true);
+      enter(name, page);
+    }
+
+    function pageHTML(name){
+      if(name === "topics") return topicsHTML();
+      if(name === "moments") return momentsHTML();
+      if(name === "alerts") return alertsHTML();
+      if(name === "profile") return profileHTML();
+      return accountHTML();
+    }
+    function enter(name, page){
+      if(name === "topics"){
+        headline(page, 120);
+        ["ob-search", "ob-tabs"].forEach(function(c){
+          A(page.querySelector("." + c), [{ opacity: 0 }, { opacity: 1 }], 200, { delay: 100 });
+        });
+        placeUnderline(false);
+        rowsIn(page, 160);
+        if(flow === "invite"){ inviteFlights(page); }
+        return;
+      }
+      if(name === "moments"){ headline(page, 120); rowsIn(page, 160); return; }
+      if(name === "profile"){ profileDone = false; afterProfileAt = ""; headline(page, 120); hostProfile(page); return; }
+      if(name === "alerts"){
+        headline(page, 120);
+        A(page.querySelector(".ob-lock"), [{ opacity: 0, transform: "translateY(24px)" }, { opacity: 1, transform: "none" }],
+          T.page, { delay: 120 });
+        var n = page.querySelectorAll(".ob-notif");
+        Array.prototype.forEach.call(n, function(el, i){
+          A(el, [{ opacity: 0, transform: slotT(i, -12) + " scale(.96)" }, { opacity: 1, transform: slotT(i, 0) }], 300,
+            { delay: 500 + i * 120 });
+        });
+        startLoop(page);
+        return;
+      }
+      // The account.
+      headline(page, 120);
+      A(page.querySelector(".ob-form"), [{ opacity: 0 }, { opacity: 1 }], 240, { delay: 200 });
+      page.querySelectorAll(".ob-after").forEach(function(el, i){
+        A(el, [{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], 240, { delay: 260 + i * 40 });
+      });
+      paintAccount(page);
+      // The keyboard rises after the push, not during it.
+      setTimeout(function(){
+        if(current() !== page) return;
+        var f = page.querySelector("#obEmail");
+        try { if(f) f.focus({ preventScroll: true }); } catch(e){}
+      }, T.page);
+    }
+    // G6: rows rise, 40 ms apart, the first eight only.
+    function rowsIn(page, start){
+      var rows = page.querySelectorAll(".ob-row, .ob-moment, .ob-sec");
+      Array.prototype.slice.call(rows, 0, 8).forEach(function(r, i){
+        A(r, [{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], 240,
+          { delay: start + i * T.rowStagger });
+      });
+    }
+
+    // ---- the header (G3) ----
+    function paintHead(animate, appearing){
+      var head = $("obHead");
+      if(at < 0){ head.hidden = true; return; }
+      var name = steps[at];
+      var wasHidden = head.hidden;
+      head.hidden = false;
+      if(animate && wasHidden) A(head, [{ opacity: 0 }, { opacity: 1 }], 200);
+      // Back on every step but a member's first (there is nothing behind it).
+      // and none back into an account already made.
+      $("obBack").hidden = (flow === "member" && at === 0)
+        || (at > 0 && steps[at - 1] === "account" && !!(AUTH && AUTH.authenticated));
+      // No Skip on the account: an account is the step's whole point.
+      var skip = $("obSkip"), hideSkip = name === "account" || name === "profile";
+      if(hideSkip !== skip.hidden){
+        if(hideSkip && animate && !wasHidden){
+          after(A(skip, [{ opacity: 1 }, { opacity: 0 }], 150, { fill: "forwards" }),
+                function(){ skip.hidden = true; skip.getAnimations && skip.getAnimations().forEach(function(x){ x.cancel(); }); });
+        } else {
+          skip.hidden = hideSkip;
+          if(!hideSkip && animate) A(skip, [{ opacity: 0 }, { opacity: 1 }], 150);
+        }
+      }
+      var bars = $("obBars");
+      if(bars.children.length !== steps.length){
+        bars.innerHTML = steps.map(function(){ return '<i class="ob-bar"><b></b></i>'; }).join("");
+      }
+      Array.prototype.forEach.call(bars.children, function(bar, i){
+        var on = i <= at, was = bar.classList.contains("on");
+        bar.classList.toggle("on", on);
+        if(on && !was && animate){
+          A(bar.firstChild, [{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], T.rail,
+            { delay: T.railAt, rm: [{ opacity: 0 }, { opacity: 1 }] });
+        }
+      });
+      var word = $("obStepWord"), text = "Step " + (at + 1) + " of " + steps.length;
+      if(word.textContent !== text){
+        word.textContent = text;
+        if(animate) A(word, [{ opacity: 0 }, { opacity: 1 }], 150);
+      }
+    }
+
+    // ---- the dock (G4) ----
+    function dockState(){
+      var name = at >= 0 ? steps[at] : "door";
+      if(name === "door"){
+        return flow === "invite"
+          ? { label: "Join " + escapeHtml(invite ? invite.first : "") + " on FAM", second: "" }
+          : { label: "Get Started", second: "I Have an Invite" };
+      }
+      if(name === "topics"){
+        var n = picks.length;
+        return { label: n ? 'Continue · <span class="ob-n" id="obN">' + n + '</span> picked' : "Continue",
+                 second: "", disabled: !n, count: n };
+      }
+      if(name === "moments") return { label: "Continue", second: "" };
+      if(name === "alerts") return { label: "Turn On Notifications", second: "Maybe Later" };
+      if(name === "profile") return { label: "Continue", second: "" };
+      return { label: emailMode === "login" ? "Log In" : "Create Account", second: "" };
+    }
+    function paintDock(animate){
+      var st = dockState();
+      setLabel(st.label, animate);
+      var sec = $("obSecondary");
+      var want = st.second || "";
+      if(want && (sec.hidden || sec.textContent !== want)){
+        sec.textContent = want;
+        sec.hidden = false;
+        if(animate) A(sec, [{ opacity: 0 }, { opacity: 1 }], 150);
+      } else if(!want && !sec.hidden){
+        if(animate){
+          after(A(sec, [{ opacity: 1 }, { opacity: 0 }], 150, { fill: "forwards" }), function(){
+            if(!dockState().second){ sec.hidden = true; }
+            sec.getAnimations && sec.getAnimations().forEach(function(x){ x.cancel(); });
+          });
+        } else sec.hidden = true;
+      }
+      $("obPrimary").setAttribute("aria-disabled", st.disabled ? "true" : "false");
+      // The tray: on the three picking steps once anything is picked (the
+      // account step takes it away as it arrives, `trayOut`).
+      var tray = $("obTray"), name = at >= 0 ? steps[at] : "door";
+      var picking = name === "topics" || name === "moments" || name === "alerts";
+      var want = picking && (picks.length > 0 || (name === "topics" && !tray.hidden));
+      if(want && tray.hidden) trayIn(animate, flow === "invite" && name === "topics" && !invitedFlown);
+      else if(!want && !tray.hidden && name !== "account") tray.hidden = true;
+    }
+    function setLabel(html, animate){
+      var btn = $("obPrimary"), cur = $("obLabel");
+      if(cur.innerHTML === html) return;
+      var count = /id="obN"/.test(html) && $("obN") && /Continue/.test(cur.textContent);
+      if(count){
+        // G10: only the number changes, so only the number rolls.
+        var before = $("obN").textContent;
+        var n = (html.match(/>(\d+)</) || [])[1];
+        $("obN").textContent = n;
+        if(animate) Motion.roll($("obN"), before, 0, T.roll);
+        return;
+      }
+      if(animate && !reduced() && cur.textContent){
+        var old = cur.cloneNode(true);
+        old.removeAttribute("id");
+        old.querySelectorAll("[id]").forEach(function(e){ e.removeAttribute("id"); });
+        old.className = "ob-lbl ob-lbl-old";
+        old.setAttribute("aria-hidden", "true");
+        btn.appendChild(old);
+        after(A(old, [{ opacity: 1, transform: "translateY(-50%)" }, { opacity: 0, transform: "translateY(calc(-50% - 6px))" }],
+                120, { easing: E["in"], fill: "forwards" }), function(){ if(old.parentNode) old.parentNode.removeChild(old); });
+        cur.innerHTML = html;
+        A(cur, [{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }], 160, { delay: 40 });
+      } else {
+        cur.innerHTML = html;
+      }
+    }
+
+    // ================= the tray (G7) =================
+    var SLOTS = 5;
+    function trayHTML(){
+      var html = picks.map(function(p){
+        return '<span class="ob-slot filled" data-k="' + keyOf(p.label) + '" title="' + escapeHtml(p.label) + '">' + catIcon(p.icon) + '</span>';
+      }).join("");
+      for(var i = 0; i < Math.max(1, SLOTS - picks.length); i++) html += '<span class="ob-slot empty"></span>';
+      return html;
+    }
+    function drawTray(){ $("obTray").innerHTML = trayHTML(); }
+    function trayIn(animate, emptyFirst){
+      var tray = $("obTray");
+      if(emptyFirst){
+        // The invite's: it rises holding empty slots, and the inviter's
+        // topics fly in as their rows land.
+        var keep = picks;
+        picks = [];
+        drawTray();
+        picks = keep;
+      } else drawTray();
+      tray.hidden = false;
+      if(animate) A(tray, [{ transform: "translateY(100%)", opacity: 0 }, { transform: "none", opacity: 1 }], T.barIn);
+    }
+    function trayOut(){
+      var tray = $("obTray");
+      if(tray.hidden) return;
+      storeTray();
+      after(A(tray, [{ transform: "none", opacity: 1 }, { transform: "translateY(100%)", opacity: 0 }], T.barIn,
+              { easing: E["in"], fill: "forwards" }), function(){
+        tray.hidden = true;
+        tray.getAnimations && tray.getAnimations().forEach(function(x){ x.cancel(); });
+      });
+    }
+    function storeTray(){
+      trayRects = Array.prototype.map.call(document.querySelectorAll("#obTray .ob-slot.filled"), function(s){ return box(s); });
+    }
+    // The icon flies from its row to the next slot on a gentle arc, and
+    // lands with a spring; the next empty slot's outline fades in.
+    function fly(fromEl, slot, delay){
+      if(!slot) return;
+      if(!fromEl || !shown(fromEl) || reduced()){
+        A(slot, [{ opacity: 0 }, { opacity: 1 }], FADE, { delay: delay || 0 });
+        return;
+      }
+      var a = box(fromEl), b = box(slot);
+      var g = fromEl.cloneNode(true);
+      g.removeAttribute("id");
+      g.classList.add("ob-ghost");
+      g.style.left = a.x + "px"; g.style.top = a.y + "px"; g.style.width = a.w + "px"; g.style.height = a.h + "px";
+      frameEl().appendChild(g);
+      slot.style.visibility = "hidden";
+      var dx = b.x - a.x, dy = b.y - a.y;
+      var f = A(g, [{ transform: "none" },
+                    { transform: "translate(" + (dx * 0.5) + "px," + (dy * 0.5 - 24) + "px) scale(.9)" },
+                    { transform: "translate(" + dx + "px," + dy + "px) scale(.8)" }],
+                T.arc, { easing: E.swap, fill: "forwards", delay: delay || 0 });
+      var land = function(){
+        if(g.parentNode) g.parentNode.removeChild(g);
+        slot.style.visibility = "";
+        A(slot, [{ transform: "scale(.8)" }, { transform: "none" }], T.icon, { easing: E.faces });
+        var next = slot.nextElementSibling;
+        if(next && next.classList.contains("empty")) A(next, [{ opacity: 0 }, { opacity: 1 }], 160);
+      };
+      after(f, land);
+    }
+    function pick(label, kicker, world, fromEl){
+      var tray = $("obTray"), first = !picks.length && tray.hidden;
+      picks.push(entry(label, kicker, world));
+      haptic();
+      drawTray();
+      if(tray.hidden){
+        tray.hidden = false;
+      }
+      var slot = tray.querySelector('.ob-slot.filled[data-k="' + keyOf(label) + '"]');
+      // Measured before the tray's own rise, so the icon lands where the
+      // slot will be.
+      fly(fromEl, slot, 0);
+      if(first) A(tray, [{ transform: "translateY(100%)", opacity: 0 }, { transform: "none", opacity: 1 }], T.barIn);
+      paintDock(true);
+    }
+    function unpick(label){
+      var key = keyOf(label), tray = $("obTray");
+      var before = {};
+      tray.querySelectorAll(".ob-slot.filled").forEach(function(s){ before[s.dataset.k] = box(s).x; });
+      picks = picks.filter(function(p){ return keyOf(p.label) !== key; });
+      var gone = tray.querySelector('.ob-slot.filled[data-k="' + key + '"]');
+      var redraw = function(){
+        drawTray();
+        tray.querySelectorAll(".ob-slot.filled").forEach(function(s){
+          if(!(s.dataset.k in before)) return;
+          var dx = before[s.dataset.k] - box(s).x;
+          if(dx) A(s, [{ transform: "translateX(" + dx + "px)" }, { transform: "none" }], 220);
+        });
+      };
+      if(gone && !reduced()){
+        after(A(gone, [{ transform: "none" }, { transform: "scale(0)" }], 160, { easing: E["in"], fill: "forwards" }), redraw);
+      } else redraw();
+      paintDock(true);
+    }
+    // 06-S3: as each of the inviter's rows lands, its icon flies to the tray.
+    var invitedFlown = false;
+    function inviteFlights(page){
+      if(invitedFlown) return;
+      invitedFlown = true;
+      var tray = $("obTray");
+      drawTray();
+      var rows = page.querySelectorAll('.ob-row[data-from="invite"]');
+      Array.prototype.forEach.call(rows, function(row, i){
+        var slot = tray.querySelector('.ob-slot.filled[data-k="' + keyOf(row.dataset.label) + '"]');
+        fly(row.querySelector(".ob-ico"), slot, 160 + i * T.rowStagger + 240);
+      });
+    }
+
+    // ================= 01-S3: the picker =================
+    function topicsHTML(){
+      var head = flow === "invite" && invite
+        ? [escapeHtml(invite.first) + "’s topics,", "now yours"]
+        : ["Pick what you", "care about"];
+      var tabs = '<button type="button" class="ob-tab' + (tab === "foryou" ? " on" : "") + '" data-tab="foryou" onclick="Onboarding.tab(this.dataset.tab)">For You</button>'
+        + ((FOLLOW_TREE && FOLLOW_TREE.worlds) || []).map(function(w){
+            return '<button type="button" class="ob-tab' + (tab === w.id ? " on" : "") + '" data-tab="' + escapeHtml(w.id)
+              + '" onclick="Onboarding.tab(this.dataset.tab)">' + escapeHtml(WORLD_TABS[w.id] || w.label) + '</button>';
+          }).join("");
+      return '<h1 class="ob-h">' + lines(head) + '</h1>'
+        + '<label class="ob-search"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>'
+        + '<input type="search" id="obFind" autocomplete="off" autocapitalize="off" spellcheck="false"'
+        + ' placeholder="Search any topic, team, or company" aria-label="Search any topic, team, or company"'
+        + ' value="' + escapeHtml(searchTerm) + '" oninput="Onboarding.find(this.value)"'
+        + ' onkeydown="if(event.key===\'Enter\'){event.preventDefault();Onboarding.followTyped();}"></label>'
+        + '<div class="ob-tabs" role="tablist">' + tabs + '<i class="ob-underline" aria-hidden="true"></i></div>'
+        + '<div class="ob-list" id="obList">' + listHTML() + '</div>';
+    }
+    function rowHTML(label, kicker, world, from, hasMore){
+      var on = picked(label);
+      return (hasMore ? '<div class="ob-rowline">' : "") + '<button type="button" class="ob-row" data-label="' + escapeHtml(label) + '" data-kicker="' + escapeHtml(kicker || "")
+        + '" data-world="' + escapeHtml(world || "") + '"' + (from ? ' data-from="' + from + '"' : "")
+        + ' aria-pressed="' + (on ? "true" : "false") + '" onclick="Onboarding.toggle(this)">'
+        + '<span class="ob-ico">' + catIcon(iconFor(label, world)) + '</span>'
+        + '<span class="ob-row-t"><small>' + escapeHtml(kicker || "") + '</small><b>' + escapeHtml(label) + '</b></span>'
+        + checkHTML() + '</button>'
+        + (hasMore ? '<button type="button" class="ob-more" data-label="' + escapeHtml(label) + '" aria-expanded="'
+            + (expanded[label] ? "true" : "false") + '" aria-label="What is under ' + escapeHtml(label) + '"'
+            + ' onclick="Onboarding.expand(this.dataset.label)">' + (expanded[label] ? "−" : "›") + '</button></div>' : "");
+    }
+    function checkHTML(){
+      return '<span class="ob-check" aria-hidden="true"><svg class="plus" viewBox="0 0 24 24" fill="none" stroke-width="3" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>'
+        + '<svg class="tick" viewBox="0 0 24 24"><path pathLength="1" d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>';
+    }
+    function sec(title, link){
+      return '<div class="ob-sec"><span>' + escapeHtml(title) + '</span>' + (link || "") + '</div>';
+    }
+    function listHTML(){
+      if(searchTerm) return searchHTML();
+      if(tab !== "foryou") return worldHTML(tab);
+      var out = "";
+      if(flow === "invite" && invite && invite.topics.length){
+        out += sec("From " + invite.first, '<button type="button" onclick="Onboarding.keepAll()">Keep all</button>')
+          + invite.topics.map(function(t){ var p = placeOf(t); return rowHTML(t, p.kicker || "Topic", p.world, "invite"); }).join("");
+      }
+      var place = (PREF_CHOICES && PREF_CHOICES.location) || {};
+      if(place.city){
+        out += sec("Near " + place.city)
+          + rowHTML(place.city + " news", "Local", "local") + rowHTML(place.city + " weather", "Daily", "local");
+      }
+      if(popular && popular.length){
+        out += sec("Popular on FAM") + popular.map(function(t){ var p = placeOf(t); return rowHTML(t, p.kicker || "Topic", p.world); }).join("");
+      }
+      var starts = ((FOLLOW_TREE && FOLLOW_TREE.worlds) || []).map(function(w){
+        var sub = (w.subtopics || [])[0];
+        return sub ? rowHTML(sub.label, w.label, w.id) : "";
+      }).join("");
+      if(starts) out += sec("Start with") + starts;
+      return out || '<p class="ob-empty">Topics could not load. Type any topic above to follow it.</p>';
+    }
+    function worldHTML(id){
+      var w = ((FOLLOW_TREE && FOLLOW_TREE.worlds) || []).filter(function(x){ return x.id === id; })[0];
+      if(!w) return '<p class="ob-empty">Nothing here yet. Type any topic above to follow it.</p>';
+      return (w.subtopics || []).map(function(sub){
+        var more = sub.more || [];
+        return rowHTML(sub.label, w.label, w.id, "", more.length > 0)
+          + (expanded[sub.label] ? '<div class="ob-sub-rows">' + more.map(function(m){
+              return rowHTML(m.label, sub.label, w.id); }).join("") + '</div>' : "");
+      }).join("");
+    }
+    function searchHTML(){
+      var term = searchTerm.toLowerCase();
+      var all = followLabels();
+      var found = all.filter(function(m){ return m.label.toLowerCase().indexOf(term) === 0; })
+        .concat(all.filter(function(m){ return m.label.toLowerCase().indexOf(term) > 0; })).slice(0, 30);
+      var exact = found.some(function(m){ return m.label.toLowerCase() === term; });
+      var html = found.map(function(m){ var p = placeOf(m.label); return rowHTML(m.label, m.under, p.world); }).join("");
+      if(!exact) html = rowHTML(searchTerm, "Follow what you typed", "") + html;
+      return html;
+    }
+    function redrawList(fade){
+      var list = $("obList");
+      if(!list) return;
+      if(!fade || reduced()){ list.innerHTML = listHTML(); return; }
+      after(A(list, [{ opacity: 1 }, { opacity: 0 }], 120, { fill: "forwards" }), function(){
+        list.innerHTML = listHTML();
+        list.getAnimations && list.getAnimations().forEach(function(x){ x.cancel(); });
+        A(list, [{ opacity: 0 }, { opacity: 1 }], 150);
+        rowsIn(list, 0);
+      });
+    }
+    function toggle(row){
+      var label = row.dataset.label, on = !picked(label);
+      if(on) pick(label, row.dataset.kicker, row.dataset.world, row.querySelector(".ob-ico"));
+      else unpick(label);
+      // The same subject wherever it is drawn on the page.
+      document.querySelectorAll('#obList .ob-row').forEach(function(r){
+        if(r.dataset.label.toLowerCase() !== label.toLowerCase()) return;
+        r.setAttribute("aria-pressed", on ? "true" : "false");
+        var path = r.querySelector(".tick path");
+        if(on) A(path, [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], T.check, { delay: T.checkAt });
+        else A(path, [{ strokeDashoffset: 0 }, { strokeDashoffset: 1 }], T.colour);
+      });
+    }
+    function keepAll(){
+      if(!invite) return;
+      invite.topics.forEach(function(t){
+        if(picked(t)) return;
+        var row = document.querySelector('#obList .ob-row[data-from="invite"][data-label="' + CSS.escape(t) + '"]');
+        if(row) toggle(row); else { picks.push(entry(t)); drawTray(); paintDock(true); }
+      });
+    }
+    function setTab(id){
+      if(id === tab) return;
+      tab = id;
+      searchTerm = "";
+      var f = $("obFind"); if(f) f.value = "";
+      document.querySelectorAll("#obStage .ob-page.current .ob-tab").forEach(function(b){
+        b.classList.toggle("on", b.dataset.tab === id);
+      });
+      placeUnderline(true);
+      redrawList(true);
+    }
+    // The underline slides to the tab (translateX and scaleX of a 1px bar).
+    function placeUnderline(animate){
+      var page = current(); if(!page) return;
+      var line = page.querySelector(".ob-underline"), on = page.querySelector(".ob-tab.on");
+      if(!line || !on) return;
+      var to = "translateX(" + on.offsetLeft + "px) scaleX(" + on.offsetWidth + ")";
+      var from = line.style.transform;
+      line.style.transform = to;
+      if(animate && from && from !== to) A(line, [{ transform: from }, { transform: to }], T.underline);
+    }
+    var findTimer = null;
+    function find(value){
+      searchTerm = String(value || "").trim();
+      clearTimeout(findTimer);
+      findTimer = setTimeout(function(){ redrawList(true); }, 120);
+    }
+    function followTyped(){
+      if(!searchTerm || picked(searchTerm)) return;
+      var listed = followLabels().filter(function(m){ return m.label.toLowerCase() === searchTerm.toLowerCase(); })[0];
+      var label = listed ? listed.label : searchTerm;
+      var row = document.querySelector('#obList .ob-row[data-label="' + CSS.escape(label) + '"]');
+      if(row) toggle(row); else pick(label, "Topic", "", null);
+    }
+    function expand(label){
+      expanded[label] = !expanded[label];
+      redrawList(false);
+    }
+
+    // ================= 01-S4: free ears =================
+    function momentsHTML(){
+      return '<h1 class="ob-h">' + lines(["When do you have", "a free ear?"]) + '</h1>'
+        + '<p class="ob-sub">Your FAM is written before the first one, and we’ll tell you when it’s ready. Change it anytime in Settings.</p>'
+        + MOMENTS.map(function(m){
+            var on = m.id in moments;
+            return '<button type="button" class="ob-moment" data-id="' + m.id + '" aria-pressed="' + (on ? "true" : "false")
+              + '" onclick="Onboarding.moment(this, event)"><span class="ob-flood" aria-hidden="true"></span>'
+              + '<span class="ob-emoji" aria-hidden="true">' + m.emoji + '</span>'
+              + '<span class="ob-row-t"><b>' + m.label + '</b><span class="ob-time" role="button" tabindex="0"'
+              + (on ? "" : " hidden") + ' data-id="' + m.id + '" onclick="event.stopPropagation();Onboarding.time(this.dataset.id)">'
+              + listenTimeLabel(moments[m.id] || m.at) + '</span></span>' + checkHTML() + '</button>';
+          }).join("");
+    }
+    function moment(btn, ev){
+      var id = btn.dataset.id, def = MOMENTS.filter(function(m){ return m.id === id; })[0];
+      var on = !(id in moments);
+      if(on) moments[id] = def.at; else delete moments[id];
+      btn.setAttribute("aria-pressed", on ? "true" : "false");
+      var time = btn.querySelector(".ob-time"), flood = btn.querySelector(".ob-flood"), path = btn.querySelector(".tick path");
+      if(on){
+        haptic();
+        var r = btn.getBoundingClientRect();
+        var x = ev && ev.clientX ? ev.clientX - r.left : r.width / 2, y = ev && ev.clientY ? ev.clientY - r.top : r.height / 2;
+        flood.style.left = x + "px"; flood.style.top = y + "px";
+        A(flood, [{ transform: "scale(0)" }, { transform: "scale(60)" }], T.colour);
+        time.textContent = listenTimeLabel(moments[id]);
+        time.hidden = false;
+        A(time, [{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }], 200);
+        A(path, [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], T.check, { delay: T.checkAt });
+      } else {
+        time.hidden = true;
+        A(path, [{ strokeDashoffset: 0 }, { strokeDashoffset: 1 }], T.colour);
+      }
+    }
+    function time(id){
+      var m = MOMENTS.filter(function(x){ return x.id === id; })[0];
+      openSheet('<h3>' + escapeHtml(m.label) + '</h3><p class="ob-sub">When does it usually start?</p>'
+        + '<input class="modal-input" type="time" id="obTimeIn" value="' + (moments[id] || m.at) + '">'
+        + '<button type="button" class="entry-btn primary" onclick="Onboarding.setTime(\'' + id + '\')">Done</button>');
+    }
+    function setTime(id){
+      var v = ($("obTimeIn") || {}).value || "";
+      if(/^\d{1,2}:\d{2}$/.test(v)) moments[id] = v.length === 4 ? "0" + v : v;
+      closeSheet();
+      var t = document.querySelector('#obStage .ob-time[data-id="' + id + '"]');
+      if(t){
+        t.textContent = listenTimeLabel(moments[id]);
+        A(t, [{ opacity: 0, transform: "translateY(100%)" }, { opacity: 1, transform: "none" }], T.roll);
+      }
+    }
+
+    // ================= 01-S5: alerts =================
+    var loop = null;
+    function firstTime(){
+      var times = Object.keys(moments).map(function(k){ return moments[k]; }).sort();
+      return times[0] || "07:30";
+    }
+    function notes(){
+      var names = picks.map(function(p){ return p.label; });
+      var at12 = listenTimeLabel(firstTime()).replace(/ [AP]M$/, "");
+      var out = [{ t: (names[0] ? names[0] + ": your" : "Your") + " myFAM is ready",
+                   b: names.length ? names.slice(0, 3).join(", ") + " · a few minutes each"
+                                   : "What you follow, a few minutes each", w: "now" }];
+      names.slice(0, 4).forEach(function(n, i){
+        out.push({ t: n, b: "A big story about " + n + " — the episode is ready.", w: (i + 1) * 4 + "m ago" });
+      });
+      out.at12 = at12;
+      return out;
+    }
+    function noteHTML(n){
+      var mark = document.querySelector("#splashScreen .wm-a");
+      return '<div class="ob-notif"><span class="ob-notif-ic" aria-hidden="true">' + (mark ? mark.innerHTML : "FAM")
+        + '</span><span class="ob-notif-t"><b>' + escapeHtml(n.t) + '<i>' + escapeHtml(n.w) + '</i></b><span>'
+        + escapeHtml(n.b) + '</span></span></div>';
+    }
+    var SLOT_H = 62;
+    function slotT(i, dy){ return "translateY(" + (i * SLOT_H + (dy || 0)) + "px)"; }
+    function alertsHTML(){
+      var list = notes(), now = new Date();
+      var date = now.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
+      var head = flow === "invite" ? ["Know when your", "FAM is ready"] : ["Wake up briefed"];
+      return '<h1 class="ob-h">' + lines(head) + '</h1>'
+        + '<p class="ob-sub">We’ll tell you when your FAM is ready, and when there’s big news on what you follow. Change it anytime in Settings.</p>'
+        + '<div class="ob-lock" aria-hidden="true"><div class="ob-lock-date">' + escapeHtml(date) + '</div>'
+        + '<div class="ob-lock-time">' + escapeHtml(list.at12) + '</div>'
+        + '<div class="ob-notifs">' + list.slice(0, 2).map(function(n, i){
+            return noteHTML(n).replace('class="ob-notif"', 'class="ob-notif" style="transform:' + slotT(i) + '"'); }).join("")
+        + '</div></div>';
+    }
+    // Every 2.6 s the next notification drops on top, the others move down
+    // a slot and the third fades away. Stopped the moment the page leaves;
+    // with reduced motion it never starts.
+    function startLoop(page){
+      stopLoop();
+      var list = notes();
+      if(list.length < 3 || reduced()) return;
+      var next = 2;
+      loop = setInterval(function(){
+        if(current() !== page){ stopLoop(); return; }
+        var box_ = page.querySelector(".ob-notifs");
+        var els = box_.querySelectorAll(".ob-notif");
+        Array.prototype.forEach.call(els, function(el, i){
+          var to = slotT(i + 1);
+          var from = el.style.transform;
+          el.style.transform = to;
+          if(i + 1 >= 2){
+            after(A(el, [{ transform: from, opacity: 1 }, { transform: to, opacity: 0 }], 300, { fill: "forwards" }),
+                  function(){ if(el.parentNode) el.parentNode.removeChild(el); });
+          } else A(el, [{ transform: from }, { transform: to }], 300);
+        });
+        var holder = document.createElement("div");
+        holder.innerHTML = noteHTML(list[next % list.length]);
+        var n = holder.firstChild;
+        n.style.transform = slotT(0);
+        box_.insertBefore(n, box_.firstChild);
+        A(n, [{ opacity: 0, transform: slotT(0, -12) + " scale(.96)" }, { opacity: 1, transform: slotT(0) }], 300);
+        next++;
+      }, T.notif);
+    }
+    function stopLoop(){ if(loop){ clearInterval(loop); loop = null; } }
+
+    // ================= the account (01-S6, 06-S2) =================
+    // The app's own sign-up, in the door (the owner, 12.2: "they should have
+    // to put in their email and account information"): email, a password,
+    // a phone number if they like, and the Terms ticked - or Log in for an
+    // account that exists. The same `/api/auth/signup` and `/api/auth/login`
+    // the old form used.
+    function accountHTML(){
+      var invited = flow === "invite" && invite;
+      var head = invited ? ["Join " + escapeHtml(invite.first), "on FAM"] : ["Create your", "account"];
+      return '<h1 class="ob-h">' + lines(head) + '</h1>'
+        + '<p class="ob-sub" id="obAccSub"></p>'
+        + '<div class="ob-form" id="obForm"></div>'
+        + '<p class="auth-error" id="obErr" role="alert" hidden></p>'
+        + '<div class="ob-links ob-after" id="obLinks"></div>'
+        + '<label class="ob-terms ob-after" id="obTermsRow"><input type="checkbox" id="obTerms" onchange="Onboarding.clearError()">'
+        + '<span>I agree to FAM’s <a href="/terms" target="_blank" rel="noopener">terms and conditions</a> and the '
+        + '<a href="/privacy" target="_blank" rel="noopener">privacy policy</a>, and I’m 13 or older.</span></label>';
+    }
+    function paintAccount(page){
+      page = page || current();
+      if(!page || page.dataset.step !== "account") return;
+      var login = emailMode === "login";
+      page.querySelector("#obAccSub").textContent = login ? "Welcome back."
+        : (flow === "invite" ? "Your email and a password, so your FAM is yours on any device."
+                             : "So your topics and times are here tomorrow, on any device.");
+      var typed = ($("obEmail") || {}).value || "";
+      page.querySelector("#obForm").innerHTML = '<div class="auth-field"><div class="auth-label">Email</div>'
+        + '<input class="modal-input" id="obEmail" type="email" autocomplete="email" placeholder="you@example.com" style="margin-bottom:0" oninput="Onboarding.clearError()"></div>'
+        + '<div class="auth-field"><div class="auth-label">Password</div><div class="pw-row">'
+        + '<input class="modal-input" id="obPassword" type="password" maxlength="1024" autocomplete="' + (login ? "current-password" : "new-password")
+        + '" placeholder="' + (login ? "your password" : "at least 8 characters") + '" style="margin-bottom:0" oninput="Onboarding.clearError()"'
+        + ' onkeydown="if(event.key===\'Enter\'){event.preventDefault();Onboarding.primary();}"></div></div>'
+        + (login ? "" : '<div class="auth-field"><div class="auth-label">Phone <span class="auth-opt">optional</span></div>'
+            + '<div class="phone-row"><select class="modal-input phone-cc" id="obCC" aria-label="Country code"></select>'
+            + '<input class="modal-input phone-num" id="obPhone" type="tel" inputmode="tel" autocomplete="tel-national"'
+            + ' placeholder="(888) 888-8888" style="margin-bottom:0" oninput="formatPhoneInput(this);Onboarding.clearError()"></div></div>');
+      if(typed) $("obEmail").value = typed;
+      if(!login) fillCountryCodes("obCC");
+      page.querySelector("#obLinks").innerHTML = login
+        ? '<button type="button" class="ob-link" onclick="Onboarding.emailMode(\'signup\')">New to FAM? Create an account</button>'
+        : '<button type="button" class="ob-link" onclick="Onboarding.emailMode(\'login\')">Already have an account? Log in</button>';
+      page.querySelector("#obTermsRow").hidden = login;
+    }
+    function error(msg){
+      var el = $("obErr");
+      if(!el) return;
+      el.textContent = msg || "";
+      el.hidden = !msg;
+      SignupMotion.clearWrong(current());
+      if(!msg) return;
+      var m = msg.toLowerCase();
+      var field = $(/terms|tick/.test(m) ? "" : /phone|number|country/.test(m) ? "obPhone"
+        : /password/.test(m) ? "obPassword" : "obEmail");
+      if(field && !field.closest("[hidden]")){ SignupMotion.wrong(field, el); try { field.focus({ preventScroll: true }); } catch(e){} }
+    }
+    function termsOK(){
+      var box_ = $("obTerms");
+      if(!box_ || box_.closest("[hidden]") || box_.checked) return true;
+      error("Tick the box to agree to the Terms and conditions.");
+      return false;
+    }
+    function setEmailMode(mode){ emailMode = mode; error(""); paintAccount(); paintDock(true); }
+    var submitting = false, accountDone = false;
+    function submitAccount(){
+      if(submitting || accountDone) return;
+      var email = (($("obEmail") || {}).value || "").trim(), password = ($("obPassword") || {}).value || "";
+      var login = emailMode === "login";
+      if(!email){ error("Enter your email address."); return; }
+      if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ error("That email address doesn\u2019t look right."); return; }
+      // Logging in, an empty password is somebody just let in off the
+      // waitlist (§619), as on the log-in screen.
+      if(!login && password.length < 8){ error("Use at least 8 characters for your password."); return; }
+      if(!login && !termsOK()) return;
+      var body = { email: email, password: password };
+      if(!login){
+        body.accept_terms = true;
+        var phone = phoneValue("obCC", "obPhone");
+        if(phone) body.phone = phone;
+        if(invite) body.referral_code = invite.code;
+      }
+      submitting = true;
+      setLabel(login ? "Logging in\u2026" : "Creating account\u2026", true);
+      postAuth(login ? "/api/auth/login" : "/api/auth/signup", body, "", function(msg){ error(msg); })
+        .then(function(d){
+          submitting = false;
+          paintDock(true);
+          if(!d || !AUTH.authenticated) return;
+          accountDone = true;
+          var pw = $("obPassword"); if(pw) pw.value = "";
+          // Let in off the waitlist with no password yet (§619): the password
+          // first, then this run carries on where it was (`startMember`).
+          if(AUTH.password_needed){ resumeAfterPassword = true; openPasswordFirst(); return; }
+          accountMade(d);
+        });
+    }
+
+    // ================= Who are you? (the profile) =================
+    // The first run's profile step, back at the owner's word (12.2: "that
+    // step is important to have a full profile for a user"): the same form
+    // as before and as Edit profile - name, @handle, photo, phone, an
+    // ambassador code, where they are - moved into the door's stage while
+    // it is a step, and back to its own screen after. One copy of the form.
+    var hosted = false;
+    function profileHTML(){
+      return '<h1 class="ob-h">' + lines(["Who are you?"]) + '</h1><div class="ob-profile" id="obProfileSlot"></div>';
+    }
+    function hostProfile(page){
+      var form = document.querySelector("#screen-identity .entry-wrap") || document.querySelector("#obStage .entry-wrap");
+      var slot = page.querySelector("#obProfileSlot");
+      if(!form || !slot) return;
+      prepareIdentity("first-run", "myfam");
+      $("identityHeading").hidden = true;
+      slot.appendChild(form);
+      hosted = true;
+      A(form, [{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], 240, { delay: 160 });
+      setTimeout(function(){
+        if(current() !== page) return;
+        try { $("identityName").focus({ preventScroll: true }); } catch(e){}
+      }, T.page);
+    }
+    // Back to its own screen once the door has moved past it.
+    function unhostProfile(){
+      if(!hosted) return;
+      var form = document.querySelector("#obStage .entry-wrap");
+      var home = document.querySelector("#screen-identity .scroll");
+      // Back on the profile step meanwhile: it stays where it is.
+      if(form && steps[at] === "profile" && form.closest(".ob-page") === current()) return;
+      if(form && home) home.appendChild(form);
+      var heading = $("identityHeading");
+      if(heading) heading.hidden = false;
+      hosted = false;
+    }
+    var profileDone = false;
+    function hostingProfile(){ return hosted; }
+    function afterProfile(){
+      // Only the profile step's own save moves the door on, once.
+      if(steps[at] !== "profile" || afterProfileAt === at + ":" + steps.length) return;
+      afterProfileAt = at + ":" + steps.length;
+      unhostLater();
+      next();
+    }
+    var afterProfileAt = "";
+    // Left in the page that slides away, and taken home when it has gone.
+    function unhostLater(){ setTimeout(unhostProfile, T.page + 40); }
+
+    // ================= the dock's buttons =================
+    function primary(){
+      if($("obPrimary").getAttribute("aria-disabled") === "true") return;
+      // A fast double tap never moves on twice.
+      if(Date.now() - lastAdvance < 300) return;
+      var name = at >= 0 ? steps[at] : "door";
+      if(name === "door"){
+        if(flow === "invite"){ begin("invite"); return; }
+        if(waitlistDoor()){ location.href = "/waitlist"; return; }
+        begin("fresh");
+        return;
+      }
+      if(name === "alerts"){ askAlerts(); return; }
+      if(name === "account"){
+        submitAccount();
+        return;
+      }
+      if(name === "profile"){
+        // The form's own save: it checks the name and the handle, keeps the
+        // phone, the ambassador code and the place, then `afterIdentity`.
+        // Once: a second tap while it saves would move the door on twice.
+        if(profileDone) return;
+        var h = (($("identityHandle") || {}).value || "").trim().replace(/^@+/, "");
+        // Refused by the form itself (no name, a short handle): it says so,
+        // and the button stays live.
+        if(identityMissing().length || h.length < 3){ saveIdentity(); return; }
+        profileDone = true;
+        saveIdentity();
+        // A save the form refused (a name, a taken handle) leaves the step
+        // as it was, and the button works again.
+        setTimeout(function(){ if(steps[at] === "profile" && hosted) profileDone = false; }, 1500);
+        return;
+      }
+      next();
+    }
+    function secondary(){
+      if(Date.now() - lastAdvance < 300) return;
+      var name = at >= 0 ? steps[at] : "door";
+      if(name === "door"){ inviteSheet(); return; }
+      if(name === "alerts"){ pushAsk = "later"; next(); }
+    }
+    function next(){
+      if(at + 1 < steps.length){ go(at + 1, 1); return; }
+      arrive();
+    }
+    function back(){
+      if(Date.now() - lastAdvance < 300) return;
+      if(at <= 0){
+        if(flow === "member") return;
+        stopLoop();
+        $("obTray").hidden = true;
+        at = -1;
+        lastAdvance = Date.now();
+        var page = makePage(flow === "invite" ? invitePageHTML() : doorPageHTML());
+        put(page, -1);
+        paintHead(true);
+        paintDock(true);
+        return;
+      }
+      if(steps[at] === "alerts") stopLoop();
+      var to = at - 1;
+      if(steps[at] === "account" && flow === "fresh" && picks.length){
+        $("obTray").hidden = true;
+        trayIn(true);
+      }
+      go(to, -1);
+    }
+    function skip(){
+      if(Date.now() - lastAdvance < 300) return;
+      var name = steps[at];
+      if(name === "topics"){ next(); return; }
+      if(name === "moments"){ next(); return; }
+      if(name === "alerts"){ pushAsk = "later"; next(); }
+    }
+    // The browser's own question, from the tap. Either answer moves on.
+    function askAlerts(){
+      var signedIn = !!(AUTH && AUTH.authenticated);
+      var asking = askNotificationPermission();
+      asking.then(function(answer){
+        pushAsk = answer;
+        if(signedIn && answer === "granted") subscribeToPush(Promise.resolve("granted"), function(){});
+      });
+      next();
+    }
+
+    // ================= the sheets (G9) =================
+    function openSheet(html){
+      var wrap = $("obSheetWrap"), sheet = $("obSheet");
+      sheet.innerHTML = html;
+      wrap.hidden = false;
+      var page = $("obStage");
+      A(wrap.querySelector(".ob-sheet-dim"), [{ opacity: 0 }, { opacity: .5 }], 300, { fill: "both" });
+      A(sheet, [{ transform: "translateY(100%)" }, { transform: "none" }], T.sheetIn, { rm: [{ opacity: 0 }, { opacity: 1 }] });
+      if(!reduced()) A(page, [{ transform: "none" }, { transform: "scale(.94)" }], 300, { fill: "forwards" });
+      setTimeout(function(){ var f = sheet.querySelector("input"); try { if(f) f.focus({ preventScroll: true }); } catch(e){} }, T.sheetIn);
+    }
+    function closeSheet(){
+      var wrap = $("obSheetWrap"), sheet = $("obSheet"), page = $("obStage");
+      if(wrap.hidden) return;
+      var a = A(sheet, [{ transform: "none" }, { transform: "translateY(100%)" }], T.sheetOut,
+                { easing: E["in"], fill: "forwards", rm: [{ opacity: 1 }, { opacity: 0 }] });
+      A(wrap.querySelector(".ob-sheet-dim"), [{ opacity: .5 }, { opacity: 0 }], T.sheetOut, { easing: E["in"], fill: "forwards" });
+      if(!reduced()) A(page, [{ transform: "scale(.94)" }, { transform: "none" }], T.sheetOut, { easing: E["in"] });
+      after(a, function(){
+        wrap.hidden = true;
+        [sheet, wrap.querySelector(".ob-sheet-dim"), page].forEach(function(el){
+          el.getAnimations && el.getAnimations().forEach(function(x){ x.cancel(); });
+        });
+      });
+    }
+    function inviteSheet(){
+      openSheet('<h3>Have an invite?</h3><p class="ob-sub">Type the code from your invite link.</p>'
+        + '<input class="modal-input" id="obInviteCode" autocomplete="off" autocapitalize="off" spellcheck="false"'
+        + ' placeholder="Invite code" onkeydown="if(event.key===\'Enter\'){event.preventDefault();Onboarding.useInvite();}">'
+        + '<p class="auth-error" id="obInviteErr" role="alert" hidden></p>'
+        + '<button type="button" class="entry-btn primary" onclick="Onboarding.useInvite()">Continue</button>');
+    }
+    function useInvite(){
+      var raw = (($("obInviteCode") || {}).value || "").trim();
+      // A whole link pasted in works as well as the code.
+      var m = raw.match(/[?&](?:invite|referralCode)=([A-Za-z0-9_-]+)/);
+      var code = (m ? m[1] : raw).replace(/[^A-Za-z0-9_-]/g, "").slice(0, 64);
+      var err = $("obInviteErr");
+      if(!code){ err.textContent = "Type the code from your invite."; err.hidden = false; return; }
+      if(waitlistDoor()){ location.href = "/waitlist?referralCode=" + encodeURIComponent(code); return; }
+      fetch("/api/invite/" + encodeURIComponent(code))
+        .then(function(r){ if(!r.ok) throw new Error(); return r.json(); })
+        .then(function(d){
+          try { sessionStorage.setItem("fam.invite", d.code || code); } catch(e){}
+          var name = d.name || (d.handle ? "@" + d.handle : "A friend");
+          invite = { code: d.code || code, name: name, first: String(name).split(" ")[0] || name,
+                     avatar: d.avatar || "", topics: d.topics || [] };
+          flow = "invite";
+          closeSheet();
+          at = -1;
+          var page = makePage(invitePageHTML());
+          put(page, 1);
+          paintDock(true);
+          enterInvitePage(page);
+        })
+        .catch(function(){ err.textContent = "That invite code didn’t work. Check it and try again."; err.hidden = false; });
+    }
+
+    // ================= arriving (01-S7, 06-S6) =================
+    function accountMade(d){
+      // A waitlisted account (the gate is on) goes to its place in line.
+      if(AUTH.waitlist && AUTH.status === "waitlisted"){ location.href = "/waitlist/me"; return; }
+      // Logged in to an account whose profile is already set up: not asked again.
+      Promise.all([loadPrefChoices(), loadProfileQuietly()]).then(function(){
+        if(identitySetUp()){
+          var i = steps.indexOf("profile");
+          if(i > at){ steps.splice(i, 1); paintHead(false); }
+        }
+        if(at + 1 < steps.length){ next(); return; }
+        arrive();
+      });
+    }
+    function save(){
+      var labels = picks.map(function(p){ return p.label; });
+      var replace = flow === "member" && memberRead;
+      // Read again now the account is known: somebody who signed in to an
+      // account that already follows things keeps them, plus these.
+      return (replace ? Promise.resolve(PREF_CHOICES) : loadPrefChoices()).then(function(){
+        // Still unread: say nothing about topics rather than risk them.
+        if(!replace && !(PREF_CHOICES && PREF_CHOICES.saved)){
+          return savePreferences({ intro_done: true });
+        }
+        var existing = replace ? [] :
+          ((PREF_CHOICES && PREF_CHOICES.saved && PREF_CHOICES.topics_chosen) || []).map(function(t){ return t.label || t.id; });
+        var lower = existing.map(function(x){ return String(x).toLowerCase(); });
+        var all = existing.concat(labels.filter(function(l){ return lower.indexOf(l.toLowerCase()) === -1; }));
+        saveLocalPrefs({ topics: all.map(function(l){ return { id: l, label: l, typed: false }; }), intro: "done" });
+        chosenTopics = all.map(function(l){ return { id: l, label: l, typed: false }; });
+        return savePreferences({ topics: all, intro_done: true }).then(function(){
+          if(all.length) fetch("/api/follow/mix", { method: "POST" }).catch(function(){});
+          var m = Object.keys(moments).map(function(k){ return { id: k, at: moments[k] }; });
+          var body = { tz: listenerZone() };
+          if(m.length) body.moments = m;
+          fetch("/api/push/prefs", { method: "POST", headers: { "Content-Type": "application/json" },
+                                     body: JSON.stringify(body) }).catch(function(){});
+          if(pushAsk === "granted") subscribeToPush(Promise.resolve("granted"), function(){});
+        });
+      });
+    }
+    function arrive(){
+      stopLoop();
+      unhostLater();
+      document.documentElement.classList.remove("ob-boot");
+      forgetInvite();
+      if(!trayRects.length) storeTray();
+      var rects = trayRects.slice(), invited = flow === "invite";
+      save();
+      Tour.owe();
+      // Somebody whose profile link brought them here: that profile (§704).
+      setTimeout(openLinkedPerson, 900);
+      // The whole shell fades out over dailyFAM, which is already there.
+      var shell = $("screen-ob"), copy = null;
+      if(!reduced() && shell.animate){
+        copy = shell.cloneNode(true);
+        copy.removeAttribute("id");
+        copy.querySelectorAll("[id]").forEach(function(e){ e.removeAttribute("id"); });
+        copy.classList.remove("active");
+        copy.className = "ob ob-leaving-copy";
+        copy.style.cssText = "position:absolute;inset:0;z-index:470;pointer-events:none;display:flex;flex-direction:column;";
+        frameEl().appendChild(copy);
+      }
+      Motion.still && Motion.still();
+      finishEntry({ handoff: false });
+      $("obTray").hidden = true;
+      at = -1;
+      if(copy){
+        after(A(copy, [{ opacity: 1 }, { opacity: 0 }], 200, { easing: E["in"], fill: "forwards" }),
+              function(){ if(copy.parentNode) copy.parentNode.removeChild(copy); });
+      }
+      landing(rects, invited);
+    }
+    // dailyFAM's entrance: the tab bar rises, the Made for you tiles grow out
+    // of the tray's icons once they are drawn (never waited for: if they are
+    // not there within a moment, they simply are there), PLAY ALL pulses once.
+    function landing(rects, invited){
+      var screen = $("screen-myfam");
+      if(!screen) return;
+      A(screen.querySelector(".scroll"), [{ opacity: 0 }, { opacity: 1 }], 240);
+      A(screen.querySelector(".tabbar"), [{ transform: "translateY(100%)" }, { transform: "none" }], T.barIn);
+      var started = Date.now();
+      var look = function(){
+        var tiles = screen.querySelectorAll("#myfamFeed .seed-card");
+        var faces = screen.querySelectorAll("#myfamCircle > *");
+        if(!tiles.length && Date.now() - started < 1200){ setTimeout(look, 80); return; }
+        var t0 = Math.max(0, 60 - (Date.now() - started));
+        Array.prototype.slice.call(tiles, 0, 3).forEach(function(tile, i){
+          var from = rects[i];
+          if(!from || reduced()) return;
+          var to = box(tile);
+          if(!to.w) return;
+          var k = Math.max(0.05, from.w / to.w);
+          A(tile, [{ transform: "translate(" + (from.x - to.x) + "px," + (from.y - to.y) + "px) scale(" + k + ")", opacity: 0.6 },
+                   { transform: "none", opacity: 1 }], T.page, { easing: E.swap, delay: t0 + i * 40 });
+        });
+        if(invited){
+          Array.prototype.slice.call(faces, 0, 6).forEach(function(f, i){
+            A(f, [{ transform: "scale(0)", opacity: 0 }, { transform: "none", opacity: 1 }], 350,
+              { easing: E.faces, delay: 60 + i * 60 });
+          });
+        }
+        var play = screen.querySelector("#myfamFeed .feed-playall");
+        if(play && !reduced()) A(play, [{ transform: "scale(1)" }, { transform: "scale(1.06)", offset: 0.5 }, { transform: "scale(1)" }],
+                                 400, { delay: Math.max(0, 500 - (Date.now() - started)) });
+      };
+      look();
+    }
+
+    // Every tap inside the door jumps any move to its end, and lands.
+    document.addEventListener("pointerdown", function(e){
+      if(e.target && e.target.closest && e.target.closest("#screen-ob, #obSheetWrap")) jump();
+    }, true);
+    window.addEventListener("resize", function(){ placeUnderline(false); });
+
+    function logIn(){ openAuth("login"); }
+    // Put one step up directly (the admin walkthrough, §722): the real page,
+    // for `kind`'s arrangement. A step this browser would leave out (alerts,
+    // where it cannot be told) is shown all the same - it is being looked at.
+    function showStep(kind, name){
+      resetRun();
+      return Promise.all([ensureTree(), ensurePopular()]).then(function(){
+        flow = kind;
+        steps = stepsFor(kind);
+        if(steps.indexOf(name) === -1 && name === "alerts"){
+          steps.splice(steps.indexOf("account") === -1 ? steps.length : steps.indexOf("account"), 0, "alerts");
+        }
+        if(showScreen && document.querySelector(".screen.active") !== $("screen-ob")) showScreen("ob");
+        go(Math.max(0, steps.indexOf(name)), 0);
+      });
+    }
+    // From the app opening, signed out.
+    function boot(){
+      ensurePopular();
+      door();
+    }
+
+    return { boot: boot, door: door, startMember: startMember, primary: primary, secondary: secondary,
+             back: back, skip: skip, toggle: toggle, keepAll: keepAll, tab: setTab, find: find,
+             followTyped: followTyped, expand: expand, moment: moment, time: time, setTime: setTime,
+             closeSheet: closeSheet, useInvite: useInvite, emailMode: setEmailMode,
+             hostingProfile: hostingProfile, afterProfile: afterProfile,
+             clearError: function(){ error(""); }, logIn: logIn, showStep: showStep,
+             // For the walkthrough and tests: where the door is.
+             state: function(){ return { flow: flow, steps: steps.slice(), at: at, picks: picks.length,
+                                          moments: Object.keys(moments).length }; },
+             next: next };
+  })();
 
   // ---------------- The tour (§594) ----------------
   // A guided look round the app, the first time it opens after sign-up
@@ -33224,9 +35201,18 @@
   // read. Guessing it from anything the page *can* read is what produced the
   // flash - a guess drawn confidently and corrected a moment later.
   function bootToFirstScreen(){
+    // Signed out, the front door has its own opening (01-S1, §735): the
+    // splash says what FAM is for and the wordmark flies to the promise.
+    if(!AUTH.authenticated && !(authUnreachable && wasSignedIn())){
+      Onboarding.boot();
+      return;
+    }
     // The FAM intro plays every time the app opens (§201): set up over the
     // splash, which shows the same wordmark in the same place, then played
     // once the first screen is chosen and drawn underneath it.
+    // Signed in: the app's own colours from here (§735's dark opening is
+    // the door's).
+    document.documentElement.classList.remove("ob-boot");
     var intro = beginEntryHandoff();
     hideSplash(!!intro);
     routeFirstScreen();
@@ -33246,8 +35232,8 @@
       // Not "the first run", which is a different thing and runs after
       // signing up. This is the front door, and somebody who has been here
       // before and skipped still lands on it.
-      loadPrefChoices();
-      showScreen("welcome");
+      // The front door (§735): an invite link's inviter, or the promise.
+      Onboarding.door({ quiet: true });
       return;
     }
     // Let in off the waitlist with the email alone (§606): setting a

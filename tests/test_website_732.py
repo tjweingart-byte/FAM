@@ -45,8 +45,10 @@ def test_the_setting_reads_links_ids_and_titles_in_order_once_each():
 
 
 def test_the_default_is_the_three_the_owner_chose():
+    # The first swapped for FAM's own episode (§734: "replace the
+    # thanksgiving one").
     assert we.entries(we.DEFAULT) == [
-        "How Thanksgiving Became a Fixed Federal Holiday",
+        "What Is FAM",
         "Why is the western conference so much better than the eastern one in the nba",
         "Asteroid Pallas Turns Around in December"]
     assert appmod.settings.website_episodes or True  # read without raising
@@ -302,3 +304,43 @@ def test_the_sheet_is_lifted_out_of_the_heros_layer():
     rule = re.search(r"  \.hm-sheet\{[^}]*\}", PAGE).group(0)
     assert "--hm-gold:" in rule and "--hm-ink:" in rule and "position:fixed" in rule
     assert ".hm-sheet a{ text-decoration:none; }" in PAGE
+
+
+# --- §733: the other two were missing on the site ---------------------------
+
+def test_a_title_past_the_newest_rows_is_still_found(site, monkeypatch):
+    shares, store = site
+    _kept(store, "asteroid pallas december", title="Asteroid Pallas Turns Around in December")
+    # Thousands written since: `recent` would never reach it.
+    monkeypatch.setattr(store, "recent", lambda *a, **k: [])
+    _setting(monkeypatch, "Asteroid Pallas Turns Around in December")
+    got = TestClient(appmod.app).get("/api/waitlist/episodes").json()["episodes"]
+    assert [e["title"] for e in got] == ["Asteroid Pallas Turns Around in December"]
+
+
+def test_a_title_written_a_little_differently_is_still_the_episode(site, monkeypatch):
+    shares, store = site
+    query = "why is the western conference so much better than the eastern conference in the nba"
+    _kept(store, query)
+    _setting(monkeypatch, "Why is the western conference so much better than the eastern one in the nba")
+    got = TestClient(appmod.app).get("/api/waitlist/episodes").json()["episodes"]
+    assert [e["question"] for e in got] == [query]
+
+
+def test_a_merely_similar_title_is_not_taken():
+    row = {"title": "Asteroid Bennu Sample Returns to Earth", "query": "bennu"}
+    assert we.closeness("Asteroid Pallas Turns Around in December", row) < we.CLOSE
+    assert we.best("Asteroid Pallas Turns Around in December", [row]) is None
+    assert we.search_words("Why is the western conference so much better than the eastern one in the nba") == [
+        "conference", "eastern", "western"]
+
+
+def test_the_sqlite_cache_searches_title_and_question(tmp_path):
+    store = cache_mod.SqliteScriptCache(str(tmp_path / "s.db"))
+    store.put("k1", ["x."], 86400, "pallas question", minutes=1.5,
+              title="Asteroid Pallas Turns Around in December")
+    store.put("k2", ["x."], 86400, "why is the western conference better", minutes=1.5)
+    assert [r["key"] for r in store.titled_like(["pallas", "december"])] == ["k1"]
+    assert [r["key"] for r in store.titled_like(["WESTERN"])] == ["k2"]
+    assert store.titled_like(["nothing"]) == []
+    assert store.titled_like(["%"]) == []

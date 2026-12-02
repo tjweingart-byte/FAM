@@ -1632,6 +1632,20 @@ __PREVIEW_PICTURE__
       me.authenticated = true;
       return json(me);
     }
+    // The two doors (§735): the invite door shows a sample inviter for any
+    // code, and nothing here is followed widely enough to be "popular".
+    if (path === "/api/invite") return json({ code: "PREVIEW1", link: location.href.split("?")[0] + "?invite=PREVIEW1" });
+    if (path.indexOf("/api/invite/") === 0) {
+      return json({ name: "Sarah Lin", handle: "sarah", avatar: "", code: path.slice(12),
+                    topics: ["Wine country", "Personal Finance", "San Diego Padres"] });
+    }
+    if (path === "/api/follow/popular") return json({ topics: [] });
+    if (path === "/api/push") {
+      return json({ available: true, public_key: "", reason: "", subscribed: false,
+                    prefs: { daily: true, daily_at: "", breaking: true, finals: true, moments: [],
+                             daily_time: "07:30", daily_source: "default" } });
+    }
+    if (path === "/api/push/prefs") return json({ ok: true, prefs: {} });
     // Forgot password (§244). No mail leaves a preview: any six digits are
     // the code, so the two steps can be walked.
     if (path === "/api/auth/reset") return json({ available: true, reason: "" });

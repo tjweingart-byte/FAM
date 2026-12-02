@@ -1473,6 +1473,13 @@ __WRITING_SIM__
       });
     }
     if (path === "/api/auth/password") return json({ ok: true });
+    // The two doors (§735): the invite door's sample inviter.
+    if (path === "/api/invite") return json({ code: "PREVIEW1", link: location.href.split("?")[0] + "?invite=PREVIEW1" });
+    if (path.indexOf("/api/invite/") === 0) {
+      return json({ name: "Sarah Lin", handle: "sarah", avatar: "", code: path.slice(12),
+                    topics: ["Wine country", "Personal Finance", "San Diego Padres"] });
+    }
+    if (path === "/api/follow/popular") return json({ topics: [] });
     // Forgot password (§244). This prototype sends no mail and stores no
     // credential, so any six digits are the code for a known address.
     if (path === "/api/auth/reset") return json({ available: true, reason: "" });

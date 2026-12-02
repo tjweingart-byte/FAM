@@ -171,7 +171,9 @@ def test_quiet_hours_are_the_listeners_own():
 def test_prefs_default_on_and_keep_what_was_not_changed(tmp_path):
     pushes = push.PushStore(str(tmp_path / "m.db"))
     assert pushes.prefs("u") == {"daily": True, "daily_at": "", "breaking": True,
-                                 "finals": True, "tz": "", "chosen": False}
+                                 "finals": True, "tz": "", "chosen": False,
+                                 # §735: the first run's moments, none yet.
+                                 "moments": []}
     pushes.set_prefs("u", breaking=False, tz="Europe/London")
     pushes.set_prefs("u", daily_at="7:05")
     got = pushes.prefs("u")

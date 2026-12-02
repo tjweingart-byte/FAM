@@ -116,6 +116,39 @@ QUIET_START = 22
 QUIET_END = 8
 
 
+#: The first run's "When do you have a free ear?" (§735): the moments a
+#: listener can pick, each with the time it starts at until they change it.
+MOMENTS = {"coffee": "06:30", "drive": "07:45", "walk": "12:00",
+           "dinner": "18:00", "winding": "21:00"}
+
+
+def clean_moments(values) -> list:
+    """[{id, at}] for the moments picked, in `MOMENTS`' order, each once and
+    each at a readable time (its own default if none was given). Anything
+    else is dropped rather than refused: an old client's unknown moment
+    must not fail the save of the rest."""
+    picked = {}
+    for item in values or []:
+        if not isinstance(item, dict):
+            continue
+        mid = str(item.get("id") or "").strip().lower()
+        if mid not in MOMENTS or mid in picked:
+            continue
+        try:
+            at = clean_listen_at(item.get("at") or MOMENTS[mid]) or MOMENTS[mid]
+        except ValueError:
+            at = MOMENTS[mid]
+        picked[mid] = at
+    return [{"id": mid, "at": picked[mid]} for mid in MOMENTS if mid in picked]
+
+
+def first_moment(moments) -> str:
+    """The earliest picked moment's time: when the one daily reminder goes
+    (rule `mix-listen-time` - one a day, never one per moment)."""
+    times = sorted(m["at"] for m in clean_moments(moments))
+    return times[0] if times else ""
+
+
 def clean_listen_at(value) -> str:
     """'HH:MM' on a 24-hour clock, or '' for no listen time.
 
@@ -223,6 +256,12 @@ class PushStore:
                 tz TEXT NOT NULL DEFAULT '',
                 updated_at REAL NOT NULL DEFAULT 0,
                 daily_chosen INTEGER NOT NULL DEFAULT 0)""")
+            # §735: the moments picked on the first run, as JSON [{id, at}].
+            try:
+                db.execute("ALTER TABLE push_prefs ADD COLUMN moments "
+                           "TEXT NOT NULL DEFAULT ''")
+            except Exception:  # noqa: BLE001 - already there
+                pass
             # What was told to whom: one row per person, kind and thing (a
             # local date for the daily reminder, a story id for the others).
             db.execute("""CREATE TABLE IF NOT EXISTS push_log (
@@ -300,16 +339,22 @@ class PushStore:
         """Their switches, chosen time and zone; the defaults with no row:
         every kind on, the time learned."""
         with self._connect() as db:
-            row = db.execute("SELECT daily, daily_at, breaking, finals, tz, daily_chosen "
-                             "FROM push_prefs WHERE user_id = ?", (user_id,)).fetchone()
+            row = db.execute("SELECT daily, daily_at, breaking, finals, tz, daily_chosen, "
+                             "moments FROM push_prefs WHERE user_id = ?",
+                             (user_id,)).fetchone()
         if row is None:
             return {"daily": True, "daily_at": "", "breaking": True, "finals": True, "tz": "",
-                    "chosen": False}
+                    "chosen": False, "moments": []}
+        try:
+            moments = clean_moments(json.loads(row[6])) if row[6] else []
+        except ValueError:
+            moments = []
         # `chosen`: they answered "when" here - a time, or "when I usually
         # listen" - so a listen time an old client set on a mix no longer
         # stands for them.
         return {"daily": bool(row[0]), "daily_at": row[1] or "", "breaking": bool(row[2]),
-                "finals": bool(row[3]), "tz": row[4] or "", "chosen": bool(row[5])}
+                "finals": bool(row[3]), "tz": row[4] or "", "chosen": bool(row[5]),
+                "moments": moments}
 
     def set_prefs(self, user_id: str, **changes) -> dict:
         """Changes the given fields and keeps the rest. Raises ValueError with
@@ -320,6 +365,13 @@ class PushStore:
         for name in ("daily", "breaking", "finals"):
             if changes.get(name) is not None:
                 now[name] = bool(changes[name])
+        if changes.get("moments") is not None:
+            # The moments are the answer to "when": the daily reminder goes
+            # at the first of them, unless a time is given beside them.
+            now["moments"] = clean_moments(changes["moments"])
+            if changes.get("daily_at") is None and now["moments"]:
+                now["daily_at"] = first_moment(now["moments"])
+                now["chosen"] = True
         if changes.get("daily_at") is not None:
             now["daily_at"] = clean_listen_at(changes["daily_at"])
             now["chosen"] = True
@@ -327,10 +379,11 @@ class PushStore:
             now["tz"] = clean_zone(changes["tz"])
         with self._lock, self._connect() as db:
             db.execute("INSERT OR REPLACE INTO push_prefs (user_id, daily, daily_at, "
-                       "breaking, finals, tz, updated_at, daily_chosen) "
-                       "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                       "breaking, finals, tz, updated_at, daily_chosen, moments) "
+                       "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
                        (user_id, int(now["daily"]), now["daily_at"], int(now["breaking"]),
-                        int(now["finals"]), now["tz"], time.time(), int(now["chosen"])))
+                        int(now["finals"]), now["tz"], time.time(), int(now["chosen"]),
+                        json.dumps(now.get("moments") or [])))
         return now
 
     # ---- what was told ----

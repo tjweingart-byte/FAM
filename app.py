@@ -693,6 +693,23 @@ def _warm_first_calls() -> None:
             log.exception("could not warm the %s at boot", name)
 
 
+async def _put_house_episodes() -> None:
+    """`house_episodes.ensure` on the live cache, with the writer's client
+    for the key when the cache keys by meaning (`pipeline.key_for`). Never
+    raises: a boot is never held for it."""
+    try:
+        import house_episodes
+
+        client = None
+        try:
+            client = getattr(getattr(_make_pipeline(), "generator", None), "client", None)
+        except Exception:  # noqa: BLE001 - no voice is no reason to skip it
+            client = None
+        await house_episodes.ensure(SCRIPT_CACHE, client)
+    except Exception:  # noqa: BLE001
+        log.exception("could not put FAM's own episodes")
+
+
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     # Whether zero spend's network guard can see this loop's connections
@@ -711,6 +728,9 @@ async def lifespan(_: FastAPI):
     import hard_words as _hard_words
 
     asyncio.get_running_loop().run_in_executor(None, _hard_words.warm)
+    # FAM's own episodes (12.1.26: "What Is FAM", the website's): put in
+    # the cache under their questions' keys, never awaited, never a model.
+    _BACKGROUND.add(asyncio.create_task(_put_house_episodes()))
     # Before a listener finds out the hard way.
     await _verify_credentials()
     await _verify_small_models()
@@ -3100,6 +3120,8 @@ async def auth_signup(req: CredentialsRequest, request: Request) -> dict:
     if req.accept_terms:
         _record_terms(request, listener.user_id)
     _waitlist_after_signup(listener.user_id, req.referral_code or "")
+    # An invite link's sign-up off the waitlist (§735): its inviter too.
+    _invite_after_signup(listener.user_id, req.referral_code or "")
     signed_up = listener
     listener = ACCOUNTS.listener_of(listener.user_id)
     if signed_up.has_account and not listener.has_account:
@@ -3354,6 +3376,110 @@ async def auth_password_set(req: NewPasswordRequest, request: Request) -> dict:
             "in with this address and that password on any device.\n\n"
             "If that was not you, reset it from the log-in screen now.\n")
     return {"ok": True}
+
+
+# ---------------- The invite door (§735) ----------------
+#
+# Flow 06 of the owner's Round 2 deck: an invite link opens on the person
+# who sent it, and joining by it makes the two friends.
+
+def _invite_after_signup(user_id: str, code: str) -> None:
+    """An invite link's half of a new account that is *not* on the waitlist
+    (§735, flow 06): who invited them is set once and the two are made
+    friends, as `_waitlist_after_signup` does for an account on the line
+    (which it has already done when this one is waitlisted). No Viral Loops:
+    that is the waitlist's. Never raises - the account already exists."""
+    if not code:
+        return
+    try:
+        if WAITLIST.status_of(user_id) == waitlist_mod.WAITLISTED:
+            return
+        joined = WAITLIST.join(user_id, code,
+                               referrals_per_hour=settings.waitlist_referrals_per_hour)
+        inviter = joined.get("referrer") or ""
+        if inviter:
+            for a, b in ((user_id, inviter), (inviter, user_id)):
+                try:
+                    SOCIAL.follow(a, b, via="invite")
+                except social_mod.SocialError:
+                    log.exception("could not make invite friends %r -> %r", a, b)
+    except Exception:  # noqa: BLE001 - the sign-up already succeeded
+        log.exception("invite bookkeeping failed for %r", user_id)
+
+
+#: How many of an inviter's topics the invite door shows (flow 06).
+INVITE_TOPICS = 6
+
+
+def _known_subject(topic: str) -> str:
+    """A followed topic as FAM names it, if it is one FAM offers: a
+    catalogue id by its label, a follow-tree subject as it is; "" for
+    anything typed (§735). What the invite door and "Popular on FAM" may
+    show strangers - a typed topic can name a person or a private thing."""
+    item = topics_mod.CATALOGUE_BY_ID.get(str(topic or ""))
+    if item is not None:
+        return content_filter.scrub(item.label)
+    label = str(topic or "").strip()
+    if label and topics_mod.follow_node(label):
+        return content_filter.scrub(label)
+    by_label = {i.label.lower(): i.label for i in topics_mod.INTEREST_CATALOGUE}
+    return content_filter.scrub(by_label.get(label.lower(), ""))
+
+
+def _invite_link(request: Request, code: str) -> str:
+    """Where an invite sends somebody (§735): the waitlist's referral link
+    while the gate is on - nobody new gets into the app then - and the app's
+    own invite door once it is off. Never relative: it is pasted elsewhere."""
+    if settings.waitlist:
+        return _referral_link(request, code)
+    base = _public_base(request) or settings.app_home_url
+    return f"{base}{APP_PATH}?invite={code}"
+
+
+@app.get("/api/invite")
+async def invite_mine(request: Request) -> dict:
+    """This member's invite link, minted on first ask (§735): the share
+    sheet's link on the Friends page, gate on or off."""
+    _read_limit(request)
+    account = _require_account(request)
+    code = WAITLIST.ensure_code(account)
+    return {"code": code, "link": _invite_link(request, code)}
+
+
+@app.get("/api/invite/{code}")
+async def invite_door(code: str, request: Request) -> dict:
+    """Who an invite link is from (§735, flow 06's "Sarah saved you a
+    seat"): their name, handle and face, and the topics their own profile
+    shows - what they chose to publish, never what they listened to - so the
+    person invited starts with them. **Topics only while the inviter is not
+    in private mode**: an invite is their own act, addressed to the person
+    they sent it to, but private mode keeps their interests to followers
+    (rule `private-mode`). A code that names nobody, or somebody blocked,
+    suspended or gone, is a 404 and the app opens its ordinary front door."""
+    _read_limit(request)
+    inviter = WAITLIST.user_for_code(code[:64])
+    me = _listener(request)
+    if (not inviter or inviter == me or MODERATION.is_suspended(inviter)
+            or (me and MODERATION.is_apart(me, inviter))
+            or not ACCOUNTS.account(inviter)):
+        raise HTTPException(status_code=404, detail="That invite has expired.")
+    person = SOCIAL.person(inviter)
+    prefs = PREFS.get(inviter)
+    topics: list = []
+    if not prefs.private_mode:
+        seen: set = set()
+        # Only subjects FAM offers (the catalogue, the follow tree): never
+        # anything they typed, which their own profile does not publish.
+        for raw in prefs.topics:
+            label = _known_subject(raw)
+            if label and label.lower() not in seen:
+                seen.add(label.lower())
+                topics.append(label)
+            if len(topics) >= INVITE_TOPICS:
+                break
+    return {"name": person.get("name") or "", "handle": person.get("handle") or "",
+            "avatar": person.get("avatar") or "", "topics": topics,
+            "code": waitlist_mod.clean_code(code)}
 
 
 @app.get("/api/account")
@@ -9679,6 +9805,9 @@ class PushPrefs(BaseModel):
     breaking: Optional[bool] = None
     finals: Optional[bool] = None
     tz: Optional[str] = Field(None, max_length=64)
+    #: The first run's moments (§735), [{id, at}]: the daily reminder goes at
+    #: the first of them.
+    moments: Optional[list] = Field(None, max_length=len(push_mod.MOMENTS))
 
 
 def _push_plays(user_id: str) -> list:
@@ -9772,6 +9901,7 @@ def _push_choices(user_id: str) -> dict:
                                             push_mod.reminders_for(user_id, PUSH))
     return {"daily": prefs["daily"], "daily_at": prefs["daily_at"],
             "breaking": prefs["breaking"], "finals": prefs["finals"],
+            "moments": prefs.get("moments") or [],
             "daily_time": at, "daily_source": source}
 
 
@@ -9803,6 +9933,7 @@ async def push_prefs(req: PushPrefs, request: Request):
     account = _require_account(request)
     try:
         PUSH.set_prefs(account, daily=req.daily, daily_at=req.daily_at,
+                       moments=req.moments,
                        breaking=req.breaking, finals=req.finals,
                        tz=req.tz if push_mod.clean_zone(req.tz) else None)
     except ValueError as exc:
@@ -10648,6 +10779,33 @@ async def follow_tree(request: Request) -> dict:
     return topics_mod.follow_tree()
 
 
+#: Followed by at least this many accounts before a topic is "popular on
+#: FAM" (§735): below it, the picker shows nothing under that heading.
+POPULAR_TOPIC_FOLLOWERS = 3
+#: How long one count of the popular topics answers for.
+POPULAR_MEMO_SECONDS = 600
+_POPULAR_MEMO: dict = {"at": 0.0, "topics": []}
+
+
+@app.get("/api/follow/popular")
+async def follow_popular(request: Request) -> dict:
+    """The first run's "Popular on FAM" (§735): the topics most followed
+    here, each by at least `POPULAR_TOPIC_FOLLOWERS` accounts - a count of
+    choices, never anybody's name. Empty on a young deployment, and the
+    picker then says nothing is popular rather than calling a list so."""
+    _read_limit(request)
+    # Every signed-out open asks this, and it reads every account's topics:
+    # answered from a memo for `POPULAR_MEMO_SECONDS`.
+    now = time.time()
+    if now - _POPULAR_MEMO["at"] > POPULAR_MEMO_SECONDS:
+        # Counted by what FAM calls each one (a catalogue id is its label),
+        # and only what FAM offers: never a typed topic (`_known_subject`).
+        rows = await asyncio.to_thread(PREFS.topic_counts, POPULAR_TOPIC_FOLLOWERS, 8,
+                                       _known_subject)
+        _POPULAR_MEMO.update(at=now, topics=[label for label, _n in rows])
+    return {"topics": list(_POPULAR_MEMO["topics"])}
+
+
 @app.post("/api/follow/preview")
 async def follow_preview(req: FollowPreviewRequest, request: Request) -> dict:
     """The Made for you tiles these choices would lead with, before they
@@ -10797,6 +10955,8 @@ async def teams_search(
     followed = {topics_mod._name_key(n)  # noqa: SLF001
                 for n in topics_mod.followed_teams(_interests_for(request, interests))}
     rows = []
+    import power_conferences
+
     for name, node in category_seed.all_teams().items():
         said = name.split()
         if words and not all(any(w.startswith(t) for w in said) for t in words):
@@ -10804,6 +10964,14 @@ async def teams_search(
         label = " ".join(w if w[:1].isdigit() else w.capitalize() for w in said)
         rows.append({"name": label, "league": _team_league(node),
                      "following": name in followed})
+    # The SEC, Big Ten, Big 12 and ACC (12.1.26 packet): a college team
+    # starred here is the listener's own, its games on the rail.
+    for name, conference in power_conferences.teams():
+        said = name.split()
+        if words and not all(any(w.startswith(t) for w in said) for t in words):
+            continue
+        rows.append({"name": power_conferences.display(name), "league": conference,
+                     "following": topics_mod._name_key(name) in followed})  # noqa: SLF001
     rows.sort(key=lambda r: (not r["following"] if not words else 0, r["name"]))
     return {"teams": rows[:LIVE_SEARCH_ROWS if words else 200],
             "signed_in": _has_account(request)}
@@ -11049,10 +11217,24 @@ def _name_written_tiles(tiles: list[dict], minutes: int) -> None:
         renamed = (tid.startswith(startup.ID_PREFIX)
                    or (bool(tile.get("source"))
                        and tid not in topics_mod.BANK_BY_ID))
-        if not tile.get("cached") or not renamed:
+        if not renamed:
             continue
+        at = minutes
+        if not tile.get("cached"):
+            # **Never the bare question's words** (12.1.26 packet, the owner,
+            # over "This Week's Biggest Storylines in Sports" on an episode
+            # about the 49ers: "The titles and headlines should never be
+            # this vague"). A "Start here" question is written ahead at the
+            # browse length (`trending_bank.write_startup`), so a page asked
+            # at another length found nothing current and drew the question's
+            # stand-in. What that episode turned out to be about names the
+            # card whatever length the page asks for; a tap still plays at
+            # the page's.
+            at = _startup_written_at(tile) if tid.startswith(startup.ID_PREFIX) else 0
+            if not at:
+                continue
         try:
-            key = _episode_key(_validated_plan(tile.get("query", ""), minutes))
+            key = _episode_key(_validated_plan(tile.get("query", ""), at))
             title = SCRIPT_CACHE.title(key) if key and SCRIPT_CACHE else ""
             summary = (getattr(SCRIPT_CACHE, "summary", lambda _k: "")(key)
                        if title else "")
@@ -11069,6 +11251,21 @@ def _name_written_tiles(tiles: list[dict], minutes: int) -> None:
                 tile["angle"] = summary
         if category:
             _categorise_written_tile(tile, category)
+
+
+def _startup_written_at(tile: dict) -> int:
+    """The length a "Start here" question has a current script at: the
+    browse length it is written ahead at first, then any other a tap wrote.
+    0 when none - a few local reads, never a model call."""
+    query = tile.get("query", "")
+    for at in (BROWSE_MINUTES, 1, 2, 3, 4, 5):
+        try:
+            if _FeedProbe(at).written(query):
+                return at
+        except Exception:  # noqa: BLE001 - a card's name is never worth a 500
+            log.exception("could not ask the cache about a startup tile")
+            return 0
+    return 0
 
 
 def _categorise_written_tile(tile: dict, words: str) -> None:
@@ -12788,7 +12985,6 @@ def _website_shares() -> list[dict]:
             return list(_WEBSITE_MEMO["shares"])
         sharer = website_episodes_mod.SHARER
         mine = SHARES.made_by(sharer)
-        kept = None
         out: list[dict] = []
         for entry in website_episodes_mod.entries(raw):
             share_id = website_episodes_mod.share_id_of(entry)
@@ -12796,12 +12992,7 @@ def _website_shares() -> list[dict]:
             if found is None and "/s/" not in entry:
                 found = next((s for s in mine if website_episodes_mod.matches(entry, s)), None)
                 if found is None and SCRIPT_CACHE is not None:
-                    if kept is None:
-                        try:
-                            kept = SCRIPT_CACHE.recent(limit=5000)
-                        except Exception:  # noqa: BLE001 - the page keeps its pictures
-                            log.exception("website episodes: the cache could not be read")
-                            kept = []
+                    kept = _website_candidates(entry)
                     # Only a copy whose audio is kept: a share made to one
                     # without would leave the title off the page for good.
                     row = website_episodes_mod.best(entry, [
@@ -12835,6 +13026,36 @@ def _website_shares() -> list[dict]:
         _WEBSITE_MEMO.update(raw=raw, at=now, shares=kept_out, titled={},
                              cards={s["id"]: _website_card(s) for s in kept_out})
         return list(kept_out)
+
+
+#: How many rows one title's search reads (§733).
+WEBSITE_SEARCH_ROWS = 400
+
+
+def _website_candidates(entry: str) -> list[dict]:
+    """The kept rows a title entry might name (§733): asked of the whole
+    cache by the entry's rarest words (`titled_like`), not only of the
+    newest rows - production writes thousands a week, so an episode a few
+    days old can be past the newest five thousand. Without the method
+    (an older backend), the newest rows. Never raises."""
+    words = website_episodes_mod.search_words(entry)
+    try:
+        like = getattr(SCRIPT_CACHE, "titled_like", None)
+        if like is None:
+            return SCRIPT_CACHE.recent(limit=5000)
+        rows = like(words, limit=WEBSITE_SEARCH_ROWS) if words else []
+        if not rows and len(words) > 1:
+            # A word the kept title spells differently: any one of them
+            # finds the row, and `best` judges how close it is.
+            seen: dict = {}
+            for word in words:
+                for row in like([word], limit=WEBSITE_SEARCH_ROWS):
+                    seen.setdefault(row["key"], row)
+            rows = list(seen.values())
+        return rows
+    except Exception:  # noqa: BLE001 - the page keeps its pictures
+        log.exception("website episodes: the cache could not be read")
+        return []
 
 
 def _key_has_audio(key: str) -> bool:
@@ -14002,7 +14223,7 @@ async def progress_write(req: ProgressRequest, request: Request) -> dict:
         return {"ok": True, "remembered": False}
     kept = SAVED.note_progress(_listener(request), req.query, req.minutes,
                                req.seconds, title=req.title, context=req.context,
-                               duration=req.duration)
+                               duration=req.duration, episode=req.episode)
     # Whether this listen has now been *heard* (§433): the crowd and friends
     # rows count only those, held to the clock of the play the server served.
     await asyncio.to_thread(EVENTS.note_progress, _listener(request), req.query,
