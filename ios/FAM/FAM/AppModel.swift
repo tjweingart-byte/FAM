@@ -128,6 +128,12 @@ final class AppModel: ObservableObject {
     /// Tiles marked "Not interested" since the page was drawn, so an open
     /// View more drops them too.
     @Published private(set) var notInterestedIDs: Set<String> = []
+    /// Tiles played since launch (`heardTilesNow`, 12.1.26 packet: "After I
+    /// listen to an episode, I don't want it to still be displayed when I
+    /// reopen the app"): kept off a page drawn before the server knew.
+    private(set) var heardTileIDs: Set<String> = []
+    /// When the app last went to the background (`myfamHiddenAt`).
+    private var wentAwayAt: Date?
     /// Pick up cards whose X is still under its Undo, by lower-cased
     /// question (`goDeeperDismissing`), and Pick up as last read.
     private var pickUpDismissing: Set<String> = []
@@ -800,7 +806,16 @@ final class AppModel: ObservableObject {
         guard listener?.authenticated == true, stage == .ready else { return }
         let api = self.api
         Task { await api.voiceWake() }
+        // Reopening is opening the rails (12.1.26 packet): after a minute
+        // or more away they are asked again, so what was heard is gone.
+        if let away = wentAwayAt, Date().timeIntervalSince(away) >= 60 {
+            Task { await loadRails() }
+        }
+        wentAwayAt = nil
     }
+
+    /// The app went to the background (`scenePhase`).
+    func wentToBack() { wentAwayAt = Date() }
 
     // MARK: - The Terms, agreed (§228)
 
@@ -1107,9 +1122,10 @@ final class AppModel: ObservableObject {
             emptiedRails = []
             // A tile turned down under its Undo stays off a read that lands
             // inside the five seconds (`notInterestedPending`).
-            for i in rails.indices where !notInterestedIDs.isEmpty {
+            let off = notInterestedIDs.union(heardTileIDs)
+            for i in rails.indices where !off.isEmpty {
                 let had = !rails[i].topics.isEmpty
-                rails[i].topics.removeAll { notInterestedIDs.contains($0.id) }
+                rails[i].topics.removeAll { off.contains($0.id) }
                 if had && rails[i].topics.isEmpty { emptiedRails.insert(rails[i].key) }
             }
             tasteSource = page.tasteSource ?? "taste"
@@ -1138,6 +1154,7 @@ final class AppModel: ObservableObject {
             if network || isOffline, let last = shelf.rememberedFeed() {
                 setOffline(true)
                 rails = last.sections
+                for i in rails.indices { rails[i].topics.removeAll { heardTileIDs.contains($0.id) } }
                 emptiedRails = []
                 tasteSource = last.tasteSource ?? "taste"
                 friendFaces = last.friendFaces ?? []
@@ -1432,11 +1449,16 @@ final class AppModel: ObservableObject {
 
     /// A shared episode's Listen (`playSharedEpisode`): the sender's exact
     /// episode when the message names one, else the question.
-    func playShared(query: String, minutes: Double, title: String, episode: String) {
+    /// `privately` (12.1.26 packet, held down on a friend's episode:
+    /// "Listen as a private search"): played as a Private search plays -
+    /// no play recorded, no history, shown to nobody (`private-search`).
+    func playShared(query: String, minutes: Double, title: String, episode: String,
+                    privately: Bool = false) {
         guard !query.isEmpty else { return }
         var ep = Episode(key: EpisodeKey(query: query, minutes: minutes),
                          title: title.isEmpty ? query : title, surface: "other")
         ep.episodeID = episode
+        ep.isPrivate = privately
         play(ep)
     }
 
@@ -1490,9 +1512,12 @@ final class AppModel: ObservableObject {
     /// A Pick up card: an episode left part way resumes where it was; a
     /// thread plays as a follow-up.
     func playPickUp(resume card: PickUpResume) {
-        let ep = Episode(key: EpisodeKey(query: card.query, minutes: card.minutes, context: card.context ?? ""),
+        var ep = Episode(key: EpisodeKey(query: card.query, minutes: card.minutes, context: card.context ?? ""),
                          title: card.title.isEmpty ? SearchTitle.from(card.query) : card.title,
                          surface: "other")
+        // The same episode, carried on (12.1.26 packet: "It simply creates a
+        // new episode"): by its id, as a message's Listen replays one.
+        ep.episodeID = card.episode ?? ""
         play(ep, resumeAt: card.seconds)
     }
 
@@ -1572,6 +1597,7 @@ final class AppModel: ObservableObject {
             return
         }
         if !faces.isEmpty { noteTileFaces(tile, faces: faces) }
+        heardTileIDs.insert(tile.id)
         let ep = Episode(key: EpisodeKey(query: tile.query, minutes: FAMAPI.browseMinutes),
                          title: tile.title, surface: "myfam", topicID: tile.id,
                          picture: api.picture(tile.thumb))

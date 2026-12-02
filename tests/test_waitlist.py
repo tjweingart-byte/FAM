@@ -924,11 +924,12 @@ def test_the_homepage_pictures_are_real_screens_that_ship():
     for shot, tall in screens:
         with Image.open(ROOT / "static" / "landing" / "home" / f"{shot}.jpg") as im:
             assert im.size == (780, int(tall)), shot
-    # Four screens are retaken by one script, in the app's dark look; the
-    # player is cut from the owner's still, as before.
+    # Five screens are retaken by one script, in the app's dark look -
+    # Explore too since §734, with its Sports and Markets rails; the player
+    # is cut from the owner's still, as before.
     tool = (ROOT / "tools" / "landing_shots.py").read_text(encoding="utf-8")
     shots = dict((n, th) for n, th in re.findall(r'\("([\w-]+)", .*?, "(light|dark)"\)', tool, re.S))
-    assert set(shots) == {"dailyfam", "search", "messages", "profile"}
+    assert set(shots) == {"dailyfam", "explore", "search", "messages", "profile"}
     assert set(shots.values()) == {"dark"}
     assert 'OUT = ROOT / "static" / "landing" / "home"' in tool
     assert (ROOT / "tools" / "landing" / "stills" / "player.jpg").stat().st_size > 10_000
@@ -947,7 +948,9 @@ def test_the_homepage_pictures_are_real_screens_that_ship():
     # left off the homepage.
     tiles = {p.stem.split("-")[0] for p in (ROOT / "tools" / "landing" / "tiles").glob("*.jpg")}
     assert tiles == {"foryou", "trending", "friends"}
-    assert 'SKIP_TILES = {"foryou-2", "trending-1", "trending-3"}' in tool
+    # foryou-4, "This Week's Biggest Storylines in Sports", left out in §734
+    # (the owner: "Very very bad headline").
+    assert 'SKIP_TILES = {"foryou-2", "foryou-4", "trending-1", "trending-3"}' in tool
     assert "await page.evaluate(PAINT_TILES, cards)" in tool
     # Every picture says what it shows.
     assert all('alt=""' not in tag for tag in re.findall(r"<img[^>]*>", landing))

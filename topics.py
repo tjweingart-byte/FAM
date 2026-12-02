@@ -573,6 +573,11 @@ class Topic:
     domain: str = ""
     #: `Story.minor_league` (§187). Not serialised.
     minor_league: bool = False
+    #: `Story.subject` for a live tile: for a game, BALLDONTLIE's own "Home
+    #: vs Away" (`balldontlie_scores.Signals._signal`), which names a game
+    #: card's sides however the composer titled the tile (12.1.26: every
+    #: figure and name on a sports card is BALLDONTLIE's). Not serialised.
+    subject: str = ""
 
     def as_dict(self) -> dict:
         return {
@@ -4161,6 +4166,11 @@ SHELF_PREFIX = "shelf-"
 FILLER_LABEL = "More to explore"
 
 
+#: §713's "More X" rows under Made for you. Off for good (12.1.26 packet):
+#: the page's rails are fixed. A client that asks (`?shelves=1`) gets none.
+SUBJECT_SHELVES = False
+
+
 def subject_shelves(interests: Iterable[str], raised: list, why_watched: dict,
                     candidates: list, familiar, exclude: set,
                     continent: str = "") -> list:
@@ -4303,8 +4313,13 @@ def followed_teams(interests: Iterable[str]) -> tuple:
     fixture says (§696): whose games the score strip shows."""
     import category_seed
 
+    import power_conferences
+
     teams = {name for name in category_seed.all_teams()}
-    return tuple(s.name for s in chosen_subjects(interests) if s.name in teams)
+    # And a power-conference school (12.1.26 packet: "search within them to
+    # add teams to their favorites"; SEC, Big Ten, Big 12, ACC).
+    return tuple(s.name for s in chosen_subjects(interests)
+                 if s.name in teams or power_conferences.conference_of(s.name))
 
 
 def team_scores(interests: Iterable[str], now: Optional[float] = None,
@@ -4338,24 +4353,53 @@ def team_scores(interests: Iterable[str], now: Optional[float] = None,
 SCORE_CARD_MAX_AGE = 1800.0
 
 
+def game_card(tile) -> dict:
+    """A sports tile's card, read only from what BALLDONTLIE sent: its
+    `live_line` (written by `balldontlie_scores.live_line` alone, the one
+    writer of a sports line) for the state, scores, clock and start time,
+    and its sweep's "Home vs Away" (`subject`) for the sides - never the
+    composer's title, which may say the game another way. {} for a tile
+    with no line of BALLDONTLIE's (12.1.26 packet)."""
+    import balldontlie_scores
+
+    # Only BALLDONTLIE writes a game's line; a market's ("Up 2.1% today")
+    # is never read as one (`score_card` refuses what it did not write).
+    line = getattr(tile, "live_line", "") or ""
+    if not line:
+        return {}
+    sides = getattr(tile, "subject", "") or ""
+    if " vs " not in sides:
+        sides = getattr(tile, "title", "") or ""
+    return balldontlie_scores.score_card(line, sides)
+
+
 def score_cards(games: list, now: Optional[float] = None) -> list:
     """`team_scores`' tiles as the strip draws them (§720): each tile's
     dict with a `card` read back off its `live_line`
     (`balldontlie_scores.score_card`); the tile's own `live_as_of` says when
     the score was read. A live score older
-    than `SCORE_CARD_MAX_AGE` is withheld, never shown as current."""
-    import balldontlie_scores
-
+    than `SCORE_CARD_MAX_AGE` is withheld, never shown as current. A tile
+    with no card of BALLDONTLIE's (`game_card`) is left out."""
     now = time.time() if now is None else now
     out = []
     for t in games:
         d = t.as_dict()
-        card = balldontlie_scores.score_card(getattr(t, "live_line", ""), t.title)
+        card = game_card(t)
+        # **Every sports card is BALLDONTLIE's** (12.1.26, the owner: "All
+        # information on the sports tiles should be from data received from
+        # balldontlie (scores, gametimes, finals)"). A held story about a
+        # team with no line of BALLDONTLIE's - a news story naming the Eagles
+        # - is not a card, and is not drawn as one.
+        if not card:
+            continue
         if card and card["state"] == "live":
             age = now - float(getattr(t, "live_as_of", 0.0) or 0.0)
             if age > SCORE_CARD_MAX_AGE:
                 card.update(home_score=None, away_score=None, detail="")
         d["card"] = card
+        # The card's top right (12.1.26 packet: "always have the league in
+        # the top right").
+        d["league"] = league_label(_league_of(t))
         out.append(d)
     return out
 
@@ -4401,8 +4445,10 @@ def followed_quotes(interests: Iterable[str], now: Optional[float] = None,
             symbol = ""
         if not symbol:
             continue
-        quote = live_sources.swept_quote(symbol)
-        if not live_sources.usable_sweep(quote, now):
+        # At all times (12.1.26): a closed market's last price stays, said
+        # as a close with its day (`shown_quote`).
+        quote = live_sources.shown_quote(live_sources.swept_quote(symbol), now)
+        if not quote:
             continue
         data = quote.get("data") or {}
         price, change = data.get("c"), data.get("dp")
@@ -4425,6 +4471,10 @@ def followed_quotes(interests: Iterable[str], now: Optional[float] = None,
             "price": round(float(price), 2), "change": round(float(change), 2),
             "open": bool(quote.get("is_open")),
             "as_of": round(float(quote.get("at") or 0.0), 1),
+            # The trade time of a price past the sweep's window: the card
+            # says the day it closed on ("Fri close").
+            "closed_at": (round(float(data.get("t") or 0.0), 1)
+                          if quote.get("stale") else 0.0),
             "title": tile.title if tile else f"{subject.label} stock today",
             "query": tile.query if tile else quote_query(subject.label),
             "tags": list(tile.tags) if tile else ["money", "markets"],
@@ -4452,10 +4502,13 @@ def _followable_teams(card: dict, teams: set) -> list:
     followed team of those is what `followed_teams` puts in the listener's
     own group - a + that moved nothing would be a control with nothing
     behind it (`rule:no-dead-controls`)."""
+    import power_conferences
+
     out = []
     for side in ("away", "home"):
         label = str(card.get(side) or "").strip()
-        if label and _name_key(label) in teams:
+        if label and (_name_key(label) in teams
+                      or power_conferences.conference_of(label)):
             out.append(label)
     return out
 
@@ -4515,6 +4568,10 @@ def score_rails(interests: Iterable[str], now: Optional[float] = None,
                           and t.id not in taken], now):
         card = d.get("card") or {}
         if card.get("state") != "live" or card.get("home_score") is None:
+            continue
+        # Major leagues and power-conference college games only (12.1.26
+        # packet); a followed team's game is already among theirs above.
+        if not major_game(card, LEAGUE_KEYS.get(d.get("league") or "", "")):
             continue
         crowd = (counts.get(_name_key(card.get("home")), 0)
                  + counts.get(_name_key(card.get("away")), 0))
@@ -4611,14 +4668,58 @@ def score_rails(interests: Iterable[str], now: Optional[float] = None,
             })
     except Exception:  # noqa: BLE001 - a rail never takes the page away
         log.exception("could not read the sweep's prices for Explore")
+    # **What they follow comes first, always** (12.1.26 packet: "I want all
+    # the stocks I follow to appear first in the rail"). A company followed
+    # from a popular card, or whose ticker the watcher has not resolved yet,
+    # is a sweep card carrying `following`: it moves up beside their own.
+    # A stable sort, so each group keeps its order.
+    markets.sort(key=lambda q: 0 if q.get("following") else 1)
+    sports.sort(key=lambda d: 0 if (not d.get("popular") or d.get("following")) else 1)
     return {"sports": sports, "markets": markets[:max(MARKETS_RAIL_SIZE, len(own))]}
 
 
-#: The leagues whose games to come Explore's Sports rail shows when nothing
-#: is live (12.01 packet: "NFL, NBA, NHL, CFB, NCAAB, MLB"), in the order
-#: they take turns, with the short name the card's foot says.
+#: The leagues Explore's Sports rail offers to anybody (12.01 packet:
+#: "NFL, NBA, NHL, CFB, NCAAB, MLB"; 12.1.26 packet: "the four major US
+#: sport leagues (NHL, MLB, NBA, NFL), major soccer leagues (EPL, La Liga,
+#: Champions league), and major College sports leagues for football and
+#: basketball (SEC, Big 10, Big 12, ACC) unless it is a team someone has
+#: deliberately favorited"), in the order their games to come take turns,
+#: with the short name the card's top right says.
 LATER_LEAGUES = (("nfl", "NFL"), ("nba", "NBA"), ("nhl", "NHL"),
-                 ("ncaaf", "CFB"), ("ncaab", "NCAAB"), ("mlb", "MLB"))
+                 ("ncaaf", "CFB"), ("ncaab", "NCAAB"), ("mlb", "MLB"),
+                 ("epl", "EPL"), ("laliga", "La Liga"), ("ucl", "UCL"))
+#: The college leagues, whose games are offered only with a side in the
+#: SEC, Big Ten, Big 12 or ACC (`power_conferences`).
+COLLEGE_LEAGUES = frozenset({"ncaaf", "ncaab"})
+LEAGUE_LABELS = dict(LATER_LEAGUES)
+LEAGUE_KEYS = {label: key for key, label in LATER_LEAGUES}
+
+
+def league_label(key: str) -> str:
+    """The short name a game card shows in its top right, "" if unknown."""
+    return LEAGUE_LABELS.get(key, "")
+
+
+def major_game(card: dict, league: str) -> bool:
+    """Whether a game nobody on this page follows may be offered on the
+    Sports rail (12.1.26 packet: "Get the random college basketball games
+    out of here"): a major professional or soccer league, or a college game
+    with a power-conference side. A game whose league cannot be read is
+    offered only when a side is a seeded major-league team or a
+    power-conference school."""
+    import category_seed
+    import power_conferences
+
+    home, away = (card or {}).get("home") or "", (card or {}).get("away") or ""
+    if league in COLLEGE_LEAGUES:
+        return power_conferences.has_power_side(home, away)
+    if league in LEAGUE_LABELS:
+        return True
+    if league:
+        return False
+    teams = category_seed.all_teams()
+    return (power_conferences.has_power_side(home, away)
+            or any(_name_key(n) in teams for n in (home, away) if n))
 #: How many games to come the rail shows, and how far ahead "later today"
 #: looks - a starting number, not a measured one.
 LATER_PER_RAIL = 12
@@ -4652,7 +4753,7 @@ def _later_today(held: list, now: float, shown: set, teams: set,
     for t in held or ():
         if getattr(t, "domain", "") != stories.SPORTS:
             continue
-        card = balldontlie_scores.score_card(getattr(t, "live_line", ""), t.title)
+        card = game_card(t)
         if not card or card.get("state") != "scheduled" or _game_key(card) in shown:
             continue
         d = t.as_dict()
@@ -4677,17 +4778,20 @@ def _later_today(held: list, now: float, shown: set, teams: set,
                 at = start.timestamp() if start else None
                 if not card or _game_key(card) in shown or not soon(at):
                     continue
+                if not major_game(card, key):
+                    continue
                 shown.add(_game_key(card))
                 kept = stories_for.pop(_game_key(card), None)
                 by_league[key].append((at, kept[1] if kept else {
                     "id": "", "title": title, "live_line": line,
                     "tags": ["sports"], "card": card}, key))
-    # Held games to come the day cards did not list, in the six leagues
-    # only (the packet names them; a held Premier League game is not one).
+    # Held games to come the day cards did not list, in those leagues only
+    # (a held WNBA or Serie A game is not one).
     for game, (t, d) in stories_for.items():
         league = _league_of(t)
         at = _start_at(d["card"].get("starts_utc"), now)
-        if league in leagues and game not in shown and soon(at):
+        if (league in leagues and game not in shown and soon(at)
+                and major_game(d["card"], league)):
             shown.add(game)
             by_league[league].append((at, d, league))
     out: list = []
@@ -4700,7 +4804,10 @@ def _later_today(held: list, now: float, shown: set, teams: set,
             rows = by_league.get(key) or []
             if rows and len(out) < LATER_PER_RAIL:
                 _at, d, _league = rows.pop(0)
-                out.append(dict(d, popular=True, why=f"Later today \u00b7 {label}"))
+                # The league is the card's top right; "Later today" is gone
+                # (12.1.26 packet: "There's no point in having it say
+                # 'later today'"). The start time already says when.
+                out.append(dict(d, popular=True, why="", league=label))
     return out
 
 
@@ -4709,15 +4816,22 @@ def _later_today(held: list, now: float, shown: set, teams: set,
 _LEAGUE_WORDS = (("ncaaf", ("college football", "ncaaf")),
                  ("ncaab", ("college basketball", "ncaab")),
                  ("nfl", ("nfl",)), ("nba", ("nba",)), ("nhl", ("nhl",)),
-                 ("mlb", ("mlb",)))
+                 ("mlb", ("mlb",)),
+                 ("ucl", ("champions league", "ucl")),
+                 ("laliga", ("la liga", "laliga", "spanish football")),
+                 ("epl", ("english premier league", "premier league", "epl")))
 
 
 def _league_of(tile) -> str:
     """Which of `LATER_LEAGUES` a held game is in, "" when its tile does
     not say."""
-    said = " ".join(str(w).lower() for w in (getattr(tile, "tags", ()) or ()))
-    for key, words in _LEAGUE_WORDS:
-        if any(w in said for w in words):
+    words = list(getattr(tile, "tags", ()) or ()) + [getattr(tile, "category", "") or ""]
+    said = " | ".join(str(w).lower() for w in words if w)
+    # Whole words: "wnba" is not the NBA, and the Indian Premier League is
+    # cricket.
+    said = said.replace("indian premier league", "")
+    for key, names in _LEAGUE_WORDS:
+        if any(re.search(r"\b" + re.escape(w) + r"\b", said) for w in names):
             return key
     return ""
 
@@ -6823,7 +6937,11 @@ def build_feed(store: EventStore, user_id: str, now: Optional[float] = None,
     # keep a generic rail from being headed "Made for you", and the second
     # distinction exists for the reason `popular_facets` already draws it: a
     # declared order and a measured one look identical on a screen.
-    if shelves and not cold:
+    # **No new rails, ever** (12.1.26 packet, the owner, over a "More
+    # Netflix" row: "Do not add new rails at all ever. The rails are already
+    # established"). The per-topic rows of §713 are off whatever the page
+    # asks; `SUBJECT_SHELVES` is the switch the tests turn.
+    if shelves and SUBJECT_SHELVES and not cold:
         on_page = {t.id for tiles in picked.values() for t in tiles}
         rows = subject_shelves(interests, raised, why_watched, candidates,
                                familiar, on_page | mine | reserved, continent)
@@ -7284,6 +7402,7 @@ def topics_from_stories(rows, limit: int = 0, now: Optional[float] = None) -> li
             last_seen=float(getattr(story, "last_seen", 0.0) or 0.0),
             domain=getattr(story, "domain", "") or "",
             minor_league=bool(getattr(story, "minor_league", False)),
+            subject=getattr(story, "subject", "") or "",
         ))
     return tiles[:limit] if limit else tiles
 

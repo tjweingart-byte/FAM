@@ -19,6 +19,9 @@ struct FriendsView: View {
     @EnvironmentObject private var social: SocialModel
     @State private var search = ""
     @State private var found: [FollowPerson]?
+    /// The directory has been asked and has not answered (`drawPeopleSearch`'s
+    /// `waiting`): no "No one by that name" until it has.
+    @State private var asking = false
     @State private var flipping: Set<String> = []
     /// Unfollowed on the tap, before the server has answered (`Motion.follow`).
     @State private var unflipping: Set<String> = []
@@ -223,25 +226,56 @@ struct FriendsView: View {
 
     @ViewBuilder private func results(_ people: [FollowPerson]) -> some View {
         if people.isEmpty {
-            SocialNote(text: "No one by that name or handle.")
+            if !asking { SocialNote(text: "No one by that name or handle.") }
         } else {
             ForEach(people) { p in row(p) }
         }
     }
 
-    /// Under two letters the graph; else 260 ms after the last letter.
-    /// Failures are silent.
+    /// Search on every letter (12.1.26 packet: "the names being shown
+    /// should update with each letter that is typed", and no Friends |
+    /// Following tabs while searching) - `searchPeople` on the web. From
+    /// the first letter the people already held (friends, following,
+    /// followers, suggested) that match are shown at once; from two
+    /// letters the directory's matches are added under them 90 ms after
+    /// the last letter (the server refuses one letter). Failures are silent.
     private func lookUp() async {
         var q = search.trimmingCharacters(in: .whitespaces)
         if q.hasPrefix("@") { q = String(q.dropFirst()) }
-        guard q.count >= 2 else {
+        guard !q.isEmpty else {
             found = nil
+            asking = false
             return
         }
-        try? await Task.sleep(nanoseconds: 260_000_000)
+        let held = heldMatches(q)
+        found = held
+        guard q.count >= 2 else {
+            asking = false
+            return
+        }
+        asking = true
+        try? await Task.sleep(nanoseconds: 90_000_000)
         if Task.isCancelled { return }
-        guard let answer = try? await model.api.people(q), !Task.isCancelled else { return }
-        found = answer
+        let answer = (try? await model.api.people(q)) ?? []
+        if Task.isCancelled { return }
+        asking = false
+        var seen = Set(held.map(\.userId))
+        found = held + answer.filter { seen.insert($0.userId).inserted }
+    }
+
+    /// `personMatches`: a handle that starts with the letters, or a name
+    /// with a word that does.
+    private func heldMatches(_ q: String) -> [FollowPerson] {
+        let t = q.lowercased()
+        var seen = Set<String>()
+        var pool: [FollowPerson] = []
+        if let g = social.graph { pool += g.friends + g.following + g.followers }
+        pool += find.discover
+        return pool.filter { p in
+            guard seen.insert(p.userId).inserted else { return false }
+            if (p.handle ?? "").lowercased().hasPrefix(t) { return true }
+            return (" " + (p.name ?? "").lowercased()).contains(" " + t)
+        }
     }
 
     // MARK: A row (`.fr-row`)

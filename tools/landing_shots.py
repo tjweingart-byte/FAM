@@ -26,10 +26,11 @@ Retake them whenever a screen they show changes:
     python preview/build_preview.py
     python tools/landing_shots.py
 
-Writes `static/landing/home/{dailyfam,search,messages,profile}.jpg`. The
-rest of that folder is cut from the owner's own screenshots and is not
-retaken here: `explore.jpg` and `mixes.jpg` (the two myFAM tabs, the status
-bar painted out), the three episode cards, the mix covers and the `art-`
+Writes `static/landing/home/{dailyfam,explore,search,messages,profile}.jpg`
+(Explore since the 12.1.26 packet, with `CAMERA_LIVE`'s stocks and games).
+The rest of that folder is cut from the owner's own screenshots and is not
+retaken here: `mixes.jpg` (myFAM's Playlists tab, the status bar painted
+out), the three episode cards, the mix covers and the `art-`
 paintings. `static/landing/player.jpg` is `STILLS`, as before.
 """
 from __future__ import annotations
@@ -50,7 +51,9 @@ TILES = ROOT / "tools" / "landing" / "tiles"
 PEOPLE = ROOT / "tools" / "landing" / "home" / "people"
 ART = ROOT / "tools" / "landing" / "home" / "art"
 #: Cards the homepage does not open on (see the docstring).
-SKIP_TILES = {"foryou-2", "trending-1", "trending-3"}
+#: foryou-4 is "This Week's Biggest Storylines in Sports" - the vague title
+#: the 12.1.26 packet took out ("Very very bad headline").
+SKIP_TILES = {"foryou-2", "foryou-4", "trending-1", "trending-3"}
 
 #: The fixtures' sample people -> the people the page shows (first names
 #: only; whole words; the initials are whole text nodes, the avatar letters).
@@ -68,6 +71,10 @@ FAKE_INITIALS = {"RS": "E", "MS": "I", "NO": "AK"}
 #: the section it was for).
 SHOTS = [
     ("dailyfam", "openMyFamTab()", "dark"),
+    # Explore with its Sports and Markets rails (§726, §731; the 12.1.26
+    # packet: "Update the website demo with all the new updates"). It was
+    # cut from the owner's screenshot from before the rails.
+    ("explore", "openPlayFAM()", "dark"),
     ("search", "setTab('home')", "dark"),
     ("messages", "openMessages()", "dark"),
     ("profile", "openProfile()", "dark"),
@@ -182,10 +189,107 @@ RENAME = r"""(names) => {
   }
 }"""
 
+#: What the camera shows where the preview holds nothing (it never holds a
+#: score or a price): the followed stocks of the owner's own 12.1.26
+#: screenshots, at the figures shown there, and the games BALLDONTLIE says
+#: are on (the owner: "Use real games instead of invented ones on the
+#: website"; "All information on the sports tiles should be from data
+#: received from balldontlie"), with the league in the top right. Without a
+#: `BALLDONTLIE_API_KEY` the Sports rail is drawn as the app draws an empty
+#: one - never a game typed in here.
+CAMERA_LIVE = {
+    "quotes": [
+        {"id": "quote-NVDA", "symbol": "NVDA", "name": "Nvidia", "price": 156.90,
+         "change": 2.85, "open": False, "as_of": 0, "title": "Nvidia stock today",
+         "query": "what is moving Nvidia stock today", "tags": ["money"]},
+        {"id": "quote-META", "symbol": "META", "name": "Meta", "price": 648.07,
+         "change": 2.30, "open": False, "as_of": 0, "title": "Meta stock today",
+         "query": "what is moving Meta stock today", "tags": ["money"]},
+    ],
+    # Filled from BALLDONTLIE when this runs (`balldontlie_games`), never
+    # typed here (the owner: "All information on the sports tiles should be
+    # from data received from balldontlie").
+    "sports": [],
+    "markets": [
+        {"id": "", "symbol": "NVDA", "name": "Nvidia", "price": 156.90, "change": 2.85,
+         "open": False, "as_of": 0, "popular": False, "why": "", "follow": ["Nvidia"],
+         "following": ["Nvidia"]},
+        {"id": "", "symbol": "META", "name": "Meta", "price": 648.07, "change": 2.30,
+         "open": False, "as_of": 0, "popular": False, "why": "", "follow": ["Meta"],
+         "following": ["Meta"]},
+        {"id": "", "symbol": "AMZN", "name": "Amazon", "price": 262.48, "change": 1.48,
+         "open": False, "as_of": 0, "popular": True, "why": "Watchlist", "follow": ["Amazon"],
+         "following": []},
+        {"id": "", "symbol": "GOOGL", "name": "Alphabet", "price": 298.20, "change": 0.62,
+         "open": False, "as_of": 0, "popular": True, "why": "Watchlist", "follow": ["Alphabet"],
+         "following": []},
+    ],
+}
+
+#: The camera's answers: `/api/myfam` with the stocks beside the rails, and
+#: Explore's live rails filled.
+LIVE_DRESS = r"""(live) => {
+  var real = window.fetch;
+  window.fetch = function(url, opts){
+    var u = String(url && url.url || url);
+    if(u.indexOf("/api/explore/live") >= 0){
+      return Promise.resolve(new Response(JSON.stringify({ sports: live.sports,
+        markets: live.markets, signed_in: true }), { headers: { "Content-Type": "application/json" } }));
+    }
+    var p = real.apply(this, arguments);
+    if(/\/api\/myfam(\?|$)/.test(u)){
+      return p.then(function(r){ return r.clone().json().then(function(d){
+        d.quotes = live.quotes;
+        return new Response(JSON.stringify(d), { headers: { "Content-Type": "application/json" } });
+      }).catch(function(){ return r; }); });
+    }
+    return p;
+  };
+}"""
+
 SIGN_UP = """() => fetch("/api/auth/signup", {
   method: "POST", headers: {"Content-Type": "application/json"},
   body: JSON.stringify({email: "landing@example.com", password: "a-long-enough-password"})
 }).then(function(){ return refreshAuth(); })"""
+
+
+async def balldontlie_games(most: int = 2) -> list:
+    """Today's and yesterday's games as BALLDONTLIE's own sweep reads them
+    (`balldontlie_scores.make_signals`), made into cards by the app's own
+    `topics.game_card` - the very path a listener's rail takes. Major
+    leagues only (`topics.major_game`), live first, then finals, then to
+    come; the first is drawn as the listener's own. [] without a key, or if
+    BALLDONTLIE does not answer."""
+    sys.path.insert(0, str(ROOT))
+    import balldontlie_scores
+    import topics as T
+    from config import settings
+
+    if not settings.balldontlie_api_key:
+        print("  sports          no BALLDONTLIE_API_KEY: the rail is drawn empty")
+        return []
+    try:
+        signals = await balldontlie_scores.make_signals()().collect(48)
+    except Exception as exc:  # noqa: BLE001 - said, and the rail drawn empty
+        print(f"  sports          BALLDONTLIE did not answer: {exc}")
+        return []
+    import time
+
+    tiles = [T.Topic(id="", title=s.subject, subtitle="", query="", tags=tuple(s.tags),
+                     icon="", domain=s.domain, live_line=s.live_line,
+                     live_status=s.live_status, live_as_of=time.time(), subject=s.subject)
+             for s in signals if s.live_line]
+    cards = [d for d in T.score_cards(tiles)
+             if T.major_game(d["card"], T.LEAGUE_KEYS.get(d.get("league") or "", ""))]
+    order = {"live": 0, "final": 1, "scheduled": 2}
+    cards.sort(key=lambda d: order.get(d["card"].get("state"), 3))
+    out = []
+    for n, d in enumerate(cards[:most]):
+        names = [x for x in (d["card"].get("away"), d["card"].get("home")) if x]
+        out.append(dict(d, id="", popular=n > 0, why="", follow=names,
+                        following=names[:1] if n == 0 else []))
+    print(f"  sports          {len(out)} game(s) from BALLDONTLIE")
+    return out
 
 
 async def capture() -> int:
@@ -214,6 +318,8 @@ async def capture() -> int:
               headers: {"Content-Type": "application/json"},
               body: JSON.stringify({ cover: cover }) });
           })""", cover)
+        live = dict(CAMERA_LIVE, sports=await balldontlie_games())
+        await page.evaluate(LIVE_DRESS, live)
         names = {"whole": FAKE_NAMES, "initials": FAKE_INITIALS}
         cards: dict[str, list[str]] = {}
         def uris(folder):

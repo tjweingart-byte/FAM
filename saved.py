@@ -215,6 +215,16 @@ class SavedStore:
                              " REAL NOT NULL DEFAULT 0")
             except sqlite3.OperationalError:
                 pass  # already there
+            # Which episode a part-heard row is (12.1.26 packet: "In the pick
+            # up where you left off section - it doesn't let you continue the
+            # episode you were listening to. It simply creates a new
+            # episode"). Its card replays this episode by id, never writing
+            # one. '' on rows from before it, which look in `history`.
+            try:
+                conn.execute("ALTER TABLE progress ADD COLUMN episode"
+                             " TEXT NOT NULL DEFAULT ''")
+            except sqlite3.OperationalError:
+                pass  # already there
             # Recent listening history (§142): every episode this account
             # started, on which surface, for two weeks. A pointer like
             # everything else here - the question, the length, the title,
@@ -528,7 +538,8 @@ class SavedStore:
 
     def note_progress(self, user_id: str, query: str, minutes: int,
                       seconds: float, title: str = "", at: float = 0.0,
-                      context: str = "", duration: float = 0.0) -> bool:
+                      context: str = "", duration: float = 0.0,
+                      episode: str = "") -> bool:
         """Record how far through an episode this listener is.
 
         Returns True when a position is being kept and False when the episode
@@ -552,17 +563,21 @@ class SavedStore:
                 return False
             self._conn().execute(
                 "INSERT INTO progress (user_id, query, minutes, seconds, title,"
-                " updated, context, duration) VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
+                " updated, context, duration, episode)"
+                " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"
                 " ON CONFLICT(user_id, query, minutes) DO UPDATE SET"
                 "  seconds = excluded.seconds, updated = excluded.updated,"
                 "  context = excluded.context,"
+                "  episode = CASE WHEN excluded.episode != ''"
+                "                 THEN excluded.episode ELSE progress.episode END,"
                 "  duration = CASE WHEN excluded.duration > 0"
                 "                  THEN excluded.duration ELSE progress.duration END,"
                 "  title = CASE WHEN excluded.title != '' THEN excluded.title"
                 "               ELSE progress.title END",
                 (user_id, query, minutes, seconds,
                  " ".join(str(title or "").split())[:MAX_TITLE],
-                 at or time.time(), str(context or "")[:300], duration))
+                 at or time.time(), str(context or "")[:300], duration,
+                 str(episode or "")[:80]))
             return True
         except Exception:
             log.exception("could not record progress for %r", user_id)
@@ -582,8 +597,8 @@ class SavedStore:
             return []
         try:
             rows = self._conn().execute(
-                "SELECT query, minutes, seconds, title, updated, context, duration"
-                " FROM progress"
+                "SELECT query, minutes, seconds, title, updated, context, duration,"
+                " episode FROM progress"
                 " WHERE user_id = ? AND updated >= ?"
                 " ORDER BY updated DESC",
                 (user_id, float(since or 0.0))).fetchall()
@@ -597,10 +612,27 @@ class SavedStore:
                 continue
             out.append({"query": r[0], "minutes": as_minutes(r[1]), "seconds": float(r[2]),
                         "title": r[3] or "", "at": r[4], "context": r[5] or "",
-                        "duration": float(r[6] or 0)})
+                        "duration": float(r[6] or 0),
+                        "episode": r[7] or self._heard_episode(
+                            user_id, r[0], r[1], r[5] or "")})
             if len(out) >= int(limit):
                 break
         return out
+
+    def _heard_episode(self, user_id: str, query: str, minutes,
+                       context: str = "") -> str:
+        """The episode a part-heard row without one was: the latest history
+        row for the same question, length and context that names one."""
+        try:
+            row = self._conn().execute(
+                "SELECT episode FROM history WHERE user_id = ? AND query = ?"
+                " AND minutes = ? AND context = ? AND episode != ''"
+                " ORDER BY at DESC LIMIT 1",
+                (user_id, query, minutes, context)).fetchone()
+        except Exception:
+            log.exception("could not read the heard episode for %r", user_id)
+            return ""
+        return (row[0] or "") if row else ""
 
     # --- Go Deeper tiles closed with their X ---------------------------------
 

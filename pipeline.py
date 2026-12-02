@@ -362,6 +362,11 @@ class GenerationStats:
     #: other under one key, and two key schemes could not silently disagree
     #: about which episode a caption belonged to.
     caption_key: str = ""
+    #: Which opening of `caption_key`'s live track this stream is
+    #: (`live_captions.open_track`); a reconnect opens it again, and this
+    #: stream's later sentences are then not published (12.1.26: captions
+    #: doubled). 0 when nothing was opened.
+    caption_owner: int = 0
     #: §242: the client asked for Opus (`fmt=opus`). A kept Opus episode is
     #: then passed through as stored (`opus_passthrough`), and its encoder's
     #: pre-skip (48 kHz samples) is what the response tells the client.
@@ -829,7 +834,8 @@ class PodcastPipeline:
         # finished script reaches the cache. Captions used to poll the cache
         # and give up after twelve seconds, which is nothing like how long a
         # researched ten-minute episode takes to write - see live_captions.py.
-        live_captions.publish(stats.caption_key, fit.spoken, starts)
+        live_captions.publish(stats.caption_key, fit.spoken, starts,
+                              owner=stats.caption_owner or None)
         stats.starts.extend(starts)
         if not stats.first_audio_at:
             stats.first_audio_at = time.perf_counter() - stats.started_at
@@ -1020,7 +1026,8 @@ class PodcastPipeline:
         stats.words += words
         stats.script.append(sentence)
         stats.starts.append(start)
-        live_captions.publish(stats.caption_key, (sentence,), (start,))
+        live_captions.publish(stats.caption_key, (sentence,), (start,),
+                              owner=stats.caption_owner or None)
         if not stats.first_audio_at:
             stats.first_audio_at = time.perf_counter() - stats.started_at
             log.info("first audio ready after %.2fs", stats.first_audio_at)
@@ -1438,12 +1445,12 @@ class PodcastPipeline:
         caption_key = await self._cache_key(plan) if is_shareable(plan.query) else ""
         if caption_key:
             starts = info["starts"] if len(info["starts"]) == len(info["sentences"]) else None
-            live_captions.open_track(caption_key)
+            owner = live_captions.open_track(caption_key)
             live_captions.mark_cached(caption_key)
             live_captions.publish_title(
                 caption_key, getattr(self.cache, "title", lambda _k: "")(key), final=True)
-            live_captions.publish(caption_key, info["sentences"], starts)
-            live_captions.close(caption_key)
+            live_captions.publish(caption_key, info["sentences"], starts, owner=owner or None)
+            live_captions.close(caption_key, owner=owner or None)
         return {**info, "url": url, "key": key, "episode": episode,
                 "expires": expires}
 
@@ -1498,7 +1505,8 @@ class PodcastPipeline:
         stats.words = sum(count_words(s) for s in stored.sentences)
         live_captions.publish(stats.caption_key, stored.sentences,
                               stored.starts if len(stored.starts)
-                              == len(stored.sentences) else None)
+                              == len(stored.sentences) else None,
+                              owner=stats.caption_owner or None)
         stats.first_audio_at = time.perf_counter() - stats.started_at
         sent = 0
         if (stats.opus and stored.codec == audio_codec.OPUS
@@ -1528,7 +1536,7 @@ class PodcastPipeline:
                 stored.frames * 2 or sent, stats.sample_rate)
             log.info("stored audio for this episode: %.1fs (%s), no synthesis",
                      stats.audio_seconds, stored.codec)
-            live_captions.close(stats.caption_key)
+            live_captions.close(stats.caption_key, owner=stats.caption_owner or None)
 
     async def _keep_audio(self, pcm: bytes, stats: GenerationStats) -> None:
         """Write this play's audio for next time. Never raises.
@@ -1727,7 +1735,7 @@ class PodcastPipeline:
         # replayed episode that produced no live track would be the one case
         # where the sentences existed and nothing showed them.
         stats.caption_key = key
-        live_captions.open_track(key)
+        stats.caption_owner = live_captions.open_track(key)
         # The loading screen checks off each step from this episode's own
         # marks as they happen - see `live_captions.read_progress`.
         live_captions.attach_marks(key, stats.marks)
@@ -2063,7 +2071,7 @@ class PodcastPipeline:
         episode that produced no speech is reported as finished rather than
         leaving a caption panel waiting for sentences that are not coming.
         """
-        live_captions.close(stats.caption_key)
+        live_captions.close(stats.caption_key, owner=stats.caption_owner or None)
         # Never pad an episode that has no speech in it. Doing so manufactures
         # a few seconds of silence that looks like a valid episode to every
         # layer above, which is how an empty script reached listeners as

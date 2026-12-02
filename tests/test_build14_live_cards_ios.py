@@ -75,10 +75,12 @@ def test_a_quote_decodes_what_the_server_writes_and_plays_as_a_tile():
     api = _swift("API.swift")
     quote = _struct(api, "StockQuote")
     source = inspect.getsource(topics_mod.followed_quotes)
-    for key in ("id", "symbol", "name", "price", "change", "open", "as_of", "title", "query", "tags"):
+    for key in ("id", "symbol", "name", "price", "change", "open", "as_of", "closed_at",
+                "title", "query", "tags"):
         assert f'"{key}"' in source, key
+    # `closed_at` since §734: a closed market's last price, "Fri close".
     assert _lets(quote) == {"id", "symbol", "name", "price", "change", "open", "as_of",
-                            "title", "query", "tags"}
+                            "closed_at", "title", "query", "tags"}
     assert "decode(" not in quote.replace("decodeIfPresent(", "")
     # A tap plays its tile: the id, title, query and tags.
     assert "var tile: Tile {" in quote
@@ -229,8 +231,9 @@ def test_reduce_motion_and_large_text_are_respected():
     assert "accessibilityReduceMotion" in cards and "reduceMotion ? nil" in cards
     # Widths grow with the text size; heights are floors.
     assert "@ScaledMetric(relativeTo: .body)" in cards
-    assert ".frame(minHeight: 86" in cards and ".frame(minHeight: 40)" in cards
-    assert ".frame(height: 86" not in cards
+    # A little thinner since §734 (86 -> 68, the foot 40 -> 32): floors still.
+    assert ".frame(minHeight: 68" in cards and ".frame(minHeight: 32)" in cards
+    assert ".frame(height: 68" not in cards
 
 
 def test_no_new_top_level_name_is_declared_twice():

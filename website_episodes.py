@@ -31,7 +31,12 @@ from typing import Iterable, Optional
 #: Kim Jong Un's State Visit to Beijing was the third until the owner swapped
 #: in the asteroid ("Take out the kim jong un episode and replace it with the
 #: space one").
-DEFAULT = ("How Thanksgiving Became a Fixed Federal Holiday"
+#: Then (12.1.26 packet): "I want the one episode displayed to be 'What is
+#: FAM' ... replace the thanksgiving one" - FAM's own episode
+#: (`house_episodes.WHAT_IS_FAM`), first. **Chosen by hand only** (the
+#: owner: "we will choose them manually when we want to change them"):
+#: change them here or in `WEBSITE_EPISODES`; nothing picks them.
+DEFAULT = ("What Is FAM"
            "|Why is the western conference so much better than the eastern one in the nba"
            "|Asteroid Pallas Turns Around in December")
 
