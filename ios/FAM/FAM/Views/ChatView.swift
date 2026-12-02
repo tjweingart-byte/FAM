@@ -99,6 +99,9 @@ struct ChatScreen: View {
         .onDisappear { if social.chatOnScreen == who.with { social.chatOnScreen = nil } }
     }
 
+    /// The foot of the screen the message box sits in: no swipe starts there.
+    static let composerZone: CGFloat = 90
+
     /// **Swipe right out of the chat** (§731, the 12.01 packet: "Ability to
     /// swipe right out of chat"): a sideways drag to the right follows the
     /// finger and, past a third of the screen or flicked, goes back as the
@@ -106,9 +109,6 @@ struct ChatScreen: View {
     /// of that it settles. On the Messages tab the first 28 points are left
     /// to iOS's own edge swipe (`EdgeSwipeBack`) so one swipe is never two
     /// backs; in a cover, where iOS has none, it starts anywhere.
-    /// The foot of the screen the message box sits in: no swipe starts there.
-    static let composerZone: CGFloat = 90
-
     private var swipeOut: some Gesture {
         DragGesture(minimumDistance: 18, coordinateSpace: .global)
             .onChanged { value in

@@ -145,12 +145,15 @@ final class AppModel: ObservableObject {
     /// Stars turned off this session (`liveTurnedOff`): not re-lit by a search.
     private var liveTurnedOff: Set<String> = []
 
-    /// The stored list, if it is this account's.
-    func loadHeardTiles() {
+    /// The stored list, if it is this account's - or, at a launch before
+    /// the server has said who this is, the last account's (the phone's
+    /// token is that account's; the answer reloads it if it is not).
+    func loadHeardTiles(trustingStored: Bool = false) {
         heardTiles = [:]
-        guard let who = listener?.userId, !who.isEmpty,
+        let who = listener?.userId ?? ""
+        guard trustingStored || !who.isEmpty,
               let kept = UserDefaults.standard.dictionary(forKey: Self.heardTilesKey),
-              kept["who"] as? String == who,
+              trustingStored || kept["who"] as? String == who,
               let ids = kept["ids"] as? [String: Double] else { return }
         let now = Date()
         for (id, at) in ids {
@@ -163,8 +166,8 @@ final class AppModel: ObservableObject {
         guard let who = listener?.userId, !who.isEmpty else { return }
         let now = Date()
         heardTiles = heardTiles.filter { now.timeIntervalSince($0.value) < Self.heardTileLife }
-        UserDefaults.standard.set(["who": who, "ids": heardTiles.mapValues { $0.timeIntervalSince1970 }],
-                                  forKey: Self.heardTilesKey)
+        let kept: [String: Any] = ["who": who, "ids": heardTiles.mapValues { $0.timeIntervalSince1970 }]
+        UserDefaults.standard.set(kept, forKey: Self.heardTilesKey)
     }
     /// When the app last went to the background (`myfamHiddenAt`).
     private var wentAwayAt: Date?
@@ -634,6 +637,7 @@ final class AppModel: ObservableObject {
         }
         // The last page drawn on this phone, at once, so the tab opens on
         // cards rather than LOADING; the fresh page replaces it on arrival.
+        loadHeardTiles(trustingStored: true)
         showRememberedFeed()
         // An account this phone last saw let in, with its first run done:
         // the app is drawn now and the intro plays over it, rather than
@@ -687,6 +691,8 @@ final class AppModel: ObservableObject {
             dropFirstFeed()
             stage = .signedOut
             if !introPlayed { playIntro() }
+            // The waitlist switch, as a guest's open asks it (§735's door).
+            Task { await learnServer() }
             return false
         } catch {
             // Offline or the server is away: keep the account, show what
@@ -754,6 +760,13 @@ final class AppModel: ObservableObject {
         guard let who = try? await api.me() else { return }
         arrive(who)
         noteActivation(who)
+    }
+
+    /// Whether the waitlist runs, asked of the server if it has not said
+    /// yet: the door routes on it (§735).
+    func knowWaitlist() async -> Bool {
+        if waitlistOn == nil { await learnServer() }
+        return waitlistRuns
     }
 
     /// Signed out: the waitlist switch and the home address, as a guest.

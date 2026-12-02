@@ -41,8 +41,25 @@ def test_the_flows_are_the_webs_without_alerts():
 
 
 def test_while_the_waitlist_runs_joining_is_the_waitlists():
-    assert "if model.waitlistRuns { signUp(); return }" in DOOR
+    # The door waits for the server's answer before it routes (§736 review).
+    start = DOOR[DOOR.index("private func start(_ flow: DoorModel.Flow)"):][:700]
+    assert "if await model.knowWaitlist() {" in start and "signUp()" in start
+    assert "model.keepReferral(door.inviter?.code ?? model.inviteCode)" in start
     assert "model.keepReferral(code)" in DOOR
+    assert "func knowWaitlist() async -> Bool" in _swift("AppModel.swift")
+
+
+def test_the_reviews_fixes():
+    # A member's saved topics are replaced only when they were read.
+    assert "if flow == .member && memberRead {" in DOOR
+    # An unknown code is forgotten; an offline one is kept.
+    assert "catch FAMError.refused(let status, _) where status == 404" in DOOR
+    assert '"Could not open the invite just now."' in DOOR
+    # No button inside a button: the free-ear row toggles by a tap.
+    row = DOOR[DOOR.index("private func momentRow"):][:2600]
+    assert "return Button {" not in row and ".onTapGesture(perform: toggle)" in row
+    # Heard tiles survive an offline cold start.
+    assert "loadHeardTiles(trustingStored: true)" in _swift("AppModel.swift")
 
 
 def test_the_account_is_email_password_phone_and_the_terms():

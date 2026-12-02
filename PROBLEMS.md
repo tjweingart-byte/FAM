@@ -44756,5 +44756,22 @@ still answers.
 Tests: `tests/test_build15_ios.py`; §700's and §734's tests follow the moved
 first run and the heard tiles; the AASA test names `/app`.
 
+**The double-check.** A read of the Swift against the web's door found nine
+things, all fixed: (1) a member whose saved topics could not be read had
+them replaced by the run's list - now only after a read (`memberRead`);
+(2) logging in at the account step after picking topics dropped the picks
+- an account that had finished goes straight in with them added, as the
+web's `save` does; (3) the door routed before the server had said whether
+the waitlist runs, and an invite's code was lost on the way to the
+waitlist - `knowWaitlist()` asks first (an expired token asks too) and the
+code goes as the referral; (4) the arrival waited for three calls - it now
+waits only for the topics, the rails' source; (5) the signed-in step showed
+nothing while it loaded - a spinner; (6) the picks were read before the
+tree their headings come from - the tree first; (7) an offline invite tap
+forgot the code - only a 404 does; (8) an offline cold start showed heard
+tiles again - the stored list is trusted until the server answers; (9) the
+free-ear row was a button holding the time's button, so the time could not
+be tapped - the row toggles by a tap and the time is its own control.
+
 **Not verified here:** nothing has run on a phone; the Swift was compiled
 only by the iOS build on CI.

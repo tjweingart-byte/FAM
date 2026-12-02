@@ -66,6 +66,9 @@ final class DoorModel: ObservableObject {
     @Published var inviter: DoorInviter?
     /// Whether the guest half (topics and free ears before the account) is done.
     var guestStepsDone = false
+    /// A member's saved topics were read: only then may the run's list
+    /// replace them (a failed read must not erase them, as on the web).
+    var memberRead = false
     /// The follow tree and FAM's popular list, read once.
     @Published var tree: [FollowWorld] = []
     @Published var popular: [String] = []
@@ -95,6 +98,7 @@ final class DoorModel: ObservableObject {
         picks = []
         moments = [:]
         guestStepsDone = false
+        memberRead = false
         if let inviter {
             for t in inviter.topics where !picked(t) { picks.append(entry(t)) }
         }
@@ -187,13 +191,14 @@ final class DoorModel: ObservableObject {
         let api = model.api
         let labels = picks.map(\.label)
         var body: [String: Any] = ["intro_done": true]
-        if flow == .member {
+        if flow == .member && memberRead {
             body["topics"] = labels
         } else if let prefs = try? await api.preferences(), prefs.saved == true {
             let existing = prefs.topics ?? []
             let have = Set(existing.map { $0.lowercased() })
             body["topics"] = existing + labels.filter { !have.contains($0.lowercased()) }
         }
+        // Only the topics are waited for: the rails are drawn from them.
         _ = await model.you.savePreference(body)
         if !labels.isEmpty { Task { _ = try? await api.followMix() } }
         let chosen = moments
@@ -202,8 +207,9 @@ final class DoorModel: ObservableObject {
         }
         var push: [String: Any] = ["tz": FAMAPI.listenerZone]
         if !picked.isEmpty { push["moments"] = picked }
-        _ = try? await api.savePushPrefs(push)
-        UserDefaults.standard.removeObject(forKey: AppModel.inviteKey)
+        let pushBody = push
+        Task { _ = try? await api.savePushPrefs(pushBody) }
+        model.forgetInvite()
         model.finishEntry()
         reset(.fresh)
     }
@@ -418,10 +424,17 @@ struct DoorFront: View {
         removal: .move(edge: .leading).combined(with: .opacity))
 
     private func start(_ flow: DoorModel.Flow) {
-        // While the waitlist runs, joining is the waitlist's (`waitlist-gate`).
-        if model.waitlistRuns { signUp(); return }
-        if flow == .fresh { door.reset(.fresh) }
-        go(door.steps.first)
+        Task {
+            // While the waitlist runs, joining is the waitlist's
+            // (`waitlist-gate`), an invite's code as its referral.
+            if await model.knowWaitlist() {
+                if flow == .invite { model.keepReferral(door.inviter?.code ?? model.inviteCode) }
+                signUp()
+                return
+            }
+            if flow == .fresh { door.reset(.fresh) }
+            go(door.steps.first)
+        }
     }
 
     private func go(_ next: DoorModel.Step?) {
@@ -437,19 +450,24 @@ struct DoorFront: View {
     private func openInvite() async {
         let code = model.inviteCode
         guard !code.isEmpty else { return }
-        if model.waitlistRuns {
+        if await model.knowWaitlist() {
             // The waitlist's join, carrying the code as its referral.
             model.keepReferral(code)
             signUp()
             return
         }
         await door.load(model.api)
-        if let found = try? await model.api.invite(code) {
+        do {
+            let found = try await model.api.invite(code)
             door.reset(.invite, inviter: found)
             withAnimation(.easeOut(duration: 0.24)) { page = nil }
-        } else {
+        } catch FAMError.refused(let status, _) where status == 404 {
+            // A code that names nobody: the ordinary door.
             model.forgetInvite()
             model.nowPlaying.say("That invite code didn\u{2019}t work.")
+        } catch {
+            // Offline or the server away: the code is kept for the next try.
+            model.nowPlaying.say("Could not open the invite just now.")
         }
     }
 }
@@ -878,34 +896,40 @@ struct DoorMomentsStep: View {
 
     private func momentRow(_ m: DoorMoment) -> some View {
         let on = door.moments[m.id] != nil
-        return Button {
+        // The row toggles; its time is a control of its own beside it, never
+        // a button inside a button (the outer one would swallow the tap).
+        let toggle: () -> Void = {
             withAnimation(.easeOut(duration: 0.2)) {
                 if on { door.moments[m.id] = nil } else {
                     door.moments[m.id] = m.at
                     UIImpactFeedbackGenerator(style: .light).impactOccurred()
                 }
             }
-        } label: {
-            HStack(spacing: 12) {
-                Text(m.emoji).font(.system(size: 20)).frame(width: 28)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(m.label).font(FAMFont.body(14, .semibold)).foregroundStyle(FAMColor.text)
-                    if let at = door.moments[m.id] {
-                        Button(clock(at)) { editing = m.id }
-                            .font(FAMFont.body(11.5, .semibold)).foregroundStyle(FAMColor.copper)
-                            .transition(.move(edge: .bottom).combined(with: .opacity))
-                    }
-                }
-                Spacer()
-                DoorCheck(on: on)
-            }
-            .padding(.horizontal, 12)
-            .frame(minHeight: 58)
-            .background(on ? FAMColor.copper.opacity(0.16) : FAMColor.surface, in: RoundedRectangle(cornerRadius: 14))
-            .overlay(RoundedRectangle(cornerRadius: 14).stroke(on ? FAMColor.copper : FAMColor.border, lineWidth: 1.5))
         }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(on ? .isSelected : [])
+        return HStack(spacing: 12) {
+            Text(m.emoji).font(.system(size: 20)).frame(width: 28)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(m.label).font(FAMFont.body(14, .semibold)).foregroundStyle(FAMColor.text)
+                if let at = door.moments[m.id] {
+                    Button(clock(at)) { editing = m.id }
+                        .buttonStyle(.plain)
+                        .font(FAMFont.body(11.5, .semibold)).foregroundStyle(FAMColor.copper)
+                        .accessibilityLabel("\(m.label) at \(clock(at)), change the time")
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
+            }
+            Spacer()
+            DoorCheck(on: on)
+        }
+        .padding(.horizontal, 12)
+        .frame(minHeight: 58)
+        .background(on ? FAMColor.copper.opacity(0.16) : FAMColor.surface, in: RoundedRectangle(cornerRadius: 14))
+        .overlay(RoundedRectangle(cornerRadius: 14).stroke(on ? FAMColor.copper : FAMColor.border, lineWidth: 1.5))
+        .contentShape(RoundedRectangle(cornerRadius: 14))
+        .onTapGesture(perform: toggle)
+        .accessibilityElement(children: .contain)
+        .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
+        .accessibilityAction(named: Text(on ? "Remove \(m.label)" : "Add \(m.label)"), toggle)
     }
 
     /// "06:30" as "6:30 AM".
@@ -1050,6 +1074,12 @@ struct DoorAccountStep: View {
             do {
                 if logIn {
                     try await model.signIn(email: mail, password: password)
+                    // An account that had finished its first run goes
+                    // straight in: what this run picked is still theirs,
+                    // plus what they followed (the web's `save`).
+                    if door.guestStepsDone && model.stage == .ready && model.entry == nil {
+                        await door.arrive(model)
+                    }
                 } else {
                     try await model.doorSignUp(email: mail, password: password,
                                                phone: digits.isEmpty ? "" : country + digits,
@@ -1085,7 +1115,7 @@ struct DoorSignedIn: View {
                     .transition(DoorFront.push)
             default:
                 DoorBackground().ignoresSafeArea()
-                    .overlay { if arriving { ProgressView().tint(FAMColor.copper) } }
+                    .overlay { ProgressView().tint(FAMColor.copper) }
             }
         }
         .task { await begin() }
@@ -1093,15 +1123,17 @@ struct DoorSignedIn: View {
 
     private func begin() async {
         if door.flow == .fresh && door.guestStepsDone { arrive(); return }
+        // The tree first: the picks' headings and icons are read off it.
+        await door.load(model.api)
         if door.flow == .fresh {
             // Let in off the waitlist, or signed in on a phone that never
             // finished: the member's steps, from their saved topics.
             door.reset(.member)
             if let prefs = try? await model.api.preferences(), prefs.saved == true {
+                door.memberRead = true
                 door.picks = (prefs.topicsChosen ?? []).map { door.entry($0.label ?? $0.id) }
             }
         }
-        await door.load(model.api)
         go(.topics)
     }
 
