@@ -80,7 +80,7 @@ import threading
 import time
 from dataclasses import dataclass, field
 from typing import Awaitable, Callable, Iterable, Optional
-from urllib.parse import quote
+from urllib.parse import quote, unquote
 
 from paths import data_path
 
@@ -865,7 +865,8 @@ def pick(text: str, tags: Iterable[str] = (),
                 own = _named_subject(tree, tree.match(text or "") if text else (),
                                      category, facets) or own
             if not own:
-                candidates = list(tree.match(text or "") if text else ())
+                candidates = _within_facets(
+                    tree, tree.match(text or "") if text else (), tags, facets)
                 candidates.sort(key=lambda n: (-_depth(tree, n, facets), n))
                 own = candidates[0] if candidates else ""
             waiting = False
@@ -1010,8 +1011,10 @@ def pick_for_player(text: str, key: str = "",
         tree = topics.category_tree()
         chosen = ""
         waiting = False
-        candidates = sorted(tree.match(words) if words else (),
-                            key=lambda n: (-_depth(tree, n, facets), n))
+        candidates = sorted(
+            _within_facets(tree, tree.match(words) if words else (),
+                           tags if tags is not None else declared, facets),
+            key=lambda n: (-_depth(tree, n, facets), n))
         if category and categories.holds(tree, category):
             # The named subject first when it outranks the category (§282),
             # so a borrowed picture walks up the subject's branch.
@@ -1081,6 +1084,103 @@ def _wear(found: dict, key: str) -> dict:
         found["url"] = url_for(row_id, version)
         found["picture"] = row_id
     return found
+
+
+def row_of_url(url: str) -> str:
+    """The picture row a `url_for` url draws, or "" for anything else."""
+    path = (url or "").split("?", 1)[0]
+    prefix = "/api/thumb/"
+    if not path.startswith(prefix):
+        return ""
+    return unquote(path[len(prefix):])
+
+
+def _alternatives(tree, approved: dict, row_id: str):
+    """Pictures that may stand in for `row_id` on a tile, best first, as
+    (row id, version, borrowed): the other pictures of its own node, then
+    each painted node above it, nearest first, up to its facet. Never a
+    picture from another branch - no picture rather than an unrelated one
+    (the owner 11.9, §507)."""
+    node = node_of(row_id)
+    held = store()
+    for row, version in held.pictures(node):
+        yield row, version, False
+    try:
+        chain = list(tree.ancestors(node)) if node else []
+    except Exception:  # noqa: BLE001 - its own node's pictures only
+        chain = []
+    for up in chain:
+        if up in approved:
+            for row, version in held.pictures(up):
+                yield row, version, True
+
+
+def spread(tiles: list, window: int = 0) -> list:
+    """No picture twice on one screen (12.2, the owner: "Repeat thumbnail on
+    the same screen should never happen"). `tiles` are the dicts one screen
+    draws, in the order it draws them, each with its `thumb` url; changed in
+    place and returned.
+
+    A tile whose picture another tile already wears takes another of its
+    node's pictures (§507's several per broad node), else one of a painted
+    node above it, else **none** - the drawing, as a tile nothing places
+    has had since 11.9 - never a picture from another branch. A tile wearing
+    its own node's picture keeps it over one that borrowed it, so the
+    borrower moves; otherwise the first drawn keeps it. Two tiles of the
+    same question are one episode and may share its picture.
+
+    `window` > 0 is for a long list (Explore, the A to Z catalogue): a
+    picture is repeated no closer than `window` rows, since a list longer
+    than the deployment's pictures could not hold each once.
+
+    The player opened from a tile keeps the tile's picture (`loadPlayerCard`,
+    `fromTile`), so the episode plays under the picture its card showed.
+    Local reads only; never raises - a screen with a repeat beats no screen.
+    """
+    try:
+        if not tiles or not _exists():
+            return tiles
+        approved = store().approved()
+        import topics
+
+        tree = topics.category_tree()
+        drawn = [i for i, t in enumerate(tiles)
+                 if isinstance(t, dict) and row_of_url(t.get("thumb", ""))]
+        if window <= 0:
+            # Own pictures first, then the borrowed, each in screen order.
+            drawn.sort(key=lambda i: (bool(tiles[i].get("thumb_borrowed")), i))
+        worn: dict[str, list] = {}   # row id -> [(position, question)]
+
+        def clash(row: str, at: int, question: str) -> bool:
+            for where, asked in worn.get(row, ()):
+                if question and asked == question:
+                    continue
+                if window <= 0 or abs(at - where) < window:
+                    return True
+            return False
+
+        for i in drawn:
+            tile = tiles[i]
+            question = " ".join(str(tile.get("query", "")).lower().split())
+            row = row_of_url(tile["thumb"])
+            if clash(row, i, question):
+                for other, version, borrowed in _alternatives(tree, approved, row):
+                    if not clash(other, i, question):
+                        tile["thumb"] = url_for(other, version)
+                        if borrowed and "thumb_borrowed" in tile:
+                            tile["thumb_borrowed"] = True
+                        row = other
+                        break
+                else:
+                    tile["thumb"] = ""
+                    if "thumb_borrowed" in tile:
+                        tile["thumb_borrowed"] = False
+                    continue
+            worn.setdefault(row, []).append((i, question))
+        return tiles
+    except Exception:  # noqa: BLE001 - a repeat is never worth a screen
+        log.exception("thumbnails: could not spread a screen's pictures")
+        return tiles
 
 
 def _near_version() -> float:
@@ -1170,6 +1270,34 @@ def _named_subject(tree, words_nodes, category: str, facets) -> str:
     except Exception:  # noqa: BLE001 - the category's picture, as before
         return ""
     return subject
+
+
+def _within_facets(tree, nodes, tags, facets) -> list:
+    """The nodes the words name that sit under a facet the tile is filed
+    under, or all of them when none does (12.2, the owner: "first thing I
+    see is the same thumbnail?").
+
+    A watched Lakers story, "Luka Doncic opens up about retiring in Los
+    Angeles", and a Dodgers one both wore a city's picture under WORLD:
+    the words named the city as well as the team, the city's node sat
+    deeper than the team's, and the deepest node won. The tile's own tags
+    said sport all along. A word on another facet's branch is another
+    sense of the episode's words - the rule §510 keeps for a category -
+    so with no category the tile's declared facets do the same job. Only
+    a narrowing: a tile whose tags name no facet, or whose words name
+    nothing under its facets, reads every node as before."""
+    nodes = list(nodes or ())
+    try:
+        import topics
+
+        wanted = {f for f in (topics._root_facet(t) for t in tags or ())
+                  if f in facets}
+    except Exception:  # noqa: BLE001 - every node, as before
+        return nodes
+    if not wanted or not nodes:
+        return nodes
+    kept = [n for n in nodes if _facet_of_node(tree, n, facets) in wanted]
+    return kept or nodes
 
 
 def _depth(tree, node_id: str, facets: frozenset) -> int:
