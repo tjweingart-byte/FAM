@@ -44299,6 +44299,35 @@ which kept episodes the three default titles find in production (a title
 that does not match exactly is left out - a share link in the setting is the
 sure way); Safari and a real phone.
 
+## 733. The website showed one episode, not three (2026-12-02)
+
+The owner's screenshot of the live site: one tile, Thanksgiving, in the
+first column of the row of three. Production's `/api/waitlist/episodes`
+returned just that one, so the other two entries in `WEBSITE_EPISODES`
+(the NBA's West vs East, Asteroid Pallas) were left out as "nothing kept".
+§732 named the risk: a title was looked for only among the newest 5,000
+cache rows (`recent(limit=5000)`), and only when it matched exactly.
+Production writes thousands of rows a week (editions, tiles, prefetch), so
+an episode a few days old can fall past the newest 5,000. And a title the
+owner typed from the app can differ by a word from the stored title or
+question.
+
+**Fixed.** `_website_candidates` asks the whole cache by the entry's
+rarest words (`website_episodes.search_words`, then
+`ScriptCache.titled_like` on both backends: title or question holds every
+word, case aside, never archived or private rows). If that finds nothing,
+it asks for each word alone. `website_episodes.best` takes an exact match
+first; with none, it takes the closest at `CLOSE` (0.75 of words in common)
+or above, so a near-miss title is still the episode, and a merely similar
+one (another asteroid) is not. Everything else is as §732 left it: only
+episodes with kept audio, shared once under `website`, the same link after.
+
+**Not verified:** which rows production holds. Production logs
+`website episodes: nothing kept is ...` for a title still missing, and the
+cause is then the audio, not the lookup: the episode's audio is not kept
+(not played since it was written, or past its week). A share link in
+`WEBSITE_EPISODES` remains the sure way.
+
 ## 734. The 12.1.26 implementations packet: Friends search per letter, the league on a game card, Pick up that carries on, heard tiles off the rails, doubled captions, major leagues only, stocks first and always, the chevron, a private listen, "What Is FAM", and no new rails (2026-12-02)
 
 The owner sent a nine-page PDF of iPhone and website screenshots with

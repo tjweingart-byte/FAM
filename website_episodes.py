@@ -94,12 +94,57 @@ def matches(entry: str, row: dict) -> bool:
                                    title_key(row.get("query") or ""))
 
 
+#: How close a title must be to be taken for the one an entry names when
+#: none is exactly it (§733): the share of their words in common. The
+#: owner types the title as the app showed it, and a title written again,
+#: or a question with a word different, is still the episode they meant.
+CLOSE = 0.75
+
+#: Words too common to tell one title from another.
+_COMMON = frozenset("""a an the and or but of in on at to for from by with is
+are was were be how why what when where who which that this it its into
+than then so much more most one""".split())
+
+
+def _words(text: str) -> set:
+    return {w.strip("'") for w in title_key(text).split()} - {""}
+
+
+def search_words(entry: str, most: int = 3) -> list[str]:
+    """The entry's rarest-looking words - the longest that are not common -
+    for asking the cache which rows might be it (`titled_like`). Letters and
+    digits only, so nothing in them is a pattern."""
+    words = sorted({w for w in _words(entry) if w.isalnum() and w not in _COMMON
+                    and len(w) >= 4}, key=lambda w: (-len(w), w))
+    return words[:most]
+
+
+def closeness(entry: str, row: dict) -> float:
+    """How much of an entry and a row's title (or question) is the same
+    words, 0..1: what they share over what either has."""
+    want = _words(entry)
+    if not want:
+        return 0.0
+    best_score = 0.0
+    for text in (row.get("title") or "", row.get("query") or ""):
+        have = _words(text)
+        if have:
+            best_score = max(best_score, len(want & have) / len(want | have))
+    return best_score
+
+
 def best(entry: str, rows: Iterable[dict]) -> Optional[dict]:
-    """The kept episode a title names: of every match, the most played, then
-    the newest. None when nothing matches."""
+    """The kept episode a title names: of every exact match, the most
+    played, then the newest; with none exact, the closest at `CLOSE` or
+    above (most played breaking a tie). None when nothing is near."""
+    rows = list(rows)
     found = [r for r in rows if matches(entry, r)]
     if not found:
-        return None
+        scored = [(closeness(entry, r), r) for r in rows]
+        top = max((score for score, _r in scored), default=0.0)
+        if top < CLOSE:
+            return None
+        found = [r for score, r in scored if score == top]
     found.sort(key=lambda r: (-(r.get("plays") or 0), -(r.get("created") or 0.0)))
     return found[0]
 
