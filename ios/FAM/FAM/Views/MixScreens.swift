@@ -403,6 +403,27 @@ struct PublicMixView: View {
                                 publicRow(mix, item)
                             }
                         }
+                        // A shared playlist's foot (§737, `renderPublicMix`'s
+                        // `.mix-more`): a link is opened only once signed in,
+                        // so it always names a new playlist.
+                        if !mix.mine && model.linkedPublicMix == id {
+                            Text("Want to hear more?")
+                                .font(FAMFont.heading(19, .medium))
+                                .foregroundStyle(FAMColor.text)
+                                .padding(.top, 22)
+                                .padding(.bottom, 12)
+                            Button {
+                                model.linkedPublicMix = ""
+                                path.append(.new)
+                            } label: {
+                                Text("Create your own playlist on FAM \u{2192}")
+                                    .font(FAMFont.body(14, .bold))
+                                    .foregroundStyle(FAMColor.ink)
+                                    .frame(maxWidth: .infinity, minHeight: 46)
+                                    .background(RoundedRectangle(cornerRadius: 14).fill(FAMColor.copper))
+                            }
+                            .buttonStyle(.press)
+                        }
                     }
                     .padding(.horizontal, 18)
                     .padding(.bottom, 30)

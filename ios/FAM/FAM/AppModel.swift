@@ -171,6 +171,10 @@ final class AppModel: ObservableObject {
     }
     /// When the app last went to the background (`myfamHiddenAt`).
     private var wentAwayAt: Date?
+    /// One visit to the app (§737): set at launch, and again on coming back
+    /// after `followAskAwaySeconds` away. "Follow X?" is drawn on at most
+    /// `followAskVisits` of them.
+    private var appVisit = String(Int(Date().timeIntervalSince1970 * 1000))
     /// Pick up cards whose X is still under its Undo, by lower-cased
     /// question (`goDeeperDismissing`), and Pick up as last read.
     private var pickUpDismissing: Set<String> = []
@@ -892,6 +896,9 @@ final class AppModel: ObservableObject {
     /// Back in the foreground (`visibilitychange`, §329): a signed-in
     /// listener's voice is asked for now, not at the tap. Never awaited.
     func cameToFront() {
+        if let away = wentAwayAt, Date().timeIntervalSince(away) >= Self.followAskAwaySeconds {
+            appVisit = String(Int(Date().timeIntervalSince1970 * 1000))
+        }
         guard listener?.authenticated == true, stage == .ready else { return }
         let api = self.api
         Task { await api.voiceWake() }
@@ -905,6 +912,38 @@ final class AppModel: ObservableObject {
 
     /// The app went to the background (`scenePhase`).
     func wentToBack() { wentAwayAt = Date() }
+
+    // MARK: - Scores and prices keep themselves current (§737)
+
+    /// How often DailyFAM asks while it is in front: the web's `LIVE_POLL_MS`.
+    static let livePollSeconds: UInt64 = 60
+
+    /// `refreshLiveNow`: the strip's teams and prices as the server holds
+    /// them now, and every drawn game tile's line. Only what moved changes,
+    /// so a score rolls (`RollingText`) and nothing is reshuffled. A failed
+    /// read keeps what is drawn.
+    func refreshLiveNow() async {
+        guard stage == .ready else { return }
+        var ids: [String] = []
+        for rail in rails { for t in rail.topics where !t.liveLine.isEmpty && !ids.contains(t.id) { ids.append(t.id) } }
+        guard let page = try? await api.liveNow(ids: ids) else { return }
+        let newTeams = page.teams ?? []
+        if newTeams != teams { teams = newTeams }
+        let newQuotes = page.quotes ?? []
+        if newQuotes != quotes { quotes = newQuotes }
+        let lines = Dictionary((page.lines ?? []).map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        guard !lines.isEmpty else { return }
+        for i in rails.indices {
+            for j in rails[i].topics.indices {
+                guard let now = lines[rails[i].topics[j].id] else { continue }
+                var t = rails[i].topics[j]
+                t.liveLine = now.liveLine ?? t.liveLine
+                t.liveStatus = now.liveStatus ?? t.liveStatus
+                t.liveAsOf = now.liveAsOf ?? t.liveAsOf
+                if t != rails[i].topics[j] { rails[i].topics[j] = t }
+            }
+        }
+    }
 
     // MARK: - The Terms, agreed (§228)
 
@@ -2259,9 +2298,14 @@ extension AppModel {
         showPlayer = false
     }
 
+    /// The public mix a shared `/m/` link opened (§737): its page ends in
+    /// "Want to hear more? Create your own playlist on FAM", as the web's.
+    @Published var linkedPublicMix = ""
+
     /// Somebody else's public mix from anywhere (a profile's Mixes tile):
     /// the myFAM tab, its public page.
-    func openPublicMix(_ id: String) {
+    func openPublicMix(_ id: String, fromLink: Bool = false) {
+        linkedPublicMix = fromLink ? id : ""
         tabRequest = .myfam
         mixes.playfamTab = .mixes
         mixPath = [.publicMix(id)]
@@ -2724,6 +2768,8 @@ struct FollowAsk: Codable, Equatable {
     /// nil for a question a search raised. Optional, so a question kept by
     /// an earlier build still decodes.
     var plays: Int? = nil
+    /// The visits it has been drawn on (§737, the web's `ask.seen`).
+    var seen: [String]? = nil
 }
 
 /// What this phone keeps about "Follow this?": the question waiting, and
@@ -2850,9 +2896,34 @@ extension AppModel {
         followAskTried = [:]
     }
 
+    /// A question left unanswered stops (§737, the owner: "if I go on the
+    /// app more than once and don't click this stop recommending it"): drawn
+    /// on at most two visits, then put away as a "Not now". The web's
+    /// `FOLLOW_ASK_VISITS` and `FOLLOW_ASK_AWAY_MS`.
+    static let followAskVisits = 2
+    static let followAskAwaySeconds: TimeInterval = 30 * 60
+
+    /// `followAskSeen`: this visit counted; false once it has had its visits.
+    private func followAskSeen(_ state: inout FollowAskState) -> Bool {
+        guard var ask = state.ask else { return false }
+        let seen = ask.seen ?? []
+        if seen.contains(appVisit) { return true }
+        if seen.count >= Self.followAskVisits {
+            state.ask = nil
+            state.no = Array(((state.no ?? []) + [ask.topic.lowercased()]).suffix(50))
+            saveFollowAsk(state)
+            return false
+        }
+        ask.seen = seen + [appVisit]
+        state.ask = ask
+        saveFollowAsk(state)
+        return true
+    }
+
     /// `paintFollowAsk`: the card shows what is kept for this listener.
     func paintFollowAsk() {
-        let ask = listener?.authenticated == true ? followAskState().ask : nil
+        var state = listener?.authenticated == true ? followAskState() : FollowAskState()
+        let ask = state.ask != nil && followAskSeen(&state) ? state.ask : nil
         let shown = (ask?.topic.isEmpty ?? true) ? nil : ask
         if shown != followAsk { followAsk = shown }
     }

@@ -506,14 +506,14 @@ final class SocialModel: ObservableObject {
         graph?.followers.contains { $0.userId == userID } ?? false
     }
 
-    /// "friends" / "you follow them" / "follows you" / "".
+    /// "friends" / "friend request sent" / "wants to be friends" / "" (§737).
     func standing(_ userID: String) -> String {
         guard !userID.isEmpty else { return "" }
         let mine = isFollowing(userID)
         let theirs = followsMe(userID)
         if mine && theirs { return "friends" }
-        if mine { return "you follow them" }
-        if theirs { return "follows you" }
+        if mine { return "friend request sent" }
+        if theirs { return "wants to be friends" }
         return ""
     }
 
@@ -546,18 +546,39 @@ final class SocialModel: ObservableObject {
         }
     }
 
-    /// `unfollowPerson`: "Follow" on the tap, then the graph re-read.
+    /// `unfollowPerson`: a request sent is cancelled; a friend is removed,
+    /// both follows (§737, `removeFriend`). "Add friend" on the tap, then
+    /// the graph re-read.
     @discardableResult
     func unfollow(_ userID: String) async -> Bool {
+        let friend = isFollowing(userID) && followsMe(userID)
         followShown[userID] = false
         do {
-            try await api.unfollow(userID: userID)
+            if friend { try await api.removeFriend(userID: userID) }
+            else { try await api.unfollow(userID: userID) }
             await loadGraph()
             followShown[userID] = nil
             return true
         } catch {
             followShown[userID] = nil
-            say("Could not unfollow")
+            say(friend ? "Could not remove that friend" : "Could not cancel the request")
+            return false
+        }
+    }
+
+    /// Confirm / Delete on a request waiting for you (§737).
+    @discardableResult
+    func answerRequest(_ p: FollowPerson, yes: Bool) async -> Bool {
+        do {
+            try await api.answerFriendRequest(userID: p.userId, yes: yes)
+            if yes {
+                let name = (p.name ?? "").isEmpty ? "they" : (p.name ?? "")
+                say("You and \(name) are friends now")
+            }
+            await loadGraph()
+            return true
+        } catch {
+            say(SocialModel.sentence(error, else: "Could not answer that request"))
             return false
         }
     }
@@ -630,8 +651,10 @@ final class SocialModel: ObservableObject {
             // The web's words: their name, else "Someone" (`pollNotifications`).
             let name = (p.name ?? "").isEmpty ? "Someone" : (p.name ?? "")
             let handle = p.handle ?? ""
-            enqueue(SocialBanner(title: name + " started following you",
-                                 text: handle.isEmpty ? "Tap to follow back" : "@" + handle,
+            // A follow is a friend request (§737); one followed back is an answer.
+            let answered = p.followsBack == true
+            enqueue(SocialBanner(title: name + (answered ? " accepted your friend request" : " sent you a friend request"),
+                                 text: handle.isEmpty ? (answered ? "You\u{2019}re friends now" : "Tap to answer") : "@" + handle,
                                  name: name, handle: handle, avatar: p.avatar ?? "", chat: nil))
         }
         if !page.follows.isEmpty { Task { await loadGraph() } }
@@ -804,7 +827,7 @@ final class SocialModel: ObservableObject {
                 try await api.follow(userID: p.userId, via: joined ? "joined" : "")
                 followingBack = false
                 let name = (p.name ?? "").isEmpty ? "they" : (p.name ?? "")
-                say(joined ? "Following" : "You and \(name) are friends now")
+                say(joined ? "Friend request sent" : "You and \(name) are friends now")
                 await loadGraph()
                 followShown[p.userId] = nil
                 Task { await loadMe() }
@@ -815,7 +838,7 @@ final class SocialModel: ObservableObject {
             } catch {
                 followingBack = false
                 followShown[p.userId] = nil
-                say(SocialModel.sentence(error, else: "Could not follow them back"))
+                say(SocialModel.sentence(error, else: "Could not answer that request"))
             }
         }
     }

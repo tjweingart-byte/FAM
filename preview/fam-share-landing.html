@@ -1564,13 +1564,13 @@ window.FamAudio = (function () {
   // Everything that is not play. Drawn only when there is somewhere for them
   // to go: with no APP_STORE_URL this page is the player and nothing else,
   // because a control with nothing behind it is worse than no control.
-  // "Want to hear more? Be a part of the conversation with FAM" is drawn
+  // "Want to hear more? Create your own episodes on FAM" is drawn
   // either way (PROBLEMS.md 319) and always goes to the waitlist page. The
   // other doors still need the app.
   var doors = $("doors");
   var join =
     '<p class="join-lede">Want to hear more?</p>' +
-    '<a class="door join" data-door="join" href="/waitlist">Be a part of the conversation with FAM &rarr;</a>';
+    '<a class="door join" data-door="join" href="/waitlist">Create your own episodes on FAM &rarr;</a>';
   doors.hidden = false;
   if (share.has_app) {
     doors.innerHTML = join +

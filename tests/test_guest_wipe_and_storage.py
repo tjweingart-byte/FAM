@@ -224,8 +224,11 @@ def test_somebody_elses_profile_never_publishes_what_they_listened_to(client):
     client.cookies.clear()
     client.post("/api/auth/signup",
                 json={"email": "me@b.com", "password": "password1234"})
-    # A follower: interests are for followers only (§637).
+    # A friend: interests are for friends only (§637, §737).
     client.post("/api/friends/follow", json={"handle": "them"})
+    import app as appmod
+    appmod.SOCIAL.follow(appmod.SOCIAL.user_by_handle("them"),
+                         client.get("/api/auth/me").json()["user_id"])
     seen = client.get("/api/person", params={"handle": "them"}).json()
     assert "tech" in seen["interests"]
     assert "sports" not in seen["interests"], (
@@ -244,6 +247,9 @@ def test_a_pinned_row_is_what_other_people_see(client):
     client.post("/api/auth/signup",
                 json={"email": "me@b.com", "password": "password1234"})
     client.post("/api/friends/follow", json={"handle": "them2"})  # §637
+    import app as appmod
+    appmod.SOCIAL.follow(appmod.SOCIAL.user_by_handle("them2"),   # friends, §737
+                         client.get("/api/auth/me").json()["user_id"])
     seen = client.get("/api/person", params={"handle": "them2"}).json()
     assert seen["interests"] == ["money"]
 

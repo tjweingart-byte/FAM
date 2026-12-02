@@ -650,8 +650,8 @@ def test_a_shared_episode_plays_before_the_app_is_open_584(monkeypatch):
                   "Ask FAM anything of your own and it will make you an episode."]:
         assert words in page, words
         assert words in view, words
-    assert "Be a part of the conversation with FAM &rarr;" in page
-    assert "Be a part of the conversation with FAM \\u{2192}" in view
+    assert "Create your own episodes on FAM &rarr;" in page
+    assert "Create your own episodes on FAM \\u{2192}" in view
     for words in ["Starting the episode", "That", "s the episode.",
                   "That episode could not be played just now."]:
         assert words in page and words in links, words

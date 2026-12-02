@@ -6,7 +6,7 @@ through text ... Make sure they are immediately playable and go to the
 external link that has a button directing to the waitlist."
 
 So each one is a **share** - the same `/s/<id>` link a listener texts, with
-its "Be a part of the conversation with FAM" door to the waitlist - and the
+its "Create your own episodes on FAM" door to the waitlist - and the
 website's audio is a shared episode's, which the waitlist gate already lets
 anybody play (`app._shared_episode_request`). Nothing new is opened.
 

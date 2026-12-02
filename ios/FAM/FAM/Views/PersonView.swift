@@ -328,7 +328,8 @@ struct PersonView: View {
                 Button {
                     if shownFollowing { unfollow() } else { follow() }
                 } label: {
-                    FollowPill(following: shownFollowing, justFollowed: flipped, size: 12, padding: 14)
+                    FollowPill(following: shownFollowing, justFollowed: flipped,
+                               asked: social.followsMe(userID), size: 12, padding: 14)
                 }
                 .buttonStyle(.press)
                 .disabled(working)
@@ -425,8 +426,8 @@ struct PersonView: View {
             if tab == 0 {
                 let vibes = page.vibes ?? []
                 if page.locked == true {
-                    // §638: vibes and interests are for the people who follow them.
-                    SocialNote(text: "Follow to see their vibes and interests.")
+                    // §638: vibes and interests are for their friends (§737).
+                    SocialNote(text: "Add them as a friend to see their vibes and interests.")
                 } else if vibes.isEmpty {
                     SocialNote(text: "Nothing vibed yet.")
                 } else {
@@ -555,7 +556,7 @@ struct PersonView: View {
             if isFollowing {
                 FollowPill(following: true, justFollowed: followedHandles.contains(f.handle),
                            size: 11, height: 28, padding: 12)
-                    .accessibilityLabel("Following")
+                    .accessibilityLabel("Friend request sent")
             } else {
                 Button { followFriend(f) } label: {
                     FollowPill(following: false, size: 11, height: 28, padding: 12)
@@ -572,10 +573,12 @@ struct PersonView: View {
     private var menuSheet: some View {
         var actions: [SheetAction] = []
         if !userID.isEmpty {
+            // A follow is a friend request (§737).
             if following {
-                actions.append(SheetAction(label: "Unfollow", danger: true) { unfollow() })
+                actions.append(SheetAction(label: social.followsMe(userID) ? "Remove friend" : "Cancel friend request",
+                                           danger: true) { unfollow() })
             } else {
-                actions.append(SheetAction(label: "Follow") { follow() })
+                actions.append(SheetAction(label: social.followsMe(userID) ? "Accept friend request" : "Add friend") { follow() })
             }
             actions.append(SheetAction(label: "Your friends") { social.open(.friends) })
         }

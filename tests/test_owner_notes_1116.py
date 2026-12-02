@@ -58,10 +58,11 @@ def test_captions_keep_what_was_said_and_scroll():
 def test_friends_is_two_tabs():
     draw = _fn("renderFriends")
     assert 'tab("friends", "Friends", friends.length)' in draw
-    assert 'tab("following", "Following", following.length)' in draw
+    # Friends | Requests since friend requests (§737): somebody who follows
+    # and is not followed back is a request, with Confirm and Delete.
+    assert 'tab("requests", "Requests", incoming.length)' in draw
     assert "fr-counts" not in INDEX
-    # Somebody who follows and is not followed back still has a place.
-    assert "Follows you" in draw and "Following back makes you friends." in draw
+    assert "answerFriendRequest(" in draw and ">Confirm</button>" in draw and ">Delete</button>" in draw
 
 
 def test_private_search_is_a_lock_and_the_page_keeps_its_colours():

@@ -727,3 +727,4 @@ and `limit` = Lines.
 | 44331 | 218 | 734. The 12.1.26 implementations packet: Friends search per letter, the league on a game card, Pick up that carries on, heard tiles off the rails, doubled captions, major leagues only, stocks first and always, the chevron, a private listen, "What Is FAM", and no new rails (2026-12-02) |
 | 44549 | 151 | 735. Two doors: the Round 2 onboarding, flows 01 and 06, in the app (2026-12-02) |
 | 44700 | 79 | 736. iOS build 15: the two doors on the iPhone, and the audit of Main since build 14 (2026-12-02) |
+| 44779 | 142 | 737. The 12.2.26 implementations packet: friend requests, yesterday's tiles gone, the new picker in Settings, a question that stops asking, shorter cards, Polymarket on game cards, league chips, A to Z, live scores, the dark door, and "Create your own" (2026-12-02) |

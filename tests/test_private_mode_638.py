@@ -91,14 +91,21 @@ def test_a_non_follower_sees_no_vibes_or_interests(client):
     assert client.get("/api/vibe/posts?handle=beth").status_code == 404
 
 
-def test_a_follower_sees_vibes_and_interests(client):
+def test_a_friend_sees_vibes_and_interests(client):
+    """Since friend requests (§737) the door is being friends: Ian's follow
+    is a request, which opens nothing until Beth confirms it."""
     with TestClient(appmod.app) as beth:
         _account(beth, "beth", interests=("science",))
         beth.post("/api/vibe", json={"query": "why bonds move", "minutes": 3, "title": "Bonds"})
-    _account(client, "ian")
-    assert client.post("/api/friends/follow", json={"handle": "beth"}).status_code == 200
+        _account(client, "ian")
+        sent = client.post("/api/friends/follow", json={"handle": "beth"})
+        assert sent.status_code == 200 and sent.json()["relation"] == "requested"
+        asked = client.get("/api/person?handle=beth").json()
+        assert asked["locked"] is True and asked["vibes"] == [] and asked["relation"] == "requested"
+        assert client.get("/api/vibe/posts?handle=beth").status_code == 404
+        assert beth.post("/api/friends/requests/accept", json={"handle": "ian"}).status_code == 200
     body = client.get("/api/person?handle=beth").json()
-    assert body["locked"] is False
+    assert body["locked"] is False and body["relation"] == "friends"
     assert body["vibes"] and body["interests"]
     assert client.get("/api/vibe/posts?handle=beth").status_code == 200
 
@@ -120,8 +127,9 @@ def test_a_private_account_still_shows_its_vibes_to_followers(client):
         _account(beth, "beth")
         beth.post("/api/preferences", json={"private_mode": True})
         beth.post("/api/vibe", json={"query": "why bonds move", "minutes": 3, "title": "Bonds"})
-    _account(client, "ian")
-    client.post("/api/friends/follow", json={"handle": "beth"})
+        _account(client, "ian")
+        client.post("/api/friends/follow", json={"handle": "beth"})
+        beth.post("/api/friends/follow", json={"handle": "ian"})   # friends, §737
     body = client.get("/api/person?handle=beth").json()
     assert body["private"] is True and body["vibes"]
 
@@ -176,12 +184,12 @@ def test_settings_has_a_private_mode_row():
     assert "savePreferences({ private_mode: !!on })" in _fn("setPrivateMode")
 
 
-def test_a_locked_profile_says_follow_to_see():
+def test_a_locked_profile_says_add_a_friend_to_see():
     page = _fn("renderFriendProfile")
     assert "personLocked = !!pub.locked" in page
     assert "if(!personLocked)" in page
     shelf = _fn("showPersonShelf")
-    assert "Follow to see their vibes and interests." in shelf
+    assert "Add them as a friend to see their vibes and interests." in shelf
 
 
 def test_private_mode_is_the_first_row_in_settings():
@@ -217,7 +225,7 @@ def test_the_iphone_draws_a_locked_profile_and_reloads_on_follow():
     api = (SWIFT / "API.swift").read_text()
     assert "let locked: Bool?" in api and "let `private`: Bool?" in api
     person = (SWIFT / "Views" / "PersonView.swift").read_text()
-    assert "Follow to see their vibes and interests." in person
+    assert "Add them as a friend to see their vibes and interests." in person
     follow = person.split("private func follow() {", 1)[1].split("\n    }\n", 1)[0]
     assert "await load()" in follow
 

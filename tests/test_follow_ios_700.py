@@ -125,7 +125,8 @@ def test_the_step_is_the_webs_two_pages():
     # Since build 15 (§735's two doors) the first run's topics are the door's
     # (`DoorSignedIn`); this editor is Settings' (and a first run's mode kept).
     assert "DoorSignedIn(door: model.door)" in _swift("FAMApp.swift")
-    assert "InterestsView(mode: .settings)" in _swift("Views/SettingsView.swift")
+    # Since §737 Settings opens the door's own picker (`TopicsEditorView`).
+    assert "TopicsEditorView()" in _swift("Views/SettingsView.swift")
 
 
 def test_the_second_page_is_sections_chips_and_a_drawer_in_the_servers_order():

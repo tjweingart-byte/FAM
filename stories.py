@@ -1009,11 +1009,11 @@ STORY_SCHEMA = {
                     "n": {"type": "integer",
                           "description": "the number of the signal this is for"},
                     "title": {"type": "string",
-                              "description": "3-7 words. The tile's name. No "
+                              "description": "3-6 words. The tile's name. No "
                                              "colon-subtitle, no clickbait, no "
                                              "question mark."},
                     "angle": {"type": "string",
-                              "description": "Up to twelve words: what this "
+                              "description": "Up to eight words: what this "
                                              "episode is actually about. Never "
                                              "a claim about an outcome."},
                     "query": {"type": "string",

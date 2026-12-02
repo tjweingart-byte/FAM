@@ -893,9 +893,12 @@ struct ScoreCard: Decodable, Hashable {
     let awayScore: Int?
     let detail: String
     let startsUtc: String
+    /// Polymarket's prices before kickoff (§737, `game_odds.for_game`);
+    /// nil once the game starts or when no market was found.
+    let odds: GameOdds?
 
     enum CodingKeys: String, CodingKey {
-        case state, home, away, homeScore, awayScore, detail, startsUtc
+        case state, home, away, homeScore, awayScore, detail, startsUtc, odds
     }
 
     init(from decoder: Decoder) throws {
@@ -907,11 +910,32 @@ struct ScoreCard: Decodable, Hashable {
         awayScore = (try? c.decodeIfPresent(Int.self, forKey: .awayScore)) ?? nil
         detail = (try? c.decodeIfPresent(String.self, forKey: .detail)) ?? ""
         startsUtc = (try? c.decodeIfPresent(String.self, forKey: .startsUtc)) ?? ""
+        odds = (try? c.decodeIfPresent(GameOdds.self, forKey: .odds)) ?? nil
     }
 
     /// Both scores are there (`c.home_score !== null`): a live score too
     /// old to stand comes without them (`SCORE_CARD_MAX_AGE`).
     var scored: Bool { homeScore != nil && awayScore != nil }
+}
+
+/// A game's Polymarket prices (§737): each part optional, as the web's
+/// `scoreOddsHTML` reads them.
+struct GameOdds: Decodable, Hashable {
+    let favourite: String?
+    let winPercent: Int?
+    let spread: String?
+    let total: String?
+
+    /// "Eagles −3.5 · Eagles 64% · O/U 47.5", or "" when it holds nothing.
+    var line: String {
+        var bits: [String] = []
+        if let s = spread, !s.isEmpty {
+            bits.append(s.replacingOccurrences(of: " -", with: " \u{2212}"))
+        }
+        if let f = favourite, let p = winPercent, !f.isEmpty { bits.append("\(f) \(p)%") }
+        if let t = total, !t.isEmpty { bits.append(t) }
+        return bits.joined(separator: " \u{00B7} ")
+    }
 }
 
 /// A followed company's price (§720, `topics.followed_quotes`; the web's
@@ -1062,6 +1086,21 @@ struct StockSearchPage: Decodable {
 /// listener's own first, then popular ones; `signed_in` whether the
 /// server knows an account (a guest's + is offered sign-up). A rail that
 /// will not decode is an empty rail, never a failed page.
+/// `GET /api/live/now` (§737): the strip's teams and prices as the server
+/// holds them now, and the game lines of the tiles asked about.
+struct LiveNowPage: Decodable {
+    let teams: [Tile]?
+    let quotes: [StockQuote]?
+    let lines: [LiveNowLine]?
+}
+
+struct LiveNowLine: Decodable {
+    let id: String
+    let liveLine: String?
+    let liveStatus: String?
+    let liveAsOf: Double?
+}
+
 struct ExploreLivePage: Decodable {
     let sports: [ExploreLiveItem<Tile>]
     let markets: [ExploreLiveItem<StockQuote>]
@@ -1453,9 +1492,9 @@ struct Tile: Decodable, Identifiable, Hashable {
     /// Written already: plays at once ("ready").
     let cached: Bool
     /// A game's line ("Eagles 21 - 17 Cowboys, Q3") and how live it is.
-    let liveLine: String
-    let liveStatus: String
-    let liveAsOf: Double
+    var liveLine: String
+    var liveStatus: String
+    var liveAsOf: Double
     let friendsListened: Int
     /// Indexes into the page's `friend_faces`.
     let friendsFaces: [Int]
@@ -2968,6 +3007,17 @@ extension FAMAPI {
                                 [URLQueryItem(name: "user_id", value: userID)], as: FollowAnswer.self)
     }
 
+    /// Confirm or Delete a friend request (§737, `answerFriendRequest`).
+    func answerFriendRequest(userID: String, yes: Bool) async throws {
+        _ = try await send("POST", yes ? "api/v1/friends/requests/accept" : "api/v1/friends/requests/decline",
+                           body: ["user_id": userID], as: FollowAnswer.self)
+    }
+
+    /// Remove a friend (§737, `removeFriend`): neither follows the other after.
+    func removeFriend(userID: String) async throws {
+        _ = try await send("POST", "api/v1/friends/remove", body: ["user_id": userID], as: FollowAnswer.self)
+    }
+
     /// Find somebody by handle or name (two letters at least).
     func people(_ words: String) async throws -> [FollowPerson] {
         try await get("api/v1/people", [URLQueryItem(name: "q", value: words)], as: PeoplePage.self).people
@@ -3182,6 +3232,9 @@ struct FriendsPage: Decodable {
     let counts: FollowCounts?
     let newFollowers: [FollowPerson]?
     let announce: [FollowPerson]?
+    /// Friend requests (§737): waiting on this listener, and sent by them.
+    let requests: [FollowPerson]?
+    let requested: [FollowPerson]?
 }
 
 struct FollowCounts: Decodable, Hashable {
@@ -4193,6 +4246,12 @@ extension FAMAPI {
     /// Explore's live rails (`loadLiveRails`, §726): Sports above Markets,
     /// read from the server's memory only. No `interests`: the server
     /// takes an account's own, as it does for every other call here.
+    /// Scores and prices for a page already drawn (`/api/live/now`, §737).
+    func liveNow(ids: [String]) async throws -> LiveNowPage {
+        try await get("api/v1/live/now", [URLQueryItem(name: "ids", value: ids.prefix(60).joined(separator: ","))],
+                      as: LiveNowPage.self)
+    }
+
     func exploreLive() async throws -> ExploreLivePage {
         try await get("api/v1/explore/live", [], as: ExploreLivePage.self)
     }
@@ -4268,6 +4327,9 @@ struct FollowSubject: Decodable, Hashable {
 /// Something under a subject: a league, a team. Its label is what is followed.
 struct FollowLeaf: Decodable, Hashable {
     let label: String
+    /// The league a team sits in (§737), for the picker's league chips;
+    /// absent on a subject's own children.
+    var under: String? = nil
 }
 
 /// `POST /api/follow/preview`.

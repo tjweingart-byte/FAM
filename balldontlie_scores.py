@@ -1051,6 +1051,26 @@ def _keep_readings(league: League, rows: list, catalogue: dict, source: str,
         log.warning("sweep scores were not kept as readings: %s", exc)
 
 
+async def _ask_odds(rows: list, catalogue: dict) -> None:
+    """`game_odds.refresh` for the swept games that have not started (§737).
+    Never raises: odds are a card's extra line, never worth a sweep."""
+    try:
+        import game_odds
+
+        games = []
+        for row in rows:
+            if status_of(row) != live_facts.SCHEDULED:
+                continue
+            home, away = sides(row, catalogue)
+            home, away = team_said(home), team_said(away)
+            if home and away:
+                games.append((home, away))
+        if games:
+            await game_odds.refresh(games)
+    except Exception:  # noqa: BLE001 - said, and the sweep carries on
+        log.exception("game odds: could not ask about the swept games")
+
+
 def make_signals():
     """`Signals` is built lazily: `stories` imports `story_sources`, which
     names this class in its registry."""
@@ -1212,6 +1232,9 @@ def make_signals():
                 _keep_finals(league, rows, catalogue, source)
                 # Every score the sweep saw, as Consuela's series (§397).
                 _keep_readings(league, rows, catalogue, source, now)
+                # Polymarket's prices for the games not yet started (§737),
+                # on this sweep's clock and never a listener's.
+                await _ask_odds(rows, catalogue)
             for key, exc in failures:
                 log.warning("stories: BALLDONTLIE %s failed: %s", key, exc)
             if failures and not out:

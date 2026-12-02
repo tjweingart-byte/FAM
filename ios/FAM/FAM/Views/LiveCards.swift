@@ -113,6 +113,22 @@ struct ScoreCardFace: View {
                 top(card)
                 side(card.away, mine: card.awayScore, theirs: card.homeScore, card: card)
                 side(card.home, mine: card.homeScore, theirs: card.awayScore, card: card)
+                // Before kickoff, Polymarket's prices (§737, `scoreOddsHTML`).
+                if card.state == "scheduled", let odds = card.odds, !odds.line.isEmpty {
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        Text(odds.line)
+                            .font(FAMFont.mono(10))
+                            .foregroundStyle(FAMColor.textMuted)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Text("POLYMARKET")
+                            .font(FAMFont.mono(8.5))
+                            .tracking(0.7)
+                            .foregroundStyle(FAMColor.textFaint)
+                    }
+                    .padding(.top, 2)
+                    .accessibilityElement(children: .combine)
+                    .accessibilityLabel("Polymarket: \(odds.line). A forecast, not a result.")
+                }
             } else {
                 Text(game.title)
                     .font(FAMFont.body(12.5, .semibold))
@@ -296,6 +312,7 @@ struct ExploreLiveRails: View {
     @EnvironmentObject private var model: AppModel
     @EnvironmentObject private var mixes: MixesModel
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var scenePhase
 
     @State private var page: ExploreLivePage?
     /// The card whose star is asking which of a game's two teams
@@ -346,6 +363,16 @@ struct ExploreLiveRails: View {
         .padding(.top, 4)
         .padding(.bottom, 14)
         .task(id: mixes.exploreAsk) { await load() }
+        // Kept current while on screen and the app in front (§737), as the
+        // web's `livePollTick` does; a search sheet open over it waits.
+        .task(id: scenePhase == .active) {
+            guard scenePhase == .active else { return }
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: AppModel.livePollSeconds * 1_000_000_000)
+                if Task.isCancelled { return }
+                if searching == nil { await load() }
+            }
+        }
         .sheet(item: $searching, onDismiss: { Task { await load() } }) { kind in
             LiveSearchSheet(kind: kind)
                 .environmentObject(model)
@@ -606,7 +633,61 @@ struct LiveSearchSheet: View {
     @State private var teams: [TeamSearchRow] = []
     @State private var stocks: [StockSearchRow] = []
     @State private var note = ""
+    /// §737: the league filter ("" is All), as the web's `liveSearchLeague`.
+    @State private var league = ""
     @FocusState private var focused: Bool
+
+    /// The leagues in the rows: NFL, NBA, MLB, NHL, then the rest A to Z.
+    private var leagues: [String] {
+        let order = ["NFL", "NBA", "MLB", "NHL"]
+        var seen: [String] = []
+        for row in teams where !row.league.isEmpty && !seen.contains(row.league) {
+            seen.append(row.league)
+        }
+        return seen.sorted { a, b in
+            let i = order.firstIndex(of: a) ?? 99, j = order.firstIndex(of: b) ?? 99
+            return i != j ? i < j : a < b
+        }
+    }
+
+    /// The team rows in sections: one league's, or under All the listener's
+    /// own teams (with nothing typed) and then one per league.
+    private var teamSections: [(String, [TeamSearchRow])] {
+        let byName: (TeamSearchRow, TeamSearchRow) -> Bool = { $0.name < $1.name }
+        if !league.isEmpty {
+            return [("", teams.filter { $0.league == league }.sorted(by: byName))]
+        }
+        let typed = !text.trimmingCharacters(in: .whitespaces).isEmpty
+        let mine = typed ? [] : teams.filter { $0.following || model.liveFollowed.contains($0.name) }
+        var out: [(String, [TeamSearchRow])] = []
+        if !mine.isEmpty { out.append(("Your teams", mine.sorted(by: byName))) }
+        let mineNames = Set(mine.map(\.name))
+        for l in leagues + [""] {
+            let group = teams.filter { $0.league == l && !mineNames.contains($0.name) }
+            if !group.isEmpty { out.append((l.isEmpty ? "Other" : l, group.sorted(by: byName))) }
+        }
+        return out
+    }
+
+    private var leagueChips: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                ForEach([""] + leagues, id: \.self) { l in
+                    let on = l == league
+                    Button(l.isEmpty ? "All" : l) { league = l }
+                        .font(FAMFont.body(13, .semibold))
+                        .foregroundStyle(on ? FAMColor.background : FAMColor.text)
+                        .padding(.horizontal, 14)
+                        .frame(minHeight: 34)
+                        .background(on ? FAMColor.text : Color.clear, in: Capsule())
+                        .overlay(Capsule().stroke(on ? FAMColor.text : FAMColor.borderStrong, lineWidth: 1))
+                        .accessibilityAddTraits(on ? .isSelected : [])
+                }
+            }
+            .padding(.horizontal, 18)
+            .padding(.bottom, 10)
+        }
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -639,10 +720,24 @@ struct LiveSearchSheet: View {
             .background(FAMColor.surface, in: Capsule())
             .padding(.horizontal, 16)
             .padding(.bottom, 8)
+            if kind == .teams && leagues.count > 1 { leagueChips }
             ScrollView {
                 LazyVStack(spacing: 0) {
                     if kind == .teams {
-                        ForEach(teams, id: \.name) { row in teamRow(row) }
+                        ForEach(teamSections, id: \.0) { section in
+                            if !section.0.isEmpty {
+                                Text(section.0.uppercased())
+                                    .font(FAMFont.mono(9.5))
+                                    .tracking(1.3)
+                                    .foregroundStyle(FAMColor.textFaint)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .padding(.horizontal, 18)
+                                    .padding(.top, 14)
+                                    .padding(.bottom, 4)
+                                    .accessibilityAddTraits(.isHeader)
+                            }
+                            ForEach(section.1, id: \.name) { row in teamRow(row) }
+                        }
                     } else {
                         ForEach(stocks, id: \.symbol) { row in stockRow(row) }
                     }

@@ -1116,7 +1116,8 @@ def main() -> int:
             }""")
             page.wait_for_selector("#followerOverlay.active", timeout=8000)
             said = page.text_content("#nfName").strip()
-            assert "Nadia Okoro" in said and "started following you" in said, \
+            # A follow is a friend request (§737).
+            assert "Nadia Okoro" in said and "sent you a friend request" in said, \
                 f"the popup says {said!r}"
             assert page.eval_on_selector("#nfAvatar", "e => e.innerHTML.length") > 0, \
                 "no picture at the top of the popup"
@@ -1134,7 +1135,8 @@ def main() -> int:
             }""")
             page.wait_for_timeout(300)
             assert page.eval_on_selector("#nfBack", "e => e.hidden"), \
-                "Follow back was offered to somebody already followed"
+                "Confirm was offered to somebody already a friend"
+            assert "accepted your friend request" in page.text_content("#nfName")
             page.evaluate("closeFollowerPopup()")
             page.wait_for_timeout(300)
             assert not page.query_selector("#followerOverlay.active"), \
@@ -1512,7 +1514,7 @@ def main() -> int:
                 pollNotifications();
             """)
             page.wait_for_selector("#notifBanner.show", timeout=8000)
-            assert "started following you" in page.text_content("#notifTitle")
+            assert "sent you a friend request" in page.text_content("#notifTitle")
             page.evaluate("openNotification()")
             page.wait_for_timeout(600)
             assert page.eval_on_selector(".screen.active", "e => e.id") \
@@ -5865,16 +5867,17 @@ def main() -> int:
             page.wait_for_timeout(200)
             assert page.get_attribute("#privateBubble", "aria-pressed") == "false"
 
-            # Friends: two tabs, and Following lists everyone followed.
+            # Friends: two tabs, Friends | Requests (§737), and Requests lists
+            # the requests waiting and the ones sent.
             page.evaluate("openFriends()")
             page.wait_for_timeout(1200)
             tabs = page.eval_on_selector_all("#friendsBody .fr-tabs .pf-tab", "e => e.map(t => t.textContent.trim())")
-            assert len(tabs) == 2 and tabs[0].startswith("Friends") and tabs[1].startswith("Following"), tabs
+            assert len(tabs) == 2 and tabs[0].startswith("Friends") and tabs[1].startswith("Requests"), tabs
             page.click("#friendsBody .fr-tabs .pf-tab:nth-child(2)")
             page.wait_for_timeout(200)
             rows = page.eval_on_selector_all("#friendsBody .fr-row", "e => e.length")
-            assert rows == page.evaluate("(friendsData.following || []).length"), \
-                "Following does not list everyone followed"
+            assert rows == page.evaluate("(friendsData.requests || []).length + (friendsData.requested || []).length"), \
+                "Requests does not list every request"
             page.evaluate("showFriendsTab('friends'); goBack()")
 
             # Captions: what was said stays above the sentence being read.
@@ -6026,6 +6029,47 @@ def main() -> int:
 
         check("§653: Report a problem on the player opens the report box with the episode",
               report_a_problem_from_the_player)
+
+        def the_737_packet_picker_chips_and_requests():
+            """§737: Settings' topics open the door's picker as an editor;
+            the sports tab and the team search filter by league; the
+            Friends page has a Requests tab."""
+            page.evaluate("openSettings()")
+            page.wait_for_timeout(500)
+            page.evaluate("Onboarding.editTopics()")
+            page.wait_for_selector("#screen-ob.active #obList .ob-row", timeout=10000)
+            assert page.evaluate("document.getElementById('obBars').hidden"), \
+                "editing topics showed the run's step bars"
+            assert page.inner_text("#obLabel").strip() == "Save"
+            page.evaluate("Onboarding.tab('sports')")
+            page.wait_for_selector("#obList .ob-league", timeout=5000)
+            chips = page.eval_on_selector_all("#obList .ob-league", "e => e.map(x => x.textContent)")
+            assert chips[0] == "All" and "NFL" in chips, chips
+            page.evaluate("Onboarding.league('sports', 'NFL')")
+            page.wait_for_timeout(200)
+            teams = page.eval_on_selector_all("#obList .ob-row", "e => e.map(x => x.dataset.label)")
+            assert teams[0] == "NFL" and "Philadelphia Eagles" in teams, teams[:5]
+            assert teams[1:] == sorted(teams[1:], key=str.lower), "the league's teams are not A to Z"
+            page.evaluate("Onboarding.back()")
+            page.wait_for_selector("#screen-settings.active", timeout=5000)
+            page.evaluate("openLiveSearch('teams')")
+            page.wait_for_selector("#lsBody .ls-league", timeout=5000)
+            leagues = page.eval_on_selector_all("#lsBody .ls-league", "e => e.map(x => x.textContent)")
+            assert leagues[:5] == ["All", "NFL", "NBA", "MLB", "NHL"], leagues
+            page.evaluate("pickLiveLeague('NHL')")
+            page.wait_for_timeout(150)
+            shown = page.eval_on_selector_all("#lsBody .ls-row i", "e => e.map(x => x.textContent)")
+            assert shown and set(shown) == {"NHL"}, shown[:5]
+            page.evaluate("goBack()")
+            page.wait_for_timeout(400)
+            page.evaluate("openFriends && openFriends()")
+            page.wait_for_timeout(600)
+            assert "Requests" in page.inner_text("#screen-friends"), "no Requests tab on Friends"
+            page.evaluate("openMyFamTab()")
+            page.wait_for_timeout(400)
+
+        check("§737: the new picker from Settings, league chips, and friend requests",
+              the_737_packet_picker_chips_and_requests)
 
         if errors:
             failures.append(f"page errors: {errors}")

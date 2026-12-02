@@ -2396,6 +2396,13 @@ ENDORSEMENTS = frozenset(("share", "vibe", "save"))
 #: feed teach itself its own taste.
 IMPRESSION = "impression"
 
+#: **Passed over is not offered again** (§737, the owner: "I didn't listen
+#: to these episodes yesterday, don't recommend them to me again today").
+#: A tile Made for you showed on an earlier day of the listener's own clock,
+#: within this many days, and never played, is left off that rail. A
+#: removal, never a reason to bring a tile in (`rule:mfy-chosen-only`).
+PASSED_OVER_DAYS = 7
+
 #: Kinds the log will accept. Taste weights live in EVENT_WEIGHT; this is the
 #: wider set, because an impression is a real event that carries no weight.
 EVENT_KINDS = frozenset(EVENT_WEIGHT) | {IMPRESSION}
@@ -2876,6 +2883,29 @@ class EventStore:
             log.exception("could not read impression occasions")
             return {}
         return {r[0]: int(r[1]) for r in rows}
+
+    def passed_over(self, user_id: str, section: str, before: float,
+                    since: float) -> set[str]:
+        """The tiles one rail showed this listener in [since, before) that
+        they never played (§737, the owner on Made for you: "I didn't listen
+        to these episodes yesterday, don't recommend them to me again
+        today"). A play is any listening event on the tile's id, at any
+        time. Never raises: a failed read removes nothing."""
+        if not user_id:
+            return set()
+        try:
+            rows = self._conn().execute(
+                "SELECT DISTINCT topic_id FROM events WHERE user_id = ? AND kind = ?"
+                " AND section = ? AND at >= ? AND at < ? AND topic_id != ''"
+                " AND topic_id NOT IN (SELECT topic_id FROM events WHERE user_id = ?"
+                " AND kind IN (?, ?, ?) AND topic_id != '')",
+                (user_id, IMPRESSION, section, since, before,
+                 user_id, "play", "complete", "skip"),
+            ).fetchall()
+        except Exception:
+            log.exception("could not read passed-over tiles; continuing")
+            return set()
+        return {r[0] for r in rows}
 
     def for_user(self, user_id: str, limit: int = 400) -> list[Event]:
         """The behavioural log for one listener. **Impressions are excluded.**
@@ -3859,13 +3889,21 @@ def _follow_build() -> tuple:
         out, level, seen = [], [node_id], {node_id}
         while level:
             found, named = [], []
+            placed = []
             for parent in level:
-                found += [k for k in kids.get(parent, []) if k not in seen]
-                named += [{"label": name.title()} for name in
+                # "under" names the league a team sits in (§737: the picker
+                # groups sports by league, the way a sports app does). The
+                # subject's own children need none: they are under it.
+                under = ({"under": follow_label(parent)}
+                         if parent != node_id else {})
+                for k in kids.get(parent, []):
+                    if k not in seen:
+                        found.append(k)
+                        placed.append({**entry(k), **under})
+                named += [{"label": name.title(), **under} for name in
                           category_seed.LEFT_LEAGUE.get(parent, ())]
             seen.update(found)
-            out += sorted([entry(k) for k in found] + named,
-                          key=lambda e: e["label"])
+            out += sorted(placed + named, key=lambda e: e["label"].lower())
             level = found
         return out
 
@@ -3875,7 +3913,9 @@ def _follow_build() -> tuple:
         for node_id in kids.get(facet, []):
             more = below(node_id)
             subs.append({**entry(node_id), "more": more})
-        subs.sort(key=lambda sub: (-len(sub["more"]), sub["label"]))
+        # A to Z (§737: the owner asked for every list to be alphabetised;
+        # it was largest first).
+        subs.sort(key=lambda sub: sub["label"].lower())
         worlds.append({"id": facet, "label": label, "subtopics": subs})
     tree = {"worlds": worlds}
     _FOLLOW_MEMO = (stamp, tree, by_label)
@@ -4396,6 +4436,14 @@ def score_cards(games: list, now: Optional[float] = None) -> list:
             age = now - float(getattr(t, "live_as_of", 0.0) or 0.0)
             if age > SCORE_CARD_MAX_AGE:
                 card.update(home_score=None, away_score=None, detail="")
+        # Before kickoff only, Polymarket's prices (§737): a forecast beside
+        # the game, never once it has started (`rule:forecast-beside`).
+        if card["state"] == "scheduled" and card.get("home") and card.get("away"):
+            import game_odds
+
+            odds = game_odds.for_game(card["home"], card["away"], now)
+            if odds:
+                card["odds"] = odds
         d["card"] = card
         # The card's top right (12.1.26 packet: "always have the league in
         # the top right").
@@ -4511,6 +4559,44 @@ def _followable_teams(card: dict, teams: set) -> list:
                       or power_conferences.conference_of(label)):
             out.append(label)
     return out
+
+
+#: The most tile ids one `live_now` read answers for.
+LIVE_NOW_IDS = 60
+
+
+def live_now(interests: Iterable[str], ids: Iterable[str] = (),
+             now: Optional[float] = None) -> dict:
+    """What a page already drawn needs to keep its scores and prices current
+    (§737, the owner: "I want the scores, data, and stocks to be updating
+    automatically every time it gets more up-to-date information").
+
+    `{"teams", "quotes", "lines"}`: the DailyFAM strip's cards exactly as
+    `build_feed` draws them, and for each of `ids` that the held pool has a
+    game line for, `{id, live_line, live_status, live_as_of}`. Reads memory only,
+    the same held pool and quotes the page was built from, so polling it asks
+    no outside service and no model (`rule:sweep-on-demand`): an answer is as
+    new as the last sweep, and a page asking every minute sees a sweep's new
+    score within a minute of it."""
+    now = time.time() if now is None else now
+    interests = list(interests)
+    want = {str(i) for i in list(ids)[:LIVE_NOW_IDS] if i}
+    try:
+        held_all = topics_from_stories(stories.pool().held(now), now=now)
+    except Exception:  # noqa: BLE001 - an old score is better than an error
+        log.exception("could not read the held pool for live_now")
+        held_all = []
+    # A list, never a map keyed by id: an app decoding snake_case keys
+    # would rewrite the ids themselves.
+    lines = []
+    for t in held_all:
+        if t.id in want and getattr(t, "live_line", ""):
+            lines.append({"id": t.id, "live_line": t.live_line,
+                          "live_status": getattr(t, "live_status", "") or "",
+                          "live_as_of": round(float(getattr(t, "live_as_of", 0.0) or 0.0), 1)})
+    return {"teams": score_cards(team_scores(interests, now, held_all), now),
+            "quotes": followed_quotes(interests, now, held_all),
+            "lines": lines}
 
 
 def score_rails(interests: Iterable[str], now: Optional[float] = None,
@@ -6477,8 +6563,13 @@ def build_feed(store: EventStore, user_id: str, now: Optional[float] = None,
                place_name: str = "", has_account: bool = False,
                floors: Optional[dict] = None, country: str = "",
                written_at=None, episode_info=None,
-               authored: Iterable[dict] = (), shelves: bool = False) -> dict:
+               authored: Iterable[dict] = (), shelves: bool = False,
+               passed: Iterable[str] = ()) -> dict:
     """The whole myFAM page for one listener.
+
+    `passed` is what Made for you showed on an earlier day and they never
+    played (`EventStore.passed_over`, §737): it is not offered there again,
+    ranked or topped up. A removal only, like no repeats.
 
     `shelves` adds a row per chosen subject under Made for you ("More Cal
     Football", §713) to `sections`, keyed `shelf-...` and marked `shelf`.
@@ -6746,6 +6837,8 @@ def build_feed(store: EventStore, user_id: str, now: Optional[float] = None,
         # to hand them the next episode; the crowd rows stay globally *ranked*,
         # they just stop offering back the one they finished this morning.
         seen = used | mine | reserved | unshelved_held
+        if key == "from_history":
+            seen = seen | set(passed)
         if key == "missed":
             # Cached, listened to by others three to seven days ago, never
             # heard here, never from a live feed - and nothing from the story
@@ -6872,7 +6965,7 @@ def build_feed(store: EventStore, user_id: str, now: Optional[float] = None,
         # the subject next door before that too (§713).
         fallback = own_spare + kin_spare + fallback
         extra = _fill_to_minimum(picked[key], floors[key], fallback,
-                                 on_page | mine, max_per_facet=MAX_PER_FACET,
+                                 on_page | mine | set(passed), max_per_facet=MAX_PER_FACET,
                                  keep=theirs)
         picked[key] = picked[key] + extra
         used |= {t.id for t in extra}
