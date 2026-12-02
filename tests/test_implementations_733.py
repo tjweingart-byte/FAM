@@ -181,7 +181,9 @@ def test_a_start_here_card_borrows_the_written_title():
 
 def test_a_played_tile_leaves_the_rails():
     assert "markTileHeard(topicId);" in HTML
-    assert "heardTilesNow[t.id]" in HTML
+    assert "heardNow[t.id]" in HTML
+    # Per account, and under the server's REMAKE_AFTER (a day).
+    assert "kept.who === who" in HTML and "HEARD_TILES_MS = 20 * 3600 * 1000" in HTML
     model = _swift("AppModel.swift")
     assert "heardTileIDs.insert(tile.id)" in model and "func wentToBack()" in model
 

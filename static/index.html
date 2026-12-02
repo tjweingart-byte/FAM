@@ -3503,6 +3503,9 @@
   .sc-top{ display:flex; align-items:center; justify-content:space-between; gap:6px; min-height:18px;
     font-family:'Geist Mono', monospace; font-size:10px; color:var(--text-muted); }
   .sc-top i{ font-style:normal; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; min-width:0; }
+  /* Held down for "Listen as a private search" (12.1.26): no text
+     selection or the phone's own callout under the finger. */
+  [data-hold-ep]{ -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; }
   /* The league, always the card's top right (12.1.26 packet). */
   .sc-right{ flex:0 0 auto; display:flex; align-items:center; gap:6px; }
   .sc-lg{ flex:0 0 auto; letter-spacing:0.08em; text-transform:uppercase; color:var(--text-muted); }
@@ -21125,23 +21128,30 @@
   // reopen the app"). The server already leaves out what was heard
   // (`topics.repeats`); this covers the page drawn before it knew - an
   // offline open from the remembered feed, a feed that answered before the
-  // play was recorded. Kept on this device two days, by tile id.
+  // play was recorded. Kept on this device for this account, by tile id,
+  // for 20 hours: under the server's `REMAKE_AFTER` (a day), after which a
+  // remade "Start here" question may rightly come back as a new episode.
   var HEARD_TILES_KEY = "fam.heardTiles";
-  var HEARD_TILES_MS = 2 * 86400 * 1000;
+  var HEARD_TILES_MS = 20 * 3600 * 1000;
+  var heardTilesNow = {}, heardTilesWho = null;
   function heardTiles(){
-    var out = {};
+    var who = (AUTH && AUTH.user_id) || "";
+    if(heardTilesWho === who) return heardTilesNow;
+    heardTilesWho = who;
+    heardTilesNow = {};
     try {
-      var raw = JSON.parse(localStorage.getItem(HEARD_TILES_KEY) || "{}") || {};
+      var kept = JSON.parse(localStorage.getItem(HEARD_TILES_KEY) || "{}") || {};
+      var raw = kept.who === who ? (kept.ids || {}) : {};
       var now = Date.now();
-      Object.keys(raw).forEach(function(id){ if(now - raw[id] < HEARD_TILES_MS) out[id] = raw[id]; });
+      Object.keys(raw).forEach(function(id){ if(now - raw[id] < HEARD_TILES_MS) heardTilesNow[id] = raw[id]; });
     } catch(e){}
-    return out;
+    return heardTilesNow;
   }
-  var heardTilesNow = heardTiles();
   function markTileHeard(id){
     if(!id) return;
-    heardTilesNow[id] = Date.now();
-    try { localStorage.setItem(HEARD_TILES_KEY, JSON.stringify(heardTilesNow)); } catch(e){}
+    var ids = heardTiles();
+    ids[id] = Date.now();
+    try { localStorage.setItem(HEARD_TILES_KEY, JSON.stringify({ who: heardTilesWho, ids: ids })); } catch(e){}
   }
 
   function renderMyFamFeed(sections){
@@ -21150,9 +21160,10 @@
     feedSectionsLast = sections;
     // A tile waved off a moment ago stays off while its Undo is offered;
     // a tile played is off (12.1.26).
+    var heardNow = heardTiles();
     sections = sections.map(function(sec){
       return Object.assign({}, sec, { topics: (sec.topics || []).filter(function(t){
-        return !(t && (notInterestedPending[t.id] || heardTilesNow[t.id])); }) });
+        return !(t && (notInterestedPending[t.id] || heardNow[t.id])); }) });
     });
     var html = sections.map(function(sec){
       var title = SECTION_TITLE[sec.key];

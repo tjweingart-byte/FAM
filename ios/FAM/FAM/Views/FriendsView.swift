@@ -19,6 +19,9 @@ struct FriendsView: View {
     @EnvironmentObject private var social: SocialModel
     @State private var search = ""
     @State private var found: [FollowPerson]?
+    /// The directory has been asked and has not answered (`drawPeopleSearch`'s
+    /// `waiting`): no "No one by that name" until it has.
+    @State private var asking = false
     @State private var flipping: Set<String> = []
     /// Unfollowed on the tap, before the server has answered (`Motion.follow`).
     @State private var unflipping: Set<String> = []
@@ -223,7 +226,7 @@ struct FriendsView: View {
 
     @ViewBuilder private func results(_ people: [FollowPerson]) -> some View {
         if people.isEmpty {
-            SocialNote(text: "No one by that name or handle.")
+            if !asking { SocialNote(text: "No one by that name or handle.") }
         } else {
             ForEach(people) { p in row(p) }
         }
@@ -241,14 +244,21 @@ struct FriendsView: View {
         if q.hasPrefix("@") { q = String(q.dropFirst()) }
         guard !q.isEmpty else {
             found = nil
+            asking = false
             return
         }
         let held = heldMatches(q)
         found = held
-        guard q.count >= 2 else { return }
+        guard q.count >= 2 else {
+            asking = false
+            return
+        }
+        asking = true
         try? await Task.sleep(nanoseconds: 90_000_000)
         if Task.isCancelled { return }
-        guard let answer = try? await model.api.people(q), !Task.isCancelled else { return }
+        let answer = (try? await model.api.people(q)) ?? []
+        if Task.isCancelled { return }
+        asking = false
         var seen = Set(held.map(\.userId))
         found = held + answer.filter { seen.insert($0.userId).inserted }
     }

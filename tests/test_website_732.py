@@ -45,8 +45,10 @@ def test_the_setting_reads_links_ids_and_titles_in_order_once_each():
 
 
 def test_the_default_is_the_three_the_owner_chose():
+    # The first swapped for FAM's own episode (§733: "replace the
+    # thanksgiving one").
     assert we.entries(we.DEFAULT) == [
-        "How Thanksgiving Became a Fixed Federal Holiday",
+        "What Is FAM",
         "Why is the western conference so much better than the eastern one in the nba",
         "Asteroid Pallas Turns Around in December"]
     assert appmod.settings.website_episodes or True  # read without raising

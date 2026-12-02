@@ -723,4 +723,4 @@ and `limit` = Lines.
 | 44054 | 21 | 730. /admin hid why the image model failed: the reasons were past the ellipsis (2026-12-01) |
 | 44075 | 88 | 731. The 12.01 packet: no "ready" on tiles, swipe out of a chat, twenty prices, games later today, a star that stays, and a search beside each rail (2026-12-01) |
 | 44163 | 139 | 732. The owner's 12.1 website notes: three playable episodes, the arrow, searchFAM's mark, the dot, the problem lines, and the video (2026-12-01) |
-| 44302 | 126 | 733. The 12.1.26 implementations packet: Friends search per letter, the league on a game card, Pick up that carries on, heard tiles off the rails, doubled captions, major leagues only, stocks first and always, the chevron, a private listen, "What Is FAM", and no new rails (2026-12-02) |
+| 44302 | 169 | 733. The 12.1.26 implementations packet: Friends search per letter, the league on a game card, Pick up that carries on, heard tiles off the rails, doubled captions, major leagues only, stocks first and always, the chevron, a private listen, "What Is FAM", and no new rails (2026-12-02) |

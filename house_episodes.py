@@ -14,8 +14,11 @@ script cache under the key a tap on its question finds (`pipeline.key_for`),
 exactly as the "Start here" write-ahead puts its episodes there. From then
 on it is an ordinary kept episode: voiced by the idle worker
 (`voice_ahead`, origin `startup`) or by the first tap, shared, played by
-id. No model call and no network call, ever; `ensure` only puts what is not
-already there in these exact words, so the audio already kept is kept.
+id. The words are never a model's; the only call is the key's, and only
+where `CACHE_SEMANTIC_KEY=1` (off by default) asks a small model to name
+every key - the same call a tap on the question makes. `ensure` only puts
+what is not already there in these exact words, so the audio already kept
+is kept.
 
 Edit the words here; the next boot puts the new ones (and their audio is
 voiced again, because new words drop old audio - `cache.put`).

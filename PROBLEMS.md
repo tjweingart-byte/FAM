@@ -44415,9 +44415,52 @@ fourteen notes. Taken one at a time.
     asks (`topics.SUBJECT_SHELVES`), and neither client asks
     (`rule:mfy-topics`' note, CLAUDE.md's line).
 
-**Tests.** `tests/test_implementations_733.py` (19); §731's, §713's and the
-iOS contract's updated where they pinned "Later today", the six leagues or
-the rows.
+**Then: "Double check all changes made in this branch; a full audit".**
+Read the whole diff from `Main`, and ran what could be run. Fixed:
+- **Every test that starts the app failed** (52 errors in the first run):
+  `_put_house_episodes` was written between `lifespan` and its
+  `@asynccontextmanager`, so the decorator wrapped it instead. Moved.
+- The web's played-tile list was the browser's, not the account's: a
+  second account on the same browser would have had tiles hidden. It is
+  kept per account now, and for 20 hours, not two days - under the
+  server's `REMAKE_AFTER` (a day), after which a remade "Start here"
+  question rightly comes back as a new episode and the device must not
+  hide it.
+- A held episode card had no guard against the phone's own long-press
+  callout and text selection, which would have taken the hold
+  (`[data-hold-ep]`).
+- iOS Friends search said "No one by that name" for an instant before the
+  directory answered whenever nothing held matched (`asking`).
+- `house_episodes`' docstring said "no model call": with
+  `CACHE_SEMANTIC_KEY=1` (off by default) naming the key is one small call,
+  the same a tap makes. Said so.
+- §720's iOS test pinned the price card's fields; `closed_at` added.
+Checked and left:
+- Following a power-conference team end to end through the server: search
+  finds "Texas A&M Aggies" (SEC), the star follows it, the search then
+  shows it followed, the star again unfollows.
+- A private listen reaches the server as `private=1` on both clients, the
+  same flag Private search sends; a replay by id records no play under it.
+- iOS already sent the episode id with every position (§309); only the
+  web's was being dropped by the store.
+- **Captions, one edge:** if two listeners' first plays of the same
+  uncached episode ran at once, the second opening now owns the track, so
+  the first sees captions restart rather than doubled. Both were wrong; the
+  reconnect case the owner hit is the one fixed.
+- The website's Explore and DailyFAM pictures show `CAMERA_LIVE`'s games
+  and prices: the stock figures are the owner's own screenshot's, **the two
+  games are invented for the picture** (Eagles-Cowboys, Duke-Kansas). The
+  owner may prefer real ones.
+- `WEBSITE_EPISODES`, if it is set on the service, overrides the new
+  default: "What Is FAM" shows only where it is unset or names it.
+- Whether a searchFAM tap on "what is FAM" lands on the house episode's key
+  (EI and autocorrect run before the key) is unverified; the idle worker's
+  voicing does not depend on it.
+
+**Tests.** `tests/test_implementations_733.py` (19); §731's, §713's, §716's,
+§720's, §732's and the iOS contract's updated where they pinned "Later
+today", the six leagues, the rows, the card's height, the price's fields or
+Thanksgiving.
 
 **Not verified.** No real BALLDONTLIE, Tiingo or GNews data was read.
 BALLDONTLIE's spelling of college names against `power_conferences` is
