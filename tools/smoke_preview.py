@@ -5074,6 +5074,44 @@ def main() -> int:
             )
             assert leftovers == 0, f"{leftovers} old per-screen overlay(s) survive"
 
+        def explore_is_asked_for_ahead_and_drawn_at_once():
+            """§737, the owner 12.2 ("always taking so long to load"):
+            Explore's All is asked for once the dailyFAM page has drawn, so
+            arriving on Explore draws its cards on the arrival's own frame -
+            never "Loading today's stories…" - and a kept copy is drawn the
+            same way after a reload."""
+            ensure_account()
+            page.evaluate("Tour.on() && Tour.skip(); stopSpeech(); clearGenOverlay();"
+                          " document.querySelectorAll('.modal-overlay.active, .sheet-overlay.active')"
+                          ".forEach(function(e){ e.classList.remove('active'); })")
+            page.evaluate("exploreKept = null; exploreAheadAsked = false;"
+                          " try { localStorage.removeItem('famLastExplore'); } catch(e){}")
+            page.evaluate("setTab('myfam'); loadMyFamFeed()")
+            page.wait_for_function("exploreKept && exploreKept.episodes.length > 0", timeout=8000)
+            drawn = page.evaluate("""() => { openPlayFAM('mixes');
+                document.getElementById('catPanel').innerHTML = '';
+                showPlayfamTab('categories');
+                var p = document.getElementById('catPanel');
+                return { cards: p.querySelectorAll('.xp-card').length,
+                         text: p.textContent, busy: p.getAttribute('aria-busy') }; }""")
+            assert drawn["cards"] > 0, f"Explore was not drawn on its arrival: {drawn['text'][:80]!r}"
+            assert "Loading" not in drawn["text"] and drawn["busy"] is None, \
+                "Explore showed its loading line with an answer in hand"
+            # A reload's first frame: only the device's copy, no answer yet.
+            kept = page.evaluate("""() => { exploreKept = null;
+                var k = JSON.parse(localStorage.getItem('famLastExplore') || 'null');
+                return !!(k && k.data && k.data.episodes && k.data.episodes.length); }""")
+            assert kept, "Explore's answer was not kept on the device"
+            again = page.evaluate("""() => { openPlayFAM('mixes');
+                document.getElementById('catPanel').innerHTML = '';
+                showPlayfamTab('categories');
+                return document.querySelectorAll('#catPanel .xp-card').length; }""")
+            assert again > 0, "the kept Explore was not drawn on the arrival's frame"
+            page.wait_for_timeout(600)
+            assert page.query_selector("#catPanel .xp-card"), "the answer took the kept cards away"
+            page.click("#pfTabMixes")
+            page.wait_for_timeout(300)
+
         def category_chips_filter_the_page_in_place():
             """§691, the owner's 11.24 mock, over the 11.3 packet's chips:
             the screen that shows "myFAM" opens on Explore - All on, cards
@@ -5614,6 +5652,7 @@ def main() -> int:
               following_reaches_dailyfam)
         check("Not interested takes a tile off the page", not_interested_takes_a_tile_off_the_page)
         check("Category chips filter the page in place", category_chips_filter_the_page_in_place)
+        check("Explore is asked for ahead and drawn at once", explore_is_asked_for_ahead_and_drawn_at_once)
         check("A playlist's page follows what plays", a_playlists_page_follows_what_plays)
         check("Messages opens and closes", messages_sheet)
         check("YourFAM renders identity, friends, messages and shelf", profile)

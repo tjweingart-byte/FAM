@@ -44843,9 +44843,36 @@ stale filing answering at once, the cold path, one filing for concurrent
 requests and for two zones, the boot warm); §691's test of the hook's
 thread follows the new argument.
 
+**The app's side** (the owner: "now do fix 4, the app side"). Nothing
+here fills a wait (`latency-start-earlier`): the request starts earlier, and
+what is drawn is the last real answer.
+- **Web.** `askExploreAll` is the one All request, shared: Explore's own
+  load asks through it, and so does `exploreAheadSoon`, a second after
+  `loadMyFamFeed` has drawn dailyFAM - once per app open, never beside the
+  page's own requests. Its answer is kept in memory and, for an account, on
+  the device (`rememberLateRow("famLastExplore")`, as §641's rows above the
+  rails), with whose it is. An arrival on All with a kept answer younger
+  than `EXPLORE_KEPT_MS` (6 h) draws it on its own frame, live to the touch,
+  its ages moved on by the time kept (`keptExploreAll`); the answer then
+  replaces it only if a card would read differently (`exploreCardsSay`), and
+  a failed answer leaves it drawn. A category's page is asked for as
+  before. `forgetOfflineCopies` drops both copies at log-out.
+- **iPhone.** The same in memory (`MixesModel.exploreAll`): warmed last in
+  the app's existing warm behind the feed (`warm()`), kept from every
+  answer, drawn first by `CategoryPanel.load()`, cleared by `reset()` - an
+  answer that lands after a reset is not kept. PARITY.md's §737 row lists
+  the three differences (memory only; the existing three-second warm; a
+  redraw whether or not it changed).
+
+Tests: `tests/test_explore_speed_737.py` gained the web's and the Swift's;
+`tools/smoke_preview.py` "Explore is asked for ahead and drawn at once"
+(asked for once dailyFAM drew; drawn with no loading line on arrival; drawn
+again from the device's copy alone).
+
 **Not verified here:** production's own timings - the 2 ms a read is an
 estimate of Render's internal Postgres, and the real before/after is one
 `curl -w '%{time_total}'` of the request above on each side of the deploy.
-The app's side (drawing the last Explore at once, asking on app open) was
-not part of this and is unchanged. CI on `Main` was red before this work
-(`test_motion_round_three_641` and `test_password_eye`, both front-end).
+The Swift was not compiled here (no toolchain); the iOS workflow compiles it
+on the push, and nothing has run on a phone. CI on `Main` was red before
+this work (`test_motion_round_three_641` and `test_password_eye`, both
+front-end).

@@ -38,6 +38,14 @@ final class MixesModel: ObservableObject {
     /// Bumped by every arrival on the tab (`load`): Explore asks for its
     /// stories again, so All is never yesterday's list (§691).
     @Published private(set) var exploreAsk = 0
+    /// Explore's All as last answered, and when (§737, the owner 12.2:
+    /// "always taking so long to load"): warmed behind DailyFAM's feed and
+    /// kept from every answer, so an arrival draws it on its first frame and
+    /// the answer then replaces it. In memory only; never drawn past
+    /// `exploreKeptFor`, when a card in it may no longer be kept.
+    @Published private(set) var exploreAll: CategoryEpisodes?
+    private(set) var exploreAllAt: Date?
+    static let exploreKeptFor: TimeInterval = 6 * 3600
     /// Which of myFAM's two tabs is on (§550, `playfamTab`): an arrival
     /// opens on Explore, the first tab (§691), unless it is about a
     /// playlist (`arrived`).
@@ -70,6 +78,7 @@ final class MixesModel: ObservableObject {
 
     /// Signed out: nothing of the last account stays (its face included).
     func reset() {
+        resets += 1
         followShown = [:]
         topicPending = [:]
         mixes = []
@@ -82,6 +91,9 @@ final class MixesModel: ObservableObject {
         bankTags = [:]
         me = nil
         categories = nil
+        // Screened for whoever asked it (blocks, reports): theirs alone.
+        exploreAll = nil
+        exploreAllAt = nil
         categoryState = CategoryState()
         playfamTab = .categories
         // The previous listener's new mix is not this one's.
@@ -182,6 +194,30 @@ final class MixesModel: ObservableObject {
         }
         if Task.isCancelled { return }
         await loadCategories()
+        if Task.isCancelled { return }
+        // Explore's All (§737), the tab's first screen.
+        let asker = warmAsker()
+        if let all = try? await api.categoryEpisodes(FAMAPI.exploreAll), asker == warmAsker() {
+            keepExploreAll(all)
+        }
+    }
+
+    /// Who an answer is for: an answer that lands after the account changed
+    /// is not kept (`reset` cleared what was theirs).
+    private var resets = 0
+    private func warmAsker() -> Int { resets }
+
+    /// Explore's All, kept from an answer (§737).
+    func keepExploreAll(_ page: CategoryEpisodes) {
+        exploreAll = page
+        exploreAllAt = Date()
+    }
+
+    /// The kept All, or nil when there is none or it is too old to draw.
+    var keptExploreAll: CategoryEpisodes? {
+        guard let page = exploreAll, let at = exploreAllAt,
+              Date().timeIntervalSince(at) < Self.exploreKeptFor else { return nil }
+        return page
     }
 
     /// Asked with every arrival on the tab; a failure keeps the last answer.

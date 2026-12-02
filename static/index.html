@@ -14955,11 +14955,15 @@
       localStorage.removeItem("famLastFeed");
       localStorage.removeItem("famLastPickUp");
       localStorage.removeItem("famLastCircle");
+      localStorage.removeItem("famLastExplore");
       localStorage.removeItem("famStoriesSeen");
       localStorage.removeItem("famSignedIn");
       // "Follow this?" names a search: never the next account's (§697).
       localStorage.removeItem("fam.followAsk");
     } catch(e){}
+    // Explore's All as last seen (§737): the next person's is their own.
+    exploreKept = null;
+    exploreAheadAsked = false;
     OfflineShelf.clear();
     savedTileQueries = {};
     tileSavePending = {};
@@ -17466,6 +17470,67 @@
     }).then(function(){ catFollowBusy = false; });
   }
 
+  // **Explore's All, as last seen, and asked for ahead** (§737, the owner
+  // 12.2: "What is the reason for this always taking so long to load").
+  // The answer is fetched once the dailyFAM page has drawn (`exploreAhead
+  // Soon`), so the tab is usually answered before it is opened; and the
+  // last answer is kept for this account on this device, as the rows above
+  // the rails are (§641), so an arrival draws it on its first frame and the
+  // answer replaces it only where it differs. A copy older than
+  // `EXPLORE_KEPT_MS` is never drawn: a card in it may no longer be kept.
+  var EXPLORE_KEPT_MS = 6 * 3600 * 1000;
+  var EXPLORE_URL = "/api/categories/episodes?id=all&sort=trending";
+  var exploreKept = null;      // { at, episodes }: the last All answer
+  var exploreAsking = null;    // the All request in flight, shared
+  function askExploreAll(){
+    if(exploreAsking) return exploreAsking;
+    // Screened for whoever asked (blocks, reports): kept as theirs only.
+    var who = AUTH.user_id || "";
+    var asking = fetch(EXPLORE_URL)
+      .then(function(r){ if(!r.ok) throw new Error(); return r.json(); })
+      .then(function(d){
+        if(who === (AUTH.user_id || "")){
+          exploreKept = { at: Date.now(), who: who, episodes: d.episodes || [] };
+          rememberLateRow("famLastExplore", { at: exploreKept.at, episodes: exploreKept.episodes });
+        }
+        if(exploreAsking === asking) exploreAsking = null;
+        return d;
+      }, function(err){
+        if(exploreAsking === asking) exploreAsking = null;
+        throw err;
+      });
+    exploreAsking = asking;
+    return asking;
+  }
+  // After the page the listener is looking at, never before it or beside
+  // its own requests: a second's grace, then once per app open.
+  var exploreAheadAsked = false;
+  function exploreAheadSoon(){
+    if(exploreAheadAsked) return;
+    exploreAheadAsked = true;
+    setTimeout(function(){ askExploreAll().catch(function(){}); }, 1000);
+  }
+  // The kept answer, its ages moved on by the time it was kept, or null.
+  function keptExploreAll(){
+    var kept = exploreKept && exploreKept.who === (AUTH.user_id || "") ? exploreKept
+      : rememberedLateRow("famLastExplore");
+    if(!kept || !kept.episodes || !kept.episodes.length) return null;
+    var gone = Date.now() - (kept.at || 0);
+    if(!(gone >= 0 && gone < EXPLORE_KEPT_MS)) return null;
+    var later = gone / 1000;
+    return kept.episodes.map(function(ep){
+      return Object.assign({}, ep, {
+        made_age_seconds: (ep.made_age_seconds || 0) + later,
+        sourced_age_seconds: (ep.sourced_age_seconds || 0) + later });
+    });
+  }
+  // What a card shows, so an answer that changes nothing redraws nothing.
+  function exploreCardsSay(eps){
+    return JSON.stringify((eps || []).map(function(ep){
+      return [ep.episode || ep.key, ep.title, ep.hook, ep.thumb, ep.node, ep.explicit,
+              episodeDayLabel(ep.made_age_seconds)];
+    }));
+  }
   function loadCategoryEpisodes(){
     if(catPage.finding) return;
     var req = ++catReq;
@@ -17473,6 +17538,25 @@
     // No category picked is "All" (§691): every category, trending first.
     var node = catPage.node;
     var asked = node || "all";
+    var kept = node ? null : keptExploreAll();
+    if(kept){
+      // All, as last seen, on this frame and live to the touch; the answer
+      // replaces it quietly, and only if it says something else (§737).
+      catPanelIdle(el);
+      catPage.loading = false;
+      catPage.episodes = kept;
+      drawCategoryPanel();
+      askExploreAll().then(function(d){
+        if(req !== catReq) return;
+        var fresh = d.episodes || [];
+        var changed = exploreCardsSay(fresh) !== exploreCardsSay(catPage.episodes);
+        catPage.episodes = fresh;
+        if(changed) drawCategoryPanel();
+      }).catch(function(){
+        // The kept page stays: it is what was there, and it still plays.
+      });
+      return;
+    }
     catPage.episodes = [];
     catPage.loading = true;
     // No flash (§642): what was there stays, and says it is busy; the
@@ -17492,8 +17576,9 @@
       var go = function(){ if(req !== catReq) return; catPanelIdle(el); draw(); };
       if(hold) setTimeout(go, hold); else go();
     };
-    fetch("/api/categories/episodes?id=" + encodeURIComponent(asked) + "&sort=trending")
-      .then(function(r){ if(!r.ok) throw new Error(); return r.json(); })
+    (node ? fetch("/api/categories/episodes?id=" + encodeURIComponent(asked) + "&sort=trending")
+        .then(function(r){ if(!r.ok) throw new Error(); return r.json(); })
+      : askExploreAll())
       .then(function(d){
         if(req !== catReq) return;
         landed(function(){
@@ -22429,6 +22514,8 @@
         // is never the one an offline open falls back to.
         rememberFeed(data);
         loadGoDeeper();
+        // Explore's All, asked for now that this page is drawn (§737).
+        exploreAheadSoon();
       })
       .catch(function(err){
         // No connection: the last page drawn, with what is on this device

@@ -240,3 +240,78 @@ def test_the_first_filing_is_made_at_boot():
     assert "_warm_filing" in src
     warm = inspect.getsource(appmod._warm_filing)
     assert "mark_explicit" in warm and "_file_shelf" in warm
+
+
+# --- the app: asked for ahead, drawn as last seen ----------------------------
+
+import pathlib  # noqa: E402
+
+HTML = (pathlib.Path(__file__).resolve().parent.parent / "static" / "index.html").read_text(
+    encoding="utf-8")
+
+
+def _fn(name: str) -> str:
+    return HTML.split(f"function {name}(", 1)[1].split("\n  }\n", 1)[0]
+
+
+def test_explore_is_asked_for_once_the_dailyfam_page_has_drawn():
+    feed = _fn("loadMyFamFeed")
+    # After the page drew, never before it or beside its own requests.
+    assert feed.index("rememberFeed(data)") < feed.index("exploreAheadSoon()")
+    ahead = _fn("exploreAheadSoon")
+    assert "exploreAheadAsked" in ahead and "setTimeout" in ahead and "askExploreAll()" in ahead
+
+
+def test_all_shares_one_request_and_keeps_its_answer_for_this_account():
+    ask = _fn("askExploreAll")
+    assert "if(exploreAsking) return exploreAsking;" in ask
+    assert 'rememberLateRow("famLastExplore"' in ask
+    # Screened for whoever asked: an answer that lands after a change of
+    # account is not kept as the next one's.
+    assert 'who === (AUTH.user_id || "")' in ask
+    load = _fn("loadCategoryEpisodes")
+    assert ": askExploreAll())" in load
+
+
+def test_a_kept_answer_is_drawn_on_the_arrivals_frame_and_replaced_only_if_it_differs():
+    load = _fn("loadCategoryEpisodes")
+    kept = load.split("if(kept){", 1)[1].split("\n      return;\n", 1)[0]
+    assert kept.index("drawCategoryPanel();") < kept.index("askExploreAll()")
+    assert "catPage.loading = false;" in kept and "catPanelIdle(el);" in kept
+    assert "if(changed) drawCategoryPanel();" in kept
+    # Only All is kept: a category's page is asked for as before.
+    assert "var kept = node ? null : keptExploreAll();" in load
+
+
+def test_a_kept_copy_is_never_drawn_old_and_ages_with_the_clock():
+    kept = _fn("keptExploreAll")
+    assert "EXPLORE_KEPT_MS" in kept and "made_age_seconds" in kept
+    assert "var EXPLORE_KEPT_MS = 6 * 3600 * 1000;" in HTML
+    # The day a card says is part of what decides a redraw.
+    assert "episodeDayLabel(ep.made_age_seconds)" in _fn("exploreCardsSay")
+
+
+def test_the_kept_copy_leaves_with_the_listener():
+    forget = _fn("forgetOfflineCopies")
+    assert 'localStorage.removeItem("famLastExplore")' in forget
+    assert "exploreKept = null;" in forget and "exploreAheadAsked = false;" in forget
+
+
+# --- the iPhone: the same, in memory ----------------------------------------
+
+IOS = pathlib.Path(__file__).resolve().parent.parent / "ios" / "FAM" / "FAM"
+
+
+def test_the_iphone_warms_explore_and_draws_it_as_last_answered():
+    mixes = (IOS / "Mixes.swift").read_text(encoding="utf-8")
+    panel = (IOS / "Views" / "CategoryViews.swift").read_text(encoding="utf-8")
+    warm = mixes.split("func warm() async {", 1)[1].split("\n    }\n", 1)[0]
+    assert "api.categoryEpisodes(FAMAPI.exploreAll)" in warm and "keepExploreAll(all)" in warm
+    reset = mixes.split("func reset() {", 1)[1].split("\n    }\n", 1)[0]
+    assert "exploreAll = nil" in reset and "resets += 1" in reset
+    assert "static let exploreKeptFor: TimeInterval = 6 * 3600" in mixes
+    load = panel.split("private func load() async {", 1)[1].split("\n    }\n", 1)[0]
+    assert "let kept = mixes.keptExploreAll" in load
+    assert load.index("mixes.keptExploreAll") < load.index("model.api.categoryEpisodes(wanted)")
+    assert "mixes.keepExploreAll(answer)" in load
+    assert "if page != nil && pageNode == wanted { return }" in load
