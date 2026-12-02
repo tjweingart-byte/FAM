@@ -31439,7 +31439,9 @@
     // screen, this is a detour: it has to come back to where it started.
     var active = document.querySelector(".screen.active");
     var here = active ? active.id.replace("screen-", "") : "";
-    authReturn = (here && here !== "welcome" && here !== "auth") ? here : "";
+    // The door (§735) is the front door, not a gate to come back to: a log-in
+    // from it goes on into the app (`afterAccount`).
+    authReturn = (here && here !== "welcome" && here !== "auth" && here !== "ob") ? here : "";
     document.getElementById("authTitle").textContent =
       mode === "login" ? "Log in" : "Sign up";
     document.getElementById("authSubmit").textContent =
@@ -32921,6 +32923,15 @@
       if(!code){ try { code = sessionStorage.getItem("fam.invite") || ""; } catch(e){} }
       code = String(code).replace(/[^A-Za-z0-9_-]/g, "").slice(0, 64);
       if(code){ try { sessionStorage.setItem("fam.invite", code); } catch(e){} }
+      // Kept for this tab, and out of the address: a later log-out on this
+      // device must not open somebody else's invite again.
+      try {
+        var u = new URL(location.href);
+        if(u.searchParams.has("invite")){
+          u.searchParams.delete("invite");
+          history.replaceState(history.state, "", u.pathname + (u.search || "") + u.hash);
+        }
+      } catch(e){}
       return code;
     }
     function forgetInvite(){ try { sessionStorage.removeItem("fam.invite"); } catch(e){} }
@@ -32953,8 +32964,11 @@
     // 01-S1: the splash says what FAM is for, then the wordmark flies to
     // the promise's top-left corner. Held at least 900 ms from launch and
     // never longer than the entrance; a tap goes straight on.
-    var splashDone = null;
+    var splashDone = null, splashFrom = null;
     function splash(){
+      // What was on screen as the opening began: only a screen opened after
+      // it (a link's) is left in place when it ends.
+      splashFrom = document.querySelector(".screen.active");
       var sp = $("splashScreen"), logo = sp && sp.querySelector(".fam-logo"), tag = $("splashTag");
       if(!sp || !logo){ showDoorPage(true); return; }
       document.documentElement.classList.add("ob-boot");
@@ -32984,8 +32998,12 @@
       var sp = $("splashScreen"), logo = sp.querySelector(".fam-logo"), tag = $("splashTag");
       jump();
       // Signed in meanwhile (another tab, a test): the app is theirs, and
-      // the door is not drawn over it.
-      if(AUTH && AUTH.authenticated){ tag.hidden = true; hideSplash(); return; }
+      // the door is not drawn over it. Nor over a screen a link opened while
+      // the opening played (a shared playlist, `?mix=`).
+      var open_ = document.querySelector(".screen.active");
+      if((AUTH && AUTH.authenticated) || (open_ && open_ !== splashFrom && open_.id !== "screen-ob")){
+        tag.hidden = true; hideSplash(); return;
+      }
       // The promise is drawn under the splash first, then the wordmark flies.
       showDoorPage(false);
       var slot = document.querySelector("#obStage .ob-page.current .ob-logo");
@@ -33165,14 +33183,27 @@
       });
     }
     // The account step's way in, for somebody already on an account.
+    var resumeAfterPassword = false, memberRead = false;
     function startMember(){
+      // Back from setting a first password mid-run: carry on, not over.
+      if(resumeAfterPassword && steps[at] === "account"){
+        resumeAfterPassword = false;
+        showScreen("ob");
+        accountDone = true;
+        accountMade({});
+        return;
+      }
+      resumeAfterPassword = false;
       forgetInvite();
       resetRun();
       flow = "member";
       at = -1;
       loadPushState(function(){
         Promise.all([loadPrefChoices(), ensureTree(), loadProfileQuietly()]).then(function(){
-          picks = (PREF_CHOICES && PREF_CHOICES.topics_chosen || []).map(function(t){ return entry(t.label || t.id); });
+          // Whether their saved topics were read: only then may the list the
+          // run ends with replace them (a failed read must not erase them).
+          memberRead = !!(PREF_CHOICES && PREF_CHOICES.saved);
+          picks = (memberRead && PREF_CHOICES.topics_chosen || []).map(function(t){ return entry(t.label || t.id); });
           steps = stepsFor("member");
           showScreen("ob");
           go(0, 1);
@@ -33873,7 +33904,9 @@
           if(!d || !AUTH.authenticated) return;
           accountDone = true;
           var pw = $("obPassword"); if(pw) pw.value = "";
-          if(AUTH.password_needed){ openPasswordFirst(); return; }
+          // Let in off the waitlist with no password yet (§619): the password
+          // first, then this run carries on where it was (`startMember`).
+          if(AUTH.password_needed){ resumeAfterPassword = true; openPasswordFirst(); return; }
           accountMade(d);
         });
     }
@@ -33949,6 +33982,10 @@
         // phone, the ambassador code and the place, then `afterIdentity`.
         // Once: a second tap while it saves would move the door on twice.
         if(profileDone) return;
+        var h = (($("identityHandle") || {}).value || "").trim().replace(/^@+/, "");
+        // Refused by the form itself (no name, a short handle): it says so,
+        // and the button stays live.
+        if(identityMissing().length || h.length < 3){ saveIdentity(); return; }
         profileDone = true;
         saveIdentity();
         // A save the form refused (a name, a taken handle) leaves the step
@@ -33959,6 +33996,7 @@
       next();
     }
     function secondary(){
+      if(Date.now() - lastAdvance < 300) return;
       var name = at >= 0 ? steps[at] : "door";
       if(name === "door"){ inviteSheet(); return; }
       if(name === "alerts"){ pushAsk = "later"; next(); }
@@ -33990,6 +34028,7 @@
       go(to, -1);
     }
     function skip(){
+      if(Date.now() - lastAdvance < 300) return;
       var name = steps[at];
       if(name === "topics"){ next(); return; }
       if(name === "moments"){ next(); return; }
@@ -34080,10 +34119,15 @@
     }
     function save(){
       var labels = picks.map(function(p){ return p.label; });
+      var replace = flow === "member" && memberRead;
       // Read again now the account is known: somebody who signed in to an
       // account that already follows things keeps them, plus these.
-      return (flow === "member" ? Promise.resolve(PREF_CHOICES) : loadPrefChoices()).then(function(){
-        var existing = flow === "member" ? [] :
+      return (replace ? Promise.resolve(PREF_CHOICES) : loadPrefChoices()).then(function(){
+        // Still unread: say nothing about topics rather than risk them.
+        if(!replace && !(PREF_CHOICES && PREF_CHOICES.saved)){
+          return savePreferences({ intro_done: true });
+        }
+        var existing = replace ? [] :
           ((PREF_CHOICES && PREF_CHOICES.saved && PREF_CHOICES.topics_chosen) || []).map(function(t){ return t.label || t.id; });
         var lower = existing.map(function(x){ return String(x).toLowerCase(); });
         var all = existing.concat(labels.filter(function(l){ return lower.indexOf(l.toLowerCase()) === -1; }));
@@ -34179,6 +34223,7 @@
     // for `kind`'s arrangement. A step this browser would leave out (alerts,
     // where it cannot be told) is shown all the same - it is being looked at.
     function showStep(kind, name){
+      resetRun();
       return Promise.all([ensureTree(), ensurePopular()]).then(function(){
         flow = kind;
         steps = stepsFor(kind);

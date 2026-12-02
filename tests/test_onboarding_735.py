@@ -81,7 +81,7 @@ def _sarah():
     c = TestClient(appmod.app)
     assert join(c).status_code == 200
     assert c.post("/api/me", json={"name": "Sarah", "handle": f"sarah{secrets.token_hex(3)}"}).status_code == 200
-    assert c.post("/api/preferences", json={"topics": ["Wine country", "Padres"]}).status_code == 200
+    assert c.post("/api/preferences", json={"topics": ["soccer", "stocks", "My ex's band"]}).status_code == 200
     return c
 
 
@@ -91,7 +91,9 @@ def test_an_invite_opens_on_the_inviter_and_her_topics():
     assert mine["link"].endswith("/app?invite=" + mine["code"])
     door = TestClient(appmod.app).get("/api/invite/" + mine["code"]).json()
     assert door["name"] == "Sarah"
-    assert "Padres" in door["topics"] and "Wine country" in door["topics"]
+    assert "Soccer" in door["topics"] and "Stocks & Economy" in door["topics"]
+    # Something typed is never shown to whoever holds the link.
+    assert "My ex's band" not in door["topics"]
     assert "user_id" not in door
 
 
@@ -101,16 +103,6 @@ def test_while_the_waitlist_runs_an_invite_is_the_referral_link(monkeypatch):
     monkeypatch.setattr(appmod, "settings", dataclasses.replace(appmod.settings, waitlist=True))
     mine = sarah.get("/api/invite").json()
     assert "/waitlist?" in mine["link"] and mine["link"].endswith("=" + mine["code"])
-
-
-def test_a_hidden_interest_stays_off_the_door():
-    sarah = _sarah()
-    sarah.post("/api/preferences", json={"interests": ["sports", "tech"],
-                                         "hidden_interests": ["sports"]})
-    code = sarah.get("/api/invite").json()["code"]
-    door = TestClient(appmod.app).get("/api/invite/" + code).json()
-    shown = " ".join(door["topics"]).lower()
-    assert "sport" not in shown, door["topics"]
 
 
 def test_private_mode_keeps_her_topics_off_the_door():
@@ -137,23 +129,25 @@ def test_signing_up_by_an_invite_makes_you_friends():
 
 
 def test_popular_is_only_what_three_accounts_follow():
-    for topic, n in (("Padres", 3), ("Golf", 2)):
+    for topic, n in (("soccer", 3), ("politics", 2), ("Our street's club", 3)):
         for _ in range(n):
             c = TestClient(appmod.app)
             join(c)
             c.post("/api/preferences", json={"topics": [topic]})
     appmod._POPULAR_MEMO.update(at=0.0)
     popular = TestClient(appmod.app).get("/api/follow/popular").json()["topics"]
-    assert "Padres" in popular and "Golf" not in popular
+    # By its name, never its id; under three, or typed, is not drawn.
+    assert "Soccer" in popular and "soccer" not in popular
+    assert "Politics" not in popular and "Our street's club" not in popular
 
 
 def test_popular_leaves_private_mode_out():
     for _ in range(3):
         c = TestClient(appmod.app)
         join(c)
-        c.post("/api/preferences", json={"topics": ["Quiet club"], "private_mode": True})
+        c.post("/api/preferences", json={"topics": ["technology"], "private_mode": True})
     appmod._POPULAR_MEMO.update(at=0.0)
-    assert "Quiet club" not in TestClient(appmod.app).get("/api/follow/popular").json()["topics"]
+    assert "Technology" not in TestClient(appmod.app).get("/api/follow/popular").json()["topics"]
 
 
 # --- the app ------------------------------------------------------------------

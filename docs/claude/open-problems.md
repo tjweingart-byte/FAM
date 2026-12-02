@@ -1106,7 +1106,7 @@ friends and get none.
    reward. A share rather than a number of seconds, because "the last thirty
    seconds" is most of a one-minute episode and nothing of a ten-minute one.
 <!-- rule:private-mode -->
-> **Current (PROBLEMS.md §735):** an invite link's door (`/api/invite/<code>`) shows the inviter's name, face and the topics their profile shows to whoever holds the link - an invite is their own act, to the person they sent it to - and **no topics while they are in private mode**.
+> **Current (PROBLEMS.md §735):** an invite link's door (`/api/invite/<code>`) shows the inviter's name, face and up to six of the subjects they follow to whoever holds the link - an invite is their own act, to the person they sent it to - **only subjects FAM offers (catalogue or follow tree), never anything typed, and none while they are in private mode**. "Popular on FAM" (`/api/follow/popular`) counts the same way: offered subjects only, three accounts or more, private mode left out.
 > **Current (PROBLEMS.md §697, the owner 11.26):** one public mix does not "stay": the mix made from a listener's followed topics ("My topics", `mixes.FROM_FOLLOWS`) is shown only to their followers while they are in private mode (`app._mix_shown_to`) - see `follow-topics`.
 **Private mode, and a profile for followers** *(PROBLEMS.md §638, the
 owner's direction)*. A switch at the **top of Settings** (`private_mode`

@@ -576,7 +576,7 @@ class PreferenceStore:
             self._local.conn = conn
         return conn
 
-    def topic_counts(self, least: int = 3, limit: int = 8) -> list:
+    def topic_counts(self, least: int = 3, limit: int = 8, name=None) -> list:
         """The topics most followed across listeners, as [(label, count)],
         each followed by at least `least` - so no one person's choice is
         ever shown as "popular" (§735, the first run's picker). Nobody in
@@ -592,7 +592,12 @@ class PreferenceStore:
         counts: dict = {}
         spellings: dict = {}
         for (text,) in rows:
-            for label in {t.strip() for t in (text or "").split("\n") if t.strip()}:
+            # `name` turns a stored topic into what is shown, or "" to leave
+            # it out (a catalogue id is its label; a typed topic is dropped).
+            labels = {t.strip() for t in (text or "").split("\n") if t.strip()}
+            if name is not None:
+                labels = {name(t) for t in labels} - {""}
+            for label in labels:
                 key = label.lower()
                 counts[key] = counts.get(key, 0) + 1
                 spellings.setdefault(key, {})

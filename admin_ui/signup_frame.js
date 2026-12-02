@@ -352,6 +352,8 @@
   }
   function resetFirstRun() {
     try { forgetLocalPrefs(); } catch (e) {}
+    // An invite step's code is not the next step's (§735).
+    try { sessionStorage.removeItem("fam.invite"); } catch (e) {}
     window.followPage = 1;
     window.introSelection = [];
     window.chosenTopics = [];

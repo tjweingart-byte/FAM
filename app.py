@@ -3407,9 +3407,23 @@ def _invite_after_signup(user_id: str, code: str) -> None:
         log.exception("invite bookkeeping failed for %r", user_id)
 
 
-#: How many of an inviter's topics the invite door shows (flow 06): the
-#: same few their own profile does.
+#: How many of an inviter's topics the invite door shows (flow 06).
 INVITE_TOPICS = 6
+
+
+def _known_subject(topic: str) -> str:
+    """A followed topic as FAM names it, if it is one FAM offers: a
+    catalogue id by its label, a follow-tree subject as it is; "" for
+    anything typed (§735). What the invite door and "Popular on FAM" may
+    show strangers - a typed topic can name a person or a private thing."""
+    item = topics_mod.CATALOGUE_BY_ID.get(str(topic or ""))
+    if item is not None:
+        return content_filter.scrub(item.label)
+    label = str(topic or "").strip()
+    if label and topics_mod.follow_node(label):
+        return content_filter.scrub(label)
+    by_label = {i.label.lower(): i.label for i in topics_mod.INTEREST_CATALOGUE}
+    return content_filter.scrub(by_label.get(label.lower(), ""))
 
 
 def _invite_link(request: Request, code: str) -> str:
@@ -3454,12 +3468,10 @@ async def invite_door(code: str, request: Request) -> dict:
     topics: list = []
     if not prefs.private_mode:
         seen: set = set()
-        # What their profile shows: the general topics they declared minus
-        # the ones they hid (`public_interests`, as `/api/person` reads it),
-        # then the subjects they follow.
-        for subject in topics_mod.chosen_subjects(
-                tuple(prefs.public_interests) + tuple(prefs.topics)):
-            label = content_filter.scrub(subject.label)
+        # Only subjects FAM offers (the catalogue, the follow tree): never
+        # anything they typed, which their own profile does not publish.
+        for raw in prefs.topics:
+            label = _known_subject(raw)
             if label and label.lower() not in seen:
                 seen.add(label.lower())
                 topics.append(label)
@@ -10786,9 +10798,11 @@ async def follow_popular(request: Request) -> dict:
     # answered from a memo for `POPULAR_MEMO_SECONDS`.
     now = time.time()
     if now - _POPULAR_MEMO["at"] > POPULAR_MEMO_SECONDS:
-        rows = await asyncio.to_thread(PREFS.topic_counts, POPULAR_TOPIC_FOLLOWERS, 8)
-        _POPULAR_MEMO.update(at=now, topics=[label for label, _n in rows
-                                             if content_filter.scrub(label) == label])
+        # Counted by what FAM calls each one (a catalogue id is its label),
+        # and only what FAM offers: never a typed topic (`_known_subject`).
+        rows = await asyncio.to_thread(PREFS.topic_counts, POPULAR_TOPIC_FOLLOWERS, 8,
+                                       _known_subject)
+        _POPULAR_MEMO.update(at=now, topics=[label for label, _n in rows])
     return {"topics": list(_POPULAR_MEMO["topics"])}
 
 

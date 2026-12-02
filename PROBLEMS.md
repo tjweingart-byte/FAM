@@ -44674,3 +44674,25 @@ every signed-out open: private mode is left out and the answer is kept ten
 minutes. And rule `interface-181` (sign-up rotates three samples) had no
 note saying the door dropped them; it has one now. The merge with Main also
 moved this section from §734 to §735 (Main's packet took §734).
+
+**Double-checked again before the PR (the owner, 12.2), by an independent
+read of the whole branch; nine more, all fixed.** Log In from the door came
+back to the door signed in (`openAuth` kept the door as a gate to return to;
+it is the front door now). The invite door and "Popular on FAM" could show
+a topic somebody typed - a person's name, a private thing - to strangers:
+both now show only subjects FAM offers (`_known_subject`: a catalogue id by
+its label, a follow-tree subject), and the popular list showed catalogue ids
+("movies-tv") rather than names. A signed-out shared-playlist link
+(`?mix=`) was covered by the door when the opening ended; a screen opened
+during the opening is now left in place. A member's run whose
+`/api/preferences` read failed would have saved an empty topic list over
+theirs; it now says nothing about topics unless it read them. Somebody let
+in off the waitlist who logged in at the account step with no password yet
+lost the run after setting one; it carries on now. Skip and the dock's
+second link took a double tap as two moves; `?invite=` stayed in the address
+(a later log-out reopened the invite); the admin walkthrough carried an
+invite and a run's picks from one step to the next; and a profile the form
+itself refused (no name, a short handle) held Continue for a second and a
+half. Checked in Chromium: Log In lands in the app, a playlist link stays on
+the playlist (it did not before the fix), one move per double tap, the
+address loses `?invite=`; both smoke runs pass.
