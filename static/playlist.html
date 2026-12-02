@@ -1,0 +1,391 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- A shared playlist's page (§737), for somebody the app is not open to:
+     a guest, somebody on the waitlist, a link previewer. Server-substituted
+     (sharing.playlist_head), as listen.html is: a crawler runs no JavaScript.
+     Opened directly it parses and describes nothing. -->
+<!--FAM_SHARE_HEAD-->
+<!-- The icon is the A in the wordmark, the double chevron (10.2 packet #2;
+     tools/make_icons.py renders the rest from icon.svg). -->
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..700&family=Geist:wght@400..700&family=Geist+Mono:wght@400..700&display=swap" rel="stylesheet">
+<style>
+  /* FAM's own palette, restated rather than imported. This page is served to
+     somebody who has never seen the app and may never load its stylesheet;
+     one file that renders on its own is the whole point of it. */
+  :root{
+    --ink:#18151F; --paper:#F4EFE4; --copper:#E0B563; --sage:#8FAE9A;
+    --muted:rgba(244,239,228,0.56); --line:rgba(244,239,228,0.14);
+    --coral:#E2694F;
+  }
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; padding:0; height:100%; }
+  body{
+    background:
+      radial-gradient(120% 70% at 18% 8%, rgba(224,181,99,0.14), transparent 60%),
+      linear-gradient(170deg, #2A2733 0%, #1E1B27 55%, #38334A 100%);
+    color:var(--paper); font-family:'Geist', system-ui, sans-serif;
+    -webkit-font-smoothing:antialiased; min-height:100%;
+  }
+  .stage{
+    max-width:520px; margin:0 auto; min-height:100vh; padding:28px 22px 40px;
+    display:flex; flex-direction:column;
+  }
+  /* The wordmark is the app's own drawn mark (F, the two chevrons, M), not
+     the letters in a monospace face - the same three paths as index.html's
+     .fam-logo, copied because this page loads no other stylesheet. */
+  .brand{
+    color:var(--copper); background:none; border:0; padding:0; cursor:pointer;
+    align-self:flex-start; display:flex; align-items:flex-end; gap:5px;
+    height:26px;
+  }
+  .brand .wm-glyph{ display:block; height:100%; }
+  .brand .wm-glyph svg{ display:block; width:100%; height:100%; overflow:visible; }
+  .brand .wm-glyph.f{ aspect-ratio:12.9 / 16.9; }
+  .brand .wm-glyph.a{ aspect-ratio:16.9 / 16.9; }
+  .brand .wm-glyph.m{ aspect-ratio:14.9 / 16.9; }
+  .eyebrow{
+    font-family:'Geist Mono', monospace; font-size:10.5px;
+    letter-spacing:0.16em; text-transform:uppercase; color:var(--sage);
+    margin:34px 0 10px;
+  }
+  h1{
+    font-family:'Bricolage Grotesque', sans-serif; font-weight:600; font-size:31px;
+    line-height:1.18; margin:0 0 12px; color:var(--paper);
+  }
+  .ask{
+    font-size:14.5px; line-height:1.5; color:var(--muted); margin:0 0 4px;
+  }
+  .meta{
+    font-family:'Geist Mono', monospace; font-size:11px;
+    letter-spacing:0.08em; color:var(--copper); margin:14px 0 0;
+  }
+
+  .by{ font-size:14.5px; line-height:1.5; color:var(--muted); margin:0; }
+
+  .now{ margin:28px 0 0; padding:16px; border:1px solid var(--line); border-radius:16px; }
+  .now-label{
+    font-family:'Geist Mono', monospace; font-size:10.5px; letter-spacing:0.14em;
+    text-transform:uppercase; color:var(--sage); margin:0 0 6px;
+  }
+  .now-title{ font-family:'Bricolage Grotesque', sans-serif; font-size:18px; font-weight:600;
+    line-height:1.25; margin:0 0 14px; }
+  .transport{ display:flex; align-items:center; gap:14px; }
+  .play{
+    width:56px; height:56px; flex:0 0 56px; border-radius:50%;
+    border:0; background:var(--copper); color:var(--ink); cursor:pointer;
+    font-size:20px; line-height:1; display:flex; align-items:center;
+    justify-content:center; transition:transform 0.12s ease;
+  }
+  .play:active{ transform:scale(0.95); }
+  .skip{
+    background:none; border:1px solid var(--line); color:var(--paper);
+    border-radius:20px; padding:9px 13px; cursor:pointer;
+    font-family:'Geist Mono', monospace; font-size:11px;
+  }
+  .skip[disabled]{ opacity:0.35; cursor:default; }
+  .bar{
+    margin:18px 0 8px; height:22px; display:flex; align-items:center;
+    cursor:pointer; touch-action:none;
+  }
+  .track{ position:relative; height:4px; width:100%; border-radius:3px;
+    background:rgba(244,239,228,0.16); }
+  .fill{ position:absolute; left:0; top:0; bottom:0; width:0; border-radius:3px;
+    background:var(--copper); }
+  .knob{ position:absolute; top:50%; width:13px; height:13px; margin:-6.5px 0 0 -6.5px;
+    border-radius:50%; background:var(--paper); left:0; }
+  .times{ display:flex; justify-content:space-between;
+    font-family:'Geist Mono', monospace; font-size:11px; color:var(--muted); }
+
+  .list{ list-style:none; margin:26px 0 0; padding:0; }
+  .row{
+    display:flex; align-items:center; gap:14px; padding:13px 0;
+    border-bottom:1px solid var(--line);
+  }
+  .row-body{ flex:1; min-width:0; }
+  .row-title{ font-size:15px; font-weight:600; line-height:1.3; }
+  .row-topic{ font-family:'Geist Mono', monospace; font-size:10.5px; letter-spacing:0.08em;
+    text-transform:uppercase; color:var(--muted); margin-top:4px; }
+  .row-play{
+    width:40px; height:40px; flex:0 0 40px; border-radius:50%; cursor:pointer;
+    border:1px solid var(--copper); background:none; color:var(--copper);
+    font-size:13px; display:flex; align-items:center; justify-content:center;
+  }
+  .row-play.on{ background:var(--copper); color:var(--ink); }
+  .row-off{ font-family:'Geist Mono', monospace; font-size:10px; letter-spacing:0.08em;
+    text-transform:uppercase; color:var(--muted); flex:0 0 auto; }
+  .row.locked .row-play{ border-color:var(--line); color:var(--muted); }
+
+  .status{ min-height:20px; margin:16px 0 0; font-size:13px; line-height:1.45; color:var(--sage); }
+  .status.bad{ color:var(--coral); }
+
+  .doors{ margin-top:auto; padding-top:36px; }
+  .join-lede{ font-family:'Bricolage Grotesque', sans-serif; font-size:19px; font-weight:500;
+    color:var(--paper); margin:0 0 12px; }
+  .door{
+    display:block; width:100%; text-align:center; cursor:pointer; box-sizing:border-box;
+    text-decoration:none; font-family:'Geist', sans-serif; font-size:15px; font-weight:600;
+    padding:15px 18px; border-radius:14px; border:0; margin:0 0 10px;
+    background:var(--copper); color:var(--ink);
+  }
+  .doors.lit .door{ box-shadow:0 0 0 3px rgba(224,181,99,0.35); }
+  .footnote{ margin:14px 0 0; font-size:12px; line-height:1.5; color:var(--muted); }
+  :focus-visible{ outline:2px solid var(--copper); outline-offset:2px; }
+</style>
+</head>
+<body>
+  <main class="stage">
+    <!-- Every control here but play is a door: `data-door`. -->
+    <button class="brand" data-door="wordmark" type="button" aria-label="FAM"><span class="wm-glyph f" aria-hidden="true"><svg viewBox="4.55 4.55 12.9 16.9" fill="none" stroke="currentColor" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 20V9.2A3.2 3.2 0 0 1 9.2 6H16"/><path d="M6 13h8"/></svg></span><span class="wm-glyph a" aria-hidden="true"><svg viewBox="3.55 4.55 16.9 16.9" fill="none" stroke="currentColor" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l7-7 7 7"/><path d="M5 20l7-7 7 7"/></svg></span><span class="wm-glyph m" aria-hidden="true"><svg viewBox="4.55 4.55 14.9 16.9" fill="none" stroke="currentColor" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 20V6l6 9 6-9v14"/></svg></span></button>
+
+    <p class="eyebrow" id="eyebrow">A daily playlist</p>
+    <h1 id="title">A FAM playlist</h1>
+    <p class="by" id="by"></p>
+    <p class="meta" id="meta"></p>
+
+    <section class="now" id="now" hidden aria-live="polite">
+      <p class="now-label">Now playing</p>
+      <p class="now-title" id="nowTitle"></p>
+      <div class="transport">
+        <button class="play" id="play" type="button" aria-label="Pause">&#10073;&#10073;</button>
+        <button class="skip" id="back" type="button" disabled>&#8630; 15</button>
+        <button class="skip" id="fwd" type="button" disabled>15 &#8631;</button>
+      </div>
+      <div class="bar" id="bar" role="slider" aria-label="Position" tabindex="0">
+        <div class="track"><div class="fill" id="fill"></div><div class="knob" id="knob"></div></div>
+      </div>
+      <div class="times"><span id="pos">0:00</span><span id="len">--:--</span></div>
+    </section>
+
+    <ol class="list" id="list"></ol>
+    <p class="status" id="status"></p>
+
+    <section class="doors" id="doors">
+      <p class="join-lede" id="joinLede">Hear more on FAM</p>
+      <a class="door" data-door="join" href="/waitlist" id="join">Hear more on FAM &rarr;</a>
+      <p class="footnote" id="foot"></p>
+    </section>
+  </main>
+
+<!--FAM_SHARE_DATA-->
+<script>
+  // The share page names itself too (§172, §208): every /api/ call it makes -
+  // fam-audio.js's stream included - carries `X-FAM-Client`, so /api/health
+  // counts it and a retired page could be told so. No `X-FAM-TZ`: the
+  // edition is the day the link names, in nobody's clock.
+  (function () {
+    var raw = window.fetch;
+    if (!raw) return;
+    window.fetch = function (input, init) {
+      try {
+        var url = typeof input === "string" ? input : (input && input.url) || "";
+        if (/^\/api\//.test(url) || url.indexOf(location.origin + "/api/") === 0) {
+          init = init || {};
+          var headers = new Headers(init.headers || {});
+          if (!headers.has("X-FAM-Client")) headers.set("X-FAM-Client", "web/share");
+          init.headers = headers;
+        }
+      } catch (e) {}
+      return raw.call(this, input, init);
+    };
+  })();
+</script>
+<script src="/fam-audio.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  // The server put this here (sharing.playlist_payload).
+  var pl = window.FAM_PLAYLIST || null;
+  var $ = function (id) { return document.getElementById(id); };
+  var statusEl = $("status");
+
+  function say(text, bad) {
+    statusEl.textContent = text || "";
+    statusEl.className = bad ? "status bad" : "status";
+  }
+  function clock(seconds) {
+    if (!isFinite(seconds) || seconds < 0) seconds = 0;
+    var m = Math.floor(seconds / 60), s = Math.floor(seconds % 60);
+    return m + ":" + (s < 10 ? "0" : "") + s;
+  }
+
+  var join = (pl && pl.join) || "/waitlist";
+  $("join").setAttribute("href", join);
+  // One delegated handler: a control added later is a door by default.
+  document.addEventListener("click", function (event) {
+    var el = event.target.closest ? event.target.closest("[data-door]") : null;
+    if (!el) return;
+    event.preventDefault();
+    window.location.href = join;
+  });
+
+  if (!pl || !pl.id) {
+    $("eyebrow").textContent = "Nothing to play";
+    $("title").textContent = "This playlist is private or no longer exists";
+    $("foot").textContent = "FAM turns what you care about into short audio stories.";
+    return;
+  }
+
+  // --- what it is ---------------------------------------------------------
+  $("title").textContent = pl.name;
+  var o = pl.owner || {};
+  var who = o.name ? o.name + (o.handle ? " · @" + o.handle : "") : (o.handle ? "@" + o.handle : "");
+  $("by").textContent = who ? "by " + who : "";
+  $("meta").textContent = pl.count + (pl.count === 1 ? " episode" : " episodes")
+    + (pl.day_label ? " · " + pl.day_label + " edition" : "");
+  $("foot").textContent = "Without an account you can hear one episode. On FAM, " + pl.name
+    + " is new every morning.";
+
+  // --- one episode --------------------------------------------------------
+  // The owner (12.2): no account plays one episode that is already kept,
+  // then "hear more on FAM". Remembered on this device for this edition, so
+  // a reload is not a second episode; the server lets through only kept
+  // episodes of this edition whatever this says.
+  var memo = "fam_playlist_" + pl.id + "_" + pl.day;
+  var heard = -1;
+  try { var was = localStorage.getItem(memo); if (was !== null) heard = parseInt(was, 10); } catch (e) {}
+  if (!(heard >= 0 && heard < pl.episodes.length && pl.episodes[heard].kept)) heard = -1;
+  var current = -1, playing = false, started = false, ended = false;
+
+  function drawList() {
+    var list = $("list");
+    list.innerHTML = "";
+    pl.episodes.forEach(function (ep, i) {
+      var li = document.createElement("li");
+      var locked = ep.kept && heard >= 0 && heard !== i;
+      li.className = "row" + (locked ? " locked" : "");
+      var body = document.createElement("div");
+      body.className = "row-body";
+      var t = document.createElement("div");
+      t.className = "row-title";
+      t.textContent = ep.title || ep.topic;
+      var sub = document.createElement("div");
+      sub.className = "row-topic";
+      sub.textContent = ep.title ? ep.topic : "Not written yet";
+      body.appendChild(t); body.appendChild(sub);
+      li.appendChild(body);
+      if (ep.kept) {
+        var b = document.createElement("button");
+        b.type = "button";
+        b.className = "row-play" + (i === current && playing ? " on" : "");
+        b.innerHTML = i === current && playing ? "&#10073;&#10073;" : "&#9654;";
+        b.setAttribute("aria-label", (i === current && playing ? "Pause " : "Play ") + (ep.title || ep.topic));
+        b.addEventListener("click", function () { tapped(i); });
+        li.appendChild(b);
+      } else {
+        var off = document.createElement("span");
+        off.className = "row-off";
+        off.textContent = "On FAM";
+        li.appendChild(off);
+      }
+      list.appendChild(li);
+    });
+  }
+
+  function lightDoors() {
+    $("doors").classList.add("lit");
+    $("joinLede").textContent = "Want the rest of " + pl.name + "?";
+  }
+
+  function tapped(i) {
+    if (heard >= 0 && heard !== i) {
+      say("You've heard your episode. Hear the rest of " + pl.name + " on FAM.");
+      lightDoors();
+      $("join").focus();
+      return;
+    }
+    if (i === current && started && !ended) {
+      if (playing) { window.FamAudio.pause(); playing = false; }
+      else { window.FamAudio.resume(); playing = true; }
+      setIcon(); drawList();
+      return;
+    }
+    start(i);
+  }
+
+  function start(i) {
+    var ep = pl.episodes[i];
+    current = i; heard = i; started = true; ended = false;
+    try { localStorage.setItem(memo, String(i)); } catch (e) {}
+    $("now").hidden = false;
+    $("nowTitle").textContent = ep.title || ep.topic;
+    say("Starting the episode…");
+    window.FamAudio.play(ep.query, pl.minutes, {
+      onFirstAudio: function () { say(""); },
+      onEnd: function () {
+        playing = false; ended = true; setIcon(); drawList(); draw();
+        say("That's the episode.");
+        lightDoors();
+      },
+      onError: function (err) {
+        // Gone since the page was drawn: the visitor has not had their
+        // episode, so another kept one may still be played.
+        playing = false; started = false; current = -1; heard = -1;
+        try { localStorage.removeItem(memo); } catch (e) {}
+        setIcon(); drawList();
+        say(err && (err.status === 409 || err.status === 403)
+            ? "That episode isn't kept any more. Try another, or hear it on FAM."
+            : (err && err.message) || "That episode could not be played just now.", true);
+      }
+    }, "", null, { cachedOnly: true, playlist: pl.id, day: pl.day });
+    playing = true; setIcon(); drawList();
+  }
+
+  // --- the transport (both gestures stay: [transport]) -------------------
+  var playBtn = $("play"), fill = $("fill"), knob = $("knob"), bar = $("bar"), dragging = false;
+  function setIcon() {
+    playBtn.innerHTML = playing ? "&#10073;&#10073;" : "&#9654;";
+    playBtn.setAttribute("aria-label", playing ? "Pause" : "Play");
+  }
+  function total() {
+    var planned = pl.minutes * 60, have = window.FamAudio.duration();
+    return window.FamAudio.isComplete() ? have : Math.max(have, planned);
+  }
+  function draw() {
+    if (!started && !ended) return;
+    var at = window.FamAudio.position(), all = total();
+    var pct = all > 0 ? Math.max(0, Math.min(1, at / all)) : 0;
+    fill.style.width = (pct * 100) + "%";
+    knob.style.left = (pct * 100) + "%";
+    $("pos").textContent = clock(at);
+    $("len").textContent = clock(all);
+    $("back").disabled = $("fwd").disabled = !started || window.FamAudio.seekLimit() <= 0;
+  }
+  playBtn.addEventListener("click", function () { if (current >= 0) tapped(current); });
+  $("back").addEventListener("click", function () { window.FamAudio.skip(-15); draw(); });
+  $("fwd").addEventListener("click", function () { window.FamAudio.skip(15); draw(); });
+  function seekFromEvent(event) {
+    if (!started) return;
+    var box = bar.getBoundingClientRect();
+    var x = (event.touches ? event.touches[0].clientX : event.clientX) - box.left;
+    var pct = box.width > 0 ? Math.max(0, Math.min(1, x / box.width)) : 0;
+    window.FamAudio.seek(pct * total());
+    draw();
+  }
+  bar.addEventListener("mousedown", function (e) { dragging = true; seekFromEvent(e); });
+  document.addEventListener("mousemove", function (e) { if (dragging) seekFromEvent(e); });
+  document.addEventListener("mouseup", function () { dragging = false; });
+  bar.addEventListener("touchstart", function (e) { seekFromEvent(e); }, { passive: true });
+  bar.addEventListener("touchmove", function (e) { seekFromEvent(e); }, { passive: true });
+
+  if (!pl.episodes.some(function (ep) { return ep.kept; })) {
+    say("None of this edition can be played here any more. " + pl.name + " is on FAM, new every morning.");
+  } else if (heard >= 0) {
+    say("You've heard your episode. Hear the rest of " + pl.name + " on FAM.");
+    lightDoors();
+  }
+  drawList();
+  setInterval(draw, 200);
+})();
+</script>
+</body>
+</html>

@@ -44775,3 +44775,86 @@ be tapped - the row toggles by a tap and the time is its own control.
 
 **Not verified here:** nothing has run on a phone; the Swift was compiled
 only by the iOS build on CI.
+
+
+## 737. A shared playlist's link: live for an account, one kept episode for anyone else (2026-12-02)
+
+**Asked.** The owner, with a screenshot of a playlist: "Brainstorm what
+sharing the link to a playlist would look like. What does the interface
+look like?" A drawn brainstorm (four screens and four open questions) came
+back, and the owner answered: "1. someone with no account cannot play a
+full playlist. They can play one episode that has already been cached,
+then it should direct them to 'hear more on FAM'. 2. Keep it live, only if
+the person listening has a FAM account 3. make it public first 4. Use a
+badge in messages only", then "Build all three in that order" - the
+brainstorm's build order: the link's preview, the page for somebody
+without an account, and in the app who shared it and Share | Invite to
+edit.
+
+**What was there.** Sharing a public playlist worked (§153's share sheet,
+`/m/<id>`, a story card), but `/m/<id>` was a bare redirect into the app:
+a pasted link previewed as FAM's generic card, and a guest or a waitlisted
+account hit the gate (`/m/` was in `WAITLIST_CLOSED_PAGE_PREFIXES`).
+
+**Built** (`rule:playlist-link`):
+
+1. *The preview.* `/m/<id>` renders its head on the server
+   (`sharing.playlist_head`) and names `/api/mixes/<id>/preview.jpg` or,
+   for Facebook's crawler, `wide.jpg`: the owner's cover, else up to four
+   of that day's episodes' own pictures (`_preview_picture`, which refuses
+   a borrowed one, §621) as a grid (`link_preview.mosaic`), else the title
+   cover. `link_preview.draw` and `wide` take a `label`, so a playlist says
+   DAILY PLAYLIST where an episode says its length.
+2. *The page.* Somebody the app is open to (`_app_open_to`) is sent to
+   `/app?mix=<id>` as before - live. Everyone else gets
+   `static/playlist.html`: the edition of the day the link names (`?d=`,
+   now stamped by the share endpoint; `_mix_link_day` reads a future day
+   or one past `CACHE_LIFE_SECONDS` as today), rows by their episodes'
+   titles (`_mix_edition`), a play button only on a row whose audio is
+   kept. One episode plays, remembered per device and edition; then every
+   other row and the door say "Hear more on FAM". `/m/` left
+   `WAITLIST_CLOSED_PAGE_PREFIXES`, and `_shared_mix_request` lets through
+   the two pictures and exactly that audio: `cached_only`, the DailyFAM
+   length, no voice, nothing attached, a kept episode of that public
+   playlist on that day. `fam-audio.js` sends `playlist` and `day` for it.
+   Today's edition is dated by `daily_edition.prompt_for`, so a watched
+   event plays under its own words; an older day is rebuilt with
+   `mixes.prompt_for(item, day)`, which misses an event that replaced that
+   day's words (such a row shows as not written).
+3. *In the app.* A playlist a link opened says "<owner> shared this
+   playlist" (`openPublicMix(m, true)` sets the flag before drawing; it was
+   set after). A playlist's share sheet shows the playlist and **Share |
+   Invite to edit**; Invite closes the sheet and runs the existing
+   collaborator invite. The brainstorm's "Sam and 2 friends have this
+   playlist" was left out: a copy starts private (§153), so naming who
+   added it would publish a private playlist.
+4. *The badge.* `/api/mixes/<id>/add` leaves the owner one system line,
+   "added your playlist “Gym”", in their one-to-one conversation
+   (`_tell_owner_added`, `messages.sent_once`): only between friends,
+   because a one-to-one conversation is only between friends (a stranger's
+   add would open a conversation the owner could not answer); never from
+   private mode; once per person and playlist. It counts on the badge;
+   `/api/notifications` drops a one-to-one system line, so no banner, and
+   nothing calls the push. The web draws it centred, as a group's line;
+   the thread now carries `from` on such a line so iOS's existing
+   `systemText` names who did it.
+
+**CLAUDE.md.** It was 5 bytes under its 40,000-byte budget. The new line
+and the waitlist line's exception were paid for by dropping ten `§`
+pointers from summary lines (each rule's full text keeps them) and ", post
+photo, clip" from the share-link line, which its cited `[post-photo]` and
+`[post-clip]` already say.
+
+**Tests.** `tests/test_playlist_link_737.py` (18). Two tests that pinned the
+old behaviour now pin the new one on purpose: `test_public_mixes.py`'s link
+(now with `?d=`) and "opens the app" (now for an account),
+`test_waitlist.py`'s waitlisted `/m/` (now the page, not a redirect).
+
+**Not verified here:** no audio was played - there is no voice in this
+container, so the guest's one episode was exercised only as far as the gate
+and the page's script; the preview pictures were drawn by the tests but
+not looked at by the owner; iOS was not built (no Swift changed: an
+installed app opens `/m/` links itself, and its inbox preview of the new
+line reads "added your playlist “Gym”" without the name). Friends-only
+means a stranger's add says nothing - the one thing left to decide.
+

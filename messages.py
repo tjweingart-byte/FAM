@@ -308,6 +308,20 @@ class MessageStore:
         return Message(cur.lastrowid, thread, sender, recipient, kind, text,
                        query, max(0, as_minutes(minutes)), title, now, episode)
 
+    def sent_once(self, sender: str, recipient: str, text: str) -> bool:
+        """Whether `sender` has already left `recipient` this system line in
+        their one-to-one thread (§737's "added your playlist"), so taking a
+        playlist out and adding it again does not say so twice."""
+        try:
+            row = self._conn().execute(
+                "SELECT 1 FROM messages WHERE thread = ? AND sender = ?"
+                " AND kind = 'system' AND text = ? LIMIT 1",
+                (thread_id(sender, recipient), sender, clean_text(text))).fetchone()
+        except Exception:
+            log.exception("could not read whether a notice was sent")
+            return True
+        return bool(row)
+
     # --- reading ----------------------------------------------------------
 
     def thread(self, user_id: str, other_id: str, limit: int = 200,
