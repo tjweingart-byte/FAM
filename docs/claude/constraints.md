@@ -642,6 +642,7 @@
   story: it must name something the listener follows.
 
 <!-- rule:live-facts -->
+> **Current (PROBLEMS.md §734, the owner 12.1.26: "I want the stocks to display on dailyFAM and myFAM at all times"):** a followed company's card keeps its last swept price past `usable_sweep`'s window, up to four days from its own trade time, said only as a close with its day ("Fri close", `live_sources.shown_quote`) - never as a live price, and never as evidence for an episode, which `usable_sweep` still decides.
 > **Current (PROBLEMS.md §418):** Finnhub is removed; markets are Tiingo's. Tiingo has no market-status endpoint, so the session is computed (`tiingo.session`: closed outside 9:30-16:00 Eastern on a weekday, open only with a minutes-old IEX sale, else unknown); read §267's "Finnhub's own status *closed*" as that computed *closed*.
 > **Current (PROBLEMS.md §280):** API-Sports is removed; BALLDONTLIE supplies every league's game, both teams' records and places from the league's own standings, and their last and next games from their own schedules (`balldontlie_scores`, §277). Read the §178 note below with BALLDONTLIE in API-Sports' place.
 > **Current (PROBLEMS.md §267):** with Finnhub's own status *closed*, a closing price stays fresh until the next open (`market_closed`, `CLOSED_MARKET_MAX_AGE_SECONDS` = 96h) and is said as the last close; and the story sweep's watchlist quotes (`live_sources.QUOTES`) are reused on a tap when the session is unchanged and the quote passes the same check.

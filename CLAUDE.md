@@ -232,8 +232,8 @@ ends in an ID; `grep -n 'rule:ID' docs/claude/*.md` jumps to the full text.
   no = nothing; events lead Made for you, play in mixes; quiet says so
   while alive. [watcher]
 - **Made for you stays in chosen topics** (§713): the subject one step up
-  (`chosen_kin`) before generic; cards say related/filler; "More X"
-  rows on request; 3 plays ask "Follow X?", never rank. [mfy-topics]
+  (`chosen_kin`) before generic; cards say related/filler; no new
+  rails, ever (§734); 3 plays ask "Follow X?", never rank. [mfy-topics]
 - **Taste is a subject tree**: the most specific subject takes the
   whole signal, each heading above `ANCESTOR_SHARE` per level; major-league
   teams seeded under their leagues, never one whose name is also an everyday

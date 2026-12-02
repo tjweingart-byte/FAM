@@ -86,10 +86,9 @@ struct EmptyNote: View {
     }
 }
 
-/// A card with no picture (`seedThumbSVG`): a faint squiggle and one line
-/// drawing by the tile's `icon` - sports, golf, business, tech, rocket,
-/// camera, music, leaf (the default) or food - in the web's 160 x 120 box,
-/// fitted and centred the way the web's `xMidYMid meet` does.
+/// A card with no picture yet (`seedThumbSVG`): FAM's double chevron
+/// (12.1.26 packet), in the web's 160 x 120 box, fitted and centred the
+/// way the web's `xMidYMid meet` does.
 struct SeedThumb: View {
     let icon: String
 
@@ -102,14 +101,12 @@ struct SeedThumb: View {
             let dy = (size.height - 120 * scale) / 2
             context.translateBy(x: dx, y: dy)
             context.scaleBy(x: scale, y: scale)
-            context.stroke(Self.squiggle, with: .color(Self.ink.opacity(0.22)), lineWidth: 1.5)
-            for part in Self.parts(icon) {
-                if part.fill {
-                    context.fill(part.path, with: .color(Self.ink))
-                } else {
-                    context.stroke(part.path, with: .color(Self.ink), lineWidth: part.width)
-                }
-            }
+            // FAM's double chevron, whatever the facet (12.1.26 packet:
+            // "Whenever the thumbnail hasn't loaded in yet make the double
+            // Chevron be displayed"; `seedThumbSVG`). `parts` is kept for
+            // reference, no longer drawn.
+            context.stroke(Self.chevrons, with: .color(Self.ink),
+                           style: StrokeStyle(lineWidth: 8, lineCap: .round, lineJoin: .round))
         }
         .background(FAMColor.thumb)
         .accessibilityHidden(true)
@@ -120,6 +117,15 @@ struct SeedThumb: View {
         let width: CGFloat
         let fill: Bool
     }
+
+    /// `M60 62 L80 42 L100 62` and `M60 84 L80 64 L100 84`.
+    static let chevrons: Path = {
+        var p = Path()
+        p.addLines([CGPoint(x: 60, y: 62), CGPoint(x: 80, y: 42), CGPoint(x: 100, y: 62)])
+        p.move(to: CGPoint(x: 60, y: 84))
+        p.addLines([CGPoint(x: 60, y: 84), CGPoint(x: 80, y: 64), CGPoint(x: 100, y: 84)])
+        return p
+    }()
 
     /// `M-10 90 Q35 25 75 65 T170 35`.
     static let squiggle: Path = {

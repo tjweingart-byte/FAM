@@ -3715,16 +3715,24 @@
     text-transform:uppercase; color:var(--text-muted); margin:0 2px 8px; }
   .team-rail{ display:flex; gap:9px; overflow-x:auto; scrollbar-width:none; padding-bottom:2px; }
   .team-rail::-webkit-scrollbar{ display:none; }
-  .team-game{ flex:0 0 auto; width:188px; min-height:86px; padding:10px 12px; border-radius:14px;
+  /* A little thinner (12.1.26 packet: "I want these tiles to be a little
+     thinner vertically"): 86 -> 68 tall, the rows closer. */
+  .team-game{ flex:0 0 auto; width:188px; min-height:68px; padding:8px 12px; border-radius:14px;
     background:var(--surface); border:1px solid var(--border); color:var(--text); cursor:pointer;
     text-align:left; font-family:'Geist', sans-serif; display:flex; flex-direction:column;
-    gap:6px; }
+    gap:4px; }
   .team-game:active{ background:rgba(var(--fg-rgb),0.06); }
   .team-game > b{ font-size:12.5px; font-weight:600; line-height:1.25; }
   .team-game > span{ font-family:'Geist Mono', monospace; font-size:10.5px; color:var(--copper); }
   .sc-top{ display:flex; align-items:center; justify-content:space-between; gap:6px; min-height:18px;
     font-family:'Geist Mono', monospace; font-size:10px; color:var(--text-muted); }
   .sc-top i{ font-style:normal; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; min-width:0; }
+  /* Held down for "Listen as a private search" (12.1.26): no text
+     selection or the phone's own callout under the finger. */
+  [data-hold-ep]{ -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; }
+  /* The league, always the card's top right (12.1.26 packet). */
+  .sc-right{ flex:0 0 auto; display:flex; align-items:center; gap:6px; }
+  .sc-lg{ flex:0 0 auto; letter-spacing:0.08em; text-transform:uppercase; color:var(--text-muted); }
   .sc-live{ flex:0 0 auto; font-family:'Geist', sans-serif; font-size:10px; font-weight:700;
     color:#fff; background:#b3261e; border-radius:6px; padding:2px 7px; }
   .sc-side{ display:flex; align-items:center; gap:8px; font-size:12.5px; line-height:1.2; }
@@ -3756,10 +3764,10 @@
   .lr-card > .lr-still{ cursor:default; }
   .lr-card > .lr-still:active{ background:none; }
   .lr-foot{ display:flex; align-items:center; justify-content:space-between; gap:6px;
-    min-height:40px; margin:0 12px; padding:6px 0 8px; border-top:1px solid var(--border); }
+    min-height:32px; margin:0 12px; padding:4px 0 5px; border-top:1px solid var(--border); }
   .lr-why{ font-family:'Geist Mono', monospace; font-size:9.5px; letter-spacing:0.1em;
     text-transform:uppercase; color:var(--text-muted); white-space:nowrap; }
-  .lr-plus{ flex:0 0 auto; width:28px; height:28px; border-radius:50%; display:grid; place-items:center;
+  .lr-plus{ flex:0 0 auto; width:26px; height:26px; border-radius:50%; display:grid; place-items:center;
     border:1.5px solid var(--copper); color:var(--copper); background:none; padding:0; cursor:pointer; }
   .lr-plus.on{ background:var(--copper); color:var(--sig-ink); }
   .lr-plus:active{ transform:scale(.92); }
@@ -14403,6 +14411,9 @@
   }
 
   var MENU_ICONS = {
+    // A padlock: Private search's own mark (12.1.26, a friend's episode
+    // held down).
+    private: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
     share: '<path d="M4 12v7a2 2 0 002 2h12a2 2 0 002-2v-7M16 6l-4-4-4 4M12 2v13"/>',
     vibe: '<path d="M4 10.4A4.4 4.4 0 0 1 8.4 6H18"/><path d="m15 3 3 3-3 3"/><path d="M20 13.6A4.4 4.4 0 0 1 15.6 18H6"/><path d="m9 21-3-3 3-3"/>',
     save: '<path d="M6 4h12a1 1 0 011 1v15l-7-4-7 4V5a1 1 0 011-1z"/>',
@@ -20570,20 +20581,15 @@
     el.remove();
   }
 
+  // **A picture not yet here is FAM's double chevron** (12.1.26 packet:
+  // "Change the loading thumbnail to look like the double Chevron. Whenever
+  // the thumbnail hasn't loaded in yet make the double Chevron be
+  // displayed"). It was a line drawing per facet (a ball for sports, bars
+  // for business). `type` is kept for callers; every facet draws the mark.
   function seedThumbSVG(type){
-    var squiggle = '<path d="M-10 90 Q35 25 75 65 T170 35" fill="none" stroke="#2A2530" stroke-width="1.5" opacity="0.22"/>';
-    var icons = {
-      sports: '<circle cx="80" cy="60" r="26" fill="none" stroke="#2A2530" stroke-width="2.2"/><path d="M58 60h44M80 34v52M64 42l32 36M96 42L64 78" stroke="#2A2530" stroke-width="1.4" fill="none"/>',
-      golf: '<line x1="80" y1="28" x2="80" y2="92" stroke="#2A2530" stroke-width="2.2"/><path d="M80 28 L108 39 L80 50 Z" fill="#2A2530"/><ellipse cx="80" cy="92" rx="24" ry="6" fill="none" stroke="#2A2530" stroke-width="1.6"/>',
-      business: '<rect x="44" y="55" width="14" height="37" fill="none" stroke="#2A2530" stroke-width="2"/><rect x="64" y="40" width="14" height="52" fill="none" stroke="#2A2530" stroke-width="2"/><rect x="84" y="24" width="14" height="68" fill="none" stroke="#2A2530" stroke-width="2"/><rect x="104" y="47" width="14" height="45" fill="none" stroke="#2A2530" stroke-width="2"/>',
-      tech: '<rect x="52" y="34" width="56" height="48" rx="14" fill="none" stroke="#2A2530" stroke-width="2.2"/><circle cx="70" cy="58" r="4" fill="#2A2530"/><circle cx="90" cy="58" r="4" fill="#2A2530"/><line x1="80" y1="34" x2="80" y2="20" stroke="#2A2530" stroke-width="2"/><circle cx="80" cy="17" r="3" fill="none" stroke="#2A2530" stroke-width="2"/>',
-      rocket: '<path d="M80 20 L98 62 L98 84 L62 84 L62 62 Z" fill="none" stroke="#2A2530" stroke-width="2.2"/><path d="M62 74 L44 90 M98 74 L116 90" stroke="#2A2530" stroke-width="2"/><circle cx="80" cy="46" r="6" fill="none" stroke="#2A2530" stroke-width="1.8"/>',
-      camera: '<rect x="44" y="46" width="60" height="40" rx="4" fill="none" stroke="#2A2530" stroke-width="2.2"/><path d="M104 54l16-8v34l-16-8z" fill="none" stroke="#2A2530" stroke-width="2"/><circle cx="74" cy="66" r="11" fill="none" stroke="#2A2530" stroke-width="1.8"/>',
-      music: '<circle cx="66" cy="82" r="9" fill="none" stroke="#2A2530" stroke-width="2.2"/><line x1="75" y1="82" x2="75" y2="28" stroke="#2A2530" stroke-width="2.2"/><path d="M75 28 L102 37 L102 52 L75 43Z" fill="#2A2530"/>',
-      leaf: '<path d="M80 22C112 40 112 82 80 98C48 82 48 40 80 22Z" fill="none" stroke="#2A2530" stroke-width="2.2"/><path d="M80 30v62" stroke="#2A2530" stroke-width="1.6"/>',
-      food: '<line x1="56" y1="20" x2="56" y2="58" stroke="#2A2530" stroke-width="2"/><line x1="66" y1="20" x2="66" y2="58" stroke="#2A2530" stroke-width="2"/><line x1="76" y1="20" x2="76" y2="58" stroke="#2A2530" stroke-width="2"/><path d="M53 58 Q66 70 79 58 L70 92 L62 92Z" fill="none" stroke="#2A2530" stroke-width="2"/>'
-    };
-    return '<svg viewBox="0 0 160 120" preserveAspectRatio="xMidYMid meet">' + squiggle + (icons[type] || icons.leaf) + '</svg>';
+    return '<svg viewBox="0 0 160 120" preserveAspectRatio="xMidYMid meet" aria-hidden="true">'
+      + '<g fill="none" stroke="#2A2530" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">'
+      + '<path d="M60 62 L80 42 L100 62"/><path d="M60 84 L80 64 L100 84"/></g></svg>';
   }
 
   // ---------------- myFAM feed ----------------
@@ -20925,8 +20931,12 @@
     if(!c.state) return '<b>' + escapeHtml(t.title) + '</b>'
       + (t.live_line ? '<span>' + escapeHtml(t.live_line) + '</span>' : '');
     var scored = c.home_score !== null && c.home_score !== undefined;
-    var top = c.state === "live" ? '<i>' + escapeHtml(c.detail || "") + '</i><span class="sc-live">Live</span>'
-      : c.state === "final" ? '<i>Final</i>' : '<i>' + escapeHtml(scoreStart(c.starts_utc)) + '</i>';
+    // The league is always the top right (12.1.26 packet: "Remove the
+    // later today, always have the league in the top right").
+    var lg = t.league ? '<span class="sc-lg">' + escapeHtml(t.league) + '</span>' : '';
+    var top = c.state === "live" ? '<i>' + escapeHtml(c.detail || "") + '</i><span class="sc-right">' + lg + '<span class="sc-live">Live</span></span>'
+      : (c.state === "final" ? '<i>Final</i>' : '<i>' + escapeHtml(scoreStart(c.starts_utc)) + '</i>')
+        + (lg ? '<span class="sc-right">' + lg + '</span>' : '');
     var side = function(name, mine, theirs){
       var behind = scored && c.state === "final" && mine < theirs;
       return '<div class="sc-side' + (behind ? ' is-behind' : '') + '"><span class="sc-badge">' + teamBadge(name) + '</span>'
@@ -20939,7 +20949,16 @@
   function quoteCardHTML(q){
     var up = Number(q.change) >= 0;
     var asOf = q.as_of ? new Date(q.as_of * 1000).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "";
-    return '<div class="sc-top"><i>' + escapeHtml(q.symbol) + '</i><i>' + (q.open ? escapeHtml(asOf) : "At close") + '</i></div>'
+    // A price past the sweep's window is its last close, with its day
+    // when that is not today ("Fri close", 12.1.26: shown at all times).
+    var closed = "At close";
+    if(!q.open && q.closed_at){
+      var on = new Date(q.closed_at * 1000);
+      if(on.toDateString() !== new Date().toDateString()){
+        closed = on.toLocaleDateString([], { weekday: "short" }) + " close";
+      }
+    }
+    return '<div class="sc-top"><i>' + escapeHtml(q.symbol) + '</i><i>' + (q.open ? escapeHtml(asOf) : escapeHtml(closed)) + '</i></div>'
       + '<div class="qt-name">' + escapeHtml(q.name) + '</div>'
       + '<div class="qt-price"><b>' + Number(q.price).toFixed(2) + '</b>'
       + '<span class="qt-move ' + (up ? 'qt-up' : 'qt-down') + '">' + (up ? '\u25b2' : '\u25bc') + ' '
@@ -21374,14 +21393,47 @@
       });
   }
 
+  // **A tile played is off the rails** (12.1.26 packet, the owner: "After
+  // I listen to an episode, I don't want it to still be displayed when I
+  // reopen the app"). The server already leaves out what was heard
+  // (`topics.repeats`); this covers the page drawn before it knew - an
+  // offline open from the remembered feed, a feed that answered before the
+  // play was recorded. Kept on this device for this account, by tile id,
+  // for 20 hours: under the server's `REMAKE_AFTER` (a day), after which a
+  // remade "Start here" question may rightly come back as a new episode.
+  var HEARD_TILES_KEY = "fam.heardTiles";
+  var HEARD_TILES_MS = 20 * 3600 * 1000;
+  var heardTilesNow = {}, heardTilesWho = null;
+  function heardTiles(){
+    var who = (AUTH && AUTH.user_id) || "";
+    if(heardTilesWho === who) return heardTilesNow;
+    heardTilesWho = who;
+    heardTilesNow = {};
+    try {
+      var kept = JSON.parse(localStorage.getItem(HEARD_TILES_KEY) || "{}") || {};
+      var raw = kept.who === who ? (kept.ids || {}) : {};
+      var now = Date.now();
+      Object.keys(raw).forEach(function(id){ if(now - raw[id] < HEARD_TILES_MS) heardTilesNow[id] = raw[id]; });
+    } catch(e){}
+    return heardTilesNow;
+  }
+  function markTileHeard(id){
+    if(!id) return;
+    var ids = heardTiles();
+    ids[id] = Date.now();
+    try { localStorage.setItem(HEARD_TILES_KEY, JSON.stringify({ who: heardTilesWho, ids: ids })); } catch(e){}
+  }
+
   function renderMyFamFeed(sections){
     // What it was asked to draw, before the filter below, so an Undo after
     // a redraw can draw it again with the tile back in (§646).
     feedSectionsLast = sections;
-    // A tile waved off a moment ago stays off while its Undo is offered.
+    // A tile waved off a moment ago stays off while its Undo is offered;
+    // a tile played is off (12.1.26).
+    var heardNow = heardTiles();
     sections = sections.map(function(sec){
       return Object.assign({}, sec, { topics: (sec.topics || []).filter(function(t){
-        return !(t && notInterestedPending[t.id]); }) });
+        return !(t && (notInterestedPending[t.id] || heardNow[t.id])); }) });
     });
     var html = sections.map(function(sec){
       var title = SECTION_TITLE[sec.key];
@@ -22162,6 +22214,9 @@
         title: r.title || deriveTitleFromPrompt(r.query),
         summary: r.summary || "",
         context: r.context || "",
+        // The episode that was half heard (12.1.26 packet): replayed by id,
+        // never written again.
+        episode: r.episode || "",
         at: r.seconds,
         left: Math.max(0, (r.duration || r.minutes * 60) - r.seconds),
         progress: Math.min(1, r.seconds / (r.duration || r.minutes * 60))
@@ -22327,6 +22382,12 @@
       // came from - not a new myFAM episode, so it keeps its own length and
       // the voice it was made in (§147).
       surface: c.kind === "resume" ? "other" : "",
+      // **The same episode, carried on** (12.1.26 packet: "it doesn't let
+      // you continue the episode you were listening to. It simply creates a
+      // new episode"). By its id, as history replays (`rule:heard-is-kept`);
+      // gone from the cache, the listener is asked rather than handed a new one.
+      episode: c.kind === "resume" ? (c.episode || "") : "",
+      askIfGone: c.kind === "resume" && !!c.episode,
       titleOverridden: true
     };
     // "2:41 left" is a promise to carry on from there, not to start again.
@@ -22349,7 +22410,7 @@
     // written depends on the length it would be written at - asking the cache
     // at the wrong one marks ready tiles unready and sorts the rails wrong.
     loadMyFamCircle();
-    fetch(withInterests("/api/myfam?shelves=1&minutes=" + myfamLengthMinutes))
+    fetch(withInterests("/api/myfam?minutes=" + myfamLengthMinutes))
       .catch(function(e){ e.network = true; throw e; })
       .then(function(r){ if(!r.ok) throw new Error("feed unavailable"); return r.json(); })
       .then(function(data){
@@ -22399,6 +22460,7 @@
       return;
     }
     var key = "bank_" + topicId + "_" + Date.now();
+    markTileHeard(topicId);
     TOPICS[key] = {
       title: t.title,
       source: "DailyFAM",
@@ -23074,6 +23136,17 @@
   document.addEventListener("visibilitychange", function(){
     if(document.visibilityState !== "visible" || !AUTH.authenticated) return;
     fetch("/api/voice/wake", { method: "POST" }).catch(function(){});
+  });
+  // Reopening the app is opening the rails (12.1.26 packet): back after a
+  // minute or more away, on the rails, they are asked again, so what was
+  // heard meanwhile is gone and what is new is there.
+  var myfamHiddenAt = 0;
+  document.addEventListener("visibilitychange", function(){
+    if(document.visibilityState === "hidden"){ myfamHiddenAt = Date.now(); return; }
+    if(!myfamHiddenAt || Date.now() - myfamHiddenAt < 60000) return;
+    myfamHiddenAt = 0;
+    var mf = document.getElementById("screen-myfam");
+    if(mf && mf.classList.contains("active")) loadMyFamFeed();
   });
 
   // What the Profile tab is to somebody with no account: a door, and nothing
@@ -25770,7 +25843,9 @@
         friendsData = d;
         friendsLoaded = true;
         newFollowers = d.new_followers || [];
-        renderFriends();
+        // A search being typed keeps its matches on screen (12.1.26).
+        var typed = ((document.getElementById("friendSearch") || {}).value || "").trim();
+        if(typed) drawPeopleSearch(typed); else renderFriends();
         paintFriendsRailFind();
         return d;
       })
@@ -26071,35 +26146,80 @@
     searchPeople();
     input.focus();
   }
+  // Search on Friends (12.1.26 packet, the owner: "When I search new
+  // friends, I want the name to show up immediately ... I don't want
+  // friends and following to be displayed when I search ... The names
+  // being shown should update with each letter that is typed"). From the
+  // first letter only matches show, with no tabs: first the people already
+  // held on this page (friends, following, followers, suggested), matched
+  // on the spot with no request, then - from two letters, where the
+  // directory answers (`find_people` refuses one letter, a directory dump)
+  // - the server's matches added below them. Each keystroke redraws; an
+  // answer for a term no longer in the box is dropped.
   var peopleSearchTimer = null;
+  var peopleSearchSeq = 0;
+  var peopleSearchFound = { term: "", people: [] };
+  function heldPeople(){
+    var seen = {}, out = [];
+    [friendsData.friends, friendsData.following, friendsData.followers,
+     (typeof suggestLists !== "undefined" && suggestLists.discover) || []].forEach(function(list){
+      (list || []).forEach(function(p){
+        if(p && p.user_id && !seen[p.user_id]){ seen[p.user_id] = true; out.push(p); }
+      });
+    });
+    return out;
+  }
+  function personMatches(p, term){
+    var t = term.toLowerCase().replace(/^@/, "");
+    if(!t) return false;
+    var handle = String(p.handle || "").toLowerCase();
+    var name = String(p.name || "").toLowerCase();
+    if(handle.indexOf(t) === 0) return true;
+    return (" " + name).indexOf(" " + t) >= 0;
+  }
+  function drawPeopleSearch(term){
+    var el = document.getElementById("friendsBody");
+    el.setAttribute("data-via", "search");
+    el._tab = "search";
+    var following = {};
+    (friendsData.following || []).forEach(function(f){ following[f.user_id] = true; });
+    var seen = {}, rows = [];
+    var add = function(p){
+      if(!p || !p.user_id || seen[p.user_id]) return;
+      seen[p.user_id] = true;
+      var on = following[p.user_id] || p.following;
+      rows.push(personRow(p,
+        on ? 'unfollowPerson(\'' + p.user_id + '\')' : 'followPerson(\'' + p.user_id + '\')',
+        on ? "Following" : "Follow"));
+    };
+    heldPeople().filter(function(p){ return personMatches(p, term); }).forEach(add);
+    if(peopleSearchFound.term === term) peopleSearchFound.people.forEach(add);
+    var waiting = term.replace(/^@/, "").length >= 2 && peopleSearchFound.term !== term;
+    el.innerHTML = rows.length ? rows.join("")
+      : (waiting ? "" : '<div class="pf-empty">No one by that name or handle.</div>');
+  }
   function searchPeople(){
     if(peopleSearchTimer) clearTimeout(peopleSearchTimer);
     var term = (document.getElementById("friendSearch").value || "").trim();
     paintFindFriends();
-    if(term.length < 2){ renderFriends({ still: true }); return; }
-    // Debounced: a search per keystroke is a request per keystroke, and the
-    // server paces reads.
+    if(!term){ renderFriends({ still: true }); return; }
+    drawPeopleSearch(term);
+    if(term.replace(/^@/, "").length < 2) return;
+    // A short pause, not a long one: the held matches are already on
+    // screen, and the server paces reads.
+    var seq = ++peopleSearchSeq;
     peopleSearchTimer = setTimeout(function(){
       fetch("/api/people?q=" + encodeURIComponent(term))
         .then(function(r){ if(!r.ok) throw new Error(); return r.json(); })
         .then(function(d){
-          var el = document.getElementById("friendsBody");
-          el.setAttribute("data-via", "search");
-          var found = d.people || [];
-          if(!found.length){
-            el.innerHTML = '<div class="pf-empty">No one by that name or handle.</div>';
-            return;
-          }
-          el.innerHTML = found.map(function(person){
-            return personRow(person,
-              person.following
-                ? 'unfollowPerson(\'' + person.user_id + '\')'
-                : 'followPerson(\'' + person.user_id + '\')',
-              person.following ? "Following" : "Follow");
-          }).join("");
+          if(seq !== peopleSearchSeq) return;
+          var now = (document.getElementById("friendSearch").value || "").trim();
+          if(now !== term) return;
+          peopleSearchFound = { term: term, people: d.people || [] };
+          drawPeopleSearch(term);
         })
         .catch(function(){});
-    }, 260);
+    }, 90);
   }
 
   // Where a Follow was tapped (§669): the nearest `data-via` around the
@@ -26724,7 +26844,7 @@
     var searching = ((document.getElementById("friendSearch") || {}).value || "").trim();
     var clear = document.getElementById("friendSearchClear");
     if(clear) clear.hidden = !searching;
-    put("friendsFind", searching.length >= 2 ? ""
+    put("friendsFind", searching ? ""
         : suggestRowsHTML() + contactsBlockHTML() + profileLinkHTML()
           + '<button class="yf-find invite-users ff-invite" onclick="inviteFriends()">Invite new users'
           + yfIcon("plus", 12) + '</button>');
@@ -29378,7 +29498,9 @@
         var card = day + fromLabel + '<div class="msg-row ' + dirCls + state + '"' + mi + '>'
           + '<div class="yf-ep"><div class="yf-ep-lab">' + yfIcon("share", 12)
           + '<span>' + escapeHtml(label) + '</span></div>'
-          + '<div class="yf-ep-card">'
+          // Held down, a friend's episode offers "Listen as a private
+          // search" (12.1.26 packet).
+          + '<div class="yf-ep-card"' + (m.mine ? '' : ' data-hold-ep="' + i + '"') + '>'
           + (liked ? '<span class="msg-react" role="img" aria-label="Liked">❤️</span>' : '')
           + '<div class="yf-ep-meta">' + meta + '</div>'
           + '<div class="yf-ep-title">' + escapeHtml(m.title || m.query) + '</div>'
@@ -29521,7 +29643,7 @@
   // (`m.episode`), and the server plays that one, current or not, and never
   // writes - its title, picture and words are the sender's. Only when it is
   // no longer kept (409) is the question asked instead, as it always was.
-  function playSharedEpisode(i){
+  function playSharedEpisode(i, privately){
     var m = threadMessages[i];
     if(!m || !m.query) return;
     var key = "msg_" + i + "_" + Date.now();
@@ -29530,9 +29652,51 @@
                     caption: "Live captions will appear here as this plays—",
                     prompt: m.query, exploreMinutes: m.minutes,
                     titleOverridden: true,
+                    // "Listen as a private search" (12.1.26): played as a
+                    // Private search plays - nothing kept, shown to nobody.
+                    private: !!privately,
                     episode: m.episode || "", askIfGone: !!m.episode };
     generate(key);
   }
+  // Press and hold a friend's episode card (12.1.26 packet, the owner:
+  // "Press and hold on an episode that a friend sent you...display the
+  // option 'listen as a private search'"): half a second still, then the
+  // sheet; a move or a lift before then is a scroll or a tap.
+  (function(){
+    var held = null, timer = null, fired = false;
+    function cancel(){ if(timer){ clearTimeout(timer); timer = null; } held = null; }
+    document.addEventListener("pointerdown", function(e){
+      var card = e.target && e.target.closest && e.target.closest("[data-hold-ep]");
+      if(!card || (e.target.closest && e.target.closest("button"))) return;
+      cancel();
+      fired = false;
+      held = { i: +card.getAttribute("data-hold-ep"), x: e.clientX, y: e.clientY };
+      timer = setTimeout(function(){
+        var at = held;
+        cancel();
+        if(!at) return;
+        fired = true;
+        var m = threadMessages[at.i];
+        if(!m || !m.query) return;
+        var items = [{ label: menuLabel("private", "Listen as a private search"),
+                       action: function(){ playSharedEpisode(at.i, true); } }];
+        if(m.id){
+          items.push({ label: menuLabel("report", "Report"), danger: true, action: function(){
+            reportContent({ kind: "message", target: String(m.id) });
+          } });
+        }
+        showActionSheet(items);
+      }, 500);
+    }, { passive: true });
+    document.addEventListener("pointermove", function(e){
+      if(held && (Math.abs(e.clientX - held.x) > 8 || Math.abs(e.clientY - held.y) > 8)) cancel();
+    }, { passive: true });
+    document.addEventListener("pointerup", cancel, { passive: true });
+    document.addEventListener("pointercancel", cancel, { passive: true });
+    document.addEventListener("contextmenu", function(e){
+      if(e.target && e.target.closest && e.target.closest("[data-hold-ep]")) e.preventDefault();
+    });
+  })();
 
   function sendThreadMessage(){
     var input = document.getElementById("threadInput");

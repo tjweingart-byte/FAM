@@ -693,6 +693,23 @@ def _warm_first_calls() -> None:
             log.exception("could not warm the %s at boot", name)
 
 
+async def _put_house_episodes() -> None:
+    """`house_episodes.ensure` on the live cache, with the writer's client
+    for the key when the cache keys by meaning (`pipeline.key_for`). Never
+    raises: a boot is never held for it."""
+    try:
+        import house_episodes
+
+        client = None
+        try:
+            client = getattr(getattr(_make_pipeline(), "generator", None), "client", None)
+        except Exception:  # noqa: BLE001 - no voice is no reason to skip it
+            client = None
+        await house_episodes.ensure(SCRIPT_CACHE, client)
+    except Exception:  # noqa: BLE001
+        log.exception("could not put FAM's own episodes")
+
+
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     # Whether zero spend's network guard can see this loop's connections
@@ -711,6 +728,9 @@ async def lifespan(_: FastAPI):
     import hard_words as _hard_words
 
     asyncio.get_running_loop().run_in_executor(None, _hard_words.warm)
+    # FAM's own episodes (12.1.26: "What Is FAM", the website's): put in
+    # the cache under their questions' keys, never awaited, never a model.
+    _BACKGROUND.add(asyncio.create_task(_put_house_episodes()))
     # Before a listener finds out the hard way.
     await _verify_credentials()
     await _verify_small_models()
@@ -10911,6 +10931,8 @@ async def teams_search(
     followed = {topics_mod._name_key(n)  # noqa: SLF001
                 for n in topics_mod.followed_teams(_interests_for(request, interests))}
     rows = []
+    import power_conferences
+
     for name, node in category_seed.all_teams().items():
         said = name.split()
         if words and not all(any(w.startswith(t) for w in said) for t in words):
@@ -10918,6 +10940,14 @@ async def teams_search(
         label = " ".join(w if w[:1].isdigit() else w.capitalize() for w in said)
         rows.append({"name": label, "league": _team_league(node),
                      "following": name in followed})
+    # The SEC, Big Ten, Big 12 and ACC (12.1.26 packet): a college team
+    # starred here is the listener's own, its games on the rail.
+    for name, conference in power_conferences.teams():
+        said = name.split()
+        if words and not all(any(w.startswith(t) for w in said) for t in words):
+            continue
+        rows.append({"name": power_conferences.display(name), "league": conference,
+                     "following": topics_mod._name_key(name) in followed})  # noqa: SLF001
     rows.sort(key=lambda r: (not r["following"] if not words else 0, r["name"]))
     return {"teams": rows[:LIVE_SEARCH_ROWS if words else 200],
             "signed_in": _has_account(request)}
@@ -11163,10 +11193,24 @@ def _name_written_tiles(tiles: list[dict], minutes: int) -> None:
         renamed = (tid.startswith(startup.ID_PREFIX)
                    or (bool(tile.get("source"))
                        and tid not in topics_mod.BANK_BY_ID))
-        if not tile.get("cached") or not renamed:
+        if not renamed:
             continue
+        at = minutes
+        if not tile.get("cached"):
+            # **Never the bare question's words** (12.1.26 packet, the owner,
+            # over "This Week's Biggest Storylines in Sports" on an episode
+            # about the 49ers: "The titles and headlines should never be
+            # this vague"). A "Start here" question is written ahead at the
+            # browse length (`trending_bank.write_startup`), so a page asked
+            # at another length found nothing current and drew the question's
+            # stand-in. What that episode turned out to be about names the
+            # card whatever length the page asks for; a tap still plays at
+            # the page's.
+            at = _startup_written_at(tile) if tid.startswith(startup.ID_PREFIX) else 0
+            if not at:
+                continue
         try:
-            key = _episode_key(_validated_plan(tile.get("query", ""), minutes))
+            key = _episode_key(_validated_plan(tile.get("query", ""), at))
             title = SCRIPT_CACHE.title(key) if key and SCRIPT_CACHE else ""
             summary = (getattr(SCRIPT_CACHE, "summary", lambda _k: "")(key)
                        if title else "")
@@ -11183,6 +11227,21 @@ def _name_written_tiles(tiles: list[dict], minutes: int) -> None:
                 tile["angle"] = summary
         if category:
             _categorise_written_tile(tile, category)
+
+
+def _startup_written_at(tile: dict) -> int:
+    """The length a "Start here" question has a current script at: the
+    browse length it is written ahead at first, then any other a tap wrote.
+    0 when none - a few local reads, never a model call."""
+    query = tile.get("query", "")
+    for at in (BROWSE_MINUTES, 1, 2, 3, 4, 5):
+        try:
+            if _FeedProbe(at).written(query):
+                return at
+        except Exception:  # noqa: BLE001 - a card's name is never worth a 500
+            log.exception("could not ask the cache about a startup tile")
+            return 0
+    return 0
 
 
 def _categorise_written_tile(tile: dict, words: str) -> None:
@@ -14140,7 +14199,7 @@ async def progress_write(req: ProgressRequest, request: Request) -> dict:
         return {"ok": True, "remembered": False}
     kept = SAVED.note_progress(_listener(request), req.query, req.minutes,
                                req.seconds, title=req.title, context=req.context,
-                               duration=req.duration)
+                               duration=req.duration, episode=req.episode)
     # Whether this listen has now been *heard* (§433): the crowd and friends
     # rows count only those, held to the clock of the play the server served.
     await asyncio.to_thread(EVENTS.note_progress, _listener(request), req.query,

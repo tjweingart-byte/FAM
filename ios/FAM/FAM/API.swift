@@ -183,10 +183,9 @@ final class FAMAPI: @unchecked Sendable {
     /// The same answer as it came, so the last page that drew can be kept
     /// on the phone for an offline open (`rememberFeed`).
     func railsData() async throws -> Data {
-        // `shelves=1`: a "More X" row per followed topic under Made for
-        // you (§713), as the web asks; an older server ignores it.
-        let items = [URLQueryItem(name: "shelves", value: "1"),
-                     URLQueryItem(name: "minutes", value: Self.minutes(Self.browseMinutes))]
+        // No `shelves=1`: the "More X" rows are gone (12.1.26 packet: "Do
+        // not add new rails at all ever").
+        let items = [URLQueryItem(name: "minutes", value: Self.minutes(Self.browseMinutes))]
         let (data, response) = try await readPaced(request("GET", "api/v1/myfam", query: items))
         try Self.check(response, data)
         return data
@@ -927,12 +926,15 @@ struct StockQuote: Decodable, Hashable {
     let change: Double
     let open: Bool
     let asOf: Double
+    /// A price past the sweep's window (12.1.26, `shown_quote`): when it
+    /// closed, so the card says "Fri close". 0 otherwise.
+    let closedAt: Double
     let title: String
     let query: String
     let tags: [String]
 
     enum CodingKeys: String, CodingKey {
-        case id, symbol, name, price, change, open, asOf, title, query, tags
+        case id, symbol, name, price, change, open, asOf, closedAt, title, query, tags
     }
 
     init(from decoder: Decoder) throws {
@@ -944,6 +946,7 @@ struct StockQuote: Decodable, Hashable {
         change = (try? c.decodeIfPresent(Double.self, forKey: .change)) ?? 0
         open = (try? c.decodeIfPresent(Bool.self, forKey: .open)) ?? false
         asOf = (try? c.decodeIfPresent(Double.self, forKey: .asOf)) ?? 0
+        closedAt = (try? c.decodeIfPresent(Double.self, forKey: .closedAt)) ?? 0
         title = (try? c.decodeIfPresent(String.self, forKey: .title)) ?? ""
         query = (try? c.decodeIfPresent(String.self, forKey: .query)) ?? ""
         tags = (try? c.decodeIfPresent([String].self, forKey: .tags)) ?? []
@@ -1136,6 +1139,9 @@ struct PickUpResume: Decodable, Hashable {
     let context: String?
     let duration: Double?
     let summary: String?
+    /// The episode that was half heard (12.1.26 packet): replayed by id.
+    /// nil from an older server or a row from before it.
+    let episode: String?
 }
 
 struct SavedPage: Decodable { let items: [SavedItem] }
@@ -1468,6 +1474,10 @@ struct Tile: Decodable, Identifiable, Hashable {
     /// Explore's Sports rail too, §726). nil on every other tile, from an
     /// older server, and when the server could not read the line back.
     let card: ScoreCard?
+    /// A game card's league, its top right ("NBA", "CFB", "EPL"; 12.1.26
+    /// packet: "always have the league in the top right"). "" when unknown
+    /// or from an older server.
+    let league: String
 
     /// The card's one line under the title: the angle, else the subtitle
     /// (`seedHook` on the web).
@@ -1476,7 +1486,7 @@ struct Tile: Decodable, Identifiable, Hashable {
     enum CodingKeys: String, CodingKey {
         case id, title, subtitle, angle, query, thumb, thumbFacet, cached
         case liveLine, liveStatus, liveAsOf, friendsListened, friendsFaces, tags, icon, why, related, filler
-        case card
+        case card, league
     }
 
     /// Lenient: a tile from any rail decodes even if a field is missing,
@@ -1505,6 +1515,7 @@ struct Tile: Decodable, Identifiable, Hashable {
         // state and is dropped: the card then shows the title and line.
         let read = (try? c.decodeIfPresent(ScoreCard.self, forKey: .card)) ?? nil
         card = (read?.state.isEmpty ?? true) ? nil : read
+        league = (try? c.decodeIfPresent(String.self, forKey: .league)) ?? ""
     }
 
     /// A tile made here rather than decoded: a followed company's price
@@ -1530,6 +1541,7 @@ struct Tile: Decodable, Identifiable, Hashable {
         related = ""
         filler = ""
         card = nil
+        league = ""
     }
 
     /// The word on the picture (`seedTagText`): the picture's own facet,

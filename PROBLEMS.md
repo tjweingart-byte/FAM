@@ -44328,6 +44328,224 @@ cause is then the audio, not the lookup: the episode's audio is not kept
 (not played since it was written, or past its week). A share link in
 `WEBSITE_EPISODES` remains the sure way.
 
+## 734. The 12.1.26 implementations packet: Friends search per letter, the league on a game card, Pick up that carries on, heard tiles off the rails, doubled captions, major leagues only, stocks first and always, the chevron, a private listen, "What Is FAM", and no new rails (2026-12-02)
+
+The owner sent a nine-page PDF of iPhone and website screenshots with
+fourteen notes. Taken one at a time.
+
+1. **"When I search new friends, I want the name to show up immediately ...
+   I don't want friends and following to be displayed when I search ... The
+   names being shown should update with each letter."** The search waited
+   for two letters and 260 ms, and under two letters drew the tabs and the
+   lists. Now from the first letter only matches show, with no tabs: first
+   the people the page already holds (friends, following, followers,
+   suggested; a handle that starts with the letters or a name with a word
+   that does), drawn on the keystroke with no request, then from two
+   letters the directory's matches (90 ms after the last letter) added
+   under them; an answer for a term no longer in the box is dropped.
+   `find_people` still refuses one letter (a directory dump). Web
+   (`searchPeople`, `drawPeopleSearch`) and iOS (`FriendsView.lookUp`,
+   `heldMatches`).
+2. **Game cards: "There's no point in having it say 'later today'. Move
+   'NCAAB' to the top right ... a little thinner vertically."** A game card
+   carries `league` (`topics.score_cards`, `_later_today`), drawn in its top
+   right beside Live (`.sc-lg`, `ScoreCardFace.league`); games to come say
+   no `why`. The card is 68 tall at least (was 86), its foot 32 (was 40).
+3. **Pick up "doesn't let you continue the episode ... It simply creates a
+   new episode."** A progress row now keeps `episode` (the id the player
+   already sent, §309, newly stored), else the latest `history` row's for
+   the same question, length and context. The card replays that episode by
+   id at its position (`episode`, `askIfGone` on the web; `episodeID` on
+   iOS); gone from the cache, the listener is asked rather than handed a
+   new one, as every replay by id does.
+4. **"This Week's Biggest Storylines in Sports ... Very very bad headline,
+   title, and description. ... This was just talking about the 49ers."**
+   The card is a Start here question (`startup.STARTUP_TOPICS`), which is
+   renamed to its episode's own `<<TITLE:>>` once written (§161, §174) - but
+   only when written *at the page's length*. The write-ahead writes at the
+   browse length; a page asked at another length found nothing and drew the
+   question's stand-in. `_startup_written_at` now borrows the title from
+   whichever length is current (browse first). The writer's instructions
+   already say "the subject by name"; they are unchanged. The website's
+   dressed card of that title is also left out (`SKIP_TILES`).
+5. **"After I listen to an episode, I don't want it to still be displayed
+   when I reopen the app."** The server already leaves a heard tile out
+   (`topics.repeats`); the page on screen was the one drawn before - the web
+   never re-read the rails on coming back, and an offline open drew the
+   remembered page. Now a played tile is kept off every rail on the device
+   (two days, web `heardTilesNow`; iOS `heardTileIDs` for the session), and
+   coming back after a minute away re-reads the rails (web
+   `visibilitychange`, iOS `cameToFront`).
+6. **"Captions appeared double along with long latency pauses mid
+   episode."** The doubled lines alternate (A, A, B, B): two speakers
+   publishing into one key's live track - a player that reconnected (§685)
+   asks the same episode again while the first stream is still voicing.
+   `live_captions.open_track` now returns which opening it is; `publish` and
+   `close` take it as `owner`, and a speaker whose track was opened again
+   adds nothing. **The pauses are not fixed**: they are what broke the
+   stream; voice speed on the worker is the open question (no logs of that
+   episode were available here).
+7. **"Get the random college basketball games out of here ... only the four
+   major US sport leagues (NHL, MLB, NBA, NFL), major soccer leagues (EPL,
+   La Liga, Champions league), and major College sports leagues for football
+   and basketball (SEC, Big 10, Big 12, ACC) unless it is a team someone has
+   deliberately favorited. Also add a search button to the right of markets
+   and sports ..."** `topics.major_game` decides every game the rail offers
+   to anybody (popular live and to come): those seven leagues, or a college
+   game with a side in `power_conferences` (the 2026-27 memberships, matched
+   on school *and* nickname, so "Bruins" alone is nobody). `LATER_LEAGUES`
+   adds EPL, La Liga and UCL; `_league_of` reads tags and category as whole
+   words ("wnba" is not the NBA, the Indian Premier League is cricket).
+   A followed team's game is theirs whatever its league. The searches
+   beside both headings were built in §731 (the screenshot predates them);
+   the team search now also offers the 68 power-conference teams, and a
+   starred one is the listener's own (`followed_teams`, `_followable_teams`).
+   **Soccer clubs still cannot be starred**: the tree seeds none.
+8. **"I want all the stocks I follow to appear first in the rail."** A
+   company followed from a popular card (or whose ticker the watcher has not
+   resolved yet) was a sweep card carrying `following`, left in place.
+   Both rails now sort what they follow first (stable).
+9. **"Change the loading thumbnail to look like the double Chevron."**
+   `seedThumbSVG` and iOS `SeedThumb` draw FAM's double chevron for every
+   facet; the per-facet line drawings are no longer drawn.
+10. **"I want the stocks to display on dailyFAM and myFAM at all times."**
+    A followed price disappeared whenever the sweep was past
+    `usable_sweep`'s window - every evening and weekend the market is shut.
+    `live_sources.shown_quote` keeps the last swept price on the card up to
+    four days from its trade time, said as a close with its day ("Fri
+    close", `closed_at`), never as live and never as evidence
+    (`rule:live-facts`' note). After a restart the sweep's memory is empty
+    until its next pass (two hours at most); not persisted here.
+11. **"Press and hold on an episode that a friend sent you ... 'listen as a
+    private search'."** iOS: the card's context menu (where Report already
+    was) gains it, playing with `isPrivate`. Web: half a second's hold on a
+    friend's episode card opens a sheet with it and Report. Played as a
+    Private search plays: no play kept, shown to nobody.
+12. **"I want the one episode displayed to be 'What is FAM' ... replace the
+    thanksgiving one."** A researched "what is FAM" would be about something
+    else: the web knows little of FAM. `house_episodes.py` holds a script
+    written here from the Doctrine (fifteen sentences, about a minute and a
+    half), put at boot into the cache under the key its question's tap finds
+    (origin `startup`, so the idle worker voices it, §610). No model call.
+    `website_episodes.DEFAULT` opens with "What Is FAM". **It reaches the
+    website only once its audio is kept** - voiced by the idle worker, or by
+    playing "what is FAM" once in the app.
+13. **"Update the website demo with all the new updates."** The homepage's
+    pictures retaken (`tools/landing_shots.py`): DailyFAM now with the
+    stocks strip, and Explore - until now the owner's old screenshot - from
+    the app, with the Sports and Markets rails. The preview holds no
+    prices or scores, so the camera is dressed with the owner's own
+    screenshot figures (NVDA, META, AMZN, GOOGL) and two sample games
+    (`CAMERA_LIVE`) - on the website pictures only. The dressed tile
+    pictures had READY painted on them (§731 took the word off the app):
+    painted out (`tools/landing/tiles/`).
+14. **"I do not like it adding more rails like this ... Do not add new
+    rails at all ever."** §713's "More X" rows are off whatever a client
+    asks (`topics.SUBJECT_SHELVES`), and neither client asks
+    (`rule:mfy-topics`' note, CLAUDE.md's line).
+
+**Then: "Double check all changes made in this branch; a full audit".**
+Read the whole diff from `Main`, and ran what could be run. Fixed:
+- **Every test that starts the app failed** (52 errors in the first run):
+  `_put_house_episodes` was written between `lifespan` and its
+  `@asynccontextmanager`, so the decorator wrapped it instead. Moved.
+- The web's played-tile list was the browser's, not the account's: a
+  second account on the same browser would have had tiles hidden. It is
+  kept per account now, and for 20 hours, not two days - under the
+  server's `REMAKE_AFTER` (a day), after which a remade "Start here"
+  question rightly comes back as a new episode and the device must not
+  hide it.
+- A held episode card had no guard against the phone's own long-press
+  callout and text selection, which would have taken the hold
+  (`[data-hold-ep]`).
+- iOS Friends search said "No one by that name" for an instant before the
+  directory answered whenever nothing held matched (`asking`).
+- `house_episodes`' docstring said "no model call": with
+  `CACHE_SEMANTIC_KEY=1` (off by default) naming the key is one small call,
+  the same a tap makes. Said so.
+- §720's iOS test pinned the price card's fields; `closed_at` added.
+Checked and left:
+- Following a power-conference team end to end through the server: search
+  finds "Texas A&M Aggies" (SEC), the star follows it, the search then
+  shows it followed, the star again unfollows.
+- A private listen reaches the server as `private=1` on both clients, the
+  same flag Private search sends; a replay by id records no play under it.
+- iOS already sent the episode id with every position (§309); only the
+  web's was being dropped by the store.
+- **Captions, one edge:** if two listeners' first plays of the same
+  uncached episode ran at once, the second opening now owns the track, so
+  the first sees captions restart rather than doubled. Both were wrong; the
+  reconnect case the owner hit is the one fixed.
+- The website's Explore and DailyFAM pictures show `CAMERA_LIVE`'s games
+  and prices: the stock figures are the owner's own screenshot's; the two
+  games were invented for the picture (Eagles-Cowboys, Duke-Kansas).
+
+**Then, the owner: "Use real games instead of invented ones on the website.
+The website should have the three episodes we already selected, and we will
+choose them manually when we want to change them. For now, keep it as the
+three selected, with one of them explaining what FAM is."**
+- *The games.* This week's results were looked for on the web and the
+  sources disagreed (dates, scores, home sides), so none was used. The
+  picture showed two real finals beyond doubt (2025 NBA Finals Game 7, 2024
+  World Series Game 5), typed in - replaced below by BALLDONTLIE's own.
+- *The episodes.* Already so: `website_episodes.DEFAULT` is "What Is FAM",
+  the NBA's West vs East, and "Asteroid Pallas Turns Around in December",
+  chosen by hand there or in `WEBSITE_EPISODES`; nothing picks them
+  automatically. An entry with no kept audio is still left off the page
+  until it has some (§732) - so "What Is FAM" appears once voiced.
+- `WEBSITE_EPISODES`, if it is set on the service, overrides the new
+  default: "What Is FAM" shows only where it is unset or names it.
+- Whether a searchFAM tap on "what is FAM" lands on the house episode's key
+  (EI and autocorrect run before the key) is unverified; the idle worker's
+  voicing does not depend on it.
+
+**Then, the owner: "All information on the sports tiles should be from data
+received from balldontlie (scores, gametimes, finals)", and straight after:
+"Not all sports information ... For the scores shown on the scores rail, the
+scores and gametime information come from BALLDONTLIE, everything else can
+still be used in other sports episodes."** So: the score cards only - the
+Sports rail and DailyFAM's teams strip. Episodes, stories and their research
+are untouched.
+- Scores, clocks, finals and start times were already BALLDONTLIE's alone:
+  its sweep is the only writer of a game's `live_line`, and a card is read
+  back off it. Two gaps closed (`topics.game_card`): a held story naming a
+  followed team with no BALLDONTLIE line (a news story) was drawn on the
+  strip as a title-only tile - it is no card now and is left off the strip
+  and the rail; and a card's sides for a game to come were read from the
+  tile's title, which the composer may have rewritten - they come from the
+  sweep's own "Home vs Away" (`Topic.subject`, not serialised).
+- The website's picture: the two hand-typed finals are gone.
+  `tools/landing_shots.py` now runs BALLDONTLIE's own sweep and draws its
+  cards through `game_card`; without `BALLDONTLIE_API_KEY` (as here) the
+  Sports rail is drawn empty, as the app draws one - never a typed game.
+  **To put real games on it, run the tool where the key is set.**
+
+**Then, before the PR: the important tests first, and the smoke runs.**
+Three things the targeted runs had missed, all fixed: §288's test read
+`playSharedEpisode(i)` by its old signature; a comment in `build_feed` said
+"client", which the cold-start guard reads as a network call; and the
+website's Explore picture changed height (1696 -> 1688) and layout, so its
+`HOME_SCREENS` entry now declares 1688 and its six callouts point at the
+Sports and Markets rails, the chips and Add to playlist on the new picture.
+**Retaking it with games on the Sports rail (a BALLDONTLIE key) moves
+everything below the rail down: move the callouts with it.** The three
+smoke runs pass (fixture preview, live preview, landing's 15 behaviours);
+here they needed `PLAYWRIGHT_CHROMIUM=/opt/pw-browsers/chromium`, as the
+Playwright installed for this session is newer than this machine's browser.
+
+**Tests.** `tests/test_implementations_734.py` (22); §726's, §696's,
+§720's and the iOS contract's fixtures given a BALLDONTLIE line and league
+where they had none; §731's, §713's, §716's,
+§720's, §732's and the iOS contract's updated where they pinned "Later
+today", the six leagues, the rows, the card's height, the price's fields or
+Thanksgiving.
+
+**Not verified.** No real BALLDONTLIE, Tiingo or GNews data was read.
+BALLDONTLIE's spelling of college names against `power_conferences` is
+unseen beyond its "school nickname" shape. The iOS code was written without
+a compiler. The long-press on the web was not tried on a phone. "What Is
+FAM" has not been heard in the voice.
+
 ## 735. Two doors: the Round 2 onboarding, flows 01 and 06, in the app (2026-12-02)
 
 **The owner's ask.** "Changes to the onboarding within the app. Take your time
