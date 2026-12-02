@@ -380,3 +380,15 @@ def test_the_app_says_who_shared_it_and_offers_share_or_invite():
     assert "function drawShareMixHead(m)" in html
     assert "<b>Invite to edit</b>They add topics to yours" in html
     assert "function shareMixInvite()" in html
+
+
+def test_the_inbox_names_who_added_it_on_the_web_and_the_iphone():
+    """"Maya added your playlist “Gym”" in the Messages list, not the bare
+    line: the web's `firstName(t)` and iOS's `socialFirstName` of the
+    thread's person."""
+    html = _read("static", "index.html")
+    assert 'escapeHtml((last.mine ? "You" : firstName(t)) + " " + (last.text || ""))' in html
+    swift = _read("ios", "FAM", "FAM", "Views", "MessagesView.swift")
+    one_to_one = swift.split('if kind == "system" && group {', 1)[1]
+    assert 'if kind == "system" {' in one_to_one
+    assert 'socialFirstName(t.name ?? "", handle: t.handle ?? "")' in one_to_one

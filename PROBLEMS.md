@@ -44885,3 +44885,12 @@ limit for somebody without an account is remembered on their device
 the server never lets through anything but a kept episode of it, and a
 guest's plays are not logged ([account-gates-kept]), so there is nothing to
 count them against.
+
+**The iPhone's Messages list names who added it (the owner: "Add the name to
+the iOS Messages preview too").** `InboxRow.preview` drew a one-to-one system
+line bare - "added your playlist “Gym”" under the person's row - where the
+web draws "Maya added your playlist “Gym”". It now leads with the thread's
+person's first name (`socialFirstName(t.name, handle: t.handle)`, the web's
+`firstName(t)`: name, else handle, else "Someone"), or "You". The
+conversation view already named them from `from`. Written without a
+compiler; the Mac build (`.github/workflows/ios.yml`) is its first compile.
