@@ -6939,7 +6939,7 @@ def build_feed(store: EventStore, user_id: str, now: Optional[float] = None,
     # declared order and a measured one look identical on a screen.
     # **No new rails, ever** (12.1.26 packet, the owner, over a "More
     # Netflix" row: "Do not add new rails at all ever. The rails are already
-    # established"). The per-topic rows of §713 are off whatever a client
+    # established"). The per-topic rows of §713 are off whatever the page
     # asks; `SUBJECT_SHELVES` is the switch the tests turn.
     if shelves and SUBJECT_SHELVES and not cold:
         on_page = {t.id for tiles in picked.values() for t in tiles}

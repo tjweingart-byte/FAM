@@ -44520,6 +44520,19 @@ are untouched.
   Sports rail is drawn empty, as the app draws one - never a typed game.
   **To put real games on it, run the tool where the key is set.**
 
+**Then, before the PR: the important tests first, and the smoke runs.**
+Three things the targeted runs had missed, all fixed: §288's test read
+`playSharedEpisode(i)` by its old signature; a comment in `build_feed` said
+"client", which the cold-start guard reads as a network call; and the
+website's Explore picture changed height (1696 -> 1688) and layout, so its
+`HOME_SCREENS` entry now declares 1688 and its six callouts point at the
+Sports and Markets rails, the chips and Add to playlist on the new picture.
+**Retaking it with games on the Sports rail (a BALLDONTLIE key) moves
+everything below the rail down: move the callouts with it.** The three
+smoke runs pass (fixture preview, live preview, landing's 15 behaviours);
+here they needed `PLAYWRIGHT_CHROMIUM=/opt/pw-browsers/chromium`, as the
+Playwright installed for this session is newer than this machine's browser.
+
 **Tests.** `tests/test_implementations_734.py` (22); §726's, §696's,
 §720's and the iOS contract's fixtures given a BALLDONTLIE line and league
 where they had none; §731's, §713's, §716's,
