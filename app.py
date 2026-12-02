@@ -1891,9 +1891,6 @@ def _password_needed(user_id: str) -> bool:
         if (account.get("status") == waitlist_mod.WAITLISTED
                 and settings.waitlist):
             return False
-        # A number proved by a texted code is its way in (§734).
-        if ACCOUNTS.phone_verified(user_id):
-            return False
         return not _has_password(user_id) and not _signs_in_with_provider(user_id)
     except Exception:  # noqa: BLE001 - an open must never fail over this
         log.exception("could not decide whether a password is needed")
@@ -3103,6 +3100,8 @@ async def auth_signup(req: CredentialsRequest, request: Request) -> dict:
     if req.accept_terms:
         _record_terms(request, listener.user_id)
     _waitlist_after_signup(listener.user_id, req.referral_code or "")
+    # An invite link's sign-up off the waitlist (§734): its inviter too.
+    _invite_after_signup(listener.user_id, req.referral_code or "")
     signed_up = listener
     listener = ACCOUNTS.listener_of(listener.user_id)
     if signed_up.has_account and not listener.has_account:
@@ -3359,136 +3358,10 @@ async def auth_password_set(req: NewPasswordRequest, request: Request) -> dict:
     return {"ok": True}
 
 
-# ---------------- A texted code (§734) ----------------
+# ---------------- The invite door (§734) ----------------
 #
-# The first run's last step (flows 01 and 06 of the owner's Round 2 deck):
-# a phone number and the six digits texted to it are the account. No
-# password - the number is the way in, and a code proves it each time. Email
-# and a password still work through "Use email instead" (`/api/auth/signup`
-# and `/api/auth/login`, unchanged).
-
-class PhoneCodeStart(BaseModel):
-    phone: str = Field(..., max_length=accounts_mod.MAX_PHONE * 2)
-
-
-class PhoneCodeFinish(BaseModel):
-    phone: str = Field(..., max_length=accounts_mod.MAX_PHONE * 2)
-    code: str = Field(..., max_length=16)
-    #: The step's agreement line, ticked (clickwrap, §228): required when the
-    #: code makes an account, as it is for every other sign-up.
-    accept_terms: bool = False
-    #: The invite an invite link carried (flow 06, `/app?invite=`), or a
-    #: waitlist referral: who brought them, made their friend on joining.
-    referral_code: str = Field("", max_length=64)
-    want_token: bool = False
-
-
-#: What a code request answers: sent, asked for again too soon, or too
-#: often this hour.
-PHONE_CODE_SENT = "We texted a 6-digit code to that number. It works for 10 minutes."
-PHONE_CODE_SOON = ("We texted a code a moment ago. Use that one, or ask for a new "
-                   "one in half a minute.")
-PHONE_CODE_OFTEN = ("That number has had several codes this hour. Use the last one, "
-                    "or try again later.")
-
-
-def _phone_code_text(code: str) -> str:
-    """The text itself. The last line is the WebOTP form (`@host #code`), so
-    a phone's keyboard offers the code; only when this server knows the host
-    its pages are served from."""
-    body = f"{code} is your FAM code. It works for 10 minutes."
-    base = settings.public_base_url or settings.app_home_url or ""
-    host = base.split("://", 1)[-1].split("/", 1)[0]
-    return body + (f"\n\n@{host} #{code}" if host else "")
-
-
-@app.get("/api/auth/phone")
-async def auth_phone_status(request: Request) -> dict:
-    """Whether this server can text a code, and if not, why (§734). The
-    number step offers "Text Me a Code" only when it can; otherwise it opens
-    on the email form, so there is never a button with nothing behind it."""
-    _read_limit(request)
-    return sms_mod.status()
-
-
-@app.post("/api/auth/phone/start")
-async def auth_phone_start(req: PhoneCodeStart, request: Request) -> dict:
-    """Text a sign-in code to this number (§734). Paced per session
-    (`_rate_limit`), per number (`accounts.PHONE_*`: one a 30 seconds, five
-    an hour), and answered alike whether or not the number has an account."""
-    _rate_limit(request)
-    ready = sms_mod.status()
-    if not ready["available"]:
-        raise HTTPException(status_code=503, detail=ready["reason"])
-    try:
-        minted = ACCOUNTS.start_phone_code(req.phone)
-    except accounts_mod.AuthError as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
-    if minted == "soon":
-        raise HTTPException(status_code=429, detail=PHONE_CODE_SOON,
-                            headers={"Retry-After": str(accounts_mod.PHONE_RESEND_SECONDS)})
-    if minted == "often":
-        raise HTTPException(status_code=429, detail=PHONE_CODE_OFTEN,
-                            headers={"Retry-After": "3600"})
-    if minted:
-        phone, code = minted
-        sent = await asyncio.to_thread(sms_mod.send, phone, _phone_code_text(code))
-        if sent == sms_mod.NOT_SENT:
-            raise HTTPException(
-                status_code=502,
-                detail="That number could not be texted just now. Check it, "
-                       "or use email instead.")
-    return {"ok": True, "message": PHONE_CODE_SENT}
-
-
-@app.post("/api/auth/phone/finish")
-async def auth_phone_finish(req: PhoneCodeFinish, request: Request) -> dict:
-    """Check the code, then sign in to the number's account or make one on
-    the listener id this device already carries (§734). A new account is
-    made exactly as a sign-up makes one: the Terms ticked, `waitlisted` while
-    the gate is on, an admin let in, an invite's inviter made a friend."""
-    _rate_limit(request)
-    # The Terms first, for a number that would become an account: a missing
-    # tick must not spend the code.
-    try:
-        cleaned = accounts_mod.clean_phone(req.phone)
-    except accounts_mod.AuthError as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
-    exists = ACCOUNTS._conn().execute(  # noqa: SLF001 - one field, no public reader
-        "SELECT 1 FROM accounts WHERE phone = ?", (cleaned,)).fetchone()
-    if not exists:
-        _require_terms(request, req.accept_terms)
-    tried = _auth_attempt(request, "phone", req.phone)
-    try:
-        phone = ACCOUNTS.check_phone_code(req.phone, req.code)
-    except accounts_mod.AuthError as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
-    _auth_passed(tried)
-    user, fresh = _signup_listener(request)
-    try:
-        listener, is_new = await asyncio.to_thread(ACCOUNTS.sign_in_by_phone, user, phone)
-    except accounts_mod.PhoneElsewhere as exc:
-        raise HTTPException(status_code=409, detail=str(exc)) from exc
-    except accounts_mod.AuthError as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
-    listener = _admit_admin(listener)
-    if is_new:
-        if req.accept_terms:
-            _record_terms(request, listener.user_id)
-        _waitlist_after_signup(listener.user_id, req.referral_code or "")
-        _invite_after_signup(listener.user_id, req.referral_code or "")
-        listener = ACCOUNTS.listener_of(listener.user_id)
-        session = _signup_session(request, listener.user_id, fresh, req.want_token)
-    else:
-        old = _session_token(request)
-        token, _user_id = ACCOUNTS.new_session(listener.user_id)
-        if old:
-            ACCOUNTS.end_session(old)
-        request.state.set_session = token
-        session = _maybe_token(request, token, req.want_token)
-    return {**listener.as_dict(), "admin": _allowed_admin(listener),
-            "is_new": is_new, "password_needed": False, **session}
-
+# Flow 06 of the owner's Round 2 deck: an invite link opens on the person
+# who sent it, and joining by it makes the two friends.
 
 def _invite_after_signup(user_id: str, code: str) -> None:
     """An invite link's half of a new account that is *not* on the waitlist

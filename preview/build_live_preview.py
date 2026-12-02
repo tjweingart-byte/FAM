@@ -1315,7 +1315,7 @@ __MIX_ITEMS__
       if (!s || s.expires < now()) return mint(null);
       TOKEN = t; UID = s.user_id;
       return getOne("accounts", UID).then(function (a) {
-        EMAIL = a ? (a.email || a.phone || "") : "";
+        EMAIL = a ? a.email : "";
         return getOne("people", UID).then(function (p) {
           return put("people", UID, {
             name: (p && p.name) || "", handle: (p && p.handle) || "",
@@ -1473,36 +1473,7 @@ __WRITING_SIM__
       });
     }
     if (path === "/api/auth/password") return json({ ok: true });
-    // The two doors (§734): a texted code. This prototype texts nobody, so
-    // any six digits are the code; the number is the account, as it is on
-    // the server - an account found by its number is signed in to, a new
-    // number is attached to the id this listener already has.
-    if (path === "/api/auth/phone") return json({ available: true, reason: "" });
-    if (path === "/api/auth/phone/start") {
-      if (!/^\+\d{6,15}$/.test(String(body.phone || "").replace(/[\s()\-.]/g, ""))) {
-        return json({ error: "Include the country code, starting with + (for example +1 for the US)." }, 400);
-      }
-      return json({ ok: true, message: "Preview: no text is sent. Any six digits are the code." });
-    }
-    if (path === "/api/auth/phone/finish") {
-      var pn = String(body.phone || "").replace(/[\s()\-.]/g, "");
-      if (!/^\d{6}$/.test(String(body.code || ""))) return json({ error: "That code is wrong or has expired. Ask for a new one." }, 400);
-      var byPhone = rows("accounts").filter(function (a) { return a.phone === pn; })[0];
-      if (byPhone) {
-        var oldP = TOKEN;
-        return mint(byPhone.id).then(function () {
-          if (oldP) del("sessions", oldP);
-          EMAIL = byPhone.email || pn; paint();
-          return json({ user_id: UID, email: byPhone.email || "", phone: pn, authenticated: true, is_new: false });
-        });
-      }
-      if (rows("accounts").some(function (a) { return a.id === UID; })) return json({ error: "This listener already has an account. Log out first." }, 400);
-      return put("accounts", UID, { email: "", phone: pn, password: "", created: now(), last_login: now() })
-        .then(function () {
-          EMAIL = pn; paint();
-          return json({ user_id: UID, email: "", phone: pn, authenticated: true, is_new: true });
-        });
-    }
+    // The two doors (§734): the invite door's sample inviter.
     if (path === "/api/invite") return json({ code: "PREVIEW1", link: location.href.split("?")[0] + "?invite=PREVIEW1" });
     if (path.indexOf("/api/invite/") === 0) {
       return json({ name: "Sarah Lin", handle: "sarah", avatar: "", code: path.slice(12),

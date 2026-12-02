@@ -93,9 +93,9 @@ def main() -> int:
         def first_run_asks_before_it_shows_the_app():
             """The two doors (§734): a first open lands on the promise, and
             Get Started walks topics, free ears, alerts (where this browser
-            can be told) and the number into the app. Every step has a way on
-            - Skip, Maybe Later, or the number - and only the number has no
-            Skip, so nobody reaches dailyFAM without an account."""
+            can be told), the account and Who are you? into the app. Only the
+            account and the profile have no Skip, so nobody reaches dailyFAM
+            without an account and a name."""
             page.wait_for_selector("#screen-ob.active #obPrimary", timeout=10000)
             page.wait_for_timeout(1400)    # the opening, 01-S1
             assert page.eval_on_selector(".screen.active", "e => e.id") == "screen-ob", \
@@ -140,9 +140,13 @@ def main() -> int:
             if page.evaluate("Onboarding.state().steps.indexOf('alerts')") != -1:
                 page.wait_for_selector("[data-step='alerts'] .ob-lock", timeout=5000)
                 page.click("#obSecondary")
-            page.wait_for_selector("[data-step='account'] #obPhone", timeout=5000)
+            page.wait_for_selector("[data-step='account'] #obEmail", timeout=5000)
             page.wait_for_timeout(400)
-            assert page.is_hidden("#obSkip"), "the number step can be skipped"
+            assert page.is_hidden("#obSkip"), "the account step can be skipped"
+            # The app's own sign-up (the owner, 12.2): email, a password, a
+            # phone if they like, the Terms ticked.
+            page.fill("#obEmail", "smoke@example.com")
+            page.fill("#obPassword", "a-long-enough-password")
             page.fill("#obPhone", "4155550142")
             assert page.input_value("#obPhone") == "(415) 555-0142", \
                 "the phone field did not format what was typed into it"
@@ -150,14 +154,29 @@ def main() -> int:
             page.click("#obPrimary")
             page.wait_for_timeout(300)
             assert "terms" in (page.text_content("#obErr") or "").lower(), \
-                "the number went ahead without the Terms box"
+                "the account went ahead without the Terms box"
             page.check("#obTerms")
             page.click("#obPrimary")
-            page.wait_for_selector("#obCode", timeout=5000)
-            page.type("#obCode", "123456")
+            # Who are you? follows: the same form as Edit profile, hosted.
+            page.wait_for_selector("#obProfileSlot #identityName", timeout=10000)
+            page.wait_for_timeout(500)
+            assert page.is_hidden("#obSkip"), "the profile step can be skipped"
+            assert page.query_selector("#obProfileSlot #identityPic"), "no way to add a picture"
+            assert page.input_value("#identityPhone") == "(415) 555-0142", \
+                "the sign-up's phone number was not carried into the profile"
+            page.fill("#identityName", "Smoke Tester")
+            page.fill("#identityHandle", "@Smoke.Tester")
+            assert page.input_value("#identityHandle") == "smoketester", \
+                "the handle field did not clean what was typed into it"
+            page.click("#obPrimary")
             page.wait_for_function("document.querySelector('.screen.active').id === 'screen-myfam'",
                                    timeout=10000)
-            assert page.evaluate("AUTH.authenticated"), "the code did not sign in"
+            assert page.evaluate("AUTH.authenticated"), "the account did not sign in"
+            assert page.evaluate("profileNow && profileNow.handle") == "smoketester"
+            # The form is back on its own screen, for Edit profile.
+            page.wait_for_timeout(600)
+            assert page.query_selector("#screen-identity .scroll > .entry-wrap"), \
+                "the profile form did not go home"
             assert page.evaluate("localPrefs().intro") == "done"
 
         def the_tour_walks_the_app_and_can_be_skipped():

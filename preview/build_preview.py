@@ -1632,21 +1632,8 @@ __PREVIEW_PICTURE__
       me.authenticated = true;
       return json(me);
     }
-    // The two doors (§734). No text leaves a preview: any six digits are
-    // the code. The invite door shows a sample inviter for any code, and
-    // nothing here is followed widely enough to be "popular".
-    if (path === "/api/auth/phone") return json({ available: true, reason: "" });
-    if (path === "/api/auth/phone/start") {
-      return json({ ok: true, message: "Preview: no text is sent. Any six digits are the code." });
-    }
-    if (path === "/api/auth/phone/finish") {
-      var pf = JSON.parse((init && init.body) || "{}");
-      if (!/^\d{6}$/.test(String(pf.code || ""))) return json({ error: "That code is wrong or has expired. Ask for a new one." }, 400);
-      var mep = FIXTURES["/api/auth/me"];
-      mep.phone = pf.phone || mep.phone;
-      mep.authenticated = true;
-      return json(Object.assign({}, mep, { is_new: true, password_needed: false }));
-    }
+    // The two doors (§734): the invite door shows a sample inviter for any
+    // code, and nothing here is followed widely enough to be "popular".
     if (path === "/api/invite") return json({ code: "PREVIEW1", link: location.href.split("?")[0] + "?invite=PREVIEW1" });
     if (path.indexOf("/api/invite/") === 0) {
       return json({ name: "Sarah Lin", handle: "sarah", avatar: "", code: path.slice(12),

@@ -44341,11 +44341,12 @@ Built as the deck draws them, in `static/index.html` (`Onboarding`,
 chevron drawn, "Serving you curiosity", then the wordmark flies to the
 promise's corner), the promise (S2: Get Started, I Have an Invite, and a Log
 In top right), Pick what you care about (S3), When do you have a free ear?
-(S4), Wake up briefed (S5), Last step: your number (S6), then dailyFAM (S7).
+(S4), Wake up briefed (S5), Create your account and Who are you? (in the
+deck's S6, see the owner's 12.2 change below), then dailyFAM (S7).
 *06, an invite link* (`/app?invite=<code>`, or the code typed in S2's sheet):
 the inviter (S1: face, a copper ring drawn round it, INVITED YOU, their
-topics), Join <name> on FAM (the number), their topics already picked and
-flying into the tray, free ears, alerts, dailyFAM. *An account that exists
+topics), Join <name> on FAM (the account), Who are you?, their topics
+already picked and flying into the tray, free ears, alerts, dailyFAM. *An account that exists
 but never finished the first run* (let in off the waitlist; a Log In on a
 new device) gets the same steps from topics on - "member" in the code. One
 shell: the header (back, step bars, Skip) and the dock (tray, button, link)
@@ -44354,19 +44355,10 @@ tokens; `--dur-line`, `--dur-line-stagger` and `--dur-notif-cycle` are the
 three new ones.
 
 **What the server learnt.**
-- *A texted code is an account* (`/api/auth/phone`, `/start`, `/finish`;
-  `accounts.start_phone_code`, `check_phone_code`, `sign_in_by_phone`). Six
-  digits, ten minutes, five tries, one a 30 seconds, five an hour per number,
-  kept as a hash (the reset code's bounds, §244). A number with no account
-  becomes one on the listener id the device already has, with no password -
-  the number is its way in, so `_password_needed` is false for it
-  (`phone_verified_at`). **A code never opens an account whose number was
-  only typed at a sign-up** (`PhoneElsewhere`, 409): somebody could have
-  typed my number on theirs. A new account is made as every sign-up is:
-  Terms ticked, `waitlisted` while the gate is on, an admin let in.
-  Without Twilio the step opens on the email form instead, so "Text Me a
-  Code" is never a button with nothing behind it; "Use email instead" is
-  the old sign-up and log-in, unchanged.
+- *The account is the app's own sign-up* (the owner, 12.2, below): email,
+  a password, a phone if they like, the Terms ticked, by the same
+  `/api/auth/signup` and `/api/auth/login` as before; an invite's code rides
+  on it as `referral_code`.
 - *The moments* (`push_prefs.moments`, `push.clean_moments`): the free ears
   picked, and **the daily reminder goes at the first of them** - still one a
   day (rule `mix-listen-time`), never one per moment. Saved with the account
@@ -44397,12 +44389,8 @@ three new ones.
   (nothing tells a phone about a vibe; 06-S5 is "Know when your FAM is
   ready", not "Know when Sarah shares"). Apple and Google are not drawn on
   the web: they are the iPhone app's.
-- *Terms* (rule `app-review-safety`): the number step's agreement is a box
+- *Terms* (rule `app-review-safety`): the account step's agreement is a box
   ticked, not the deck's sentence.
-- *"Who are you?"* (rule `op-profile-hub`) is no longer a first-run step -
-  the deck has none, and both doors reach audio without it. A texted-code
-  account has no name until Edit profile. **For the owner:** bring it back
-  after the number if a nameless account in somebody's Friends is wrong.
 - *Reduced motion*: the spec's own rule - every move a 150 ms crossfade, the
   loop on its first frame - where the app's is everything off (rule
   `motion`); the door keeps the spec's.
@@ -44419,23 +44407,35 @@ half pixel through a push; a double tap advances once; the notification
 loop cycles every 2.6 s and is gone the moment its page leaves; the keyboard
 focus waits for the push. `tools/smoke_preview.py` walks flow 01 now (both
 builds, all checks pass). The admin walkthrough (§722) has the door's steps:
-App front door, From an invite, Last step: your number, Pick what you care
-about, When do you have a free ear?, Wake up briefed, Into dailyFAM.
-Tests: `tests/test_onboarding_734.py` (23), and the walkthrough, push and
-iOS contract tests moved with it.
+App front door, From an invite, Create your account, Who are you?, Pick what
+you care about, When do you have a free ear?, Wake up briefed, Into
+dailyFAM. Tests: `tests/test_onboarding_734.py`, and the walkthrough, push
+and iOS contract tests moved with it.
 
-**Not verified:** a real text (no Twilio here; the code path is tested with
-Twilio answered in the test); Safari and a real iPhone, where a programmatic
+**Not verified:** Safari and a real iPhone, where a programmatic
 focus may not raise the keyboard; the iPhone app, which still has its own
 sign-up and follow screens - the native door is the next piece, on these
 same endpoints; how the arrival's tile flight looks on a dailyFAM whose
 Made for you row is slow to load (it is skipped past 1.2 s, never waited
 for).
 
-**Found on review, fixed:** the Terms were checked after the code was spent,
-so a missing tick burnt it; a number asked again within 30 seconds, or past
-five codes an hour, was told "We texted a code" when none was coming (it is
-now a 429 that says which, and the boxes still open for the live code); and
-somebody who signed in to an existing account by its number in the middle
-of flow 01 would have had their followed topics replaced by the new picks
-(they are now theirs plus these).
+**Found on review, fixed:** somebody who logged in to an existing account in
+the middle of flow 01 would have had their followed topics replaced by the
+new picks (they are now theirs plus these).
+
+**The owner's change, the same day (12.2):** "The account setup should be
+similar to before where they should have to put in their email and account
+information, that step is important to have a full profile for a user." So
+the deck's texted code is gone - its endpoints (`/api/auth/phone/*`), the
+`phone_codes` table and the number-and-code page were taken out rather than
+left unused, since a route that sends paid texts with nothing calling it is
+cost and attack surface - and the account step is the app's own sign-up
+again, inside the door: email, password, phone (optional), the Terms. **Who
+are you?** follows it on both doors, with no Skip: not a copy but the very
+form Edit profile uses (`prepareIdentity`, split out of `openIdentity`), lent
+to the door's stage and handed back before its page is removed - the card
+that builds as they type now listens on the form, so it works in either
+place, and Return in a field presses the door's Continue. A member let in
+off the waitlist whose name, handle and place are set skips it, as §214's
+rule did. The steps are now five on each door (01: topics, free ears,
+alerts, account, profile; 06: account, profile, topics, free ears, alerts).

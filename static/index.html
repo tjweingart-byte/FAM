@@ -3523,6 +3523,8 @@
   .ob-terms{ display:flex; gap:9px; align-items:flex-start; font-size:11.5px; line-height:1.45;
     color:var(--text-muted); margin:16px 0 0; cursor:pointer; }
   .ob-terms[hidden]{ display:none; }
+  /* Who are you? hosted in the stage (§734): the form's own padding is the page's. */
+  .ob-profile .entry-wrap{ padding:0; min-height:0; }
   .ob-terms input{ margin-top:2px; width:18px; height:18px; flex:none; accent-color:#E0B563; }
   .ob-terms a{ color:var(--copper); }
   .ob-link{ background:none; border:0; color:var(--text); cursor:pointer; text-decoration:underline;
@@ -15729,6 +15731,8 @@
     if(go !== "blur"){
       var btn = document.getElementById(go);
       if(btn && !btn.disabled && btn.offsetParent !== null){ btn.click(); return; }
+      // The profile form hosted in the door (§734): its button is the door's.
+      if(go === "identityNextBtn" && Onboarding.hostingProfile()){ Onboarding.primary(); return; }
     }
     el.blur();
   });
@@ -23360,7 +23364,9 @@
     // stored name there would refuse the photo and send somebody back to the
     // screen they are already on.
     var onIdentity = document.getElementById("screen-identity")
-                       .classList.contains("active");
+                       .classList.contains("active")
+                     // or the same form, hosted as the door's step (§734)
+                     || Onboarding.hostingProfile();
     var name = (profileNow && profileNow.name) || "";
     var handle = (profileNow && profileNow.handle) || "";
     if(onIdentity){
@@ -27777,6 +27783,18 @@
   //: intro screen fell into three times.
   var identityReturn = "profile";
   function openIdentity(mode, returnTo){
+    prepareIdentity(mode, returnTo);
+    var editing = identityMode === "edit";
+    // Edit profile is a page sheet (edit-profile-open: B, §645); the first
+    // run's step keeps the steps' motion.
+    showScreen("identity", editing ? "sheet-up" : undefined);
+    if(!editing) setTimeout(function(){
+      document.getElementById("identityName").focus();
+    }, 80);
+  }
+  // The form filled and set for `mode`, without showing its screen: the
+  // door hosts the same form as one of its steps (§734).
+  function prepareIdentity(mode, returnTo){
     identityMode = mode || "first-run";
     identityReturn = returnTo || "profile";
     var editing = identityMode === "edit";
@@ -27829,12 +27847,6 @@
     paintIdentityCard(true);
     renderIdentityAccountRows();
     prepareIdentityInterests(editing);
-    // Edit profile is a page sheet (edit-profile-open: B, §645); the first
-    // run's step keeps the steps' motion.
-    showScreen("identity", editing ? "sheet-up" : undefined);
-    if(!editing) setTimeout(function(){
-      document.getElementById("identityName").focus();
-    }, 80);
   }
 
   // The card builds as you type (10A, §723): how friends will see them,
@@ -27891,7 +27903,9 @@
     idCardShown = { name: name, handle: handle, place: place, pic: pic };
   }
   (function(){
-    var screen = document.getElementById("screen-identity");
+    // On the form rather than its screen, so the card still builds while the
+    // door hosts the form as its profile step (§734).
+    var screen = document.querySelector("#screen-identity .entry-wrap");
     if(!screen) return;
     var repaint = function(){ paintIdentityCard(false); };
     // Typing, a place picked from the list, a picture chosen or developed.
@@ -31764,6 +31778,8 @@
   // initial set-up (§704): friends are found from the Friends page, which
   // dailyFAM's header, its faces row and YourFAM all open.
   function afterIdentity(){
+    // The door's own profile step (§734) goes on to the door's next step.
+    if(Onboarding.hostingProfile()){ Onboarding.afterProfile(); return; }
     openInterestsStep();
   }
   function openInterestsStep(){
@@ -32557,11 +32573,11 @@
   // ================= THE TWO DOORS (§734) =================
   // The owner's Round 2 onboarding, as its motion spec draws it: flow 01 for
   // a fresh download - the promise, then topics, free ears and alerts, then
-  // a number - and flow 06 for an invite link - the inviter, a number, then
+  // the account and Who are you? - and flow 06 for an invite link - the inviter, the account and Who are you?, then
   // their topics already picked, free ears and alerts. A third arrangement,
   // "member", is the same steps for an account that exists already (let in
   // off the waitlist, or signed in on a device that never finished the first
-  // run): topics, free ears, alerts.
+  // run): Who are you? (unless it is set up), topics, free ears, alerts.
   //
   // One shell (G1): the header and the dock never move; the stage pushes
   // (G2). What every move keeps to (rule `motion`, and the spec's own rules):
@@ -32650,9 +32666,8 @@
     var pushAsk = "";     // the browser's answer at the alerts step
     var lastAdvance = 0;
     var trayRects = [];
-    var accountMode = "phone";   // "phone" | "email"
     var emailMode = "signup";    // "signup" | "login"
-    var codeSent = false, smsReady = null, popular = null;
+    var popular = null;
     var tab = "foryou", searchTerm = "", expanded = {};
 
     var MOMENTS = [
@@ -32744,7 +32759,6 @@
       loadPrefChoices();
       loadPushState();
       ensureTree();
-      checkSms();
       var code = pendingInvite();
       if(code && waitlistDoor()){
         location.href = "/waitlist?referralCode=" + encodeURIComponent(code);
@@ -32948,27 +32962,21 @@
     }
 
     // ================= the steps =================
+    // The profile follows the account; a member whose profile is already
+    // set up (a name, a handle and a place, `identitySetUp`) is not asked.
     function stepsFor(kind){
-      var s = kind === "invite" ? ["account", "topics", "moments", "alerts"]
-            : kind === "member" ? ["topics", "moments", "alerts"]
-            : ["topics", "moments", "alerts", "account"];
+      var s = kind === "invite" ? ["account", "profile", "topics", "moments", "alerts"]
+            : kind === "member" ? ["profile", "topics", "moments", "alerts"]
+            : ["topics", "moments", "alerts", "account", "profile"];
+      if(kind === "member" && identitySetUp()) s = s.filter(function(x){ return x !== "profile"; });
       if(!alertsPossible()) s = s.filter(function(x){ return x !== "alerts"; });
       return s;
-    }
-    // Whether this server can text a code (`/api/auth/phone`): without it
-    // the number step opens on the email form - never a button with
-    // nothing behind it.
-    function checkSms(){
-      if(smsReady !== null) return Promise.resolve(smsReady);
-      return fetch("/api/auth/phone").then(function(r){ return r.ok ? r.json() : null; })
-        .then(function(d){ smsReady = !!(d && d.available); accountMode = smsReady ? "phone" : "email"; return smsReady; })
-        .catch(function(){ smsReady = false; accountMode = "email"; return false; });
     }
     var starting = false;
     function begin(kind){
       if(starting) return;
       starting = true;
-      Promise.all([ensureTree(), checkSms(), ensurePopular()]).then(function(){
+      Promise.all([ensureTree(), ensurePopular()]).then(function(){
         starting = false;
         flow = kind;
         steps = stepsFor(kind);
@@ -32986,7 +32994,7 @@
       flow = "member";
       at = -1;
       loadPushState(function(){
-        Promise.all([loadPrefChoices(), ensureTree()]).then(function(){
+        Promise.all([loadPrefChoices(), ensureTree(), loadProfileQuietly()]).then(function(){
           picks = (PREF_CHOICES && PREF_CHOICES.topics_chosen || []).map(function(t){ return entry(t.label || t.id); });
           steps = stepsFor("member");
           showScreen("ob");
@@ -33011,23 +33019,30 @@
       old.classList.remove("current");
       old.classList.add("leaving");
       old.setAttribute("aria-hidden", "true");
-      if(!dir){ old.remove(); return; }
+      if(!dir){ if(old.querySelector(".entry-wrap")) unhostProfile(); old.remove(); return; }
       var d = dir < 0 ? T.pageBack : T.page;
       var a = A(old, [{ transform: "translateX(0)" }, { transform: "translateX(" + (-100 * dir) + "%)" }], d,
                 { fill: "forwards", rm: [{ opacity: 1 }, { opacity: 0 }] });
       A(page, [{ transform: "translateX(" + (100 * dir) + "%)" }, { transform: "translateX(0)" }], d,
         { rm: [{ opacity: 0 }, { opacity: 1 }] });
-      after(a, function(){ if(old.parentNode) old.parentNode.removeChild(old); });
+      after(a, function(){
+        // The profile form is the app's own: taken home, never removed with
+        // the page it was lent to.
+        if(old.querySelector(".entry-wrap")) unhostProfile();
+        if(old.parentNode) old.parentNode.removeChild(old);
+      });
     }
 
     function go(index, dir){
       var leaving = at >= 0 ? steps[at] : "door";
       if(leaving === "alerts") stopLoop();
+      if(leaving === "profile") unhostLater();
       at = index;
       var name = steps[at];
       lastAdvance = Date.now();
-      // The tray leaves with the topics' last use: as the number arrives.
+      // The tray leaves with the topics' last use: as the account arrives.
       if(name === "account" && flow === "fresh") trayOut();
+      if(name === "profile" && !$("obTray").hidden) $("obTray").hidden = true;
       var page = makePage(pageHTML(name));
       page.dataset.step = name;
       put(page, dir);
@@ -33040,6 +33055,7 @@
       if(name === "topics") return topicsHTML();
       if(name === "moments") return momentsHTML();
       if(name === "alerts") return alertsHTML();
+      if(name === "profile") return profileHTML();
       return accountHTML();
     }
     function enter(name, page){
@@ -33054,6 +33070,7 @@
         return;
       }
       if(name === "moments"){ headline(page, 120); rowsIn(page, 160); return; }
+      if(name === "profile"){ headline(page, 120); hostProfile(page); return; }
       if(name === "alerts"){
         headline(page, 120);
         A(page.querySelector(".ob-lock"), [{ opacity: 0, transform: "translateY(24px)" }, { opacity: 1, transform: "none" }],
@@ -33066,7 +33083,7 @@
         startLoop(page);
         return;
       }
-      // The number.
+      // The account.
       headline(page, 120);
       A(page.querySelector(".ob-form"), [{ opacity: 0 }, { opacity: 1 }], 240, { delay: 200 });
       page.querySelectorAll(".ob-after").forEach(function(el, i){
@@ -33076,7 +33093,7 @@
       // The keyboard rises after the push, not during it.
       setTimeout(function(){
         if(current() !== page) return;
-        var f = page.querySelector(accountMode === "email" ? "#obEmail" : "#obPhone");
+        var f = page.querySelector("#obEmail");
         try { if(f) f.focus({ preventScroll: true }); } catch(e){}
       }, T.page);
     }
@@ -33102,7 +33119,7 @@
       $("obBack").hidden = (flow === "member" && at === 0)
         || (at > 0 && steps[at - 1] === "account" && !!(AUTH && AUTH.authenticated));
       // No Skip on the account: an account is the step's whole point.
-      var skip = $("obSkip"), hideSkip = name === "account";
+      var skip = $("obSkip"), hideSkip = name === "account" || name === "profile";
       if(hideSkip !== skip.hidden){
         if(hideSkip && animate && !wasHidden){
           after(A(skip, [{ opacity: 1 }, { opacity: 0 }], 150, { fill: "forwards" }),
@@ -33146,9 +33163,8 @@
       }
       if(name === "moments") return { label: "Continue", second: "" };
       if(name === "alerts") return { label: "Turn On Notifications", second: "Maybe Later" };
-      if(accountMode === "email") return { label: emailMode === "login" ? "Log In" : "Create Account", second: "" };
-      return { label: codeSent ? "Continue" : "Text Me a Code", second: "",
-               disabled: codeSent && codeShown.length < 6 };
+      if(name === "profile") return { label: "Continue", second: "" };
+      return { label: emailMode === "login" ? "Log In" : "Create Account", second: "" };
     }
     function paintDock(animate){
       var st = dockState();
@@ -33169,7 +33185,7 @@
       }
       $("obPrimary").setAttribute("aria-disabled", st.disabled ? "true" : "false");
       // The tray: on the three picking steps once anything is picked (the
-      // account step takes it away as the number arrives, `trayOut`).
+      // account step takes it away as it arrives, `trayOut`).
       var tray = $("obTray"), name = at >= 0 ? steps[at] : "door";
       var picking = name === "topics" || name === "moments" || name === "alerts";
       var want = picking && (picks.length > 0 || (name === "topics" && !tray.hidden));
@@ -33591,67 +33607,49 @@
     }
     function stopLoop(){ if(loop){ clearInterval(loop); loop = null; } }
 
-    // ================= 01-S6: the number =================
+    // ================= the account (01-S6, 06-S2) =================
+    // The app's own sign-up, in the door (the owner, 12.2: "they should have
+    // to put in their email and account information"): email, a password,
+    // a phone number if they like, and the Terms ticked - or Log in for an
+    // account that exists. The same `/api/auth/signup` and `/api/auth/login`
+    // the old form used.
     function accountHTML(){
       var invited = flow === "invite" && invite;
-      var head = invited ? ["Join " + escapeHtml(invite.first), "on FAM"] : ["Last step:", "your number"];
+      var head = invited ? ["Join " + escapeHtml(invite.first), "on FAM"] : ["Create your", "account"];
       return '<h1 class="ob-h">' + lines(head) + '</h1>'
         + '<p class="ob-sub" id="obAccSub"></p>'
         + '<div class="ob-form" id="obForm"></div>'
         + '<p class="auth-error" id="obErr" role="alert" hidden></p>'
-        + '<p class="ob-said" id="obSaid" role="status"></p>'
         + '<div class="ob-links ob-after" id="obLinks"></div>'
         + '<label class="ob-terms ob-after" id="obTermsRow"><input type="checkbox" id="obTerms" onchange="Onboarding.clearError()">'
-        + '<span>I agree to FAM’s <a href="/terms" target="_blank" rel="noopener">terms</a> and '
+        + '<span>I agree to FAM’s <a href="/terms" target="_blank" rel="noopener">terms and conditions</a> and the '
         + '<a href="/privacy" target="_blank" rel="noopener">privacy policy</a>, and I’m 13 or older.</span></label>';
     }
     function paintAccount(page){
       page = page || current();
       if(!page || page.dataset.step !== "account") return;
-      var sub = page.querySelector("#obAccSub"), form = page.querySelector("#obForm"), links = page.querySelector("#obLinks");
-      var terms = page.querySelector("#obTermsRow");
-      if(accountMode === "phone"){
-        sub.textContent = codeSent ? "Type the 6-digit code we texted you."
-          : (flow === "invite" ? "We’ll text you a code — no password to remember."
-                               : "Create your account so your FAM is waiting tomorrow. We’ll text you a code — no password to remember.");
-        form.innerHTML = codeSent ? codeHTML()
-          : '<div class="ob-label">Mobile number</div><div class="phone-row">'
-            + '<select class="modal-input phone-cc" id="obCC" aria-label="Country code"></select>'
+      var login = emailMode === "login";
+      page.querySelector("#obAccSub").textContent = login ? "Welcome back."
+        : (flow === "invite" ? "Your email and a password, so your FAM is yours on any device."
+                             : "So your topics and times are here tomorrow, on any device.");
+      var typed = ($("obEmail") || {}).value || "";
+      page.querySelector("#obForm").innerHTML = '<div class="auth-field"><div class="auth-label">Email</div>'
+        + '<input class="modal-input" id="obEmail" type="email" autocomplete="email" placeholder="you@example.com" style="margin-bottom:0" oninput="Onboarding.clearError()"></div>'
+        + '<div class="auth-field"><div class="auth-label">Password</div><div class="pw-row">'
+        + '<input class="modal-input" id="obPassword" type="password" maxlength="1024" autocomplete="' + (login ? "current-password" : "new-password")
+        + '" placeholder="' + (login ? "your password" : "at least 8 characters") + '" style="margin-bottom:0" oninput="Onboarding.clearError()"'
+        + ' onkeydown="if(event.key===\'Enter\'){event.preventDefault();Onboarding.primary();}"></div></div>'
+        + (login ? "" : '<div class="auth-field"><div class="auth-label">Phone <span class="auth-opt">optional</span></div>'
+            + '<div class="phone-row"><select class="modal-input phone-cc" id="obCC" aria-label="Country code"></select>'
             + '<input class="modal-input phone-num" id="obPhone" type="tel" inputmode="tel" autocomplete="tel-national"'
-            + ' placeholder="(619) 555-0100" style="margin-bottom:0" oninput="formatPhoneInput(this);Onboarding.clearError()"'
-            + ' onkeydown="if(event.key===\'Enter\'){event.preventDefault();Onboarding.primary();}"></div>';
-        if(!codeSent){ fillCountryCodes("obCC"); if(lastPhone) setPhoneFields("obCC", "obPhone", lastPhone); }
-        links.innerHTML = codeSent
-          ? '<button type="button" class="ob-link" id="obResend" onclick="Onboarding.resend()">Send a new code</button>'
-            + '<button type="button" class="ob-link" onclick="Onboarding.changeNumber()">Change number</button>'
-          : '<button type="button" class="ob-link" onclick="Onboarding.useEmail()">Use email instead</button>';
-        terms.hidden = codeSent;
-      } else {
-        var login = emailMode === "login";
-        sub.textContent = login ? "Welcome back." : "Create your account with an email and a password.";
-        form.innerHTML = '<div class="auth-field"><div class="auth-label">Email</div>'
-          + '<input class="modal-input" id="obEmail" type="email" autocomplete="email" placeholder="you@example.com" style="margin-bottom:0" oninput="Onboarding.clearError()"></div>'
-          + '<div class="auth-field"><div class="auth-label">Password</div><div class="pw-row">'
-          + '<input class="modal-input" id="obPassword" type="password" autocomplete="' + (login ? "current-password" : "new-password")
-          + '" placeholder="at least 8 characters" style="margin-bottom:0" oninput="Onboarding.clearError()"'
-          + ' onkeydown="if(event.key===\'Enter\'){event.preventDefault();Onboarding.primary();}"></div></div>';
-        links.innerHTML = (login
-            ? '<button type="button" class="ob-link" onclick="Onboarding.emailMode(\'signup\')">New to FAM? Create an account</button>'
-            : '<button type="button" class="ob-link" onclick="Onboarding.emailMode(\'login\')">Already have an account? Log in</button>')
-          + (smsReady ? '<button type="button" class="ob-link" onclick="Onboarding.usePhone()">Use my number instead</button>' : "");
-        terms.hidden = login;
-      }
+            + ' placeholder="(888) 888-8888" style="margin-bottom:0" oninput="formatPhoneInput(this);Onboarding.clearError()"></div></div>');
+      if(typed) $("obEmail").value = typed;
+      if(!login) fillCountryCodes("obCC");
+      page.querySelector("#obLinks").innerHTML = login
+        ? '<button type="button" class="ob-link" onclick="Onboarding.emailMode(\'signup\')">New to FAM? Create an account</button>'
+        : '<button type="button" class="ob-link" onclick="Onboarding.emailMode(\'login\')">Already have an account? Log in</button>';
+      page.querySelector("#obTermsRow").hidden = login;
     }
-    function codeHTML(){
-      return '<div class="ob-label" id="obCodeLabel">6-digit code</div><div class="code-boxes" id="obCodeBoxes">'
-        + '<span class="cb" aria-hidden="true"></span><span class="cb" aria-hidden="true"></span><span class="cb" aria-hidden="true"></span>'
-        + '<span class="cb-gap" aria-hidden="true"></span>'
-        + '<span class="cb" aria-hidden="true"></span><span class="cb" aria-hidden="true"></span><span class="cb" aria-hidden="true"></span>'
-        + '<input class="code-input" id="obCode" type="text" inputmode="numeric" autocomplete="one-time-code"'
-        + ' aria-labelledby="obCodeLabel" spellcheck="false" oninput="Onboarding.codeTyped(this)"'
-        + ' onfocus="Onboarding.drawCode()" onblur="Onboarding.drawCode()"></div>';
-    }
-    var lastPhone = "", codeShown = "", finishing = false;
     function error(msg){
       var el = $("obErr");
       if(!el) return;
@@ -33660,132 +33658,88 @@
       SignupMotion.clearWrong(current());
       if(!msg) return;
       var m = msg.toLowerCase();
-      var field = $(/code/.test(m) && codeSent ? "obCode"
-        : /password/.test(m) ? "obPassword" : /email|address/.test(m) ? "obEmail" : /number|phone|country/.test(m) ? "obPhone" : "");
+      var field = $(/terms|tick/.test(m) ? "" : /phone|number|country/.test(m) ? "obPhone"
+        : /password/.test(m) ? "obPassword" : "obEmail");
       if(field && !field.closest("[hidden]")){ SignupMotion.wrong(field, el); try { field.focus({ preventScroll: true }); } catch(e){} }
     }
     function termsOK(){
       var box_ = $("obTerms");
       if(!box_ || box_.closest("[hidden]") || box_.checked) return true;
-      error("Tick the box to agree to the terms.");
+      error("Tick the box to agree to the Terms and conditions.");
       return false;
     }
-    function sendCode(){
-      var phone = codeSent ? lastPhone : phoneValue("obCC", "obPhone");
-      if(!phone){ error("Enter your mobile number."); return; }
-      if(!codeSent && !termsOK()) return;
-      lastPhone = phone;
-      error("");
-      setLabel("Sending…", true);
-      $("obPrimary").setAttribute("aria-disabled", "true");
-      fetch("/api/auth/phone/start", { method: "POST", headers: { "Content-Type": "application/json" },
-                                       body: JSON.stringify({ phone: phone }) })
-        .then(function(r){ return r.json().then(function(d){
-          // Asked again too soon: the code sent a moment ago is still the
-          // one, so the boxes open for it (§734).
-          if(r.status === 429 && !codeSent && /moment ago/.test(d.error || "")) return { message: d.error };
-          if(!r.ok) throw new Error(d.error || "That number could not be texted.");
-          return d; }); })
-        .then(function(d){
-          var morph = !codeSent;
-          codeSent = true;
-          paintAccount();
-          paintDock(true);
-          $("obPrimary").setAttribute("aria-disabled", "true");
-          $("obSaid").textContent = d.message || "";
-          if(morph) popBoxes();
-          try { $("obCode").focus({ preventScroll: true }); } catch(e){}
-        })
-        .catch(function(err){ paintDock(true); error(err.message); });
-    }
-    // The field becomes six boxes that pop in, 30 ms apart.
-    function popBoxes(){
-      document.querySelectorAll("#obCodeBoxes .cb").forEach(function(cb, i){
-        A(cb, [{ opacity: 0, transform: "scale(.9)" }, { opacity: 1, transform: "none" }], T.codePop,
-          { easing: E.faces, delay: i * 30 });
-      });
-    }
-    function codeTyped(input){
-      var digits = input.value.replace(/\D/g, "").slice(0, 6);
-      if(input.value !== digits) input.value = digits;
-      error("");
-      drawCode();
-      if(digits.length === 6) finishCode(digits);
-    }
-    function drawCode(){
-      var input = $("obCode"), boxes = $("obCodeBoxes");
-      if(!input || !boxes) return;
-      var code = input.value, was = codeShown;
-      boxes.querySelectorAll(".cb").forEach(function(cell, i){
-        var ch = code.charAt(i);
-        if(!ch) cell.textContent = "";
-        else if(cell.textContent !== ch){
-          cell.innerHTML = "<span>" + ch + "</span>";
-          if(i >= was.length) A(cell.firstChild, [{ opacity: 0 }, { opacity: 1 }], 150);
-        }
-        cell.classList.toggle("at", code.length < 6 && i === code.length);
-      });
-      boxes.classList.toggle("focus", document.activeElement === input);
-      codeShown = code;
-      $("obPrimary").setAttribute("aria-disabled", code.length === 6 ? "false" : "true");
-    }
-    function finishCode(code){
-      if(finishing) return;
-      finishing = true;
-      var body = { phone: lastPhone, code: code, accept_terms: true };
-      if(invite) body.referral_code = invite.code;
-      postAuth("/api/auth/phone/finish", body, "", function(msg){ error(msg); })
-        .then(function(d){
-          finishing = false;
-          if(!d || !AUTH.authenticated){
-            var input = $("obCode");
-            if(input){ input.value = ""; drawCode(); }
-            return;
-          }
-          var boxes = $("obCodeBoxes");
-          if(boxes) boxes.classList.add("copper");
-          setTimeout(function(){ accountMade(d); }, T.colour);
-        });
-    }
-    function changeNumber(){ codeSent = false; codeShown = ""; paintAccount(); paintDock(true); }
-    // Another code to the same number; the server says when it is too soon.
-    function resend(){ codeShown = ""; var c = $("obCode"); if(c) c.value = ""; drawCode(); sendCode(); }
-    // "Use email instead": a push inside the page (G2), as B/R's sheet does.
-    function useEmail(){ switchAccount("email", 1); }
-    function usePhone(){ switchAccount("phone", -1); }
-    function switchAccount(mode, dir){
-      accountMode = mode;
-      error("");
-      var page = makePage(accountHTML());
-      page.dataset.step = "account";
-      put(page, dir);
-      paintAccount(page);
-      paintDock(true);
-      setTimeout(function(){
-        var f = page.querySelector(mode === "email" ? "#obEmail" : "#obPhone");
-        try { if(f) f.focus({ preventScroll: true }); } catch(e){}
-      }, T.page);
-    }
     function setEmailMode(mode){ emailMode = mode; error(""); paintAccount(); paintDock(true); }
-    function submitEmail(){
+    var submitting = false;
+    function submitAccount(){
+      if(submitting) return;
       var email = (($("obEmail") || {}).value || "").trim(), password = ($("obPassword") || {}).value || "";
-      if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ error("Enter your email address."); return; }
-      if(emailMode === "signup"){
-        if(password.length < 8){ error("Use at least 8 characters for your password."); return; }
-        if(!termsOK()) return;
-      }
+      var login = emailMode === "login";
+      if(!email){ error("Enter your email address."); return; }
+      if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ error("That email address doesn\u2019t look right."); return; }
+      // Logging in, an empty password is somebody just let in off the
+      // waitlist (§619), as on the log-in screen.
+      if(!login && password.length < 8){ error("Use at least 8 characters for your password."); return; }
+      if(!login && !termsOK()) return;
       var body = { email: email, password: password };
-      if(emailMode === "signup"){ body.accept_terms = true; if(invite) body.referral_code = invite.code; }
-      setLabel(emailMode === "login" ? "Logging in…" : "Creating account…", true);
-      postAuth(emailMode === "login" ? "/api/auth/login" : "/api/auth/signup", body,
-               "", function(msg){ error(msg); })
+      if(!login){
+        body.accept_terms = true;
+        var phone = phoneValue("obCC", "obPhone");
+        if(phone) body.phone = phone;
+        if(invite) body.referral_code = invite.code;
+      }
+      submitting = true;
+      setLabel(login ? "Logging in\u2026" : "Creating account\u2026", true);
+      postAuth(login ? "/api/auth/login" : "/api/auth/signup", body, "", function(msg){ error(msg); })
         .then(function(d){
+          submitting = false;
           paintDock(true);
           if(!d || !AUTH.authenticated) return;
+          var pw = $("obPassword"); if(pw) pw.value = "";
           if(AUTH.password_needed){ openPasswordFirst(); return; }
           accountMade(d);
         });
     }
+
+    // ================= Who are you? (the profile) =================
+    // The first run's profile step, back at the owner's word (12.2: "that
+    // step is important to have a full profile for a user"): the same form
+    // as before and as Edit profile - name, @handle, photo, phone, an
+    // ambassador code, where they are - moved into the door's stage while
+    // it is a step, and back to its own screen after. One copy of the form.
+    var hosted = false;
+    function profileHTML(){
+      return '<h1 class="ob-h">' + lines(["Who are you?"]) + '</h1><div class="ob-profile" id="obProfileSlot"></div>';
+    }
+    function hostProfile(page){
+      var form = document.querySelector("#screen-identity .entry-wrap") || document.querySelector("#obStage .entry-wrap");
+      var slot = page.querySelector("#obProfileSlot");
+      if(!form || !slot) return;
+      prepareIdentity("first-run", "myfam");
+      $("identityHeading").hidden = true;
+      slot.appendChild(form);
+      hosted = true;
+      A(form, [{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], 240, { delay: 160 });
+      setTimeout(function(){
+        if(current() !== page) return;
+        try { $("identityName").focus({ preventScroll: true }); } catch(e){}
+      }, T.page);
+    }
+    // Back to its own screen once the door has moved past it.
+    function unhostProfile(){
+      if(!hosted) return;
+      var form = document.querySelector("#obStage .entry-wrap");
+      var home = document.querySelector("#screen-identity .scroll");
+      // Back on the profile step meanwhile: it stays where it is.
+      if(form && steps[at] === "profile" && form.closest(".ob-page") === current()) return;
+      if(form && home) home.appendChild(form);
+      var heading = $("identityHeading");
+      if(heading) heading.hidden = false;
+      hosted = false;
+    }
+    function hostingProfile(){ return hosted && steps[at] === "profile"; }
+    function afterProfile(){ unhostLater(); next(); }
+    // Left in the page that slides away, and taken home when it has gone.
+    function unhostLater(){ setTimeout(unhostProfile, T.page + 40); }
 
     // ================= the dock's buttons =================
     function primary(){
@@ -33801,9 +33755,13 @@
       }
       if(name === "alerts"){ askAlerts(); return; }
       if(name === "account"){
-        if(accountMode === "email") submitEmail();
-        else if(!codeSent) sendCode();
-        else if(codeShown.length === 6) finishCode(codeShown);
+        submitAccount();
+        return;
+      }
+      if(name === "profile"){
+        // The form's own save: it checks the name and the handle, keeps the
+        // phone, the ambassador code and the place, then `afterIdentity`.
+        saveIdentity();
         return;
       }
       next();
@@ -33819,7 +33777,6 @@
     }
     function back(){
       if(Date.now() - lastAdvance < 300) return;
-      if(steps[at] === "account" && accountMode === "email" && smsReady){ usePhone(); return; }
       if(at <= 0){
         if(flow === "member") return;
         stopLoop();
@@ -33919,8 +33876,15 @@
     function accountMade(d){
       // A waitlisted account (the gate is on) goes to its place in line.
       if(AUTH.waitlist && AUTH.status === "waitlisted"){ location.href = "/waitlist/me"; return; }
-      if(at + 1 < steps.length){ next(); return; }
-      arrive();
+      // Logged in to an account whose profile is already set up: not asked again.
+      Promise.all([loadPrefChoices(), loadProfileQuietly()]).then(function(){
+        if(identitySetUp()){
+          var i = steps.indexOf("profile");
+          if(i > at){ steps.splice(i, 1); paintHead(false); }
+        }
+        if(at + 1 < steps.length){ next(); return; }
+        arrive();
+      });
     }
     function save(){
       var labels = picks.map(function(p){ return p.label; });
@@ -33946,6 +33910,7 @@
     }
     function arrive(){
       stopLoop();
+      unhostLater();
       document.documentElement.classList.remove("ob-boot");
       forgetInvite();
       if(!trayRects.length) storeTray();
@@ -34022,7 +33987,7 @@
     // for `kind`'s arrangement. A step this browser would leave out (alerts,
     // where it cannot be told) is shown all the same - it is being looked at.
     function showStep(kind, name){
-      return Promise.all([ensureTree(), checkSms(), ensurePopular()]).then(function(){
+      return Promise.all([ensureTree(), ensurePopular()]).then(function(){
         flow = kind;
         steps = stepsFor(kind);
         if(steps.indexOf(name) === -1 && name === "alerts"){
@@ -34041,13 +34006,13 @@
     return { boot: boot, door: door, startMember: startMember, primary: primary, secondary: secondary,
              back: back, skip: skip, toggle: toggle, keepAll: keepAll, tab: setTab, find: find,
              followTyped: followTyped, expand: expand, moment: moment, time: time, setTime: setTime,
-             closeSheet: closeSheet, useInvite: useInvite, codeTyped: codeTyped, drawCode: drawCode,
-             changeNumber: changeNumber, resend: resend, useEmail: useEmail, usePhone: usePhone, emailMode: setEmailMode,
+             closeSheet: closeSheet, useInvite: useInvite, emailMode: setEmailMode,
+             hostingProfile: hostingProfile, afterProfile: afterProfile,
              clearError: function(){ error(""); }, logIn: logIn, showStep: showStep,
              // For the walkthrough and tests: where the door is.
              state: function(){ return { flow: flow, steps: steps.slice(), at: at, picks: picks.length,
                                           moments: Object.keys(moments).length }; },
-             smsReady: function(v){ smsReady = v; } };
+             next: next };
   })();
 
   // ---------------- The tour (§594) ----------------

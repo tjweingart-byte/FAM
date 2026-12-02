@@ -182,7 +182,7 @@
 
   // ---- The app's server -----------------------------------------------------
   var BEFORE_SIGN_IN = { welcome: 1, invite: 1, login: 1, "login-error": 1, "reset-email": 1,
-                         "reset-code": 1, number: 1 };
+                         "reset-code": 1, account: 1 };
   function guest() { return { user_id: "", email: "", authenticated: false }; }
   function member(passwordNeeded) {
     return { user_id: "walkthrough-sample", email: S.email, authenticated: true,
@@ -214,7 +214,6 @@
         case "/api/follow/tree": return reply(DATA.tree || { worlds: [] });
         // The two doors (§734): texting is answered here, nothing is popular
         // (nothing is counted), and alerts can be asked.
-        case "/api/auth/phone": return reply({ available: true, reason: "" });
         case "/api/follow/popular": return reply({ topics: [] });
         case "/api/push": return reply({ available: true, public_key: "", reason: "", subscribed: false,
                                           prefs: { daily: true, daily_at: "", moments: [] } });
@@ -236,11 +235,6 @@
       return reply({});
     }
     switch (path) {
-      case "/api/auth/phone/start":
-        return reply({ ok: true, message: "Walkthrough: nothing was sent. Any six digits are the code." });
-      case "/api/auth/phone/finish":
-        app.auth = member(false);
-        return reply(Object.assign({ ok: true, is_new: true }, app.auth));
       case "/api/auth/login":
         if (/wrong/i.test(String(body.password || ""))) {
           return reply({ error: "That email and password do not match." }, 401);
@@ -409,13 +403,17 @@
       openLogin();
       setTimeout(function () { openReset(); val("resetEmail", S.email); sendResetCode(); }, 60);
     },
-    "number": function () {
+    "account": function () {
       signedOut(); resetFirstRun();
       Onboarding.showStep("fresh", "account");
     },
     "password-first": function () {
       resetFirstRun(); signedIn(true);
       openPasswordFirst();
+    },
+    "profile": function () {
+      resetFirstRun(); signedIn(false);
+      loadPrefChoices().then(function () { Onboarding.showStep("member", "profile"); });
     },
     "topics": function () {
       resetFirstRun(); signedIn(false);
@@ -462,7 +460,7 @@
       var st = Onboarding.state();
       if (st.at < 0) return st.flow === "invite" ? "invite" : "welcome";
       var name = st.steps[st.at];
-      return name === "account" ? "number" : name;
+      return name;
     }
     if (screen === "auth") {
       var reset = $("authReset");
