@@ -44775,3 +44775,91 @@ be tapped - the row toggles by a tap and the time is its own control.
 
 **Not verified here:** nothing has run on a phone; the Swift was compiled
 only by the iOS build on CI.
+
+## 737. A followed team's game was missing from Explore while a college game nobody follows was "Popular" (2026-12-02)
+
+**Asked.** The owner, 12.2, over a screenshot of Explore's Sports rail at
+11:07 holding one card - NCAAB, Today 3:30 PM, Minnesota Golden Gophers vs
+Michigan State Spartans, "POPULAR": "The Lakers (a team I follow) are playing
+today and it's not being displayed. I don't follow Minnesota or Michigan
+State and it's being recommended for some reason ... This is a recurring
+problem in accurately tying peoples interests to what is shown to them.
+Please investigate this problem, the potential roots of it, and what
+solutions can be made to have a concrete and lastable fix."
+
+**Four causes, all in the code; none needed the owner's data to see.**
+
+1. **The sweep threw evening games in the West away** (`balldontlie_scores`
+   `Signals.due`/`collect`). It asked BALLDONTLIE for today's and
+   yesterday's UTC dates. The provider lists a game under its own (US)
+   date; the card then filed each row under its **UTC** start (`_day_of`)
+   and kept only rows on the two days asked. A 7:30 PM Pacific tip-off is
+   03:30 UTC tomorrow: read, then dropped, until UTC midnight (4 PM Pacific,
+   7 PM Eastern). In winter that is every game from 7 PM Eastern - most of
+   an NBA or NHL night - while a 3:30 PM college game survived. The
+   screenshot exactly. The same hole kept `watching` from seeing those games
+   about to start. **Now** tomorrow's UTC date is asked too (one request, a
+   third date), the rows are filed across all three, and the card is read
+   to its last page (`_pages`, at most `PAGES`): three days of college
+   basketball run past one page of a hundred.
+2. **The listener's own games came only from the story pool**
+   (`team_scores`). The pool holds the sweep's 24 strongest signals, sorted
+   by strength then subject - alphabetically, among a hundred college games
+   - so a followed team's game could be on the card and not in the pool,
+   and then it was nobody's. Its only other way on was `_later_today`,
+   capped at `LATER_PER_RAIL` dealt round the leagues **before** the
+   followed-first sort: a late game on a full night was cut first.
+   **Now** `topics.followed_games` reads the pool's tiles, then the sweep's
+   day cards in every league it reads (a starred team is theirs whatever
+   `major_game` says): live, finished in the last `FOLLOWED_FINAL_HOURS`
+   (18), or starting in the next `LATER_HOURS`, before any cap. Explore's
+   rail and DailyFAM's strip (`build_feed`'s `teams`) both use it. A live
+   score read longer ago than `SCORE_CARD_MAX_AGE` is withheld, as before.
+   A card with no story held carries `game-<league>-<id>`; a tap asks
+   `game_query` (the two sides and the league, never a score or a time),
+   answered by `_served_tile_query` from that listener's own followed games
+   only - the `quote-` arrangement of §720.
+3. **"Lakers" was not a team** (`_teams_named`). Only a full name or a
+   city with a fan word was read as teams, so "Lakers", "LA Lakers" or
+   "Lakers basketball" - typed on the follow step, or a search's "Follow
+   X?" (`Brief.subject`) - was a subject that no fixture's side matched.
+   **Now** `category_seed.team_named` reads a team by its full name, by a
+   short name that means nothing but it (`team_short_names`: the team
+   entries of `ALIASES`, whose rule already says so, and the nicknames the
+   tree seeds alone), or either after a city's initials (`CITY_INITIALS`,
+   only where the result **is** a full name). "Kings", "Heat", "Jazz",
+   "Giants" and "Thunder" are on neither list and stay what they were. The
+   follows already saved resolve on the next read; nothing is migrated.
+   **And** a followed team is matched by those short names on tiles
+   (`FamiliarWords.name_words`): "Lakers rally past the Suns" said only the
+   nickname, so Made for you did not count it as the Los Angeles Lakers.
+4. **"Popular" with nothing behind it.** `_later_today` sends `popular`
+   (outlined) with no `why` since §734 removed "Later today"; both clients
+   printed "Popular" for an empty `why`. Minnesota-Michigan State had no
+   follower count at all. Now only the server's `why` is printed (web and
+   `LiveCards.swift`); a live game ranked by followers still says
+   "Popular". **And** a start time is "HH:MM" UTC, placed on the device's
+   UTC date: a 03:30 UTC start read at 19:00 UTC was dated yesterday. Both
+   clients now roll a time more than six hours gone to tomorrow, as
+   `topics._start_at` does.
+
+**Why it recurs.** Each surface had its own idea of "theirs": a full name
+here, a pool tile there, a cap before the sort elsewhere. What a listener
+follows is now read the same way everywhere a team is (`team_named`), and
+their games come from the scoreboard itself rather than from whatever a
+shared, capped pool happened to compose.
+
+**Not changed.** Popular and later-today games for everyone (§726, §731,
+§734) stay, behind theirs. The pool's own cut of 24 is unchanged: it decides
+what is composed for everyone, not what is theirs. No new request on a clock
+beyond the third date and further pages of a busy day (`sweep-on-demand`).
+
+Tests: `tests/test_followed_games_737.py` (12 of its 18 fail on the old
+code; the other six are the names that must stay alone).
+
+**Not verified.** Against BALLDONTLIE itself: that `dates[]` matches the US
+date and `datetime` is UTC is read off the code's own handling and the
+provider's documented shape, not a live call from here. The iPhone fixes
+are in the Swift for the next build; build 15 keeps printing "Popular" on
+those cards until then. Main's CI had two failures before this change
+(`test_motion_round_three_641`, `test_password_eye`), not touched here.

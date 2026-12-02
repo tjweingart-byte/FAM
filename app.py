@@ -8467,6 +8467,14 @@ def _served_tile_query(topic_id: str, user: str = "") -> str:
                     tuple(prefs.interests) + tuple(prefs.topics)):
                 if symbol and watch_mod.symbol_for(subject.name) == symbol:
                     return topics_mod.quote_query(subject.label)
+        if user and topic_id.startswith(topics_mod.GAME_TILE_PREFIX):
+            # A followed team's game with no story held (§737): theirs only,
+            # read off the scoreboard the rail drew it from.
+            prefs = PREFS.get(user)
+            for game in topics_mod.followed_games(
+                    tuple(prefs.interests) + tuple(prefs.topics), now):
+                if game.get("id") == topic_id:
+                    return game.get("query") or ""
         for tile in topics_mod.live_topics(now):
             if tile.id == topic_id:
                 return tile.query
