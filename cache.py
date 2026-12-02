@@ -1163,6 +1163,27 @@ class MemoryScriptCache:
         live.sort(key=lambda e: -e["created"])
         return live[:limit]
 
+    def titled_like(self, words, limit: int = 200) -> list[dict]:
+        """See `SqliteScriptCache.titled_like`."""
+        want = [w.lower() for w in words if w]
+        if not want:
+            return []
+        now = time.time()
+        rows = [
+            {"key": k, "query": v[3], "minutes": v[4],
+             "created": self._created.get(k, 0.0),
+             "plays": self._plays.get(k, 0),
+             "title": self._titles.get(k, ""),
+             "sourced_at": self.sourced_at(k) or 0.0}
+            for k, v in self._data.items()
+            if v[0] >= now and v[3] and v[4] > 0
+            and self._origins.get(k, "") not in (ARCHIVE_ORIGIN, PRIVATE_ORIGIN)
+            and (all(w in self._titles.get(k, "").lower() for w in want)
+                 or all(w in v[3].lower() for w in want))
+        ]
+        rows.sort(key=lambda e: -e["created"])
+        return rows[:limit]
+
     def authored_by(self, authors, since: float = 0.0,
                     limit: int = 200) -> list[dict]:
         wanted = {a for a in authors if a}
@@ -2818,6 +2839,35 @@ class SqliteScriptCache:
         except Exception:
             return ""
         return (row[0] or "") if row else ""
+
+    def titled_like(self, words, limit: int = 200) -> list[dict]:
+        """Kept rows whose title, or whose question, holds every one of
+        `words` (case aside), newest first - the website's episodes found by
+        title anywhere in the cache (§733), not only among the newest rows
+        `recent` reads. Never an archived or private row. [] on failure."""
+        want = [re.sub(r"[%_\\]", "", w.lower()) for w in words if w]
+        want = [w for w in want if w]
+        if not want:
+            return []
+        title = " AND ".join("LOWER(title) LIKE ?" for _ in want)
+        query = " AND ".join("LOWER(query) LIKE ?" for _ in want)
+        likes = [f"%{w}%" for w in want]
+        try:
+            rows = self._conn().execute(
+                "SELECT key, query, minutes, created, plays, title,"
+                f" {_SOURCED} FROM scripts"
+                " WHERE expires >= ? AND query != '' AND minutes > 0"
+                f"   AND origin != '{ARCHIVE_ORIGIN}' AND origin != '{PRIVATE_ORIGIN}'"
+                f"   AND (({title}) OR ({query}))"
+                " ORDER BY created DESC LIMIT ?",
+                (time.time(), *likes, *likes, int(limit)),
+            ).fetchall()
+        except Exception:
+            log.exception("could not search the scripts by title")
+            return []
+        return [{"key": r[0], "query": r[1], "minutes": r[2], "created": r[3],
+                 "plays": r[4], "title": content_filter.scrub(r[5] or ""),
+                 "sourced_at": float(r[6] or 0.0)} for r in rows]
 
     def recent(self, limit: int = 40, exclude_author: str = "",
                origin: str = "", keys=()) -> list[dict]:
