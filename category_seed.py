@@ -214,7 +214,7 @@ _TEAM_SHORT: dict = {}
 
 def team_short_names() -> dict:
     """`{short name: full name}` for every major-league team a short name
-    means and nothing else (§737): `ALIASES`' team entries ("lakers" -> "los
+    means and nothing else (§739): `ALIASES`' team entries ("lakers" -> "los
     angeles lakers", the list that already holds that rule) and the
     nicknames the tree seeds alone ("bengals" -> "cincinnati bengals").
     Never "kings", "giants" or "heat" - they are not on either list. Built
@@ -233,7 +233,7 @@ def team_short_names() -> dict:
 
 
 def team_named(phrase: str) -> str:
-    """The one major-league team a phrase is, by its full name, or "" (§737):
+    """The one major-league team a phrase is, by its full name, or "" (§739):
     its full name, a short name of `team_short_names`, or either after a
     city's initials ("la lakers"). A listener who follows "Lakers" follows
     the Los Angeles Lakers: their games, their scores, their stories."""

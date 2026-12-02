@@ -20923,7 +20923,7 @@
     var m = /^(\d{2}):(\d{2})$/.exec(utc || "");
     if(!m) return "Today";
     var d = new Date(), at = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), +m[1], +m[2]));
-    // A time more than six hours gone is tomorrow's, in UTC (§737, as
+    // A time more than six hours gone is tomorrow's, in UTC (§739, as
     // `topics._start_at`): a 7:30 PM Pacific tip-off is 03:30 UTC.
     if(at.getTime() < d.getTime() - 6 * 3600 * 1000) at = new Date(at.getTime() + 86400 * 1000);
     var day = at.toDateString() === d.toDateString() ? "Today" : at.toLocaleDateString([], { weekday: "short" });
@@ -21080,7 +21080,7 @@
   }
   function liveFootHTML(key){
     var t = liveItems[key] || {}, names = t.follow || [];
-    // Only the server's reason (§737): a game later today nobody here
+    // Only the server's reason (§739): a game later today nobody here
     // follows has none, and "Popular" printed on it claimed a crowd that
     // was never counted.
     var why = '<span class="lr-why">' + escapeHtml(t.why || "") + '</span>';
@@ -31656,6 +31656,12 @@
     eye.setAttribute("aria-pressed", show ? "true" : "false");
     eye.setAttribute("aria-label", show ? "Hide password" : "Show password");
   }
+  // An eye drawn by a script (the door's account step, §735) names its field
+  // with `data-pw`, as the waitlist page's do, rather than an inline handler.
+  document.addEventListener("click", function(ev){
+    var eye = ev.target && ev.target.closest ? ev.target.closest(".pw-eye[data-pw]") : null;
+    if(eye) togglePasswordShown(eye.getAttribute("data-pw"), eye);
+  });
   // What went wrong, under the fields rather than only in a toast that is
   // gone before it is read.
   // The line says it (7B, §723): the reason under the fields, and a coral
@@ -33852,7 +33858,7 @@
         + '<div class="auth-field"><div class="auth-label">Password</div><div class="pw-row">'
         + '<input class="modal-input" id="obPassword" type="password" maxlength="1024" autocomplete="' + (login ? "current-password" : "new-password")
         + '" placeholder="' + (login ? "your password" : "at least 8 characters") + '" style="margin-bottom:0" oninput="Onboarding.clearError()"'
-        + ' onkeydown="if(event.key===\'Enter\'){event.preventDefault();Onboarding.primary();}"></div></div>'
+        + ' onkeydown="if(event.key===\'Enter\'){event.preventDefault();Onboarding.primary();}"><button class="pw-eye" type="button" data-pw="obPassword" aria-label="Show password" aria-pressed="false"><svg class="pw-eye-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><svg class="pw-eye-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.1A10.7 10.7 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.2M6.6 6.6C3.9 8.3 2 12 2 12s3.6 7 10 7a9.9 9.9 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg></button></div></div>'
         + (login ? "" : '<div class="auth-field"><div class="auth-label">Phone <span class="auth-opt">optional</span></div>'
             + '<div class="phone-row"><select class="modal-input phone-cc" id="obCC" aria-label="Country code"></select>'
             + '<input class="modal-input phone-num" id="obPhone" type="tel" inputmode="tel" autocomplete="tel-national"'

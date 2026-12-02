@@ -1289,7 +1289,7 @@ INTEREST_LEAD_DAMP = 0.5
 #: Words that turn a place into "that place's teams": "Boston sports".
 _FAN_WORDS = frozenset({"sports", "sport", "teams", "team", "fan", "fans"})
 #: A team's own sport said after its name ("Lakers basketball"): dropped
-#: only to read one team (`_teams_named`), never to find a city's (§737).
+#: only to read one team (`_teams_named`), never to find a city's (§739).
 _TEAM_SPORT_WORDS = frozenset({"basketball", "football", "baseball", "hockey",
                                "nba", "nfl", "mlb", "nhl", "game", "games"})
 
@@ -1466,7 +1466,7 @@ _TEAM_SHORTS: dict = {}
 
 def _team_shorts_by_full() -> dict:
     """`{full team name: (short names,)}`, from
-    `category_seed.team_short_names` (§737). Built once."""
+    `category_seed.team_short_names` (§739). Built once."""
     if not _TEAM_SHORTS:
         try:
             import category_seed
@@ -1505,7 +1505,7 @@ class FamiliarWords(frozenset):
         # Each name's words, split once, and what each tile was found to
         # name: `followed_name` is asked several times a tile on every page
         # (§697 - it re-split every name each time).
-        # A followed team is said by its short name too (§737): "Lakers
+        # A followed team is said by its short name too (§739): "Lakers
         # rally past the Suns" is about the Los Angeles Lakers. Only a short
         # name that means nothing but the team (`team_short_names`).
         shorts = _team_shorts_by_full()
@@ -3812,7 +3812,7 @@ def _teams_named(value: str) -> dict:
     phrase = " ".join(words)
     every = category_seed.all_teams()
     # One team, by its full name or a name that means only it - "Lakers",
-    # "LA Lakers", "Lakers basketball" (§737). Followed as typed, "Lakers"
+    # "LA Lakers", "Lakers basketball" (§739). Followed as typed, "Lakers"
     # was a subject that was no team, so its games never reached the score
     # strip or Explore's Sports rail.
     plain = " ".join(w for w in words if w not in _FAN_WORDS
@@ -4443,17 +4443,17 @@ def score_cards(games: list, now: Optional[float] = None) -> list:
 
 
 #: The id a followed team's game card carries when no story about the game
-#: is held (§737): `app._served_tile_query` answers it from the listener's
+#: is held (§739): `app._served_tile_query` answers it from the listener's
 #: own followed games, so a made-up id buys nothing - as `QUOTE_TILE_PREFIX`.
 GAME_TILE_PREFIX = "game-"
 #: How long after its start a followed team's finished game stays on its
-#: card (§737): last night's final is still news the next morning.
+#: card (§739): last night's final is still news the next morning.
 FOLLOWED_FINAL_HOURS = 18.0
 
 
 def game_query(card: dict, league: str = "") -> str:
     """What a tap on a followed team's game card asks when no story is held
-    (§737). Names the two sides and the league; never a score or a time -
+    (§739). Names the two sides and the league; never a score or a time -
     the episode researches those (`rule:live-facts`)."""
     away, home = (card or {}).get("away") or "", (card or {}).get("home") or ""
     return (f"the {league + ' ' if league else ''}game between the {away} "
@@ -4462,13 +4462,13 @@ def game_query(card: dict, league: str = "") -> str:
 
 def _side_followed(label: str, own: set) -> bool:
     """Whether a fixture's side is one of the listener's teams: its whole
-    name, as `followed_teams` keeps it (§737)."""
+    name, as `followed_teams` keeps it (§739)."""
     return bool(label) and _name_key(label) in own
 
 
 def followed_games(interests: Iterable[str], now: Optional[float] = None,
                    held: Optional[list] = None) -> list:
-    """**Every game of a followed team on the scoreboard**, as cards (§737,
+    """**Every game of a followed team on the scoreboard**, as cards (§739,
     the owner 12.2: "The Lakers (a team I follow) are playing today and
     it's not being displayed").
 
@@ -4731,7 +4731,7 @@ def score_rails(interests: Iterable[str], now: Optional[float] = None,
     # Sports: theirs.
     order = {"live": 0, "final": 1, "scheduled": 2}
     # Every game of theirs the scoreboard holds, whatever the pool took
-    # and in any league (§737) - before any cap, so nothing popular can
+    # and in any league (§739) - before any cap, so nothing popular can
     # take a followed team's place.
     mine = followed_games(interests, now, held)
     mine.sort(key=lambda d: order.get((d.get("card") or {}).get("state"), 3))
@@ -7135,7 +7135,7 @@ def build_feed(store: EventStore, user_id: str, now: Optional[float] = None,
             "follow_ask": (listening_suggestion(events, interests, now)
                            if user_id else {}),
             # The followed teams' held games, for the strip above the rails.
-            # Every one on the scoreboard, not only the pool's (§737).
+            # Every one on the scoreboard, not only the pool's (§739).
             "teams": followed_games(interests, now, held_all),
             # The followed companies' prices beside them (§720).
             "quotes": followed_quotes(interests, now, held_all),

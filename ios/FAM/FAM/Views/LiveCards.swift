@@ -35,7 +35,7 @@ enum LiveCardText {
         day.hour = hour
         day.minute = minute
         guard var at = utcCalendar.date(from: day) else { return "Today" }
-        // A time more than six hours gone is tomorrow's, in UTC (§737, as
+        // A time more than six hours gone is tomorrow's, in UTC (§739, as
         // `topics._start_at`): a 7:30 PM Pacific tip-off is 03:30 UTC.
         if at < now.addingTimeInterval(-6 * 3600) { at = at.addingTimeInterval(86400) }
         let label = Calendar.current.isDate(at, inSameDayAs: now)
@@ -444,7 +444,7 @@ struct ExploreLiveRails: View {
             }
             .frame(maxHeight: .infinity, alignment: .top)
             if popular || !follow.isEmpty {
-                // Only the server's reason (§737): "Popular" on a game
+                // Only the server's reason (§739): "Popular" on a game
                 // nobody here follows claimed a crowd never counted.
                 foot(key, why: why, follow: follow)
             }

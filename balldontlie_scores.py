@@ -1107,7 +1107,7 @@ def make_signals():
 
         def due(self, key: str, now: float) -> list:
             today = datetime.fromtimestamp(now, tz=timezone.utc).date()
-            # **Tomorrow's UTC date too** (§737): the provider files a game
+            # **Tomorrow's UTC date too** (§739): the provider files a game
             # under its own (US) date, and the card files it under its UTC
             # start. A 7:30 PM Pacific tip-off is 03:30 UTC tomorrow, so with
             # today and yesterday asked, every evening game in the West - and
@@ -1150,7 +1150,7 @@ def make_signals():
                 params: dict = {"per_page": 100}
                 if shape.dates:
                     params[shape.dates] = days
-                    # Every page (§737): three days of college basketball
+                    # Every page (§739): three days of college basketball
                     # run past one page of a hundred, and a cut card loses
                     # whichever games the provider listed last.
                     rows = await _pages(self.client, league, "games", shape.path,

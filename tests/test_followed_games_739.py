@@ -1,4 +1,4 @@
-"""A followed team's game is always on its listener's Sports rail (§737,
+"""A followed team's game is always on its listener's Sports rail (§739,
 the owner 12.2, over a screenshot of Explore: "The Lakers (a team I follow)
 are playing today and it's not being displayed. I don't follow Minnesota or
 Michigan State and it's being recommended for some reason").
