@@ -440,6 +440,42 @@ def usable_sweep(held: Optional[dict], now: Optional[float] = None) -> bool:
     return now - float(held.get("at") or 0.0) <= limit
 
 
+#: How old a followed company's last swept price may be and still stand on
+#: its card as "the last close" (12.1.26 packet). Four days covers a long
+#: weekend of a closed market; past that the card is gone.
+SHOWN_CLOSE_SECONDS = 4 * 86400.0
+
+
+def shown_quote(held: Optional[dict], now: Optional[float] = None) -> Optional[dict]:
+    """A followed company's price as its card shows it **at all times**
+    (12.1.26 packet, the owner: "I want the stocks to display on dailyFAM
+    and myFAM at all times").
+
+    A sweep `usable_sweep` stands behind is shown as it is. Past that - the
+    market closed for the night or the weekend, a sweep missed - the last
+    price the sweep read is still shown, but only ever **as a close, with
+    its day** (`stale`; "Fri close" on the card), never as a live price, and
+    only up to `SHOWN_CLOSE_SECONDS` after its own trade time. A card
+    reports; it is never evidence for an episode (`usable_sweep` still
+    governs that)."""
+    now = time.time() if now is None else now
+    if usable_sweep(held, now):
+        return held
+    if not held:
+        return None
+    data = held.get("data") or {}
+    stamp = data.get("t")
+    if not stamp or data.get("c") in (None, 0) or data.get("dp") is None:
+        return None
+    try:
+        stamp = float(stamp)
+    except (TypeError, ValueError):
+        return None
+    if now - stamp > SHOWN_CLOSE_SECONDS:
+        return None
+    return dict(held, is_open=False, stale=True)
+
+
 class MarketsSource(LiveSource):
     """A markets provider's sentences (`tiingo.TiingoSource` is the one).
 

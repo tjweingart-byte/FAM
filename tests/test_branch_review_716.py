@@ -150,7 +150,7 @@ def test_a_heard_event_leaves_the_subject_its_standing_tile(on, monkeypatch,
     assert more["topics"][0]["title"] == "Cal Football: What's New This Week"
 
 
-def test_a_topics_own_row_names_that_topic(on, tmp_path):
+def test_a_topics_own_row_names_that_topic(on, tmp_path, monkeypatch):
     scope, key, label = stories._geography(())
     stories.seed([stories.Story(
         subject=f"NBA story number {n}", title=f"NBA story number {n}",
@@ -160,6 +160,7 @@ def test_a_topics_own_row_names_that_topic(on, tmp_path):
         first_seen=time.time(), shelf_life=86400.0, countries=(),
         geo_scope=scope, geo_key=key, geo=label) for n in range(12)])
     log = T.EventStore(str(tmp_path / "events.db"))
+    monkeypatch.setattr(T, "SUBJECT_SHELVES", True)   # off since §733
     feed, _t = made(log, ["Boston Celtics", "Los Angeles Lakers"], shelves=True)
     for shelf in (s for s in feed["sections"] if s.get("shelf")):
         topic = shelf["title"][len("More "):]

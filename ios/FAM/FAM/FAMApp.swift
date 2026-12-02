@@ -123,6 +123,7 @@ struct RootView: View {
             .onChange(of: scenePhase) { _, new in
                 if new == .background {
                     wentAway = true
+                    model.wentToBack()
                     // An Undo line's held request goes as the app leaves
                     // the screen (`flushSnackCommit` on `pagehide`).
                     model.nowPlaying.flushCommit()

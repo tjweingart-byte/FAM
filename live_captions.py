@@ -83,9 +83,16 @@ KEEP_SECONDS = 900.0
 class _Track:
     __slots__ = ("sentences", "starts", "sources", "title", "title_final",
                  "category", "done", "touched", "marks", "cached", "readings",
-                 "likeliest", "subject")
+                 "likeliest", "subject", "owner")
 
     def __init__(self) -> None:
+        #: Which opening of this key the track belongs to (`open_track`'s
+        #: number). A speaker holding an older number is a stream that was
+        #: replaced - a player that reconnected (§685) asks the same episode
+        #: again while the first stream may still be voicing - and its
+        #: sentences are not this track's (12.1.26 packet: "Captions
+        #: appeared double").
+        self.owner = 0
         self.sentences: list[str] = []
         #: Where each sentence starts in the audio, in seconds from the first
         #: sample, parallel to `sentences` (§127). Measured on the speaking
@@ -144,18 +151,25 @@ class _Track:
 #: while another coroutine iterates it is a bug waiting for a slow day.
 _TRACKS: dict = {}
 _LOCK = threading.Lock()
+#: The last number `open_track` handed out.
+_OPENED = [0]
 
 
-def open_track(key: str) -> None:
-    """Start (or restart) the live track for one episode.
+def open_track(key: str) -> int:
+    """Start (or restart) the live track for one episode, and say which
+    opening it is: the number the speaker passes back as `owner`.
 
     Restarting matters: the same key is generated again when its cache entry
     expires, and a second generation must not append to the first one's
     sentences - that would show a listener the episode twice, once stale.
+    The same holds for a stream that is still running when its key is opened
+    again (a reconnect): its later sentences are dropped by `owner`.
     """
     if not key:
-        return
+        return 0
     with _LOCK:
+        _OPENED[0] += 1
+        number = _OPENED[0]
         # A title published before the track was opened - the brief can land
         # first on a warmed path - belongs to this episode and is kept.
         old = _TRACKS.get(key)
@@ -166,11 +180,14 @@ def open_track(key: str) -> None:
             track.category = old.category
         if old is not None and old.subject and not old.done:
             track.subject = old.subject
+        track.owner = number
         _evict()
+    return number
 
 
 def publish(key: str, sentences: Iterable[str],
-            starts: Optional[Iterable[float]] = None) -> None:
+            starts: Optional[Iterable[float]] = None,
+            owner: Optional[int] = None) -> None:
     """Add sentences that have just been handed to the voice.
 
     `starts` is where each one begins in the audio, in seconds, when the
@@ -178,6 +195,11 @@ def publish(key: str, sentences: Iterable[str],
     producing the audio. A caller that passes none leaves the track without
     timings and the interface falls back to estimating, which is what it did
     before timings existed.
+
+    `owner` is the number `open_track` gave the speaker: a speaker whose
+    track has since been opened again is not this track's and adds nothing
+    (12.1.26 packet: "Captions appeared double"). None, from a caller that
+    opened nothing, adds as before.
 
     Called from the speaking path, so it must never raise and never block for
     long: an exception here would take down an episode to fix a caption.
@@ -197,8 +219,11 @@ def publish(key: str, sentences: Iterable[str],
         return
     with _LOCK:
         track = _TRACKS.get(key)
+        if track is not None and owner and track.owner and track.owner != owner:
+            return
         if track is None:
             track = _TRACKS[key] = _Track()
+            track.owner = owner or 0
             _evict()
         # Timings are all-or-nothing per track: one sentence without a start
         # would shift every later index, and a caption a sentence off is the
@@ -326,17 +351,20 @@ def read_starts(key: str) -> list:
         return list(track.starts)
 
 
-def close(key: str) -> None:
+def close(key: str, owner: Optional[int] = None) -> None:
     """Mark an episode finished, so the client can stop asking.
 
     Without this the interface cannot tell "still being written" from "that is
     the whole thing", and the only honest rendering of the difference is the
-    one the panel already draws - so it has to be told.
+    one the panel already draws - so it has to be told. A replaced speaker
+    (`owner`, as `publish`) closes nothing: the track is the new stream's.
     """
     if not key:
         return
     with _LOCK:
         track = _TRACKS.get(key)
+        if track is not None and owner and track.owner and track.owner != owner:
+            return
         if track is not None:
             track.done = True
             track.touched = time.time()

@@ -156,7 +156,7 @@ def test_games_later_today_fill_the_sports_rail_with_nothing_live(monkeypatch):
     hhmm = lambda at: datetime.fromtimestamp(at, tz=timezone.utc).strftime("%H:%M")  # noqa: E731
     held = [_scheduled("tonight", "Boston Celtics", "Utah Jazz", hhmm(now + 2 * 3600)),
             _scheduled("gone", "Phoenix Suns", "Utah Jazz", hhmm(now - 3 * 3600)),
-            # Not one of the six leagues the packet names.
+            # The Premier League joined in the 12.1.26 packet (§733).
             _scheduled("epl", "Arsenal FC", "Chelsea FC", hhmm(now + 2 * 3600),
                        tags=("sports", "premier league")),
             # On the day card below too: the card's game plays this story.
@@ -172,13 +172,14 @@ def test_games_later_today_fill_the_sports_rail_with_nothing_live(monkeypatch):
     ids = [d["id"] for d in sports]
     # The held game plays its story; one that started this morning is not
     # "later today".
-    assert "tonight" in ids and "gone" not in ids and "epl" not in ids
+    assert "tonight" in ids and "gone" not in ids and "epl" in ids
     tonight = next(d for d in sports if d["id"] == "tonight")
-    assert tonight["popular"] and tonight["why"] == "Later today \u00b7 NBA"
+    # No "Later today" since §733: the league is the card's top right.
+    assert tonight["popular"] and tonight["why"] == "" and tonight["league"] == "NBA"
     # The sweep's own card for the day, playing the held story about it;
     # either side can be starred.
     bruins = next(d for d in sports if d["title"] == "Boston Bruins vs Buffalo Sabres")
-    assert bruins["id"] == "held-nhl" and bruins["why"] == "Later today \u00b7 NHL"
+    assert bruins["id"] == "held-nhl" and bruins["why"] == "" and bruins["league"] == "NHL"
     assert ids.count("held-nhl") == 1
     assert bruins["card"]["state"] == "scheduled"
     assert set(bruins["follow"]) == {"Boston Bruins", "Buffalo Sabres"}
@@ -195,7 +196,7 @@ def test_a_day_card_game_nobody_asked_about_plays_nothing(monkeypatch):
     monkeypatch.setitem(balldontlie_scores.CARDS, "nba", {at.date().isoformat(): (now, [row])})
     sports = T.score_rails((), now, held=[], quotes={})["sports"]
     game = next(d for d in sports if d["title"] == "Denver Nuggets vs Utah Jazz")
-    assert game["id"] == "" and game["why"] == "Later today \u00b7 NBA"
+    assert game["id"] == "" and game["why"] == "" and game["league"] == "NBA"
 
 
 def test_the_team_search_is_the_trees_own_list(client):

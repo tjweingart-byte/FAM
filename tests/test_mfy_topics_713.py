@@ -134,7 +134,18 @@ def test_a_filler_says_so_and_a_cold_rail_labels_nothing(log, monkeypatch):
     assert not any(t.get("filler") or t.get("related") for t in cold)
 
 
-def test_a_followed_topic_gets_a_row_only_when_asked_for(log):
+def test_no_row_per_topic_even_when_asked_for(log):
+    """§733, the owner: "Do not add new rails at all ever." """
+    games = [story(f"Football story number {n}", ("sports", "football"),
+                   strength=0.9 - n / 20) for n in range(7)]
+    stories.seed(games)
+    feed, _tiles = made(log, ["Cal Football"], shelves=True)
+    assert not any(s.get("shelf") for s in feed["sections"])
+
+
+def test_a_followed_topic_gets_a_row_only_when_asked_for(log, monkeypatch):
+    # The mechanism, with the switch §733 turned off turned back on.
+    monkeypatch.setattr(T, "SUBJECT_SHELVES", True)
     games = [story(f"Football story number {n}", ("sports", "football"),
                    strength=0.9 - n / 20) for n in range(7)]
     stories.seed(games)

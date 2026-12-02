@@ -416,6 +416,7 @@
    it for a demo - the same bargain Explore already makes.
 
 <!-- rule:pick-up-rail -->
+> **Current (PROBLEMS.md §733, the owner 12.1.26: "it doesn't let you continue the episode you were listening to. It simply creates a new episode"):** a part-heard row keeps which episode it was (`progress.episode`, else the latest `history` row's), and its card replays that episode by id where it was left (`?episode=`, `askIfGone`), never writing one.
 - **"Pick up where you left off" is a day, and under 60%** *(PROBLEMS.md
   §174, the 9.29 packet, at the owner's direction: "If more than 60% of the
   episode is finished, then don't display it in Pick up where you left off.
@@ -568,6 +569,7 @@
   quiet item's daily words on the tap.
 
 <!-- rule:mfy-topics -->
+> **Current (PROBLEMS.md §733, the owner 12.1.26, over a "More Netflix" row: "Do not add new rails at all ever. The rails are already established"):** the "More X" rows below are off whatever a client asks (`topics.SUBJECT_SHELVES`, False); neither client asks for them. The page's rails are fixed - a change that would add one is the owner's to make.
 - **Made for you stays inside the topics somebody chose, and says so**
   *(PROBLEMS.md §713, the owner 11.30: "Make sure that made for you is
   accurately placing episodes within topics (if there is no cal football, it

@@ -26,10 +26,11 @@ Retake them whenever a screen they show changes:
     python preview/build_preview.py
     python tools/landing_shots.py
 
-Writes `static/landing/home/{dailyfam,search,messages,profile}.jpg`. The
-rest of that folder is cut from the owner's own screenshots and is not
-retaken here: `explore.jpg` and `mixes.jpg` (the two myFAM tabs, the status
-bar painted out), the three episode cards, the mix covers and the `art-`
+Writes `static/landing/home/{dailyfam,explore,search,messages,profile}.jpg`
+(Explore since the 12.1.26 packet, with `CAMERA_LIVE`'s stocks and games).
+The rest of that folder is cut from the owner's own screenshots and is not
+retaken here: `mixes.jpg` (myFAM's Playlists tab, the status bar painted
+out), the three episode cards, the mix covers and the `art-`
 paintings. `static/landing/player.jpg` is `STILLS`, as before.
 """
 from __future__ import annotations
@@ -50,7 +51,9 @@ TILES = ROOT / "tools" / "landing" / "tiles"
 PEOPLE = ROOT / "tools" / "landing" / "home" / "people"
 ART = ROOT / "tools" / "landing" / "home" / "art"
 #: Cards the homepage does not open on (see the docstring).
-SKIP_TILES = {"foryou-2", "trending-1", "trending-3"}
+#: foryou-4 is "This Week's Biggest Storylines in Sports" - the vague title
+#: the 12.1.26 packet took out ("Very very bad headline").
+SKIP_TILES = {"foryou-2", "foryou-4", "trending-1", "trending-3"}
 
 #: The fixtures' sample people -> the people the page shows (first names
 #: only; whole words; the initials are whole text nodes, the avatar letters).
@@ -68,6 +71,10 @@ FAKE_INITIALS = {"RS": "E", "MS": "I", "NO": "AK"}
 #: the section it was for).
 SHOTS = [
     ("dailyfam", "openMyFamTab()", "dark"),
+    # Explore with its Sports and Markets rails (§726, §731; the 12.1.26
+    # packet: "Update the website demo with all the new updates"). It was
+    # cut from the owner's screenshot from before the rails.
+    ("explore", "openPlayFAM()", "dark"),
     ("search", "setTab('home')", "dark"),
     ("messages", "openMessages()", "dark"),
     ("profile", "openProfile()", "dark"),
@@ -182,6 +189,69 @@ RENAME = r"""(names) => {
   }
 }"""
 
+#: What the camera shows where the preview holds nothing (it never holds a
+#: score or a price): the followed stocks of the owner's own 12.1.26
+#: screenshots, at the figures shown there, and two games to come with the
+#: league in the top right. Illustration on the website only - never data
+#: the app serves.
+CAMERA_LIVE = {
+    "quotes": [
+        {"id": "quote-NVDA", "symbol": "NVDA", "name": "Nvidia", "price": 156.90,
+         "change": 2.85, "open": False, "as_of": 0, "title": "Nvidia stock today",
+         "query": "what is moving Nvidia stock today", "tags": ["money"]},
+        {"id": "quote-META", "symbol": "META", "name": "Meta", "price": 648.07,
+         "change": 2.30, "open": False, "as_of": 0, "title": "Meta stock today",
+         "query": "what is moving Meta stock today", "tags": ["money"]},
+    ],
+    "sports": [
+        {"id": "", "title": "Philadelphia Eagles vs Dallas Cowboys", "league": "NFL",
+         "card": {"state": "scheduled", "home": "Philadelphia Eagles", "away": "Dallas Cowboys",
+                  "home_score": None, "away_score": None, "detail": "", "starts_utc": "01:20"},
+         "popular": False, "why": "", "follow": ["Philadelphia Eagles", "Dallas Cowboys"],
+         "following": ["Philadelphia Eagles"]},
+        {"id": "", "title": "Duke Blue Devils vs Kansas Jayhawks", "league": "NCAAB",
+         "card": {"state": "scheduled", "home": "Duke Blue Devils", "away": "Kansas Jayhawks",
+                  "home_score": None, "away_score": None, "detail": "", "starts_utc": "00:30"},
+         "popular": True, "why": "", "follow": ["Duke Blue Devils", "Kansas Jayhawks"],
+         "following": []},
+    ],
+    "markets": [
+        {"id": "", "symbol": "NVDA", "name": "Nvidia", "price": 156.90, "change": 2.85,
+         "open": False, "as_of": 0, "popular": False, "why": "", "follow": ["Nvidia"],
+         "following": ["Nvidia"]},
+        {"id": "", "symbol": "META", "name": "Meta", "price": 648.07, "change": 2.30,
+         "open": False, "as_of": 0, "popular": False, "why": "", "follow": ["Meta"],
+         "following": ["Meta"]},
+        {"id": "", "symbol": "AMZN", "name": "Amazon", "price": 262.48, "change": 1.48,
+         "open": False, "as_of": 0, "popular": True, "why": "Watchlist", "follow": ["Amazon"],
+         "following": []},
+        {"id": "", "symbol": "GOOGL", "name": "Alphabet", "price": 298.20, "change": 0.62,
+         "open": False, "as_of": 0, "popular": True, "why": "Watchlist", "follow": ["Alphabet"],
+         "following": []},
+    ],
+}
+
+#: The camera's answers: `/api/myfam` with the stocks beside the rails, and
+#: Explore's live rails filled.
+LIVE_DRESS = r"""(live) => {
+  var real = window.fetch;
+  window.fetch = function(url, opts){
+    var u = String(url && url.url || url);
+    if(u.indexOf("/api/explore/live") >= 0){
+      return Promise.resolve(new Response(JSON.stringify({ sports: live.sports,
+        markets: live.markets, signed_in: true }), { headers: { "Content-Type": "application/json" } }));
+    }
+    var p = real.apply(this, arguments);
+    if(/\/api\/myfam(\?|$)/.test(u)){
+      return p.then(function(r){ return r.clone().json().then(function(d){
+        d.quotes = live.quotes;
+        return new Response(JSON.stringify(d), { headers: { "Content-Type": "application/json" } });
+      }).catch(function(){ return r; }); });
+    }
+    return p;
+  };
+}"""
+
 SIGN_UP = """() => fetch("/api/auth/signup", {
   method: "POST", headers: {"Content-Type": "application/json"},
   body: JSON.stringify({email: "landing@example.com", password: "a-long-enough-password"})
@@ -214,6 +284,7 @@ async def capture() -> int:
               headers: {"Content-Type": "application/json"},
               body: JSON.stringify({ cover: cover }) });
           })""", cover)
+        await page.evaluate(LIVE_DRESS, CAMERA_LIVE)
         names = {"whole": FAKE_NAMES, "initials": FAKE_INITIALS}
         cards: dict[str, list[str]] = {}
         def uris(folder):

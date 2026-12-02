@@ -58,6 +58,12 @@ enum LiveCardText {
 
     /// "At close", or the time the price was read on this phone's clock.
     static func asOf(_ quote: StockQuote) -> String {
+        if !quote.open, quote.closedAt > 0 {
+            let on = Date(timeIntervalSince1970: quote.closedAt)
+            if !Calendar.current.isDateInToday(on) {
+                return on.formatted(.dateTime.weekday(.abbreviated)) + " close"
+            }
+        }
         guard quote.open else { return "At close" }
         guard quote.asOf > 0 else { return "" }
         return Date(timeIntervalSince1970: quote.asOf).formatted(date: .omitted, time: .shortened)
@@ -102,7 +108,7 @@ struct ScoreCardFace: View {
     let game: Tile
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 4) {
             if let card = game.card {
                 top(card)
                 side(card.away, mine: card.awayScore, theirs: card.homeScore, card: card)
@@ -125,11 +131,25 @@ struct ScoreCardFace: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
+    /// `.sc-lg`: the league, always the top right (12.1.26 packet).
+    @ViewBuilder
+    private var league: some View {
+        if !game.league.isEmpty {
+            Text(game.league.uppercased())
+                .font(FAMFont.mono(10))
+                .tracking(0.8)
+                .foregroundStyle(FAMColor.textMuted)
+                .lineLimit(1)
+                .fixedSize()
+        }
+    }
+
     @ViewBuilder
     private func top(_ card: ScoreCard) -> some View {
         switch card.state {
         case "live":
             LiveCardTop(lead: card.detail) {
+                league
                 // `.sc-live`: Geist 10 bold, white on red, radius 6.
                 Text("Live")
                     .font(FAMFont.body(10, .bold))
@@ -140,9 +160,9 @@ struct ScoreCardFace: View {
                     .fixedSize()
             }
         case "final":
-            LiveCardTop(lead: "Final") { EmptyView() }
+            LiveCardTop(lead: "Final") { league }
         default:
-            LiveCardTop(lead: LiveCardText.start(card.startsUtc)) { EmptyView() }
+            LiveCardTop(lead: LiveCardText.start(card.startsUtc)) { league }
         }
     }
 
@@ -231,7 +251,7 @@ struct QuoteCardFace: View {
     }
 }
 
-/// `.team-game`'s box: 188 wide (grown with the phone's text size), 86 tall
+/// `.team-game`'s box: 188 wide (grown with the phone's text size), 68 tall
 /// at least (a floor), padding 10 12, radius 14, on the surface with a
 /// hairline. `bare` is the box inside an Explore card, which draws its own.
 struct LiveCardBox<Content: View>: View {
@@ -242,9 +262,10 @@ struct LiveCardBox<Content: View>: View {
     var body: some View {
         content
             .padding(.horizontal, 12)
-            .padding(.vertical, 10)
+            .padding(.vertical, 8)
             .frame(width: bare ? nil : min(width, LiveCardText.most), alignment: .topLeading)
-            .frame(minHeight: 86, alignment: .topLeading)
+            // 68, a little thinner (12.1.26 packet; was 86).
+            .frame(minHeight: 68, alignment: .topLeading)
             .background {
                 if !bare {
                     RoundedRectangle(cornerRadius: 14).fill(FAMColor.surface)
@@ -462,9 +483,9 @@ struct ExploreLiveRails: View {
                 }
             }
         }
-        .frame(minHeight: 40)
-        .padding(.top, 6)
-        .padding(.bottom, 8)
+        .frame(minHeight: 32)
+        .padding(.top, 4)
+        .padding(.bottom, 5)
         .overlay(alignment: .top) {
             Rectangle().fill(FAMColor.border).frame(height: 1)
         }
