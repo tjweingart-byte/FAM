@@ -185,7 +185,14 @@ def test_a_played_tile_leaves_the_rails():
     # Per account, and under the server's REMAKE_AFTER (a day).
     assert "kept.who === who" in HTML and "HEARD_TILES_MS = 20 * 3600 * 1000" in HTML
     model = _swift("AppModel.swift")
-    assert "heardTileIDs.insert(tile.id)" in model and "func wentToBack()" in model
+    assert "func wentToBack()" in model
+    # Build 15: per account, for 20 hours, kept across launches, cleared at
+    # sign-out - as the web's `fam.heardTiles`.
+    assert "heardTiles[tile.id] = Date()" in model and "saveHeardTiles()" in model
+    assert "static let heardTileLife: TimeInterval = 20 * 3600" in model
+    assert 'kept["who"] as? String == who' in model
+    forget = model[model.index("func forgetEverything()"):][:700]
+    assert "heardTiles = [:]" in forget
 
 
 # --- 6. Captions never doubled -------------------------------------------

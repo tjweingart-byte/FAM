@@ -111,11 +111,14 @@ final class FAMAPI: @unchecked Sendable {
 
     /// Make an account. An iOS client must say the terms were agreed
     /// (`accept_terms`, §228) or the server answers 400.
-    func signUp(email: String, password: String) async throws -> Listener {
-        let who = try await send("POST", "api/v1/auth/signup",
-                                 body: ["email": email, "password": password,
-                                        "accept_terms": true, "want_token": true],
-                                 as: Listener.self)
+    func signUp(email: String, password: String, phone: String = "",
+                referral: String = "") async throws -> Listener {
+        var body: [String: Any] = ["email": email, "password": password,
+                                   "accept_terms": true, "want_token": true]
+        // The door's account (§735): a phone if given, an invite's code.
+        if !phone.isEmpty { body["phone"] = phone }
+        if !referral.isEmpty { body["referral_code"] = String(referral.prefix(64)) }
+        let who = try await send("POST", "api/v1/auth/signup", body: body, as: Listener.self)
         if let fresh = who.sessionToken { token = fresh }
         return who
     }
@@ -4194,6 +4197,27 @@ extension FAMAPI {
         try await get("api/v1/explore/live", [], as: ExploreLivePage.self)
     }
 
+    /// "Popular on FAM" (`/api/follow/popular`, §735): offered subjects three
+    /// or more accounts follow; empty on a young server or an older one.
+    func followPopular() async throws -> [String] {
+        try await get("api/v1/follow/popular", [], as: FollowPopularPage.self).topics ?? []
+    }
+
+    /// Who an invite link is from (`/api/invite/<code>`, §735); 404 when the
+    /// code names nobody.
+    func invite(_ code: String) async throws -> DoorInviter {
+        let safe = code.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? code
+        let page = try await get("api/v1/invite/" + safe, [], as: InvitePage.self)
+        return DoorInviter(code: page.code ?? code, name: page.name ?? (page.handle.map { "@" + $0 } ?? ""),
+                           avatar: page.avatar ?? "", topics: page.topics ?? [])
+    }
+
+    /// This member's invite link (`/api/invite`, §735): the referral link while
+    /// the waitlist runs, the app's invite door once it is off.
+    func myInvite() async throws -> String {
+        try await get("api/v1/invite", [], as: MyInvitePage.self).link ?? ""
+    }
+
     /// The chosen topics as a first mix, "My topics" (`/api/follow/mix`):
     /// the server makes it once, and only for a listener with no mix.
     /// Returns whether one was made.
@@ -4201,6 +4225,26 @@ extension FAMAPI {
     func followMix() async throws -> Bool {
         try await send("POST", "api/v1/follow/mix", as: FollowMixAnswer.self).made ?? false
     }
+}
+
+/// `/api/follow/popular` (§735).
+struct FollowPopularPage: Decodable {
+    let topics: [String]?
+}
+
+/// `/api/invite/<code>` (§735): no listener id, ever.
+struct InvitePage: Decodable {
+    let name: String?
+    let handle: String?
+    let avatar: String?
+    let topics: [String]?
+    let code: String?
+}
+
+/// `/api/invite` (§735).
+struct MyInvitePage: Decodable {
+    let code: String?
+    let link: String?
 }
 
 /// `/api/follow/tree` (`topics.follow_tree`).

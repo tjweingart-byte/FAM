@@ -756,7 +756,9 @@ struct IdentityView: View {
     private var dock: some View {
         EntryDock {
             EntryButton(label: editing ? "Save" : "Next", working: saving) { save() }
-            if !editing {
+            // No Skip once let in (§735, the owner 12.2: "that step is
+            // important to have a full profile"); the waitlist's profile keeps it.
+            if !editing && model.stage != .ready {
                 let missing = name.trimmingCharacters(in: .whitespaces).isEmpty
                 Button { skip() } label: {
                     Text("Skip for now")

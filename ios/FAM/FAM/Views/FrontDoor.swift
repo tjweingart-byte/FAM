@@ -35,7 +35,9 @@ struct FrontDoorView: View {
         ZStack {
             switch door {
             case .welcome:
-                WelcomeView(signUp: { go(.signUp) }, logIn: { go(.logIn) })
+                // The two doors (§735): the promise, or an invite's inviter,
+                // and the steps before the account.
+                DoorFront(door: model.door, signUp: { go(.signUp) }, logIn: { go(.logIn) })
                     .transition(Self.step)
             case .signUp:
                 AuthView(making: true, back: { go(.welcome) })

@@ -122,7 +122,9 @@ def test_the_step_is_the_webs_two_pages():
     # It is still sign-up's last step (the third, now Find your friends is
     # not one), and still what Settings opens.
     assert "StepMarks(step: 3)" in step
-    assert "InterestsView(mode: .firstRun)" in _swift("FAMApp.swift")
+    # Since build 15 (§735's two doors) the first run's topics are the door's
+    # (`DoorSignedIn`); this editor is Settings' (and a first run's mode kept).
+    assert "DoorSignedIn(door: model.door)" in _swift("FAMApp.swift")
     assert "InterestsView(mode: .settings)" in _swift("Views/SettingsView.swift")
 
 
@@ -336,7 +338,12 @@ def test_the_first_mix_is_asked_once_after_the_first_runs_save():
     web = HTML[HTML.index("function finishIntro()"):][:900]
     assert "if(!topicIds.length) return;" in web and '"/api/follow/mix"' in web
     # One place in the whole app asks for it.
-    assert _all_swift().count("followMix()") == 2  # the call, and its definition
+    # The editor's first-run call, the door's (§735) and the definition.
+    assert _all_swift().count("followMix()") == 3
+    door = _swift("Views/Door.swift")
+    arrive = door[door.index("func arrive(_ model: AppModel)"):][:1400]
+    assert arrive.index("savePreference(body)") < arrive.index("api.followMix()")
+    assert "if !labels.isEmpty { Task { _ = try? await api.followMix() } }" in arrive
     assert "func followMix() async throws -> Bool" in _swift("API.swift")
 
 

@@ -350,6 +350,13 @@ struct ExploreLiveRails: View {
             LiveSearchSheet(kind: kind)
                 .environmentObject(model)
                 .presentationDetents([.large])
+                // "Following X · Undo" and its refusals over the sheet, as
+                // the web's line shows over its search screen (§731).
+                .overlay(alignment: .bottom) {
+                    ToastView()
+                        .environmentObject(model.nowPlaying)
+                        .padding(.bottom, 24)
+                }
         }
     }
 
@@ -543,18 +550,18 @@ struct LiveStar: View {
                 if on {
                     WebIcon(path: Icons.check, size: 14, line: 2.8)
                         .foregroundStyle(FAMColor.ink)
-                        .frame(width: 28, height: 28)
+                        .frame(width: 26, height: 26)
                         .background(FAMColor.copper, in: Circle())
                         .transition(reduceMotion ? .identity : .scale(scale: 0.6).combined(with: .opacity))
                 } else {
                     WebIcon(path: LiveStar.star, size: 15, line: 2.2)
                         .foregroundStyle(FAMColor.copper)
-                        .frame(width: 28, height: 28)
+                        .frame(width: 26, height: 26)
                         .overlay(Circle().stroke(FAMColor.copper, lineWidth: 1.5))
                         .transition(reduceMotion ? .identity : .scale(scale: 0.6).combined(with: .opacity))
                 }
             }
-            // A larger target round the 28 pt mark, inside the foot's floor.
+            // A larger target round the 26 pt mark (§734), inside the foot's floor.
             .frame(width: 38, height: 38)
             .contentShape(Rectangle())
         }
@@ -691,7 +698,10 @@ struct LiveSearchSheet: View {
         } catch {
             if Task.isCancelled { return }
             if kind == .stocks { stocks = [] } else { teams = [] }
-            note = error.localizedDescription
+            // The server's words when it said any ("Stock prices aren't
+            // available right now."); else the web's own line.
+            if let said = error as? FAMError, case .refused = said { note = error.localizedDescription }
+            else { note = "Could not search right now." }
         }
     }
 
