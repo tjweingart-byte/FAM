@@ -207,6 +207,12 @@ def test_only_a_kept_episode_of_that_edition_passes_the_gate(written):
                                                       voice="v2")))
     assert not ok(_request("/api/audio", _audio_query(first["query"], gym["id"], day,
                                                       minutes="5")))
+    # The length is a number: the page sends what JSON gave it.
+    assert ok(_request("/api/audio", _audio_query(
+        first["query"], gym["id"], day, minutes=f"{appmod.daily_edition.minutes():.2f}")))
+    for odd in ("nan", "", "1.5x"):
+        assert not ok(_request("/api/audio", _audio_query(first["query"], gym["id"], day,
+                                                          minutes=odd)))
     assert not ok(_request("/api/audio", _audio_query(first["query"], "nope", day)))
     # The pictures previewers fetch, and nothing else under /api/mixes/.
     assert ok(_request(f"/api/mixes/{gym['id']}/preview.jpg"))

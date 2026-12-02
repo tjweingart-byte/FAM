@@ -373,8 +373,8 @@ Caching and prefetch
   window 2h. [heard-is-kept] Sent/saved/vibed: kept while the row is. [sent-is-kept]
 - **TTL comes from what the script was built on, not the question's words**
   - live status -> `outcome_dependent` -> window -> keyword floor; `in_progress`
-  and a sports `recap`/`update` short of `final` never current (§182; an
-  edition's live game 30 min, §359). No keyword fixes. Prefetch
+  and a sports `recap`/`update` short of `final` never current (an
+  edition's live game 30 min). No keyword fixes. Prefetch
   never calls `live_lookup` nor warms outcome-dependent scripts, editions excepted. [ttl-from-evidence]
 - **Duration buys depth, not words** (`DEPTH_BANDS`; evidence grows with minutes); shapes, never boxes; a beat
   with nothing behind it is dropped - a test pins that wording. [depth-not-words]
@@ -458,7 +458,7 @@ Accounts, tiers, sharing
   `data-door`s; the key equals the sharer's; head rendered server-side; opens
   counted by the page; its join note always goes to `/waitlist` -
   other doors need `APP_STORE_URL`; no `user_id`; host from the request;
-  picture own or cover, Facebook wide. [share-link] [link-picture] [post-photo] [post-clip]
+  picture own or cover, Facebook wide, post photo, clip. [share-link] [link-picture] [post-photo] [post-clip]
 - **Playlist link** (`/m/`): live for an account, else one kept episode. [playlist-link]
 - FAM never posts; link per group. [no-social-posting] [community-outreach] [post-kit]
 - **App review**: Report everywhere, block both ways (`moderation.py`, `/admin`);

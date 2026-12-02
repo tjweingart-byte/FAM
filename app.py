@@ -8121,14 +8121,21 @@ def _shared_mix_request(request: Request) -> bool:
     if any(params.get(k) for k in ("attach", "context", "episode", "topic_id",
                                    "voice", "mix")):
         return False
-    if params.get("minutes", "") != str(daily_edition.minutes()):
+    # Compared as numbers: the page sends what JSON gave it ("2" for 2.0).
+    minutes = daily_edition.minutes()
+    try:
+        if float(params.get("minutes", "")) != float(minutes):
+            return False
+    except ValueError:
         return False
     q = params.get("q", "")
     mix = _public_mix_for(params.get("playlist", "")[:64]) if q else None
     if not mix:
         return False
     day = _mix_link_day(params.get("day", ""))
-    return any(ep["kept"] and ep["query"] == q for ep in _mix_edition(mix, day))
+    # The cache is read only for the item that matches.
+    return any(prompt == q and _audio_is_kept(prompt, minutes)
+               for _item, prompt in _mix_prompts(mix, day))
 
 
 def _welcome_sample_request(request: Request) -> bool:
@@ -10443,6 +10450,19 @@ def _mix_link_day(raw: str):
     return day
 
 
+def _mix_prompts(mix, day):
+    """Each item of `mix` with what playing it sent on `day` (§737): today's
+    edition asks `daily_edition.prompt_for`, an older day rebuilds the dated
+    words. An item that will not date is left out, never the page."""
+    today = daily_edition.edition_day()
+    for item in mix.items:
+        try:
+            yield item, (daily_edition.prompt_for(item) if day == today
+                         else mixes_mod.prompt_for(item, day))
+        except Exception:  # noqa: BLE001 - one item never fails the page
+            log.exception("playlist link: could not date an item")
+
+
 def _mix_edition(mix, day) -> list[dict]:
     """A playlist's episodes on `day` (§737): each item's topic, what playing
     it sent that day, the episode's title once it was written, and whether
@@ -10451,15 +10471,8 @@ def _mix_edition(mix, day) -> list[dict]:
     rebuilds the dated words, which is what the edition wrote that day
     unless an event replaced them. A read of the cache, never a write."""
     minutes = daily_edition.minutes()
-    today = daily_edition.edition_day()
     out = []
-    for item in mix.items:
-        try:
-            prompt = (daily_edition.prompt_for(item) if day == today
-                      else mixes_mod.prompt_for(item, day))
-        except Exception:  # noqa: BLE001 - one item never fails the page
-            log.exception("playlist link: could not date an item")
-            continue
+    for item, prompt in _mix_prompts(mix, day):
         title = _today_title(prompt, minutes)
         out.append({"topic": item.title, "query": prompt, "title": title,
                     "kept": bool(title) and _audio_is_kept(prompt, minutes)})

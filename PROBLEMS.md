@@ -44866,3 +44866,22 @@ gets "You can message people who follow you back.", as any message to a
 non-friend does. A suspended adder was added to the exclusions, since a
 stranger's line is no longer vouched for by a friendship.
 
+
+**Double-check, the same day.** Reading the whole branch again found two
+weak points in `_shared_mix_request`, the gate that lets a non-member's
+audio through. It compared the length as text (`"1.5"` against
+`str(daily_edition.minutes())`), which would have refused every play had
+the length ever been a whole number, since the page sends what JSON gave it
+(`2`, not `2.0`); it now compares numbers and refuses `nan` and junk. And it
+read every item's title and audio from the cache on each request to find
+one match; it now dates the items (`_mix_prompts`, shared with
+`_mix_edition`) and reads the cache only for the item that matches. The
+CLAUDE.md budget had been met by dropping "post photo, clip" from the
+share-link line, which left `[post-photo] [post-clip]` cited with nothing
+said; those words are back, and two history pointers (§182, §359) went
+instead - both are in `constraints.md`. Known and left: the one-episode
+limit for somebody without an account is remembered on their device
+(`localStorage`), so clearing it buys another kept episode of that edition;
+the server never lets through anything but a kept episode of it, and a
+guest's plays are not logged ([account-gates-kept]), so there is nothing to
+count them against.
