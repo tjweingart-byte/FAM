@@ -248,3 +248,28 @@ def test_no_rail_per_topic_is_ever_added():
     assert T.SUBJECT_SHELVES is False
     assert "shelves=1" not in HTML
     assert 'name: "shelves"' not in _swift("API.swift")
+
+
+# --- Sports cards are BALLDONTLIE's alone ---------------------------------
+
+def test_a_news_story_about_a_team_is_not_a_card():
+    news = T.Topic(id="news", title="Celtics sign a guard", subtitle="", query="q news",
+                   tags=("sports", "nba"), icon="", domain=stories.SPORTS)
+    assert T.game_card(news) == {}
+    assert T.score_cards([news]) == []
+
+
+def test_a_cards_sides_are_balldontlies_not_the_composers_title():
+    game = T.Topic(id="g", title="Boston Hosts Utah in a Late Tip", subtitle="",
+                   query="q g", tags=("sports", "nba"), icon="", domain=stories.SPORTS,
+                   live_line="Starts 23:30 UTC", live_status="scheduled",
+                   subject="Boston Celtics vs Utah Jazz")
+    card = T.game_card(game)
+    assert card["home"] == "Boston Celtics" and card["away"] == "Utah Jazz"
+    assert card["starts_utc"] == "23:30"
+
+
+def test_the_websites_games_are_balldontlies_or_none():
+    shots = (ROOT / "tools" / "landing_shots.py").read_text(encoding="utf-8")
+    assert '"sports": [],' in shots and "make_signals()().collect" in shots
+    assert "Thunder" not in shots and "Eagles" not in shots

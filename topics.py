@@ -573,6 +573,11 @@ class Topic:
     domain: str = ""
     #: `Story.minor_league` (§187). Not serialised.
     minor_league: bool = False
+    #: `Story.subject` for a live tile: for a game, BALLDONTLIE's own "Home
+    #: vs Away" (`balldontlie_scores.Signals._signal`), which names a game
+    #: card's sides however the composer titled the tile (12.1.26: every
+    #: figure and name on a sports card is BALLDONTLIE's). Not serialised.
+    subject: str = ""
 
     def as_dict(self) -> dict:
         return {
@@ -4348,19 +4353,45 @@ def team_scores(interests: Iterable[str], now: Optional[float] = None,
 SCORE_CARD_MAX_AGE = 1800.0
 
 
+def game_card(tile) -> dict:
+    """A sports tile's card, read only from what BALLDONTLIE sent: its
+    `live_line` (written by `balldontlie_scores.live_line` alone, the one
+    writer of a sports line) for the state, scores, clock and start time,
+    and its sweep's "Home vs Away" (`subject`) for the sides - never the
+    composer's title, which may say the game another way. {} for a tile
+    with no line of BALLDONTLIE's (12.1.26 packet)."""
+    import balldontlie_scores
+
+    # Only BALLDONTLIE writes a game's line; a market's ("Up 2.1% today")
+    # is never read as one (`score_card` refuses what it did not write).
+    line = getattr(tile, "live_line", "") or ""
+    if not line:
+        return {}
+    sides = getattr(tile, "subject", "") or ""
+    if " vs " not in sides:
+        sides = getattr(tile, "title", "") or ""
+    return balldontlie_scores.score_card(line, sides)
+
+
 def score_cards(games: list, now: Optional[float] = None) -> list:
     """`team_scores`' tiles as the strip draws them (§720): each tile's
     dict with a `card` read back off its `live_line`
     (`balldontlie_scores.score_card`); the tile's own `live_as_of` says when
     the score was read. A live score older
-    than `SCORE_CARD_MAX_AGE` is withheld, never shown as current."""
-    import balldontlie_scores
-
+    than `SCORE_CARD_MAX_AGE` is withheld, never shown as current. A tile
+    with no card of BALLDONTLIE's (`game_card`) is left out."""
     now = time.time() if now is None else now
     out = []
     for t in games:
         d = t.as_dict()
-        card = balldontlie_scores.score_card(getattr(t, "live_line", ""), t.title)
+        card = game_card(t)
+        # **Every sports card is BALLDONTLIE's** (12.1.26, the owner: "All
+        # information on the sports tiles should be from data received from
+        # balldontlie (scores, gametimes, finals)"). A held story about a
+        # team with no line of BALLDONTLIE's - a news story naming the Eagles
+        # - is not a card, and is not drawn as one.
+        if not card:
+            continue
         if card and card["state"] == "live":
             age = now - float(getattr(t, "live_as_of", 0.0) or 0.0)
             if age > SCORE_CARD_MAX_AGE:
@@ -4722,7 +4753,7 @@ def _later_today(held: list, now: float, shown: set, teams: set,
     for t in held or ():
         if getattr(t, "domain", "") != stories.SPORTS:
             continue
-        card = balldontlie_scores.score_card(getattr(t, "live_line", ""), t.title)
+        card = game_card(t)
         if not card or card.get("state") != "scheduled" or _game_key(card) in shown:
             continue
         d = t.as_dict()
@@ -7371,6 +7402,7 @@ def topics_from_stories(rows, limit: int = 0, now: Optional[float] = None) -> li
             last_seen=float(getattr(story, "last_seen", 0.0) or 0.0),
             domain=getattr(story, "domain", "") or "",
             minor_league=bool(getattr(story, "minor_league", False)),
+            subject=getattr(story, "subject", "") or "",
         ))
     return tiles[:limit] if limit else tiles
 

@@ -55,6 +55,9 @@ def test_theirs_first_then_popular_live_games_by_followers():
 def test_a_side_the_tree_does_not_seed_has_no_plus():
     now = time.time()
     held = [_game("ars", "Arsenal FC", 2, "Chelsea FC", 1, now - 60)]
+    # A Premier League game (§733: offered to anybody since the 12.1.26
+    # packet), its league said as BALLDONTLIE's sweep tags it.
+    held[0] = T.Topic(**{**held[0].__dict__, "tags": ("sports", "premier league")})
     card = T.score_rails((), now, held=held, quotes={})["sports"][0]
     # Following it would put nothing in the listener's own cards.
     assert card["popular"] and card["follow"] == []
@@ -62,7 +65,9 @@ def test_a_side_the_tree_does_not_seed_has_no_plus():
 
 def test_popular_games_are_capped():
     now = time.time()
-    held = [_game(f"g{i}", f"Home{i} Club", i, f"Away{i} Club", 0, now - 60)
+    # In a major league (§733): a game of an unknown one is not offered.
+    held = [T.Topic(**{**_game(f"g{i}", f"Home{i} Club", i, f"Away{i} Club", 0,
+                               now - 60).__dict__, "tags": ("sports", "nba")})
             for i in range(T.POPULAR_PER_RAIL + 3)]
     assert len(T.score_rails((), now, held=held, quotes={})["sports"]) == T.POPULAR_PER_RAIL
 

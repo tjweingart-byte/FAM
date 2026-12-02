@@ -191,10 +191,12 @@ RENAME = r"""(names) => {
 
 #: What the camera shows where the preview holds nothing (it never holds a
 #: score or a price): the followed stocks of the owner's own 12.1.26
-#: screenshots, at the figures shown there, and two real games' finals (the
-#: owner: "Use real games instead of invented ones on the website"), with
-#: the league in the top right. On the website's pictures only - never data
-#: the app serves.
+#: screenshots, at the figures shown there, and the games BALLDONTLIE says
+#: are on (the owner: "Use real games instead of invented ones on the
+#: website"; "All information on the sports tiles should be from data
+#: received from balldontlie"), with the league in the top right. Without a
+#: `BALLDONTLIE_API_KEY` the Sports rail is drawn as the app draws an empty
+#: one - never a game typed in here.
 CAMERA_LIVE = {
     "quotes": [
         {"id": "quote-NVDA", "symbol": "NVDA", "name": "Nvidia", "price": 156.90,
@@ -204,22 +206,10 @@ CAMERA_LIVE = {
          "change": 2.30, "open": False, "as_of": 0, "title": "Meta stock today",
          "query": "what is moving Meta stock today", "tags": ["money"]},
     ],
-    "sports": [
-        # Real finals, as a followed team's card shows them (theirs: live,
-        # then final, then to come). The 2025 NBA Finals' Game 7 in Oklahoma
-        # City, and the 2024 World Series' Game 5 at Yankee Stadium - away
-        # side first, as every card draws it.
-        {"id": "", "title": "Oklahoma City Thunder vs Indiana Pacers", "league": "NBA",
-         "card": {"state": "final", "home": "Oklahoma City Thunder", "away": "Indiana Pacers",
-                  "home_score": 103, "away_score": 91, "detail": "", "starts_utc": ""},
-         "popular": False, "why": "", "follow": ["Oklahoma City Thunder", "Indiana Pacers"],
-         "following": ["Oklahoma City Thunder"]},
-        {"id": "", "title": "New York Yankees vs Los Angeles Dodgers", "league": "MLB",
-         "card": {"state": "final", "home": "New York Yankees", "away": "Los Angeles Dodgers",
-                  "home_score": 6, "away_score": 7, "detail": "", "starts_utc": ""},
-         "popular": False, "why": "", "follow": ["New York Yankees", "Los Angeles Dodgers"],
-         "following": ["Los Angeles Dodgers"]},
-    ],
+    # Filled from BALLDONTLIE when this runs (`balldontlie_games`), never
+    # typed here (the owner: "All information on the sports tiles should be
+    # from data received from balldontlie").
+    "sports": [],
     "markets": [
         {"id": "", "symbol": "NVDA", "name": "Nvidia", "price": 156.90, "change": 2.85,
          "open": False, "as_of": 0, "popular": False, "why": "", "follow": ["Nvidia"],
@@ -263,6 +253,45 @@ SIGN_UP = """() => fetch("/api/auth/signup", {
 }).then(function(){ return refreshAuth(); })"""
 
 
+async def balldontlie_games(most: int = 2) -> list:
+    """Today's and yesterday's games as BALLDONTLIE's own sweep reads them
+    (`balldontlie_scores.make_signals`), made into cards by the app's own
+    `topics.game_card` - the very path a listener's rail takes. Major
+    leagues only (`topics.major_game`), live first, then finals, then to
+    come; the first is drawn as the listener's own. [] without a key, or if
+    BALLDONTLIE does not answer."""
+    sys.path.insert(0, str(ROOT))
+    import balldontlie_scores
+    import topics as T
+    from config import settings
+
+    if not settings.balldontlie_api_key:
+        print("  sports          no BALLDONTLIE_API_KEY: the rail is drawn empty")
+        return []
+    try:
+        signals = await balldontlie_scores.make_signals()().collect(48)
+    except Exception as exc:  # noqa: BLE001 - said, and the rail drawn empty
+        print(f"  sports          BALLDONTLIE did not answer: {exc}")
+        return []
+    import time
+
+    tiles = [T.Topic(id="", title=s.subject, subtitle="", query="", tags=tuple(s.tags),
+                     icon="", domain=s.domain, live_line=s.live_line,
+                     live_status=s.live_status, live_as_of=time.time(), subject=s.subject)
+             for s in signals if s.live_line]
+    cards = [d for d in T.score_cards(tiles)
+             if T.major_game(d["card"], T.LEAGUE_KEYS.get(d.get("league") or "", ""))]
+    order = {"live": 0, "final": 1, "scheduled": 2}
+    cards.sort(key=lambda d: order.get(d["card"].get("state"), 3))
+    out = []
+    for n, d in enumerate(cards[:most]):
+        names = [x for x in (d["card"].get("away"), d["card"].get("home")) if x]
+        out.append(dict(d, id="", popular=n > 0, why="", follow=names,
+                        following=names[:1] if n == 0 else []))
+    print(f"  sports          {len(out)} game(s) from BALLDONTLIE")
+    return out
+
+
 async def capture() -> int:
     from PIL import Image
     from playwright.async_api import async_playwright
@@ -289,7 +318,8 @@ async def capture() -> int:
               headers: {"Content-Type": "application/json"},
               body: JSON.stringify({ cover: cover }) });
           })""", cover)
-        await page.evaluate(LIVE_DRESS, CAMERA_LIVE)
+        live = dict(CAMERA_LIVE, sports=await balldontlie_games())
+        await page.evaluate(LIVE_DRESS, live)
         names = {"whole": FAKE_NAMES, "initials": FAKE_INITIALS}
         cards: dict[str, list[str]] = {}
         def uris(folder):

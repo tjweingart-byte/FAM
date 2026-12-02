@@ -44457,9 +44457,8 @@ choose them manually when we want to change them. For now, keep it as the
 three selected, with one of them explaining what FAM is."**
 - *The games.* This week's results were looked for on the web and the
   sources disagreed (dates, scores, home sides), so none was used. The
-  picture shows two real finals beyond doubt, as a followed team's cards:
-  the 2025 NBA Finals' Game 7, Pacers 91 at Thunder 103, and the 2024 World
-  Series' Game 5, Dodgers 7 at Yankees 6. Explore's picture retaken.
+  picture showed two real finals beyond doubt (2025 NBA Finals Game 7, 2024
+  World Series Game 5), typed in - replaced below by BALLDONTLIE's own.
 - *The episodes.* Already so: `website_episodes.DEFAULT` is "What Is FAM",
   the NBA's West vs East, and "Asteroid Pallas Turns Around in December",
   chosen by hand there or in `WEBSITE_EPISODES`; nothing picks them
@@ -44471,7 +44470,30 @@ three selected, with one of them explaining what FAM is."**
   (EI and autocorrect run before the key) is unverified; the idle worker's
   voicing does not depend on it.
 
-**Tests.** `tests/test_implementations_733.py` (19); §731's, §713's, §716's,
+**Then, the owner: "All information on the sports tiles should be from data
+received from balldontlie (scores, gametimes, finals)", and straight after:
+"Not all sports information ... For the scores shown on the scores rail, the
+scores and gametime information come from BALLDONTLIE, everything else can
+still be used in other sports episodes."** So: the score cards only - the
+Sports rail and DailyFAM's teams strip. Episodes, stories and their research
+are untouched.
+- Scores, clocks, finals and start times were already BALLDONTLIE's alone:
+  its sweep is the only writer of a game's `live_line`, and a card is read
+  back off it. Two gaps closed (`topics.game_card`): a held story naming a
+  followed team with no BALLDONTLIE line (a news story) was drawn on the
+  strip as a title-only tile - it is no card now and is left off the strip
+  and the rail; and a card's sides for a game to come were read from the
+  tile's title, which the composer may have rewritten - they come from the
+  sweep's own "Home vs Away" (`Topic.subject`, not serialised).
+- The website's picture: the two hand-typed finals are gone.
+  `tools/landing_shots.py` now runs BALLDONTLIE's own sweep and draws its
+  cards through `game_card`; without `BALLDONTLIE_API_KEY` (as here) the
+  Sports rail is drawn empty, as the app draws one - never a typed game.
+  **To put real games on it, run the tool where the key is set.**
+
+**Tests.** `tests/test_implementations_733.py` (22); §726's, §696's,
+§720's and the iOS contract's fixtures given a BALLDONTLIE line and league
+where they had none; §731's, §713's, §716's,
 §720's, §732's and the iOS contract's updated where they pinned "Later
 today", the six leagues, the rows, the card's height, the price's fields or
 Thanksgiving.
