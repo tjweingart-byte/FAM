@@ -12788,7 +12788,6 @@ def _website_shares() -> list[dict]:
             return list(_WEBSITE_MEMO["shares"])
         sharer = website_episodes_mod.SHARER
         mine = SHARES.made_by(sharer)
-        kept = None
         out: list[dict] = []
         for entry in website_episodes_mod.entries(raw):
             share_id = website_episodes_mod.share_id_of(entry)
@@ -12796,12 +12795,7 @@ def _website_shares() -> list[dict]:
             if found is None and "/s/" not in entry:
                 found = next((s for s in mine if website_episodes_mod.matches(entry, s)), None)
                 if found is None and SCRIPT_CACHE is not None:
-                    if kept is None:
-                        try:
-                            kept = SCRIPT_CACHE.recent(limit=5000)
-                        except Exception:  # noqa: BLE001 - the page keeps its pictures
-                            log.exception("website episodes: the cache could not be read")
-                            kept = []
+                    kept = _website_candidates(entry)
                     # Only a copy whose audio is kept: a share made to one
                     # without would leave the title off the page for good.
                     row = website_episodes_mod.best(entry, [
@@ -12835,6 +12829,36 @@ def _website_shares() -> list[dict]:
         _WEBSITE_MEMO.update(raw=raw, at=now, shares=kept_out, titled={},
                              cards={s["id"]: _website_card(s) for s in kept_out})
         return list(kept_out)
+
+
+#: How many rows one title's search reads (§733).
+WEBSITE_SEARCH_ROWS = 400
+
+
+def _website_candidates(entry: str) -> list[dict]:
+    """The kept rows a title entry might name (§733): asked of the whole
+    cache by the entry's rarest words (`titled_like`), not only of the
+    newest rows - production writes thousands a week, so an episode a few
+    days old can be past the newest five thousand. Without the method
+    (an older backend), the newest rows. Never raises."""
+    words = website_episodes_mod.search_words(entry)
+    try:
+        like = getattr(SCRIPT_CACHE, "titled_like", None)
+        if like is None:
+            return SCRIPT_CACHE.recent(limit=5000)
+        rows = like(words, limit=WEBSITE_SEARCH_ROWS) if words else []
+        if not rows and len(words) > 1:
+            # A word the kept title spells differently: any one of them
+            # finds the row, and `best` judges how close it is.
+            seen: dict = {}
+            for word in words:
+                for row in like([word], limit=WEBSITE_SEARCH_ROWS):
+                    seen.setdefault(row["key"], row)
+            rows = list(seen.values())
+        return rows
+    except Exception:  # noqa: BLE001 - the page keeps its pictures
+        log.exception("website episodes: the cache could not be read")
+        return []
 
 
 def _key_has_audio(key: str) -> bool:
