@@ -190,7 +190,9 @@ def test_shared_links_open_the_app_once_it_exists():
     body = resp.json()
     detail = body["applinks"]["details"][0]
     assert detail["appIDs"] == ["ABCDE12345.net.familiarize.fam"]
-    assert {c["/"] for c in detail["components"]} == {"/s/*", "/m/*", "/j/*"}
+    assert {c["/"] for c in detail["components"]} == {"/s/*", "/m/*", "/j/*", "/app"}
+    # `/app` only with an invite (§735): the web app itself stays the web's.
+    assert [c for c in detail["components"] if c["/"] == "/app"][0]["?"] == {"invite": "?*"}
     assert body["webcredentials"]["apps"] == ["ABCDE12345.net.familiarize.fam"]
 
 

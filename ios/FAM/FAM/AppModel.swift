@@ -131,7 +131,41 @@ final class AppModel: ObservableObject {
     /// Tiles played since launch (`heardTilesNow`, 12.1.26 packet: "After I
     /// listen to an episode, I don't want it to still be displayed when I
     /// reopen the app"): kept off a page drawn before the server knew.
-    private(set) var heardTileIDs: Set<String> = []
+    /// Kept per account and for `heardTileLife` (the web's `fam.heardTiles`,
+    /// `HEARD_TILES_MS`): a remade tile comes back a day on, another account
+    /// on this phone never inherits the list, and a cold start offline still
+    /// leaves a played tile off the remembered page.
+    var heardTileIDs: Set<String> {
+        let now = Date()
+        return Set(heardTiles.filter { now.timeIntervalSince($0.value) < Self.heardTileLife }.keys)
+    }
+    private var heardTiles: [String: Date] = [:]
+    static let heardTileLife: TimeInterval = 20 * 3600
+    static let heardTilesKey = "fam.heardTiles"
+    /// Stars turned off this session (`liveTurnedOff`): not re-lit by a search.
+    private var liveTurnedOff: Set<String> = []
+
+    /// The stored list, if it is this account's.
+    func loadHeardTiles() {
+        heardTiles = [:]
+        guard let who = listener?.userId, !who.isEmpty,
+              let kept = UserDefaults.standard.dictionary(forKey: Self.heardTilesKey),
+              kept["who"] as? String == who,
+              let ids = kept["ids"] as? [String: Double] else { return }
+        let now = Date()
+        for (id, at) in ids {
+            let when = Date(timeIntervalSince1970: at)
+            if now.timeIntervalSince(when) < Self.heardTileLife { heardTiles[id] = when }
+        }
+    }
+
+    private func saveHeardTiles() {
+        guard let who = listener?.userId, !who.isEmpty else { return }
+        let now = Date()
+        heardTiles = heardTiles.filter { now.timeIntervalSince($0.value) < Self.heardTileLife }
+        UserDefaults.standard.set(["who": who, "ids": heardTiles.mapValues { $0.timeIntervalSince1970 }],
+                                  forKey: Self.heardTilesKey)
+    }
     /// When the app last went to the background (`myfamHiddenAt`).
     private var wentAwayAt: Date?
     /// Pick up cards whose X is still under its Undo, by lower-cased
@@ -179,6 +213,14 @@ final class AppModel: ObservableObject {
     /// Whether the waitlist runs, from the last `/api/auth/me` (a log-in's
     /// answer leaves it out): nil until the server has said.
     private var waitlistOn: Bool?
+    /// Whether the waitlist runs, as the server last said (false until it has).
+    var waitlistRuns: Bool { waitlistOn == true }
+    /// The two doors' run (§735): what a fresh download or an invite picked
+    /// before and after its account.
+    let door = DoorModel()
+    /// An invite link's code (`/app?invite=`, §735), kept until it is used
+    /// or names nobody: the front door opens on its inviter.
+    @Published private(set) var inviteCode: String = UserDefaults.standard.string(forKey: AppModel.inviteKey) ?? ""
     /// The app's public home (`APP_HOME_URL`, `/api/auth/me`'s `home`).
     private(set) var home = ""
     /// The FAM mark over everything for half a second on log-out
@@ -236,6 +278,8 @@ final class AppModel: ObservableObject {
     /// An invite code a link carried (`referralCode`), kept until an
     /// account is made with it (the web's `famReferral`).
     static let referralKey = "fam.referral"
+    /// The invite code a link to the app's door carried (§735).
+    static let inviteKey = "fam.invite"
     /// This phone finished the first run (`fam.prefs` `entry: "done"`).
     static let entryKey = "fam.entryDone"
     /// The web's demo episode (`TOPICS.spacex`), played by Return in an
@@ -725,9 +769,41 @@ final class AppModel: ObservableObject {
         UserDefaults.standard.string(forKey: Self.referralKey) ?? ""
     }
 
+    /// An invite to the door (§735): the link's `invite` code, or one typed.
+    func noteInvite(_ code: String) {
+        let clean = String(code.filter { $0.isLetter || $0.isNumber || $0 == "_" || $0 == "-" }.prefix(64))
+        guard !clean.isEmpty else { return }
+        UserDefaults.standard.set(clean, forKey: Self.inviteKey)
+        inviteCode = clean
+    }
+
+    func forgetInvite() {
+        UserDefaults.standard.removeObject(forKey: Self.inviteKey)
+        inviteCode = ""
+    }
+
+    /// While the waitlist runs, an invite is the waitlist join's referral.
+    func keepReferral(_ code: String) {
+        UserDefaults.standard.set(String(code.prefix(64)), forKey: Self.referralKey)
+        forgetInvite()
+    }
+
+    /// The door's account (§735): the app's own sign-up, a phone if given,
+    /// an invite's code as its referral - then the first run goes on.
+    func doorSignUp(email: String, password: String, phone: String, referral: String) async throws {
+        arrive(try await api.signUp(email: email, password: password, phone: phone, referral: referral))
+        UserDefaults.standard.removeObject(forKey: Self.referralKey)
+        await afterSignIn(toast: "")
+    }
+
     /// Any link that opens the app may carry a waitlist invite code.
     func noteReferral(_ url: URL) {
         let parts = URLComponents(url: url, resolvingAgainstBaseURL: false)
+        // The app's own door (`/app?invite=`, §735) - signed out only.
+        if let invite = parts?.queryItems?.first(where: { $0.name == "invite" })?.value,
+           !invite.isEmpty, stage != .ready {
+            noteInvite(invite)
+        }
         let code = parts?.queryItems?.first { $0.name == "referralCode" }?.value ?? ""
         let clean = code.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !clean.isEmpty else { return }
@@ -997,7 +1073,10 @@ final class AppModel: ObservableObject {
         }
         if let on = who.waitlist { waitlistOn = on }
         if let at = who.home, !at.isEmpty { home = at }
+        let another = listener?.userId != who.userId
         listener = who
+        // This account's played tiles, as this phone last kept them (§734).
+        if another { loadHeardTiles() }
         // Waiting only when the server says the waitlist runs and this
         // account is on it (`d.waitlist && d.status === "waitlisted"`); a
         // log-in's answer leaves `waitlist` out, so the last word on it
@@ -1021,6 +1100,13 @@ final class AppModel: ObservableObject {
 
     func forgetEverything() {
         stopSample()
+        // The played tiles are this account's (§734): the next one starts clear.
+        heardTiles = [:]
+        liveTurnedOff = []
+        UserDefaults.standard.removeObject(forKey: Self.heardTilesKey)
+        // The next person on this phone starts a run of their own (§735).
+        door.reset(.fresh)
+        forgetInvite()
         stopSharedAudio()
         termsOwed = nil
         // Search DailyFAM's way back and searchFAM's Length are the last
@@ -1271,6 +1357,10 @@ final class AppModel: ObservableObject {
     /// While the waitlist runs an invite is this member's referral link;
     /// otherwise the app's own address is used (`inviteFriends`).
     func loadInviteLink() async {
+        // `/api/invite` (§735): the referral link while the waitlist runs,
+        // the app's invite door once it is off. An older server: the
+        // waitlist's own answer, as before.
+        if let link = try? await api.myInvite(), !link.isEmpty { inviteLink = link; return }
         guard let me = try? await api.waitlistMe() else { return }
         if me.waitlist == true, let link = me.referralLink, !link.isEmpty { inviteLink = link }
     }
@@ -1597,7 +1687,8 @@ final class AppModel: ObservableObject {
             return
         }
         if !faces.isEmpty { noteTileFaces(tile, faces: faces) }
-        heardTileIDs.insert(tile.id)
+        heardTiles[tile.id] = Date()
+        saveHeardTiles()
         let ep = Episode(key: EpisodeKey(query: tile.query, minutes: FAMAPI.browseMinutes),
                          title: tile.title, surface: "myfam", topicID: tile.id,
                          picture: api.picture(tile.thumb))
@@ -2675,9 +2766,11 @@ extension AppModel {
     func unfollowFromLiveRail(_ name: String) {
         guard !name.isEmpty, liveFollowed.contains(name) else { return }
         liveFollowed.remove(name)
+        liveTurnedOff.insert(name)
         let who = listener?.userId
         nowPlaying.undoLine("Unfollowed " + name, undo: { [weak self] in
             _ = self?.liveFollowed.insert(name)
+            self?.liveTurnedOff.remove(name)
         }, commit: { [weak self] in
             guard let self else { return }
             do {
@@ -2697,7 +2790,10 @@ extension AppModel {
     /// What the server says is followed, on every read of the rails
     /// (§731): the stars start from the truth, not from this session.
     func seedLiveFollowed(_ names: [String], replacing: Bool) {
-        if replacing { liveFollowed = Set(names) } else { liveFollowed.formUnion(names) }
+        if replacing { liveFollowed = Set(names); liveTurnedOff = []; return }
+        // A search only adds what this session has not turned off: an
+        // unfollow inside its Undo is not lit again by a read (§731).
+        liveFollowed.formUnion(names.filter { !liveTurnedOff.contains($0) })
     }
 
     /// A guest's + (`tapRailPlus`: `openAuth("signup")`). The app's tabs are

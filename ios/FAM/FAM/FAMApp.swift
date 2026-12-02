@@ -177,7 +177,9 @@ struct RootView: View {
                 case .identity:
                     IdentityView(mode: .firstRun)
                 case .interests:
-                    InterestsView(mode: .firstRun)
+                    // The door's own steps after Who are you? (§735): an
+                    // invite's or a member's topics and free ears, then in.
+                    DoorSignedIn(door: model.door)
                 case .password:
                     PasswordFirstView()
                 case nil:

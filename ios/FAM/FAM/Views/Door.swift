@@ -1,0 +1,1118 @@
+import SwiftUI
+import UIKit
+
+// The two doors (§735, the owner's Round 2 onboarding), on the iPhone: the
+// web's `Onboarding` (static/index.html, "THE TWO DOORS") over the same
+// endpoints. A fresh download: the promise, then pick topics, free ears and
+// the account; an invite link (`/app?invite=<code>`): the inviter, then the
+// account. Signed in, every door goes on the same way: Who are you? (the
+// first run's own profile form, `IdentityView(.firstRun)`, with no Skip),
+// then - where they are still owed - topics and free ears, then dailyFAM.
+//
+// Where the iPhone differs from the web, on purpose:
+// * No alerts step: the iPhone has no notifications yet
+//   (`MixesModel.iPhoneLater`), and the web asks only where it can tell -
+//   a step with nothing behind it is worse than none (`no-dead-controls`).
+//   The free ears still set the daily reminder's time for a browser.
+// * While the waitlist runs, Get Started and an invite are the waitlist's
+//   join (`AuthView(making: true)`), as the web sends them to /waitlist.
+// * A pick's icon springs into the tray rather than arcing to it.
+
+/// A free ear: when they have one (01-S4).
+struct DoorMoment: Identifiable, Hashable {
+    let id: String
+    let emoji: String
+    let label: String
+    let at: String
+}
+
+/// A label the follow tree offers, and what it is under.
+struct DoorLabel: Hashable {
+    let label: String
+    let under: String
+}
+
+/// One topic picked: what is followed, its heading, its line icon.
+struct DoorPick: Hashable {
+    let label: String
+    let kicker: String
+    let icon: String
+}
+
+/// The inviter an invite link names (`/api/invite/<code>`).
+struct DoorInviter: Equatable {
+    let code: String
+    let name: String
+    let avatar: String
+    let topics: [String]
+    var first: String {
+        let word = name.split(separator: " ").first.map(String.init) ?? ""
+        return word.isEmpty ? "A friend" : word
+    }
+}
+
+/// One run through a door: what was picked and where it has got to. Held by
+/// the app (`AppModel.door`) because a run outlives a screen: the account
+/// is made signed out and the run carries on signed in.
+@MainActor
+final class DoorModel: ObservableObject {
+    enum Flow: Equatable { case fresh, invite, member }
+    enum Step: String, Equatable { case topics, moments, account, profile }
+
+    @Published var flow: Flow = .fresh
+    @Published var picks: [DoorPick] = []
+    /// Moment id -> "HH:MM".
+    @Published var moments: [String: String] = [:]
+    @Published var inviter: DoorInviter?
+    /// Whether the guest half (topics and free ears before the account) is done.
+    var guestStepsDone = false
+    /// The follow tree and FAM's popular list, read once.
+    @Published var tree: [FollowWorld] = []
+    @Published var popular: [String] = []
+
+    static let allMoments: [DoorMoment] = [
+        DoorMoment(id: "coffee", emoji: "\u{2615}", label: "Morning coffee", at: "06:30"),
+        DoorMoment(id: "drive", emoji: "\u{1F697}", label: "The drive", at: "07:45"),
+        DoorMoment(id: "walk", emoji: "\u{1F6B6}", label: "A walk or workout", at: "12:00"),
+        DoorMoment(id: "dinner", emoji: "\u{1F373}", label: "Cooking dinner", at: "18:00"),
+        DoorMoment(id: "winding", emoji: "\u{1F319}", label: "Winding down", at: "21:00"),
+    ]
+
+    /// The steps of this flow, in order, as the bars count them.
+    var steps: [Step] {
+        switch flow {
+        case .fresh: return [.topics, .moments, .account, .profile]
+        case .invite: return [.account, .profile, .topics, .moments]
+        case .member: return [.profile, .topics, .moments]
+        }
+    }
+
+    /// Every run starts empty: nothing of one person's picks is carried to
+    /// the next on this phone (§735's review).
+    func reset(_ flow: Flow, inviter: DoorInviter? = nil) {
+        self.flow = flow
+        self.inviter = inviter
+        picks = []
+        moments = [:]
+        guestStepsDone = false
+        if let inviter {
+            for t in inviter.topics where !picked(t) { picks.append(entry(t)) }
+        }
+    }
+
+    func picked(_ label: String) -> Bool {
+        picks.contains { $0.label.lowercased() == label.lowercased() }
+    }
+
+    func toggle(_ label: String, kicker: String = "", world: String = "") {
+        if picked(label) {
+            picks.removeAll { $0.label.lowercased() == label.lowercased() }
+        } else {
+            picks.append(entry(label, kicker: kicker, world: world))
+            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        }
+    }
+
+    func entry(_ label: String, kicker: String = "", world: String = "") -> DoorPick {
+        let place = placeOf(label)
+        let k = kicker.isEmpty ? (place.kicker.isEmpty ? "Topic" : place.kicker) : kicker
+        return DoorPick(label: label, kicker: k, icon: Self.icon(label, world: world.isEmpty ? place.world : world))
+    }
+
+    /// A label's heading and general topic, from the tree.
+    func placeOf(_ label: String) -> (kicker: String, world: String) {
+        let want = label.lowercased()
+        for w in tree {
+            for sub in w.subtopics ?? [] {
+                if sub.label.lowercased() == want { return (w.label, w.id) }
+                if (sub.more ?? []).contains(where: { $0.label.lowercased() == want }) { return (sub.label, w.id) }
+            }
+        }
+        return ("", "")
+    }
+
+    /// Every label the tree offers, with what it is under.
+    var allLabels: [DoorLabel] {
+        var seen = Set<String>()
+        var out: [DoorLabel] = []
+        for w in tree {
+            for sub in w.subtopics ?? [] {
+                let here = [DoorLabel(label: sub.label, under: w.label)]
+                    + (sub.more ?? []).map { DoorLabel(label: $0.label, under: sub.label) }
+                for item in here where !seen.contains(item.label.lowercased()) {
+                    seen.insert(item.label.lowercased())
+                    out.append(item)
+                }
+            }
+        }
+        return out
+    }
+
+    static let worldIcons = ["sports": "ball", "world": "news", "tech": "chip", "money": "chart",
+                             "culture": "palette", "business": "briefcase", "health": "pulse",
+                             "science": "atom", "local": "home"]
+    static let worldTabs = ["sports": "Sports", "world": "News", "tech": "Tech", "money": "Markets",
+                            "culture": "Culture", "business": "Business", "health": "Health",
+                            "science": "Science"]
+    private static let wordIcons: [(String, String)] = [
+        ("baseball|mlb|padres|yankees|dodgers", "baseball"), ("basketball|nba|wnba", "basketball"),
+        ("hockey|nhl", "hockey"), ("golf|pga", "golf"), ("tennis", "tennis"), ("cricket", "cricket"),
+        ("rugby", "rugby"), ("football|nfl|soccer|premier", "ball"), ("film|movie|cinema", "film"),
+        ("music|song|album", "note"), ("book|novel", "doc"), ("food|cook|chef|wine|restaurant", "chef"),
+        ("space|rocket|nasa", "rocket"), ("artificial|\\bai\\b|software|tech", "chip"), ("game|gaming", "gamepad"),
+        ("market|stock|econom|finance|bank|rate|money", "chart"), ("weather", "sparkle"),
+        ("elect|politic|vote", "ballot"), ("health|medic|mental", "pulse"), ("travel|airline", "plane"),
+        ("real estate|housing|home", "home"), ("car|motor|formula", "car"), ("pet|dog|cat|wildlife|animal", "paw"),
+        ("climate|environment", "tree"),
+    ]
+    static func icon(_ label: String, world: String) -> String {
+        let l = label.lowercased()
+        for (pattern, name) in wordIcons where l.range(of: pattern, options: .regularExpression) != nil {
+            return name
+        }
+        return worldIcons[world] ?? "news"
+    }
+
+    /// The tree and the popular list (`/api/follow/tree`, `/api/follow/popular`).
+    func load(_ api: FAMAPI) async {
+        if tree.isEmpty, let t = try? await api.followTree() { tree = t.worlds ?? [] }
+        if popular.isEmpty, let p = try? await api.followPopular() { popular = p }
+    }
+
+    /// The end of the run (`arrive`/`save`): the topics, intro done, the
+    /// first playlist, the free ears as the daily reminder's time - then
+    /// dailyFAM. An account that already followed things keeps them, plus
+    /// these; one whose list could not be read is not written over.
+    func arrive(_ model: AppModel) async {
+        let api = model.api
+        let labels = picks.map(\.label)
+        var body: [String: Any] = ["intro_done": true]
+        if flow == .member {
+            body["topics"] = labels
+        } else if let prefs = try? await api.preferences(), prefs.saved == true {
+            let existing = prefs.topics ?? []
+            let have = Set(existing.map { $0.lowercased() })
+            body["topics"] = existing + labels.filter { !have.contains($0.lowercased()) }
+        }
+        _ = await model.you.savePreference(body)
+        if !labels.isEmpty { Task { _ = try? await api.followMix() } }
+        let chosen = moments
+        let picked: [[String: String]] = Self.allMoments.compactMap { m in
+            chosen[m.id].map { ["id": m.id, "at": $0] }
+        }
+        var push: [String: Any] = ["tz": FAMAPI.listenerZone]
+        if !picked.isEmpty { push["moments"] = picked }
+        _ = try? await api.savePushPrefs(push)
+        UserDefaults.standard.removeObject(forKey: AppModel.inviteKey)
+        model.finishEntry()
+        reset(.fresh)
+    }
+}
+
+// MARK: - The shell
+
+/// The header (back, step bars, Skip), a page, and the dock (the tray, the
+/// button, the link). Dark in either theme, as the deck draws it.
+struct DoorShell<Page: View>: View {
+    @ObservedObject var door: DoorModel
+    let step: DoorModel.Step?
+    var back: (() -> Void)?
+    var skip: (() -> Void)?
+    var showTray = false
+    let primary: String
+    var primaryDisabled = false
+    var working = false
+    let onPrimary: () -> Void
+    var secondary: String?
+    var onSecondary: (() -> Void)?
+    @ViewBuilder var page: () -> Page
+
+    var body: some View {
+        VStack(spacing: 0) {
+            if let step { header(step) }
+            ScrollView { page().padding(.horizontal, 22).padding(.top, 6).padding(.bottom, 18) }
+                .scrollDismissesKeyboard(.interactively)
+            VStack(spacing: 0) {
+                if showTray && !door.picks.isEmpty { DoorTray(picks: door.picks) }
+                Button(action: onPrimary) {
+                    ZStack {
+                        if working { ProgressView().tint(FAMColor.ink) } else { Text(primary) }
+                    }
+                }
+                .buttonStyle(EntryButtonStyle(primary: true))
+                .opacity(primaryDisabled ? 0.4 : 1)
+                .disabled(primaryDisabled || working)
+                .animation(.easeOut(duration: 0.15), value: primaryDisabled)
+                if let secondary, let onSecondary {
+                    Button(secondary, action: onSecondary)
+                        .font(FAMFont.body(13, .semibold))
+                        .foregroundStyle(FAMColor.text)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .padding(.top, 4)
+                }
+            }
+            .padding(.horizontal, 22)
+            .padding(.top, 8)
+            .padding(.bottom, 12)
+        }
+        .background(DoorBackground().ignoresSafeArea())
+        .environment(\.colorScheme, .dark)
+    }
+
+    private func header(_ step: DoorModel.Step) -> some View {
+        let all = door.steps
+        let at = all.firstIndex(of: step) ?? 0
+        return HStack {
+            Button { back?() } label: {
+                Image(systemName: "chevron.left").font(.system(size: 17, weight: .semibold))
+                    .frame(width: 44, height: 44)
+            }
+            .opacity(back == nil ? 0 : 1).disabled(back == nil)
+            .accessibilityLabel("Back")
+            Spacer()
+            VStack(spacing: 6) {
+                HStack(spacing: 5) {
+                    ForEach(all.indices, id: \.self) { i in
+                        Capsule().fill(i <= at ? FAMColor.copper : FAMColor.borderStrong)
+                            .frame(width: 26, height: 3)
+                            .animation(.easeOut(duration: 0.26).delay(0.12), value: at)
+                    }
+                }
+                Text("STEP \(at + 1) OF \(all.count)")
+                    .font(FAMFont.mono(9)).tracking(1.4).foregroundStyle(FAMColor.textFaint)
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Step \(at + 1) of \(all.count)")
+            Spacer()
+            Button("Skip") { skip?() }
+                .font(FAMFont.body(12.5, .semibold))
+                .frame(width: 44, height: 44)
+                .opacity(skip == nil ? 0 : 1).disabled(skip == nil)
+        }
+        .foregroundStyle(FAMColor.textMuted)
+        .padding(.horizontal, 10)
+        .padding(.top, 4)
+    }
+}
+
+/// #2A2733 with a copper glow, as the deck draws every page.
+struct DoorBackground: View {
+    var body: some View {
+        ZStack {
+            Color(hex: 0x2A2733)
+            RadialGradient(colors: [Color(hex: 0xE0B563).opacity(0.13), .clear],
+                           center: .init(x: 0.85, y: 0.05), startRadius: 0, endRadius: 360)
+        }
+    }
+}
+
+/// The picked icons, a slot each, and the next empty one dashed (G7).
+struct DoorTray: View {
+    let picks: [DoorPick]
+
+    var body: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                ForEach(picks, id: \.self) { p in
+                    SubjectIcon(name: p.icon, size: 18)
+                        .foregroundStyle(FAMColor.copper)
+                        .frame(width: 34, height: 34)
+                        .background(FAMColor.surface, in: RoundedRectangle(cornerRadius: 10))
+                        .transition(.scale(scale: 0.8).combined(with: .opacity))
+                        .accessibilityLabel(p.label)
+                }
+                ForEach(0..<max(1, 5 - picks.count), id: \.self) { _ in
+                    RoundedRectangle(cornerRadius: 10)
+                        .strokeBorder(FAMColor.borderStrong, style: StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
+                        .frame(width: 34, height: 34)
+                }
+            }
+            .animation(.spring(response: 0.35, dampingFraction: 0.7), value: picks)
+        }
+        .padding(.bottom, 10)
+    }
+}
+
+/// G5: each headline line rises out of its own mask, 80 ms apart; the last
+/// word in copper. With Reduce Motion the lines only fade.
+struct DoorHeadline: View {
+    let lines: [String]
+    var copperLast = false
+    var size: CGFloat = 27
+    var center = false
+    @Environment(\.accessibilityReduceMotion) private var reduce
+    @State private var shown = false
+
+    var body: some View {
+        VStack(alignment: center ? .center : .leading, spacing: 0) {
+            ForEach(lines.indices, id: \.self) { i in
+                Text(lines[i])
+                    .font(FAMFont.heading(size, .bold))
+                    .foregroundStyle(copperLast && i == lines.count - 1 ? FAMColor.copper : FAMColor.text)
+                    .offset(y: shown || reduce ? 0 : size * 1.2)
+                    .opacity(reduce ? (shown ? 1 : 0) : 1)
+                    .frame(maxWidth: .infinity, alignment: center ? .center : .leading)
+                    .clipped()
+                    .animation(reduce ? .linear(duration: 0.15)
+                               : .timingCurve(0.32, 0.72, 0, 1, duration: 0.3).delay(0.12 + Double(i) * 0.08),
+                               value: shown)
+            }
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
+        .padding(.vertical, 8)
+        .onAppear { shown = true }
+    }
+}
+
+// MARK: - The front of the door (signed out)
+
+/// Signed out: the promise (01-S2) or an invite's inviter (06-S1), then the
+/// guest's steps. Log In and the waitlist's join are `FrontDoorView`'s.
+struct DoorFront: View {
+    @EnvironmentObject private var model: AppModel
+    @ObservedObject var door: DoorModel
+    let signUp: () -> Void
+    let logIn: () -> Void
+    @State private var page: DoorModel.Step?
+    @State private var askingCode = false
+    @State private var lastMove = Date.distantPast
+
+    var body: some View {
+        ZStack {
+            switch page {
+            case nil:
+                if let inviter = door.inviter, door.flow == .invite {
+                    InviterPage(inviter: inviter, join: { start(.invite) }, logIn: logIn)
+                        .transition(Self.push)
+                } else {
+                    PromisePage(getStarted: { start(.fresh) }, invite: { askingCode = true }, logIn: logIn)
+                        .transition(Self.push)
+                }
+            case .topics?:
+                DoorTopicsStep(door: door, back: { go(nil) }, next: { go(.moments) })
+                    .transition(Self.push)
+            case .moments?:
+                DoorMomentsStep(door: door, back: { go(.topics) }, next: { go(.account) })
+                    .transition(Self.push)
+            case .account?, .profile?:
+                DoorAccountStep(door: door, back: { go(door.flow == .invite ? nil : .moments) })
+                    .transition(Self.push)
+            }
+        }
+        .task { await openInvite() }
+        .onChange(of: model.inviteCode) { _, _ in Task { await openInvite() } }
+        .sheet(isPresented: $askingCode) {
+            InviteCodeSheet { code in
+                askingCode = false
+                model.noteInvite(code)
+            }
+            .presentationDetents([.height(280)])
+            .environment(\.colorScheme, .dark)
+        }
+    }
+
+    /// G2: the page pushes in from the right, 340 ms; Reduce Motion fades.
+    static let push = AnyTransition.asymmetric(
+        insertion: .move(edge: .trailing).combined(with: .opacity),
+        removal: .move(edge: .leading).combined(with: .opacity))
+
+    private func start(_ flow: DoorModel.Flow) {
+        // While the waitlist runs, joining is the waitlist's (`waitlist-gate`).
+        if model.waitlistRuns { signUp(); return }
+        if flow == .fresh { door.reset(.fresh) }
+        go(door.steps.first)
+    }
+
+    private func go(_ next: DoorModel.Step?) {
+        // A fast double tap never moves twice.
+        guard Date().timeIntervalSince(lastMove) > 0.3 else { return }
+        lastMove = Date()
+        if next == .account { door.guestStepsDone = true }
+        withAnimation(.timingCurve(0.32, 0.72, 0, 1, duration: 0.34)) { page = next }
+    }
+
+    /// An invite a link or the code sheet carried: its inviter, or the
+    /// ordinary door when it names nobody.
+    private func openInvite() async {
+        let code = model.inviteCode
+        guard !code.isEmpty else { return }
+        if model.waitlistRuns {
+            // The waitlist's join, carrying the code as its referral.
+            model.keepReferral(code)
+            signUp()
+            return
+        }
+        await door.load(model.api)
+        if let found = try? await model.api.invite(code) {
+            door.reset(.invite, inviter: found)
+            withAnimation(.easeOut(duration: 0.24)) { page = nil }
+        } else {
+            model.forgetInvite()
+            model.nowPlaying.say("That invite code didn\u{2019}t work.")
+        }
+    }
+}
+
+/// 01-S2: the promise. Initials only - an illustration, never anybody's
+/// account (`no-dead-controls`); the pill says no count.
+struct PromisePage: View {
+    let getStarted: () -> Void
+    let invite: () -> Void
+    let logIn: () -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduce
+    @State private var shown = false
+
+    private let faces: [(String, UInt32, CGFloat, CGFloat, CGFloat)] = [
+        ("M", 0xF4B24D, 0.5, 0.16, 64), ("J", 0x86D39A, 0.16, 0.10, 40), ("S", 0x9EC3F2, 0.84, 0.04, 40),
+        ("A", 0xF2A5B5, 0.12, 0.64, 34), ("D", 0xC6B4F2, 0.86, 0.62, 38),
+    ]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack {
+                Wordmark(size: 26).foregroundStyle(FAMColor.copper)
+                Spacer()
+                Button("Log In", action: logIn)
+                    .font(FAMFont.body(12.5, .semibold))
+                    .foregroundStyle(FAMColor.textMuted)
+                    .frame(minWidth: 44, minHeight: 44)
+            }
+            GeometryReader { geo in
+                ZStack(alignment: .topLeading) {
+                    ForEach(faces.indices, id: \.self) { i in
+                        let f = faces[i]
+                        Text(f.0)
+                            .font(FAMFont.heading(f.4 * 0.42, .bold))
+                            .foregroundStyle(FAMColor.ink)
+                            .frame(width: f.4, height: f.4)
+                            .background(Color(hex: f.1), in: Circle())
+                            .scaleEffect(shown || reduce ? 1 : 0)
+                            .opacity(shown ? 1 : 0)
+                            .animation(reduce ? .linear(duration: 0.15)
+                                       : .timingCurve(0.2, 1.3, 0.4, 1, duration: 0.35).delay(0.08 + Double(i) * 0.08),
+                                       value: shown)
+                            .position(x: geo.size.width * f.2, y: geo.size.height * f.3 + f.4 / 2)
+                    }
+                    Text("\u{1F3A7} Listening together")
+                        .font(FAMFont.body(10.5, .semibold))
+                        .foregroundStyle(FAMColor.paper)
+                        .padding(.horizontal, 9).padding(.vertical, 4)
+                        .background(Color(hex: 0xA87520), in: Capsule())
+                        .opacity(shown ? 1 : 0)
+                        .animation(.easeOut(duration: 0.24).delay(0.48), value: shown)
+                        .position(x: geo.size.width / 2, y: geo.size.height * 0.62)
+                }
+            }
+            .frame(height: 190)
+            .accessibilityHidden(true)
+            .padding(.vertical, 12)
+            DoorHeadline(lines: ["Never left out", "of the", "conversation."], copperLast: true, size: 34)
+            Text("Short audio stories on what you care about \u{2014} and what your family and friends are listening to.")
+                .font(FAMFont.body(13)).foregroundStyle(FAMColor.textMuted)
+                .fixedSize(horizontal: false, vertical: true)
+                .opacity(shown ? 1 : 0).animation(.easeOut(duration: 0.24).delay(0.56), value: shown)
+            Spacer(minLength: 24)
+            Button("Get Started", action: getStarted).buttonStyle(EntryButtonStyle(primary: true))
+            Button("I Have an Invite", action: invite)
+                .font(FAMFont.body(13, .semibold)).foregroundStyle(FAMColor.text)
+                .frame(maxWidth: .infinity, minHeight: 44).padding(.top, 4)
+        }
+        .padding(.horizontal, 22)
+        .padding(.top, 8)
+        .padding(.bottom, 12)
+        .background(DoorBackground().ignoresSafeArea())
+        .environment(\.colorScheme, .dark)
+        .onAppear { shown = true }
+    }
+}
+
+/// 06-S1: the person who sent the link, their face ringed in copper,
+/// INVITED YOU, and the subjects they follow (none in private mode).
+struct InviterPage: View {
+    let inviter: DoorInviter
+    let join: () -> Void
+    let logIn: () -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduce
+    @State private var shown = false
+
+    var body: some View {
+        VStack(spacing: 0) {
+            ZStack {
+                Wordmark(size: 26).foregroundStyle(FAMColor.copper)
+                HStack {
+                    Spacer()
+                    Button("Log In", action: logIn)
+                        .font(FAMFont.body(12.5, .semibold)).foregroundStyle(FAMColor.textMuted)
+                        .frame(minWidth: 44, minHeight: 44)
+                }
+            }
+            ZStack {
+                Circle().trim(from: 0, to: shown || reduce ? 1 : 0)
+                    .stroke(FAMColor.copper, lineWidth: 2.5)
+                    .rotationEffect(.degrees(-90))
+                    .animation(.easeOut(duration: 0.4).delay(0.12), value: shown)
+                AvatarCircle(url: inviter.avatar, initial: String(inviter.first.prefix(1)).uppercased())
+                    .frame(width: 78, height: 78)
+                    .scaleEffect(shown || reduce ? 1 : 0.6)
+                    .animation(.timingCurve(0.2, 1.3, 0.4, 1, duration: 0.35).delay(0.08), value: shown)
+            }
+            .frame(width: 92, height: 92)
+            .padding(.top, 26)
+            Text("INVITED YOU")
+                .font(FAMFont.mono(8.5, bold: true)).tracking(1)
+                .foregroundStyle(FAMColor.ink)
+                .padding(.horizontal, 9).padding(.vertical, 3)
+                .background(FAMColor.copper, in: Capsule())
+                .offset(y: -10 + (shown || reduce ? 0 : -8))
+                .opacity(shown ? 1 : 0)
+                .animation(.easeOut(duration: 0.22).delay(0.33), value: shown)
+            DoorHeadline(lines: ["\(inviter.first) saved", "you a seat."], center: true)
+            Text("\(inviter.first) listens to FAM: short audio stories on what they care about."
+                 + (inviter.topics.isEmpty ? "" : " Here\u{2019}s what they\u{2019}re hearing."))
+                .font(FAMFont.body(13)).foregroundStyle(FAMColor.textMuted)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+            if !inviter.topics.isEmpty {
+                FlowChips(items: inviter.topics).padding(.top, 10)
+            }
+            Spacer(minLength: 24)
+            Button("Join \(inviter.first) on FAM", action: join).buttonStyle(EntryButtonStyle(primary: true))
+        }
+        .padding(.horizontal, 22)
+        .padding(.top, 8)
+        .padding(.bottom, 12)
+        .background(DoorBackground().ignoresSafeArea())
+        .environment(\.colorScheme, .dark)
+        .onAppear { shown = true }
+    }
+}
+
+/// A round face: the picture, else the initial on blue.
+struct AvatarCircle: View {
+    let url: String
+    let initial: String
+
+    var body: some View {
+        ZStack {
+            Circle().fill(Color(hex: 0x8FB3E8))
+            Text(initial).font(FAMFont.heading(32, .bold)).foregroundStyle(FAMColor.ink)
+            if let u = URL(string: url), !url.isEmpty {
+                AsyncImage(url: u) { image in image.resizable().scaledToFill() } placeholder: { Color.clear }
+                    .clipShape(Circle())
+            }
+        }
+    }
+}
+
+/// Pills that wrap.
+struct FlowChips: View {
+    let items: [String]
+    var body: some View {
+        ViewThatFits {
+            HStack(spacing: 7) { chips(items) }
+            VStack(spacing: 7) {
+                HStack(spacing: 7) { chips(Array(items.prefix((items.count + 1) / 2))) }
+                HStack(spacing: 7) { chips(Array(items.dropFirst((items.count + 1) / 2))) }
+            }
+        }
+    }
+    private func chips(_ list: [String]) -> some View {
+        ForEach(list, id: \.self) { t in
+            Text(t).font(FAMFont.body(11.5)).foregroundStyle(FAMColor.text)
+                .padding(.horizontal, 11).padding(.vertical, 6)
+                .overlay(Capsule().stroke(FAMColor.borderStrong))
+        }
+    }
+}
+
+/// "Have an invite?": the code from the link, or the whole link pasted.
+struct InviteCodeSheet: View {
+    let use: (String) -> Void
+    @State private var code = ""
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Have an invite?").font(FAMFont.heading(19, .bold)).foregroundStyle(FAMColor.text)
+            Text("Type the code from your invite link.").font(FAMFont.body(13)).foregroundStyle(FAMColor.textMuted)
+            TextField("Invite code", text: $code)
+                .textInputAutocapitalization(.never).autocorrectionDisabled()
+                .padding(12).background(FAMColor.surface, in: RoundedRectangle(cornerRadius: 12))
+                .foregroundStyle(FAMColor.text)
+                .onSubmit { submit() }
+            Button("Continue", action: submit).buttonStyle(EntryButtonStyle(primary: true)).padding(.top, 4)
+        }
+        .padding(22)
+        .frame(maxHeight: .infinity, alignment: .top)
+        .background(Color(hex: 0x2A2733).ignoresSafeArea())
+    }
+
+    private func submit() {
+        let raw = code.trimmingCharacters(in: .whitespacesAndNewlines)
+        var found = raw
+        if let r = raw.range(of: "(invite|referralCode)=([A-Za-z0-9_-]+)", options: .regularExpression) {
+            found = String(raw[r]).components(separatedBy: "=").last ?? raw
+        }
+        let clean = String(found.filter { $0.isLetter || $0.isNumber || $0 == "_" || $0 == "-" }.prefix(64))
+        if !clean.isEmpty { use(clean) }
+    }
+}
+
+// MARK: - The steps
+
+/// Pick what you care about (01-S3; 06's "Sarah's topics, now yours"):
+/// one list with tabs and a search; each pick goes into the tray and the
+/// count rolls; Continue opens at one.
+struct DoorTopicsStep: View {
+    @EnvironmentObject private var model: AppModel
+    @ObservedObject var door: DoorModel
+    var back: (() -> Void)?
+    let next: () -> Void
+    @State private var tab = "foryou"
+    @State private var search = ""
+    @State private var open: Set<String> = []
+
+    var body: some View {
+        DoorShell(door: door, step: .topics, back: back, skip: next, showTray: true,
+                  primary: door.picks.isEmpty ? "Continue" : "Continue \u{00B7} \(door.picks.count) picked",
+                  primaryDisabled: door.picks.isEmpty, onPrimary: next) {
+            VStack(alignment: .leading, spacing: 0) {
+                DoorHeadline(lines: door.flow == .invite && door.inviter != nil
+                             ? ["\(door.inviter!.first)\u{2019}s topics,", "now yours"]
+                             : ["Pick what you", "care about"])
+                HStack(spacing: 8) {
+                    Image(systemName: "magnifyingglass").foregroundStyle(FAMColor.textMuted)
+                    TextField("Search any topic, team, or company", text: $search)
+                        .textInputAutocapitalization(.never).autocorrectionDisabled()
+                        .foregroundStyle(FAMColor.text)
+                        .onSubmit { followTyped() }
+                }
+                .padding(.horizontal, 12).frame(height: 42)
+                .background(FAMColor.surface, in: RoundedRectangle(cornerRadius: 12))
+                tabs
+                list
+            }
+        }
+        .task { await door.load(model.api) }
+    }
+
+    private var tabs: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 4) {
+                tabButton("foryou", "For You")
+                ForEach(door.tree, id: \.id) { w in tabButton(w.id, DoorModel.worldTabs[w.id] ?? w.label) }
+            }
+        }
+        .padding(.vertical, 8)
+    }
+
+    private func tabButton(_ id: String, _ label: String) -> some View {
+        Button {
+            withAnimation(.easeOut(duration: 0.24)) { tab = id; search = "" }
+        } label: {
+            VStack(spacing: 6) {
+                Text(label).font(FAMFont.body(12.5, .semibold))
+                    .foregroundStyle(tab == id ? FAMColor.text : FAMColor.textMuted)
+                Capsule().fill(tab == id ? FAMColor.copper : .clear).frame(height: 2)
+            }
+            .padding(.horizontal, 8).frame(minHeight: 40)
+        }
+        .accessibilityAddTraits(tab == id ? .isSelected : [])
+    }
+
+    @ViewBuilder private var list: some View {
+        let term = search.trimmingCharacters(in: .whitespaces)
+        VStack(alignment: .leading, spacing: 0) {
+            if !term.isEmpty {
+                let all = door.allLabels
+                let lower = term.lowercased()
+                let found = (all.filter { $0.label.lowercased().hasPrefix(lower) }
+                             + all.filter { !$0.label.lowercased().hasPrefix(lower) && $0.label.lowercased().contains(lower) })
+                    .prefix(30)
+                if !found.contains(where: { $0.label.lowercased() == lower }) {
+                    row(term, "Follow what you typed", "")
+                }
+                ForEach(Array(found), id: \.self) { m in row(m.label, m.under, door.placeOf(m.label).world) }
+            } else if tab == "foryou" {
+                forYou
+            } else if let w = door.tree.first(where: { $0.id == tab }) {
+                ForEach(w.subtopics ?? [], id: \.label) { sub in
+                    HStack(spacing: 0) {
+                        row(sub.label, w.label, w.id)
+                        if !(sub.more ?? []).isEmpty {
+                            Button { toggleOpen(sub.label) } label: {
+                                Image(systemName: open.contains(sub.label) ? "minus" : "chevron.right")
+                                    .foregroundStyle(FAMColor.textMuted).frame(width: 40, height: 44)
+                            }
+                            .accessibilityLabel("What is under \(sub.label)")
+                        }
+                    }
+                    if open.contains(sub.label) {
+                        ForEach(sub.more ?? [], id: \.label) { leaf in
+                            row(leaf.label, sub.label, w.id).padding(.leading, 22)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    @ViewBuilder private var forYou: some View {
+        if door.flow == .invite, let inviter = door.inviter, !inviter.topics.isEmpty {
+            section("From \(inviter.first)", link: ("Keep all", {
+                for t in inviter.topics where !door.picked(t) { door.toggle(t) }
+            }))
+            ForEach(inviter.topics, id: \.self) { t in row(t, door.placeOf(t).kicker, door.placeOf(t).world) }
+        }
+        if !door.popular.isEmpty {
+            section("Popular on FAM")
+            ForEach(door.popular, id: \.self) { t in row(t, door.placeOf(t).kicker, door.placeOf(t).world) }
+        }
+        let starts = door.tree.filter { !($0.subtopics ?? []).isEmpty }
+        if !starts.isEmpty {
+            section("Start with")
+            ForEach(starts, id: \.id) { w in row((w.subtopics ?? [])[0].label, w.label, w.id) }
+        } else if door.popular.isEmpty {
+            Text("Topics could not load. Type any topic above to follow it.")
+                .font(FAMFont.body(12.5)).foregroundStyle(FAMColor.textMuted).padding(.vertical, 14)
+        }
+    }
+
+    private func section(_ title: String, link: (String, () -> Void)? = nil) -> some View {
+        HStack {
+            Text(title.uppercased()).font(FAMFont.mono(9.5)).tracking(1.3).foregroundStyle(FAMColor.textFaint)
+            Spacer()
+            if let link {
+                Button(link.0, action: link.1).font(FAMFont.body(11.5, .semibold)).foregroundStyle(FAMColor.copper)
+            }
+        }
+        .padding(.top, 16).padding(.bottom, 4)
+    }
+
+    private func row(_ label: String, _ kicker: String, _ world: String) -> some View {
+        let on = door.picked(label)
+        return Button {
+            withAnimation(.easeOut(duration: 0.15)) { door.toggle(label, kicker: kicker, world: world) }
+        } label: {
+            HStack(spacing: 12) {
+                SubjectIcon(name: DoorModel.icon(label, world: world), size: 18)
+                    .foregroundStyle(FAMColor.copper)
+                    .frame(width: 34, height: 34)
+                    .background(FAMColor.surface, in: RoundedRectangle(cornerRadius: 10))
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(kicker.uppercased()).font(FAMFont.mono(8.5)).tracking(1.2).foregroundStyle(FAMColor.textFaint)
+                    Text(label).font(FAMFont.body(14, .semibold)).foregroundStyle(FAMColor.text)
+                        .multilineTextAlignment(.leading)
+                }
+                Spacer(minLength: 8)
+                DoorCheck(on: on)
+            }
+            .padding(.vertical, 9)
+            .frame(minHeight: 54)
+            .contentShape(Rectangle())
+            .overlay(alignment: .bottom) { Rectangle().fill(FAMColor.border).frame(height: 1) }
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(on ? .isSelected : [])
+    }
+
+    private func toggleOpen(_ label: String) {
+        if open.contains(label) { open.remove(label) } else { open.insert(label) }
+    }
+
+    private func followTyped() {
+        let term = search.trimmingCharacters(in: .whitespaces)
+        guard !term.isEmpty, !door.picked(term) else { return }
+        let listed = door.allLabels.first { $0.label.lowercased() == term.lowercased() }
+        door.toggle(listed?.label ?? term, kicker: listed?.under ?? "Topic")
+    }
+}
+
+/// G8: a ring with a + that fills copper and draws a tick.
+struct DoorCheck: View {
+    let on: Bool
+    var body: some View {
+        ZStack {
+            Circle().fill(on ? FAMColor.copper : .clear)
+            Circle().stroke(on ? FAMColor.copper : FAMColor.borderStrong, lineWidth: 1.5)
+            Image(systemName: on ? "checkmark" : "plus")
+                .font(.system(size: 11, weight: .bold))
+                .foregroundStyle(on ? FAMColor.ink : FAMColor.textMuted)
+                .transition(.scale.combined(with: .opacity))
+        }
+        .frame(width: 26, height: 26)
+        .animation(.easeOut(duration: 0.15), value: on)
+    }
+}
+
+/// When do you have a free ear? (01-S4): the moments they listen; the one
+/// daily reminder goes at the first (rule `mix-listen-time`).
+struct DoorMomentsStep: View {
+    @ObservedObject var door: DoorModel
+    var back: (() -> Void)?
+    let next: () -> Void
+    @State private var editing: String?
+
+    var body: some View {
+        DoorShell(door: door, step: .moments, back: back, skip: next, showTray: true,
+                  primary: "Continue", onPrimary: next) {
+            VStack(alignment: .leading, spacing: 9) {
+                DoorHeadline(lines: ["When do you have", "a free ear?"])
+                Text("Your FAM is written before the first one, and we\u{2019}ll tell you when it\u{2019}s ready. Change it anytime in Settings.")
+                    .font(FAMFont.body(13)).foregroundStyle(FAMColor.textMuted)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.bottom, 8)
+                ForEach(DoorModel.allMoments) { m in momentRow(m) }
+            }
+        }
+        .sheet(item: Binding(get: { editing.map { MomentID(id: $0) } }, set: { editing = $0?.id })) { item in
+            MomentTimeSheet(label: DoorModel.allMoments.first { $0.id == item.id }?.label ?? "",
+                            at: door.moments[item.id] ?? "06:30") { at in
+                door.moments[item.id] = at
+                editing = nil
+            }
+            .presentationDetents([.height(320)])
+            .environment(\.colorScheme, .dark)
+        }
+    }
+
+    private func momentRow(_ m: DoorMoment) -> some View {
+        let on = door.moments[m.id] != nil
+        return Button {
+            withAnimation(.easeOut(duration: 0.2)) {
+                if on { door.moments[m.id] = nil } else {
+                    door.moments[m.id] = m.at
+                    UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                }
+            }
+        } label: {
+            HStack(spacing: 12) {
+                Text(m.emoji).font(.system(size: 20)).frame(width: 28)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(m.label).font(FAMFont.body(14, .semibold)).foregroundStyle(FAMColor.text)
+                    if let at = door.moments[m.id] {
+                        Button(clock(at)) { editing = m.id }
+                            .font(FAMFont.body(11.5, .semibold)).foregroundStyle(FAMColor.copper)
+                            .transition(.move(edge: .bottom).combined(with: .opacity))
+                    }
+                }
+                Spacer()
+                DoorCheck(on: on)
+            }
+            .padding(.horizontal, 12)
+            .frame(minHeight: 58)
+            .background(on ? FAMColor.copper.opacity(0.16) : FAMColor.surface, in: RoundedRectangle(cornerRadius: 14))
+            .overlay(RoundedRectangle(cornerRadius: 14).stroke(on ? FAMColor.copper : FAMColor.border, lineWidth: 1.5))
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(on ? .isSelected : [])
+    }
+
+    /// "06:30" as "6:30 AM".
+    func clock(_ hhmm: String) -> String {
+        let parts = hhmm.split(separator: ":")
+        guard parts.count == 2, let h = Int(parts[0]) else { return hhmm }
+        return "\(h % 12 == 0 ? 12 : h % 12):\(parts[1]) \(h < 12 ? "AM" : "PM")"
+    }
+}
+
+private struct MomentID: Identifiable { let id: String }
+
+/// A moment's time, on the system's wheel.
+struct MomentTimeSheet: View {
+    let label: String
+    let done: (String) -> Void
+    @State private var time: Date
+
+    init(label: String, at: String, done: @escaping (String) -> Void) {
+        self.label = label
+        self.done = done
+        let parts = at.split(separator: ":").compactMap { Int($0) }
+        var c = DateComponents()
+        c.hour = parts.first ?? 6
+        c.minute = parts.count > 1 ? parts[1] : 30
+        _time = State(initialValue: Calendar.current.date(from: c) ?? Date())
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(label).font(FAMFont.heading(19, .bold)).foregroundStyle(FAMColor.text)
+            Text("When does it usually start?").font(FAMFont.body(13)).foregroundStyle(FAMColor.textMuted)
+            DatePicker("", selection: $time, displayedComponents: .hourAndMinute)
+                .datePickerStyle(.wheel).labelsHidden().frame(maxWidth: .infinity)
+            Button("Done") {
+                let c = Calendar.current.dateComponents([.hour, .minute], from: time)
+                done(String(format: "%02d:%02d", c.hour ?? 6, c.minute ?? 30))
+            }
+            .buttonStyle(EntryButtonStyle(primary: true))
+        }
+        .padding(22)
+        .background(Color(hex: 0x2A2733).ignoresSafeArea())
+    }
+}
+
+/// The account (01-S6 / 06-S2), the owner's 12.2: email, a password, a
+/// phone if they like, and the Terms ticked - or Log in. The same
+/// `/api/auth/signup` the web's door calls; an invite's code rides on it.
+struct DoorAccountStep: View {
+    @EnvironmentObject private var model: AppModel
+    @ObservedObject var door: DoorModel
+    var back: (() -> Void)?
+    @State private var logIn = false
+    @State private var email = ""
+    @State private var password = ""
+    @State private var country = "+1"
+    @State private var phone = ""
+    @State private var agreed = false
+    @State private var working = false
+    @State private var problem = ""
+
+    static let codes = ["+1", "+44", "+61", "+64", "+353", "+33", "+49", "+34", "+39", "+31", "+52", "+55", "+91", "+81"]
+
+    var body: some View {
+        DoorShell(door: door, step: .account, back: back,
+                  primary: logIn ? "Log In" : "Create Account", working: working, onPrimary: submit) {
+            VStack(alignment: .leading, spacing: 12) {
+                DoorHeadline(lines: door.flow == .invite && door.inviter != nil
+                             ? ["Join \(door.inviter!.first)", "on FAM"] : ["Create your", "account"])
+                Text(logIn ? "Welcome back."
+                     : door.flow == .invite ? "Your email and a password, so your FAM is yours on any device."
+                     : "So your topics and times are here tomorrow, on any device.")
+                    .font(FAMFont.body(13)).foregroundStyle(FAMColor.textMuted)
+                field("Email") {
+                    TextField("you@example.com", text: $email)
+                        .keyboardType(.emailAddress).textContentType(.emailAddress)
+                        .textInputAutocapitalization(.never).autocorrectionDisabled()
+                }
+                field("Password") {
+                    SecureField(logIn ? "your password" : "at least 8 characters", text: $password)
+                        .textContentType(logIn ? .password : .newPassword)
+                }
+                if !logIn {
+                    field("Phone \u{00B7} optional") {
+                        HStack {
+                            Menu(country) {
+                                ForEach(Self.codes, id: \.self) { c in Button(c) { country = c } }
+                            }
+                            .foregroundStyle(FAMColor.text)
+                            TextField("(888) 888-8888", text: $phone)
+                                .keyboardType(.phonePad).textContentType(.telephoneNumber)
+                        }
+                    }
+                }
+                if !problem.isEmpty {
+                    Label(problem, systemImage: "exclamationmark.circle.fill")
+                        .font(FAMFont.body(12.5)).foregroundStyle(FAMColor.coral)
+                }
+                Button(logIn ? "New to FAM? Create an account" : "Already have an account? Log in") {
+                    logIn.toggle(); problem = ""
+                }
+                .font(FAMFont.body(12.5, .semibold)).foregroundStyle(FAMColor.text).underline()
+                .frame(maxWidth: .infinity, minHeight: 44)
+                if !logIn {
+                    Button { agreed.toggle(); problem = "" } label: {
+                        HStack(alignment: .top, spacing: 9) {
+                            Image(systemName: agreed ? "checkmark.square.fill" : "square")
+                                .foregroundStyle(agreed ? FAMColor.copper : FAMColor.textMuted)
+                            Text("I agree to FAM\u{2019}s [terms and conditions](https://familiarize.net/terms) and the [privacy policy](https://familiarize.net/privacy), and I\u{2019}m 13 or older.")
+                                .font(FAMFont.body(11.5)).foregroundStyle(FAMColor.textMuted)
+                                .tint(FAMColor.copper)
+                                .multilineTextAlignment(.leading)
+                        }
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(agreed ? .isSelected : [])
+                }
+            }
+        }
+    }
+
+    private func field<F: View>(_ label: String, @ViewBuilder _ content: () -> F) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(label.uppercased()).font(FAMFont.mono(9.5)).tracking(1.3).foregroundStyle(FAMColor.textFaint)
+            content()
+                .padding(.horizontal, 12).frame(minHeight: 44)
+                .background(FAMColor.surface, in: RoundedRectangle(cornerRadius: 12))
+                .foregroundStyle(FAMColor.text)
+        }
+    }
+
+    private func submit() {
+        guard !working else { return }
+        let mail = email.trimmingCharacters(in: .whitespacesAndNewlines)
+        if mail.isEmpty || !mail.contains("@") { problem = "Enter your email address."; return }
+        if !logIn && password.count < 8 { problem = "Use at least 8 characters for your password."; return }
+        if !logIn && !agreed { problem = "Tick the box to agree to the Terms and conditions."; return }
+        let digits = phone.filter(\.isNumber)
+        working = true
+        problem = ""
+        Task {
+            do {
+                if logIn {
+                    try await model.signIn(email: mail, password: password)
+                } else {
+                    try await model.doorSignUp(email: mail, password: password,
+                                               phone: digits.isEmpty ? "" : country + digits,
+                                               referral: door.inviter?.code ?? "")
+                }
+            } catch {
+                problem = SocialModel.sentence(error, else: "That did not work. Try again.")
+            }
+            working = false
+        }
+    }
+}
+
+// MARK: - Signed in: the door's remaining steps
+
+/// After Who are you?, the steps a run still owes: an invite's or a let-in
+/// member's topics and free ears; a fresh download's were done before the
+/// account, so it goes straight in.
+struct DoorSignedIn: View {
+    @EnvironmentObject private var model: AppModel
+    @ObservedObject var door: DoorModel
+    @State private var step: DoorModel.Step?
+    @State private var arriving = false
+
+    var body: some View {
+        ZStack {
+            switch step {
+            case .moments?:
+                DoorMomentsStep(door: door, back: { go(.topics) }, next: { arrive() })
+                    .transition(DoorFront.push)
+            case .topics?:
+                DoorTopicsStep(door: door, back: nil, next: { go(.moments) })
+                    .transition(DoorFront.push)
+            default:
+                DoorBackground().ignoresSafeArea()
+                    .overlay { if arriving { ProgressView().tint(FAMColor.copper) } }
+            }
+        }
+        .task { await begin() }
+    }
+
+    private func begin() async {
+        if door.flow == .fresh && door.guestStepsDone { arrive(); return }
+        if door.flow == .fresh {
+            // Let in off the waitlist, or signed in on a phone that never
+            // finished: the member's steps, from their saved topics.
+            door.reset(.member)
+            if let prefs = try? await model.api.preferences(), prefs.saved == true {
+                door.picks = (prefs.topicsChosen ?? []).map { door.entry($0.label ?? $0.id) }
+            }
+        }
+        await door.load(model.api)
+        go(.topics)
+    }
+
+    private func go(_ next: DoorModel.Step) {
+        withAnimation(.timingCurve(0.32, 0.72, 0, 1, duration: 0.34)) { step = next }
+    }
+
+    private func arrive() {
+        guard !arriving else { return }
+        arriving = true
+        withAnimation(.easeIn(duration: 0.2)) { step = nil }
+        Task { await door.arrive(model) }
+    }
+}

@@ -1,6 +1,6 @@
 {
-  "commit": "64a72279396947918620f3016dbd302d341b38ed",
-  "cut": "2026-12-01",
+  "commit": "b39a82dd7f92b7887872112fa865d3ce8aa9404b",
+  "cut": "2026-12-02",
   "platform": "ios",
   "routes": [
     "/api/account",
@@ -39,7 +39,9 @@
     "/api/feedback",
     "/api/follow",
     "/api/follow/mix",
+    "/api/follow/popular",
     "/api/follow/preview",
+    "/api/follow/remove",
     "/api/follow/suggest",
     "/api/follow/tree",
     "/api/free-month/claim",
@@ -57,7 +59,10 @@
     "/api/health",
     "/api/history",
     "/api/interest",
+    "/api/invite",
+    "/api/invite/",
     "/api/listened",
+    "/api/markets/search",
     "/api/me",
     "/api/messages",
     "/api/messages/groups",
@@ -104,6 +109,7 @@
     "/api/surveys/answer",
     "/api/surveys/dismiss",
     "/api/surveys/offer",
+    "/api/teams/search",
     "/api/thumb/",
     "/api/topics",
     "/api/transcript",
@@ -314,6 +320,9 @@
       "signed_in": "boolean",
       "sports": []
     },
+    "/api/follow/popular": {
+      "topics": []
+    },
     "/api/follow/suggest": {
       "topic": "string"
     },
@@ -430,6 +439,10 @@
       "count": "number",
       "faces": []
     },
+    "/api/markets/search": {
+      "signed_in": "boolean",
+      "stocks": []
+    },
     "/api/mixes/fresh": {
       "edition": "string",
       "fresh": []
@@ -489,7 +502,18 @@
       "taste_source": "string"
     },
     "/api/myfam/catalog": {
-      "episodes": []
+      "episodes": [
+        {
+          "explicit": "boolean",
+          "letter": "string",
+          "minutes": "number",
+          "plays": "number",
+          "query": "string",
+          "sourced_age_seconds": "number",
+          "thumb": "string",
+          "title": "string"
+        }
+      ]
     },
     "/api/myfam/search": {
       "episodes": []
@@ -728,6 +752,16 @@
     },
     "/api/searches/trending": {
       "searches": []
+    },
+    "/api/teams/search": {
+      "signed_in": "boolean",
+      "teams": [
+        {
+          "following": "boolean",
+          "league": "string",
+          "name": "string"
+        }
+      ]
     },
     "/api/topics": {
       "topics": [

@@ -106,11 +106,16 @@ struct ChatScreen: View {
     /// of that it settles. On the Messages tab the first 28 points are left
     /// to iOS's own edge swipe (`EdgeSwipeBack`) so one swipe is never two
     /// backs; in a cover, where iOS has none, it starts anywhere.
+    /// The foot of the screen the message box sits in: no swipe starts there.
+    static let composerZone: CGFloat = 90
+
     private var swipeOut: some Gesture {
         DragGesture(minimumDistance: 18, coordinateSpace: .global)
             .onChanged { value in
                 let dx = value.translation.width, dy = value.translation.height
-                guard value.startLocation.x > (inCover ? 0 : 28),
+                // Never from the message box (§731): a drag there is the text's.
+                guard !typing, value.startLocation.x > (inCover ? 0 : 28),
+                      value.startLocation.y < UIScreen.main.bounds.height - Self.composerZone,
                       dx > 0, abs(dx) > abs(dy) * 1.5 else { return }
                 if !reduceMotion { swipeX = dx }
             }
@@ -118,7 +123,8 @@ struct ChatScreen: View {
                 let dx = value.translation.width, dy = value.translation.height
                 let width = UIScreen.main.bounds.width
                 let flicked = value.predictedEndTranslation.width > width * 0.5
-                let go = value.startLocation.x > (inCover ? 0 : 28) && dx > 0
+                let go = !typing && value.startLocation.x > (inCover ? 0 : 28)
+                    && value.startLocation.y < UIScreen.main.bounds.height - Self.composerZone && dx > 0
                     && abs(dx) > abs(dy) * 1.5 && (dx > width / 3 || flicked)
                 if go {
                     typing = false
