@@ -196,16 +196,15 @@ final class MixesModel: ObservableObject {
         await loadCategories()
         if Task.isCancelled { return }
         // Explore's All (§737), the tab's first screen.
-        let asker = warmAsker()
-        if let all = try? await api.categoryEpisodes(FAMAPI.exploreAll), asker == warmAsker() {
+        let asker = resets
+        if let all = try? await api.categoryEpisodes(FAMAPI.exploreAll), asker == resets {
             keepExploreAll(all)
         }
     }
 
-    /// Who an answer is for: an answer that lands after the account changed
-    /// is not kept (`reset` cleared what was theirs).
-    private var resets = 0
-    private func warmAsker() -> Int { resets }
+    /// Counts `reset`s: an answer asked for before one (another account's,
+    /// screened for them) is never kept for whoever comes after (§737).
+    private(set) var resets = 0
 
     /// Explore's All, kept from an answer (§737).
     func keepExploreAll(_ page: CategoryEpisodes) {

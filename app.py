@@ -12625,7 +12625,7 @@ def _file_shelf(stores: tuple) -> list[dict]:
             # Read with the row (§737), never sent: the card's line
             # (`_hook_episodes`) and the picture's category
             # (`_picture_episodes`). None when the store did not send it.
-            "summary": entry.get("summary"),
+            "summary": entry.get("summary_raw"),  # unscrubbed; scrubbed when shown
             "written": written,
         })
     _CATEGORY_MEMO.update(at=time.monotonic(), stores=stores, rows=rows)

@@ -1172,7 +1172,7 @@ class MemoryScriptCache:
              "explicit": content_filter.is_explicit(v[1]),
              "category": self._categories.get(k, ""),
              "category_node": self._category_nodes.get(k, ""),
-             "summary": self._summaries.get(k, "")}
+             "summary_raw": self._summaries.get(k, "")}
             for k, v in self._data.items()
             if v[0] >= time.time() and v[3] and v[4] > 0
             and self._origins.get(k, "") != ARCHIVE_ORIGIN
@@ -2975,7 +2975,10 @@ class SqliteScriptCache:
              # in the same row, so a shelf of these needs no read per row.
              # Words as stored, resolved by the reader (`_episode_category`).
              "category": r[15] or "", "category_node": r[16] or "",
-             "summary": content_filter.scrub(r[17] or "")}
+             # **Not scrubbed** - a scrub of every row cost every caller
+             # about 40 ms a thousand: whoever shows it scrubs it
+             # (`app._hook_episodes`), as `summary(key)` does.
+             "summary_raw": r[17] or ""}
             for r in rows
         ]
 

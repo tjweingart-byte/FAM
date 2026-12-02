@@ -14963,6 +14963,7 @@
     } catch(e){}
     // Explore's All as last seen (§737): the next person's is their own.
     exploreKept = null;
+    exploreAsking = null;
     exploreAheadAsked = false;
     OfflineShelf.clear();
     savedTileQueries = {};
@@ -17482,24 +17483,27 @@
   var EXPLORE_URL = "/api/categories/episodes?id=all&sort=trending";
   var exploreKept = null;      // { at, episodes }: the last All answer
   var exploreAsking = null;    // the All request in flight, shared
+  var exploreAskingWho = "";   // whose it is
   function askExploreAll(){
-    if(exploreAsking) return exploreAsking;
-    // Screened for whoever asked (blocks, reports): kept as theirs only.
+    // Screened for whoever asked (blocks, reports): shared, drawn and kept
+    // for that listener only - one asked before a change of account is
+    // never the next one's answer.
     var who = AUTH.user_id || "";
+    if(exploreAsking && exploreAskingWho === who) return exploreAsking;
     var asking = fetch(EXPLORE_URL)
       .then(function(r){ if(!r.ok) throw new Error(); return r.json(); })
       .then(function(d){
-        if(who === (AUTH.user_id || "")){
-          exploreKept = { at: Date.now(), who: who, episodes: d.episodes || [] };
-          rememberLateRow("famLastExplore", { at: exploreKept.at, episodes: exploreKept.episodes });
-        }
         if(exploreAsking === asking) exploreAsking = null;
+        if(who !== (AUTH.user_id || "")) throw new Error("asked for another listener");
+        exploreKept = { at: Date.now(), who: who, episodes: d.episodes || [] };
+        rememberLateRow("famLastExplore", { at: exploreKept.at, episodes: exploreKept.episodes });
         return d;
       }, function(err){
         if(exploreAsking === asking) exploreAsking = null;
         throw err;
       });
     exploreAsking = asking;
+    exploreAskingWho = who;
     return asking;
   }
   // After the page the listener is looking at, never before it or beside

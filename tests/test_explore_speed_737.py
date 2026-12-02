@@ -84,6 +84,17 @@ def test_a_row_with_no_summary_still_shows_its_first_sentence(client):
     assert rows[0]["hook"] == "The first thing that happened."
 
 
+def test_a_cards_line_is_scrubbed_where_it_is_shown(client):
+    """`recent` hands the summary on unscrubbed (`summary_raw`); the card's
+    line is scrubbed on its way out, as `summary(key)` scrubbed it."""
+    word = sorted(content_filter.SLURS)[0]
+    said = f"They called him a {word} on air."
+    _put("k1", "A story", summary=said)
+    rows = client.get("/api/categories/episodes",
+                      params={"id": "all", "sort": "trending"}).json()["episodes"]
+    assert rows[0]["hook"] == content_filter.scrub(said) != said
+
+
 def test_a_rows_picture_is_chosen_from_the_category_it_was_read_with(client, monkeypatch):
     _put("k1", "A story", category="nba")
     seen = []
@@ -124,7 +135,7 @@ def test_recent_rows_carry_their_category_and_summary(make, tmp_path):
     store.put("k", ["One."], 3600, "q", "", 2, "", "", "a", title="T",
               summary="The line.", origin="search", category="nba", category_node="nba")
     row = store.recent(5)[0]
-    assert (row["category"], row["category_node"], row["summary"]) == ("nba", "nba", "The line.")
+    assert (row["category"], row["category_node"], row["summary_raw"]) == ("nba", "nba", "The line.")
 
 
 # --- the E, judged once -----------------------------------------------------
@@ -264,11 +275,11 @@ def test_explore_is_asked_for_once_the_dailyfam_page_has_drawn():
 
 def test_all_shares_one_request_and_keeps_its_answer_for_this_account():
     ask = _fn("askExploreAll")
-    assert "if(exploreAsking) return exploreAsking;" in ask
+    assert "if(exploreAsking && exploreAskingWho === who) return exploreAsking;" in ask
     assert 'rememberLateRow("famLastExplore"' in ask
     # Screened for whoever asked: an answer that lands after a change of
-    # account is not kept as the next one's.
-    assert 'who === (AUTH.user_id || "")' in ask
+    # account is neither drawn nor kept as the next one's.
+    assert ask.index('if(who !== (AUTH.user_id || "")) throw') < ask.index("exploreKept = {")
     load = _fn("loadCategoryEpisodes")
     assert ": askExploreAll())" in load
 
@@ -295,6 +306,7 @@ def test_the_kept_copy_leaves_with_the_listener():
     forget = _fn("forgetOfflineCopies")
     assert 'localStorage.removeItem("famLastExplore")' in forget
     assert "exploreKept = null;" in forget and "exploreAheadAsked = false;" in forget
+    assert "exploreAsking = null;" in forget
 
 
 # --- the iPhone: the same, in memory ----------------------------------------
@@ -314,4 +326,5 @@ def test_the_iphone_warms_explore_and_draws_it_as_last_answered():
     assert "let kept = mixes.keptExploreAll" in load
     assert load.index("mixes.keptExploreAll") < load.index("model.api.categoryEpisodes(wanted)")
     assert "mixes.keepExploreAll(answer)" in load
+    assert "if asker != mixes.resets { return }" in load and "asker == resets" in warm
     assert "if page != nil && pageNode == wanted { return }" in load

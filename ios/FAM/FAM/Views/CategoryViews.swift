@@ -221,8 +221,11 @@ struct CategoryPanel: View {
             }
         }
         do {
+            let asker = mixes.resets
             let answer = try await model.api.categoryEpisodes(wanted)
             if Task.isCancelled { return }
+            // Asked for the listener before a sign-out: not this one's.
+            if asker != mixes.resets { return }
             page = answer
             pageNode = wanted
             if wanted == FAMAPI.exploreAll { mixes.keepExploreAll(answer) }
