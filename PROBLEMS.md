@@ -44835,6 +44835,18 @@ requires each box to lie inside its picture.
 the shots as they are, so retaking a screen (`tools/landing_shots.py`)
 means measuring its callouts again.
 
+**Review before the PR.** Reading the whole diff again found that the ring
+took its corners from the picture's size on the page, so a ring drawn before
+the picture was laid out kept the wrong corners until the next step - and
+with reduced motion there is no next step until a tap. `homePoints` now
+works out the ring's size and corners from the picture's own numbers alone
+(corners as hundredths of the ring's own width and height), and a test runs
+it in Node to pin a circle, a pill and a 36-point corner. Zoomed shots of
+each ring's corners then showed five rings that take in a heading (Pick up,
+Trending searches, Markets, Sports, Interests) clipping its first letter;
+those boxes were given room at the top and left. The arrow's stop is
+clamped so it never runs past its own start.
+
 ## 738. Main's two red tests after the two doors: the door's password had no eye, and the lock screen's loop read as one long move (2026-12-02)
 
 CI on `Main` at 605a752 (the merge of §735/§736) failed two tests, both from

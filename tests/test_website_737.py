@@ -45,10 +45,32 @@ def test_the_player_is_measured_in_the_same_points_as_its_picture():
     assert "screens.set(homePoints(s.c, 390 * s.h / 780));" in PAGE
 
 
+def test_the_ring_corners_follow_the_shape_of_what_it_names():
+    import json
+    import subprocess
+    src = PAGE.split("  function homePoints(list, tall){", 1)[1].split("\n  }\n", 1)[0]
+    js = ("function homePoints(list, tall){" + src + "\n}\nconsole.log(JSON.stringify(homePoints(["
+          '["R","Search","",335,31,36,36],["R","Play all","",324,600,96,26],["L","Pick up","",195,296,360,246]], 844)));')
+    try:
+        out = subprocess.run(["node", "-e", js], capture_output=True, text=True, timeout=20, check=True).stdout
+    except FileNotFoundError:
+        import pytest
+        pytest.skip("node is not installed")
+    rnd, pill, block = (p[7] for p in json.loads(out))
+    assert rnd == "50% / 50%"                         # a round button: a circle
+    assert pill.endswith("/ 50%") and pill != rnd     # 34 tall, 104 wide: a pill
+    w, h = (float(v.strip(" %")) for v in block.split("/"))
+    assert abs(w / 100 * 368 - 36) < 0.01 and abs(h / 100 * 254 - 36) < 0.01   # 36-point corners
+
+
 def test_the_ring_is_sized_to_the_box_and_placed_on_the_picture_alone():
     stage = PAGE.split("function homeStage(stage){", 1)[1].split("\n  }\n", 1)[0]
     assert "function ring(){" in stage
     assert 'dot.style.width = ' in stage and 'dot.style.height = ' in stage
+    # Sized from the picture's own numbers, never the page's layout, so a
+    # ring drawn before the picture is laid out is still right.
+    ring = stage.split("function ring(){", 1)[1].split("\n    }\n", 1)[0]
+    assert "offsetWidth" not in ring and "offsetHeight" not in ring
     dot = re.search(r"  \.hm-dot\{[^}]*\}", PAGE).group(0)
     assert "transform:translate(-50%,-50%)" in dot and "margin:-11px" not in dot
     # An inline picture leaves a line box under it, so the frame the ring is
