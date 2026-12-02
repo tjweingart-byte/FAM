@@ -1019,16 +1019,21 @@ def test_the_six_screens_stand_behind_six_tabs():
     screens = page.split("var HOME_SCREENS = [", 1)[1].split("];", 1)[0]
     assert re.findall(r'\{ name: "([\w ]+)", where:', screens) \
         == ["DailyFAM", "Explore", "Playlists", "searchFAM", "Messages", "Profile"]
-    # Every callout is on its screen: a side, a name, a line, and a point
-    # inside a 390-point-wide picture.
-    points = re.findall(r'\["([LR])", "[^"]+", "[^"]+", (\d+), (\d+)\]', screens)
-    assert len(points) == 35
-    assert all(0 <= int(x) <= 390 and 0 <= int(y) <= 848 for _, x, y in points)
+    # Every callout is on its screen: a side, a name, a line, and the box of
+    # the thing it names - centre, width and height - inside a
+    # 390-point-wide picture (the owner's 12.2 notes: the phone's ring is
+    # drawn round that box, so it fits what it names).
+    points = re.findall(r'\["([LR])", "[^"]+", "[^"]+", (\d+), (\d+), (\d+), (\d+)\]', screens)
+    assert len(points) == 36
+    for _, x, y, w, h in points:
+        x, y, w, h = int(x), int(y), int(w), int(h)
+        assert w > 0 and h > 0
+        assert 0 <= x - w / 2 and x + w / 2 <= 390 and 0 <= y - h / 2 and y + h / 2 <= 848
     stage = page.split('id="hmScreenStage"', 1)[1].split("</section>", 1)[0]
     assert 'id="hmMark"' in stage and 'id="hmWhere"' in stage
     assert page.count('aria-label="Previous screen"') == 2 and page.count('aria-label="Next screen"') == 2
     # The player has its own six.
-    assert len(re.findall(r'\["[LR]", "[^"]+", "[^"]+", [\d.]+, [\d.]+\]',
+    assert len(re.findall(r'\["[LR]", "[^"]+", "[^"]+", \d+, \d+, \d+, \d+\]',
                           page.split("var HOME_PLAYER = [", 1)[1].split("];", 1)[0])) == 6
 
 
@@ -1037,13 +1042,14 @@ def test_the_homepage_moves_only_where_the_owner_asked():
     while someone is reading it") and went with their sections in §698. What
     replaced them moves on a timer because the owner asked for exactly that
     (11.26: the callouts "changing every 2.5 seconds", the three cards on a
-    phone to "rotate every 3 seconds"). It is bounded: a tap restarts the
+    phone to "rotate every 3 seconds"; 12.2, of the cards: "slow this down so
+    it doesn't move to the next tile as fast", so six). It is bounded: a tap restarts the
     wait, a device that asks for less motion gets none, and the cards have
     dots and a swipe."""
     page = (ROOT / "static" / "waitlist.html").read_text(encoding="utf-8")
     assert " data-carousel" not in page and "function turnCarousel" not in page
     assert ".car-slide" not in page and "CAROUSEL_SECONDS" not in page
-    assert "var HOME_STEP_MS = 2500, HOME_CARD_MS = 3000;" in page
+    assert "var HOME_STEP_MS = 2500, HOME_CARD_MS = 6000;" in page
     stage = page.split("function homeStage(stage){", 1)[1].split("\n  }\n", 1)[0]
     assert "if(homeStill() || points.length < 2) return;" in stage
     assert 'b.addEventListener("click", function(){ show(k); wait(); });' in stage
