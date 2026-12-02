@@ -59,6 +59,9 @@ def test_a_score_card_decodes_what_the_server_writes():
     written = set(balldontlie_scores.score_card("Live · Celtics 88–80 Knicks · Q3 4:12",
                                                 "Celtics vs Knicks"))
     assert written == {"state", "home", "away", "home_score", "away_score", "detail", "starts_utc"}
+    # Plus `odds` (§737), which `topics.score_cards` adds to a scheduled
+    # card when Polymarket priced the game.
+    written = written | {"odds"}
     assert _lets(card) == written
     # Lenient: every field defaults, so an older server still decodes.
     assert "decode(" not in card.replace("decodeIfPresent(", "")
