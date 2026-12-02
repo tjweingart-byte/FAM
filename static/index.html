@@ -25065,9 +25065,11 @@
   //: tap - Safari refuses one started after a network wait.
   var inviteLink = "";
   function loadInviteLink(){
-    if(inviteLink || !(AUTH && AUTH.authenticated && AUTH.waitlist)) return;
-    fetch("/api/waitlist/me").then(function(r){ return r.ok ? r.json() : null; })
-      .then(function(d){ if(d && d.referral_link) inviteLink = d.referral_link; })
+    if(inviteLink || !(AUTH && AUTH.authenticated)) return;
+    // Gate on or off (§735): the waitlist's referral link while it runs, the
+    // app's invite door (`/app?invite=`, flow 06) once it is off.
+    fetch("/api/invite").then(function(r){ return r.ok ? r.json() : null; })
+      .then(function(d){ if(d && d.link) inviteLink = d.link; })
       .catch(function(){});
   }
   //: The app's address (`APP_HOME_URL`, the owner's 10.1 packet). An invite
@@ -32833,6 +32835,14 @@
     var emailMode = "signup";    // "signup" | "login"
     var popular = null;
     var tab = "foryou", searchTerm = "", expanded = {};
+    // Everything one person's run picked: nothing of it is carried to the
+    // next run on this device (a log-out, another account).
+    function resetRun(){
+      picks = []; moments = {}; pushAsk = ""; invite = null; invitedFlown = false;
+      tab = "foryou"; searchTerm = ""; expanded = {}; emailMode = "signup";
+      trayRects = []; profileDone = false; accountDone = false; submitting = false;
+      var tray = $("obTray"); if(tray){ tray.hidden = true; tray.innerHTML = ""; }
+    }
 
     var MOMENTS = [
       { id: "coffee", emoji: "☕", label: "Morning coffee", at: "06:30" },
@@ -32920,6 +32930,7 @@
 
     function door(opts){
       opts = opts || {};
+      resetRun();
       loadPrefChoices();
       loadPushState();
       ensureTree();
@@ -33140,7 +33151,8 @@
     function begin(kind){
       if(starting) return;
       starting = true;
-      Promise.all([ensureTree(), ensurePopular()]).then(function(){
+      Promise.all([ensureTree(), ensurePopular(),
+                   new Promise(function(done){ pushState ? done() : loadPushState(done); })]).then(function(){
         starting = false;
         flow = kind;
         steps = stepsFor(kind);
@@ -33155,6 +33167,7 @@
     // The account step's way in, for somebody already on an account.
     function startMember(){
       forgetInvite();
+      resetRun();
       flow = "member";
       at = -1;
       loadPushState(function(){
@@ -33234,7 +33247,7 @@
         return;
       }
       if(name === "moments"){ headline(page, 120); rowsIn(page, 160); return; }
-      if(name === "profile"){ headline(page, 120); hostProfile(page); return; }
+      if(name === "profile"){ profileDone = false; afterProfileAt = ""; headline(page, 120); hostProfile(page); return; }
       if(name === "alerts"){
         headline(page, 120);
         A(page.querySelector(".ob-lock"), [{ opacity: 0, transform: "translateY(24px)" }, { opacity: 1, transform: "none" }],
@@ -33833,9 +33846,9 @@
       return false;
     }
     function setEmailMode(mode){ emailMode = mode; error(""); paintAccount(); paintDock(true); }
-    var submitting = false;
+    var submitting = false, accountDone = false;
     function submitAccount(){
-      if(submitting) return;
+      if(submitting || accountDone) return;
       var email = (($("obEmail") || {}).value || "").trim(), password = ($("obPassword") || {}).value || "";
       var login = emailMode === "login";
       if(!email){ error("Enter your email address."); return; }
@@ -33858,6 +33871,7 @@
           submitting = false;
           paintDock(true);
           if(!d || !AUTH.authenticated) return;
+          accountDone = true;
           var pw = $("obPassword"); if(pw) pw.value = "";
           if(AUTH.password_needed){ openPasswordFirst(); return; }
           accountMade(d);
@@ -33900,8 +33914,16 @@
       if(heading) heading.hidden = false;
       hosted = false;
     }
-    function hostingProfile(){ return hosted && steps[at] === "profile"; }
-    function afterProfile(){ unhostLater(); next(); }
+    var profileDone = false;
+    function hostingProfile(){ return hosted; }
+    function afterProfile(){
+      // Only the profile step's own save moves the door on, once.
+      if(steps[at] !== "profile" || afterProfileAt === at + ":" + steps.length) return;
+      afterProfileAt = at + ":" + steps.length;
+      unhostLater();
+      next();
+    }
+    var afterProfileAt = "";
     // Left in the page that slides away, and taken home when it has gone.
     function unhostLater(){ setTimeout(unhostProfile, T.page + 40); }
 
@@ -33925,7 +33947,13 @@
       if(name === "profile"){
         // The form's own save: it checks the name and the handle, keeps the
         // phone, the ambassador code and the place, then `afterIdentity`.
+        // Once: a second tap while it saves would move the door on twice.
+        if(profileDone) return;
+        profileDone = true;
         saveIdentity();
+        // A save the form refused (a name, a taken handle) leaves the step
+        // as it was, and the button works again.
+        setTimeout(function(){ if(steps[at] === "profile" && hosted) profileDone = false; }, 1500);
         return;
       }
       next();

@@ -395,8 +395,10 @@ def test_a_notification_tap_only_hands_off_to_the_app_itself():
 
 def test_invites_carry_the_referral_link_while_the_waitlist_runs():
     load = _fn("loadInviteLink")
-    assert "AUTH.waitlist" in load and "/api/waitlist/me" in load
-    assert "referral_link" in load
+    # Since §735 `/api/invite` answers with the referral link while the
+    # waitlist runs and the app's invite door once it is off
+    # (tests/test_onboarding_735.py pins both).
+    assert '"/api/invite"' in load and "d.link" in load
     assert "inviteLink ||" in _fn("inviteFriends")
     assert "loadInviteLink();" in _fn("openFriends")
     # Signing out forgets it, and this browser's push subscription.

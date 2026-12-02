@@ -44657,3 +44657,20 @@ place, and Return in a field presses the door's Continue. A member let in
 off the waitlist whose name, handle and place are set skips it, as §214's
 rule did. The steps are now five on each door (01: topics, free ears,
 alerts, account, profile; 06: account, profile, topics, free ears, alerts).
+**The branch double-checked (the owner, 12.2: "double check all changes made
+in this branch"):** a review of the whole branch against Main found nine
+things, all fixed. One person's picks, free ears and alert answer were kept
+for the next run on the same device (a log-out, then Get Started) and saved
+to the next account - every run now starts empty (`resetRun`). A double tap
+on the profile's Continue moved the door on twice (or opened the old topics
+screen); a second account tap could sign up twice; on a slow network the
+alerts step could vanish before `/api/push` answered (`begin` now waits for
+it). The Friends page's invite still shared the bare address with the
+waitlist off, so flow 06 was unreachable - `loadInviteLink` asks
+`/api/invite` now. The invite door showed general topics the inviter had
+hidden (it reads `public_interests` now, as `/api/person` does). "Popular
+on FAM" counted private-mode accounts and read every account's topics on
+every signed-out open: private mode is left out and the answer is kept ten
+minutes. And rule `interface-181` (sign-up rotates three samples) had no
+note saying the door dropped them; it has one now. The merge with Main also
+moved this section from §734 to §735 (Main's packet took §734).

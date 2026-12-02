@@ -100,6 +100,7 @@ Three surfaces, all backed by generated audio:
    > top right; Messages has its tab.
 
 <!-- rule:interface-181 -->
+> **Current (PROBLEMS.md §735):** the app's sign-up no longer rotates the three samples: its front door is the two doors (`two-doors`), whose Round 2 design has none. The samples still play on the website's landing and status pages (rule `waitlist-gate`), and `/api/welcome` is unchanged; the old `#screen-welcome` is left in the markup for the owner to decide on.
 **The 9.30 interface packet (§181), at the owner's direction.** The sign-up
 screen says "Listen to anything you want to know about" and rotates today's
 three most-played episodes, kept audio only (`/api/welcome`), each playable

@@ -579,11 +579,13 @@ class PreferenceStore:
     def topic_counts(self, least: int = 3, limit: int = 8) -> list:
         """The topics most followed across listeners, as [(label, count)],
         each followed by at least `least` - so no one person's choice is
-        ever shown as "popular" (§735, the first run's picker). Case-folded
-        when counting; the most common spelling is the label. Never raises."""
+        ever shown as "popular" (§735, the first run's picker). Nobody in
+        private mode is counted (rule `private-mode`). Case-folded when
+        counting; the most common spelling is the label. Never raises."""
         try:
             rows = self._conn().execute(
-                "SELECT topics FROM preferences WHERE topics != ''").fetchall()
+                "SELECT topics FROM preferences WHERE topics != ''"
+                " AND private_mode = 0").fetchall()
         except Exception:
             log.exception("could not count topics")
             return []

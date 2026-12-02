@@ -3454,11 +3454,13 @@ async def invite_door(code: str, request: Request) -> dict:
     topics: list = []
     if not prefs.private_mode:
         seen: set = set()
+        # What their profile shows: the general topics they declared minus
+        # the ones they hid (`public_interests`, as `/api/person` reads it),
+        # then the subjects they follow.
         for subject in topics_mod.chosen_subjects(
-                tuple(prefs.interests) + tuple(prefs.topics)):
+                tuple(prefs.public_interests) + tuple(prefs.topics)):
             label = content_filter.scrub(subject.label)
-            if label and label.lower() not in seen and \
-                    label.lower() not in {h.lower() for h in prefs.hidden_interests}:
+            if label and label.lower() not in seen:
                 seen.add(label.lower())
                 topics.append(label)
             if len(topics) >= INVITE_TOPICS:
@@ -10768,6 +10770,9 @@ async def follow_tree(request: Request) -> dict:
 #: Followed by at least this many accounts before a topic is "popular on
 #: FAM" (§735): below it, the picker shows nothing under that heading.
 POPULAR_TOPIC_FOLLOWERS = 3
+#: How long one count of the popular topics answers for.
+POPULAR_MEMO_SECONDS = 600
+_POPULAR_MEMO: dict = {"at": 0.0, "topics": []}
 
 
 @app.get("/api/follow/popular")
@@ -10777,9 +10782,14 @@ async def follow_popular(request: Request) -> dict:
     choices, never anybody's name. Empty on a young deployment, and the
     picker then says nothing is popular rather than calling a list so."""
     _read_limit(request)
-    rows = await asyncio.to_thread(PREFS.topic_counts, POPULAR_TOPIC_FOLLOWERS, 8)
-    return {"topics": [label for label, _n in rows
-                       if content_filter.scrub(label) == label]}
+    # Every signed-out open asks this, and it reads every account's topics:
+    # answered from a memo for `POPULAR_MEMO_SECONDS`.
+    now = time.time()
+    if now - _POPULAR_MEMO["at"] > POPULAR_MEMO_SECONDS:
+        rows = await asyncio.to_thread(PREFS.topic_counts, POPULAR_TOPIC_FOLLOWERS, 8)
+        _POPULAR_MEMO.update(at=now, topics=[label for label, _n in rows
+                                             if content_filter.scrub(label) == label])
+    return {"topics": list(_POPULAR_MEMO["topics"])}
 
 
 @app.post("/api/follow/preview")

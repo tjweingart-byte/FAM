@@ -95,6 +95,24 @@ def test_an_invite_opens_on_the_inviter_and_her_topics():
     assert "user_id" not in door
 
 
+def test_while_the_waitlist_runs_an_invite_is_the_referral_link(monkeypatch):
+    sarah = _sarah()
+    import dataclasses
+    monkeypatch.setattr(appmod, "settings", dataclasses.replace(appmod.settings, waitlist=True))
+    mine = sarah.get("/api/invite").json()
+    assert "/waitlist?" in mine["link"] and mine["link"].endswith("=" + mine["code"])
+
+
+def test_a_hidden_interest_stays_off_the_door():
+    sarah = _sarah()
+    sarah.post("/api/preferences", json={"interests": ["sports", "tech"],
+                                         "hidden_interests": ["sports"]})
+    code = sarah.get("/api/invite").json()["code"]
+    door = TestClient(appmod.app).get("/api/invite/" + code).json()
+    shown = " ".join(door["topics"]).lower()
+    assert "sport" not in shown, door["topics"]
+
+
 def test_private_mode_keeps_her_topics_off_the_door():
     sarah = _sarah()
     sarah.post("/api/preferences", json={"private_mode": True})
@@ -124,8 +142,18 @@ def test_popular_is_only_what_three_accounts_follow():
             c = TestClient(appmod.app)
             join(c)
             c.post("/api/preferences", json={"topics": [topic]})
+    appmod._POPULAR_MEMO.update(at=0.0)
     popular = TestClient(appmod.app).get("/api/follow/popular").json()["topics"]
     assert "Padres" in popular and "Golf" not in popular
+
+
+def test_popular_leaves_private_mode_out():
+    for _ in range(3):
+        c = TestClient(appmod.app)
+        join(c)
+        c.post("/api/preferences", json={"topics": ["Quiet club"], "private_mode": True})
+    appmod._POPULAR_MEMO.update(at=0.0)
+    assert "Quiet club" not in TestClient(appmod.app).get("/api/follow/popular").json()["topics"]
 
 
 # --- the app ------------------------------------------------------------------
