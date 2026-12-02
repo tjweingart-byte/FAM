@@ -693,7 +693,6 @@ def _warm_first_calls() -> None:
             log.exception("could not warm the %s at boot", name)
 
 
-@asynccontextmanager
 async def _put_house_episodes() -> None:
     """`house_episodes.ensure` on the live cache, with the writer's client
     for the key when the cache keys by meaning (`pipeline.key_for`). Never
@@ -711,6 +710,7 @@ async def _put_house_episodes() -> None:
         log.exception("could not put FAM's own episodes")
 
 
+@asynccontextmanager
 async def lifespan(_: FastAPI):
     # Whether zero spend's network guard can see this loop's connections
     # (§172) - uvloop goes round it, so staging runs UVICORN_LOOP=asyncio.
