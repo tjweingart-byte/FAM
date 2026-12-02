@@ -3120,6 +3120,8 @@ async def auth_signup(req: CredentialsRequest, request: Request) -> dict:
     if req.accept_terms:
         _record_terms(request, listener.user_id)
     _waitlist_after_signup(listener.user_id, req.referral_code or "")
+    # An invite link's sign-up off the waitlist (§735): its inviter too.
+    _invite_after_signup(listener.user_id, req.referral_code or "")
     signed_up = listener
     listener = ACCOUNTS.listener_of(listener.user_id)
     if signed_up.has_account and not listener.has_account:
@@ -3374,6 +3376,110 @@ async def auth_password_set(req: NewPasswordRequest, request: Request) -> dict:
             "in with this address and that password on any device.\n\n"
             "If that was not you, reset it from the log-in screen now.\n")
     return {"ok": True}
+
+
+# ---------------- The invite door (§735) ----------------
+#
+# Flow 06 of the owner's Round 2 deck: an invite link opens on the person
+# who sent it, and joining by it makes the two friends.
+
+def _invite_after_signup(user_id: str, code: str) -> None:
+    """An invite link's half of a new account that is *not* on the waitlist
+    (§735, flow 06): who invited them is set once and the two are made
+    friends, as `_waitlist_after_signup` does for an account on the line
+    (which it has already done when this one is waitlisted). No Viral Loops:
+    that is the waitlist's. Never raises - the account already exists."""
+    if not code:
+        return
+    try:
+        if WAITLIST.status_of(user_id) == waitlist_mod.WAITLISTED:
+            return
+        joined = WAITLIST.join(user_id, code,
+                               referrals_per_hour=settings.waitlist_referrals_per_hour)
+        inviter = joined.get("referrer") or ""
+        if inviter:
+            for a, b in ((user_id, inviter), (inviter, user_id)):
+                try:
+                    SOCIAL.follow(a, b, via="invite")
+                except social_mod.SocialError:
+                    log.exception("could not make invite friends %r -> %r", a, b)
+    except Exception:  # noqa: BLE001 - the sign-up already succeeded
+        log.exception("invite bookkeeping failed for %r", user_id)
+
+
+#: How many of an inviter's topics the invite door shows (flow 06).
+INVITE_TOPICS = 6
+
+
+def _known_subject(topic: str) -> str:
+    """A followed topic as FAM names it, if it is one FAM offers: a
+    catalogue id by its label, a follow-tree subject as it is; "" for
+    anything typed (§735). What the invite door and "Popular on FAM" may
+    show strangers - a typed topic can name a person or a private thing."""
+    item = topics_mod.CATALOGUE_BY_ID.get(str(topic or ""))
+    if item is not None:
+        return content_filter.scrub(item.label)
+    label = str(topic or "").strip()
+    if label and topics_mod.follow_node(label):
+        return content_filter.scrub(label)
+    by_label = {i.label.lower(): i.label for i in topics_mod.INTEREST_CATALOGUE}
+    return content_filter.scrub(by_label.get(label.lower(), ""))
+
+
+def _invite_link(request: Request, code: str) -> str:
+    """Where an invite sends somebody (§735): the waitlist's referral link
+    while the gate is on - nobody new gets into the app then - and the app's
+    own invite door once it is off. Never relative: it is pasted elsewhere."""
+    if settings.waitlist:
+        return _referral_link(request, code)
+    base = _public_base(request) or settings.app_home_url
+    return f"{base}{APP_PATH}?invite={code}"
+
+
+@app.get("/api/invite")
+async def invite_mine(request: Request) -> dict:
+    """This member's invite link, minted on first ask (§735): the share
+    sheet's link on the Friends page, gate on or off."""
+    _read_limit(request)
+    account = _require_account(request)
+    code = WAITLIST.ensure_code(account)
+    return {"code": code, "link": _invite_link(request, code)}
+
+
+@app.get("/api/invite/{code}")
+async def invite_door(code: str, request: Request) -> dict:
+    """Who an invite link is from (§735, flow 06's "Sarah saved you a
+    seat"): their name, handle and face, and the topics their own profile
+    shows - what they chose to publish, never what they listened to - so the
+    person invited starts with them. **Topics only while the inviter is not
+    in private mode**: an invite is their own act, addressed to the person
+    they sent it to, but private mode keeps their interests to followers
+    (rule `private-mode`). A code that names nobody, or somebody blocked,
+    suspended or gone, is a 404 and the app opens its ordinary front door."""
+    _read_limit(request)
+    inviter = WAITLIST.user_for_code(code[:64])
+    me = _listener(request)
+    if (not inviter or inviter == me or MODERATION.is_suspended(inviter)
+            or (me and MODERATION.is_apart(me, inviter))
+            or not ACCOUNTS.account(inviter)):
+        raise HTTPException(status_code=404, detail="That invite has expired.")
+    person = SOCIAL.person(inviter)
+    prefs = PREFS.get(inviter)
+    topics: list = []
+    if not prefs.private_mode:
+        seen: set = set()
+        # Only subjects FAM offers (the catalogue, the follow tree): never
+        # anything they typed, which their own profile does not publish.
+        for raw in prefs.topics:
+            label = _known_subject(raw)
+            if label and label.lower() not in seen:
+                seen.add(label.lower())
+                topics.append(label)
+            if len(topics) >= INVITE_TOPICS:
+                break
+    return {"name": person.get("name") or "", "handle": person.get("handle") or "",
+            "avatar": person.get("avatar") or "", "topics": topics,
+            "code": waitlist_mod.clean_code(code)}
 
 
 @app.get("/api/account")
@@ -9699,6 +9805,9 @@ class PushPrefs(BaseModel):
     breaking: Optional[bool] = None
     finals: Optional[bool] = None
     tz: Optional[str] = Field(None, max_length=64)
+    #: The first run's moments (§735), [{id, at}]: the daily reminder goes at
+    #: the first of them.
+    moments: Optional[list] = Field(None, max_length=len(push_mod.MOMENTS))
 
 
 def _push_plays(user_id: str) -> list:
@@ -9792,6 +9901,7 @@ def _push_choices(user_id: str) -> dict:
                                             push_mod.reminders_for(user_id, PUSH))
     return {"daily": prefs["daily"], "daily_at": prefs["daily_at"],
             "breaking": prefs["breaking"], "finals": prefs["finals"],
+            "moments": prefs.get("moments") or [],
             "daily_time": at, "daily_source": source}
 
 
@@ -9823,6 +9933,7 @@ async def push_prefs(req: PushPrefs, request: Request):
     account = _require_account(request)
     try:
         PUSH.set_prefs(account, daily=req.daily, daily_at=req.daily_at,
+                       moments=req.moments,
                        breaking=req.breaking, finals=req.finals,
                        tz=req.tz if push_mod.clean_zone(req.tz) else None)
     except ValueError as exc:
@@ -10666,6 +10777,33 @@ async def follow_tree(request: Request) -> dict:
     nothing of the listener in it, no model, no network."""
     _read_limit(request)
     return topics_mod.follow_tree()
+
+
+#: Followed by at least this many accounts before a topic is "popular on
+#: FAM" (§735): below it, the picker shows nothing under that heading.
+POPULAR_TOPIC_FOLLOWERS = 3
+#: How long one count of the popular topics answers for.
+POPULAR_MEMO_SECONDS = 600
+_POPULAR_MEMO: dict = {"at": 0.0, "topics": []}
+
+
+@app.get("/api/follow/popular")
+async def follow_popular(request: Request) -> dict:
+    """The first run's "Popular on FAM" (§735): the topics most followed
+    here, each by at least `POPULAR_TOPIC_FOLLOWERS` accounts - a count of
+    choices, never anybody's name. Empty on a young deployment, and the
+    picker then says nothing is popular rather than calling a list so."""
+    _read_limit(request)
+    # Every signed-out open asks this, and it reads every account's topics:
+    # answered from a memo for `POPULAR_MEMO_SECONDS`.
+    now = time.time()
+    if now - _POPULAR_MEMO["at"] > POPULAR_MEMO_SECONDS:
+        # Counted by what FAM calls each one (a catalogue id is its label),
+        # and only what FAM offers: never a typed topic (`_known_subject`).
+        rows = await asyncio.to_thread(PREFS.topic_counts, POPULAR_TOPIC_FOLLOWERS, 8,
+                                       _known_subject)
+        _POPULAR_MEMO.update(at=now, topics=[label for label, _n in rows])
+    return {"topics": list(_POPULAR_MEMO["topics"])}
 
 
 @app.post("/api/follow/preview")

@@ -100,6 +100,7 @@ Three surfaces, all backed by generated audio:
    > top right; Messages has its tab.
 
 <!-- rule:interface-181 -->
+> **Current (PROBLEMS.md §735):** the app's sign-up no longer rotates the three samples: its front door is the two doors (`two-doors`), whose Round 2 design has none. The samples still play on the website's landing and status pages (rule `waitlist-gate`), and `/api/welcome` is unchanged; the old `#screen-welcome` is left in the markup for the owner to decide on.
 **The 9.30 interface packet (§181), at the owner's direction.** The sign-up
 screen says "Listen to anything you want to know about" and rotates today's
 three most-played episodes, kept audio only (`/api/welcome`), each playable
@@ -116,6 +117,27 @@ new one (`/api/episode/topic`).
 
 myFAM and dailyFAM are **personalised**, driven by a per-user model that updates
 as they interact with the app.
+
+<!-- rule:two-doors -->
+**Two doors (§735, the owner's Round 2 deck and its motion spec).** The app
+signed out opens on flow 01, a fresh download: an opening (the wordmark,
+"Serving you curiosity"), the promise (Get Started, I Have an Invite, Log In),
+then four steps - **pick topics** (one list with tabs and a search; each pick
+flies into the tray), **free ears** (the moments they listen; the daily
+reminder goes at the first), **alerts** (a lock screen drawn from their
+picks; only where this browser can be told), **the account** (email, a
+password, a phone if they like, the Terms - the app's own sign-up, the owner
+12.2) and **Who are you?** (name, @handle, photo, place: the Edit profile
+form, lent to the step) - into dailyFAM. An invite link (`/app?invite=`)
+opens flow 06: the inviter, the account, Who are you?, their topics already
+picked, free ears, alerts. An account that never finished the first run gets
+Who are you? (unless it is set up) and the steps from topics on. One shell
+(`Onboarding`, `#screen-ob`): the header and dock never move, only the
+stage. The account and the profile have no Skip, so nobody reaches dailyFAM
+without an account and a name. Nothing is drawn that would have nothing behind
+it: no texted code, no Apple or Google on the web, no count of friends, no notification of a
+kind FAM does not send, no "popular" list that fewer than three accounts
+follow. While the waitlist runs, joining stays the website's (`waitlist-gate`).
 
 <!-- rule:tour -->
 **A tour, once, after sign-up (§594, the owner's ask: "walk them through all of

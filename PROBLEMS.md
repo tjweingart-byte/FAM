@@ -44545,3 +44545,154 @@ BALLDONTLIE's spelling of college names against `power_conferences` is
 unseen beyond its "school nickname" shape. The iOS code was written without
 a compiler. The long-press on the web was not tried on a phone. "What Is
 FAM" has not been heard in the voice.
+
+## 735. Two doors: the Round 2 onboarding, flows 01 and 06, in the app (2026-12-02)
+
+**The owner's ask.** "Changes to the onboarding within the app. Take your time
+and do it right", with the Round 2 deck (six flows; its recommendation: "Two
+doors: 01 for fresh downloads, 06 for invites") and its motion spec
+(`ONBOARDING_MOTION_SPEC.md`: flows 01 and 06, screen by screen, G1-G10).
+Built as the deck draws them, in `static/index.html` (`Onboarding`,
+`#screen-ob`), with the server they needed.
+
+**The flows.** *01, a fresh download:* the opening (S1: the wordmark, its
+chevron drawn, "Serving you curiosity", then the wordmark flies to the
+promise's corner), the promise (S2: Get Started, I Have an Invite, and a Log
+In top right), Pick what you care about (S3), When do you have a free ear?
+(S4), Wake up briefed (S5), Create your account and Who are you? (in the
+deck's S6, see the owner's 12.2 change below), then dailyFAM (S7).
+*06, an invite link* (`/app?invite=<code>`, or the code typed in S2's sheet):
+the inviter (S1: face, a copper ring drawn round it, INVITED YOU, their
+topics), Join <name> on FAM (the account), Who are you?, their topics
+already picked and flying into the tray, free ears, alerts, dailyFAM. *An account that exists
+but never finished the first run* (let in off the waitlist; a Log In on a
+new device) gets the same steps from topics on - "member" in the code. One
+shell: the header (back, step bars, Skip) and the dock (tray, button, link)
+never move; only the stage pushes. Every timing is the spec's, on its
+tokens; `--dur-line`, `--dur-line-stagger` and `--dur-notif-cycle` are the
+three new ones.
+
+**What the server learnt.**
+- *The account is the app's own sign-up* (the owner, 12.2, below): email,
+  a password, a phone if they like, the Terms ticked, by the same
+  `/api/auth/signup` and `/api/auth/login` as before; an invite's code rides
+  on it as `referral_code`.
+- *The moments* (`push_prefs.moments`, `push.clean_moments`): the free ears
+  picked, and **the daily reminder goes at the first of them** - still one a
+  day (rule `mix-listen-time`), never one per moment. Saved with the account
+  (`/api/push/prefs`); iOS's `PushPrefs` decodes them.
+- *The invite door* (`/api/invite` - this member's link, `/app?invite=` or,
+  while the waitlist runs, the referral link - and `/api/invite/<code>`):
+  name, handle, face and the topics their own profile shows, **none while
+  they are in private mode** (rule `private-mode`). Joining by it sets
+  `referred_by` and makes the two friends, as the waitlist's referral does
+  (`_invite_after_signup`, for an account not on the line).
+- *Popular on FAM* (`/api/follow/popular`): topics followed by three or more
+  accounts. The deck's "Popular right now" was a list nobody follows; with
+  fewer than three it is not drawn, and "Start with" (each heading's first
+  subject) is.
+
+**Where the deck met a rule, and what was done.**
+- *The waitlist* (rule `waitlist-gate`): while `WAITLIST=1`, Get Started and
+  an invite still go to `/waitlist` (and `?referralCode=`), as Sign Up did;
+  somebody let in signs in and gets the member steps. With the gate off
+  (launch day) the whole of flow 01 and 06 runs in the app and the account is
+  made at the number. The old front door (`#screen-welcome`, the samples) is
+  no longer where anybody lands; its markup is left for the owner to decide
+  on (the deck has no samples).
+- *No fabricated people* (rule `no-dead-controls`): S2's faces are initials,
+  and its pill says "Listening together", not "3 friends listening". The
+  lock screen shows only kinds FAM sends - the daily reminder titled by the
+  first pick, and a big story on a pick - never "Sarah vibed a story"
+  (nothing tells a phone about a vibe; 06-S5 is "Know when your FAM is
+  ready", not "Know when Sarah shares"). Apple and Google are not drawn on
+  the web: they are the iPhone app's.
+- *Terms* (rule `app-review-safety`): the account step's agreement is a box
+  ticked, not the deck's sentence.
+- *Reduced motion*: the spec's own rule - every move a 150 ms crossfade, the
+  loop on its first frame - where the app's is everything off (rule
+  `motion`); the door keeps the spec's.
+- *The opening's hold*: at least 900 ms from launch, as the spec says, and a
+  tap goes straight on; the screen under it is drawn first.
+- *A follow card* ("Sarah started following you", which an invite now
+  always raises) waits until they are through the door.
+
+**Checked.** Chromium on the fixture and live previews: both flows walked
+end to end, every step photographed against the deck; no page errors, with
+motion and with reduced motion (every move 150 ms, the loop never starts).
+Measured: a push 340 ms and back 260 ms; the header and dock still to the
+half pixel through a push; a double tap advances once; the notification
+loop cycles every 2.6 s and is gone the moment its page leaves; the keyboard
+focus waits for the push. `tools/smoke_preview.py` walks flow 01 now (both
+builds, all checks pass). The admin walkthrough (§722) has the door's steps:
+App front door, From an invite, Create your account, Who are you?, Pick what
+you care about, When do you have a free ear?, Wake up briefed, Into
+dailyFAM. Tests: `tests/test_onboarding_735.py`, and the walkthrough, push
+and iOS contract tests moved with it.
+
+**Not verified:** Safari and a real iPhone, where a programmatic
+focus may not raise the keyboard; the iPhone app, which still has its own
+sign-up and follow screens - the native door is the next piece, on these
+same endpoints; how the arrival's tile flight looks on a dailyFAM whose
+Made for you row is slow to load (it is skipped past 1.2 s, never waited
+for).
+
+**Found on review, fixed:** somebody who logged in to an existing account in
+the middle of flow 01 would have had their followed topics replaced by the
+new picks (they are now theirs plus these).
+
+**The owner's change, the same day (12.2):** "The account setup should be
+similar to before where they should have to put in their email and account
+information, that step is important to have a full profile for a user." So
+the deck's texted code is gone - its endpoints (`/api/auth/phone/*`), the
+`phone_codes` table and the number-and-code page were taken out rather than
+left unused, since a route that sends paid texts with nothing calling it is
+cost and attack surface - and the account step is the app's own sign-up
+again, inside the door: email, password, phone (optional), the Terms. **Who
+are you?** follows it on both doors, with no Skip: not a copy but the very
+form Edit profile uses (`prepareIdentity`, split out of `openIdentity`), lent
+to the door's stage and handed back before its page is removed - the card
+that builds as they type now listens on the form, so it works in either
+place, and Return in a field presses the door's Continue. A member let in
+off the waitlist whose name, handle and place are set skips it, as §214's
+rule did. The steps are now five on each door (01: topics, free ears,
+alerts, account, profile; 06: account, profile, topics, free ears, alerts).
+**The branch double-checked (the owner, 12.2: "double check all changes made
+in this branch"):** a review of the whole branch against Main found nine
+things, all fixed. One person's picks, free ears and alert answer were kept
+for the next run on the same device (a log-out, then Get Started) and saved
+to the next account - every run now starts empty (`resetRun`). A double tap
+on the profile's Continue moved the door on twice (or opened the old topics
+screen); a second account tap could sign up twice; on a slow network the
+alerts step could vanish before `/api/push` answered (`begin` now waits for
+it). The Friends page's invite still shared the bare address with the
+waitlist off, so flow 06 was unreachable - `loadInviteLink` asks
+`/api/invite` now. The invite door showed general topics the inviter had
+hidden (it reads `public_interests` now, as `/api/person` does). "Popular
+on FAM" counted private-mode accounts and read every account's topics on
+every signed-out open: private mode is left out and the answer is kept ten
+minutes. And rule `interface-181` (sign-up rotates three samples) had no
+note saying the door dropped them; it has one now. The merge with Main also
+moved this section from §734 to §735 (Main's packet took §734).
+
+**Double-checked again before the PR (the owner, 12.2), by an independent
+read of the whole branch; nine more, all fixed.** Log In from the door came
+back to the door signed in (`openAuth` kept the door as a gate to return to;
+it is the front door now). The invite door and "Popular on FAM" could show
+a topic somebody typed - a person's name, a private thing - to strangers:
+both now show only subjects FAM offers (`_known_subject`: a catalogue id by
+its label, a follow-tree subject), and the popular list showed catalogue ids
+("movies-tv") rather than names. A signed-out shared-playlist link
+(`?mix=`) was covered by the door when the opening ended; a screen opened
+during the opening is now left in place. A member's run whose
+`/api/preferences` read failed would have saved an empty topic list over
+theirs; it now says nothing about topics unless it read them. Somebody let
+in off the waitlist who logged in at the account step with no password yet
+lost the run after setting one; it carries on now. Skip and the dock's
+second link took a double tap as two moves; `?invite=` stayed in the address
+(a later log-out reopened the invite); the admin walkthrough carried an
+invite and a run's picks from one step to the next; and a profile the form
+itself refused (no name, a short handle) held Continue for a second and a
+half. Checked in Chromium: Log In lands in the app, a playlist link stays on
+the playlist (it did not before the fix), one move per double tap, the
+address loses `?invite=`; both smoke runs pass.

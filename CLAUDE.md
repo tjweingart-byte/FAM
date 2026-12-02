@@ -81,7 +81,7 @@ ends in an ID; `grep -n 'rule:ID' docs/claude/*.md` jumps to the full text.
   episodes; myFAM's header button (a bookshelf, §203) opens the A-Z of others'
   cached episodes; Messages is a tab where Explore was; the player's (+) adds
   the episode's topic to a mix. [interface-181]
-- **Tour** once per account, Skip on any card [tour]
+- **Two doors** (§735); tour once [two-doors] [tour]
 
 - **The player is Spotify's layout**: back « (§690), picture (4:3, §192;
   centred between GO DEEPER and the title; `pick_for_player` borrows (tiles
@@ -95,8 +95,7 @@ ends in an ID; `grep -n 'rule:ID' docs/claude/*.md` jumps to the full text.
 - **Explore is a tab**: myFAM is Explore | Playlists (§691); trending
   first; chips; cache. [your-categories] [explore-live-rails]
 - **A queue**: Add to / Go to Queue from the player's and a DailyFAM
-  tile's ⋯; client state; plays before the grid; a mix survives Go Deeper
- . [queue]
+  tile's ⋯; client state; plays before the grid; a mix survives Go Deeper. [queue]
 
 - **exploreFAM is out of the app**: no reel, pill or swipe; a
   category plays in the player; `/api/explore`, comments kept for old
@@ -536,10 +535,10 @@ Every change ends the same way, without being asked [ship-loop]:
 
 1. `./dev.sh check` - all of it, every time.
 2. Rebuild and **republish the preview to the same URL**:
-   `https://claude.ai/code/artifact/c8bd86aa-e61e-4262-a1c8-b9c8d8d6645e`.
-   It serves `preview/fam-live-artifact.html` (`python preview/build_live_preview.py`),
-   published with `capabilities: {"db": {}, "downloads": true}` (`db` alone
-   revokes `downloads`); from a new conversation read that URL, then publish to it.
+  `https://claude.ai/code/artifact/c8bd86aa-e61e-4262-a1c8-b9c8d8d6645e`.
+  It serves `preview/fam-live-artifact.html` (`python preview/build_live_preview.py`),
+  published with `capabilities: {"db": {}, "downloads": true}` (`db` alone
+  revokes `downloads`); from a new conversation read that URL, then publish to it.
 3. Reply with a short summary and the preview URL.
 4. If something cannot be automated, give the exact command.
 
