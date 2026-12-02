@@ -728,3 +728,4 @@ and `limit` = Lines.
 | 44549 | 151 | 735. Two doors: the Round 2 onboarding, flows 01 and 06, in the app (2026-12-02) |
 | 44700 | 79 | 736. iOS build 15: the two doors on the iPhone, and the audit of Main since build 14 (2026-12-02) |
 | 44779 | 59 | 737. The owner's 12.2 website notes: rings that fit what they name, the profile after §727, and slower cards (2026-12-02) |
+| 44838 | 36 | 738. Main's two red tests after the two doors: the door's password had no eye, and the lock screen's loop read as one long move (2026-12-02) |

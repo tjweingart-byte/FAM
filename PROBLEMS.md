@@ -44834,3 +44834,39 @@ requires each box to lie inside its picture.
 **Not verified:** on a real iPhone's Safari; the boxes were measured on
 the shots as they are, so retaking a screen (`tools/landing_shots.py`)
 means measuring its callouts again.
+
+## 738. Main's two red tests after the two doors: the door's password had no eye, and the lock screen's loop read as one long move (2026-12-02)
+
+CI on `Main` at 605a752 (the merge of §735/§736) failed two tests, both from
+the two doors (§735), neither about the website (§737). The owner asked for
+both to be fixed on this branch.
+
+**1. `test_password_eye.py`: `obPassword`.** The door's account step draws its
+own email and password fields from script, and the password went in without
+the eye every other password field has (§283: tap to see what was typed). The
+test was right; the page was wrong. The field now has the eye, named by
+`data-pw="obPassword"` as the waitlist page's eyes are, and one delegated
+click handler beside `togglePasswordShown` serves any eye drawn that way. An
+inline `onclick` would have needed escaped quotes inside the script's string,
+which is why `data-pw` and not the handler the static fields use. The smoke
+run's walk through the door now presses the eye twice and checks the field
+shows, then hides, what was typed.
+
+**2. `test_motion_round_three_641.py`: `('notif-cycle', '2600')`.** The test
+holds every `--dur-*` token to the 450 ms ceiling (rule `motion`) except
+waits, holds and loops, which it lists. `--dur-notif-cycle` is the lock
+screen's notifications loop (§735: "a loop, not a move - it stops when its
+page leaves"): 2.6 s is the gap between turns, and each turn's own moves are
+300 ms (`setInterval(..., T.notif)` with 300 ms animations). It is listed
+with the typing dots' loop, with the reason beside it. The test's point - no
+movement past the ceiling - is unchanged.
+
+**Checked:** both tests, every test that names `obPassword`, the eye or the
+loop, `tools/check_js.py`, and `tools/smoke_preview.py` on the fixture build
+(all checks passed, the door's eye pressed in a real browser).
+
+**Note for the next session:** this machine's Python has no Playwright of its
+own; `pip install -r requirements.txt playwright` brings one newer than the
+browser in `/opt/pw-browsers`. Run the smoke runs with
+`PLAYWRIGHT_CHROMIUM=/opt/pw-browsers/chromium`, which their launchers
+already read.
