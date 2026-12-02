@@ -4488,14 +4488,14 @@ def followed_games(interests: Iterable[str], now: Optional[float] = None,
     own = {_name_key(n) for n in followed_teams(interests)}
     if not own:
         return []
-    out = score_cards(team_scores(interests, now, held), now)
-    shown = {_game_key(d.get("card") or {}) for d in out}
+    held_cards = score_cards(team_scores(interests, now, held), now)
     try:
         import balldontlie_scores
         import live_facts
     except Exception:  # noqa: BLE001 - a strip never takes the page away
-        return out
+        return held_cards
     found = []
+    seen: set = set()
     for key, days in list(balldontlie_scores.CARDS.items()):
         league = balldontlie_scores.LEAGUES.get(key)
         if league is None:
@@ -4503,6 +4503,13 @@ def followed_games(interests: Iterable[str], now: Optional[float] = None,
         catalogue = (balldontlie_scores.TEAMS.get(key) or (0.0, {}))[1]
         for _day, (read_at, rows) in sorted((days or {}).items()):
             for row in rows or ():
+                # One card a game, by the provider's id - never by matchup:
+                # last night's Lakers-Suns final is not tonight's game.
+                gid = row.get("id")
+                if gid is not None:
+                    if (key, gid) in seen:
+                        continue
+                    seen.add((key, gid))
                 try:
                     home_t, away_t = balldontlie_scores.sides(row, catalogue)
                     home = balldontlie_scores.team_said(home_t)
@@ -4517,29 +4524,57 @@ def followed_games(interests: Iterable[str], now: Optional[float] = None,
                     continue
                 start = balldontlie_scores.start_of(row)
                 at = start.timestamp() if start else None
+                read_at = float(read_at or 0.0)
                 if status == live_facts.FINAL and (
                         at is None or at < now - FOLLOWED_FINAL_HOURS * 3600):
                     continue
                 if status == live_facts.SCHEDULED and (
-                        at is None or at > now + LATER_HOURS * 3600):
+                        at is None or at > now + LATER_HOURS * 3600
+                        # Read before it started, and not since: whether
+                        # it is on is unknown, so it is not "to come".
+                        or (read_at < at < now - SCORE_CARD_MAX_AGE)):
                     continue
                 card = balldontlie_scores.score_card(line, f"{home} vs {away}")
-                if not card or _game_key(card) in shown:
+                if not card:
                     continue
-                if card["state"] == "live" and now - float(read_at or 0.0) > SCORE_CARD_MAX_AGE:
+                if card["state"] == "live" and now - read_at > SCORE_CARD_MAX_AGE:
                     card.update(home_score=None, away_score=None, detail="")
-                shown.add(_game_key(card))
                 label = league_label(key) or league.label
                 order = {"live": 0, "final": 1}.get(card["state"], 2)
                 found.append((order, at or now, {
-                    "id": f"{GAME_TILE_PREFIX}{key}-{row.get('id')}",
+                    "id": f"{GAME_TILE_PREFIX}{key}-{gid}" if gid is not None else "",
                     "title": f"{home} vs {away}", "live_line": line,
-                    "live_as_of": round(float(read_at or 0.0), 1),
+                    "live_as_of": round(read_at, 1),
                     "query": game_query(card, label),
                     "tags": ["sports"], "domain": stories.SPORTS,
                     "card": card, "league": label}))
+    # A held story about one of these games plays in its place: the same
+    # matchup in the same state, else the only game of that matchup on the
+    # card. The fresher of the two reads draws the score.
+    rest = []
+    for h in held_cards:
+        game = _game_key(h.get("card") or {})
+        same = [i for i, row in enumerate(found)
+                if _game_key(row[2]["card"]) == game and not row[2].get("held")]
+        alike = [i for i in same if found[i][2]["card"].get("state")
+                 == (h.get("card") or {}).get("state")]
+        pick = alike[0] if alike else (same[0] if len(same) == 1 else None)
+        if pick is None:
+            rest.append(h)
+            continue
+        order, at, d = found[pick]
+        merged = dict(h, held=True)
+        if float(d.get("live_as_of") or 0.0) > float(h.get("live_as_of") or 0.0):
+            merged.update(card=d["card"], live_line=d["live_line"],
+                          live_as_of=d["live_as_of"])
+        if not merged.get("league"):
+            merged["league"] = d["league"]
+        found[pick] = (order, at, merged)
     found.sort(key=lambda row: (row[0], row[1]))
-    return out + [d for _o, _a, d in found]
+    out = [d for _o, _a, d in found] + rest
+    for d in out:
+        d.pop("held", None)
+    return out
 
 
 #: The id a followed company's price card carries when no story about it is

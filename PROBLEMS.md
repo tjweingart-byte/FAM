@@ -44854,8 +44854,38 @@ shared, capped pool happened to compose.
 what is composed for everyone, not what is theirs. No new request on a clock
 beyond the third date and further pages of a busy day (`sweep-on-demand`).
 
-Tests: `tests/test_followed_games_737.py` (12 of its 18 fail on the old
-code; the other six are the names that must stay alone).
+**The double-check** (the owner: "Double check all changes made in this
+branch") found three faults in the first commit, each fixed with a test that
+fails on it:
+
+- **The lit star could not unfollow.** With "Lakers" read as the team, a
+  listener who saved "Lakers" saw the Lakers card's star lit, and pressing
+  it sent "Los Angeles Lakers"; `/api/follow/remove` removed only a saved
+  topic of that exact name, so "Lakers" stayed and the page said "still
+  followed". It now removes every saved topic that is exactly the subject
+  the star names, by `chosen_subjects`; a wider one ("Boston sports") stays.
+- **A series hid tonight's game.** `followed_games` de-duplicated by
+  matchup (home, away), so last night's Lakers-Suns final - inside the 18
+  hours - hid tonight's Lakers-Suns. Cards are now one per provider game
+  id; a held story stands in for the game of the same matchup in the same
+  state (else the only one), the fresher read drawing the score.
+- **"Starts 7:30 PM" for a game under way.** A scheduled row read before
+  its start and not read since (the sweep stopped, or the plan's minute ran
+  out) was shown as still to come. Past `SCORE_CARD_MAX_AGE` after its
+  start it is now left off, since whether it is on is unknown.
+
+Read and found sound: the tap's spend surface (`_served_tile_query` answers
+the same query the card sends, so it is a tile, not a search); the web's
+`startBankTopic` plays by `query`; iOS's `Tile` decodes the new cards
+leniently (an `id` and a `query`); `_tags_for_interest` gives "Lakers" the
+team's node, as the tree's aliases already did. **Changed on purpose:** a
+"Lakers" follow's subject is now "Los Angeles Lakers" everywhere, so its
+composed tile's id is `int-los-angeles-lakers` (an installed client holding
+`int-lakers` plays it as an ordinary tile), and "Because you follow"
+says the full name.
+
+Tests: `tests/test_followed_games_737.py` (22; 16 fail on the code before
+§737, the other six guard the names that must stay alone).
 
 **Not verified.** Against BALLDONTLIE itself: that `dates[]` matches the US
 date and `datetime` is UTC is read off the code's own handling and the

@@ -25,8 +25,14 @@ from types import SimpleNamespace
 
 import pytest
 
+import time
+
+from fastapi.testclient import TestClient
+
 import app as appmod
 import balldontlie
+import categories as C
+import stories
 import balldontlie_scores as bs
 import config
 import live_sources
@@ -159,6 +165,67 @@ def test_a_game_card_tap_is_answered_only_from_their_own_games(monkeypatch):
     assert "Los Angeles Lakers" in query and "Phoenix Suns" in query
     assert appmod._served_tile_query(f"{T.GAME_TILE_PREFIX}nba-99", "u1") == ""  # noqa: SLF001
     assert appmod._served_tile_query(f"{T.GAME_TILE_PREFIX}nba-55", "") == ""  # noqa: SLF001
+
+
+def test_a_series_game_is_not_hidden_by_last_nights_final(monkeypatch):
+    # The same matchup two nights running: one card each, by the game's id.
+    now = datetime.now(timezone.utc)
+    t = now.timestamp()
+    last_night = _row(60, LAKERS, SUNS, now - timedelta(hours=15), state="final", hs=110, as_=104)
+    tonight = _row(61, LAKERS, SUNS, now + timedelta(hours=8))
+    _card(monkeypatch, "nba", [last_night, tonight], t)
+    games = T.followed_games(("Lakers",), t, held=[])
+    assert [g["card"]["state"] for g in games] == ["final", "scheduled"]
+    assert {g["id"] for g in games} == {f"{T.GAME_TILE_PREFIX}nba-60",
+                                        f"{T.GAME_TILE_PREFIX}nba-61"}
+
+
+def test_a_held_story_plays_in_its_games_place_once(monkeypatch):
+    now = datetime.now(timezone.utc)
+    t = now.timestamp()
+    tonight = now + timedelta(hours=3)
+    _card(monkeypatch, "nba", [_row(61, LAKERS, SUNS, tonight)], t)
+    story = T.Topic(id="held-lakers", title="Lakers host the Suns", subtitle="",
+                    query="what to watch in Lakers vs Suns", tags=("sports", "nba"), icon="",
+                    domain=stories.SPORTS, subject="Los Angeles Lakers vs Phoenix Suns",
+                    live_line=f"Starts {tonight:%H:%M} UTC", live_status="scheduled",
+                    live_as_of=t - 600)
+    games = T.followed_games(("Lakers",), t, held=[story])
+    assert [g["id"] for g in games] == ["held-lakers"]
+    assert games[0]["query"] == "what to watch in Lakers vs Suns"
+
+
+def test_a_scheduled_game_read_before_it_began_is_not_still_to_come(monkeypatch):
+    now = datetime.now(timezone.utc)
+    t = now.timestamp()
+    began = now - timedelta(hours=1)
+    _card(monkeypatch, "nba", [_row(62, LAKERS, SUNS, began)], t - 3 * 3600)
+    assert T.followed_games(("Lakers",), t, held=[]) == []
+
+
+@pytest.fixture()
+def signed_in(tmp_path, monkeypatch):
+    store = C.CategoryStore(str(tmp_path / "categories.db"))
+    monkeypatch.setattr(T, "_CATEGORIES", store)
+    C.apply_seed(store)
+    T.reset_topic_tags()
+    monkeypatch.setattr(appmod, "_rate_limit", lambda request: None)
+    monkeypatch.setattr(appmod, "EVENTS", T.EventStore(str(tmp_path / "api.db")))
+    c = TestClient(appmod.app)
+    c.post("/api/auth/signup", json={"email": f"s{time.time_ns()}@fam.test",
+                                     "password": "a-long-enough-password"})
+    yield c
+    T.reset_topic_tags()
+
+
+def test_the_lit_star_unfollows_a_team_saved_by_its_short_name(signed_in):
+    # Saved as typed; the rail's star names it in full.
+    assert signed_in.post("/api/follow", json={"topic": "Lakers"}).json()["following"]
+    assert signed_in.post("/api/follow", json={"topic": "Boston sports"}).json()["following"]
+    gone = signed_in.post("/api/follow/remove", json={"topic": "Los Angeles Lakers"}).json()
+    assert gone["following"] is False and "Lakers" not in gone["topics"]
+    # A wider choice that also names a team is not taken with it.
+    assert "Boston sports" in gone["topics"]
 
 
 # --- 3. a team followed by its short name is the team ---------------------
