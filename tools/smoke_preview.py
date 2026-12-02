@@ -147,6 +147,11 @@ def main() -> int:
             # phone if they like, the Terms ticked.
             page.fill("#obEmail", "smoke@example.com")
             page.fill("#obPassword", "a-long-enough-password")
+            # Every password field has its eye (§283), the door's too.
+            page.click("[data-step='account'] .pw-eye[data-pw='obPassword']")
+            assert page.get_attribute("#obPassword", "type") == "text", "the door's eye did not show the password"
+            page.click("[data-step='account'] .pw-eye[data-pw='obPassword']")
+            assert page.get_attribute("#obPassword", "type") == "password", "the door's eye did not hide it again"
             page.fill("#obPhone", "4155550142")
             assert page.input_value("#obPhone") == "(415) 555-0142", \
                 "the phone field did not format what was typed into it"
@@ -5075,7 +5080,7 @@ def main() -> int:
             assert leftovers == 0, f"{leftovers} old per-screen overlay(s) survive"
 
         def explore_is_asked_for_ahead_and_drawn_at_once():
-            """§737, the owner 12.2 ("always taking so long to load"):
+            """§739, the owner 12.2 ("always taking so long to load"):
             Explore's All is asked for once the dailyFAM page has drawn, so
             arriving on Explore draws its cards on the arrival's own frame -
             never "Loading today's stories…" - and a kept copy is drawn the

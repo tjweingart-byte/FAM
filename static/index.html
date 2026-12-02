@@ -14961,7 +14961,7 @@
       // "Follow this?" names a search: never the next account's (§697).
       localStorage.removeItem("fam.followAsk");
     } catch(e){}
-    // Explore's All as last seen (§737): the next person's is their own.
+    // Explore's All as last seen (§739): the next person's is their own.
     exploreKept = null;
     exploreAsking = null;
     exploreAheadAsked = false;
@@ -17471,7 +17471,7 @@
     }).then(function(){ catFollowBusy = false; });
   }
 
-  // **Explore's All, as last seen, and asked for ahead** (§737, the owner
+  // **Explore's All, as last seen, and asked for ahead** (§739, the owner
   // 12.2: "What is the reason for this always taking so long to load").
   // The answer is fetched once the dailyFAM page has drawn (`exploreAhead
   // Soon`), so the tab is usually answered before it is opened; and the
@@ -17545,7 +17545,7 @@
     var kept = node ? null : keptExploreAll();
     if(kept){
       // All, as last seen, on this frame and live to the touch; the answer
-      // replaces it quietly, and only if it says something else (§737).
+      // replaces it quietly, and only if it says something else (§739).
       catPanelIdle(el);
       catPage.loading = false;
       catPage.episodes = kept;
@@ -22518,7 +22518,7 @@
         // is never the one an offline open falls back to.
         rememberFeed(data);
         loadGoDeeper();
-        // Explore's All, asked for now that this page is drawn (§737).
+        // Explore's All, asked for now that this page is drawn (§739).
         exploreAheadSoon();
       })
       .catch(function(err){
@@ -31741,6 +31741,12 @@
     eye.setAttribute("aria-pressed", show ? "true" : "false");
     eye.setAttribute("aria-label", show ? "Hide password" : "Show password");
   }
+  // An eye drawn by a script (the door's account step, §735) names its field
+  // with `data-pw`, as the waitlist page's do, rather than an inline handler.
+  document.addEventListener("click", function(ev){
+    var eye = ev.target && ev.target.closest ? ev.target.closest(".pw-eye[data-pw]") : null;
+    if(eye) togglePasswordShown(eye.getAttribute("data-pw"), eye);
+  });
   // What went wrong, under the fields rather than only in a toast that is
   // gone before it is read.
   // The line says it (7B, §723): the reason under the fields, and a coral
@@ -33937,7 +33943,7 @@
         + '<div class="auth-field"><div class="auth-label">Password</div><div class="pw-row">'
         + '<input class="modal-input" id="obPassword" type="password" maxlength="1024" autocomplete="' + (login ? "current-password" : "new-password")
         + '" placeholder="' + (login ? "your password" : "at least 8 characters") + '" style="margin-bottom:0" oninput="Onboarding.clearError()"'
-        + ' onkeydown="if(event.key===\'Enter\'){event.preventDefault();Onboarding.primary();}"></div></div>'
+        + ' onkeydown="if(event.key===\'Enter\'){event.preventDefault();Onboarding.primary();}"><button class="pw-eye" type="button" data-pw="obPassword" aria-label="Show password" aria-pressed="false"><svg class="pw-eye-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><svg class="pw-eye-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.1A10.7 10.7 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.2M6.6 6.6C3.9 8.3 2 12 2 12s3.6 7 10 7a9.9 9.9 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg></button></div></div>'
         + (login ? "" : '<div class="auth-field"><div class="auth-label">Phone <span class="auth-opt">optional</span></div>'
             + '<div class="phone-row"><select class="modal-input phone-cc" id="obCC" aria-label="Country code"></select>'
             + '<input class="modal-input phone-num" id="obPhone" type="tel" inputmode="tel" autocomplete="tel-national"'

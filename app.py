@@ -959,7 +959,7 @@ async def lifespan(_: FastAPI):
     # (§548): the agents' modules, the house style's pictures and the
     # ranker's semantic model, loaded in a thread while nobody waits.
     _BACKGROUND.add(asyncio.create_task(asyncio.to_thread(_warm_first_calls)))
-    # Explore's filing (§737), so the first Explore after a deploy does not
+    # Explore's filing (§739), so the first Explore after a deploy does not
     # wait for it - and the kept rows' Es judged once, before it.
     _BACKGROUND.add(asyncio.create_task(asyncio.to_thread(_warm_filing)))
     # The server's own size once a minute, and a full report in the log the
@@ -11330,7 +11330,7 @@ def _episode_category(key: str) -> str:
 def _category_of(words: str, node: str) -> str:
     """`_episode_category` from the pair already read: Nando's node while the
     tree holds it, else the writer's words resolved against the tree. A
-    shelf that read the pair with its rows (`cache.recent`, §737) asks this
+    shelf that read the pair with its rows (`cache.recent`, §739) asks this
     instead of reading each row again. Never a read or a model call."""
     if node:
         import topics
@@ -11376,7 +11376,7 @@ def _written_category(query: str, minutes: int, episode: str = "") -> str:
 
 
 #: (question, minutes) -> (its written category or "", its cache key), for
-#: the rows of one shelf being pictured (`_picture_episodes`, §737), each
+#: the rows of one shelf being pictured (`_picture_episodes`, §739), each
 #: read with its category; unset everywhere else.
 _KNOWN_CATEGORIES: contextvars.ContextVar = contextvars.ContextVar(
     "fam_known_categories", default=None)
@@ -11390,7 +11390,7 @@ def _playing_category(query: str, minutes: int, episode: str = "",
     has finished, the brief's from before the first word
     (`Brief.category`). "" when neither can be placed. Local reads only."""
     if not episode and not context:
-        # A shelf that already filed this row says so (§737): no key to
+        # A shelf that already filed this row says so (§739): no key to
         # derive, no read. Only a placed node; anything else asks as before.
         known = _KNOWN_CATEGORIES.get()
         hit = known.get((query, as_minutes(minutes))) if known else None
@@ -12177,7 +12177,7 @@ def _picture_episodes(episodes: list[dict], known: dict | None = None) -> None:
     approved, and the row keeps its play glyph.
 
     `known`: (question, minutes) -> the category its row was read with
-    (§737), so the picture is chosen without a read per row."""
+    (§739), so the picture is chosen without a read per row."""
     token = _KNOWN_CATEGORIES.set(known or None)
     try:
         for episode in episodes:
@@ -12256,7 +12256,7 @@ async def myfam_catalog(request: Request) -> dict:
 
 def _known_categories(entries: list[dict]) -> dict:
     """(question, minutes) -> written category, for cache rows that were read
-    with their category (`cache.recent`, §737); a row read without it is left
+    with their category (`cache.recent`, §739); a row read without it is left
     out, and its picture reads its category as before."""
     known: dict = {}
     for entry in entries:
@@ -12284,10 +12284,10 @@ EXPLORE_ALL = "all"
 EXPLORE_ALL_LIMIT = 60
 #: How long one filing of the kept episodes serves every category page and
 #: every "Your categories" count as it is. A filing is one read of the cache
-#: (§737; it was a read per row).
+#: (§739; it was a read per row).
 CATEGORY_MEMO_SECONDS = 30.0
 #: Past `CATEGORY_MEMO_SECONDS` and inside this, **a listener never waits for
-#: a filing** (§737, as the welcome samples, §338): the last one answers at
+#: a filing** (§739, as the welcome samples, §338): the last one answers at
 #: once and one thread files again. Past this the asker files, under the lock.
 CATEGORY_STALE_SECONDS = 600.0
 _CATEGORY_MEMO: dict = {"at": 0.0}
@@ -12420,7 +12420,7 @@ def _filed_under(entry: dict) -> tuple[str, frozenset]:
 def _filed_under_read(entry: dict) -> tuple[str, frozenset, str]:
     """`_filed_under`, and the writer's own category as `_episode_category`
     gives it ("" when the words placed it). A row read with its category
-    (`cache.recent`, §737) is filed from what it carries; any other is read."""
+    (`cache.recent`, §739) is filed from what it carries; any other is read."""
     if "category_node" in entry or "category" in entry:
         written = _category_of(entry.get("category") or "",
                                entry.get("category_node") or "")
@@ -12511,7 +12511,7 @@ FILED_SHELF_DAYS = EXPLORE_PAST_DAYS + 2
 def _filed_shelf() -> list[dict]:
     """The kept episodes, filed, for every listener at once. Memoised
     (`CATEGORY_MEMO_SECONDS`) and **never refiled on a listener's time while
-    a recent filing exists** (§737): past the memo and inside
+    a recent filing exists** (§739): past the memo and inside
     `CATEGORY_STALE_SECONDS` the last filing answers and one thread files
     again. Only a cold memo - after a boot, a long quiet or a new store -
     files on the asker's thread, under a lock, so requests arriving together
@@ -12553,7 +12553,7 @@ def _refile_later() -> None:
 
 
 def _warm_filing() -> None:
-    """At boot, off any listener's time (§737): the kept rows' Es judged
+    """At boot, off any listener's time (§739): the kept rows' Es judged
     once (`cache.mark_explicit`), then the first filing, so the first
     Explore after a deploy is not the one that waits. Never raises."""
     try:
@@ -12570,7 +12570,7 @@ def _warm_filing() -> None:
 
 def _file_shelf(stores: tuple) -> list[dict]:
     """One filing, stored in the memo. Under `_CATEGORY_LOCK`. One read of
-    the cache: each row comes with its category (`cache.recent`, §737), so
+    the cache: each row comes with its category (`cache.recent`, §739), so
     no row is read again to be filed; a store whose rows do not carry it is
     asked per row, as before."""
     store = SCRIPT_CACHE if SCRIPT_CACHE is not None else build_cache()
@@ -12622,7 +12622,7 @@ def _file_shelf(stores: tuple) -> list[dict]:
             "current": bool(entry.get("current", True)),
             # For `_visible_episodes` only; never sent (`_category_row`).
             "author": entry.get("author") or "",
-            # Read with the row (§737), never sent: the card's line
+            # Read with the row (§739), never sent: the card's line
             # (`_hook_episodes`) and the picture's category
             # (`_picture_episodes`). None when the store did not send it.
             "summary": entry.get("summary_raw"),  # unscrubbed; scrubbed when shown
@@ -12810,7 +12810,7 @@ def _hook_episodes(episodes: list[dict], summaries: dict | None = None) -> None:
     read per row not read in the last `CATEGORY_MEMO_SECONDS`, the first
     `EXPLORE_ALL_LIMIT` rows only; never fails the page.
 
-    `summaries`: key -> the summary its row was read with (§737). A row
+    `summaries`: key -> the summary its row was read with (§739). A row
     with one needs no read; a row read without one still has its first
     sentence read."""
     summaries = summaries or {}
@@ -12832,7 +12832,7 @@ def _hook_episodes(episodes: list[dict], summaries: dict | None = None) -> None:
                 hook = held[0]
             else:
                 try:
-                    # A row read with no summary (§737) is not asked again.
+                    # A row read with no summary (§739) is not asked again.
                     hook = ("" if key in summaries
                             else content_filter.scrub((read(key) or "").strip()))
                 except Exception:  # noqa: BLE001 - a line is never worth the page
@@ -12987,7 +12987,7 @@ async def category_episodes(
     episodes = [_category_row(row, now) for row in inside]
     for episode in episodes:
         episode["trending"] = bool(episode["key"]) and episode["key"] in leading
-    # What each row was read with (§737): its summary and its category, so
+    # What each row was read with (§739): its summary and its category, so
     # neither its line nor its picture reads the cache again.
     summaries = {row["key"]: row["summary"] for row in inside
                  if row.get("key") and row.get("summary") is not None}

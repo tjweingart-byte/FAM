@@ -205,7 +205,7 @@ struct CategoryPanel: View {
             page = nil
             pageNode = ""
         }
-        // All as last answered (§737), on this frame and live to the touch:
+        // All as last answered (§739), on this frame and live to the touch:
         // warmed behind DailyFAM's feed, so the first arrival is answered
         // too. The answer below replaces it.
         if node.isEmpty && page == nil, let kept = mixes.keptExploreAll {
@@ -233,7 +233,7 @@ struct CategoryPanel: View {
             // A load overtaken by the next node's says nothing.
             if Task.isCancelled { return }
             // What is drawn is this page's own (All as last answered): it
-            // stays, and still plays (§737).
+            // stays, and still plays (§739).
             if page != nil && pageNode == wanted { return }
             failed = true
             page = nil
