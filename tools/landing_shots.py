@@ -191,8 +191,9 @@ RENAME = r"""(names) => {
 
 #: What the camera shows where the preview holds nothing (it never holds a
 #: score or a price): the followed stocks of the owner's own 12.1.26
-#: screenshots, at the figures shown there, and two games to come with the
-#: league in the top right. Illustration on the website only - never data
+#: screenshots, at the figures shown there, and two real games' finals (the
+#: owner: "Use real games instead of invented ones on the website"), with
+#: the league in the top right. On the website's pictures only - never data
 #: the app serves.
 CAMERA_LIVE = {
     "quotes": [
@@ -204,16 +205,20 @@ CAMERA_LIVE = {
          "query": "what is moving Meta stock today", "tags": ["money"]},
     ],
     "sports": [
-        {"id": "", "title": "Philadelphia Eagles vs Dallas Cowboys", "league": "NFL",
-         "card": {"state": "scheduled", "home": "Philadelphia Eagles", "away": "Dallas Cowboys",
-                  "home_score": None, "away_score": None, "detail": "", "starts_utc": "01:20"},
-         "popular": False, "why": "", "follow": ["Philadelphia Eagles", "Dallas Cowboys"],
-         "following": ["Philadelphia Eagles"]},
-        {"id": "", "title": "Duke Blue Devils vs Kansas Jayhawks", "league": "NCAAB",
-         "card": {"state": "scheduled", "home": "Duke Blue Devils", "away": "Kansas Jayhawks",
-                  "home_score": None, "away_score": None, "detail": "", "starts_utc": "00:30"},
-         "popular": True, "why": "", "follow": ["Duke Blue Devils", "Kansas Jayhawks"],
-         "following": []},
+        # Real finals, as a followed team's card shows them (theirs: live,
+        # then final, then to come). The 2025 NBA Finals' Game 7 in Oklahoma
+        # City, and the 2024 World Series' Game 5 at Yankee Stadium - away
+        # side first, as every card draws it.
+        {"id": "", "title": "Oklahoma City Thunder vs Indiana Pacers", "league": "NBA",
+         "card": {"state": "final", "home": "Oklahoma City Thunder", "away": "Indiana Pacers",
+                  "home_score": 103, "away_score": 91, "detail": "", "starts_utc": ""},
+         "popular": False, "why": "", "follow": ["Oklahoma City Thunder", "Indiana Pacers"],
+         "following": ["Oklahoma City Thunder"]},
+        {"id": "", "title": "New York Yankees vs Los Angeles Dodgers", "league": "MLB",
+         "card": {"state": "final", "home": "New York Yankees", "away": "Los Angeles Dodgers",
+                  "home_score": 6, "away_score": 7, "detail": "", "starts_utc": ""},
+         "popular": False, "why": "", "follow": ["New York Yankees", "Los Angeles Dodgers"],
+         "following": ["Los Angeles Dodgers"]},
     ],
     "markets": [
         {"id": "", "symbol": "NVDA", "name": "Nvidia", "price": 156.90, "change": 2.85,

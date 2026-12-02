@@ -44448,9 +44448,23 @@ Checked and left:
   the first sees captions restart rather than doubled. Both were wrong; the
   reconnect case the owner hit is the one fixed.
 - The website's Explore and DailyFAM pictures show `CAMERA_LIVE`'s games
-  and prices: the stock figures are the owner's own screenshot's, **the two
-  games are invented for the picture** (Eagles-Cowboys, Duke-Kansas). The
-  owner may prefer real ones.
+  and prices: the stock figures are the owner's own screenshot's; the two
+  games were invented for the picture (Eagles-Cowboys, Duke-Kansas).
+
+**Then, the owner: "Use real games instead of invented ones on the website.
+The website should have the three episodes we already selected, and we will
+choose them manually when we want to change them. For now, keep it as the
+three selected, with one of them explaining what FAM is."**
+- *The games.* This week's results were looked for on the web and the
+  sources disagreed (dates, scores, home sides), so none was used. The
+  picture shows two real finals beyond doubt, as a followed team's cards:
+  the 2025 NBA Finals' Game 7, Pacers 91 at Thunder 103, and the 2024 World
+  Series' Game 5, Dodgers 7 at Yankees 6. Explore's picture retaken.
+- *The episodes.* Already so: `website_episodes.DEFAULT` is "What Is FAM",
+  the NBA's West vs East, and "Asteroid Pallas Turns Around in December",
+  chosen by hand there or in `WEBSITE_EPISODES`; nothing picks them
+  automatically. An entry with no kept audio is still left off the page
+  until it has some (§732) - so "What Is FAM" appears once voiced.
 - `WEBSITE_EPISODES`, if it is set on the service, overrides the new
   default: "What Is FAM" shows only where it is unset or names it.
 - Whether a searchFAM tap on "what is FAM" lands on the house episode's key
