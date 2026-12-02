@@ -1632,7 +1632,7 @@ __PREVIEW_PICTURE__
       me.authenticated = true;
       return json(me);
     }
-    // The two doors (§734): the invite door shows a sample inviter for any
+    // The two doors (§735): the invite door shows a sample inviter for any
     // code, and nothing here is followed widely enough to be "popular".
     if (path === "/api/invite") return json({ code: "PREVIEW1", link: location.href.split("?")[0] + "?invite=PREVIEW1" });
     if (path.indexOf("/api/invite/") === 0) {

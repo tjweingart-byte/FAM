@@ -116,7 +116,7 @@ QUIET_START = 22
 QUIET_END = 8
 
 
-#: The first run's "When do you have a free ear?" (§734): the moments a
+#: The first run's "When do you have a free ear?" (§735): the moments a
 #: listener can pick, each with the time it starts at until they change it.
 MOMENTS = {"coffee": "06:30", "drive": "07:45", "walk": "12:00",
            "dinner": "18:00", "winding": "21:00"}
@@ -256,7 +256,7 @@ class PushStore:
                 tz TEXT NOT NULL DEFAULT '',
                 updated_at REAL NOT NULL DEFAULT 0,
                 daily_chosen INTEGER NOT NULL DEFAULT 0)""")
-            # §734: the moments picked on the first run, as JSON [{id, at}].
+            # §735: the moments picked on the first run, as JSON [{id, at}].
             try:
                 db.execute("ALTER TABLE push_prefs ADD COLUMN moments "
                            "TEXT NOT NULL DEFAULT ''")

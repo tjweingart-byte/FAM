@@ -118,7 +118,7 @@ myFAM and dailyFAM are **personalised**, driven by a per-user model that updates
 as they interact with the app.
 
 <!-- rule:two-doors -->
-**Two doors (§734, the owner's Round 2 deck and its motion spec).** The app
+**Two doors (§735, the owner's Round 2 deck and its motion spec).** The app
 signed out opens on flow 01, a fresh download: an opening (the wordmark,
 "Serving you curiosity"), the promise (Get Started, I Have an Invite, Log In),
 then four steps - **pick topics** (one list with tabs and a search; each pick

@@ -172,7 +172,7 @@ def test_prefs_default_on_and_keep_what_was_not_changed(tmp_path):
     pushes = push.PushStore(str(tmp_path / "m.db"))
     assert pushes.prefs("u") == {"daily": True, "daily_at": "", "breaking": True,
                                  "finals": True, "tz": "", "chosen": False,
-                                 # §734: the first run's moments, none yet.
+                                 # §735: the first run's moments, none yet.
                                  "moments": []}
     pushes.set_prefs("u", breaking=False, tz="Europe/London")
     pushes.set_prefs("u", daily_at="7:05")

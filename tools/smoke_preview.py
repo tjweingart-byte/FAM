@@ -91,7 +91,7 @@ def main() -> int:
                     pass
 
         def first_run_asks_before_it_shows_the_app():
-            """The two doors (§734): a first open lands on the promise, and
+            """The two doors (§735): a first open lands on the promise, and
             Get Started walks topics, free ears, alerts (where this browser
             can be told), the account and Who are you? into the app. Only the
             account and the profile have no Skip, so nobody reaches dailyFAM
@@ -1308,7 +1308,7 @@ def main() -> int:
             topics up front, hundreds of subjects and every team behind
             them. It was an A to Z list of seventy-three (§142), and a wheel
             of six facets before that."""
-            # The editor Settings opens (§734 moved the first run's picking
+            # The editor Settings opens (§735 moved the first run's picking
             # to the door's own list, which draws from the same tree).
             page.evaluate("openInterestsFromSettings()")
             page.wait_for_selector("#screen-intro.active .fw-world",

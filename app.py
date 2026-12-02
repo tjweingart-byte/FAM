@@ -3100,7 +3100,7 @@ async def auth_signup(req: CredentialsRequest, request: Request) -> dict:
     if req.accept_terms:
         _record_terms(request, listener.user_id)
     _waitlist_after_signup(listener.user_id, req.referral_code or "")
-    # An invite link's sign-up off the waitlist (§734): its inviter too.
+    # An invite link's sign-up off the waitlist (§735): its inviter too.
     _invite_after_signup(listener.user_id, req.referral_code or "")
     signed_up = listener
     listener = ACCOUNTS.listener_of(listener.user_id)
@@ -3358,14 +3358,14 @@ async def auth_password_set(req: NewPasswordRequest, request: Request) -> dict:
     return {"ok": True}
 
 
-# ---------------- The invite door (§734) ----------------
+# ---------------- The invite door (§735) ----------------
 #
 # Flow 06 of the owner's Round 2 deck: an invite link opens on the person
 # who sent it, and joining by it makes the two friends.
 
 def _invite_after_signup(user_id: str, code: str) -> None:
     """An invite link's half of a new account that is *not* on the waitlist
-    (§734, flow 06): who invited them is set once and the two are made
+    (§735, flow 06): who invited them is set once and the two are made
     friends, as `_waitlist_after_signup` does for an account on the line
     (which it has already done when this one is waitlisted). No Viral Loops:
     that is the waitlist's. Never raises - the account already exists."""
@@ -3393,7 +3393,7 @@ INVITE_TOPICS = 6
 
 
 def _invite_link(request: Request, code: str) -> str:
-    """Where an invite sends somebody (§734): the waitlist's referral link
+    """Where an invite sends somebody (§735): the waitlist's referral link
     while the gate is on - nobody new gets into the app then - and the app's
     own invite door once it is off. Never relative: it is pasted elsewhere."""
     if settings.waitlist:
@@ -3404,7 +3404,7 @@ def _invite_link(request: Request, code: str) -> str:
 
 @app.get("/api/invite")
 async def invite_mine(request: Request) -> dict:
-    """This member's invite link, minted on first ask (§734): the share
+    """This member's invite link, minted on first ask (§735): the share
     sheet's link on the Friends page, gate on or off."""
     _read_limit(request)
     account = _require_account(request)
@@ -3414,7 +3414,7 @@ async def invite_mine(request: Request) -> dict:
 
 @app.get("/api/invite/{code}")
 async def invite_door(code: str, request: Request) -> dict:
-    """Who an invite link is from (§734, flow 06's "Sarah saved you a
+    """Who an invite link is from (§735, flow 06's "Sarah saved you a
     seat"): their name, handle and face, and the topics their own profile
     shows - what they chose to publish, never what they listened to - so the
     person invited starts with them. **Topics only while the inviter is not
@@ -9771,7 +9771,7 @@ class PushPrefs(BaseModel):
     breaking: Optional[bool] = None
     finals: Optional[bool] = None
     tz: Optional[str] = Field(None, max_length=64)
-    #: The first run's moments (§734), [{id, at}]: the daily reminder goes at
+    #: The first run's moments (§735), [{id, at}]: the daily reminder goes at
     #: the first of them.
     moments: Optional[list] = Field(None, max_length=len(push_mod.MOMENTS))
 
@@ -10746,13 +10746,13 @@ async def follow_tree(request: Request) -> dict:
 
 
 #: Followed by at least this many accounts before a topic is "popular on
-#: FAM" (§734): below it, the picker shows nothing under that heading.
+#: FAM" (§735): below it, the picker shows nothing under that heading.
 POPULAR_TOPIC_FOLLOWERS = 3
 
 
 @app.get("/api/follow/popular")
 async def follow_popular(request: Request) -> dict:
-    """The first run's "Popular on FAM" (§734): the topics most followed
+    """The first run's "Popular on FAM" (§735): the topics most followed
     here, each by at least `POPULAR_TOPIC_FOLLOWERS` accounts - a count of
     choices, never anybody's name. Empty on a young deployment, and the
     picker then says nothing is popular rather than calling a list so."""

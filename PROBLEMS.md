@@ -44328,7 +44328,7 @@ cause is then the audio, not the lookup: the episode's audio is not kept
 (not played since it was written, or past its week). A share link in
 `WEBSITE_EPISODES` remains the sure way.
 
-## 734. Two doors: the Round 2 onboarding, flows 01 and 06, in the app (2026-12-02)
+## 735. Two doors: the Round 2 onboarding, flows 01 and 06, in the app (2026-12-02)
 
 **The owner's ask.** "Changes to the onboarding within the app. Take your time
 and do it right", with the Round 2 deck (six flows; its recommendation: "Two
@@ -44409,7 +44409,7 @@ focus waits for the push. `tools/smoke_preview.py` walks flow 01 now (both
 builds, all checks pass). The admin walkthrough (§722) has the door's steps:
 App front door, From an invite, Create your account, Who are you?, Pick what
 you care about, When do you have a free ear?, Wake up briefed, Into
-dailyFAM. Tests: `tests/test_onboarding_734.py`, and the walkthrough, push
+dailyFAM. Tests: `tests/test_onboarding_735.py`, and the walkthrough, push
 and iOS contract tests moved with it.
 
 **Not verified:** Safari and a real iPhone, where a programmatic

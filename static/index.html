@@ -202,7 +202,7 @@
     --dur-switch:200ms;
     --dur-into-ring:380ms; --dur-ring-draw:400ms;
     --dur-undo-back:200ms;
-    /* The two doors (§734, the owner's Round 2 motion spec): a headline line
+    /* The two doors (§735, the owner's Round 2 motion spec): a headline line
        rises out of its own mask; the lock screen's notifications loop (a
        loop, not a move - it stops when its page leaves). */
     --dur-line:300ms; --dur-line-stagger:80ms; --dur-notif-cycle:2600ms;
@@ -293,7 +293,7 @@
     transition:opacity .35s ease;
   }
   .splash.hide{ opacity:0; pointer-events:none; }
-  /* 01-S1 (§734): the door's opening, dark with the copper glow. */
+  /* 01-S1 (§735): the door's opening, dark with the copper glow. */
   html.ob-boot .splash{ background:
       radial-gradient(420px 320px at 85% 8%, rgba(224,181,99,0.13), transparent 65%), #2A2733;
     --copper:#E0B563; --text-muted:#ABA3C4; }
@@ -3339,7 +3339,7 @@
   .entry-note{ font-size:11.5px; line-height:1.5; color:var(--text-faint);
     margin-top:16px; }
 
-  /* ============ THE TWO DOORS (§734) ============
+  /* ============ THE TWO DOORS (§735) ============
      Dark in either theme, as the deck draws it (#2A2733 with a copper glow);
      the palette is dark's, redeclared here as `.story` keeps its gold. */
   .ob, .ob-sheet-wrap{
@@ -3523,7 +3523,7 @@
   .ob-terms{ display:flex; gap:9px; align-items:flex-start; font-size:11.5px; line-height:1.45;
     color:var(--text-muted); margin:16px 0 0; cursor:pointer; }
   .ob-terms[hidden]{ display:none; }
-  /* Who are you? hosted in the stage (§734): the form's own padding is the page's. */
+  /* Who are you? hosted in the stage (§735): the form's own padding is the page's. */
   .ob-profile .entry-wrap{ padding:0; min-height:0; }
   .ob-terms input{ margin-top:2px; width:18px; height:18px; flex:none; accent-color:#E0B563; }
   .ob-terms a{ color:var(--copper); }
@@ -5037,7 +5037,7 @@
   try { if(localStorage.getItem("fam.theme") !== "dark")
     document.documentElement.setAttribute("data-theme", "light"); } catch(e){
     document.documentElement.setAttribute("data-theme", "light"); }
-  // The door is dark in either theme (§734), and so is its opening: a
+  // The door is dark in either theme (§735), and so is its opening: a
   // device that has never been signed in paints the splash dark from the
   // first frame rather than turning it after `/api/auth/me` answers.
   try { if(localStorage.getItem("famSignedIn") !== "1")
@@ -5064,7 +5064,7 @@
         <div class="fam-logo" style="padding:0;" aria-label="FAM">
           <span class="wm-glyph f" aria-hidden="true"><svg viewBox="4.55 4.55 12.9 16.9" fill="none" stroke="currentColor" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 20V9.2A3.2 3.2 0 0 1 9.2 6H16"/><path d="M6 13h8"/></svg></span><span class="wm-a" aria-hidden="true"><svg viewBox="3.55 4.55 16.9 16.9" fill="none" stroke="currentColor" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round"><path pathLength="1" d="M5 13l7-7 7 7"/><path pathLength="1" d="M5 20l7-7 7 7"/></svg></span><span class="wm-glyph m" aria-hidden="true"><svg viewBox="4.55 4.55 14.9 16.9" fill="none" stroke="currentColor" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 20V6l6 9 6-9v14"/></svg></span>
         </div>
-        <!-- 01-S1 (§734): the front door's opening says what FAM is for.
+        <!-- 01-S1 (§735): the front door's opening says what FAM is for.
              Shown only to somebody not signed in (`Onboarding.boot`). -->
         <div class="splash-tag" id="splashTag" hidden>Serving you curiosity</div>
       </div>
@@ -5204,7 +5204,7 @@
         </div>
       </section>
 
-      <!-- ============ THE TWO DOORS (§734) ============
+      <!-- ============ THE TWO DOORS (§735) ============
            The owner's Round 2 onboarding: flow 01 for a fresh download (the
            promise, topics, free ears, alerts, then a number), flow 06 for an
            invite (the inviter, a number, their topics already picked, free
@@ -15731,7 +15731,7 @@
     if(go !== "blur"){
       var btn = document.getElementById(go);
       if(btn && !btn.disabled && btn.offsetParent !== null){ btn.click(); return; }
-      // The profile form hosted in the door (§734): its button is the door's.
+      // The profile form hosted in the door (§735): its button is the door's.
       if(go === "identityNextBtn" && Onboarding.hostingProfile()){ Onboarding.primary(); return; }
     }
     el.blur();
@@ -22749,7 +22749,7 @@
         return d;
       });
     }).then(function(d){
-      // The door's steps say nothing in a toast (§734): it would sit over
+      // The door's steps say nothing in a toast (§735): it would sit over
       // the button the next step is reached by.
       if(okMessage) toast(okMessage);
       return refreshAuth().then(function(){
@@ -22879,7 +22879,7 @@
         introMode = "first-run";
         introSelection = [];
         loadPrefChoices();
-        // The door a new install lands on (§734).
+        // The door a new install lands on (§735).
         Onboarding.door({ quiet: true });
       });
   }
@@ -23365,7 +23365,7 @@
     // screen they are already on.
     var onIdentity = document.getElementById("screen-identity")
                        .classList.contains("active")
-                     // or the same form, hosted as the door's step (§734)
+                     // or the same form, hosted as the door's step (§735)
                      || Onboarding.hostingProfile();
     var name = (profileNow && profileNow.name) || "";
     var handle = (profileNow && profileNow.handle) || "";
@@ -25816,7 +25816,7 @@
   function showFollowerPopup(person){
     // Never two overlays deep, and What's next goes only when the listener
     // leaves it (§694): this used to close it. It waits its turn instead -
-    // and so does the door's first run (§734): an inviter follows the
+    // and so does the door's first run (§735): an inviter follows the
     // person they brought the moment they join, and that is said once they
     // are in, never over a step.
     var ob = document.getElementById("screen-ob");
@@ -27793,7 +27793,7 @@
     }, 80);
   }
   // The form filled and set for `mode`, without showing its screen: the
-  // door hosts the same form as one of its steps (§734).
+  // door hosts the same form as one of its steps (§735).
   function prepareIdentity(mode, returnTo){
     identityMode = mode || "first-run";
     identityReturn = returnTo || "profile";
@@ -27904,7 +27904,7 @@
   }
   (function(){
     // On the form rather than its screen, so the card still builds while the
-    // door hosts the form as its profile step (§734).
+    // door hosts the form as its profile step (§735).
     var screen = document.querySelector("#screen-identity .entry-wrap");
     if(!screen) return;
     var repaint = function(){ paintIdentityCard(false); };
@@ -31252,7 +31252,7 @@
   function startEntry(){
     // Everything an account would change is decided here, so the choices have
     // to be loaded before the intro can draw them.
-    // The two doors (§734): somebody signed in gets the steps they still
+    // The two doors (§735): somebody signed in gets the steps they still
     // owe; anybody else the front door.
     if(AUTH.authenticated){ Onboarding.startMember(); return; }
     Onboarding.door({ quiet: true });
@@ -31510,7 +31510,7 @@
   function clearAuthError(){ showAuthError(""); }
   function backToWelcome(){
     if(authReturn){ showScreen(authReturn); return; }
-    // Back from Log in to the door it was opened from (§734).
+    // Back from Log in to the door it was opened from (§735).
     Onboarding.door({ quiet: true });
   }
   function showAuthForm(){
@@ -31730,7 +31730,7 @@
         finishEntry(opts && opts.fromBoot ? { handoff: false } : null);
         return;
       }
-      // The two doors (§734): what an account still owes after signing in -
+      // The two doors (§735): what an account still owes after signing in -
       // topics, free ears, alerts - is the door's own steps. "Who are you?"
       // is no longer a step of the first run (the Round 2 deck has none);
       // a name and handle are set from Edit profile.
@@ -31778,7 +31778,7 @@
   // initial set-up (§704): friends are found from the Friends page, which
   // dailyFAM's header, its faces row and YourFAM all open.
   function afterIdentity(){
-    // The door's own profile step (§734) goes on to the door's next step.
+    // The door's own profile step (§735) goes on to the door's next step.
     if(Onboarding.hostingProfile()){ Onboarding.afterProfile(); return; }
     openInterestsStep();
   }
@@ -32570,7 +32570,7 @@
       .finished.then(done, done);
   }
 
-  // ================= THE TWO DOORS (§734) =================
+  // ================= THE TWO DOORS (§735) =================
   // The owner's Round 2 onboarding, as its motion spec draws it: flow 01 for
   // a fresh download - the promise, then topics, free ears and alerts, then
   // the account and Who are you? - and flow 06 for an invite link - the inviter, the account and Who are you?, then
@@ -34964,7 +34964,7 @@
   // read. Guessing it from anything the page *can* read is what produced the
   // flash - a guess drawn confidently and corrected a moment later.
   function bootToFirstScreen(){
-    // Signed out, the front door has its own opening (01-S1, §734): the
+    // Signed out, the front door has its own opening (01-S1, §735): the
     // splash says what FAM is for and the wordmark flies to the promise.
     if(!AUTH.authenticated && !(authUnreachable && wasSignedIn())){
       Onboarding.boot();
@@ -34973,7 +34973,7 @@
     // The FAM intro plays every time the app opens (§201): set up over the
     // splash, which shows the same wordmark in the same place, then played
     // once the first screen is chosen and drawn underneath it.
-    // Signed in: the app's own colours from here (§734's dark opening is
+    // Signed in: the app's own colours from here (§735's dark opening is
     // the door's).
     document.documentElement.classList.remove("ob-boot");
     var intro = beginEntryHandoff();
@@ -34995,7 +34995,7 @@
       // Not "the first run", which is a different thing and runs after
       // signing up. This is the front door, and somebody who has been here
       // before and skipped still lands on it.
-      // The front door (§734): an invite link's inviter, or the promise.
+      // The front door (§735): an invite link's inviter, or the promise.
       Onboarding.door({ quiet: true });
       return;
     }

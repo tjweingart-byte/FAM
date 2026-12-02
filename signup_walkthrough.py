@@ -66,7 +66,7 @@ STEPS: tuple[Step, ...] = (
          "Let in off the waitlist: the status page's \u201cYou\u2019re in\u201d card and Open FAM."),
     Step("welcome", "app", "App",
          "App front door",
-         "The app signed out (§734, flow 01): FAM's opening, then the promise - Get Started, I Have an Invite, Log In."),
+         "The app signed out (§735, flow 01): FAM's opening, then the promise - Get Started, I Have an Invite, Log In."),
     Step("invite", "app", "App",
          "From an invite",
          "An invite link (flow 06): the inviter's face and topics, and Join on FAM."),

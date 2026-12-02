@@ -36,7 +36,7 @@ def test_the_steps_run_in_the_order_a_member_meets_them():
     # The waitlist comes first, then the app's door, then the first run.
     assert ids.index("landing") < ids.index("setup") < ids.index("granted")
     assert ids.index("granted") < ids.index("welcome") < ids.index("invite") < ids.index("login")
-    # The two doors (§734): the account is the fresh door's; a member let
+    # The two doors (§735): the account is the fresh door's; a member let
     # in sets a password, then who they are, then the door's own steps.
     assert ids.index("reset-code") < ids.index("account") < ids.index("password-first")
     assert ids.index("password-first") < ids.index("profile") < ids.index("topics") < ids.index("moments")
@@ -127,7 +127,7 @@ def test_the_app_functions_the_script_drives_still_exist():
     assert len(called) >= 10
     for name in called:
         assert re.search(r"\n  function " + name + r"\(", INDEX), name
-    # The door's steps are driven through `Onboarding` (§734): each method
+    # The door's steps are driven through `Onboarding` (§735): each method
     # the script calls is one the module hands back.
     exported = re.search(r"return \{ boot: boot,(.*?)\};\n  \}\)\(\);", INDEX, re.S).group(1)
     for name in set(re.findall(r"Onboarding\.(\w+)\(", SHIM)):

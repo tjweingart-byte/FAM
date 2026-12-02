@@ -1,4 +1,4 @@
-"""The two doors (PROBLEMS.md §734): the owner's Round 2 onboarding - flow 01
+"""The two doors (PROBLEMS.md §735): the owner's Round 2 onboarding - flow 01
 for a fresh download, flow 06 for an invite - and what the server under them
 had to learn: the moments that set the daily reminder, an invite link that
 opens on the inviter, and a "popular" list that is only what people follow.

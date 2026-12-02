@@ -2640,7 +2640,7 @@ struct PushPrefs: Decodable, Equatable {
     let finals: Bool
     let dailyTime: String
     let dailySource: String
-    /// The first run's moments (§734): when they have a free ear. The daily
+    /// The first run's moments (§735): when they have a free ear. The daily
     /// reminder goes at the first; empty for anybody who never picked.
     let moments: [PushMoment]
 
@@ -2660,7 +2660,7 @@ struct PushPrefs: Decodable, Equatable {
     }
 }
 
-/// One picked moment (§734): `coffee`, `drive`, `walk`, `dinner` or
+/// One picked moment (§735): `coffee`, `drive`, `walk`, `dinner` or
 /// `winding`, at "HH:MM".
 struct PushMoment: Codable, Equatable {
     let id: String

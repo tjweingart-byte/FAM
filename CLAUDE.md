@@ -81,7 +81,7 @@ ends in an ID; `grep -n 'rule:ID' docs/claude/*.md` jumps to the full text.
   episodes; myFAM's header button (a bookshelf, §203) opens the A-Z of others'
   cached episodes; Messages is a tab where Explore was; the player's (+) adds
   the episode's topic to a mix. [interface-181]
-- **Two doors** (§734); tour once [two-doors] [tour]
+- **Two doors** (§735); tour once [two-doors] [tour]
 
 - **The player is Spotify's layout**: back « (§690), picture (4:3, §192;
   centred between GO DEEPER and the title; `pick_for_player` borrows (tiles

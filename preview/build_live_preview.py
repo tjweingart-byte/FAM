@@ -1473,7 +1473,7 @@ __WRITING_SIM__
       });
     }
     if (path === "/api/auth/password") return json({ ok: true });
-    // The two doors (§734): the invite door's sample inviter.
+    // The two doors (§735): the invite door's sample inviter.
     if (path === "/api/invite") return json({ code: "PREVIEW1", link: location.href.split("?")[0] + "?invite=PREVIEW1" });
     if (path.indexOf("/api/invite/") === 0) {
       return json({ name: "Sarah Lin", handle: "sarah", avatar: "", code: path.slice(12),

@@ -212,7 +212,7 @@
         // failure - a member's rails are theirs, and none are made here.
         case "/api/myfam": return reply({ sections: [], taste_source: "startup", teams: [] });
         case "/api/follow/tree": return reply(DATA.tree || { worlds: [] });
-        // The two doors (§734): texting is answered here, nothing is popular
+        // The two doors (§735): texting is answered here, nothing is popular
         // (nothing is counted), and alerts can be asked.
         case "/api/follow/popular": return reply({ topics: [] });
         case "/api/push": return reply({ available: true, public_key: "", reason: "", subscribed: false,
@@ -508,7 +508,7 @@
         return out;
       };
     }
-    // The door's steps change inside one screen (§734): followed as the
+    // The door's steps change inside one screen (§735): followed as the
     // stage changes page.
     var stage = document.getElementById("obStage");
     if (stage && window.MutationObserver) {
