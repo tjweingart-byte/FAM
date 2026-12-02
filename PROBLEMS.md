@@ -44830,10 +44830,9 @@ account hit the gate (`/m/` was in `WAITLIST_CLOSED_PAGE_PREFIXES`).
    added it would publish a private playlist.
 4. *The badge.* `/api/mixes/<id>/add` leaves the owner one system line,
    "added your playlist “Gym”", in their one-to-one conversation
-   (`_tell_owner_added`, `messages.sent_once`): only between friends,
-   because a one-to-one conversation is only between friends (a stranger's
-   add would open a conversation the owner could not answer); never from
-   private mode; once per person and playlist. It counts on the badge;
+   (`_tell_owner_added`, `messages.sent_once`), friend or not (see the
+   follow-up below); never from somebody blocked either way, suspended or
+   in private mode; once per person and playlist. It counts on the badge;
    `/api/notifications` drops a one-to-one system line, so no banner, and
    nothing calls the push. The web draws it centred, as a group's line;
    the thread now carries `from` on such a line so iOS's existing
@@ -44855,6 +44854,15 @@ container, so the guest's one episode was exercised only as far as the gate
 and the page's script; the preview pictures were drawn by the tests but
 not looked at by the owner; iOS was not built (no Swift changed: an
 installed app opens `/m/` links itself, and its inbox preview of the new
-line reads "added your playlist “Gym”" without the name). Friends-only
-means a stranger's add says nothing - the one thing left to decide.
+line reads "added your playlist “Gym”" without the name).
+
+**Follow-up, the same day.** The first build left the notice to friends,
+because a one-to-one conversation is only between friends, and asked
+whether a stranger's add should say anything. The owner: "It can be shared
+to non friends". So the friends check is gone from `_tell_owner_added`; the
+line is FAM's notice, not a message, and the friends-only rule on
+*sending* is untouched - the owner opening that conversation and replying
+gets "You can message people who follow you back.", as any message to a
+non-friend does. A suspended adder was added to the exclusions, since a
+stranger's line is no longer vouched for by a friendship.
 

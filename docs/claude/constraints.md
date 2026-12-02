@@ -1906,12 +1906,14 @@
   playlist on that day), so the page can neither write a script nor wake the
   voice. The payload names the owner by name and handle and carries no id.
   Sharing stays public-only ("make it public first" asks, as before).
-  **Adding a friend's playlist tells them in Messages**: one system line in
+  **Adding somebody's playlist tells them in Messages**: one system line in
   your conversation, "added your playlist “Gym”", which counts on the
   Messages badge and is never a banner or a push (`/api/notifications`
-  leaves a one-to-one system line out). Only between friends - a one-to-one
-  conversation is only between friends - never from private mode, once per
-  person and playlist. In the app, a playlist a link opened says "<owner>
+  leaves a one-to-one system line out). **Friend or not** (the owner: "It
+  can be shared to non friends"): the line is FAM's notice, not a message,
+  so the friends-only rule on sending stands - replying to a stranger is
+  still refused. Never from somebody blocked either way, suspended or in
+  private mode; once per person and playlist. In the app, a playlist a link opened says "<owner>
   shared this playlist", and a playlist's share sheet shows the playlist and
   **Share | Invite to edit**, because the two buttons under a playlist do
   different things. "Friends who have this" was drawn and left out: a copy

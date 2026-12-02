@@ -321,17 +321,31 @@ def test_a_friend_adding_your_playlist_is_a_badge_in_messages_once():
     assert line["from"]["name"] == "Maya Lin"
 
 
-def test_no_notice_from_a_stranger_or_from_private_mode():
+def test_a_stranger_adding_it_says_so_too_but_cannot_be_replied_to():
+    """The owner: "It can be shared to non friends". The line is FAM's
+    notice; messaging a stranger is still refused."""
     bee = person("bee@fam.test", "Bee", "bee")
     gym = make_mix(bee, "Gym", ["f:ai"])
-    stranger = person("s@fam.test", "Sam", "sam")
-    stranger.post(f"/api/mixes/{gym['id']}/add")
-    assert bee.get("/api/messages").json()["unread"] == 0
+    stranger = person("s@fam.test", "Sam Park", "sam")
+    assert stranger.post(f"/api/mixes/{gym['id']}/add").status_code == 200
+    inbox = bee.get("/api/messages").json()
+    assert inbox["unread"] == 1
+    assert inbox["threads"][0]["last"]["text"] == "added your playlist “Gym”"
+    reply = bee.post("/api/messages", json={"to": uid(stranger), "text": "thanks!"})
+    assert reply.status_code == 403
 
+
+def test_no_notice_from_private_mode_or_somebody_blocked():
+    bee = person("bee@fam.test", "Bee", "bee")
+    gym = make_mix(bee, "Gym", ["f:ai"])
     quiet = person("q@fam.test", "Quinn", "quinn")
-    friends(bee, quiet)
     quiet.post("/api/preferences", json={"private_mode": True})
     quiet.post(f"/api/mixes/{gym['id']}/add")
+    assert bee.get("/api/messages").json()["unread"] == 0
+
+    blocked = person("b@fam.test", "Blake", "blake")
+    appmod.MODERATION.block(uid(bee), uid(blocked))
+    blocked.post(f"/api/mixes/{gym['id']}/add")
     assert bee.get("/api/messages").json()["unread"] == 0
 
 

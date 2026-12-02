@@ -10277,14 +10277,18 @@ def _tell_owner_added(user: str, source) -> None:
     """"Maya added your playlist" (§737, the owner 12.2: "Use a badge in
     messages only"): one system line in their conversation, so it counts on
     the Messages badge - never a push and never a banner
-    (`/api/notifications` leaves a one-to-one system line out). Only between
-    friends, because a one-to-one conversation is only between friends; not
-    from somebody in private mode, who shows nobody what they do; once per
-    person and playlist. Never raises: a notice is never worth the add."""
+    (`/api/notifications` leaves a one-to-one system line out). **Friend or
+    not** (the owner, asked whether a stranger's add should say so: "It can
+    be shared to non friends"): the line is FAM's notice, not a message, so
+    the friends-only rule on *sending* is untouched - a reply to a stranger
+    is still refused with "You can message people who follow you back."
+    Not from somebody blocked either way or suspended, nor from private
+    mode, who shows nobody what they do; once per person and playlist.
+    Never raises: a notice is never worth the add."""
     try:
         owner = source.user_id
-        if (not owner or owner == user or not _mutual(user, owner)
-                or MODERATION.is_apart(user, owner) or PREFS.get(user).private_mode):
+        if (not owner or owner == user or MODERATION.is_apart(user, owner)
+                or MODERATION.is_suspended(user) or PREFS.get(user).private_mode):
             return
         text = f"added your playlist “{source.name}”"
         if MESSAGES.sent_once(user, owner, text):

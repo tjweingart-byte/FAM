@@ -583,9 +583,10 @@ The head is rendered on the server, as an episode's is: `og:type`
 episodes' own pictures in a grid, else the title on FAM's ground, labelled
 DAILY PLAYLIST where an episode's length would be.
 
-Adding a friend's playlist leaves one system line in your conversation with
-them - "added your playlist “Gym”" - which counts on the Messages badge and
-raises no banner and no push.
+Adding somebody's playlist - friend or not - leaves one system line in your
+conversation with them, "added your playlist “Gym”", which counts on the
+Messages badge and raises no banner and no push. Replying to a stranger is
+still refused, as any message to somebody who does not follow you back is.
 
 ## What is not built
 
