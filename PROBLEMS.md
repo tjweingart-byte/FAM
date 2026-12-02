@@ -44775,3 +44775,31 @@ be tapped - the row toggles by a tap and the time is its own control.
 
 **Not verified here:** nothing has run on a phone; the Swift was compiled
 only by the iOS build on CI.
+
+## 737. Main's CI after the doors: the door's password had no eye, and the lock screen's loop met the motion ceiling (2026-12-02)
+
+CI's full suite ran to the end for the first time on #377's commit (every
+earlier run on #376 and #377 had been cancelled by a newer push) and found
+two failures, both from §735's web door, neither from the iPhone build.
+
+**The door's password had no eye.** §283: every password field a listener
+types into has the eye beside it. The door's account step (`obPassword`) is
+written by JavaScript, and it was drawn without one;
+`test_password_eye.py` reads every `type="password"` input on the page,
+including ones inside script strings, and caught it. The eye is now the next
+element in the same `.pw-row`, the same markup as the others, toggled by
+`togglePasswordShown(this.dataset.pw, this)` (the string is single-quoted,
+so the id travels in `data-pw` as on `waitlist.html`). Walked in Chromium:
+password, then text with "Hide password", then password again; no page
+errors.
+
+**`--dur-notif-cycle:2600ms` against the 450 ms ceiling.** The ceiling is
+for movements; the alerts step's lock screen changes notification every
+2.6 s, and that is a hold between movements (each change is under the
+ceiling), as the loader's beat and the typing dots are.
+`test_motion_round_three_641.py`'s list of loops and holds names it, with
+the reason beside it.
+
+Lesson: "CI runs the full suite on this PR" in a PR body is not "the suite
+passed" - the run that would have said so was cancelled each time. Wait for
+the `test` job to finish, not just the iOS build.
