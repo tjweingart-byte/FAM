@@ -35,10 +35,14 @@ def test_the_steps_run_in_the_order_a_member_meets_them():
     assert len(ids) == len(set(ids))
     # The waitlist comes first, then the app's door, then the first run.
     assert ids.index("landing") < ids.index("setup") < ids.index("granted")
-    assert ids.index("granted") < ids.index("welcome") < ids.index("login")
-    assert ids.index("password-first") < ids.index("identity") < ids.index("topics")
-    assert ids.index("topics") < ids.index("topics-specific") < ids.index("handoff")
+    assert ids.index("granted") < ids.index("welcome") < ids.index("invite") < ids.index("login")
+    # The two doors (§734): the number is the fresh door's last step; a
+    # member let in sets a password, then the door's own steps.
+    assert ids.index("reset-code") < ids.index("number") < ids.index("password-first")
+    assert ids.index("password-first") < ids.index("topics") < ids.index("moments")
+    assert ids.index("moments") < ids.index("alerts") < ids.index("handoff")
     assert ids.index("handoff") < ids.index("activation") < ids.index("tour")
+    assert "identity" not in ids and "topics-specific" not in ids
     assert {s.page for s in sw.STEPS} == {"waitlist", "app"}
     for s in sw.STEPS:
         assert s.title and s.caption
@@ -118,12 +122,16 @@ def test_every_write_is_answered_in_the_browser():
 def test_the_app_functions_the_script_drives_still_exist():
     called = set(re.findall(
         r"\b(openAuth|submitAuthForm|openReset|sendResetCode|openPasswordFirst|"
-        r"openIdentity|loadPrefChoices|openInterestsStep|introPrimary|openMyFamTab|"
-        r"loadActivation|openActivation|showScreen|forgetLocalPrefs|saveLocalPrefs|"
-        r"loadWelcomeSamples)\(", SHIM))
-    assert len(called) >= 14
+        r"loadPrefChoices|openMyFamTab|"
+        r"loadActivation|openActivation|forgetLocalPrefs|saveLocalPrefs)\(", SHIM))
+    assert len(called) >= 10
     for name in called:
         assert re.search(r"\n  function " + name + r"\(", INDEX), name
+    # The door's steps are driven through `Onboarding` (§734): each method
+    # the script calls is one the module hands back.
+    exported = re.search(r"return \{ boot: boot,(.*?)\};\n  \}\)\(\);", INDEX, re.S).group(1)
+    for name in set(re.findall(r"Onboarding\.(\w+)\(", SHIM)):
+        assert re.search(r"\b" + name + r":", exported), name
     for name in ("AUTH", "followPage", "introSelection", "chosenTopics",
                  "followOpen", "profileNow"):
         assert re.search(r"\n  var " + name + r"\b", INDEX), name

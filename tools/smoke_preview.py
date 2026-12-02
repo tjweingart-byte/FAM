@@ -91,138 +91,74 @@ def main() -> int:
                     pass
 
         def first_run_asks_before_it_shows_the_app():
-            """The entry flow runs once, and every path through it lands in
-            the app. A first-run screen with no way out is the worst bug this
-            file could miss, because it is the only screen everybody sees."""
-            assert page.eval_on_selector(".screen.active", "e => e.id") == "screen-welcome", \
-                "a first open did not start on the welcome screen"
+            """The two doors (§734): a first open lands on the promise, and
+            Get Started walks topics, free ears, alerts (where this browser
+            can be told) and the number into the app. Every step has a way on
+            - Skip, Maybe Later, or the number - and only the number has no
+            Skip, so nobody reaches dailyFAM without an account."""
+            page.wait_for_selector("#screen-ob.active #obPrimary", timeout=10000)
+            page.wait_for_timeout(1400)    # the opening, 01-S1
+            assert page.eval_on_selector(".screen.active", "e => e.id") == "screen-ob", \
+                "a first open did not start on the door"
+            assert (page.text_content("#obLabel") or "").strip() == "Get Started"
+            assert "Invite" in (page.text_content("#obSecondary") or "")
             # "Continue as guest" is withdrawn until FAM is public (rule
-            # account-gates-kept); Sign Up and Log In are the way past.
-            assert not page.query_selector("#screen-welcome .entry-skip"), \
-                "the welcome screen offers a guest path before FAM is public"
-            # Signed up rather than skipped, because the gated surfaces below
-            # (mixes, the recap) are the ones with something to check, and
-            # skipping is asserted above as reachable.
-            page.evaluate("openAuth('signup')")
-            page.wait_for_timeout(400)
-            page.evaluate("showAuthForm()")
-            page.fill("#authEmail", "smoke@example.com")
-            page.fill("#authPassword", "a-long-enough-password")
-            # The number is asked for and kept on the same account as the
-            # address. Typed as digits, because what the field shows is the
-            # national formatting and what is sent is E.164.
-            page.fill("#authPhone", "4155550142")
-            assert page.input_value("#authPhone") == "(415) 555-0142", \
-                "the phone field did not format what was typed into it"
-            assert page.eval_on_selector("#authPhoneCC", "e => e.value") == "+1", \
-                "the country code did not default to +1"
-            # Clickwrap (§228): an unticked box stops the form before a
-            # round trip, and says why under the fields.
-            assert page.is_visible("#authTerms") and not page.is_checked("#authTerms"), \
-                "the sign-up form has no unticked Terms box"
-            page.evaluate("submitAuthForm()")
+            # account-gates-kept); the door has no guest path.
+            assert "guest" not in (page.text_content("#screen-ob") or "").lower(), \
+                "the door offers a guest path before FAM is public"
+            page.click("#obPrimary")
+            page.wait_for_selector("#obStage .ob-page.current[data-step='topics'] .ob-row",
+                                   timeout=10000)
+            assert page.get_attribute("#obPrimary", "aria-disabled") == "true", \
+                "Continue was open before anything was picked"
+            rows = page.query_selector_all("#obList .ob-row")
+            rows[0].click()
             page.wait_for_timeout(200)
-            assert "Terms" in (page.text_content("#authError") or ""), \
-                "signing up without ticking the Terms box was not refused"
-            assert page.is_visible("#screen-auth"), "sign-up went ahead without the Terms box"
-            page.check("#authTerms")
-            page.evaluate("submitAuthForm()")
-
-            # Who they are, before what they want to hear. A name, a handle
-            # and a picture are about *them* and take a moment; the interests
-            # are the last thing before the app, so asking for them first
-            # would put a form between somebody and the episode they came for.
-            page.wait_for_selector("#screen-identity.active", timeout=10000)
-            assert page.query_selector("#identityPic"), \
-                "no way to add a picture in the setup"
-            assert page.query_selector("#identitySkip:not([hidden])"), \
-                "there was no way past the identity step"
-            # And the editor-only half is not in the first run: there is no
-            # password to change yet and nothing chosen to share.
-            assert page.eval_on_selector("#identityEditOnly", "e => e.hidden"), \
-                "the editor's own rows are in the first run"
-            # Wait out the screen's own autofocus before typing. `openIdentity`
-            # focuses the name field on an 80ms timer, and Playwright's fill
-            # types into whatever holds focus - so a fill that straddles the
-            # timer puts the handle into the name box and this check fails with
-            # an empty field. It failed exactly once, during a run with three
-            # browsers going, which is what a race under load looks like.
-            # Waiting for the focus to have landed removes it without weakening
-            # anything below.
-            page.wait_for_function(
-                "document.activeElement"
-                " && document.activeElement.id === 'identityName'",
-                timeout=5000)
-            # The number given at sign-up is carried into the required
-            # phone field (10.8 packet), so Skip and Next are not held up.
-            assert page.input_value("#identityPhone") == "(415) 555-0142", \
-                "the sign-up's phone number was not carried into the profile"
-            page.fill("#identityName", "Smoke Tester")
-            assert page.get_attribute("#identitySkip", "aria-disabled") == "false", \
-                "Skip for now stayed greyed with a name and a number in"
-            page.fill("#identityHandle", "@Smoke.Tester")
-            # Stored lower-case and stripped, so it is shown that way while
-            # it is being typed rather than corrected on save.
-            assert page.input_value("#identityHandle") == "smoketester", \
-                "the handle field did not clean what was typed into it"
-            page.evaluate("saveIdentity()")
-
-            # Straight on to the interests: Find your friends was a step
-            # between the two (§665) until §704 took it out of sign-up.
-            assert not page.query_selector("#screen-findfriends"), \
-                "sign-up still carries the Find your friends step"
-
-            page.wait_for_selector("#screen-intro.active .fw-world",
-                                   timeout=10000, state="attached")
-            # "What topics do you want to follow" (§696): eight general
-            # topics, then each chosen one opened into its subjects. The
-            # wheel (§142) and the A to Z list of 73 are both gone.
-            assert not page.query_selector("#orbitRing, .intro-chip"), \
-                "the interests wheel is back on the first run"
-            heading = (page.text_content("#introHeading") or "").lower()
-            assert "follow" in heading and "interest" not in heading, heading
-            worlds = page.eval_on_selector_all(".fw-world", "e => e.length")
-            assert worlds == 8, f"the first run offered {worlds} general topics"
-            assert not page.query_selector("#introPageInterests .entry-lede"), \
-                "the lede is back under the heading"
-            page.evaluate("toggleFollowWorld('sports'); toggleFollowWorld('tech')")
-            assert page.eval_on_selector("#introNextBtn", "e => e.textContent.trim()") \
-                == "Next", "choosing a general topic did not offer the second page"
-            page.evaluate("introPrimary()")
-            page.wait_for_selector(".fw-sec[data-world='sports'] .fw-chip", timeout=5000)
-            assert page.eval_on_selector_all(".fw-sec", "e => e.length") == 2, \
-                "the second page is not one section per chosen topic"
-            # A subject's first tap follows it and opens what is under it.
-            page.evaluate("document.querySelector(\".fw-sec[data-world='sports'] .fw-chip\").click()")
-            page.wait_for_selector(".fw-drop[data-world='sports'] .fw-leaf", timeout=5000)
-            assert page.query_selector(".fw-drop[data-world='sports'] .fw-filter"), \
-                "there is no box to type a team into"
-            # Any number of them, with nothing counting them against a cap.
-            for _ in range(6):
-                page.evaluate("document.querySelector('.fw-drop .fw-leaf:not(.on)').click()")
-            chosen = page.evaluate("chosenTopics.length")
-            assert chosen == 7, f"{chosen} topics followed after a subject and six under it"
-            assert not page.query_selector("#introCount"), \
-                "the interest counter is back, and there is no number to show"
-            body = page.text_content("#introPageInterests") or ""
-            for word in ("limit", "up to six", "at most"):
-                assert word not in body.lower(), f"the page still mentions a cap: {word!r}"
-            # And the Made for you row is asked as they choose (§696): what
-            # is held about them, no composed tile (§720) - the fixture
-            # holds no stories, so it says so.
-            page.wait_for_selector("#followPreview .fw-preview-note", timeout=5000)
-            assert not page.query_selector("#followPreview .fw-tile"), \
-                "the preview row still draws a composed tile"
-            assert not page.eval_on_selector("#followPreview", "e => e.hidden")
-            # Interests is the last step now - the language page is gone
-            # (§100), so this button finishes the run rather than chaining on
-            # to a question that was never wired to anything.
-            assert page.eval_on_selector("#introNextBtn", "e => e.textContent.trim()") \
-                == "Start listening", "the first run still has a second step"
-            page.evaluate("finishIntro()")
-            page.wait_for_timeout(900)
-            assert page.eval_on_selector(".screen.active", "e => e.id") == "screen-myfam", \
-                "finishing the intro did not land in the app"
+            rows[1].click()
+            page.wait_for_timeout(600)
+            assert page.evaluate("Onboarding.state().picks") == 2
+            assert page.eval_on_selector_all("#obTray .ob-slot.filled", "e => e.length") == 2, \
+                "the picks did not fill the tray"
+            assert "2 picked" in (page.text_content("#obLabel") or ""), page.text_content("#obLabel")
+            rows[1].click()
+            page.wait_for_timeout(500)
+            assert page.evaluate("Onboarding.state().picks") == 1, "unpicking kept the topic"
+            # The whole tree is behind the search, a team included.
+            page.fill("#obFind", "celtics")
+            page.wait_for_timeout(500)
+            assert page.query_selector("#obList .ob-row[data-label='Boston Celtics']"), \
+                "the search did not find a team"
+            page.fill("#obFind", "")
+            page.wait_for_timeout(400)
+            page.click("#obPrimary")
+            page.wait_for_selector("[data-step='moments'] .ob-moment", timeout=5000)
+            page.click(".ob-moment[data-id='coffee']")
+            page.wait_for_timeout(300)
+            assert page.is_visible(".ob-time[data-id='coffee']"), "a picked moment shows no time"
+            page.click("#obPrimary")
+            page.wait_for_timeout(500)
+            if page.evaluate("Onboarding.state().steps.indexOf('alerts')") != -1:
+                page.wait_for_selector("[data-step='alerts'] .ob-lock", timeout=5000)
+                page.click("#obSecondary")
+            page.wait_for_selector("[data-step='account'] #obPhone", timeout=5000)
+            page.wait_for_timeout(400)
+            assert page.is_hidden("#obSkip"), "the number step can be skipped"
+            page.fill("#obPhone", "4155550142")
+            assert page.input_value("#obPhone") == "(415) 555-0142", \
+                "the phone field did not format what was typed into it"
+            # Clickwrap (§228): an unticked box stops the step and says why.
+            page.click("#obPrimary")
+            page.wait_for_timeout(300)
+            assert "terms" in (page.text_content("#obErr") or "").lower(), \
+                "the number went ahead without the Terms box"
+            page.check("#obTerms")
+            page.click("#obPrimary")
+            page.wait_for_selector("#obCode", timeout=5000)
+            page.type("#obCode", "123456")
+            page.wait_for_function("document.querySelector('.screen.active').id === 'screen-myfam'",
+                                   timeout=10000)
+            assert page.evaluate("AUTH.authenticated"), "the code did not sign in"
+            assert page.evaluate("localPrefs().intro") == "done"
 
         def the_tour_walks_the_app_and_can_be_skipped():
             """The first run ends in a tour of the real screens (§594): it
@@ -1353,10 +1289,9 @@ def main() -> int:
             topics up front, hundreds of subjects and every team behind
             them. It was an A to Z list of seventy-three (§142), and a wheel
             of six facets before that."""
-            page.evaluate(
-                "try{ localStorage.removeItem('fam.prefs'); }catch(e){}; startEntry()")
-            page.wait_for_timeout(600)
-            page.evaluate("skipAccount()")
+            # The editor Settings opens (§734 moved the first run's picking
+            # to the door's own list, which draws from the same tree).
+            page.evaluate("openInterestsFromSettings()")
             page.wait_for_selector("#screen-intro.active .fw-world",
                                    timeout=10000, state="attached")
             assert not page.query_selector(".orbit-more, #orbitRing"), \
@@ -1380,8 +1315,7 @@ def main() -> int:
             page.wait_for_timeout(200)
             assert not page.query_selector("#followFound .cat-row"), \
                 "an empty search still lists results"
-            # A second first run, for this check only: its tour was taken.
-            page.evaluate("finishIntro(); saveLocalPrefs({ tour: 'done' })")
+            page.evaluate("cancelIntroFromSettings()")
             page.wait_for_timeout(700)
 
         def the_catalogue_saves_what_was_chosen():
@@ -1479,11 +1413,11 @@ def main() -> int:
             assert not lit, f"a screen is active before the app knows who is here: {lit}"
             # And the decision itself: signed out lands on the front door.
             page.evaluate("AUTH = { authenticated: false }; bootToFirstScreen();")
-            page.wait_for_timeout(500)
+            page.wait_for_timeout(1500)
             assert page.eval_on_selector(".screen.active", "e => e.id") \
-                == "screen-welcome", "a signed-out listener did not land on sign-up"
+                == "screen-ob", "a signed-out listener did not land on the door"
             # No guest door until FAM is public (rule account-gates-kept).
-            assert not page.query_selector("#screen-welcome .entry-skip"), \
+            assert "guest" not in (page.text_content("#screen-ob") or "").lower(), \
                 "the front door offers a guest path before FAM is public"
             page.evaluate("AUTH = { authenticated: true }; bootToFirstScreen();")
             page.wait_for_timeout(600)

@@ -2640,9 +2640,12 @@ struct PushPrefs: Decodable, Equatable {
     let finals: Bool
     let dailyTime: String
     let dailySource: String
+    /// The first run's moments (§734): when they have a free ear. The daily
+    /// reminder goes at the first; empty for anybody who never picked.
+    let moments: [PushMoment]
 
     private enum CodingKeys: String, CodingKey {
-        case daily, dailyAt, breaking, finals, dailyTime, dailySource
+        case daily, dailyAt, breaking, finals, dailyTime, dailySource, moments
     }
 
     init(from decoder: Decoder) throws {
@@ -2653,7 +2656,15 @@ struct PushPrefs: Decodable, Equatable {
         finals = (try? c.decode(Bool.self, forKey: .finals)) ?? true
         dailyTime = (try? c.decode(String.self, forKey: .dailyTime)) ?? ""
         dailySource = (try? c.decode(String.self, forKey: .dailySource)) ?? ""
+        moments = (try? c.decode([PushMoment].self, forKey: .moments)) ?? []
     }
+}
+
+/// One picked moment (§734): `coffee`, `drive`, `walk`, `dinner` or
+/// `winding`, at "HH:MM".
+struct PushMoment: Codable, Equatable {
+    let id: String
+    let at: String
 }
 
 /// `POST /api/push/prefs`.

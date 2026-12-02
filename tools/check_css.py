@@ -26,6 +26,8 @@ HOOKS = {
     "mix-hero-vis", # the word public/private under a mix's name, set in place (§642)
     "pub", "priv",  # which state's words a .mix-vis-w holds, found by paintMixVisibility (§642)
     "st",           # a glide card's Played/Skipped stamp, faded on by Motion.glide (§642)
+    # The two doors (§734): hooks the onboarding's entrance finds to move.
+    "ob-after", "ob-body", "ob-form", "ob-list",
 }
 
 

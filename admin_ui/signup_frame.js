@@ -181,7 +181,8 @@
   }
 
   // ---- The app's server -----------------------------------------------------
-  var BEFORE_SIGN_IN = { welcome: 1, login: 1, "login-error": 1, "reset-email": 1, "reset-code": 1 };
+  var BEFORE_SIGN_IN = { welcome: 1, invite: 1, login: 1, "login-error": 1, "reset-email": 1,
+                         "reset-code": 1, number: 1 };
   function guest() { return { user_id: "", email: "", authenticated: false }; }
   function member(passwordNeeded) {
     return { user_id: "walkthrough-sample", email: S.email, authenticated: true,
@@ -211,6 +212,12 @@
         // failure - a member's rails are theirs, and none are made here.
         case "/api/myfam": return reply({ sections: [], taste_source: "startup", teams: [] });
         case "/api/follow/tree": return reply(DATA.tree || { worlds: [] });
+        // The two doors (§734): texting is answered here, nothing is popular
+        // (nothing is counted), and alerts can be asked.
+        case "/api/auth/phone": return reply({ available: true, reason: "" });
+        case "/api/follow/popular": return reply({ topics: [] });
+        case "/api/push": return reply({ available: true, public_key: "", reason: "", subscribed: false,
+                                          prefs: { daily: true, daily_at: "", moments: [] } });
         case "/api/consent": return reply({ terms: { accepted: true, version: 1, accepted_version: 1 } });
         case "/api/activation":
           return reply(Object.assign(clone(DATA.activation || {}), { needed: !app.activationDone }));
@@ -219,9 +226,21 @@
             { city: "Springfield", region: "Illinois", country: "United States", label: "Springfield, Illinois, United States" },
             { city: "Springfield", region: "Missouri", country: "United States", label: "Springfield, Missouri, United States" }] });
       }
+      // The invite door: the sample listener, with the tree's first subjects
+      // standing in for what they follow.
+      if (path.indexOf("/api/invite/") === 0) {
+        var subs = ((DATA.tree && DATA.tree.worlds) || []).slice(0, 3).map(function (w) {
+          return ((w.subtopics || [])[0] || {}).label; }).filter(Boolean);
+        return reply({ name: S.name, handle: S.handle, avatar: "", code: "SAMPLE1", topics: subs });
+      }
       return reply({});
     }
     switch (path) {
+      case "/api/auth/phone/start":
+        return reply({ ok: true, message: "Walkthrough: nothing was sent. Any six digits are the code." });
+      case "/api/auth/phone/finish":
+        app.auth = member(false);
+        return reply(Object.assign({ ok: true, is_new: true }, app.auth));
       case "/api/auth/login":
         if (/wrong/i.test(String(body.password || ""))) {
           return reply({ error: "That email and password do not match." }, 401);
@@ -369,8 +388,12 @@
   var GO = {
     "welcome": function () {
       signedOut(); resetFirstRun();
-      showScreen("welcome");
-      try { loadWelcomeSamples(); } catch (e) {}
+      Onboarding.door({ quiet: true });
+    },
+    "invite": function () {
+      signedOut(); resetFirstRun();
+      try { sessionStorage.setItem("fam.invite", "SAMPLE1"); } catch (e) {}
+      Onboarding.door({ quiet: true });
     },
     "login": function () { openLogin(); },
     "login-error": function () {
@@ -386,36 +409,34 @@
       openLogin();
       setTimeout(function () { openReset(); val("resetEmail", S.email); sendResetCode(); }, 60);
     },
+    "number": function () {
+      signedOut(); resetFirstRun();
+      Onboarding.showStep("fresh", "account");
+    },
     "password-first": function () {
       resetFirstRun(); signedIn(true);
       openPasswordFirst();
     },
-    "identity": function () {
-      resetFirstRun(); signedIn(false);
-      loadPrefChoices().then(function () { openIdentity("first-run", "intro"); });
-    },
     "topics": function () {
       resetFirstRun(); signedIn(false);
-      app.profile = { name: S.name, handle: S.handle, avatar: "", topics: [] };
-      loadPrefChoices().then(function () { openInterestsStep(); });
+      loadPrefChoices().then(function () { Onboarding.showStep("member", "topics"); });
     },
-    "topics-specific": function () {
+    "moments": function () {
       resetFirstRun(); signedIn(false);
-      loadPrefChoices().then(function () {
-        pickSampleTopics();
-        window.followPage = 2;
-        openInterestsStep();
-      });
+      loadPrefChoices().then(function () { Onboarding.showStep("member", "moments"); });
+    },
+    "alerts": function () {
+      resetFirstRun(); signedIn(false);
+      loadPrefChoices().then(function () { Onboarding.showStep("member", "alerts"); });
     },
     "handoff": function () {
       resetFirstRun(); signedIn(false);
       loadPrefChoices().then(function () {
-        pickSampleTopics();
-        window.followPage = 2;
-        openInterestsStep();
-        // A beat on the follow screen, then Start listening as a member
-        // would press it: the real `finishIntro`, hand-off and all.
-        setTimeout(function () { introPrimary(); }, 700);
+        // A beat on the last step, then Maybe Later as a member would press
+        // it: the real arrival into dailyFAM.
+        Onboarding.showStep("member", "alerts").then(function () {
+          setTimeout(function () { Onboarding.secondary(); }, 900);
+        });
       });
     },
     "activation": function () {
@@ -437,15 +458,18 @@
   // What the admin page highlights as the member moves through the flow on
   // their own - the real screens, not the step list, decide.
   function stepFor(screen) {
-    if (screen === "welcome") return "welcome";
+    if (screen === "ob" && window.Onboarding) {
+      var st = Onboarding.state();
+      if (st.at < 0) return st.flow === "invite" ? "invite" : "welcome";
+      var name = st.steps[st.at];
+      return name === "account" ? "number" : name;
+    }
     if (screen === "auth") {
       var reset = $("authReset");
       if (reset && !reset.hidden) return ($("resetStep2") && !$("resetStep2").hidden) ? "reset-code" : "reset-email";
       return ($("authError") && !$("authError").hidden) ? "login-error" : "login";
     }
     if (screen === "password-first") return "password-first";
-    if (screen === "identity") return "identity";
-    if (screen === "intro") return window.followPage === 2 ? "topics-specific" : "topics";
     return "";
   }
 
@@ -485,6 +509,16 @@
         }, 0);
         return out;
       };
+    }
+    // The door's steps change inside one screen (§734): followed as the
+    // stage changes page.
+    var stage = document.getElementById("obStage");
+    if (stage && window.MutationObserver) {
+      new MutationObserver(function () {
+        if (Date.now() < drivenUntil) return;
+        var at = stepFor("ob");
+        if (at && at !== current) { current = at; tell({ type: "at", step: at, page: PAGE, followed: true }); }
+      }).observe(stage, { childList: true });
     }
     // The opening intro plays first; the step is put up under it.
     var tries = 0;

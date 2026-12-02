@@ -355,12 +355,32 @@ RESET_RESEND_SECONDS = 60
 RESET_MAX_CODES = 5
 RESET_WINDOW_SECONDS = 3600
 
+#: A texted sign-in code (§734): the same six digits and the same bounds as
+#: a reset code, keyed on the number rather than an account, because the
+#: number may not have an account yet - the code is what makes it one.
+PHONE_CODE_SECONDS = 10 * 60
+PHONE_MAX_ATTEMPTS = 5
+PHONE_RESEND_SECONDS = 30
+PHONE_MAX_CODES = 5
+PHONE_WINDOW_SECONDS = 3600
+
+
+class PhoneElsewhere(AuthError):
+    """A texted code proved the number, but the account that holds it never
+    did: its phone was typed at a sign-up and never checked, so whoever holds
+    the number is not proven to be that account's owner (§734)."""
+
 
 def _reset_hash(user_id: str, code: str) -> str:
     """Keyed on the account, so equal codes on two accounts hash differently.
     Six digits are cheap to brute-force from a stolen copy of this table; what
     protects a code is that it lives fifteen minutes and is then spent."""
     return hashlib.sha256(f"fam-reset:{user_id}:{code}".encode()).hexdigest()
+
+
+def _phone_code_hash(phone: str, code: str) -> str:
+    """As `_reset_hash`, keyed on the number (§734)."""
+    return hashlib.sha256(f"fam-phone:{phone}:{code}".encode()).hexdigest()
 
 
 def _token_hash(token: str) -> str:
@@ -476,6 +496,10 @@ class AccountStore:
                 # admin made, 0 for everyone else. Read with the session, so
                 # the badge and the unlimited plan cost no second query.
                 "ALTER TABLE accounts ADD COLUMN ambassador_at REAL NOT NULL DEFAULT 0",
+                # §734: when a texted code last proved this account's number.
+                # 0 is a number typed at a sign-up and never checked, which a
+                # code may not sign in to.
+                "ALTER TABLE accounts ADD COLUMN phone_verified_at REAL NOT NULL DEFAULT 0",
             ):
                 try:
                     conn.execute(ddl)
@@ -562,6 +586,19 @@ class AccountStore:
             conn.execute(
                 """CREATE TABLE IF NOT EXISTS password_resets (
                        user_id      TEXT PRIMARY KEY,
+                       code_hash    TEXT NOT NULL,
+                       created      REAL NOT NULL,
+                       expires      REAL NOT NULL,
+                       attempts     INTEGER NOT NULL DEFAULT 0,
+                       issued       INTEGER NOT NULL DEFAULT 1,
+                       window_start REAL NOT NULL
+                   )"""
+            )
+            # Texted sign-in codes (§734): one live code per number, as a
+            # hash, bounded as reset codes are.
+            conn.execute(
+                """CREATE TABLE IF NOT EXISTS phone_codes (
+                       phone        TEXT PRIMARY KEY,
                        code_hash    TEXT NOT NULL,
                        created      REAL NOT NULL,
                        expires      REAL NOT NULL,
@@ -1215,6 +1252,121 @@ class AccountStore:
             (hash_password(new), now, user_id))
         self.end_all_sessions(user_id)
         return self.listener_of(user_id)
+
+    # --- a texted code (§734) ---------------------------------------------
+    #
+    # The first-run's "Text Me a Code": the number is the sign-in, and the
+    # code is what proves it. One code reaches a number whether or not it has
+    # an account, so `start_phone_code` says nothing about who is registered.
+    # What a code may open is narrower than what it proves: a number that
+    # was only ever typed at a sign-up (`phone_verified_at` 0) is not proven
+    # to belong to that account's owner, so a code never signs in to it.
+
+    def start_phone_code(self, phone: str, at: float = 0.0) -> Optional[tuple[str, str]]:
+        """Mint a code for `phone`. Returns (phone in E.164, code) to text,
+        or None when it was asked for too soon or too often. A number that
+        cannot be read raises `AuthError` with what to fix."""
+        now = at or time.time()
+        phone = clean_phone(phone)
+        live = self._conn().execute(
+            "SELECT created, issued, window_start FROM phone_codes WHERE phone = ?",
+            (phone,)).fetchone()
+        issued, window_start = 1, now
+        if live:
+            created, prior, started = live
+            if now - created < PHONE_RESEND_SECONDS:
+                return None
+            if now - started < PHONE_WINDOW_SECONDS:
+                if prior >= PHONE_MAX_CODES:
+                    return None
+                issued, window_start = prior + 1, started
+        code = f"{secrets.randbelow(10 ** RESET_CODE_DIGITS):0{RESET_CODE_DIGITS}d}"
+        self._conn().execute(
+            "INSERT INTO phone_codes (phone, code_hash, created, expires,"
+            " attempts, issued, window_start) VALUES (?, ?, ?, ?, 0, ?, ?)"
+            " ON CONFLICT (phone) DO UPDATE SET code_hash = excluded.code_hash,"
+            " created = excluded.created, expires = excluded.expires,"
+            " attempts = 0, issued = excluded.issued,"
+            " window_start = excluded.window_start",
+            (phone, _phone_code_hash(phone, code), now,
+             now + PHONE_CODE_SECONDS, issued, window_start))
+        return phone, code
+
+    def check_phone_code(self, phone: str, code: str, at: float = 0.0) -> str:
+        """Spend the live code for `phone` if `code` is it; the number in
+        E.164. One refusal for a wrong, expired, used-up or missing code; the
+        attempt is counted before the compare, as a reset's is."""
+        now = at or time.time()
+        refused = AuthError("That code is wrong or has expired. Ask for a new one.")
+        try:
+            phone = clean_phone(phone)
+        except AuthError:
+            raise refused from None
+        digits = "".join(ch for ch in str(code or "") if ch.isdigit())
+        spent = self._conn().execute(
+            "UPDATE phone_codes SET attempts = attempts + 1"
+            " WHERE phone = ? AND attempts < ? AND code_hash != ''"
+            " AND expires >= ?", (phone, PHONE_MAX_ATTEMPTS, now))
+        if spent.rowcount != 1:
+            raise refused
+        row = self._conn().execute(
+            "SELECT code_hash FROM phone_codes WHERE phone = ?", (phone,)).fetchone()
+        if not row or not hmac.compare_digest(row[0], _phone_code_hash(phone, digits)):
+            raise refused
+        self._conn().execute(
+            "UPDATE phone_codes SET code_hash = '', expires = 0 WHERE phone = ?",
+            (phone,))
+        return phone
+
+    def sign_in_by_phone(self, user_id: str, phone: str,
+                         at: float = 0.0) -> tuple[Listener, bool]:
+        """After `check_phone_code`: the account this number opens, and
+        whether it was made just now. A number with no account becomes one on
+        the listener id they already have, with no password - the number is
+        its way in (`sign_up_phone` without the password, and verified). A
+        number on an account that never proved it is refused
+        (`PhoneElsewhere`)."""
+        now = at or time.time()
+        phone = clean_phone(phone)
+        row = self._conn().execute(
+            "SELECT user_id, phone_verified_at FROM accounts WHERE phone = ?",
+            (phone,)).fetchone()
+        if row:
+            owner, verified = row
+            if not verified:
+                raise PhoneElsewhere(
+                    "That number is already on a FAM account that signs in "
+                    "another way. Log in with your email instead.")
+            self._conn().execute(
+                "UPDATE accounts SET phone_verified_at = ?, last_login = ?"
+                " WHERE user_id = ?", (now, now, owner))
+            self._link(owner, "phone", phone, "", now)
+            return self.listener_of(owner), False
+        if not user_id:
+            raise AuthError("No listener to attach an account to.")
+        if self.account(user_id):
+            raise AuthError("This listener already has an account. Log out first.")
+        try:
+            self._conn().execute(
+                "INSERT INTO accounts (user_id, email, password, created,"
+                " last_login, phone, status, waitlist_joined_at, phone_verified_at)"
+                " VALUES (?, '', '', ?, ?, ?, ?, ?, ?)",
+                (user_id, now, now, phone, *self._new_status(now), now),
+            )
+        except sqlite3.IntegrityError as exc:
+            raise AuthError("That phone number is already registered.") from exc
+        self._link(user_id, "phone", phone, "", now)
+        return self.listener_of(user_id), True
+
+    def phone_verified(self, user_id: str) -> bool:
+        """Whether a texted code has proved this account's number (§734)."""
+        try:
+            row = self._conn().execute(
+                "SELECT phone_verified_at FROM accounts WHERE user_id = ?",
+                (user_id,)).fetchone()
+        except Exception:  # noqa: BLE001
+            return False
+        return bool(row and row[0])
 
     def why_missing(self, user_id: str) -> dict:
         """What each connection sees of an account a sign-up just wrote but a

@@ -576,6 +576,29 @@ class PreferenceStore:
             self._local.conn = conn
         return conn
 
+    def topic_counts(self, least: int = 3, limit: int = 8) -> list:
+        """The topics most followed across listeners, as [(label, count)],
+        each followed by at least `least` - so no one person's choice is
+        ever shown as "popular" (§734, the first run's picker). Case-folded
+        when counting; the most common spelling is the label. Never raises."""
+        try:
+            rows = self._conn().execute(
+                "SELECT topics FROM preferences WHERE topics != ''").fetchall()
+        except Exception:
+            log.exception("could not count topics")
+            return []
+        counts: dict = {}
+        spellings: dict = {}
+        for (text,) in rows:
+            for label in {t.strip() for t in (text or "").split("\n") if t.strip()}:
+                key = label.lower()
+                counts[key] = counts.get(key, 0) + 1
+                spellings.setdefault(key, {})
+                spellings[key][label] = spellings[key].get(label, 0) + 1
+        ranked = sorted((k for k, n in counts.items() if n >= least),
+                        key=lambda k: (-counts[k], k))[:limit]
+        return [(max(spellings[k], key=spellings[k].get), counts[k]) for k in ranked]
+
     def get(self, user_id: str) -> Preferences:
         """This listener's settings, or the defaults. Never raises."""
         if not user_id:

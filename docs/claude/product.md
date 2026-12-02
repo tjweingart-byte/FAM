@@ -117,6 +117,24 @@ new one (`/api/episode/topic`).
 myFAM and dailyFAM are **personalised**, driven by a per-user model that updates
 as they interact with the app.
 
+<!-- rule:two-doors -->
+**Two doors (§734, the owner's Round 2 deck and its motion spec).** The app
+signed out opens on flow 01, a fresh download: an opening (the wordmark,
+"Serving you curiosity"), the promise (Get Started, I Have an Invite, Log In),
+then four steps - **pick topics** (one list with tabs and a search; each pick
+flies into the tray), **free ears** (the moments they listen; the daily
+reminder goes at the first), **alerts** (a lock screen drawn from their
+picks; only where this browser can be told) and **the number** (a texted
+code, or email instead) - into dailyFAM. An invite link (`/app?invite=`)
+opens flow 06: the inviter, the number, their topics already picked, free
+ears, alerts. An account that never finished the first run gets the steps
+from topics on. One shell (`Onboarding`, `#screen-ob`): the header and dock
+never move, only the stage. The number has no Skip, so nobody reaches
+dailyFAM without an account. Nothing is drawn that would have nothing behind
+it: no Apple or Google on the web, no count of friends, no notification of a
+kind FAM does not send, no "popular" list that fewer than three accounts
+follow. While the waitlist runs, joining stays the website's (`waitlist-gate`).
+
 <!-- rule:tour -->
 **A tour, once, after sign-up (§594, the owner's ask: "walk them through all of
 the features, flow smoothly, and be skippable at any time").** `Tour` in

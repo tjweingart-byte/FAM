@@ -1632,6 +1632,33 @@ __PREVIEW_PICTURE__
       me.authenticated = true;
       return json(me);
     }
+    // The two doors (§734). No text leaves a preview: any six digits are
+    // the code. The invite door shows a sample inviter for any code, and
+    // nothing here is followed widely enough to be "popular".
+    if (path === "/api/auth/phone") return json({ available: true, reason: "" });
+    if (path === "/api/auth/phone/start") {
+      return json({ ok: true, message: "Preview: no text is sent. Any six digits are the code." });
+    }
+    if (path === "/api/auth/phone/finish") {
+      var pf = JSON.parse((init && init.body) || "{}");
+      if (!/^\d{6}$/.test(String(pf.code || ""))) return json({ error: "That code is wrong or has expired. Ask for a new one." }, 400);
+      var mep = FIXTURES["/api/auth/me"];
+      mep.phone = pf.phone || mep.phone;
+      mep.authenticated = true;
+      return json(Object.assign({}, mep, { is_new: true, password_needed: false }));
+    }
+    if (path === "/api/invite") return json({ code: "PREVIEW1", link: location.href.split("?")[0] + "?invite=PREVIEW1" });
+    if (path.indexOf("/api/invite/") === 0) {
+      return json({ name: "Sarah Lin", handle: "sarah", avatar: "", code: path.slice(12),
+                    topics: ["Wine country", "Personal Finance", "San Diego Padres"] });
+    }
+    if (path === "/api/follow/popular") return json({ topics: [] });
+    if (path === "/api/push") {
+      return json({ available: true, public_key: "", reason: "", subscribed: false,
+                    prefs: { daily: true, daily_at: "", breaking: true, finals: true, moments: [],
+                             daily_time: "07:30", daily_source: "default" } });
+    }
+    if (path === "/api/push/prefs") return json({ ok: true, prefs: {} });
     // Forgot password (§244). No mail leaves a preview: any six digits are
     // the code, so the two steps can be walked.
     if (path === "/api/auth/reset") return json({ available: true, reason: "" });

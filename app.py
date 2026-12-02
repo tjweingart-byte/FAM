@@ -1891,6 +1891,9 @@ def _password_needed(user_id: str) -> bool:
         if (account.get("status") == waitlist_mod.WAITLISTED
                 and settings.waitlist):
             return False
+        # A number proved by a texted code is its way in (§734).
+        if ACCOUNTS.phone_verified(user_id):
+            return False
         return not _has_password(user_id) and not _signs_in_with_provider(user_id)
     except Exception:  # noqa: BLE001 - an open must never fail over this
         log.exception("could not decide whether a password is needed")
@@ -3354,6 +3357,206 @@ async def auth_password_set(req: NewPasswordRequest, request: Request) -> dict:
             "in with this address and that password on any device.\n\n"
             "If that was not you, reset it from the log-in screen now.\n")
     return {"ok": True}
+
+
+# ---------------- A texted code (§734) ----------------
+#
+# The first run's last step (flows 01 and 06 of the owner's Round 2 deck):
+# a phone number and the six digits texted to it are the account. No
+# password - the number is the way in, and a code proves it each time. Email
+# and a password still work through "Use email instead" (`/api/auth/signup`
+# and `/api/auth/login`, unchanged).
+
+class PhoneCodeStart(BaseModel):
+    phone: str = Field(..., max_length=accounts_mod.MAX_PHONE * 2)
+
+
+class PhoneCodeFinish(BaseModel):
+    phone: str = Field(..., max_length=accounts_mod.MAX_PHONE * 2)
+    code: str = Field(..., max_length=16)
+    #: The step's agreement line, ticked (clickwrap, §228): required when the
+    #: code makes an account, as it is for every other sign-up.
+    accept_terms: bool = False
+    #: The invite an invite link carried (flow 06, `/app?invite=`), or a
+    #: waitlist referral: who brought them, made their friend on joining.
+    referral_code: str = Field("", max_length=64)
+    want_token: bool = False
+
+
+#: What a code request answers when it was sent, and when it was asked for
+#: too soon or too often: the same words, so neither says more than the other.
+PHONE_CODE_SENT = "We texted a 6-digit code to that number. It works for 10 minutes."
+
+
+def _phone_code_text(code: str) -> str:
+    """The text itself. The last line is the WebOTP form (`@host #code`), so
+    a phone's keyboard offers the code; only when this server knows the host
+    its pages are served from."""
+    body = f"{code} is your FAM code. It works for 10 minutes."
+    base = settings.public_base_url or settings.app_home_url or ""
+    host = base.split("://", 1)[-1].split("/", 1)[0]
+    return body + (f"\n\n@{host} #{code}" if host else "")
+
+
+@app.get("/api/auth/phone")
+async def auth_phone_status(request: Request) -> dict:
+    """Whether this server can text a code, and if not, why (§734). The
+    number step offers "Text Me a Code" only when it can; otherwise it opens
+    on the email form, so there is never a button with nothing behind it."""
+    _read_limit(request)
+    return sms_mod.status()
+
+
+@app.post("/api/auth/phone/start")
+async def auth_phone_start(req: PhoneCodeStart, request: Request) -> dict:
+    """Text a sign-in code to this number (§734). Paced per session
+    (`_rate_limit`), per number (`accounts.PHONE_*`: one a 30 seconds, five
+    an hour), and answered alike whether or not the number has an account."""
+    _rate_limit(request)
+    ready = sms_mod.status()
+    if not ready["available"]:
+        raise HTTPException(status_code=503, detail=ready["reason"])
+    try:
+        minted = ACCOUNTS.start_phone_code(req.phone)
+    except accounts_mod.AuthError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    if minted:
+        phone, code = minted
+        sent = await asyncio.to_thread(sms_mod.send, phone, _phone_code_text(code))
+        if sent == sms_mod.NOT_SENT:
+            raise HTTPException(
+                status_code=502,
+                detail="That number could not be texted just now. Check it, "
+                       "or use email instead.")
+    return {"ok": True, "message": PHONE_CODE_SENT}
+
+
+@app.post("/api/auth/phone/finish")
+async def auth_phone_finish(req: PhoneCodeFinish, request: Request) -> dict:
+    """Check the code, then sign in to the number's account or make one on
+    the listener id this device already carries (§734). A new account is
+    made exactly as a sign-up makes one: the Terms ticked, `waitlisted` while
+    the gate is on, an admin let in, an invite's inviter made a friend."""
+    _rate_limit(request)
+    tried = _auth_attempt(request, "phone", req.phone)
+    try:
+        phone = ACCOUNTS.check_phone_code(req.phone, req.code)
+    except accounts_mod.AuthError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    _auth_passed(tried)
+    exists = ACCOUNTS._conn().execute(  # noqa: SLF001 - one field, no public reader
+        "SELECT 1 FROM accounts WHERE phone = ?", (phone,)).fetchone()
+    if not exists:
+        _require_terms(request, req.accept_terms)
+    user, fresh = _signup_listener(request)
+    try:
+        listener, is_new = await asyncio.to_thread(ACCOUNTS.sign_in_by_phone, user, phone)
+    except accounts_mod.PhoneElsewhere as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except accounts_mod.AuthError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    listener = _admit_admin(listener)
+    if is_new:
+        if req.accept_terms:
+            _record_terms(request, listener.user_id)
+        _waitlist_after_signup(listener.user_id, req.referral_code or "")
+        _invite_after_signup(listener.user_id, req.referral_code or "")
+        listener = ACCOUNTS.listener_of(listener.user_id)
+        session = _signup_session(request, listener.user_id, fresh, req.want_token)
+    else:
+        old = _session_token(request)
+        token, _user_id = ACCOUNTS.new_session(listener.user_id)
+        if old:
+            ACCOUNTS.end_session(old)
+        request.state.set_session = token
+        session = _maybe_token(request, token, req.want_token)
+    return {**listener.as_dict(), "admin": _allowed_admin(listener),
+            "is_new": is_new, "password_needed": False, **session}
+
+
+def _invite_after_signup(user_id: str, code: str) -> None:
+    """An invite link's half of a new account that is *not* on the waitlist
+    (§734, flow 06): who invited them is set once and the two are made
+    friends, as `_waitlist_after_signup` does for an account on the line
+    (which it has already done when this one is waitlisted). No Viral Loops:
+    that is the waitlist's. Never raises - the account already exists."""
+    if not code:
+        return
+    try:
+        if WAITLIST.status_of(user_id) == waitlist_mod.WAITLISTED:
+            return
+        joined = WAITLIST.join(user_id, code,
+                               referrals_per_hour=settings.waitlist_referrals_per_hour)
+        inviter = joined.get("referrer") or ""
+        if inviter:
+            for a, b in ((user_id, inviter), (inviter, user_id)):
+                try:
+                    SOCIAL.follow(a, b, via="invite")
+                except social_mod.SocialError:
+                    log.exception("could not make invite friends %r -> %r", a, b)
+    except Exception:  # noqa: BLE001 - the sign-up already succeeded
+        log.exception("invite bookkeeping failed for %r", user_id)
+
+
+#: How many of an inviter's topics the invite door shows (flow 06): the
+#: same few their own profile does.
+INVITE_TOPICS = 6
+
+
+def _invite_link(request: Request, code: str) -> str:
+    """Where an invite sends somebody (§734): the waitlist's referral link
+    while the gate is on - nobody new gets into the app then - and the app's
+    own invite door once it is off. Never relative: it is pasted elsewhere."""
+    if settings.waitlist:
+        return _referral_link(request, code)
+    base = _public_base(request) or settings.app_home_url
+    return f"{base}{APP_PATH}?invite={code}"
+
+
+@app.get("/api/invite")
+async def invite_mine(request: Request) -> dict:
+    """This member's invite link, minted on first ask (§734): the share
+    sheet's link on the Friends page, gate on or off."""
+    _read_limit(request)
+    account = _require_account(request)
+    code = WAITLIST.ensure_code(account)
+    return {"code": code, "link": _invite_link(request, code)}
+
+
+@app.get("/api/invite/{code}")
+async def invite_door(code: str, request: Request) -> dict:
+    """Who an invite link is from (§734, flow 06's "Sarah saved you a
+    seat"): their name, handle and face, and the topics their own profile
+    shows - what they chose to publish, never what they listened to - so the
+    person invited starts with them. **Topics only while the inviter is not
+    in private mode**: an invite is their own act, addressed to the person
+    they sent it to, but private mode keeps their interests to followers
+    (rule `private-mode`). A code that names nobody, or somebody blocked,
+    suspended or gone, is a 404 and the app opens its ordinary front door."""
+    _read_limit(request)
+    inviter = WAITLIST.user_for_code(code[:64])
+    me = _listener(request)
+    if (not inviter or inviter == me or MODERATION.is_suspended(inviter)
+            or (me and MODERATION.is_apart(me, inviter))
+            or not ACCOUNTS.account(inviter)):
+        raise HTTPException(status_code=404, detail="That invite has expired.")
+    person = SOCIAL.person(inviter)
+    prefs = PREFS.get(inviter)
+    topics: list = []
+    if not prefs.private_mode:
+        seen: set = set()
+        for subject in topics_mod.chosen_subjects(
+                tuple(prefs.interests) + tuple(prefs.topics)):
+            label = content_filter.scrub(subject.label)
+            if label and label.lower() not in seen and \
+                    label.lower() not in {h.lower() for h in prefs.hidden_interests}:
+                seen.add(label.lower())
+                topics.append(label)
+            if len(topics) >= INVITE_TOPICS:
+                break
+    return {"name": person.get("name") or "", "handle": person.get("handle") or "",
+            "avatar": person.get("avatar") or "", "topics": topics,
+            "code": waitlist_mod.clean_code(code)}
 
 
 @app.get("/api/account")
@@ -9679,6 +9882,9 @@ class PushPrefs(BaseModel):
     breaking: Optional[bool] = None
     finals: Optional[bool] = None
     tz: Optional[str] = Field(None, max_length=64)
+    #: The first run's moments (§734), [{id, at}]: the daily reminder goes at
+    #: the first of them.
+    moments: Optional[list] = Field(None, max_length=len(push_mod.MOMENTS))
 
 
 def _push_plays(user_id: str) -> list:
@@ -9772,6 +9978,7 @@ def _push_choices(user_id: str) -> dict:
                                             push_mod.reminders_for(user_id, PUSH))
     return {"daily": prefs["daily"], "daily_at": prefs["daily_at"],
             "breaking": prefs["breaking"], "finals": prefs["finals"],
+            "moments": prefs.get("moments") or [],
             "daily_time": at, "daily_source": source}
 
 
@@ -9803,6 +10010,7 @@ async def push_prefs(req: PushPrefs, request: Request):
     account = _require_account(request)
     try:
         PUSH.set_prefs(account, daily=req.daily, daily_at=req.daily_at,
+                       moments=req.moments,
                        breaking=req.breaking, finals=req.finals,
                        tz=req.tz if push_mod.clean_zone(req.tz) else None)
     except ValueError as exc:
@@ -10646,6 +10854,23 @@ async def follow_tree(request: Request) -> dict:
     nothing of the listener in it, no model, no network."""
     _read_limit(request)
     return topics_mod.follow_tree()
+
+
+#: Followed by at least this many accounts before a topic is "popular on
+#: FAM" (§734): below it, the picker shows nothing under that heading.
+POPULAR_TOPIC_FOLLOWERS = 3
+
+
+@app.get("/api/follow/popular")
+async def follow_popular(request: Request) -> dict:
+    """The first run's "Popular on FAM" (§734): the topics most followed
+    here, each by at least `POPULAR_TOPIC_FOLLOWERS` accounts - a count of
+    choices, never anybody's name. Empty on a young deployment, and the
+    picker then says nothing is popular rather than calling a list so."""
+    _read_limit(request)
+    rows = await asyncio.to_thread(PREFS.topic_counts, POPULAR_TOPIC_FOLLOWERS, 8)
+    return {"topics": [label for label, _n in rows
+                       if content_filter.scrub(label) == label]}
 
 
 @app.post("/api/follow/preview")
