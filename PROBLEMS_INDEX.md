@@ -724,4 +724,4 @@ and `limit` = Lines.
 | 44075 | 88 | 731. The 12.01 packet: no "ready" on tiles, swipe out of a chat, twenty prices, games later today, a star that stays, and a search beside each rail (2026-12-01) |
 | 44163 | 139 | 732. The owner's 12.1 website notes: three playable episodes, the arrow, searchFAM's mark, the dot, the problem lines, and the video (2026-12-01) |
 | 44302 | 29 | 733. The website showed one episode, not three (2026-12-02) |
-| 44331 | 104 | 734. Two doors: the Round 2 onboarding, flows 01 and 06, in the app (2026-12-02) |
+| 44331 | 112 | 734. Two doors: the Round 2 onboarding, flows 01 and 06, in the app (2026-12-02) |

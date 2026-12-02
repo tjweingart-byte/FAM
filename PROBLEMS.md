@@ -44431,3 +44431,11 @@ sign-up and follow screens - the native door is the next piece, on these
 same endpoints; how the arrival's tile flight looks on a dailyFAM whose
 Made for you row is slow to load (it is skipped past 1.2 s, never waited
 for).
+
+**Found on review, fixed:** the Terms were checked after the code was spent,
+so a missing tick burnt it; a number asked again within 30 seconds, or past
+five codes an hour, was told "We texted a code" when none was coming (it is
+now a 429 that says which, and the boxes still open for the live code); and
+somebody who signed in to an existing account by its number in the middle
+of flow 01 would have had their followed topics replaced by the new picks
+(they are now theirs plus these).
