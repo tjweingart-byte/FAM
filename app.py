@@ -3383,9 +3383,13 @@ class PhoneCodeFinish(BaseModel):
     want_token: bool = False
 
 
-#: What a code request answers when it was sent, and when it was asked for
-#: too soon or too often: the same words, so neither says more than the other.
+#: What a code request answers: sent, asked for again too soon, or too
+#: often this hour.
 PHONE_CODE_SENT = "We texted a 6-digit code to that number. It works for 10 minutes."
+PHONE_CODE_SOON = ("We texted a code a moment ago. Use that one, or ask for a new "
+                   "one in half a minute.")
+PHONE_CODE_OFTEN = ("That number has had several codes this hour. Use the last one, "
+                    "or try again later.")
 
 
 def _phone_code_text(code: str) -> str:
@@ -3420,6 +3424,12 @@ async def auth_phone_start(req: PhoneCodeStart, request: Request) -> dict:
         minted = ACCOUNTS.start_phone_code(req.phone)
     except accounts_mod.AuthError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+    if minted == "soon":
+        raise HTTPException(status_code=429, detail=PHONE_CODE_SOON,
+                            headers={"Retry-After": str(accounts_mod.PHONE_RESEND_SECONDS)})
+    if minted == "often":
+        raise HTTPException(status_code=429, detail=PHONE_CODE_OFTEN,
+                            headers={"Retry-After": "3600"})
     if minted:
         phone, code = minted
         sent = await asyncio.to_thread(sms_mod.send, phone, _phone_code_text(code))
@@ -3438,16 +3448,22 @@ async def auth_phone_finish(req: PhoneCodeFinish, request: Request) -> dict:
     made exactly as a sign-up makes one: the Terms ticked, `waitlisted` while
     the gate is on, an admin let in, an invite's inviter made a friend."""
     _rate_limit(request)
+    # The Terms first, for a number that would become an account: a missing
+    # tick must not spend the code.
+    try:
+        cleaned = accounts_mod.clean_phone(req.phone)
+    except accounts_mod.AuthError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    exists = ACCOUNTS._conn().execute(  # noqa: SLF001 - one field, no public reader
+        "SELECT 1 FROM accounts WHERE phone = ?", (cleaned,)).fetchone()
+    if not exists:
+        _require_terms(request, req.accept_terms)
     tried = _auth_attempt(request, "phone", req.phone)
     try:
         phone = ACCOUNTS.check_phone_code(req.phone, req.code)
     except accounts_mod.AuthError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     _auth_passed(tried)
-    exists = ACCOUNTS._conn().execute(  # noqa: SLF001 - one field, no public reader
-        "SELECT 1 FROM accounts WHERE phone = ?", (phone,)).fetchone()
-    if not exists:
-        _require_terms(request, req.accept_terms)
     user, fresh = _signup_listener(request)
     try:
         listener, is_new = await asyncio.to_thread(ACCOUNTS.sign_in_by_phone, user, phone)

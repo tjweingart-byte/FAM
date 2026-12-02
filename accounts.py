@@ -1262,10 +1262,12 @@ class AccountStore:
     # was only ever typed at a sign-up (`phone_verified_at` 0) is not proven
     # to belong to that account's owner, so a code never signs in to it.
 
-    def start_phone_code(self, phone: str, at: float = 0.0) -> Optional[tuple[str, str]]:
+    def start_phone_code(self, phone: str, at: float = 0.0):
         """Mint a code for `phone`. Returns (phone in E.164, code) to text,
-        or None when it was asked for too soon or too often. A number that
-        cannot be read raises `AuthError` with what to fix."""
+        or "soon" / "often" when one was asked for under
+        `PHONE_RESEND_SECONDS` ago or `PHONE_MAX_CODES` this hour - said
+        plainly, since a code reaches a number whether or not it has an
+        account. A number that cannot be read raises `AuthError`."""
         now = at or time.time()
         phone = clean_phone(phone)
         live = self._conn().execute(
@@ -1275,10 +1277,10 @@ class AccountStore:
         if live:
             created, prior, started = live
             if now - created < PHONE_RESEND_SECONDS:
-                return None
+                return "soon"
             if now - started < PHONE_WINDOW_SECONDS:
                 if prior >= PHONE_MAX_CODES:
-                    return None
+                    return "often"
                 issued, window_start = prior + 1, started
         code = f"{secrets.randbelow(10 ** RESET_CODE_DIGITS):0{RESET_CODE_DIGITS}d}"
         self._conn().execute(

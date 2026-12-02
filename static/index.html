@@ -33680,7 +33680,12 @@
       $("obPrimary").setAttribute("aria-disabled", "true");
       fetch("/api/auth/phone/start", { method: "POST", headers: { "Content-Type": "application/json" },
                                        body: JSON.stringify({ phone: phone }) })
-        .then(function(r){ return r.json().then(function(d){ if(!r.ok) throw new Error(d.error || "That number could not be texted."); return d; }); })
+        .then(function(r){ return r.json().then(function(d){
+          // Asked again too soon: the code sent a moment ago is still the
+          // one, so the boxes open for it (§734).
+          if(r.status === 429 && !codeSent && /moment ago/.test(d.error || "")) return { message: d.error };
+          if(!r.ok) throw new Error(d.error || "That number could not be texted.");
+          return d; }); })
         .then(function(d){
           var morph = !codeSent;
           codeSent = true;
@@ -33919,21 +33924,24 @@
     }
     function save(){
       var labels = picks.map(function(p){ return p.label; });
-      var existing = (PREF_CHOICES && PREF_CHOICES.saved && PREF_CHOICES.topics_chosen || []).map(function(t){ return t.label || t.id; });
-      // Signed in to an account that had topics already: theirs, plus these.
-      var union = existing.concat(labels.filter(function(l){
-        return existing.map(function(x){ return String(x).toLowerCase(); }).indexOf(l.toLowerCase()) === -1; }));
-      var all = flow === "member" ? labels : union;
-      saveLocalPrefs({ topics: all.map(function(l){ return { id: l, label: l, typed: false }; }), intro: "done" });
-      chosenTopics = all.map(function(l){ return { id: l, label: l, typed: false }; });
-      return savePreferences({ topics: all, intro_done: true }).then(function(){
-        if(all.length) fetch("/api/follow/mix", { method: "POST" }).catch(function(){});
-        var m = Object.keys(moments).map(function(k){ return { id: k, at: moments[k] }; });
-        var body = { tz: listenerZone() };
-        if(m.length) body.moments = m;
-        fetch("/api/push/prefs", { method: "POST", headers: { "Content-Type": "application/json" },
-                                   body: JSON.stringify(body) }).catch(function(){});
-        if(pushAsk === "granted") subscribeToPush(Promise.resolve("granted"), function(){});
+      // Read again now the account is known: somebody who signed in to an
+      // account that already follows things keeps them, plus these.
+      return (flow === "member" ? Promise.resolve(PREF_CHOICES) : loadPrefChoices()).then(function(){
+        var existing = flow === "member" ? [] :
+          ((PREF_CHOICES && PREF_CHOICES.saved && PREF_CHOICES.topics_chosen) || []).map(function(t){ return t.label || t.id; });
+        var lower = existing.map(function(x){ return String(x).toLowerCase(); });
+        var all = existing.concat(labels.filter(function(l){ return lower.indexOf(l.toLowerCase()) === -1; }));
+        saveLocalPrefs({ topics: all.map(function(l){ return { id: l, label: l, typed: false }; }), intro: "done" });
+        chosenTopics = all.map(function(l){ return { id: l, label: l, typed: false }; });
+        return savePreferences({ topics: all, intro_done: true }).then(function(){
+          if(all.length) fetch("/api/follow/mix", { method: "POST" }).catch(function(){});
+          var m = Object.keys(moments).map(function(k){ return { id: k, at: moments[k] }; });
+          var body = { tz: listenerZone() };
+          if(m.length) body.moments = m;
+          fetch("/api/push/prefs", { method: "POST", headers: { "Content-Type": "application/json" },
+                                     body: JSON.stringify(body) }).catch(function(){});
+          if(pushAsk === "granted") subscribeToPush(Promise.resolve("granted"), function(){});
+        });
       });
     }
     function arrive(){

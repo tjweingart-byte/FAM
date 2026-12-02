@@ -130,9 +130,13 @@ def test_a_new_account_needs_the_terms(texts, monkeypatch):
     c = TestClient(appmod.app)
     phone = number()
     c.post("/api/auth/phone/start", json={"phone": phone})
-    r = c.post("/api/auth/phone/finish", json={"phone": phone,
-                                               "code": code_in(texts, phone)})
+    code = code_in(texts, phone)
+    r = c.post("/api/auth/phone/finish", json={"phone": phone, "code": code})
     assert r.status_code == 400 and "terms" in r.json()["error"].lower()
+    # The missing tick did not spend the code.
+    r = c.post("/api/auth/phone/finish", json={"phone": phone, "code": code,
+                                               "accept_terms": True})
+    assert r.status_code == 200, r.text
 
 
 def test_a_number_typed_at_a_sign_up_is_never_opened_by_a_code(texts):
@@ -152,8 +156,11 @@ def test_a_number_typed_at_a_sign_up_is_never_opened_by_a_code(texts):
 def test_a_code_is_asked_for_at_most_once_in_thirty_seconds(texts):
     c = TestClient(appmod.app)
     phone = number()
-    for _ in range(3):
-        assert c.post("/api/auth/phone/start", json={"phone": phone}).status_code == 200
+    assert c.post("/api/auth/phone/start", json={"phone": phone}).status_code == 200
+    for _ in range(2):
+        r = c.post("/api/auth/phone/start", json={"phone": phone})
+        # Said plainly: nobody waits for a text that is not coming.
+        assert r.status_code == 429 and "a moment ago" in r.json()["error"]
     assert len([1 for to, _b in texts if to == phone]) == 1
     assert accounts_mod.PHONE_RESEND_SECONDS == 30
 
