@@ -156,7 +156,7 @@ def test_games_later_today_fill_the_sports_rail_with_nothing_live(monkeypatch):
     hhmm = lambda at: datetime.fromtimestamp(at, tz=timezone.utc).strftime("%H:%M")  # noqa: E731
     held = [_scheduled("tonight", "Boston Celtics", "Utah Jazz", hhmm(now + 2 * 3600)),
             _scheduled("gone", "Phoenix Suns", "Utah Jazz", hhmm(now - 3 * 3600)),
-            # The Premier League joined in the 12.1.26 packet (§733).
+            # The Premier League joined in the 12.1.26 packet (§734).
             _scheduled("epl", "Arsenal FC", "Chelsea FC", hhmm(now + 2 * 3600),
                        tags=("sports", "premier league")),
             # On the day card below too: the card's game plays this story.
@@ -174,7 +174,7 @@ def test_games_later_today_fill_the_sports_rail_with_nothing_live(monkeypatch):
     # "later today".
     assert "tonight" in ids and "gone" not in ids and "epl" in ids
     tonight = next(d for d in sports if d["id"] == "tonight")
-    # No "Later today" since §733: the league is the card's top right.
+    # No "Later today" since §734: the league is the card's top right.
     assert tonight["popular"] and tonight["why"] == "" and tonight["league"] == "NBA"
     # The sweep's own card for the day, playing the held story about it;
     # either side can be starred.

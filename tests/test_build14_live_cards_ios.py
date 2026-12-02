@@ -78,7 +78,7 @@ def test_a_quote_decodes_what_the_server_writes_and_plays_as_a_tile():
     for key in ("id", "symbol", "name", "price", "change", "open", "as_of", "closed_at",
                 "title", "query", "tags"):
         assert f'"{key}"' in source, key
-    # `closed_at` since §733: a closed market's last price, "Fri close".
+    # `closed_at` since §734: a closed market's last price, "Fri close".
     assert _lets(quote) == {"id", "symbol", "name", "price", "change", "open", "as_of",
                             "closed_at", "title", "query", "tags"}
     assert "decode(" not in quote.replace("decodeIfPresent(", "")
@@ -231,7 +231,7 @@ def test_reduce_motion_and_large_text_are_respected():
     assert "accessibilityReduceMotion" in cards and "reduceMotion ? nil" in cards
     # Widths grow with the text size; heights are floors.
     assert "@ScaledMetric(relativeTo: .body)" in cards
-    # A little thinner since §733 (86 -> 68, the foot 40 -> 32): floors still.
+    # A little thinner since §734 (86 -> 68, the foot 40 -> 32): floors still.
     assert ".frame(minHeight: 68" in cards and ".frame(minHeight: 32)" in cards
     assert ".frame(height: 68" not in cards
 

@@ -134,7 +134,7 @@ def test_rails_and_tiles_decode():
     assert 'tile["related"] = related' in topics_source
     assert 'tile["filler"] = FILLER_LABEL' in topics_source
     assert 'd["card"] = card' in topics_source
-    # `league` on a game card alone (§733, the card's top right).
+    # `league` on a game card alone (§734, the card's top right).
     assert 'd["league"] = league_label(_league_of(t))' in topics_source
     added = added | {"related", "filler", "card", "league"}
     assert _fields("Tile") - added <= set(tile), sorted(_fields("Tile") - added - set(tile))

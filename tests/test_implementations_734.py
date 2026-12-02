@@ -1,4 +1,4 @@
-"""The 12.1.26 implementations packet (§733): Friends search on every letter,
+"""The 12.1.26 implementations packet (§734): Friends search on every letter,
 game cards with the league top right and no "Later today", Pick up that
 carries on the same episode, Start here cards named at any length, a heard
 tile off the rails, captions never doubled, the Sports rail's major leagues

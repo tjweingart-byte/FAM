@@ -45,7 +45,7 @@ def test_the_setting_reads_links_ids_and_titles_in_order_once_each():
 
 
 def test_the_default_is_the_three_the_owner_chose():
-    # The first swapped for FAM's own episode (§733: "replace the
+    # The first swapped for FAM's own episode (§734: "replace the
     # thanksgiving one").
     assert we.entries(we.DEFAULT) == [
         "What Is FAM",

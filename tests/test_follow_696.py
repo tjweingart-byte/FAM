@@ -54,7 +54,7 @@ def tree(tmp_path, monkeypatch):
 
 def game(home, away, line="Starts 23:30 UTC"):
     """A game as BALLDONTLIE's sweep holds it: its "Home vs Away" and its
-    line (§733: a score card is read from BALLDONTLIE's line alone)."""
+    line (§734: a score card is read from BALLDONTLIE's line alone)."""
     scope, key, label = stories._geography(())
     return stories.Story(
         subject=f"{home} vs {away}", title=f"{home} vs {away}", angle="tonight",
@@ -150,7 +150,7 @@ def test_the_followed_teams_games_are_reported(tree, tmp_path):
     assert {t["title"] for t in feed["teams"]} == {
         "Boston Celtics vs New York Knicks", "New England Patriots vs Buffalo Bills"}
     # A story about a followed team with no line of BALLDONTLIE's is not a
-    # score card (§733); it is still a story everywhere else.
+    # score card (§734); it is still a story everywhere else.
     stories.seed([game("Boston Celtics", "Miami Heat", line="")])
     assert T.build_feed(log, "me", has_account=True, country="US",
                         interests=("Boston sports",))["teams"] == []

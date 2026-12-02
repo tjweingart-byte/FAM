@@ -44299,7 +44299,7 @@ which kept episodes the three default titles find in production (a title
 that does not match exactly is left out - a share link in the setting is the
 sure way); Safari and a real phone.
 
-## 733. The 12.1.26 implementations packet: Friends search per letter, the league on a game card, Pick up that carries on, heard tiles off the rails, doubled captions, major leagues only, stocks first and always, the chevron, a private listen, "What Is FAM", and no new rails (2026-12-02)
+## 734. The 12.1.26 implementations packet: Friends search per letter, the league on a game card, Pick up that carries on, heard tiles off the rails, doubled captions, major leagues only, stocks first and always, the chevron, a private listen, "What Is FAM", and no new rails (2026-12-02)
 
 The owner sent a nine-page PDF of iPhone and website screenshots with
 fourteen notes. Taken one at a time.
@@ -44491,7 +44491,7 @@ are untouched.
   Sports rail is drawn empty, as the app draws one - never a typed game.
   **To put real games on it, run the tool where the key is set.**
 
-**Tests.** `tests/test_implementations_733.py` (22); §726's, §696's,
+**Tests.** `tests/test_implementations_734.py` (22); §726's, §696's,
 §720's and the iOS contract's fixtures given a BALLDONTLIE line and league
 where they had none; §731's, §713's, §716's,
 §720's, §732's and the iOS contract's updated where they pinned "Later

@@ -160,7 +160,7 @@ def test_a_topics_own_row_names_that_topic(on, tmp_path, monkeypatch):
         first_seen=time.time(), shelf_life=86400.0, countries=(),
         geo_scope=scope, geo_key=key, geo=label) for n in range(12)])
     log = T.EventStore(str(tmp_path / "events.db"))
-    monkeypatch.setattr(T, "SUBJECT_SHELVES", True)   # off since §733
+    monkeypatch.setattr(T, "SUBJECT_SHELVES", True)   # off since §734
     feed, _t = made(log, ["Boston Celtics", "Los Angeles Lakers"], shelves=True)
     for shelf in (s for s in feed["sections"] if s.get("shelf")):
         topic = shelf["title"][len("More "):]
