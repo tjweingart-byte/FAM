@@ -45001,3 +45001,133 @@ are in the Swift for the next build; build 15 keeps printing "Popular" on
 those cards until then. Main's two red tests of the time
 (`test_motion_round_three_641`, `test_password_eye`) were fixed on Main
 in §738, merged in here before the PR.
+
+## 740. Explore sat on "Loading today's stories…": a read per episode, and a filing kept 30 seconds (2026-12-02)
+
+**Asked.** The owner, with a screenshot of Explore on "Loading today's
+stories…": "What is the reason for this always taking so long to load …
+Really need to work on the load in time of some of the screens on the app."
+Then, after the diagnosis: "build 1, 2 and 3".
+
+**Why it was slow.** `/api/categories/episodes?id=all&sort=trending` files
+every kept episode of the week (`_filed_rows`, §229/§694) and, before this,
+did it by asking the cache for each row's category one row at a time
+(`_episode_category` -> `category_pair`), then each card's summary
+(`_hook_episodes`) and each card's category again for its picture
+(`_picture_episodes` -> `_playing_category`). The one read it made first,
+`cache.recent(1000)`, carried every row's **whole script**, only so
+`_explicit_json` could draw the E. Measured on a copy with 800 kept rows:
+**921 reads** for a cold page; `/api/categories` (the chips' counts, asked
+at the same moment) and `/api/myfam/catalog` (Search DailyFAM's A to Z)
+made 801 each. On Postgres every read is a round trip, and the filing was
+kept 30 seconds (`CATEGORY_MEMO_SECONDS`) - at today's traffic nearly every
+open was cold, and the chips and the cards each filed the shelf at once.
+
+**What changed.**
+1. **One read.** `cache.recent` returns each row's `category`,
+   `category_node` and `summary` (both stores). `_filed_under_read` files a
+   row from what it carries (`_category_of`, the half of
+   `_episode_category` after its read); a store whose rows do not carry it
+   (a test double) is still asked per row. The card's line comes from the
+   row's summary (a row with none still has its first sentence read, §720),
+   and its picture from the row's category through `_KNOWN_CATEGORIES`
+   (`_picture_episodes(..., known)`), which `_playing_category` consults
+   before deriving a key - so `_picture_url` and every test that replaces it
+   are unchanged. The catalogue does the same (`_known_categories`).
+2. **Never waiting for a refiling**, as the welcome samples (§338):
+   `_filed_shelf` answers from the last filing for `CATEGORY_MEMO_SECONDS`,
+   and past it, up to `CATEGORY_STALE_SECONDS` (10 min), still answers at
+   once while one thread files again (`_refile_later`); only a cold memo
+   files on the asker's thread, under `_CATEGORY_LOCK`, so requests arriving
+   together share it. The filing no longer depends on the listener's day:
+   it reaches `FILED_SHELF_DAYS` back and `_filed_rows` marks "today" per
+   request, so listeners in different zones share one filing where the old
+   memo, keyed on `_day_start`, was thrown away by each. The first filing is
+   made at boot (`_warm_filing`).
+3. **The E is judged at the write.** `scripts.explicit_mark` holds
+   `content_filter.PROFANITY_VERSION` and 1 or 0 (`cache.explicit_mark`);
+   `recent` reads the script only for a row not judged by today's list
+   (`_explicit_from`), so a change to `PROFANITY` is never answered from an
+   old judgement. Rows from before the column are judged once at boot
+   (`mark_explicit`, in batches, only that column written).
+
+**Measured** (`/api/categories/episodes?id=all&sort=trending`, 800 rows,
+60 cards; scratch bench, not committed):
+
+| | reads | local Postgres | 2 ms a read (simulated) |
+|---|---|---|---|
+| before, cold | 921 | 741 ms | ~2,500 ms |
+| after, cold | 1 | 81 ms | ~70 ms |
+| after, refiling (served the last filing) | 0 | 15 ms | ~11 ms |
+
+`/api/myfam/catalog` 771 -> 101 ms and `/api/categories` 632 -> 161 ms on the
+same local Postgres, 801 reads -> 1 each.
+
+Tests: `tests/test_explore_speed_740.py` (no per-row read on Explore or the
+catalogue, the line and picture from the row, the E's mark and backfill, a
+stale filing answering at once, the cold path, one filing for concurrent
+requests and for two zones, the boot warm); §691's test of the hook's
+thread follows the new argument.
+
+**The app's side** (the owner: "now do fix 4, the app side"). Nothing
+here fills a wait (`latency-start-earlier`): the request starts earlier, and
+what is drawn is the last real answer.
+- **Web.** `askExploreAll` is the one All request, shared: Explore's own
+  load asks through it, and so does `exploreAheadSoon`, a second after
+  `loadMyFamFeed` has drawn dailyFAM - once per app open, never beside the
+  page's own requests. Its answer is kept in memory and, for an account, on
+  the device (`rememberLateRow("famLastExplore")`, as §641's rows above the
+  rails), with whose it is. An arrival on All with a kept answer younger
+  than `EXPLORE_KEPT_MS` (6 h) draws it on its own frame, live to the touch,
+  its ages moved on by the time kept (`keptExploreAll`); the answer then
+  replaces it only if a card would read differently (`exploreCardsSay`), and
+  a failed answer leaves it drawn. A category's page is asked for as
+  before. `forgetOfflineCopies` drops both copies at log-out.
+- **iPhone.** The same in memory (`MixesModel.exploreAll`): warmed last in
+  the app's existing warm behind the feed (`warm()`), kept from every
+  answer, drawn first by `CategoryPanel.load()`, cleared by `reset()` - an
+  answer that lands after a reset is not kept. PARITY.md's §740 row lists
+  the three differences (memory only; the existing three-second warm; a
+  redraw whether or not it changed).
+
+Tests: `tests/test_explore_speed_740.py` gained the web's and the Swift's;
+`tools/smoke_preview.py` "Explore is asked for ahead and drawn at once"
+(asked for once dailyFAM drew; drawn with no loading line on arrival; drawn
+again from the device's copy alone).
+
+**Double-checked** (the owner: "Double check all changes made in this
+branch"), by a second reader given the diff and not this entry, then here.
+Fixed:
+- **An answer across accounts.** Web: an All request in flight was shared
+  with whoever asked next, so a listener signing in within the second could
+  be drawn the last one's list (screened for the last one's blocks) - it is
+  now shared only with the listener who asked (`exploreAskingWho`), an
+  answer that lands after a change of account is neither drawn nor kept,
+  and log-out drops it. iPhone: an answer asked for before a sign-out is
+  neither drawn nor kept (`MixesModel.resets`).
+- **A block or a report** drops the kept Explore on both (`forgetExploreAll`;
+  on the iPhone `MixesModel.live` for the report sheet, which holds no
+  model): the first frame after one never draws a page screened before it.
+- **A wipe** (`/api/admin/wipe`) drops the shared filing and the cards'
+  remembered lines (`_forget_filing`, `[wipe-derived]`): with the filing
+  now answering for up to ten minutes, a wiped deployment went on showing
+  its old rows that long.
+- **The backfill's race**: `mark_explicit`'s write is conditional on the row
+  being still unjudged, so a `put` between its read and its write keeps its
+  own mark.
+- **Every caller of `recent` paid a scrub per row** (about 40 ms a thousand;
+  one caller reads 5,000): the summary is handed on unscrubbed as
+  `summary_raw`, read only by Explore's filing, and scrubbed where the card
+  shows it (tested with a word from `SLURS`).
+Left as designed: a filing up to `CATEGORY_STALE_SECONDS` old answers once
+after a quiet spell (its `current` and an expiry since are that old; a
+takedown or a block is screened per request); on the iPhone a failed reload
+keeps the page that was drawn for the same category.
+
+**Not verified here:** production's own timings - the 2 ms a read is an
+estimate of Render's internal Postgres, and the real before/after is one
+`curl -w '%{time_total}'` of the request above on each side of the deploy.
+The Swift was not compiled here (no toolchain); the iOS workflow compiles it
+on the push, and nothing has run on a phone. CI on `Main` was red before
+this work (`test_motion_round_three_641` and `test_password_eye`, both
+front-end).
