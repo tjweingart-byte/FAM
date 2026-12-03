@@ -4536,13 +4536,23 @@ async def messages_inbox(request: Request) -> dict:
         inbox = [row for row in inbox
                  if row.get("group") or row.get("with") not in apart]
     known = _decorate(SOCIAL.following(user) + SOCIAL.followers(user))
+    # Everybody else on the list in one read (§745), not one a row.
+    others = [row["with"] for row in inbox if not row.get("group")
+              and row.get("with") not in known]
+    others += [row.get("last_sender") for row in inbox if row.get("group")
+               and row.get("last_sender") and row.get("last_sender") not in known]
+    if others:
+        known = {**_decorate(list(SOCIAL.people_many(others).values())), **known}
+    # Every group's count without the people apart, in one statement (§745).
+    apart_unread = (MESSAGES.unread_by_thread(user, exclude_senders=apart)
+                    if apart and any(row.get("group") for row in inbox) else {})
     for row in inbox:
         sender = row.pop("last_sender", "")
         if row.get("group"):
             # Nothing from somebody this listener cannot see: not counted,
             # and not the preview line (§226).
             if apart:
-                row["unread"] = MESSAGES.unread_in(user, row["with"], exclude_senders=apart)
+                row["unread"] = apart_unread.get(row["with"], 0)
                 if sender in apart:
                     row["last"] = {**(row.get("last") or {}), "text": "", "query": "",
                                    "title": "", "kind": "text"}
@@ -4845,6 +4855,10 @@ async def notifications(request: Request,
     if apart:
         arrived = [m for m in arrived if m.sender not in apart]
     known = _decorate(SOCIAL.following(user) + SOCIAL.followers(user))
+    # The senders nobody follows, in one read (§745): this is polled.
+    strangers = [m.sender for m in arrived if m.sender not in known]
+    if strangers:
+        known = {**_decorate(list(SOCIAL.people_many(strangers).values())), **known}
     out = []
     for message in arrived:
         # A one-to-one system line ("added your playlist", §741) is a badge
@@ -8244,13 +8258,25 @@ def _waitlist_refusal(request: Request, listener):
     page = "/" + path.strip("/")
     # A guest is never moved off a page (§217, §231). The bare address is
     # the website for them (§701, `_front_door`); `/app` is the web app,
-    # which opens on its own sign-in and sign-up - Sign Up goes to the
-    # waitlist, Sign In signs a member in and sends anyone still in line to
-    # their status page. The app stays closed all the same - every API call
+    # which opens on its own sign-in and sign-up, both in the app (§743):
+    # an account made or signed into there that is still in line sees its
+    # place on the app's own screen. The app stays closed all the same - every API call
     # above still refuses a guest - and only a referral link, which is an
     # invitation to join, goes to the waitlist page itself.
     if target == "/waitlist" and not request.query_params.get(
             waitlist_mod.REFERRAL_PARAM):
+        return None
+    # An account still in line stays in the app too (§743, the owner 12.3:
+    # "it should stay within the app"): the shell is served, and draws its
+    # own waitlist screen from `/api/waitlist/me`; every other API call is
+    # still refused above. A kept release (`/v/`) is the rest of the app,
+    # so it goes to the shell's front, never to the website; a playlist
+    # link is its own page (§741).
+    if target == "/waitlist/me":
+        if page in WAITLIST_CLOSED_PAGES:
+            return None
+        if page.startswith(WAITLIST_CLOSED_PAGE_PREFIXES):
+            return RedirectResponse("/app", status_code=302)
         return None
     if page in WAITLIST_CLOSED_PAGES or page.startswith(WAITLIST_CLOSED_PAGE_PREFIXES):
         query = request.url.query
@@ -11537,6 +11563,9 @@ def _name_written_tiles(tiles: list[dict], minutes: int) -> None:
     title never sits on a tile whose next tap writes a new one. A few local
     reads per written tile, never a model call.
     """
+    # Every "Start here" card at every length in one read (§745): it was a
+    # read a card a length - six for each card nothing had written yet.
+    probes = _startup_probes(tiles)
     for tile in tiles:
         tid = str(tile.get("id", ""))
         renamed = (tid.startswith(startup.ID_PREFIX)
@@ -11555,7 +11584,7 @@ def _name_written_tiles(tiles: list[dict], minutes: int) -> None:
             # stand-in. What that episode turned out to be about names the
             # card whatever length the page asks for; a tap still plays at
             # the page's.
-            at = _startup_written_at(tile) if tid.startswith(startup.ID_PREFIX) else 0
+            at = _startup_written_at(tile, probes) if tid.startswith(startup.ID_PREFIX) else 0
             if not at:
                 continue
         try:
@@ -11578,14 +11607,52 @@ def _name_written_tiles(tiles: list[dict], minutes: int) -> None:
             _categorise_written_tile(tile, category)
 
 
-def _startup_written_at(tile: dict) -> int:
+#: The lengths a "Start here" question is looked for at, in this order:
+#: the browse length it is written ahead at, then any a tap wrote.
+STARTUP_LENGTHS = (BROWSE_MINUTES, 1, 2, 3, 4, 5)
+
+
+def _startup_probes(tiles) -> dict:
+    """length -> a `_FeedProbe` already holding every unwritten "Start here"
+    card's row at that length, all read in one `rows_many` (§745). Probes
+    that could not be primed together are returned empty, and each then
+    asks for itself, as before."""
+    probes = {at: _FeedProbe(at) for at in STARTUP_LENGTHS}
+    queries = [t.get("query", "") for t in tiles
+               if str(t.get("id", "")).startswith(startup.ID_PREFIX)
+               and not t.get("cached") and t.get("query")]
+    if not queries or not all(p.batch for p in probes.values()):
+        return probes
+    wanted: dict = {}
+    for at in STARTUP_LENGTHS:
+        for query in queries:
+            try:
+                key = _browse_key(query, at)
+            except Exception:  # noqa: BLE001 - asked again, alone, and raised there
+                continue
+            if key:
+                wanted.setdefault(at, []).append(key)
+    try:
+        found = SCRIPT_CACHE.rows_many([k for keys in wanted.values() for k in keys])
+    except Exception:  # noqa: BLE001 - each probe asks for itself
+        log.exception("could not ask the cache about the startup tiles")
+        return probes
+    for at, keys in wanted.items():
+        for key in keys:
+            probes[at].rows[key] = found.get(key)
+    return probes
+
+
+def _startup_written_at(tile: dict, probes: Optional[dict] = None) -> int:
     """The length a "Start here" question has a current script at: the
     browse length it is written ahead at first, then any other a tap wrote.
-    0 when none - a few local reads, never a model call."""
+    0 when none - a few local reads, never a model call. `probes`: from
+    `_startup_probes`, so the page's cards share one read."""
     query = tile.get("query", "")
-    for at in (BROWSE_MINUTES, 1, 2, 3, 4, 5):
+    probes = probes or {}
+    for at in STARTUP_LENGTHS:
         try:
-            if _FeedProbe(at).written(query):
+            if (probes.get(at) or _FeedProbe(at)).written(query):
                 return at
         except Exception:  # noqa: BLE001 - a card's name is never worth a 500
             log.exception("could not ask the cache about a startup tile")

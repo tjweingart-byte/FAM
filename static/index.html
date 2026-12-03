@@ -3256,6 +3256,33 @@
     margin:14px 0 26px; }
   .entry-h{ font-family:'Bricolage Grotesque', sans-serif; font-weight:600; font-size:20px;
     color:var(--text); line-height:1.2; }
+  /* The waitlist, in the app (§743): the iPhone's status page. */
+  .wl-wrap{ min-height:0; gap:14px; }
+  .wl-top{ display:flex; align-items:flex-start; justify-content:space-between; gap:12px; }
+  .wl-hello{ min-width:0; }
+  .wl-hi{ font-family:'Bricolage Grotesque', sans-serif; font-size:18px; color:var(--text-muted); }
+  .wl-member{ font-size:24px; overflow-wrap:anywhere; }
+  .wl-gear{ flex:none; width:44px; height:44px; display:grid; place-items:center; border:0;
+    background:none; color:var(--text); cursor:pointer; border-radius:12px; }
+  .wl-gear svg{ width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:1.8;
+    stroke-linecap:round; stroke-linejoin:round; }
+  .wl-card{ background:var(--surface); border:1px solid var(--border); border-radius:16px;
+    padding:18px; display:flex; flex-direction:column; }
+  .wl-card[hidden]{ display:none; }
+  .wl-card .entry-btn{ margin-top:14px; }
+  .wl-card-h{ font-family:'Bricolage Grotesque', sans-serif; font-weight:600; font-size:18px;
+    color:var(--text); line-height:1.25; }
+  .wl-label{ font-family:'Geist Mono', monospace; font-size:10px; letter-spacing:.08em;
+    text-transform:uppercase; color:var(--text-faint); }
+  .wl-place{ font-family:'Bricolage Grotesque', sans-serif; font-weight:600; font-size:44px;
+    line-height:1.1; color:var(--text); margin-top:6px; overflow-wrap:anywhere; }
+  .wl-sub{ font-size:13px; line-height:1.5; color:var(--text-muted); margin-top:6px; }
+  .wl-link-row{ display:flex; gap:8px; align-items:stretch; margin-top:12px; }
+  .wl-link{ flex:1; min-width:0; min-height:44px; display:flex; align-items:center; padding:0 12px;
+    border:1px solid var(--border-strong); border-radius:10px; background:var(--bg);
+    font-size:12.5px; color:var(--text); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+    user-select:all; }
+  .wl-card .wl-copy{ margin-top:0; width:auto; flex:none; padding:0 16px; }
   /* Only ever drawn from Settings, where the list is an editor. */
   .intro-sub{ font-size:11.5px; line-height:1.5;
     color:var(--text-muted); margin:8px 0 0; }
@@ -5507,6 +5534,61 @@
         </div>
       </section>
 
+      <!-- The waitlist, in the app (PROBLEMS.md §743, the owner 12.3: "it
+           should stay within the app"). An account made in the app while
+           the gate runs is waitlisted; this is its place in line - the
+           iPhone's `WaitlistStatusPage` - so nobody is sent to the website.
+           Everything on it is `/api/waitlist/me`, `/api/ambassador`,
+           `/api/account` and log out, all open past the gate. No tab bar:
+           every other screen is closed to them. -->
+      <section class="screen" id="screen-waitlist">
+        <div class="screen-top" aria-hidden="true"></div>
+        <div class="scroll">
+          <div class="entry-wrap wl-wrap">
+            <div class="wl-top">
+              <div class="wl-hello">
+                <div class="wl-hi" id="wlHi">You&rsquo;re a</div>
+                <div class="entry-h wl-member">Founding FAM member<span id="wlTag"></span></div>
+              </div>
+              <button class="wl-gear" type="button" id="wlMenuBtn" aria-label="Settings"
+                      onclick="openWaitlistMenu()"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+            </div>
+            <div class="wl-card" id="wlPlaceCard">
+              <div class="wl-label">Your place on the waitlist</div>
+              <div class="wl-place" id="wlPlace">&mdash;</div>
+              <div class="wl-sub" id="wlPlaceSub">You&rsquo;re moving up the list.</div>
+            </div>
+            <div class="wl-card" id="wlInCard" hidden>
+              <div class="entry-h">You&rsquo;re in.</div>
+              <div class="wl-sub">Your profile and your friends are already there.</div>
+              <button class="entry-btn primary" type="button" onclick="checkWaitlistAgain()">Open FAM</button>
+            </div>
+            <div class="wl-card" id="wlAmbCard">
+              <div class="wl-card-h">Have a FAM Ambassador code?</div>
+              <div class="wl-sub">Enter it and you&rsquo;re in, now.</div>
+              <form id="wlAmbForm" onsubmit="event.preventDefault(); enterWaitlistAmbassador();" novalidate>
+                <input class="modal-input" id="wlAmbCode" type="text" autocomplete="off" autocapitalize="characters"
+                       spellcheck="false" placeholder="FAM-XXXX-XXXX" maxlength="40" style="margin:12px 0 0;"
+                       oninput="document.getElementById('wlAmbErr').hidden = true">
+                <p class="auth-error" id="wlAmbErr" role="alert" hidden></p>
+                <button class="entry-btn primary" id="wlAmbBtn" type="submit">Let me in</button>
+              </form>
+            </div>
+            <div class="wl-card">
+              <div class="wl-card-h">Move up the list</div>
+              <div class="wl-sub">Share the waitlist to five friends to earn a free month!</div>
+              <div class="wl-link-row">
+                <div class="wl-link" id="wlLink" aria-label="Your invite link"></div>
+                <button class="entry-btn wl-copy" type="button" onclick="copyWaitlistLink()">Copy</button>
+              </div>
+              <button class="entry-btn primary" type="button" onclick="shareWaitlistLink()">Share your link</button>
+            </div>
+            <p class="auth-error" id="wlProblem" role="alert" hidden></p>
+            <button class="entry-btn" type="button" id="wlAgain" onclick="checkWaitlistAgain()">Check again</button>
+          </div>
+        </div>
+      </section>
+
       <section class="screen" id="screen-identity">
         <div class="screen-top" aria-hidden="true"></div>
         <div class="intro-top" id="identityTop" hidden>
@@ -7178,14 +7260,15 @@
       } catch(e){}
       // The waitlist (WAITLIST.md): while it runs the server answers anybody
       // who is not a member 403 with `X-FAM-Waitlist` naming where to go -
-      // after a logout, or a sign-up made from inside the app. The page goes
-      // there rather than drawing the refusal as a failure.
+      // after a logout, or a sign-up made from inside the app. The app shows
+      // its own waitlist screen (§743) rather than drawing the refusal as a
+      // failure, and never leaves for the website.
       return raw.call(this, input, init).then(function(res){
         try {
           var go = res && res.status === 403 && res.headers.get("X-FAM-Waitlist");
           // Only a waitlisted account is moved: a guest refused here stays
           // on the app's front door to sign in or sign up (§217, §231).
-          if(go === "/waitlist/me") location.replace(go);
+          if(go === "/waitlist/me" && typeof openWaitlistScreen === "function") openWaitlistScreen();
         } catch(e){}
         // An old kept release (§172) hears about it (§208): `deprecated` is
         // said once, as a toast naming where the current page is; `retired`
@@ -10539,6 +10622,12 @@
       console.error("no screen called " + id);
       toast("That screen is missing");
       return;
+    }
+    // An account still in line (§743) has one screen: every other one is
+    // closed to it on the server, so it is never drawn.
+    if(id !== "waitlist" && typeof onWaitlist === "function" && onWaitlist()){
+      id = "waitlist";
+      next = document.getElementById("screen-waitlist");
     }
     var prev = document.querySelector(".screen.active");
     // Sign-up's steps move as steps, and say which one this is (§298).
@@ -22846,11 +22935,11 @@
         var was = AUTH.authenticated;
         AUTH = d;
         authKnown = true;
-        // A page that reached this far while the waitlist runs - opened from
-        // the offline shell - is sent where the server would have sent it.
-        // A guest stays, on the front door, to sign in or sign up (§217, §231).
-        if(d && d.waitlist && d.status === "waitlisted"){
-          location.replace("/waitlist/me");
+        // An account still in line while the waitlist runs sees its place,
+        // in the app (§743) - never the website. A guest stays, on the front
+        // door, to sign in or sign up (§217, §231).
+        if(d && d.waitlist && d.status === "waitlisted" && d.authenticated){
+          openWaitlistScreen();
         }
         authUnreachable = false;
         rememberSignedIn(!!d.authenticated);
@@ -23215,6 +23304,157 @@
   // "You're in. Set your password" (§606): the first screen for an account
   // let in off the waitlist with no way back in. Set, `/api/auth/me` is read
   // again and the app carries on from the top, as if just opened.
+  // ================= The waitlist, in the app (§743) =================
+  // The owner (12.3): pressing create an account "should stay within the
+  // app". While the gate runs an account made here is waitlisted, and the
+  // server refuses it everything but its own few endpoints; it used to be
+  // sent to the website's status page (`/waitlist/me`). It stays here now,
+  // on its place in line - the iPhone's `WaitlistStatusPage`, the same words.
+  function onWaitlist(){
+    return !!(AUTH && AUTH.authenticated && AUTH.waitlist && AUTH.status === "waitlisted");
+  }
+  var waitlistPage = null, waitlistLoading = false;
+  function openWaitlistScreen(){
+    try { document.documentElement.classList.remove("ob-boot"); } catch(e){}
+    try { hideSplash(true); } catch(e){}
+    stack = ["waitlist"];
+    var here = document.querySelector(".screen.active");
+    var already = !!(here && here.id === "screen-waitlist");
+    if(!already) showScreen("waitlist");
+    if(!already || !waitlistPage) loadWaitlistPage();
+  }
+  function loadWaitlistPage(){
+    if(waitlistLoading) return Promise.resolve(waitlistPage);
+    waitlistLoading = true;
+    return fetch("/api/waitlist/me")
+      .then(function(r){
+        return r.json().catch(function(){ return {}; }).then(function(d){
+          if(!r.ok) throw new Error(d.detail || d.error || "Something went wrong. Try again.");
+          return d;
+        });
+      })
+      .then(function(d){ waitlistPage = d; drawWaitlistPage(d); waitlistProblem(""); return d; })
+      .catch(function(e){ waitlistProblem(e.message); return null; })
+      .then(function(d){ waitlistLoading = false; return d; });
+  }
+  function waitlistCount(n){ return Number(n || 0).toLocaleString("en-US"); }
+  function waitlistProblem(msg){
+    var el = document.getElementById("wlProblem");
+    if(!el) return;
+    el.textContent = msg || "";
+    el.hidden = !msg;
+  }
+  function drawWaitlistPage(d){
+    var first = String(d.name || "").split(/\s+/)[0];
+    document.getElementById("wlHi").textContent = first ? first + ", you\u2019re a" : "You\u2019re a";
+    var granted = d.status === "active";
+    document.getElementById("wlTag").textContent =
+      (d.place && !granted) ? " \u00b7 #" + waitlistCount(d.place) : "";
+    document.getElementById("wlPlaceCard").hidden = granted;
+    document.getElementById("wlInCard").hidden = !granted;
+    document.getElementById("wlAmbCard").hidden = granted;
+    document.getElementById("wlPlace").textContent = d.place ? "#" + waitlistCount(d.place) : "\u2014";
+    var sub;
+    if(d.in_next_batch) sub = "You\u2019re in the next batch. Keep an eye on your inbox.";
+    else if(d.cutoff && d.places_until != null)
+      sub = waitlistCount(d.places_until) + (d.places_until === 1 ? " place" : " places") + " until full access.";
+    else sub = d.total ? "Out of " + waitlistCount(d.total) + " on the list." : "You\u2019re moving up the list.";
+    document.getElementById("wlPlaceSub").textContent = sub;
+    document.getElementById("wlLink").textContent = waitlistLink();
+  }
+  // The referral link, never relative.
+  function waitlistLink(){
+    var l = (waitlistPage && waitlistPage.referral_link) || "";
+    return !l || /^https?:/.test(l) ? l : location.origin + l;
+  }
+  function copyWaitlistLink(){
+    var l = waitlistLink();
+    if(!l) return;
+    (navigator.clipboard ? navigator.clipboard.writeText(l) : Promise.reject())
+      .then(function(){ toast("Invite link copied"); })
+      .catch(function(){ window.prompt("Copy your invite link", l); });
+  }
+  function shareWaitlistLink(){
+    var l = waitlistLink();
+    if(!l) return;
+    if(navigator.share){
+      navigator.share({ title: "FAM", text: "Come get early access to FAM with me.", url: l })
+        .catch(function(){});
+    } else { copyWaitlistLink(); }
+  }
+  // A FAM Ambassador code (§649) lets the account in now; the app opens as
+  // it does for anybody let in.
+  function enterWaitlistAmbassador(){
+    var input = document.getElementById("wlAmbCode"), err = document.getElementById("wlAmbErr");
+    var btn = document.getElementById("wlAmbBtn");
+    var code = (input.value || "").trim();
+    err.hidden = true;
+    if(!code){ try { input.focus(); } catch(e){} return; }
+    btn.disabled = true;
+    btn.textContent = "Letting you in\u2026";
+    fetch("/api/ambassador", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ code: code })
+    }).then(function(r){
+      return r.json().catch(function(){ return {}; }).then(function(d){
+        if(!r.ok) throw new Error(d.detail || d.error || "That code didn\u2019t work.");
+        return d;
+      });
+    }).then(function(){
+      input.value = "";
+      toast("You\u2019re a FAM Ambassador");
+      return checkWaitlistAgain();
+    }).catch(function(e){
+      err.textContent = e.message;
+      err.hidden = false;
+    }).then(function(){ btn.disabled = false; btn.textContent = "Let me in"; });
+  }
+  // Asked again now rather than on the next open: let in, the app opens on
+  // the steps an account let in still owes (`routeFirstScreen`).
+  function checkWaitlistAgain(){
+    return refreshAuth().then(function(){
+      if(onWaitlist()){ loadWaitlistPage(); return; }
+      routeFirstScreen();
+    }, function(){ waitlistProblem("Could not reach FAM just now. Try again."); });
+  }
+  function openWaitlistMenu(){
+    showActionSheet([
+      { label: "Log out", action: waitlistLogOut },
+      { label: "Delete account", danger: true, action: waitlistDeleteAccount }
+    ]);
+  }
+  function waitlistLogOut(){
+    // Joined with no password (§606), signing out locks them out until the
+    // let-in link: said first, as the status page says it.
+    var d = waitlistPage && waitlistPage.details;
+    if(d && d.has_password === false &&
+       !window.confirm("You don\u2019t have a password yet, so you can\u2019t sign back in until you\u2019re let in \u2014 we\u2019ll send you a link then. Sign out anyway?")) return;
+    waitlistPage = null;
+    logOut();
+  }
+  // Reachable by everybody who has an account, the waitlisted included
+  // (App Store 5.1.1(v)).
+  function waitlistDeleteAccount(){
+    showActionSheet([
+      { group: "Your place in line, your profile and your invites go with it. This can\u2019t be undone." },
+      { label: "Delete my account", danger: true, action: function(){
+          fetch("/api/account", { method: "DELETE" })
+            .then(function(r){
+              return r.json().catch(function(){ return {}; }).then(function(d){
+                if(!r.ok) throw new Error(d.detail || d.error || "Could not delete that");
+              });
+            })
+            .then(function(){
+              toast("Account deleted");
+              waitlistPage = null;
+              // As a log-out lands: the door a new install lands on.
+              logOut();
+            })
+            .catch(function(e){ toast(e.message); });
+        } }
+    ]);
+  }
+
   function openPasswordFirst(){
     var email = document.getElementById("passwordFirstEmail");
     if(email) email.value = AUTH.email || "";
@@ -31614,13 +31854,9 @@
   var authReturn = "";
 
   function openAuth(mode){
-    // Every sign-up goes through the waitlist (10.2 packet): its page makes
-    // the account, puts it on the list and says the place. Only a preview,
-    // which has no server and so no /waitlist, keeps the form below.
-    if(mode === "signup" && signupGoesToWaitlist()){
-      location.href = "/waitlist";
-      return;
-    }
+    // Sign-up is the app's own form, the waitlist on or off (§743, the
+    // owner: "it should stay within the app"). While the gate runs the
+    // account it makes is waitlisted, and is shown its place here.
     authMode = mode;
     // Opened from a gated screen (DailyFAM, say) rather than from the welcome
     // screen, this is a detour: it has to come back to where it started.
@@ -31817,9 +32053,6 @@
         }
         afterAccount();
       });
-  }
-  function signupGoesToWaitlist(){
-    return !window.FAM_PREVIEW && /^https?:$/.test(location.protocol);
   }
   // Between the two without losing what was typed or where they came from.
   function switchAuthMode(mode){
@@ -32037,6 +32270,8 @@
         // Let in off the waitlist, signed in by the email alone (§619): the
         // password comes before anything else, as it does on opening.
         if(AUTH.password_needed){ authReturn = ""; openPasswordFirst(); return; }
+        // Still in line (§743): its place, here in the app.
+        if(onWaitlist()){ authReturn = ""; openWaitlistScreen(); return; }
         // Anything chosen before signing up is theirs now, so it is written
         // through rather than left stranded in this browser.
         var local = localPrefs();
@@ -32084,6 +32319,7 @@
   // the app. Asking for interests first and identity afterwards would put a
   // form between somebody and the episode they came for.
   function afterAccount(opts){
+    if(onWaitlist()){ openWaitlistScreen(); return; }
     var ask = !(opts && opts.askWhoTheyAre === false);
     loadPrefChoices().then(function(){
       if(localPrefs().intro === "done" || PREF_CHOICES.intro_done){
@@ -33129,8 +33365,12 @@
     }
     function forgetInvite(){ try { sessionStorage.removeItem("fam.invite"); } catch(e){} }
     // While the waitlist runs nobody new gets into the app (rule
-    // `waitlist-gate`): joining, and an invite, are the website's.
-    function waitlistDoor(){ return !!(AUTH && AUTH.waitlist) && signupGoesToWaitlist(); }
+    // `waitlist-gate`), but joining stays in it (§743): the door is the
+    // account step alone - topics, free ears and alerts read endpoints the
+    // gate refuses a guest - and an invite's code rides along as the
+    // account's referral, as the iPhone's join carries it.
+    function waitlistDoor(){ return !!(AUTH && AUTH.waitlist); }
+    var referral = "";
 
     function door(opts){
       opts = opts || {};
@@ -33140,8 +33380,10 @@
       ensureTree();
       var code = pendingInvite();
       if(code && waitlistDoor()){
-        location.href = "/waitlist?referralCode=" + encodeURIComponent(code);
-        return;
+        // The inviter is not readable past the gate: the ordinary door,
+        // whose account carries the code.
+        referral = code;
+        code = "";
       }
       if(code){
         hideSplash(true);
@@ -33351,6 +33593,7 @@
     // The profile follows the account; a member whose profile is already
     // set up (a name, a handle and a place, `identitySetUp`) is not asked.
     function stepsFor(kind){
+      if(kind !== "member" && waitlistDoor()) return ["account"];
       var s = kind === "invite" ? ["account", "profile", "topics", "moments", "alerts"]
             : kind === "member" ? ["profile", "topics", "moments", "alerts"]
             : ["topics", "moments", "alerts", "account", "profile"];
@@ -34032,7 +34275,8 @@
       var login = emailMode === "login";
       page.querySelector("#obAccSub").textContent = login ? "Welcome back."
         : (flow === "invite" ? "Your email and a password, so your FAM is yours on any device."
-                             : "So your topics and times are here tomorrow, on any device.");
+           : waitlistDoor() ? "Your email and a password. You\u2019ll join the waitlist and see your place."
+                            : "So your topics and times are here tomorrow, on any device.");
       var typed = ($("obEmail") || {}).value || "";
       page.querySelector("#obForm").innerHTML = '<div class="auth-field"><div class="auth-label">Email</div>'
         + '<input class="modal-input" id="obEmail" type="email" autocomplete="email" placeholder="you@example.com" style="margin-bottom:0" oninput="Onboarding.clearError()"></div>'
@@ -34087,6 +34331,7 @@
         var phone = phoneValue("obCC", "obPhone");
         if(phone) body.phone = phone;
         if(invite) body.referral_code = invite.code;
+        else if(referral) body.referral_code = referral;
       }
       submitting = true;
       setLabel(login ? "Logging in\u2026" : "Creating account\u2026", true);
@@ -34161,7 +34406,6 @@
       var name = at >= 0 ? steps[at] : "door";
       if(name === "door"){
         if(flow === "invite"){ begin("invite"); return; }
-        if(waitlistDoor()){ location.href = "/waitlist"; return; }
         begin("fresh");
         return;
       }
@@ -34277,7 +34521,7 @@
       var code = (m ? m[1] : raw).replace(/[^A-Za-z0-9_-]/g, "").slice(0, 64);
       var err = $("obInviteErr");
       if(!code){ err.textContent = "Type the code from your invite."; err.hidden = false; return; }
-      if(waitlistDoor()){ location.href = "/waitlist?referralCode=" + encodeURIComponent(code); return; }
+      if(waitlistDoor()){ referral = code; closeSheet(); begin("fresh"); return; }
       fetch("/api/invite/" + encodeURIComponent(code))
         .then(function(r){ if(!r.ok) throw new Error(); return r.json(); })
         .then(function(d){
@@ -34298,8 +34542,14 @@
 
     // ================= arriving (01-S7, 06-S6) =================
     function accountMade(d){
-      // A waitlisted account (the gate is on) goes to its place in line.
-      if(AUTH.waitlist && AUTH.status === "waitlisted"){ location.href = "/waitlist/me"; return; }
+      // A waitlisted account (the gate is on) sees its place in line, in
+      // the app (§743).
+      if(onWaitlist()){ referral = ""; openWaitlistScreen(); return; }
+      // In while the gate runs - somebody let in logging in at the door's
+      // one step, or an admin: the door asked nothing else, so what the
+      // account still owes is the member's run (`afterAccount`), never
+      // "done" with nothing picked.
+      if(waitlistDoor()){ referral = ""; afterAccount(); return; }
       // Logged in to an account whose profile is already set up: not asked again.
       Promise.all([loadPrefChoices(), loadProfileQuietly()]).then(function(){
         if(identitySetUp()){
@@ -35421,6 +35671,8 @@
       openMyFamTab();
       return;
     }
+    // Still in line while the waitlist runs: its place, in the app (§743).
+    if(onWaitlist()){ openWaitlistScreen(); return; }
     if(!AUTH.authenticated){
       // Not "the first run", which is a different thing and runs after
       // signing up. This is the front door, and somebody who has been here

@@ -45346,6 +45346,194 @@ does not send `taken`; its first page can still repeat a head picture.
 is, how many tiles a real page now leaves without a picture); the page was
 not looked at on a phone. The iOS app draws the server's `thumb`, so it
 follows without a build.
+## 743. Creating an account in the web app sent people to the website (2026-12-03)
+
+**The owner (12.3):** "Right now, when someone presses create an account in
+the app on the original signup page, it redirects them to the website. This
+should not happen, it should stay within the app." Asked where an account
+made while the waitlist runs (production has `WAITLIST=1`, so it is
+`waitlisted`) should then land, the owner chose an in-app waitlist screen
+over the website's status page.
+
+**What sent them out.** Four places in `static/index.html`, all from
+§192/§231/§735's "joining is the website's": `openAuth("signup")` went to
+`/waitlist` on any served page, gate on or off (`signupGoesToWaitlist`
+looked only at whether this was a preview); the door's Get Started and an
+invite went to `/waitlist` (`waitlistDoor`); and an account made or signed
+into while in line went to `/waitlist/me` (`accountMade`, `refreshAuth`, the
+fetch wrapper on a 403). The server then sent a waitlisted account asking
+for `/app` to `/waitlist/me` as well.
+
+**Now** (rule `waitlist-gate`, `two-doors`):
+
+- Sign Up, and Log In's switch to it, open the app's own form.
+- Under the gate the door is the account step alone (`stepsFor`): topics,
+  free ears and alerts read `/api/follow/tree`, `/api/follow/popular` and
+  `/api/push`, which the gate refuses a guest - the iPhone's join already
+  skips them. Its line says "You'll join the waitlist and see your place."
+- An invite under the gate (a link, or a code typed at I Have an Invite)
+  cannot read its inviter past the gate, so it is the ordinary door whose
+  account carries the code as `referral_code` - the same credit the
+  website's `?referralCode=` gives.
+- `#screen-waitlist`, the iPhone's `WaitlistStatusPage` in the web app:
+  "Founding FAM member · #place", the place card (or "You're in." with
+  Open FAM), the Ambassador code (a right one routes on as anybody let in
+  is), Move up the list with the link to copy and share, Check again, and
+  a gear with Log out (the no-password warning first, §606) and Delete
+  account. Only endpoints already open past the gate. While `onWaitlist()`
+  `showScreen` draws nothing else, so a later `showScreen("myfam")` from
+  any path cannot put a refused screen up.
+- The server serves `/app` and `/index.html` to a waitlisted account;
+  a kept release (`/v/*`) goes to `/app` (a playlist link, `/m/*`, is its
+  own page since §741). Every other `/api/*` call is still 403, so
+  the gate itself is unchanged.
+
+**The double-check** (the owner: "Double check all changes made in this
+branch") found one fault: under the gate the door's one step can be
+switched to Log in, and somebody already let in who logged in there was
+taken to `arrive()` - their first run marked done with nothing picked and
+no profile. `accountMade` now hands any account that is not in line, while
+the gate runs, to `afterAccount` (the member's run). Checked in Chromium:
+a let-in account logging in at the door lands on its profile step. Merging
+Main renumbered this §743 (Main took §740 to §742); `/m/*` is now the
+playlist's own page (§741), so only a kept release (`/v/*`) is sent to
+`/app`.
+
+Left as they were: the website's own join and `/waitlist/me`, for people
+who arrive there; a `?referralCode=` link still lands on the website; the
+iPhone, which already did all of this in the app.
+
+**Verified** against a local server with `WAITLIST=1`, in Chromium at
+phone size: Get Started -> account -> Create Account lands on the waitlist
+screen at `/app` (place #1), and a reload stays there; Log In -> Sign up ->
+Create account the same; an `/app?invite=ABC123` sign-up posts
+`referral_code: "ABC123"`; Log out from the gear lands on the door; a wrong
+Ambassador code is refused under the field and a minted one opens the
+member's first steps. No page errors; the page never left `/app`.
+
+Tests: `tests/test_waitlist.py` (five tests that pinned the redirect now pin
+the app; `test_the_apps_sign_up_stays_in_the_app` new),
+`tests/test_onboarding_735.py`.
+
+**Not verified.** The iPhone is untouched. The website's sign-in and join
+still send a waitlisted account to `/waitlist/me` - it is already on the
+website there.
+
+## 744. The "you're off the waitlist" email: no TestFlight steps, and the web door's Get Started (2026-12-03)
+
+**The owner (12.3), with the email a tester received and a screenshot of
+where it led:** "The email when people get let off of the waitlist is also
+very confusing and should be more enthusiastic and have more clear
+directions on how to download TestFlight and the app." The tester's own
+words, forwarded: what matters is "from the time they get that email saying
+they've been off the waitlist to them clicking on something in the email
+and then getting TestFlight and the app downloaded", and "maybe we even
+include images with a step-by-step embedded in the email".
+
+**Why it was confusing.** The email the owner forwarded has no TestFlight steps at
+all: §720 draws them only with `TESTFLIGHT_URL` set, and production does not
+have it set. What was left was "Sign in the way you joined:" and the web
+app's address, then a second link for the month. Opened on the phone, that
+address is the web app's door, whose big button is **Get Started** (new
+accounts) and whose Log In is small at the top right; the screenshot shows
+the tester on "Have an invite?" instead.
+
+**Now** (`waitlist_notify.email_html`, rule `waitlist-notice`):
+
+- Sent as text and a drawn HTML version together (`mail.send(..., html=)`,
+  `multipart/alternative`); every other FAM email is unchanged.
+- "You're in! 🎉", then three numbered steps, each with a small picture of
+  what to tap and one button: **Get TestFlight** (the App Store; "tap Get"),
+  **Join the FAM beta** (on the same iPhone; Accept, then Install), **Open
+  FAM and log in** ("tap Log In at the top right - not Get Started, which is
+  for new accounts"). An account with no password yet is told to leave it
+  empty (§619).
+- The free month is its own card after the steps: "A thank-you for
+  waiting", **Claim my free month**.
+- Then "Not on an iPhone? FAM works in your browser too", the web app.
+- The pictures are drawn in tables and inline styles, never images: mail
+  apps that hold images back still show them, and nothing is fetched. They
+  are drawings of the buttons, not screenshots of TestFlight.
+- Without `TESTFLIGHT_URL` it still names no iPhone app (§720): one step,
+  Open FAM and log in, with the web app's button.
+- The text version says the same, in the same order.
+
+**Verified:** both versions drawn in Chromium at 390 px (no sideways
+scroll); a test parses the MIME (text/plain then text/html).
+`tests/test_let_in_email_744.py` (6), `tests/test_waitlist_notify.py` and
+`tests/test_implementations_720.py` updated for the new words.
+
+**Not verified.** How Gmail, Apple Mail and Outlook draw it: no mail was sent
+from here (no SMTP here). **`TESTFLIGHT_URL` must be set in the Render
+dashboard** (production and staging) for any of the TestFlight steps to
+appear; until then the email is the one-step version. The text message is
+unchanged.
+
+## 745. Messages, yourFAM and dailyFAM's faces read once per conversation; the rails once per card and length (2026-12-03)
+
+**Asked.** The owner, after §740 merged: "now look at other screens that
+load slowly".
+
+**Measured, not guessed.** Every request the app makes when a screen
+opens, on Postgres 16 with a realistic listener: 800 kept episodes, 60
+other listeners, 4,000 plays, 50 conversations, 15 mutual follows. Each
+statement was counted, with 2 ms added per statement to stand in for
+production's round trip (an estimate; the bench was a scratch script, not
+committed). Boot, myFAM, search and most of yourFAM were 2-16 statements a
+request. Five were not:
+
+| Screen | Request | Before | After |
+|---|---|---|---|
+| Messages | `/api/messages` | 195 statements, 512 ms | 10, 34 ms |
+| yourFAM | `/api/profile` | 179, 502 ms | 30, 89 ms |
+| dailyFAM | `/api/circle` (the faces row) | 162, 459 ms | 13, 47 ms |
+| dailyFAM | `/api/myfam` (the rails) | 62, 204 ms | 39, 132 ms |
+| every screen | `/api/notifications` (polled) | 25, 69 ms | 11, 37 ms |
+
+**Why.** (1) `MessageStore.inbox` counted each conversation's unread with
+`unread_in`, three statements a thread (its read mark, its Delete chat, the
+count): 150 for 50 conversations. `/api/messages` reads the inbox, and so
+do `/api/profile` and `/api/circle` (for the unread dot on a face), so all
+three paid it. (2) `/api/messages` and the notifications poll read each
+person nobody follows with `SOCIAL.person`, one statement a row. (3)
+`_name_written_tiles` asked `_startup_written_at` about each "Start here"
+card, which made a new `_FeedProbe` at each of six lengths: one `rows_many`
+a card a length, 24 for four cards.
+
+**What changed.**
+- `MessageStore.unread_by_thread(user, exclude_senders)`: every thread's
+  unread in one statement, on `unread_total`'s terms (a conversation's
+  messages to them, a group's from others since they joined, after the read
+  mark and the Delete chat). `inbox` uses it, and so does `/api/messages`
+  for groups when somebody is apart (it called `unread_in` per group).
+  `unread_in` stays for its other callers. A test holds every thread's count
+  equal to `unread_in`'s and the sum to `unread_total`, with read marks, a
+  Delete chat, groups and somebody apart, and the inbox's statements the
+  same for 3 conversations as for 33.
+- `SocialStore.people_many(ids)`: `person` for many, one statement per
+  `PEOPLE_CHUNK` (500), every id answered as `person` answers it.
+  `/api/messages` and `/api/notifications` read the people not followed in
+  one go.
+- `_startup_probes(tiles)`: every unwritten "Start here" card at every
+  `STARTUP_LENGTHS` length in one `rows_many`; `_startup_written_at(tile,
+  probes)` answers from it (a probe not primed asks for itself, as before).
+  `test_implementations_734` names the new signature.
+
+Tests: `tests/test_screen_reads_745.py` (also run on Postgres 16).
+
+**Left as they are** (small): `/api/myfam` still reads the follow graph
+three times, the listener's preferences twice and their reports five times
+in one request - a few milliseconds each. The first `/api/myfam` after a
+boot is 441 ms with 64 statements, mostly the process's own warm-up.
+
+**Not verified here:** production. The live story pool, the Trending
+edition and the watcher are empty under zero spend, so `/api/myfam` in
+production does more than this bench saw; one `curl -w '%{time_total}'` of
+each request above, signed in, on each side of the deploy says how much.
+The first full check after §740 merged found
+`test_sweep_on_demand_191::test_a_failed_first_read_waits_the_interval_not_every_tick`
+failing on `Main` itself: §739's sweep now also reads tomorrow, and the
+test expects two days. Not changed here - it is §739's to decide.
 
 ## 746. Every team a listener can follow: nicknames, clubs, the WNBA and every college (2026-12-03)
 
