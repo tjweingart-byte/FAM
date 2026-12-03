@@ -736,3 +736,4 @@ and `limit` = Lines.
 | 45349 | 73 | 743. Creating an account in the web app sent people to the website (2026-12-03) |
 | 45422 | 50 | 744. The "you're off the waitlist" email: no TestFlight steps, and the web door's Get Started (2026-12-03) |
 | 45472 | 66 | 745. Messages, yourFAM and dailyFAM's faces read once per conversation; the rails once per card and length (2026-12-03) |
+| 45538 | 47 | 746. Every team a listener can follow: nicknames, clubs, the WNBA and every college (2026-12-03) |

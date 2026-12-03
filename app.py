@@ -11269,7 +11269,10 @@ async def teams_search(
     (`category_seed.all_teams`) whose words begin with what was typed, the
     ones they already follow lit. The tree's own list: no network, no
     model. A team outside the seed is not offered, because following it
-    would put nothing on the rail (`rule:no-dead-controls`)."""
+    would put nothing on the rail (`rule:no-dead-controls`). Since §746 the
+    soccer clubs, the WNBA and every college the scoreboard names are
+    offered too (`followable_teams.known`, memory only): following one now
+    puts its games on the rail."""
     import category_seed
 
     _read_limit(request)
@@ -11294,6 +11297,21 @@ async def teams_search(
             continue
         rows.append({"name": power_conferences.display(name), "league": conference,
                      "following": topics_mod._name_key(name) in followed})  # noqa: SLF001
+    # Every other team the scoreboard names (§746): the soccer clubs, the
+    # WNBA, every college - the seed and the provider's catalogue in memory.
+    import followable_teams
+
+    shown = {topics_mod._name_key(r["name"]) for r in rows}  # noqa: SLF001
+    folded = {followable_teams.key_of(n) for n in followed}
+    for key, (name, league) in followable_teams.known().items():
+        said = key.split()
+        if key in shown or power_conferences.conference_of(name):
+            continue
+        if words and not all(any(w.startswith(t) for w in said) for t in words):
+            continue
+        shown.add(key)
+        rows.append({"name": name, "league": followable_teams.LEAGUES.get(league, ""),
+                     "following": key in folded})
     rows.sort(key=lambda r: (not r["following"] if not words else 0, r["name"]))
     return {"teams": rows[:LIVE_SEARCH_ROWS if words else 200],
             "signed_in": _has_account(request)}
