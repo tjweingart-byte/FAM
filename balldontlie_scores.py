@@ -357,12 +357,16 @@ WINDOW_REUSE_SECONDS = 15.0
 PAGES = 3
 
 
+#: Pages of a league's team catalogue read (§742): four hundred teams.
+TEAM_PAGES = 4
+
+
 async def _pages(client, league: League, kind: str, path: str,
-                 params: dict) -> list:
+                 params: dict, pages: int = PAGES) -> list:
     """Every row, following `next_cursor` up to `PAGES` (§281)."""
     rows: list = []
     cursor = None
-    for _ in range(PAGES):
+    for _ in range(pages):
         asked = dict(params, cursor=cursor) if cursor else dict(params)
         data = await client.get(league, kind, path, asked)
         rows += [r for r in (data or {}).get("data") or [] if isinstance(r, dict)]
@@ -380,8 +384,9 @@ async def league_teams(client, league: League) -> dict:
     params: dict = {"per_page": 100}
     if SHAPES.get(league.key) is _SOCCER:
         params["season"] = balldontlie.season_for(league)
-    data = await client.get(league, "teams", "teams", params)
-    rows = {r.get("id"): r for r in (data or {}).get("data") or []
+    # Every page (§742): college basketball has some 360 teams.
+    rows = {r.get("id"): r for r in await _pages(client, league, "teams", "teams",
+                                                 params, pages=TEAM_PAGES)
             if isinstance(r, dict) and r.get("id") is not None}
     store[league.key] = (time.time(), rows)
     return rows
@@ -949,6 +954,9 @@ def pick_event(events: list, start_key: str, end_key: str,
 #: The leagues the sweep follows (§191's list, in BALLDONTLIE's leagues).
 SWEPT = ("nfl", "ncaaf", "nba", "ncaab", "wnba", "mlb", "nhl", "ucl", "epl",
          "laliga", "bundesliga", "fifa")
+#: The swept leagues whose team catalogue is read too, though their games
+#: carry the teams' names (§742): what the team search offers.
+CATALOGUED = frozenset({"wnba", "ncaab", "ncaaf"})
 #: When each league was last swept, and its last failure.
 SWEPT_AT: dict = {}
 FAILURES: dict = {}
@@ -1170,6 +1178,15 @@ def make_signals():
                 catalogue = {}
                 if shape is _SOCCER or not shape.dates:
                     catalogue = await league_teams(self.client, league)
+                elif key in CATALOGUED:
+                    # The WNBA's and the colleges' teams, so a listener can
+                    # find and follow any of them (§742): read at most once
+                    # a day (`TEAMS_SECONDS`), inside a sweep already running,
+                    # and never at the cost of the sweep.
+                    try:
+                        await league_teams(self.client, league)
+                    except Exception as exc:  # noqa: BLE001
+                        log.info("stories: BALLDONTLIE %s teams not read: %s", key, exc)
                 return league, rows, catalogue
 
             out, failures = [], []

@@ -45249,3 +45249,50 @@ person's first name (`socialFirstName(t.name, handle: t.handle)`, the web's
 `firstName(t)`: name, else handle, else "Someone"), or "You". The
 conversation view already named them from `from`. Written without a
 compiler; the Mac build (`.github/workflows/ios.yml`) is its first compile.
+
+## 742. Every team a listener can follow: nicknames, clubs, the WNBA and every college (2026-12-03)
+
+**Asked.** After §739 the owner asked "does this fix apply to other sports
+and teams too?", and on hearing it applied only partly, "do both and open a
+PR": (1) read a follow typed as a nickname ("Celtics", "Cowboys", "Packers")
+as the team, and (2) make soccer clubs, WNBA teams and every college
+followable teams whose games reach the listener's own cards.
+
+**Causes.** `followed_teams` knew only the tree's seeded teams
+(`category_seed.all_teams`: NFL, NBA, MLB, NHL) by their full name or the
+strict `team_short_names`, which deliberately leave out nicknames so a
+headline saying "Celtics" is not filed under the team. A listener who typed
+"Celtics" therefore followed a word, not a team. A club, a WNBA side or a
+college outside the power conferences was not a team at all: no star on its
+card, no hit in the team search, and its games never counted as theirs,
+even when they were on the sweep's card. Soccer adds a second gap - the
+provider says "Tottenham" or "FC Bayern München" where a listener says
+"Tottenham Hotspur" or "Bayern".
+
+**What changed.** `followable_teams.py` is the one place that says what can
+be followed beyond the tree: seeded WNBA, Premier League, La Liga and
+Bundesliga sides, plus whatever the sweep's catalogue and day cards name
+(`known()`, cached five minutes); `key_of` folds accents and drops FC/CF/AFC;
+`follow_nicknames()` gives a nickname that names one team and is not an
+everyday word (`EVERYDAY`: Heat, Eagles, Giants, Kings, Spurs, Aces...) or a
+state; `same_team` matches a club by any of its names in its league.
+`topics.followed_teams`, `chosen_subjects`, `followed_games`,
+`_followable_teams` and `score_rails` read through it; a school chosen by
+name ("Gonzaga") matches its college side but a state's name never does
+("Michigan" is neither the Wolverines nor the Spartans). The sweep reads the
+WNBA's and the colleges' team catalogues once a day (`CATALOGUED`,
+`TEAM_PAGES`), and `/api/teams/search` offers clubs, WNBA teams and colleges
+with their league. The Explore rail's `following` is read off both sides of
+the card, so a club the provider names short is still theirs.
+
+**Not changed.** Tile matching stays strict: nicknames are for reading a
+follow only, never `ALIASES` or `FamiliarWords` (a test pins "Celtics" out of
+both). `test_explore_live_726`'s Arsenal case now expects a + (§742
+reverses that one premise); an unknown club still gets none.
+
+**Known and left.** One extra catalogue request a day each for the WNBA and
+the two college leagues; not checked against BALLDONTLIE live from here (no
+key). The seeded clubs are this season's and will drift with promotion and
+relegation until the catalogue names them. `test_sweep_on_demand_191`'s
+`test_a_failed_first_read_waits_the_interval_not_every_tick` fails on Main
+as well as here and is not touched by this change.
