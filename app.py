@@ -4701,6 +4701,14 @@ async def messages_thread(request: Request,
                 r["from"] = {"name": who.get("name") or "",
                              "handle": who.get("handle") or "",
                              "avatar": who.get("avatar") or ""}
+    else:
+        # A one-to-one system line ("added your playlist", §741) is drawn
+        # under who did it, as a group's is: iOS names it from `from`.
+        for m, r in zip(thread, rows):
+            if m.kind == "system" and not r["mine"]:
+                who = SOCIAL.person(m.sender) or {}
+                r["from"] = {"name": who.get("name") or "",
+                             "handle": who.get("handle") or "", "avatar": ""}
     # What the chat's episode card and its receipt draw. `finished` is read
     # off this listener's own completions, so "You finished it" is a fact the
     # event log holds rather than a guess from the conversation. Matched on
@@ -4839,6 +4847,10 @@ async def notifications(request: Request,
     known = _decorate(SOCIAL.following(user) + SOCIAL.followers(user))
     out = []
     for message in arrived:
+        # A one-to-one system line ("added your playlist", §741) is a badge
+        # and a line in the conversation, never a banner.
+        if message.kind == "system" and not messages_mod.is_group(message.thread):
+            continue
         person = known.get(message.sender) or SOCIAL.person(message.sender)
         row = message.as_dict(user)
         row["from"] = {"user_id": message.sender,
@@ -8038,12 +8050,14 @@ WAITLIST_OPEN_PATHS = frozenset({
     # Apple's server notifications (§657), signed like the webhook above.
     "/api/billing/apple/notifications",
 })
-#: Pages that are the app, sent to the waitlist instead while it is on. A mix
-#: link is a list of episodes to browse, which is the app. A shared *episode*
-#: (`/s/<id>`) is not here: anyone may listen to one, waitlist or not (the
-#: owner, 01/10) - see `_shared_episode_request` for the audio it needs.
+#: Pages that are the app, sent to the waitlist instead while it is on. A
+#: shared *episode* (`/s/<id>`) is not here: anyone may listen to one, waitlist
+#: or not (the owner, 01/10) - see `_shared_episode_request` for the audio it
+#: needs. Nor is a shared *playlist* (`/m/<id>`, §741): somebody it is not
+#: open to gets its own page, one kept episode and a door, never the app -
+#: see `_shared_mix_request`.
 WAITLIST_CLOSED_PAGES = ("/app", "/index.html")
-WAITLIST_CLOSED_PAGE_PREFIXES = ("/v/", "/m/")
+WAITLIST_CLOSED_PAGE_PREFIXES = ("/v/",)
 
 
 def _shared_episode_request(request: Request) -> bool:
@@ -8087,6 +8101,45 @@ def _shared_episode_request(request: Request) -> bool:
         return SHARES.is_shared_episode(params.get("q", ""), params.get("minutes", ""),
                                         params.get("episode", ""))
     return SHARES.is_shared(params.get("q", ""), params.get("minutes", ""))
+
+
+def _shared_mix_request(request: Request) -> bool:
+    """Whether this API call is a shared playlist's page at work (§741).
+
+    Its pictures, which every link previewer fetches with no account, and
+    the audio of **an episode of the edition the link names whose audio is
+    already kept** - a replay (`cached_only`), at the DailyFAM length, with
+    nothing attached and no voice picked, and a question that is one of
+    that public playlist's items on that day. Nothing else typed into the
+    same URL, so the page can neither write a script nor wake the voice.
+    """
+    path = request.url.path
+    if request.method in ("GET", "HEAD") and path.startswith("/api/mixes/") \
+            and path.endswith(("/preview.jpg", "/wide.jpg")) and path.count("/") == 4:
+        return True
+    if path != "/api/audio":
+        return False
+    params = request.query_params
+    if params.get("cached_only") != "true":
+        return False
+    if any(params.get(k) for k in ("attach", "context", "episode", "topic_id",
+                                   "voice", "mix")):
+        return False
+    # Compared as numbers: the page sends what JSON gave it ("2" for 2.0).
+    minutes = daily_edition.minutes()
+    try:
+        if float(params.get("minutes", "")) != float(minutes):
+            return False
+    except ValueError:
+        return False
+    q = params.get("q", "")
+    mix = _public_mix_for(params.get("playlist", "")[:64]) if q else None
+    if not mix:
+        return False
+    day = _mix_link_day(params.get("day", ""))
+    # The cache is read only for the item that matches.
+    return any(prompt == q and _audio_is_kept(prompt, minutes)
+               for _item, prompt in _mix_prompts(mix, day))
 
 
 def _welcome_sample_request(request: Request) -> bool:
@@ -8175,7 +8228,8 @@ def _waitlist_refusal(request: Request, listener):
             return None
         if _admin_request(request):
             return None
-        if _shared_episode_request(request) or _welcome_sample_request(request):
+        if (_shared_episode_request(request) or _welcome_sample_request(request)
+                or _shared_mix_request(request)):
             return None
         return JSONResponse(
             {"detail": "FAM is open to members only while the waitlist is"
@@ -10234,7 +10288,33 @@ async def add_public_mix(mix_id: str, request: Request) -> dict:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     _record_mix_adds(mix)
     _write_mix_ahead(mix)
+    _tell_owner_added(user, source)
     return dict(mix.as_dict(), **_source_label(mix, {}))
+
+
+def _tell_owner_added(user: str, source) -> None:
+    """"Maya added your playlist" (§741, the owner 12.2: "Use a badge in
+    messages only"): one system line in their conversation, so it counts on
+    the Messages badge - never a push and never a banner
+    (`/api/notifications` leaves a one-to-one system line out). **Friend or
+    not** (the owner, asked whether a stranger's add should say so: "It can
+    be shared to non friends"): the line is FAM's notice, not a message, so
+    the friends-only rule on *sending* is untouched - a reply to a stranger
+    is still refused with "You can message people who follow you back."
+    Not from somebody blocked either way or suspended, nor from private
+    mode, who shows nobody what they do; once per person and playlist.
+    Never raises: a notice is never worth the add."""
+    try:
+        owner = source.user_id
+        if (not owner or owner == user or MODERATION.is_apart(user, owner)
+                or MODERATION.is_suspended(user) or PREFS.get(user).private_mode):
+            return
+        text = f"added your playlist “{source.name}”"
+        if MESSAGES.sent_once(user, owner, text):
+            return
+        MESSAGES.send(user, owner, kind="system", text=text)
+    except Exception:  # noqa: BLE001
+        log.exception("could not tell a playlist's owner it was added")
 
 
 @app.delete("/api/mixes/{mix_id}/add")
@@ -10247,9 +10327,13 @@ async def remove_public_mix(mix_id: str, request: Request) -> dict:
     return {"ok": True}
 
 
-def _mix_url(mix_id: str, request: Request) -> tuple[str, bool]:
+def _mix_url(mix_id: str, request: Request, day=None) -> tuple[str, bool]:
+    """A playlist's link, carrying the edition it was shared on (`?d=`,
+    §741): what somebody without an account hears from it. An account opens
+    it live whatever the day says."""
     base = _public_base(request)
-    return (f"{base}/m/{mix_id}" if base else f"/m/{mix_id}"), bool(base)
+    path = f"/m/{mix_id}" + (f"?d={day.isoformat()}" if day else "")
+    return (base + path if base else path), bool(base)
 
 
 @app.post("/api/mixes/{mix_id}/share")
@@ -10270,7 +10354,7 @@ async def share_mix(mix_id: str, request: Request) -> dict:
     if not mix.public:
         raise HTTPException(status_code=409,
                             detail="Only a public playlist can be shared. Make it public first.")
-    url, public = _mix_url(mix.id, request)
+    url, public = _mix_url(mix.id, request, daily_edition.edition_day())
     titles = [i.title for i in mix.items]
     base = _public_base(request)
     card = f"/api/mixes/{quote(mix.id)}/card"
@@ -10356,13 +10440,210 @@ def _profile_qr(handle: str) -> Response:
                     headers={"Cache-Control": "private, max-age=300"})
 
 
+#: How far back a playlist link's day may name (§741): as long as an
+#: episode is kept, past which nothing of that day could play anyway.
+def _mix_link_days() -> int:
+    return max(1, int((settings.cache_life_seconds or 7 * 86400) // 86400))
+
+
+def _mix_link_day(raw: str):
+    """The edition a playlist link names (`?d=YYYY-MM-DD`, stamped when it
+    was shared), or today's edition when it names none, a day in the future,
+    or one older than an episode is kept (§741)."""
+    from datetime import date as _date
+
+    today = daily_edition.edition_day()
+    try:
+        day = _date.fromisoformat(str(raw or "").strip()[:10])
+    except ValueError:
+        return today
+    if day > today or (today - day).days > _mix_link_days():
+        return today
+    return day
+
+
+def _mix_prompts(mix, day):
+    """Each item of `mix` with what playing it sent on `day` (§741): today's
+    edition asks `daily_edition.prompt_for`, an older day rebuilds the dated
+    words. An item that will not date is left out, never the page."""
+    today = daily_edition.edition_day()
+    for item in mix.items:
+        try:
+            yield item, (daily_edition.prompt_for(item) if day == today
+                         else mixes_mod.prompt_for(item, day))
+        except Exception:  # noqa: BLE001 - one item never fails the page
+            log.exception("playlist link: could not date an item")
+
+
+def _mix_edition(mix, day) -> list[dict]:
+    """A playlist's episodes on `day` (§741): each item's topic, what playing
+    it sent that day, the episode's title once it was written, and whether
+    its audio is kept. Today's edition asks `daily_edition.prompt_for`, so a
+    watched event plays under its own words as in the app; an older day
+    rebuilds the dated words, which is what the edition wrote that day
+    unless an event replaced them. A read of the cache, never a write."""
+    minutes = daily_edition.minutes()
+    out = []
+    for item, prompt in _mix_prompts(mix, day):
+        title = _today_title(prompt, minutes)
+        out.append({"topic": item.title, "query": prompt, "title": title,
+                    "kept": bool(title) and _audio_is_kept(prompt, minutes)})
+    return out
+
+
+def _mix_link_view(mix, day) -> dict:
+    """What a playlist link shows of `mix` on `day`: never an id."""
+    owner = SOCIAL.person(mix.user_id) or {}
+    return {"id": mix.id, "name": mix.name, "day": day.isoformat(),
+            "day_label": f"{day:%b} {day.day}",
+            "minutes": daily_edition.minutes(),
+            "owner": {"name": owner.get("name") or "", "handle": owner.get("handle") or ""},
+            "episodes": _mix_edition(mix, day)}
+
+
+def _app_open_to(request: Request) -> bool:
+    """Whether this visitor gets the app itself: an account the app is open
+    to (let in, or any account once the waitlist is off), or an admin."""
+    listener = getattr(request.state, "listener", None)
+    if listener is None or not listener.is_authenticated:
+        return False
+    if not settings.waitlist or listener.status == waitlist_mod.ACTIVE:
+        return True
+    return _allowed_admin(listener)
+
+
+def _mix_link_picture(mix, day) -> Optional[bytes]:
+    """A playlist link's picture (§741): the owner's cover, else up to four
+    of that day's episodes' **own** pictures as a grid (`link_preview.mosaic`;
+    never a borrowed one, §621), else None - the title cover is drawn."""
+    import link_preview
+
+    cover = getattr(mix, "cover", "") or ""
+    if cover:
+        try:
+            if image_store.is_url(cover):
+                got = image_store.read(image_store.name_from_url(cover) or "")
+                if got:
+                    return got[0]
+            elif "," in cover:
+                import base64
+
+                return base64.b64decode(cover.split(",", 1)[1])
+        except Exception:  # noqa: BLE001 - the episodes' pictures instead
+            log.warning("playlist link: the cover would not read")
+    minutes = daily_edition.minutes()
+    pictures = []
+    for ep in _mix_edition(mix, day):
+        if not ep.get("title"):
+            continue
+        _row, picture = _preview_picture({"query": ep["query"], "title": ep["title"],
+                                          "minutes": minutes})
+        if picture:
+            pictures.append(picture)
+        if len(pictures) == 4:
+            break
+    return link_preview.mosaic(pictures)
+
+
+async def _mix_drawing(mix_id: str, kind: str, d: str) -> bytes:
+    """A playlist link's preview, "preview" (square) or "wide" (Facebook),
+    kept briefly in `_PREVIEWS` like an episode's. 404 for a mix that is
+    private or gone."""
+    import link_preview
+
+    mix = _public_mix_for(mix_id)
+    if not mix:
+        raise HTTPException(status_code=404, detail="That playlist is private or no longer exists.")
+    day = _mix_link_day(d)
+    key = ("mix", mix.id, mix.name, day.isoformat(), kind)
+    now = time.time()
+    kept = _PREVIEWS.get(key)
+    if kept and now - kept[0] < PREVIEW_SECONDS:
+        _PREVIEWS.move_to_end(key)
+        return kept[1]
+    picture = await asyncio.to_thread(_mix_link_picture, mix, day)
+    minutes = daily_edition.minutes()
+    draw = link_preview.wide if kind == "wide" else link_preview.draw
+    data = await asyncio.to_thread(draw, picture, mix.name, minutes,
+                                   link_preview.PLAYLIST_LABEL)
+    if data is None:
+        raise HTTPException(status_code=404, detail="No preview.")
+    _PREVIEWS[key] = (now, data)
+    _PREVIEWS.move_to_end(key)
+    while len(_PREVIEWS) > PREVIEW_MEMORY:
+        _PREVIEWS.popitem(last=False)
+    return data
+
+
+@app.get("/api/mixes/{mix_id}/preview.jpg")
+async def mix_preview(mix_id: str, request: Request, d: str = Query("", max_length=10)) -> Response:
+    """The square picture a pasted playlist link previews with (§741).
+    Public, like the link: Messages and the rest have no account."""
+    _read_limit(request)
+    data = await _mix_drawing(mix_id, "preview", d)
+    return Response(content=data, media_type="image/jpeg",
+                    headers={"Cache-Control": "public, max-age=300"})
+
+
+@app.get("/api/mixes/{mix_id}/wide.jpg")
+async def mix_wide(mix_id: str, request: Request, d: str = Query("", max_length=10)) -> Response:
+    """The wide card for Facebook's crawler (§621, §741). Public."""
+    _read_limit(request)
+    data = await _mix_drawing(mix_id, "wide", d)
+    return Response(content=data, media_type="image/jpeg",
+                    headers={"Cache-Control": "public, max-age=300"})
+
+
+#: Read once, as `listen.html` is.
+_PLAYLIST_TEMPLATE: str | None = None
+
+
+def _playlist_template() -> str:
+    global _PLAYLIST_TEMPLATE
+    if _PLAYLIST_TEMPLATE is None:
+        _PLAYLIST_TEMPLATE = (PROJECT_ROOT / "static" / "playlist.html").read_text(
+            encoding="utf-8")
+    return _PLAYLIST_TEMPLATE
+
+
 @app.get("/m/{mix_id}")
-async def open_shared_mix(mix_id: str):
-    """Where a shared mix link lands: the app, opened on that mix, with the
-    (+) that adds it. Unlike an episode link (`/s/`) there is no stand-alone
-    page, because what a mix link offers - adding it to your own DailyFAM -
-    only exists inside the app."""
-    return RedirectResponse(url=f"{APP_PATH}?mix={quote(mix_id[:64], safe='')}", status_code=302)
+async def open_shared_mix(mix_id: str, request: Request, d: str = Query("", max_length=10)):
+    """Where a shared playlist link lands (§741).
+
+    **Somebody the app is open to gets the app**, opened on the playlist,
+    live: today's edition, with the (+) that adds it. **Anyone else gets a
+    page** - a guest, somebody on the waitlist, and every link previewer,
+    which has no account: the head names the playlist and its picture, and
+    the body is the edition the link was shared on (`?d=`), of which one
+    episode whose audio is already kept may be played, and then "Hear more
+    on FAM". A private or deleted playlist is a page saying so, never the
+    front door of an app the person did not ask for."""
+    mix_id = mix_id[:64]
+    if _app_open_to(request):
+        return RedirectResponse(url=f"{APP_PATH}?mix={quote(mix_id, safe='')}",
+                                status_code=302)
+    mix = _public_mix_for(mix_id)
+    day = _mix_link_day(d)
+    view = await asyncio.to_thread(_mix_link_view, mix, day) if mix else {}
+    wide = sharing.wants_wide(request.headers.get("user-agent", ""))
+    image = ""
+    if mix:
+        path = (f"/api/mixes/{quote(mix.id)}/{'wide' if wide else 'preview'}.jpg"
+                f"?d={day.isoformat()}")
+        base = _public_base(request)
+        image = base + path if base else path
+    listener = getattr(request.state, "listener", None)
+    payload = sharing.playlist_payload(
+        view, url=_mix_url(mix_id, request, day)[0], image_url=image, wide=wide,
+        join=_waitlist_page_for(listener if listener is not None
+                                and listener.is_authenticated else None))
+    return HTMLResponse(
+        content=sharing.render_playlist(_playlist_template(), payload),
+        status_code=200 if mix else 404,
+        # Private: whether this is the page or the app depends on who asks.
+        headers={"Cache-Control": "private, max-age=60",
+                 "Vary": "Cookie, User-Agent"},
+    )
 
 
 class PreferenceRequest(BaseModel):

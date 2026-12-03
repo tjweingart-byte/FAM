@@ -45131,3 +45131,121 @@ The Swift was not compiled here (no toolchain); the iOS workflow compiles it
 on the push, and nothing has run on a phone. CI on `Main` was red before
 this work (`test_motion_round_three_641` and `test_password_eye`, both
 front-end).
+
+## 741. A shared playlist's link: live for an account, one kept episode for anyone else (2026-12-02)
+
+**Asked.** The owner, with a screenshot of a playlist: "Brainstorm what
+sharing the link to a playlist would look like. What does the interface
+look like?" A drawn brainstorm (four screens and four open questions) came
+back, and the owner answered: "1. someone with no account cannot play a
+full playlist. They can play one episode that has already been cached,
+then it should direct them to 'hear more on FAM'. 2. Keep it live, only if
+the person listening has a FAM account 3. make it public first 4. Use a
+badge in messages only", then "Build all three in that order" - the
+brainstorm's build order: the link's preview, the page for somebody
+without an account, and in the app who shared it and Share | Invite to
+edit.
+
+**What was there.** Sharing a public playlist worked (§153's share sheet,
+`/m/<id>`, a story card), but `/m/<id>` was a bare redirect into the app:
+a pasted link previewed as FAM's generic card, and a guest or a waitlisted
+account hit the gate (`/m/` was in `WAITLIST_CLOSED_PAGE_PREFIXES`).
+
+**Built** (`rule:playlist-link`):
+
+1. *The preview.* `/m/<id>` renders its head on the server
+   (`sharing.playlist_head`) and names `/api/mixes/<id>/preview.jpg` or,
+   for Facebook's crawler, `wide.jpg`: the owner's cover, else up to four
+   of that day's episodes' own pictures (`_preview_picture`, which refuses
+   a borrowed one, §621) as a grid (`link_preview.mosaic`), else the title
+   cover. `link_preview.draw` and `wide` take a `label`, so a playlist says
+   DAILY PLAYLIST where an episode says its length.
+2. *The page.* Somebody the app is open to (`_app_open_to`) is sent to
+   `/app?mix=<id>` as before - live. Everyone else gets
+   `static/playlist.html`: the edition of the day the link names (`?d=`,
+   now stamped by the share endpoint; `_mix_link_day` reads a future day
+   or one past `CACHE_LIFE_SECONDS` as today), rows by their episodes'
+   titles (`_mix_edition`), a play button only on a row whose audio is
+   kept. One episode plays, remembered per device and edition; then every
+   other row and the door say "Hear more on FAM". `/m/` left
+   `WAITLIST_CLOSED_PAGE_PREFIXES`, and `_shared_mix_request` lets through
+   the two pictures and exactly that audio: `cached_only`, the DailyFAM
+   length, no voice, nothing attached, a kept episode of that public
+   playlist on that day. `fam-audio.js` sends `playlist` and `day` for it.
+   Today's edition is dated by `daily_edition.prompt_for`, so a watched
+   event plays under its own words; an older day is rebuilt with
+   `mixes.prompt_for(item, day)`, which misses an event that replaced that
+   day's words (such a row shows as not written).
+3. *In the app.* A playlist a link opened says "<owner> shared this
+   playlist" (`openPublicMix(m, true)` sets the flag before drawing; it was
+   set after). A playlist's share sheet shows the playlist and **Share |
+   Invite to edit**; Invite closes the sheet and runs the existing
+   collaborator invite. The brainstorm's "Sam and 2 friends have this
+   playlist" was left out: a copy starts private (§153), so naming who
+   added it would publish a private playlist.
+4. *The badge.* `/api/mixes/<id>/add` leaves the owner one system line,
+   "added your playlist “Gym”", in their one-to-one conversation
+   (`_tell_owner_added`, `messages.sent_once`), friend or not (see the
+   follow-up below); never from somebody blocked either way, suspended or
+   in private mode; once per person and playlist. It counts on the badge;
+   `/api/notifications` drops a one-to-one system line, so no banner, and
+   nothing calls the push. The web draws it centred, as a group's line;
+   the thread now carries `from` on such a line so iOS's existing
+   `systemText` names who did it.
+
+**CLAUDE.md.** It was 5 bytes under its 40,000-byte budget. The new line
+and the waitlist line's exception were paid for by dropping ten `§`
+pointers from summary lines (each rule's full text keeps them) and ", post
+photo, clip" from the share-link line, which its cited `[post-photo]` and
+`[post-clip]` already say.
+
+**Tests.** `tests/test_playlist_link_741.py` (20). Two tests that pinned the
+old behaviour now pin the new one on purpose: `test_public_mixes.py`'s link
+(now with `?d=`) and "opens the app" (now for an account),
+`test_waitlist.py`'s waitlisted `/m/` (now the page, not a redirect).
+
+**Not verified here:** no audio was played - there is no voice in this
+container, so the guest's one episode was exercised only as far as the gate
+and the page's script; the preview pictures were drawn by the tests but
+not looked at by the owner; iOS was not built (no Swift changed: an
+installed app opens `/m/` links itself, and its inbox preview of the new
+line reads "added your playlist “Gym”" without the name).
+
+**Follow-up, the same day.** The first build left the notice to friends,
+because a one-to-one conversation is only between friends, and asked
+whether a stranger's add should say anything. The owner: "It can be shared
+to non friends". So the friends check is gone from `_tell_owner_added`; the
+line is FAM's notice, not a message, and the friends-only rule on
+*sending* is untouched - the owner opening that conversation and replying
+gets "You can message people who follow you back.", as any message to a
+non-friend does. A suspended adder was added to the exclusions, since a
+stranger's line is no longer vouched for by a friendship.
+
+
+**Double-check, the same day.** Reading the whole branch again found two
+weak points in `_shared_mix_request`, the gate that lets a non-member's
+audio through. It compared the length as text (`"1.5"` against
+`str(daily_edition.minutes())`), which would have refused every play had
+the length ever been a whole number, since the page sends what JSON gave it
+(`2`, not `2.0`); it now compares numbers and refuses `nan` and junk. And it
+read every item's title and audio from the cache on each request to find
+one match; it now dates the items (`_mix_prompts`, shared with
+`_mix_edition`) and reads the cache only for the item that matches. The
+CLAUDE.md budget had been met by dropping "post photo, clip" from the
+share-link line, which left `[post-photo] [post-clip]` cited with nothing
+said; those words are back, and two history pointers (§182, §359) went
+instead - both are in `constraints.md`. Known and left: the one-episode
+limit for somebody without an account is remembered on their device
+(`localStorage`), so clearing it buys another kept episode of that edition;
+the server never lets through anything but a kept episode of it, and a
+guest's plays are not logged ([account-gates-kept]), so there is nothing to
+count them against.
+
+**The iPhone's Messages list names who added it (the owner: "Add the name to
+the iOS Messages preview too").** `InboxRow.preview` drew a one-to-one system
+line bare - "added your playlist “Gym”" under the person's row - where the
+web draws "Maya added your playlist “Gym”". It now leads with the thread's
+person's first name (`socialFirstName(t.name, handle: t.handle)`, the web's
+`firstName(t)`: name, else handle, else "Someone"), or "You". The
+conversation view already named them from `from`. Written without a
+compiler; the Mac build (`.github/workflows/ios.yml`) is its first compile.

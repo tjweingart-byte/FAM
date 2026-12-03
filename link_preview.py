@@ -201,8 +201,9 @@ def _fitted(d, text: str, face: str, sizes, width: int, room: int):
     return font, lines, step
 
 
-def _cover(title: str, minutes: float):
-    """No picture: the title on FAM's dark ground, a copper glow behind it."""
+def _cover(title: str, minutes: float, label: str = ""):
+    """No picture: the title on FAM's dark ground, a copper glow behind it.
+    `label` replaces the length pill's words (a playlist's "DAILY PLAYLIST")."""
     from PIL import Image, ImageDraw, ImageFilter
 
     im = Image.new("RGB", (SIZE, SIZE), GROUND)
@@ -218,7 +219,7 @@ def _cover(title: str, minutes: float):
     for line in lines:
         d.text((96, y), line, font=font, fill=PAPER)
         y += step
-    pill = _length(minutes)
+    pill = label or _length(minutes)
     small = _font("GeistMono-Bold.ttf", 34)
     w = d.textlength(pill, font=small)
     d.rounded_rectangle((96, y + 50, 96 + w + 54, y + 50 + 72), radius=36,
@@ -227,7 +228,7 @@ def _cover(title: str, minutes: float):
     return im
 
 
-def _preview(picture: Optional[bytes], title: str, minutes: float):
+def _preview(picture: Optional[bytes], title: str, minutes: float, label: str = ""):
     """The square preview as an image: the picture with the badge, else the
     cover; the play button on either."""
     from PIL import ImageDraw
@@ -242,7 +243,7 @@ def _preview(picture: Optional[bytes], title: str, minutes: float):
                         "open; drawing the cover instead")
             im = None
     if im is None:
-        im = _cover(title, minutes)
+        im = _cover(title, minutes, label)
     _play(ImageDraw.Draw(im))
     return im
 
@@ -264,12 +265,61 @@ def _jpeg(im) -> bytes:
     return data
 
 
-def draw(picture: Optional[bytes], title: str, minutes: float) -> Optional[bytes]:
-    """The preview as JPEG bytes; `None` only if Pillow itself fails."""
+def draw(picture: Optional[bytes], title: str, minutes: float,
+         label: str = "") -> Optional[bytes]:
+    """The preview as JPEG bytes; `None` only if Pillow itself fails.
+    `label` replaces the length's words where they are drawn."""
     try:
-        return _jpeg(_preview(picture, title, minutes))
+        return _jpeg(_preview(picture, title, minutes, label))
     except Exception:  # noqa: BLE001 - a preview is never worth a 500
         log.exception("link preview: could not draw")
+        return None
+
+
+# --- A playlist's picture (§741) ---------------------------------------------
+#
+# A playlist link previews with today's episodes, the way an album's link
+# shows its art: four pictures of their own in a two-by-two grid, or the one
+# there is. It is handed to `draw` and `wide` as one picture, so the badge,
+# the play button and the wide card's layout are the episode link's own.
+
+#: A playlist's label where an episode's length is drawn.
+PLAYLIST_LABEL = "DAILY PLAYLIST"
+
+
+def mosaic(pictures: list) -> Optional[bytes]:
+    """Up to four pictures as one square picture (PNG bytes): a 2x2 grid of
+    four, else the first one alone; `None` for none. Unreadable pictures are
+    skipped. Never raises."""
+    try:
+        from PIL import Image
+
+        tiles = []
+        for data in pictures or ():
+            if not data:
+                continue
+            try:
+                tiles.append(_square(data))
+            except Exception:  # noqa: BLE001 - one bad picture is skipped
+                log.warning("link preview: a playlist picture would not open")
+            if len(tiles) == 4:
+                break
+        if not tiles:
+            return None
+        if len(tiles) < 4:
+            im = tiles[0]
+        else:
+            half = SIZE // 2
+            gap = 6
+            im = Image.new("RGB", (SIZE, SIZE), GROUND)
+            for n, tile in enumerate(tiles):
+                small = tile.resize((half - gap // 2, half - gap // 2), Image.LANCZOS)
+                im.paste(small, ((n % 2) * (half + gap // 2), (n // 2) * (half + gap // 2)))
+        out = io.BytesIO()
+        im.save(out, format="PNG")
+        return out.getvalue()
+    except Exception:  # noqa: BLE001 - a preview is never worth a 500
+        log.exception("link preview: could not draw a playlist's grid")
         return None
 
 
@@ -328,7 +378,7 @@ def _clipped(d, text: str, sizes, width: int, room: int, most: int):
     return font, lines, step
 
 
-def _wide(picture: Optional[bytes], title: str, minutes: float):
+def _wide(picture: Optional[bytes], title: str, minutes: float, label: str = ""):
     """The wide card as an image."""
     from PIL import Image, ImageDraw, ImageFilter, ImageOps
 
@@ -364,17 +414,18 @@ def _wide(picture: Optional[bytes], title: str, minutes: float):
                                      WIDE_ROOM, WIDE_LINES)
         y = 180
         small = _font("GeistMono-Bold.ttf", 24)
-    d.text((x, y - 44), _length(minutes), font=small, fill=COPPER)
+    d.text((x, y - 44), label or _length(minutes), font=small, fill=COPPER)
     for line in lines:
         d.text((x, y), line, font=font, fill=PAPER)
         y += step
     return im
 
 
-def wide(picture: Optional[bytes], title: str, minutes: float) -> Optional[bytes]:
+def wide(picture: Optional[bytes], title: str, minutes: float,
+         label: str = "") -> Optional[bytes]:
     """The wide card as JPEG bytes; `None` only if Pillow itself fails."""
     try:
-        return _jpeg(_wide(picture, title, minutes))
+        return _jpeg(_wide(picture, title, minutes, label))
     except Exception:  # noqa: BLE001 - a preview is never worth a 500
         log.exception("link preview: could not draw the wide card")
         return None

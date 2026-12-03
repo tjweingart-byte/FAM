@@ -731,3 +731,4 @@ and `limit` = Lines.
 | 44850 | 36 | 738. Main's two red tests after the two doors: the door's password had no eye, and the lock screen's loop read as one long move (2026-12-02) |
 | 44886 | 119 | 739. A followed team's game was missing from Explore while a college game nobody follows was "Popular" (2026-12-02) |
 | 45005 | 130 | 740. Explore sat on "Loading today's stories…": a read per episode, and a filing kept 30 seconds (2026-12-02) |
+| 45135 | 118 | 741. A shared playlist's link: live for an account, one kept episode for anyone else (2026-12-02) |
