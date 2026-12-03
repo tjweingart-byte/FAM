@@ -207,3 +207,76 @@ def test_a_borrowed_picture_is_remembered_per_tags(tree):
     place = th.pick_for_player(words, tags=("los angeles",))
     assert th.node_of(sport["picture"]) == "nba"
     assert th.node_of(place["picture"]) == "california"
+
+
+# --- the review's findings (§740) ------------------------------------------
+
+
+def _event(title, query):
+    import watch
+
+    return watch.Event(id="watch:2", key="k", label="L", title=title,
+                       angle="", query=query, why="", outlets=3,
+                       first_seen=0.0, last_seen=0.0)
+
+
+def test_a_broad_follow_still_wears_the_team_its_headline_names(tree):
+    import watch
+
+    _put("nfl")
+    _put("philadelphia eagles")
+    tile = watch.tile(_event("Eagles sign a veteran quarterback",
+                             "Philadelphia Eagles sign veteran quarterback"),
+                      ("nfl",), now=0.0).as_dict()
+    assert th.node_of(_row(tile)) == "philadelphia eagles"
+
+
+def test_a_follow_whose_headline_names_nothing_beneath_it_wears_it(tree):
+    import watch
+
+    _put("nfl")
+    _put("los angeles", facet="world")
+    tile = watch.tile(_event("League owners meet in Los Angeles",
+                             "NFL owners meeting Los Angeles"),
+                      ("nfl",), now=0.0).as_dict()
+    assert th.node_of(_row(tile)) == "nfl"
+
+
+def test_a_moved_tile_never_blanks_one_higher_on_the_page(tree):
+    # A Lakers story borrows nba; two Celtics stories share the Celtics'
+    # one picture. The second Celtics story moves up the branch - but the
+    # Lakers story above it keeps nba, and the mover takes the next.
+    _put("boston celtics")
+    _put("nba")
+    _put("basketball")
+    tiles = [_tile("nba", "lakers story", borrowed=True),
+             _tile("boston celtics", "celtics one"),
+             _tile("boston celtics", "celtics two")]
+    th.spread(tiles)
+    assert [_row(t) for t in tiles] == ["nba", "boston celtics", "basketball"]
+
+
+def test_pictures_already_on_screen_are_never_handed_out(tree):
+    for row in ("nba", "nba#2", "nba#3"):
+        _put(row)
+    tiles = [_tile("nba", "a"), _tile("nba", "b")]
+    th.spread(tiles, taken=("nba",))
+    assert [_row(t) for t in tiles] == ["nba#2", "nba#3"]
+
+
+def test_view_more_sends_its_heads_pictures():
+    import pathlib
+
+    html = (pathlib.Path(__file__).resolve().parent.parent
+            / "static" / "index.html").read_text()
+    assert '"&taken=" + encodeURIComponent(heldPictures(head)' in html
+    # The rail's own copy of a tile is never overwritten by View more's.
+    assert "if(!myFamTopics[t.id]) myFamTopics[t.id] = t;" in html
+
+
+def test_taken_is_read_as_row_names_and_capped():
+    import app
+
+    assert app._taken_pictures(" nba#2 ,, sports ") == ("nba#2", "sports")
+    many = ",".join(f"n{i}" for i in range(100))
+    assert len(app._taken_pictures(many)) == app.MAX_TAKEN_PICTURES

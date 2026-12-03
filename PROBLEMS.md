@@ -45060,8 +45060,39 @@ once per page. A tile with nothing free on its branch shows the drawing
 rather than a repeat - more of those while narrow nodes hold one picture;
 §507's sweep paints extras only for broad nodes.
 
-Tests: `tests/test_thumbnail_spread.py` (the two picture tests fail on the
-old code).
+**The double-check** (an independent review of the branch, at the owner's
+request) found four things, all fixed:
+
+1. *A broad follow pinned the broad picture.* A catalogue follow's first
+   tag is often a league or a sport (`nfl`, `basketball`), so an Eagles
+   signing for an NFL follower wore the NFL's picture, not the Eagles' it
+   wore before - and several such tiles crowded one node. The subject is
+   the category only when the words name nothing beneath it; otherwise
+   the words decide, inside the subject's facet.
+2. *View more's first page could repeat a picture.* Made for you's View
+   more opens on the rail's own four tiles, which the client holds, and
+   the server spread only its page. The client now sends the head's
+   pictures (`taken`, `heldPictures`), and the page is given none of them.
+3. *A rail card could play under another picture.* View more wrote its
+   copy of a tile into `myFamTopics`, which the rail's tap reads; with
+   pictures chosen per screen, the rail's card then opened the player on
+   View more's picture. It now fills only a gap there.
+4. *A moved tile could blank one higher on the page.* Own-picture tiles
+   were all served before borrowers, so an own tile that moved up its
+   branch could take the only picture a borrower above it wore. Now each
+   picture's keeper is chosen first, then the movers are served in screen
+   order.
+
+The review also found the memo of a borrowed picture keyed without the
+tile's tags, which the narrowing reads (fixed in the merge, with a test),
+and checked, finding nothing: url parsing of `#` and spaces, shared or
+memoised tile dicts (every one is a fresh `as_dict()`), `page_section`,
+Trending's groups, `Topic.category`'s other readers, and the windowed
+lists' callers.
+
+Tests: `tests/test_thumbnail_spread.py` (the two picture tests, the memo
+test and the ordering test fail on the old code). The iOS app's View more
+does not send `taken`; its first page can still repeat a head picture.
 
 **Not verified here:** the production tree and pictures (which node the city
 is, how many tiles a real page now leaves without a picture); the page was

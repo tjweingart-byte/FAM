@@ -1119,7 +1119,7 @@ def _alternatives(tree, approved: dict, row_id: str):
                 yield row, version, True
 
 
-def spread(tiles: list, window: int = 0) -> list:
+def spread(tiles: list, window: int = 0, taken: Iterable[str] = ()) -> list:
     """No picture twice on one screen (12.2, the owner: "Repeat thumbnail on
     the same screen should never happen"). `tiles` are the dicts one screen
     draws, in the order it draws them, each with its `thumb` url; changed in
@@ -1128,17 +1128,20 @@ def spread(tiles: list, window: int = 0) -> list:
     A tile whose picture another tile already wears takes another of its
     node's pictures (§507's several per broad node), else one of a painted
     node above it, else **none** - the drawing, as a tile nothing places
-    has had since 11.9 - never a picture from another branch. A tile wearing
-    its own node's picture keeps it over one that borrowed it, so the
-    borrower moves; otherwise the first drawn keeps it. Two tiles of the
-    same question are one episode and may share its picture.
+    has had since 11.9 - never a picture from another branch. Each picture
+    stays with the first tile on its own node's picture that wears it, else
+    the first that borrowed it; the tiles that must move are then given
+    theirs in screen order, around every picture still held. Two tiles of
+    the same question are one episode and may share its picture.
+
+    `taken` are picture rows already on the screen from elsewhere - View
+    more's head, which the client holds - and are never handed out.
 
     `window` > 0 is for a long list (Explore, the A to Z catalogue): a
-    picture is repeated no closer than `window` rows, since a list longer
-    than the deployment's pictures could not hold each once.
+    picture is repeated no closer than `window` rows, in screen order,
+    since a list longer than the deployment's pictures could not hold each
+    once.
 
-    The player opened from a tile keeps the tile's picture (`loadPlayerCard`,
-    `fromTile`), so the episode plays under the picture its card showed.
     Local reads only; never raises - a screen with a repeat beats no screen.
     """
     try:
@@ -1150,22 +1153,39 @@ def spread(tiles: list, window: int = 0) -> list:
         tree = topics.category_tree()
         drawn = [i for i, t in enumerate(tiles)
                  if isinstance(t, dict) and row_of_url(t.get("thumb", ""))]
-        if window <= 0:
-            # Own pictures first, then the borrowed, each in screen order.
-            drawn.sort(key=lambda i: (bool(tiles[i].get("thumb_borrowed")), i))
+        held = {str(r) for r in taken or () if r}
         worn: dict[str, list] = {}   # row id -> [(position, question)]
 
+        def asked(i: int) -> str:
+            return " ".join(str(tiles[i].get("query", "")).lower().split())
+
         def clash(row: str, at: int, question: str) -> bool:
-            for where, asked in worn.get(row, ()):
-                if question and asked == question:
+            if row in held:
+                return True
+            for where, other in worn.get(row, ()):
+                if question and other == question:
                     continue
                 if window <= 0 or abs(at - where) < window:
                     return True
             return False
 
-        for i in drawn:
+        moving = []
+        if window <= 0:
+            # Each picture's keeper first: own pictures before borrowed,
+            # each in screen order.
+            for i in sorted(drawn, key=lambda i: (
+                    bool(tiles[i].get("thumb_borrowed")), i)):
+                row = row_of_url(tiles[i]["thumb"])
+                if clash(row, i, asked(i)):
+                    moving.append(i)
+                else:
+                    worn.setdefault(row, []).append((i, asked(i)))
+            moving.sort()
+        else:
+            moving = drawn
+        for i in moving:
             tile = tiles[i]
-            question = " ".join(str(tile.get("query", "")).lower().split())
+            question = asked(i)
             row = row_of_url(tile["thumb"])
             if clash(row, i, question):
                 for other, version, borrowed in _alternatives(tree, approved, row):

@@ -1382,18 +1382,23 @@ def tile(event: Event, tags: Iterable[str] = (), now: Optional[float] = None):
     return topics.Topic(
         id=event.id, title=event.title, subtitle=event.angle, query=event.query,
         tags=tags, icon=topics._icon_for_tags(tags),  # noqa: SLF001
-        angle=event.angle, source="watch", category=_subject_node(tags),
+        angle=event.angle, source="watch",
+        category=_subject_node(tags, f"{event.query} {event.title}"),
         freshness=round(max(0.05, 1.0 - (now - event.last_seen) / span), 3),
         coverage=event.outlets, last_seen=event.last_seen)
 
 
-def _subject_node(tags) -> str:
+def _subject_node(tags, words: str = "") -> str:
     """The tree node of the subject an event was found for, as the tile's
     category, or "" (12.2, the owner: a Lakers story and a Dodgers story
     both wore one city's picture under WORLD). The judge said the event is
     about this subject, so its picture is the subject's, never whichever
-    deeper node the headline's other words happen to name. A team's tags
-    are its node (`topics.chosen_subjects`); a heading is no subject.
+    node on another branch the headline's other words happen to name.
+
+    **Unless the words name something beneath it** (`words`): a follow of
+    the NFL whose event is an Eagles signing wears the Eagles, as it did -
+    the words decide then, kept to the subject's facet by
+    `thumbnails._within_facets`. A heading is no subject.
     `Topic.category` decides only the picture and its facet word."""
     try:
         import categories
@@ -1402,7 +1407,13 @@ def _subject_node(tags) -> str:
         node = next(iter(tags or ()), "")
         if not node or node in topics.FACETS:
             return ""
-        return node if categories.holds(topics.category_tree(), node) else ""
+        tree = topics.category_tree()
+        if not categories.holds(tree, node):
+            return ""
+        for named in (tree.match(words) if words else ()):
+            if named != node and node in tree.ancestors(named):
+                return ""
+        return node
     except Exception:  # noqa: BLE001 - the words decide, as before
         return ""
 

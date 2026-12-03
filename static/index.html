@@ -21663,6 +21663,16 @@
     loadSectionPage("open");
   }
 
+  // The picture rows the head of a View more already shows (§740), so the
+  // server hands its page none of them: "/api/thumb/nba%232?v=1" -> "nba#2".
+  function heldPictures(tiles){
+    var out = [];
+    (tiles || []).forEach(function(t){
+      var m = /\/api\/thumb\/([^?]+)/.exec((t && t.thumb) || "");
+      if(m){ try { out.push(decodeURIComponent(m[1])); } catch(e){} }
+    });
+    return out;
+  }
   function loadSectionPage(how){
     var reason = document.getElementById("sectionReason");
     var btn = document.getElementById("sectionRefresh");
@@ -21689,7 +21699,8 @@
                         + "&minutes=" + myfamLengthMinutes
                         + "&page_size=" + size
                         + (cycles ? "&cycle=cached" : "")
-                        + "&seen=" + encodeURIComponent(seen.join(","))))
+                        + "&seen=" + encodeURIComponent(seen.join(","))
+                        + (head.length ? "&taken=" + encodeURIComponent(heldPictures(head).join(",")) : "")))
       .then(function(r){ if(!r.ok) throw new Error("section unavailable"); return r.json(); })
       .then(function(d){
         // A late answer for a section the listener has already left, or
@@ -21802,8 +21813,10 @@
     function card(t){
       sectionTopics[t.id] = t;
       // In the feed's map too, so the card's save button finds it the way
-      // the rail's does.
-      myFamTopics[t.id] = t;
+      // the rail's does - but never over the rail's own copy: a picture is
+      // chosen per screen (§740), and the rail's card must play under the
+      // picture it showed.
+      if(!myFamTopics[t.id]) myFamTopics[t.id] = t;
       var tag = seedTagText(d.key, t);
       return '<div class="seed-card" data-topic="' + escapeHtml(t.id) + '" onclick="startSectionTopic(\'' + t.id + '\')">'
         + seedThumbOpen(t) + seedActsHtml(t)

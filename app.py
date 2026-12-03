@@ -11492,7 +11492,8 @@ async def myfam_section(request: Request,
                         interests: str = Query("", max_length=200),
                         page_size: int = Query(0, ge=0, le=40),
                         seen: str = Query("", max_length=6000),
-                        cycle: str = Query("", max_length=16)):
+                        cycle: str = Query("", max_length=16),
+                        taken: str = Query("", max_length=4000)):
     """One myFAM rail, at full length, for the screen behind its "View more".
 
     **Made for you's cycle** (`cycle=cached`, §286, the owner 10.16): the
@@ -11540,7 +11541,7 @@ async def myfam_section(request: Request,
         body["algo"] = EVENTS.algo_stamp()
         body = topics_mod.page_section(body, _seen_ids(seen), page_size,
                                        wrap=not cycling)
-        _spread_pictures([body])
+        _spread_pictures([body], _taken_pictures(taken))
         return body
     shared = _FeedProbe(minutes)  # one batch reader for the three (§548)
     written = _written_probe(minutes, shared)
@@ -11586,7 +11587,7 @@ async def myfam_section(request: Request,
     # impression below: a tile nobody was shown was not passed over.
     topics_mod.page_section(body, _seen_ids(seen), page_size,
                             wrap=not cycling)
-    _spread_pictures([body])
+    _spread_pictures([body], _taken_pictures(taken))
     body["friend_faces"] = _mark_friends_listened(user, body["topics"])
     if user and _remembers(request):
         EVENTS.record_impressions(
@@ -13209,16 +13210,29 @@ class EventRequest(BaseModel):
 LIST_PICTURE_WINDOW = 12
 
 
-def _spread_pictures(sections: list) -> None:
+def _spread_pictures(sections: list, taken=()) -> None:
     """No picture twice on one screen (12.2, `thumbnails.spread`): every
     tile a page of rails draws - each section's, and a View more's
-    continent groups - in the order it draws them."""
+    continent groups - in the order it draws them. `taken` are pictures
+    the screen already shows from elsewhere (View more's head)."""
     tiles = []
     for section in sections or ():
         tiles.extend(section.get("topics") or ())
         for group in section.get("groups") or ():
             tiles.extend(group.get("topics") or ())
-    thumbnails_mod.spread(tiles)
+    thumbnails_mod.spread(tiles, taken=taken)
+
+
+#: At most this many pictures a client may say its screen already shows.
+MAX_TAKEN_PICTURES = 40
+
+
+def _taken_pictures(raw: str) -> tuple:
+    """`taken` as picture rows: what View more's head already shows, which
+    the client holds and sends (§740). A row name only, never anything
+    else read from it."""
+    return tuple(r.strip() for r in (raw or "").split(",")
+                 if r.strip())[:MAX_TAKEN_PICTURES]
 
 
 def _draw_guest_myfam(user: str, minutes: int) -> dict:
