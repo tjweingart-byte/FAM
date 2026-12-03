@@ -8,10 +8,10 @@ import UIKit
 ///
 /// **Sign up is the web's waitlist join** (decision 1, `signupGoesToWaitlist`):
 /// every web sign-up goes to `/waitlist`, whose form asks for the email
-/// alone (§606, reversing §571's password), then the terms
-/// box (§228), and carries the invite code a link brought (`referral_code`).
-/// The account is put on the list, then the profile is offered with a way
-/// past it, then the status page. Log in is
+/// alone (§606 took the password; §749 the terms box and the profile), and
+/// carries the invite code a link brought (`referral_code`). The account is
+/// put on the list and shown its place; the terms, the password and the
+/// profile are the app's setup once let in. Log in is
 /// the app's own form (`submitAuthForm`): its sentences are said before any
 /// request, and the button is never greyed out.
 struct AuthView: View {
@@ -25,7 +25,6 @@ struct AuthView: View {
     @State private var email = ""
     @State private var password = ""
     @State private var showPassword = false
-    @State private var agreed = false
     @State private var working = false
     @State private var problem = ""
     /// A plain line under the log-in form ("That email is already on FAM…").
@@ -72,7 +71,7 @@ struct AuthView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     lead
-                    ProviderButtons(making: making, agreed: agreed, problem: $problem, working: $working)
+                    ProviderButtons(making: making, problem: $problem, working: $working)
                         .padding(.top, 20)
                     orRule.padding(.top, 20)
                     if making { joinFields } else { loginFields }
@@ -126,7 +125,7 @@ struct AuthView: View {
         }
     }
 
-    // MARK: Sign up: the waitlist join (email, terms; §606)
+    // MARK: Sign up: the waitlist join (the email alone; §606, §749)
 
     private var joinFields: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -146,9 +145,8 @@ struct AuthView: View {
             .buttonStyle(EntryButtonStyle(primary: true))
             .disabled(working)
             .padding(.top, 22)
-            // `#joinNote`: what went wrong, under the button, over the terms.
+            // `#joinNote`: what went wrong, under the button.
             if !problem.isEmpty { problemLine }
-            terms.padding(.top, 16)
             Button("What is FAM?") { openAbout() }
                 .font(FAMFont.body(13, .bold))
                 .foregroundStyle(FAMColor.copper)
@@ -282,35 +280,12 @@ struct AuthView: View {
     }
 
     /// Between the two without losing what was typed (`switchAuthMode`);
-    /// the box is unticked and the password hidden again, as `openAuth` does.
+    /// the password is hidden again, as `openAuth` does.
     private func switchMode() {
         making.toggle()
         problem = ""
         note = ""
-        agreed = false
         showPassword = false
-    }
-
-    /// The terms box: unticked, the listener ticks it (clickwrap, §228).
-    private var terms: some View {
-        Button { agreed.toggle() } label: {
-            HStack(alignment: .top, spacing: 12) {
-                RoundedRectangle(cornerRadius: 4)
-                    .stroke(agreed ? FAMColor.copper : FAMColor.borderStrong, lineWidth: 1.5)
-                    .background(agreed ? FAMColor.copper : Color.clear, in: RoundedRectangle(cornerRadius: 4))
-                    .overlay {
-                        if agreed {
-                            Image(systemName: "checkmark")
-                                .font(.system(size: 11, weight: .bold))
-                                .foregroundStyle(FAMColor.ink)
-                        }
-                    }
-                    .frame(width: 18, height: 18)
-                TermsSentence()
-            }
-        }
-        .buttonStyle(.press)
-        .accessibilityAddTraits(agreed ? .isSelected : [])
     }
 
     private func label(_ text: String) -> some View {
@@ -333,10 +308,6 @@ struct AuthView: View {
         guard !working else { return }
         guard Self.looksLikeEmail(address) else {
             problem = "That doesn\u{2019}t look like an email address."
-            return
-        }
-        guard agreed else {
-            problem = "Tick the box to agree to the Terms and conditions."
             return
         }
         working = true
