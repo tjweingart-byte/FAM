@@ -5867,8 +5867,17 @@ class CachedEpisode:
 
 
 def _question_title(query: str) -> str:
-    text = " ".join((query or "").split())
-    return text[:1].upper() + text[1:] if text else ""
+    """A tile's title from its request alone (`episode_title.from_request`,
+    §757): one line, and never a prompt FAM composed."""
+    import episode_title
+
+    return episode_title.from_request(query)
+
+
+def _shown_title(title: str, query: str) -> str:
+    import episode_title
+
+    return episode_title.shown(title, query)
 
 
 def episode_tile(query: str, topic_id: str = "", title: str = "") -> Topic:
@@ -5883,7 +5892,7 @@ def episode_tile(query: str, topic_id: str = "", title: str = "") -> Topic:
     """
     tags = tags_for_text(query)
     tid = _episode_tile_id(query, topic_id)
-    return Topic(id=tid, title=title or _question_title(query), subtitle="",
+    return Topic(id=tid, title=_shown_title(title, query), subtitle="",
                  query=query, tags=tags, icon=_icon_for_tags(tags))
 
 

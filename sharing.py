@@ -108,7 +108,12 @@ def is_provisional_title(title: str, query: str) -> bool:
 def question_title(query: str) -> str:
     """The whole question as a title, cased the way the player cases its
     stand-in (small words small, a word somebody capitalised kept) - but every
-    word of it."""
+    word of it. A prompt FAM composed for a playlist topic is never a
+    title: its subject is (`episode_title`, §757)."""
+    import episode_title
+
+    if episode_title.is_composed(query):
+        return episode_title.from_request(query)[:MAX_TITLE]
     out = []
     for i, word in enumerate(" ".join(str(query or "").split()).split(" ")):
         lower = word.lower()
@@ -126,8 +131,11 @@ def question_title(query: str) -> str:
 def share_title(title: str, query: str) -> str:
     """The title a share shows: `title` unless it is the provisional stand-in
     or empty, else the whole question."""
+    import episode_title
+
     words = " ".join(str(title or "").split())[:MAX_TITLE]
-    if words and not is_provisional_title(words, query):
+    if (words and not is_provisional_title(words, query)
+            and not episode_title.is_composed(words)):
         return words
     return question_title(query) or words
 

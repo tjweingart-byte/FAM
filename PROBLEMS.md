@@ -46164,3 +46164,61 @@ on Main failed nine tests no CI run had finished on; all followed from
 - **The entity's placement** (`test_a_named_thing_places_its_node`): the
   node was right but reached by the question's own "tour dates", not the
   drafted entity; the question is now one only the entity can place.
+
+## 757. Explore drew a playlist topic's whole instruction as a headline (2026-12-03)
+
+**Asked.** The owner, with a screenshot of myFAM's Explore: a card titled
+"Today's daily episode of "Trending Stock/Finance", for Wednesday, December
+2, 2026. If that names something in the news, cover what happened in the
+last 24 hours and why it matters. If it asks for a kind of thing (a lesson,
+a tip, a story), give a new one, never one from an earlier day." "This is a
+bug that can't happen. Look back into the guardrails on episode titles and
+descriptions."
+
+**Cause.** Two things, neither new. The writer sometimes ends `ok` without
+its closing lines (§710 counts them on /admin and changes nothing), so the
+episode is stored with no title and no summary - the card's line was the
+script's first sentence (§720), which is how the picture shows it was this.
+And every shelf then titled the episode from its request by hand,
+`title or query[:1].upper() + query[1:]`, in six places. For a typed
+question that is dull; for a playlist topic the request is the paragraph
+`mixes.daily_prompt` composes. There was no guard on a title at all between
+the writer's line and the screen: `extract_title` cut to 80 characters and
+the fallback had no limit and no idea what a composed prompt was.
+
+**Fixed.** One module, `episode_title.py`, and no shelf titles by hand:
+
+- `shown(title, query)` is what every shelf draws: the stored title, else
+  one made from the request - a composed prompt becomes the subject it was
+  composed around ("Trending Stock/Finance", "Eagles"), anything else is the
+  question with its first letter raised, as before, cut at a word at 80
+  characters.
+  Used by Explore's filing, the A-Z catalogue, DailyFAM search, the legacy
+  `/api/explore`, `topics.episode_tile` (the crowd rails) and communities. A stored title that is
+  itself composed words is treated as none.
+- `settle(written, brief_title, query)` at the end of every script: a
+  writer's title that is the request handed back is refused (the brief's
+  title already was, `clean_title`), and a script with no title takes the
+  brief's - EI's own name for the episode, already paid for. No call is
+  added (`rule:title-from-content`). C3P0's title still comes first.
+- `line(summary, title, query)`: a summary that only repeats the title or
+  the request, or is composed words, is stored as none; the card then draws
+  the first sentence as before.
+- A share (`sharing.share_title`, `question_title`) never carries a
+  composed prompt, and the interface's `deriveTitleFromPrompt` unwraps one
+  the same way (`composedSubject`).
+- `tests/test_episode_title.py` composes every kind of prompt `mixes` can
+  write, dated and undated, and requires the guard to recognise each; and
+  fails if the by-hand line returns to a shelf.
+
+The writer's instructions for the title and the summary are unchanged: the
+title rule already asks for "clear first, curious second", and the summary
+wording was set by the owner in §747.
+
+**Not verified.** How often a writer ends without its closing lines in
+production, and why this one did - /admin's "ended without its closing
+lines" notices say; nothing here reads production. Whether brief titles
+read as well as writers' titles on a card has not been judged by anybody.
+The card in the screenshot is fixed at the next filing after deploy (its
+title becomes "Trending Stock/Finance"; it has no stored title to do
+better with until its topic is next written).
