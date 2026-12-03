@@ -349,8 +349,10 @@ def test_c3p0s_title_is_the_episodes_while_he_works(monkeypatch):
 
 def test_the_writers_title_does_not_replace_c3p0s():
     source = (ROOT / "script_generator.py").read_text(encoding="utf-8")
-    assert ('self.notes.title = (getattr(self.notes, "c3p0_title", "")\n'
-            '                                or extract_title(self.buffer))') in source
+    # C3P0's first; only then the writer's, checked (§759).
+    assert ('                getattr(self.notes, "c3p0_title", "")\n'
+            '                or episode_title.settle(\n'
+            '                    extract_title(self.buffer),') in source
 
 
 # ------------------------------------------------------------------ the plan

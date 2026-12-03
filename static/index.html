@@ -16986,7 +16986,24 @@
     via:1, vs:1, with:1
   };
 
+  // Words FAM composed to ask for a playlist topic's episode are never a
+  // title: the subject they were composed around is (`episode_title.py`,
+  // PROBLEMS.md §759 - Explore once drew the whole instruction as a headline).
+  var COMPOSED_TYPED = /^today['\u2019]?s daily episode of\s+["\u201c](.+)["\u201d]\s*,?\s*for\s+(?:(?:mon|tues|wednes|thurs|fri|satur|sun)day\b|\{date\})/i;
+  var COMPOSED_FOLLOWED = /^the latest on\s+(.+?)\s+as of\s+(?:(?:mon|tues|wednes|thurs|fri|satur|sun)day\b|\{date\})/i;
+
+  function composedSubject(promptText){
+    var text = String(promptText || "").trim().replace(/\s+/g, " ");
+    var m = COMPOSED_TYPED.exec(text);
+    if(m) return m[1].trim();
+    m = COMPOSED_FOLLOWED.exec(text);
+    if(m) return m[1].replace(/\s*\([^()]*\)\s*$/, "").trim();
+    return "";
+  }
+
   function deriveTitleFromPrompt(promptText){
+    var subject = composedSubject(promptText);
+    if(subject) return subject.charAt(0).toUpperCase() + subject.slice(1);
     var words = String(promptText || "").trim().replace(/\s+/g, " ").split(" ");
     var take = words.slice(0, 7);
     var title = take.map(function(w, i){
