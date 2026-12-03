@@ -46138,3 +46138,29 @@ build.
 **Not verified here:** no Swift compiler in this environment - the Mac CI
 build (`.github/workflows/ios.yml`) is the first compile; nothing ran on a
 phone.
+
+## 756. Main's nine red tests after §751 (2026-12-03)
+
+**Asked.** The owner, after build 16: "Fix the 9 failures." `./dev.sh check`
+on Main failed nine tests no CI run had finished on; all followed from
+§751 (#390).
+
+- **The player's tile picture** (`test_feedback_1002`, `test_packet_1010`):
+  both pinned `refreshPlayerCard`'s `fromTile` return, which §751 removed
+  on purpose (a tile's picture is asked about and `keeps` decides). The
+  tests now pin the new rule: no such return, and `askPlayerCard`'s `keeps`
+  branch and the `shown` parameter.
+- **"Follow this?"** (`test_follow_696`, two tests): §751's alias "tour
+  dates" -> live touring made "taylor swift tour dates" offer "Follow Live
+  Touring" over the brief's subject, Taylor Swift. A code fix, not a test
+  one: `topics.follow_suggestion` offers the tree's node over a short
+  subject the brief named only when the node's name shares a word with it
+  ("the US Federal Reserve" -> Federal Reserve still); otherwise the
+  subject the episode is about.
+- **"Heat wave"** (`test_nando_corpus_378`, four cases): §751 added
+  `heat waves` under `extreme weather`, a true narrower node; the corpus's
+  acceptable lists predate it and now name it. "Miami heat wave this week"
+  still never reaches the Miami Heat.
+- **The entity's placement** (`test_a_named_thing_places_its_node`): the
+  node was right but reached by the question's own "tour dates", not the
+  drafted entity; the question is now one only the entity can place.

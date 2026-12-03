@@ -4034,12 +4034,20 @@ def follow_suggestion(query: str, interests: Iterable[str] = (),
         found.sort(key=lambda t: -tree.depth_of(t))
     except Exception:  # noqa: BLE001
         found = []
-    if found:
-        return fresh(follow_label(found[0]))
     if subject.lower().startswith("the "):
         subject = subject[4:]
-    if subject and len(subject.split()) <= SUGGEST_MAX_WORDS \
-            and len(subject) <= 40 and not any(c.isdigit() for c in subject):
+    named = bool(subject) and len(subject.split()) <= SUGGEST_MAX_WORDS \
+        and len(subject) <= 40 and not any(c.isdigit() for c in subject)
+    if found:
+        label = follow_label(found[0])
+        # The brief's subject is what the episode is about: a node the words
+        # reached by a generic phrase ("tour dates" -> Live Touring, §751's
+        # aliases) is not offered over it. A node that names the subject
+        # ("the US Federal Reserve" -> Federal Reserve) still is.
+        own = set(_WORD.findall(subject.lower())) - {"the", "of", "and", "us"}
+        if not named or own & set(_WORD.findall(label.lower())):
+            return fresh(label)
+    if named:
         return fresh(subject[:1].upper() + subject[1:])
     return ""
 
