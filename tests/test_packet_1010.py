@@ -184,10 +184,12 @@ def test_the_player_lets_a_placed_picture_replace_a_word_match():
     html = _read("static", "index.html")
     assert "var may = d.placed ? !PLAYER_CARD.fromTile" in html
     assert '&context=" + encodeURIComponent(PLAYER_CARD.context)' in html
-    # A title landing asks again unless the tile's own picture is showing.
+    # A title landing asks again, a tile's own picture too (§751: the card's
+    # `keeps` decides whether it stays).
     start = html.index("function refreshPlayerCard(title){")
     body = html[start:html.index("}", html.index("askPlayerCard(", start))]
-    assert "PLAYER_CARD.fromTile) return;" in body
+    assert "PLAYER_CARD.fromTile) return;" not in body
+    assert '"&shown=" + encodeURIComponent(PLAYER_CARD.tileThumb)' in html
     assert "PLAYER_CARD.thumb && !PLAYER_CARD.borrowed) return;" not in body
 
 

@@ -173,7 +173,9 @@ def test_nando_files_a_tie_under_what_its_nodes_share(tree, drafted):
 
 def test_a_named_thing_places_its_node(tree, drafted):
     drafted(entities={"taylor swift": {"node": "live touring", "kind": "person"}})
-    placed = categorizer.suggest(None, "Taylor Swift tour dates")
+    # Words that name nothing but the person: "tour dates" alone reaches
+    # live touring since §751's aliases, which would not test the entity.
+    placed = categorizer.suggest(None, "What is Taylor Swift doing this week")
     assert placed.node == "live touring" and placed.how == "entity"
 
 
