@@ -46,6 +46,8 @@ def run(coro):
 NOON = datetime(2026, 10, 1, 12, tzinfo=timezone.utc).timestamp()
 TODAY = "2026-10-01"
 YESTERDAY = "2026-09-30"
+#: Asked too since §739: a US evening game starts on the next UTC day.
+TOMORROW = "2026-10-02"
 
 
 def game(state, kickoff, gid=1):
@@ -331,4 +333,6 @@ def test_a_failed_first_read_waits_the_interval_not_every_tick(provider, monkeyp
     assert "nfl" in bs.FAILURES
     gap = config.settings.stories_sports_interval_seconds
     assert source.due("nfl", NOON + 60) == []
-    assert source.due("nfl", NOON + gap) == [TODAY, YESTERDAY]
+    # The failed read waited the interval, then asks every day it covers -
+    # today, yesterday and, since §739, tomorrow (§748).
+    assert source.due("nfl", NOON + gap) == [TODAY, YESTERDAY, TOMORROW]

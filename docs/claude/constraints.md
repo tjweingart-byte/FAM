@@ -557,6 +557,7 @@
   Tiingo lookup is in neither. With `ALLOW_TOPUPS=1` (off by default) a
   top-up would follow the credit.
 <!-- rule:sweep-on-demand -->
+> **Current (PROBLEMS.md §747):** Polymarket's prices for a game not yet started (`game_odds.py`) are asked on the sports sweep's clock, for the games it just read, each at most every two hours and eight a sweep, never by a page; `GAME_ODDS=0` and staging (`spend_guard.FORCED`) turn it off. Pages keep scores and prices current by asking FAM, never a provider: `/api/live/now` reads memory, every minute while DailyFAM or Explore's live rails are in front.
 > **Current (PROBLEMS.md §712):** one asker is on a clock whoever is looking: the watcher asks GNews, Tiingo's news and the web search about followed subjects, each under a daily ceiling and a per-subject gap (`rule:watcher`). The sweeps below are unchanged. (§713: not Tiingo, which has prices and no news.)
 > **Current (PROBLEMS.md §709, at the owner's direction, 11.30: "there are supposed to be live updates for events that are active, but not sweeps when events aren't happening"; a full NFL Sunday drew 22 requests):** a followed league is swept every `STORIES_SPORTS_INTERVAL_SECONDS` (15 min) **while one of its games is on or within 15 minutes of starting, whoever is looking**, and not at all otherwise; its card is still read once a UTC day to know what is on. The demand gate (`Signals.idle` asking `stories.recent_demand`) is removed from the sweep, and with it §563's finals-followers exception (`publish_finals_followed`, `stories.finals_followed`, `balldontlie_scores.followed_game`), which only narrowed a sweep that now watches every game. `note_demand` still starts a refresh on the first look after a quiet spell. "Only if myFAM was drawn recently" and the §563 note below are history.
 > **Current (PROBLEMS.md §563, at the owner's direction, 11.12: "sweep scores for followers with finals on"):** somebody with finals notifications on (and somewhere to receive them) is demand too, **for their own teams' games only**. The push loop hands the sweep the team names those people *chose* to follow (`push_stories.publish_finals_followed`, every 5 min; stale after 15, so a stopped loop stops the sweep it asked for). With nobody drawing myFAM, `Signals.idle` lets the sweep run while that list is non-empty, and `Signals.due` reads a league only for a game on or about to start that names one of those teams (`balldontlie_scores.followed_game`; a soccer row whose teams are not named yet counts), until the sweep sees it final. Each league's card is still read once per UTC day to know what is on - about a dozen requests a day with nobody looking - and myFAM demand keeps the old rule (every game on is watched). "Only if myFAM was drawn recently" below is history.
@@ -623,6 +624,7 @@
   > two hours, and the services page counts requests by the file they fetched.
 
 <!-- rule:forecast-beside -->
+> **Current (PROBLEMS.md §747):** a scheduled game's card carries Polymarket's spread, favourite's chance and total (`card.odds`), labelled Polymarket - a forecast beside the game, dropped the moment the card is live or final. Never evidence and never in a script.
 - **A forecast beside every outcome-dependent question** *(PROBLEMS.md §211,
   at the owner's direction).* Polymarket was asked only when EI said
   `elections`, and then matched a shared word against the twenty busiest
@@ -955,6 +957,7 @@
   rule episode intelligence lives by.
 
 <!-- rule:card-hook-startup -->
+> **Current (PROBLEMS.md §747, the owner: "All of these thumbnails on dailyFAM are WAYYYY too wordy"):** every browse card's line is held to `MAX_HOOK` and its title to `MAX_CARD_TITLE_WORDS` (8) in code (`app._short_cards`, `startup.short_hook` / `short_title`): a line is cut at a clause, else at a word with an ellipsis; a title only at a clause, never mid-thought. The writer is asked for a title of three to six words and a summary of six to ten; the watcher's title six words and direction eight; the composer's title 3-6 and angle eight. The player still shows the whole title.
 > **Current (PROBLEMS.md §696, the owner 11.26):** a Made-for-you card that is there for a followed topic also says so - "Because you follow X", a second line above the hook (`seedBecauseHTML`, the tile's `why`). The hook itself is unchanged and is still the episode's - see `follow-topics`.
 > **Current (PROBLEMS.md §174):** the eight startup questions are written ahead at every Trending edition slot (`trending_bank.write_startup`, `STARTUP_WRITE_AHEAD`, needs no GNews key), rewritten each slot because they ask about *this week*, so a card carries the episode's own title (§161's `_name_written_tiles`) before anybody taps. The ninth, local question is never written ahead: it is personal. An outcome-dependent brief is still left for the tap.
 
@@ -1523,6 +1526,7 @@
   time: a second sign-up form left standing is one somebody wires a new gate
   to by accident.
 <!-- rule:waitlist-gate -->
+> **Current (PROBLEMS.md §749, the owner 12.3: "For the waitlist, I want to completely remove the step of adding someones information in. They should only have to put their email in, not agree to the terms and conditions in, and not put any other information in. This should all come once they are off of the waitlist and are into the setup page of the app"):** **joining is the email and nothing else**, everywhere it happens: `/waitlist`'s form (no Terms box; it goes straight to `/waitlist/me`, the place in line - the `?setup=1` profile, Skip for now, the required-fields popup and the status page's Edit profile are deleted, not hidden), the app's door account step and its Sign up while `AUTH.waitlist` (both now send the email alone to `/api/waitlist/join` - no password, phone or Terms box), and iOS's join (no box; Apple and Google no longer wait for one and send `accept_terms: false`). **`/api/waitlist/join` no longer requires `accept_terms`** from any client; one still sent is recorded as before (`old-clients`). **The Terms come once let in**, by the mechanism §228 already built for accounts made without the box: `checkTerms` (web `#termsOverlay`, iOS `TermsCard`) asks on the first screen when `/api/consent` says not accepted - and `/api/consent` is closed by the gate, so nobody waiting is asked. The age line ("13 or older") goes with it; the activation step's date of birth (13 and over) still runs after let-in. **The profile comes once let in** too: the app's first run already asks who they are (`afterAccount`, identity) and the activation step (date of birth, place). The let-in text message reaches only accounts that gave a phone, which is now only those who add one in the app. Below, §606's "the email and the Terms box", §228's box on the join, §215's profile straight after joining, §219's optional location and topics there, and §192's "Edit your profile" on the status page are superseded.
 > **Current (PROBLEMS.md §743, the owner 12.3: "when someone presses create an account in the app on the original signup page, it redirects them to the website. This should not happen, it should stay within the app"; asked where a waitlisted account then lands, the owner chose "an in-app waitlist screen"):** **nothing in the web app sends anybody to the website.** While `WAITLIST=1`, the door's Get Started goes straight to its account step (topics, free ears and alerts read endpoints the gate refuses a guest - the iPhone's join does the same), Sign Up and Log In's "Create an account" open the app's own form, and an invite (`/app?invite=`, or a code typed at I Have an Invite) rides along as the account's `referral_code`. The account is `waitlisted` as before, and the app shows its **own waitlist screen** (`#screen-waitlist`, the iPhone's `WaitlistStatusPage`): the place, the Ambassador code (a right one opens the app), the invite link to copy and share, Check again, and a gear with Log out and Delete account - all endpoints already open past the gate. `showScreen` draws nothing else for an account in line. **On the server a waitlisted account is now served `/app` and `/index.html`** (a kept release, `/v/`, goes to `/app`; a playlist link is its own page, §741); every other API call is still refused, so the gate is unchanged. The website keeps its own join and `/waitlist/me` for people who arrive there, and a `?referralCode=` link still lands on the website. Below, §735's "Get Started and an invite link still go to `/waitlist`", §231's "Sign Up goes to `/waitlist`" and "sends a `waitlisted` one to `/waitlist/me`", and §192's "the app's Sign Up goes to `/waitlist`" are superseded.
 > **Current (PROBLEMS.md §741, the owner 12.2):** a shared *playlist* link (`/m/<id>`) is no longer closed to a waitlisted account: it is the playlist's own page (`playlist-link`), on which one episode whose audio is already kept may be played (`_shared_mix_request`). "A shared episode plays for anyone (only it)" below now has that one exception.
 > **Current (PROBLEMS.md §735):** the app's front door is the two doors (`two-doors`). While `WAITLIST=1`, Get Started and an invite link still go to `/waitlist` (an invite as `?referralCode=`), exactly as Sign Up did; with the gate off the whole of flow 01 and 06 runs in the app and the account is made at its account step (email and password). An account made either way while the gate is on is `waitlisted`, as before.
@@ -1844,7 +1848,13 @@
   > **Current:** the note reads "Want to hear more? Be a part of the
   > conversation with FAM" and always links to the waitlist page
   > (`sharing.JOIN_PATH` = `/waitlist`), App Store or not *(§319, at the
-  > owner's direction)*. The payload carries no `user_id`: this is the one
+  > owner's direction)*.
+  > **Current (PROBLEMS.md §747, the owner's 12.2 packet):** the door reads
+  > "Create your own episodes on FAM →" under "Want to hear more?" (the
+  > link page, the website's episode sheet, the iPhone's shared listen); a
+  > shared playlist opened by somebody who is not its owner ends in "Want
+  > to hear more? Create your own playlist on FAM →" - a guest's goes to
+  > the waitlist, a listener's opens New playlist. The payload carries no `user_id`: this is the one
   response in the app handed to people who are not listeners.
   **The link names a host now, and nobody has to set one** *(§114).* It read
   `PUBLIC_BASE_URL` and nothing anywhere prompts for it, so no deployment had
@@ -1920,7 +1930,7 @@
   **Share | Invite to edit**, because the two buttons under a playlist do
   different things. "Friends who have this" was drawn and left out: a copy
   starts private, so naming who added it would publish a private playlist.
-  > **Current:** **only an admin shares a playlist outside FAM** (§747, the
+  > **Current:** **only an admin shares a playlist outside FAM** (§751, the
   > owner 12.3: "Admin accounts only should be able to share playlists
   > through external links, especially on the instagram story"). For anyone
   > else `/api/mixes/<id>/share` answers `external: false` with no `url`, no

@@ -45582,8 +45582,316 @@ relegation until the catalogue names them. `test_sweep_on_demand_191`'s
 `test_a_failed_first_read_waits_the_interval_not_every_tick` fails on Main
 as well as here and is not touched by this change.
 
+## 747. The 12.2.26 implementations packet: friend requests, yesterday's tiles gone, the new picker in Settings, a question that stops asking, shorter cards, Polymarket on game cards, league chips, A to Z, live scores, the dark door, and "Create your own" (2026-12-02)
 
-## 747. A playlist goes outside FAM from an admin only, and its page is option 2 (2026-12-03)
+The owner's PDF, "Some changes for today": nine pages of iPhone and web
+screenshots with notes. Before any of it, Main's CI was red on two tests
+(§734's notification hold time `notif-cycle` read as a motion duration;
+the door's password field had no eye): both fixed.
+
+**1. Made for you leaves off what it showed yesterday and was not played.**
+"I didn't listen to these episodes yesterday, don't recommend them to me
+again today." Nothing did that: impressions only damped inside
+`rank_from_history`, and the interest and event leads and the top-up never
+read them. `EventStore.passed_over(user, "from_history", before, since)`
+is every tile Made for you showed in the window and never played (play,
+complete or skip on its id, ever); `app._draw_myfam` asks for the earlier
+days of the listener's own clock (`_day_start`) within `PASSED_OVER_DAYS`
+(7), and `build_feed(passed=...)` keeps them out of that rail's `seen` and
+its top-up. A removal, like no repeats (`rule:mfy-chosen-only`); today's
+own tiles stay all day. **The cost:** a listener with few followed
+subjects runs through their tiles faster, and the floor tops up sooner.
+
+**2. Settings' "Topics you follow" is the new picker.** The row opened the
+old `#screen-intro` catalogue. It now opens the door's own topics step
+(`Onboarding.editTopics`, flow `edit`): their topics already ticked, Save
+in the dock, Back leaves without saving, no bars, Skip, moments, alerts,
+`intro_done` or follow mix, and zero topics is an answer. A list that did
+not load is never saved over theirs (`memberRead`). Both return to the
+screen it was opened from by name. iOS: `TopicsEditorView` (its own
+`DoorModel`, `DoorTopicsStep(editing: true)`, `DoorShell(editing:)`).
+The old picker's code stays - smoke checks still drive it - but nothing in
+the app opens it.
+
+**3. "Follow X?" stops after two visits unanswered.** A visit is a page
+load, or coming back after half an hour away; the question records the
+visits it was drawn on (`ask.seen`), and on a third it is filed as a "Not
+now" (the device's list), never asked again. Web `FOLLOW_ASK_VISITS`,
+iOS `followAskVisits` / `followAskAwaySeconds`.
+
+**4. Cards say less.** "All of these thumbnails on dailyFAM are WAYYYY too
+wordy." Two halves. What writes them is asked for less: the writer's
+`<<TITLE:>>` three to six words (was three to eight) and `<<SUMMARY:>>`
+six to ten (was twelve to twenty, "nothing the title already says"); the
+watcher's title six words and direction eight (were ten and twelve); the
+composer's title 3-6 words and angle eight (were 3-7 and twelve). And every
+browse card is held to a budget in code, whatever wrote it, including the
+episodes already cached: `app._short_cards` after `_name_written_tiles`
+(DailyFAM, View more, the post-episode grid). `startup.short_hook` keeps a
+line within `MAX_HOOK` (58) - whole, else its first clause of four words or
+more, else cut at a word with an ellipsis, never on a dangling "the";
+`startup.short_title` cuts a title over `MAX_CARD_TITLE_WORDS` (8) only at
+a clause, so "Nvidia Earnings Beat Expectations: What the Data Center Surge
+Means for Investors" is "Nvidia Earnings Beat Expectations", and a title
+with no clause stays whole rather than ending mid-thought. The player
+still has the whole title. **Unmeasured:** the prompt change has not been
+run (no key here); `write.py` would show it on the next writing run.
+
+**5. Polymarket on a game before kickoff.** "We have the poly market data.
+Let's add the spread and betting data on those sports previews." There was
+no per-game odds anywhere: Polymarket was read only while writing, as a
+forecast sentence. `game_odds.py`: for the games the BALLDONTLIE sweep just
+read that have not started, one `/public-search` per game ("Eagles
+Cowboys"), the event whose title names both teams, and from it the
+moneyline's favourite and chance, the "Spread: Team (-3.5)" market and the
+"O/U" total (`parse_event`; anything else skipped). Asked only on the
+sweep's clock (`balldontlie_scores._ask_odds`), each game at most every
+`ODDS_SECONDS` (2 h), `MAX_PER_SWEEP` (8) a sweep; held in memory and
+shown for `ODDS_MAX_AGE` (6 h). `topics.score_cards` puts it on a
+`scheduled` card only (`card.odds`); the web draws "Eagles −3.5 · Eagles
+64% · O/U 47.5 POLYMARKET" under the teams, iOS the same (`GameOdds`).
+Gone once the game is live or final (`rule:forecast-beside`, §88). New
+switch `GAME_ODDS` (default 1, `.env.example`), forced 0 on staging.
+**Not verified:** Polymarket could not be reached from this machine, so
+the event shape is read from its public API as documented, against a
+fixture; the first sweep in production will say whether the search finds
+NFL games by nicknames. A miss draws nothing.
+
+**6. Team search by league; 7. A to Z.** "Is there a way to sort this by
+league? Have filters on the top?" (with ESPN's chip row), and "This should
+be what the sports tree in selected topics looks like as well."
+`/api/teams/search` now gives every team a league - the 31
+`LEFT_TO_GROW` teams had none (`_team_league(node, name)` reads
+`category_seed.LEFT_LEAGUE`). The search screen draws chips (All, NFL, NBA,
+MLB, NHL, then the conferences A to Z); All is "Your teams" then a section
+per league; a chip is that league A to Z. `follow_tree` gives each team
+`under` (its league), so the picker's sports tab draws the same chips
+(most teams first, a league with four or more entries); a chip shows the
+league and its teams A to Z. And the picker's subjects are alphabetical
+in every world (were largest first). Web and iOS.
+
+**8. Scores and prices keep themselves current.** "I want the scores,
+data, and stocks to be updating automatically." They changed only on a
+reload. `GET /api/live/now?ids=` (`topics.live_now`) answers the strip's
+teams and prices and the game lines of the tiles asked about, from memory
+(`rule:sweep-on-demand`: no outside service). The web asks every
+`LIVE_POLL_MS` (60 s) while DailyFAM is on screen and the tab is in front,
+redraws the strip only when it changed and a tile's line only when it
+moved (it rolls, `markLiveChanges`), and re-reads Explore's live rails on
+the same tick; the rails are never reshuffled. iOS: `refreshLiveNow`
+every minute while DailyFAM is the tab in front, `ExploreLiveRails`
+likewise. `lines` is a list, not a map: the app's snake_case decoding
+would rewrite topic ids used as keys. A score is as new as the last sweep
+(15 min while a game is on).
+
+**9. The whole sign-up on the dark door.** `.auth-dark` (the door's
+palette and glow) on the auth screen, the first password, and the
+identity step when it is the first run; inputs read on it.
+
+**10. Share pages.** An episode's foot: "Want to hear more? Create your
+own episodes on FAM →" (was "Be a part of the conversation with FAM"), on
+the listen page, the waitlist sheet, the app's shared screen and the docs.
+A public playlist opened from a link ends "Want to hear more? Create your
+own playlist on FAM →" (sign-up when signed out, a new playlist when in).
+
+**11. A follow is a friend request.** "Turn follow into friend request.
+Then also create a place where they can view their friend requests." Kept
+derived, as the graph always was (`rule:op-follow-graph`): a follow not
+followed back **is** the request, so no new table and every installed
+client's follow is one. `SocialStore.requests_to/requests_from/relation/
+accept_request/decline_request/unfriend`; `POST /api/friends/requests/
+accept` (follow back; 404 when there is no request), `/decline` (removes
+their follow, nothing left pending), `/api/friends/remove` (both
+directions, so a removed friend is not a fresh request); `/api/friends`
+adds `requests` and `requested`, `/api/person` `relation`, the follow
+answer `relation`. **The door is friendship now** (`_follows` is
+`_mutual`): a profile's vibes and interests, vibe posts, and a private
+listener's "My topics" open to friends only; `circle_of`, the YourFAM
+faces and the profile rankings are friends only. The Friends page has a
+Requests tab (Confirm / Delete, then "Sent"), "N friend requests ›" on
+Friends; the button reads Add friend / Requested / Accept / Friends;
+Remove friend asks first; the popup and banner say "sent you a friend
+request" / "accepted your friend request". iOS throughout
+(`FollowPill(asked:)`, `FriendsTab.requests`). **What changes for
+listeners now:** everybody somebody followed without being followed back
+becomes a pending request on the other side, and those one-way follows
+stop showing vibes and interests until confirmed.
+
+Tests: `tests/test_owner_notes_747.py`; tests that assumed a follow opened
+a profile or the circle now make the follow mutual, and the circle test
+asserts a request is not in it.
+
+### The review, and its eight fixes
+
+The owner asked for every change on the branch to be checked again. A
+review of the branch against Main found eight faults, all in this packet's
+own code, and all are fixed:
+
+1. **A cut card title became the episode's title.** `_short_cards` wrote
+   the short form over `title`, and a tap hands `title` to the player as a
+   title nothing replaces (`titleOverridden`); the queue and Saved for Later
+   kept it too. The short forms are `card_title` and `card_angle` now, beside
+   the whole ones, drawn only on the card (web `seedTitleHTML`/`seedHook`,
+   iOS `Tile.cardHeading`/`hook`).
+2. **Saving the Settings topic editor rewrote topics.** `topics_chosen` gives
+   a catalogue id's label for display, and the editor saved labels, so an
+   untouched catalogue topic came back as typed words that match other
+   tiles. Each kept topic is saved under its stored id (`storedIds` on the
+   web, `storedID` on iOS); a returning member's door save had the same
+   fault, older than this packet, and is fixed by the same helper.
+3. **A card could show another game's odds.** Events were matched by the two
+   nicknames alone. `_best_event` now takes only an event whose slug names
+   this league (`SLUG_LEAGUE`) and whose date is nearest the game's and
+   within a day; one that says neither is not taken. The sweep passes the
+   league and the UTC day.
+4. **A half's market could set the game's line.** Markets on a half,
+   quarter, period or inning (`_PART_OF_GAME`) are skipped.
+5. **The minute's refresh reset the rails.** Explore's live rails were
+   redrawn whole every minute, putting a scrolled rail back at its first card
+   and closing an open team pick. The quiet refresh draws nothing while a
+   pick is open or when nothing changed, and keeps each row's scroll
+   (`keepRowScroll`), as the DailyFAM strip now does.
+6. **The friend button said Accept after Remove friend.** `removeFriend`
+   takes them out of the graph it draws from before the button changes, and
+   `followButton` reads whose button it is off its own tap when not told.
+7. **An odds failure was kept where nothing read it.** `LAST_FAILURE` is
+   gone: every Polymarket request already goes through `live_sources._json`,
+   which counts it, and its reason, on /admin (`rule:failures-visible`).
+8. **The web editor said "Saved" when the save failed.** It now says so only
+   once the server has the list, and keeps the editor open otherwise.
+
+Tests: `tests/test_owner_notes_747.py` gained one for each;
+`test_ios_app_contract.py` and `test_packet_1005.py` follow the new fields.
+`tests/test_sweep_on_demand_191.py::test_a_failed_first_read_waits_the_interval_not_every_tick`
+fails on Main as well as here and is not this packet's.
+
+**Not verified here:** the Swift was not compiled; Polymarket's search was
+not reached, so the slug and date fields `_best_event` reads are its public
+shape as documented, and an event without them gets no odds; the writer's
+shorter titles were not run.
+
+## 748. The sweep test that still expected two days after §739 asked three (2026-12-03)
+
+**Asked.** The owner: "fix the sweep test, open a PR, don't merge".
+
+`tests/test_sweep_on_demand_191.py::test_a_failed_first_read_waits_the_interval_not_every_tick`
+failed on `Main` from §739 on. §739 made `balldontlie_scores` ask
+tomorrow's UTC date as well as today's and yesterday's, on purpose: a 7:30
+PM Pacific tip-off is 03:30 UTC the next day, so every evening game in the
+West was read and thrown away until UTC midnight. The test still pinned
+the list to `[TODAY, YESTERDAY]`. The code is right and the test was not:
+it now expects `[TODAY, YESTERDAY, TOMORROW]`, with the reason beside it.
+The test's point - a failed first read waits the interval, not every tick
+- is unchanged. Nothing else in the file pins the whole list.
+
+**Verified:** the file and §739's own tests pass (42). The full check on
+`Main` with §740 and §745 merged had this as its only failure (8,770
+passed).
+
+## 749. Joining the waitlist asked for the Terms and a whole profile (2026-12-03)
+
+**The ask** (the owner, 12.3): "For the waitlist, I want to completely remove
+the step of adding someones information in. They should only have to put
+their email in, not agree to the terms and conditions in, and not put any
+other information in. This should all come once they are off of the waitlist
+and are into the setup page of the app."
+
+**What it was.** Four joins, each asking more than the email:
+`/waitlist`'s form had the Terms box and then sent the person to
+`/waitlist/me?setup=1` - name, handle, photo, date of birth, country, state,
+city, phone, interests and topics, with Skip for now gated on the name; the
+app's door account step and its Sign up (both reached while `WAITLIST=1`,
+§743) asked for an email, a password, a phone and the Terms; iOS's join had
+the Terms box, and Apple and Google waited for it. `/api/waitlist/join`
+refused a web or iOS join without `accept_terms` (`_require_terms`).
+
+**What changed.**
+- `/api/waitlist/join` no longer calls `_require_terms`. An `accept_terms`
+  still sent by an older client is recorded as before (`old-clients`).
+  `/api/auth/signup` is unchanged: with the gate off, the account step still
+  ticks the box.
+- `static/waitlist.html`: the Terms box, the `?setup=1` profile, its bar
+  (Skip for now), the required-fields popup and the gear's Edit profile are
+  deleted - about 450 lines - and the join goes straight to `/waitlist/me`.
+  The status page reads only `/api/waitlist/me`. The gear keeps Sign out and
+  Delete account.
+- `static/index.html`: while `AUTH.waitlist`, the door's account step is
+  "Join the waitlist" with the email field alone and posts
+  `{email, referral_code}` to `/api/waitlist/join`; Sign up
+  (`openAuth("signup")`) hides the password, phone and Terms and posts
+  through `joinWaitlistFromAuth`. Log in is unchanged. With the gate off
+  both are exactly as before.
+- iOS: `AuthView` drops the Terms box and its guard; `joinWaitlist` stops
+  sending `accept_terms`; `ProviderButtons` loses `agreed` and sends
+  `acceptTerms: false` (the provider endpoint never required it).
+- The admin walkthrough (`/admin/signup`) loses its "setup" step; a join
+  goes to the status page.
+
+**Where the Terms and the profile come now.** Nothing new was built: §228's
+`checkTerms` already asks any account without an accepted version on its
+first screen (web `#termsOverlay`, iOS `TermsCard`), and `/api/consent` is
+behind the gate, so it runs only once let in. The profile is the app's first
+run (`afterAccount`: who you are, then interests) and the activation step
+(date of birth, 13 and over; place). Both already ran for let-in accounts.
+
+**Known and left.**
+- The let-in text (§587) reaches only accounts with a phone; nobody waiting
+  is asked for one now, so let-in notices are email only unless a phone was
+  given another way.
+- Between let-in and ticking the Terms card an account can see the screen
+  under the overlay; it is the same order §228 accepted for Google and Apple
+  accounts.
+- The waitlist's friend search (§282) finds people by name or handle; nobody
+  waiting has either now unless they had one before, so it finds people
+  mostly by a whole email.
+- `static/places.json` is no longer read by any page (kept for
+  `tools/build_places.py`).
+- Not verified on an iPhone or in Xcode: the Swift changes are checked by the
+  contract tests only.
+
+## 750. yourFAM was blank until it was tapped, then waited two round trips (2026-12-03)
+
+**Asked.** The owner, after §745: "now look at the app side of the slow
+screens".
+
+**Measured in a browser, not read off the code.** The real server on
+Postgres with §745's seeded listener (2 ms added per statement), the app
+opened signed in, and every request's start and finish recorded from
+navigation (scratch scripts, not committed):
+- **dailyFAM**: every request starts within 140 ms of navigation, in
+  parallel; the rails land at about 250 ms locally. Nothing to move earlier
+  without drawing yesterday's rails, which §734 #5 rules against (a heard
+  tile must not be on the page when the app reopens) - not done.
+- **Messages**: the inbox is already asked for at boot beside the
+  notifications poll (§644, chat-loading C) and drawn on the first frame;
+  §745 made that request cheap. Unchanged.
+- **Explore**: asked behind the feed since §740 (1.3 s).
+- **yourFAM**: nothing asked until the tab was tapped; the page drew blank
+  until `/api/profile` answered; only `renderProfile` then asked
+  `/api/profile/stats` - two round trips in a row on a phone's network.
+
+**What changed.**
+- Web: `askProfile` is the one profile request, shared, for the listener
+  who asked it only, and its answer is kept for the account on the device
+  (`famLastProfile`, as §641's rows; not kept past `PROFILE_KEEP_MAX`
+  characters; emptied at log-out). `profileAheadSoon` asks it and the
+  Listening numbers a second after Explore's, once per app open.
+  `loadProfile` draws the kept page on the tap's frame when nothing is
+  drawn, asks the numbers beside the profile rather than after it, and
+  redraws only if the answer differs; a failure keeps what is drawn.
+- iPhone: `warmBehindFeed` loads the profile and its numbers last, after
+  myFAM's, when none is held (`YouModel.reset` already clears it at
+  sign-out). The iPhone keeps it in memory only, as for Explore.
+
+**Verified.** In the browser: the profile and its numbers are asked at
+2.4 s, before any tap; with the profile's answer held back three seconds,
+a tap draws the whole page on its own frame, both from the copy in memory
+and after a reload from the device's copy alone. Tests:
+`tests/test_profile_ahead_750.py`; `tools/smoke_preview.py` "yourFAM is
+drawn on its first frame". The Swift is compiled by the iOS workflow on
+the push, not here.
+
+## 751. A playlist goes outside FAM from an admin only, and its page is option 2 (2026-12-03)
 
 **Asked.** The owner (12.3): "Admin accounts only should be able to share
 playlists through external links, especially on the instagram story", and a
@@ -45613,4 +45921,3 @@ head and its preview pictures, and every link already posted. A legacy
 
 **Known and left.** Old clients of a non-admin get an empty grid and an
 in-app send that says the link is still being made; admins are unaffected.
-

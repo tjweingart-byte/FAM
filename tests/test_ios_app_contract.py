@@ -137,6 +137,10 @@ def test_rails_and_tiles_decode():
     # `league` on a game card alone (§734, the card's top right).
     assert 'd["league"] = league_label(_league_of(t))' in topics_source
     added = added | {"related", "filler", "card", "league"}
+    # A card's short title and line (§747), written beside the whole ones by
+    # `app._short_cards` at the request, so after the contract was recorded.
+    assert 'tile["card_title"] = startup.short_title(' in (ROOT / "app.py").read_text()
+    added = added | {"card_title", "card_angle"}
     assert _fields("Tile") - added <= set(tile), sorted(_fields("Tile") - added - set(tile))
     # `shelf` is on a followed topic's own row alone (§713, `shelves=1`).
     assert '"shelf": True' in topics_source
@@ -486,7 +490,9 @@ def test_the_front_door_decodes_what_the_server_sends(monkeypatch, tmp_path):
     body = re.search(r"func joinWaitlist.*?\n    \}", _api(), re.S).group(0)
     sent = set(re.findall(r'"(\w+)":', body))
     assert sent <= set(appmod.WaitlistJoinRequest.model_fields), sorted(sent)
-    assert {"email", "password", "referral_code", "accept_terms", "want_token"} <= sent
+    assert {"email", "password", "referral_code", "want_token"} <= sent
+    # No terms box on the join (§749): asked once let in (`checkTerms`).
+    assert "accept_terms" not in sent
     # §571: the join asks for a password by the server's own minimum, the
     # same number and sentence the web's page uses.
     import accounts as accounts_mod
@@ -650,8 +656,8 @@ def test_a_shared_episode_plays_before_the_app_is_open_584(monkeypatch):
                   "Ask FAM anything of your own and it will make you an episode."]:
         assert words in page, words
         assert words in view, words
-    assert "Be a part of the conversation with FAM &rarr;" in page
-    assert "Be a part of the conversation with FAM \\u{2192}" in view
+    assert "Create your own episodes on FAM &rarr;" in page
+    assert "Create your own episodes on FAM \\u{2192}" in view
     for words in ["Starting the episode", "That", "s the episode.",
                   "That episode could not be played just now."]:
         assert words in page and words in links, words

@@ -538,19 +538,23 @@ def test_signing_up_from_the_app_needs_the_box_ticked():
     assert terms["terms_url"] == "/terms" and terms["privacy_url"] == "/privacy"
 
 
-def test_the_waitlist_and_ios_need_it_too():
+def test_ios_needs_it_but_the_waitlist_join_does_not():
+    """iOS's sign-up still ticks the box. The waitlist's join is the email
+    alone (§749): no box, and the Terms are asked once let in (`checkTerms`)."""
     c = TestClient(appmod.app)
-    r = c.post("/api/waitlist/join", headers={"X-FAM-Client": "web/waitlist"},
-               json={"email": "wl@example.com", "password": "password12"})
-    assert r.status_code == 400
     r = c.post("/api/auth/signup", headers={"X-FAM-Client": "ios/1.0"},
                json={"email": "ios@example.com", "password": "password12"})
     assert r.status_code == 400
     r = c.post("/api/waitlist/join", headers={"X-FAM-Client": "web/waitlist"},
-               json={"email": "wl@example.com", "password": "password12",
-                     "accept_terms": True})
+               json={"email": "wl@example.com"})
     assert r.status_code == 200, r.text
-    assert c.get("/api/consent").json()["terms"]["accepted"] is True
+    assert c.get("/api/consent").json()["terms"]["accepted"] is False
+    # An older client that still ticks one has it kept, as before.
+    other = TestClient(appmod.app)
+    r = other.post("/api/waitlist/join", headers={"X-FAM-Client": "ios/1.0"},
+                   json={"email": "wl2@example.com", "accept_terms": True})
+    assert r.status_code == 200, r.text
+    assert other.get("/api/consent").json()["terms"]["accepted"] is True
 
 
 def test_a_kept_release_without_the_box_still_signs_up():
@@ -594,10 +598,9 @@ def test_the_web_form_draws_an_unticked_box_and_sends_it():
     assert "Review the <a href=\"/terms\"" in box and ">terms and conditions</a>" in box
     submit = page.split("function submitAuthForm(){", 1)[1].split("\n  }\n", 1)[0]
     assert "body.accept_terms = true" in submit
+    # The waitlist's join draws none (§749): the Terms come once let in.
     wl = (ROOT_DIR / "static" / "waitlist.html").read_text(encoding="utf-8")
-    assert 'id="acceptTerms"' in wl and "accept_terms: true" in wl
-    wl_box = wl.split('id="acceptTerms"', 1)[1].split("</label>", 1)[0]
-    assert "Review the <a href=\"/terms\"" in wl_box and ">terms and conditions</a>" in wl_box
+    assert 'id="acceptTerms"' not in wl and "accept_terms" not in wl
 
 
 def test_every_legal_page_has_an_x_back_to_where_you_were():

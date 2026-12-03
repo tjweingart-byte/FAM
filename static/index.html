@@ -1056,6 +1056,14 @@
   .ff-invite{ margin-top:22px; }
   .ff-again{ display:block; margin:6px auto 0; }
   .fr-from{ font-size:11px; color:var(--text-muted); margin-top:3px; }
+  /* A friend request waiting on you (§747): Confirm and Delete. */
+  .fr-answer{ display:flex; gap:6px; flex:none; }
+  .fr-answer .pf-btn{ min-height:34px; padding:0 12px; }
+  .fr-answer .pf-btn.primary{ background:var(--copper); color:var(--ink); border-color:var(--copper); }
+  .fr-row.fr-answered{ opacity:.45; pointer-events:none; }
+  .fr-requests-link{ display:block; width:100%; text-align:left; background:none; border:0;
+    border-top:1px solid var(--border); margin-top:6px; padding:14px 2px; min-height:44px;
+    font:600 13px 'Geist', sans-serif; color:var(--copper); cursor:pointer; }
   /* Your profile link (§669), at the top of the Friends page. */
   .ff-link{ display:flex; align-items:center; gap:12px; padding:12px 14px; margin:4px 0 6px;
     border-radius:14px; border:1px solid var(--border); background:var(--surface, rgba(255,255,255,.05)); }
@@ -1397,6 +1405,14 @@
     background:transparent; color:var(--text-muted); font:inherit; font-size:11px; cursor:pointer; }
   .share-mix-mode b{ display:block; color:var(--text); font-size:12.5px; }
   .share-mix-mode.on{ border-color:var(--copper); }
+  /* "Want to hear more? Create your own playlist on FAM" (§747): the foot
+     of a playlist somebody shared, for whoever is not its owner. */
+  .mix-more{ margin:22px 0 8px; }
+  .mix-more-lede{ font-family:'Bricolage Grotesque',sans-serif; font-size:19px; font-weight:500;
+    color:var(--text); margin:0 0 12px; }
+  .mix-more-btn{ display:block; width:100%; padding:14px 16px; border-radius:14px; border:none;
+    background:var(--copper); color:var(--ink); font-family:'Geist',sans-serif; font-size:14px;
+    font-weight:700; text-align:center; cursor:pointer; }
   /* The async button (public-mix-add: A; Create, §642): nothing for 300 ms,
      then a spinner, at least 500 ms; the label, the spinner and the tick
      cross-fade through .9 (150 ms) and the fill follows in 150 ms. The
@@ -3386,7 +3402,7 @@
   /* ============ THE TWO DOORS (§735) ============
      Dark in either theme, as the deck draws it (#2A2733 with a copper glow);
      the palette is dark's, redeclared here as `.story` keeps its gold. */
-  .ob, .ob-sheet-wrap{
+  .ob, .ob-sheet-wrap, .auth-dark{
     --bg:#2A2733; --surface:#38334A; --surface-2:#423C56; --copper:#E0B563; --gold:#E0B563;
     --coral:#E2694F; --sage:#8FAE9A; --text:#F4EFE4; --text-muted:#ABA3C4; --text-faint:#8A83A0;
     --border:rgba(244,239,228,0.10); --border-strong:rgba(244,239,228,0.20);
@@ -3397,6 +3413,15 @@
       radial-gradient(360px 300px at 0% 70%, rgba(224,181,99,0.06), transparent 60%), #2A2733;
     position:relative; overflow:hidden; }
   .ob .screen-top{ background:transparent; }
+  /* The rest of signing up and logging in (§747, the owner's 12.2 packet:
+     "I want the entire login/signup process to have this background. Not
+     the light mode"): Log in, Sign up, the reset, the first password and
+     the first run's "Who are you?" on the door's dark and glow, whichever
+     theme the device keeps. Edit profile, opened from Settings, keeps it. */
+  .auth-dark{ background:
+      radial-gradient(420px 320px at 85% 8%, rgba(224,181,99,0.13), transparent 65%),
+      radial-gradient(360px 300px at 0% 70%, rgba(224,181,99,0.06), transparent 60%), #2A2733; }
+  .auth-dark .screen-top, .auth-dark .back-row{ background:transparent; }
   .ob-head{ flex:none; display:grid; grid-template-columns:44px 1fr 44px; align-items:center;
     padding:6px 10px 4px; min-height:48px; }
   .ob-head[hidden]{ display:none; }
@@ -3522,6 +3547,13 @@
   .ob-more{ flex:none; background:none; border:0; color:var(--text-muted); cursor:pointer;
     min-width:40px; min-height:44px; font-size:18px; margin-left:4px; }
   .ob-sub-rows{ padding-left:22px; }
+  /* §747: a sports world's league filter, a sports app's chip row. */
+  .ob-leagues{ display:flex; gap:8px; overflow-x:auto; scrollbar-width:none; padding:12px 0 6px; }
+  .ob-leagues::-webkit-scrollbar{ display:none; }
+  .ob-league{ flex:none; min-height:34px; padding:0 14px; border-radius:999px; cursor:pointer;
+    border:1px solid var(--border-strong); background:transparent; color:var(--text);
+    font:600 13px/1 'Geist', sans-serif; transition:background-color var(--dur-colour) ease, color var(--dur-colour) ease; }
+  .ob-league.on{ background:var(--text); color:var(--bg); border-color:var(--text); }
   .ob-empty{ font-size:12.5px; color:var(--text-muted); padding:14px 0; }
   /* The free ears (01-S4). */
   .ob-moment{ position:relative; overflow:hidden; display:flex; align-items:center; gap:12px; width:100%;
@@ -3577,6 +3609,9 @@
   .ob-said{ font-size:12px; color:var(--text-muted); margin:10px 0 0; }
   .ob-said:empty{ display:none; }
   .ob .code-boxes .cb{ background:var(--surface); }
+  /* The rest of signing in (§747) fills its fields as the door does. */
+  .auth-dark .modal-input, .auth-dark .phone-cc, .auth-dark .code-boxes .cb{ background:var(--surface);
+    color:var(--text); border-color:var(--border-strong); }
   .ob .code-boxes.copper .cb{ border-color:var(--copper); }
   .ob-reset .auth-field{ margin-bottom:11px; }
   /* The sheets (G9). */
@@ -3835,6 +3870,19 @@
     letter-spacing:0.06em; color:var(--text-muted); }
   .ls-main .qt-price{ display:flex; align-items:baseline; gap:8px; }
   .ls-note{ padding:16px 18px; }
+  /* §747: a game's Polymarket prices before kickoff. */
+  .sc-odds{ margin-top:6px; font-family:'Geist Mono', monospace; font-size:10px; line-height:1.35;
+    color:var(--text-muted); display:flex; flex-wrap:wrap; gap:0 6px; align-items:baseline; }
+  .sc-odds-src{ color:var(--text-faint); font-size:8.5px; letter-spacing:.08em; text-transform:uppercase; }
+  /* §747: the league filter on the team search, a sports app's chip row. */
+  .ls-leagues{ display:flex; gap:8px; overflow-x:auto; scrollbar-width:none; padding:4px 18px 10px; }
+  .ls-leagues::-webkit-scrollbar{ display:none; }
+  .ls-league{ flex:none; min-height:34px; padding:0 14px; border-radius:999px; cursor:pointer;
+    border:1px solid var(--border-strong); background:transparent; color:var(--text);
+    font:600 13px/1 'Geist', sans-serif; transition:background-color var(--dur-colour) ease, color var(--dur-colour) ease; }
+  .ls-league.on{ background:var(--text); color:var(--bg); border-color:var(--text); }
+  .ls-sec{ padding:14px 18px 4px; font-family:'Geist Mono', monospace; font-size:9.5px;
+    letter-spacing:.14em; text-transform:uppercase; color:var(--text-faint); }
   .ls-credit{ margin:12px 18px; }
   .lr-pick{ display:flex; gap:6px; min-width:0; flex:1 1 auto; }
   .lr-pick button{ flex:1 1 0; min-width:0; min-height:28px; padding:4px 8px; border-radius:14px;
@@ -5292,7 +5340,7 @@
         <div class="ob-sheet" id="obSheet" role="dialog" aria-modal="true"></div>
       </div>
 
-      <section class="screen" id="screen-auth">
+      <section class="screen auth-dark" id="screen-auth">
         <div class="screen-top" aria-hidden="true"></div>
         <div class="back-row">
           <span class="back" onclick="backToWelcome()"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M17 6l-6 6 6 6"/><path d="M10 6l-6 6 6 6"/></svg></span>
@@ -5314,7 +5362,7 @@
                        autocomplete="email" placeholder="you@example.com"
                        style="margin-bottom:0;" oninput="clearAuthError()">
               </div>
-              <div class="auth-field">
+              <div class="auth-field" id="authPasswordField">
                 <div class="auth-label">Password</div>
                 <div class="pw-row">
                   <input class="modal-input" id="authPassword" type="password"
@@ -5491,7 +5539,7 @@
            in (no password, no Google or Apple; `/api/auth/me`
            `password_needed`) is a password. No X and no skip: without it,
            signing out is locked out. -->
-      <section class="screen" id="screen-password-first">
+      <section class="screen auth-dark" id="screen-password-first">
         <div class="screen-top" aria-hidden="true"></div>
         <div class="scroll">
           <div class="entry-wrap" style="min-height:0;">
@@ -5820,10 +5868,10 @@
       </section>
 
       <!-- ============ FRIENDS ============
-           The follow graph, which the app has been describing for a while
-           without showing. Follows are asymmetric and a friend is the mutual
-           case, derived rather than stored - so there is no pending state and
-           nothing to accept. -->
+           The follow graph. A friend is the mutual case, derived rather than
+           stored; since §747 a follow not followed back is a friend request,
+           read off the same graph: Requests lists the ones waiting on you
+           (Confirm follows back, Delete removes theirs) and the ones you sent. -->
       <section class="screen" id="screen-friends">
         <div class="screen-top" aria-hidden="true"></div>
         <div class="back-row">
@@ -6873,8 +6921,8 @@
           <div class="nf-name" id="nfName"></div>
           <div class="nf-at" id="nfHandle"></div>
           <div class="modal-btns stack">
-            <button class="modal-btn primary" id="nfBack" onclick="followBack()">Follow back</button>
-            <div class="nf-already" id="nfAlready" hidden>You already follow them &mdash; you are friends.</div>
+            <button class="modal-btn primary" id="nfBack" onclick="followBack()">Confirm</button>
+            <div class="nf-already" id="nfAlready" hidden>You&rsquo;re friends now.</div>
             <button class="modal-btn ghost" onclick="closeFollowerPopup()">Not now</button>
           </div>
         </div>
@@ -8938,16 +8986,22 @@
     var TICK = '<svg class="motion-tick" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor"'
       + ' stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
       + '<path d="M4 12.5l5 5L20 7" pathLength="1"/></svg>';
-    function followLabel(following){ return following ? TICK + "Following" : "Follow"; }
+    // A follow is a friend request (§747): Add friend; Requested once sent;
+    // Friends once they say yes - or at once, when they had asked first;
+    // Accept on somebody whose request is waiting on you.
+    function followLabel(following, userId){
+      var asked = userId ? followsMe(userId) : false;
+      return following ? TICK + (asked ? "Friends" : "Requested") : (asked ? "Accept" : "Add friend");
+    }
     function follow(userId, following){
       var sel = '[onclick*="ollowPerson(\'' + String(userId).replace(/'/g, "") + '\')"]';
       document.querySelectorAll(sel).forEach(function(btn){
         var act = btn.getAttribute("onclick");
         followButton(btn, following, following ? act.replace("followPerson(", "unfollowPerson(")
-                                               : act.replace("unfollowPerson(", "followPerson("));
+                                               : act.replace("unfollowPerson(", "followPerson("), userId);
       });
     }
-    function followButton(btn, following, act){
+    function followButton(btn, following, act, userId){
       if(!btn) return;
       var live = on() && onActive(btn), was = btn.classList.contains("is-following");
       var w0 = live ? btn.getBoundingClientRect().width : 0, cs = live ? getComputedStyle(btn) : null;
@@ -8955,7 +9009,13 @@
       var row = live ? Array.prototype.filter.call(btn.parentNode.children, function(c){ return c !== btn && seen(c); }) : [];
       var places = row.map(function(c){ return box(c); });
       if(act !== undefined) btn.setAttribute("onclick", act);
-      btn.innerHTML = followLabel(following);
+      // Who the button is for, read off its own tap when the caller did not
+      // say (review): the word depends on whether they asked first.
+      if(!userId){
+        var named = /ollowPerson\('([^']*)'\)/.exec(btn.getAttribute("onclick") || "");
+        if(named) userId = named[1];
+      }
+      btn.innerHTML = followLabel(following, userId);
       btn.classList.add("follow-btn");
       btn.classList.toggle("is-following", following);
       btn.setAttribute("aria-pressed", following ? "true" : "false");
@@ -15068,6 +15128,7 @@
       localStorage.removeItem("famLastPickUp");
       localStorage.removeItem("famLastCircle");
       localStorage.removeItem("famLastExplore");
+      localStorage.removeItem("famLastProfile");
       localStorage.removeItem("famStoriesSeen");
       localStorage.removeItem("famSignedIn");
       // "Follow this?" names a search: never the next account's (§697).
@@ -15077,6 +15138,9 @@
     exploreKept = null;
     exploreAsking = null;
     exploreAheadAsked = false;
+    // yourFAM's page as last answered (§750).
+    profileAsking = null;
+    profileAheadAsked = false;
     OfflineShelf.clear();
     savedTileQueries = {};
     tileSavePending = {};
@@ -19830,7 +19894,21 @@
     } else {
       html += '<div class="mix-empty">This playlist is empty.</div>';
     }
+    // A shared playlist's foot (§747, the owner's 12.2 packet): somebody
+    // who was sent it is asked to make their own.
+    if(!m.mine && publicMixFromLink){
+      html += '<div class="mix-more"><p class="mix-more-lede">Want to hear more?</p>'
+        + '<button class="mix-more-btn" onclick="createOwnPlaylist()">Create your own playlist on FAM &rarr;</button></div>';
+    }
     document.getElementById("publicMixBody").innerHTML = html;
+  }
+
+  // A guest goes where every Sign Up goes (the waitlist, §606); a listener
+  // names a new playlist of their own.
+  function createOwnPlaylist(){
+    if(!AUTH.authenticated){ openAuth("signup"); return; }
+    publicMixFromLink = false;
+    openNewMix();
   }
 
   function openPublicMixOwner(){
@@ -20955,7 +21033,8 @@
   }
 
   function seedHook(sectionKey, topic){
-    if(topic && topic.angle)    return escapeHtml(topic.angle);
+    // The card's own short line (§747), else the whole one.
+    if(topic && (topic.card_angle || topic.angle)) return escapeHtml(topic.card_angle || topic.angle);
     if(topic && topic.subtitle) return escapeHtml(topic.subtitle);
     if(sectionKey === "missed")       return "<b>Went past you</b> this week";
     if(sectionKey === "followers")    return "<b>Your friends</b> played this";
@@ -21191,7 +21270,22 @@
         + (scored ? '<span class="sc-score">' + mine + '</span>' : '') + '</div>';
     };
     return '<div class="sc-top">' + top + '</div>'
-      + side(c.away, c.away_score, c.home_score) + side(c.home, c.home_score, c.away_score);
+      + side(c.away, c.away_score, c.home_score) + side(c.home, c.home_score, c.away_score)
+      + (c.state === "scheduled" ? scoreOddsHTML(c.odds) : "");
+  }
+  // **Before kickoff, what Polymarket prices it at** (§747, the owner: "add
+  // the spread and betting data on those sports previews"): the spread,
+  // the favourite's chance and the total, named as Polymarket's - a
+  // forecast, never a fact about the game, and gone once it starts.
+  function scoreOddsHTML(o){
+    if(!o) return "";
+    var bits = [];
+    if(o.spread) bits.push(escapeHtml(String(o.spread).replace(/(^|\s)-(\d)/, "$1\u2212$2")));
+    if(o.favourite && o.win_percent) bits.push(escapeHtml(o.favourite) + " " + Number(o.win_percent) + "%");
+    if(o.total) bits.push(escapeHtml(o.total));
+    if(!bits.length) return "";
+    return '<div class="sc-odds" title="What Polymarket\u2019s markets price it at, not a result">'
+      + bits.join(" \u00b7 ") + '<span class="sc-odds-src">Polymarket</span></div>';
   }
   function quoteCardHTML(q){
     var up = Number(q.change) >= 0;
@@ -21227,6 +21321,78 @@
       + '</div></div>';
   }
 
+  // **Scores and prices keep themselves current** (§747, the owner: "I want
+  // the scores, data, and stocks to be updating automatically every time it
+  // gets more up-to-date information"). While DailyFAM or Explore's live
+  // rails are on screen and the app is in front, every LIVE_POLL_MS the
+  // page asks for what the server holds now (`/api/live/now`, memory only:
+  // never an outside service) and redraws only what moved - the strip of
+  // teams and stocks, and a game tile's line, which rolls as it changes.
+  // The rails themselves are never reshuffled under the listener's thumb.
+  var LIVE_POLL_MS = 60000, liveNowReq = 0;
+  function onScreen(el){
+    if(!el || el.hidden) return false;
+    var r = el.getBoundingClientRect();
+    return r.width > 0 && r.height > 0;
+  }
+  function refreshLiveNow(){
+    var feed = document.getElementById("myfamFeed");
+    if(!feed) return;
+    var ids = [];
+    feed.querySelectorAll("[data-topic]").forEach(function(card){
+      var id = card.getAttribute("data-topic"), t = myFamTopics[id];
+      if(t && t.live_line && ids.indexOf(id) === -1) ids.push(id);
+    });
+    var req = ++liveNowReq;
+    fetch(withInterests("/api/live/now?ids=" + encodeURIComponent(ids.slice(0, 60).join(","))))
+      .then(function(r){ if(!r.ok) throw new Error(); return r.json(); })
+      .then(function(d){
+        if(req !== liveNowReq || !d) return;
+        var before = JSON.stringify([myFamTeams, myFamQuotes]);
+        myFamTeams = d.teams || [];
+        myFamQuotes = d.quotes || [];
+        if(JSON.stringify([myFamTeams, myFamQuotes]) !== before){
+          var strip = feed.querySelector(".team-strip"), html = teamStripHTML();
+          // Where the listener had scrolled it stays (review): the strip is
+          // redrawn under their thumb, never moved back to its first card.
+          if(strip && html) keepRowScroll(strip.parentNode, function(){ strip.outerHTML = html; });
+          else if(strip) strip.remove();
+          else if(html) feed.insertAdjacentHTML("afterbegin", html);
+        }
+        (d.lines || []).forEach(function(now){
+          var id = now && now.id, t = id && myFamTopics[id];
+          if(!t) return;
+          var moved = t.live_line !== now.live_line || t.live_status !== now.live_status;
+          t.live_line = now.live_line;
+          t.live_status = now.live_status;
+          t.live_as_of = now.live_as_of;
+          if(!moved) return;
+          feed.querySelectorAll('[data-topic="' + CSS.escape(id) + '"] .seed-live').forEach(function(el){
+            el.outerHTML = seedLiveHtml(t);
+          });
+        });
+        markLiveChanges(feed);
+      })
+      // A read that failed keeps what is drawn: the next tick tries again.
+      .catch(function(){});
+  }
+  function livePollTick(){
+    if(document.hidden) return;
+    if(onScreen(document.getElementById("myfamFeed"))) refreshLiveNow();
+    if(onScreen(document.getElementById("liveRails"))) loadLiveRails(true);
+  }
+  // A redraw that keeps every sideways row where it was scrolled to: the
+  // rows are matched by order, as they are drawn in the same order.
+  function keepRowScroll(root, redraw){
+    var at = root ? Array.prototype.map.call(root.querySelectorAll(".team-rail"), function(r){ return r.scrollLeft; }) : [];
+    redraw();
+    if(!root) return;
+    Array.prototype.forEach.call(root.querySelectorAll(".team-rail"), function(r, i){
+      if(at[i]) r.scrollLeft = at[i];
+    });
+  }
+  setInterval(livePollTick, LIVE_POLL_MS);
+
   // **Explore's live rails** (§726, the owner 12.1: "build B, but take away
   // the big yellow plus in the top right"; "sports on a rail above
   // markets"). `/api/explore/live` gives each rail the listener's own cards
@@ -21243,19 +21409,24 @@
   var LR_STAR = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg>';
   var LR_CHECK = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
   var LR_SEARCH = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>';
-  function loadLiveRails(){
+  // `quiet` is the minute's refresh (§747): it never closes a team pick the
+  // listener has open, draws nothing when nothing changed, and keeps each
+  // rail where it was scrolled to (review).
+  function loadLiveRails(quiet){
     var req = ++liveRailsReq;
     fetch(withInterests("/api/explore/live"))
       .then(function(r){ if(!r.ok) throw new Error(); return r.json(); })
       .then(function(d){
         if(req !== liveRailsReq) return;
+        if(quiet && (livePicking || JSON.stringify(d || {}) === JSON.stringify(liveRails))) return;
         liveRails = d || {};
         // What the server says they follow is the truth on every arrival.
         liveFollowed = {};
         (liveRails.sports || []).concat(liveRails.markets || []).forEach(function(t){
           ((t && t.following) || []).forEach(function(n){ liveFollowed[n] = true; });
         });
-        drawLiveRails();
+        if(quiet) keepRowScroll(document.getElementById("liveRails"), drawLiveRails);
+        else drawLiveRails();
       })
       // A rail that could not load keeps what it last drew: it is a report,
       // and an old report is withheld by the server, never by a blank here.
@@ -21450,8 +21621,27 @@
   // seeded list, answered with no network; a stock is Tiingo's search with
   // its price. Each row has the same star as a card.
   var liveSearchKind = "teams", liveSearchRows = [], liveSearchReq = 0, liveSearchTimer = 0, liveSearchNote = "";
+  // §747 (the owner: "sort this by league? Have filters on the top?", like a
+  // sports app's chip row): "" is All, drawn as one section per league.
+  var liveSearchLeague = "";
+  var LEAGUE_ORDER = ["NFL", "NBA", "MLB", "NHL"];
+  function liveSearchLeagues(){
+    var seen = [];
+    liveSearchRows.forEach(function(r){ if(r.league && seen.indexOf(r.league) === -1) seen.push(r.league); });
+    return seen.sort(function(a, b){
+      var i = LEAGUE_ORDER.indexOf(a), j = LEAGUE_ORDER.indexOf(b);
+      if(i === -1) i = 99;
+      if(j === -1) j = 99;
+      return i - j || a.localeCompare(b);
+    });
+  }
+  function pickLiveLeague(league){
+    liveSearchLeague = league || "";
+    drawLiveSearch();
+  }
   function openLiveSearch(kind){
     liveSearchKind = kind === "stocks" ? "stocks" : "teams";
+    liveSearchLeague = "";
     liveSearchRows = [];
     liveSearchNote = "";
     var box = document.getElementById("lsInput");
@@ -21502,14 +21692,9 @@
   function drawLiveSearch(){
     var body = document.getElementById("lsBody");
     if(!body) return;
-    var html = liveSearchRows.map(function(row, i){
-      var names = liveSearchKind === "teams" ? [row.name] : (row.follow || []);
+    var html = liveSearchKind === "teams" ? liveTeamsHTML() : liveSearchRows.map(function(row, i){
+      var names = row.follow || [];
       var star = names.length ? liveStarHTML(names, "tapLiveSearchStar(" + i + ")") : "";
-      if(liveSearchKind === "teams"){
-        return '<div class="ls-row"><span class="sc-badge">' + teamBadge(row.name) + '</span>'
-          + '<span class="ls-main"><b>' + escapeHtml(row.name) + '</b>'
-          + (row.league ? '<i>' + escapeHtml(row.league) + '</i>' : '') + '</span>' + star + '</div>';
-      }
       var priced = row.price !== null && row.price !== undefined;
       var up = Number(row.change) >= 0;
       return '<div class="ls-row"><span class="ls-sym">' + escapeHtml(row.symbol) + '</span>'
@@ -21525,6 +21710,40 @@
       html += '<div class="lr-credit ls-credit">Market data powered by Tiingo</div>';
     }
     body.innerHTML = html;
+  }
+  function liveTeamRowHTML(row, i){
+    var star = liveStarHTML([row.name], "tapLiveSearchStar(" + i + ")");
+    return '<div class="ls-row"><span class="sc-badge">' + teamBadge(row.name) + '</span>'
+      + '<span class="ls-main"><b>' + escapeHtml(row.name) + '</b>'
+      + (row.league ? '<i>' + escapeHtml(row.league) + '</i>' : '') + '</span>' + star + '</div>';
+  }
+  // Teams: the league chips, then the rows - one league's A to Z, or under
+  // All, the listener's own teams and then a section per league.
+  function liveTeamsHTML(){
+    var leagues = liveSearchLeagues();
+    if(leagues.indexOf(liveSearchLeague) === -1) liveSearchLeague = "";
+    var chips = leagues.length > 1 ? '<div class="ls-leagues" role="group" aria-label="Filter by league">'
+      + [""].concat(leagues).map(function(l){
+          var on = l === liveSearchLeague;
+          return '<button type="button" class="ls-league' + (on ? " on" : "") + '" aria-pressed="' + (on ? "true" : "false") + '"'
+            + ' data-league="' + escapeHtml(l) + '" onclick="pickLiveLeague(this.dataset.league)">' + escapeHtml(l || "All") + '</button>';
+        }).join("") + '</div>' : "";
+    var indexed = liveSearchRows.map(function(row, i){ return { row: row, i: i }; });
+    var byName = function(a, b){ return a.row.name.localeCompare(b.row.name); };
+    var rows = function(list){ return list.sort(byName).map(function(x){ return liveTeamRowHTML(x.row, x.i); }).join(""); };
+    if(liveSearchLeague){
+      return chips + rows(indexed.filter(function(x){ return x.row.league === liveSearchLeague; }));
+    }
+    var typed = (document.getElementById("lsInput") || {}).value;
+    var out = chips;
+    var mine = typed ? [] : indexed.filter(function(x){ return liveFollowed[x.row.name] || x.row.following; });
+    if(mine.length) out += '<div class="ls-sec">Your teams</div>' + rows(mine);
+    leagues.concat([""]).forEach(function(l){
+      var group = indexed.filter(function(x){ return (x.row.league || "") === l && mine.indexOf(x) === -1; });
+      if(!group.length) return;
+      out += '<div class="ls-sec">' + escapeHtml(l || "Other") + '</div>' + rows(group);
+    });
+    return out;
   }
   function tapLiveSearchStar(i){
     var row = liveSearchRows[i];
@@ -21588,10 +21807,37 @@
     state.ask = { topic: found.topic, plays: Number(found.plays) || 0 };
     saveFollowAsk(state);
   }
+  // **A question left unanswered stops** (§747, the owner: "if I go on the
+  // app more than once and don't click this stop recommending it"). A visit
+  // is a page load, or coming back to the app after half an hour away. The
+  // card is drawn on at most FOLLOW_ASK_VISITS visits; on the next one it is
+  // put away as a "Not now", so it is never asked again.
+  var FOLLOW_ASK_VISITS = 2, FOLLOW_ASK_AWAY_MS = 30 * 60 * 1000;
+  var appVisit = String(Date.now()), appHiddenAt = 0;
+  document.addEventListener("visibilitychange", function(){
+    if(document.hidden){ appHiddenAt = Date.now(); return; }
+    if(appHiddenAt && Date.now() - appHiddenAt >= FOLLOW_ASK_AWAY_MS) appVisit = String(Date.now());
+    appHiddenAt = 0;
+  });
+  function followAskSeen(state){
+    var ask = state.ask;
+    var seen = ask.seen || [];
+    if(seen.indexOf(appVisit) !== -1) return true;
+    if(seen.length >= FOLLOW_ASK_VISITS){
+      delete state.ask;
+      state.no = (state.no || []).concat([ask.topic.toLowerCase()]).slice(-50);
+      saveFollowAsk(state);
+      return false;
+    }
+    ask.seen = seen.concat([appVisit]);
+    saveFollowAsk(state);
+    return true;
+  }
   function paintFollowAsk(){
     var el = document.getElementById("followAsk");
     if(!el) return;
-    var ask = AUTH.authenticated ? followAskState().ask : null;
+    var state = AUTH.authenticated ? followAskState() : {};
+    var ask = state.ask && state.ask.topic && followAskSeen(state) ? state.ask : null;
     if(!ask || !ask.topic){ el.hidden = true; el.innerHTML = ""; return; }
     el.hidden = false;
     el.innerHTML = (ask.plays
@@ -21742,7 +21988,7 @@
           // tiles" - a listener found one that still made them wait).
           + '</div>'
           + '<div class="seed-card-body">'
-          + seedTitleHTML(t.title)
+          + seedTitleHTML(t.card_title || t.title)
           + seedLiveHtml(t)
           + seedBecauseHTML(t)
           + '<div class="seed-why">' + seedHook(sec.key, t) + '</div>'
@@ -22068,7 +22314,7 @@
         + seedFriendsHtml(t)
         + '</div>'
         + '<div class="seed-card-body">'
-        + seedTitleHTML(t.title)
+        + seedTitleHTML(t.card_title || t.title)
         + seedLiveHtml(t)
         // Through `seedHook`, like the rail's own cards. This screen already
         // showed the subtitle and the rail did not, which is how one card
@@ -22694,6 +22940,8 @@
         loadGoDeeper();
         // Explore's All, asked for now that this page is drawn (§740).
         exploreAheadSoon();
+        // And yourFAM's page and numbers, a second after it (§750).
+        profileAheadSoon();
       })
       .catch(function(err){
         // No connection: the last page drawn, with what is on this device
@@ -23608,13 +23856,70 @@
     // when it is about to be drawn.
     checkNewFollowers();
 
-    fetch("/api/profile?notes=1")
-      .then(function(r){ if(!r.ok) throw new Error(); return r.json(); })
-      .then(renderProfile)
+    // **Drawn on this frame, asked beside its numbers** (§750, the owner
+    // 12.3: "the app side of the slow screens"). A first open was blank until
+    // the profile answered, and the Listening numbers were only asked after
+    // that. Now the page as last answered for this account (`famLastProfile`,
+    // as §641's rows) is drawn at once, the numbers are asked beside the
+    // profile, and the answer redraws only if it says something else.
+    var shown = !!(el.firstChild && profileNow);
+    if(!shown){
+      var kept = keptProfile();
+      if(kept){ renderProfile(kept); shown = true; }
+    }
+    loadProfileStats(profileStatPeriod, false);
+    var drawn = shown ? JSON.stringify(profileNow) : "";
+    askProfile()
+      .then(function(p){
+        if(JSON.stringify(p) === drawn) return;
+        renderProfile(p);
+      })
       .catch(function(){
+        // What is drawn - the last answer - stays (§641's rule).
+        if(shown) return;
         document.getElementById("pfTop").innerHTML = "";
         el.innerHTML = '<div class="pf-note">Your profile could not load. Nothing is lost \u2014 try again in a moment.</div>';
       });
+  }
+
+  // **The profile, asked ahead and kept** (§750). One request at a time,
+  // shared, and only for the listener who asked it; the answer is kept for
+  // this account on this device (emptied at log-out) unless it is too big
+  // to be worth the storage.
+  var profileAsking = null, profileAskingWho = "";
+  var PROFILE_KEEP_MAX = 200000;
+  function askProfile(){
+    var who = AUTH.user_id || "";
+    if(profileAsking && profileAskingWho === who) return profileAsking;
+    var asking = fetch("/api/profile?notes=1")
+      .then(function(r){ if(!r.ok) throw new Error(); return r.json(); })
+      .then(function(p){
+        if(profileAsking === asking) profileAsking = null;
+        if(who !== (AUTH.user_id || "")) throw new Error("asked for another listener");
+        try {
+          if(JSON.stringify(p).length <= PROFILE_KEEP_MAX) rememberLateRow("famLastProfile", p);
+        } catch(e){}
+        return p;
+      }, function(err){
+        if(profileAsking === asking) profileAsking = null;
+        throw err;
+      });
+    profileAsking = asking;
+    profileAskingWho = who;
+    return asking;
+  }
+  function keptProfile(){ return rememberedLateRow("famLastProfile"); }
+  // Behind dailyFAM, after Explore's (§740): yourFAM's first open is then
+  // answered before it is opened. Once per app open.
+  var profileAheadAsked = false;
+  function profileAheadSoon(){
+    if(profileAheadAsked || !AUTH.authenticated) return;
+    profileAheadAsked = true;
+    setTimeout(function(){
+      if(!AUTH.authenticated) return;
+      askProfile().catch(function(){});
+      loadProfileStats(profileStatPeriod, false);
+    }, 2000);
   }
 
   // One lock for the visibility switch (visibility-switch: B, §642, the
@@ -25697,7 +26002,7 @@
     html += '<div class="set-group">Listening</div>'
       + settingsRow("Topics you follow",
           chosenSummary(chosen, labels),
-          "openInterestsFromSettings()")
+          "Onboarding.editTopics()")
       // Everything heard in the last two weeks, by where it was heard (§142).
       + settingsRow("Listening history", "Last 2 weeks", "openHistory()")
       // Both shelves, with their folders (after §161).
@@ -26213,7 +26518,7 @@
   }
   function openFriends(){
     if(!AUTH.authenticated){
-      toast("Following people needs an account");
+      toast("Adding friends needs an account");
       openAuth("signup");
       return;
     }
@@ -26332,10 +26637,11 @@
     av.style.background = personHue(person.handle || person.name);
     av.innerHTML = avatarHTML(person, 64);
     followerJoined = false;
-    document.getElementById("nfBack").textContent = "Follow back";
+    document.getElementById("nfBack").textContent = "Confirm";
+    // A follow is a friend request (§747); one followed back is an answer.
     document.getElementById("nfName").innerHTML =
       "<b>" + escapeHtml(person.name || ("@" + (person.handle || "someone")))
-      + "</b> started following you";
+      + (person.follows_back ? "</b> accepted your friend request" : "</b> sent you a friend request");
     document.getElementById("nfHandle").textContent =
       person.handle ? "@" + person.handle : "";
     // Offering "Follow back" to somebody who is already a friend is a control
@@ -26385,7 +26691,7 @@
       "<b>" + escapeHtml(person.name || ("@" + person.handle)) + "</b> just joined FAM";
     document.getElementById("nfHandle").textContent = person.handle ? "@" + person.handle : "";
     var back = document.getElementById("nfBack");
-    back.textContent = "Follow";
+    back.textContent = "Add friend";
     back.hidden = false;
     document.getElementById("nfAlready").hidden = true;
     document.getElementById("followerOverlay").classList.add("active");
@@ -26419,11 +26725,11 @@
       body: JSON.stringify({ user_id: who.user_id, via: joined ? "joined" : "" })
     }).then(function(r){
       return r.json().then(function(d){
-        if(!r.ok) throw new Error(d.error || "Could not follow them back");
+        if(!r.ok) throw new Error(d.error || "Could not answer that request");
         return d;
       });
     }).then(function(){
-      toast(joined ? "Following " + firstName(who)
+      toast(joined ? "Friend request sent to " + firstName(who)
                    : "You and " + (who.name || "they") + " are friends now");
       if(document.getElementById("screen-friends").classList.contains("active")){
         loadFriends();
@@ -26453,7 +26759,7 @@
               // C, §645): Following carries its tick in its own markup.
               ? '<button class="pf-btn follow-btn' + (/^unfollow/.test(action) ? ' is-following' : '') + '"'
                 + ' aria-pressed="' + /^unfollow/.test(action) + '" onclick="event.stopPropagation(); ' + action + '">'
-                + Motion.followLabel(/^unfollow/.test(action)) + '</button>'
+                + Motion.followLabel(/^unfollow/.test(action), person.user_id) + '</button>'
               : '<button class="pf-btn" onclick="event.stopPropagation(); ' + action + '">' + label + '</button>')
           : '')
       + (after || '')
@@ -26463,54 +26769,53 @@
   function renderFriends(opts){
     var el = document.getElementById("friendsBody");
     el.setAttribute("data-via", "friends_page");
-    // **Two tabs, Friends | Following** (11.16 notes, the owner's sketch).
-    // It was one page of stacked groups under a line of three counts, and
-    // the Following group sat below every friend. A friend is a mutual
-    // follow, so Following holds friends too, as Instagram's does: the two
-    // tabs are two questions, not one list cut in two. Somebody who follows
-    // this listener and is not followed back is under Friends, where
-    // following back would put them.
+    // **Two tabs, Friends | Requests** (§747, the owner's 12.2 packet:
+    // "Turn follow into friend request. Then also create a place where they
+    // can view their friend requests"). It was Friends | Following (11.16
+    // notes). A follow not followed back is a request now, so Following
+    // held only requests you sent: they are under Requests, after the ones
+    // waiting on you, each with Confirm and Delete.
     var friends = friendsData.friends || [];
-    var following = friendsData.following || [];
-    var isFollowed = {}, isFriend = {};
-    following.forEach(function(f){ isFollowed[f.user_id] = true; });
-    friends.forEach(function(f){ isFriend[f.user_id] = true; });
-    var followsYou = (friendsData.followers || []).filter(function(person){
-      return !isFriend[person.user_id] && !isFollowed[person.user_id];
-    });
-    // Nobody to show under Friends but people followed: open on those.
-    if(friendsTab !== "following" && !friends.length && !followsYou.length && following.length){
-      friendsTab = "following";
-    }
-    var onFollowing = friendsTab === "following";
+    var incoming = friendsData.requests || [];
+    var sent = friendsData.requested || [];
+    var onRequests = friendsTab === "requests";
     var row = function(person){
-      return personRow(person,
-        isFollowed[person.user_id]
-          ? 'unfollowPerson(\'' + person.user_id + '\')'
-          : 'followPerson(\'' + person.user_id + '\')',
-        isFollowed[person.user_id] ? "Following" : "Follow");
+      return personRow(person, 'unfollowPerson(\'' + person.user_id + '\')', "Friends");
     };
     var tab = function(id, label, n){
-      var on = (id === "following") === onFollowing;
+      var on = (id === "requests") === onRequests;
       return '<button class="pf-tab' + (on ? " on" : "") + '" role="tab" aria-selected="' + on
         + '" onclick="showFriendsTab(\'' + id + '\')">' + label + ' <em data-count="' + id + '">' + n + '</em></button>';
     };
-    var html = '<div class="pf-tabs fr-tabs' + (onFollowing ? '' : ' cats') + '" role="tablist" aria-label="Friends" data-k="tabs">'
+    var html = '<div class="pf-tabs fr-tabs' + (onRequests ? '' : ' cats') + '" role="tablist" aria-label="Friends" data-k="tabs">'
       + tab("friends", "Friends", friends.length)
-      + tab("following", "Following", following.length) + '</div>';
-    if(onFollowing){
-      html += following.length
-        ? following.map(row).join("")
-        : '<div class="pf-empty">You are not following anybody yet. Search a @handle above.</div>';
+      + tab("requests", "Requests", incoming.length) + '</div>';
+    if(onRequests){
+      html += incoming.map(function(person){
+        var id = escapeHtml(person.user_id);
+        return personRow(person, "", "", "Wants to be friends",
+          '<div class="fr-answer">'
+          + '<button class="pf-btn primary" onclick="event.stopPropagation(); answerFriendRequest(\'' + id + '\', true)">Confirm</button>'
+          + '<button class="pf-btn" onclick="event.stopPropagation(); answerFriendRequest(\'' + id + '\', false)">Delete</button>'
+          + '</div>');
+      }).join("");
+      if(!incoming.length){
+        html += '<div class="pf-empty" data-k="none">No friend requests right now.</div>';
+      }
+      if(sent.length){
+        html += '<div class="pf-rail" data-k="rail">Sent <em data-count="sent">' + sent.length + '</em></div>'
+          + sent.map(function(person){
+              return personRow(person, 'unfollowPerson(\'' + person.user_id + '\')', "Requested");
+            }).join("");
+      }
     } else {
       html += friends.map(row).join("");
-      if(followsYou.length){
-        html += '<div class="pf-rail" data-k="rail">Follows you <em data-count="followsyou">' + followsYou.length + '</em></div>'
-          + '<div class="fr-note" data-k="note">Following back makes you friends.</div>'
-          + followsYou.map(row).join("");
+      if(incoming.length){
+        html += '<button class="fr-requests-link" data-k="reqlink" onclick="showFriendsTab(\'requests\')">'
+          + incoming.length + (incoming.length === 1 ? " friend request" : " friend requests") + ' \u203a</button>';
       }
-      if(!friends.length && !followsYou.length){
-        html += '<div class="pf-empty">Nobody yet. Search a @handle above. When someone follows you back, you\u2019re friends.</div>';
+      if(!friends.length){
+        html += '<div class="pf-empty">Nobody yet. Search a @handle above and tap Add friend. When they accept, you\u2019re friends.</div>';
       }
     }
     drawFriends(el, html, friendsTab, opts);
@@ -26552,7 +26857,7 @@
   }
   var friendsTab = "friends";
   function showFriendsTab(which){
-    friendsTab = which === "following" ? "following" : "friends";
+    friendsTab = (which === "requests" || which === "following") ? "requests" : "friends";
     var body = document.getElementById("friendsScroll");
     renderFriends({ still: true });
     if(body) body.scrollTop = 0;
@@ -26674,7 +26979,23 @@
     }).catch(function(err){ Motion.follow(userId, false); toast(err.message); });
   }
 
+  // Friend requests (§747): a follow not followed back is a request - from
+  // them when they follow you, from you when you follow them.
+  function followsMe(userId){
+    return (friendsData.followers || []).some(function(f){ return f.user_id === userId; });
+  }
+  function isMyFriend(userId){
+    return (friendsData.friends || []).some(function(f){ return f.user_id === userId; });
+  }
+  // The tick's button again: Requested cancels the request at once; Friends
+  // asks first, since removing a friend takes both follows away.
   function unfollowPerson(userId){
+    if(isMyFriend(userId)){
+      var who = (friendsData.friends || []).filter(function(f){ return f.user_id === userId; })[0] || {};
+      showActionSheet([{ label: "Remove " + (who.name ? firstName(who) : "them") + " as a friend", danger: true,
+                         action: function(){ removeFriend(userId); } }]);
+      return;
+    }
     Motion.follow(userId, false);
     fetch("/api/friends/follow?user_id=" + encodeURIComponent(userId),
           { method: "DELETE" })
@@ -26684,7 +27005,55 @@
         loadFriends().then(function(){ refreshPersonIfOpen(); });
         refreshHub();
       })
-      .catch(function(){ Motion.follow(userId, true); toast("Could not unfollow"); });
+      .catch(function(){ Motion.follow(userId, true); toast("Could not cancel the request"); });
+  }
+  function friendsChanged(){
+    document.getElementById("friendSearch").value = "";
+    loadFriends().then(function(){ refreshPersonIfOpen(); });
+    refreshHub();
+  }
+  function removeFriend(userId){
+    // Neither follows the other afterwards, so the graph drawn from says so
+    // before the button is: it reads Add friend, never Accept (review).
+    var gone = function(list){ return (list || []).filter(function(f){ return f.user_id !== userId; }); };
+    var was = { friends: friendsData.friends, followers: friendsData.followers, following: friendsData.following };
+    friendsData.friends = gone(friendsData.friends);
+    friendsData.followers = gone(friendsData.followers);
+    friendsData.following = gone(friendsData.following);
+    Motion.follow(userId, false);
+    fetch("/api/friends/remove", {
+      method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({ user_id: userId })
+    }).then(function(r){ if(!r.ok) throw new Error(); friendsChanged(); })
+      .catch(function(){
+        friendsData.friends = was.friends; friendsData.followers = was.followers;
+        friendsData.following = was.following;
+        Motion.follow(userId, true);
+        toast("Could not remove that friend");
+      });
+  }
+  // Confirm and Delete on a request waiting for you (§747).
+  function answerFriendRequest(userId, yes){
+    var row = document.querySelector('#friendsBody .fr-row[data-k="u:' + userId + '"]');
+    if(row) row.classList.add("fr-answered");
+    return fetch("/api/friends/requests/" + (yes ? "accept" : "decline"), {
+      method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({ user_id: userId })
+    }).then(function(r){
+      return r.json().then(function(d){
+        if(!r.ok) throw new Error(d.error || d.detail || "Could not answer that request");
+        return d;
+      });
+    }).then(function(){
+      if(yes){
+        var who = (friendsData.requests || []).filter(function(p){ return p.user_id === userId; })[0] || {};
+        toast("You and " + (who.name ? firstName(who) : "they") + " are friends now");
+      }
+      friendsChanged();
+    }).catch(function(e){
+      if(row) row.classList.remove("fr-answered");
+      toast(e.message);
+    });
   }
 
   // Somebody else's profile: their shelf, and nothing else of theirs.
@@ -26787,8 +27156,8 @@
       return f.user_id === person.user_id;
     });
     var standing = (following && followsYou) ? "friends"
-                 : following ? "you follow them"
-                 : followsYou ? "follows you" : "";
+                 : following ? "friend request sent"
+                 : followsYou ? "wants to be friends" : "";
     var pub = published || {};
     var vibes = pub.vibe_count || 0;
     // Their friends (§285): the count for anybody, the list only for a
@@ -26860,7 +27229,7 @@
         + (following
             ? 'unfollowPerson(\'' + person.user_id + '\')'
             : 'followPerson(\'' + person.user_id + '\')')
-        + '">' + Motion.followLabel(following) + '</button>'
+        + '">' + Motion.followLabel(following, person.user_id) + '</button>'
         + personQRButton(person)
         + '</div>';
     } else if(person.handle && AUTH.authenticated){
@@ -26916,8 +27285,8 @@
             + escapeHtml(f.name || ("@" + f.handle)) + '</div>'
             + '<div class="yf-vrow-meta">@' + escapeHtml(f.handle) + '</div></div>'
             + (f.following
-                ? '<span class="yf-frow-state">Following</span>'
-                : '<button class="yf-btn follow-btn yf-frow-follow" aria-pressed="false" onclick="event.stopPropagation(); followPersonFriend(' + i + ')">Follow</button>')
+                ? '<span class="yf-frow-state">Requested</span>'
+                : '<button class="yf-btn follow-btn yf-frow-follow" aria-pressed="false" onclick="event.stopPropagation(); followPersonFriend(' + i + ')">Add friend</button>')
             + '</div>';
         }).join("");
         html += personMoreHTML("friends", theirFriends.length > 4);
@@ -26992,8 +27361,8 @@
     }
     var html;
     if(personShelf === "vibes" && personLocked){
-      // §638: vibes and interests are for the people who follow them.
-      html = '<div class="pf-empty">Follow to see their vibes and interests.</div>';
+      // §638: vibes and interests are for their friends (§747).
+      html = '<div class="pf-empty">Add them as a friend to see their vibes and interests.</div>';
     } else if(personShelf === "vibes"){
       html = personVibes.length
         ? personVibes.map(function(v, i){
@@ -27177,7 +27546,7 @@
     var head = '<div class="pf-rail ff-rail">Your contacts on FAM <em>' + contactMatches.length + '</em>';
     var unfollowed = contactMatches.filter(function(p){ return !iFollowId(p); });
     if(unfollowed.length > 1){
-      head += '<button class="pf-btn ff-all" onclick="followAllContacts()">Follow all</button>';
+      head += '<button class="pf-btn ff-all" onclick="followAllContacts()">Add all</button>';
     }
     head += '</div>';
     if(!contactMatches.length){
@@ -27487,9 +27856,12 @@
       var following = (friendsData.following || []).some(function(f){
         return f.user_id === person.user_id;
       });
+      var friendNow = following && followsMe(person.user_id);
       items.push(following
-        ? { label: "Unfollow", danger: true, action: function(){ unfollowPerson(person.user_id); } }
-        : { label: "Follow", action: function(){ followPerson(person.user_id); } });
+        ? { label: friendNow ? "Remove friend" : "Cancel friend request", danger: true,
+            action: function(){ unfollowPerson(person.user_id); } }
+        : { label: followsMe(person.user_id) ? "Accept friend request" : "Add friend",
+            action: function(){ followPerson(person.user_id); } });
       items.push({ label: "Your friends", action: openFriends });
     }
     if(person.handle){
@@ -28336,6 +28708,8 @@
     identityMode = mode || "first-run";
     identityReturn = returnTo || "profile";
     var editing = identityMode === "edit";
+    // The first run is part of signing up, on the door's dark (§747).
+    document.getElementById("screen-identity").classList.toggle("auth-dark", !editing);
     document.getElementById("identityTop").hidden = !editing;
     document.getElementById("identitySkip").hidden = editing;
     Array.prototype.forEach.call(document.querySelectorAll("#screen-identity [data-first-run]"),
@@ -29082,8 +29456,8 @@
     var unfollowed = groupMemberRows.filter(function(m){ return m.handle && !m.following; });
     if(unfollowed.length){
       items.push({ label: unfollowed.length === 1
-          ? "Follow " + escapeHtml(firstName(unfollowed[0]))
-          : "Follow all " + unfollowed.length,
+          ? "Add " + escapeHtml(firstName(unfollowed[0])) + " as a friend"
+          : "Add all " + unfollowed.length + " as friends",
         action: function(){
           followMany(unfollowed.map(function(m){ return { handle: m.handle }; }), "group")
             .then(function(n){
@@ -30194,7 +30568,7 @@
     var el = document.getElementById("newChatContacts");
     if(!newChatPeople.length){
       el.innerHTML = '<div class="pf-empty" style="margin:0;">Nobody to '
-        + 'message yet. When someone you follow follows you back, you can message them.</div>';
+        + 'message yet. When someone accepts your friend request, you can message them.</div>';
       return;
     }
     el.innerHTML = newChatPeople.map(function(person, i){
@@ -31173,7 +31547,7 @@
     var note = document.getElementById("shareNote");
     shareTargets = null;
     note.hidden = true;
-    // An episode goes anywhere (§747 limits playlists only).
+    // An episode goes anywhere (§751 limits playlists only).
     grid.hidden = false;
     var elsewhere = document.getElementById("shareElsewhere");
     if(elsewhere) elsewhere.hidden = false;
@@ -31201,7 +31575,7 @@
     var note = document.getElementById("shareNote");
     var elsewhere = document.getElementById("shareElsewhere");
     shareTargets = d;
-    // A playlist goes outside FAM from an admin only (§747): for everyone
+    // A playlist goes outside FAM from an admin only (§751): for everyone
     // else the sheet is the people they follow, with no "Anywhere else"
     // heading over an empty grid.
     var outside = d.external !== false;
@@ -31575,7 +31949,7 @@
   // the iMessage tile would use.
   function sendMixToContact(person, done){
     var t = shareTargets && shareTargets.targets && (shareTargets.targets.sms || shareTargets.targets.copy);
-    // An admin's sheet has destinations; everyone's has the message (§747).
+    // An admin's sheet has destinations; everyone's has the message (§751).
     if(!t && shareTargets && shareTargets.message) t = { text: shareTargets.message };
     if(!t){ done(false, "Still making the link \u2014 try again in a moment"); return; }
     var first = person.group ? (person.name || "the group")
@@ -31868,6 +32242,10 @@
 
   var authReturn = "";
 
+  // Signing up while the gate runs is the waitlist's join (§749): the
+  // email alone, through `/api/waitlist/join`.
+  function waitlistJoining(){ return !!(AUTH && AUTH.waitlist); }
+
   function openAuth(mode){
     // Sign-up is the app's own form, the waitlist on or off (§743, the
     // owner: "it should stay within the app"). While the gate runs the
@@ -31880,14 +32258,21 @@
     // The door (§735) is the front door, not a gate to come back to: a log-in
     // from it goes on into the app (`afterAccount`).
     authReturn = (here && here !== "welcome" && here !== "auth" && here !== "ob") ? here : "";
+    // While the waitlist runs, signing up is joining it: the email alone
+    // (§749, the owner 12.3: "they should only have to put their email in,
+    // not agree to the terms and conditions in, and not put any other
+    // information in"). The password, the Terms and the profile come once
+    // they are let in, as the app's setup.
+    var joining = mode !== "login" && waitlistJoining();
     document.getElementById("authTitle").textContent =
-      mode === "login" ? "Log in" : "Sign up";
+      mode === "login" ? "Log in" : (joining ? "Join the waitlist" : "Sign up");
     document.getElementById("authSubmit").textContent =
-      mode === "login" ? "Log in" : "Create account";
+      mode === "login" ? "Log in" : (joining ? "Join the waitlist" : "Create account");
+    document.getElementById("authPasswordField").hidden = joining;
     // Logging in identifies an account that exists; a phone number is a
     // second way in rather than a second field to fill, so the form asks for
     // one identifier and the account carries both.
-    document.getElementById("authPhoneField").hidden = (mode === "login");
+    document.getElementById("authPhoneField").hidden = (mode === "login") || joining;
     // The one place an address may be remembered: somebody coming back to an
     // account on a device they have already used. Signing up is a new
     // identity, so nothing about the last one is offered.
@@ -31897,10 +32282,11 @@
       "autocomplete", mode === "login" ? "current-password" : "new-password");
     togglePasswordShown("authPassword", document.getElementById("authPwEye"), false);
     document.getElementById("authSub").textContent = mode === "login"
-      ? "Welcome back." : "Takes ten seconds. Listening stays free either way.";
-    document.getElementById("authNote").hidden = mode === "login";
+      ? "Welcome back." : joining ? "Just your email. You\u2019ll see your place in line."
+      : "Takes ten seconds. Listening stays free either way.";
+    document.getElementById("authNote").hidden = mode === "login" || joining;
     document.getElementById("authLetInNote").hidden = mode !== "login";
-    document.getElementById("authTermsField").hidden = mode === "login";
+    document.getElementById("authTermsField").hidden = mode === "login" || joining;
     document.getElementById("authTerms").checked = false;
     document.getElementById("authSwitch").innerHTML = mode === "login"
       ? 'New to FAM? <button type="button" onclick="switchAuthMode(\'signup\')">Sign up</button>'
@@ -32244,6 +32630,25 @@
     num.value = prettyPhone(raw.slice(best.length), best);
   }
 
+  // The waitlist's join from the app's Sign up (§749): the email and
+  // nothing else; the account is waitlisted and shown its place here.
+  function joinWaitlistFromAuth(email){
+    clearAuthError();
+    var btn = document.getElementById("authSubmit");
+    var label = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = "Joining\u2026";
+    postAuth("/api/waitlist/join", { email: email }, "", showAuthError)
+      .then(function(){
+        btn.disabled = false;
+        btn.textContent = label;
+        if(!AUTH.authenticated) return;    // the error is under the field
+        authReturn = "";
+        if(onWaitlist()){ openWaitlistScreen(); return; }
+        afterAccount();
+      });
+  }
+
   function submitAuthForm(){
     var email = document.getElementById("authEmail").value.trim();
     var password = document.getElementById("authPassword").value;
@@ -32254,6 +32659,7 @@
     if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){
       showAuthError("That email address doesn\u2019t look right."); return;
     }
+    if(authMode === "signup" && waitlistJoining()){ joinWaitlistFromAuth(email); return; }
     // Logging in, an empty password is sent (§619): an account let in off
     // the waitlist has none yet, and the server signs it in by its email to
     // set one first. Any other account is told "do not match" by the server.
@@ -33280,12 +33686,12 @@
     var trayRects = [];
     var emailMode = "signup";    // "signup" | "login"
     var popular = null;
-    var tab = "foryou", searchTerm = "", expanded = {};
+    var tab = "foryou", searchTerm = "", expanded = {}, league = {};
     // Everything one person's run picked: nothing of it is carried to the
     // next run on this device (a log-out, another account).
     function resetRun(){
       picks = []; moments = {}; pushAsk = ""; invite = null; invitedFlown = false;
-      tab = "foryou"; searchTerm = ""; expanded = {}; emailMode = "signup";
+      tab = "foryou"; searchTerm = ""; expanded = {}; league = {}; emailMode = "signup";
       trayRects = []; profileDone = false; accountDone = false; submitting = false;
       var tray = $("obTray"); if(tray){ tray.hidden = true; tray.innerHTML = ""; }
     }
@@ -33662,6 +34068,77 @@
       });
     }
 
+    // **Settings' "Topics you follow" is this picker** (§747, the owner:
+    // "Topics in settings is still the old version"). The topics step on
+    // its own, opened over Settings: the listener's topics already ticked,
+    // "Save" in the dock, nothing else of the run - no bars, no Skip, no
+    // moments or alerts, no follow mix. Zero picks is a real answer. Back
+    // leaves without saving; both return to the screen it was opened from,
+    // by name (the door is never on the navigation stack).
+    var editReturn = "settings";
+    function editTopics(){
+      var here = document.querySelector(".screen.active");
+      var from = here ? here.id.replace(/^screen-/, "") : "";
+      editReturn = (from && from !== "ob" && from !== "intro") ? from : "settings";
+      resetRun();
+      flow = "edit";
+      at = -1;
+      return Promise.all([loadPrefChoices(), ensureTree(), ensurePopular()]).then(function(){
+        // A list that did not load is never the list saved over theirs.
+        memberRead = !!(PREF_CHOICES && PREF_CHOICES.saved);
+        if(!memberRead){ toast("Your topics could not load. Try again in a moment."); return; }
+        picks = (PREF_CHOICES.topics_chosen || []).map(function(t){ return entry(t.label || t.id); });
+        steps = ["topics"];
+        showScreen("ob", "sheet-up");
+        go(0, 0);
+      });
+    }
+    function leaveEdit(saved){
+      $("obTray").hidden = true;
+      at = -1;
+      flow = "fresh";
+      showScreen(editReturn || "settings", "sheet-down");
+      if(editReturn === "profile") loadProfile();
+      else renderSettings();
+      if(saved) toast("Saved");
+    }
+    // What is saved for a picked label: the id it was stored under when it
+    // came from their saved list (review, §747). `topics_chosen` hands back
+    // a catalogue id's *label* for display; saving that label in its place
+    // would turn the catalogue entry into typed words, which match other
+    // tiles. Anything new is saved as its label, as the door always has.
+    function storedIds(labels){
+      var byLabel = {};
+      ((PREF_CHOICES && PREF_CHOICES.saved && PREF_CHOICES.topics_chosen) || []).forEach(function(t){
+        var k = String(t.label || t.id || "").toLowerCase();
+        if(k && !byLabel[k]) byLabel[k] = t;
+      });
+      return labels.map(function(l){
+        var t = byLabel[String(l).toLowerCase()];
+        return { id: (t && t.id) || l, label: l, typed: !!(t && t.typed) };
+      });
+    }
+    var saving = false;
+    function saveEdit(){
+      if(saving) return;
+      var chosen = storedIds(picks.map(function(p){ return p.label; }));
+      var ids = chosen.map(function(t){ return t.id; });
+      var done = function(){
+        chosenTopics = chosen;
+        saveLocalPrefs({ topics: chosen.slice() });
+        leaveEdit(true);
+      };
+      if(!AUTH.authenticated){ done(); return; }
+      // Said only once the server has it (review): a failed save keeps the
+      // editor open with their picks, never "Saved" over the old list.
+      saving = true;
+      savePreferences({ topics: ids }).then(function(d){
+        saving = false;
+        if(d) done();
+        else toast("Could not save your topics. Try again.");
+      });
+    }
+
     function current(){ return document.querySelector("#obStage .ob-page.current"); }
     function makePage(html){
       var p = document.createElement("div");
@@ -33777,8 +34254,10 @@
       // and none back into an account already made.
       $("obBack").hidden = (flow === "member" && at === 0)
         || (at > 0 && steps[at - 1] === "account" && !!(AUTH && AUTH.authenticated));
+      // Editing from Settings is one step, not a run (§747).
+      $("obBars").hidden = $("obStepWord").hidden = flow === "edit";
       // No Skip on the account: an account is the step's whole point.
-      var skip = $("obSkip"), hideSkip = name === "account" || name === "profile";
+      var skip = $("obSkip"), hideSkip = name === "account" || name === "profile" || flow === "edit";
       if(hideSkip !== skip.hidden){
         if(hideSkip && animate && !wasHidden){
           after(A(skip, [{ opacity: 1 }, { opacity: 0 }], 150, { fill: "forwards" }),
@@ -33815,6 +34294,7 @@
           ? { label: "Join " + escapeHtml(invite ? invite.first : "") + " on FAM", second: "" }
           : { label: "Get Started", second: "I Have an Invite" };
       }
+      if(name === "topics" && flow === "edit") return { label: "Save", second: "" };
       if(name === "topics"){
         var n = picks.length;
         return { label: n ? 'Continue · <span class="ob-n" id="obN">' + n + '</span> picked' : "Continue",
@@ -33823,7 +34303,7 @@
       if(name === "moments") return { label: "Continue", second: "" };
       if(name === "alerts") return { label: "Turn On Notifications", second: "Maybe Later" };
       if(name === "profile") return { label: "Continue", second: "" };
-      return { label: emailMode === "login" ? "Log In" : "Create Account", second: "" };
+      return { label: emailMode === "login" ? "Log In" : waitlistDoor() ? "Join the Waitlist" : "Create Account", second: "" };
     }
     function paintDock(animate){
       var st = dockState();
@@ -34053,10 +34533,54 @@
       if(starts) out += sec("Start with") + starts;
       return out || '<p class="ob-empty">Topics could not load. Type any topic above to follow it.</p>';
     }
+    // The leagues a world's teams sit in (§747), most teams first, as a
+    // sports app's filter row: All | NFL | NBA | NHL | MLB. A league with
+    // fewer than four entries under it is not a chip.
+    function leaguesOf(w){
+      var count = {}, order = [];
+      (w.subtopics || []).forEach(function(sub){
+        (sub.more || []).forEach(function(m){
+          if(!m.under) return;
+          if(!count[m.under]){ count[m.under] = 0; order.push(m.under); }
+          count[m.under]++;
+        });
+      });
+      return order.filter(function(l){ return count[l] >= 4; })
+        .sort(function(a, b){ return count[b] - count[a] || a.localeCompare(b); });
+    }
+    function setLeague(world, label){
+      league[world] = label || "";
+      redrawList(false);
+    }
     function worldHTML(id){
       var w = ((FOLLOW_TREE && FOLLOW_TREE.worlds) || []).filter(function(x){ return x.id === id; })[0];
       if(!w) return '<p class="ob-empty">Nothing here yet. Type any topic above to follow it.</p>';
-      return (w.subtopics || []).map(function(sub){
+      var leagues = leaguesOf(w), on = league[id] || "";
+      if(leagues.indexOf(on) === -1) on = "";
+      var chips = "";
+      if(leagues.length){
+        chips = '<div class="ob-leagues" role="group" aria-label="Filter by league">'
+          + [""].concat(leagues).map(function(l){
+              return '<button type="button" class="ob-league' + (l === on ? " on" : "") + '"'
+                + ' aria-pressed="' + (l === on ? "true" : "false") + '" data-world="' + escapeHtml(id) + '"'
+                + ' data-league="' + escapeHtml(l) + '" onclick="Onboarding.league(this.dataset.world, this.dataset.league)">'
+                + escapeHtml(l || "All") + '</button>';
+            }).join("") + '</div>';
+      }
+      if(on){
+        // The league itself, then its teams A to Z.
+        var home = (w.subtopics || []).filter(function(sub){
+          return (sub.more || []).some(function(m){ return m.under === on; });
+        })[0];
+        var teams = [];
+        (w.subtopics || []).forEach(function(sub){
+          (sub.more || []).forEach(function(m){ if(m.under === on) teams.push(m.label); });
+        });
+        teams.sort(function(a, b){ return a.toLowerCase().localeCompare(b.toLowerCase()); });
+        return chips + rowHTML(on, home ? home.label : w.label, w.id)
+          + teams.map(function(t){ return rowHTML(t, on, w.id); }).join("");
+      }
+      return chips + (w.subtopics || []).map(function(sub){
         var more = sub.more || [];
         return rowHTML(sub.label, w.label, w.id, "", more.length > 0)
           + (expanded[sub.label] ? '<div class="ob-sub-rows">' + more.map(function(m){
@@ -34274,7 +34798,8 @@
     // the old form used.
     function accountHTML(){
       var invited = flow === "invite" && invite;
-      var head = invited ? ["Join " + escapeHtml(invite.first), "on FAM"] : ["Create your", "account"];
+      var head = invited ? ["Join " + escapeHtml(invite.first), "on FAM"]
+        : waitlistDoor() ? ["Join the", "waitlist"] : ["Create your", "account"];
       return '<h1 class="ob-h">' + lines(head) + '</h1>'
         + '<p class="ob-sub" id="obAccSub"></p>'
         + '<div class="ob-form" id="obForm"></div>'
@@ -34288,27 +34813,31 @@
       page = page || current();
       if(!page || page.dataset.step !== "account") return;
       var login = emailMode === "login";
+      // While the waitlist runs, joining is the email alone (§749): no
+      // password, phone or Terms until they are let in.
+      var joining = !login && waitlistDoor();
       page.querySelector("#obAccSub").textContent = login ? "Welcome back."
+        : joining ? "Just your email. You\u2019ll join the waitlist and see your place."
         : (flow === "invite" ? "Your email and a password, so your FAM is yours on any device."
-           : waitlistDoor() ? "Your email and a password. You\u2019ll join the waitlist and see your place."
-                            : "So your topics and times are here tomorrow, on any device.");
+                             : "So your topics and times are here tomorrow, on any device.");
       var typed = ($("obEmail") || {}).value || "";
       page.querySelector("#obForm").innerHTML = '<div class="auth-field"><div class="auth-label">Email</div>'
-        + '<input class="modal-input" id="obEmail" type="email" autocomplete="email" placeholder="you@example.com" style="margin-bottom:0" oninput="Onboarding.clearError()"></div>'
-        + '<div class="auth-field"><div class="auth-label">Password</div><div class="pw-row">'
+        + '<input class="modal-input" id="obEmail" type="email" autocomplete="email" placeholder="you@example.com" style="margin-bottom:0" oninput="Onboarding.clearError()"'
+        + (joining ? ' onkeydown="if(event.key===\'Enter\'){event.preventDefault();Onboarding.primary();}"' : '') + '></div>'
+        + (joining ? '' : '<div class="auth-field"><div class="auth-label">Password</div><div class="pw-row">'
         + '<input class="modal-input" id="obPassword" type="password" maxlength="1024" autocomplete="' + (login ? "current-password" : "new-password")
         + '" placeholder="' + (login ? "your password" : "at least 8 characters") + '" style="margin-bottom:0" oninput="Onboarding.clearError()"'
-        + ' onkeydown="if(event.key===\'Enter\'){event.preventDefault();Onboarding.primary();}"><button class="pw-eye" type="button" data-pw="obPassword" aria-label="Show password" aria-pressed="false"><svg class="pw-eye-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><svg class="pw-eye-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.1A10.7 10.7 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.2M6.6 6.6C3.9 8.3 2 12 2 12s3.6 7 10 7a9.9 9.9 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg></button></div></div>'
-        + (login ? "" : '<div class="auth-field"><div class="auth-label">Phone <span class="auth-opt">optional</span></div>'
+        + ' onkeydown="if(event.key===\'Enter\'){event.preventDefault();Onboarding.primary();}"><button class="pw-eye" type="button" data-pw="obPassword" aria-label="Show password" aria-pressed="false"><svg class="pw-eye-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><svg class="pw-eye-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.1A10.7 10.7 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.2M6.6 6.6C3.9 8.3 2 12 2 12s3.6 7 10 7a9.9 9.9 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg></button></div></div>')
+        + (login || joining ? "" : '<div class="auth-field"><div class="auth-label">Phone <span class="auth-opt">optional</span></div>'
             + '<div class="phone-row"><select class="modal-input phone-cc" id="obCC" aria-label="Country code"></select>'
             + '<input class="modal-input phone-num" id="obPhone" type="tel" inputmode="tel" autocomplete="tel-national"'
             + ' placeholder="(888) 888-8888" style="margin-bottom:0" oninput="formatPhoneInput(this);Onboarding.clearError()"></div></div>');
       if(typed) $("obEmail").value = typed;
-      if(!login) fillCountryCodes("obCC");
+      if(!login && !joining) fillCountryCodes("obCC");
       page.querySelector("#obLinks").innerHTML = login
         ? '<button type="button" class="ob-link" onclick="Onboarding.emailMode(\'signup\')">New to FAM? Create an account</button>'
         : '<button type="button" class="ob-link" onclick="Onboarding.emailMode(\'login\')">Already have an account? Log in</button>';
-      page.querySelector("#obTermsRow").hidden = login;
+      page.querySelector("#obTermsRow").hidden = login || joining;
     }
     function error(msg){
       var el = $("obErr");
@@ -34338,10 +34867,15 @@
       if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ error("That email address doesn\u2019t look right."); return; }
       // Logging in, an empty password is somebody just let in off the
       // waitlist (§619), as on the log-in screen.
-      if(!login && password.length < 8){ error("Use at least 8 characters for your password."); return; }
-      if(!login && !termsOK()) return;
-      var body = { email: email, password: password };
-      if(!login){
+      // The waitlist's join (§749): the email alone, nothing else asked.
+      var joining = !login && waitlistDoor();
+      if(!login && !joining && password.length < 8){ error("Use at least 8 characters for your password."); return; }
+      if(!login && !joining && !termsOK()) return;
+      var body = joining ? { email: email } : { email: email, password: password };
+      if(joining){
+        if(invite) body.referral_code = invite.code;
+        else if(referral) body.referral_code = referral;
+      } else if(!login){
         body.accept_terms = true;
         var phone = phoneValue("obCC", "obPhone");
         if(phone) body.phone = phone;
@@ -34349,8 +34883,8 @@
         else if(referral) body.referral_code = referral;
       }
       submitting = true;
-      setLabel(login ? "Logging in\u2026" : "Creating account\u2026", true);
-      postAuth(login ? "/api/auth/login" : "/api/auth/signup", body, "", function(msg){ error(msg); })
+      setLabel(login ? "Logging in\u2026" : joining ? "Joining\u2026" : "Creating account\u2026", true);
+      postAuth(login ? "/api/auth/login" : joining ? "/api/waitlist/join" : "/api/auth/signup", body, "", function(msg){ error(msg); })
         .then(function(d){
           submitting = false;
           paintDock(true);
@@ -34460,6 +34994,7 @@
     function back(){
       if(Date.now() - lastAdvance < 300) return;
       if(at <= 0){
+        if(flow === "edit"){ leaveEdit(false); return; }
         if(flow === "member") return;
         stopLoop();
         $("obTray").hidden = true;
@@ -34588,9 +35123,11 @@
         var existing = replace ? [] :
           ((PREF_CHOICES && PREF_CHOICES.saved && PREF_CHOICES.topics_chosen) || []).map(function(t){ return t.label || t.id; });
         var lower = existing.map(function(x){ return String(x).toLowerCase(); });
-        var all = existing.concat(labels.filter(function(l){ return lower.indexOf(l.toLowerCase()) === -1; }));
-        saveLocalPrefs({ topics: all.map(function(l){ return { id: l, label: l, typed: false }; }), intro: "done" });
-        chosenTopics = all.map(function(l){ return { id: l, label: l, typed: false }; });
+        // Each kept topic under the id it was stored as (review, §747).
+        var all = storedIds(existing.concat(labels.filter(function(l){ return lower.indexOf(l.toLowerCase()) === -1; })));
+        saveLocalPrefs({ topics: all.slice(), intro: "done" });
+        chosenTopics = all.slice();
+        all = all.map(function(t){ return t.id; });
         return savePreferences({ topics: all, intro_done: true }).then(function(){
           if(all.length) fetch("/api/follow/mix", { method: "POST" }).catch(function(){});
           var m = Object.keys(moments).map(function(k){ return { id: k, at: moments[k] }; });
@@ -34603,6 +35140,7 @@
       });
     }
     function arrive(){
+      if(flow === "edit"){ saveEdit(); return; }
       stopLoop();
       unhostLater();
       document.documentElement.classList.remove("ob-boot");
@@ -34700,7 +35238,7 @@
 
     return { boot: boot, door: door, startMember: startMember, primary: primary, secondary: secondary,
              back: back, skip: skip, toggle: toggle, keepAll: keepAll, tab: setTab, find: find,
-             followTyped: followTyped, expand: expand, moment: moment, time: time, setTime: setTime,
+             followTyped: followTyped, expand: expand, league: setLeague, editTopics: editTopics, moment: moment, time: time, setTime: setTime,
              closeSheet: closeSheet, useInvite: useInvite, emailMode: setEmailMode,
              hostingProfile: hostingProfile, afterProfile: afterProfile,
              clearError: function(){ error(""); }, logIn: logIn, showStep: showStep,
@@ -35895,8 +36433,12 @@
           queueNotification({
             kind: "follow",
             who: person,
-            title: (person.name || "Someone") + " started following you",
-            text: person.handle ? "@" + person.handle : "Tap to follow back"
+            // A follow is a friend request (§747): one waiting on you, or
+            // yours answered.
+            title: (person.name || "Someone") + (person.follows_back
+              ? " accepted your friend request" : " sent you a friend request"),
+            text: person.handle ? "@" + person.handle : (person.follows_back ? "You're friends now" : "Tap to answer"),
+            answered: !!person.follows_back
           });
         });
       })
@@ -36016,6 +36558,8 @@
     }
     if(item.kind === "follow"){
       setTab("profile");
+      // A request opens on Requests, where Confirm is (§747).
+      if(!item.answered) friendsTab = "requests";
       openFriends();
     }
   }

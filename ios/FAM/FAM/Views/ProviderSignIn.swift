@@ -6,13 +6,13 @@ import SwiftUI
 /// Continue with Apple and Continue with Google (App Store 4.8): the
 /// system's own sheets, then the identity token to `/api/auth/provider`,
 /// which verifies it against the provider's keys. The web has neither -
-/// they only complete on the phone. On sign-up both wait for the terms box,
-/// like the email form (§228).
+/// they only complete on the phone. Neither asks for the terms (§749: the
+/// join is the email alone); an account made here is asked on its first
+/// screen once let in (`checkTerms`, §228).
 struct ProviderButtons: View {
     @EnvironmentObject private var model: AppModel
-    /// Sign-up needs the terms ticked first; log-in does not.
+    /// Sign up (the waitlist's join) when true, Log in when false.
     let making: Bool
-    let agreed: Bool
     @Binding var problem: String
     @Binding var working: Bool
     /// Set to link to the account signed in now instead of signing in.
@@ -27,7 +27,7 @@ struct ProviderButtons: View {
     /// dark page.
     @Environment(\.colorScheme) private var scheme
 
-    private var enabled: Bool { (!making || agreed) && !working }
+    private var enabled: Bool { !working }
 
     /// The Google button is drawn only once the app has its client id.
     static var googleConfigured: Bool {
@@ -70,12 +70,6 @@ struct ProviderButtons: View {
                 .buttonStyle(.press)
                 .disabled(!enabled)
                 .opacity(enabled ? 1 : 0.45)
-            }
-
-            if making && !agreed {
-                Text("Tick the box below to agree to the terms first.")
-                    .font(FAMFont.body(11.5))
-                    .foregroundStyle(FAMColor.textFaint)
             }
         }
     }
@@ -141,7 +135,7 @@ struct ProviderButtons: View {
                                      authorizationCode: code)
             } else {
                 try await model.signIn(provider: provider, idToken: token, nonce: nonce,
-                                       authorizationCode: code, acceptTerms: making && agreed)
+                                       authorizationCode: code, acceptTerms: false)
             }
         } catch {
             problem = error.localizedDescription

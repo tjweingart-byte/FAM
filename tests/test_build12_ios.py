@@ -64,7 +64,7 @@ def test_the_tabs_are_explore_then_playlists_and_an_arrival_opens_on_explore():
     back = _swift("Views/MixView.swift")
     back = back[back.index("private func back()"):][:200]
     assert "mixes.playfamTab = .mixes" in back
-    for opener in ("func openMix(_ id: String)", "func openPublicMix(_ id: String)"):
+    for opener in ("func openMix(_ id: String)", "func openPublicMix(_ id: String"):
         body = _swift("AppModel.swift")
         assert "mixes.playfamTab = .mixes" in body[body.index(opener):][:300], opener
 
