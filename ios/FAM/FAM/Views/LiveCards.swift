@@ -14,11 +14,11 @@ enum LiveCardText {
     /// largest sizes 188 x the scale is wider than the phone.
     static let most: CGFloat = 300
 
-    /// `teamBadge`: the first letters of a team's last two words
-    /// ("Kansas City Chiefs" -> "CC").
+    /// `teamBadge`: the first letters of a team's first two words
+    /// ("Los Angeles Lakers" -> "LA", §757), never its last two.
     static func badge(_ name: String) -> String {
         let words = name.split(whereSeparator: { $0 == " " || $0 == "\t" || $0 == "\n" })
-        return words.suffix(2).compactMap { word in word.first.map { String($0) } }.joined().uppercased()
+        return words.prefix(2).compactMap { word in word.first.map { String($0) } }.joined().uppercased()
     }
 
     /// `scoreStart`: "20:15" UTC today on this phone's clock - "Today

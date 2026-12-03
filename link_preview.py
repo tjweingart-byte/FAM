@@ -359,12 +359,13 @@ WIDE_COVER_WIDTH = 860
 
 
 def _length(minutes: float) -> str:
-    # A half minute stays a half minute (§332): "1.5 MIN EPISODE".
+    # A half minute stays a half minute (§332). The owner, 12.3.26: "Change
+    # to say 1.5 minute AUDIO episode" - a link's card says what it plays.
     try:
         length = max(0.5, float(minutes or 1))
     except (TypeError, ValueError):
         length = 1.0
-    return f"{length:g} MIN EPISODE"
+    return f"{length:g} MINUTE AUDIO EPISODE"
 
 
 def _clipped(d, text: str, sizes, width: int, room: int, most: int):

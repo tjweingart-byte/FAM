@@ -1943,7 +1943,7 @@
   > `sharing._page_picture` admits only `/api/thumb/` and `/api/image/`),
   > and "Create your own playlist on FAM" to the waitlist pinned above a mini
   > player that keeps both transport gestures.
-  > **Current (PROBLEMS.md §757, the owner's drawing):** the pinned door is
+  > **Current (PROBLEMS.md §758, the owner's drawing):** the pinned door is
   > "Want to hear more?" over "Create your own playlist on FAM →", the same
   > two lines as a shared episode's "Create your own episodes on FAM →".
 

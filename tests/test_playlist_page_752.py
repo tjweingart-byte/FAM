@@ -129,7 +129,7 @@ def test_the_view_takes_the_first_episodes_picture_without_a_cover(monkeypatch):
 
 def test_the_page_is_option_two():
     page = open(os.path.join(ROOT, "static", "playlist.html"), encoding="utf-8").read()
-    # The door, worded as the owner drew it (§757): the question, then the
+    # The door, worded as the owner drew it (§758): the question, then the
     # button with its arrow, to the waitlist.
     assert re.search(r'<p class="join-lede">Want to hear more\?</p>\s*'
                      r'<a class="door" data-door="join" href="/waitlist" id="join">'
