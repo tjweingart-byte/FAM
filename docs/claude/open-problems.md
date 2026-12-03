@@ -637,6 +637,7 @@
   matches any text holding all its words and the deepest match wins.
 
 <!-- rule:chosen-subjects -->
+> **Current (PROBLEMS.md §739):** a team is read by its full name, by a short name that means nothing but it (`category_seed.team_short_names`: `ALIASES`' teams and the nicknames seeded alone), or either after a city's initials ("LA Lakers") - never "Kings", "Heat" or "Jazz". A followed team is matched on tiles by those short names too.
 > **Current (PROBLEMS.md §720, the owner 11.29: "This is NOT the solution to displaying the topics people are interested in ... This should not be the way to do it on 'made for you' or 'myFAM playlists'"):** the composed tiles ("X: What's New This Week") are off Made for you and its View more (`topics.INTEREST_TILES_ON_RAIL`, False). A chosen subject reaches the rail only as what is held about it - the watcher's events, stories naming it, the subject next door (`rule:mfy-topics`) - then the floor's filler. `interest_topics` is still composed: it decides `cold` (a listener who chose something is never Start here) and an installed client's old `int-` id still plays. The first mix ("My topics") follows each subject by its name, so its daily prompt is today's episode of it, never "what is the latest news on X this week".
 - **What a listener chose reaches Made for you, whatever they chose**
   *(PROBLEMS.md §695, the owner 11.26, relaying a first-week listener: "He's

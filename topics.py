@@ -1288,6 +1288,10 @@ INTEREST_LEAD_DAMP = 0.5
 
 #: Words that turn a place into "that place's teams": "Boston sports".
 _FAN_WORDS = frozenset({"sports", "sport", "teams", "team", "fan", "fans"})
+#: A team's own sport said after its name ("Lakers basketball"): dropped
+#: only to read one team (`_teams_named`), never to find a city's (§739).
+_TEAM_SPORT_WORDS = frozenset({"basketball", "football", "baseball", "hockey",
+                               "nba", "nfl", "mlb", "nhl", "game", "games"})
 
 #: How much of a signal on a subject reaches each heading above it (§202).
 #:
@@ -1457,6 +1461,27 @@ their theirs through under very
 FAMILIAR_MIN_WORD = 3
 
 
+_TEAM_SHORTS: dict = {}
+
+
+def _team_shorts_by_full() -> dict:
+    """`{full team name: (short names,)}`, from
+    `category_seed.team_short_names` (§739). Built once."""
+    if not _TEAM_SHORTS:
+        try:
+            import category_seed
+
+            out: dict = {}
+            for short, full in category_seed.team_short_names().items():
+                out.setdefault(full, ())
+                out[full] += (short,)
+            _TEAM_SHORTS.update(out or {"": ()})
+        except Exception:  # noqa: BLE001 - full names still match
+            log.exception("could not read the teams' short names")
+            return {}
+    return _TEAM_SHORTS
+
+
 class FamiliarWords(frozenset):
     """`familiar_words`' answer: the words, and the field each was used in.
 
@@ -1480,7 +1505,13 @@ class FamiliarWords(frozenset):
         # Each name's words, split once, and what each tile was found to
         # name: `followed_name` is asked several times a tile on every page
         # (§697 - it re-split every name each time).
-        self.name_words = tuple((n, tuple(_WORD.findall(n))) for n in self.names)
+        # A followed team is said by its short name too (§739): "Lakers
+        # rally past the Suns" is about the Los Angeles Lakers. Only a short
+        # name that means nothing but the team (`team_short_names`).
+        shorts = _team_shorts_by_full()
+        self.name_words = tuple(
+            (n, tuple(_WORD.findall(said)))
+            for n in self.names for said in (n,) + shorts.get(n, ()))
         self.named = {}
         return self
 
@@ -3810,8 +3841,15 @@ def _teams_named(value: str) -> dict:
         return {}
     phrase = " ".join(words)
     every = category_seed.all_teams()
-    if phrase in every:
-        return {phrase: every[phrase]}
+    # One team, by its full name or a name that means only it - "Lakers",
+    # "LA Lakers", "Lakers basketball" (§739). Followed as typed, "Lakers"
+    # was a subject that was no team, so its games never reached the score
+    # strip or Explore's Sports rail.
+    plain = " ".join(w for w in words if w not in _FAN_WORDS
+                     and w not in _TEAM_SPORT_WORDS)
+    full = category_seed.team_named(phrase) or category_seed.team_named(plain)
+    if full:
+        return {full: every.get(full, "")}
     if not _FAN_WORDS & set(words):
         return {}
     place = " ".join(w for w in words if w not in _FAN_WORDS)
@@ -4452,6 +4490,141 @@ def score_cards(games: list, now: Optional[float] = None) -> list:
     return out
 
 
+#: The id a followed team's game card carries when no story about the game
+#: is held (§739): `app._served_tile_query` answers it from the listener's
+#: own followed games, so a made-up id buys nothing - as `QUOTE_TILE_PREFIX`.
+GAME_TILE_PREFIX = "game-"
+#: How long after its start a followed team's finished game stays on its
+#: card (§739): last night's final is still news the next morning.
+FOLLOWED_FINAL_HOURS = 18.0
+
+
+def game_query(card: dict, league: str = "") -> str:
+    """What a tap on a followed team's game card asks when no story is held
+    (§739). Names the two sides and the league; never a score or a time -
+    the episode researches those (`rule:live-facts`)."""
+    away, home = (card or {}).get("away") or "", (card or {}).get("home") or ""
+    return (f"the {league + ' ' if league else ''}game between the {away} "
+            f"and the {home}").replace("  ", " ")
+
+
+def _side_followed(label: str, own: set) -> bool:
+    """Whether a fixture's side is one of the listener's teams: its whole
+    name, as `followed_teams` keeps it (§739)."""
+    return bool(label) and _name_key(label) in own
+
+
+def followed_games(interests: Iterable[str], now: Optional[float] = None,
+                   held: Optional[list] = None) -> list:
+    """**Every game of a followed team on the scoreboard**, as cards (§739,
+    the owner 12.2: "The Lakers (a team I follow) are playing today and
+    it's not being displayed").
+
+    `team_scores` read only the live story pool, which holds the sweep's
+    24 strongest signals - on a December night a hundred college games
+    take those places alphabetically, so a followed team's game was on the
+    card and not in the pool, and nobody's own game reached their rail.
+    Here the pool's tiles come first (they play their story), then the
+    sweep's day cards (`balldontlie_scores.CARDS`, every league it reads,
+    whatever `major_game` says: a team they starred is theirs): any game of
+    theirs under way, finished in the last `FOLLOWED_FINAL_HOURS`, or
+    starting in the next `LATER_HOURS`. A live score older than
+    `SCORE_CARD_MAX_AGE` is withheld as `score_cards` withholds one. A card
+    with no story held carries a `GAME_TILE_PREFIX` id whose tap asks
+    `game_query`. Memory only: no network, no model."""
+    now = time.time() if now is None else now
+    own = {_name_key(n) for n in followed_teams(interests)}
+    if not own:
+        return []
+    held_cards = score_cards(team_scores(interests, now, held), now)
+    try:
+        import balldontlie_scores
+        import live_facts
+    except Exception:  # noqa: BLE001 - a strip never takes the page away
+        return held_cards
+    found = []
+    seen: set = set()
+    for key, days in list(balldontlie_scores.CARDS.items()):
+        league = balldontlie_scores.LEAGUES.get(key)
+        if league is None:
+            continue
+        catalogue = (balldontlie_scores.TEAMS.get(key) or (0.0, {}))[1]
+        for _day, (read_at, rows) in sorted((days or {}).items()):
+            for row in rows or ():
+                # One card a game, by the provider's id - never by matchup:
+                # last night's Lakers-Suns final is not tonight's game.
+                gid = row.get("id")
+                if gid is not None:
+                    if (key, gid) in seen:
+                        continue
+                    seen.add((key, gid))
+                try:
+                    home_t, away_t = balldontlie_scores.sides(row, catalogue)
+                    home = balldontlie_scores.team_said(home_t)
+                    away = balldontlie_scores.team_said(away_t)
+                    if not (_side_followed(home, own) or _side_followed(away, own)):
+                        continue
+                    status, line = balldontlie_scores.live_line(league, row, catalogue)
+                except Exception:  # noqa: BLE001 - one odd row costs one card
+                    log.exception("could not read a followed game off the card")
+                    continue
+                if status == live_facts.UNKNOWN or not line:
+                    continue
+                start = balldontlie_scores.start_of(row)
+                at = start.timestamp() if start else None
+                read_at = float(read_at or 0.0)
+                if status == live_facts.FINAL and (
+                        at is None or at < now - FOLLOWED_FINAL_HOURS * 3600):
+                    continue
+                if status == live_facts.SCHEDULED and (
+                        at is None or at > now + LATER_HOURS * 3600
+                        # Read before it started, and not since: whether
+                        # it is on is unknown, so it is not "to come".
+                        or (read_at < at < now - SCORE_CARD_MAX_AGE)):
+                    continue
+                card = balldontlie_scores.score_card(line, f"{home} vs {away}")
+                if not card:
+                    continue
+                if card["state"] == "live" and now - read_at > SCORE_CARD_MAX_AGE:
+                    card.update(home_score=None, away_score=None, detail="")
+                label = league_label(key) or league.label
+                order = {"live": 0, "final": 1}.get(card["state"], 2)
+                found.append((order, at or now, {
+                    "id": f"{GAME_TILE_PREFIX}{key}-{gid}" if gid is not None else "",
+                    "title": f"{home} vs {away}", "live_line": line,
+                    "live_as_of": round(read_at, 1),
+                    "query": game_query(card, label),
+                    "tags": ["sports"], "domain": stories.SPORTS,
+                    "card": card, "league": label}))
+    # A held story about one of these games plays in its place: the same
+    # matchup in the same state, else the only game of that matchup on the
+    # card. The fresher of the two reads draws the score.
+    rest = []
+    for h in held_cards:
+        game = _game_key(h.get("card") or {})
+        same = [i for i, row in enumerate(found)
+                if _game_key(row[2]["card"]) == game and not row[2].get("held")]
+        alike = [i for i in same if found[i][2]["card"].get("state")
+                 == (h.get("card") or {}).get("state")]
+        pick = alike[0] if alike else (same[0] if len(same) == 1 else None)
+        if pick is None:
+            rest.append(h)
+            continue
+        order, at, d = found[pick]
+        merged = dict(h, held=True)
+        if float(d.get("live_as_of") or 0.0) > float(h.get("live_as_of") or 0.0):
+            merged.update(card=d["card"], live_line=d["live_line"],
+                          live_as_of=d["live_as_of"])
+        if not merged.get("league"):
+            merged["league"] = d["league"]
+        found[pick] = (order, at, merged)
+    found.sort(key=lambda row: (row[0], row[1]))
+    out = [d for _o, _a, d in found] + rest
+    for d in out:
+        d.pop("held", None)
+    return out
+
+
 #: The id a followed company's price card carries when no story about it is
 #: held (§720); `app._served_tile_query` answers it from the listener's own
 #: chosen subjects, so a made-up id buys nothing.
@@ -4643,7 +4816,10 @@ def score_rails(interests: Iterable[str], now: Optional[float] = None,
     own_teams = {_name_key(n) for n in followed_teams(interests)}
     # Sports: theirs.
     order = {"live": 0, "final": 1, "scheduled": 2}
-    mine = score_cards(team_scores(interests, now, held), now)
+    # Every game of theirs the scoreboard holds, whatever the pool took
+    # and in any league (§739) - before any cap, so nothing popular can
+    # take a followed team's place.
+    mine = followed_games(interests, now, held)
     mine.sort(key=lambda d: order.get((d.get("card") or {}).get("state"), 3))
     sports = [dict(d, popular=False, why="", follow=[]) for d in mine]
     taken = {d.get("id") for d in sports}
@@ -7052,7 +7228,8 @@ def build_feed(store: EventStore, user_id: str, now: Optional[float] = None,
             "follow_ask": (listening_suggestion(events, interests, now)
                            if user_id else {}),
             # The followed teams' held games, for the strip above the rails.
-            "teams": score_cards(team_scores(interests, now, held_all), now),
+            # Every one on the scoreboard, not only the pool's (§739).
+            "teams": followed_games(interests, now, held_all),
             # The followed companies' prices beside them (§720).
             "quotes": followed_quotes(interests, now, held_all),
             "live_stories": len(live),

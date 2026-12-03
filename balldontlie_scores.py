@@ -1127,7 +1127,14 @@ def make_signals():
 
         def due(self, key: str, now: float) -> list:
             today = datetime.fromtimestamp(now, tz=timezone.utc).date()
-            days = [today.isoformat(), (today - timedelta(days=1)).isoformat()]
+            # **Tomorrow's UTC date too** (§739): the provider files a game
+            # under its own (US) date, and the card files it under its UTC
+            # start. A 7:30 PM Pacific tip-off is 03:30 UTC tomorrow, so with
+            # today and yesterday asked, every evening game in the West - and
+            # every game from 7 PM Eastern in winter - was read and thrown
+            # away until UTC midnight: the Lakers were never on the card.
+            days = [today.isoformat(), (today - timedelta(days=1)).isoformat(),
+                    (today + timedelta(days=1)).isoformat()]
             held = CARDS.get(key, {})
             if today.isoformat() in held and not any(
                     watching(held.get(d, (0, []))[1], now, SHAPES.get(key))
@@ -1163,9 +1170,11 @@ def make_signals():
                 params: dict = {"per_page": 100}
                 if shape.dates:
                     params[shape.dates] = days
-                    data = await self.client.get(league, "games", shape.path, params)
-                    rows = [r for r in (data or {}).get("data") or []
-                            if isinstance(r, dict)]
+                    # Every page (§739): three days of college basketball
+                    # run past one page of a hundred, and a cut card loses
+                    # whichever games the provider listed last.
+                    rows = await _pages(self.client, league, "games", shape.path,
+                                        params)
                 else:
                     params.update(_season_param(shape, balldontlie.season_for(league)))
                     rows = await _pages(self.client, league, "games", shape.path,
