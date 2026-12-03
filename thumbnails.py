@@ -1004,7 +1004,11 @@ def pick_for_player(text: str, key: str = "",
         # Memoised beside `pick`'s answers, and forgotten with them when the
         # tree or the approved set changes: every rail tile on an unpainted
         # node comes through here on every page drawn.
-        memo_key = ("borrow", words, key or "", category or "", declared)
+        # The tags too: they narrow the nodes read off the words
+        # (`_within_facets`), and two tiles with one title can be filed
+        # under different branches.
+        memo_key = ("borrow", words, key or "", category or "", declared,
+                    tags)
         hit = _MEMO.get(memo_key)
         if hit is not None:
             return _wear(dict(hit), key or words) if hit else None

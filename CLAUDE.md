@@ -86,7 +86,7 @@ ends in an ID; `grep -n 'rule:ID' docs/claude/*.md` jumps to the full text.
 - **The player is Spotify's layout**: back « §690, picture (4:3, §192;
   between GO DEEPER and title; `pick_for_player` borrows (tiles §214),
   by category §247, named team first §282, never hashed, several per broad
-  node §507, never twice on a screen §737; mini player cropped §193),
+  node §507, never twice on a screen §740; mini player cropped §193),
   sources by it, GO DEEPER pill on top, share/vibe/save right, CC pill,
   captions on picture, off per episode, ⋯ menu; no "exclude from taste";
   searcher if `searches_public`. [player-layout]

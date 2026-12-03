@@ -194,3 +194,16 @@ def test_the_rails_page_spreads_across_sections(tree):
     assert rows == ["nba", "nba#2"]
     # The third has nothing free on its branch: no picture.
     assert sections[1]["groups"][0]["topics"][0]["thumb"] == ""
+
+
+def test_a_borrowed_picture_is_remembered_per_tags(tree):
+    # One title, two tiles filed under different branches: neither node is
+    # painted, so each borrows from above its own - and the memo of the
+    # first must not answer for the second.
+    _put("nba")
+    _put("california", facet="world")
+    words = "Los Angeles Lakers and the city of Los Angeles"
+    sport = th.pick_for_player(words, tags=("los angeles lakers",))
+    place = th.pick_for_player(words, tags=("los angeles",))
+    assert th.node_of(sport["picture"]) == "nba"
+    assert th.node_of(place["picture"]) == "california"

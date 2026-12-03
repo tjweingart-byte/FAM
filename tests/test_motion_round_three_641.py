@@ -38,10 +38,9 @@ def test_every_new_time_is_a_token_read_by_motion():
         # reduced-motion pulse and the reading line are loading indicators'
         # loops; "ack" is how long a colour holds. Messages (§644): the
         # typing dots' loop is an activity indicator, and "Sending…" waits
-        # a second before it says anything. The two doors (§735): the lock
-        # screen's notifications swap every `notif-cycle` - a loop's period,
-        # each swap itself a move under the ceiling, never started under
-        # reduced motion.
+        # a second before it says anything. The door (§735): the lock
+        # screen's notifications are a loop, 2.6 s a turn, each turn's own
+        # moves under the ceiling.
         if name in ("develop", "label", "faces", "mark", "sheen", "sheen-delay", "spinner-min",
                     "beat", "beat-ring", "ring-pulse", "read-bar", "ack", "typing", "sending-after",
                     "notif-cycle") \

@@ -44776,7 +44776,233 @@ be tapped - the row toggles by a tap and the time is its own control.
 **Not verified here:** nothing has run on a phone; the Swift was compiled
 only by the iOS build on CI.
 
-## 737. One picture twice on one screen, and a Lakers story under WORLD (2026-12-02)
+## 737. The owner's 12.2 website notes: rings that fit what they name, the profile after §727, and slower cards (2026-12-02)
+
+The owner sent three notes on the website's homepage demo, as annotated
+phone screenshots.
+
+**1. "On the website demo on the phone, the circle is always a little bit
+off on the placement of what it's describing ... take time to look into
+each thing being circled and how the circle fits the size of what's being
+shown."** Three causes, all real:
+
+* A callout was one point, and the point had been placed for the *wide*
+  page's arrow - on the edge of an element nearest its bubble (Pick up at
+  x 14, the bar at x 16, Private at x 374). On a phone there is no arrow
+  (§732), and the ring - a fixed 22px - was centred on that edge, so it sat
+  beside the thing, never round it.
+* DailyFAM, Explore and Profile were retaken (§734, and after §727) and
+  their callouts were not all moved: on DailyFAM, Your stocks now stands
+  above Made for you, so Made for you, Play all and Save for later pointed
+  at empty space or the stock cards. Explore's tab mark still used the
+  owner's Playlists still's tab bar ([30.9, 92.7]); its retaken bar puts
+  myFAM at [33.3, 95.4].
+* The picture was an inline image, so a line box under it made `.hm-phone`
+  a few pixels taller than the picture; every ring and mark, placed in
+  hundredths of that frame, sat a little low, more so near the bottom.
+
+So a callout is now `[side, name, line, x, y, w, h]`: the centre, width and
+height of the thing it names, in the picture's own points (390 across),
+each measured on the shot itself with a grid drawn over it. The player's
+six moved from hundredths to the same points (`HOME_PLAYER_TALL`, 813.5,
+from `player.jpg`'s 780 x 1627). On a phone the ring is drawn round the box
+with 4 points to spare - a circle round a round button, a pill round a
+short control, a rounded rectangle round a block - and glides between
+them. On a wide page the arrow now stops at the box's edge instead of its
+centre. The picture is `display:block`.
+
+**2. "The image of the interface has updated, but the demo still thinks
+it's the old interface (vibes being displayed)."** yourFAM's shot shows
+Listening | Rankings over the ring of what you heard (§727); the last
+callout still read "Vibes - Episodes you posted, with their pictures". It
+is now two: **Listening and Rankings** ("Your week, month or all time, and
+how you rank") on the tabs, and **What you heard** ("A ring of your top
+topics; tap a colour to open it") on the ring. The picture's alt text says
+the same. 36 callouts on the six screens, was 35.
+
+**3. "Slow this down so it doesn't move to the next tile as fast."** The
+three cards on a phone ("Hear what you care about", "Built for your ears",
+"See what your friends play") turned every 3 seconds (`HOME_CARD_MS`, the
+owner's 11.26 "rotate every 3 seconds"); now every 6. The callouts' own
+2.5 seconds was not mentioned and is unchanged.
+
+**Checked:** every callout on all six screens and the player, at 390 wide,
+by screenshot (each ring round its target), and the arrows at 1280 wide.
+Tests: `tests/test_website_737.py`; `test_waitlist.py`'s callout test now
+requires each box to lie inside its picture.
+
+**Not verified:** on a real iPhone's Safari; the boxes were measured on
+the shots as they are, so retaking a screen (`tools/landing_shots.py`)
+means measuring its callouts again.
+
+**Review before the PR.** Reading the whole diff again found that the ring
+took its corners from the picture's size on the page, so a ring drawn before
+the picture was laid out kept the wrong corners until the next step - and
+with reduced motion there is no next step until a tap. `homePoints` now
+works out the ring's size and corners from the picture's own numbers alone
+(corners as hundredths of the ring's own width and height), and a test runs
+it in Node to pin a circle, a pill and a 36-point corner. Zoomed shots of
+each ring's corners then showed five rings that take in a heading (Pick up,
+Trending searches, Markets, Sports, Interests) clipping its first letter;
+those boxes were given room at the top and left. The arrow's stop is
+clamped so it never runs past its own start.
+
+## 738. Main's two red tests after the two doors: the door's password had no eye, and the lock screen's loop read as one long move (2026-12-02)
+
+CI on `Main` at 605a752 (the merge of §735/§736) failed two tests, both from
+the two doors (§735), neither about the website (§737). The owner asked for
+both to be fixed on this branch.
+
+**1. `test_password_eye.py`: `obPassword`.** The door's account step draws its
+own email and password fields from script, and the password went in without
+the eye every other password field has (§283: tap to see what was typed). The
+test was right; the page was wrong. The field now has the eye, named by
+`data-pw="obPassword"` as the waitlist page's eyes are, and one delegated
+click handler beside `togglePasswordShown` serves any eye drawn that way. An
+inline `onclick` would have needed escaped quotes inside the script's string,
+which is why `data-pw` and not the handler the static fields use. The smoke
+run's walk through the door now presses the eye twice and checks the field
+shows, then hides, what was typed.
+
+**2. `test_motion_round_three_641.py`: `('notif-cycle', '2600')`.** The test
+holds every `--dur-*` token to the 450 ms ceiling (rule `motion`) except
+waits, holds and loops, which it lists. `--dur-notif-cycle` is the lock
+screen's notifications loop (§735: "a loop, not a move - it stops when its
+page leaves"): 2.6 s is the gap between turns, and each turn's own moves are
+300 ms (`setInterval(..., T.notif)` with 300 ms animations). It is listed
+with the typing dots' loop, with the reason beside it. The test's point - no
+movement past the ceiling - is unchanged.
+
+**Checked:** both tests, every test that names `obPassword`, the eye or the
+loop, `tools/check_js.py`, and `tools/smoke_preview.py` on the fixture build
+(all checks passed, the door's eye pressed in a real browser).
+
+**Note for the next session:** this machine's Python has no Playwright of its
+own; `pip install -r requirements.txt playwright` brings one newer than the
+browser in `/opt/pw-browsers`. Run the smoke runs with
+`PLAYWRIGHT_CHROMIUM=/opt/pw-browsers/chromium`, which their launchers
+already read.
+
+## 739. A followed team's game was missing from Explore while a college game nobody follows was "Popular" (2026-12-02)
+
+**Asked.** The owner, 12.2, over a screenshot of Explore's Sports rail at
+11:07 holding one card - NCAAB, Today 3:30 PM, Minnesota Golden Gophers vs
+Michigan State Spartans, "POPULAR": "The Lakers (a team I follow) are playing
+today and it's not being displayed. I don't follow Minnesota or Michigan
+State and it's being recommended for some reason ... This is a recurring
+problem in accurately tying peoples interests to what is shown to them.
+Please investigate this problem, the potential roots of it, and what
+solutions can be made to have a concrete and lastable fix."
+
+**Four causes, all in the code; none needed the owner's data to see.**
+
+1. **The sweep threw evening games in the West away** (`balldontlie_scores`
+   `Signals.due`/`collect`). It asked BALLDONTLIE for today's and
+   yesterday's UTC dates. The provider lists a game under its own (US)
+   date; the card then filed each row under its **UTC** start (`_day_of`)
+   and kept only rows on the two days asked. A 7:30 PM Pacific tip-off is
+   03:30 UTC tomorrow: read, then dropped, until UTC midnight (4 PM Pacific,
+   7 PM Eastern). In winter that is every game from 7 PM Eastern - most of
+   an NBA or NHL night - while a 3:30 PM college game survived. The
+   screenshot exactly. The same hole kept `watching` from seeing those games
+   about to start. **Now** tomorrow's UTC date is asked too (one request, a
+   third date), the rows are filed across all three, and the card is read
+   to its last page (`_pages`, at most `PAGES`): three days of college
+   basketball run past one page of a hundred.
+2. **The listener's own games came only from the story pool**
+   (`team_scores`). The pool holds the sweep's 24 strongest signals, sorted
+   by strength then subject - alphabetically, among a hundred college games
+   - so a followed team's game could be on the card and not in the pool,
+   and then it was nobody's. Its only other way on was `_later_today`,
+   capped at `LATER_PER_RAIL` dealt round the leagues **before** the
+   followed-first sort: a late game on a full night was cut first.
+   **Now** `topics.followed_games` reads the pool's tiles, then the sweep's
+   day cards in every league it reads (a starred team is theirs whatever
+   `major_game` says): live, finished in the last `FOLLOWED_FINAL_HOURS`
+   (18), or starting in the next `LATER_HOURS`, before any cap. Explore's
+   rail and DailyFAM's strip (`build_feed`'s `teams`) both use it. A live
+   score read longer ago than `SCORE_CARD_MAX_AGE` is withheld, as before.
+   A card with no story held carries `game-<league>-<id>`; a tap asks
+   `game_query` (the two sides and the league, never a score or a time),
+   answered by `_served_tile_query` from that listener's own followed games
+   only - the `quote-` arrangement of §720.
+3. **"Lakers" was not a team** (`_teams_named`). Only a full name or a
+   city with a fan word was read as teams, so "Lakers", "LA Lakers" or
+   "Lakers basketball" - typed on the follow step, or a search's "Follow
+   X?" (`Brief.subject`) - was a subject that no fixture's side matched.
+   **Now** `category_seed.team_named` reads a team by its full name, by a
+   short name that means nothing but it (`team_short_names`: the team
+   entries of `ALIASES`, whose rule already says so, and the nicknames the
+   tree seeds alone), or either after a city's initials (`CITY_INITIALS`,
+   only where the result **is** a full name). "Kings", "Heat", "Jazz",
+   "Giants" and "Thunder" are on neither list and stay what they were. The
+   follows already saved resolve on the next read; nothing is migrated.
+   **And** a followed team is matched by those short names on tiles
+   (`FamiliarWords.name_words`): "Lakers rally past the Suns" said only the
+   nickname, so Made for you did not count it as the Los Angeles Lakers.
+4. **"Popular" with nothing behind it.** `_later_today` sends `popular`
+   (outlined) with no `why` since §734 removed "Later today"; both clients
+   printed "Popular" for an empty `why`. Minnesota-Michigan State had no
+   follower count at all. Now only the server's `why` is printed (web and
+   `LiveCards.swift`); a live game ranked by followers still says
+   "Popular". **And** a start time is "HH:MM" UTC, placed on the device's
+   UTC date: a 03:30 UTC start read at 19:00 UTC was dated yesterday. Both
+   clients now roll a time more than six hours gone to tomorrow, as
+   `topics._start_at` does.
+
+**Why it recurs.** Each surface had its own idea of "theirs": a full name
+here, a pool tile there, a cap before the sort elsewhere. What a listener
+follows is now read the same way everywhere a team is (`team_named`), and
+their games come from the scoreboard itself rather than from whatever a
+shared, capped pool happened to compose.
+
+**Not changed.** Popular and later-today games for everyone (§726, §731,
+§734) stay, behind theirs. The pool's own cut of 24 is unchanged: it decides
+what is composed for everyone, not what is theirs. No new request on a clock
+beyond the third date and further pages of a busy day (`sweep-on-demand`).
+
+**The double-check** (the owner: "Double check all changes made in this
+branch") found three faults in the first commit, each fixed with a test that
+fails on it:
+
+- **The lit star could not unfollow.** With "Lakers" read as the team, a
+  listener who saved "Lakers" saw the Lakers card's star lit, and pressing
+  it sent "Los Angeles Lakers"; `/api/follow/remove` removed only a saved
+  topic of that exact name, so "Lakers" stayed and the page said "still
+  followed". It now removes every saved topic that is exactly the subject
+  the star names, by `chosen_subjects`; a wider one ("Boston sports") stays.
+- **A series hid tonight's game.** `followed_games` de-duplicated by
+  matchup (home, away), so last night's Lakers-Suns final - inside the 18
+  hours - hid tonight's Lakers-Suns. Cards are now one per provider game
+  id; a held story stands in for the game of the same matchup in the same
+  state (else the only one), the fresher read drawing the score.
+- **"Starts 7:30 PM" for a game under way.** A scheduled row read before
+  its start and not read since (the sweep stopped, or the plan's minute ran
+  out) was shown as still to come. Past `SCORE_CARD_MAX_AGE` after its
+  start it is now left off, since whether it is on is unknown.
+
+Read and found sound: the tap's spend surface (`_served_tile_query` answers
+the same query the card sends, so it is a tile, not a search); the web's
+`startBankTopic` plays by `query`; iOS's `Tile` decodes the new cards
+leniently (an `id` and a `query`); `_tags_for_interest` gives "Lakers" the
+team's node, as the tree's aliases already did. **Changed on purpose:** a
+"Lakers" follow's subject is now "Los Angeles Lakers" everywhere, so its
+composed tile's id is `int-los-angeles-lakers` (an installed client holding
+`int-lakers` plays it as an ordinary tile), and "Because you follow"
+says the full name.
+
+Tests: `tests/test_followed_games_739.py` (22; 16 fail on the code before
+§739, the other six guard the names that must stay alone).
+
+**Not verified.** Against BALLDONTLIE itself: that `dates[]` matches the US
+date and `datetime` is UTC is read off the code's own handling and the
+provider's documented shape, not a live call from here. The iPhone fixes
+are in the Swift for the next build; build 15 keeps printing "Popular" on
+those cards until then. Main's two red tests of the time
+(`test_motion_round_three_641`, `test_password_eye`) were fixed on Main
+in §738, merged in here before the PR.
+
+## 740. One picture twice on one screen, and a Lakers story under WORLD (2026-12-02)
 
 The owner sent a screenshot of the rails page: Made for you's first two cards,
 "Luka Doncic opens up about potentially retiring in Los Angeles" (because you
@@ -44841,24 +45067,3 @@ old code).
 is, how many tiles a real page now leaves without a picture); the page was
 not looked at on a phone. The iOS app draws the server's `thumb`, so it
 follows without a build.
-
-## 738. Main's two red tests after §735: the onboarding password's eye, and a loop read as a move (2026-12-02)
-
-CI on `Main` (605a752) failed two tests that §735's onboarding left behind.
-The owner asked for both fixed.
-
-* **`test_every_password_field_has_an_eye`**: the door's account step
-  (`Onboarding`, flow 01) draws its own password field, `obPassword`, and it
-  had no eye - every other password field on both pages has one (§723).
-  It now carries the same button as the sign-in screen's, in the same
-  `.pw-row`, through `togglePasswordShown` (`this.dataset.pw`, since the
-  markup is a quoted string). The form is redrawn whole on each step, so
-  the eye always starts shut.
-* **`test_every_new_time_is_a_token_read_by_motion`**: `--dur-notif-cycle`
-  (2600 ms) broke the 450 ms ceiling. It is the period of the lock screen's
-  notification loop (`setInterval(..., T.notif)`), each swap itself a
-  300 ms move, and §735 measured that the loop never starts under reduced
-  motion - a loop's period, like `typing` and `beat`, which the test already
-  exempts. Added to that list, with why; the ceiling on moves is unchanged.
-
-**Not verified here:** CI's own run of these on Python 3.12.

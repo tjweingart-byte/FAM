@@ -727,5 +727,7 @@ and `limit` = Lines.
 | 44331 | 218 | 734. The 12.1.26 implementations packet: Friends search per letter, the league on a game card, Pick up that carries on, heard tiles off the rails, doubled captions, major leagues only, stocks first and always, the chevron, a private listen, "What Is FAM", and no new rails (2026-12-02) |
 | 44549 | 151 | 735. Two doors: the Round 2 onboarding, flows 01 and 06, in the app (2026-12-02) |
 | 44700 | 79 | 736. iOS build 15: the two doors on the iPhone, and the audit of Main since build 14 (2026-12-02) |
-| 44779 | 66 | 737. One picture twice on one screen, and a Lakers story under WORLD (2026-12-02) |
-| 44845 | 21 | 738. Main's two red tests after §735: the onboarding password's eye, and a loop read as a move (2026-12-02) |
+| 44779 | 71 | 737. The owner's 12.2 website notes: rings that fit what they name, the profile after §727, and slower cards (2026-12-02) |
+| 44850 | 36 | 738. Main's two red tests after the two doors: the door's password had no eye, and the lock screen's loop read as one long move (2026-12-02) |
+| 44886 | 119 | 739. A followed team's game was missing from Explore while a college game nobody follows was "Popular" (2026-12-02) |
+| 45005 | 66 | 740. One picture twice on one screen, and a Lakers story under WORLD (2026-12-02) |

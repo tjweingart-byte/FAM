@@ -147,6 +147,11 @@ def main() -> int:
             # phone if they like, the Terms ticked.
             page.fill("#obEmail", "smoke@example.com")
             page.fill("#obPassword", "a-long-enough-password")
+            # Every password field has its eye (§283), the door's too.
+            page.click("[data-step='account'] .pw-eye[data-pw='obPassword']")
+            assert page.get_attribute("#obPassword", "type") == "text", "the door's eye did not show the password"
+            page.click("[data-step='account'] .pw-eye[data-pw='obPassword']")
+            assert page.get_attribute("#obPassword", "type") == "password", "the door's eye did not hide it again"
             page.fill("#obPhone", "4155550142")
             assert page.input_value("#obPhone") == "(415) 555-0142", \
                 "the phone field did not format what was typed into it"
