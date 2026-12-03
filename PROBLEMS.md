@@ -45141,5 +45141,51 @@ Tests: `tests/test_owner_notes_741.py`; tests that assumed a follow opened
 a profile or the circle now make the follow mutual, and the circle test
 asserts a request is not in it.
 
+### The review, and its eight fixes
+
+The owner asked for every change on the branch to be checked again. A
+review of the branch against Main found eight faults, all in this packet's
+own code, and all are fixed:
+
+1. **A cut card title became the episode's title.** `_short_cards` wrote
+   the short form over `title`, and a tap hands `title` to the player as a
+   title nothing replaces (`titleOverridden`); the queue and Saved for Later
+   kept it too. The short forms are `card_title` and `card_angle` now, beside
+   the whole ones, drawn only on the card (web `seedTitleHTML`/`seedHook`,
+   iOS `Tile.cardHeading`/`hook`).
+2. **Saving the Settings topic editor rewrote topics.** `topics_chosen` gives
+   a catalogue id's label for display, and the editor saved labels, so an
+   untouched catalogue topic came back as typed words that match other
+   tiles. Each kept topic is saved under its stored id (`storedIds` on the
+   web, `storedID` on iOS); a returning member's door save had the same
+   fault, older than this packet, and is fixed by the same helper.
+3. **A card could show another game's odds.** Events were matched by the two
+   nicknames alone. `_best_event` now takes only an event whose slug names
+   this league (`SLUG_LEAGUE`) and whose date is nearest the game's and
+   within a day; one that says neither is not taken. The sweep passes the
+   league and the UTC day.
+4. **A half's market could set the game's line.** Markets on a half,
+   quarter, period or inning (`_PART_OF_GAME`) are skipped.
+5. **The minute's refresh reset the rails.** Explore's live rails were
+   redrawn whole every minute, putting a scrolled rail back at its first card
+   and closing an open team pick. The quiet refresh draws nothing while a
+   pick is open or when nothing changed, and keeps each row's scroll
+   (`keepRowScroll`), as the DailyFAM strip now does.
+6. **The friend button said Accept after Remove friend.** `removeFriend`
+   takes them out of the graph it draws from before the button changes, and
+   `followButton` reads whose button it is off its own tap when not told.
+7. **An odds failure was kept where nothing read it.** `LAST_FAILURE` is
+   gone: every Polymarket request already goes through `live_sources._json`,
+   which counts it, and its reason, on /admin (`rule:failures-visible`).
+8. **The web editor said "Saved" when the save failed.** It now says so only
+   once the server has the list, and keeps the editor open otherwise.
+
+Tests: `tests/test_owner_notes_741.py` gained one for each;
+`test_ios_app_contract.py` and `test_packet_1005.py` follow the new fields.
+`tests/test_sweep_on_demand_191.py::test_a_failed_first_read_waits_the_interval_not_every_tick`
+fails on Main as well as here and is not this packet's.
+
 **Not verified here:** the Swift was not compiled; Polymarket's search was
-not reached; the writer's shorter titles were not run.
+not reached, so the slug and date fields `_best_event` reads are its public
+shape as documented, and an event without them gets no odds; the writer's
+shorter titles were not run.

@@ -1051,7 +1051,7 @@ def _keep_readings(league: League, rows: list, catalogue: dict, source: str,
         log.warning("sweep scores were not kept as readings: %s", exc)
 
 
-async def _ask_odds(rows: list, catalogue: dict) -> None:
+async def _ask_odds(league: str, rows: list, catalogue: dict) -> None:
     """`game_odds.refresh` for the swept games that have not started (§741).
     Never raises: odds are a card's extra line, never worth a sweep."""
     try:
@@ -1063,8 +1063,12 @@ async def _ask_odds(rows: list, catalogue: dict) -> None:
                 continue
             home, away = sides(row, catalogue)
             home, away = team_said(home), team_said(away)
-            if home and away:
-                games.append((home, away))
+            day = _day_of(row)
+            # The league and the day say which event is this game (review):
+            # teams meet on consecutive days, and nicknames repeat across
+            # leagues.
+            if home and away and day:
+                games.append((home, away, league, day))
         if games:
             await game_odds.refresh(games)
     except Exception:  # noqa: BLE001 - said, and the sweep carries on
@@ -1243,7 +1247,7 @@ def make_signals():
                 _keep_readings(league, rows, catalogue, source, now)
                 # Polymarket's prices for the games not yet started (§741),
                 # on this sweep's clock and never a listener's.
-                await _ask_odds(rows, catalogue)
+                await _ask_odds(league.key, rows, catalogue)
             for key, exc in failures:
                 log.warning("stories: BALLDONTLIE %s failed: %s", key, exc)
             if failures and not out:

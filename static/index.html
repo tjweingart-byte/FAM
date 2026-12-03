@@ -8905,6 +8905,12 @@
       var row = live ? Array.prototype.filter.call(btn.parentNode.children, function(c){ return c !== btn && seen(c); }) : [];
       var places = row.map(function(c){ return box(c); });
       if(act !== undefined) btn.setAttribute("onclick", act);
+      // Who the button is for, read off its own tap when the caller did not
+      // say (review): the word depends on whether they asked first.
+      if(!userId){
+        var named = /ollowPerson\('([^']*)'\)/.exec(btn.getAttribute("onclick") || "");
+        if(named) userId = named[1];
+      }
       btn.innerHTML = followLabel(following, userId);
       btn.classList.add("follow-btn");
       btn.classList.toggle("is-following", following);
@@ -20780,7 +20786,8 @@
   }
 
   function seedHook(sectionKey, topic){
-    if(topic && topic.angle)    return escapeHtml(topic.angle);
+    // The card's own short line (§741), else the whole one.
+    if(topic && (topic.card_angle || topic.angle)) return escapeHtml(topic.card_angle || topic.angle);
     if(topic && topic.subtitle) return escapeHtml(topic.subtitle);
     if(sectionKey === "missed")       return "<b>Went past you</b> this week";
     if(sectionKey === "followers")    return "<b>Your friends</b> played this";
@@ -21099,7 +21106,9 @@
         myFamQuotes = d.quotes || [];
         if(JSON.stringify([myFamTeams, myFamQuotes]) !== before){
           var strip = feed.querySelector(".team-strip"), html = teamStripHTML();
-          if(strip && html) strip.outerHTML = html;
+          // Where the listener had scrolled it stays (review): the strip is
+          // redrawn under their thumb, never moved back to its first card.
+          if(strip && html) keepRowScroll(strip.parentNode, function(){ strip.outerHTML = html; });
           else if(strip) strip.remove();
           else if(html) feed.insertAdjacentHTML("afterbegin", html);
         }
@@ -21123,7 +21132,17 @@
   function livePollTick(){
     if(document.hidden) return;
     if(onScreen(document.getElementById("myfamFeed"))) refreshLiveNow();
-    if(onScreen(document.getElementById("liveRails"))) loadLiveRails();
+    if(onScreen(document.getElementById("liveRails"))) loadLiveRails(true);
+  }
+  // A redraw that keeps every sideways row where it was scrolled to: the
+  // rows are matched by order, as they are drawn in the same order.
+  function keepRowScroll(root, redraw){
+    var at = root ? Array.prototype.map.call(root.querySelectorAll(".team-rail"), function(r){ return r.scrollLeft; }) : [];
+    redraw();
+    if(!root) return;
+    Array.prototype.forEach.call(root.querySelectorAll(".team-rail"), function(r, i){
+      if(at[i]) r.scrollLeft = at[i];
+    });
   }
   setInterval(livePollTick, LIVE_POLL_MS);
 
@@ -21143,19 +21162,24 @@
   var LR_STAR = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg>';
   var LR_CHECK = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
   var LR_SEARCH = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>';
-  function loadLiveRails(){
+  // `quiet` is the minute's refresh (§741): it never closes a team pick the
+  // listener has open, draws nothing when nothing changed, and keeps each
+  // rail where it was scrolled to (review).
+  function loadLiveRails(quiet){
     var req = ++liveRailsReq;
     fetch(withInterests("/api/explore/live"))
       .then(function(r){ if(!r.ok) throw new Error(); return r.json(); })
       .then(function(d){
         if(req !== liveRailsReq) return;
+        if(quiet && (livePicking || JSON.stringify(d || {}) === JSON.stringify(liveRails))) return;
         liveRails = d || {};
         // What the server says they follow is the truth on every arrival.
         liveFollowed = {};
         (liveRails.sports || []).concat(liveRails.markets || []).forEach(function(t){
           ((t && t.following) || []).forEach(function(n){ liveFollowed[n] = true; });
         });
-        drawLiveRails();
+        if(quiet) keepRowScroll(document.getElementById("liveRails"), drawLiveRails);
+        else drawLiveRails();
       })
       // A rail that could not load keeps what it last drew: it is a report,
       // and an old report is withheld by the server, never by a blank here.
@@ -21717,7 +21741,7 @@
           // tiles" - a listener found one that still made them wait).
           + '</div>'
           + '<div class="seed-card-body">'
-          + seedTitleHTML(t.title)
+          + seedTitleHTML(t.card_title || t.title)
           + seedLiveHtml(t)
           + seedBecauseHTML(t)
           + '<div class="seed-why">' + seedHook(sec.key, t) + '</div>'
@@ -22030,7 +22054,7 @@
         + seedFriendsHtml(t)
         + '</div>'
         + '<div class="seed-card-body">'
-        + seedTitleHTML(t.title)
+        + seedTitleHTML(t.card_title || t.title)
         + seedLiveHtml(t)
         // Through `seedHook`, like the rail's own cards. This screen already
         // showed the subtitle and the rail did not, which is how one card
@@ -26517,12 +26541,24 @@
     refreshHub();
   }
   function removeFriend(userId){
+    // Neither follows the other afterwards, so the graph drawn from says so
+    // before the button is: it reads Add friend, never Accept (review).
+    var gone = function(list){ return (list || []).filter(function(f){ return f.user_id !== userId; }); };
+    var was = { friends: friendsData.friends, followers: friendsData.followers, following: friendsData.following };
+    friendsData.friends = gone(friendsData.friends);
+    friendsData.followers = gone(friendsData.followers);
+    friendsData.following = gone(friendsData.following);
     Motion.follow(userId, false);
     fetch("/api/friends/remove", {
       method: "POST", headers: {"Content-Type": "application/json"},
       body: JSON.stringify({ user_id: userId })
     }).then(function(r){ if(!r.ok) throw new Error(); friendsChanged(); })
-      .catch(function(){ Motion.follow(userId, true); toast("Could not remove that friend"); });
+      .catch(function(){
+        friendsData.friends = was.friends; friendsData.followers = was.followers;
+        friendsData.following = was.following;
+        Motion.follow(userId, true);
+        toast("Could not remove that friend");
+      });
   }
   // Confirm and Delete on a request waiting for you (§741).
   function answerFriendRequest(userId, yes){
@@ -33533,12 +33569,41 @@
       else renderSettings();
       if(saved) toast("Saved");
     }
+    // What is saved for a picked label: the id it was stored under when it
+    // came from their saved list (review, §741). `topics_chosen` hands back
+    // a catalogue id's *label* for display; saving that label in its place
+    // would turn the catalogue entry into typed words, which match other
+    // tiles. Anything new is saved as its label, as the door always has.
+    function storedIds(labels){
+      var byLabel = {};
+      ((PREF_CHOICES && PREF_CHOICES.saved && PREF_CHOICES.topics_chosen) || []).forEach(function(t){
+        var k = String(t.label || t.id || "").toLowerCase();
+        if(k && !byLabel[k]) byLabel[k] = t;
+      });
+      return labels.map(function(l){
+        var t = byLabel[String(l).toLowerCase()];
+        return { id: (t && t.id) || l, label: l, typed: !!(t && t.typed) };
+      });
+    }
+    var saving = false;
     function saveEdit(){
-      var labels = picks.map(function(p){ return p.label; });
-      chosenTopics = labels.map(function(l){ return { id: l, label: l, typed: false }; });
-      saveLocalPrefs({ topics: chosenTopics.slice() });
-      if(AUTH.authenticated) savePreferences({ topics: labels });
-      leaveEdit(true);
+      if(saving) return;
+      var chosen = storedIds(picks.map(function(p){ return p.label; }));
+      var ids = chosen.map(function(t){ return t.id; });
+      var done = function(){
+        chosenTopics = chosen;
+        saveLocalPrefs({ topics: chosen.slice() });
+        leaveEdit(true);
+      };
+      if(!AUTH.authenticated){ done(); return; }
+      // Said only once the server has it (review): a failed save keeps the
+      // editor open with their picks, never "Saved" over the old list.
+      saving = true;
+      savePreferences({ topics: ids }).then(function(d){
+        saving = false;
+        if(d) done();
+        else toast("Could not save your topics. Try again.");
+      });
     }
 
     function current(){ return document.querySelector("#obStage .ob-page.current"); }
@@ -34508,9 +34573,11 @@
         var existing = replace ? [] :
           ((PREF_CHOICES && PREF_CHOICES.saved && PREF_CHOICES.topics_chosen) || []).map(function(t){ return t.label || t.id; });
         var lower = existing.map(function(x){ return String(x).toLowerCase(); });
-        var all = existing.concat(labels.filter(function(l){ return lower.indexOf(l.toLowerCase()) === -1; }));
-        saveLocalPrefs({ topics: all.map(function(l){ return { id: l, label: l, typed: false }; }), intro: "done" });
-        chosenTopics = all.map(function(l){ return { id: l, label: l, typed: false }; });
+        // Each kept topic under the id it was stored as (review, §741).
+        var all = storedIds(existing.concat(labels.filter(function(l){ return lower.indexOf(l.toLowerCase()) === -1; })));
+        saveLocalPrefs({ topics: all.slice(), intro: "done" });
+        chosenTopics = all.slice();
+        all = all.map(function(t){ return t.id; });
         return savePreferences({ topics: all, intro_done: true }).then(function(){
           if(all.length) fetch("/api/follow/mix", { method: "POST" }).catch(function(){});
           var m = Object.keys(moments).map(function(k){ return { id: k, at: moments[k] }; });

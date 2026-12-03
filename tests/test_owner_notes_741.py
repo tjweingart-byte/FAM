@@ -250,8 +250,11 @@ def test_settings_topics_open_the_new_picker():
     assert "Onboarding.editTopics()" in row and "openInterestsFromSettings" not in row
     edit = _fn(page, "    function editTopics(){", 1400)
     assert 'steps = ["topics"]' in edit and "memberRead" in edit
-    save = _fn(page, "    function saveEdit(){", 600)
-    assert "savePreferences({ topics: labels })" in save
+    save = _fn(page, "    function saveEdit(){", 1100)
+    # Each kept topic under the id it was stored as, never its display label
+    # (review), and "Saved" only once the server has it.
+    assert "storedIds(" in save and "savePreferences({ topics: ids })" in save
+    assert "if(d) done();" in save and "Could not save your topics" in save
     assert "intro_done" not in save and "/api/follow/mix" not in save, \
         "editing topics from Settings is not a first run"
     assert 'flow === "edit"){ saveEdit(); return; }' in page
@@ -259,7 +262,8 @@ def test_settings_topics_open_the_new_picker():
     assert "TopicsEditorView()" in swift and "InterestsView(mode: .settings)" not in swift
     door = _read("ios", "FAM", "FAM", "Views", "Door.swift")
     assert "struct TopicsEditorView: View" in door
-    assert 'you.savePreference(["topics": labels])' in door
+    assert 'you.savePreference(["topics": ids])' in door
+    assert "storedID[$0.label.lowercased()] ?? $0.label" in door
 
 
 # --- 8. Scores and prices keep themselves current --------------------------
@@ -279,7 +283,7 @@ def test_the_endpoint_and_both_clients_poll_while_in_front():
     page = _read("static", "index.html")
     assert "var LIVE_POLL_MS = 60000" in page
     tick = _fn(page, "  function livePollTick(){", 400)
-    assert "document.hidden" in tick and "refreshLiveNow()" in tick and "loadLiveRails()" in tick
+    assert "document.hidden" in tick and "refreshLiveNow()" in tick and "loadLiveRails(true)" in tick
     assert "setInterval(livePollTick, LIVE_POLL_MS)" in page
     model = _read("ios", "FAM", "FAM", "AppModel.swift")
     assert "func refreshLiveNow() async" in model
@@ -290,8 +294,13 @@ def test_the_endpoint_and_both_clients_poll_while_in_front():
 # --- 5. Polymarket's prices on a game before kickoff ------------------------
 
 EVENT = {
-    "title": "Cowboys vs. Eagles", "closed": False,
+    "title": "Cowboys vs. Eagles", "closed": False, "slug": "nfl-dal-phi-2026-12-07",
     "markets": [
+        # A half's line, listed first: never the game's (review).
+        {"question": "1H Spread: Cowboys (+1.5)", "outcomes": '["Cowboys", "Eagles"]',
+         "outcomePrices": '["0.55", "0.45"]'},
+        {"question": "1H Moneyline", "outcomes": '["Cowboys", "Eagles"]',
+         "outcomePrices": '["0.45", "0.55"]'},
         {"question": "Cowboys vs. Eagles", "outcomes": '["Cowboys", "Eagles"]',
          "outcomePrices": '["0.36", "0.64"]'},
         {"question": "Spread: Eagles (-3.5)", "outcomes": '["Eagles", "Cowboys"]',
@@ -329,7 +338,7 @@ def test_odds_are_asked_on_the_sweep_at_most_once_per_window(monkeypatch):
     monkeypatch.setattr(live_sources, "_json", fake)
     monkeypatch.setattr(game_odds, "enabled", lambda: True)
     monkeypatch.setattr(game_odds, "ODDS", {})
-    games = [("Philadelphia Eagles", "Dallas Cowboys")]
+    games = [("Philadelphia Eagles", "Dallas Cowboys", "nfl", "2026-12-08")]
     now = 1_000_000.0
     assert asyncio.run(game_odds.refresh(games, now=now)) == 1
     assert calls == ["Eagles Cowboys"]
@@ -343,6 +352,34 @@ def test_odds_are_asked_on_the_sweep_at_most_once_per_window(monkeypatch):
     assert asyncio.run(game_odds.refresh(games, now=now)) == 0
 
 
+def test_the_event_is_this_games_by_league_and_day_never_by_names_alone():
+    """Review: teams meet on consecutive days, and Panthers vs Jets is both an
+    NFL and an NHL game. The nearest event of this league within a day is the
+    game's; nothing else is taken."""
+    import game_odds
+
+    def ev(slug, title="Cowboys vs. Eagles", **more):
+        return dict({"title": title, "slug": slug, "closed": False}, **more)
+
+    today = ev("nfl-dal-phi-2026-12-07")
+    tomorrow = ev("nfl-dal-phi-2026-12-08")
+    pick = game_odds._best_event
+    assert pick([tomorrow, today], "Philadelphia Eagles", "Dallas Cowboys", "nfl", "2026-12-07") is today
+    # A night game's UTC day is the day after the slug's local one.
+    assert pick([today], "Philadelphia Eagles", "Dallas Cowboys", "nfl", "2026-12-08") is today
+    assert pick([ev("nfl-dal-phi-2026-12-14")], "Philadelphia Eagles", "Dallas Cowboys",
+                "nfl", "2026-12-07") is None, "a game a week off was taken"
+    hockey = ev("nhl-fla-wpg-2026-12-07", title="Panthers vs. Jets")
+    assert pick([hockey], "Carolina Panthers", "New York Jets", "nfl", "2026-12-07") is None
+    assert pick([hockey], "Florida Panthers", "Winnipeg Jets", "nhl", "2026-12-07") is hockey
+    # An event that says no date, or a league never mapped, is not a guess.
+    assert pick([ev("nfl-dal-phi")], "Philadelphia Eagles", "Dallas Cowboys", "nfl", "2026-12-07") is None
+    assert pick([today], "Philadelphia Eagles", "Dallas Cowboys", "xfl", "2026-12-07") is None
+    # A start time beats the slug.
+    timed = ev("nfl-dal-phi", gameStartTime="2026-12-07T18:00:00Z")
+    assert pick([timed], "Philadelphia Eagles", "Dallas Cowboys", "nfl", "2026-12-07") is timed
+
+
 def test_odds_ride_only_on_a_card_not_yet_started_and_never_on_staging():
     import spend_guard
 
@@ -354,5 +391,72 @@ def test_odds_ride_only_on_a_card_not_yet_started_and_never_on_staging():
     assert "Polymarket" in _fn(page, "  function scoreOddsHTML(o){", 900)
     swift = _read("ios", "FAM", "FAM", "Views", "LiveCards.swift")
     assert 'card.state == "scheduled", let odds = card.odds' in swift
-    assert "await _ask_odds(rows, catalogue)" in _read("balldontlie_scores.py")
+    assert "await _ask_odds(league.key, rows, catalogue)" in _read("balldontlie_scores.py")
     assert "GAME_ODDS=1" in _read(".env.example")
+
+
+def test_a_saved_topic_keeps_its_stored_id_through_the_editor():
+    """Review: `topics_chosen` gives a catalogue id's label for display. The
+    editor (and a returning member's door) save the stored id back, so
+    opening Settings and tapping Save changes nothing."""
+    page = _read("static", "index.html")
+    ids = _fn(page, "    function storedIds(labels){", 700)
+    assert "PREF_CHOICES.topics_chosen" in ids and "(t && t.id) || l" in ids
+    member = page[page.index("var replace = flow === \"member\" && memberRead;"):][:1600]
+    assert "storedIds(existing.concat(" in member
+
+
+def test_a_card_draws_its_short_title_and_the_player_keeps_the_whole_one():
+    """Review: the short title rode in `title`, and a tap hands `title` to the
+    player as one nothing replaces. The short forms are fields of their own."""
+    import app as appmod
+
+    tiles = [{"title": "Nvidia Earnings Beat Expectations: What the Data Center "
+                       "Numbers Say About the Rest of the AI Trade",
+              "angle": "Why the data center segment carried a quarter that the "
+                       "rest of the business could not, and what comes next"}]
+    whole = dict(tiles[0])
+    appmod._short_cards(tiles)
+    assert tiles[0]["title"] == whole["title"] and tiles[0]["angle"] == whole["angle"]
+    assert tiles[0]["card_title"] == "Nvidia Earnings Beat Expectations"
+    assert len(tiles[0]["card_angle"]) <= 58
+    page = _read("static", "index.html")
+    assert page.count("seedTitleHTML(t.card_title || t.title)") == 2
+    assert "topic.card_angle || topic.angle" in page
+    api = _read("ios", "FAM", "FAM", "API.swift")
+    assert "case card, league, cardTitle, cardAngle" in api
+    assert "Text(tile.cardHeading)" in _read("ios", "FAM", "FAM", "Views", "DailyView.swift")
+
+
+def test_the_minute_refresh_keeps_scroll_and_an_open_pick():
+    """Review: the poll redrew Explore's live rails whole every minute,
+    which put a scrolled rail back at its first card and closed a team pick;
+    the DailyFAM strip did the same whenever a score moved."""
+    page = _read("static", "index.html")
+    load = _fn(page, "  function loadLiveRails(quiet){", 1400)
+    assert "if(quiet && (livePicking ||" in load
+    assert 'keepRowScroll(document.getElementById("liveRails"), drawLiveRails)' in load
+    keep = _fn(page, "  function keepRowScroll(root, redraw){", 500)
+    assert "scrollLeft" in keep
+    assert "keepRowScroll(strip.parentNode" in page
+
+
+def test_the_friend_button_names_the_relation_after_a_remove():
+    """Review: after Remove friend the button read Accept (the graph drawn
+    from still had them as a follower), and a redraw that named nobody
+    labelled every button as if nobody had asked."""
+    page = _read("static", "index.html")
+    remove = _fn(page, "  function removeFriend(userId){", 1200)
+    assert remove.index("friendsData.followers = gone(") < remove.index("Motion.follow(userId, false)")
+    assert "/ollowPerson\\('([^']*)'\\)/.exec(btn.getAttribute(\"onclick\")" in page
+
+
+def test_odds_failures_are_counted_where_admin_reads_them():
+    """`rule:failures-visible`: through `live_sources._json`, counted under
+    Polymarket on /admin; no second record nobody reads."""
+    import game_odds
+    import provider_usage
+
+    assert not hasattr(game_odds, "LAST_FAILURE")
+    assert "live_sources._json(" in _read("game_odds.py")
+    assert "polymarket" in provider_usage.PROVIDERS

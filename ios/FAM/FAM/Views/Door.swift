@@ -695,6 +695,8 @@ struct TopicsEditorView: View {
     @State private var loaded = false
     @State private var failed = false
     @State private var saving = false
+    /// Each saved topic's stored id by its lower-cased label (`load`).
+    @State private var storedID: [String: String] = [:]
 
     var body: some View {
         Group {
@@ -728,16 +730,25 @@ struct TopicsEditorView: View {
             return
         }
         door.memberRead = true
-        door.picks = (prefs.topicsChosen ?? []).map { door.entry($0.label ?? $0.id) }
+        let chosen = prefs.topicsChosen ?? []
+        door.picks = chosen.map { door.entry($0.label ?? $0.id) }
+        // Each saved topic's stored id by its label (review, §741): the
+        // label is only for display, and saving it in the id's place would
+        // turn a catalogue entry into typed words.
+        storedID = [:]
+        for t in chosen {
+            let key = (t.label ?? t.id).lowercased()
+            if !key.isEmpty, storedID[key] == nil { storedID[key] = t.id }
+        }
         loaded = true
     }
 
     private func save() {
         guard !saving, door.memberRead else { return }
         saving = true
-        let labels = door.picks.map(\.label)
+        let ids = door.picks.map { storedID[$0.label.lowercased()] ?? $0.label }
         Task {
-            let ok = await you.savePreference(["topics": labels])
+            let ok = await you.savePreference(["topics": ids])
             saving = false
             model.nowPlaying.say(ok ? "Saved" : "Could not save that")
             if ok {

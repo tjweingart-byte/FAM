@@ -11371,12 +11371,16 @@ def _short_cards(tiles: list[dict]) -> None:
     "All of these thumbnails on dailyFAM are WAYYYY too wordy"):
     `startup.short_title` and `startup.short_hook`. The player still shows
     the episode's whole title; only the card is cut, and only at a clause or
-    a word."""
+    a word: `card_title` and `card_angle`, with `title` and `angle` kept
+    whole."""
+    # Beside the whole ones, never over them (review): a tap hands the tile's
+    # `title` to the player as a title nothing replaces (`titleOverridden`),
+    # and the queue, Saved for Later and history keep it.
     for tile in tiles:
         if tile.get("title"):
-            tile["title"] = startup.short_title(tile["title"])
+            tile["card_title"] = startup.short_title(tile["title"])
         if tile.get("angle"):
-            tile["angle"] = startup.short_hook(tile["angle"])
+            tile["card_angle"] = startup.short_hook(tile["angle"])
 
 
 def _startup_written_at(tile: dict) -> int:

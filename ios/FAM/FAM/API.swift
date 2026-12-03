@@ -1520,15 +1520,22 @@ struct Tile: Decodable, Identifiable, Hashable {
     /// packet: "always have the league in the top right"). "" when unknown
     /// or from an older server.
     let league: String
+    /// The card's own short title and line (§741, `card_title` and
+    /// `card_angle`): `title` and `angle` stay whole for the player, the
+    /// queue and history. "" from an older server.
+    let cardTitle: String
+    let cardAngle: String
 
-    /// The card's one line under the title: the angle, else the subtitle
-    /// (`seedHook` on the web).
-    var hook: String { angle.isEmpty ? subtitle : angle }
+    /// The card's one line under the title: its short line, else the angle,
+    /// else the subtitle (`seedHook` on the web).
+    var hook: String { !cardAngle.isEmpty ? cardAngle : angle.isEmpty ? subtitle : angle }
+    /// The title a card draws: its short one, else the whole one.
+    var cardHeading: String { cardTitle.isEmpty ? title : cardTitle }
 
     enum CodingKeys: String, CodingKey {
         case id, title, subtitle, angle, query, thumb, thumbFacet, cached
         case liveLine, liveStatus, liveAsOf, friendsListened, friendsFaces, tags, icon, why, related, filler
-        case card, league
+        case card, league, cardTitle, cardAngle
     }
 
     /// Lenient: a tile from any rail decodes even if a field is missing,
@@ -1558,6 +1565,8 @@ struct Tile: Decodable, Identifiable, Hashable {
         let read = (try? c.decodeIfPresent(ScoreCard.self, forKey: .card)) ?? nil
         card = (read?.state.isEmpty ?? true) ? nil : read
         league = (try? c.decodeIfPresent(String.self, forKey: .league)) ?? ""
+        cardTitle = (try? c.decodeIfPresent(String.self, forKey: .cardTitle)) ?? ""
+        cardAngle = (try? c.decodeIfPresent(String.self, forKey: .cardAngle)) ?? ""
     }
 
     /// A tile made here rather than decoded: a followed company's price
@@ -1584,6 +1593,8 @@ struct Tile: Decodable, Identifiable, Hashable {
         filler = ""
         card = nil
         league = ""
+        cardTitle = ""
+        cardAngle = ""
     }
 
     /// The word on the picture (`seedTagText`): the picture's own facet,
