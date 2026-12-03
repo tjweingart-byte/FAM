@@ -1,0 +1,65 @@
+"""§757, the owner's 12.3.26 packet: a live card's clock in one form for
+every league, a team badge from the first two words, and a shared link's
+card that says "MINUTE AUDIO EPISODE"."""
+from __future__ import annotations
+
+import re
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+import balldontlie
+import balldontlie_scores as bs
+import link_preview
+import live_facts
+
+ROOT = Path(__file__).resolve().parent.parent
+LAKERS = {"id": 1, "full_name": "Los Angeles Lakers"}
+PELICANS = {"id": 2, "full_name": "New Orleans Pelicans"}
+
+
+def _row(**extra):
+    row = {"id": 7, "home_team": LAKERS, "visitor_team": PELICANS,
+           "home_team_score": 63, "visitor_team_score": 69,
+           "status_state": "in_progress",
+           "date": (datetime.now(timezone.utc) - timedelta(hours=1)).isoformat()}
+    row.update(extra)
+    return row
+
+
+def _detail(key, **extra):
+    status, line = bs.live_line(balldontlie.LEAGUES[key], _row(**extra))
+    assert status == live_facts.IN_PROGRESS
+    return bs.score_card(line)["detail"]
+
+
+def test_a_built_clock_reads_as_the_provider_s_own_does():
+    # The Cal game's, as the provider gave it, and the Lakers', built here.
+    assert _detail("ncaab", period_detail="14:58 - 1st Half") == "14:58 - 1st Half"
+    assert _detail("nba", period=2, time="5:21") == "5:21 - 2nd Quarter"
+    assert _detail("nba", period=2) == "2nd Quarter"
+    assert _detail("nhl", period=2, in_intermission=True) == "End of 2nd Period"
+    assert _detail("mlb", period=7, time="x") == "7th Inning"
+
+
+def test_no_card_says_the_before_a_period():
+    for extra in ({"period": 2}, {"period": 3, "time": "0:40"},
+                  {"period": 1, "in_intermission": True}):
+        assert not re.search(r"\bthe\b", _detail("nba", **extra))
+
+
+def test_the_spoken_sentence_is_untouched():
+    said = bs.game_facts(balldontlie.LEAGUES["nba"], _row(period=2, time="5:21"),
+                         live_facts.IN_PROGRESS)
+    assert said[-1] == "They are in the 2nd quarter, 5:21 left."
+
+
+def test_a_badge_is_the_first_two_words():
+    page = (ROOT / "static" / "index.html").read_text()
+    body = page[page.index("function teamBadge("):]
+    body = body[:body.index("\n  }")]
+    assert "words.slice(0, 2)" in body and "slice(-2)" not in body
+
+
+def test_a_link_s_card_says_audio():
+    assert link_preview._length(1.5) == "1.5 MINUTE AUDIO EPISODE"
+    assert link_preview._length(3) == "3 MINUTE AUDIO EPISODE"

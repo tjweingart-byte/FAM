@@ -221,6 +221,29 @@ def where_said(row: dict, shape: Shape) -> str:
     return ""
 
 
+def where_shown(row: dict, shape: Shape) -> str:
+    """Where a game under way stands, as a card prints it: one form for
+    every league (the owner, 12.3.26: "The time in the Lakers game should be
+    displayed the same way as it is in the cal game ... Just say 2nd
+    quarter"). The provider's own detail when it gives one ("14:58 - 1st
+    Half"), else the same shape built from its period and clock: "5:21 - 2nd
+    Quarter", "2nd Quarter". `where_said` stays the spoken sentence's."""
+    row = row or {}
+    detail = str(row.get("period_detail") or row.get("status_detail")
+                 or "").strip()
+    if detail and not re.fullmatch(r"(?i)(in progress|live|in_progress)", detail):
+        return detail
+    period = _int(row.get("period"))
+    if not (period and shape.period):
+        return ""
+    said = f"{_ordinal(period)} {shape.period.capitalize()}"
+    if row.get("in_intermission"):
+        return f"End of {said}"
+    clock = str(row.get("time_remaining") or row.get("time")
+                or row.get("display_clock") or "").strip()
+    return f"{clock} - {said}" if clock and shape.period != "inning" else said
+
+
 def game_facts(league: League, row: dict, status: str,
                teams: Optional[dict] = None) -> list:
     """One game as the scoreboard's sentences (the shapes ScoreGuard reads)."""
@@ -263,7 +286,7 @@ def game_facts(league: League, row: dict, status: str,
 
 def live_line(league: League, row: dict, teams: Optional[dict] = None) -> tuple:
     """`(status, line)` for a tile, in the tiles' one format: "Live ·
-    Chiefs 21–14 Bills · the 3rd quarter", "Final · ...", "Starts 20:15 UTC".
+    Chiefs 21–14 Bills · 5:21 - 3rd Quarter", "Final · ...", "Starts 20:15 UTC".
     Unknown gives no line."""
     shape = SHAPES[league.key]
     status = believable(status_of(row), row, shape)
@@ -279,7 +302,7 @@ def live_line(league: League, row: dict, teams: Optional[dict] = None) -> tuple:
         else f"{home} v {away}"
     if status == live_facts.FINAL:
         return status, f"Final · {score}"
-    where = where_said(row, shape)
+    where = where_shown(row, shape)
     return status, "Live · " + score + (f" · {where}" if where else "")
 
 
