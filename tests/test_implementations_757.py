@@ -62,6 +62,11 @@ def test_a_badge_is_the_first_two_words():
     body = page[page.index("function teamBadge("):]
     body = body[:body.index("\n  }")]
     assert "words.slice(0, 2)" in body and "slice(-2)" not in body
+    # The iPhone app draws the same badge.
+    swift = (ROOT / "ios/FAM/FAM/Views/LiveCards.swift").read_text()
+    badge = swift[swift.index("static func badge("):]
+    badge = badge[:badge.index("\n    }")]
+    assert "words.prefix(2)" in badge and "suffix(2)" not in badge
 
 
 def test_a_link_s_card_says_audio():

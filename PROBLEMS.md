@@ -46183,12 +46183,15 @@ on Main failed nine tests no CI run had finished on; all followed from
   ScoreGuard read are unchanged.
 - **"Base it off the first two words, not the last two. Don't do AL and OP.
   Do LA and NO."** `teamBadge` took the last two words' initials; it takes
-  the first two.
+  the first two - on the web and in the iPhone app
+  (`LiveCardText.badge`), which the screenshots are of.
 - **"Change to say 1.5 minute AUDIO episode"** on external links.
   `link_preview._length` writes "1.5 MINUTE AUDIO EPISODE" on every card it
   draws (wide, square cover, post).
 
-**Not verified here:** no live game was on to read a real NBA row's clock
+**Not verified here:** no Swift compiler here, so the iPhone's one-word
+change is first compiled by the Mac CI build and reaches a phone with the
+next build; the clock and the link card are the server's and need none. No live game was on to read a real NBA row's clock
 field; the form is built from the fields `where_said` already read. A link
 already unfurled keeps the picture the other app cached.
 
