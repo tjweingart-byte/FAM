@@ -453,7 +453,7 @@ class MessageStore:
 
         out = []
         seen = set()
-        # Every thread's unread count in one statement (§742), where it was
+        # Every thread's unread count in one statement (§745), where it was
         # three statements a conversation.
         unread = self.unread_by_thread(user_id) if rows else {}
         for r in rows:
@@ -478,7 +478,7 @@ class MessageStore:
 
     def unread_by_thread(self, user_id: str, exclude_senders=()) -> dict:
         """thread -> unread, for every thread this listener has unread in:
-        `unread_in` for all of them at once (§742), on `unread_total`'s
+        `unread_in` for all of them at once (§745), on `unread_total`'s
         terms - a conversation's messages to them, a group's from others
         since they joined, each after their read mark and their Delete chat.
         A thread with nothing unread is absent."""

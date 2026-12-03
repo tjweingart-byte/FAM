@@ -4536,14 +4536,14 @@ async def messages_inbox(request: Request) -> dict:
         inbox = [row for row in inbox
                  if row.get("group") or row.get("with") not in apart]
     known = _decorate(SOCIAL.following(user) + SOCIAL.followers(user))
-    # Everybody else on the list in one read (§742), not one a row.
+    # Everybody else on the list in one read (§745), not one a row.
     others = [row["with"] for row in inbox if not row.get("group")
               and row.get("with") not in known]
     others += [row.get("last_sender") for row in inbox if row.get("group")
                and row.get("last_sender") and row.get("last_sender") not in known]
     if others:
         known = {**_decorate(list(SOCIAL.people_many(others).values())), **known}
-    # Every group's count without the people apart, in one statement (§742).
+    # Every group's count without the people apart, in one statement (§745).
     apart_unread = (MESSAGES.unread_by_thread(user, exclude_senders=apart)
                     if apart and any(row.get("group") for row in inbox) else {})
     for row in inbox:
@@ -4855,7 +4855,7 @@ async def notifications(request: Request,
     if apart:
         arrived = [m for m in arrived if m.sender not in apart]
     known = _decorate(SOCIAL.following(user) + SOCIAL.followers(user))
-    # The senders nobody follows, in one read (§742): this is polled.
+    # The senders nobody follows, in one read (§745): this is polled.
     strangers = [m.sender for m in arrived if m.sender not in known]
     if strangers:
         known = {**_decorate(list(SOCIAL.people_many(strangers).values())), **known}
@@ -11533,7 +11533,7 @@ def _name_written_tiles(tiles: list[dict], minutes: int) -> None:
     title never sits on a tile whose next tap writes a new one. A few local
     reads per written tile, never a model call.
     """
-    # Every "Start here" card at every length in one read (§742): it was a
+    # Every "Start here" card at every length in one read (§745): it was a
     # read a card a length - six for each card nothing had written yet.
     probes = _startup_probes(tiles)
     for tile in tiles:
@@ -11584,7 +11584,7 @@ STARTUP_LENGTHS = (BROWSE_MINUTES, 1, 2, 3, 4, 5)
 
 def _startup_probes(tiles) -> dict:
     """length -> a `_FeedProbe` already holding every unwritten "Start here"
-    card's row at that length, all read in one `rows_many` (§742). Probes
+    card's row at that length, all read in one `rows_many` (§745). Probes
     that could not be primed together are returned empty, and each then
     asks for itself, as before."""
     probes = {at: _FeedProbe(at) for at in STARTUP_LENGTHS}

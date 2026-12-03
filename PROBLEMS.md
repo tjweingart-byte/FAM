@@ -45250,7 +45250,7 @@ person's first name (`socialFirstName(t.name, handle: t.handle)`, the web's
 conversation view already named them from `from`. Written without a
 compiler; the Mac build (`.github/workflows/ios.yml`) is its first compile.
 
-## 742. Messages, yourFAM and dailyFAM's faces read once per conversation; the rails once per card and length (2026-12-03)
+## 745. Messages, yourFAM and dailyFAM's faces read once per conversation; the rails once per card and length (2026-12-03)
 
 **Asked.** The owner, after §740 merged: "now look at other screens that
 load slowly".
@@ -45300,7 +45300,7 @@ a card a length, 24 for four cards.
   probes)` answers from it (a probe not primed asks for itself, as before).
   `test_implementations_734` names the new signature.
 
-Tests: `tests/test_screen_reads_742.py` (also run on Postgres 16).
+Tests: `tests/test_screen_reads_745.py` (also run on Postgres 16).
 
 **Left as they are** (small): `/api/myfam` still reads the follow graph
 three times, the listener's preferences twice and their reports five times

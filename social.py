@@ -667,7 +667,7 @@ class SocialStore:
     PEOPLE_CHUNK = 500
 
     def people_many(self, user_ids) -> dict:
-        """user_id -> `person(user_id)`, for many at once (§742): one
+        """user_id -> `person(user_id)`, for many at once (§745): one
         statement per `PEOPLE_CHUNK` ids where a list of conversations or
         banners asked once per row. Every id asked about is answered, one
         the app has never seen as `person` answers it (`known` False)."""

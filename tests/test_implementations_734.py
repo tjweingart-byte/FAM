@@ -174,7 +174,7 @@ def test_a_start_here_card_borrows_the_written_title():
 
     src = Path(appmod.__file__).read_text(encoding="utf-8")
     assert "def _startup_written_at(tile: dict, probes: Optional[dict] = None) -> int:" in src
-    # The page's cards share one read of the cache (§742).
+    # The page's cards share one read of the cache (§745).
     assert "_startup_written_at(tile, probes) if tid.startswith(startup.ID_PREFIX)" in src
 
 
