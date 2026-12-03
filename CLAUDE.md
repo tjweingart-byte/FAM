@@ -434,12 +434,12 @@ Accounts, tiers, sharing
   guest" withdrawn until public; the Profile tab is a door for guests; every gate uses
   `gateActions()` - one sign-up screen. [account-gates-kept]
 - **Waitlist** (`WAITLIST.md`): `WAITLIST=1` closes the app to all but
-  `active` accounts, enforced server-side; new accounts start `waitlisted`;
-  one account, granting flips `status`; email only; let in, email signs in; place counted in FAM; Viral Loops via
+  `active` accounts, server-enforced; new accounts start `waitlisted`;
+  one account, granting flips `status`; join: email alone, Terms/profile once in (§747), then email signs in; place counted in FAM; Viral Loops via
   the outbox, never loses a signup; waitlisted hidden from discovery except
-  friends and the status page's search; a shared episode (or a playlist's one) plays for anyone; the landing
-  page plays the three sign-up samples as replays, own picture only; a `/waitlist` join is
-  always waitlisted (not an admin, who previews it); joins in-app (§743);
+  friends and the status page search; a shared episode (or playlist's one) plays for anyone; the landing
+  page plays three sign-up samples as replays, own pictures; a `/waitlist` join is
+  always waitlisted (admins preview); joins in-app (§743);
   `/` is the website for all, no redirect, `/app` the web app. [waitlist-gate]
 - **Tiers built, off** (`ENFORCE_QUOTAS=0`); admins `unlimited` [tiers-off];
   every account's free month from launch [free-month];

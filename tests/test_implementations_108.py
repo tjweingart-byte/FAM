@@ -83,53 +83,18 @@ def test_an_account_already_in_is_not_found_by_its_account_name(world):
 
 
 # --- the waitlist's profile ---------------------------------------------------
+# Gone (§747, the owner 12.3): the join is the email alone, and the profile -
+# name, photo, date of birth, place, phone - is the app's setup once let in.
+# `test_waitlist.test_joining_goes_straight_to_the_place_with_no_profile`
+# pins that it stays gone. `places.json` is kept for `tools/build_places.py`.
 
-def test_skip_waits_for_a_name_and_the_phone_is_optional():
-    bar = WAITLIST_PAGE.split('<div class="top setup-only">', 1)[1].split("</div>\n  <div", 1)[0]
-    assert 'id="skipSetup" aria-disabled="true" onclick="skipSetup()"' in bar
-    assert '.skip-btn[aria-disabled="true"]' in WAITLIST_PAGE
-    skip = WAITLIST_PAGE.split("window.skipSetup = function", 1)[1].split("\n  };", 1)[0]
-    assert skip.index("if(missingRequired().length){ askForRequired(); return; }") \
-        < skip.index('api("/api/account"')
-    assert "display_name:" in skip and "if(phone) body.phone = phone;" in skip
-    required = WAITLIST_PAGE.split("function missingRequired(){", 1)[1].split("\n  }", 1)[0]
-    assert '$("pName")' in required and "pPhone" not in required
-    assert "Phone number <em>(Optional)</em>" in WAITLIST_PAGE
-    # The popup: the one line and an X, and nothing else to press.
-    pop = WAITLIST_PAGE.split('id="reqPop"', 1)[1].split("</div>\n</div>", 1)[0]
-    assert "Please fill out required fields before continuing" in pop
-    assert pop.count("<button") == 1 and 'aria-label="Close"' in pop
-
-
-def test_birth_date_is_typed_month_day_year():
-    field = WAITLIST_PAGE.split('id="pBirth"', 1)[1].split(">", 1)[0]
-    assert 'type="text"' in field and 'placeholder="MM/DD/YYYY"' in field
-    assert 'type="date"' not in WAITLIST_PAGE
-    assert "function mdyToIso(" in WAITLIST_PAGE and "function isoToMdy(" in WAITLIST_PAGE
-    assert 'return m ? m[2] + "/" + m[3] + "/" + m[1]' in WAITLIST_PAGE
-    save = WAITLIST_PAGE.split("window.saveProfile = function", 1)[1].split("\n  };", 1)[0]
-    assert "birth_date: birth" in save
-
-
-def test_country_and_state_are_lists_from_places_json():
+def test_places_json_still_lists_countries_and_states():
     places = json.loads((ROOT / "static" / "places.json").read_text(encoding="utf-8"))
     names = dict((code, name) for name, code in places["countries"])
     assert names["US"] == "United States" and names["GB"] == "United Kingdom"
     assert len(places["regions"]["US"]) >= 50 and "California" in places["regions"]["US"]
     assert places["regions"]["GB"] == ["England", "Northern Ireland", "Scotland", "Wales"]
     assert "Ontario" in places["regions"]["CA"]
-    for field in ("pCountry", "pRegion"):
-        tag = WAITLIST_PAGE.split(f'id="{field}"', 1)[1].split(">", 1)[0]
-        assert 'role="combobox"' in tag
-    # The city stays typed.
-    assert 'role="combobox"' not in WAITLIST_PAGE.split('id="pCity"', 1)[1].split(">", 1)[0]
-    assert 'fetch("/places.json"' in WAITLIST_PAGE
-
-
-def test_no_photo_shows_a_camera():
-    assert '<div class="av" id="photoPreview"></div>' in WAITLIST_PAGE
-    draw = WAITLIST_PAGE.split("function drawPhoto(){", 1)[1].split("\n  }", 1)[0]
-    assert ": CAMERA_IC;" in draw and "initials(" not in draw
 
 
 # --- the app's sign-up profile -------------------------------------------------

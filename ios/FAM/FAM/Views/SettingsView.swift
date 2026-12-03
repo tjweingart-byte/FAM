@@ -1366,7 +1366,7 @@ struct SignInMethodsView: View {
         } else if let provider {
             VStack(alignment: .leading, spacing: 8) {
                 Text("Link \(name)").font(FAMFont.body(13, .semibold)).foregroundStyle(FAMColor.text)
-                ProviderButtons(making: false, agreed: true, problem: $linkProblem, working: $linking,
+                ProviderButtons(making: false, problem: $linkProblem, working: $linking,
                                 linking: true, showApple: provider == "apple", showGoogle: provider == "google")
                     .onChange(of: linking) { _, busy in
                         if !busy { Task { info = try? await model.api.account() } }

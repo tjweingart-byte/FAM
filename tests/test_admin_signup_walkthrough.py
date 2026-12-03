@@ -34,7 +34,8 @@ def test_the_steps_run_in_the_order_a_member_meets_them():
     ids = list(sw.STEP_IDS)
     assert len(ids) == len(set(ids))
     # The waitlist comes first, then the app's door, then the first run.
-    assert ids.index("landing") < ids.index("setup") < ids.index("granted")
+    assert ids.index("landing") < ids.index("status") < ids.index("granted")
+    assert "setup" not in ids  # §747: no profile while waiting
     assert ids.index("granted") < ids.index("welcome") < ids.index("invite") < ids.index("login")
     # The two doors (§735): the account is the fresh door's; a member let
     # in sets a password, then who they are, then the door's own steps.

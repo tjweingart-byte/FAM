@@ -819,49 +819,38 @@ def test_the_profile_keeps_birth_date_phone_and_location(world):
 
 
 def test_the_waitlist_page_asks_for_the_email_alone_and_says_the_place():
-    """§606 (reversing §571): the join form is the email, then the Terms box -
-    no password - and the join sends none."""
+    """§747 (the owner 12.3: "They should only have to put their email in, not
+    agree to the terms and conditions in, and not put any other information
+    in"): the join form is the email - no password (§606), no Terms box - and
+    the join sends neither."""
     page = (ROOT / "static" / "waitlist.html").read_text(encoding="utf-8")
     form = page.split('<form id="joinForm"', 1)[1].split("</form>", 1)[0]
-    assert form.index('id="email"') < form.index('id="acceptTerms"')
+    assert 'id="email"' in form
+    assert 'type="checkbox"' not in form and 'id="acceptTerms"' not in page
     assert 'type="password"' not in form and 'id="joinPassword"' not in page
     join = page.split('api("/api/waitlist/join", ', 1)[1].split(")", 1)[0]
-    assert "password" not in join
+    assert "password" not in join and "accept_terms" not in join
     submit = page.split('$("joinForm").addEventListener("submit"', 1)[1].split('api("/api/waitlist/join"', 1)[0]
-    assert "password" not in submit.lower()
+    assert "password" not in submit.lower() and "terms" not in submit.lower()
     assert 'id="placeBig"' in page and '"#" + fmt(d.place)' in page
     assert 'id="shareLink"' in page
-    for field in ("pBirth", "pCountry", "pRegion", "pCity", "pPhone"):
-        assert f'id="{field}"' in page
-    # The profile's details reach the account and the preferences.
-    assert 'api("/api/account", account)' in page
-    # A refused number or date stops the save before anything is written.
-    save = page.split("window.saveProfile = function", 1)[1]
-    assert save.index('api("/api/account"') < save.index('api("/api/me"')
 
 
-def test_joining_goes_straight_to_the_profile_with_a_skip():
-    """§215: the profile is the next screen after the email and password,
-    never behind an "Edit your profile" button, and it can be skipped."""
+def test_joining_goes_straight_to_the_place_with_no_profile():
+    """§747, reversing §215: nothing else is asked while waiting. The join
+    lands on the status page, never a profile; the profile, the Terms and the
+    password are the app's setup once let in."""
     page = (ROOT / "static" / "waitlist.html").read_text(encoding="utf-8")
-    assert 'id="editProfileBtn"' not in page and "to personalize your experience" not in page
     join = page.split('api("/api/waitlist/join"', 1)[1].split(".catch(", 1)[0]
-    assert '"?setup=1"' in join
-    # The setup bar holds the skip, at the top right, and only in setup.
-    bar = page.split('<div class="top setup-only">', 1)[1].split("</div>\n  <div", 1)[0]
-    assert bar.index('class="wordmark"') < bar.index('id="skipSetup"')
-    # Skipping waits for the required fields, then leaves setup (10.8 packet).
-    assert ">Skip for now<" in bar and 'onclick="skipSetup()"' in bar
-    skip = page.split("window.skipSetup = function", 1)[1].split("\n  };", 1)[0]
-    assert "window.finishSetup()" in skip
-    # Every field the app's sign-up asks for is on it.
-    profile = page.split('id="profile"', 1)[1].split("</section>", 1)[0]
-    for field in ("pName", "pHandle", "photoFile", "pBirth", "pCity", "pRegion", "pCountry", "pPhone", "chips"):
-        assert f'id="{field}"' in profile
-    # Saving in setup leaves setup, like skipping.
-    save = page.split("window.saveProfile = function", 1)[1].split("\n  };", 1)[0]
-    assert "if(setupMode){ window.finishSetup();" in save
-    assert 'history.replaceState(null, "", "/waitlist/me")' in page
+    assert "setup=1" not in page
+    assert 'location.replace(d.redirect || "/waitlist/me")' in join
+    for gone in ('id="profile"', 'id="skipSetup"', "window.saveProfile", "openProfile",
+                 'id="pName"', 'id="pBirth"', 'id="pPhone"', 'id="pCountry"', 'id="photoFile"',
+                 'id="reqPop"', "setup-mode"):
+        assert gone not in page, gone
+    # The status page reads its place, never the preferences a profile wrote.
+    load = page.split("function load(){", 1)[1].split("\n  }\n", 1)[0]
+    assert '"/api/preferences"' not in load
 
 
 def test_the_status_page_has_a_settings_gear_and_learn_more():
@@ -1097,21 +1086,9 @@ def test_the_homepage_moves_only_where_the_owner_asked():
 
 
 def test_the_10_7_packet_on_the_waitlist_page():
-    """Location and interests say they are optional; "View all topics" opens
-    the app's own long list (the catalogue, searchable, anything typed added
-    as it is) and saves it as `topics`, as the app does; and the foot of the
-    landing page signs a member in."""
+    """The foot of the landing page signs a member in. (Its profile's
+    optional location and "View all topics" went with the profile, §747.)"""
     page = (ROOT / "static" / "waitlist.html").read_text(encoding="utf-8")
-    assert '<span>Location <em class="opt">(Optional)</em></span>' in page
-    assert '<span>Your interests <em class="opt">(Optional)</em></span>' in page
-    assert ">View all topics</button>" in page
-    assert 'placeholder="Search topics, or type your own"' in page
-    assert "prefs.catalogue" in page and "prefs.topics_chosen" in page
-    # Sent only once touched: every saved topic is logged as a pick, so an
-    # untouched list resent on a name fix would count each one again.
-    assert "if(topicsDirty) prefs.topics = chosenTopics.map(function(t){ return t.id; });" in page
-    assert "topicsDirty = true;" in page.split("function toggleTopic", 1)[1].split("function ", 1)[0]
-    assert "Add <b>' + esc(raw)" in page
     landing = page.split('id="landing"', 1)[1].split('id="status"', 1)[0]
     cta = landing.split('class="ab-wrap ab-cta', 1)[1].split("</section>", 1)[0]
     assert 'id="bottomLogin">Already off the waitlist? Sign in here</button>' in cta
@@ -1509,3 +1486,36 @@ def test_the_activation_card_waits_behind_set_your_password():
     model = (ROOT / "ios" / "FAM" / "FAM" / "AppModel.swift").read_text()
     check = model.split("func checkActivation() async {", 1)[1].split("\n    }\n", 1)[0]
     assert "listener?.passwordNeeded != true" in check
+
+
+def test_the_apps_sign_up_while_waiting_is_the_email_alone():
+    """§747: the app's own sign-ups (the door's account step and Sign up)
+    are the waitlist's join while the gate runs - the email, nothing else:
+    no password, phone or Terms box, sent to `/api/waitlist/join`."""
+    page = (ROOT / "static" / "index.html").read_text(encoding="utf-8")
+    joined = page.split("function joinWaitlistFromAuth(email){", 1)[1].split("\n  }\n", 1)[0]
+    assert 'postAuth("/api/waitlist/join", { email: email }' in joined
+    auth = page.split("function openAuth(mode){", 1)[1].split("\n  }\n", 1)[0]
+    assert 'var joining = mode !== "login" && waitlistJoining();' in auth
+    for field in ("authPasswordField", "authPhoneField", "authTermsField"):
+        assert f'document.getElementById("{field}").hidden' in auth and "joining" in auth
+    submit = page.split("function submitAuthForm(){", 1)[1].split("\n  }\n", 1)[0]
+    assert submit.index("joinWaitlistFromAuth(email)") < submit.index("password.length < 8")
+    door = page.split("function submitAccount(){", 1)[1].split("\n    }\n", 1)[0]
+    assert "var body = joining ? { email: email }" in door
+    assert '"/api/waitlist/join"' in door
+    assert "!login && !joining && !termsOK()" in door
+    paint = page.split("function paintAccount(page){", 1)[1].split("\n    }\n", 1)[0]
+    assert 'page.querySelector("#obTermsRow").hidden = login || joining;' in paint
+
+
+def test_the_join_needs_no_terms_and_they_are_asked_once_let_in(world):
+    """§747: a join with no Terms box is accepted from every client, and the
+    Terms are owed (`/api/consent` says not accepted) - asked on the app's
+    first screen once let in, never while waiting (the gate refuses it)."""
+    c = TestClient(appmod.app)
+    r = c.post("/api/waitlist/join", headers={"X-FAM-Client": "web/waitlist"},
+               json={"email": "noterms@fam.test"})
+    assert r.status_code == 200, r.text
+    me = c.get("/api/waitlist/me").json()
+    assert me["place"] >= 1

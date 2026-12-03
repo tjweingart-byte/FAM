@@ -45581,3 +45581,65 @@ key). The seeded clubs are this season's and will drift with promotion and
 relegation until the catalogue names them. `test_sweep_on_demand_191`'s
 `test_a_failed_first_read_waits_the_interval_not_every_tick` fails on Main
 as well as here and is not touched by this change.
+
+## 747. Joining the waitlist asked for the Terms and a whole profile (2026-12-03)
+
+**The ask** (the owner, 12.3): "For the waitlist, I want to completely remove
+the step of adding someones information in. They should only have to put
+their email in, not agree to the terms and conditions in, and not put any
+other information in. This should all come once they are off of the waitlist
+and are into the setup page of the app."
+
+**What it was.** Four joins, each asking more than the email:
+`/waitlist`'s form had the Terms box and then sent the person to
+`/waitlist/me?setup=1` - name, handle, photo, date of birth, country, state,
+city, phone, interests and topics, with Skip for now gated on the name; the
+app's door account step and its Sign up (both reached while `WAITLIST=1`,
+§743) asked for an email, a password, a phone and the Terms; iOS's join had
+the Terms box, and Apple and Google waited for it. `/api/waitlist/join`
+refused a web or iOS join without `accept_terms` (`_require_terms`).
+
+**What changed.**
+- `/api/waitlist/join` no longer calls `_require_terms`. An `accept_terms`
+  still sent by an older client is recorded as before (`old-clients`).
+  `/api/auth/signup` is unchanged: with the gate off, the account step still
+  ticks the box.
+- `static/waitlist.html`: the Terms box, the `?setup=1` profile, its bar
+  (Skip for now), the required-fields popup and the gear's Edit profile are
+  deleted - about 450 lines - and the join goes straight to `/waitlist/me`.
+  The status page reads only `/api/waitlist/me`. The gear keeps Sign out and
+  Delete account.
+- `static/index.html`: while `AUTH.waitlist`, the door's account step is
+  "Join the waitlist" with the email field alone and posts
+  `{email, referral_code}` to `/api/waitlist/join`; Sign up
+  (`openAuth("signup")`) hides the password, phone and Terms and posts
+  through `joinWaitlistFromAuth`. Log in is unchanged. With the gate off
+  both are exactly as before.
+- iOS: `AuthView` drops the Terms box and its guard; `joinWaitlist` stops
+  sending `accept_terms`; `ProviderButtons` loses `agreed` and sends
+  `acceptTerms: false` (the provider endpoint never required it).
+- The admin walkthrough (`/admin/signup`) loses its "setup" step; a join
+  goes to the status page.
+
+**Where the Terms and the profile come now.** Nothing new was built: §228's
+`checkTerms` already asks any account without an accepted version on its
+first screen (web `#termsOverlay`, iOS `TermsCard`), and `/api/consent` is
+behind the gate, so it runs only once let in. The profile is the app's first
+run (`afterAccount`: who you are, then interests) and the activation step
+(date of birth, 13 and over; place). Both already ran for let-in accounts.
+
+**Known and left.**
+- The let-in text (§587) reaches only accounts with a phone; nobody waiting
+  is asked for one now, so let-in notices are email only unless a phone was
+  given another way.
+- Between let-in and ticking the Terms card an account can see the screen
+  under the overlay; it is the same order §228 accepted for Google and Apple
+  accounts.
+- The waitlist's friend search (§282) finds people by name or handle; nobody
+  waiting has either now unless they had one before, so it finds people
+  mostly by a whole email.
+- `static/places.json` is no longer read by any page (kept for
+  `tools/build_places.py`).
+- Not verified on an iPhone or in Xcode: the Swift changes are checked by the
+  contract tests only.
+
