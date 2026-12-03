@@ -403,7 +403,7 @@ struct PublicMixView: View {
                                 publicRow(mix, item)
                             }
                         }
-                        // A shared playlist's foot (§737, `renderPublicMix`'s
+                        // A shared playlist's foot (§740, `renderPublicMix`'s
                         // `.mix-more`): a link is opened only once signed in,
                         // so it always names a new playlist.
                         if !mix.mine && model.linkedPublicMix == id {

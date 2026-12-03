@@ -1052,7 +1052,7 @@
   .ff-invite{ margin-top:22px; }
   .ff-again{ display:block; margin:6px auto 0; }
   .fr-from{ font-size:11px; color:var(--text-muted); margin-top:3px; }
-  /* A friend request waiting on you (§737): Confirm and Delete. */
+  /* A friend request waiting on you (§740): Confirm and Delete. */
   .fr-answer{ display:flex; gap:6px; flex:none; }
   .fr-answer .pf-btn{ min-height:34px; padding:0 12px; }
   .fr-answer .pf-btn.primary{ background:var(--copper); color:var(--ink); border-color:var(--copper); }
@@ -1384,7 +1384,7 @@
     border:1.5px solid var(--copper); font-family:'Geist',sans-serif;
     font-size:12px; font-weight:700; cursor:pointer; margin:0 0 11px; }
   .pub-add-btn.on{ background:var(--copper); color:var(--ink); }
-  /* "Want to hear more? Create your own playlist on FAM" (§737): the foot
+  /* "Want to hear more? Create your own playlist on FAM" (§740): the foot
      of a playlist somebody shared, for whoever is not its owner. */
   .mix-more{ margin:22px 0 8px; }
   .mix-more-lede{ font-family:'Bricolage Grotesque',sans-serif; font-size:19px; font-weight:500;
@@ -3365,7 +3365,7 @@
       radial-gradient(360px 300px at 0% 70%, rgba(224,181,99,0.06), transparent 60%), #2A2733;
     position:relative; overflow:hidden; }
   .ob .screen-top{ background:transparent; }
-  /* The rest of signing up and logging in (§737, the owner's 12.2 packet:
+  /* The rest of signing up and logging in (§740, the owner's 12.2 packet:
      "I want the entire login/signup process to have this background. Not
      the light mode"): Log in, Sign up, the reset, the first password and
      the first run's "Who are you?" on the door's dark and glow, whichever
@@ -3499,7 +3499,7 @@
   .ob-more{ flex:none; background:none; border:0; color:var(--text-muted); cursor:pointer;
     min-width:40px; min-height:44px; font-size:18px; margin-left:4px; }
   .ob-sub-rows{ padding-left:22px; }
-  /* §737: a sports world's league filter, a sports app's chip row. */
+  /* §740: a sports world's league filter, a sports app's chip row. */
   .ob-leagues{ display:flex; gap:8px; overflow-x:auto; scrollbar-width:none; padding:12px 0 6px; }
   .ob-leagues::-webkit-scrollbar{ display:none; }
   .ob-league{ flex:none; min-height:34px; padding:0 14px; border-radius:999px; cursor:pointer;
@@ -3561,7 +3561,7 @@
   .ob-said{ font-size:12px; color:var(--text-muted); margin:10px 0 0; }
   .ob-said:empty{ display:none; }
   .ob .code-boxes .cb{ background:var(--surface); }
-  /* The rest of signing in (§737) fills its fields as the door does. */
+  /* The rest of signing in (§740) fills its fields as the door does. */
   .auth-dark .modal-input, .auth-dark .phone-cc, .auth-dark .code-boxes .cb{ background:var(--surface);
     color:var(--text); border-color:var(--border-strong); }
   .ob .code-boxes.copper .cb{ border-color:var(--copper); }
@@ -3822,11 +3822,11 @@
     letter-spacing:0.06em; color:var(--text-muted); }
   .ls-main .qt-price{ display:flex; align-items:baseline; gap:8px; }
   .ls-note{ padding:16px 18px; }
-  /* §737: a game's Polymarket prices before kickoff. */
+  /* §740: a game's Polymarket prices before kickoff. */
   .sc-odds{ margin-top:6px; font-family:'Geist Mono', monospace; font-size:10px; line-height:1.35;
     color:var(--text-muted); display:flex; flex-wrap:wrap; gap:0 6px; align-items:baseline; }
   .sc-odds-src{ color:var(--text-faint); font-size:8.5px; letter-spacing:.08em; text-transform:uppercase; }
-  /* §737: the league filter on the team search, a sports app's chip row. */
+  /* §740: the league filter on the team search, a sports app's chip row. */
   .ls-leagues{ display:flex; gap:8px; overflow-x:auto; scrollbar-width:none; padding:4px 18px 10px; }
   .ls-leagues::-webkit-scrollbar{ display:none; }
   .ls-league{ flex:none; min-height:34px; padding:0 14px; border-radius:999px; cursor:pointer;
@@ -7579,7 +7579,7 @@
     // draw. The team search is the tree's own list; a stock search needs
     // Tiingo, which a preview never reaches.
     if (path === "/api/explore/live") return json({ sports: [], markets: [], signed_in: true });
-    // §737: the page's minute poll - nothing held, so nothing moves.
+    // §740: the page's minute poll - nothing held, so nothing moves.
     if (path === "/api/live/now") return json({ teams: [], quotes: [], lines: [] });
     if (path === "/api/teams/search") {
       var tsWords = String(qs.get("q") || "").toLowerCase().split(/\s+/).filter(Boolean);
@@ -9190,7 +9190,7 @@
 
       <!-- ============ FRIENDS ============
            The follow graph. A friend is the mutual case, derived rather than
-           stored; since §737 a follow not followed back is a friend request,
+           stored; since §740 a follow not followed back is a friend request,
            read off the same graph: Requests lists the ones waiting on you
            (Confirm follows back, Delete removes theirs) and the ones you sent. -->
       <section class="screen" id="screen-friends">
@@ -13613,7 +13613,7 @@ window.FamAudio = (function () {
     var TICK = '<svg class="motion-tick" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor"'
       + ' stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
       + '<path d="M4 12.5l5 5L20 7" pathLength="1"/></svg>';
-    // A follow is a friend request (§737): Add friend; Requested once sent;
+    // A follow is a friend request (§740): Add friend; Requested once sent;
     // Friends once they say yes - or at once, when they had asked first;
     // Accept on somebody whose request is waiting on you.
     function followLabel(following, userId){
@@ -24398,7 +24398,7 @@ window.FamAudio = (function () {
     } else {
       html += '<div class="mix-empty">This playlist is empty.</div>';
     }
-    // A shared playlist's foot (§737, the owner's 12.2 packet): somebody
+    // A shared playlist's foot (§740, the owner's 12.2 packet): somebody
     // who was sent it is asked to make their own.
     if(!m.mine && publicMixFromLink){
       html += '<div class="mix-more"><p class="mix-more-lede">Want to hear more?</p>'
@@ -24562,7 +24562,7 @@ window.FamAudio = (function () {
         // that is their mix to play and edit, not somebody's public page.
         if(m.mine){ openOwnMix(id); return; }
         openPublicMix(m); publicMixFromLink = true;
-        renderPublicMix();   // with its "Create your own playlist" foot (§737)
+        renderPublicMix();   // with its "Create your own playlist" foot (§740)
       })
       .catch(function(e){ toast(e.message); });
   }
@@ -25747,7 +25747,7 @@ window.FamAudio = (function () {
       + side(c.away, c.away_score, c.home_score) + side(c.home, c.home_score, c.away_score)
       + (c.state === "scheduled" ? scoreOddsHTML(c.odds) : "");
   }
-  // **Before kickoff, what Polymarket prices it at** (§737, the owner: "add
+  // **Before kickoff, what Polymarket prices it at** (§740, the owner: "add
   // the spread and betting data on those sports previews"): the spread,
   // the favourite's chance and the total, named as Polymarket's - a
   // forecast, never a fact about the game, and gone once it starts.
@@ -25795,7 +25795,7 @@ window.FamAudio = (function () {
       + '</div></div>';
   }
 
-  // **Scores and prices keep themselves current** (§737, the owner: "I want
+  // **Scores and prices keep themselves current** (§740, the owner: "I want
   // the scores, data, and stocks to be updating automatically every time it
   // gets more up-to-date information"). While DailyFAM or Explore's live
   // rails are on screen and the app is in front, every LIVE_POLL_MS the
@@ -26075,7 +26075,7 @@ window.FamAudio = (function () {
   // seeded list, answered with no network; a stock is Tiingo's search with
   // its price. Each row has the same star as a card.
   var liveSearchKind = "teams", liveSearchRows = [], liveSearchReq = 0, liveSearchTimer = 0, liveSearchNote = "";
-  // §737 (the owner: "sort this by league? Have filters on the top?", like a
+  // §740 (the owner: "sort this by league? Have filters on the top?", like a
   // sports app's chip row): "" is All, drawn as one section per league.
   var liveSearchLeague = "";
   var LEAGUE_ORDER = ["NFL", "NBA", "MLB", "NHL"];
@@ -26261,7 +26261,7 @@ window.FamAudio = (function () {
     state.ask = { topic: found.topic, plays: Number(found.plays) || 0 };
     saveFollowAsk(state);
   }
-  // **A question left unanswered stops** (§737, the owner: "if I go on the
+  // **A question left unanswered stops** (§740, the owner: "if I go on the
   // app more than once and don't click this stop recommending it"). A visit
   // is a page load, or coming back to the app after half an hour away. The
   // card is drawn on at most FOLLOW_ASK_VISITS visits; on the next one it is
@@ -30867,7 +30867,7 @@ window.FamAudio = (function () {
     av.innerHTML = avatarHTML(person, 64);
     followerJoined = false;
     document.getElementById("nfBack").textContent = "Confirm";
-    // A follow is a friend request (§737); one followed back is an answer.
+    // A follow is a friend request (§740); one followed back is an answer.
     document.getElementById("nfName").innerHTML =
       "<b>" + escapeHtml(person.name || ("@" + (person.handle || "someone")))
       + (person.follows_back ? "</b> accepted your friend request" : "</b> sent you a friend request");
@@ -30998,7 +30998,7 @@ window.FamAudio = (function () {
   function renderFriends(opts){
     var el = document.getElementById("friendsBody");
     el.setAttribute("data-via", "friends_page");
-    // **Two tabs, Friends | Requests** (§737, the owner's 12.2 packet:
+    // **Two tabs, Friends | Requests** (§740, the owner's 12.2 packet:
     // "Turn follow into friend request. Then also create a place where they
     // can view their friend requests"). It was Friends | Following (11.16
     // notes). A follow not followed back is a request now, so Following
@@ -31208,7 +31208,7 @@ window.FamAudio = (function () {
     }).catch(function(err){ Motion.follow(userId, false); toast(err.message); });
   }
 
-  // Friend requests (§737): a follow not followed back is a request - from
+  // Friend requests (§740): a follow not followed back is a request - from
   // them when they follow you, from you when you follow them.
   function followsMe(userId){
     return (friendsData.followers || []).some(function(f){ return f.user_id === userId; });
@@ -31249,7 +31249,7 @@ window.FamAudio = (function () {
     }).then(function(r){ if(!r.ok) throw new Error(); friendsChanged(); })
       .catch(function(){ Motion.follow(userId, true); toast("Could not remove that friend"); });
   }
-  // Confirm and Delete on a request waiting for you (§737).
+  // Confirm and Delete on a request waiting for you (§740).
   function answerFriendRequest(userId, yes){
     var row = document.querySelector('#friendsBody .fr-row[data-k="u:' + userId + '"]');
     if(row) row.classList.add("fr-answered");
@@ -31578,7 +31578,7 @@ window.FamAudio = (function () {
     }
     var html;
     if(personShelf === "vibes" && personLocked){
-      // §638: vibes and interests are for their friends (§737).
+      // §638: vibes and interests are for their friends (§740).
       html = '<div class="pf-empty">Add them as a friend to see their vibes and interests.</div>';
     } else if(personShelf === "vibes"){
       html = personVibes.length
@@ -32925,7 +32925,7 @@ window.FamAudio = (function () {
     identityMode = mode || "first-run";
     identityReturn = returnTo || "profile";
     var editing = identityMode === "edit";
-    // The first run is part of signing up, on the door's dark (§737).
+    // The first run is part of signing up, on the door's dark (§740).
     document.getElementById("screen-identity").classList.toggle("auth-dark", !editing);
     document.getElementById("identityTop").hidden = !editing;
     document.getElementById("identitySkip").hidden = editing;
@@ -38218,7 +38218,7 @@ window.FamAudio = (function () {
       });
     }
 
-    // **Settings' "Topics you follow" is this picker** (§737, the owner:
+    // **Settings' "Topics you follow" is this picker** (§740, the owner:
     // "Topics in settings is still the old version"). The topics step on
     // its own, opened over Settings: the listener's topics already ticked,
     // "Save" in the dock, nothing else of the run - no bars, no Skip, no
@@ -38375,7 +38375,7 @@ window.FamAudio = (function () {
       // and none back into an account already made.
       $("obBack").hidden = (flow === "member" && at === 0)
         || (at > 0 && steps[at - 1] === "account" && !!(AUTH && AUTH.authenticated));
-      // Editing from Settings is one step, not a run (§737).
+      // Editing from Settings is one step, not a run (§740).
       $("obBars").hidden = $("obStepWord").hidden = flow === "edit";
       // No Skip on the account: an account is the step's whole point.
       var skip = $("obSkip"), hideSkip = name === "account" || name === "profile" || flow === "edit";
@@ -38654,7 +38654,7 @@ window.FamAudio = (function () {
       if(starts) out += sec("Start with") + starts;
       return out || '<p class="ob-empty">Topics could not load. Type any topic above to follow it.</p>';
     }
-    // The leagues a world's teams sit in (§737), most teams first, as a
+    // The leagues a world's teams sit in (§740), most teams first, as a
     // sports app's filter row: All | NFL | NBA | NHL | MLB. A league with
     // fewer than four entries under it is not a chip.
     function leaguesOf(w){
@@ -40534,7 +40534,7 @@ window.FamAudio = (function () {
           queueNotification({
             kind: "follow",
             who: person,
-            // A follow is a friend request (§737): one waiting on you, or
+            // A follow is a friend request (§740): one waiting on you, or
             // yours answered.
             title: (person.name || "Someone") + (person.follows_back
               ? " accepted your friend request" : " sent you a friend request"),
@@ -40659,7 +40659,7 @@ window.FamAudio = (function () {
     }
     if(item.kind === "follow"){
       setTab("profile");
-      // A request opens on Requests, where Confirm is (§737).
+      // A request opens on Requests, where Confirm is (§740).
       if(!item.answered) friendsTab = "requests";
       openFriends();
     }

@@ -506,7 +506,7 @@ final class SocialModel: ObservableObject {
         graph?.followers.contains { $0.userId == userID } ?? false
     }
 
-    /// "friends" / "friend request sent" / "wants to be friends" / "" (§737).
+    /// "friends" / "friend request sent" / "wants to be friends" / "" (§740).
     func standing(_ userID: String) -> String {
         guard !userID.isEmpty else { return "" }
         let mine = isFollowing(userID)
@@ -547,7 +547,7 @@ final class SocialModel: ObservableObject {
     }
 
     /// `unfollowPerson`: a request sent is cancelled; a friend is removed,
-    /// both follows (§737, `removeFriend`). "Add friend" on the tap, then
+    /// both follows (§740, `removeFriend`). "Add friend" on the tap, then
     /// the graph re-read.
     @discardableResult
     func unfollow(_ userID: String) async -> Bool {
@@ -566,7 +566,7 @@ final class SocialModel: ObservableObject {
         }
     }
 
-    /// Confirm / Delete on a request waiting for you (§737).
+    /// Confirm / Delete on a request waiting for you (§740).
     @discardableResult
     func answerRequest(_ p: FollowPerson, yes: Bool) async -> Bool {
         do {
@@ -651,7 +651,7 @@ final class SocialModel: ObservableObject {
             // The web's words: their name, else "Someone" (`pollNotifications`).
             let name = (p.name ?? "").isEmpty ? "Someone" : (p.name ?? "")
             let handle = p.handle ?? ""
-            // A follow is a friend request (§737); one followed back is an answer.
+            // A follow is a friend request (§740); one followed back is an answer.
             let answered = p.followsBack == true
             enqueue(SocialBanner(title: name + (answered ? " accepted your friend request" : " sent you a friend request"),
                                  text: handle.isEmpty ? (answered ? "You\u{2019}re friends now" : "Tap to answer") : "@" + handle,

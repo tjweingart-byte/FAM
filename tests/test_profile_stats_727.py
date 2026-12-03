@@ -189,7 +189,7 @@ def test_the_stats_are_only_ever_your_own(client, monkeypatch):
 def test_a_followed_listener_in_private_mode_is_never_compared(client, monkeypatch):
     monkeypatch.setattr(appmod, "_remembers", lambda request: True)
     monkeypatch.setattr(appmod, "_listener", lambda request: "me")
-    # Rankings compare friends (§737: they compared everyone followed).
+    # Rankings compare friends (§740: they compared everyone followed).
     monkeypatch.setattr(appmod.SOCIAL, "friends", lambda user, *a, **k: [
         {"user_id": "open", "name": "Open", "handle": "open", "avatar": ""},
         {"user_id": "hidden", "name": "Hidden", "handle": "hidden", "avatar": ""}])

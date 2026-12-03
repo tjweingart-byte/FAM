@@ -131,7 +131,7 @@ FAM_ENVIRONMENT = (
     "STORIES_TIMEOUT_SECONDS", "STORIES_COMPOSE", "STORIES_MODEL",
     "STORIES_EFFORT", "STORIES_MAX_TOKENS", "STORIES_COMPOSE_TIMEOUT_SECONDS",
     "STORIES_MARKET_MOVE_PERCENT", "STORIES_POLYMARKET",
-    # Polymarket's prices on game cards (§737).
+    # Polymarket's prices on game cards (§740).
     "GAME_ODDS",
     "MARKETS_WATCHLIST",
     # The trending bank and GNews (§139). A developer with GNEWS_KEY set must

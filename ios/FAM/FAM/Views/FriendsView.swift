@@ -1,11 +1,11 @@
 import SwiftUI
 
 /// Friends (`#screen-friends`), laid out as Instagram's: a search pill,
-/// then two tabs, Friends | Requests (§737, the owner's 12.2 packet: a
+/// then two tabs, Friends | Requests (§740, the owner's 12.2 packet: a
 /// follow is a friend request; it was Friends | Following, 11.16 notes;
 /// `renderFriends`), then the rows. Requests holds the ones waiting on you,
 /// each with Confirm and Delete, then the ones you sent. The note below is
-/// from before §737. Under the listener's own people:
+/// from before §740. Under the listener's own people:
 /// Suggested for you as a list of rows (never the sideways cards, which
 /// the testers' note took out of every screen), your contacts on FAM, your
 /// profile link and the invite. A search shows its results and nothing
@@ -31,7 +31,7 @@ struct FriendsView: View {
     @State private var invite: [Any]?
     /// The tab asked for (`friendsTab`); `shownTab` is the one drawn.
     @State private var tab: FriendsTab = .friends
-    /// A friend whose Friends pill was tapped: removing asks first (§737).
+    /// A friend whose Friends pill was tapped: removing asks first (§740).
     @State private var removing: FollowPerson?
     /// Requests answered and not yet re-read, drawn dimmed.
     @State private var answering: Set<String> = []
@@ -216,7 +216,7 @@ struct FriendsView: View {
         }
     }
 
-    /// A request waiting on this listener (§737): the face and name open
+    /// A request waiting on this listener (§740): the face and name open
     /// the profile; Confirm and Delete answer it.
     private func requestRow(_ p: FollowPerson) -> some View {
         HStack(spacing: 12) {
@@ -384,7 +384,7 @@ struct FriendsView: View {
         let on = isFollowing(p)
         return Button {
             if on {
-                // Removing a friend asks first; a request sent cancels at once (§737).
+                // Removing a friend asks first; a request sent cancels at once (§740).
                 if social.followsMe(p.userId) { removing = p }
                 else if !flipping.contains(p.userId) { unfollow(p) }
             } else if !unflipping.contains(p.userId) {
@@ -446,12 +446,12 @@ struct FriendsView: View {
     }
 }
 
-/// The Friends page's two tabs (`friendsTab`): Friends | Requests (§737).
+/// The Friends page's two tabs (`friendsTab`): Friends | Requests (§740).
 enum FriendsTab {
     case friends, requests
 }
 
-/// Friends | Requests (`.pf-tabs.fr-tabs`, §737): two equal tabs, a copper rule
+/// Friends | Requests (`.pf-tabs.fr-tabs`, §740): two equal tabs, a copper rule
 /// under the one that is on and each with its count, drawn as myFAM's
 /// Mixes | Categories are (`PlayfamTabs`).
 struct FriendsTabs: View {

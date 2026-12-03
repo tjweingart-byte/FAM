@@ -58,7 +58,7 @@ def test_captions_keep_what_was_said_and_scroll():
 def test_friends_is_two_tabs():
     draw = _fn("renderFriends")
     assert 'tab("friends", "Friends", friends.length)' in draw
-    # Friends | Requests since friend requests (§737): somebody who follows
+    # Friends | Requests since friend requests (§740): somebody who follows
     # and is not followed back is a request, with Confirm and Delete.
     assert 'tab("requests", "Requests", incoming.length)' in draw
     assert "fr-counts" not in INDEX

@@ -135,7 +135,7 @@ FORCED = {
     # §706: the watcher's judge is a model call.
     "WATCH": "0",
     "STORIES_POLYMARKET": "0",
-    # §737: the game cards' Polymarket prices, the same host.
+    # §740: the game cards' Polymarket prices, the same host.
     "GAME_ODDS": "0",
     # §278: the reference look's keyless route reaches Wikipedia and
     # Wikidata - outbound all the same.

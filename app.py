@@ -3794,7 +3794,7 @@ def _mutual(me: str, other: str) -> bool:
 
 def _follows(me: str, other: str) -> bool:
     """Whether `other`'s vibes and interests are open to `me` (§638): since
-    friend requests (§737) that is being friends - a follow not followed
+    friend requests (§740) that is being friends - a follow not followed
     back is a request, and a request opens nothing until it is accepted."""
     return _mutual(me, other)
 
@@ -3954,7 +3954,7 @@ async def friends_read(request: Request) -> dict:
     """Who this listener follows, who follows them, and who does both.
 
     Mutuals are derived rather than stored, and so are friend requests
-    (§737): a follow not followed back is one, so there is no second state
+    (§740): a follow not followed back is one, so there is no second state
     machine and no way for the two directions to disagree.
     """
     _read_limit(request)
@@ -3973,7 +3973,7 @@ async def friends_read(request: Request) -> dict:
         # before (§142). A follower announced once is not announced again on
         # the next open of the app.
         "announce": _without_apart(user, SOCIAL.new_followers(user, unannounced=True)),
-        # Friend requests (§737): waiting on this listener, newest first,
+        # Friend requests (§740): waiting on this listener, newest first,
         # and the ones they sent that are still unanswered.
         "requests": _mark_waitlisted(_without_apart(user, SOCIAL.requests_to(user))),
         "requested": _mark_waitlisted(_without_apart(user, SOCIAL.requests_from(user))),
@@ -3996,7 +3996,7 @@ def _answer_target(user: str, req: FriendRequestAnswer) -> str:
 
 @app.post("/api/friends/requests/accept")
 async def friend_request_accept(req: FriendRequestAnswer, request: Request) -> dict:
-    """Confirm a friend request (§737): following back makes you friends."""
+    """Confirm a friend request (§740): following back makes you friends."""
     _rate_limit(request)
     user = _require_account(request)
     _require_can_post(user)
@@ -4011,7 +4011,7 @@ async def friend_request_accept(req: FriendRequestAnswer, request: Request) -> d
 
 @app.post("/api/friends/requests/decline")
 async def friend_request_decline(req: FriendRequestAnswer, request: Request) -> dict:
-    """Delete a friend request (§737): it goes, and leaves nothing pending."""
+    """Delete a friend request (§740): it goes, and leaves nothing pending."""
     _rate_limit(request)
     user = _require_account(request)
     target = _answer_target(user, req)
@@ -4021,7 +4021,7 @@ async def friend_request_decline(req: FriendRequestAnswer, request: Request) -> 
 
 @app.post("/api/friends/remove")
 async def friend_remove(req: FriendRequestAnswer, request: Request) -> dict:
-    """Remove a friend (§737): neither follows the other afterwards."""
+    """Remove a friend (§740): neither follows the other afterwards."""
     _rate_limit(request)
     user = _require_account(request)
     target = _answer_target(user, req)
@@ -4178,7 +4178,7 @@ async def person_profile(request: Request,
         # True when this listener does not follow them, so `vibes` and
         # `interests` above are withheld rather than empty (§638).
         "locked": locked,
-        # The button between you (§737): "friends", "requested" (yours,
+        # The button between you (§740): "friends", "requested" (yours,
         # unanswered), "requested_you" (theirs, waiting on you) or "".
         "relation": SOCIAL.relation(me, target) if me else "",
         # Whether they are in private mode: the page says so (§638).
@@ -4499,7 +4499,7 @@ async def friends_follow(req: FollowRequest, request: Request) -> dict:
         changed = SOCIAL.follow(user, target, via=req.via)
     except social_mod.SocialError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
-    # A follow is a friend request (§737): "requested" until they follow
+    # A follow is a friend request (§740): "requested" until they follow
     # back, "friends" at once when they had already asked you.
     return {"ok": True, "changed": changed,
             "relation": SOCIAL.relation(user, target),
@@ -10991,7 +10991,7 @@ async def live_now(
     ids: str = Query("", max_length=4000),
     interests: str = Query("", max_length=200),
 ) -> dict:
-    """Scores, game lines and prices for a page already on screen (§737):
+    """Scores, game lines and prices for a page already on screen (§740):
     `topics.live_now`. The web asks every `LIVE_POLL_MS` while DailyFAM is
     in front, the app as often; read from memory, so nothing here asks an
     outside service (`rule:sweep-on-demand`)."""
@@ -11008,7 +11008,7 @@ LIVE_SEARCH_ROWS = 12
 def _team_league(node: str, name: str = "") -> str:
     """The league a seeded team plays in. A team `LEFT_TO_GROW` keeps out of
     the tree has no node, so its full name is looked up in
-    `category_seed.LEFT_LEAGUE` (§737: those 31 teams had no league, so the
+    `category_seed.LEFT_LEAGUE` (§740: those 31 teams had no league, so the
     league chips on the team search would have lost them)."""
     import category_seed
 
@@ -11301,7 +11301,7 @@ def _name_written_tiles(tiles: list[dict], minutes: int) -> None:
     """
     for tile in tiles:
         _name_written_tile(tile, minutes)
-    # Every card, written or not, within its budget (§737).
+    # Every card, written or not, within its budget (§740).
     _short_cards(tiles)
 
 
@@ -11348,7 +11348,7 @@ def _name_written_tile(tile: dict, minutes: int) -> None:
 
 
 def _short_cards(tiles: list[dict]) -> None:
-    """A card's title and one line within their budgets (§737, the owner:
+    """A card's title and one line within their budgets (§740, the owner:
     "All of these thumbnails on dailyFAM are WAYYYY too wordy"):
     `startup.short_title` and `startup.short_hook`. The player still shows
     the episode's whole title; only the card is cut, and only at a clause or
@@ -13308,7 +13308,7 @@ def _draw_myfam(request: Request, user: str, minutes: int, interests: str,
     written = _written_probe(minutes, shared)
     place = _place_for(request)
     circle = _listening_shown(SOCIAL.circle_of(user))
-    # What Made for you showed before today and they never played (§737).
+    # What Made for you showed before today and they never played (§740).
     today = _day_start()
     passed = (EVENTS.passed_over(user, "from_history", before=today,
                                  since=today - topics_mod.PASSED_OVER_DAYS * 86400.0)
@@ -14185,7 +14185,7 @@ async def profile_stats_read(request: Request, period: str = Query("month", max_
 
     def build() -> dict:
         now = time.time()
-        # Ranked against friends (§737): a request opens no listening.
+        # Ranked against friends (§740): a request opens no listening.
         shown = set(_listening_shown(
             [p.get("user_id") for p in SOCIAL.friends(user)]))
         follows = [p for p in _without_apart(user, SOCIAL.friends(user))
@@ -14217,7 +14217,7 @@ CIRCLE_CANDIDATES = 200
 
 
 def _circle_row(user: str, notes: bool = False) -> list[dict]:
-    """The story-style avatar row on YourFAM: friends (follows too until §737).
+    """The story-style avatar row on YourFAM: friends (follows too until §740).
 
     Every flag is read off something stored - the echoes table and the
     unread counts - so a ring or a badge on somebody's face is a claim the
@@ -14229,7 +14229,7 @@ def _circle_row(user: str, notes: bool = False) -> list[dict]:
         return []
     people: list[dict] = []
     seen: set[str] = set()
-    # Friends only (§737): a request sent is not a door to their stories.
+    # Friends only (§740): a request sent is not a door to their stories.
     for person in _without_apart(user, SOCIAL.friends(user)):
         uid = person.get("user_id") or ""
         if uid and uid not in seen:

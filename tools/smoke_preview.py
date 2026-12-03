@@ -1116,7 +1116,7 @@ def main() -> int:
             }""")
             page.wait_for_selector("#followerOverlay.active", timeout=8000)
             said = page.text_content("#nfName").strip()
-            # A follow is a friend request (§737).
+            # A follow is a friend request (§740).
             assert "Nadia Okoro" in said and "sent you a friend request" in said, \
                 f"the popup says {said!r}"
             assert page.eval_on_selector("#nfAvatar", "e => e.innerHTML.length") > 0, \
@@ -5867,7 +5867,7 @@ def main() -> int:
             page.wait_for_timeout(200)
             assert page.get_attribute("#privateBubble", "aria-pressed") == "false"
 
-            # Friends: two tabs, Friends | Requests (§737), and Requests lists
+            # Friends: two tabs, Friends | Requests (§740), and Requests lists
             # the requests waiting and the ones sent.
             page.evaluate("openFriends()")
             page.wait_for_timeout(1200)
@@ -6030,8 +6030,8 @@ def main() -> int:
         check("§653: Report a problem on the player opens the report box with the episode",
               report_a_problem_from_the_player)
 
-        def the_737_packet_picker_chips_and_requests():
-            """§737: Settings' topics open the door's picker as an editor;
+        def the_740_packet_picker_chips_and_requests():
+            """§740: Settings' topics open the door's picker as an editor;
             the sports tab and the team search filter by league; the
             Friends page has a Requests tab."""
             page.evaluate("openSettings()")
@@ -6068,8 +6068,8 @@ def main() -> int:
             page.evaluate("openMyFamTab()")
             page.wait_for_timeout(400)
 
-        check("§737: the new picker from Settings, league chips, and friend requests",
-              the_737_packet_picker_chips_and_requests)
+        check("§740: the new picker from Settings, league chips, and friend requests",
+              the_740_packet_picker_chips_and_requests)
 
         if errors:
             failures.append(f"page errors: {errors}")
