@@ -314,4 +314,4 @@ def test_the_tour_names_the_tabs_as_they_read():
 
 def test_a_rows_line_is_read_off_the_event_loop():
     src = (ROOT / "app.py").read_text(encoding="utf-8")
-    assert "await asyncio.to_thread(_hook_episodes, episodes)" in src
+    assert "await asyncio.to_thread(_hook_episodes, episodes," in src

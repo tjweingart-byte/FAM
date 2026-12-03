@@ -209,7 +209,7 @@ def test_a_borrowed_picture_is_remembered_per_tags(tree):
     assert th.node_of(place["picture"]) == "california"
 
 
-# --- the review's findings (§740) ------------------------------------------
+# --- the review's findings (§742) ------------------------------------------
 
 
 def _event(title, query):

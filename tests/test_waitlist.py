@@ -279,7 +279,11 @@ def test_guests_and_waitlisted_are_kept_out_of_the_app(world):
     r = member.get("/", follow_redirects=False)
     assert r.status_code == 200 and r.text == website
     assert member.get("/api/audio?q=x").status_code == 403
-    assert member.get("/m/abc", follow_redirects=False).status_code == 302
+    # A playlist link is its own page for them (§741), never the app: one
+    # kept episode and a door. An unknown one says so.
+    r = member.get("/m/abc", follow_redirects=False)
+    assert r.status_code == 404 and "location" not in r.headers
+    assert "FAM_PLAYLIST" in r.text
     assert member.get("/api/waitlist/me").status_code == 200
 
 
