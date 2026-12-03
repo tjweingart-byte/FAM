@@ -580,7 +580,7 @@ AUDIO_COMPRESSION = audio_codec.ZLIB_LEVEL
 
 
 def explicit_mark(explicit: bool) -> str:
-    """What `scripts.explicit_mark` holds for a script (§739): the swearing
+    """What `scripts.explicit_mark` holds for a script (§740): the swearing
     list it was judged by, then 1 or 0. A row judged by an older list - or
     written before the column - holds another mark, and is read off its
     sentences as before, so a change to `content_filter.PROFANITY` is never
@@ -1587,7 +1587,7 @@ class SqliteScriptCache:
                 # §710: the episode's other loose ends, one per line, beside
                 # `thread` for Go Deeper. '' for rows written before it.
                 ("threads", "ALTER TABLE scripts ADD COLUMN threads TEXT NOT NULL DEFAULT ''"),
-                # §739: whether it swears, judged once at the write
+                # §740: whether it swears, judged once at the write
                 # (`explicit_mark`), so a shelf of a thousand rows need not
                 # carry a thousand scripts to draw its Es.
                 ("explicit_mark", "ALTER TABLE scripts ADD COLUMN explicit_mark TEXT NOT NULL DEFAULT ''"),
@@ -2931,7 +2931,7 @@ class SqliteScriptCache:
                 "SELECT key, query, minutes, created, plays, thread, title,"
                 f" author, {_SOURCED}, {_CURRENT_UNTIL}, origin, voice,"
                 # The script only for a row whose E was not judged by this
-                # list (§739): a thousand rows were a thousand scripts.
+                # list (§740): a thousand rows were a thousand scripts.
                 " CASE WHEN explicit_mark IN (?, ?) THEN '' ELSE sentences END,"
                 " bucket, explicit_mark, category, category_node, summary"
                 " FROM scripts"
@@ -2971,7 +2971,7 @@ class SqliteScriptCache:
              # Everything in the key but the question (`key_bucket`), "" when
              # none was stored: how Explore tells a follow-up (§694).
              "bucket": r[13] or "",
-             # §739: what `category_pair` and `summary` would each read,
+             # §740: what `category_pair` and `summary` would each read,
              # in the same row, so a shelf of these needs no read per row.
              # Words as stored, resolved by the reader (`_episode_category`).
              "category": r[15] or "", "category_node": r[16] or "",
@@ -2984,7 +2984,7 @@ class SqliteScriptCache:
 
     def mark_explicit(self, batch: int = 200) -> int:
         """Judge the E of every kept row not yet judged by this swearing list
-        (§739): written before `explicit_mark`, or under an older list. In
+        (§740): written before `explicit_mark`, or under an older list. In
         batches, from boot, off any listener's time; only that column is
         written. How many rows it marked. Never raises."""
         done, seen = 0, set()

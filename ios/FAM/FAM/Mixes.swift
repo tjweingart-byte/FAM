@@ -38,7 +38,7 @@ final class MixesModel: ObservableObject {
     /// Bumped by every arrival on the tab (`load`): Explore asks for its
     /// stories again, so All is never yesterday's list (§691).
     @Published private(set) var exploreAsk = 0
-    /// Explore's All as last answered, and when (§739, the owner 12.2:
+    /// Explore's All as last answered, and when (§740, the owner 12.2:
     /// "always taking so long to load"): warmed behind DailyFAM's feed and
     /// kept from every answer, so an arrival draws it on its first frame and
     /// the answer then replaces it. In memory only; never drawn past
@@ -76,7 +76,7 @@ final class MixesModel: ObservableObject {
     }
 
     /// The model in use, for a report sent from a sheet that holds none
-    /// (`FAMReportSheet`): it drops the kept Explore (§739).
+    /// (`FAMReportSheet`): it drops the kept Explore (§740).
     static weak var live: MixesModel?
 
     func mix(_ id: String) -> Mix? { mixes.first { $0.id == id } }
@@ -200,7 +200,7 @@ final class MixesModel: ObservableObject {
         if Task.isCancelled { return }
         await loadCategories()
         if Task.isCancelled { return }
-        // Explore's All (§739), the tab's first screen.
+        // Explore's All (§740), the tab's first screen.
         let asker = resets
         if let all = try? await api.categoryEpisodes(FAMAPI.exploreAll), asker == resets {
             keepExploreAll(all)
@@ -208,17 +208,17 @@ final class MixesModel: ObservableObject {
     }
 
     /// Counts `reset`s: an answer asked for before one (another account's,
-    /// screened for them) is never kept for whoever comes after (§739).
+    /// screened for them) is never kept for whoever comes after (§740).
     private(set) var resets = 0
 
-    /// A block or a report changes what Explore may show (§739): no page
+    /// A block or a report changes what Explore may show (§740): no page
     /// screened before it is drawn again.
     func forgetExploreAll() {
         exploreAll = nil
         exploreAllAt = nil
     }
 
-    /// Explore's All, kept from an answer (§739).
+    /// Explore's All, kept from an answer (§740).
     func keepExploreAll(_ page: CategoryEpisodes) {
         exploreAll = page
         exploreAllAt = Date()

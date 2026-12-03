@@ -355,7 +355,7 @@ def test_following_mid_load_does_not_draw_an_empty_category():
     assert "drawCategoryPanel" not in _fn("toggleFollowCategory")
     load = _fn("loadCategoryEpisodes")
     # Cleared on every way a load lands: the answer, the failure, and All
-    # drawn as last answered (§739), which is never loading.
+    # drawn as last answered (§740), which is never loading.
     assert load.count("catPage.loading = false;") == 3 and "catPage.loading = true;" in load
 
 

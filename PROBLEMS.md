@@ -44883,7 +44883,7 @@ browser in `/opt/pw-browsers`. Run the smoke runs with
 `PLAYWRIGHT_CHROMIUM=/opt/pw-browsers/chromium`, which their launchers
 already read.
 
-## 739. Explore sat on "Loading today's stories…": a read per episode, and a filing kept 30 seconds (2026-12-02)
+## 740. Explore sat on "Loading today's stories…": a read per episode, and a filing kept 30 seconds (2026-12-02)
 
 **Asked.** The owner, with a screenshot of Explore on "Loading today's
 stories…": "What is the reason for this always taking so long to load …
@@ -44944,7 +44944,7 @@ open was cold, and the chips and the cards each filed the shelf at once.
 `/api/myfam/catalog` 771 -> 101 ms and `/api/categories` 632 -> 161 ms on the
 same local Postgres, 801 reads -> 1 each.
 
-Tests: `tests/test_explore_speed_739.py` (no per-row read on Explore or the
+Tests: `tests/test_explore_speed_740.py` (no per-row read on Explore or the
 catalogue, the line and picture from the row, the E's mark and backfill, a
 stale filing answering at once, the cold path, one filing for concurrent
 requests and for two zones, the boot warm); §691's test of the hook's
@@ -44967,11 +44967,11 @@ what is drawn is the last real answer.
 - **iPhone.** The same in memory (`MixesModel.exploreAll`): warmed last in
   the app's existing warm behind the feed (`warm()`), kept from every
   answer, drawn first by `CategoryPanel.load()`, cleared by `reset()` - an
-  answer that lands after a reset is not kept. PARITY.md's §739 row lists
+  answer that lands after a reset is not kept. PARITY.md's §740 row lists
   the three differences (memory only; the existing three-second warm; a
   redraw whether or not it changed).
 
-Tests: `tests/test_explore_speed_739.py` gained the web's and the Swift's;
+Tests: `tests/test_explore_speed_740.py` gained the web's and the Swift's;
 `tools/smoke_preview.py` "Explore is asked for ahead and drawn at once"
 (asked for once dailyFAM drew; drawn with no loading line on arrival; drawn
 again from the device's copy alone).

@@ -14963,7 +14963,7 @@
       // "Follow this?" names a search: never the next account's (§697).
       localStorage.removeItem("fam.followAsk");
     } catch(e){}
-    // Explore's All as last seen (§739): the next person's is their own.
+    // Explore's All as last seen (§740): the next person's is their own.
     exploreKept = null;
     exploreAsking = null;
     exploreAheadAsked = false;
@@ -17473,7 +17473,7 @@
     }).then(function(){ catFollowBusy = false; });
   }
 
-  // **Explore's All, as last seen, and asked for ahead** (§739, the owner
+  // **Explore's All, as last seen, and asked for ahead** (§740, the owner
   // 12.2: "What is the reason for this always taking so long to load").
   // The answer is fetched once the dailyFAM page has drawn (`exploreAhead
   // Soon`), so the tab is usually answered before it is opened; and the
@@ -17517,7 +17517,7 @@
     setTimeout(function(){ askExploreAll().catch(function(){}); }, 1000);
   }
   // Blocking or reporting changes what Explore may show this listener
-  // (§739): no copy screened before it is drawn again, and the next arrival
+  // (§740): no copy screened before it is drawn again, and the next arrival
   // asks afresh.
   function forgetExploreAll(){
     exploreKept = null;
@@ -17555,7 +17555,7 @@
     var kept = node ? null : keptExploreAll();
     if(kept){
       // All, as last seen, on this frame and live to the touch; the answer
-      // replaces it quietly, and only if it says something else (§739).
+      // replaces it quietly, and only if it says something else (§740).
       catPanelIdle(el);
       catPage.loading = false;
       catPage.episodes = kept;
@@ -22528,7 +22528,7 @@
         // is never the one an offline open falls back to.
         rememberFeed(data);
         loadGoDeeper();
-        // Explore's All, asked for now that this page is drawn (§739).
+        // Explore's All, asked for now that this page is drawn (§740).
         exploreAheadSoon();
       })
       .catch(function(err){

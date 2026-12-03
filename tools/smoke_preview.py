@@ -5080,7 +5080,7 @@ def main() -> int:
             assert leftovers == 0, f"{leftovers} old per-screen overlay(s) survive"
 
         def explore_is_asked_for_ahead_and_drawn_at_once():
-            """§739, the owner 12.2 ("always taking so long to load"):
+            """§740, the owner 12.2 ("always taking so long to load"):
             Explore's All is asked for once the dailyFAM page has drawn, so
             arriving on Explore draws its cards on the arrival's own frame -
             never "Loading today's stories…" - and a kept copy is drawn the
