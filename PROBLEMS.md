@@ -45890,3 +45890,127 @@ and after a reload from the device's copy alone. Tests:
 `tests/test_profile_ahead_750.py`; `tools/smoke_preview.py` "yourFAM is
 drawn on its first frame". The Swift is compiled by the iOS workflow on
 the push, not here.
+
+## 751. One episode, one picture: the categorisation audit's fixes, and a number for picture fit (2026-12-03)
+
+**The owner asked** for a full audit of why episode titles and content and
+their pictures disagree. The audit (from the code; production's databases
+were not reachable) pushed 25 realistic episodes through the real picture
+code against the seeded tree with every node painted: tile (words only)
+and player disagreed on 12, 11 tiles and 5 players had no picture, and 10
+of the writer's categories had no node. Root causes found: pictures depict
+nodes not episodes; the picture path re-classifies and can overrule the
+category; up to nine categorisers decide at different times; the tree
+missed common subjects; the player was locked to a tile's pre-write
+picture; production does not paint new nodes (`THUMBNAILS=0` in
+`render.yaml`); and nothing measured picture fit, so twenty sections
+(§160-§742) each patched one screenshot. The owner chose steps 2, 3, 5 and
+7 of the audit's eight, and **not** 4 (painting what is served,
+`THUMBNAILS=1`) or 6 (a picture per episode for the editions).
+
+**Step 2 - one decision, everywhere.**
+
+* *A question with no length* (a mix's, profile's or catalogue's picture,
+  `_picture_url`) found no key, fell to the words and wore a second picture.
+  `app._written_category_any` finds its written episode at any length, the
+  browse length first, memoised a minute. §209's test that pinned "no
+  length named: nothing to look up" now pins the episode's category.
+* *The player locked to a tile's picture* (`fromTile`, §742) even when the
+  written episode was on another branch, while its vibe and share card wore
+  the episode's own. The player now sends the tile's picture (`shown`);
+  `/api/episode/card` answers `keeps` (`thumbnails.on_branch`: the node, a
+  node above or below it); `keeps: false` gives the tile's picture up. A
+  picture `spread` moved within the branch stays, as §742 wants. `keeps` is
+  absent when nothing was shown, so an old client and the iOS app read what
+  they always read.
+* *The picture path overruled the category with a sibling.* §282's named
+  subject now outranks the category only when it is deeper than the
+  category and the words name nothing under the category itself. Found by
+  the new tile-equals-player test: "stadium dates" named `live touring`
+  beside a pop music episode, and "depression", first by name, beat a
+  nutrition episode whose words also named `ultra processed food`.
+
+Not done, and why: the audit suggested storing the picture with the
+episode. A stored picture would freeze a borrowed picture after the node
+is painted, and §209 chose not to store a resolved node so a growing tree
+still places older episodes. The decision is instead one deterministic
+function of the episode's category and question, read the same way by
+every surface.
+
+**Step 3 - the vocabulary.**
+
+* Seed: `tropical storms`, `heat waves`, `winter storms` under extreme
+  weather (where Nando's clash table already files "hurricane"; never a
+  "hurricanes" node or alias, which would take the Carolina Hurricanes'
+  games, `LEFT_TO_GROW`), `rock climbing`, and aliases for crypto, Fed
+  policy words, mortgages, movies, streaming services, spaceflight,
+  iPhones, GLP-1 drugs, concert tours, tankers and climbing gyms. Two clash
+  tests moved with it: "Power Rangers movie" now has its cue (film), and
+  the heat wave files under `heat waves`.
+* A confident writer's category - two or more words with a facet - is
+  minted after one episode (`WRITER_MIN_EPISODES_CONFIDENT`); a lone word
+  still waits for two (§599's junk was lone words).
+* Words no phrase places are embedded when the episode is stored
+  (`category_audit._embed_now`, after the script, on no listener's wait),
+  so the near reader answers on the first read after it instead of "" then
+  a placement. Nothing is added before the first word.
+* The writer's shortlist the audit proposed already exists (§209 B7,
+  `writer_vocabulary`); the writer's instructions were not changed.
+
+**Step 5 - the scene that fits.** `choose_picture` takes the node's
+picture whose stored scene shares most content words with the question
+(`scene_words`, crude stemming), the hash only among equals - most
+episodes share nothing and keep exactly the picture they had. No model:
+a choice that changed once a vector arrived would put two pictures on one
+episode again.
+
+**Step 7 - measuring it.** `picture_fit` counts every tile, player card
+and `spread` move or blank: own / borrowed / none, placed, overruled (the
+picture off the category's branch), and for the player kept or switched.
+Counted in memory, added to `categories.db` (`picture_fit` table) at most
+every ten minutes, emptied by a wipe of the tree.
+`python tools/categories_report.py --pictures [--days N] [--json]`.
+The audit's 25 episodes are a labelled set in
+`tests/test_picture_fit_751.py`: every writer category places, and a tile
+filed under it wears the player's picture on the episode's branch.
+
+**Measured** (the audit's probe, seeded tree, every node painted, no
+sentence model): writer categories unplaced 10 -> 4 of 25 (those four -
+"hurricanes", "climbing", "shipping", "streaming" - are left to the
+embedding now done at write time); players with no picture 5 -> 0; tiles
+with no picture from their words alone 11 -> 4.
+
+**Not verified here:** production's numbers (run `--pictures` and
+`--audit` there); how often `keeps: false` fires on real tiles; the scene
+overlap on production's scenes; the iOS app, which does not send `shown`
+and keeps its tile's picture as before. The page was not looked at on a
+phone.
+
+**An independent review of the branch** found, and this fixes:
+
+1. *`keeps` was judged against the picture drawn, not the category.* A
+   borrowed facet picture sits above every node in its facet, so an NFL
+   tile's picture "kept" on a golf episode. Now against the episode's
+   category.
+2. *A provisional answer dropped the tile's picture for good.* The first
+   card answer can come from the brief's category; the client set
+   `fromTile` false on it, and when the writer's category came back on the
+   tile's branch the picture swapped a third time. Now every answer decides
+   afresh between the tile's picture and the episode's.
+3. *"blizzard" filed Activision Blizzard as weather*, and "cyclone" a
+   roller coaster: both aliases removed.
+4. *"Confident" was nearly every phrase*: the facet fell back to the
+   keyword map. Now the question's own facet (`facet_hint`), and only at
+   the default bar - a caller asking for more episodes gets more.
+5. *The brief's category was queued for embedding before the first word*,
+   where loading the model on a cold process would block: removed; the
+   write-time embedding stays.
+6. *A wipe left unflushed counts* to be written into the emptied table:
+   `demo_data._forget_what_the_log_taught` resets `picture_fit`.
+
+Noted, not changed: the player card is asked about three times a play, so
+the `player` counts are about three per episode - read them as rates.
+
+Tests: `tests/test_picture_fit_751.py`; updated
+`tests/test_categorisation_209.py`, `tests/test_categorisation_235.py`,
+`tests/test_agents_categorizer_clashes.py`.
