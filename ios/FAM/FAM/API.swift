@@ -194,18 +194,39 @@ final class FAMAPI: @unchecked Sendable {
         return data
     }
 
+    /// The picture rows these tiles show, read off their `thumb`
+    /// ("/api/thumb/nba%232?v=1" -> "nba#2"), as the web's `heldPictures`
+    /// does (§742). A tile with no picture adds nothing.
+    static func heldPictures(_ tiles: [Tile]) -> [String] {
+        tiles.compactMap { tile in
+            guard let start = tile.thumb.range(of: "/api/thumb/") else { return nil }
+            let rest = tile.thumb[start.upperBound...]
+            let name = rest.split(separator: "?", maxSplits: 1,
+                                  omittingEmptySubsequences: false).first.map(String.init) ?? ""
+            guard !name.isEmpty else { return nil }
+            return name.removingPercentEncoding ?? name
+        }
+    }
+
     static func decodeRails(_ data: Data) throws -> RailsPage {
         do { return try decoder.decode(RailsPage.self, from: data) } catch { throw FAMError.unreadable }
     }
 
     /// One rail's View more: up to 16 at a time (§363), `seen` dealt past.
-    func section(_ key: String, seen: [String], pageSize: Int) async throws -> SectionPage {
+    /// `taken`: the pictures the screen already shows from elsewhere - Made
+    /// for you's head, which this app holds - so the page is given none of
+    /// them (§742, `heldPictures`). Sent only when there are some.
+    func section(_ key: String, seen: [String], pageSize: Int,
+                 taken: [String] = []) async throws -> SectionPage {
         var items = [
             URLQueryItem(name: "key", value: key),
             URLQueryItem(name: "minutes", value: Self.minutes(Self.browseMinutes)),
             URLQueryItem(name: "page_size", value: String(pageSize)),
             URLQueryItem(name: "seen", value: seen.joined(separator: ",")),
         ]
+        if !taken.isEmpty {
+            items.append(URLQueryItem(name: "taken", value: taken.joined(separator: ",")))
+        }
         // Made for you cycles through what is written (`SECTION_CYCLES`).
         if key == "from_history" { items.append(URLQueryItem(name: "cycle", value: "cached")) }
         return try await get("api/v1/myfam/section", items, as: SectionPage.self)
