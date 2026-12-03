@@ -45769,3 +45769,21 @@ fails on Main as well as here and is not this packet's.
 not reached, so the slug and date fields `_best_event` reads are its public
 shape as documented, and an event without them gets no odds; the writer's
 shorter titles were not run.
+
+## 748. The sweep test that still expected two days after §739 asked three (2026-12-03)
+
+**Asked.** The owner: "fix the sweep test, open a PR, don't merge".
+
+`tests/test_sweep_on_demand_191.py::test_a_failed_first_read_waits_the_interval_not_every_tick`
+failed on `Main` from §739 on. §739 made `balldontlie_scores` ask
+tomorrow's UTC date as well as today's and yesterday's, on purpose: a 7:30
+PM Pacific tip-off is 03:30 UTC the next day, so every evening game in the
+West was read and thrown away until UTC midnight. The test still pinned
+the list to `[TODAY, YESTERDAY]`. The code is right and the test was not:
+it now expects `[TODAY, YESTERDAY, TOMORROW]`, with the reason beside it.
+The test's point - a failed first read waits the interval, not every tick
+- is unchanged. Nothing else in the file pins the whole list.
+
+**Verified:** the file and §739's own tests pass (42). The full check on
+`Main` with §740 and §745 merged had this as its only failure (8,770
+passed).
