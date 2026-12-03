@@ -8471,6 +8471,14 @@ def _served_tile_query(topic_id: str, user: str = "") -> str:
                     tuple(prefs.interests) + tuple(prefs.topics)):
                 if symbol and watch_mod.symbol_for(subject.name) == symbol:
                     return topics_mod.quote_query(subject.label)
+        if user and topic_id.startswith(topics_mod.GAME_TILE_PREFIX):
+            # A followed team's game with no story held (§739): theirs only,
+            # read off the scoreboard the rail drew it from.
+            prefs = PREFS.get(user)
+            for game in topics_mod.followed_games(
+                    tuple(prefs.interests) + tuple(prefs.topics), now):
+                if game.get("id") == topic_id:
+                    return game.get("query") or ""
         for tile in topics_mod.live_topics(now):
             if tile.id == topic_id:
                 return tile.query
@@ -11128,12 +11136,23 @@ async def unfollow_topic(req: FollowRequest, request: Request) -> dict:
     user = _require_account(request)
     current = PREFS.get(user)
     gone = topics_mod._name_key(req.topic)  # noqa: SLF001
-    kept = [t for t in current.topics if topics_mod._name_key(t) != gone]  # noqa: SLF001
+    # The subject the star names, as the follow was read (§739): "Los
+    # Angeles Lakers" pressed off takes a "Lakers" saved by its short name
+    # with it. A topic that names more than this one subject stays.
+    meant = {s.name for s in topics_mod.chosen_subjects((req.topic,))} or {gone}
+
+    def same(topic: str) -> bool:
+        if topics_mod._name_key(topic) == gone:  # noqa: SLF001
+            return True
+        names = {s.name for s in topics_mod.chosen_subjects((topic,))}
+        return bool(names) and names <= meant
+
+    kept = [t for t in current.topics if not same(t)]
     try:
         prefs = PREFS.save(user, topics=kept)
     except prefs_mod.PreferenceError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
-    still = any(s.name == gone for s in topics_mod.chosen_subjects(
+    still = any(s.name in meant for s in topics_mod.chosen_subjects(
         tuple(prefs.interests) + tuple(prefs.topics)))
     return {"topics": list(prefs.topics), "following": still}
 
