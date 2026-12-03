@@ -742,4 +742,5 @@ and `limit` = Lines.
 | 45791 | 61 | 749. Joining the waitlist asked for the Terms and a whole profile (2026-12-03) |
 | 45852 | 42 | 750. yourFAM was blank until it was tapped, then waited two round trips (2026-12-03) |
 | 45894 | 124 | 751. One episode, one picture: the categorisation audit's fixes, and a number for picture fit (2026-12-03) |
-| 46018 | 29 | 752. The iPhone's View more sends the pictures its head already shows (2026-12-03) |
+| 46018 | 31 | 752. A playlist goes outside FAM from an admin only, and its page is option 2 (2026-12-03) |
+| 46049 | 29 | 753. The iPhone's View more sends the pictures its head already shows (2026-12-03) |
