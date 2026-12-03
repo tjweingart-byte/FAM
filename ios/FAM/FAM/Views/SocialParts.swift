@@ -512,7 +512,7 @@ struct SocialBannerLayer: View {
     }
 }
 
-// MARK: - "<Name> sent you a friend request" (`#followerOverlay`, §741)
+// MARK: - "<Name> sent you a friend request" (`#followerOverlay`, §745)
 
 struct FollowerPopup: View {
     @EnvironmentObject private var social: SocialModel
@@ -717,6 +717,7 @@ struct FAMReportSheet: View {
         Task { @MainActor in
             do {
                 let receipt = try await api.report(subject, reason: reason.id)
+                MixesModel.live?.forgetExploreAll()
                 dismiss()
                 say(receipt.message)
                 done(receipt)
@@ -822,6 +823,7 @@ enum FAMBlock {
         Task { @MainActor in
             do {
                 try await safety.block(handle: handle)
+                model.mixes.forgetExploreAll()
                 blocked()
             } catch SafetyError.http(_, let detail) where !detail.isEmpty {
                 model.nowPlaying.say(detail)
@@ -874,7 +876,7 @@ struct FollowTick: View {
     }
 }
 
-/// Add friend / Requested / Friends (§741), one look everywhere (§645's
+/// Add friend / Requested / Friends (§745), one look everywhere (§645's
 /// follow-button C,
 /// `Motion.followLabel`): Follow filled copper with ink words, bold;
 /// Following an outline in the text colour with its tick always before the
@@ -884,7 +886,7 @@ struct FollowPill: View {
     let following: Bool
     var justFollowed = false
     /// Whether they follow this listener (`followsMe`): following back is
-    /// Friends, and an unanswered request of theirs reads Accept (§741).
+    /// Friends, and an unanswered request of theirs reads Accept (§745).
     var asked = false
     var size: CGFloat = 12.5
     var height: CGFloat = 34

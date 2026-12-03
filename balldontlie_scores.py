@@ -1052,7 +1052,7 @@ def _keep_readings(league: League, rows: list, catalogue: dict, source: str,
 
 
 async def _ask_odds(league: str, rows: list, catalogue: dict) -> None:
-    """`game_odds.refresh` for the swept games that have not started (§741).
+    """`game_odds.refresh` for the swept games that have not started (§745).
     Never raises: odds are a card's extra line, never worth a sweep."""
     try:
         import game_odds
@@ -1245,7 +1245,7 @@ def make_signals():
                 _keep_finals(league, rows, catalogue, source)
                 # Every score the sweep saw, as Consuela's series (§397).
                 _keep_readings(league, rows, catalogue, source, now)
-                # Polymarket's prices for the games not yet started (§741),
+                # Polymarket's prices for the games not yet started (§745),
                 # on this sweep's clock and never a listener's.
                 await _ask_odds(league.key, rows, catalogue)
             for key, exc in failures:

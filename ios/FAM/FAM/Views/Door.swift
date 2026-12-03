@@ -15,7 +15,8 @@ import UIKit
 //   a step with nothing behind it is worse than none (`no-dead-controls`).
 //   The free ears still set the daily reminder's time for a browser.
 // * While the waitlist runs, Get Started and an invite are the waitlist's
-//   join (`AuthView(making: true)`), as the web sends them to /waitlist.
+//   join (`AuthView(making: true)`), as the web's door goes straight to its
+//   account step (§743).
 // * A pick's icon springs into the tray rather than arcing to it.
 
 /// A free ear: when they have one (01-S4).
@@ -231,7 +232,7 @@ struct DoorShell<Page: View>: View {
     let onPrimary: () -> Void
     var secondary: String?
     var onSecondary: (() -> Void)?
-    /// Settings' "Topics you follow" (§741): one step, so no bars and no Skip.
+    /// Settings' "Topics you follow" (§745): one step, so no bars and no Skip.
     var editing = false
     @ViewBuilder var page: () -> Page
 
@@ -680,7 +681,7 @@ struct InviteCodeSheet: View {
     }
 }
 
-// MARK: - Settings' "Topics you follow" (§741)
+// MARK: - Settings' "Topics you follow" (§745)
 
 /// The door's own topic picker, opened from Settings (the owner: "Topics in
 /// settings is still the old version"), the web's `Onboarding.editTopics`.
@@ -732,7 +733,7 @@ struct TopicsEditorView: View {
         door.memberRead = true
         let chosen = prefs.topicsChosen ?? []
         door.picks = chosen.map { door.entry($0.label ?? $0.id) }
-        // Each saved topic's stored id by its label (review, §741): the
+        // Each saved topic's stored id by its label (review, §745): the
         // label is only for display, and saving it in the id's place would
         // turn a catalogue entry into typed words.
         storedID = [:]
@@ -769,13 +770,13 @@ struct DoorTopicsStep: View {
     @ObservedObject var door: DoorModel
     var back: (() -> Void)?
     let next: () -> Void
-    /// Opened from Settings (§741, `TopicsEditorView`): "Save", and zero
+    /// Opened from Settings (§745, `TopicsEditorView`): "Save", and zero
     /// picks is an answer.
     var editing = false
     @State private var tab = "foryou"
     @State private var search = ""
     @State private var open: Set<String> = []
-    /// §741: the league chip picked on a sports world ("" is All).
+    /// §745: the league chip picked on a sports world ("" is All).
     @State private var league = ""
 
     /// A world's leagues, most teams first, as the web's `leaguesOf`: a

@@ -557,7 +557,7 @@
   Tiingo lookup is in neither. With `ALLOW_TOPUPS=1` (off by default) a
   top-up would follow the credit.
 <!-- rule:sweep-on-demand -->
-> **Current (PROBLEMS.md §741):** Polymarket's prices for a game not yet started (`game_odds.py`) are asked on the sports sweep's clock, for the games it just read, each at most every two hours and eight a sweep, never by a page; `GAME_ODDS=0` and staging (`spend_guard.FORCED`) turn it off. Pages keep scores and prices current by asking FAM, never a provider: `/api/live/now` reads memory, every minute while DailyFAM or Explore's live rails are in front.
+> **Current (PROBLEMS.md §745):** Polymarket's prices for a game not yet started (`game_odds.py`) are asked on the sports sweep's clock, for the games it just read, each at most every two hours and eight a sweep, never by a page; `GAME_ODDS=0` and staging (`spend_guard.FORCED`) turn it off. Pages keep scores and prices current by asking FAM, never a provider: `/api/live/now` reads memory, every minute while DailyFAM or Explore's live rails are in front.
 > **Current (PROBLEMS.md §712):** one asker is on a clock whoever is looking: the watcher asks GNews, Tiingo's news and the web search about followed subjects, each under a daily ceiling and a per-subject gap (`rule:watcher`). The sweeps below are unchanged. (§713: not Tiingo, which has prices and no news.)
 > **Current (PROBLEMS.md §709, at the owner's direction, 11.30: "there are supposed to be live updates for events that are active, but not sweeps when events aren't happening"; a full NFL Sunday drew 22 requests):** a followed league is swept every `STORIES_SPORTS_INTERVAL_SECONDS` (15 min) **while one of its games is on or within 15 minutes of starting, whoever is looking**, and not at all otherwise; its card is still read once a UTC day to know what is on. The demand gate (`Signals.idle` asking `stories.recent_demand`) is removed from the sweep, and with it §563's finals-followers exception (`publish_finals_followed`, `stories.finals_followed`, `balldontlie_scores.followed_game`), which only narrowed a sweep that now watches every game. `note_demand` still starts a refresh on the first look after a quiet spell. "Only if myFAM was drawn recently" and the §563 note below are history.
 > **Current (PROBLEMS.md §563, at the owner's direction, 11.12: "sweep scores for followers with finals on"):** somebody with finals notifications on (and somewhere to receive them) is demand too, **for their own teams' games only**. The push loop hands the sweep the team names those people *chose* to follow (`push_stories.publish_finals_followed`, every 5 min; stale after 15, so a stopped loop stops the sweep it asked for). With nobody drawing myFAM, `Signals.idle` lets the sweep run while that list is non-empty, and `Signals.due` reads a league only for a game on or about to start that names one of those teams (`balldontlie_scores.followed_game`; a soccer row whose teams are not named yet counts), until the sweep sees it final. Each league's card is still read once per UTC day to know what is on - about a dozen requests a day with nobody looking - and myFAM demand keeps the old rule (every game on is watched). "Only if myFAM was drawn recently" below is history.
@@ -624,7 +624,7 @@
   > two hours, and the services page counts requests by the file they fetched.
 
 <!-- rule:forecast-beside -->
-> **Current (PROBLEMS.md §741):** a scheduled game's card carries Polymarket's spread, favourite's chance and total (`card.odds`), labelled Polymarket - a forecast beside the game, dropped the moment the card is live or final. Never evidence and never in a script.
+> **Current (PROBLEMS.md §745):** a scheduled game's card carries Polymarket's spread, favourite's chance and total (`card.odds`), labelled Polymarket - a forecast beside the game, dropped the moment the card is live or final. Never evidence and never in a script.
 - **A forecast beside every outcome-dependent question** *(PROBLEMS.md §211,
   at the owner's direction).* Polymarket was asked only when EI said
   `elections`, and then matched a shared word against the twenty busiest
@@ -957,7 +957,7 @@
   rule episode intelligence lives by.
 
 <!-- rule:card-hook-startup -->
-> **Current (PROBLEMS.md §741, the owner: "All of these thumbnails on dailyFAM are WAYYYY too wordy"):** every browse card's line is held to `MAX_HOOK` and its title to `MAX_CARD_TITLE_WORDS` (8) in code (`app._short_cards`, `startup.short_hook` / `short_title`): a line is cut at a clause, else at a word with an ellipsis; a title only at a clause, never mid-thought. The writer is asked for a title of three to six words and a summary of six to ten; the watcher's title six words and direction eight; the composer's title 3-6 and angle eight. The player still shows the whole title.
+> **Current (PROBLEMS.md §745, the owner: "All of these thumbnails on dailyFAM are WAYYYY too wordy"):** every browse card's line is held to `MAX_HOOK` and its title to `MAX_CARD_TITLE_WORDS` (8) in code (`app._short_cards`, `startup.short_hook` / `short_title`): a line is cut at a clause, else at a word with an ellipsis; a title only at a clause, never mid-thought. The writer is asked for a title of three to six words and a summary of six to ten; the watcher's title six words and direction eight; the composer's title 3-6 and angle eight. The player still shows the whole title.
 > **Current (PROBLEMS.md §696, the owner 11.26):** a Made-for-you card that is there for a followed topic also says so - "Because you follow X", a second line above the hook (`seedBecauseHTML`, the tile's `why`). The hook itself is unchanged and is still the episode's - see `follow-topics`.
 > **Current (PROBLEMS.md §174):** the eight startup questions are written ahead at every Trending edition slot (`trending_bank.write_startup`, `STARTUP_WRITE_AHEAD`, needs no GNews key), rewritten each slot because they ask about *this week*, so a card carries the episode's own title (§161's `_name_written_tiles`) before anybody taps. The ninth, local question is never written ahead: it is personal. An outcome-dependent brief is still left for the tap.
 
@@ -1526,6 +1526,8 @@
   time: a second sign-up form left standing is one somebody wires a new gate
   to by accident.
 <!-- rule:waitlist-gate -->
+> **Current (PROBLEMS.md §743, the owner 12.3: "when someone presses create an account in the app on the original signup page, it redirects them to the website. This should not happen, it should stay within the app"; asked where a waitlisted account then lands, the owner chose "an in-app waitlist screen"):** **nothing in the web app sends anybody to the website.** While `WAITLIST=1`, the door's Get Started goes straight to its account step (topics, free ears and alerts read endpoints the gate refuses a guest - the iPhone's join does the same), Sign Up and Log In's "Create an account" open the app's own form, and an invite (`/app?invite=`, or a code typed at I Have an Invite) rides along as the account's `referral_code`. The account is `waitlisted` as before, and the app shows its **own waitlist screen** (`#screen-waitlist`, the iPhone's `WaitlistStatusPage`): the place, the Ambassador code (a right one opens the app), the invite link to copy and share, Check again, and a gear with Log out and Delete account - all endpoints already open past the gate. `showScreen` draws nothing else for an account in line. **On the server a waitlisted account is now served `/app` and `/index.html`** (a kept release, `/v/`, goes to `/app`; a playlist link is its own page, §741); every other API call is still refused, so the gate is unchanged. The website keeps its own join and `/waitlist/me` for people who arrive there, and a `?referralCode=` link still lands on the website. Below, §735's "Get Started and an invite link still go to `/waitlist`", §231's "Sign Up goes to `/waitlist`" and "sends a `waitlisted` one to `/waitlist/me`", and §192's "the app's Sign Up goes to `/waitlist`" are superseded.
+> **Current (PROBLEMS.md §741, the owner 12.2):** a shared *playlist* link (`/m/<id>`) is no longer closed to a waitlisted account: it is the playlist's own page (`playlist-link`), on which one episode whose audio is already kept may be played (`_shared_mix_request`). "A shared episode plays for anyone (only it)" below now has that one exception.
 > **Current (PROBLEMS.md §735):** the app's front door is the two doors (`two-doors`). While `WAITLIST=1`, Get Started and an invite link still go to `/waitlist` (an invite as `?referralCode=`), exactly as Sign Up did; with the gate off the whole of flow 01 and 06 runs in the app and the account is made at its account step (email and password). An account made either way while the gate is on is `waitlisted`, as before.
 > **Current (PROBLEMS.md §719, the owner 30/11: "Familiarize.net should go to the website, and familiarize.net/app should go to the web version of the app, there should be no redirecting here"):** `/` is the website **for everybody** - signed in, let in, waiting or admin - served in place, never a redirect. Only an old link carrying something for the app (`/?person=`, `/?mix=`, `/?listen=`...) still forwards to `/app`; the server's own links point at `/app` directly. The §701 note below that sends a signed-in account from `/` to `/app` is superseded.
 > **Current (PROBLEMS.md §701, the owner 27/11: "make the website be on familiarize.net and make the web version on familiarize.net/app"):** the bare address `/` **is the website** (`static/waitlist.html`, served in place) for anybody not signed in, waitlist on or off, and **`/app` is the web app**. §231 stands at `/app`: a guest there gets the app's own sign-in and sign-up, a waitlisted account goes to `/waitlist/me`. Nothing older breaks (`app._front_door`): a signed-in account the app is open to is sent from `/` on to `/app`, and so is any `/` link carrying something for the app (`/?person=`, `/?mix=`, `/?billing=`, `/?listen=`; only `referralCode` and `utm_*` are the website's). `/waitlist` still serves the website and `/index.html` the shell. A session is minted for `/app`, never for `/`. Below, "typing the address opens the app's front door" now describes `/app`.
@@ -1584,6 +1586,7 @@
   everyone; it only raises a plan. The page's "five" is pinned to
   `FREE_MONTH_INVITES` by a test.
 <!-- rule:waitlist-notice -->
+> **Current (PROBLEMS.md §744, the owner 12.3: the let-in email "is also very confusing and should be more enthusiastic and have more clear directions on how to download TestFlight and the app"; the tester, quoted: "from the time they get that email ... to them clicking on something in the email and then getting TestFlight and the app downloaded", "maybe we even include images with a step-by-step"):** the email is sent as **text and a drawn HTML version together** (`mail.send(..., html=)`, `multipart/alternative`; every other FAM email stays text). It opens "You're in!", then three numbered steps - **Get TestFlight**, **Join the FAM beta** (on the same iPhone; Accept, then Install), **Open FAM and log in** - each with a small picture of what to tap and one button (the App Store, `TESTFLIGHT_URL`, none), then the free month as its own card with **Claim my free month**, then the web app for anyone not on an iPhone. The pictures are drawn in tables and inline styles, **never images**, so nothing is held back or fetched. Step three says **tap Log In at the top right - not Get Started**, which made a tester a second account; an account with no password yet is told to leave it empty (§619). Without `TESTFLIGHT_URL` the email still names no iPhone app (§720): one step, Open FAM, to the web app. **Production had no `TESTFLIGHT_URL` on 12.3**, which is why the email the owner forwarded had no steps at all; it is set in the Render dashboard, not here.
 > **Current (PROBLEMS.md §720, the owner 11.29: "change the 'you're off the waitlist' email to include the instructions and link to beta test flight"):** with `TESTFLIGHT_URL` set, the let-in email carries the iPhone beta's steps - install TestFlight (its App Store link), open the public link on the same iPhone and tap Accept then Install, open FAM and sign in - before the free month (`waitlist_notify.beta_steps`). Unset, it says nothing about an iPhone app. The text message is unchanged.
 - **Letting somebody off the waitlist tells them** (PROBLEMS.md §587, the
   owner 13/11): `Waitlist.grant` queues `notify_email` (if the account has an
@@ -1845,7 +1848,7 @@
   > conversation with FAM" and always links to the waitlist page
   > (`sharing.JOIN_PATH` = `/waitlist`), App Store or not *(§319, at the
   > owner's direction)*.
-  > **Current (PROBLEMS.md §741, the owner's 12.2 packet):** the door reads
+  > **Current (PROBLEMS.md §745, the owner's 12.2 packet):** the door reads
   > "Create your own episodes on FAM →" under "Want to hear more?" (the
   > link page, the website's episode sheet, the iPhone's shared listen); a
   > shared playlist opened by somebody who is not its owner ends in "Want
@@ -1886,6 +1889,47 @@
   > A pasted link's preview is no longer the story card (§559): `og:image`
   > is a square JPEG of the episode's picture with a play button
   > (`link_preview`), because the SVG card was skipped by Messages.
+<!-- rule:playlist-link -->
+- **A playlist link is live for an account and one kept episode for anyone
+  else** (PROBLEMS.md §741, the owner 12.2, answering four questions on a
+  drawn brainstorm: "someone with no account cannot play a full playlist.
+  They can play one episode that has already been cached, then it should
+  direct them to 'hear more on FAM'"; "Keep it live, only if the person
+  listening has a FAM account"; "make it public first"; "Use a badge in
+  messages only"). `/m/<id>` sends somebody the app is open to
+  (`app._app_open_to`: an account let in, any account once the waitlist is
+  off, an admin) to `/app?mix=<id>`, which opens today's edition. Everyone
+  else - a guest, a waitlisted account, every link previewer - gets
+  `static/playlist.html`: the head rendered server-side
+  (`sharing.playlist_head`, `og:type` `music.playlist`) with the playlist's
+  own picture (`/api/mixes/<id>/preview.jpg`, or `wide.jpg` for Facebook's
+  crawler: the owner's cover, else up to four of that day's episodes' **own**
+  pictures as a grid, `link_preview.mosaic`, else the title cover; never a
+  borrowed one, [link-picture]), and the body is **the edition the link was
+  shared on** (`?d=`, stamped by `/api/mixes/<id>/share`; a day in the future
+  or older than `CACHE_LIFE_SECONDS` reads as today), by its episodes' own
+  titles. Only an episode whose **audio is already kept** carries its words
+  and a play button; one may be played (remembered per device and edition),
+  then every other row and the page's one door say "Hear more on FAM" and go
+  to the waitlist. The server lets a non-member's `/api/audio` through only
+  for exactly that (`app._shared_mix_request`: `cached_only`, the DailyFAM
+  length, no voice, nothing attached, a kept episode of that public
+  playlist on that day), so the page can neither write a script nor wake the
+  voice. The payload names the owner by name and handle and carries no id.
+  Sharing stays public-only ("make it public first" asks, as before).
+  **Adding somebody's playlist tells them in Messages**: one system line in
+  your conversation, "added your playlist “Gym”", which counts on the
+  Messages badge and is never a banner or a push (`/api/notifications`
+  leaves a one-to-one system line out). **Friend or not** (the owner: "It
+  can be shared to non friends"): the line is FAM's notice, not a message,
+  so the friends-only rule on sending stands - replying to a stranger is
+  still refused. Never from somebody blocked either way, suspended or in
+  private mode; once per person and playlist. In the app, a playlist a link opened says "<owner>
+  shared this playlist", and a playlist's share sheet shows the playlist and
+  **Share | Invite to edit**, because the two buttons under a playlist do
+  different things. "Friends who have this" was drawn and left out: a copy
+  starts private, so naming who added it would publish a private playlist.
+
 <!-- rule:link-picture -->
 - **A link's picture is the episode's own or the title cover, and Facebook
   is named a wide one with the title on it** (§621, the owner's pick of two

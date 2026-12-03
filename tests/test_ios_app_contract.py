@@ -137,7 +137,7 @@ def test_rails_and_tiles_decode():
     # `league` on a game card alone (§734, the card's top right).
     assert 'd["league"] = league_label(_league_of(t))' in topics_source
     added = added | {"related", "filler", "card", "league"}
-    # A card's short title and line (§741), written beside the whole ones by
+    # A card's short title and line (§745), written beside the whole ones by
     # `app._short_cards` at the request, so after the contract was recorded.
     assert 'tile["card_title"] = startup.short_title(' in (ROOT / "app.py").read_text()
     added = added | {"card_title", "card_angle"}

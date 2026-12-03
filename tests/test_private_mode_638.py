@@ -92,7 +92,7 @@ def test_a_non_follower_sees_no_vibes_or_interests(client):
 
 
 def test_a_friend_sees_vibes_and_interests(client):
-    """Since friend requests (§741) the door is being friends: Ian's follow
+    """Since friend requests (§745) the door is being friends: Ian's follow
     is a request, which opens nothing until Beth confirms it."""
     with TestClient(appmod.app) as beth:
         _account(beth, "beth", interests=("science",))
@@ -129,7 +129,7 @@ def test_a_private_account_still_shows_its_vibes_to_followers(client):
         beth.post("/api/vibe", json={"query": "why bonds move", "minutes": 3, "title": "Bonds"})
         _account(client, "ian")
         client.post("/api/friends/follow", json={"handle": "beth"})
-        beth.post("/api/friends/follow", json={"handle": "ian"})   # friends, §741
+        beth.post("/api/friends/follow", json={"handle": "ian"})   # friends, §745
     body = client.get("/api/person?handle=beth").json()
     assert body["private"] is True and body["vibes"]
 

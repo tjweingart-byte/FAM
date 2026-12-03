@@ -1,6 +1,6 @@
 """Polymarket's prices for today's games, for a sports card before kickoff.
 
-PROBLEMS.md §741, the owner: "We have the poly market data. Let's add the
+PROBLEMS.md §745, the owner: "We have the poly market data. Let's add the
 spread and betting data on those sports previews as well. The spread of each
 game works perfectly here."
 

@@ -1603,7 +1603,7 @@ class SocialStore:
             " AND shown = 0", (user_id, about))
         return bool(cur.rowcount)
 
-    # --- friend requests (§741) -------------------------------------------
+    # --- friend requests (§745) -------------------------------------------
     #
     # The owner's 12.2 packet: "Turn follow into friend request. Then also
     # create a place where they can view their friend requests." A request
@@ -1760,7 +1760,7 @@ class SocialStore:
     def circle_of(self, user_id: str, limit: int = 500) -> list[str]:
         """Whose listening the "what your friends are listening to" rail reads.
 
-        **Friends only** since friend requests (§741). It was friends first,
+        **Friends only** since friend requests (§745). It was friends first,
         then everyone they follow, so that somebody who had just followed six
         people had a rail that day. A follow not followed back is a request
         now, and a request opens nothing: their listening is shown once they

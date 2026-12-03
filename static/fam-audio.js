@@ -622,6 +622,11 @@ window.FamAudio = (function () {
               // The myFAM mix this plays from (§656): a free listener hears
               // half of one, counted on the server.
               (listener && listener.mix ? "&mix=" + encodeURIComponent(listener.mix) : "") +
+              // A shared playlist's page (§741): which public playlist and
+              // which day's edition, so the server can tell this kept
+              // episode is one of them - a guest may hear only that.
+              (listener && listener.playlist ? "&playlist=" + encodeURIComponent(listener.playlist)
+                + "&day=" + encodeURIComponent(listener.day || "") : "") +
               // A voice picked for this search on purpose (§447): only then
               // is a cached episode voiced again in it; otherwise it plays in
               // the voice it is already kept in.

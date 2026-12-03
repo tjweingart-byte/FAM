@@ -893,7 +893,7 @@ struct ScoreCard: Decodable, Hashable {
     let awayScore: Int?
     let detail: String
     let startsUtc: String
-    /// Polymarket's prices before kickoff (§741, `game_odds.for_game`);
+    /// Polymarket's prices before kickoff (§745, `game_odds.for_game`);
     /// nil once the game starts or when no market was found.
     let odds: GameOdds?
 
@@ -918,7 +918,7 @@ struct ScoreCard: Decodable, Hashable {
     var scored: Bool { homeScore != nil && awayScore != nil }
 }
 
-/// A game's Polymarket prices (§741): each part optional, as the web's
+/// A game's Polymarket prices (§745): each part optional, as the web's
 /// `scoreOddsHTML` reads them.
 struct GameOdds: Decodable, Hashable {
     let favourite: String?
@@ -1086,7 +1086,7 @@ struct StockSearchPage: Decodable {
 /// listener's own first, then popular ones; `signed_in` whether the
 /// server knows an account (a guest's + is offered sign-up). A rail that
 /// will not decode is an empty rail, never a failed page.
-/// `GET /api/live/now` (§741): the strip's teams and prices as the server
+/// `GET /api/live/now` (§745): the strip's teams and prices as the server
 /// holds them now, and the game lines of the tiles asked about.
 struct LiveNowPage: Decodable {
     let teams: [Tile]?
@@ -1520,7 +1520,7 @@ struct Tile: Decodable, Identifiable, Hashable {
     /// packet: "always have the league in the top right"). "" when unknown
     /// or from an older server.
     let league: String
-    /// The card's own short title and line (§741, `card_title` and
+    /// The card's own short title and line (§745, `card_title` and
     /// `card_angle`): `title` and `angle` stay whole for the player, the
     /// queue and history. "" from an older server.
     let cardTitle: String
@@ -3018,13 +3018,13 @@ extension FAMAPI {
                                 [URLQueryItem(name: "user_id", value: userID)], as: FollowAnswer.self)
     }
 
-    /// Confirm or Delete a friend request (§741, `answerFriendRequest`).
+    /// Confirm or Delete a friend request (§745, `answerFriendRequest`).
     func answerFriendRequest(userID: String, yes: Bool) async throws {
         _ = try await send("POST", yes ? "api/v1/friends/requests/accept" : "api/v1/friends/requests/decline",
                            body: ["user_id": userID], as: FollowAnswer.self)
     }
 
-    /// Remove a friend (§741, `removeFriend`): neither follows the other after.
+    /// Remove a friend (§745, `removeFriend`): neither follows the other after.
     func removeFriend(userID: String) async throws {
         _ = try await send("POST", "api/v1/friends/remove", body: ["user_id": userID], as: FollowAnswer.self)
     }
@@ -3243,7 +3243,7 @@ struct FriendsPage: Decodable {
     let counts: FollowCounts?
     let newFollowers: [FollowPerson]?
     let announce: [FollowPerson]?
-    /// Friend requests (§741): waiting on this listener, and sent by them.
+    /// Friend requests (§745): waiting on this listener, and sent by them.
     let requests: [FollowPerson]?
     let requested: [FollowPerson]?
 }
@@ -4257,7 +4257,7 @@ extension FAMAPI {
     /// Explore's live rails (`loadLiveRails`, §726): Sports above Markets,
     /// read from the server's memory only. No `interests`: the server
     /// takes an account's own, as it does for every other call here.
-    /// Scores and prices for a page already drawn (`/api/live/now`, §741).
+    /// Scores and prices for a page already drawn (`/api/live/now`, §745).
     func liveNow(ids: [String]) async throws -> LiveNowPage {
         try await get("api/v1/live/now", [URLQueryItem(name: "ids", value: ids.prefix(60).joined(separator: ","))],
                       as: LiveNowPage.self)
@@ -4338,7 +4338,7 @@ struct FollowSubject: Decodable, Hashable {
 /// Something under a subject: a league, a team. Its label is what is followed.
 struct FollowLeaf: Decodable, Hashable {
     let label: String
-    /// The league a team sits in (§741), for the picker's league chips;
+    /// The league a team sits in (§745), for the picker's league chips;
     /// absent on a subject's own children.
     var under: String? = nil
 }

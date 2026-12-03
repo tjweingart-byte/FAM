@@ -730,4 +730,9 @@ and `limit` = Lines.
 | 44779 | 71 | 737. The owner's 12.2 website notes: rings that fit what they name, the profile after §727, and slower cards (2026-12-02) |
 | 44850 | 36 | 738. Main's two red tests after the two doors: the door's password had no eye, and the lock screen's loop read as one long move (2026-12-02) |
 | 44886 | 119 | 739. A followed team's game was missing from Explore while a college game nobody follows was "Popular" (2026-12-02) |
-| 45005 | 188 | 741. The 12.2.26 implementations packet: friend requests, yesterday's tiles gone, the new picker in Settings, a question that stops asking, shorter cards, Polymarket on game cards, league chips, A to Z, live scores, the dark door, and "Create your own" (2026-12-02) |
+| 45005 | 130 | 740. Explore sat on "Loading today's stories…": a read per episode, and a filing kept 30 seconds (2026-12-02) |
+| 45135 | 118 | 741. A shared playlist's link: live for an account, one kept episode for anyone else (2026-12-02) |
+| 45253 | 96 | 742. One picture twice on one screen, and a Lakers story under WORLD (2026-12-02) |
+| 45349 | 73 | 743. Creating an account in the web app sent people to the website (2026-12-03) |
+| 45422 | 50 | 744. The "you're off the waitlist" email: no TestFlight steps, and the web door's Get Started (2026-12-03) |
+| 45472 | 188 | 745. The 12.2.26 implementations packet: friend requests, yesterday's tiles gone, the new picker in Settings, a question that stops asking, shorter cards, Polymarket on game cards, league chips, A to Z, live scores, the dark door, and "Create your own" (2026-12-02) |

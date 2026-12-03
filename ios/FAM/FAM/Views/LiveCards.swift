@@ -116,7 +116,7 @@ struct ScoreCardFace: View {
                 top(card)
                 side(card.away, mine: card.awayScore, theirs: card.homeScore, card: card)
                 side(card.home, mine: card.homeScore, theirs: card.awayScore, card: card)
-                // Before kickoff, Polymarket's prices (§741, `scoreOddsHTML`).
+                // Before kickoff, Polymarket's prices (§745, `scoreOddsHTML`).
                 if card.state == "scheduled", let odds = card.odds, !odds.line.isEmpty {
                     HStack(alignment: .firstTextBaseline, spacing: 6) {
                         Text(odds.line)
@@ -366,7 +366,7 @@ struct ExploreLiveRails: View {
         .padding(.top, 4)
         .padding(.bottom, 14)
         .task(id: mixes.exploreAsk) { await load() }
-        // Kept current while on screen and the app in front (§741), as the
+        // Kept current while on screen and the app in front (§745), as the
         // web's `livePollTick` does; a search sheet open over it waits.
         .task(id: scenePhase == .active) {
             guard scenePhase == .active else { return }
@@ -638,7 +638,7 @@ struct LiveSearchSheet: View {
     @State private var teams: [TeamSearchRow] = []
     @State private var stocks: [StockSearchRow] = []
     @State private var note = ""
-    /// §741: the league filter ("" is All), as the web's `liveSearchLeague`.
+    /// §745: the league filter ("" is All), as the web's `liveSearchLeague`.
     @State private var league = ""
     @FocusState private var focused: Bool
 

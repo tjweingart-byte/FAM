@@ -213,7 +213,7 @@ def local_spec(place: str) -> StartupSpec | None:
 MAX_HOOK = 58
 
 
-#: The most words a card's title shows (§741, the owner: "these thumbnails
+#: The most words a card's title shows (§745, the owner: "these thumbnails
 #: ... are WAYYYY too wordy"). The writer is asked for three to six; one
 #: written before that, or one that ran on, is cut back here at a clause.
 MAX_CARD_TITLE_WORDS = 8
@@ -238,7 +238,7 @@ def _clause_head(text: str, fits) -> str:
 
 
 def short_hook(text: str, limit: int = MAX_HOOK) -> str:
-    """A card's one line within `limit` characters (§741). Whole when it
+    """A card's one line within `limit` characters (§745). Whole when it
     fits; else its first clause that fits and says something (four words or
     more); else cut at a word with an ellipsis, never mid-word, never on a
     dangling "the"."""
@@ -257,7 +257,7 @@ def short_hook(text: str, limit: int = MAX_HOOK) -> str:
 
 
 def short_title(text: str, limit: int = MAX_CARD_TITLE_WORDS) -> str:
-    """A card's title within `limit` words (§741). Cut only at a clause, so
+    """A card's title within `limit` words (§745). Cut only at a clause, so
     what is left still names the subject; a title with no clause to cut at is
     left whole rather than ended mid-thought."""
     text = " ".join(str(text or "").split())

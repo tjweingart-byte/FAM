@@ -63,7 +63,7 @@ def test_a_long_question_takes_the_whole_bar():
 def test_tile_titles_are_never_clamped():
     rule = re.search(r"\.seed-card-title\{([^}]*)\}", INDEX).group(1)
     assert "line-clamp" not in rule and "overflow:hidden" not in rule
-    # The card's own short title (§741) when the server gives one, cut at a
+    # The card's own short title (§745) when the server gives one, cut at a
     # clause in Python, never clamped here; else the whole title.
     assert INDEX.count("seedTitleHTML(t.card_title || t.title)") == 2
     body = _fn("seedTitleHTML")

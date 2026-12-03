@@ -83,12 +83,13 @@ ends in an ID; `grep -n 'rule:ID' docs/claude/*.md` jumps to the full text.
   the episode's topic to a mix. [interface-181]
 - **Two doors** (§735); tour once [two-doors] [tour]
 
-- **The player is Spotify's layout**: back « (§690), picture (4:3, §192;
-  centred between GO DEEPER and the title; `pick_for_player` borrows (tiles
-  §214), by category §247, named team first §282, never hashed, several per broad node §507; mini player cropped §193), sources by it, GO
-  DEEPER pill at the top, share/vibe/save on the right, CC pill,
-  captions on the picture, off per episode, ⋯ menu; no "exclude from taste"; searcher
-  if `searches_public`. [player-layout]
+- **The player is Spotify's layout**: back « §690, picture (4:3, §192;
+  between GO DEEPER and title; `pick_for_player` borrows (tiles §214),
+  by category §247, named team first §282, never hashed, several per broad
+  node §507, never twice on a screen §742; mini player cropped §193),
+  sources by it, GO DEEPER pill on top, share/vibe/save right, CC pill,
+  captions on picture, off per episode, ⋯ menu; no "exclude from taste";
+  searcher if `searches_public`. [player-layout]
 - **Search DailyFAM opens on an A-Z catalogue** of others' cached episodes,
   lettered (`/api/myfam/catalog`); typing shows the closest; rows
   say the day made, a date past six days. [dailyfam-catalogue]
@@ -227,7 +228,7 @@ ends in an ID; `grep -n 'rule:ID' docs/claude/*.md` jumps to the full text.
   any money taste; ranks every held story. [mfy-field-variety]
 - **Made for you ranks on chosen topics alone** (§705): no listening,
   place, crowd, learned order; none: Start here; yesterday's unplayed
-  drop (§741). [mfy-chosen-only]
+  drop (§745). [mfy-chosen-only]
 - **The watcher** (`watch.py`, §706, §712-6): followed subjects' headlines from
   the GDELT copy, GNews, web search (daily ceilings); one judge call;
   no = nothing; events lead Made for you, play in mixes; quiet says so
@@ -248,7 +249,7 @@ ends in an ID; `grep -n 'rule:ID' docs/claude/*.md` jumps to the full text.
 - **Pick up where you left off**: episodes under **60% heard** (the real
   length once the player has it, else the minutes) and finished episodes'
   Go Deeper prompts, from the **last 24 hours** only; fewer than four is honest. [pick-up-rail]
-- Unreturned follow = friend request (§741); friend = mutual, derived,
+- Unreturned follow = friend request (§745); friend = mutual, derived,
   the only door; cards show friends' faces. [op-follow-graph] [friends-listened]
 - **Find your friends** is the Friends page, never a sign-up step (§704):
   search, tabs, people, then Suggested for you as rows - there only;
@@ -260,7 +261,7 @@ ends in an ID; `grep -n 'rule:ID' docs/claude/*.md` jumps to the full text.
   badge cleared by the Friends tab; **85% through counts as finished**. [op-friend-profile]
 - **Private mode** tops Settings: plays and searches shown to nobody,
   over `searches_public`; vibes still reach followers. A profile's vibes and
-  interests: friends only (`locked`, §741). [private-mode]
+  interests: friends only (`locked`, §745). [private-mode]
 - Social updates itself: message cursor is a **row id, never a timestamp**,
   and belongs to the client; `bootstrap` announces nothing; send draws
   optimistically. VIBE! = `echo` in code (`/api/vibe` and `/api/echo` are one
@@ -279,12 +280,12 @@ ends in an ID; `grep -n 'rule:ID' docs/claude/*.md` jumps to the full text.
 - Identity: server-minted session; account = credentials on that id, never
   the device - a signed-in browser's sign-up gets a fresh id; listening
   works with no account; email/phone/Google/Apple; **reset** emails a code
-  to the account's address (`mail.py`, §244; `/reset`, §297). [op-identity]
+  to the account's address (`mail.py`, `/reset`). [op-identity]
 
 ## Settled constraints - discuss before undoing (`constraints.md`)
 
 Audio and the opening
-- **A first play streams as voiced** (PCM, or Opus if decoded, §242); **a
+- **A first play streams as voiced** (PCM, or Opus if decoded); **a
   replay may be a signed R2 link**. Kept audio is Opus 24 kbps in R2,
   `scripts.db` its name only; readable only while its script
   is, production voice, whole episodes; a week for all, then saved, shared or
@@ -299,7 +300,7 @@ Audio and the opening
   on the speaking call; EI on every episode. Only work *before* the tap may be
   spent on latency. [nothing-before-material]
 - **No filler, ever, and no setting for it.** [no-filler]
-- **Slurs are the only words removed** ("a slur", `content_filter.py`, §171; names and messages too, §224);
+- **Slurs are the only words removed** ("a slur", `content_filter.py`; names and messages too);
   swearing stays and puts an E before the title. Whole words only;
   `DELIBERATELY_ABSENT` says why a word is not listed. [slurs-only]
 - **Situate, never orient**, in the first two sentences: who, what, when. [situate]
@@ -340,7 +341,7 @@ Research and truth
   Tiingo: ends "Market data powered by Tiingo.", 1st source. [tiingo-credit]
 - **Ask outside services only when there is something to see**: sports
   sweep only `balldontlie_scores.SWEPT`, every 15 min while one of their
-  games is on, whoever is looking (§709), else a card read a day; others
+  games is on, whoever is looking, else a card read a day; others
   on demand; Tiingo every 2h; a refused endpoint not re-asked that day. [sweep-on-demand]
 - **The listener's clock, never the server's**: `listener_clock` from
   the device's `X-FAM-TZ` (Settings can pin one), never a location; prefetch
@@ -374,10 +375,10 @@ Caching and prefetch
   window 2h. [heard-is-kept] Sent/saved/vibed: kept while the row is. [sent-is-kept]
 - **TTL comes from what the script was built on, not the question's words**
   - live status -> `outcome_dependent` -> window -> keyword floor; `in_progress`
-  and a sports `recap`/`update` short of `final` never current (§182; an
-  edition's live game 30 min, §359). No keyword fixes. Prefetch
+  and a sports `recap`/`update` short of `final` never current (an
+  edition's live game 30 min). No keyword fixes. Prefetch
   never calls `live_lookup` nor warms outcome-dependent scripts, editions excepted. [ttl-from-evidence]
-- **Duration buys depth, not words** (`DEPTH_BANDS`; evidence grows with minutes, §219); shapes, never boxes; a beat
+- **Duration buys depth, not words** (`DEPTH_BANDS`; evidence grows with minutes); shapes, never boxes; a beat
   with nothing behind it is dropped - a test pins that wording. [depth-not-words]
 - **Prefetch writes the same cache under the same key**: `pipeline.key_for` /
   `bucket_for` are the only key; a new field that changes an episode goes there
@@ -433,20 +434,20 @@ Accounts, tiers, sharing
   never logged (`app._remembers`); the app opens on sign-up; "Continue as
   guest" withdrawn until public; the Profile tab is a door for guests; every gate uses
   `gateActions()` - one sign-up screen. [account-gates-kept]
-- **Waitlist** (§183, `WAITLIST.md`): `WAITLIST=1` closes the app to all but
+- **Waitlist** (`WAITLIST.md`): `WAITLIST=1` closes the app to all but
   `active` accounts, enforced server-side; new accounts start `waitlisted`;
   one account, granting flips `status`; email only; let in, email signs in; place counted in FAM; Viral Loops via
   the outbox, never loses a signup; waitlisted hidden from discovery except
-  friends and the status page's search; a shared episode plays for anyone (only it); the landing
+  friends and the status page's search; a shared episode (or a playlist's one) plays for anyone; the landing
   page plays the three sign-up samples as replays, own picture only; a `/waitlist` join is
-  always waitlisted (never an admin account, which previews it, §216) and the app's Sign Up goes there;
-  `/` is the website for all, no redirect, `/app` the web app (§719). [waitlist-gate]
+  always waitlisted (not an admin, who previews it); joins in-app (§743);
+  `/` is the website for all, no redirect, `/app` the web app. [waitlist-gate]
 - **Tiers built, off** (`ENFORCE_QUOTAS=0`); admins `unlimited` [tiers-off];
   every account's free month from launch [free-month];
 - **Paid by Stripe on the web, Apple IAP on iPhone** (`billing.py`, `apple_iap.py`):
   Student (.edu-verified), Single, FAM plan (4) all `plus`, unlimited; free: 1 search/Go Deeper
   a week, tiles free, half a mix, no own mixes; signed events set plans [web-billing]
-  let in: mail+text a claim link, month at launch [waitlist-notice]
+  let in: mail+text a claim link, month at launch; drawn steps §744 [waitlist-notice]
 - An admin-made **ambassador code**: tag, free unlimited, off the waitlist; revocable [ambassadors]
 - A refusal names what the listener was doing (`service_label`), composed
   server-side, in the body as well as `X-FAM-Quota`, in the reader's clock. [refusal-wording]
@@ -460,6 +461,7 @@ Accounts, tiers, sharing
   counted by the page; its join note always goes to `/waitlist` -
   other doors need `APP_STORE_URL`; no `user_id`; host from the request;
   picture own or cover, Facebook wide, post photo, clip. [share-link] [link-picture] [post-photo] [post-clip]
+- **Playlist link** (`/m/`): live for an account, else one kept episode. [playlist-link]
 - FAM never posts; link per group. [no-social-posting] [community-outreach] [post-kit]
 - **App review**: Report everywhere, block both ways (`moderation.py`, `/admin`);
   a listener's words reach Anthropic only after a yes (`consent.py`); photos checked; Terms ticked at sign-up. [app-review-safety]
@@ -483,7 +485,7 @@ Operations and honesty
   `demo_data._forget_what_the_log_taught` (drop cached handles like
   `topics.category_tree`, not just rows); it re-applies the seed; accounts,
   credentials and metering are never wiped. [wipe-derived]
-- **Failures must be visible** (/admin, §269); announcing is not enough if the
+- **Failures must be visible** (/admin); announcing is not enough if the
   thing keeps a record; a feedback report names its APIs, never keys. [failures-visible]
 - `/api/health` reports `build` and `search_mode_source`; anything settable in
   two places belongs there. [server-says-build]
@@ -499,7 +501,7 @@ Operations and honesty
   measured by `st_dev`; `_announce_storage` at boot); the data-path guard is
   derived - **a guard whose subject is enumerated by hand is decorative**. Open
   every new store via `data_path("VAR", ...)` and `db.connect` (Postgres when
-  `DATABASE_URL` is set, §243). [storage-durability]
+  `DATABASE_URL` is set). [storage-durability]
 - **Staging spends nothing and cannot be configured to** (`spend_guard.py`):
   paid keys removed, GDELT/Polymarket off, `FAM_SECRETS` unread, nothing
   leaves the machine but its own private database; replay only. [zero-spend-staging]
