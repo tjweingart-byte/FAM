@@ -19,7 +19,10 @@ DOOR = _swift("Views/Door.swift")
 
 
 def test_the_build_number():
-    assert 'CURRENT_PROJECT_VERSION: "15"' in (ROOT / "ios" / "FAM" / "project.yml").read_text()
+    # Build 15 or a later one (build 16, §754).
+    build = re.search(r'CURRENT_PROJECT_VERSION: "(\d+)"',
+                      (ROOT / "ios" / "FAM" / "project.yml").read_text()).group(1)
+    assert int(build) >= 15
 
 
 def test_the_door_is_the_front_door():

@@ -719,17 +719,15 @@ final class AppModel: ObservableObject {
     }
 
     /// Sign up (decision 1): the web's `/waitlist` join - the email alone
-    /// (§296), the terms ticked, the invite code a link carried - then
-    /// straight on to the profile with a way to skip it (`?setup=1`), and
-    /// the status page after. With the waitlist off the account goes in.
+    /// and the invite code a link carried, nothing else (§749: no Terms, no
+    /// profile) - then straight to the status page. The Terms and the
+    /// profile come once let in. With the waitlist off the account goes in.
     func joinWaitlist(email: String, password: String) async throws {
         let who = try await api.joinWaitlist(email: email, password: password, referral: pendingReferral)
         UserDefaults.standard.removeObject(forKey: Self.referralKey)
         arrive(who)
         await refreshWho()
-        if stage == .waiting {
-            entry = .identity
-        } else if stage == .ready {
+        if stage == .ready {
             nowPlaying.say("Welcome to FAM")
             await beginEntry()
             await checkTerms()

@@ -353,6 +353,13 @@ struct AddTopicsView: View {
 /// Somebody else's public mix (`screen-publicmix`): who made it, Add to
 /// myFAM, and today's edition to play - hearing it needs no account.
 struct PublicMixView: View {
+    /// The web's `o.name || "@" + o.handle`; nil when the owner has neither.
+    static func sharer(_ owner: MixOwner?) -> String? {
+        if let name = owner?.name, !name.isEmpty { return name }
+        if let handle = owner?.handle, !handle.isEmpty { return "@" + handle }
+        return nil
+    }
+
     @EnvironmentObject private var model: AppModel
     @Environment(\.dismiss) private var dismiss
     let id: String
@@ -366,6 +373,19 @@ struct PublicMixView: View {
             ScrollView {
                 if let mix {
                     VStack(alignment: .leading, spacing: 0) {
+                        // Opened from a link (§741, `.pub-shared-by`): who
+                        // shared it, above everything. Only the owner can
+                        // share a playlist, so the sharer is the owner.
+                        if !mix.mine && model.linkedPublicMix == id,
+                           let sharer = Self.sharer(mix.owner) {
+                            Text("\(sharer) shared this playlist")
+                                .font(FAMFont.body(12.5))
+                                .foregroundStyle(FAMColor.textMuted)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(.vertical, 9).padding(.horizontal, 12)
+                                .background(RoundedRectangle(cornerRadius: 12).fill(FAMColor.surface))
+                                .padding(.top, 8)
+                        }
                         HStack(spacing: 14) {
                             MixArt(cover: mix.shownCover, size: 84, radius: 16)
                             VStack(alignment: .leading, spacing: 0) {

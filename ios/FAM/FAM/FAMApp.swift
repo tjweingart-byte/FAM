@@ -96,7 +96,7 @@ struct RootView: View {
     private var rootToasts: Bool {
         switch model.stage {
         case .opening, .signedOut: return true
-        case .waiting: return model.entry != .identity
+        case .waiting: return true
         case .ready: return model.entry == .checking
         }
     }
@@ -138,9 +138,6 @@ struct RootView: View {
                 // ribbon's window with it: put it back on the live one.
                 if new == .active { EnvRibbonWindow.reattach() }
             }
-            // On the waitlist the first run is the status page's profile
-            // (`?setup=1`): who you are, then the status page; the interests
-            // come once the account is let in.
             // A link held since a cold start, once the server has said who
             // this is; let in, the shared screen gives way to the app.
             .onChange(of: model.stage) { _, _ in model.stageSettled() }
@@ -162,11 +159,9 @@ struct RootView: View {
             case .signedOut:
                 FrontDoorView()
             case .waiting:
-                if model.entry == .identity {
-                    IdentityView(mode: .firstRun)
-                } else {
-                    WaitingView()
-                }
+                // No profile while waiting (§749): the status page alone;
+                // who you are comes in the first run once let in.
+                WaitingView()
             case .ready:
                 // The first run's steps after an account (`afterAccount`):
                 // who you are, then your interests - then the app.

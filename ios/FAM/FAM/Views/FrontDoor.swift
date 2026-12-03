@@ -47,7 +47,8 @@ struct FrontDoorView: View {
                     .transition(Self.step)
             }
         }
-        .background(FAMColor.background.ignoresSafeArea())
+        // Every step of the door is on its dark (§747), the steps between too.
+        .doorDark()
         // A shared episode's door (§584): `/waitlist`, which is Sign up here.
         .onChange(of: model.askSignUp) { _, asked in
             guard asked else { return }
@@ -544,7 +545,8 @@ struct UpdateRequiredView: View {
 /// "<First>, you're a / Founding FAM member · #place", today's samples,
 /// the place card (or "You're in." with Open FAM), "Move up the list" with
 /// the link to copy and share, Your FAM with its invite slots and the
-/// friend search, and the menu: Edit profile, Sign out, Delete account.
+/// friend search, and the menu: Sign out, Delete account (no profile while
+/// waiting, §749 - it comes once let in).
 struct WaitlistStatusPage: View {
     @EnvironmentObject private var model: AppModel
 
@@ -552,7 +554,6 @@ struct WaitlistStatusPage: View {
     @State private var problem = ""
     /// The settings button's menu, as FAM's own action sheet.
     @State private var menu: SheetSpec?
-    @State private var editing = false
     @State private var confirmDelete = false
     @State private var confirmSignOut = false
     @State private var share: [Any]?
@@ -620,23 +621,14 @@ struct WaitlistStatusPage: View {
         } message: {
             Text("You don\u{2019}t have a password yet, so you can\u{2019}t sign back in until you\u{2019}re let in \u{2014} we\u{2019}ll send you a link then. Sign out anyway?")
         }
-        .screenCover(isPresented: $editing) {
-            IdentityView(mode: .edit)
-                .famObjects(model)
-                .famThemed()
-        }
         .sheet(isPresented: Binding(get: { share != nil }, set: { if !$0 { share = nil } })) {
             ActivityView(items: share ?? []) { share = nil }
-        }
-        .onChange(of: editing) { _, open in
-            if !open { Task { await load() } }
         }
         // A shared link while one of this page's cards is up: the cards go,
         // so the shared screen is not drawn underneath them (audit 4).
         .onChange(of: model.sharedListen?.id) { _, id in
             guard id != nil else { return }
             menu = nil
-            editing = false
             share = nil
             confirmDelete = false
             confirmSignOut = false
@@ -649,7 +641,6 @@ struct WaitlistStatusPage: View {
             Spacer()
             Button {
                 menu = SheetSpec(actions: [
-                    SheetAction(label: "Edit profile") { editing = true },
                     SheetAction(label: "Sign out") { signOut() },
                     SheetAction(label: "Delete account", danger: true) { confirmDelete = true },
                 ])
@@ -690,7 +681,7 @@ struct WaitlistStatusPage: View {
                 Text("You\u{2019}re in.")
                     .font(FAMFont.heading(30, .semibold))
                     .foregroundStyle(FAMColor.text)
-                Text("Your profile and your friends are already there.")
+                Text("Your friends are already there. Set up your profile in the app.")
                     .font(FAMFont.body(13))
                     .foregroundStyle(FAMColor.textMuted)
                     .padding(.top, 6)
@@ -888,6 +879,7 @@ struct PasswordFirstView: View {
             .padding(.horizontal, 22)
             .padding(.top, 48)
         }
+        .doorDark()
     }
 }
 

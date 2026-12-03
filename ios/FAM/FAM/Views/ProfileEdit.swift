@@ -450,7 +450,9 @@ struct IdentityView: View {
             .scrollDismissesKeyboard(.interactively)
             dock
         }
-        .background(FAMColor.background.ignoresSafeArea())
+        // The first run's "Who are you?" is on the door's dark (§747); Edit
+        // profile, from Settings, keeps the theme.
+        .doorDark(!editing)
     }
 
     private var heading: some View {

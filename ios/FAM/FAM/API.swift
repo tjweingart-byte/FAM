@@ -537,7 +537,10 @@ final class FAMAPI: @unchecked Sendable {
     }
 
     /// The episode's picture and who searched it (`/api/episode/card`).
-    func card(_ ep: EpisodeKey, title: String, episode: String) async throws -> EpisodeCard {
+    /// `shown` is the tile's picture as the server drew it (`/api/thumb/...`),
+    /// so the answer can say whether it is on the written episode's own
+    /// branch (`keeps`, §751).
+    func card(_ ep: EpisodeKey, title: String, episode: String, shown: String = "") async throws -> EpisodeCard {
         var items = [
             URLQueryItem(name: "q", value: ep.query),
             URLQueryItem(name: "title", value: title),
@@ -545,6 +548,7 @@ final class FAMAPI: @unchecked Sendable {
         ]
         if !episode.isEmpty { items.append(URLQueryItem(name: "episode", value: episode)) }
         if !ep.context.isEmpty { items.append(URLQueryItem(name: "context", value: ep.context)) }
+        if !shown.isEmpty { items.append(URLQueryItem(name: "shown", value: shown)) }
         return try await get("api/v1/episode/card", items, as: EpisodeCard.self)
     }
 
@@ -1838,6 +1842,9 @@ struct EpisodeCard: Decodable {
     let fallback: Bool?
     let placed: Bool?
     let searcher: String?
+    /// Asked with `shown` (§751): whether the tile's picture is on the
+    /// written episode's own branch. Absent when nothing was shown.
+    let keeps: Bool?
 }
 
 struct NextUpPage: Decodable { let topics: [Tile] }
@@ -2694,8 +2701,16 @@ struct MixShare: Decodable {
     let targets: [String: ShareTarget]?
     /// The mix's story card (`/api/mixes/{id}/card`).
     let card: String?
+    /// False for everyone but an admin (§752): a playlist goes outside FAM
+    /// from an admin only, so the sheet keeps its people and loses every
+    /// destination. Absent (an older server) is true, as the web's
+    /// `d.external !== false`.
+    let external: Bool
+    /// What a message inside FAM carries (§752): the words with the link,
+    /// sent to every sheet, admin or not.
+    let message: String?
 
-    enum CodingKeys: String, CodingKey { case url, `public`, targets, card }
+    enum CodingKeys: String, CodingKey { case url, `public`, targets, card, external, message }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -2703,6 +2718,8 @@ struct MixShare: Decodable {
         `public` = try c.decode(Bool.self, forKey: .`public`)
         targets = ShareTarget.serverKeyed(try c.decodeIfPresent([String: ShareTarget].self, forKey: .targets))
         card = try c.decodeIfPresent(String.self, forKey: .card)
+        external = (try? c.decodeIfPresent(Bool.self, forKey: .external)) ?? true
+        message = try? c.decodeIfPresent(String.self, forKey: .message)
     }
 }
 
