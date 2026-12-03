@@ -266,20 +266,23 @@ def test_guests_and_waitlisted_are_kept_out_of_the_app(world):
     assert guest.get("/waitlist").status_code == 200
     page = (ROOT / "static" / "index.html").read_text(encoding="utf-8")
     assert 'd.status === "waitlisted"' in page
-    assert 'if(go === "/waitlist/me") location.replace(go);' in page
+    # Refused as waitlisted, the app shows its own waitlist screen (§740).
+    assert 'if(go === "/waitlist/me" && typeof openWaitlistScreen === "function") openWaitlistScreen();' in page
     assert 'location.replace("/waitlist");' not in page
-    # Sign Up is the one door from the app to the waitlist.
-    assert 'location.href = "/waitlist";' in page
+    # Nothing in the app sends anybody to the website's join (§740).
+    assert 'location.href = "/waitlist' not in page
 
     member, body = _join("w@fam.test")
     assert body["status"] == "waitlisted" and body["redirect"] == "/waitlist/me"
+    # The app is served to them and shows their place itself (§740).
     r = member.get("/app", follow_redirects=False)
-    assert r.headers["location"] == "/waitlist/me"
+    assert r.status_code == 200 and "location" not in r.headers
     # The bare address is the website for them too, never a redirect (§719).
     r = member.get("/", follow_redirects=False)
     assert r.status_code == 200 and r.text == website
     assert member.get("/api/audio?q=x").status_code == 403
-    assert member.get("/m/abc", follow_redirects=False).status_code == 302
+    r = member.get("/m/abc", follow_redirects=False)
+    assert r.status_code == 302 and r.headers["location"] == "/app"
     assert member.get("/api/waitlist/me").status_code == 200
 
 
@@ -296,8 +299,8 @@ def test_granted_accounts_get_in(world):
 
 def test_the_apps_sign_in_sends_each_account_where_it_belongs(world):
     """§231: a guest on the app's front door (`/app`, §701) signs in with
-    the app's own form. An account still in line is sent to its status page;
-    one let in is in."""
+    the app's own form. An account still in line stays in the app, on its
+    own waitlist screen (§740); one let in is in."""
     waiting, _ = _join("wait@fam.test")
     let_in, _ = _join("in@fam.test")
     appmod.WAITLIST.grant([let_in.get("/api/auth/me").json()["user_id"]])
@@ -308,7 +311,8 @@ def test_the_apps_sign_in_sends_each_account_where_it_belongs(world):
                                            "password": PASSWORD})
     assert r.status_code == 200, r.text
     assert door.get("/api/auth/me").json()["status"] == "waitlisted"
-    assert door.get("/app", follow_redirects=False).headers["location"] == "/waitlist/me"
+    assert door.get("/app", follow_redirects=False).status_code == 200
+    assert door.get("/api/friends").status_code == 403
 
     door = TestClient(appmod.app)
     r = door.post("/api/auth/login", json={"email": "in@fam.test",
@@ -468,7 +472,7 @@ def test_profile_setup_cannot_write_status_or_place(world):
                                  "is_admin": True, "referred_by": "x"})
     member.post("/api/preferences", json={"interests": ["sports"], "status": "active"})
     assert appmod.WAITLIST.status_of(user) == "waitlisted"
-    assert member.get("/app", follow_redirects=False).status_code == 302
+    assert member.get("/api/friends").status_code == 403
     profile = member.get("/api/waitlist/me").json()["profile"]
     assert profile["name"] == "Ian" and profile["handle"] == "ian"
 
@@ -616,12 +620,15 @@ def test_waitlisted_can_delete_their_account(world):
 
 
 def test_the_shell_is_closed_under_every_spelling(world):
-    # A guest is let onto the app's front door (§217); a waitlisted account
-    # is not, under any spelling of it.
+    # A guest is let onto the app's front door (§217), and since §740 a
+    # waitlisted account onto its waitlist screen there, under any spelling
+    # of it - but the app's API stays closed to it.
     member, _ = _join("s@fam.test")
     for path in ("/app", "/app/", "/index.html", "/index.html/"):
         r = member.get(path, follow_redirects=False)
-        assert r.status_code == 302 and r.headers["location"] == "/waitlist/me", path
+        assert r.status_code == 200 and "location" not in r.headers, path
+    for path in ("/api/friends", "/api/v1/friends"):
+        assert member.get(path).status_code == 403, path
     # The bare address is the website, not the shell (§719).
     for path in ("/", "//"):
         assert member.get(path, follow_redirects=False).status_code == 200, path
@@ -874,11 +881,31 @@ def test_the_status_page_has_a_settings_gear_and_learn_more():
     assert 'view.appendChild($("about"))' in opener and "showAbout(true)" in opener
 
 
-def test_the_apps_sign_up_goes_to_the_waitlist():
+def test_the_apps_sign_up_stays_in_the_app():
+    """§740, the owner 12.3: pressing create an account "should stay within
+    the app". Sign Up opens the app's own form, Get Started the door's
+    account step, an invite's code rides along as the referral, and an
+    account still in line sees its place on the app's own screen."""
     page = (ROOT / "static" / "index.html").read_text(encoding="utf-8")
     body = page.split("function openAuth(mode){", 1)[1].split("authMode = mode;", 1)[0]
-    assert 'mode === "signup" && signupGoesToWaitlist()' in body
-    assert 'location.href = "/waitlist"' in body
+    assert "location" not in body
+    assert "signupGoesToWaitlist" not in page
+    # No way out to the website's join or status page from anywhere.
+    assert 'location.href = "/waitlist' not in page
+    assert 'location.replace("/waitlist' not in page
+    # The door under the gate is the account step alone, with the referral.
+    steps = page.split("function stepsFor(kind){", 1)[1].split("}", 1)[0]
+    assert 'if(kind !== "member" && waitlistDoor()) return ["account"];' in steps
+    assert "else if(referral) body.referral_code = referral;" in page
+    # The in-app waitlist screen, drawn from endpoints open past the gate.
+    assert 'id="screen-waitlist"' in page
+    screen = page.split("// ================= The waitlist, in the app (§740)", 1)[1] \
+                 .split("function openPasswordFirst(){", 1)[0]
+    for path in ("/api/waitlist/me", "/api/ambassador", "/api/account"):
+        assert path in screen
+        assert path in appmod.WAITLIST_OPEN_PATHS or path.startswith(appmod.WAITLIST_OPEN_PREFIXES)
+    made = page.split("function accountMade(d){", 1)[1].split("Promise.all", 1)[0]
+    assert "openWaitlistScreen()" in made
 
 
 def test_the_landing_page_says_what_fam_is_above_the_sign_up():

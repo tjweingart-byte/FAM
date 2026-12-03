@@ -438,7 +438,7 @@ Accounts, tiers, sharing
   the outbox, never loses a signup; waitlisted hidden from discovery except
   friends and the status page's search; a shared episode plays for anyone (only it); the landing
   page plays the three sign-up samples as replays, own picture only; a `/waitlist` join is
-  always waitlisted (never an admin account, which previews it, §216) and the app's Sign Up goes there;
+  always waitlisted (never an admin, who previews it, §216); joining and the line stay in the app (§740);
   `/` is the website for all, no redirect, `/app` the web app (§719). [waitlist-gate]
 - **Tiers built, off** (`ENFORCE_QUOTAS=0`); admins `unlimited` [tiers-off];
   every account's free month from launch [free-month];

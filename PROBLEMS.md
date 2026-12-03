@@ -45001,3 +45001,64 @@ are in the Swift for the next build; build 15 keeps printing "Popular" on
 those cards until then. Main's two red tests of the time
 (`test_motion_round_three_641`, `test_password_eye`) were fixed on Main
 in §738, merged in here before the PR.
+
+## 740. Creating an account in the web app sent people to the website (2026-12-03)
+
+**The owner (12.3):** "Right now, when someone presses create an account in
+the app on the original signup page, it redirects them to the website. This
+should not happen, it should stay within the app." Asked where an account
+made while the waitlist runs (production has `WAITLIST=1`, so it is
+`waitlisted`) should then land, the owner chose an in-app waitlist screen
+over the website's status page.
+
+**What sent them out.** Four places in `static/index.html`, all from
+§192/§231/§735's "joining is the website's": `openAuth("signup")` went to
+`/waitlist` on any served page, gate on or off (`signupGoesToWaitlist`
+looked only at whether this was a preview); the door's Get Started and an
+invite went to `/waitlist` (`waitlistDoor`); and an account made or signed
+into while in line went to `/waitlist/me` (`accountMade`, `refreshAuth`, the
+fetch wrapper on a 403). The server then sent a waitlisted account asking
+for `/app` to `/waitlist/me` as well.
+
+**Now** (rule `waitlist-gate`, `two-doors`):
+
+- Sign Up, and Log In's switch to it, open the app's own form.
+- Under the gate the door is the account step alone (`stepsFor`): topics,
+  free ears and alerts read `/api/follow/tree`, `/api/follow/popular` and
+  `/api/push`, which the gate refuses a guest - the iPhone's join already
+  skips them. Its line says "You'll join the waitlist and see your place."
+- An invite under the gate (a link, or a code typed at I Have an Invite)
+  cannot read its inviter past the gate, so it is the ordinary door whose
+  account carries the code as `referral_code` - the same credit the
+  website's `?referralCode=` gives.
+- `#screen-waitlist`, the iPhone's `WaitlistStatusPage` in the web app:
+  "Founding FAM member · #place", the place card (or "You're in." with
+  Open FAM), the Ambassador code (a right one routes on as anybody let in
+  is), Move up the list with the link to copy and share, Check again, and
+  a gear with Log out (the no-password warning first, §606) and Delete
+  account. Only endpoints already open past the gate. While `onWaitlist()`
+  `showScreen` draws nothing else, so a later `showScreen("myfam")` from
+  any path cannot put a refused screen up.
+- The server serves `/app` and `/index.html` to a waitlisted account;
+  `/m/*` and `/v/*` go to `/app`. Every other `/api/*` call is still 403, so
+  the gate itself is unchanged.
+
+Left as they were: the website's own join and `/waitlist/me`, for people
+who arrive there; a `?referralCode=` link still lands on the website; the
+iPhone, which already did all of this in the app.
+
+**Verified** against a local server with `WAITLIST=1`, in Chromium at
+phone size: Get Started -> account -> Create Account lands on the waitlist
+screen at `/app` (place #1), and a reload stays there; Log In -> Sign up ->
+Create account the same; an `/app?invite=ABC123` sign-up posts
+`referral_code: "ABC123"`; Log out from the gear lands on the door; a wrong
+Ambassador code is refused under the field and a minted one opens the
+member's first steps. No page errors; the page never left `/app`.
+
+Tests: `tests/test_waitlist.py` (five tests that pinned the redirect now pin
+the app; `test_the_apps_sign_up_stays_in_the_app` new),
+`tests/test_onboarding_735.py`.
+
+**Not verified.** The iPhone is untouched. The website's sign-in and join
+still send a waitlisted account to `/waitlist/me` - it is already on the
+website there.

@@ -8186,13 +8186,24 @@ def _waitlist_refusal(request: Request, listener):
     page = "/" + path.strip("/")
     # A guest is never moved off a page (§217, §231). The bare address is
     # the website for them (§701, `_front_door`); `/app` is the web app,
-    # which opens on its own sign-in and sign-up - Sign Up goes to the
-    # waitlist, Sign In signs a member in and sends anyone still in line to
-    # their status page. The app stays closed all the same - every API call
+    # which opens on its own sign-in and sign-up, both in the app (§740):
+    # an account made or signed into there that is still in line sees its
+    # place on the app's own screen. The app stays closed all the same - every API call
     # above still refuses a guest - and only a referral link, which is an
     # invitation to join, goes to the waitlist page itself.
     if target == "/waitlist" and not request.query_params.get(
             waitlist_mod.REFERRAL_PARAM):
+        return None
+    # An account still in line stays in the app too (§740, the owner 12.3:
+    # "it should stay within the app"): the shell is served, and draws its
+    # own waitlist screen from `/api/waitlist/me`; every other API call is
+    # still refused above. A mix link or a kept release is the rest of the
+    # app, so it goes to the shell's front, never to the website.
+    if target == "/waitlist/me":
+        if page in WAITLIST_CLOSED_PAGES:
+            return None
+        if page.startswith(WAITLIST_CLOSED_PAGE_PREFIXES):
+            return RedirectResponse("/app", status_code=302)
         return None
     if page in WAITLIST_CLOSED_PAGES or page.startswith(WAITLIST_CLOSED_PAGE_PREFIXES):
         query = request.url.query
