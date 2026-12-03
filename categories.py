@@ -187,6 +187,15 @@ SWEEP_INTERVAL = 7200.0
 #: research, which three listeners typing a phrase never have.
 WRITER_MIN_EPISODES = 2
 
+#: §751, at the owner's direction (the picture audit: ten of twenty-five
+#: probe categories had no node, and an episode filed nowhere wears no
+#: picture of its own): a **confident** writer's category is minted after
+#: one episode. Confident is two or more words *and* a facet its question
+#: itself points at (`facet_hint`, not the keyword map's fallback), so the
+#: sweep knows where it goes. A lone word still waits for
+#: `WRITER_MIN_EPISODES` - the shape most of §599's junk took.
+WRITER_MIN_EPISODES_CONFIDENT = 1
+
 #: How long the categorisation audit keeps a row (§209). Long enough to
 #: compare a month of writing before and after a change; it is a log, not
 #: a store anything ranks on.
@@ -430,6 +439,12 @@ class EmptyTree:
     def audit_rows(self, since: float = 0.0, limit: int = 5000) -> list:
         return []
 
+    def note_pictures(self, counts: dict, at: float = 0.0) -> bool:
+        return False
+
+    def picture_rows(self, since: float = 0.0) -> list:
+        return []
+
     def report(self) -> dict:
         return {"path": "", "nodes": 0, "max_depth": 0, "by_depth": {},
                 "by_source": {}, "degraded": 0, "full": False,
@@ -511,6 +526,21 @@ class CategoryStore:
                     pass
             conn.execute("CREATE INDEX IF NOT EXISTS category_audit_at"
                          " ON category_audit(at)")
+            # §751: how the pictures served fitted what the episodes were
+            # filed under - counts per surface, kept a flush at a time by
+            # `picture_fit`. A log beside the audit, emptied with it.
+            conn.execute(
+                """CREATE TABLE IF NOT EXISTS picture_fit (
+                       at        REAL NOT NULL,
+                       surface   TEXT NOT NULL DEFAULT '',
+                       kind      TEXT NOT NULL DEFAULT '',
+                       placed    INTEGER NOT NULL DEFAULT 0,
+                       overruled INTEGER NOT NULL DEFAULT 0,
+                       keeps     TEXT NOT NULL DEFAULT '',
+                       n         INTEGER NOT NULL DEFAULT 0
+                   )""")
+            conn.execute("CREATE INDEX IF NOT EXISTS picture_fit_at"
+                         " ON picture_fit(at)")
             # §585: the owner's edits, kept apart from the rows they edit so
             # that what grows the tree (the sweep, the writer, the seed at
             # every boot, the placer) can be told no. A wipe keeps them: they
@@ -948,6 +978,7 @@ class CategoryStore:
             # is derived from them too (§209), and so is what the placer
             # declined from their searches (§599).
             self._conn().execute("DELETE FROM category_audit")
+            self._conn().execute("DELETE FROM picture_fit")
             self._conn().execute("DELETE FROM category_declined")
         except Exception:
             log.exception("could not clear the category tree")
@@ -1156,6 +1187,40 @@ class CategoryStore:
         except Exception:
             log.exception("could not log a categorisation")
             return False
+
+    def note_pictures(self, counts: dict, at: float = 0.0) -> bool:
+        """Add one flush of picture-fit counts (§751): `counts` maps
+        `(surface, kind, placed, overruled, keeps)` to how many pictures were
+        served so. Rows older than `AUDIT_DAYS` go. Never raises."""
+        now = at or time.time()
+        try:
+            conn = self._conn()
+            for (surface, kind, placed, overruled, keeps), n in counts.items():
+                conn.execute(
+                    "INSERT INTO picture_fit (at, surface, kind, placed,"
+                    " overruled, keeps, n) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                    (now, str(surface)[:16], str(kind)[:12], int(bool(placed)),
+                     int(bool(overruled)), str(keeps)[:4], int(n)))
+            conn.execute("DELETE FROM picture_fit WHERE at < ?",
+                         (now - AUDIT_DAYS * 86400,))
+            return True
+        except Exception:
+            log.exception("could not log picture fit")
+            return False
+
+    def picture_rows(self, since: float = 0.0) -> list[dict]:
+        """The picture-fit counts since `since`, summed by kind of serve."""
+        try:
+            rows = self._conn().execute(
+                "SELECT surface, kind, placed, overruled, keeps, SUM(n)"
+                " FROM picture_fit WHERE at >= ?"
+                " GROUP BY surface, kind, placed, overruled, keeps",
+                (since,)).fetchall()
+        except Exception:
+            log.exception("could not read picture fit")
+            return []
+        names = ("surface", "kind", "placed", "overruled", "keeps", "n")
+        return [dict(zip(names, r)) for r in rows]
 
     def audit_rows(self, since: float = 0.0, limit: int = 5000) -> list[dict]:
         """The logged categorisations since `since`, newest first."""
@@ -1784,7 +1849,8 @@ def writer_subjects(store: "CategoryStore", resolve,
     `<<CATEGORY:>>` words. A phrase qualifies when the writer gave it on
     `min_episodes` different questions and `resolve` - the exact reader,
     `stories.resolve_category(..., near=False)` - still places none of
-    them against the tree as it is now. Returns `(phrase, facet)`, the
+    them against the tree as it is now - or on one, when the phrase is
+    confident (`WRITER_MIN_EPISODES_CONFIDENT`, §751). Returns `(phrase, facet)`, the
     facet being the one its episodes' questions pointed at most often
     (`facet_hint`), or "". Never raises; never a model call."""
     try:
@@ -1794,6 +1860,7 @@ def writer_subjects(store: "CategoryStore", resolve,
         return []
     queries: dict[str, set[str]] = {}
     facets: dict[str, dict[str, int]] = {}
+    hinted: set[str] = set()
     placed: dict[str, bool] = {}
     for row in rows:
         words = (row.get("words") or "").strip()
@@ -1810,18 +1877,30 @@ def writer_subjects(store: "CategoryStore", resolve,
         if not phrase or phrase in _reserved_slugs():
             continue
         queries.setdefault(phrase, set()).add(normalise(row.get("query", "")))
-        facet = facet_hint(row.get("query", "") or "") or (
-            (row.get("keywords") or "").split() or [""])[0]
+        hint = facet_hint(row.get("query", "") or "")
+        if hint:
+            hinted.add(phrase)
+        facet = hint or ((row.get("keywords") or "").split() or [""])[0]
         if facet:
             votes = facets.setdefault(phrase, {})
             votes[facet] = votes.get(facet, 0) + 1
     out = []
     for phrase, asked in sorted(queries.items(),
                                 key=lambda kv: (-len(kv[1]), kv[0])):
-        if len(asked) < min_episodes or store.get(phrase):
+        if store.get(phrase):
             continue
         votes = facets.get(phrase, {})
         facet = max(sorted(votes), key=lambda f: votes[f]) if votes else ""
+        # §751: one episode is enough for a confident phrase - two words or
+        # more, and a facet its question itself points at (`facet_hint`;
+        # the keyword map's fallback names a facet for nearly anything).
+        # Only at the default bar: a caller asking for more gets more.
+        needed = min_episodes
+        if (phrase in hinted and len(phrase.split()) > 1
+                and min_episodes == WRITER_MIN_EPISODES):
+            needed = WRITER_MIN_EPISODES_CONFIDENT
+        if len(asked) < needed:
+            continue
         out.append((phrase, facet))
     return out
 

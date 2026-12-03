@@ -741,4 +741,5 @@ and `limit` = Lines.
 | 45773 | 18 | 748. The sweep test that still expected two days after §739 asked three (2026-12-03) |
 | 45791 | 61 | 749. Joining the waitlist asked for the Terms and a whole profile (2026-12-03) |
 | 45852 | 42 | 750. yourFAM was blank until it was tapped, then waited two round trips (2026-12-03) |
-| 45894 | 29 | 751. The iPhone's View more sends the pictures its head already shows (2026-12-03) |
+| 45894 | 124 | 751. One episode, one picture: the categorisation audit's fixes, and a number for picture fit (2026-12-03) |
+| 46018 | 29 | 752. The iPhone's View more sends the pictures its head already shows (2026-12-03) |

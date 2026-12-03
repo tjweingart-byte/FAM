@@ -1,4 +1,4 @@
-"""The iPhone's View more sends the pictures its head already shows (§751).
+"""The iPhone's View more sends the pictures its head already shows (§752).
 
 Made for you's View more opens on the rail's own four tiles, which the app
 holds, then the server's page. §742 gave the server a `taken` list so its

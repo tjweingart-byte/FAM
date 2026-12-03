@@ -51,7 +51,7 @@ def test_the_table_is_data_beside_the_seed_and_not_a_rule_book():
 
 # ------------------------------------------------------------------ decided by the words around the name
 @pytest.mark.parametrize("question, expected", [
-    ("Miami heat wave this week", "extreme weather"),
+    ("Miami heat wave this week", "heat waves"),
     ("Heat beat the Celtics in the playoffs", "nba"),
     ("hurricanes hitting the Carolina coast", "extreme weather"),
     ("Hurricanes goalie pulled in the third", "nhl"),
@@ -113,12 +113,18 @@ def test_every_placement_has_a_confidence(tree):
 @pytest.mark.parametrize("question", [
     "Rangers season preview", "Panthers season preview", "Cardinals win",
     "tech giants earnings", "kings and queens of England", "cardinals gather to elect a new pope",
-    "Power Rangers movie", "Texas Rangers arrest suspect"])
+    "Texas Rangers arrest suspect"])
 def test_a_name_with_nothing_deciding_it_files_nothing(tree, question):
     # Review, §377: no cue is no evidence - these were filed under a league,
     # then under `sports`; a third meaning (a pope, a monarch) was never
     # in the table.
     assert node(question).node == ""
+
+
+def test_a_word_that_names_the_reading_decides_it(tree):
+    # §751: "movie" is a seed alias of `film`, so the Power Rangers movie
+    # has its cue - it was in the list above while no word decided it.
+    assert node("Power Rangers movie").node == "film"
 
 
 @pytest.mark.parametrize("question", ["Rangers game preview", "Kings game tonight"])
@@ -137,8 +143,9 @@ def test_two_decided_names_that_disagree_are_a_tie_between_themselves(tree):
 
 
 def test_a_reading_with_no_node_contradicts_nothing(tree):
-    # The birds file nothing; the heat wave still decides the weather (§378).
-    assert node("bald eagles nest survives heat wave").node == "extreme weather"
+    # The birds file nothing; the heat wave still decides the weather (§378)
+    # - since §751 its own node under extreme weather.
+    assert node("bald eagles nest survives heat wave").node == "heat waves"
 
 
 def test_a_word_inside_another_name_is_not_the_clash(tree):

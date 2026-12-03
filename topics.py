@@ -624,6 +624,9 @@ class Topic:
         found = thumbnails.pick_for_tile(words, tags,
                                          category=self.category,
                                          key=normalize_query(self.query))
+        import picture_fit
+
+        picture_fit.note("tile", found, category=self.category)
         if not found:
             # No picture yet, but a composed category still says which facet
             # the card is - rather than the alphabetically first tag.
