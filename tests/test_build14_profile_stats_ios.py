@@ -161,8 +161,11 @@ def client(monkeypatch, tmp_path):
     monkeypatch.setattr(appmod, "PREFS", PR.PreferenceStore(str(tmp_path / "p.db")))
     monkeypatch.setattr(appmod, "_remembers", lambda request: True)
     monkeypatch.setattr(appmod, "_listener", lambda request: "me")
-    monkeypatch.setattr(appmod.SOCIAL, "following", lambda user, limit=500: [
-        {"user_id": "ann", "name": "Ann Lee", "handle": "ann", "avatar": ""}])
+    ann = [{"user_id": "ann", "name": "Ann Lee", "handle": "ann", "avatar": ""}]
+    monkeypatch.setattr(appmod.SOCIAL, "following", lambda user, limit=500: ann)
+    # Rankings are among friends only since §747 (an unreturned follow is a
+    # request): Ann follows back.
+    monkeypatch.setattr(appmod.SOCIAL, "friends", lambda user, limit=500: ann)
     yield TestClient(appmod.app)
     P.reset()
 
