@@ -46014,3 +46014,34 @@ the `player` counts are about three per episode - read them as rates.
 Tests: `tests/test_picture_fit_751.py`; updated
 `tests/test_categorisation_209.py`, `tests/test_categorisation_235.py`,
 `tests/test_agents_categorizer_clashes.py`.
+
+## 752. A playlist goes outside FAM from an admin only, and its page is option 2 (2026-12-03)
+
+**Asked.** The owner (12.3): "Admin accounts only should be able to share
+playlists through external links, especially on the instagram story", and a
+landing page for that link showing every episode, saying "Create your own
+playlist on FAM", with a waitlist link like a shared episode's and a mini
+player at the bottom - simpler than Spotify's: the picture, the title and the
+episodes. Five layouts were drawn as a deck; the owner picked option 2,
+"Small header, long list".
+
+**What changed.** `/api/mixes/<id>/share` checks `_allowed_admin`: an admin
+gets every destination and the story card as before, plus `external: true`;
+anyone else gets `external: false`, no link, card or targets, and `message`,
+the text an in-app send to somebody they follow carries (`sendMixToContact`
+reads it). The share sheet hides its "Anywhere else" heading and grid when
+`external` is false, and shows them again for an episode. `static/playlist.html`
+is redrawn: a 112px picture beside the title, owner and count; rows with
+each episode's own picture; the waitlist door "Create your own playlist on
+FAM" and the mini player (picture, title, state, back 15 / play / forward 15,
+the draggable bar) pinned at the bottom. `_mix_link_view` adds each written
+episode's own picture (`_own_picture_url`: the player's pick, refused when
+it borrowed, §621) and `cover`: the owner's stored cover, else the first
+episode's picture, else none and the page draws the name's initial.
+
+**Not changed.** The one-kept-episode rule, the gate on `/api/audio`, the
+head and its preview pictures, and every link already posted. A legacy
+`data:` cover is not put on the page (only stored covers are urls).
+
+**Known and left.** Old clients of a non-admin get an empty grid and an
+in-app send that says the link is still being made; admins are unaffected.

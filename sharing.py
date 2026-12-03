@@ -1003,6 +1003,19 @@ def render_landing(template: str, payload: dict) -> str:
 # already been cached, then it should direct them to hear more on FAM"; "keep
 # it live, only if the person listening has a FAM account").
 
+#: Where a playlist page's pictures may come from (§752): this server's own
+#: approved tile pictures and stored covers, never anything else.
+PAGE_PICTURE_PREFIXES = ("/api/thumb/", "/api/image/")
+
+
+def _page_picture(value) -> str:
+    """A picture url the playlist page may draw, or ""."""
+    url = str(value or "")
+    if len(url) > 300 or not url.startswith(PAGE_PICTURE_PREFIXES):
+        return ""
+    return url
+
+
 def playlist_payload(view: dict, *, url: str, image_url: str = "",
                      wide: bool = False, join: str = JOIN_PATH) -> dict:
     """Everything the playlist page may know. `view` is `app._mix_link_view`:
@@ -1017,6 +1030,7 @@ def playlist_payload(view: dict, *, url: str, image_url: str = "",
             # Only a kept episode carries what playing it sends.
             "query": str(ep.get("query") or "")[:MAX_QUERY] if ep.get("kept") else "",
             "kept": bool(ep.get("kept")),
+            "picture": _page_picture(ep.get("picture")),
         })
     return {
         "id": str(view.get("id") or ""),
@@ -1028,6 +1042,7 @@ def playlist_payload(view: dict, *, url: str, image_url: str = "",
         "minutes": view.get("minutes") or 1,
         "topics": mix_topics_line([e["topic"] for e in episodes if e["topic"]]),
         "count": len(episodes),
+        "cover": _page_picture(view.get("cover")),
         "episodes": episodes,
         "url": url or "",
         "image": image_url or "",
