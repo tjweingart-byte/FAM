@@ -46165,7 +46165,56 @@ on Main failed nine tests no CI run had finished on; all followed from
   node was right but reached by the question's own "tour dates", not the
   drafted entity; the question is now one only the entity can place.
 
-## 757. Explore drew a playlist topic's whole instruction as a headline (2026-12-03)
+## 757. The 12.3.26 packet: one clock on a live card, LA not AL, "audio" on a link (2026-12-03)
+
+**Asked.** The owner's packet of three screenshots.
+
+- **"The time in the Lakers game should be displayed the same way as it is
+  in the cal game. I don't know why it says 'the' 2nd quarter. Just say 2nd
+  quarter."** (and: it "can come with a delay, but it should be
+  consistent"). The Cal card printed the provider's own detail ("14:58 -
+  1st Half"); the Lakers row had none, so the card printed the *spoken*
+  wording `where_said` builds for the writer ("the 2nd quarter, 5:21
+  left"). `balldontlie_scores.where_shown` is now the card's: the
+  provider's detail when given, else the same shape built from period and
+  clock - "5:21 - 2nd Quarter", "2nd Quarter", "End of 2nd Quarter" (only
+  the clock is taken from the clock field: "Q2 5:21" gives "5:21").
+  `live_line` uses it; `where_said` and the sentences the writer and
+  ScoreGuard read are unchanged.
+- **"Base it off the first two words, not the last two. Don't do AL and OP.
+  Do LA and NO."** `teamBadge` took the last two words' initials; it takes
+  the first two - on the web and in the iPhone app
+  (`LiveCardText.badge`), which the screenshots are of.
+- **"Change to say 1.5 minute AUDIO episode"** on external links.
+  `link_preview._length` writes "1.5 MINUTE AUDIO EPISODE" on every card it
+  draws (wide, square cover, post).
+
+**Not verified here:** no Swift compiler here, so the iPhone's one-word
+change is first compiled by the Mac CI build and reaches a phone with the
+next build; the clock and the link card are the server's and need none. No live game was on to read a real NBA row's clock
+field; the form is built from the fields `where_said` already read. A link
+already unfurled keeps the picture the other app cached.
+
+Tests: `tests/test_implementations_757.py`.
+
+## 758. A shared playlist's page asks "Want to hear more?" (2026-12-03)
+
+**Asked.** The owner, with a drawing of two notes for the external links:
+a single episode ends "Want to hear more? / Create your own episodes on
+FAM →", a playlist "Want to hear more? / Create your own playlist on
+FAM →", in place of "Be a part of the conversation with FAM →" seen on
+familiarize.net.
+
+- **The episode link** (`static/listen.html`, the website's episode sheet,
+  the iPhone's shared listen) already read this since §747; the
+  screenshot was a deploy older than that. Nothing to change.
+- **The playlist link** (`static/playlist.html`, §752) had the button
+  without the question or the arrow. The dock now draws "Want to hear
+  more?" over "Create your own playlist on FAM →"; the page's bottom
+  padding grew by the line's height so the last row still clears the dock.
+  `tests/test_playlist_page_752.py` pins both lines.
+
+## 759. Explore drew a playlist topic's whole instruction as a headline (2026-12-03)
 
 **Asked.** The owner, with a screenshot of myFAM's Explore: a card titled
 "Today's daily episode of "Trending Stock/Finance", for Wednesday, December
@@ -46223,9 +46272,9 @@ The card in the screenshot is fixed at the next filing after deploy (its
 title becomes "Trending Stock/Finance"; it has no stored title to do
 better with until its topic is next written).
 
-## 758. A candidate wording for the card's one line, tried and not moved in (2026-12-03)
+## 760. A candidate wording for the card's one line, tried and not moved in (2026-12-03)
 
-**Asked.** The owner, after §757: "Put a candidate summary wording through
+**Asked.** The owner, after §759: "Put a candidate summary wording through
 a writing run."
 
 **Built.** `tools/summary_eval.py`, offered by the Writing run workflow:
@@ -46235,7 +46284,7 @@ today's `<<SUMMARY:>>` instruction and once under a candidate that asks for
 "the single most surprising concrete thing the episode establishes ...
 stated plainly as a fact". Six to ten words in both (§747). The candidate is
 swapped in for the length of one call and lives nowhere else;
-`tests/test_summary_eval_758.py` pins that only that instruction changes.
+`tests/test_summary_eval_760.py` pins that only that instruction changes.
 
 **Measured** (run 47176084525, one sample per arm, read by nobody but this
 session; writers cost $0.0332, briefs and searches not counted):
@@ -46248,7 +46297,7 @@ session; writers cost $0.0332, briefs and searches not counted):
 
 - **Two of sixteen writers ended without their closing lines**, one in each
   arm, so the wording is not the cause. Both episodes were stored under the
-  brief's title by §757's `settle` ("How a Heat Pump Moves Heat Uphill",
+  brief's title by §759's `settle` ("How a Heat Pump Moves Heat Uphill",
   "The Lakers' Latest Games and Roster News") - the first time that path
   ran against a real writer.
 - **The candidate puts figures on cards that no guard has checked.** On

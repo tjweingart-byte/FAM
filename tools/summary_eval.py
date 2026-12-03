@@ -1,10 +1,10 @@
-"""A candidate wording for the card's one line, beside today's (PROBLEMS.md §758).
+"""A candidate wording for the card's one line, beside today's (PROBLEMS.md §760).
 
     python tools/summary_eval.py                 every question, both wordings
     python tools/summary_eval.py --only 1,4      two of them
     python tools/summary_eval.py --list          the questions and both wordings; free
 
-The owner, after §757: an episode's title and description "should be concise
+The owner, after §759: an episode's title and description "should be concise
 and informative, but also intriguing enough to be clicked on". The title's
 instruction already says so ("clear first, curious second"). The summary's
 asks for "the subject and the angle, no tease", which reads as a caption.
@@ -54,7 +54,7 @@ CANDIDATE_RULE = ("<<SUMMARY: the most surprising concrete fact in it, plainly, 
                   "six to ten words>>")
 
 #: Across the facets a card shelf holds; the first is the kind of request
-#: §757's card came from, built as `mixes` builds it.
+#: §759's card came from, built as `mixes` builds it.
 QUESTIONS = (
     "@typed Trending Stock/Finance",
     "what happened in the NFL this week",

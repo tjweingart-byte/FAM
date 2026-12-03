@@ -15636,7 +15636,7 @@ async def explore(request: Request, limit: int = Query(30, ge=1, le=60),
             # written before this column did.
             # Through the speller, so a misspelled question is never a
             # card's title (10.1 #4).
-            # Never words FAM composed, never a paragraph (§757).
+            # Never words FAM composed, never a paragraph (§759).
             "title": episode_title.shown(
                 entry.get("title") or "",
                 spelled.get(entry["query"], entry["query"])),

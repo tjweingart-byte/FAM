@@ -2773,7 +2773,7 @@ class _ScriptReader:
             # C3P0's title is the episode's title when he wrote one (decided
             # item 1, §375); the writer's names it otherwise, as before.
             # A writer's title that is the request handed back is refused,
-            # and a script that ended without one takes the brief's (§757):
+            # and a script that ended without one takes the brief's (§759):
             # no shelf is left to title it from the request.
             import episode_title
 

@@ -109,7 +109,7 @@ def question_title(query: str) -> str:
     """The whole question as a title, cased the way the player cases its
     stand-in (small words small, a word somebody capitalised kept) - but every
     word of it. A prompt FAM composed for a playlist topic is never a
-    title: its subject is (`episode_title`, §757)."""
+    title: its subject is (`episode_title`, §759)."""
     import episode_title
 
     if episode_title.is_composed(query):

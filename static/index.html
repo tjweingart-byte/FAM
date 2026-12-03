@@ -16988,7 +16988,7 @@
 
   // Words FAM composed to ask for a playlist topic's episode are never a
   // title: the subject they were composed around is (`episode_title.py`,
-  // PROBLEMS.md §757 - Explore once drew the whole instruction as a headline).
+  // PROBLEMS.md §759 - Explore once drew the whole instruction as a headline).
   var COMPOSED_TYPED = /^today['\u2019]?s daily episode of\s+["\u201c](.+)["\u201d]\s*,?\s*for\s+(?:(?:mon|tues|wednes|thurs|fri|satur|sun)day\b|\{date\})/i;
   var COMPOSED_FOLLOWED = /^the latest on\s+(.+?)\s+as of\s+(?:(?:mon|tues|wednes|thurs|fri|satur|sun)day\b|\{date\})/i;
 
@@ -21273,9 +21273,11 @@
   //: above the rails. Empty when there is neither. A tap plays the game's or
   //: the company's episode.
   var myFamTeams = [], myFamQuotes = [];
+  // The first two words' initials (12.3.26: "Base it off the first two
+  // words, not the last two ... Do LA and NO"), never the last two's.
   function teamBadge(name){
     var words = String(name || "").split(/\s+/).filter(Boolean);
-    return escapeHtml(words.slice(-2).map(function(w){ return w.charAt(0); }).join("").toUpperCase());
+    return escapeHtml(words.slice(0, 2).map(function(w){ return w.charAt(0); }).join("").toUpperCase());
   }
   // "20:15" UTC today, on this device's clock: "Today 3:15 PM".
   function scoreStart(utc){

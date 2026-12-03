@@ -1,4 +1,4 @@
-"""§758: the summary-wording trial swaps exactly one instruction, and only
+"""§760: the summary-wording trial swaps exactly one instruction, and only
 for the length of one call."""
 import importlib.util
 from pathlib import Path

@@ -1,4 +1,4 @@
-"""The title an episode is shown under, wherever one is shown (§757).
+"""The title an episode is shown under, wherever one is shown (§759).
 
 An episode's title is the writer's `<<TITLE:>>` line, or C3P0's
 (`rule:title-from-content`). A writer sometimes ends without its closing
