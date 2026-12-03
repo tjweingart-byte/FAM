@@ -232,7 +232,7 @@ struct DoorShell<Page: View>: View {
     let onPrimary: () -> Void
     var secondary: String?
     var onSecondary: (() -> Void)?
-    /// Settings' "Topics you follow" (§745): one step, so no bars and no Skip.
+    /// Settings' "Topics you follow" (§747): one step, so no bars and no Skip.
     var editing = false
     @ViewBuilder var page: () -> Page
 
@@ -681,7 +681,7 @@ struct InviteCodeSheet: View {
     }
 }
 
-// MARK: - Settings' "Topics you follow" (§745)
+// MARK: - Settings' "Topics you follow" (§747)
 
 /// The door's own topic picker, opened from Settings (the owner: "Topics in
 /// settings is still the old version"), the web's `Onboarding.editTopics`.
@@ -733,7 +733,7 @@ struct TopicsEditorView: View {
         door.memberRead = true
         let chosen = prefs.topicsChosen ?? []
         door.picks = chosen.map { door.entry($0.label ?? $0.id) }
-        // Each saved topic's stored id by its label (review, §745): the
+        // Each saved topic's stored id by its label (review, §747): the
         // label is only for display, and saving it in the id's place would
         // turn a catalogue entry into typed words.
         storedID = [:]
@@ -770,13 +770,13 @@ struct DoorTopicsStep: View {
     @ObservedObject var door: DoorModel
     var back: (() -> Void)?
     let next: () -> Void
-    /// Opened from Settings (§745, `TopicsEditorView`): "Save", and zero
+    /// Opened from Settings (§747, `TopicsEditorView`): "Save", and zero
     /// picks is an answer.
     var editing = false
     @State private var tab = "foryou"
     @State private var search = ""
     @State private var open: Set<String> = []
-    /// §745: the league chip picked on a sports world ("" is All).
+    /// §747: the league chip picked on a sports world ("" is All).
     @State private var league = ""
 
     /// A world's leagues, most teams first, as the web's `leaguesOf`: a

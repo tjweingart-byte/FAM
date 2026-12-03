@@ -171,7 +171,7 @@ final class AppModel: ObservableObject {
     }
     /// When the app last went to the background (`myfamHiddenAt`).
     private var wentAwayAt: Date?
-    /// One visit to the app (§745): set at launch, and again on coming back
+    /// One visit to the app (§747): set at launch, and again on coming back
     /// after `followAskAwaySeconds` away. "Follow X?" is drawn on at most
     /// `followAskVisits` of them.
     private var appVisit = String(Int(Date().timeIntervalSince1970 * 1000))
@@ -913,7 +913,7 @@ final class AppModel: ObservableObject {
     /// The app went to the background (`scenePhase`).
     func wentToBack() { wentAwayAt = Date() }
 
-    // MARK: - Scores and prices keep themselves current (§745)
+    // MARK: - Scores and prices keep themselves current (§747)
 
     /// How often DailyFAM asks while it is in front: the web's `LIVE_POLL_MS`.
     static let livePollSeconds: UInt64 = 60
@@ -2298,7 +2298,7 @@ extension AppModel {
         showPlayer = false
     }
 
-    /// The public mix a shared `/m/` link opened (§745): its page ends in
+    /// The public mix a shared `/m/` link opened (§747): its page ends in
     /// "Want to hear more? Create your own playlist on FAM", as the web's.
     @Published var linkedPublicMix = ""
 
@@ -2768,7 +2768,7 @@ struct FollowAsk: Codable, Equatable {
     /// nil for a question a search raised. Optional, so a question kept by
     /// an earlier build still decodes.
     var plays: Int? = nil
-    /// The visits it has been drawn on (§745, the web's `ask.seen`).
+    /// The visits it has been drawn on (§747, the web's `ask.seen`).
     var seen: [String]? = nil
 }
 
@@ -2896,7 +2896,7 @@ extension AppModel {
         followAskTried = [:]
     }
 
-    /// A question left unanswered stops (§745, the owner: "if I go on the
+    /// A question left unanswered stops (§747, the owner: "if I go on the
     /// app more than once and don't click this stop recommending it"): drawn
     /// on at most two visits, then put away as a "Not now". The web's
     /// `FOLLOW_ASK_VISITS` and `FOLLOW_ASK_AWAY_MS`.

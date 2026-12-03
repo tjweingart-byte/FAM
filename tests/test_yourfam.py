@@ -57,7 +57,7 @@ def test_the_circle_is_friends_first_and_lit_only_by_what_is_stored(client):
 
     circle = client.get("/api/profile").json()["circle"]
     assert [p["handle"] for p in circle] == ["beth"], \
-        "a friend request nobody answered put its listener in the circle (§745)"
+        "a friend request nobody answered put its listener in the circle (§747)"
     by = {p["handle"]: p for p in circle}
     assert by["beth"]["friend"] is True
     assert by["beth"]["vibed"] and by["beth"]["fresh"]
@@ -70,7 +70,7 @@ def test_an_unread_message_lights_the_senders_ring(client):
     with tj:
         his = signed_in(tj, "tj@b.com", "TJ Weingart", "tj")
         tj.post("/api/messages", json={"to": me, "text": "listen to this"})
-        tj.post("/api/friends/follow", json={"user_id": me})   # friends, §745
+        tj.post("/api/friends/follow", json={"user_id": me})   # friends, §747
     client.post("/api/friends/follow", json={"user_id": his})
     row = client.get("/api/profile").json()["circle"][0]
     assert row["fresh"] is True and row["vibed"] is False
@@ -156,7 +156,7 @@ def test_friends_vibed_lists_what_the_circle_vibed_on_the_subject(client):
             "minutes": 3, "title": "The rate decision"})
         beth.post("/api/vibe", json={"query": "how sourdough starters work",
                                      "minutes": 3, "title": "Sourdough"})
-        beth.post("/api/friends/follow", json={"user_id": me})   # friends, §745
+        beth.post("/api/friends/follow", json={"user_id": me})   # friends, §747
     client.post("/api/friends/follow", json={"user_id": her})
     body = client.get("/api/interest?id=money&filter=friends").json()
     assert [c["title"] for c in body["episodes"]] == ["The rate decision"]
@@ -208,7 +208,7 @@ def test_two_friends_vibing_the_same_episode_both_get_their_badge(client):
         other = TestClient(appmod.app)
         with other:
             ids.append(signed_in(other, email, name, handle))
-            other.post("/api/friends/follow", json={"user_id": me})   # §745
+            other.post("/api/friends/follow", json={"user_id": me})   # §747
             other.post("/api/vibe", json={"query": "why bonds move",
                                           "minutes": 3, "title": "Bonds"})
     for uid in ids:
@@ -238,7 +238,7 @@ def test_a_friends_vibes_are_stories_for_24_hours(client, monkeypatch):
         beth.post("/api/vibe", json={"query": "why bonds move", "minutes": 2, "title": "Bonds"})
         beth.post("/api/vibe", json={"query": "what the eagles changed", "minutes": 2,
                                      "title": "Eagles"})
-        beth.post("/api/friends/follow", json={"user_id": me})   # friends, §745
+        beth.post("/api/friends/follow", json={"user_id": me})   # friends, §747
     client.post("/api/friends/follow", json={"user_id": her})
 
     row = client.get("/api/profile").json()["circle"][0]

@@ -45469,7 +45469,120 @@ dashboard** (production and staging) for any of the TestFlight steps to
 appear; until then the email is the one-step version. The text message is
 unchanged.
 
-## 745. The 12.2.26 implementations packet: friend requests, yesterday's tiles gone, the new picker in Settings, a question that stops asking, shorter cards, Polymarket on game cards, league chips, A to Z, live scores, the dark door, and "Create your own" (2026-12-02)
+## 745. Messages, yourFAM and dailyFAM's faces read once per conversation; the rails once per card and length (2026-12-03)
+
+**Asked.** The owner, after §740 merged: "now look at other screens that
+load slowly".
+
+**Measured, not guessed.** Every request the app makes when a screen
+opens, on Postgres 16 with a realistic listener: 800 kept episodes, 60
+other listeners, 4,000 plays, 50 conversations, 15 mutual follows. Each
+statement was counted, with 2 ms added per statement to stand in for
+production's round trip (an estimate; the bench was a scratch script, not
+committed). Boot, myFAM, search and most of yourFAM were 2-16 statements a
+request. Five were not:
+
+| Screen | Request | Before | After |
+|---|---|---|---|
+| Messages | `/api/messages` | 195 statements, 512 ms | 10, 34 ms |
+| yourFAM | `/api/profile` | 179, 502 ms | 30, 89 ms |
+| dailyFAM | `/api/circle` (the faces row) | 162, 459 ms | 13, 47 ms |
+| dailyFAM | `/api/myfam` (the rails) | 62, 204 ms | 39, 132 ms |
+| every screen | `/api/notifications` (polled) | 25, 69 ms | 11, 37 ms |
+
+**Why.** (1) `MessageStore.inbox` counted each conversation's unread with
+`unread_in`, three statements a thread (its read mark, its Delete chat, the
+count): 150 for 50 conversations. `/api/messages` reads the inbox, and so
+do `/api/profile` and `/api/circle` (for the unread dot on a face), so all
+three paid it. (2) `/api/messages` and the notifications poll read each
+person nobody follows with `SOCIAL.person`, one statement a row. (3)
+`_name_written_tiles` asked `_startup_written_at` about each "Start here"
+card, which made a new `_FeedProbe` at each of six lengths: one `rows_many`
+a card a length, 24 for four cards.
+
+**What changed.**
+- `MessageStore.unread_by_thread(user, exclude_senders)`: every thread's
+  unread in one statement, on `unread_total`'s terms (a conversation's
+  messages to them, a group's from others since they joined, after the read
+  mark and the Delete chat). `inbox` uses it, and so does `/api/messages`
+  for groups when somebody is apart (it called `unread_in` per group).
+  `unread_in` stays for its other callers. A test holds every thread's count
+  equal to `unread_in`'s and the sum to `unread_total`, with read marks, a
+  Delete chat, groups and somebody apart, and the inbox's statements the
+  same for 3 conversations as for 33.
+- `SocialStore.people_many(ids)`: `person` for many, one statement per
+  `PEOPLE_CHUNK` (500), every id answered as `person` answers it.
+  `/api/messages` and `/api/notifications` read the people not followed in
+  one go.
+- `_startup_probes(tiles)`: every unwritten "Start here" card at every
+  `STARTUP_LENGTHS` length in one `rows_many`; `_startup_written_at(tile,
+  probes)` answers from it (a probe not primed asks for itself, as before).
+  `test_implementations_734` names the new signature.
+
+Tests: `tests/test_screen_reads_745.py` (also run on Postgres 16).
+
+**Left as they are** (small): `/api/myfam` still reads the follow graph
+three times, the listener's preferences twice and their reports five times
+in one request - a few milliseconds each. The first `/api/myfam` after a
+boot is 441 ms with 64 statements, mostly the process's own warm-up.
+
+**Not verified here:** production. The live story pool, the Trending
+edition and the watcher are empty under zero spend, so `/api/myfam` in
+production does more than this bench saw; one `curl -w '%{time_total}'` of
+each request above, signed in, on each side of the deploy says how much.
+The first full check after §740 merged found
+`test_sweep_on_demand_191::test_a_failed_first_read_waits_the_interval_not_every_tick`
+failing on `Main` itself: §739's sweep now also reads tomorrow, and the
+test expects two days. Not changed here - it is §739's to decide.
+
+## 746. Every team a listener can follow: nicknames, clubs, the WNBA and every college (2026-12-03)
+
+**Asked.** After §739 the owner asked "does this fix apply to other sports
+and teams too?", and on hearing it applied only partly, "do both and open a
+PR": (1) read a follow typed as a nickname ("Celtics", "Cowboys", "Packers")
+as the team, and (2) make soccer clubs, WNBA teams and every college
+followable teams whose games reach the listener's own cards.
+
+**Causes.** `followed_teams` knew only the tree's seeded teams
+(`category_seed.all_teams`: NFL, NBA, MLB, NHL) by their full name or the
+strict `team_short_names`, which deliberately leave out nicknames so a
+headline saying "Celtics" is not filed under the team. A listener who typed
+"Celtics" therefore followed a word, not a team. A club, a WNBA side or a
+college outside the power conferences was not a team at all: no star on its
+card, no hit in the team search, and its games never counted as theirs,
+even when they were on the sweep's card. Soccer adds a second gap - the
+provider says "Tottenham" or "FC Bayern München" where a listener says
+"Tottenham Hotspur" or "Bayern".
+
+**What changed.** `followable_teams.py` is the one place that says what can
+be followed beyond the tree: seeded WNBA, Premier League, La Liga and
+Bundesliga sides, plus whatever the sweep's catalogue and day cards name
+(`known()`, cached five minutes); `key_of` folds accents and drops FC/CF/AFC;
+`follow_nicknames()` gives a nickname that names one team and is not an
+everyday word (`EVERYDAY`: Heat, Eagles, Giants, Kings, Spurs, Aces...) or a
+state; `same_team` matches a club by any of its names in its league.
+`topics.followed_teams`, `chosen_subjects`, `followed_games`,
+`_followable_teams` and `score_rails` read through it; a school chosen by
+name ("Gonzaga") matches its college side but a state's name never does
+("Michigan" is neither the Wolverines nor the Spartans). The sweep reads the
+WNBA's and the colleges' team catalogues once a day (`CATALOGUED`,
+`TEAM_PAGES`), and `/api/teams/search` offers clubs, WNBA teams and colleges
+with their league. The Explore rail's `following` is read off both sides of
+the card, so a club the provider names short is still theirs.
+
+**Not changed.** Tile matching stays strict: nicknames are for reading a
+follow only, never `ALIASES` or `FamiliarWords` (a test pins "Celtics" out of
+both). `test_explore_live_726`'s Arsenal case now expects a + (§746
+reverses that one premise); an unknown club still gets none.
+
+**Known and left.** One extra catalogue request a day each for the WNBA and
+the two college leagues; not checked against BALLDONTLIE live from here (no
+key). The seeded clubs are this season's and will drift with promotion and
+relegation until the catalogue names them. `test_sweep_on_demand_191`'s
+`test_a_failed_first_read_waits_the_interval_not_every_tick` fails on Main
+as well as here and is not touched by this change.
+
+## 747. The 12.2.26 implementations packet: friend requests, yesterday's tiles gone, the new picker in Settings, a question that stops asking, shorter cards, Polymarket on game cards, league chips, A to Z, live scores, the dark door, and "Create your own" (2026-12-02)
 
 The owner's PDF, "Some changes for today": nine pages of iPhone and web
 screenshots with notes. Before any of it, Main's CI was red on two tests
@@ -45604,7 +45717,7 @@ listeners now:** everybody somebody followed without being followed back
 becomes a pending request on the other side, and those one-way follows
 stop showing vibes and interests until confirmed.
 
-Tests: `tests/test_owner_notes_745.py`; tests that assumed a follow opened
+Tests: `tests/test_owner_notes_747.py`; tests that assumed a follow opened
 a profile or the circle now make the follow mutual, and the circle test
 asserts a request is not in it.
 
@@ -45647,7 +45760,7 @@ own code, and all are fixed:
 8. **The web editor said "Saved" when the save failed.** It now says so only
    once the server has the list, and keeps the editor open otherwise.
 
-Tests: `tests/test_owner_notes_745.py` gained one for each;
+Tests: `tests/test_owner_notes_747.py` gained one for each;
 `test_ios_app_contract.py` and `test_packet_1005.py` follow the new fields.
 `tests/test_sweep_on_demand_191.py::test_a_failed_first_read_waits_the_interval_not_every_tick`
 fails on Main as well as here and is not this packet's.

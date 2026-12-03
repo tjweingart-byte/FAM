@@ -228,7 +228,7 @@ ends in an ID; `grep -n 'rule:ID' docs/claude/*.md` jumps to the full text.
   any money taste; ranks every held story. [mfy-field-variety]
 - **Made for you ranks on chosen topics alone** (§705): no listening,
   place, crowd, learned order; none: Start here; yesterday's unplayed
-  drop (§745). [mfy-chosen-only]
+  drop (§747). [mfy-chosen-only]
 - **The watcher** (`watch.py`, §706, §712-6): followed subjects' headlines from
   the GDELT copy, GNews, web search (daily ceilings); one judge call;
   no = nothing; events lead Made for you, play in mixes; quiet says so
@@ -249,7 +249,7 @@ ends in an ID; `grep -n 'rule:ID' docs/claude/*.md` jumps to the full text.
 - **Pick up where you left off**: episodes under **60% heard** (the real
   length once the player has it, else the minutes) and finished episodes'
   Go Deeper prompts, from the **last 24 hours** only; fewer than four is honest. [pick-up-rail]
-- Unreturned follow = friend request (§745); friend = mutual, derived,
+- Unreturned follow = friend request (§747); friend = mutual, derived,
   the only door; cards show friends' faces. [op-follow-graph] [friends-listened]
 - **Find your friends** is the Friends page, never a sign-up step (§704):
   search, tabs, people, then Suggested for you as rows - there only;
@@ -261,7 +261,7 @@ ends in an ID; `grep -n 'rule:ID' docs/claude/*.md` jumps to the full text.
   badge cleared by the Friends tab; **85% through counts as finished**. [op-friend-profile]
 - **Private mode** tops Settings: plays and searches shown to nobody,
   over `searches_public`; vibes still reach followers. A profile's vibes and
-  interests: friends only (`locked`, §745). [private-mode]
+  interests: friends only (`locked`, §747). [private-mode]
 - Social updates itself: message cursor is a **row id, never a timestamp**,
   and belongs to the client; `bootstrap` announces nothing; send draws
   optimistically. VIBE! = `echo` in code (`/api/vibe` and `/api/echo` are one

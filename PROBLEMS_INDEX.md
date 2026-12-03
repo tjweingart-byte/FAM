@@ -735,4 +735,6 @@ and `limit` = Lines.
 | 45253 | 96 | 742. One picture twice on one screen, and a Lakers story under WORLD (2026-12-02) |
 | 45349 | 73 | 743. Creating an account in the web app sent people to the website (2026-12-03) |
 | 45422 | 50 | 744. The "you're off the waitlist" email: no TestFlight steps, and the web door's Get Started (2026-12-03) |
-| 45472 | 188 | 745. The 12.2.26 implementations packet: friend requests, yesterday's tiles gone, the new picker in Settings, a question that stops asking, shorter cards, Polymarket on game cards, league chips, A to Z, live scores, the dark door, and "Create your own" (2026-12-02) |
+| 45472 | 66 | 745. Messages, yourFAM and dailyFAM's faces read once per conversation; the rails once per card and length (2026-12-03) |
+| 45538 | 47 | 746. Every team a listener can follow: nicknames, clubs, the WNBA and every college (2026-12-03) |
+| 45585 | 188 | 747. The 12.2.26 implementations packet: friend requests, yesterday's tiles gone, the new picker in Settings, a question that stops asking, shorter cards, Polymarket on game cards, league chips, A to Z, live scores, the dark door, and "Create your own" (2026-12-02) |

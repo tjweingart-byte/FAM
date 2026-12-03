@@ -357,12 +357,16 @@ WINDOW_REUSE_SECONDS = 15.0
 PAGES = 3
 
 
+#: Pages of a league's team catalogue read (§746): four hundred teams.
+TEAM_PAGES = 4
+
+
 async def _pages(client, league: League, kind: str, path: str,
-                 params: dict) -> list:
+                 params: dict, pages: int = PAGES) -> list:
     """Every row, following `next_cursor` up to `PAGES` (§281)."""
     rows: list = []
     cursor = None
-    for _ in range(PAGES):
+    for _ in range(pages):
         asked = dict(params, cursor=cursor) if cursor else dict(params)
         data = await client.get(league, kind, path, asked)
         rows += [r for r in (data or {}).get("data") or [] if isinstance(r, dict)]
@@ -380,8 +384,9 @@ async def league_teams(client, league: League) -> dict:
     params: dict = {"per_page": 100}
     if SHAPES.get(league.key) is _SOCCER:
         params["season"] = balldontlie.season_for(league)
-    data = await client.get(league, "teams", "teams", params)
-    rows = {r.get("id"): r for r in (data or {}).get("data") or []
+    # Every page (§746): college basketball has some 360 teams.
+    rows = {r.get("id"): r for r in await _pages(client, league, "teams", "teams",
+                                                 params, pages=TEAM_PAGES)
             if isinstance(r, dict) and r.get("id") is not None}
     store[league.key] = (time.time(), rows)
     return rows
@@ -949,6 +954,9 @@ def pick_event(events: list, start_key: str, end_key: str,
 #: The leagues the sweep follows (§191's list, in BALLDONTLIE's leagues).
 SWEPT = ("nfl", "ncaaf", "nba", "ncaab", "wnba", "mlb", "nhl", "ucl", "epl",
          "laliga", "bundesliga", "fifa")
+#: The swept leagues whose team catalogue is read too, though their games
+#: carry the teams' names (§746): what the team search offers.
+CATALOGUED = frozenset({"wnba", "ncaab", "ncaaf"})
 #: When each league was last swept, and its last failure.
 SWEPT_AT: dict = {}
 FAILURES: dict = {}
@@ -1052,7 +1060,7 @@ def _keep_readings(league: League, rows: list, catalogue: dict, source: str,
 
 
 async def _ask_odds(league: str, rows: list, catalogue: dict) -> None:
-    """`game_odds.refresh` for the swept games that have not started (§745).
+    """`game_odds.refresh` for the swept games that have not started (§747).
     Never raises: odds are a card's extra line, never worth a sweep."""
     try:
         import game_odds
@@ -1194,6 +1202,15 @@ def make_signals():
                 catalogue = {}
                 if shape is _SOCCER or not shape.dates:
                     catalogue = await league_teams(self.client, league)
+                elif key in CATALOGUED:
+                    # The WNBA's and the colleges' teams, so a listener can
+                    # find and follow any of them (§746): read at most once
+                    # a day (`TEAMS_SECONDS`), inside a sweep already running,
+                    # and never at the cost of the sweep.
+                    try:
+                        await league_teams(self.client, league)
+                    except Exception as exc:  # noqa: BLE001
+                        log.info("stories: BALLDONTLIE %s teams not read: %s", key, exc)
                 return league, rows, catalogue
 
             out, failures = [], []
@@ -1245,7 +1262,7 @@ def make_signals():
                 _keep_finals(league, rows, catalogue, source)
                 # Every score the sweep saw, as Consuela's series (§397).
                 _keep_readings(league, rows, catalogue, source, now)
-                # Polymarket's prices for the games not yet started (§745),
+                # Polymarket's prices for the games not yet started (§747),
                 # on this sweep's clock and never a listener's.
                 await _ask_odds(league.key, rows, catalogue)
             for key, exc in failures:

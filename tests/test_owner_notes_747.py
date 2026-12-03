@@ -1,4 +1,4 @@
-"""The 12.2.26 packet (PROBLEMS.md §745): what the owner asked for, pinned.
+"""The 12.2.26 packet (PROBLEMS.md §747): what the owner asked for, pinned.
 
 Made for you leaves off what it showed on an earlier day and was never
 played; the "Follow X?" card stops after two visits unanswered; the topic

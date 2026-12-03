@@ -173,8 +173,9 @@ def test_a_start_here_card_borrows_the_written_title():
     import app as appmod
 
     src = Path(appmod.__file__).read_text(encoding="utf-8")
-    assert "def _startup_written_at(tile: dict) -> int:" in src
-    assert "_startup_written_at(tile) if tid.startswith(startup.ID_PREFIX)" in src
+    assert "def _startup_written_at(tile: dict, probes: Optional[dict] = None) -> int:" in src
+    # The page's cards share one read of the cache (§745).
+    assert "_startup_written_at(tile, probes) if tid.startswith(startup.ID_PREFIX)" in src
 
 
 # --- 5. Heard, off the rails ----------------------------------------------

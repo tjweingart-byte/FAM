@@ -3798,7 +3798,7 @@ def _mutual(me: str, other: str) -> bool:
 
 def _follows(me: str, other: str) -> bool:
     """Whether `other`'s vibes and interests are open to `me` (§638): since
-    friend requests (§745) that is being friends - a follow not followed
+    friend requests (§747) that is being friends - a follow not followed
     back is a request, and a request opens nothing until it is accepted."""
     return _mutual(me, other)
 
@@ -3958,7 +3958,7 @@ async def friends_read(request: Request) -> dict:
     """Who this listener follows, who follows them, and who does both.
 
     Mutuals are derived rather than stored, and so are friend requests
-    (§745): a follow not followed back is one, so there is no second state
+    (§747): a follow not followed back is one, so there is no second state
     machine and no way for the two directions to disagree.
     """
     _read_limit(request)
@@ -3977,7 +3977,7 @@ async def friends_read(request: Request) -> dict:
         # before (§142). A follower announced once is not announced again on
         # the next open of the app.
         "announce": _without_apart(user, SOCIAL.new_followers(user, unannounced=True)),
-        # Friend requests (§745): waiting on this listener, newest first,
+        # Friend requests (§747): waiting on this listener, newest first,
         # and the ones they sent that are still unanswered.
         "requests": _mark_waitlisted(_without_apart(user, SOCIAL.requests_to(user))),
         "requested": _mark_waitlisted(_without_apart(user, SOCIAL.requests_from(user))),
@@ -4000,7 +4000,7 @@ def _answer_target(user: str, req: FriendRequestAnswer) -> str:
 
 @app.post("/api/friends/requests/accept")
 async def friend_request_accept(req: FriendRequestAnswer, request: Request) -> dict:
-    """Confirm a friend request (§745): following back makes you friends."""
+    """Confirm a friend request (§747): following back makes you friends."""
     _rate_limit(request)
     user = _require_account(request)
     _require_can_post(user)
@@ -4015,7 +4015,7 @@ async def friend_request_accept(req: FriendRequestAnswer, request: Request) -> d
 
 @app.post("/api/friends/requests/decline")
 async def friend_request_decline(req: FriendRequestAnswer, request: Request) -> dict:
-    """Delete a friend request (§745): it goes, and leaves nothing pending."""
+    """Delete a friend request (§747): it goes, and leaves nothing pending."""
     _rate_limit(request)
     user = _require_account(request)
     target = _answer_target(user, req)
@@ -4025,7 +4025,7 @@ async def friend_request_decline(req: FriendRequestAnswer, request: Request) -> 
 
 @app.post("/api/friends/remove")
 async def friend_remove(req: FriendRequestAnswer, request: Request) -> dict:
-    """Remove a friend (§745): neither follows the other afterwards."""
+    """Remove a friend (§747): neither follows the other afterwards."""
     _rate_limit(request)
     user = _require_account(request)
     target = _answer_target(user, req)
@@ -4182,7 +4182,7 @@ async def person_profile(request: Request,
         # True when this listener does not follow them, so `vibes` and
         # `interests` above are withheld rather than empty (§638).
         "locked": locked,
-        # The button between you (§745): "friends", "requested" (yours,
+        # The button between you (§747): "friends", "requested" (yours,
         # unanswered), "requested_you" (theirs, waiting on you) or "".
         "relation": SOCIAL.relation(me, target) if me else "",
         # Whether they are in private mode: the page says so (§638).
@@ -4503,7 +4503,7 @@ async def friends_follow(req: FollowRequest, request: Request) -> dict:
         changed = SOCIAL.follow(user, target, via=req.via)
     except social_mod.SocialError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
-    # A follow is a friend request (§745): "requested" until they follow
+    # A follow is a friend request (§747): "requested" until they follow
     # back, "friends" at once when they had already asked you.
     return {"ok": True, "changed": changed,
             "relation": SOCIAL.relation(user, target),
@@ -4597,13 +4597,23 @@ async def messages_inbox(request: Request) -> dict:
         inbox = [row for row in inbox
                  if row.get("group") or row.get("with") not in apart]
     known = _decorate(SOCIAL.following(user) + SOCIAL.followers(user))
+    # Everybody else on the list in one read (§745), not one a row.
+    others = [row["with"] for row in inbox if not row.get("group")
+              and row.get("with") not in known]
+    others += [row.get("last_sender") for row in inbox if row.get("group")
+               and row.get("last_sender") and row.get("last_sender") not in known]
+    if others:
+        known = {**_decorate(list(SOCIAL.people_many(others).values())), **known}
+    # Every group's count without the people apart, in one statement (§745).
+    apart_unread = (MESSAGES.unread_by_thread(user, exclude_senders=apart)
+                    if apart and any(row.get("group") for row in inbox) else {})
     for row in inbox:
         sender = row.pop("last_sender", "")
         if row.get("group"):
             # Nothing from somebody this listener cannot see: not counted,
             # and not the preview line (§226).
             if apart:
-                row["unread"] = MESSAGES.unread_in(user, row["with"], exclude_senders=apart)
+                row["unread"] = apart_unread.get(row["with"], 0)
                 if sender in apart:
                     row["last"] = {**(row.get("last") or {}), "text": "", "query": "",
                                    "title": "", "kind": "text"}
@@ -4906,6 +4916,10 @@ async def notifications(request: Request,
     if apart:
         arrived = [m for m in arrived if m.sender not in apart]
     known = _decorate(SOCIAL.following(user) + SOCIAL.followers(user))
+    # The senders nobody follows, in one read (§745): this is polled.
+    strangers = [m.sender for m in arrived if m.sender not in known]
+    if strangers:
+        known = {**_decorate(list(SOCIAL.people_many(strangers).values())), **known}
     out = []
     for message in arrived:
         # A one-to-one system line ("added your playlist", §741) is a badge
@@ -11296,7 +11310,7 @@ async def live_now(
     ids: str = Query("", max_length=4000),
     interests: str = Query("", max_length=200),
 ) -> dict:
-    """Scores, game lines and prices for a page already on screen (§745):
+    """Scores, game lines and prices for a page already on screen (§747):
     `topics.live_now`. The web asks every `LIVE_POLL_MS` while DailyFAM is
     in front, the app as often; read from memory, so nothing here asks an
     outside service (`rule:sweep-on-demand`)."""
@@ -11313,7 +11327,7 @@ LIVE_SEARCH_ROWS = 12
 def _team_league(node: str, name: str = "") -> str:
     """The league a seeded team plays in. A team `LEFT_TO_GROW` keeps out of
     the tree has no node, so its full name is looked up in
-    `category_seed.LEFT_LEAGUE` (§745: those 31 teams had no league, so the
+    `category_seed.LEFT_LEAGUE` (§747: those 31 teams had no league, so the
     league chips on the team search would have lost them)."""
     import category_seed
 
@@ -11339,7 +11353,10 @@ async def teams_search(
     (`category_seed.all_teams`) whose words begin with what was typed, the
     ones they already follow lit. The tree's own list: no network, no
     model. A team outside the seed is not offered, because following it
-    would put nothing on the rail (`rule:no-dead-controls`)."""
+    would put nothing on the rail (`rule:no-dead-controls`). Since §746 the
+    soccer clubs, the WNBA and every college the scoreboard names are
+    offered too (`followable_teams.known`, memory only): following one now
+    puts its games on the rail."""
     import category_seed
 
     _read_limit(request)
@@ -11364,6 +11381,21 @@ async def teams_search(
             continue
         rows.append({"name": power_conferences.display(name), "league": conference,
                      "following": topics_mod._name_key(name) in followed})  # noqa: SLF001
+    # Every other team the scoreboard names (§746): the soccer clubs, the
+    # WNBA, every college - the seed and the provider's catalogue in memory.
+    import followable_teams
+
+    shown = {topics_mod._name_key(r["name"]) for r in rows}  # noqa: SLF001
+    folded = {followable_teams.key_of(n) for n in followed}
+    for key, (name, league) in followable_teams.known().items():
+        said = key.split()
+        if key in shown or power_conferences.conference_of(name):
+            continue
+        if words and not all(any(w.startswith(t) for w in said) for t in words):
+            continue
+        shown.add(key)
+        rows.append({"name": name, "league": followable_teams.LEAGUES.get(league, ""),
+                     "following": key in folded})
     rows.sort(key=lambda r: (not r["following"] if not words else 0, r["name"]))
     return {"teams": rows[:LIVE_SEARCH_ROWS if words else 200],
             "signed_in": _has_account(request)}
@@ -11615,13 +11647,17 @@ def _name_written_tiles(tiles: list[dict], minutes: int) -> None:
     title never sits on a tile whose next tap writes a new one. A few local
     reads per written tile, never a model call.
     """
+    # Every "Start here" card at every length in one read (§745): it was a
+    # read a card a length - six for each card nothing had written yet.
+    probes = _startup_probes(tiles)
     for tile in tiles:
-        _name_written_tile(tile, minutes)
-    # Every card, written or not, within its budget (§745).
+        _name_written_tile(tile, minutes, probes)
+    # Every card, written or not, within its budget (§747).
     _short_cards(tiles)
 
 
-def _name_written_tile(tile: dict, minutes: int) -> None:
+def _name_written_tile(tile: dict, minutes: int,
+                       probes: Optional[dict] = None) -> None:
     """One tile of `_name_written_tiles`."""
     tid = str(tile.get("id", ""))
     renamed = (tid.startswith(startup.ID_PREFIX)
@@ -11640,7 +11676,7 @@ def _name_written_tile(tile: dict, minutes: int) -> None:
         # stand-in. What that episode turned out to be about names the
         # card whatever length the page asks for; a tap still plays at
         # the page's.
-        at = _startup_written_at(tile) if tid.startswith(startup.ID_PREFIX) else 0
+        at = _startup_written_at(tile, probes) if tid.startswith(startup.ID_PREFIX) else 0
         if not at:
             return
     try:
@@ -11664,7 +11700,7 @@ def _name_written_tile(tile: dict, minutes: int) -> None:
 
 
 def _short_cards(tiles: list[dict]) -> None:
-    """A card's title and one line within their budgets (§745, the owner:
+    """A card's title and one line within their budgets (§747, the owner:
     "All of these thumbnails on dailyFAM are WAYYYY too wordy"):
     `startup.short_title` and `startup.short_hook`. The player still shows
     the episode's whole title; only the card is cut, and only at a clause or
@@ -11680,14 +11716,52 @@ def _short_cards(tiles: list[dict]) -> None:
             tile["card_angle"] = startup.short_hook(tile["angle"])
 
 
-def _startup_written_at(tile: dict) -> int:
+#: The lengths a "Start here" question is looked for at, in this order:
+#: the browse length it is written ahead at, then any a tap wrote.
+STARTUP_LENGTHS = (BROWSE_MINUTES, 1, 2, 3, 4, 5)
+
+
+def _startup_probes(tiles) -> dict:
+    """length -> a `_FeedProbe` already holding every unwritten "Start here"
+    card's row at that length, all read in one `rows_many` (§745). Probes
+    that could not be primed together are returned empty, and each then
+    asks for itself, as before."""
+    probes = {at: _FeedProbe(at) for at in STARTUP_LENGTHS}
+    queries = [t.get("query", "") for t in tiles
+               if str(t.get("id", "")).startswith(startup.ID_PREFIX)
+               and not t.get("cached") and t.get("query")]
+    if not queries or not all(p.batch for p in probes.values()):
+        return probes
+    wanted: dict = {}
+    for at in STARTUP_LENGTHS:
+        for query in queries:
+            try:
+                key = _browse_key(query, at)
+            except Exception:  # noqa: BLE001 - asked again, alone, and raised there
+                continue
+            if key:
+                wanted.setdefault(at, []).append(key)
+    try:
+        found = SCRIPT_CACHE.rows_many([k for keys in wanted.values() for k in keys])
+    except Exception:  # noqa: BLE001 - each probe asks for itself
+        log.exception("could not ask the cache about the startup tiles")
+        return probes
+    for at, keys in wanted.items():
+        for key in keys:
+            probes[at].rows[key] = found.get(key)
+    return probes
+
+
+def _startup_written_at(tile: dict, probes: Optional[dict] = None) -> int:
     """The length a "Start here" question has a current script at: the
     browse length it is written ahead at first, then any other a tap wrote.
-    0 when none - a few local reads, never a model call."""
+    0 when none - a few local reads, never a model call. `probes`: from
+    `_startup_probes`, so the page's cards share one read."""
     query = tile.get("query", "")
-    for at in (BROWSE_MINUTES, 1, 2, 3, 4, 5):
+    probes = probes or {}
+    for at in STARTUP_LENGTHS:
         try:
-            if _FeedProbe(at).written(query):
+            if (probes.get(at) or _FeedProbe(at)).written(query):
                 return at
         except Exception:  # noqa: BLE001 - a card's name is never worth a 500
             log.exception("could not ask the cache about a startup tile")
@@ -13847,7 +13921,7 @@ def _draw_myfam(request: Request, user: str, minutes: int, interests: str,
     written = _written_probe(minutes, shared)
     place = _place_for(request)
     circle = _listening_shown(SOCIAL.circle_of(user))
-    # What Made for you showed before today and they never played (§745).
+    # What Made for you showed before today and they never played (§747).
     today = _day_start()
     passed = (EVENTS.passed_over(user, "from_history", before=today,
                                  since=today - topics_mod.PASSED_OVER_DAYS * 86400.0)
@@ -14725,7 +14799,7 @@ async def profile_stats_read(request: Request, period: str = Query("month", max_
 
     def build() -> dict:
         now = time.time()
-        # Ranked against friends (§745): a request opens no listening.
+        # Ranked against friends (§747): a request opens no listening.
         shown = set(_listening_shown(
             [p.get("user_id") for p in SOCIAL.friends(user)]))
         follows = [p for p in _without_apart(user, SOCIAL.friends(user))
@@ -14757,7 +14831,7 @@ CIRCLE_CANDIDATES = 200
 
 
 def _circle_row(user: str, notes: bool = False) -> list[dict]:
-    """The story-style avatar row on YourFAM: friends (follows too until §745).
+    """The story-style avatar row on YourFAM: friends (follows too until §747).
 
     Every flag is read off something stored - the echoes table and the
     unread counts - so a ring or a badge on somebody's face is a claim the
@@ -14769,7 +14843,7 @@ def _circle_row(user: str, notes: bool = False) -> list[dict]:
         return []
     people: list[dict] = []
     seen: set[str] = set()
-    # Friends only (§745): a request sent is not a door to their stories.
+    # Friends only (§747): a request sent is not a door to their stories.
     for person in _without_apart(user, SOCIAL.friends(user)):
         uid = person.get("user_id") or ""
         if uid and uid not in seen:
