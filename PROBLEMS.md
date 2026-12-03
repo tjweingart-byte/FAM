@@ -45764,6 +45764,10 @@ Tests: `tests/test_owner_notes_747.py` gained one for each;
 `test_ios_app_contract.py` and `test_packet_1005.py` follow the new fields.
 `tests/test_sweep_on_demand_191.py::test_a_failed_first_read_waits_the_interval_not_every_tick`
 fails on Main as well as here and is not this packet's.
+The full check after merging Main (§745, §746) found one more test that
+assumed the old graph: `test_build14_profile_stats_ios.py` stubbed only
+`following`, and rankings now read `friends`; its setup makes Ann a friend.
+That run: 8821 passed, 2 failed (that test and the sweep test above).
 
 **Not verified here:** the Swift was not compiled; Polymarket's search was
 not reached, so the slug and date fields `_best_event` reads are its public

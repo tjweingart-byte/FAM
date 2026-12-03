@@ -737,10 +737,10 @@ and `limit` = Lines.
 | 45422 | 50 | 744. The "you're off the waitlist" email: no TestFlight steps, and the web door's Get Started (2026-12-03) |
 | 45472 | 66 | 745. Messages, yourFAM and dailyFAM's faces read once per conversation; the rails once per card and length (2026-12-03) |
 | 45538 | 47 | 746. Every team a listener can follow: nicknames, clubs, the WNBA and every college (2026-12-03) |
-| 45585 | 188 | 747. The 12.2.26 implementations packet: friend requests, yesterday's tiles gone, the new picker in Settings, a question that stops asking, shorter cards, Polymarket on game cards, league chips, A to Z, live scores, the dark door, and "Create your own" (2026-12-02) |
-| 45773 | 18 | 748. The sweep test that still expected two days after §739 asked three (2026-12-03) |
-| 45791 | 61 | 749. Joining the waitlist asked for the Terms and a whole profile (2026-12-03) |
-| 45852 | 42 | 750. yourFAM was blank until it was tapped, then waited two round trips (2026-12-03) |
-| 45894 | 124 | 751. One episode, one picture: the categorisation audit's fixes, and a number for picture fit (2026-12-03) |
-| 46018 | 31 | 752. A playlist goes outside FAM from an admin only, and its page is option 2 (2026-12-03) |
-| 46049 | 29 | 753. The iPhone's View more sends the pictures its head already shows (2026-12-03) |
+| 45585 | 192 | 747. The 12.2.26 implementations packet: friend requests, yesterday's tiles gone, the new picker in Settings, a question that stops asking, shorter cards, Polymarket on game cards, league chips, A to Z, live scores, the dark door, and "Create your own" (2026-12-02) |
+| 45777 | 18 | 748. The sweep test that still expected two days after §739 asked three (2026-12-03) |
+| 45795 | 61 | 749. Joining the waitlist asked for the Terms and a whole profile (2026-12-03) |
+| 45856 | 42 | 750. yourFAM was blank until it was tapped, then waited two round trips (2026-12-03) |
+| 45898 | 124 | 751. One episode, one picture: the categorisation audit's fixes, and a number for picture fit (2026-12-03) |
+| 46022 | 31 | 752. A playlist goes outside FAM from an admin only, and its page is option 2 (2026-12-03) |
+| 46053 | 29 | 753. The iPhone's View more sends the pictures its head already shows (2026-12-03) |
