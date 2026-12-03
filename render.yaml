@@ -71,7 +71,7 @@ services:
     # on 4 GB while the embedding model's memory was found and fixed (§335,
     # §336); since then it holds ~400 MB, a fifth of this.
     plan: standard
-    # Deployed by hand (the owner, 12.3, §759): a merge into `Main` is not a
+    # Deployed by hand (the owner, 12.3, §760): a merge into `Main` is not a
     # release. Each deploy restarts the server - every warm copy starts cold
     # and the boot work runs again - and ten merges in two days were ten of
     # those. Render -> fam -> Manual Deploy -> "Deploy latest commit".

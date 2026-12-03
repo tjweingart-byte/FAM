@@ -1,4 +1,4 @@
-"""§759: a screen's read is never waited on for ever, and three more
+"""§760: a screen's read is never waited on for ever, and three more
 screens open on what they last showed.
 
 The web client had no limit on a request: one the server never answered left

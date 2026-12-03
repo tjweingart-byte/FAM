@@ -294,6 +294,9 @@ def subjects(mix_store, now: Optional[float] = None,
 # --------------------------------------------------------------------------
 # Storage
 # --------------------------------------------------------------------------
+#: How long a built edition's row is kept (§761). The newest is what is read.
+EDITIONS_KEEP_DAYS = 30
+
 class EditionStore:
     """Edition claims and reports, beside the mixes they were built from."""
 
@@ -380,6 +383,22 @@ class EditionStore:
         except ValueError:
             out["report"] = None
         return out
+
+    def prune(self, now: Optional[float] = None) -> int:
+        """Drop editions claimed more than `EDITIONS_KEEP_DAYS` ago (§761):
+        each holds its whole page or report, two a day, and only the newest
+        is ever read - so the newest two stay whatever their age. How many
+        went; never raises."""
+        cut = (time.time() if now is None else now) - EDITIONS_KEEP_DAYS * 86400.0
+        try:
+            with self._lock, self._connect() as db:
+                return int(db.execute(
+                    "DELETE FROM daily_editions WHERE claimed_at < ? AND slot NOT IN"
+                    " (SELECT slot FROM daily_editions ORDER BY claimed_at DESC LIMIT 2)",
+                    (cut,)).rowcount or 0)
+        except Exception:  # noqa: BLE001 - tidying is never an outage
+            log.exception("could not prune old editions")
+            return 0
 
     def clear(self) -> int:
         with self._lock, self._connect() as db:

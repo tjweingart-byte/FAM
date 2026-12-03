@@ -84,11 +84,15 @@ LABELS = {
 #: grades, and the only ones a later rewrite pass could ever touch.
 AHEAD_ORIGINS = frozenset({"prefetch", "dailyfam", "myfam", "trending", "startup"})
 
-#: Rows are kept this long, so a change can be compared with months before it.
-KEEP_DAYS = 180
+#: Rows are kept this long, so a change can be compared with the weeks
+#: before it. 60 since §761 (it was 180): each row is the whole script a
+#: second time, and it was the largest thing in the listeners' database.
+#: `QUALITY_KEEP_DAYS` sets it.
+KEEP_DAYS = max(1, int(settings.quality_keep_days))
 #: The evidence an episode was written from is kept only until it is graded,
-#: or this long: it is the largest thing in a row and only the grader reads it.
-EVIDENCE_DAYS = 14
+#: or this long: it is the largest thing in a row and only the grader reads
+#: it. `QUALITY_EVIDENCE_DAYS`.
+EVIDENCE_DAYS = max(1, int(settings.quality_evidence_days))
 #: Old rows are pruned at most this often, never on every write.
 PRUNE_SECONDS = 3600.0
 #: What of the evidence the grader is shown. A five-minute packet is ~36 KB.

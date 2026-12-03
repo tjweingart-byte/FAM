@@ -1,4 +1,4 @@
-"""§759: a statement the database cannot answer is cancelled.
+"""§760: a statement the database cannot answer is cancelled.
 
 Nothing stopped one: it held its connection, and the listener who asked,
 until it finished. A request somebody sent is cut at
@@ -97,7 +97,7 @@ def test_the_settings_are_where_they_are_copied():
     assert "# DATABASE_BACKGROUND_STATEMENT_SECONDS=300" in example
     with open(os.path.join(ROOT, "POSTGRES.md")) as f:
         doc = f.read()
-    assert "DATABASE_STATEMENT_SECONDS" in doc and "(§759)" in doc
+    assert "DATABASE_STATEMENT_SECONDS" in doc and "(§760)" in doc
 
 
 needs_postgres = pytest.mark.skipif(not db.enabled(),

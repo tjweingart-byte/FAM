@@ -781,7 +781,7 @@ class ProbeRow:
     created: float = 0.0
     title: str = ""
     sources: str = ""
-    #: The one-line summary (§758), so a playlist's rows are one read.
+    #: The one-line summary (§759), so a playlist's rows are one read.
     summary: str = ""
 
     def summary_text(self, now: float) -> str:
@@ -1506,7 +1506,7 @@ class SqliteScriptCache:
             )
             conn.execute("CREATE INDEX IF NOT EXISTS scripts_expires ON scripts(expires)")
             # Newest first is how every list reads this table (`recent`,
-            # §758): without it each read sorted every live row to keep a
+            # §759): without it each read sorted every live row to keep a
             # few hundred.
             conn.execute("CREATE INDEX IF NOT EXISTS scripts_created ON scripts(created)")
             # Added after the table shipped, so existing caches need widening

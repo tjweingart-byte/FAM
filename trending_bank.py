@@ -244,6 +244,9 @@ def _story(row: dict, cls):
 # --------------------------------------------------------------------------
 # Storage
 # --------------------------------------------------------------------------
+#: How long a built edition's row is kept (§761). The newest is what is read.
+EDITIONS_KEEP_DAYS = 30
+
 class BankStore:
     """Editions and the GNews request ledger, on the mounted disk."""
 
@@ -388,6 +391,22 @@ class BankStore:
             row = db.execute("SELECT n FROM spend WHERE day = ? AND provider = ?",
                              (_utc_day(now), provider)).fetchone()
         return int(row[0]) if row else 0
+
+    def prune(self, now: Optional[float] = None) -> int:
+        """Drop editions claimed more than `EDITIONS_KEEP_DAYS` ago (§761):
+        each holds its whole page or report, two a day, and only the newest
+        is ever read - so the newest two stay whatever their age. How many
+        went; never raises."""
+        cut = (time.time() if now is None else now) - EDITIONS_KEEP_DAYS * 86400.0
+        try:
+            with self._lock, self._connect() as db:
+                return int(db.execute(
+                    "DELETE FROM editions WHERE claimed_at < ? AND slot NOT IN"
+                    " (SELECT slot FROM editions ORDER BY claimed_at DESC LIMIT 2)",
+                    (cut,)).rowcount or 0)
+        except Exception:  # noqa: BLE001 - tidying is never an outage
+            log.exception("could not prune old editions")
+            return 0
 
     def clear(self) -> int:
         with self._lock, self._connect() as db:

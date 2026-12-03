@@ -127,7 +127,7 @@ class MessageError(ValueError):
     """Something the sender can fix, phrased so it can be shown to them."""
 
 
-#: Appended to the unread counts' WHERE (§758). It repeats what the lines
+#: Appended to the unread counts' WHERE (§759). It repeats what the lines
 #: before it already require - a message counted is addressed to this
 #: listener or to a group they are in - in a form `messages_recipient` can
 #: answer, so a badge polled every few seconds reads this listener's
@@ -214,7 +214,7 @@ class MessageStore:
                          " ON messages(thread, at)")
             conn.execute("CREATE INDEX IF NOT EXISTS messages_recipient"
                          " ON messages(recipient, at)")
-            # What somebody sent, for the inbox's own threads (§758).
+            # What somebody sent, for the inbox's own threads (§759).
             conn.execute("CREATE INDEX IF NOT EXISTS messages_sender"
                          " ON messages(sender)")
             # When each person last opened each thread. One row per person per
@@ -455,7 +455,7 @@ class MessageStore:
                 # A group only while they are in it, and from when they joined.
                 "                OR (g.user_id IS NOT NULL AND x.id > g.joined))"
                 "           AND x.id > COALESCE(c.after_id, 0)"
-                # Says nothing the lines above do not (§758): every row they
+                # Says nothing the lines above do not (§759): every row they
                 # keep is in one of this listener's threads. Said so the
                 # database walks those threads by `messages_thread` and does
                 # not read every message anybody sent to find them.
@@ -476,7 +476,7 @@ class MessageStore:
         seen = set()
         # Every thread's unread count in one statement (§745), where it was
         # three statements a conversation.
-        # `unread` is that answer when the caller already holds it (§758).
+        # `unread` is that answer when the caller already holds it (§759).
         if unread is None:
             unread = self.unread_by_thread(user_id) if rows else {}
         for r in rows:

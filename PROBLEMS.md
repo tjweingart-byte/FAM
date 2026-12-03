@@ -46197,7 +46197,7 @@ already unfurled keeps the picture the other app cached.
 
 Tests: `tests/test_implementations_757.py`.
 
-## 758. The app itself was slow: the loop did the database's waiting (2026-12-03)
+## 759. The app itself was slow: the loop did the database's waiting (2026-12-03)
 
 **Asked.** The owner, with screenshots of Messages, yourFAM, Playlists and
 profile Listening stuck on "Loading…", "Your playlists could not load", an
@@ -46272,11 +46272,11 @@ work in its own process; production deploying on every merge.
 and voice-ahead on production's data; iOS (no client change).
 
 `accounts.py`, `app.py`, `messages.py`, `cache.py`, `gdelt.py`, `watch.py`,
-`voice_ahead.py`, `tests/test_off_the_loop_758.py`.
+`voice_ahead.py`, `tests/test_off_the_loop_759.py`.
 
-## 759. A read is never waited on for ever; three more screens open on what they last showed; production deploys by hand (2026-12-03)
+## 760. A read is never waited on for ever; three more screens open on what they last showed; production deploys by hand (2026-12-03)
 
-**Asked.** The owner, after §758: "now do items 5 and 6" (the diagnosis's
+**Asked.** The owner, after §759: "now do items 5 and 6" (the diagnosis's
 client timeout with last-known screens, and a statement timeout), and, while
 that was being built: "production shouldn't be autodeploying, it should be
 manual deploy. Only staging should be on autodeploy".
@@ -46319,7 +46319,7 @@ answered read and a POST unchanged.
 
 **Not done.** iOS - where the owner's screenshots are from - has neither
 the timeout nor the kept screens: no Swift compiler here (§754 was a build
-broken by exactly that), and it ships as a build, not a deploy. §758 and the
+broken by exactly that), and it ships as a build, not a deploy. §759 and the
 statement timeout reach it at once, being the server's.
 
 **Not verified here:** that Render's dashboard already reads `autoDeploy`
@@ -46329,4 +46329,80 @@ legitimate request.
 
 `db.py`, `static/index.html`, `render.yaml`, `STAGING.md`, `POSTGRES.md`,
 `.env.example`, `docs/claude/workflow.md`, `CLAUDE.md`,
-`tests/test_statement_timeout_759.py`, `tests/test_kept_screens_759.py`.
+`tests/test_statement_timeout_760.py`, `tests/test_kept_screens_760.py`.
+
+## 761. Room in the listeners' database: GDELT's copy out, expiry on a clock, the tables named (2026-12-03)
+
+**The owner (12.3):** "now do 2 and 3. Also, how will this memory scale with
+users, and how can we optimize it so we don't run up a massive Render bill"
+- 2 and 3 being §759's systemic list: GDELT out of the listener database;
+retention everywhere, cleanups on a schedule, per-table sizes in health.
+The owner had already moved `fam-db` to 1 GB of memory and 5 GB of disk.
+
+**GDELT's copy is a file on the web machine** (`GDELT_EXPORT_LOCAL=1`, the
+default). It was the one store in Postgres that is not the listeners': a
+day of downloaded headlines, every row replaced within the day, written
+every fifteen minutes under a writer lock and read by `LIKE` scans - the
+busiest tenant of a database whose memory the accounts and messages needed,
+and the only one nothing is lost by losing (the boot downloads it again,
+`GDELT_EXPORT_BACKFILL_FILES`). `gdelt.local()` decides; `ExportStore`
+opens SQLite directly when it is true; `drop_database_copy()` drops the old
+schema once, in the background after boot, and `db.drop_schema` is the one
+place that does it. `GDELT_EXPORT_LOCAL=0` puts it back. Without
+`DATABASE_URL` nothing changes: it was a file there already. This is a
+second deliberate exception to `[storage-durability]`'s "every store
+through `db.connect`" (after §308's archive), noted at both rules.
+
+**Retention.** What had no clock, or too long a one:
+
+| store | was | now |
+|---|---|---|
+| quality records (`episode_quality`) - each holds the script again | 180 days | 60, `QUALITY_KEEP_DAYS`; evidence 14, `QUALITY_EVIDENCE_DAYS` |
+| Trending editions, two a day, each the whole page | for ever | 30 days, newest two always |
+| DailyFAM edition reports | for ever | 30 days, newest two always |
+| reference answers (`wikimedia`), ignored past their life | never deleted | deleted past `CACHE_SECONDS` |
+| expired scripts and attachments | purged only at boot | every hour |
+
+Left alone on purpose: accounts, sessions, messages, the follow graph,
+plays and history, metering, the agents' labels. Those are the product or
+the bill; they grow with people and are small per person.
+
+**On a clock, not at boot.** `_tidy_stores_forever` runs a minute after
+boot and then hourly, in a thread, each step alone (one failing is recorded
+and the rest run), and nothing is purged in a pass where sent episodes
+could not be held first (§612). The boot purge is gone: with production
+deployed by hand (§760) it would have run whenever somebody deployed, and
+it made boot wait on a DELETE. `/api/health` -> `database.tidy` says when
+it last ran and what each store gave up; the loop restarts from /admin.
+
+**Health names the tables.** `database.tables`: the fifteen biggest with
+megabytes, rows, dead rows and `dead_pct`. A store's total said where to
+look; a table says what to prune or compact.
+
+**Getting the space back.** A DELETE never shrinks a Postgres table, so
+none of the above lowers Render's disk meter by itself. `tools/db_compact.py`
+prints the plan by default and with `--yes` rewrites tables with over 10%
+dead space, smallest first, stopping at the first that does not fit.
+
+**Measured here** (Postgres 16): an old GDELT schema dropped and the copy
+written and read as a file with `DATABASE_URL` set; a 47.4 MB table with
+75% dead rows compacted, 36.8 MB handed back; `sizes()` returning tables.
+
+**How it scales** (the answer given to the owner; estimates, not
+measurements of production): the database's memory need follows the
+*hot* rows, not the user count - sessions, the last weeks of messages and
+events, a week of scripts. Per listener it is on the order of tens of
+kilobytes a month (impressions, kept 30 days, are most of it);
+per written episode a few tens of kilobytes for a week (script) and for 60
+days (quality record). Audio is in R2 and costs the database a name.
+
+**Not verified:** production's own numbers - `/api/health` could not be
+reached from here, and the per-table query asked of the owner has not come
+back; how large the GDELT file is on Render's disk (it reports `copy_mb`);
+that the web machine's local disk keeps the file across restarts (it need
+not: the boot backfills).
+
+`gdelt.py`, `db.py`, `app.py`, `config.py`, `.env.example`,
+`episode_quality.py`, `trending_bank.py`, `daily_edition.py`, `wikimedia.py`,
+`tools/db_compact.py`, `POSTGRES.md`, `docs/claude/constraints.md`,
+`tests/test_database_room_761.py`.

@@ -801,21 +801,13 @@ async def lifespan(_: FastAPI):
         import agent_checks
 
         agent_checks.register(SCRIPT_CACHE)
-    # Expired scripts are already filtered out on read, so nothing ever deleted
-    # them and the file grew for the life of the deployment. One DELETE at
-    # startup is enough: entries expire on a timescale of days, not minutes.
-    # Sent episodes first (§612): a row past its clock that a message names
-    # is held, not purged.
-    try:
-        _hold_sent_episodes()
-    except Exception:  # noqa: BLE001 - boot never stops for this
-        log.exception("could not hold sent episodes before the purge")
-    purged = getattr(SCRIPT_CACHE, "purge_expired", lambda: 0)()
-    if purged:
-        log.info("cache: dropped %d expired script(s)", purged)
-    stale = ATTACHMENTS.purge_expired()
-    if stale:
-        log.info("attachments: dropped %d expired", stale)
+    # Expired scripts are filtered out on read, so something has to delete
+    # them or the store grows for the life of the deployment.
+    # §761: that purge is `_tidy_stores_forever` now - its first pass
+    # runs a minute after boot, off the loop, and then every hour, so an
+    # expired row no longer waits for the next deploy and boot no longer
+    # waits for a DELETE.
+    _BACKGROUND.add(asyncio.create_task(_tidy_stores_forever()))
     # Which surfaces this server can predict for. Installed whatever
     # PREFETCH says, because the *registry* is what /api/health reports and a
     # deploy with no sources installed looks identical to one with prefetch
@@ -854,6 +846,9 @@ async def lifespan(_: FastAPI):
         import gdelt as gdelt_mod
 
         _BACKGROUND.add(asyncio.create_task(gdelt_mod.run_forever()))
+        # The copy Postgres held before it moved to a file (§761): dropped
+        # once, off the loop. Nothing reads it.
+        _BACKGROUND.add(asyncio.create_task(asyncio.to_thread(gdelt_mod.drop_database_copy)))
     asyncio.create_task(_warm_stories())
     if settings.stories and settings.stories_background_seconds > 0:
         _BACKGROUND.add(asyncio.create_task(_refresh_stories_forever()))
@@ -988,7 +983,7 @@ async def lifespan(_: FastAPI):
     incidents.restartable(_gdelt.run_forever, local_news_mod.run_forever,
                           weather_mod.run_forever, _refresh_stories_forever,
                           _drain_viral_loops_forever, _drain_notices_forever,
-                          _sweep_audio_forever)
+                          _sweep_audio_forever, _tidy_stores_forever)
     yield
     # Loops that live as long as the process end with it, rather than being
     # destroyed pending when the event loop closes under them.
@@ -1005,7 +1000,7 @@ def off_the_loop(handler):
 
     Every `async def` handler runs on the one thread that serves every
     request, and a store call is a blocking round trip to the database: one
-    listener's slow inbox was every listener's wait (§758). Under this the
+    listener's slow inbox was every listener's wait (§759). Under this the
     body is a plain `def`, run in Starlette's request threadpool - not the
     default executor, which editions, sweeps and the watcher share - and the
     loop carries on serving. The context (who is asking, their clock,
@@ -1013,7 +1008,7 @@ def off_the_loop(handler):
 
     Only for a body that never awaits and never touches the loop: nothing
     under it may call `asyncio.create_task` or `get_running_loop`
-    (`tests/test_off_the_loop_758.py` reads every one). The wrapper stays a
+    (`tests/test_off_the_loop_759.py` reads every one). The wrapper stays a
     coroutine function with the handler's own signature, so FastAPI and a
     test that awaits the handler directly see what they saw before.
     """
@@ -1427,7 +1422,10 @@ def _database_report() -> list[dict]:
     try:
         import gdelt as gdelt_mod
 
-        if gdelt_mod.exists():
+        # Not when it is a file beside a Postgres deployment (§761): it is
+        # nobody's data, a restart downloads it again, and listing it here
+        # would report a file as a schema. `gdelt` in health describes it.
+        if gdelt_mod.exists() and not gdelt_mod.local():
             stores.append(("GDELT export copy", "GDELT_EXPORT_DB",
                            gdelt_mod.store().path))
     except Exception:  # pragma: no cover - a report is never load-bearing
@@ -1536,6 +1534,9 @@ def _database_summary(databases: list) -> dict:
                 entry["bytes"] = schemas.get(entry["schema"], 0)
                 by_store[entry["name"]] = entry["bytes"]
         total = measured.get("total_bytes", 0)
+        # §761: the biggest tables by name, with their dead rows - a store's
+        # total says where to look, a table says what to prune or compact.
+        report["tables"] = measured.get("tables", [])
         # §254: stores whose rows are on the disk and not here, from boot.
         report["uncopied"] = list(_UNCOPIED)
     else:
@@ -1547,6 +1548,7 @@ def _database_summary(databases: list) -> dict:
                 by_store[entry["name"]] = entry["bytes"]
         total = sum(seen.values())
     report["size_mb"] = round(total / 1048576, 1)
+    report["tidy"] = dict(_TIDY)
     report["largest"] = [
         {"name": name, "mb": round(size / 1048576, 1)}
         for name, size in sorted(by_store.items(), key=lambda kv: -kv[1])[:3]]
@@ -2944,7 +2946,7 @@ async def auth_me(request: Request) -> dict:
     # listener is known to be here: ask for a GPU now rather than at the tap
     # (§329). `/api/voice/wake` is the same for a return to the foreground.
     _wake_for(listener)
-    # The wake needs the loop; the four store reads below do not (§758).
+    # The wake needs the loop; the four store reads below do not (§759).
     return await run_in_threadpool(_auth_me_body, listener)
 
 
@@ -4625,7 +4627,7 @@ def messages_inbox(request: Request) -> dict:
     _read_limit(request)
     user = _require_account(request)
     apart = MODERATION.apart(user)
-    # Every count this answer carries, read once (§758): each row's, a
+    # Every count this answer carries, read once (§759): each row's, a
     # group's without the people apart, and the badge - which is their sum.
     # It was the same walk of the messages three times over.
     unread = MESSAGES.unread_by_thread(user, exclude_senders=apart)
@@ -4638,7 +4640,7 @@ def messages_inbox(request: Request) -> dict:
     following, followers = SOCIAL.following(user), SOCIAL.followers(user)
     known = _decorate(following + followers)
     graph = _graph_sets(following, followers)
-    # Each group once, and its people with everybody else below (§758).
+    # Each group once, and its people with everybody else below (§759).
     groups = {row["with"]: MESSAGES.group(row["with"])
               for row in inbox if row.get("group")}
     # Everybody else on the list in one read (§745), not one a row.
@@ -4692,7 +4694,7 @@ def messages_inbox(request: Request) -> dict:
 def _graph_sets(following: list, followers: list) -> Optional[tuple]:
     """(ids followed, ids following back) from the two graph reads a list
     already made, so a group's members are not asked about one at a time
-    (§758). None when either read may have been cut at its limit: then
+    (§759). None when either read may have been cut at its limit: then
     `_group_view` asks, as before."""
     if len(following) >= 500 or len(followers) >= 500:
         return None
@@ -4977,7 +4979,7 @@ def notifications(request: Request,
     head_seen = max([head] + [m.id for m in arrived])
     if apart:
         arrived = [m for m in arrived if m.sender not in apart]
-    # Who they know, only when there is somebody to draw (§758): this is
+    # Who they know, only when there is somebody to draw (§759): this is
     # polled, and nearly every poll has nothing new in it - it was reading
     # both sides of the follow graph, pictures and all, to draw nobody.
     known = (_decorate(SOCIAL.following(user) + SOCIAL.followers(user))
@@ -8084,7 +8086,7 @@ def carry_the_session(app):
         # and "yesterday" mean in anything written for this request.
         listener_clock.set_for_request(request.headers.get(listener_clock.HEADER, ""))
         token = _session_token(request)
-        # On a request thread, never the loop (§758): this is every request
+        # On a request thread, never the loop (§759): this is every request
         # there is, and a slow answer here was every listener's wait.
         listener = (await run_in_threadpool(ACCOUNTS.listener_for, token)
                     if token else None)
@@ -9671,7 +9673,7 @@ def _mix_episode_titles(body: dict) -> None:
     items = list(body.get("items") or ())
     read = getattr(SCRIPT_CACHE, "rows_many", None)
     if read is not None:
-        # Every row's episode in one read (§758), where it was three
+        # Every row's episode in one read (§759), where it was three
         # statements a row: held, its title, its line.
         try:
             keys = [_today_key(out.get("prompt") or "", out.get("minutes"))
@@ -15044,7 +15046,7 @@ def _circle_row(user: str, notes: bool = False) -> list[dict]:
     people: list[dict] = []
     seen: set[str] = set()
     # Friends only (§747): a request sent is not a door to their stories.
-    # One read of the friends for the row and its `friend` flag (§758).
+    # One read of the friends for the row and its `friend` flag (§759).
     all_friends = SOCIAL.friends(user)
     for person in _without_apart(user, all_friends):
         uid = person.get("user_id") or ""
@@ -15069,7 +15071,7 @@ def _circle_row(user: str, notes: bool = False) -> list[dict]:
                 else (1, 0.0))
     people = people[:CIRCLE_MAX]
     latest = SOCIAL.latest_echo_at([p["user_id"] for p in people], viewer=user)
-    # Whose conversation has something unread: the counts alone (§758). It
+    # Whose conversation has something unread: the counts alone (§759). It
     # built the whole inbox - every thread's last message - to read one flag.
     waiting = MESSAGES.unread_by_thread(user)
     unread = {p["user_id"] for p in people
@@ -18539,6 +18541,61 @@ async def _move_images_to_bucket(batch: int = 200) -> None:
     _IMAGE_MOVE.update({"at": time.time(), **total})
     if any(isinstance(v, int) and v for v in total.values()):
         log.info("image store: moved %s picture(s) to the bucket", total)
+
+
+#: What the last tidy removed, for `/api/health` (§761).
+_TIDY: dict = {}
+
+
+def _tidy_stores() -> dict:
+    """One pass of every store's own expiry (§761): how many rows each gave
+    up. Each step stands alone - one that fails is recorded and the rest
+    still run. Nothing here touches accounts, messages, the follow graph,
+    plays or metering: those are kept on purpose."""
+    import daily_edition as _daily
+    import trending_bank as _bank
+    import wikimedia as _wikimedia
+
+    def scripts() -> int:
+        try:
+            _hold_sent_episodes()  # §612: a sent episode is held, not purged
+        except Exception:  # noqa: BLE001 - then purge nothing this pass
+            log.exception("could not hold sent episodes before the purge")
+            return 0
+        return getattr(SCRIPT_CACHE, "purge_expired", lambda: 0)()
+
+    steps = (("scripts", scripts),
+             ("attachments", ATTACHMENTS.purge_expired),
+             ("reference_answers", lambda: _wikimedia.store().prune()),
+             ("trending_editions", lambda: _bank.store().prune()),
+             ("daily_editions", lambda: _daily.store().prune()))
+    counts: dict = {}
+    for name, step in steps:
+        try:
+            counts[name] = int(step() or 0)
+        except Exception as exc:  # noqa: BLE001 - reported, the rest still run
+            log.exception("tidy: %s failed", name)
+            counts[name] = None
+            counts.setdefault("errors", {})[name] = str(exc)[:120]
+    return counts
+
+
+async def _tidy_stores_forever(every: float = 3600.0, first: float = 60.0) -> None:
+    """§761: expiry on a clock, not at boot. Production is deployed by hand
+    now (§760), so a purge that ran only when the server started would run
+    whenever somebody remembered to deploy."""
+    await asyncio.sleep(first)
+    while True:
+        try:
+            counts = await asyncio.to_thread(_tidy_stores)
+            _TIDY.clear()
+            _TIDY.update({"at": time.time(), "removed": counts})
+            if any(v for k, v in counts.items() if k != "errors"):
+                log.info("tidy: removed %s", counts)
+        except Exception:  # noqa: BLE001 - a loop that dies stops tidying
+            log.exception("tidy failed; trying again next hour")
+            _TIDY.update({"at": time.time(), "error": "tidy failed"})
+        await asyncio.sleep(every)
 
 
 async def _sweep_audio_forever(every: float = 3600.0) -> None:
