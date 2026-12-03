@@ -490,7 +490,9 @@ def test_the_front_door_decodes_what_the_server_sends(monkeypatch, tmp_path):
     body = re.search(r"func joinWaitlist.*?\n    \}", _api(), re.S).group(0)
     sent = set(re.findall(r'"(\w+)":', body))
     assert sent <= set(appmod.WaitlistJoinRequest.model_fields), sorted(sent)
-    assert {"email", "password", "referral_code", "accept_terms", "want_token"} <= sent
+    assert {"email", "password", "referral_code", "want_token"} <= sent
+    # No terms box on the join (§749): asked once let in (`checkTerms`).
+    assert "accept_terms" not in sent
     # §571: the join asks for a password by the server's own minimum, the
     # same number and sentence the web's page uses.
     import accounts as accounts_mod

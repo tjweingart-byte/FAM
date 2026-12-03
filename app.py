@@ -18474,7 +18474,8 @@ class WaitlistJoinRequest(BaseModel):
     password: str = Field("", max_length=accounts_mod.MAX_PASSWORD)
     referral_code: str = Field("", max_length=64)
     want_token: bool = False
-    #: The join form's checkbox (§228).
+    #: The join form's checkbox (§228). No longer asked (§749): the Terms
+    #: come once let in. Kept when an older client still sends it.
     accept_terms: bool = False
     #: An optional FAM Ambassador code (§648): a right one makes the
     #: account an ambassador and lets it in at once.
@@ -18539,7 +18540,9 @@ def _admin_previewing_join(req, request: Request):
 async def waitlist_join(req: WaitlistJoinRequest, request: Request) -> dict:
     """Join: the app's own sign-up, then the waitlist half.
 
-    **The email alone** (the owner, PROBLEMS.md §606, reversing §571): the
+    **The email alone** - no Terms box and no profile either since §749;
+    both are the app's setup once let in (the owner, PROBLEMS.md §606,
+    reversing §571, for the password): the
     account is made with no password (`passwordless`), as a Google-or-Apple
     one is, and the waitlist never asks for one. Let in, the account is
     recognised - this browser's session, or the let-in link (`/claim/<code>`,
@@ -18558,7 +18561,11 @@ async def waitlist_join(req: WaitlistJoinRequest, request: Request) -> dict:
     is closed to them.
     """
     _rate_limit(request)
-    _require_terms(request, req.accept_terms)
+    # No Terms box on the join (§749, the owner 12.3: "they should only have
+    # to put their email in, not agree to the terms and conditions"): the
+    # Terms are asked once let in, on the app's first screen (`checkTerms`,
+    # `/api/consent` - closed to the waitlisted, so never while waiting).
+    # A client that still ticks one has it kept, as before.
     admin_seen = _admin_previewing_join(req, request)
     if admin_seen is not None:
         return admin_seen

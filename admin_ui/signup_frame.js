@@ -163,7 +163,7 @@
       if (/^\/api\/(people|friends)/.test(path)) return reply({ people: [] });
       return reply({});
     }
-    if (path === "/api/waitlist/join") return goStep("setup");
+    if (path === "/api/waitlist/join") return goStep("status");
     if (path === "/api/ambassador") return goStep("password-first");
     if (path === "/api/auth/login") return goStep("status");
     if (path === "/api/auth/reset/start") return reply({ message: "If that address has a FAM account, a code is on its way. (Walkthrough: nothing was sent.)" });
@@ -318,10 +318,9 @@
 
   // ---- The waitlist page: which page, before its script reads the path -----
   if (PAGE === "waitlist") {
-    var onStatus = W.step === "setup" || W.step === "status" || W.step === "granted";
+    var onStatus = W.step === "status" || W.step === "granted";
     try {
-      history.replaceState(null, "", onStatus ? "/waitlist/me" + (W.step === "setup" ? "?setup=1" : "")
-                                              : "/waitlist");
+      history.replaceState(null, "", onStatus ? "/waitlist/me" : "/waitlist");
     } catch (e) {}
     document.addEventListener("DOMContentLoaded", function () {
       if (W.step === "ambassador") {

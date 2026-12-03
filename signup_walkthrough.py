@@ -43,21 +43,19 @@ class Step:
 
 
 #: The flow, in the order a new member meets it. Sign Up on the app goes to
-#: the waitlist (rule waitlist-gate); joining asks for the email alone, and
-#: the password is the first thing the app asks once they are let in (§606);
+#: the waitlist (rule waitlist-gate); joining asks for the email alone - no
+#: password (§606), Terms or profile (§749) - and the password is the first
+#: thing the app asks once they are let in, the Terms and profile after;
 #: then who they are, then the topics they follow (§696), the wordmark's
 #: hand-off into DailyFAM (§201), the activation step it holds back until
 #: then (§414), and the tour (§594).
 STEPS: tuple[Step, ...] = (
     Step("landing", "waitlist", "Waitlist",
          "Landing page",
-         "The website's front door: today's samples, the email box and the Terms tick."),
+         "The website's front door: today's samples and the email box - nothing else (§749)."),
     Step("ambassador", "waitlist", "Waitlist",
          "Ambassador code",
          "\u201cHave a FAM Ambassador code?\u201d opened under the join form."),
-    Step("setup", "waitlist", "Waitlist",
-         "Joined: set up your profile",
-         "Straight after joining: the profile page, with Skip for now at the top."),
     Step("status", "waitlist", "Waitlist",
          "Place in line",
          "The status page: their place, the rail to full access, invites and the free month."),

@@ -61,7 +61,14 @@ section when a decision changes, including why.
    "an account gates what is kept, never what is heard" for as long as
    `WAITLIST=1` - see `docs/claude/constraints.md`, rule `waitlist-gate`.
    Guests are closed out too: a guest door would make the waitlist optional.
-3. **Sign-up is the email and the Terms box - no password** (the owner,
+3. **Sign-up is the email alone - no Terms box, no profile, no password**
+   (the owner, 12.3, PROBLEMS.md §749): "They should only have to put their
+   email in, not agree to the terms and conditions in, and not put any other
+   information in. This should all come once they are off of the waitlist."
+   The website, the app's door and Sign up, and iOS all join with the email
+   alone; the Terms are asked on the app's first screen once let in
+   (`checkTerms`) and the profile is the app's first run.
+   *§606 (superseded in part):* **Sign-up is the email and the Terms box - no password** (the owner,
    13/11, PROBLEMS.md §606, reversing §571): "a user should only have to put
    their email in". Let in, the account is recognised - the browser that
    joined is still signed in, and the let-in link (`/claim/<code>`) signs a
@@ -189,7 +196,8 @@ section when a decision changes, including why.
     the audio problem, the people around you), what they add up to
     (information isolation), the cure (social information), then the same
     group chat without FAM and with it, before the product.
-20. **The profile comes straight after joining; the status page has a gear
+20. *(Superseded by §749: no profile on the waitlist at all; the gear
+    holds Sign out and Delete account.)* **The profile comes straight after joining; the status page has a gear
     and "Learn more about FAM"** (the owner, 07/10, PROBLEMS.md §215). Joining
     lands on `/waitlist/me?setup=1`: the profile and nothing else - the app's
     sign-up fields (name, handle, photo, location, interests) plus date of
