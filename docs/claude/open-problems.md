@@ -737,6 +737,10 @@
   listening outvotes" (§121 and before).
 
 <!-- rule:op-taste-scoring -->
+> **Current (PROBLEMS.md §762):** impressions are kept 14 days
+> (`IMPRESSION_KEEP_DAYS`; it was 30), so fatigue, the engagement table and
+> the learned order read 14 days, and a tile shown twice in one
+> `FATIGUE_BUCKET` hour is written once - it was always counted once.
 > **Current (PROBLEMS.md §363, the owner 10.31):** View more and its Refresh deal **sixteen** (`topics.VIEW_MORE_PAGE`, `SECTION_PAGE`), not eight. Where the text says eight, read sixteen.
 
 > **Current (PROBLEMS.md §305, the owner 10.23):** `BROWSE_MINUTES` is **one** - myFAM, DailyFAM, the Trending and DailyFAM editions, the startup write-ahead and prefetch all write and play one-minute episodes. Search and Go Deeper still offer 1-5. Where the text below says two, read one.

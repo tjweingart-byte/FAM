@@ -1513,6 +1513,34 @@ def _database_report() -> list[dict]:
     return report
 
 
+#: Dead space worth handing back before anything else is decided, and how
+#: much of the plan's memory stored data may fill before it is said (§762).
+FIT_DEAD_SHARE = 0.2
+FIT_FULL_SHARE = 0.8
+
+
+def _database_fit(total_bytes: int, tables: list) -> dict:
+    """Whether the stored data fits the database plan's memory (§762), and
+    what to do first when it does not - so a plan is moved up on live data,
+    never on deleted rows still on the disk. `DATABASE_MEMORY_MB` is the
+    plan; `dead_mb` counts the tables health names."""
+    memory = max(1, int(settings.database_memory_mb))
+    stored = total_bytes / 1048576
+    dead = sum(t.get("mb", 0) * t.get("dead_pct", 0) / 100.0 for t in tables)
+    live = max(0.0, stored - dead)
+    if stored and dead >= FIT_DEAD_SHARE * stored:
+        advice = "compact: run tools/db_compact.py before changing the plan"
+    elif live >= FIT_FULL_SHARE * memory:
+        advice = ("the live data is near the plan's memory: shorten what is "
+                  "kept (database.tables says where), then move up a plan")
+    else:
+        advice = "fits"
+    return {"memory_mb": memory, "stored_mb": round(stored, 1),
+            "dead_mb": round(dead, 1), "live_mb": round(live, 1),
+            "live_pct_of_memory": round(100.0 * live / memory, 1),
+            "advice": advice}
+
+
 def _database_summary(databases: list) -> dict:
     """`db.report()` plus the size of what the stores hold (§252).
 
@@ -1537,6 +1565,7 @@ def _database_summary(databases: list) -> dict:
         # §761: the biggest tables by name, with their dead rows - a store's
         # total says where to look, a table says what to prune or compact.
         report["tables"] = measured.get("tables", [])
+        report["fit"] = _database_fit(total, report["tables"])
         # §254: stores whose rows are on the disk and not here, from boot.
         report["uncopied"] = list(_UNCOPIED)
     else:
@@ -18588,8 +18617,13 @@ async def _tidy_stores_forever(every: float = 3600.0, first: float = 60.0) -> No
     while True:
         try:
             counts = await asyncio.to_thread(_tidy_stores)
+            # §762: audio still held in rows, which with a bucket is none.
+            inline = getattr(SCRIPT_CACHE, "audio_inline_bytes", None)
+            held = await asyncio.to_thread(inline) if inline else None
             _TIDY.clear()
-            _TIDY.update({"at": time.time(), "removed": counts})
+            _TIDY.update({"at": time.time(), "removed": counts,
+                          "audio_in_rows_mb": None if held is None
+                          else round(held / 1048576, 1)})
             if any(v for k, v in counts.items() if k != "errors"):
                 log.info("tidy: removed %s", counts)
         except Exception:  # noqa: BLE001 - a loop that dies stops tidying

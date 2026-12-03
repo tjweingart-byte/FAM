@@ -752,3 +752,4 @@ and `limit` = Lines.
 | 46217 | 77 | 759. The app itself was slow: the loop did the database's waiting (2026-12-03) |
 | 46294 | 57 | 760. A read is never waited on for ever; three more screens open on what they last showed; production deploys by hand (2026-12-03) |
 | 46351 | 76 | 761. Room in the listeners' database: GDELT's copy out, expiry on a clock, the tables named (2026-12-03) |
+| 46427 | 47 | 762. What one listener costs the database, and when to move up a plan (2026-12-03) |

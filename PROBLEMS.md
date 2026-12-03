@@ -46423,3 +46423,50 @@ not: the boot backfills).
 `episode_quality.py`, `trending_bank.py`, `daily_edition.py`, `wikimedia.py`,
 `tools/db_compact.py`, `POSTGRES.md`, `docs/claude/constraints.md`,
 `tests/test_database_room_761.py`.
+
+## 762. What one listener costs the database, and when to move up a plan (2026-12-03)
+
+**The owner (12.3):** "Do 1-4" - the four ways §761's answer gave to keep
+the Render bill down: shrink impressions; move up a plan on evidence, after
+compacting; keep bytes out of Postgres; one instance, no autoscaling,
+deploys by hand.
+
+**1. Impressions.** They were nearly all of what a listener costs: 18 rows
+a page load, kept 30 days, three indexes each.
+
+- *Kept 14 days* (`IMPRESSION_KEEP_DAYS`). **This is a ranking change**, the
+  only one here: `fatigue` no longer holds back a tile passed over more than
+  two weeks ago, and the engagement table and `tools/learn_rank.py` draw on
+  14 days of offers. `ALGO_VERSION` moved to 2026-12-03.1 so the two windows
+  are never compared as one. `PASSED_OVER_DAYS` is 7 and untouched.
+- *Written once an hour.* Every reader counts occasions (distinct
+  `FATIGUE_BUCKET` hours) or distinct tiles, never rows, so a second page
+  load in the hour wrote rows nothing could tell from the first.
+  `EventStore._fresh` remembers, per listener and in this process, what the
+  hour has already logged (bounded, `SHOWN_MEMO_LISTENERS`); a restart
+  forgets it and one batch repeats. No ranking read changes.
+
+**2. A plan is moved up on evidence.** `/api/health` -> `database.fit`:
+the plan's memory (`DATABASE_MEMORY_MB`, 1024), megabytes stored, dead and
+live, and one word of advice - `compact` when a fifth of what is stored is
+dead rows, "near the plan's memory" when live data passes 80% of it, else
+`fits`.
+
+**3. Bytes out of Postgres.** Already built: audio is in R2 with the row
+empty (§293) and pictures are moved at boot (§330). What was missing was a
+number: `database.tidy.audio_in_rows_mb`, measured hourly, which with a
+bucket should read 0. Nothing was moved by this change.
+
+**4. One instance.** `render.yaml` says `numInstances: 1` on `fam` with the
+reason, and a test refuses a `scaling:` block. Deploys by hand were §760.
+
+**Not verified:** how many rows the hourly rule saves in production - it
+depends on how often a listener reloads inside an hour, which only the
+event log there knows; what 14 days does to tap-through, which is a
+listening question; that Render's dashboard has autoscaling off (the
+blueprint cannot turn off what was set by hand).
+
+`topics.py`, `config.py`, `.env.example`, `app.py`, `cache.py`,
+`render.yaml`, `tools/algorithm_docs.py`, `docs/claude/open-problems.md`,
+`tests/conftest.py`, `tests/test_learned_rank.py`, `tests/test_engagement.py`,
+`tests/test_database_room_761.py`.

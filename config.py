@@ -1131,6 +1131,12 @@ class Settings:
     # database - it is a day of downloaded news, rewritten every fifteen
     # minutes, and a restart downloads it again. 0 puts it back in Postgres.
     gdelt_export_local: bool = os.environ.get("GDELT_EXPORT_LOCAL", "1") != "0"
+    # §762: days a "this tile was shown" row is kept. Fatigue, the engagement
+    # table and the learned order read exactly this window.
+    impression_keep_days: int = _env_int("IMPRESSION_KEEP_DAYS", 14)
+    # §762: the database plan's memory, so /api/health can say how much of it
+    # the stored data would fill. Set it to the plan; it changes nothing else.
+    database_memory_mb: int = _env_int("DATABASE_MEMORY_MB", 1024)
     # Files fetched behind the newest when the copy is behind - after a boot
     # or an outage - so a first sweep has more than fifteen minutes to read.
     gdelt_export_backfill_files: int = _env_int("GDELT_EXPORT_BACKFILL_FILES", 8)

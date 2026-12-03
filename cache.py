@@ -2405,6 +2405,16 @@ class SqliteScriptCache:
             total -= size
         log.info("audio cache: evicted down to %.1f MB", total / 1048576)
 
+    def audio_inline_bytes(self) -> Optional[int]:
+        """How many bytes of audio sit in rows rather than the bucket (§762).
+        With a bucket this should be nothing; None when it cannot be read."""
+        try:
+            return int(self._conn().execute(
+                "SELECT COALESCE(SUM(length(pcm)), 0) FROM episode_audio"
+            ).fetchone()[0])
+        except Exception:  # noqa: BLE001 - a report is never load-bearing
+            return None
+
     def sweep_audio(self, held, now: Optional[float] = None,
                     check_kept: bool = True, named=()) -> dict:
         """Apply §237's retention to every episode's audio.

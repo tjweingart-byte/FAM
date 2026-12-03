@@ -217,3 +217,74 @@ def test_the_compaction_plan_is_smallest_first_and_skips_tidy_tables():
     assert len(db_compact.plan(rows, everything=True)) == 4
     source = inspect.getsource(db_compact.main)
     assert 'if not args.yes' in source  # a dry run unless told
+
+
+# -- §762: what one listener costs, and when to move up a plan ----------------
+def test_a_tile_shown_twice_in_an_hour_is_logged_once(tmp_path):
+    import topics as T
+
+    store = T.EventStore(str(tmp_path / "e.db"))
+    shown = [("for_you", "a"), ("for_you", "b"), ("trending", "a")]
+    at = 1_000_000 * 3600.0 + 5
+    assert store.record_impressions("u", shown, at=at) == 3
+    assert store.record_impressions("u", shown, at=at + 600) == 0
+    # One more tile in the same hour is the only new row.
+    assert store.record_impressions("u", shown + [("for_you", "c")], at=at + 900) == 1
+    # Somebody else, and the next hour, are occasions of their own.
+    assert store.record_impressions("v", shown, at=at + 900) == 3
+    assert store.record_impressions("u", shown, at=at + 3600) == 3
+    # What the ranking reads is what it read before: occasions, not rows.
+    assert store.impression_occasions("u") == {"a": 2, "b": 2, "c": 1}
+
+
+def test_the_memory_of_what_was_shown_is_bounded(tmp_path, monkeypatch):
+    import topics as T
+
+    monkeypatch.setattr(T, "SHOWN_MEMO_LISTENERS", 3)
+    store = T.EventStore(str(tmp_path / "e.db"))
+    for n in range(10):
+        store.record_impressions(f"u{n}", [("for_you", "a")], at=7200.0 * 500)
+    assert len(store._shown) == 3
+
+
+def test_impressions_are_kept_fourteen_days_by_default():
+    import topics as T
+
+    if not os.environ.get("IMPRESSION_KEEP_DAYS"):
+        assert T.IMPRESSION_TTL == 14 * 86400
+    here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    example = open(os.path.join(here, ".env.example")).read()
+    assert "IMPRESSION_KEEP_DAYS=14" in example
+    assert "DATABASE_MEMORY_MB=1024" in example
+
+
+def test_health_says_compact_before_it_says_move_up(monkeypatch):
+    import dataclasses
+
+    import app as appmod
+
+    monkeypatch.setattr(appmod, "settings",
+                        dataclasses.replace(appmod.settings, database_memory_mb=1000))
+    mb = 1048576
+    fits = appmod._database_fit(300 * mb, [{"mb": 200, "dead_pct": 5.0}])
+    assert fits["advice"] == "fits" and fits["live_mb"] == 290.0
+    assert fits["live_pct_of_memory"] == 29.0
+    bloated = appmod._database_fit(900 * mb, [{"mb": 600, "dead_pct": 60.0}])
+    assert bloated["advice"].startswith("compact") and bloated["dead_mb"] == 360.0
+    full = appmod._database_fit(900 * mb, [{"mb": 600, "dead_pct": 2.0}])
+    assert "move up a plan" in full["advice"]
+
+
+def test_audio_in_rows_is_counted(tmp_path):
+    from cache import SqliteScriptCache
+
+    cache = SqliteScriptCache(str(tmp_path / "c.db"))
+    assert cache.audio_inline_bytes() == 0
+
+
+def test_production_is_one_instance_and_never_scales_itself():
+    here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    blueprint = open(os.path.join(here, "render.yaml")).read()
+    production = blueprint[blueprint.index("    name: fam\n"):]
+    assert "numInstances: 1" in production
+    assert "\n    scaling:" not in blueprint
