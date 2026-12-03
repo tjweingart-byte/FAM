@@ -747,3 +747,4 @@ and `limit` = Lines.
 | 46078 | 17 | 754. Every iOS build on Main failed: a stored property in an extension (2026-12-03) |
 | 46095 | 47 | 755. iOS build 16: the audit of Main since build 15 (2026-12-03) |
 | 46142 | 26 | 756. Main's nine red tests after §751 (2026-12-03) |
+| 46168 | 77 | 757. The app itself was slow: the loop did the database's waiting (2026-12-03) |

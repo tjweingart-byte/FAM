@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import asyncio
 import contextvars
+import functools
 import gzip
 import base64
 import dataclasses
@@ -37,6 +38,7 @@ from fastapi import Response
 from fastapi.responses import (
     HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse)
 from fastapi.staticfiles import StaticFiles
+from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import Headers, MutableHeaders
 from pydantic import AfterValidator, BaseModel, Field, ValidationError, field_validator
 
@@ -996,6 +998,30 @@ async def lifespan(_: FastAPI):
         task.cancel()
     _BACKGROUND.clear()
 
+
+
+def off_the_loop(handler):
+    """A handler whose whole body is store reads, run on a request thread.
+
+    Every `async def` handler runs on the one thread that serves every
+    request, and a store call is a blocking round trip to the database: one
+    listener's slow inbox was every listener's wait (§757). Under this the
+    body is a plain `def`, run in Starlette's request threadpool - not the
+    default executor, which editions, sweeps and the watcher share - and the
+    loop carries on serving. The context (who is asking, their clock,
+    `db.for_request`) is copied to the thread.
+
+    Only for a body that never awaits and never touches the loop: nothing
+    under it may call `asyncio.create_task` or `get_running_loop`
+    (`tests/test_off_the_loop_757.py` reads every one). The wrapper stays a
+    coroutine function with the handler's own signature, so FastAPI and a
+    test that awaits the handler directly see what they saw before.
+    """
+    @functools.wraps(handler)
+    async def on_a_thread(*args, **kwargs):
+        return await run_in_threadpool(handler, *args, **kwargs)
+    on_a_thread.off_the_loop = True
+    return on_a_thread
 
 app = FastAPI(title="Search to Podcast", version="1.0.0", lifespan=lifespan)
 
@@ -2918,6 +2944,11 @@ async def auth_me(request: Request) -> dict:
     # listener is known to be here: ask for a GPU now rather than at the tap
     # (§329). `/api/voice/wake` is the same for a return to the foreground.
     _wake_for(listener)
+    # The wake needs the loop; the four store reads below do not (§757).
+    return await run_in_threadpool(_auth_me_body, listener)
+
+
+def _auth_me_body(listener) -> dict:
     return {**listener.as_dict(), "waitlist": settings.waitlist,
             "home": settings.app_home_url,
             # Whether the activation step is still to do (§411): read here,
@@ -3955,7 +3986,8 @@ def _mark_waitlisted(people: list[dict]) -> list[dict]:
 
 
 @app.get("/api/friends")
-async def friends_read(request: Request) -> dict:
+@off_the_loop
+def friends_read(request: Request) -> dict:
     """Who this listener follows, who follows them, and who does both.
 
     Mutuals are derived rather than stored, and so are friend requests
@@ -4452,7 +4484,8 @@ def _tell_contacts_you_joined(user: str, found: list[dict]) -> None:
 
 
 @app.get("/api/friends/joined")
-async def friends_joined(request: Request) -> dict:
+@off_the_loop
+def friends_joined(request: Request) -> dict:
     """Who joined FAM and has this listener in their contacts (§669), each
     once: a notice is deleted when its card goes up
     (`POST /api/friends/joined/seen`), so an app closed before it could show
@@ -4586,42 +4619,51 @@ def _decorate(people: list[dict]) -> dict:
 
 
 @app.get("/api/messages")
-async def messages_inbox(request: Request) -> dict:
+@off_the_loop
+def messages_inbox(request: Request) -> dict:
     """Every conversation, most recent first, with an unread count each."""
     _read_limit(request)
     user = _require_account(request)
-    inbox = MESSAGES.inbox(user)
+    apart = MODERATION.apart(user)
+    # Every count this answer carries, read once (§757): each row's, a
+    # group's without the people apart, and the badge - which is their sum.
+    # It was the same walk of the messages three times over.
+    unread = MESSAGES.unread_by_thread(user, exclude_senders=apart)
+    inbox = MESSAGES.inbox(user, unread=unread)
     # A blocked (or blocking, or suspended) person's conversation is gone
     # from the list; a group stays, without their messages (`moderation.py`).
-    apart = MODERATION.apart(user)
     if apart:
         inbox = [row for row in inbox
                  if row.get("group") or row.get("with") not in apart]
-    known = _decorate(SOCIAL.following(user) + SOCIAL.followers(user))
+    following, followers = SOCIAL.following(user), SOCIAL.followers(user)
+    known = _decorate(following + followers)
+    graph = _graph_sets(following, followers)
+    # Each group once, and its people with everybody else below (§757).
+    groups = {row["with"]: MESSAGES.group(row["with"])
+              for row in inbox if row.get("group")}
     # Everybody else on the list in one read (§745), not one a row.
     others = [row["with"] for row in inbox if not row.get("group")
               and row.get("with") not in known]
     others += [row.get("last_sender") for row in inbox if row.get("group")
                and row.get("last_sender") and row.get("last_sender") not in known]
+    others += [uid for group in groups.values()
+               for uid in group.get("members") or [] if uid not in known]
     if others:
         known = {**_decorate(list(SOCIAL.people_many(others).values())), **known}
-    # Every group's count without the people apart, in one statement (§745).
-    apart_unread = (MESSAGES.unread_by_thread(user, exclude_senders=apart)
-                    if apart and any(row.get("group") for row in inbox) else {})
     for row in inbox:
         sender = row.pop("last_sender", "")
         if row.get("group"):
             # Nothing from somebody this listener cannot see: not counted,
             # and not the preview line (§226).
             if apart:
-                row["unread"] = apart_unread.get(row["with"], 0)
                 if sender in apart:
                     row["last"] = {**(row.get("last") or {}), "text": "", "query": "",
                                    "title": "", "kind": "text"}
                     sender = ""
             # A group (10.6 packet #4): its name, or its people's first
             # names, and who said the last thing.
-            view = _group_view(row["with"], user, known)
+            view = _group_view(row["with"], user, known, graph=graph,
+                               group=groups.get(row["with"]))
             row.update(name=view["name"], handle="", avatar=view["avatar"],
                        members=view["members"])
             last = row.get("last") or {}
@@ -4644,7 +4686,17 @@ async def messages_inbox(request: Request) -> dict:
         last = row.get("last") or {}
         if last.get("kind") == "episode":
             last["topic"] = _topic_label(last.get("query") or "", last.get("title") or "")
-    return {"threads": inbox, "unread": _unread_total(user)}
+    return {"threads": inbox, "unread": sum(unread.values())}
+
+
+def _graph_sets(following: list, followers: list) -> Optional[tuple]:
+    """(ids followed, ids following back) from the two graph reads a list
+    already made, so a group's members are not asked about one at a time
+    (§757). None when either read may have been cut at its limit: then
+    `_group_view` asks, as before."""
+    if len(following) >= 500 or len(followers) >= 500:
+        return None
+    return ({p["user_id"] for p in following}, {p["user_id"] for p in followers})
 
 
 def _unread_total(user: str) -> int:
@@ -4658,7 +4710,8 @@ def _first_name(person: dict) -> str:
     return name.split()[0] if name else "Someone"
 
 
-def _group_view(gid: str, me: str, known: Optional[dict] = None) -> dict:
+def _group_view(gid: str, me: str, known: Optional[dict] = None,
+                graph: Optional[tuple] = None, group: Optional[dict] = None) -> dict:
     """What a group chat draws: its name and its people (10.6 packet #4).
 
     Members carry a name, handle and picture and **no listener id**: the
@@ -4666,9 +4719,16 @@ def _group_view(gid: str, me: str, known: Optional[dict] = None) -> dict:
     An unnamed group is called by its other people's first names, the way
     every phone names one.
     """
-    group = MESSAGES.group(gid)
+    group = MESSAGES.group(gid) if group is None else group
     known = known or {}
     members = []
+    if graph is not None:
+        mine, theirs = graph
+        follows = lambda uid: uid in mine                      # noqa: E731
+        mutual = lambda uid: uid in mine and uid in theirs     # noqa: E731
+    else:
+        follows = lambda uid: SOCIAL.is_following(me, uid)     # noqa: E731
+        mutual = lambda uid: _mutual(me, uid)                  # noqa: E731
     for uid in group.get("members") or []:
         person = known.get(uid) or SOCIAL.person(uid)
         members.append({"name": person.get("name") or "",
@@ -4678,10 +4738,10 @@ def _group_view(gid: str, me: str, known: Optional[dict] = None) -> dict:
                         # Whether this listener and that member follow each
                         # other. Whoever made the group is friends with all
                         # of it; the others may not be (§520).
-                        "friend": uid != me and _mutual(me, uid),
+                        "friend": uid != me and mutual(uid),
                         # Whether this listener follows them: what the
                         # members sheet's Follow all counts (§669).
-                        "following": uid != me and SOCIAL.is_following(me, uid)})
+                        "following": uid != me and follows(uid)})
     others = [m for m in members if not m["me"]]
     name = group.get("name") or ", ".join(
         _first_name(m) for m in others[:4]) + (" +%d" % (len(others) - 4)
@@ -4870,7 +4930,8 @@ async def messages_delete_thread(request: Request,
 
 
 @app.get("/api/notifications")
-async def notifications(request: Request,
+@off_the_loop
+def notifications(request: Request,
                         since: int = Query(0, ge=0),
                         bootstrap: bool = Query(False)) -> dict:
     """What has happened to this listener since they last asked.
@@ -4916,7 +4977,11 @@ async def notifications(request: Request,
     head_seen = max([head] + [m.id for m in arrived])
     if apart:
         arrived = [m for m in arrived if m.sender not in apart]
-    known = _decorate(SOCIAL.following(user) + SOCIAL.followers(user))
+    # Who they know, only when there is somebody to draw (§757): this is
+    # polled, and nearly every poll has nothing new in it - it was reading
+    # both sides of the follow graph, pictures and all, to draw nobody.
+    known = (_decorate(SOCIAL.following(user) + SOCIAL.followers(user))
+             if arrived else {})
     # The senders nobody follows, in one read (§745): this is polled.
     strangers = [m.sender for m in arrived if m.sender not in known]
     if strangers:
@@ -8019,11 +8084,14 @@ def carry_the_session(app):
         # and "yesterday" mean in anything written for this request.
         listener_clock.set_for_request(request.headers.get(listener_clock.HEADER, ""))
         token = _session_token(request)
-        listener = ACCOUNTS.listener_for(token) if token else None
+        # On a request thread, never the loop (§757): this is every request
+        # there is, and a slow answer here was every listener's wait.
+        listener = (await run_in_threadpool(ACCOUNTS.listener_for, token)
+                    if token else None)
         minted = ""
         if listener is None and wants_identity:
             try:
-                minted, user_id = ACCOUNTS.new_session()
+                minted, user_id = await run_in_threadpool(ACCOUNTS.new_session)
                 listener = accounts_mod.Listener(user_id)
             except Exception:
                 # Never fail a request because a session could not be written; the
@@ -9112,7 +9180,8 @@ async def detach(request: Request, id: str = Query(..., max_length=64)) -> dict:
 
 
 @app.get("/api/topics")
-async def bank(request: Request, ranked: bool = Query(False),
+@off_the_loop
+def bank(request: Request, ranked: bool = Query(False),
                interests: str = Query("", max_length=200)):
     """The whole shared bank, for the mix topic picker.
 
@@ -9142,7 +9211,8 @@ async def bank(request: Request, ranked: bool = Query(False),
 
 
 @app.get("/api/mixes")
-async def list_mixes(request: Request):
+@off_the_loop
+def list_mixes(request: Request):
     """This listener's DailyFAM mixes, each with its topics resolved.
 
     Account-gated along with the rest of /api/mixes: a mix is a thing the
@@ -9210,7 +9280,8 @@ def _fresh_mix_ids(mixes: list, now: Optional[float] = None) -> list:
 
 
 @app.get("/api/mixes/fresh")
-async def fresh_mixes(request: Request) -> dict:
+@off_the_loop
+def fresh_mixes(request: Request) -> dict:
     """Which of this listener's mixes have a new edition waiting (§550), and
     the edition it is - the client draws one dot per edition and clears it
     once the listener has looked. A guest has no mixes: an empty answer,
@@ -9597,7 +9668,30 @@ def _mix_episode_titles(body: dict) -> None:
     and must never rename the topic after one day's story. Absent when
     today's episode is not written yet; the client then shows the topic.
     A cache read per row, never a write or a model call; never fails the mix."""
-    for out in body.get("items") or ():
+    items = list(body.get("items") or ())
+    read = getattr(SCRIPT_CACHE, "rows_many", None)
+    if read is not None:
+        # Every row's episode in one read (§757), where it was three
+        # statements a row: held, its title, its line.
+        try:
+            keys = [_today_key(out.get("prompt") or "", out.get("minutes"))
+                    for out in items]
+            rows = read([k for k in keys if k])
+        except Exception:  # noqa: BLE001 - a missing title is no title
+            return
+        now = time.time()
+        for out, key in zip(items, keys):
+            row = rows.get(key)
+            if row is None or not row.holds(now):
+                continue
+            title = row.title_text(now).strip()
+            if title:
+                out["episode_title"] = title
+                hook = content_filter.scrub(row.summary_text(now).strip())
+                if hook:
+                    out["episode_hook"] = hook
+        return
+    for out in items:
         try:
             title = _today_title(out.get("prompt") or "", out.get("minutes"))
         except Exception:  # noqa: BLE001 - a missing title is no title
@@ -9608,6 +9702,17 @@ def _mix_episode_titles(body: dict) -> None:
             hook = _today_hook(out.get("prompt") or "", out.get("minutes"))
             if hook:
                 out["episode_hook"] = hook
+
+
+def _today_key(prompt: str, minutes) -> str:
+    """The cache key of today's episode of a mix item, "" when it has none:
+    the one `_today_title` and `_today_hook` read."""
+    if not prompt:
+        return ""
+    try:
+        return _episode_key(_validated_plan(prompt, as_minutes(minutes or BROWSE_MINUTES))) or ""
+    except Exception:  # noqa: BLE001 - no key is no episode
+        return ""
 
 
 def _mix_watch(mix, body: dict) -> dict:
@@ -11051,7 +11156,8 @@ async def consent_write(req: ConsentRequest, request: Request) -> dict:
 
 
 @app.get("/api/preferences")
-async def read_preferences(request: Request):
+@off_the_loop
+def read_preferences(request: Request):
     """What is on offer, and what this listener chose.
 
     The *choices* are public - the intro is shown before anyone has an account,
@@ -14806,7 +14912,8 @@ async def file_vibe(req: VibeFileRequest, request: Request) -> dict:
 
 
 @app.get("/api/profile")
-async def profile(request: Request, notes: int = Query(0, ge=0, le=1)):
+@off_the_loop
+def profile(request: Request, notes: int = Query(0, ge=0, le=1)):
     """Counts and subjects from this listener's own event log. No model call.
 
     `notes=1` is a client that draws a story with no episode (§297)."""
@@ -14937,7 +15044,9 @@ def _circle_row(user: str, notes: bool = False) -> list[dict]:
     people: list[dict] = []
     seen: set[str] = set()
     # Friends only (§747): a request sent is not a door to their stories.
-    for person in _without_apart(user, SOCIAL.friends(user)):
+    # One read of the friends for the row and its `friend` flag (§757).
+    all_friends = SOCIAL.friends(user)
+    for person in _without_apart(user, all_friends):
         uid = person.get("user_id") or ""
         if uid and uid not in seen:
             seen.add(uid)
@@ -14960,8 +15069,12 @@ def _circle_row(user: str, notes: bool = False) -> list[dict]:
                 else (1, 0.0))
     people = people[:CIRCLE_MAX]
     latest = SOCIAL.latest_echo_at([p["user_id"] for p in people], viewer=user)
-    unread = {t["with"] for t in MESSAGES.inbox(user) if t.get("unread")}
-    friends = {p["user_id"] for p in SOCIAL.friends(user)}
+    # Whose conversation has something unread: the counts alone (§757). It
+    # built the whole inbox - every thread's last message - to read one flag.
+    waiting = MESSAGES.unread_by_thread(user)
+    unread = {p["user_id"] for p in people
+              if waiting.get(messages_mod.thread_id(user, p["user_id"]))}
+    friends = {p["user_id"] for p in all_friends}
     out = []
     for person in people:
         uid = person["user_id"]
@@ -14983,7 +15096,8 @@ def _circle_row(user: str, notes: bool = False) -> list[dict]:
 
 
 @app.get("/api/circle")
-async def circle(request: Request, notes: int = Query(0, ge=0, le=1)) -> dict:
+@off_the_loop
+def circle(request: Request, notes: int = Query(0, ge=0, le=1)) -> dict:
     """The YourFAM avatar row on its own, for the top of the rails screen.
 
     The 10.2 packet #1: the faces on YourFAM sit at the top of the screen

@@ -321,6 +321,48 @@ def parse_gkg_file(blob: bytes, known: Optional[dict] = None,
 # --------------------------------------------------------------------------
 # The copy on disk
 # --------------------------------------------------------------------------
+class Headlines:
+    """A window of the copy's headlines held in memory, answering
+    `ExportStore.naming` for it: the same rows in the same order (§757).
+
+    The lower-cased titles are one string, a line each, so a phrase is found
+    by one search of it and never by a loop over the rows."""
+
+    def __init__(self, rows, since: float):
+        import bisect
+
+        self._bisect = bisect.bisect_right
+        self.since = float(since)
+        # Newest first, as `naming` orders them.
+        self.rows = [tuple(r) for r in rows]
+        starts, parts, at = [], [], 0
+        for row in self.rows:
+            line = str(row[0] or "").lower().replace("\n", " ")
+            starts.append(at)
+            parts.append(line)
+            at += len(line) + 1
+        self._starts = starts
+        self._text = "\n".join(parts)
+
+    def naming(self, phrases: Iterable[str], since: float, limit: int) -> list:
+        wanted = [str(p).strip().lower() for p in phrases or () if str(p).strip()]
+        if not wanted or not self.rows:
+            return []
+        hit: set = set()
+        for phrase in wanted:
+            if "\n" in phrase:
+                continue
+            at = self._text.find(phrase)
+            while at >= 0:
+                line = self._bisect(self._starts, at) - 1
+                hit.add(line)
+                # On to the next headline: one match a line is enough.
+                nxt = self._starts[line + 1] if line + 1 < len(self._starts) else -1
+                at = self._text.find(phrase, nxt) if nxt >= 0 else -1
+        out = [self.rows[i] for i in sorted(hit) if float(self.rows[i][2] or 0) >= since]
+        return out[:max(0, int(limit))]
+
+
 class ExportStore:
     """GDELT's last `GDELT_EXPORT_KEEP_HOURS` of articles, on the data disk.
 
@@ -479,6 +521,16 @@ class ExportStore:
             f"SELECT title, url, seen, country FROM articles WHERE seen >= ? "
             f"AND ({marks}) ORDER BY seen DESC LIMIT ?",
             (since, *(f"%{p}%" for p in wanted), int(limit)))
+
+    def headlines(self, since: float) -> "Headlines":
+        """Every headline since `since`, read once, to be asked `naming`
+        many times (§757). The watcher asked the database for each followed
+        subject in turn - a substring match no index serves, so every
+        subject was a read of the whole window, twice a pass. One read, and
+        the matching happens here."""
+        return Headlines(self._rows(
+            "SELECT title, url, seen, country FROM articles WHERE seen >= ? "
+            "ORDER BY seen DESC", (since,)), since)
 
     def search(self, words: list, since: float, limit: int) -> list:
         """Articles whose title or extracted names carry these words, best

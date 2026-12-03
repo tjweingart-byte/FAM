@@ -46164,3 +46164,80 @@ on Main failed nine tests no CI run had finished on; all followed from
 - **The entity's placement** (`test_a_named_thing_places_its_node`): the
   node was right but reached by the question's own "tour dates", not the
   drafted entity; the question is now one only the entity can place.
+
+## 757. The app itself was slow: the loop did the database's waiting (2026-12-03)
+
+**Asked.** The owner, with screenshots of Messages, yourFAM, Playlists and
+profile Listening stuck on "Loading…", "Your playlists could not load", an
+empty Explore, and fam-db at 0.234 of 0.268 GB (then an alert at 97% with
+five connections open, four idle): "Everything on the app has taken a lot
+longer to load recently. This is not in reference to the episodes. This is
+the app itself." After the diagnosis: "start on items 1–4 of section 1".
+
+**Why it was slow.** One thread serves every request, and 315 of 317
+handlers are `async def` with their store calls inline: every statement was
+that thread waiting on the database, so one listener's slow read was every
+listener's wait. The database has no room to answer quickly (888 MB of data
+behind 256 MB of memory - and at five connections that memory is data, not
+connections, so §574's remedy does not apply). Onto that:
+
+- every request sent a session `UPDATE` that matched no row but, on
+  Postgres, is still a transaction under the accounts store's writer lock
+  (`db._statement`): four round trips and one lock a request;
+- the Messages list walked every message anybody sent, three times (the
+  inbox, its counts, the badge), and asked about each group member alone;
+- the notifications poll (every 3 s an open web client) read both sides of
+  the follow graph, pictures and all, to draw nobody;
+- a playlist read three statements a row for today's title and line; the
+  faces row built the whole inbox to read one flag; `recent` sorted every
+  live script (no index on `created`);
+- the watcher (§706, three days old) asked the GDELT copy once a subject,
+  twice a pass - a substring match no index serves, so each was a read of
+  the six-hour window; voice-ahead ran ~600 reads on the loop every minute
+  nobody was playing.
+
+**Built.**
+
+1. **The session.** `listener_for` reads `last_used` with the row and sends
+   the refresh only when its hour is up (`SESSION_REFRESH_SECONDS`); the
+   middleware reads it, and mints, in the request threadpool.
+2. **`app.off_the_loop`**: a handler whose body is store reads becomes a
+   plain `def` run in Starlette's request threadpool (not the default
+   executor, which background work shares), with the request's context. On
+   `/api/messages`, `/api/notifications`, `/api/topics`, `/api/mixes`,
+   `/api/mixes/fresh`, `/api/profile`, `/api/circle`, `/api/friends`,
+   `/api/friends/joined`, `/api/preferences`; `/api/auth/me` wakes the voice
+   on the loop and reads its four stores off it. A test walks everything
+   under each for an `await` or a use of the loop.
+3. **Queries.** The inbox and both unread counts carry a predicate that
+   repeats what they already require in a form the indexes answer
+   (`_TO_ME`, `x.thread IN (...)`), plus `messages_sender`; the Messages
+   list counts unread once and its badge is the sum; a group's members come
+   from the graph already read (`_graph_sets`) and one `people_many`. A
+   playlist's rows are one `rows_many` (`ProbeRow.summary`). The faces row
+   reads `unread_by_thread`. `scripts_created`. The poll reads the graph
+   only when something arrived. The watcher reads the window once a pass
+   (`gdelt.Headlines`: the titles as one lower-cased string, searched; same
+   rows, same order as `ExportStore.naming`).
+4. **Voice-ahead** picks its episode on a thread (`_pick`).
+
+**Measured** on a local Postgres 16 with 200,000 messages between 2,000
+people: the unread count 55.7 ms -> 1.0 ms, the inbox's thread walk 42.9 ms
+-> 1.5 ms; `EXPLAIN` shows the sequential scan gone. Nothing was measured on
+production: the shapes are from the code, the sizes from Render's page.
+
+**Not done, and why.** The notifications poll stays at 3 s: that is the
+owner's own §127 direction ("appear instantly"), and the diagnosis proposed
+slowing it without saying so. Each poll is now about five small statements and no
+write. The owner's to change (`NOTIF_POLL_MS`, and iOS's copy of it).
+
+**Still open** (the diagnosis's sections 1.5, 1.6 and 2): a client timeout
+and a last-known screen; a statement timeout; the database's plan; GDELT
+out of the listener database; retention and reclaiming disk; background
+work in its own process; production deploying on every merge.
+
+**Not verified here:** production's latency before or after; the watcher
+and voice-ahead on production's data; iOS (no client change).
+
+`accounts.py`, `app.py`, `messages.py`, `cache.py`, `gdelt.py`, `watch.py`,
+`voice_ahead.py`, `tests/test_off_the_loop_757.py`.

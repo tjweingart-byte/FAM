@@ -781,6 +781,12 @@ class ProbeRow:
     created: float = 0.0
     title: str = ""
     sources: str = ""
+    #: The one-line summary (§757), so a playlist's rows are one read.
+    summary: str = ""
+
+    def summary_text(self, now: float) -> str:
+        """`SqliteScriptCache.summary` for this row."""
+        return "" if self.expires < now else content_filter.scrub(self.summary or "")
 
     def holds(self, now: float, current: bool = True) -> bool:
         if self.expires < now:
@@ -1499,6 +1505,10 @@ class SqliteScriptCache:
                    )"""
             )
             conn.execute("CREATE INDEX IF NOT EXISTS scripts_expires ON scripts(expires)")
+            # Newest first is how every list reads this table (`recent`,
+            # §757): without it each read sorted every live row to keep a
+            # few hundred.
+            conn.execute("CREATE INDEX IF NOT EXISTS scripts_created ON scripts(created)")
             # Added after the table shipped, so existing caches need widening
             # rather than recreating - a cache file is not worth a migration
             # framework, and losing it would only cost one regeneration.
@@ -1691,13 +1701,14 @@ class SqliteScriptCache:
         for at in range(0, len(wanted), ROWS_MANY_CHUNK):
             chunk = wanted[at:at + ROWS_MANY_CHUNK]
             rows = conn.execute(
-                "SELECT key, expires, fresh_until, created, title, sources"
+                "SELECT key, expires, fresh_until, created, title, sources, summary"
                 " FROM scripts WHERE key IN (" + ",".join("?" * len(chunk)) + ")",
                 tuple(chunk),
             ).fetchall()
             for r in rows:
                 out[r[0]] = ProbeRow(float(r[1]), float(r[2] or 0.0),
-                                     float(r[3] or 0.0), r[4] or "", r[5] or "")
+                                     float(r[3] or 0.0), r[4] or "", r[5] or "",
+                                     r[6] or "")
         return out
 
     def holds_many(self, keys, current: bool = True) -> set:

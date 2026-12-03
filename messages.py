@@ -127,6 +127,15 @@ class MessageError(ValueError):
     """Something the sender can fix, phrased so it can be shown to them."""
 
 
+#: Appended to the unread counts' WHERE (§757). It repeats what the lines
+#: before it already require - a message counted is addressed to this
+#: listener or to a group they are in - in a form `messages_recipient` can
+#: answer, so a badge polled every few seconds reads this listener's
+#: messages and not everybody's. Two parameters: the listener, twice.
+_TO_ME = (" AND m.recipient IN (SELECT CAST(? AS TEXT) UNION ALL"
+          " SELECT gid FROM group_members WHERE user_id = ?)")
+
+
 def is_group(thread: str) -> bool:
     return str(thread or "").startswith(GROUP_PREFIX)
 
@@ -205,6 +214,9 @@ class MessageStore:
                          " ON messages(thread, at)")
             conn.execute("CREATE INDEX IF NOT EXISTS messages_recipient"
                          " ON messages(recipient, at)")
+            # What somebody sent, for the inbox's own threads (§757).
+            conn.execute("CREATE INDEX IF NOT EXISTS messages_sender"
+                         " ON messages(sender)")
             # When each person last opened each thread. One row per person per
             # thread rather than a flag on each message: marking a hundred
             # messages read is one write here and a hundred there.
@@ -417,7 +429,8 @@ class MessageStore:
             return 0
         return int(row[0] or 0)
 
-    def inbox(self, user_id: str, limit: int = 50) -> list[dict]:
+    def inbox(self, user_id: str, limit: int = 50,
+              unread: Optional[dict] = None) -> list[dict]:
         """Every conversation this listener is in, most recent first.
 
         One row per thread with its last message and unread count - what a
@@ -442,10 +455,18 @@ class MessageStore:
                 # A group only while they are in it, and from when they joined.
                 "                OR (g.user_id IS NOT NULL AND x.id > g.joined))"
                 "           AND x.id > COALESCE(c.after_id, 0)"
+                # Says nothing the lines above do not (§757): every row they
+                # keep is in one of this listener's threads. Said so the
+                # database walks those threads by `messages_thread` and does
+                # not read every message anybody sent to find them.
+                "           AND x.thread IN ("
+                "               SELECT thread FROM messages WHERE sender = ?"
+                "               UNION SELECT thread FROM messages WHERE recipient = ?"
+                "               UNION SELECT gid FROM group_members WHERE user_id = ?)"
                 "         GROUP BY x.thread) t"
                 "    ON t.thread = m.thread AND t.top = m.id"
                 " ORDER BY m.at DESC, m.id DESC LIMIT ?",
-                (user_id, user_id, user_id, user_id, int(limit)),
+                (user_id,) * 7 + (int(limit),),
             ).fetchall()
         except Exception:
             log.exception("could not read the inbox")
@@ -455,7 +476,9 @@ class MessageStore:
         seen = set()
         # Every thread's unread count in one statement (§745), where it was
         # three statements a conversation.
-        unread = self.unread_by_thread(user_id) if rows else {}
+        # `unread` is that answer when the caller already holds it (§757).
+        if unread is None:
+            unread = self.unread_by_thread(user_id) if rows else {}
         for r in rows:
             last = Message(r[1], r[0], r[2], r[3], r[4], r[5], r[6], r[7], r[8], r[9],
                            r[10] or "")
@@ -494,8 +517,9 @@ class MessageStore:
                 "            AND m.id > g.joined))"
                 "   AND m.at > COALESCE(r.read_at, 0)"
                 "   AND m.id > COALESCE(c.after_id, 0)"
+                + _TO_ME +
                 " GROUP BY m.thread, m.sender",
-                (user_id, user_id, user_id, user_id, user_id)).fetchall()
+                (user_id,) * 7).fetchall()
         except Exception:
             log.exception("could not count unread messages")
             return {}
@@ -548,8 +572,9 @@ class MessageStore:
                 "            AND m.id > g.joined))"
                 "   AND m.at > COALESCE(r.read_at, 0)"
                 "   AND m.id > COALESCE(c.after_id, 0)"
+                + _TO_ME +
                 " GROUP BY m.sender",
-                (user_id, user_id, user_id, user_id, user_id)).fetchall()
+                (user_id,) * 7).fetchall()
         except Exception:
             log.exception("could not count unread messages")
             return 0
