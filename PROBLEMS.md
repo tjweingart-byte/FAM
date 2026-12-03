@@ -46074,3 +46074,21 @@ the assertion is unchanged.
 **Not verified here:** no Swift compiler in this environment - the Mac CI
 build (`.github/workflows/ios.yml`) is the first compile; nothing ran on a
 phone.
+
+## 754. Every iOS build on Main failed: a stored property in an extension (2026-12-03)
+
+**Found** by §750's own iOS build, after PR 389 merged: every iOS build on
+`Main` since §741 (shared playlists) had failed - `AppModel.swift:2311:
+extensions must not contain stored properties` - because `@Published var
+linkedPublicMix` was declared inside `extension AppModel`. Swift refuses a
+stored property there; the CI build is the only place Swift is compiled.
+
+**Fix.** The declaration moves into `AppModel`'s body, unchanged, with a
+comment saying why it lives there. Nothing else in the iOS app keeps a
+stored property in an extension (scanned). `tests/test_ios_extensions_754.py`
+checks that shape - a `var`/`let` with no body at the top level of an
+extension, not `static` - since nothing here compiles Swift; it fails on
+Main's file and passes on this one.
+
+**Not verified here:** the build itself - the iOS workflow on this PR is the
+first compile.
