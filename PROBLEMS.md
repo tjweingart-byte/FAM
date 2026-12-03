@@ -45250,7 +45250,7 @@ person's first name (`socialFirstName(t.name, handle: t.handle)`, the web's
 conversation view already named them from `from`. Written without a
 compiler; the Mac build (`.github/workflows/ios.yml`) is its first compile.
 
-## 742. Every team a listener can follow: nicknames, clubs, the WNBA and every college (2026-12-03)
+## 743. Every team a listener can follow: nicknames, clubs, the WNBA and every college (2026-12-03)
 
 **Asked.** After §739 the owner asked "does this fix apply to other sports
 and teams too?", and on hearing it applied only partly, "do both and open a
@@ -45287,7 +45287,7 @@ the card, so a club the provider names short is still theirs.
 
 **Not changed.** Tile matching stays strict: nicknames are for reading a
 follow only, never `ALIASES` or `FamiliarWords` (a test pins "Celtics" out of
-both). `test_explore_live_726`'s Arsenal case now expects a + (§742
+both). `test_explore_live_726`'s Arsenal case now expects a + (§743
 reverses that one premise); an unknown club still gets none.
 
 **Known and left.** One extra catalogue request a day each for the WNBA and

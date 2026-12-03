@@ -1,4 +1,4 @@
-"""Every team a listener can follow, and how a name is read as one (§742).
+"""Every team a listener can follow, and how a name is read as one (§743).
 
 `category_seed.all_teams` holds the four major North American leagues'
 teams, because the category tree is seeded with them, and
@@ -195,7 +195,7 @@ def _club(key: str) -> str:
 
 
 def follow_nicknames() -> dict:
-    """`{short name: full key}` for following only (§742): each major-league
+    """`{short name: full key}` for following only (§743): each major-league
     team's nickname - "celtics", "cowboys", "red sox" - where it names one
     team and is not an everyday subject (`EVERYDAY`); each club's other
     names (`CLUB_NAMES`); each college school by name where the name is no
@@ -282,7 +282,7 @@ def team_named(phrase: str) -> tuple:
 
 
 def same_team(side: str, followed: str, league: str = "") -> bool:
-    """Whether a fixture's side is a followed team (§742): the same key, or,
+    """Whether a fixture's side is a followed team (§743): the same key, or,
     for a soccer club, the same club by any of its names ("Tottenham" and
     "Tottenham Hotspur", "FC Bayern München" and "Bayern Munich")."""
     a, b = key_of(side), key_of(followed)

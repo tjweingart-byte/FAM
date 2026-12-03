@@ -11243,7 +11243,7 @@ async def teams_search(
     (`category_seed.all_teams`) whose words begin with what was typed, the
     ones they already follow lit. The tree's own list: no network, no
     model. A team outside the seed is not offered, because following it
-    would put nothing on the rail (`rule:no-dead-controls`). Since §742 the
+    would put nothing on the rail (`rule:no-dead-controls`). Since §743 the
     soccer clubs, the WNBA and every college the scoreboard names are
     offered too (`followable_teams.known`, memory only): following one now
     puts its games on the rail."""
@@ -11271,7 +11271,7 @@ async def teams_search(
             continue
         rows.append({"name": power_conferences.display(name), "league": conference,
                      "following": topics_mod._name_key(name) in followed})  # noqa: SLF001
-    # Every other team the scoreboard names (§742): the soccer clubs, the
+    # Every other team the scoreboard names (§743): the soccer clubs, the
     # WNBA, every college - the seed and the provider's catalogue in memory.
     import followable_teams
 
