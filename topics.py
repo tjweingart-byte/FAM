@@ -3820,7 +3820,7 @@ def _teams_named(value: str) -> dict:
     full = category_seed.team_named(phrase) or category_seed.team_named(plain)
     if full:
         return {full: every.get(full, "")}
-    # Any other team a follow can mean (§743): a nickname that names one
+    # Any other team a follow can mean (§746): a nickname that names one
     # team and no everyday subject ("Celtics", "Cowboys"), a school
     # ("Gonzaga"), a club ("Arsenal", "Bayern"), a WNBA team. Followed only:
     # the tree's `ALIASES` stay strict.
@@ -4366,7 +4366,7 @@ def follow_reasons(interests: Iterable[str]) -> dict:
 def _team_label(key: str) -> str:
     """A team the tree does not hold, as it is said: the provider's or the
     seed's name ("Brighton & Hove Albion"), a power-conference school's
-    display, else the key in capitals (§743)."""
+    display, else the key in capitals (§746)."""
     try:
         import followable_teams
         import power_conferences
@@ -4384,7 +4384,7 @@ def _team_label(key: str) -> str:
 def _is_team(name: str) -> bool:
     """Whether a chosen subject is a team whose games the scoreboard holds:
     a major-league team, a power-conference school, or any team of
-    `followable_teams` (§743)."""
+    `followable_teams` (§746)."""
     import category_seed
     import followable_teams
     import power_conferences
@@ -4398,7 +4398,7 @@ def followed_teams(interests: Iterable[str]) -> tuple:
     """The chosen subjects that are teams, as the phrases a fixture says
     (§696): whose games the score strip shows. A major-league team, a
     power-conference school (12.1.26 packet: "search within them to add
-    teams to their favorites"), and since §743 any club, WNBA team or
+    teams to their favorites"), and since §746 any club, WNBA team or
     school `followable_teams` knows."""
     return tuple(s.name for s in chosen_subjects(interests) if _is_team(s.name))
 
@@ -4508,7 +4508,7 @@ def _side_followed(label: str, own: set, league: str = "",
     """Whether a fixture's side is one of the listener's teams (§739): its
     whole name, as `followed_teams` keeps it; a club by any of its names
     (`followable_teams.same_team`); a college side whose school they chose
-    by name ("Gonzaga", §743)."""
+    by name ("Gonzaga", §746)."""
     import followable_teams as ft
 
     if not label:
@@ -4543,7 +4543,7 @@ def followed_games(interests: Iterable[str], now: Optional[float] = None,
     now = time.time() if now is None else now
     own = {ft.key_of(n) for n in followed_teams(interests)}
     # A school chosen by its name alone, before the provider's catalogue has
-    # said what its teams are called (§743): "Gonzaga".
+    # said what its teams are called (§746): "Gonzaga".
     schools = frozenset(ft.key_of(s.name) for s in chosen_subjects(interests)
                         if ft.key_of(s.name) not in own)
     if not own and not schools:
@@ -4745,7 +4745,7 @@ def _followable_teams(card: dict, teams: set) -> list:
     for side in ("away", "home"):
         label = str(card.get(side) or "").strip()
         # And any club, WNBA team or college side the provider names
-        # (§743): followed from here, its games are the listener's own.
+        # (§746): followed from here, its games are the listener's own.
         if label and (_name_key(label) in teams
                       or power_conferences.conference_of(label)
                       or followable_teams.key_of(label) in known):
@@ -4944,7 +4944,7 @@ LATER_LEAGUES = (("nfl", "NFL"), ("nba", "NBA"), ("nhl", "NHL"),
 COLLEGE_LEAGUES = frozenset({"ncaaf", "ncaab"})
 LEAGUE_LABELS = dict(LATER_LEAGUES)
 LEAGUE_KEYS = {label: key for key, label in LATER_LEAGUES}
-# The other leagues the sweep reads, by the label their cards carry (§743),
+# The other leagues the sweep reads, by the label their cards carry (§746),
 # so a club's or a WNBA side's name is matched in its own league.
 for _key, _label in (("bundesliga", "Bundesliga"), ("wnba", "WNBA"),
                      ("epl", "Premier League"), ("ucl", "Champions League")):

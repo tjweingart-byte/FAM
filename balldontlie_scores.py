@@ -357,7 +357,7 @@ WINDOW_REUSE_SECONDS = 15.0
 PAGES = 3
 
 
-#: Pages of a league's team catalogue read (§743): four hundred teams.
+#: Pages of a league's team catalogue read (§746): four hundred teams.
 TEAM_PAGES = 4
 
 
@@ -384,7 +384,7 @@ async def league_teams(client, league: League) -> dict:
     params: dict = {"per_page": 100}
     if SHAPES.get(league.key) is _SOCCER:
         params["season"] = balldontlie.season_for(league)
-    # Every page (§743): college basketball has some 360 teams.
+    # Every page (§746): college basketball has some 360 teams.
     rows = {r.get("id"): r for r in await _pages(client, league, "teams", "teams",
                                                  params, pages=TEAM_PAGES)
             if isinstance(r, dict) and r.get("id") is not None}
@@ -955,7 +955,7 @@ def pick_event(events: list, start_key: str, end_key: str,
 SWEPT = ("nfl", "ncaaf", "nba", "ncaab", "wnba", "mlb", "nhl", "ucl", "epl",
          "laliga", "bundesliga", "fifa")
 #: The swept leagues whose team catalogue is read too, though their games
-#: carry the teams' names (§743): what the team search offers.
+#: carry the teams' names (§746): what the team search offers.
 CATALOGUED = frozenset({"wnba", "ncaab", "ncaaf"})
 #: When each league was last swept, and its last failure.
 SWEPT_AT: dict = {}
@@ -1180,7 +1180,7 @@ def make_signals():
                     catalogue = await league_teams(self.client, league)
                 elif key in CATALOGUED:
                     # The WNBA's and the colleges' teams, so a listener can
-                    # find and follow any of them (§743): read at most once
+                    # find and follow any of them (§746): read at most once
                     # a day (`TEAMS_SECONDS`), inside a sweep already running,
                     # and never at the cost of the sweep.
                     try:

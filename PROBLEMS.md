@@ -45347,7 +45347,7 @@ is, how many tiles a real page now leaves without a picture); the page was
 not looked at on a phone. The iOS app draws the server's `thumb`, so it
 follows without a build.
 
-## 743. Every team a listener can follow: nicknames, clubs, the WNBA and every college (2026-12-03)
+## 746. Every team a listener can follow: nicknames, clubs, the WNBA and every college (2026-12-03)
 
 **Asked.** After §739 the owner asked "does this fix apply to other sports
 and teams too?", and on hearing it applied only partly, "do both and open a
@@ -45384,7 +45384,7 @@ the card, so a club the provider names short is still theirs.
 
 **Not changed.** Tile matching stays strict: nicknames are for reading a
 follow only, never `ALIASES` or `FamiliarWords` (a test pins "Celtics" out of
-both). `test_explore_live_726`'s Arsenal case now expects a + (§743
+both). `test_explore_live_726`'s Arsenal case now expects a + (§746
 reverses that one premise); an unknown club still gets none.
 
 **Known and left.** One extra catalogue request a day each for the WNBA and

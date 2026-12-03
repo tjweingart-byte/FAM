@@ -59,7 +59,7 @@ def test_a_side_the_tree_does_not_seed_has_no_plus():
     # packet), its league said as BALLDONTLIE's sweep tags it.
     held[0] = T.Topic(**{**held[0].__dict__, "tags": ("sports", "premier league")})
     card = T.score_rails((), now, held=held, quotes={})["sports"][0]
-    # Since §743 a club is a team (Arsenal gets its +); a side nothing
+    # Since §746 a club is a team (Arsenal gets its +); a side nothing
     # knows would put nothing in the listener's own cards, so it gets none.
     assert card["popular"] and card["follow"] == ["Arsenal FC"]
 

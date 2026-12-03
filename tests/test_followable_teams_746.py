@@ -1,4 +1,4 @@
-"""Every team a listener can follow (§743, the owner 12.3 after §739: "does
+"""Every team a listener can follow (§746, the owner 12.3 after §739: "does
 this fix apply to other sports and teams too?" ... "do both").
 
 1. A follow is read as a team by its nickname when the nickname names one
