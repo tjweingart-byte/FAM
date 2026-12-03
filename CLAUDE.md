@@ -83,12 +83,13 @@ ends in an ID; `grep -n 'rule:ID' docs/claude/*.md` jumps to the full text.
   the episode's topic to a mix. [interface-181]
 - **Two doors** (§735); tour once [two-doors] [tour]
 
-- **The player is Spotify's layout**: back « (§690), picture (4:3, §192;
-  centred between GO DEEPER and the title; `pick_for_player` borrows (tiles
-  §214), by category §247, named team first §282, never hashed, several per broad node §507; mini player cropped §193), sources by it, GO
-  DEEPER pill at the top, share/vibe/save on the right, CC pill,
-  captions on the picture, off per episode, ⋯ menu; no "exclude from taste"; searcher
-  if `searches_public`. [player-layout]
+- **The player is Spotify's layout**: back « §690, picture (4:3, §192;
+  between GO DEEPER and title; `pick_for_player` borrows (tiles §214),
+  by category §247, named team first §282, never hashed, several per broad
+  node §507, never twice on a screen §742; mini player cropped §193),
+  sources by it, GO DEEPER pill on top, share/vibe/save right, CC pill,
+  captions on picture, off per episode, ⋯ menu; no "exclude from taste";
+  searcher if `searches_public`. [player-layout]
 - **Search DailyFAM opens on an A-Z catalogue** of others' cached episodes,
   lettered (`/api/myfam/catalog`); typing shows the closest; each row
   says the day it was made, then a date past six days. [dailyfam-catalogue]
@@ -438,14 +439,14 @@ Accounts, tiers, sharing
   the outbox, never loses a signup; waitlisted hidden from discovery except
   friends and the status page's search; a shared episode (or a playlist's one) plays for anyone; the landing
   page plays the three sign-up samples as replays, own picture only; a `/waitlist` join is
-  always waitlisted (never an admin account, which previews it) and the app's Sign Up goes there;
+  always waitlisted (not an admin, who previews it); joins in-app (§743);
   `/` is the website for all, no redirect, `/app` the web app. [waitlist-gate]
 - **Tiers built, off** (`ENFORCE_QUOTAS=0`); admins `unlimited` [tiers-off];
   every account's free month from launch [free-month];
 - **Paid by Stripe on the web, Apple IAP on iPhone** (`billing.py`, `apple_iap.py`):
   Student (.edu-verified), Single, FAM plan (4) all `plus`, unlimited; free: 1 search/Go Deeper
   a week, tiles free, half a mix, no own mixes; signed events set plans [web-billing]
-  let in: mail+text a claim link, month at launch [waitlist-notice]
+  let in: mail+text a claim link, month at launch; drawn steps §744 [waitlist-notice]
 - An admin-made **ambassador code**: tag, free unlimited, off the waitlist; revocable [ambassadors]
 - A refusal names what the listener was doing (`service_label`), composed
   server-side, in the body as well as `X-FAM-Quota`, in the reader's clock. [refusal-wording]

@@ -45250,6 +45250,225 @@ person's first name (`socialFirstName(t.name, handle: t.handle)`, the web's
 conversation view already named them from `from`. Written without a
 compiler; the Mac build (`.github/workflows/ios.yml`) is its first compile.
 
+## 742. One picture twice on one screen, and a Lakers story under WORLD (2026-12-02)
+
+The owner sent a screenshot of the rails page: Made for you's first two cards,
+"Luka Doncic opens up about potentially retiring in Los Angeles" (because you
+follow the Lakers) and "MLB officially enters lockout, freezing Dodgers'
+roster moves" (because you follow the Los Angeles Dodgers), wore one picture
+of Los Angeles freeways, both labelled WORLD - "First thing I see is the same
+thumbnail? ... Repeat thumbnail on the same screen should never happen, and
+they seem to happen a lot."
+
+**Why WORLD and the city.** Both are the watcher's tiles (§706). `watch.tile`
+gave a tile its followed subject only as a tag (`("los angeles lakers",)`)
+and no category, so the picture was `thumbnails.pick`'s deepest node the
+words name. The headline names the city as well as the team; a city node
+under world sits as deep as a team or deeper, and at one depth the node's
+name breaks the tie, so "los angeles" beat "los angeles lakers". The tile's
+own tags - sport - were read only when the words named nothing. The
+production tree is outside the session's network, so which node the city
+is was not seen; a seeded tree with world > united states > california >
+los angeles reproduces both cards (the city at depth 3, as the team).
+
+**Why the same picture twice.** Nothing on the server looked at a screen
+whole. `choose_picture` spreads a broad node's pictures across episodes by
+a hash, and a narrow node has one; two tiles on one node, or one borrowing
+what another owns, wore the same picture.
+
+**What changed.**
+
+1. **A watcher tile's category is its subject's node**
+   (`watch._subject_node`): the judge said the event is about that subject,
+   so it decides the picture and the facet word. `Topic.category` decides
+   only those.
+2. **A tagged tile reads its words inside its own facets**
+   (`thumbnails._within_facets`, in `pick` and in `pick_for_player`'s
+   borrowing walk): with no category, the nodes the words name are kept to
+   the tile's declared facets, §510's rule for a category. Only a
+   narrowing: a money tile about rents in Los Angeles still wears the city,
+   since nothing under money is named. Covers the composed interest tiles
+   and anything else carrying a team's tag.
+3. **No picture twice on one screen** (`thumbnails.spread`). The rails page
+   (guest and account: every section, and View more's continent groups,
+   as one screen), View more and Explore New pass their final tiles
+   through it. A repeat takes another of its node's pictures, else one of a
+   painted node above it (`thumb_borrowed`), else none - never another
+   branch's (§507). A tile on its own node's picture keeps it over a
+   borrower; one question twice is one episode and may share. Long lists -
+   Explore's category rows, the A to Z catalogue, search's rows, through
+   `_picture_episodes` - repeat no closer than `LIST_PICTURE_WINDOW` (12)
+   rows, since a list can be longer than the deployment's pictures.
+   The player opened from a tile keeps the tile's picture (`fromTile`), so
+   the changed picture plays on; a vibe or share card drawn later from the
+   episode alone still wears its own.
+
+**What it costs.** Nothing: local reads of the approved set and the tree,
+once per page. A tile with nothing free on its branch shows the drawing
+rather than a repeat - more of those while narrow nodes hold one picture;
+§507's sweep paints extras only for broad nodes.
+
+**The double-check** (an independent review of the branch, at the owner's
+request) found four things, all fixed:
+
+1. *A broad follow pinned the broad picture.* A catalogue follow's first
+   tag is often a league or a sport (`nfl`, `basketball`), so an Eagles
+   signing for an NFL follower wore the NFL's picture, not the Eagles' it
+   wore before - and several such tiles crowded one node. The subject is
+   the category only when the words name nothing beneath it; otherwise
+   the words decide, inside the subject's facet.
+2. *View more's first page could repeat a picture.* Made for you's View
+   more opens on the rail's own four tiles, which the client holds, and
+   the server spread only its page. The client now sends the head's
+   pictures (`taken`, `heldPictures`), and the page is given none of them.
+3. *A rail card could play under another picture.* View more wrote its
+   copy of a tile into `myFamTopics`, which the rail's tap reads; with
+   pictures chosen per screen, the rail's card then opened the player on
+   View more's picture. It now fills only a gap there.
+4. *A moved tile could blank one higher on the page.* Own-picture tiles
+   were all served before borrowers, so an own tile that moved up its
+   branch could take the only picture a borrower above it wore. Now each
+   picture's keeper is chosen first, then the movers are served in screen
+   order.
+
+The review also found the memo of a borrowed picture keyed without the
+tile's tags, which the narrowing reads (fixed in the merge, with a test),
+and checked, finding nothing: url parsing of `#` and spaces, shared or
+memoised tile dicts (every one is a fresh `as_dict()`), `page_section`,
+Trending's groups, `Topic.category`'s other readers, and the windowed
+lists' callers.
+
+Tests: `tests/test_thumbnail_spread.py` (the two picture tests, the memo
+test and the ordering test fail on the old code). The iOS app's View more
+does not send `taken`; its first page can still repeat a head picture.
+
+**Not verified here:** the production tree and pictures (which node the city
+is, how many tiles a real page now leaves without a picture); the page was
+not looked at on a phone. The iOS app draws the server's `thumb`, so it
+follows without a build.
+## 743. Creating an account in the web app sent people to the website (2026-12-03)
+
+**The owner (12.3):** "Right now, when someone presses create an account in
+the app on the original signup page, it redirects them to the website. This
+should not happen, it should stay within the app." Asked where an account
+made while the waitlist runs (production has `WAITLIST=1`, so it is
+`waitlisted`) should then land, the owner chose an in-app waitlist screen
+over the website's status page.
+
+**What sent them out.** Four places in `static/index.html`, all from
+§192/§231/§735's "joining is the website's": `openAuth("signup")` went to
+`/waitlist` on any served page, gate on or off (`signupGoesToWaitlist`
+looked only at whether this was a preview); the door's Get Started and an
+invite went to `/waitlist` (`waitlistDoor`); and an account made or signed
+into while in line went to `/waitlist/me` (`accountMade`, `refreshAuth`, the
+fetch wrapper on a 403). The server then sent a waitlisted account asking
+for `/app` to `/waitlist/me` as well.
+
+**Now** (rule `waitlist-gate`, `two-doors`):
+
+- Sign Up, and Log In's switch to it, open the app's own form.
+- Under the gate the door is the account step alone (`stepsFor`): topics,
+  free ears and alerts read `/api/follow/tree`, `/api/follow/popular` and
+  `/api/push`, which the gate refuses a guest - the iPhone's join already
+  skips them. Its line says "You'll join the waitlist and see your place."
+- An invite under the gate (a link, or a code typed at I Have an Invite)
+  cannot read its inviter past the gate, so it is the ordinary door whose
+  account carries the code as `referral_code` - the same credit the
+  website's `?referralCode=` gives.
+- `#screen-waitlist`, the iPhone's `WaitlistStatusPage` in the web app:
+  "Founding FAM member · #place", the place card (or "You're in." with
+  Open FAM), the Ambassador code (a right one routes on as anybody let in
+  is), Move up the list with the link to copy and share, Check again, and
+  a gear with Log out (the no-password warning first, §606) and Delete
+  account. Only endpoints already open past the gate. While `onWaitlist()`
+  `showScreen` draws nothing else, so a later `showScreen("myfam")` from
+  any path cannot put a refused screen up.
+- The server serves `/app` and `/index.html` to a waitlisted account;
+  a kept release (`/v/*`) goes to `/app` (a playlist link, `/m/*`, is its
+  own page since §741). Every other `/api/*` call is still 403, so
+  the gate itself is unchanged.
+
+**The double-check** (the owner: "Double check all changes made in this
+branch") found one fault: under the gate the door's one step can be
+switched to Log in, and somebody already let in who logged in there was
+taken to `arrive()` - their first run marked done with nothing picked and
+no profile. `accountMade` now hands any account that is not in line, while
+the gate runs, to `afterAccount` (the member's run). Checked in Chromium:
+a let-in account logging in at the door lands on its profile step. Merging
+Main renumbered this §743 (Main took §740 to §742); `/m/*` is now the
+playlist's own page (§741), so only a kept release (`/v/*`) is sent to
+`/app`.
+
+Left as they were: the website's own join and `/waitlist/me`, for people
+who arrive there; a `?referralCode=` link still lands on the website; the
+iPhone, which already did all of this in the app.
+
+**Verified** against a local server with `WAITLIST=1`, in Chromium at
+phone size: Get Started -> account -> Create Account lands on the waitlist
+screen at `/app` (place #1), and a reload stays there; Log In -> Sign up ->
+Create account the same; an `/app?invite=ABC123` sign-up posts
+`referral_code: "ABC123"`; Log out from the gear lands on the door; a wrong
+Ambassador code is refused under the field and a minted one opens the
+member's first steps. No page errors; the page never left `/app`.
+
+Tests: `tests/test_waitlist.py` (five tests that pinned the redirect now pin
+the app; `test_the_apps_sign_up_stays_in_the_app` new),
+`tests/test_onboarding_735.py`.
+
+**Not verified.** The iPhone is untouched. The website's sign-in and join
+still send a waitlisted account to `/waitlist/me` - it is already on the
+website there.
+
+## 744. The "you're off the waitlist" email: no TestFlight steps, and the web door's Get Started (2026-12-03)
+
+**The owner (12.3), with the email a tester received and a screenshot of
+where it led:** "The email when people get let off of the waitlist is also
+very confusing and should be more enthusiastic and have more clear
+directions on how to download TestFlight and the app." The tester's own
+words, forwarded: what matters is "from the time they get that email saying
+they've been off the waitlist to them clicking on something in the email
+and then getting TestFlight and the app downloaded", and "maybe we even
+include images with a step-by-step embedded in the email".
+
+**Why it was confusing.** The email the owner forwarded has no TestFlight steps at
+all: §720 draws them only with `TESTFLIGHT_URL` set, and production does not
+have it set. What was left was "Sign in the way you joined:" and the web
+app's address, then a second link for the month. Opened on the phone, that
+address is the web app's door, whose big button is **Get Started** (new
+accounts) and whose Log In is small at the top right; the screenshot shows
+the tester on "Have an invite?" instead.
+
+**Now** (`waitlist_notify.email_html`, rule `waitlist-notice`):
+
+- Sent as text and a drawn HTML version together (`mail.send(..., html=)`,
+  `multipart/alternative`); every other FAM email is unchanged.
+- "You're in! 🎉", then three numbered steps, each with a small picture of
+  what to tap and one button: **Get TestFlight** (the App Store; "tap Get"),
+  **Join the FAM beta** (on the same iPhone; Accept, then Install), **Open
+  FAM and log in** ("tap Log In at the top right - not Get Started, which is
+  for new accounts"). An account with no password yet is told to leave it
+  empty (§619).
+- The free month is its own card after the steps: "A thank-you for
+  waiting", **Claim my free month**.
+- Then "Not on an iPhone? FAM works in your browser too", the web app.
+- The pictures are drawn in tables and inline styles, never images: mail
+  apps that hold images back still show them, and nothing is fetched. They
+  are drawings of the buttons, not screenshots of TestFlight.
+- Without `TESTFLIGHT_URL` it still names no iPhone app (§720): one step,
+  Open FAM and log in, with the web app's button.
+- The text version says the same, in the same order.
+
+**Verified:** both versions drawn in Chromium at 390 px (no sideways
+scroll); a test parses the MIME (text/plain then text/html).
+`tests/test_let_in_email_744.py` (6), `tests/test_waitlist_notify.py` and
+`tests/test_implementations_720.py` updated for the new words.
+
+**Not verified.** How Gmail, Apple Mail and Outlook draw it: no mail was sent
+from here (no SMTP here). **`TESTFLIGHT_URL` must be set in the Render
+dashboard** (production and staging) for any of the TestFlight steps to
+appear; until then the email is the one-step version. The text message is
+unchanged.
+
 ## 745. Messages, yourFAM and dailyFAM's faces read once per conversation; the rails once per card and length (2026-12-03)
 
 **Asked.** The owner, after §740 merged: "now look at other screens that

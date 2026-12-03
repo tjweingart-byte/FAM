@@ -19,16 +19,16 @@ section when a decision changes, including why.
   `ALTER TABLE` at startup (`accounts.py`). While the gate is on, every route
   that creates an account (email, phone, Google, Apple) writes `waitlisted`
   in the `INSERT` itself (`AccountStore.new_account_status`).
-* **The gate** (`app._waitlist_refusal`, inside the session middleware): a
-  waitlisted account asking for `/`, `/index.html`, `/v/*` or `/m/*` is
-  redirected to `/waitlist/me`; so is one asking for `/app`, where the web
-  app lives (PROBLEMS.md §701). The bare address `/` is the website for
-  anybody signed out (this page's landing, served in place) and sends a
-  signed-in member on to `/app`. A guest at `/app` is served the app's front
-  door - its Sign Up goes to `/waitlist`, its Sign In signs a member into
-  the app and sends anyone still in line to `/waitlist/me` (§231) - except a
-  referral link (`/?referralCode=x`), which goes to `/waitlist` with the
-  query string kept. An admin typing an email that already has an account
+* **The gate** (`app._waitlist_refusal`, inside the session middleware):
+  since §743 a waitlisted account asking for `/app` or `/index.html` is
+  served the web app, which shows its own waitlist screen (place, Ambassador
+  code, invite link, Log out, Delete account); a kept release (`/v/*`) sends it to
+  `/app`, and a playlist link (`/m/*`) is the playlist's own page (§741). The bare address `/` is the website for everybody (§719). A guest
+  at `/app` is served the app's front door - Get Started, Sign Up and an
+  invite all make the account **in the app** (§743; before it, Sign Up
+  went to `/waitlist`), and its Log In signs a member in and shows anyone
+  still in line their place there - except a referral link
+  (`/?referralCode=x`), which goes to `/waitlist` with the query string kept. An admin typing an email that already has an account
   into the join form is signed in and shown the admin preview (§233). Any `/api/*` call answers 403 with
   `X-FAM-Waitlist`, except `/api/auth/*`, `/api/waitlist/*`, `/api/admin/*`,
   `/api/health`, `/api/client-status`, `/api/me` and `/api/preferences`,
