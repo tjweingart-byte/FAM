@@ -735,3 +735,4 @@ and `limit` = Lines.
 | 45253 | 96 | 742. One picture twice on one screen, and a Lakers story under WORLD (2026-12-02) |
 | 45349 | 73 | 743. Creating an account in the web app sent people to the website (2026-12-03) |
 | 45422 | 50 | 744. The "you're off the waitlist" email: no TestFlight steps, and the web door's Get Started (2026-12-03) |
+| 45472 | 66 | 745. Messages, yourFAM and dailyFAM's faces read once per conversation; the rails once per card and length (2026-12-03) |

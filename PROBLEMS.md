@@ -45468,3 +45468,69 @@ from here (no SMTP here). **`TESTFLIGHT_URL` must be set in the Render
 dashboard** (production and staging) for any of the TestFlight steps to
 appear; until then the email is the one-step version. The text message is
 unchanged.
+
+## 745. Messages, yourFAM and dailyFAM's faces read once per conversation; the rails once per card and length (2026-12-03)
+
+**Asked.** The owner, after §740 merged: "now look at other screens that
+load slowly".
+
+**Measured, not guessed.** Every request the app makes when a screen
+opens, on Postgres 16 with a realistic listener: 800 kept episodes, 60
+other listeners, 4,000 plays, 50 conversations, 15 mutual follows. Each
+statement was counted, with 2 ms added per statement to stand in for
+production's round trip (an estimate; the bench was a scratch script, not
+committed). Boot, myFAM, search and most of yourFAM were 2-16 statements a
+request. Five were not:
+
+| Screen | Request | Before | After |
+|---|---|---|---|
+| Messages | `/api/messages` | 195 statements, 512 ms | 10, 34 ms |
+| yourFAM | `/api/profile` | 179, 502 ms | 30, 89 ms |
+| dailyFAM | `/api/circle` (the faces row) | 162, 459 ms | 13, 47 ms |
+| dailyFAM | `/api/myfam` (the rails) | 62, 204 ms | 39, 132 ms |
+| every screen | `/api/notifications` (polled) | 25, 69 ms | 11, 37 ms |
+
+**Why.** (1) `MessageStore.inbox` counted each conversation's unread with
+`unread_in`, three statements a thread (its read mark, its Delete chat, the
+count): 150 for 50 conversations. `/api/messages` reads the inbox, and so
+do `/api/profile` and `/api/circle` (for the unread dot on a face), so all
+three paid it. (2) `/api/messages` and the notifications poll read each
+person nobody follows with `SOCIAL.person`, one statement a row. (3)
+`_name_written_tiles` asked `_startup_written_at` about each "Start here"
+card, which made a new `_FeedProbe` at each of six lengths: one `rows_many`
+a card a length, 24 for four cards.
+
+**What changed.**
+- `MessageStore.unread_by_thread(user, exclude_senders)`: every thread's
+  unread in one statement, on `unread_total`'s terms (a conversation's
+  messages to them, a group's from others since they joined, after the read
+  mark and the Delete chat). `inbox` uses it, and so does `/api/messages`
+  for groups when somebody is apart (it called `unread_in` per group).
+  `unread_in` stays for its other callers. A test holds every thread's count
+  equal to `unread_in`'s and the sum to `unread_total`, with read marks, a
+  Delete chat, groups and somebody apart, and the inbox's statements the
+  same for 3 conversations as for 33.
+- `SocialStore.people_many(ids)`: `person` for many, one statement per
+  `PEOPLE_CHUNK` (500), every id answered as `person` answers it.
+  `/api/messages` and `/api/notifications` read the people not followed in
+  one go.
+- `_startup_probes(tiles)`: every unwritten "Start here" card at every
+  `STARTUP_LENGTHS` length in one `rows_many`; `_startup_written_at(tile,
+  probes)` answers from it (a probe not primed asks for itself, as before).
+  `test_implementations_734` names the new signature.
+
+Tests: `tests/test_screen_reads_745.py` (also run on Postgres 16).
+
+**Left as they are** (small): `/api/myfam` still reads the follow graph
+three times, the listener's preferences twice and their reports five times
+in one request - a few milliseconds each. The first `/api/myfam` after a
+boot is 441 ms with 64 statements, mostly the process's own warm-up.
+
+**Not verified here:** production. The live story pool, the Trending
+edition and the watcher are empty under zero spend, so `/api/myfam` in
+production does more than this bench saw; one `curl -w '%{time_total}'` of
+each request above, signed in, on each side of the deploy says how much.
+The first full check after §740 merged found
+`test_sweep_on_demand_191::test_a_failed_first_read_waits_the_interval_not_every_tick`
+failing on `Main` itself: §739's sweep now also reads tomorrow, and the
+test expects two days. Not changed here - it is §739's to decide.
