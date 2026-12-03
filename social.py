@@ -105,7 +105,7 @@ JOINED_NOTICE_MAX = 50
 FOLLOW_VIA = frozenset({
     "contacts", "contacts_all", "suggested", "after_follow", "search",
     "profile", "their_friends", "friends_page", "listened", "group", "profile_link",
-    "joined", "friends_rail",
+    "joined", "friends_rail", "request",
 })
 
 
@@ -662,6 +662,43 @@ class SocialStore:
             # needs to tell those apart; before `seen()` it could not.
             "known": bool(row),
         }
+
+    #: Ids asked about in one statement by `people_many`.
+    PEOPLE_CHUNK = 500
+
+    def people_many(self, user_ids) -> dict:
+        """user_id -> `person(user_id)`, for many at once (§745): one
+        statement per `PEOPLE_CHUNK` ids where a list of conversations or
+        banners asked once per row. Every id asked about is answered, one
+        the app has never seen as `person` answers it (`known` False)."""
+        wanted = list(dict.fromkeys(u for u in user_ids if u))
+        found: dict = {}
+        for at in range(0, len(wanted), self.PEOPLE_CHUNK):
+            chunk = wanted[at:at + self.PEOPLE_CHUNK]
+            try:
+                rows = self._conn().execute(
+                    "SELECT user_id, name, handle, joined, last_seen, avatar"
+                    " FROM people WHERE user_id IN (" + ",".join("?" * len(chunk)) + ")",
+                    tuple(chunk)).fetchall()
+            except Exception:
+                log.exception("could not read people")
+                rows = []
+            for uid, name, handle, joined, last_seen, avatar in rows:
+                found[uid] = (name, handle, joined, last_seen, avatar)
+        out = {}
+        for uid in wanted:
+            row = found.get(uid)
+            out[uid] = {
+                "user_id": uid,
+                "name": row[0] if row else "",
+                "handle": row[1] if row else "",
+                "joined": row[2] if row else 0.0,
+                "last_seen": row[3] if row else 0.0,
+                "avatar": (row[4] if row else "") or "",
+                "explicit": explicit_name(row[0], row[1]) if row else False,
+                "known": bool(row),
+            }
+        return out
 
     def seen(self, user_id: str, at: float = 0.0) -> None:
         """Note that this listener exists and is here now.
@@ -1603,6 +1640,74 @@ class SocialStore:
             " AND shown = 0", (user_id, about))
         return bool(cur.rowcount)
 
+    # --- friend requests (§747) -------------------------------------------
+    #
+    # The owner's 12.2 packet: "Turn follow into friend request. Then also
+    # create a place where they can view their friend requests." A request
+    # is the follow graph's one-way case, read rather than stored: a follow
+    # not followed back is a request from the follower, accepting it is
+    # following back (the friend is still the mutual case, derived), and
+    # deleting it removes the follow. So every follow made before this,
+    # and every follow an installed client still sends, is a request
+    # already, with no table to migrate and no second state to disagree
+    # with the graph. What a request is *not* is a door: what used to open
+    # to a follower (a profile's vibes and interests, their stories, their
+    # listening on your rails) opens to friends now (`app._follows`,
+    # `circle_of`).
+
+    def requests_to(self, user_id: str, limit: int = 200) -> list[dict]:
+        """Friend requests this listener has not answered: who follows them
+        that they do not follow back, newest first."""
+        return self._graph(
+            "SELECT f.follower, p.name, p.handle, f.at, p.avatar FROM follows f"
+            " LEFT JOIN people p ON p.user_id = f.follower"
+            " WHERE f.followee = ? AND NOT EXISTS (SELECT 1 FROM follows b"
+            "   WHERE b.follower = f.followee AND b.followee = f.follower)"
+            " ORDER BY f.at DESC LIMIT ?", user_id, limit)
+
+    def requests_from(self, user_id: str, limit: int = 200) -> list[dict]:
+        """Friend requests this listener sent that are still unanswered."""
+        return self._graph(
+            "SELECT f.followee, p.name, p.handle, f.at, p.avatar FROM follows f"
+            " LEFT JOIN people p ON p.user_id = f.followee"
+            " WHERE f.follower = ? AND NOT EXISTS (SELECT 1 FROM follows b"
+            "   WHERE b.follower = f.followee AND b.followee = f.follower)"
+            " ORDER BY f.at DESC LIMIT ?", user_id, limit)
+
+    def relation(self, me: str, other: str) -> str:
+        """What the button between two listeners says: "friends", "requested"
+        (me asked, unanswered), "requested_you" (they asked me), or ""."""
+        if not me or not other or me == other:
+            return ""
+        mine, theirs = self.is_following(me, other), self.is_following(other, me)
+        if mine and theirs:
+            return "friends"
+        return "requested" if mine else ("requested_you" if theirs else "")
+
+    def accept_request(self, user_id: str, requester: str, at: float = 0.0) -> bool:
+        """Yes to `requester`'s request: following back makes them a friend.
+        False when there was no request to answer."""
+        if not self.is_following(requester, user_id):
+            return False
+        self.follow(user_id, requester, at=at, via="request")
+        return True
+
+    def decline_request(self, user_id: str, requester: str) -> bool:
+        """No to `requester`'s request: their one-way follow is removed, so
+        nothing is left pending on either side. Never touches a friendship."""
+        if self.is_following(user_id, requester):
+            return False
+        return self.unfollow(requester, user_id)
+
+    def unfriend(self, a: str, b: str) -> int:
+        """Remove a friend: neither follows the other afterwards. One side
+        alone would leave the other's follow standing, which now reads as a
+        fresh request from somebody just removed."""
+        cur = self._conn().execute(
+            "DELETE FROM follows WHERE (follower = ? AND followee = ?)"
+            " OR (follower = ? AND followee = ?)", (a, b, b, a))
+        return cur.rowcount or 0
+
     def mutual_followers(self, viewer: str, target: str) -> list[tuple[str, bool]]:
         """The people `viewer` follows who follow `target` (§666), every one
         of them - the graph reads stop at 500, a count must not - as (id,
@@ -1692,18 +1797,15 @@ class SocialStore:
     def circle_of(self, user_id: str, limit: int = 500) -> list[str]:
         """Whose listening the "what your friends are listening to" rail reads.
 
-        Friends first, then everyone else they follow. Both, rather than
-        friends only, and the reason is what the rail is for: following is
-        asymmetric here by design, so a listener who follows six people and is
-        followed back by none has no friends and would get an empty rail on
-        the day they had just gone and found six people to follow. Following
-        somebody is already a statement that their taste is worth seeing.
+        **Friends only** since friend requests (§747). It was friends first,
+        then everyone they follow, so that somebody who had just followed six
+        people had a rail that day. A follow not followed back is a request
+        now, and a request opens nothing: their listening is shown once they
+        say yes. The rail is honestly empty until then and names the taps
+        that fix it, as `op-follow-graph` always had it.
 
-        Friends come first in the list and that is presentation rather than
-        weight: the ranker counts plays and treats everyone here equally, on
-        purpose. Following somebody is already the choice, and a rule that
-        made a mutual follow's listening count double would need a number
-        nobody has any way to tune.
+        Every friend counts the same: the ranker counts plays and treats
+        everyone here equally, on purpose.
 
         Returns ids only. `topics.rank_friends` takes a set of ids and knows
         nothing about this module - the ranking stays a pure function of the
@@ -1713,8 +1815,7 @@ class SocialStore:
             return []
         out: list[str] = []
         seen: set[str] = set()
-        for person in (self.friends(user_id, limit)
-                       + self.following(user_id, limit)):
+        for person in self.friends(user_id, limit):
             uid = person.get("user_id") or ""
             if uid and uid not in seen:
                 seen.add(uid)

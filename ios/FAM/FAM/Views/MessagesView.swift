@@ -195,7 +195,7 @@ struct InboxRow: View {
 
     /// `renderThreadRows`: a group's lead ("You: " / "Rachel: "), an
     /// episode's "Liked a vibe" / "Replied to a vibe: …" / "Shared an
-    /// episode" and its subject, a group's system line with who did it.
+    /// episode" and its subject, a system line with who did it.
     static func preview(_ t: InboxThread) -> String {
         guard let last = t.last else { return "" }
         let group = t.group == true
@@ -204,6 +204,13 @@ struct InboxRow: View {
         let from = last.fromName ?? ""
         if kind == "system" && group {
             let who = last.mine == true ? "You" : (from.isEmpty ? "Someone" : from)
+            return who + " " + text
+        }
+        // A one-to-one system line ("added your playlist", §741): who, then
+        // what - the other person's first name, as the web's `firstName(t)`.
+        if kind == "system" {
+            let who = last.mine == true ? "You"
+                : socialFirstName(t.name ?? "", handle: t.handle ?? "")
             return who + " " + text
         }
         var lead = ""

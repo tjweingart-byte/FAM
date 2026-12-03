@@ -350,6 +350,8 @@ def test_a_person_profile_carries_only_what_they_published(client):
             beth.post("/api/event", json={"kind": "complete",
                                           "topic_id": "ai-agents"})
         client.post("/api/friends/follow", json={"user_id": her})
+        # Friends (§747): a request alone opens no vibes or interests.
+        beth.post("/api/friends/follow", json={"handle": "ian"})
 
     body = client.get("/api/person?handle=beth").json()
     assert body["name"] == "Beth" and body["handle"] == "beth"
@@ -377,6 +379,7 @@ def test_a_hidden_interest_does_not_reach_another_listener(client):
         beth.post("/api/preferences", json={"interests": ["tech", "sports", "money"]})
         beth.post("/api/preferences", json={"hidden_interests": ["sports"]})
         client.post("/api/friends/follow", json={"user_id": her})
+        beth.post("/api/friends/follow", json={"handle": "ian"})   # friends, §747
         # Their own screen still shows all of them: hiding is about the
         # profile, not about the ranker or the editor.
         theirs = beth.get("/api/preferences").json()

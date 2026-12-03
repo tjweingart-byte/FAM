@@ -203,6 +203,59 @@ def all_teams() -> dict:
     return _ALL_TEAMS
 
 
+#: City initials a fan writes before a nickname ("LA Lakers", "NY Knicks"):
+#: read only where the whole phrase then **is** one team's full name
+#: (`team_named`), never to find a city's teams.
+CITY_INITIALS = {"la": "los angeles", "ny": "new york", "sf": "san francisco",
+                 "kc": "kansas city", "tb": "tampa bay", "gs": "golden state",
+                 "nola": "new orleans", "philly": "philadelphia"}
+_TEAM_SHORT: dict = {}
+
+
+def team_short_names() -> dict:
+    """`{short name: full name}` for every major-league team a short name
+    means and nothing else (§739): `ALIASES`' team entries ("lakers" -> "los
+    angeles lakers", the list that already holds that rule) and the
+    nicknames the tree seeds alone ("bengals" -> "cincinnati bengals").
+    Never "kings", "giants" or "heat" - they are not on either list. Built
+    once."""
+    if not _TEAM_SHORT:
+        teams = all_teams()
+        out = {}
+        for full, node in teams.items():
+            if node and node != full:
+                out[node] = full
+        for short, target in ALIASES.items():
+            if target in teams and short != target:
+                out[short] = target
+        _TEAM_SHORT.update(out)
+    return _TEAM_SHORT
+
+
+def team_named(phrase: str) -> str:
+    """The one major-league team a phrase is, by its full name, or "" (§739):
+    its full name, a short name of `team_short_names`, or either after a
+    city's initials ("la lakers"). A listener who follows "Lakers" follows
+    the Los Angeles Lakers: their games, their scores, their stories."""
+    words = " ".join(str(phrase or "").lower().split())
+    if not words:
+        return ""
+    teams = all_teams()
+    if words in teams:
+        return words
+    short = team_short_names()
+    if words in short:
+        return short[words]
+    head, _, rest = words.partition(" ")
+    if rest and head in CITY_INITIALS:
+        full = f"{CITY_INITIALS[head]} {rest}"
+        if full in teams:
+            return full
+        if rest in short and short[rest].startswith(CITY_INITIALS[head] + " "):
+            return short[rest]
+    return ""
+
+
 #: Nicknames of two words, so a team's city can be read off its name.
 _TWO_WORD_NICKNAMES = ("red sox", "white sox", "maple leafs", "blue jays",
                        "trail blazers", "blue jackets", "red wings",
@@ -532,7 +585,9 @@ SEED: dict[str, dict] = {
                    "theme parks": {}},
         "hobbies": {"board games": {}, "chess": {}, "crossword puzzles": {},
                     "collecting": {}},
-        "outdoor recreation": {"hiking": {}, "camping": {}, "fishing": {}},
+        "outdoor recreation": {"hiking": {}, "camping": {}, "fishing": {},
+                               # §751: "rock climbing gyms" had nowhere.
+                               "rock climbing": {}},
         "unexplained mysteries": {"ufos": {}, "paranormal": {}},
         "languages": {"linguistics": {}},
     },
@@ -575,7 +630,15 @@ SEED: dict[str, dict] = {
                           "black holes": {}, "moon missions": {},
                           "asteroids": {}, "exoplanets": {},
                           "solar system": {}},
-        "climate science": {"extreme weather": {}, "carbon removal": {},
+        # §751: the storms a writer names, which had no node - under
+        # `extreme weather`, where Nando files "hurricane" (§377). Not
+        # "hurricanes": the Carolina Hurricanes are left to grow
+        # (`LEFT_TO_GROW`) and a weather node by their name would take
+        # their games.
+        "climate science": {"extreme weather": {"tropical storms": {},
+                                                "heat waves": {},
+                                                "winter storms": {}},
+                            "carbon removal": {},
                             "climate change": {}, "deforestation": {}},
         "biology": {"genetics": {}, "neuroscience": {}, "microbiome": {},
                     "virology": {}, "evolutionary biology": {},
@@ -758,6 +821,41 @@ ALIASES: dict[str, str] = {
     "trade unions": "labor unions", "pope": "catholic church",
     "vatican": "catholic church", "opioid": "opioids",
     "global warming": "climate change", "olympics": "olympic sport",
+    # §751: the picture audit's probe - subjects every news day names that
+    # the tree could not place, in the writer's words and the headline's.
+    # Singular storms only: "Hurricanes" is the hockey team (`LEFT_TO_GROW`).
+    "hurricane": "tropical storms", "hurricane season": "tropical storms",
+    "tropical storm": "tropical storms", "typhoon": "tropical storms",
+    "typhoons": "tropical storms",
+    "heat wave": "heat waves", "heatwave": "heat waves",
+    "heatwaves": "heat waves", "winter storm": "winter storms",
+    # No "blizzard" (Activision Blizzard) and no "cyclone" (a roller
+    # coaster, Iowa State): each filed other stories as weather.
+    "snowstorm": "winter storms",
+    "cryptocurrency": "crypto", "cryptocurrencies": "crypto",
+    "bitcoin": "crypto", "ethereum": "crypto", "stablecoins": "crypto",
+    "monetary policy": "central banks", "rate cut": "interest rates",
+    "rate cuts": "interest rates", "rate hike": "interest rates",
+    "rate hikes": "interest rates",
+    "mortgage": "mortgage rates", "mortgages": "mortgage rates",
+    "movie": "film", "movies": "film",
+    "streaming services": "streaming business",
+    "streaming service": "streaming business",
+    "streaming platforms": "streaming business",
+    "streaming wars": "streaming business", "netflix": "streaming business",
+    "spaceflight": "space technology", "space flight": "space technology",
+    "rocket launch": "space technology", "rocket launches": "space technology",
+    "spacex": "reusable rockets", "starship": "reusable rockets",
+    "iphone": "smartphones", "iphones": "smartphones",
+    "ozempic": "weight loss drugs", "wegovy": "weight loss drugs",
+    "mounjaro": "weight loss drugs", "zepbound": "weight loss drugs",
+    "concert tour": "live touring", "stadium tour": "live touring",
+    "stadium dates": "live touring", "tour dates": "live touring",
+    "oil tanker": "shipping industry", "oil tankers": "shipping industry",
+    "container ships": "shipping industry",
+    "shipping lanes": "shipping industry",
+    "climbing gym": "rock climbing", "climbing gyms": "rock climbing",
+    "bouldering": "rock climbing",
 }
 
 

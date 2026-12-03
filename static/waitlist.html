@@ -17,23 +17,21 @@
 <!--
   The pre-launch waitlist (WAITLIST.md). One page, two views:
 
-  * /waitlist     - the landing page: the email and the Terms box, nothing
-                    else (§606, reversing §571's password). The password is
+  * /waitlist     - the landing page: the email, nothing else (§749: no
+                    Terms box, no profile; §606 took the password).
+                    The Terms, the profile and the password are the
+                    app's setup once let in. The password is
                     the first step once let in: the app asks for it first,
                     and the let-in link signs a passwordless account in on
                     any device. Signing up here is the app's own sign-up, so the
                     account made here is the one the app opens with later,
                     and it always starts on the waitlist.
-  * /waitlist/me?setup=1 - straight after joining, the profile, the app's
-                    sign-up fields: name, handle, photo, date of birth,
-                    location, phone and interests, with "Skip for now" at the
-                    top right. It writes the same profile the app reads
-                    (/api/me, /api/preferences and /api/account).
   * /waitlist/me  - the status page: "Learn more about FAM" (the landing's
                     explainer, shown again), their exact place in line, the
                     link that moves them up, and Your FAM with its friend
                     search (the unlock row went in the 10.15 packet).
-                    The settings gear at the top right opens the profile.
+                    The settings gear at the top right signs out or deletes
+                    the account; there is no profile here (§749).
 
   Nothing here decides anything: place, cutoff, friends and status all come
   from /api/waitlist/me, and every rule is enforced by the server.
@@ -254,7 +252,7 @@
   .status{ max-width:440px; margin:0 auto; padding:max(28px, env(safe-area-inset-top)) 20px 56px; }
   .top{ display:flex; align-items:center; justify-content:space-between; margin:8px 0 26px; }
   .top .wordmark{ font-size:40px; }
-  /* Settings: a gear, not a monogram - it opens the profile and the account. */
+  /* Settings: a gear, not a monogram - it opens the account (sign out, delete). */
   .me-btn{ width:46px; height:46px; border-radius:50%; border:1.5px solid var(--muted);
     background:transparent; cursor:pointer; padding:0; display:flex; align-items:center;
     justify-content:center; color:var(--text); }
@@ -270,16 +268,6 @@
     font-size:13px; line-height:1.35; }
   .admin-note a{ color:inherit; font-weight:600; white-space:nowrap; }
   .learn-btn:active{ transform:scale(0.96); }
-  /* The profile straight after joining: nothing else on the page but it,
-     under a bar whose right-hand side lets them skip it for now. */
-  .setup-only{ display:none; }
-  .status.setup-mode .setup-only{ display:flex; }
-  .status.setup-mode > :not(.setup-only):not(#profile){ display:none !important; }
-  .status.setup-mode #profile{ margin-top:0 !important; background:transparent; padding:0; }
-  .skip-btn{ background:none; border:1px solid #5A5470; border-radius:999px; padding:9px 16px;
-    cursor:pointer; font-size:14px; color:var(--text); transition:opacity .15s, color .15s; }
-  /* Greyed, not disabled: pressing it early still has to say why. */
-  .skip-btn[aria-disabled="true"]{ color:var(--faint); border-color:var(--line); opacity:0.7; }
   /* The explainer, opened from the status page: the landing's own section. */
   .about-bar{ position:sticky; top:0; z-index:6; display:flex; align-items:center; gap:10px;
     padding:max(14px, env(safe-area-inset-top)) 16px 14px; background:rgba(30,27,39,0.92);
@@ -510,13 +498,16 @@
   .hm-bubble[aria-pressed="true"] span{ color:#C9C2D6; }
   .hm-phone-col{ position:relative; display:flex; flex-direction:column; align-items:center; gap:16px; }
   .hm-phone{ position:relative; width:320px; max-width:100%; }
-  .hm-phone img{ width:100%; height:auto; border-radius:13% / 6%; box-shadow:0 28px 70px rgba(30,27,39,0.3); }
+  /* Block, so no line box under the picture stretches the frame the ring
+     and the marks are placed in. */
+  .hm-phone img{ display:block; width:100%; height:auto; border-radius:13% / 6%; box-shadow:0 28px 70px rgba(30,27,39,0.3); }
   /* Where the lit callout points, on a phone only: a wide page has the
      arrow (the owner's 12.1 notes, §732: the gold dot "feels intrusive"),
      so it is a thin ring there, never a filled, pulsing dot. */
-  .hm-dot{ display:none; position:absolute; left:50%; top:50%; width:22px; height:22px; margin:-11px 0 0 -11px; border-radius:50%;
-    border:2px solid var(--hm-gold); opacity:0;
-    transition:left .6s cubic-bezier(.3,.7,.2,1), top .6s cubic-bezier(.3,.7,.2,1), opacity .3s ease; }
+  .hm-dot{ display:none; position:absolute; left:50%; top:50%; width:22px; height:22px; transform:translate(-50%,-50%); border-radius:50%;
+    box-sizing:border-box; border:2px solid var(--hm-gold); opacity:0; pointer-events:none;
+    transition:left .6s cubic-bezier(.3,.7,.2,1), top .6s cubic-bezier(.3,.7,.2,1), width .6s cubic-bezier(.3,.7,.2,1),
+      height .6s cubic-bezier(.3,.7,.2,1), border-radius .6s cubic-bezier(.3,.7,.2,1), opacity .3s ease; }
   .hm-dot.on{ opacity:0.9; }
   .hm-mark{ position:absolute; left:12.3%; top:95.3%; width:18%; height:7.4%; transform:translate(-50%,-50%);
     border-radius:30% / 34%; border:2px solid var(--hm-gold); background:rgba(240,195,94,0.1);
@@ -749,7 +740,7 @@
         </div>
         <p class="hm-sheet-status" id="hmSheetStatus" aria-live="polite"></p>
         <p class="hm-sheet-lede">Want to hear more?</p>
-        <a class="hm-btn hm-big hm-gold" href="#joinForm" id="hmSheetJoin" data-hm-join>Be a part of the conversation with FAM &rarr;</a>
+        <a class="hm-btn hm-big hm-gold" href="#joinForm" id="hmSheetJoin" data-hm-join>Create your own episodes on FAM &rarr;</a>
       </div>
     </div>
   </div>
@@ -972,9 +963,6 @@
       <input class="field hidden" id="ambassadorCode" type="text" autocomplete="off"
              autocapitalize="characters" spellcheck="false" maxlength="40"
              placeholder="FAM-XXXX-XXXX" aria-label="FAM Ambassador code">
-      <!-- Agreed before an account exists (App Store 1.2). -->
-      <!-- Clickwrap (§228): ticked by the person, sent as accept_terms, kept with its version. -->
-      <label class="terms-note terms-check"><input type="checkbox" id="acceptTerms"><span>I agree to FAM&rsquo;s terms and I&rsquo;m 13 or older. Review the <a href="/terms" target="_blank" rel="noopener">terms and conditions</a> and the <a href="/privacy" target="_blank" rel="noopener">privacy policy</a>.</span></label>
     </form>
 
     <form id="loginForm" class="hidden" novalidate>
@@ -1014,19 +1002,11 @@
 
 <!-- ============ STATUS ============ -->
 <main class="status hidden" id="status">
-  <!-- Straight after joining (?setup=1): the profile and a way past it. -->
-  <div class="top setup-only">
-    <div class="wordmark" aria-label="FAM"><svg viewBox="0 0 48.7 16.9" style="height:1em;width:2.88em;overflow:visible"><use href="#wm"/></svg></div>
-    <!-- Greyed until the two required fields are in (10.8 packet); pressed
-         early, it says so instead of skipping. -->
-    <button class="skip-btn" type="button" id="skipSetup" aria-disabled="true" onclick="skipSetup()">Skip for now</button>
-  </div>
   <div class="top">
     <div class="wordmark" aria-label="FAM"><svg viewBox="0 0 48.7 16.9" style="height:1em;width:2.88em;overflow:visible"><use href="#wm"/></svg></div>
     <button class="me-btn" id="meBtn" aria-haspopup="true" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
   </div>
   <div class="menu hidden" id="menu" role="menu">
-    <button type="button" role="menuitem" onclick="openProfile()">Edit profile</button>
     <button type="button" role="menuitem" onclick="signOut()">Sign out</button>
     <button type="button" role="menuitem" onclick="deleteAccount()" style="color:#FFB4A2">Delete account</button>
   </div>
@@ -1078,7 +1058,7 @@
 
   <section class="card granted hidden" id="grantedCard">
     <div class="big">You’re in.</div>
-    <p>Your profile and your friends are already there.</p>
+    <p>Your friends are already there. Set up your profile in the app.</p>
     <button class="cta label" type="button" onclick="location.href='/app'">Open FAM</button>
   </section>
 
@@ -1116,67 +1096,6 @@
   </div>
   <div class="fresults hidden" id="friendResults" aria-live="polite"></div>
   <div class="fam-row" id="famRow"></div>
-
-  <section class="card profile hidden" id="profile" style="margin-top:26px">
-    <h3><span id="profileHeading">Your profile</span> <span class="done-pill hidden" id="profileDone">Complete</span></h3>
-    <p class="lede">Claim your @handle and tell us about you, so FAM is yours from the first episode. You can change any of it later in settings.</p>
-    <div class="photo-row">
-      <div class="av" id="photoPreview"></div>
-      <div>
-        <button class="ghost" type="button" onclick="document.getElementById('photoFile').click()">Choose a photo</button>
-        <button class="ghost hidden" type="button" id="photoRemove" style="margin-top:8px" onclick="removePhoto()">Remove</button>
-        <input type="file" id="photoFile" accept="image/*" class="hidden">
-      </div>
-    </div>
-    <label class="pfield"><span>Display name <em class="req">(Required)</em></span>
-      <input class="pinput" id="pName" maxlength="40" autocomplete="name"></label>
-    <label class="pfield"><span>Handle</span>
-      <div class="handle-wrap"><span class="at">@</span>
-        <input class="pinput" id="pHandle" maxlength="24" autocapitalize="off" autocorrect="off" spellcheck="false"></div></label>
-    <!-- Typed as MM/DD/YYYY (10.8 packet), not the browser's date picker;
-         sent to the server as YYYY-MM-DD. -->
-    <label class="pfield"><span>Date of birth</span>
-      <input class="pinput" id="pBirth" type="text" inputmode="numeric" maxlength="10"
-             autocomplete="bday" placeholder="MM/DD/YYYY" aria-label="Date of birth, MM/DD/YYYY"></label>
-    <!-- Country and state are lists that can be typed into (10.8 packet):
-         the state's list is the chosen country's own (`places.json`). A
-         country with no list, or a state not on it, is kept as typed. The
-         city stays typed. -->
-    <div class="pfield"><span>Location <em class="opt">(Optional)</em></span>
-      <div class="combo" id="countryCombo">
-        <input class="pinput" id="pCountry" maxlength="60" autocomplete="off" placeholder="Country"
-               aria-label="Country" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="countryList">
-        <svg class="combo-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
-        <div class="combo-list hidden" id="countryList" role="listbox"></div>
-      </div>
-      <div class="combo" id="regionCombo" style="margin-top:8px">
-        <input class="pinput" id="pRegion" maxlength="60" autocomplete="off" placeholder="State"
-               aria-label="State" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="regionList">
-        <svg class="combo-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
-        <div class="combo-list hidden" id="regionList" role="listbox"></div>
-      </div>
-      <input class="pinput" id="pCity" maxlength="60" autocomplete="address-level2" placeholder="City" aria-label="City" style="margin-top:8px"></div>
-    <div class="pfield"><span>Phone number <em>(Optional)</em></span>
-      <div class="phone-row">
-        <select class="pinput phone-cc" id="pPhoneCC" aria-label="Country code"></select>
-        <input class="pinput" id="pPhone" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="Phone number" aria-label="Phone number" aria-describedby="smsConsent">
-      </div>
-      <p class="sms-consent" id="smsConsent">By adding your number, you agree FAM may text you once, when you&rsquo;re let off the waitlist, to say so, with a link to claim your free month. Msg &amp; data rates may apply. Reply STOP to opt out, HELP for help. See our <a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a>.</p></div>
-    <div class="pfield"><span>Your interests <em class="opt">(Optional)</em></span>
-      <div class="chips" id="chips"></div>
-      <!-- Every topic the app's own interests page offers, A to Z, and
-           anything typed that is not on it (10.7 packet). -->
-      <div class="chips" id="topicChips"></div>
-      <button class="ghost view-all" type="button" id="viewAllTopics" aria-expanded="false"
-              aria-controls="allTopics">View all topics</button>
-      <div class="all-topics hidden" id="allTopics">
-        <input class="pinput" id="topicSearch" type="search" autocomplete="off"
-               placeholder="Search topics, or type your own" aria-label="Search topics, or type your own">
-        <div class="topic-list" id="topicList"></div>
-      </div></div>
-    <button class="cta label" type="button" id="saveProfile" onclick="saveProfile()">Save profile</button>
-    <div class="form-note" id="profileNote" role="status" aria-live="polite"></div>
-  </section>
 </main>
 
 <!-- "Learn more about FAM": the landing's #about, moved here when opened. -->
@@ -1187,15 +1106,6 @@
 </main>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-
-<!-- "Skip for now" pressed before the required fields are in (10.8
-     packet): one line and an X, which goes back to the profile. -->
-<div class="req-pop hidden" id="reqPop" role="alertdialog" aria-modal="true" aria-labelledby="reqPopText">
-  <div class="req-box">
-    <button class="req-x" type="button" id="reqPopX" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-    <p id="reqPopText">Please fill out required fields before continuing</p>
-  </div>
-</div>
 
 <script src="/fam-audio.js"></script>
 <script>
@@ -1328,87 +1238,93 @@
   /* ---------------- the homepage ---------------- */
   // The app in pictures (§698): six screens behind six tabs and the player,
   // each walked through one callout at a time. A callout is a name, a line,
-  // and where it is on the picture, in the picture's own points (390 wide);
-  // the arrow is drawn from the lit callout to that spot from where both
-  // really are on the page, so it holds at any width.
+  // and the box of the thing it names on the picture - its centre, width and
+  // height in the picture's own points (390 wide), measured on the shot. On
+  // a phone the ring is drawn around that box; on a wide page the arrow runs
+  // from the lit callout to the box's edge, from where both really are on the
+  // page, so both hold at any width (the owner's 12.2 notes: the ring was "a
+  // little bit off" - one fixed size, set on an edge for the arrow).
   // **These move on a timer, and the three cards do on a phone**, at the
   // owner's direction (11.26: "changing every 2.5 seconds", "rotate every 3
-  // seconds") - the one place on this page that does; the carousel's rule
-  // above (never on a timer) is unchanged for anything a person reads at
-  // length. A tap, a swipe or a tab restarts the wait, and a device that
+  // seconds"; 12.2: the cards "slow this down", so six) - the one place on
+  // this page that does; the carousel's rule above (never on a timer) is
+  // unchanged for anything a person reads at length. A tap, a swipe or a tab restarts the wait, and a device that
   // asks for less motion gets none: the callouts wait to be tapped.
-  var HOME_STEP_MS = 2500, HOME_CARD_MS = 3000;
+  var HOME_STEP_MS = 2500, HOME_CARD_MS = 6000;
   var HOME_SCREENS = [
     { name: "DailyFAM", where: "First tab: dailyFAM", mark: [12.3, 95.3], crop: "50% 78%", shot: "dailyfam", h: 1688,
       head: "A page that refreshes all day long",
       alt: "DailyFAM: friends’ stories, Pick up where you left off, and Made for you",
-      c: [["L", "Friends’ stories", "What your friends posted, first on the page", 14, 97],
-          ["L", "Pick up where you left off", "Unfinished episodes, and where to go deeper", 14, 300],
-          ["L", "Made for you", "From what you love to hear about", 14, 486],
-          ["R", "Search", "Browse what other people have played", 354, 31],
-          ["R", "Play all", "A whole row, back to back", 376, 497],
-          ["R", "Save for later", "The bookmark on any card", 286, 546]] },
+      c: [["L", "Friends’ stories", "What your friends posted, first on the page", 195, 107, 360, 100],
+          ["L", "Pick up where you left off", "Unfinished episodes, and where to go deeper", 195, 291, 360, 256],
+          ["L", "Made for you", "From what you love to hear about", 115, 591, 200, 52],
+          ["R", "Search", "Browse what other people have played", 335, 31, 36, 36],
+          ["R", "Play all", "A whole row, back to back", 324, 600, 96, 26],
+          ["R", "Save for later", "The bookmark on any card", 113, 650, 26, 26]] },
     // Retaken from the app in §734 (the owner: "Update the website demo
     // with all the new updates"): Sports and Markets above the chips. The
     // callouts are placed on this picture; retaking it with games on the
     // Sports rail (a BALLDONTLIE key) moves everything below it down.
-    { name: "Explore", where: "Second tab: myFAM, under Explore", mark: [30.9, 92.7], crop: "0% 30%", shot: "explore", h: 1688,
+    { name: "Explore", where: "Second tab: myFAM, under Explore", mark: [33.3, 95.4], crop: "0% 30%", shot: "explore", h: 1688,
       head: "Live scores, prices and today’s stories",
       alt: "myFAM’s Explore tab: the Sports and Markets rails with followed stocks, then category chips over today’s stories, each with play and Add to playlist",
-      c: [["L", "Sports", "Your teams’ games and scores, live", 20, 128],
-          ["L", "Markets", "The stocks you follow first, then what’s moving", 20, 200],
-          ["L", "Category chips", "Today’s stories by category", 18, 397],
-          ["R", "Search", "Find any team or stock and follow it", 354, 128],
-          ["R", "Following", "A check on what you follow; tap again to stop", 179, 325],
-          ["R", "Add to playlist", "Send a story’s topic to one of your playlists", 284, 563]] },
+      c: [["L", "Sports", "Your teams’ games and scores, live", 115, 146, 210, 80],
+          ["L", "Markets", "The stocks you follow first, then what’s moving", 195, 262, 360, 170],
+          ["L", "Category chips", "Today’s stories by category", 199, 398, 362, 34],
+          ["R", "Search", "Find any team or stock and follow it", 354, 128, 36, 36],
+          ["R", "Following", "A check on what you follow; tap again to stop", 179, 325, 26, 26],
+          ["R", "Add to playlist", "Send a story’s topic to one of your playlists", 285, 564, 144, 40]] },
     { name: "Playlists", where: "Second tab: myFAM, under Playlists", mark: [30.9, 92.7], crop: "0% 24%", shot: "mixes", h: 1696,
       head: "Your topics, played back to back in one tap",
       alt: "myFAM’s Playlists tab: three playlists, each with a cover and a play button",
-      c: [["L", "Your playlist", "A cover, your topics, a briefing on each", 29, 227],
-          ["L", "New playlist", "Name it, then add topics", 17, 555],
-          ["L", "Search", "Find playlists, topics or people", 17, 616],
-          ["R", "Playlists", "Your playlists live under this tab", 318, 129],
-          ["R", "Play", "Every episode, back to back", 362, 227],
-          ["R", "New today", "Marked when fresh episodes are in", 262, 320]] },
+      c: [["L", "Your playlist", "A cover, your topics, a briefing on each", 195, 227, 356, 116],
+          ["L", "New playlist", "Name it, then add topics", 195, 556, 356, 53],
+          ["L", "Search", "Find playlists, topics or people", 195, 616, 356, 37],
+          ["R", "Playlists", "Your playlists live under this tab", 284, 136, 176, 44],
+          ["R", "Play", "Every episode, back to back", 340, 227, 40, 40],
+          ["R", "New today", "Marked when fresh episodes are in", 227, 320, 64, 16]] },
     { name: "searchFAM", where: "The centre button: searchFAM", mark: [50, 95.2], round: true, crop: "50% 26%", shot: "search", h: 1688,
       head: "Ask for exactly the episode you want",
       alt: "searchFAM: FAMiliarize me about, Length, Voice, Private, and five trending searches",
-      c: [["L", "Bookshelf", "Episodes other people have made, A to Z", 34, 30],
-          ["L", "The bar", "Type any question", 16, 265],
-          ["L", "Length", "One to five minutes", 18, 326],
-          ["R", "Mic and attach", "Say it, or attach a file", 364, 265],
-          ["R", "Private", "A search nobody else sees", 374, 326],
-          ["R", "Trending searches", "What people are asking right now", 374, 470]] },
+      c: [["L", "Bookshelf", "Episodes other people have made, A to Z", 55, 31, 33, 33],
+          ["L", "The bar", "Type any question", 195, 266, 354, 53],
+          ["L", "Length", "One to five minutes", 76, 327, 116, 44],
+          ["R", "Mic and attach", "Say it, or attach a file", 324, 266, 70, 30],
+          ["R", "Private", "A search nobody else sees", 320, 327, 103, 44],
+          ["R", "Trending searches", "What people are asking right now", 195, 460, 356, 216]] },
     { name: "Messages", where: "Fourth tab: Messages", mark: [66.7, 95.3], crop: "0% 12%", shot: "messages", h: 1688,
       head: "Talk about what you heard",
       alt: "Messages: two conversations about episodes, a search field and a new message button",
-      c: [["L", "Search messages", "Find a conversation fast", 14, 88],
-          ["L", "Conversations", "One to one, or a group", 14, 143],
-          ["R", "New message", "Start one with the plus", 374, 36],
-          ["R", "Unread", "A dot marks what’s new", 378, 205],
-          ["R", "Badge", "Shows when a message is waiting", 296, 789]] },
+      c: [["L", "Search messages", "Find a conversation fast", 195, 88, 358, 40],
+          ["L", "Conversations", "One to one, or a group", 195, 177, 358, 116],
+          ["R", "New message", "Start one with the plus", 356, 36, 36, 36],
+          ["R", "Unread", "A dot marks what’s new", 370, 205, 8, 8],
+          ["R", "Badge", "Shows when a message is waiting", 283, 790, 15, 15]] },
+    // Retaken after §727: Listening | Rankings stand where the grid of
+    // vibes was, so the callouts say what is there now.
     { name: "Profile", where: "Last tab: yourFAM", mark: [87.4, 95.3], crop: "50% 62%", shot: "profile", h: 1688,
       head: "Your profile, made of what you listen to",
-      alt: "yourFAM: a profile with friends, vibes and playlists counts, interests, and a grid of vibes with pictures",
-      c: [["L", "Your story", "Tap your picture to open it", 146, 114],
-          ["L", "Friends, vibes, playlists", "Your counts at a glance", 52, 255],
-          ["L", "Interests", "The topics you chose, in one line", 16, 386],
-          ["R", "Settings", "Everything you can change", 372, 39],
-          ["R", "Saved for Later", "Everything you kept", 298, 317],
-          ["R", "Vibes", "Episodes you posted, with their pictures", 376, 560]] }
+      alt: "yourFAM: a profile with friends, vibes and playlists counts, interests, then Listening and Rankings over a ring of what you heard this month",
+      c: [["L", "Your story", "Tap your picture to open it", 195, 115, 96, 96],
+          ["L", "Friends, vibes, playlists", "Your counts at a glance", 195, 264, 300, 50],
+          ["L", "Interests", "The topics you chose, in one line", 184, 372, 344, 64],
+          ["L", "What you heard", "A ring of your top topics; tap a colour to open it", 195, 620, 204, 204],
+          ["R", "Settings", "Everything you can change", 354, 38, 36, 36],
+          ["R", "Saved for Later", "Everything you kept", 223, 318, 142, 34],
+          ["R", "Listening and Rankings", "Your week, month or all time, and how you rank", 195, 440, 356, 32]] }
   ];
-  // The player's are in hundredths of the picture, which is a still and not
-  // a 390-point screen.
-  var HOME_PLAYER = [["L", "Go Deeper", "The follow-up episode, one tap away", 50, 6.1],
-    ["R", "Share, Vibe, Save", "Send it, post it to your story, keep it", 88.4, 37.6],
-    ["R", "Skip and scrub", "Jump 15 seconds, or drag the bar", 72.8, 78.8],
-    ["L", "Speed", "Change how fast it reads, any time", 19.1, 88.1],
-    ["R", "Queue", "Line up what plays next", 88.4, 88.1],
-    ["L", "Closed captions", "Each sentence as it is spoken", 18.8, 97.9]];
+  // The player's still, in the same points: 390 across, 813.5 tall.
+  var HOME_PLAYER_TALL = 813.5;
+  var HOME_PLAYER = [["L", "Go Deeper", "The follow-up episode, one tap away", 195, 51, 182, 42],
+    ["R", "Share, Vibe, Save", "Send it, post it to your story, keep it", 345, 315, 56, 228],
+    ["R", "Skip and scrub", "Jump 15 seconds, or drag the bar", 195, 611, 344, 136],
+    ["L", "Speed", "Change how fast it reads, any time", 75, 717, 102, 38],
+    ["R", "Queue", "Line up what plays next", 345, 725, 48, 62],
+    ["L", "Closed captions", "Each sentence as it is spoken", 78, 798, 116, 18]];
   function homeStill(){
     return window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   }
-  // One stage. `points` are [side, name, line, x%, y%] of the phone.
+  // One stage. `points` are [side, name, line, x%, y%, w%, h%, corners] of the phone.
   function homeStage(stage){
     var sides = { L: stage.querySelector(".hm-left"), R: stage.querySelector(".hm-right") };
     var caps = stage.querySelector(".hm-caps"), dot = stage.querySelector(".hm-dot");
@@ -1427,7 +1343,11 @@
       var sx = (p[0] === "L" ? from.right + 6 : from.left - 6) - box.left, sy = from.top + from.height / 2 - box.top;
       var tx = to.left + to.width * p[3] / 100 - box.left, ty = to.top + to.height * p[4] / 100 - box.top;
       var d = Math.sqrt((tx - sx) * (tx - sx) + (ty - sy) * (ty - sy)) || 1, ux = (tx - sx) / d, uy = (ty - sy) / d;
-      var ex = tx - ux * 16, ey = ty - uy * 16;
+      // Stop at the edge of the thing it names, not in its middle.
+      var hw = to.width * p[5] / 200 + 2, hh = to.height * p[6] / 200 + 2;
+      var edge = Math.min(Math.abs(ux) > 0.001 ? hw / Math.abs(ux) : Infinity, Math.abs(uy) > 0.001 ? hh / Math.abs(uy) : Infinity);
+      var back = Math.max(0, Math.min(edge, d - 24));
+      var ex = tx - ux * back, ey = ty - uy * back;
       Array.prototype.forEach.call(svg.querySelectorAll("line"), function(l){
         l.setAttribute("x1", sx); l.setAttribute("y1", sy); l.setAttribute("x2", ex); l.setAttribute("y2", ey);
       });
@@ -1440,8 +1360,17 @@
       at = (i + points.length) % points.length;
       bubbles.forEach(function(b, k){ b.setAttribute("aria-pressed", k === at ? "true" : "false"); });
       lines.forEach(function(l, k){ l.classList.toggle("on", k === at); });
-      dot.style.left = points[at][3] + "%"; dot.style.top = points[at][4] + "%"; dot.classList.add("on");
+      ring(); dot.classList.add("on");
       arrow();
+    }
+    // The ring hugs the box (`homePoints` works out its size and corners
+    // from the picture's own numbers, never from the page's layout, so it is
+    // right even when drawn before the picture is on screen).
+    function ring(){
+      var p = points[at];
+      if(!p) return;
+      dot.style.left = p[3] + "%"; dot.style.top = p[4] + "%";
+      dot.style.width = p[5] + "%"; dot.style.height = p[6] + "%"; dot.style.borderRadius = p[7];
     }
     function set(list){
       // Read down the picture, whichever side a callout stands on.
@@ -1468,6 +1397,17 @@
     if(img) img.addEventListener("load", arrow);
     return { set: set, redraw: arrow };
   }
+  // Points on a picture -> hundredths of it, as a stage draws them: the box
+  // with 4 points to spare all round, and the ring's corners as hundredths
+  // of its own width and height - a circle round a round thing, a pill round
+  // a short one, a rounded rectangle (corners of 36 points) round a block.
+  function homePoints(list, tall){
+    return list.map(function(c){
+      var w = c[5] + 8, h = c[6] + 8, r = Math.abs(c[5] - c[6]) < 2 ? w / 2 : Math.min(w, h, 72) / 2;
+      return [c[0], c[1], c[2], c[3] / 390 * 100, c[4] / tall * 100, w / 390 * 100, h / tall * 100,
+              (r / w * 100) + "% / " + (r / h * 100) + "%"];
+    });
+  }
   function homeTour(){
     var screenStage = $("hmScreenStage"), playerStage = $("hmPlayerStage");
     if(!screenStage || !playerStage) return;
@@ -1484,8 +1424,7 @@
       $("hmMark").classList.toggle("hm-mark-round", !!s.round);
       // A screen's callouts are in its own points: 390 across, and as tall
       // as the picture is.
-      var tall = 390 * s.h / 780;
-      screens.set(s.c.map(function(c){ return [c[0], c[1], c[2], c[3] / 390 * 100, c[4] / tall * 100]; }));
+      screens.set(homePoints(s.c, 390 * s.h / 780));
     }
     HOME_SCREENS.forEach(function(s, k){
       var t = document.createElement("button"), img = document.createElement("img"), word = document.createElement("span");
@@ -1503,7 +1442,7 @@
       b.addEventListener("click", function(){ pick(now + 1); });
     });
     pick(0);
-    homeStage(playerStage).set(HOME_PLAYER);
+    homeStage(playerStage).set(homePoints(HOME_PLAYER, HOME_PLAYER_TALL));
     homeCards();
   }
   // The three cards: side by side on a wide page; on a phone one at a time,
@@ -1877,7 +1816,7 @@
 
     // 2A. Joined: the arrow leaves to the right, the label says so with a
     // tick that draws, and the button turns sage. Drawn on the server's yes
-    // and never before; the page moves on to the profile on that same frame,
+    // and never before; the page moves on to the status page on that same frame,
     // so this plays only over the next page's own load and delays nothing.
     var TICK = '<svg class="tick-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"'
       + ' stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
@@ -1901,7 +1840,7 @@
 
     // 3A. The place rolls up digit by digit, commas held, and the rail fills
     // from its start to where they are. Once per page load: a later redraw
-    // (saving the profile) only changes the number. The text is the real
+    // only changes the number. The text is the real
     // number throughout for a screen reader, and whole again at the end.
     var rolled = false;
     function place(el, text){
@@ -1981,9 +1920,10 @@
     homeEpisodes();
     WaitMotion.landing();
     if(referral) $("invited").classList.remove("hidden");
-    // The email alone (§606): the account the app opens with later, made
-    // here with no password and put on the list. The password is the first
-    // step once let in, never asked for while waiting.
+    // The email alone (§606, §749): the account the app opens with later,
+    // made here with no password, no Terms box and no profile, and put on
+    // the list. The password, the Terms and the profile are the app's
+    // setup once let in, never asked for while waiting.
     $("joinForm").addEventListener("submit", function(ev){
       ev.preventDefault();
       var note = $("joinNote"); note.className = "form-note"; note.textContent = "";
@@ -1991,11 +1931,8 @@
       if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){
         note.className = "form-note err"; note.textContent = "That doesn’t look like an email address."; return;
       }
-      if(!$("acceptTerms").checked){
-        note.className = "form-note err"; note.textContent = "Tick the box to agree to the Terms and conditions."; return;
-      }
       $("joinBtn").disabled = true;
-      api("/api/waitlist/join", { email: email, referral_code: referral, accept_terms: true,
+      api("/api/waitlist/join", { email: email, referral_code: referral,
                                   ambassador_code: $("ambassadorCode").value.trim() })
         .then(function(d){
           try { sessionStorage.removeItem("famReferral"); } catch(e){}
@@ -2004,11 +1941,10 @@
           if(d.ambassador_error){
             try { sessionStorage.setItem("famAmbErr", d.ambassador_error); } catch(e){}
           }
-          // Straight on to the profile - the app's sign-up fields - with a
-          // way to skip it; the status page comes after.
-          var to = d.redirect || "/waitlist/me";
+          // Straight to their place in line: nothing else is asked while
+          // waiting (§749).
           WaitMotion.joined($("joinBtn"));
-          location.replace(to === "/waitlist/me" ? to + "?setup=1" : to);
+          location.replace(d.redirect || "/waitlist/me");
         })
         .catch(function(e){
           $("joinBtn").disabled = false;
@@ -2126,7 +2062,7 @@
   }
 
   /* ---------------- status ---------------- */
-  var STATE = null, chosen = {}, avatar = null, avatarChanged = false;
+  var STATE = null;
 
   // The ambassador card (§649): a right code lets them in and opens FAM.
   (function(){
@@ -2279,379 +2215,6 @@
     clearTimeout(searchTimer); searchTimer = setTimeout(searchFriends, 250);
   });
 
-  // The country codes the phone field offers; the server stores E.164 and
-  // never guesses a country, so the code is chosen rather than typed.
-  var PHONE_CODES = ["+1", "+44", "+61", "+64", "+353", "+27", "+91", "+49", "+33", "+34",
-                     "+39", "+31", "+46", "+47", "+45", "+41", "+52", "+55", "+54", "+81",
-                     "+82", "+86", "+65", "+971", "+972", "+234", "+254", "+63", "+62", "+48"];
-  function splitPhone(e164){
-    var codes = PHONE_CODES.slice().sort(function(a, b){ return b.length - a.length; });
-    for(var i = 0; i < codes.length; i++){
-      if(e164.indexOf(codes[i]) === 0) return [codes[i], e164.slice(codes[i].length)];
-    }
-    return ["+1", e164.replace(/^\+/, "")];
-  }
-  function drawDetails(d){
-    var x = d.details || {}, loc = x.location || {};
-    $("pBirth").value = isoToMdy(x.birth_date || "");
-    $("pCountry").value = countryName(loc.country || "");
-    lastCountry = countryCode($("pCountry").value);
-    $("pRegion").value = loc.region || "";
-    $("pCity").value = loc.city || "";
-    var cc = $("pPhoneCC");
-    if(!cc.options.length){
-      cc.innerHTML = PHONE_CODES.map(function(c){ return '<option>' + c + '</option>'; }).join("");
-    }
-    var parts = x.phone ? splitPhone(x.phone) : ["+1", ""];
-    cc.value = parts[0]; $("pPhone").value = parts[1];
-    drawRequired();
-  }
-
-  // Date of birth as MM/DD/YYYY (10.8 packet, month first at the owner's
-  // word): the slashes go in as it is typed, and the server is sent
-  // YYYY-MM-DD, which is what it stores.
-  function isoToMdy(iso){
-    var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || "");
-    return m ? m[2] + "/" + m[3] + "/" + m[1] : "";
-  }
-  function mdyToIso(text){
-    var m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(String(text || "").trim());
-    if(!m) return null;
-    var mo = +m[1], d = +m[2], y = +m[3], when = new Date(Date.UTC(y, mo - 1, d));
-    if(when.getUTCFullYear() !== y || when.getUTCMonth() !== mo - 1 || when.getUTCDate() !== d) return null;
-    return y + "-" + (mo < 10 ? "0" : "") + mo + "-" + (d < 10 ? "0" : "") + d;
-  }
-  $("pBirth").addEventListener("input", function(ev){
-    var digits = this.value.replace(/\D/g, "").slice(0, 8);
-    // Deleting a slash deletes it, rather than having it put straight back.
-    if(ev.inputType && ev.inputType.indexOf("delete") === 0){ this.value = this.value.replace(/[^\d\/]/g, ""); return; }
-    this.value = digits.length > 4 ? digits.slice(0, 2) + "/" + digits.slice(2, 4) + "/" + digits.slice(4)
-      : digits.length > 2 ? digits.slice(0, 2) + "/" + digits.slice(2) : digits;
-  });
-
-  // Country and state (10.8 packet): each a list that opens on a tap and
-  // narrows as it is typed into. The state's list is the chosen country's
-  // own; a country without one leaves the state typed. Anything typed that
-  // is not on a list is kept as typed - a place is whatever somebody says.
-  var PLACES = { countries: [], regions: {} };
-  var COUNTRY_ALIASES = { "usa": "US", "us": "US", "u.s.": "US", "u.s.a.": "US", "america": "US",
-                          "united states of america": "US", "uk": "GB", "u.k.": "GB",
-                          "great britain": "GB", "britain": "GB" };
-  function countryCode(name){
-    var low = String(name || "").trim().toLowerCase();
-    if(!low) return "";
-    if(COUNTRY_ALIASES[low]) return COUNTRY_ALIASES[low];
-    var hit = PLACES.countries.filter(function(c){ return c[0].toLowerCase() === low || c[1].toLowerCase() === low; })[0];
-    return hit ? hit[1] : "";
-  }
-  function countryName(stored){
-    var code = countryCode(stored);
-    var hit = code && PLACES.countries.filter(function(c){ return c[1] === code; })[0];
-    return hit ? hit[0] : String(stored || "");
-  }
-  function regionsFor(){ return PLACES.regions[countryCode($("pCountry").value)] || []; }
-  function combo(input, list, options, onPick){
-    var shown = [], active = -1;
-    function close(){ list.classList.add("hidden"); input.setAttribute("aria-expanded", "false"); active = -1; }
-    function draw(){
-      var all = options(), term = input.value.trim().toLowerCase();
-      if(!all.length){ close(); return; }
-      // Opened on a field already holding a choice: the whole list, from it.
-      var exact = all.some(function(o){ return o.toLowerCase() === term; });
-      shown = !term || exact ? all : all.filter(function(o){ return o.toLowerCase().indexOf(term) !== -1; })
-        .sort(function(a, b){ return (b.toLowerCase().indexOf(term) === 0) - (a.toLowerCase().indexOf(term) === 0); });
-      list.innerHTML = shown.length ? shown.map(function(o, i){
-        return '<button type="button" role="option" data-i="' + i + '"' + (o.toLowerCase() === term ? ' class="on"' : '')
-          + '>' + esc(o) + '</button>';
-      }).join("") : '<div class="combo-empty">Nothing on the list matches. It will be kept as typed.</div>';
-      list.classList.remove("hidden"); input.setAttribute("aria-expanded", "true");
-      var on = list.querySelector(".on"); if(on) list.scrollTop = on.offsetTop - 60;
-    }
-    function pick(i){ input.value = shown[i]; close(); if(onPick) onPick(); }
-    // Pressed rather than clicked, so the field's blur does not close the
-    // list before the choice lands.
-    list.addEventListener("pointerdown", function(ev){
-      var b = ev.target.closest("button[data-i]"); if(!b) return;
-      ev.preventDefault(); pick(+b.getAttribute("data-i"));
-    });
-    input.addEventListener("focus", draw);
-    input.addEventListener("click", draw);
-    input.addEventListener("input", function(){ draw(); if(onPick) onPick(true); });
-    input.addEventListener("blur", function(){
-      // Typed whole, in any case: the list's own spelling.
-      var low = input.value.trim().toLowerCase();
-      var same = options().filter(function(o){ return o.toLowerCase() === low; })[0];
-      if(same) input.value = same;
-      if(onPick) onPick();
-      setTimeout(close, 0);
-    });
-    input.addEventListener("keydown", function(ev){
-      if(list.classList.contains("hidden")) return;
-      var rows = list.querySelectorAll("button[data-i]");
-      if(ev.key === "ArrowDown" || ev.key === "ArrowUp"){
-        ev.preventDefault();
-        active = Math.max(0, Math.min(rows.length - 1, active + (ev.key === "ArrowDown" ? 1 : -1)));
-        Array.prototype.forEach.call(rows, function(r, i){ r.classList.toggle("on", i === active); });
-        if(rows[active]) rows[active].scrollIntoView({ block: "nearest" });
-      } else if(ev.key === "Enter" && active >= 0){ ev.preventDefault(); pick(active); }
-      else if(ev.key === "Escape"){ close(); }
-    });
-  }
-  var lastCountry = "";
-  // `lastCountry` is the country last settled on, by a pick or by leaving
-  // the field; typing only changes what the state's field is called.
-  function countryChanged(typing){
-    var code = countryCode($("pCountry").value);
-    $("pRegion").placeholder = code === "US" || !code ? "State"
-      : code === "CA" ? "Province" : "State or region";
-    if(typing) return;
-    // "usa" left in the field: the list's own name for it.
-    if(code) $("pCountry").value = countryName(code);
-    if(code === lastCountry) return;
-    // Another country's state is not this one's.
-    if(lastCountry && regionsFor().indexOf($("pRegion").value) === -1) $("pRegion").value = "";
-    lastCountry = code;
-  }
-  combo($("pCountry"), $("countryList"),
-        function(){ return PLACES.countries.map(function(c){ return c[0]; }); }, countryChanged);
-  combo($("pRegion"), $("regionList"), regionsFor);
-  fetch("/places.json", { credentials: "same-origin" }).then(function(r){ return r.json(); })
-    .then(function(d){
-      PLACES = d || PLACES;
-      $("pCountry").value = countryName($("pCountry").value);
-      lastCountry = countryCode($("pCountry").value);
-      countryChanged();
-    }).catch(function(){});
-
-  // "Skip for now" waits for a name; the phone number is optional.
-  function missingRequired(){
-    var missing = [];
-    if(!$("pName").value.trim()) missing.push($("pName"));
-    return missing;
-  }
-  function drawRequired(){
-    $("skipSetup").setAttribute("aria-disabled", String(missingRequired().length > 0));
-    [$("pName")].forEach(function(el){
-      if(missingRequired().indexOf(el) === -1) el.classList.remove("missing");
-    });
-  }
-  $("pName").addEventListener("input", drawRequired);
-  function askForRequired(){
-    var missing = missingRequired();
-    missing.forEach(function(el){ el.classList.add("missing"); });
-    $("reqPop").classList.remove("hidden");
-    $("reqPopX").focus();
-    return missing;
-  }
-  $("reqPopX").addEventListener("click", function(){
-    $("reqPop").classList.add("hidden");
-    var first = missingRequired()[0];
-    if(first) first.focus();
-  });
-  document.addEventListener("keydown", function(ev){
-    if(ev.key === "Escape" && !$("reqPop").classList.contains("hidden")) $("reqPopX").click();
-  });
-
-  function drawProfile(d, prefs){
-    var topics = prefs.interests_all || [];
-    CATALOGUE = (prefs.catalogue || []).map(function(t){ return { id: t.id, label: t.label || t.id }; });
-    chosenTopics = (prefs.topics_chosen || []).map(function(t){ return { id: t.id, label: t.label || t.id }; });
-    topicsDirty = false;
-    drawTopics();
-    var p = d.profile;
-    $("pName").value = p.name || d.name || "";
-    $("pHandle").value = p.handle || "";
-    drawDetails(d);
-    avatar = p.avatar || ""; avatarChanged = false;
-    drawPhoto();
-    chosen = {}; (p.topics || []).forEach(function(t){ chosen[t] = true; });
-    $("chips").innerHTML = topics.map(function(t){
-      return '<button type="button" class="chip' + (chosen[t.id] ? " on" : "") + '" data-id="' + esc(t.id) + '">' + esc(t.label) + '</button>';
-    }).join("");
-    Array.prototype.forEach.call($("chips").children, function(b){
-      b.addEventListener("click", function(){
-        var id = b.getAttribute("data-id"); chosen[id] = !chosen[id]; b.classList.toggle("on", chosen[id]);
-      });
-    });
-    $("profileDone").classList.toggle("hidden", !p.complete);
-  }
-  // "View all topics" (10.7 packet): the app's own interests list - the
-  // catalogue, A to Z, searchable, and anything typed added as it is -
-  // saved as `topics`, exactly as the app's interests page saves them.
-  // `topicsDirty`: sent only once touched. The server logs every saved topic
-  // as a pick, so resending an untouched list on a name fix would count each
-  // topic again.
-  var CATALOGUE = [], chosenTopics = [], topicsDirty = false;
-  function hasTopic(id){
-    var low = String(id).toLowerCase();
-    return chosenTopics.some(function(t){ return String(t.id).toLowerCase() === low; });
-  }
-  function toggleTopic(id, label){
-    if(hasTopic(id)){
-      var low = String(id).toLowerCase();
-      chosenTopics = chosenTopics.filter(function(t){ return String(t.id).toLowerCase() !== low; });
-    } else {
-      chosenTopics.push({ id: id, label: label || id });
-    }
-    topicsDirty = true;
-    drawTopics();
-  }
-  function addTypedTopic(){
-    var box = $("topicSearch");
-    var raw = (box.value || "").replace(/\s+/g, " ").trim().slice(0, 60);
-    if(!raw) return;
-    // The list's own entry when what was typed is on it.
-    var listed = CATALOGUE.filter(function(t){ return t.label.toLowerCase() === raw.toLowerCase(); })[0];
-    if(!hasTopic(listed ? listed.id : raw)) toggleTopic(listed ? listed.id : raw, listed ? listed.label : raw);
-    box.value = "";
-    drawTopics();
-  }
-  function drawTopics(){
-    // What they chose off the long list, as chips that take it off again.
-    $("topicChips").innerHTML = chosenTopics.map(function(t, i){
-      return '<button type="button" class="chip on" data-i="' + i + '" aria-label="Remove ' + esc(t.label) + '">'
-        + esc(t.label) + ' &times;</button>';
-    }).join("");
-    Array.prototype.forEach.call($("topicChips").children, function(b){
-      b.addEventListener("click", function(){
-        var t = chosenTopics[+b.getAttribute("data-i")]; if(t) toggleTopic(t.id);
-      });
-    });
-    if($("allTopics").classList.contains("hidden")) return;
-    var raw = ($("topicSearch").value || "").trim(), term = raw.toLowerCase();
-    var shown = CATALOGUE.filter(function(t){ return !term || t.label.toLowerCase().indexOf(term) !== -1; })
-      .sort(function(a, b){ return a.label.localeCompare(b.label); });
-    var exact = CATALOGUE.some(function(t){ return t.label.toLowerCase() === term; });
-    var html = "";
-    if(raw && !exact && !hasTopic(raw)){
-      html += '<button type="button" class="topic-row add" data-add="1"><span>Add <b>' + esc(raw)
-        + '</b> as a topic</span><span class="mark">+</span></button>';
-    }
-    var letter = "";
-    shown.forEach(function(t){
-      var first = t.label.charAt(0).toUpperCase();
-      if(!term && first !== letter){ letter = first; html += '<div class="topic-letter label">' + esc(letter) + '</div>'; }
-      var on = hasTopic(t.id);
-      html += '<button type="button" class="topic-row' + (on ? " on" : "") + '" data-id="' + esc(t.id)
-        + '" aria-pressed="' + on + '"><span>' + esc(t.label) + '</span><span class="mark">'
-        + (on ? "&#10003;" : "+") + '</span></button>';
-    });
-    if(!shown.length && !html) html = '<div class="topic-empty">Nothing on the list matches that.</div>';
-    $("topicList").innerHTML = html;
-    Array.prototype.forEach.call($("topicList").querySelectorAll(".topic-row"), function(b){
-      b.addEventListener("click", function(){
-        if(b.getAttribute("data-add")){ addTypedTopic(); return; }
-        var id = b.getAttribute("data-id");
-        var row = CATALOGUE.filter(function(t){ return t.id === id; })[0];
-        toggleTopic(id, row && row.label);
-      });
-    });
-  }
-  $("viewAllTopics").addEventListener("click", function(){
-    var open = $("allTopics").classList.toggle("hidden") === false;
-    this.setAttribute("aria-expanded", String(open));
-    this.textContent = open ? "Hide all topics" : "View all topics";
-    drawTopics();
-    if(open) $("topicSearch").focus({ preventScroll: true });
-  });
-  $("topicSearch").addEventListener("input", drawTopics);
-  $("topicSearch").addEventListener("keydown", function(ev){
-    if(ev.key === "Enter"){ ev.preventDefault(); addTypedTopic(); }
-  });
-
-  // No photo yet: a camera, which says what the button beside it does
-  // (10.8 packet) - not initials, which were a dot before a name was typed.
-  var CAMERA_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h3.5L8 5.5h8L17.5 8H21v11H3z"/><circle cx="12" cy="13" r="3.4"/></svg>';
-  function drawPhoto(){
-    var el = $("photoPreview");
-    el.innerHTML = avatar ? '<img alt="" src="' + esc(avatar) + '">' : CAMERA_IC;
-    $("photoRemove").classList.toggle("hidden", !avatar);
-  }
-
-  // Downscaled here, as the app does: the server takes a data URL of 96 KB at
-  // most and refuses anything else.
-  $("photoFile").addEventListener("change", function(){
-    var file = this.files && this.files[0]; if(!file) return;
-    var reader = new FileReader();
-    reader.onload = function(){
-      var img = new Image();
-      img.onload = function(){
-        var size = 256, c = document.createElement("canvas"); c.width = c.height = size;
-        var s = Math.min(img.width, img.height);
-        c.getContext("2d").drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, size, size);
-        avatar = c.toDataURL("image/jpeg", 0.82); avatarChanged = true; drawPhoto();
-      };
-      img.src = reader.result;
-    };
-    reader.readAsDataURL(file);
-  });
-  window.removePhoto = function(){ avatar = ""; avatarChanged = true; drawPhoto(); };
-
-  function typedPhone(){
-    // A number typed in full ("+44 ...", "0044 ...") is taken as typed;
-    // anything else is the chosen country code plus the digits.
-    var typed = $("pPhone").value.trim(), digits = typed.replace(/[^\d]/g, "");
-    return !digits ? "" : /^(\+|00)/.test(typed)
-      ? "+" + digits.replace(/^00/, "") : $("pPhoneCC").value + digits;
-  }
-  function typedBirth(note){
-    var raw = $("pBirth").value.trim(), iso = raw ? mdyToIso(raw) : "";
-    if(iso === null){
-      note.className = "form-note err"; note.textContent = "Enter your date of birth as MM/DD/YYYY.";
-      $("pBirth").focus();
-    }
-    return iso;
-  }
-  // Skipping with the required field in keeps it: the name (on the
-  // account until a handle goes with it - how the waitlist's search finds
-  // them meanwhile), and a number, a date of birth or a place if one was
-  // typed.
-  window.skipSetup = function(){
-    if(missingRequired().length){ askForRequired(); return; }
-    var note = $("profileNote"); note.className = "form-note"; note.textContent = "";
-    var birth = typedBirth(note); if(birth === null) return;
-    var body = { display_name: $("pName").value.trim() };
-    var phone = typedPhone();
-    if(phone) body.phone = phone;
-    if(birth) body.birth_date = birth;
-    $("skipSetup").disabled = true;
-    var place = { country: $("pCountry").value.trim(), region: $("pRegion").value.trim(),
-                  city: $("pCity").value.trim() };
-    api("/api/account", body)
-      .then(function(){
-        if(place.country || place.region || place.city) return api("/api/preferences", place);
-      })
-      .then(function(){ window.finishSetup(); return load(); })
-      .catch(function(e){ note.className = "form-note err"; note.textContent = e.message; })
-      .then(function(){ $("skipSetup").disabled = false; });
-  };
-
-  window.saveProfile = function(){
-    var note = $("profileNote"); note.className = "form-note"; note.textContent = "";
-    if(setupMode && missingRequired().length){ askForRequired(); return; }
-    var birth = typedBirth(note); if(birth === null) return;
-    var body = { name: $("pName").value.trim(), handle: $("pHandle").value.trim().replace(/^@/, "") };
-    if(avatarChanged) body.avatar = avatar;
-    var interests = Object.keys(chosen).filter(function(k){ return chosen[k]; });
-    var account = { birth_date: birth, phone: typedPhone() };
-    $("saveProfile").disabled = true;
-    // The account's fields first: a refused number or date stops the save
-    // before anything else is written.
-    api("/api/account", account)
-      .then(function(){ return api("/api/me", body); })
-      .then(function(){
-        var prefs = { interests: interests, country: $("pCountry").value.trim(),
-                      region: $("pRegion").value.trim(), city: $("pCity").value.trim() };
-        if(topicsDirty) prefs.topics = chosenTopics.map(function(t){ return t.id; });
-        return api("/api/preferences", prefs); })
-      .then(function(){
-        if(setupMode){ window.finishSetup(); toast("Profile saved"); return load(); }
-        note.textContent = "Saved."; return load();
-      })
-      .catch(function(e){ note.className = "form-note err"; note.textContent = e.message; })
-      .then(function(){ $("saveProfile").disabled = false; });
-  };
-
   function link(){
     var l = STATE && STATE.referral_link || "";
     return /^https?:/.test(l) ? l : location.origin + l;
@@ -2669,25 +2232,6 @@
         .catch(function(){});
     } else { window.copyLink(); }
   };
-  // The profile straight after joining (?setup=1): the whole page, with
-  // "Skip for now" at the top right. Saving or skipping both land on the
-  // status page; the settings gear opens the profile again any time.
-  var setupMode = /(^|[?&])setup=1(&|$)/.test(location.search.slice(1));
-  function drawSetup(){
-    $("status").classList.toggle("setup-mode", setupMode);
-    $("profileHeading").textContent = setupMode ? "Set up your profile" : "Your profile";
-    $("saveProfile").textContent = setupMode ? "Save and continue" : "Save profile";
-    if(setupMode) $("profile").classList.remove("hidden");
-  }
-  window.finishSetup = function(){
-    setupMode = false;
-    try { history.replaceState(null, "", "/waitlist/me"); } catch(e){}
-    $("profile").classList.add("hidden");
-    $("profileNote").textContent = "";
-    drawSetup();
-    window.scrollTo(0, 0);
-  };
-
   // "Learn more about FAM": the landing page's explainer, the same section
   // moved into its own view, with a way back to their spot. The browser's
   // back button closes it too.
@@ -2715,11 +2259,6 @@
     if(!$("aboutView").classList.contains("hidden")) window.closeAbout(true);
   });
 
-  window.openProfile = function(){
-    $("menu").classList.add("hidden");
-    $("profile").classList.remove("hidden");
-    $("profile").scrollIntoView({ behavior: "smooth" });
-  };
   // Deleting an account is reachable by everybody who has one, the
   // waitlisted included: it erases the account, its place and its profile.
   window.deleteAccount = function(){
@@ -2764,13 +2303,9 @@
   }
 
   function load(){
-    return Promise.all([
-      api("/api/waitlist/me"),
-      // Read every time: it carries what they chose off the long list.
-      api("/api/preferences")
-    ]).then(function(r){
-      STATE = r[0];
-      drawPlace(STATE); drawFam(STATE); drawProfile(STATE, r[1]);
+    return api("/api/waitlist/me").then(function(d){
+      STATE = d;
+      drawPlace(STATE); drawFam(STATE);
       drawFreeMonth(STATE);
       $("shareLink").value = link();
     });
@@ -2780,10 +2315,8 @@
     // The same samples the landing page plays, here too (§302): somebody in
     // line can hear what they are waiting for, not only read about it. One
     // section, moved rather than copied, so one player and one rotation.
-    // A direct child of the status page, so the profile setup hides it.
     $("status").insertBefore($("samples"), $("placeCard"));
     loadSamples();
-    drawSetup();
     load().catch(function(e){
       if(e.status === 401) location.replace("/waitlist");
       else toast(e.message);

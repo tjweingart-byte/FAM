@@ -624,6 +624,9 @@ class Topic:
         found = thumbnails.pick_for_tile(words, tags,
                                          category=self.category,
                                          key=normalize_query(self.query))
+        import picture_fit
+
+        picture_fit.note("tile", found, category=self.category)
         if not found:
             # No picture yet, but a composed category still says which facet
             # the card is - rather than the alphabetically first tag.
@@ -1288,6 +1291,10 @@ INTEREST_LEAD_DAMP = 0.5
 
 #: Words that turn a place into "that place's teams": "Boston sports".
 _FAN_WORDS = frozenset({"sports", "sport", "teams", "team", "fan", "fans"})
+#: A team's own sport said after its name ("Lakers basketball"): dropped
+#: only to read one team (`_teams_named`), never to find a city's (§739).
+_TEAM_SPORT_WORDS = frozenset({"basketball", "football", "baseball", "hockey",
+                               "nba", "nfl", "mlb", "nhl", "game", "games"})
 
 #: How much of a signal on a subject reaches each heading above it (§202).
 #:
@@ -1457,6 +1464,27 @@ their theirs through under very
 FAMILIAR_MIN_WORD = 3
 
 
+_TEAM_SHORTS: dict = {}
+
+
+def _team_shorts_by_full() -> dict:
+    """`{full team name: (short names,)}`, from
+    `category_seed.team_short_names` (§739). Built once."""
+    if not _TEAM_SHORTS:
+        try:
+            import category_seed
+
+            out: dict = {}
+            for short, full in category_seed.team_short_names().items():
+                out.setdefault(full, ())
+                out[full] += (short,)
+            _TEAM_SHORTS.update(out or {"": ()})
+        except Exception:  # noqa: BLE001 - full names still match
+            log.exception("could not read the teams' short names")
+            return {}
+    return _TEAM_SHORTS
+
+
 class FamiliarWords(frozenset):
     """`familiar_words`' answer: the words, and the field each was used in.
 
@@ -1480,7 +1508,13 @@ class FamiliarWords(frozenset):
         # Each name's words, split once, and what each tile was found to
         # name: `followed_name` is asked several times a tile on every page
         # (§697 - it re-split every name each time).
-        self.name_words = tuple((n, tuple(_WORD.findall(n))) for n in self.names)
+        # A followed team is said by its short name too (§739): "Lakers
+        # rally past the Suns" is about the Los Angeles Lakers. Only a short
+        # name that means nothing but the team (`team_short_names`).
+        shorts = _team_shorts_by_full()
+        self.name_words = tuple(
+            (n, tuple(_WORD.findall(said)))
+            for n in self.names for said in (n,) + shorts.get(n, ()))
         self.named = {}
         return self
 
@@ -2396,6 +2430,13 @@ ENDORSEMENTS = frozenset(("share", "vibe", "save"))
 #: feed teach itself its own taste.
 IMPRESSION = "impression"
 
+#: **Passed over is not offered again** (§747, the owner: "I didn't listen
+#: to these episodes yesterday, don't recommend them to me again today").
+#: A tile Made for you showed on an earlier day of the listener's own clock,
+#: within this many days, and never played, is left off that rail. A
+#: removal, never a reason to bring a tile in (`rule:mfy-chosen-only`).
+PASSED_OVER_DAYS = 7
+
 #: Kinds the log will accept. Taste weights live in EVENT_WEIGHT; this is the
 #: wider set, because an impression is a real event that carries no weight.
 EVENT_KINDS = frozenset(EVENT_WEIGHT) | {IMPRESSION}
@@ -2876,6 +2917,29 @@ class EventStore:
             log.exception("could not read impression occasions")
             return {}
         return {r[0]: int(r[1]) for r in rows}
+
+    def passed_over(self, user_id: str, section: str, before: float,
+                    since: float) -> set[str]:
+        """The tiles one rail showed this listener in [since, before) that
+        they never played (§747, the owner on Made for you: "I didn't listen
+        to these episodes yesterday, don't recommend them to me again
+        today"). A play is any listening event on the tile's id, at any
+        time. Never raises: a failed read removes nothing."""
+        if not user_id:
+            return set()
+        try:
+            rows = self._conn().execute(
+                "SELECT DISTINCT topic_id FROM events WHERE user_id = ? AND kind = ?"
+                " AND section = ? AND at >= ? AND at < ? AND topic_id != ''"
+                " AND topic_id NOT IN (SELECT topic_id FROM events WHERE user_id = ?"
+                " AND kind IN (?, ?, ?) AND topic_id != '')",
+                (user_id, IMPRESSION, section, since, before,
+                 user_id, "play", "complete", "skip"),
+            ).fetchall()
+        except Exception:
+            log.exception("could not read passed-over tiles; continuing")
+            return set()
+        return {r[0] for r in rows}
 
     def for_user(self, user_id: str, limit: int = 400) -> list[Event]:
         """The behavioural log for one listener. **Impressions are excluded.**
@@ -3780,8 +3844,32 @@ def _teams_named(value: str) -> dict:
         return {}
     phrase = " ".join(words)
     every = category_seed.all_teams()
-    if phrase in every:
-        return {phrase: every[phrase]}
+    # One team, by its full name or a name that means only it - "Lakers",
+    # "LA Lakers", "Lakers basketball" (§739). Followed as typed, "Lakers"
+    # was a subject that was no team, so its games never reached the score
+    # strip or Explore's Sports rail.
+    plain = " ".join(w for w in words if w not in _FAN_WORDS
+                     and w not in _TEAM_SPORT_WORDS)
+    full = category_seed.team_named(phrase) or category_seed.team_named(plain)
+    if full:
+        return {full: every.get(full, "")}
+    # Any other team a follow can mean (§746): a nickname that names one
+    # team and no everyday subject ("Celtics", "Cowboys"), a school
+    # ("Gonzaga"), a club ("Arsenal", "Bayern"), a WNBA team. Followed only:
+    # the tree's `ALIASES` stay strict.
+    try:
+        import followable_teams
+
+        nick = followable_teams.follow_nicknames()
+        for said in (phrase, plain):
+            key = followable_teams.key_of(said)
+            if nick.get(key):
+                return {nick[key]: every.get(nick[key], "")}
+            other = followable_teams.team_named(said)[0]
+            if other:
+                return {other: every.get(other, "")}
+    except Exception:  # noqa: BLE001 - the four leagues still answer
+        log.exception("could not read the followable teams")
     if not _FAN_WORDS & set(words):
         return {}
     place = " ".join(w for w in words if w not in _FAN_WORDS)
@@ -3859,13 +3947,21 @@ def _follow_build() -> tuple:
         out, level, seen = [], [node_id], {node_id}
         while level:
             found, named = [], []
+            placed = []
             for parent in level:
-                found += [k for k in kids.get(parent, []) if k not in seen]
-                named += [{"label": name.title()} for name in
+                # "under" names the league a team sits in (§747: the picker
+                # groups sports by league, the way a sports app does). The
+                # subject's own children need none: they are under it.
+                under = ({"under": follow_label(parent)}
+                         if parent != node_id else {})
+                for k in kids.get(parent, []):
+                    if k not in seen:
+                        found.append(k)
+                        placed.append({**entry(k), **under})
+                named += [{"label": name.title(), **under} for name in
                           category_seed.LEFT_LEAGUE.get(parent, ())]
             seen.update(found)
-            out += sorted([entry(k) for k in found] + named,
-                          key=lambda e: e["label"])
+            out += sorted(placed + named, key=lambda e: e["label"].lower())
             level = found
         return out
 
@@ -3875,7 +3971,9 @@ def _follow_build() -> tuple:
         for node_id in kids.get(facet, []):
             more = below(node_id)
             subs.append({**entry(node_id), "more": more})
-        subs.sort(key=lambda sub: (-len(sub["more"]), sub["label"]))
+        # A to Z (§747: the owner asked for every list to be alphabetised;
+        # it was largest first).
+        subs.sort(key=lambda sub: sub["label"].lower())
         worlds.append({"id": facet, "label": label, "subtopics": subs})
     tree = {"worlds": worlds}
     _FOLLOW_MEMO = (stamp, tree, by_label)
@@ -4007,7 +4105,7 @@ def chosen_subjects(interests: Iterable[str]) -> list:
         if teams:
             for full, node in teams.items():
                 held = node and tree.get(node) is not None
-                add(value, follow_label(node) if held else full.title(),
+                add(value, follow_label(node) if held else _team_label(full),
                     (node,) if held else ("sports",))
             continue
         try:
@@ -4308,18 +4406,44 @@ def follow_reasons(interests: Iterable[str]) -> dict:
     return out
 
 
-def followed_teams(interests: Iterable[str]) -> tuple:
-    """The chosen subjects that are major-league teams, as the phrases a
-    fixture says (§696): whose games the score strip shows."""
-    import category_seed
+def _team_label(key: str) -> str:
+    """A team the tree does not hold, as it is said: the provider's or the
+    seed's name ("Brighton & Hove Albion"), a power-conference school's
+    display, else the key in capitals (§746)."""
+    try:
+        import followable_teams
+        import power_conferences
 
+        said = followable_teams.known().get(key)
+        if said:
+            return said[0]
+        if power_conferences.conference_of(key):
+            return power_conferences.display(key)
+    except Exception:  # noqa: BLE001
+        pass
+    return key.title()
+
+
+def _is_team(name: str) -> bool:
+    """Whether a chosen subject is a team whose games the scoreboard holds:
+    a major-league team, a power-conference school, or any team of
+    `followable_teams` (§746)."""
+    import category_seed
+    import followable_teams
     import power_conferences
 
-    teams = {name for name in category_seed.all_teams()}
-    # And a power-conference school (12.1.26 packet: "search within them to
-    # add teams to their favorites"; SEC, Big Ten, Big 12, ACC).
-    return tuple(s.name for s in chosen_subjects(interests)
-                 if s.name in teams or power_conferences.conference_of(s.name))
+    return (name in category_seed.all_teams()
+            or bool(power_conferences.conference_of(name))
+            or followable_teams.key_of(name) in followable_teams.known())
+
+
+def followed_teams(interests: Iterable[str]) -> tuple:
+    """The chosen subjects that are teams, as the phrases a fixture says
+    (§696): whose games the score strip shows. A major-league team, a
+    power-conference school (12.1.26 packet: "search within them to add
+    teams to their favorites"), and since §746 any club, WNBA team or
+    school `followable_teams` knows."""
+    return tuple(s.name for s in chosen_subjects(interests) if _is_team(s.name))
 
 
 def team_scores(interests: Iterable[str], now: Optional[float] = None,
@@ -4396,11 +4520,172 @@ def score_cards(games: list, now: Optional[float] = None) -> list:
             age = now - float(getattr(t, "live_as_of", 0.0) or 0.0)
             if age > SCORE_CARD_MAX_AGE:
                 card.update(home_score=None, away_score=None, detail="")
+        # Before kickoff only, Polymarket's prices (§747): a forecast beside
+        # the game, never once it has started (`rule:forecast-beside`).
+        if card["state"] == "scheduled" and card.get("home") and card.get("away"):
+            import game_odds
+
+            odds = game_odds.for_game(card["home"], card["away"], now)
+            if odds:
+                card["odds"] = odds
         d["card"] = card
         # The card's top right (12.1.26 packet: "always have the league in
         # the top right").
         d["league"] = league_label(_league_of(t))
         out.append(d)
+    return out
+
+
+#: The id a followed team's game card carries when no story about the game
+#: is held (§739): `app._served_tile_query` answers it from the listener's
+#: own followed games, so a made-up id buys nothing - as `QUOTE_TILE_PREFIX`.
+GAME_TILE_PREFIX = "game-"
+#: How long after its start a followed team's finished game stays on its
+#: card (§739): last night's final is still news the next morning.
+FOLLOWED_FINAL_HOURS = 18.0
+
+
+def game_query(card: dict, league: str = "") -> str:
+    """What a tap on a followed team's game card asks when no story is held
+    (§739). Names the two sides and the league; never a score or a time -
+    the episode researches those (`rule:live-facts`)."""
+    away, home = (card or {}).get("away") or "", (card or {}).get("home") or ""
+    return (f"the {league + ' ' if league else ''}game between the {away} "
+            f"and the {home}").replace("  ", " ")
+
+
+def _side_followed(label: str, own: set, league: str = "",
+                   schools: frozenset = frozenset()) -> bool:
+    """Whether a fixture's side is one of the listener's teams (§739): its
+    whole name, as `followed_teams` keeps it; a club by any of its names
+    (`followable_teams.same_team`); a college side whose school they chose
+    by name ("Gonzaga", §746)."""
+    import followable_teams as ft
+
+    if not label:
+        return False
+    if ft.key_of(label) in own or _name_key(label) in own:
+        return True
+    if league in ft.SOCCER and any(ft.same_team(label, o, league) for o in own):
+        return True
+    return bool(schools) and league in ft.COLLEGE and ft._school_of(label) in schools  # noqa: SLF001
+
+
+def followed_games(interests: Iterable[str], now: Optional[float] = None,
+                   held: Optional[list] = None) -> list:
+    """**Every game of a followed team on the scoreboard**, as cards (§739,
+    the owner 12.2: "The Lakers (a team I follow) are playing today and
+    it's not being displayed").
+
+    `team_scores` read only the live story pool, which holds the sweep's
+    24 strongest signals - on a December night a hundred college games
+    take those places alphabetically, so a followed team's game was on the
+    card and not in the pool, and nobody's own game reached their rail.
+    Here the pool's tiles come first (they play their story), then the
+    sweep's day cards (`balldontlie_scores.CARDS`, every league it reads,
+    whatever `major_game` says: a team they starred is theirs): any game of
+    theirs under way, finished in the last `FOLLOWED_FINAL_HOURS`, or
+    starting in the next `LATER_HOURS`. A live score older than
+    `SCORE_CARD_MAX_AGE` is withheld as `score_cards` withholds one. A card
+    with no story held carries a `GAME_TILE_PREFIX` id whose tap asks
+    `game_query`. Memory only: no network, no model."""
+    import followable_teams as ft
+
+    now = time.time() if now is None else now
+    own = {ft.key_of(n) for n in followed_teams(interests)}
+    # A school chosen by its name alone, before the provider's catalogue has
+    # said what its teams are called (§746): "Gonzaga".
+    schools = frozenset(ft.key_of(s.name) for s in chosen_subjects(interests)
+                        if ft.key_of(s.name) not in own)
+    if not own and not schools:
+        return []
+    held_cards = score_cards(team_scores(interests, now, held), now)
+    try:
+        import balldontlie_scores
+        import live_facts
+    except Exception:  # noqa: BLE001 - a strip never takes the page away
+        return held_cards
+    found = []
+    seen: set = set()
+    for key, days in list(balldontlie_scores.CARDS.items()):
+        league = balldontlie_scores.LEAGUES.get(key)
+        if league is None:
+            continue
+        catalogue = (balldontlie_scores.TEAMS.get(key) or (0.0, {}))[1]
+        for _day, (read_at, rows) in sorted((days or {}).items()):
+            for row in rows or ():
+                # One card a game, by the provider's id - never by matchup:
+                # last night's Lakers-Suns final is not tonight's game.
+                gid = row.get("id")
+                if gid is not None:
+                    if (key, gid) in seen:
+                        continue
+                    seen.add((key, gid))
+                try:
+                    home_t, away_t = balldontlie_scores.sides(row, catalogue)
+                    home = balldontlie_scores.team_said(home_t)
+                    away = balldontlie_scores.team_said(away_t)
+                    if not (_side_followed(home, own, key, schools)
+                            or _side_followed(away, own, key, schools)):
+                        continue
+                    status, line = balldontlie_scores.live_line(league, row, catalogue)
+                except Exception:  # noqa: BLE001 - one odd row costs one card
+                    log.exception("could not read a followed game off the card")
+                    continue
+                if status == live_facts.UNKNOWN or not line:
+                    continue
+                start = balldontlie_scores.start_of(row)
+                at = start.timestamp() if start else None
+                read_at = float(read_at or 0.0)
+                if status == live_facts.FINAL and (
+                        at is None or at < now - FOLLOWED_FINAL_HOURS * 3600):
+                    continue
+                if status == live_facts.SCHEDULED and (
+                        at is None or at > now + LATER_HOURS * 3600
+                        # Read before it started, and not since: whether
+                        # it is on is unknown, so it is not "to come".
+                        or (read_at < at < now - SCORE_CARD_MAX_AGE)):
+                    continue
+                card = balldontlie_scores.score_card(line, f"{home} vs {away}")
+                if not card:
+                    continue
+                if card["state"] == "live" and now - read_at > SCORE_CARD_MAX_AGE:
+                    card.update(home_score=None, away_score=None, detail="")
+                label = league_label(key) or league.label
+                order = {"live": 0, "final": 1}.get(card["state"], 2)
+                found.append((order, at or now, {
+                    "id": f"{GAME_TILE_PREFIX}{key}-{gid}" if gid is not None else "",
+                    "title": f"{home} vs {away}", "live_line": line,
+                    "live_as_of": round(read_at, 1),
+                    "query": game_query(card, label),
+                    "tags": ["sports"], "domain": stories.SPORTS,
+                    "card": card, "league": label}))
+    # A held story about one of these games plays in its place: the same
+    # matchup in the same state, else the only game of that matchup on the
+    # card. The fresher of the two reads draws the score.
+    rest = []
+    for h in held_cards:
+        game = _game_key(h.get("card") or {})
+        same = [i for i, row in enumerate(found)
+                if _game_key(row[2]["card"]) == game and not row[2].get("held")]
+        alike = [i for i in same if found[i][2]["card"].get("state")
+                 == (h.get("card") or {}).get("state")]
+        pick = alike[0] if alike else (same[0] if len(same) == 1 else None)
+        if pick is None:
+            rest.append(h)
+            continue
+        order, at, d = found[pick]
+        merged = dict(h, held=True)
+        if float(d.get("live_as_of") or 0.0) > float(h.get("live_as_of") or 0.0):
+            merged.update(card=d["card"], live_line=d["live_line"],
+                          live_as_of=d["live_as_of"])
+        if not merged.get("league"):
+            merged["league"] = d["league"]
+        found[pick] = (order, at, merged)
+    found.sort(key=lambda row: (row[0], row[1]))
+    out = [d for _o, _a, d in found] + rest
+    for d in out:
+        d.pop("held", None)
     return out
 
 
@@ -4504,13 +4789,57 @@ def _followable_teams(card: dict, teams: set) -> list:
     behind it (`rule:no-dead-controls`)."""
     import power_conferences
 
+    import followable_teams
+
     out = []
+    known = followable_teams.known()
     for side in ("away", "home"):
         label = str(card.get(side) or "").strip()
+        # And any club, WNBA team or college side the provider names
+        # (§746): followed from here, its games are the listener's own.
         if label and (_name_key(label) in teams
-                      or power_conferences.conference_of(label)):
+                      or power_conferences.conference_of(label)
+                      or followable_teams.key_of(label) in known):
             out.append(label)
     return out
+
+
+#: The most tile ids one `live_now` read answers for.
+LIVE_NOW_IDS = 60
+
+
+def live_now(interests: Iterable[str], ids: Iterable[str] = (),
+             now: Optional[float] = None) -> dict:
+    """What a page already drawn needs to keep its scores and prices current
+    (§747, the owner: "I want the scores, data, and stocks to be updating
+    automatically every time it gets more up-to-date information").
+
+    `{"teams", "quotes", "lines"}`: the DailyFAM strip's cards exactly as
+    `build_feed` draws them, and for each of `ids` that the held pool has a
+    game line for, `{id, live_line, live_status, live_as_of}`. Reads memory only,
+    the same held pool and quotes the page was built from, so polling it asks
+    no outside service and no model (`rule:sweep-on-demand`): an answer is as
+    new as the last sweep, and a page asking every minute sees a sweep's new
+    score within a minute of it."""
+    now = time.time() if now is None else now
+    interests = list(interests)
+    want = {str(i) for i in list(ids)[:LIVE_NOW_IDS] if i}
+    try:
+        held_all = topics_from_stories(stories.pool().held(now), now=now)
+    except Exception:  # noqa: BLE001 - an old score is better than an error
+        log.exception("could not read the held pool for live_now")
+        held_all = []
+    # A list, never a map keyed by id: an app decoding snake_case keys
+    # would rewrite the ids themselves.
+    lines = []
+    for t in held_all:
+        if t.id in want and getattr(t, "live_line", ""):
+            lines.append({"id": t.id, "live_line": t.live_line,
+                          "live_status": getattr(t, "live_status", "") or "",
+                          "live_as_of": round(float(getattr(t, "live_as_of", 0.0) or 0.0), 1)})
+    return {"teams": score_cards(team_scores(interests, now, held_all), now),
+            "quotes": followed_quotes(interests, now, held_all),
+            "lines": lines}
 
 
 def score_rails(interests: Iterable[str], now: Optional[float] = None,
@@ -4554,10 +4883,15 @@ def score_rails(interests: Iterable[str], now: Optional[float] = None,
         teams = set()
     counts = {_name_key(k): int(v) for k, v in (team_followers or {}).items()}
 
-    own_teams = {_name_key(n) for n in followed_teams(interests)}
+    import followable_teams as ft
+
+    own_teams = {ft.key_of(n) for n in followed_teams(interests)}
     # Sports: theirs.
     order = {"live": 0, "final": 1, "scheduled": 2}
-    mine = score_cards(team_scores(interests, now, held), now)
+    # Every game of theirs the scoreboard holds, whatever the pool took
+    # and in any league (§739) - before any cap, so nothing popular can
+    # take a followed team's place.
+    mine = followed_games(interests, now, held)
     mine.sort(key=lambda d: order.get((d.get("card") or {}).get("state"), 3))
     sports = [dict(d, popular=False, why="", follow=[]) for d in mine]
     taken = {d.get("id") for d in sports}
@@ -4589,7 +4923,13 @@ def score_rails(interests: Iterable[str], now: Optional[float] = None,
     for d in sports:
         names = _followable_teams(d.get("card") or {}, teams)
         d["follow"] = names
-        d["following"] = [n for n in names if _name_key(n) in own_teams]
+        league_key = LEAGUE_KEYS.get(d.get("league") or "", "")
+        # Both sides, not only the ones a + is offered on: a club the
+        # provider names short ("Tottenham") is still the one they follow.
+        card = d.get("card") or {}
+        sides = [str(card.get(s) or "").strip() for s in ("away", "home")]
+        d["following"] = [n for n in sides
+                          if _side_followed(n, own_teams, league_key)]
 
     # Markets: theirs, the biggest move first.
     own = followed_quotes(interests, now, held)
@@ -4693,6 +5033,11 @@ LATER_LEAGUES = (("nfl", "NFL"), ("nba", "NBA"), ("nhl", "NHL"),
 COLLEGE_LEAGUES = frozenset({"ncaaf", "ncaab"})
 LEAGUE_LABELS = dict(LATER_LEAGUES)
 LEAGUE_KEYS = {label: key for key, label in LATER_LEAGUES}
+# The other leagues the sweep reads, by the label their cards carry (§746),
+# so a club's or a WNBA side's name is matched in its own league.
+for _key, _label in (("bundesliga", "Bundesliga"), ("wnba", "WNBA"),
+                     ("epl", "Premier League"), ("ucl", "Champions League")):
+    LEAGUE_KEYS.setdefault(_label, _key)
 
 
 def league_label(key: str) -> str:
@@ -6477,8 +6822,13 @@ def build_feed(store: EventStore, user_id: str, now: Optional[float] = None,
                place_name: str = "", has_account: bool = False,
                floors: Optional[dict] = None, country: str = "",
                written_at=None, episode_info=None,
-               authored: Iterable[dict] = (), shelves: bool = False) -> dict:
+               authored: Iterable[dict] = (), shelves: bool = False,
+               passed: Iterable[str] = ()) -> dict:
     """The whole myFAM page for one listener.
+
+    `passed` is what Made for you showed on an earlier day and they never
+    played (`EventStore.passed_over`, §747): it is not offered there again,
+    ranked or topped up. A removal only, like no repeats.
 
     `shelves` adds a row per chosen subject under Made for you ("More Cal
     Football", §713) to `sections`, keyed `shelf-...` and marked `shelf`.
@@ -6746,6 +7096,8 @@ def build_feed(store: EventStore, user_id: str, now: Optional[float] = None,
         # to hand them the next episode; the crowd rows stay globally *ranked*,
         # they just stop offering back the one they finished this morning.
         seen = used | mine | reserved | unshelved_held
+        if key == "from_history":
+            seen = seen | set(passed)
         if key == "missed":
             # Cached, listened to by others three to seven days ago, never
             # heard here, never from a live feed - and nothing from the story
@@ -6872,7 +7224,7 @@ def build_feed(store: EventStore, user_id: str, now: Optional[float] = None,
         # the subject next door before that too (§713).
         fallback = own_spare + kin_spare + fallback
         extra = _fill_to_minimum(picked[key], floors[key], fallback,
-                                 on_page | mine, max_per_facet=MAX_PER_FACET,
+                                 on_page | mine | set(passed), max_per_facet=MAX_PER_FACET,
                                  keep=theirs)
         picked[key] = picked[key] + extra
         used |= {t.id for t in extra}
@@ -6959,7 +7311,8 @@ def build_feed(store: EventStore, user_id: str, now: Optional[float] = None,
             "follow_ask": (listening_suggestion(events, interests, now)
                            if user_id else {}),
             # The followed teams' held games, for the strip above the rails.
-            "teams": score_cards(team_scores(interests, now, held_all), now),
+            # Every one on the scoreboard, not only the pool's (§739).
+            "teams": followed_games(interests, now, held_all),
             # The followed companies' prices beside them (§720).
             "quotes": followed_quotes(interests, now, held_all),
             "live_stories": len(live),

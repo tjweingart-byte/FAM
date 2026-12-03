@@ -645,7 +645,7 @@ struct TileCard: View {
                 .opacity(faded ? 0.35 : 1)
                 .grayscale(faded ? 0.7 : 0)
             VStack(alignment: .leading, spacing: 0) {
-                Text(tile.title)
+                Text(tile.cardHeading)
                     .font(FAMFont.heading(titleSize, .semibold))
                     .foregroundStyle(FAMColor.text)
                     .lineSpacing(titleSpacing)
@@ -715,12 +715,12 @@ struct TileCard: View {
     }
 
     private var titleSize: CGFloat {
-        tile.title.count > 72 ? 10.5 : tile.title.count > 48 ? 11.5 : 12.5
+        tile.cardHeading.count > 72 ? 10.5 : tile.cardHeading.count > 48 ? 11.5 : 12.5
     }
 
     /// Line heights 1.28, 1.25, 1.24 over the face's own (about 1.2).
     private var titleSpacing: CGFloat {
-        tile.title.count > 72 ? titleSize * 0.04 : tile.title.count > 48 ? titleSize * 0.05 : titleSize * 0.08
+        tile.cardHeading.count > 72 ? titleSize * 0.04 : tile.cardHeading.count > 48 ? titleSize * 0.05 : titleSize * 0.08
     }
 
     /// The tile's friends, resolved against this page's face book.
@@ -1586,8 +1586,10 @@ struct SectionView: View {
         let head = (cycles && seen.isEmpty)
             ? (model.rails.first(where: { $0.key == key })?.topics ?? []) : []
         do {
+            // The head's pictures too, so the page wears none of them (§742).
             var next = try await model.api.section(key, seen: seen + head.map(\.id),
-                                                   pageSize: max(1, Self.pageSize - head.count))
+                                                   pageSize: max(1, Self.pageSize - head.count),
+                                                   taken: FAMAPI.heldPictures(head))
             failed = false
             if !head.isEmpty {
                 let topics = head + next.topics

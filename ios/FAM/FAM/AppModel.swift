@@ -131,9 +131,50 @@ final class AppModel: ObservableObject {
     /// Tiles played since launch (`heardTilesNow`, 12.1.26 packet: "After I
     /// listen to an episode, I don't want it to still be displayed when I
     /// reopen the app"): kept off a page drawn before the server knew.
-    private(set) var heardTileIDs: Set<String> = []
+    /// Kept per account and for `heardTileLife` (the web's `fam.heardTiles`,
+    /// `HEARD_TILES_MS`): a remade tile comes back a day on, another account
+    /// on this phone never inherits the list, and a cold start offline still
+    /// leaves a played tile off the remembered page.
+    var heardTileIDs: Set<String> {
+        let now = Date()
+        return Set(heardTiles.filter { now.timeIntervalSince($0.value) < Self.heardTileLife }.keys)
+    }
+    private var heardTiles: [String: Date] = [:]
+    static let heardTileLife: TimeInterval = 20 * 3600
+    static let heardTilesKey = "fam.heardTiles"
+    /// Stars turned off this session (`liveTurnedOff`): not re-lit by a search.
+    private var liveTurnedOff: Set<String> = []
+
+    /// The stored list, if it is this account's - or, at a launch before
+    /// the server has said who this is, the last account's (the phone's
+    /// token is that account's; the answer reloads it if it is not).
+    func loadHeardTiles(trustingStored: Bool = false) {
+        heardTiles = [:]
+        let who = listener?.userId ?? ""
+        guard trustingStored || !who.isEmpty,
+              let kept = UserDefaults.standard.dictionary(forKey: Self.heardTilesKey),
+              trustingStored || kept["who"] as? String == who,
+              let ids = kept["ids"] as? [String: Double] else { return }
+        let now = Date()
+        for (id, at) in ids {
+            let when = Date(timeIntervalSince1970: at)
+            if now.timeIntervalSince(when) < Self.heardTileLife { heardTiles[id] = when }
+        }
+    }
+
+    private func saveHeardTiles() {
+        guard let who = listener?.userId, !who.isEmpty else { return }
+        let now = Date()
+        heardTiles = heardTiles.filter { now.timeIntervalSince($0.value) < Self.heardTileLife }
+        let kept: [String: Any] = ["who": who, "ids": heardTiles.mapValues { $0.timeIntervalSince1970 }]
+        UserDefaults.standard.set(kept, forKey: Self.heardTilesKey)
+    }
     /// When the app last went to the background (`myfamHiddenAt`).
     private var wentAwayAt: Date?
+    /// One visit to the app (§747): set at launch, and again on coming back
+    /// after `followAskAwaySeconds` away. "Follow X?" is drawn on at most
+    /// `followAskVisits` of them.
+    private var appVisit = String(Int(Date().timeIntervalSince1970 * 1000))
     /// Pick up cards whose X is still under its Undo, by lower-cased
     /// question (`goDeeperDismissing`), and Pick up as last read.
     private var pickUpDismissing: Set<String> = []
@@ -179,6 +220,14 @@ final class AppModel: ObservableObject {
     /// Whether the waitlist runs, from the last `/api/auth/me` (a log-in's
     /// answer leaves it out): nil until the server has said.
     private var waitlistOn: Bool?
+    /// Whether the waitlist runs, as the server last said (false until it has).
+    var waitlistRuns: Bool { waitlistOn == true }
+    /// The two doors' run (§735): what a fresh download or an invite picked
+    /// before and after its account.
+    let door = DoorModel()
+    /// An invite link's code (`/app?invite=`, §735), kept until it is used
+    /// or names nobody: the front door opens on its inviter.
+    @Published private(set) var inviteCode: String = UserDefaults.standard.string(forKey: AppModel.inviteKey) ?? ""
     /// The app's public home (`APP_HOME_URL`, `/api/auth/me`'s `home`).
     private(set) var home = ""
     /// The FAM mark over everything for half a second on log-out
@@ -236,6 +285,8 @@ final class AppModel: ObservableObject {
     /// An invite code a link carried (`referralCode`), kept until an
     /// account is made with it (the web's `famReferral`).
     static let referralKey = "fam.referral"
+    /// The invite code a link to the app's door carried (§735).
+    static let inviteKey = "fam.invite"
     /// This phone finished the first run (`fam.prefs` `entry: "done"`).
     static let entryKey = "fam.entryDone"
     /// The web's demo episode (`TOPICS.spacex`), played by Return in an
@@ -590,6 +641,7 @@ final class AppModel: ObservableObject {
         }
         // The last page drawn on this phone, at once, so the tab opens on
         // cards rather than LOADING; the fresh page replaces it on arrival.
+        loadHeardTiles(trustingStored: true)
         showRememberedFeed()
         // An account this phone last saw let in, with its first run done:
         // the app is drawn now and the intro plays over it, rather than
@@ -643,6 +695,8 @@ final class AppModel: ObservableObject {
             dropFirstFeed()
             stage = .signedOut
             if !introPlayed { playIntro() }
+            // The waitlist switch, as a guest's open asks it (§735's door).
+            Task { await learnServer() }
             return false
         } catch {
             // Offline or the server is away: keep the account, show what
@@ -712,6 +766,13 @@ final class AppModel: ObservableObject {
         noteActivation(who)
     }
 
+    /// Whether the waitlist runs, asked of the server if it has not said
+    /// yet: the door routes on it (§735).
+    func knowWaitlist() async -> Bool {
+        if waitlistOn == nil { await learnServer() }
+        return waitlistRuns
+    }
+
     /// Signed out: the waitlist switch and the home address, as a guest.
     private func learnServer() async {
         guard let who = try? await api.me() else { return }
@@ -725,9 +786,41 @@ final class AppModel: ObservableObject {
         UserDefaults.standard.string(forKey: Self.referralKey) ?? ""
     }
 
+    /// An invite to the door (§735): the link's `invite` code, or one typed.
+    func noteInvite(_ code: String) {
+        let clean = String(code.filter { $0.isLetter || $0.isNumber || $0 == "_" || $0 == "-" }.prefix(64))
+        guard !clean.isEmpty else { return }
+        UserDefaults.standard.set(clean, forKey: Self.inviteKey)
+        inviteCode = clean
+    }
+
+    func forgetInvite() {
+        UserDefaults.standard.removeObject(forKey: Self.inviteKey)
+        inviteCode = ""
+    }
+
+    /// While the waitlist runs, an invite is the waitlist join's referral.
+    func keepReferral(_ code: String) {
+        UserDefaults.standard.set(String(code.prefix(64)), forKey: Self.referralKey)
+        forgetInvite()
+    }
+
+    /// The door's account (§735): the app's own sign-up, a phone if given,
+    /// an invite's code as its referral - then the first run goes on.
+    func doorSignUp(email: String, password: String, phone: String, referral: String) async throws {
+        arrive(try await api.signUp(email: email, password: password, phone: phone, referral: referral))
+        UserDefaults.standard.removeObject(forKey: Self.referralKey)
+        await afterSignIn(toast: "")
+    }
+
     /// Any link that opens the app may carry a waitlist invite code.
     func noteReferral(_ url: URL) {
         let parts = URLComponents(url: url, resolvingAgainstBaseURL: false)
+        // The app's own door (`/app?invite=`, §735) - signed out only.
+        if let invite = parts?.queryItems?.first(where: { $0.name == "invite" })?.value,
+           !invite.isEmpty, stage != .ready {
+            noteInvite(invite)
+        }
         let code = parts?.queryItems?.first { $0.name == "referralCode" }?.value ?? ""
         let clean = code.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !clean.isEmpty else { return }
@@ -803,6 +896,9 @@ final class AppModel: ObservableObject {
     /// Back in the foreground (`visibilitychange`, §329): a signed-in
     /// listener's voice is asked for now, not at the tap. Never awaited.
     func cameToFront() {
+        if let away = wentAwayAt, Date().timeIntervalSince(away) >= Self.followAskAwaySeconds {
+            appVisit = String(Int(Date().timeIntervalSince1970 * 1000))
+        }
         guard listener?.authenticated == true, stage == .ready else { return }
         let api = self.api
         Task { await api.voiceWake() }
@@ -816,6 +912,38 @@ final class AppModel: ObservableObject {
 
     /// The app went to the background (`scenePhase`).
     func wentToBack() { wentAwayAt = Date() }
+
+    // MARK: - Scores and prices keep themselves current (§747)
+
+    /// How often DailyFAM asks while it is in front: the web's `LIVE_POLL_MS`.
+    static let livePollSeconds: UInt64 = 60
+
+    /// `refreshLiveNow`: the strip's teams and prices as the server holds
+    /// them now, and every drawn game tile's line. Only what moved changes,
+    /// so a score rolls (`RollingText`) and nothing is reshuffled. A failed
+    /// read keeps what is drawn.
+    func refreshLiveNow() async {
+        guard stage == .ready else { return }
+        var ids: [String] = []
+        for rail in rails { for t in rail.topics where !t.liveLine.isEmpty && !ids.contains(t.id) { ids.append(t.id) } }
+        guard let page = try? await api.liveNow(ids: ids) else { return }
+        let newTeams = page.teams ?? []
+        if newTeams != teams { teams = newTeams }
+        let newQuotes = page.quotes ?? []
+        if newQuotes != quotes { quotes = newQuotes }
+        let lines = Dictionary((page.lines ?? []).map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        guard !lines.isEmpty else { return }
+        for i in rails.indices {
+            for j in rails[i].topics.indices {
+                guard let now = lines[rails[i].topics[j].id] else { continue }
+                var t = rails[i].topics[j]
+                t.liveLine = now.liveLine ?? t.liveLine
+                t.liveStatus = now.liveStatus ?? t.liveStatus
+                t.liveAsOf = now.liveAsOf ?? t.liveAsOf
+                if t != rails[i].topics[j] { rails[i].topics[j] = t }
+            }
+        }
+    }
 
     // MARK: - The Terms, agreed (§228)
 
@@ -997,7 +1125,10 @@ final class AppModel: ObservableObject {
         }
         if let on = who.waitlist { waitlistOn = on }
         if let at = who.home, !at.isEmpty { home = at }
+        let another = listener?.userId != who.userId
         listener = who
+        // This account's played tiles, as this phone last kept them (§734).
+        if another { loadHeardTiles() }
         // Waiting only when the server says the waitlist runs and this
         // account is on it (`d.waitlist && d.status === "waitlisted"`); a
         // log-in's answer leaves `waitlist` out, so the last word on it
@@ -1021,6 +1152,13 @@ final class AppModel: ObservableObject {
 
     func forgetEverything() {
         stopSample()
+        // The played tiles are this account's (§734): the next one starts clear.
+        heardTiles = [:]
+        liveTurnedOff = []
+        UserDefaults.standard.removeObject(forKey: Self.heardTilesKey)
+        // The next person on this phone starts a run of their own (§735).
+        door.reset(.fresh)
+        forgetInvite()
         stopSharedAudio()
         termsOwed = nil
         // Search DailyFAM's way back and searchFAM's Length are the last
@@ -1256,6 +1394,14 @@ final class AppModel: ObservableObject {
         if inviteLink == nil { await loadInviteLink() }
         if Task.isCancelled { return }
         await mixes.warm()
+        // yourFAM's page and its numbers (§750): a first open was blank
+        // until the profile answered. Last, after myFAM's, and only once.
+        if Task.isCancelled { return }
+        if listener?.waitlisted != true, you.profile == nil {
+            await you.loadProfile()
+            if Task.isCancelled { return }
+            await you.refreshStats()
+        }
     }
 
     func loadCircle() async {
@@ -1271,6 +1417,10 @@ final class AppModel: ObservableObject {
     /// While the waitlist runs an invite is this member's referral link;
     /// otherwise the app's own address is used (`inviteFriends`).
     func loadInviteLink() async {
+        // `/api/invite` (§735): the referral link while the waitlist runs,
+        // the app's invite door once it is off. An older server: the
+        // waitlist's own answer, as before.
+        if let link = try? await api.myInvite(), !link.isEmpty { inviteLink = link; return }
         guard let me = try? await api.waitlistMe() else { return }
         if me.waitlist == true, let link = me.referralLink, !link.isEmpty { inviteLink = link }
     }
@@ -1597,7 +1747,8 @@ final class AppModel: ObservableObject {
             return
         }
         if !faces.isEmpty { noteTileFaces(tile, faces: faces) }
-        heardTileIDs.insert(tile.id)
+        heardTiles[tile.id] = Date()
+        saveHeardTiles()
         let ep = Episode(key: EpisodeKey(query: tile.query, minutes: FAMAPI.browseMinutes),
                          title: tile.title, surface: "myfam", topicID: tile.id,
                          picture: api.picture(tile.thumb))
@@ -2155,9 +2306,14 @@ extension AppModel {
         showPlayer = false
     }
 
+    /// The public mix a shared `/m/` link opened (§747): its page ends in
+    /// "Want to hear more? Create your own playlist on FAM", as the web's.
+    @Published var linkedPublicMix = ""
+
     /// Somebody else's public mix from anywhere (a profile's Mixes tile):
     /// the myFAM tab, its public page.
-    func openPublicMix(_ id: String) {
+    func openPublicMix(_ id: String, fromLink: Bool = false) {
+        linkedPublicMix = fromLink ? id : ""
         tabRequest = .myfam
         mixes.playfamTab = .mixes
         mixPath = [.publicMix(id)]
@@ -2620,6 +2776,8 @@ struct FollowAsk: Codable, Equatable {
     /// nil for a question a search raised. Optional, so a question kept by
     /// an earlier build still decodes.
     var plays: Int? = nil
+    /// The visits it has been drawn on (§747, the web's `ask.seen`).
+    var seen: [String]? = nil
 }
 
 /// What this phone keeps about "Follow this?": the question waiting, and
@@ -2675,9 +2833,11 @@ extension AppModel {
     func unfollowFromLiveRail(_ name: String) {
         guard !name.isEmpty, liveFollowed.contains(name) else { return }
         liveFollowed.remove(name)
+        liveTurnedOff.insert(name)
         let who = listener?.userId
         nowPlaying.undoLine("Unfollowed " + name, undo: { [weak self] in
             _ = self?.liveFollowed.insert(name)
+            self?.liveTurnedOff.remove(name)
         }, commit: { [weak self] in
             guard let self else { return }
             do {
@@ -2697,7 +2857,10 @@ extension AppModel {
     /// What the server says is followed, on every read of the rails
     /// (§731): the stars start from the truth, not from this session.
     func seedLiveFollowed(_ names: [String], replacing: Bool) {
-        if replacing { liveFollowed = Set(names) } else { liveFollowed.formUnion(names) }
+        if replacing { liveFollowed = Set(names); liveTurnedOff = []; return }
+        // A search only adds what this session has not turned off: an
+        // unfollow inside its Undo is not lit again by a read (§731).
+        liveFollowed.formUnion(names.filter { !liveTurnedOff.contains($0) })
     }
 
     /// A guest's + (`tapRailPlus`: `openAuth("signup")`). The app's tabs are
@@ -2741,9 +2904,34 @@ extension AppModel {
         followAskTried = [:]
     }
 
+    /// A question left unanswered stops (§747, the owner: "if I go on the
+    /// app more than once and don't click this stop recommending it"): drawn
+    /// on at most two visits, then put away as a "Not now". The web's
+    /// `FOLLOW_ASK_VISITS` and `FOLLOW_ASK_AWAY_MS`.
+    static let followAskVisits = 2
+    static let followAskAwaySeconds: TimeInterval = 30 * 60
+
+    /// `followAskSeen`: this visit counted; false once it has had its visits.
+    private func followAskSeen(_ state: inout FollowAskState) -> Bool {
+        guard var ask = state.ask else { return false }
+        let seen = ask.seen ?? []
+        if seen.contains(appVisit) { return true }
+        if seen.count >= Self.followAskVisits {
+            state.ask = nil
+            state.no = Array(((state.no ?? []) + [ask.topic.lowercased()]).suffix(50))
+            saveFollowAsk(state)
+            return false
+        }
+        ask.seen = seen + [appVisit]
+        state.ask = ask
+        saveFollowAsk(state)
+        return true
+    }
+
     /// `paintFollowAsk`: the card shows what is kept for this listener.
     func paintFollowAsk() {
-        let ask = listener?.authenticated == true ? followAskState().ask : nil
+        var state = listener?.authenticated == true ? followAskState() : FollowAskState()
+        let ask = state.ask != nil && followAskSeen(&state) ? state.ask : nil
         let shown = (ask?.topic.isEmpty ?? true) ? nil : ask
         if shown != followAsk { followAsk = shown }
     }

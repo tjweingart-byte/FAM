@@ -131,6 +131,8 @@ FAM_ENVIRONMENT = (
     "STORIES_TIMEOUT_SECONDS", "STORIES_COMPOSE", "STORIES_MODEL",
     "STORIES_EFFORT", "STORIES_MAX_TOKENS", "STORIES_COMPOSE_TIMEOUT_SECONDS",
     "STORIES_MARKET_MOVE_PERCENT", "STORIES_POLYMARKET",
+    # Polymarket's prices on game cards (§747).
+    "GAME_ODDS",
     "MARKETS_WATCHLIST",
     # The trending bank and GNews (§139). A developer with GNEWS_KEY set must
     # not run a suite that reaches gnews.io and spends their plan.
@@ -622,6 +624,7 @@ def isolated_stores(tmp_path, monkeypatch):
     # A written story's category, memoised for the ranker (§209), is a read
     # of the script cache a test replaces - one test's must not be the next's.
     appmod._WRITTEN_CATEGORY_MEMO.clear()
+    appmod._ANY_LENGTH_MEMO.clear()
     # And today's filed episodes behind the category pages (§229), keyed on
     # the store's id - which a later test's fresh store can reuse.
     appmod._CATEGORY_MEMO.clear()
@@ -875,8 +878,14 @@ def isolated_thumbnails(tmp_path, monkeypatch):
     monkeypatch.setenv("THUMBNAILS_DB",
                        str(tmp_path / "stores" / "thumbnails.db"))
     thumbnails_mod.reset()
+    # And what was counted of the pictures served (§751), in memory until
+    # it is flushed into the tree's store.
+    import picture_fit
+
+    picture_fit.reset()
     yield
     thumbnails_mod.reset()
+    picture_fit.reset()
 
 
 @pytest.fixture(autouse=True)

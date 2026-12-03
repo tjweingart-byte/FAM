@@ -616,7 +616,7 @@ private struct SettingsPresentations<Sheet: View>: ViewModifier {
             .sheet(item: $page) { p in SafariView(url: p.url).ignoresSafeArea().tourCover() }
             .pageSheetCover(isPresented: $editing) { IdentityView(mode: .edit).famObjects(model) }
             .pageSheetCover(isPresented: $locating) { LocationView().famObjects(model) }
-            .pageSheetCover(isPresented: $interestsOpen) { InterestsView(mode: .settings).famObjects(model) }
+            .pageSheetCover(isPresented: $interestsOpen) { TopicsEditorView().famObjects(model) }
             .famSheet(item: $activation) { a in
                 ActivationCard(activation: a).famObjects(model)
             }
@@ -1366,7 +1366,7 @@ struct SignInMethodsView: View {
         } else if let provider {
             VStack(alignment: .leading, spacing: 8) {
                 Text("Link \(name)").font(FAMFont.body(13, .semibold)).foregroundStyle(FAMColor.text)
-                ProviderButtons(making: false, agreed: true, problem: $linkProblem, working: $linking,
+                ProviderButtons(making: false, problem: $linkProblem, working: $linking,
                                 linking: true, showApple: provider == "apple", showGoogle: provider == "google")
                     .onChange(of: linking) { _, busy in
                         if !busy { Task { info = try? await model.api.account() } }

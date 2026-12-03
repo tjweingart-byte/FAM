@@ -726,3 +726,21 @@ and `limit` = Lines.
 | 44302 | 29 | 733. The website showed one episode, not three (2026-12-02) |
 | 44331 | 218 | 734. The 12.1.26 implementations packet: Friends search per letter, the league on a game card, Pick up that carries on, heard tiles off the rails, doubled captions, major leagues only, stocks first and always, the chevron, a private listen, "What Is FAM", and no new rails (2026-12-02) |
 | 44549 | 151 | 735. Two doors: the Round 2 onboarding, flows 01 and 06, in the app (2026-12-02) |
+| 44700 | 79 | 736. iOS build 15: the two doors on the iPhone, and the audit of Main since build 14 (2026-12-02) |
+| 44779 | 71 | 737. The owner's 12.2 website notes: rings that fit what they name, the profile after §727, and slower cards (2026-12-02) |
+| 44850 | 36 | 738. Main's two red tests after the two doors: the door's password had no eye, and the lock screen's loop read as one long move (2026-12-02) |
+| 44886 | 119 | 739. A followed team's game was missing from Explore while a college game nobody follows was "Popular" (2026-12-02) |
+| 45005 | 130 | 740. Explore sat on "Loading today's stories…": a read per episode, and a filing kept 30 seconds (2026-12-02) |
+| 45135 | 118 | 741. A shared playlist's link: live for an account, one kept episode for anyone else (2026-12-02) |
+| 45253 | 96 | 742. One picture twice on one screen, and a Lakers story under WORLD (2026-12-02) |
+| 45349 | 73 | 743. Creating an account in the web app sent people to the website (2026-12-03) |
+| 45422 | 50 | 744. The "you're off the waitlist" email: no TestFlight steps, and the web door's Get Started (2026-12-03) |
+| 45472 | 66 | 745. Messages, yourFAM and dailyFAM's faces read once per conversation; the rails once per card and length (2026-12-03) |
+| 45538 | 47 | 746. Every team a listener can follow: nicknames, clubs, the WNBA and every college (2026-12-03) |
+| 45585 | 188 | 747. The 12.2.26 implementations packet: friend requests, yesterday's tiles gone, the new picker in Settings, a question that stops asking, shorter cards, Polymarket on game cards, league chips, A to Z, live scores, the dark door, and "Create your own" (2026-12-02) |
+| 45773 | 18 | 748. The sweep test that still expected two days after §739 asked three (2026-12-03) |
+| 45791 | 61 | 749. Joining the waitlist asked for the Terms and a whole profile (2026-12-03) |
+| 45852 | 42 | 750. yourFAM was blank until it was tapped, then waited two round trips (2026-12-03) |
+| 45894 | 124 | 751. One episode, one picture: the categorisation audit's fixes, and a number for picture fit (2026-12-03) |
+| 46018 | 31 | 752. A playlist goes outside FAM from an admin only, and its page is option 2 (2026-12-03) |
+| 46049 | 29 | 753. The iPhone's View more sends the pictures its head already shows (2026-12-03) |

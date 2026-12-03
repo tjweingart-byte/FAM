@@ -512,7 +512,7 @@ struct SocialBannerLayer: View {
     }
 }
 
-// MARK: - "<Name> started following you" (`#followerOverlay`, shots 33-34)
+// MARK: - "<Name> sent you a friend request" (`#followerOverlay`, §747)
 
 struct FollowerPopup: View {
     @EnvironmentObject private var social: SocialModel
@@ -538,7 +538,8 @@ struct FollowerPopup: View {
                     .padding(.top, 6)
                     .padding(.bottom, 12)
                 (Text(name).font(FAMFont.heading(16, .semibold)).foregroundColor(FAMColor.text)
-                 + Text(social.followerJoined ? " just joined FAM" : " started following you")
+                 + Text(social.followerJoined ? " just joined FAM"
+                        : person.followsBack == true ? " accepted your friend request" : " sent you a friend request")
                     .font(FAMFont.heading(16, .medium)).foregroundColor(FAMColor.textMuted))
                     .multilineTextAlignment(.center)
                     .lineSpacing(5.6)
@@ -551,13 +552,13 @@ struct FollowerPopup: View {
                 }
                 if person.followsBack == true && !social.followerJoined {
                     // `#nfAlready`: Geist Mono 8.5, uppercase, sage (shot 34).
-                    Text("You already follow them \u{2014} you are friends.")
+                    Text("You\u{2019}re friends now.")
                         .monoLabel(8.5, color: FAMColor.sage, tracking: 0.425)
                         .multilineTextAlignment(.center)
                         .padding(.top, 18)
                         .padding(.bottom, 10)
                 } else {
-                    ModalButton(label: social.followerJoined ? "Follow" : "Follow back", primary: true, wide: true,
+                    ModalButton(label: social.followerJoined ? "Add friend" : "Confirm", primary: true, wide: true,
                                 enabled: !social.followingBack) { social.followBack(person) }
                         .padding(.top, 14)
                         .padding(.bottom, 8)
@@ -716,6 +717,7 @@ struct FAMReportSheet: View {
         Task { @MainActor in
             do {
                 let receipt = try await api.report(subject, reason: reason.id)
+                MixesModel.live?.forgetExploreAll()
                 dismiss()
                 say(receipt.message)
                 done(receipt)
@@ -821,6 +823,7 @@ enum FAMBlock {
         Task { @MainActor in
             do {
                 try await safety.block(handle: handle)
+                model.mixes.forgetExploreAll()
                 blocked()
             } catch SafetyError.http(_, let detail) where !detail.isEmpty {
                 model.nowPlaying.say(detail)
@@ -873,7 +876,8 @@ struct FollowTick: View {
     }
 }
 
-/// Follow / Following, one look everywhere (§645's follow-button C,
+/// Add friend / Requested / Friends (§747), one look everywhere (§645's
+/// follow-button C,
 /// `Motion.followLabel`): Follow filled copper with ink words, bold;
 /// Following an outline in the text colour with its tick always before the
 /// word - drawn in when the tap turned it on (`justFollowed`). The colour
@@ -881,6 +885,9 @@ struct FollowTick: View {
 struct FollowPill: View {
     let following: Bool
     var justFollowed = false
+    /// Whether they follow this listener (`followsMe`): following back is
+    /// Friends, and an unanswered request of theirs reads Accept (§747).
+    var asked = false
     var size: CGFloat = 12.5
     var height: CGFloat = 34
     var padding: CGFloat = 16
@@ -889,7 +896,8 @@ struct FollowPill: View {
         let weight: FAMFont.Weight = following ? .medium : .bold
         HStack(spacing: 5) {
             if following { FollowTick(drawsIn: justFollowed) }
-            Text(following ? "Following" : "Follow").font(FAMFont.body(size, weight))
+            Text(following ? (asked ? "Friends" : "Requested") : (asked ? "Accept" : "Add friend"))
+                .font(FAMFont.body(size, weight))
         }
         .foregroundStyle(following ? FAMColor.text : FAMColor.ink)
         .padding(.horizontal, padding)

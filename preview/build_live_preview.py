@@ -2040,7 +2040,7 @@ __WRITING_SIM__
     }
     if (path === "/api/friends") {
       return json({ following: [], followers: [], friends: [],
-                    new_followers: [], announce: [],
+                    new_followers: [], announce: [], requests: [], requested: [],
                     counts: { following: 0, followers: 0, friends: 0 } });
     }
     if (path === "/api/friends/seen") return json({ ok: true });

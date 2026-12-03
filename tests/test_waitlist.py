@@ -266,20 +266,26 @@ def test_guests_and_waitlisted_are_kept_out_of_the_app(world):
     assert guest.get("/waitlist").status_code == 200
     page = (ROOT / "static" / "index.html").read_text(encoding="utf-8")
     assert 'd.status === "waitlisted"' in page
-    assert 'if(go === "/waitlist/me") location.replace(go);' in page
+    # Refused as waitlisted, the app shows its own waitlist screen (§743).
+    assert 'if(go === "/waitlist/me" && typeof openWaitlistScreen === "function") openWaitlistScreen();' in page
     assert 'location.replace("/waitlist");' not in page
-    # Sign Up is the one door from the app to the waitlist.
-    assert 'location.href = "/waitlist";' in page
+    # Nothing in the app sends anybody to the website's join (§743).
+    assert 'location.href = "/waitlist' not in page
 
     member, body = _join("w@fam.test")
     assert body["status"] == "waitlisted" and body["redirect"] == "/waitlist/me"
+    # The app is served to them and shows their place itself (§743).
     r = member.get("/app", follow_redirects=False)
-    assert r.headers["location"] == "/waitlist/me"
+    assert r.status_code == 200 and "location" not in r.headers
     # The bare address is the website for them too, never a redirect (§719).
     r = member.get("/", follow_redirects=False)
     assert r.status_code == 200 and r.text == website
     assert member.get("/api/audio?q=x").status_code == 403
-    assert member.get("/m/abc", follow_redirects=False).status_code == 302
+    # A playlist link is its own page for them (§741), never the app: one
+    # kept episode and a door. An unknown one says so.
+    r = member.get("/m/abc", follow_redirects=False)
+    assert r.status_code == 404 and "location" not in r.headers
+    assert "FAM_PLAYLIST" in r.text
     assert member.get("/api/waitlist/me").status_code == 200
 
 
@@ -296,8 +302,8 @@ def test_granted_accounts_get_in(world):
 
 def test_the_apps_sign_in_sends_each_account_where_it_belongs(world):
     """§231: a guest on the app's front door (`/app`, §701) signs in with
-    the app's own form. An account still in line is sent to its status page;
-    one let in is in."""
+    the app's own form. An account still in line stays in the app, on its
+    own waitlist screen (§743); one let in is in."""
     waiting, _ = _join("wait@fam.test")
     let_in, _ = _join("in@fam.test")
     appmod.WAITLIST.grant([let_in.get("/api/auth/me").json()["user_id"]])
@@ -308,7 +314,8 @@ def test_the_apps_sign_in_sends_each_account_where_it_belongs(world):
                                            "password": PASSWORD})
     assert r.status_code == 200, r.text
     assert door.get("/api/auth/me").json()["status"] == "waitlisted"
-    assert door.get("/app", follow_redirects=False).headers["location"] == "/waitlist/me"
+    assert door.get("/app", follow_redirects=False).status_code == 200
+    assert door.get("/api/friends").status_code == 403
 
     door = TestClient(appmod.app)
     r = door.post("/api/auth/login", json={"email": "in@fam.test",
@@ -468,7 +475,7 @@ def test_profile_setup_cannot_write_status_or_place(world):
                                  "is_admin": True, "referred_by": "x"})
     member.post("/api/preferences", json={"interests": ["sports"], "status": "active"})
     assert appmod.WAITLIST.status_of(user) == "waitlisted"
-    assert member.get("/app", follow_redirects=False).status_code == 302
+    assert member.get("/api/friends").status_code == 403
     profile = member.get("/api/waitlist/me").json()["profile"]
     assert profile["name"] == "Ian" and profile["handle"] == "ian"
 
@@ -616,12 +623,15 @@ def test_waitlisted_can_delete_their_account(world):
 
 
 def test_the_shell_is_closed_under_every_spelling(world):
-    # A guest is let onto the app's front door (§217); a waitlisted account
-    # is not, under any spelling of it.
+    # A guest is let onto the app's front door (§217), and since §743 a
+    # waitlisted account onto its waitlist screen there, under any spelling
+    # of it - but the app's API stays closed to it.
     member, _ = _join("s@fam.test")
     for path in ("/app", "/app/", "/index.html", "/index.html/"):
         r = member.get(path, follow_redirects=False)
-        assert r.status_code == 302 and r.headers["location"] == "/waitlist/me", path
+        assert r.status_code == 200 and "location" not in r.headers, path
+    for path in ("/api/friends", "/api/v1/friends"):
+        assert member.get(path).status_code == 403, path
     # The bare address is the website, not the shell (§719).
     for path in ("/", "//"):
         assert member.get(path, follow_redirects=False).status_code == 200, path
@@ -809,49 +819,38 @@ def test_the_profile_keeps_birth_date_phone_and_location(world):
 
 
 def test_the_waitlist_page_asks_for_the_email_alone_and_says_the_place():
-    """§606 (reversing §571): the join form is the email, then the Terms box -
-    no password - and the join sends none."""
+    """§749 (the owner 12.3: "They should only have to put their email in, not
+    agree to the terms and conditions in, and not put any other information
+    in"): the join form is the email - no password (§606), no Terms box - and
+    the join sends neither."""
     page = (ROOT / "static" / "waitlist.html").read_text(encoding="utf-8")
     form = page.split('<form id="joinForm"', 1)[1].split("</form>", 1)[0]
-    assert form.index('id="email"') < form.index('id="acceptTerms"')
+    assert 'id="email"' in form
+    assert 'type="checkbox"' not in form and 'id="acceptTerms"' not in page
     assert 'type="password"' not in form and 'id="joinPassword"' not in page
     join = page.split('api("/api/waitlist/join", ', 1)[1].split(")", 1)[0]
-    assert "password" not in join
+    assert "password" not in join and "accept_terms" not in join
     submit = page.split('$("joinForm").addEventListener("submit"', 1)[1].split('api("/api/waitlist/join"', 1)[0]
-    assert "password" not in submit.lower()
+    assert "password" not in submit.lower() and "terms" not in submit.lower()
     assert 'id="placeBig"' in page and '"#" + fmt(d.place)' in page
     assert 'id="shareLink"' in page
-    for field in ("pBirth", "pCountry", "pRegion", "pCity", "pPhone"):
-        assert f'id="{field}"' in page
-    # The profile's details reach the account and the preferences.
-    assert 'api("/api/account", account)' in page
-    # A refused number or date stops the save before anything is written.
-    save = page.split("window.saveProfile = function", 1)[1]
-    assert save.index('api("/api/account"') < save.index('api("/api/me"')
 
 
-def test_joining_goes_straight_to_the_profile_with_a_skip():
-    """§215: the profile is the next screen after the email and password,
-    never behind an "Edit your profile" button, and it can be skipped."""
+def test_joining_goes_straight_to_the_place_with_no_profile():
+    """§749, reversing §215: nothing else is asked while waiting. The join
+    lands on the status page, never a profile; the profile, the Terms and the
+    password are the app's setup once let in."""
     page = (ROOT / "static" / "waitlist.html").read_text(encoding="utf-8")
-    assert 'id="editProfileBtn"' not in page and "to personalize your experience" not in page
     join = page.split('api("/api/waitlist/join"', 1)[1].split(".catch(", 1)[0]
-    assert '"?setup=1"' in join
-    # The setup bar holds the skip, at the top right, and only in setup.
-    bar = page.split('<div class="top setup-only">', 1)[1].split("</div>\n  <div", 1)[0]
-    assert bar.index('class="wordmark"') < bar.index('id="skipSetup"')
-    # Skipping waits for the required fields, then leaves setup (10.8 packet).
-    assert ">Skip for now<" in bar and 'onclick="skipSetup()"' in bar
-    skip = page.split("window.skipSetup = function", 1)[1].split("\n  };", 1)[0]
-    assert "window.finishSetup()" in skip
-    # Every field the app's sign-up asks for is on it.
-    profile = page.split('id="profile"', 1)[1].split("</section>", 1)[0]
-    for field in ("pName", "pHandle", "photoFile", "pBirth", "pCity", "pRegion", "pCountry", "pPhone", "chips"):
-        assert f'id="{field}"' in profile
-    # Saving in setup leaves setup, like skipping.
-    save = page.split("window.saveProfile = function", 1)[1].split("\n  };", 1)[0]
-    assert "if(setupMode){ window.finishSetup();" in save
-    assert 'history.replaceState(null, "", "/waitlist/me")' in page
+    assert "setup=1" not in page
+    assert 'location.replace(d.redirect || "/waitlist/me")' in join
+    for gone in ('id="profile"', 'id="skipSetup"', "window.saveProfile", "openProfile",
+                 'id="pName"', 'id="pBirth"', 'id="pPhone"', 'id="pCountry"', 'id="photoFile"',
+                 'id="reqPop"', "setup-mode"):
+        assert gone not in page, gone
+    # The status page reads its place, never the preferences a profile wrote.
+    load = page.split("function load(){", 1)[1].split("\n  }\n", 1)[0]
+    assert '"/api/preferences"' not in load
 
 
 def test_the_status_page_has_a_settings_gear_and_learn_more():
@@ -874,11 +873,35 @@ def test_the_status_page_has_a_settings_gear_and_learn_more():
     assert 'view.appendChild($("about"))' in opener and "showAbout(true)" in opener
 
 
-def test_the_apps_sign_up_goes_to_the_waitlist():
+def test_the_apps_sign_up_stays_in_the_app():
+    """§743, the owner 12.3: pressing create an account "should stay within
+    the app". Sign Up opens the app's own form, Get Started the door's
+    account step, an invite's code rides along as the referral, and an
+    account still in line sees its place on the app's own screen."""
     page = (ROOT / "static" / "index.html").read_text(encoding="utf-8")
     body = page.split("function openAuth(mode){", 1)[1].split("authMode = mode;", 1)[0]
-    assert 'mode === "signup" && signupGoesToWaitlist()' in body
-    assert 'location.href = "/waitlist"' in body
+    assert "location" not in body
+    assert "signupGoesToWaitlist" not in page
+    # No way out to the website's join or status page from anywhere.
+    assert 'location.href = "/waitlist' not in page
+    assert 'location.replace("/waitlist' not in page
+    # The door under the gate is the account step alone, with the referral.
+    steps = page.split("function stepsFor(kind){", 1)[1].split("}", 1)[0]
+    assert 'if(kind !== "member" && waitlistDoor()) return ["account"];' in steps
+    assert "else if(referral) body.referral_code = referral;" in page
+    # The in-app waitlist screen, drawn from endpoints open past the gate.
+    assert 'id="screen-waitlist"' in page
+    screen = page.split("// ================= The waitlist, in the app (§743)", 1)[1] \
+                 .split("function openPasswordFirst(){", 1)[0]
+    for path in ("/api/waitlist/me", "/api/ambassador", "/api/account"):
+        assert path in screen
+        assert path in appmod.WAITLIST_OPEN_PATHS or path.startswith(appmod.WAITLIST_OPEN_PREFIXES)
+    made = page.split("function accountMade(d){", 1)[1].split("Promise.all", 1)[0]
+    assert "openWaitlistScreen()" in made
+    # Somebody let in who logs in at the gated door's one step owes the
+    # member's run, never "done" with nothing picked (the §743 review).
+    assert made.index("openWaitlistScreen()") < made.index(
+        'if(waitlistDoor()){ referral = ""; afterAccount(); return; }')
 
 
 def test_the_landing_page_says_what_fam_is_above_the_sign_up():
@@ -1019,16 +1042,21 @@ def test_the_six_screens_stand_behind_six_tabs():
     screens = page.split("var HOME_SCREENS = [", 1)[1].split("];", 1)[0]
     assert re.findall(r'\{ name: "([\w ]+)", where:', screens) \
         == ["DailyFAM", "Explore", "Playlists", "searchFAM", "Messages", "Profile"]
-    # Every callout is on its screen: a side, a name, a line, and a point
-    # inside a 390-point-wide picture.
-    points = re.findall(r'\["([LR])", "[^"]+", "[^"]+", (\d+), (\d+)\]', screens)
-    assert len(points) == 35
-    assert all(0 <= int(x) <= 390 and 0 <= int(y) <= 848 for _, x, y in points)
+    # Every callout is on its screen: a side, a name, a line, and the box of
+    # the thing it names - centre, width and height - inside a
+    # 390-point-wide picture (the owner's 12.2 notes: the phone's ring is
+    # drawn round that box, so it fits what it names).
+    points = re.findall(r'\["([LR])", "[^"]+", "[^"]+", (\d+), (\d+), (\d+), (\d+)\]', screens)
+    assert len(points) == 36
+    for _, x, y, w, h in points:
+        x, y, w, h = int(x), int(y), int(w), int(h)
+        assert w > 0 and h > 0
+        assert 0 <= x - w / 2 and x + w / 2 <= 390 and 0 <= y - h / 2 and y + h / 2 <= 848
     stage = page.split('id="hmScreenStage"', 1)[1].split("</section>", 1)[0]
     assert 'id="hmMark"' in stage and 'id="hmWhere"' in stage
     assert page.count('aria-label="Previous screen"') == 2 and page.count('aria-label="Next screen"') == 2
     # The player has its own six.
-    assert len(re.findall(r'\["[LR]", "[^"]+", "[^"]+", [\d.]+, [\d.]+\]',
+    assert len(re.findall(r'\["[LR]", "[^"]+", "[^"]+", \d+, \d+, \d+, \d+\]',
                           page.split("var HOME_PLAYER = [", 1)[1].split("];", 1)[0])) == 6
 
 
@@ -1037,13 +1065,14 @@ def test_the_homepage_moves_only_where_the_owner_asked():
     while someone is reading it") and went with their sections in §698. What
     replaced them moves on a timer because the owner asked for exactly that
     (11.26: the callouts "changing every 2.5 seconds", the three cards on a
-    phone to "rotate every 3 seconds"). It is bounded: a tap restarts the
+    phone to "rotate every 3 seconds"; 12.2, of the cards: "slow this down so
+    it doesn't move to the next tile as fast", so six). It is bounded: a tap restarts the
     wait, a device that asks for less motion gets none, and the cards have
     dots and a swipe."""
     page = (ROOT / "static" / "waitlist.html").read_text(encoding="utf-8")
     assert " data-carousel" not in page and "function turnCarousel" not in page
     assert ".car-slide" not in page and "CAROUSEL_SECONDS" not in page
-    assert "var HOME_STEP_MS = 2500, HOME_CARD_MS = 3000;" in page
+    assert "var HOME_STEP_MS = 2500, HOME_CARD_MS = 6000;" in page
     stage = page.split("function homeStage(stage){", 1)[1].split("\n  }\n", 1)[0]
     assert "if(homeStill() || points.length < 2) return;" in stage
     assert 'b.addEventListener("click", function(){ show(k); wait(); });' in stage
@@ -1057,21 +1086,9 @@ def test_the_homepage_moves_only_where_the_owner_asked():
 
 
 def test_the_10_7_packet_on_the_waitlist_page():
-    """Location and interests say they are optional; "View all topics" opens
-    the app's own long list (the catalogue, searchable, anything typed added
-    as it is) and saves it as `topics`, as the app does; and the foot of the
-    landing page signs a member in."""
+    """The foot of the landing page signs a member in. (Its profile's
+    optional location and "View all topics" went with the profile, §749.)"""
     page = (ROOT / "static" / "waitlist.html").read_text(encoding="utf-8")
-    assert '<span>Location <em class="opt">(Optional)</em></span>' in page
-    assert '<span>Your interests <em class="opt">(Optional)</em></span>' in page
-    assert ">View all topics</button>" in page
-    assert 'placeholder="Search topics, or type your own"' in page
-    assert "prefs.catalogue" in page and "prefs.topics_chosen" in page
-    # Sent only once touched: every saved topic is logged as a pick, so an
-    # untouched list resent on a name fix would count each one again.
-    assert "if(topicsDirty) prefs.topics = chosenTopics.map(function(t){ return t.id; });" in page
-    assert "topicsDirty = true;" in page.split("function toggleTopic", 1)[1].split("function ", 1)[0]
-    assert "Add <b>' + esc(raw)" in page
     landing = page.split('id="landing"', 1)[1].split('id="status"', 1)[0]
     cta = landing.split('class="ab-wrap ab-cta', 1)[1].split("</section>", 1)[0]
     assert 'id="bottomLogin">Already off the waitlist? Sign in here</button>' in cta
@@ -1469,3 +1486,36 @@ def test_the_activation_card_waits_behind_set_your_password():
     model = (ROOT / "ios" / "FAM" / "FAM" / "AppModel.swift").read_text()
     check = model.split("func checkActivation() async {", 1)[1].split("\n    }\n", 1)[0]
     assert "listener?.passwordNeeded != true" in check
+
+
+def test_the_apps_sign_up_while_waiting_is_the_email_alone():
+    """§749: the app's own sign-ups (the door's account step and Sign up)
+    are the waitlist's join while the gate runs - the email, nothing else:
+    no password, phone or Terms box, sent to `/api/waitlist/join`."""
+    page = (ROOT / "static" / "index.html").read_text(encoding="utf-8")
+    joined = page.split("function joinWaitlistFromAuth(email){", 1)[1].split("\n  }\n", 1)[0]
+    assert 'postAuth("/api/waitlist/join", { email: email }' in joined
+    auth = page.split("function openAuth(mode){", 1)[1].split("\n  }\n", 1)[0]
+    assert 'var joining = mode !== "login" && waitlistJoining();' in auth
+    for field in ("authPasswordField", "authPhoneField", "authTermsField"):
+        assert f'document.getElementById("{field}").hidden' in auth and "joining" in auth
+    submit = page.split("function submitAuthForm(){", 1)[1].split("\n  }\n", 1)[0]
+    assert submit.index("joinWaitlistFromAuth(email)") < submit.index("password.length < 8")
+    door = page.split("function submitAccount(){", 1)[1].split("\n    }\n", 1)[0]
+    assert "var body = joining ? { email: email }" in door
+    assert '"/api/waitlist/join"' in door
+    assert "!login && !joining && !termsOK()" in door
+    paint = page.split("function paintAccount(page){", 1)[1].split("\n    }\n", 1)[0]
+    assert 'page.querySelector("#obTermsRow").hidden = login || joining;' in paint
+
+
+def test_the_join_needs_no_terms_and_they_are_asked_once_let_in(world):
+    """§749: a join with no Terms box is accepted from every client, and the
+    Terms are owed (`/api/consent` says not accepted) - asked on the app's
+    first screen once let in, never while waiting (the gate refuses it)."""
+    c = TestClient(appmod.app)
+    r = c.post("/api/waitlist/join", headers={"X-FAM-Client": "web/waitlist"},
+               json={"email": "noterms@fam.test"})
+    assert r.status_code == 200, r.text
+    me = c.get("/api/waitlist/me").json()
+    assert me["place"] >= 1

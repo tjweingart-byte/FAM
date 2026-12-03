@@ -11,6 +11,7 @@ Endpoints
 from __future__ import annotations
 
 import asyncio
+import contextvars
 import gzip
 import base64
 import dataclasses
@@ -58,6 +59,7 @@ import apple_iap
 import billing
 import entitlements
 import episode_quality
+import picture_fit
 import pipeline_errors
 import spend_guard
 import voice_ahead as voice_ahead_mod
@@ -958,6 +960,9 @@ async def lifespan(_: FastAPI):
     # (§548): the agents' modules, the house style's pictures and the
     # ranker's semantic model, loaded in a thread while nobody waits.
     _BACKGROUND.add(asyncio.create_task(asyncio.to_thread(_warm_first_calls)))
+    # Explore's filing (§740), so the first Explore after a deploy does not
+    # wait for it - and the kept rows' Es judged once, before it.
+    _BACKGROUND.add(asyncio.create_task(asyncio.to_thread(_warm_filing)))
     # The server's own size once a minute, and a full report in the log the
     # first time each boot it crosses each watch line (§334).
     _BACKGROUND.add(asyncio.create_task(_watch_memory_forever()))
@@ -3793,9 +3798,10 @@ def _mutual(me: str, other: str) -> bool:
 
 
 def _follows(me: str, other: str) -> bool:
-    """Whether `me` follows `other` - what opens their vibes and interests
-    to `me` (§638, `profile-followers-only`)."""
-    return bool(me and other and me != other and SOCIAL.is_following(me, other))
+    """Whether `other`'s vibes and interests are open to `me` (§638): since
+    friend requests (§747) that is being friends - a follow not followed
+    back is a request, and a request opens nothing until it is accepted."""
+    return _mutual(me, other)
 
 
 def _mix_shown_to(mix, viewer: str, private: Optional[set] = None) -> bool:
@@ -3952,8 +3958,9 @@ def _mark_waitlisted(people: list[dict]) -> list[dict]:
 async def friends_read(request: Request) -> dict:
     """Who this listener follows, who follows them, and who does both.
 
-    Mutuals are derived rather than stored, so there is no request-and-accept
-    state machine and no way for the two directions to disagree.
+    Mutuals are derived rather than stored, and so are friend requests
+    (§747): a follow not followed back is one, so there is no second state
+    machine and no way for the two directions to disagree.
     """
     _read_limit(request)
     user = _require_account(request)
@@ -3971,7 +3978,60 @@ async def friends_read(request: Request) -> dict:
         # before (§142). A follower announced once is not announced again on
         # the next open of the app.
         "announce": _without_apart(user, SOCIAL.new_followers(user, unannounced=True)),
+        # Friend requests (§747): waiting on this listener, newest first,
+        # and the ones they sent that are still unanswered.
+        "requests": _mark_waitlisted(_without_apart(user, SOCIAL.requests_to(user))),
+        "requested": _mark_waitlisted(_without_apart(user, SOCIAL.requests_from(user))),
     }
+
+
+class FriendRequestAnswer(BaseModel):
+    """Who a request is from (or, for Remove friend, who the friend is): an
+    id the server gave out on the Friends page, or a handle."""
+    user_id: str = Field("", max_length=64)
+    handle: str = Field("", max_length=social_mod.MAX_HANDLE + 1)
+
+
+def _answer_target(user: str, req: FriendRequestAnswer) -> str:
+    target = req.user_id or (_person_by_handle(req.handle) if req.handle else "")
+    if not target or target == user:
+        raise HTTPException(status_code=404, detail="No listener by that handle.")
+    return target
+
+
+@app.post("/api/friends/requests/accept")
+async def friend_request_accept(req: FriendRequestAnswer, request: Request) -> dict:
+    """Confirm a friend request (§747): following back makes you friends."""
+    _rate_limit(request)
+    user = _require_account(request)
+    _require_can_post(user)
+    target = _answer_target(user, req)
+    if not _reachable(user, target):
+        raise HTTPException(status_code=404, detail="No listener by that handle.")
+    if not SOCIAL.accept_request(user, target):
+        raise HTTPException(status_code=404, detail="That request is no longer there.")
+    return {"ok": True, "relation": SOCIAL.relation(user, target),
+            "counts": SOCIAL.follow_counts(user)}
+
+
+@app.post("/api/friends/requests/decline")
+async def friend_request_decline(req: FriendRequestAnswer, request: Request) -> dict:
+    """Delete a friend request (§747): it goes, and leaves nothing pending."""
+    _rate_limit(request)
+    user = _require_account(request)
+    target = _answer_target(user, req)
+    return {"ok": SOCIAL.decline_request(user, target),
+            "counts": SOCIAL.follow_counts(user)}
+
+
+@app.post("/api/friends/remove")
+async def friend_remove(req: FriendRequestAnswer, request: Request) -> dict:
+    """Remove a friend (§747): neither follows the other afterwards."""
+    _rate_limit(request)
+    user = _require_account(request)
+    target = _answer_target(user, req)
+    return {"ok": bool(SOCIAL.unfriend(user, target)),
+            "counts": SOCIAL.follow_counts(user)}
 
 
 class AnnouncedRequest(BaseModel):
@@ -4123,6 +4183,9 @@ async def person_profile(request: Request,
         # True when this listener does not follow them, so `vibes` and
         # `interests` above are withheld rather than empty (§638).
         "locked": locked,
+        # The button between you (§747): "friends", "requested" (yours,
+        # unanswered), "requested_you" (theirs, waiting on you) or "".
+        "relation": SOCIAL.relation(me, target) if me else "",
         # Whether they are in private mode: the page says so (§638).
         "private": prefs.private_mode,
         # The "FAM Ambassador" tag under their name (§648): a code an admin
@@ -4441,7 +4504,10 @@ async def friends_follow(req: FollowRequest, request: Request) -> dict:
         changed = SOCIAL.follow(user, target, via=req.via)
     except social_mod.SocialError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+    # A follow is a friend request (§747): "requested" until they follow
+    # back, "friends" at once when they had already asked you.
     return {"ok": True, "changed": changed,
+            "relation": SOCIAL.relation(user, target),
             "counts": SOCIAL.follow_counts(user)}
 
 
@@ -4532,13 +4598,23 @@ async def messages_inbox(request: Request) -> dict:
         inbox = [row for row in inbox
                  if row.get("group") or row.get("with") not in apart]
     known = _decorate(SOCIAL.following(user) + SOCIAL.followers(user))
+    # Everybody else on the list in one read (§745), not one a row.
+    others = [row["with"] for row in inbox if not row.get("group")
+              and row.get("with") not in known]
+    others += [row.get("last_sender") for row in inbox if row.get("group")
+               and row.get("last_sender") and row.get("last_sender") not in known]
+    if others:
+        known = {**_decorate(list(SOCIAL.people_many(others).values())), **known}
+    # Every group's count without the people apart, in one statement (§745).
+    apart_unread = (MESSAGES.unread_by_thread(user, exclude_senders=apart)
+                    if apart and any(row.get("group") for row in inbox) else {})
     for row in inbox:
         sender = row.pop("last_sender", "")
         if row.get("group"):
             # Nothing from somebody this listener cannot see: not counted,
             # and not the preview line (§226).
             if apart:
-                row["unread"] = MESSAGES.unread_in(user, row["with"], exclude_senders=apart)
+                row["unread"] = apart_unread.get(row["with"], 0)
                 if sender in apart:
                     row["last"] = {**(row.get("last") or {}), "text": "", "query": "",
                                    "title": "", "kind": "text"}
@@ -4697,6 +4773,14 @@ async def messages_thread(request: Request,
                 r["from"] = {"name": who.get("name") or "",
                              "handle": who.get("handle") or "",
                              "avatar": who.get("avatar") or ""}
+    else:
+        # A one-to-one system line ("added your playlist", §741) is drawn
+        # under who did it, as a group's is: iOS names it from `from`.
+        for m, r in zip(thread, rows):
+            if m.kind == "system" and not r["mine"]:
+                who = SOCIAL.person(m.sender) or {}
+                r["from"] = {"name": who.get("name") or "",
+                             "handle": who.get("handle") or "", "avatar": ""}
     # What the chat's episode card and its receipt draw. `finished` is read
     # off this listener's own completions, so "You finished it" is a fact the
     # event log holds rather than a guess from the conversation. Matched on
@@ -4833,8 +4917,16 @@ async def notifications(request: Request,
     if apart:
         arrived = [m for m in arrived if m.sender not in apart]
     known = _decorate(SOCIAL.following(user) + SOCIAL.followers(user))
+    # The senders nobody follows, in one read (§745): this is polled.
+    strangers = [m.sender for m in arrived if m.sender not in known]
+    if strangers:
+        known = {**_decorate(list(SOCIAL.people_many(strangers).values())), **known}
     out = []
     for message in arrived:
+        # A one-to-one system line ("added your playlist", §741) is a badge
+        # and a line in the conversation, never a banner.
+        if message.kind == "system" and not messages_mod.is_group(message.thread):
+            continue
         person = known.get(message.sender) or SOCIAL.person(message.sender)
         row = message.as_dict(user)
         row["from"] = {"user_id": message.sender,
@@ -5745,8 +5837,9 @@ def _landing_template() -> str:
 def apple_app_site_association(team_id: str, bundle_id: str) -> Optional[dict]:
     """What iOS reads from this domain to trust the app (APP_STORE.md).
 
-    `applinks`: a shared episode (`/s/<id>`), a mix (`/m/<id>`) or a joint
-    mix's invite (`/j/<token>`, §541) opens in the app when it is installed,
+    `applinks`: a shared episode (`/s/<id>`), a mix (`/m/<id>`), a joint
+    mix's invite (`/j/<token>`, §541) or an invite to the door
+    (`/app?invite=<code>`, §735) opens in the app when it is installed,
     and in the browser - the landing page, which plays it, or the web app,
     which joins the mix - when it is not. `webcredentials`: the app may offer a FAM
     password saved in iCloud Keychain. None until both ids are configured.
@@ -5757,7 +5850,9 @@ def apple_app_site_association(team_id: str, bundle_id: str) -> Optional[dict]:
     return {
         "applinks": {"details": [{
             "appIDs": [app_id],
-            "components": [{"/": "/s/*"}, {"/": "/m/*"}, {"/": "/j/*"}],
+            "components": [{"/": "/s/*"}, {"/": "/m/*"}, {"/": "/j/*"},
+                           # An invite to the app's door (§735): `/app?invite=`.
+                           {"/": "/app", "?": {"invite": "?*"}}],
         }]},
         "webcredentials": {"apps": [app_id]},
     }
@@ -8031,12 +8126,14 @@ WAITLIST_OPEN_PATHS = frozenset({
     # Apple's server notifications (§657), signed like the webhook above.
     "/api/billing/apple/notifications",
 })
-#: Pages that are the app, sent to the waitlist instead while it is on. A mix
-#: link is a list of episodes to browse, which is the app. A shared *episode*
-#: (`/s/<id>`) is not here: anyone may listen to one, waitlist or not (the
-#: owner, 01/10) - see `_shared_episode_request` for the audio it needs.
+#: Pages that are the app, sent to the waitlist instead while it is on. A
+#: shared *episode* (`/s/<id>`) is not here: anyone may listen to one, waitlist
+#: or not (the owner, 01/10) - see `_shared_episode_request` for the audio it
+#: needs. Nor is a shared *playlist* (`/m/<id>`, §741): somebody it is not
+#: open to gets its own page, one kept episode and a door, never the app -
+#: see `_shared_mix_request`.
 WAITLIST_CLOSED_PAGES = ("/app", "/index.html")
-WAITLIST_CLOSED_PAGE_PREFIXES = ("/v/", "/m/")
+WAITLIST_CLOSED_PAGE_PREFIXES = ("/v/",)
 
 
 def _shared_episode_request(request: Request) -> bool:
@@ -8080,6 +8177,45 @@ def _shared_episode_request(request: Request) -> bool:
         return SHARES.is_shared_episode(params.get("q", ""), params.get("minutes", ""),
                                         params.get("episode", ""))
     return SHARES.is_shared(params.get("q", ""), params.get("minutes", ""))
+
+
+def _shared_mix_request(request: Request) -> bool:
+    """Whether this API call is a shared playlist's page at work (§741).
+
+    Its pictures, which every link previewer fetches with no account, and
+    the audio of **an episode of the edition the link names whose audio is
+    already kept** - a replay (`cached_only`), at the DailyFAM length, with
+    nothing attached and no voice picked, and a question that is one of
+    that public playlist's items on that day. Nothing else typed into the
+    same URL, so the page can neither write a script nor wake the voice.
+    """
+    path = request.url.path
+    if request.method in ("GET", "HEAD") and path.startswith("/api/mixes/") \
+            and path.endswith(("/preview.jpg", "/wide.jpg")) and path.count("/") == 4:
+        return True
+    if path != "/api/audio":
+        return False
+    params = request.query_params
+    if params.get("cached_only") != "true":
+        return False
+    if any(params.get(k) for k in ("attach", "context", "episode", "topic_id",
+                                   "voice", "mix")):
+        return False
+    # Compared as numbers: the page sends what JSON gave it ("2" for 2.0).
+    minutes = daily_edition.minutes()
+    try:
+        if float(params.get("minutes", "")) != float(minutes):
+            return False
+    except ValueError:
+        return False
+    q = params.get("q", "")
+    mix = _public_mix_for(params.get("playlist", "")[:64]) if q else None
+    if not mix:
+        return False
+    day = _mix_link_day(params.get("day", ""))
+    # The cache is read only for the item that matches.
+    return any(prompt == q and _audio_is_kept(prompt, minutes)
+               for _item, prompt in _mix_prompts(mix, day))
 
 
 def _welcome_sample_request(request: Request) -> bool:
@@ -8168,7 +8304,8 @@ def _waitlist_refusal(request: Request, listener):
             return None
         if _admin_request(request):
             return None
-        if _shared_episode_request(request) or _welcome_sample_request(request):
+        if (_shared_episode_request(request) or _welcome_sample_request(request)
+                or _shared_mix_request(request)):
             return None
         return JSONResponse(
             {"detail": "FAM is open to members only while the waitlist is"
@@ -8183,13 +8320,25 @@ def _waitlist_refusal(request: Request, listener):
     page = "/" + path.strip("/")
     # A guest is never moved off a page (§217, §231). The bare address is
     # the website for them (§701, `_front_door`); `/app` is the web app,
-    # which opens on its own sign-in and sign-up - Sign Up goes to the
-    # waitlist, Sign In signs a member in and sends anyone still in line to
-    # their status page. The app stays closed all the same - every API call
+    # which opens on its own sign-in and sign-up, both in the app (§743):
+    # an account made or signed into there that is still in line sees its
+    # place on the app's own screen. The app stays closed all the same - every API call
     # above still refuses a guest - and only a referral link, which is an
     # invitation to join, goes to the waitlist page itself.
     if target == "/waitlist" and not request.query_params.get(
             waitlist_mod.REFERRAL_PARAM):
+        return None
+    # An account still in line stays in the app too (§743, the owner 12.3:
+    # "it should stay within the app"): the shell is served, and draws its
+    # own waitlist screen from `/api/waitlist/me`; every other API call is
+    # still refused above. A kept release (`/v/`) is the rest of the app,
+    # so it goes to the shell's front, never to the website; a playlist
+    # link is its own page (§741).
+    if target == "/waitlist/me":
+        if page in WAITLIST_CLOSED_PAGES:
+            return None
+        if page.startswith(WAITLIST_CLOSED_PAGE_PREFIXES):
+            return RedirectResponse("/app", status_code=302)
         return None
     if page in WAITLIST_CLOSED_PAGES or page.startswith(WAITLIST_CLOSED_PAGE_PREFIXES):
         query = request.url.query
@@ -8464,6 +8613,14 @@ def _served_tile_query(topic_id: str, user: str = "") -> str:
                     tuple(prefs.interests) + tuple(prefs.topics)):
                 if symbol and watch_mod.symbol_for(subject.name) == symbol:
                     return topics_mod.quote_query(subject.label)
+        if user and topic_id.startswith(topics_mod.GAME_TILE_PREFIX):
+            # A followed team's game with no story held (§739): theirs only,
+            # read off the scoreboard the rail drew it from.
+            prefs = PREFS.get(user)
+            for game in topics_mod.followed_games(
+                    tuple(prefs.interests) + tuple(prefs.topics), now):
+                if game.get("id") == topic_id:
+                    return game.get("query") or ""
         for tile in topics_mod.live_topics(now):
             if tile.id == topic_id:
                 return tile.query
@@ -10219,7 +10376,33 @@ async def add_public_mix(mix_id: str, request: Request) -> dict:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     _record_mix_adds(mix)
     _write_mix_ahead(mix)
+    _tell_owner_added(user, source)
     return dict(mix.as_dict(), **_source_label(mix, {}))
+
+
+def _tell_owner_added(user: str, source) -> None:
+    """"Maya added your playlist" (§741, the owner 12.2: "Use a badge in
+    messages only"): one system line in their conversation, so it counts on
+    the Messages badge - never a push and never a banner
+    (`/api/notifications` leaves a one-to-one system line out). **Friend or
+    not** (the owner, asked whether a stranger's add should say so: "It can
+    be shared to non friends"): the line is FAM's notice, not a message, so
+    the friends-only rule on *sending* is untouched - a reply to a stranger
+    is still refused with "You can message people who follow you back."
+    Not from somebody blocked either way or suspended, nor from private
+    mode, who shows nobody what they do; once per person and playlist.
+    Never raises: a notice is never worth the add."""
+    try:
+        owner = source.user_id
+        if (not owner or owner == user or MODERATION.is_apart(user, owner)
+                or MODERATION.is_suspended(user) or PREFS.get(user).private_mode):
+            return
+        text = f"added your playlist “{source.name}”"
+        if MESSAGES.sent_once(user, owner, text):
+            return
+        MESSAGES.send(user, owner, kind="system", text=text)
+    except Exception:  # noqa: BLE001
+        log.exception("could not tell a playlist's owner it was added")
 
 
 @app.delete("/api/mixes/{mix_id}/add")
@@ -10232,9 +10415,13 @@ async def remove_public_mix(mix_id: str, request: Request) -> dict:
     return {"ok": True}
 
 
-def _mix_url(mix_id: str, request: Request) -> tuple[str, bool]:
+def _mix_url(mix_id: str, request: Request, day=None) -> tuple[str, bool]:
+    """A playlist's link, carrying the edition it was shared on (`?d=`,
+    §741): what somebody without an account hears from it. An account opens
+    it live whatever the day says."""
     base = _public_base(request)
-    return (f"{base}/m/{mix_id}" if base else f"/m/{mix_id}"), bool(base)
+    path = f"/m/{mix_id}" + (f"?d={day.isoformat()}" if day else "")
+    return (base + path if base else path), bool(base)
 
 
 @app.post("/api/mixes/{mix_id}/share")
@@ -10255,8 +10442,20 @@ async def share_mix(mix_id: str, request: Request) -> dict:
     if not mix.public:
         raise HTTPException(status_code=409,
                             detail="Only a public playlist can be shared. Make it public first.")
-    url, public = _mix_url(mix.id, request)
+    url, public = _mix_url(mix.id, request, daily_edition.edition_day())
     titles = [i.title for i in mix.items]
+    # What a message inside FAM carries: the link, which opens the app for
+    # whoever receives it there.
+    message = sharing.render_mix("sms", name=mix.name, topics=titles, url=url)["text"]
+    # **Only an admin shares a playlist outside FAM** (§752, the owner 12.3:
+    # "Admin accounts only should be able to share playlists through external
+    # links, especially on the Instagram story"). Everybody else still sends
+    # it to the people they follow, so the sheet keeps its people and loses
+    # every destination: no tile, no card, nothing to copy. `external` says
+    # which, so the sheet draws no control with nothing behind it.
+    if not _allowed_admin(getattr(request.state, "listener", None)):
+        return {"url": "", "public": public, "card": "", "targets": {},
+                "external": False, "message": message}
     base = _public_base(request)
     card = f"/api/mixes/{quote(mix.id)}/card"
     return {
@@ -10266,6 +10465,8 @@ async def share_mix(mix_id: str, request: Request) -> dict:
         "targets": _with_handoffs(
             {t.key: sharing.render_mix(t.key, name=mix.name, topics=titles, url=url)
              for t in sharing.TARGETS}),
+        "external": True,
+        "message": message,
     }
 
 
@@ -10341,13 +10542,235 @@ def _profile_qr(handle: str) -> Response:
                     headers={"Cache-Control": "private, max-age=300"})
 
 
+#: How far back a playlist link's day may name (§741): as long as an
+#: episode is kept, past which nothing of that day could play anyway.
+def _mix_link_days() -> int:
+    return max(1, int((settings.cache_life_seconds or 7 * 86400) // 86400))
+
+
+def _mix_link_day(raw: str):
+    """The edition a playlist link names (`?d=YYYY-MM-DD`, stamped when it
+    was shared), or today's edition when it names none, a day in the future,
+    or one older than an episode is kept (§741)."""
+    from datetime import date as _date
+
+    today = daily_edition.edition_day()
+    try:
+        day = _date.fromisoformat(str(raw or "").strip()[:10])
+    except ValueError:
+        return today
+    if day > today or (today - day).days > _mix_link_days():
+        return today
+    return day
+
+
+def _mix_prompts(mix, day):
+    """Each item of `mix` with what playing it sent on `day` (§741): today's
+    edition asks `daily_edition.prompt_for`, an older day rebuilds the dated
+    words. An item that will not date is left out, never the page."""
+    today = daily_edition.edition_day()
+    for item in mix.items:
+        try:
+            yield item, (daily_edition.prompt_for(item) if day == today
+                         else mixes_mod.prompt_for(item, day))
+        except Exception:  # noqa: BLE001 - one item never fails the page
+            log.exception("playlist link: could not date an item")
+
+
+def _mix_edition(mix, day) -> list[dict]:
+    """A playlist's episodes on `day` (§741): each item's topic, what playing
+    it sent that day, the episode's title once it was written, and whether
+    its audio is kept. Today's edition asks `daily_edition.prompt_for`, so a
+    watched event plays under its own words as in the app; an older day
+    rebuilds the dated words, which is what the edition wrote that day
+    unless an event replaced them. A read of the cache, never a write."""
+    minutes = daily_edition.minutes()
+    out = []
+    for item, prompt in _mix_prompts(mix, day):
+        title = _today_title(prompt, minutes)
+        out.append({"topic": item.title, "query": prompt, "title": title,
+                    "kept": bool(title) and _audio_is_kept(prompt, minutes)})
+    return out
+
+
+def _own_picture_url(query: str, title: str, minutes: int) -> str:
+    """An episode's **own** picture as a url (`/api/thumb/...`), or "": the
+    player's pick without its borrowing, as every share draws (§621)."""
+    try:
+        found = _player_picture(query, title, minutes)
+    except Exception:  # noqa: BLE001 - a row without a picture
+        log.exception("playlist page: could not pick an episode's picture")
+        return ""
+    if not found or found.get("fallback"):
+        return ""
+    return str(found.get("url") or "")
+
+
+def _mix_link_view(mix, day) -> dict:
+    """What a playlist link shows of `mix` on `day`: never an id. Each
+    written episode carries its own picture (§752's page draws one per row);
+    the playlist's picture is the owner's stored cover, else the first
+    episode's own picture, else "" and the page draws the name."""
+    owner = SOCIAL.person(mix.user_id) or {}
+    minutes = daily_edition.minutes()
+    episodes = _mix_edition(mix, day)
+    for ep in episodes:
+        ep["picture"] = (_own_picture_url(ep["query"], ep["title"], minutes)
+                         if ep.get("title") else "")
+    cover = getattr(mix, "cover", "") or ""
+    if not image_store.is_url(cover):
+        cover = next((ep["picture"] for ep in episodes if ep.get("picture")), "")
+    return {"id": mix.id, "name": mix.name, "day": day.isoformat(),
+            "day_label": f"{day:%b} {day.day}",
+            "minutes": minutes,
+            "owner": {"name": owner.get("name") or "", "handle": owner.get("handle") or ""},
+            "cover": cover,
+            "episodes": episodes}
+
+
+def _app_open_to(request: Request) -> bool:
+    """Whether this visitor gets the app itself: an account the app is open
+    to (let in, or any account once the waitlist is off), or an admin."""
+    listener = getattr(request.state, "listener", None)
+    if listener is None or not listener.is_authenticated:
+        return False
+    if not settings.waitlist or listener.status == waitlist_mod.ACTIVE:
+        return True
+    return _allowed_admin(listener)
+
+
+def _mix_link_picture(mix, day) -> Optional[bytes]:
+    """A playlist link's picture (§741): the owner's cover, else up to four
+    of that day's episodes' **own** pictures as a grid (`link_preview.mosaic`;
+    never a borrowed one, §621), else None - the title cover is drawn."""
+    import link_preview
+
+    cover = getattr(mix, "cover", "") or ""
+    if cover:
+        try:
+            if image_store.is_url(cover):
+                got = image_store.read(image_store.name_from_url(cover) or "")
+                if got:
+                    return got[0]
+            elif "," in cover:
+                import base64
+
+                return base64.b64decode(cover.split(",", 1)[1])
+        except Exception:  # noqa: BLE001 - the episodes' pictures instead
+            log.warning("playlist link: the cover would not read")
+    minutes = daily_edition.minutes()
+    pictures = []
+    for ep in _mix_edition(mix, day):
+        if not ep.get("title"):
+            continue
+        _row, picture = _preview_picture({"query": ep["query"], "title": ep["title"],
+                                          "minutes": minutes})
+        if picture:
+            pictures.append(picture)
+        if len(pictures) == 4:
+            break
+    return link_preview.mosaic(pictures)
+
+
+async def _mix_drawing(mix_id: str, kind: str, d: str) -> bytes:
+    """A playlist link's preview, "preview" (square) or "wide" (Facebook),
+    kept briefly in `_PREVIEWS` like an episode's. 404 for a mix that is
+    private or gone."""
+    import link_preview
+
+    mix = _public_mix_for(mix_id)
+    if not mix:
+        raise HTTPException(status_code=404, detail="That playlist is private or no longer exists.")
+    day = _mix_link_day(d)
+    key = ("mix", mix.id, mix.name, day.isoformat(), kind)
+    now = time.time()
+    kept = _PREVIEWS.get(key)
+    if kept and now - kept[0] < PREVIEW_SECONDS:
+        _PREVIEWS.move_to_end(key)
+        return kept[1]
+    picture = await asyncio.to_thread(_mix_link_picture, mix, day)
+    minutes = daily_edition.minutes()
+    draw = link_preview.wide if kind == "wide" else link_preview.draw
+    data = await asyncio.to_thread(draw, picture, mix.name, minutes,
+                                   link_preview.PLAYLIST_LABEL)
+    if data is None:
+        raise HTTPException(status_code=404, detail="No preview.")
+    _PREVIEWS[key] = (now, data)
+    _PREVIEWS.move_to_end(key)
+    while len(_PREVIEWS) > PREVIEW_MEMORY:
+        _PREVIEWS.popitem(last=False)
+    return data
+
+
+@app.get("/api/mixes/{mix_id}/preview.jpg")
+async def mix_preview(mix_id: str, request: Request, d: str = Query("", max_length=10)) -> Response:
+    """The square picture a pasted playlist link previews with (§741).
+    Public, like the link: Messages and the rest have no account."""
+    _read_limit(request)
+    data = await _mix_drawing(mix_id, "preview", d)
+    return Response(content=data, media_type="image/jpeg",
+                    headers={"Cache-Control": "public, max-age=300"})
+
+
+@app.get("/api/mixes/{mix_id}/wide.jpg")
+async def mix_wide(mix_id: str, request: Request, d: str = Query("", max_length=10)) -> Response:
+    """The wide card for Facebook's crawler (§621, §741). Public."""
+    _read_limit(request)
+    data = await _mix_drawing(mix_id, "wide", d)
+    return Response(content=data, media_type="image/jpeg",
+                    headers={"Cache-Control": "public, max-age=300"})
+
+
+#: Read once, as `listen.html` is.
+_PLAYLIST_TEMPLATE: str | None = None
+
+
+def _playlist_template() -> str:
+    global _PLAYLIST_TEMPLATE
+    if _PLAYLIST_TEMPLATE is None:
+        _PLAYLIST_TEMPLATE = (PROJECT_ROOT / "static" / "playlist.html").read_text(
+            encoding="utf-8")
+    return _PLAYLIST_TEMPLATE
+
+
 @app.get("/m/{mix_id}")
-async def open_shared_mix(mix_id: str):
-    """Where a shared mix link lands: the app, opened on that mix, with the
-    (+) that adds it. Unlike an episode link (`/s/`) there is no stand-alone
-    page, because what a mix link offers - adding it to your own DailyFAM -
-    only exists inside the app."""
-    return RedirectResponse(url=f"{APP_PATH}?mix={quote(mix_id[:64], safe='')}", status_code=302)
+async def open_shared_mix(mix_id: str, request: Request, d: str = Query("", max_length=10)):
+    """Where a shared playlist link lands (§741).
+
+    **Somebody the app is open to gets the app**, opened on the playlist,
+    live: today's edition, with the (+) that adds it. **Anyone else gets a
+    page** - a guest, somebody on the waitlist, and every link previewer,
+    which has no account: the head names the playlist and its picture, and
+    the body is the edition the link was shared on (`?d=`), of which one
+    episode whose audio is already kept may be played, and then "Hear more
+    on FAM". A private or deleted playlist is a page saying so, never the
+    front door of an app the person did not ask for."""
+    mix_id = mix_id[:64]
+    if _app_open_to(request):
+        return RedirectResponse(url=f"{APP_PATH}?mix={quote(mix_id, safe='')}",
+                                status_code=302)
+    mix = _public_mix_for(mix_id)
+    day = _mix_link_day(d)
+    view = await asyncio.to_thread(_mix_link_view, mix, day) if mix else {}
+    wide = sharing.wants_wide(request.headers.get("user-agent", ""))
+    image = ""
+    if mix:
+        path = (f"/api/mixes/{quote(mix.id)}/{'wide' if wide else 'preview'}.jpg"
+                f"?d={day.isoformat()}")
+        base = _public_base(request)
+        image = base + path if base else path
+    listener = getattr(request.state, "listener", None)
+    payload = sharing.playlist_payload(
+        view, url=_mix_url(mix_id, request, day)[0], image_url=image, wide=wide,
+        join=_waitlist_page_for(listener if listener is not None
+                                and listener.is_authenticated else None))
+    return HTMLResponse(
+        content=sharing.render_playlist(_playlist_template(), payload),
+        status_code=200 if mix else 404,
+        # Private: whether this is the page or the app depends on who asks.
+        headers={"Cache-Control": "private, max-age=60",
+                 "Vary": "Cookie, User-Agent"},
+    )
 
 
 class PreferenceRequest(BaseModel):
@@ -10921,17 +11344,40 @@ async def explore_live(
     return dict(rails, signed_in=_has_account(request))
 
 
+@app.get("/api/live/now")
+async def live_now(
+    request: Request,
+    ids: str = Query("", max_length=4000),
+    interests: str = Query("", max_length=200),
+) -> dict:
+    """Scores, game lines and prices for a page already on screen (§747):
+    `topics.live_now`. The web asks every `LIVE_POLL_MS` while DailyFAM is
+    in front, the app as often; read from memory, so nothing here asks an
+    outside service (`rule:sweep-on-demand`)."""
+    _read_limit(request)
+    wanted = [i.strip() for i in ids.split(",") if i.strip()]
+    return await asyncio.to_thread(
+        topics_mod.live_now, _interests_for(request, interests), wanted)
+
+
 #: The most rows a team or stock search answers with (§731).
 LIVE_SEARCH_ROWS = 12
 
 
-def _team_league(node: str) -> str:
+def _team_league(node: str, name: str = "") -> str:
+    """The league a seeded team plays in. A team `LEFT_TO_GROW` keeps out of
+    the tree has no node, so its full name is looked up in
+    `category_seed.LEFT_LEAGUE` (§747: those 31 teams had no league, so the
+    league chips on the team search would have lost them)."""
     import category_seed
 
     for label, roster in (("NFL", category_seed.NFL_TEAMS), ("NBA", category_seed.NBA_TEAMS),
                           ("MLB", category_seed.MLB_TEAMS), ("NHL", category_seed.NHL_TEAMS)):
         if node and node in roster:
             return label
+    for league, names in category_seed.LEFT_LEAGUE.items():
+        if name and name in names:
+            return league.upper()
     return ""
 
 
@@ -10947,7 +11393,10 @@ async def teams_search(
     (`category_seed.all_teams`) whose words begin with what was typed, the
     ones they already follow lit. The tree's own list: no network, no
     model. A team outside the seed is not offered, because following it
-    would put nothing on the rail (`rule:no-dead-controls`)."""
+    would put nothing on the rail (`rule:no-dead-controls`). Since §746 the
+    soccer clubs, the WNBA and every college the scoreboard names are
+    offered too (`followable_teams.known`, memory only): following one now
+    puts its games on the rail."""
     import category_seed
 
     _read_limit(request)
@@ -10962,7 +11411,7 @@ async def teams_search(
         if words and not all(any(w.startswith(t) for w in said) for t in words):
             continue
         label = " ".join(w if w[:1].isdigit() else w.capitalize() for w in said)
-        rows.append({"name": label, "league": _team_league(node),
+        rows.append({"name": label, "league": _team_league(node, name),
                      "following": name in followed})
     # The SEC, Big Ten, Big 12 and ACC (12.1.26 packet): a college team
     # starred here is the listener's own, its games on the rail.
@@ -10972,6 +11421,21 @@ async def teams_search(
             continue
         rows.append({"name": power_conferences.display(name), "league": conference,
                      "following": topics_mod._name_key(name) in followed})  # noqa: SLF001
+    # Every other team the scoreboard names (§746): the soccer clubs, the
+    # WNBA, every college - the seed and the provider's catalogue in memory.
+    import followable_teams
+
+    shown = {topics_mod._name_key(r["name"]) for r in rows}  # noqa: SLF001
+    folded = {followable_teams.key_of(n) for n in followed}
+    for key, (name, league) in followable_teams.known().items():
+        said = key.split()
+        if key in shown or power_conferences.conference_of(name):
+            continue
+        if words and not all(any(w.startswith(t) for w in said) for t in words):
+            continue
+        shown.add(key)
+        rows.append({"name": name, "league": followable_teams.LEAGUES.get(league, ""),
+                     "following": key in folded})
     rows.sort(key=lambda r: (not r["following"] if not words else 0, r["name"]))
     return {"teams": rows[:LIVE_SEARCH_ROWS if words else 200],
             "signed_in": _has_account(request)}
@@ -11121,12 +11585,23 @@ async def unfollow_topic(req: FollowRequest, request: Request) -> dict:
     user = _require_account(request)
     current = PREFS.get(user)
     gone = topics_mod._name_key(req.topic)  # noqa: SLF001
-    kept = [t for t in current.topics if topics_mod._name_key(t) != gone]  # noqa: SLF001
+    # The subject the star names, as the follow was read (§739): "Los
+    # Angeles Lakers" pressed off takes a "Lakers" saved by its short name
+    # with it. A topic that names more than this one subject stays.
+    meant = {s.name for s in topics_mod.chosen_subjects((req.topic,))} or {gone}
+
+    def same(topic: str) -> bool:
+        if topics_mod._name_key(topic) == gone:  # noqa: SLF001
+            return True
+        names = {s.name for s in topics_mod.chosen_subjects((topic,))}
+        return bool(names) and names <= meant
+
+    kept = [t for t in current.topics if not same(t)]
     try:
         prefs = PREFS.save(user, topics=kept)
     except prefs_mod.PreferenceError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
-    still = any(s.name == gone for s in topics_mod.chosen_subjects(
+    still = any(s.name in meant for s in topics_mod.chosen_subjects(
         tuple(prefs.interests) + tuple(prefs.topics)))
     return {"topics": list(prefs.topics), "following": still}
 
@@ -11212,55 +11687,121 @@ def _name_written_tiles(tiles: list[dict], minutes: int) -> None:
     title never sits on a tile whose next tap writes a new one. A few local
     reads per written tile, never a model call.
     """
+    # Every "Start here" card at every length in one read (§745): it was a
+    # read a card a length - six for each card nothing had written yet.
+    probes = _startup_probes(tiles)
     for tile in tiles:
-        tid = str(tile.get("id", ""))
-        renamed = (tid.startswith(startup.ID_PREFIX)
-                   or (bool(tile.get("source"))
-                       and tid not in topics_mod.BANK_BY_ID))
-        if not renamed:
-            continue
-        at = minutes
-        if not tile.get("cached"):
-            # **Never the bare question's words** (12.1.26 packet, the owner,
-            # over "This Week's Biggest Storylines in Sports" on an episode
-            # about the 49ers: "The titles and headlines should never be
-            # this vague"). A "Start here" question is written ahead at the
-            # browse length (`trending_bank.write_startup`), so a page asked
-            # at another length found nothing current and drew the question's
-            # stand-in. What that episode turned out to be about names the
-            # card whatever length the page asks for; a tap still plays at
-            # the page's.
-            at = _startup_written_at(tile) if tid.startswith(startup.ID_PREFIX) else 0
-            if not at:
+        _name_written_tile(tile, minutes, probes)
+    # Every card, written or not, within its budget (§747).
+    _short_cards(tiles)
+
+
+def _name_written_tile(tile: dict, minutes: int,
+                       probes: Optional[dict] = None) -> None:
+    """One tile of `_name_written_tiles`."""
+    tid = str(tile.get("id", ""))
+    renamed = (tid.startswith(startup.ID_PREFIX)
+               or (bool(tile.get("source"))
+                   and tid not in topics_mod.BANK_BY_ID))
+    if not renamed:
+        return
+    at = minutes
+    if not tile.get("cached"):
+        # **Never the bare question's words** (12.1.26 packet, the owner,
+        # over "This Week's Biggest Storylines in Sports" on an episode
+        # about the 49ers: "The titles and headlines should never be
+        # this vague"). A "Start here" question is written ahead at the
+        # browse length (`trending_bank.write_startup`), so a page asked
+        # at another length found nothing current and drew the question's
+        # stand-in. What that episode turned out to be about names the
+        # card whatever length the page asks for; a tap still plays at
+        # the page's.
+        at = _startup_written_at(tile, probes) if tid.startswith(startup.ID_PREFIX) else 0
+        if not at:
+            return
+    try:
+        key = _episode_key(_validated_plan(tile.get("query", ""), at))
+        title = SCRIPT_CACHE.title(key) if key and SCRIPT_CACHE else ""
+        summary = (getattr(SCRIPT_CACHE, "summary", lambda _k: "")(key)
+                   if title else "")
+        # Through the one reader (review, §376): Nando's node when he
+        # filed it, else the writer's words placed exactly as before - so
+        # the tile, the player and the category page draw one picture.
+        category = _episode_category(key) if key and SCRIPT_CACHE else ""
+    except Exception:  # noqa: BLE001 - a card's name is never worth a 500
+        log.exception("could not name a written tile")
+        return
+    if title:
+        tile["title"] = title
+        if summary:
+            tile["angle"] = summary
+    if category:
+        _categorise_written_tile(tile, category)
+
+
+def _short_cards(tiles: list[dict]) -> None:
+    """A card's title and one line within their budgets (§747, the owner:
+    "All of these thumbnails on dailyFAM are WAYYYY too wordy"):
+    `startup.short_title` and `startup.short_hook`. The player still shows
+    the episode's whole title; only the card is cut, and only at a clause or
+    a word: `card_title` and `card_angle`, with `title` and `angle` kept
+    whole."""
+    # Beside the whole ones, never over them (review): a tap hands the tile's
+    # `title` to the player as a title nothing replaces (`titleOverridden`),
+    # and the queue, Saved for Later and history keep it.
+    for tile in tiles:
+        if tile.get("title"):
+            tile["card_title"] = startup.short_title(tile["title"])
+        if tile.get("angle"):
+            tile["card_angle"] = startup.short_hook(tile["angle"])
+
+
+#: The lengths a "Start here" question is looked for at, in this order:
+#: the browse length it is written ahead at, then any a tap wrote.
+STARTUP_LENGTHS = (BROWSE_MINUTES, 1, 2, 3, 4, 5)
+
+
+def _startup_probes(tiles) -> dict:
+    """length -> a `_FeedProbe` already holding every unwritten "Start here"
+    card's row at that length, all read in one `rows_many` (§745). Probes
+    that could not be primed together are returned empty, and each then
+    asks for itself, as before."""
+    probes = {at: _FeedProbe(at) for at in STARTUP_LENGTHS}
+    queries = [t.get("query", "") for t in tiles
+               if str(t.get("id", "")).startswith(startup.ID_PREFIX)
+               and not t.get("cached") and t.get("query")]
+    if not queries or not all(p.batch for p in probes.values()):
+        return probes
+    wanted: dict = {}
+    for at in STARTUP_LENGTHS:
+        for query in queries:
+            try:
+                key = _browse_key(query, at)
+            except Exception:  # noqa: BLE001 - asked again, alone, and raised there
                 continue
-        try:
-            key = _episode_key(_validated_plan(tile.get("query", ""), at))
-            title = SCRIPT_CACHE.title(key) if key and SCRIPT_CACHE else ""
-            summary = (getattr(SCRIPT_CACHE, "summary", lambda _k: "")(key)
-                       if title else "")
-            # Through the one reader (review, §376): Nando's node when he
-            # filed it, else the writer's words placed exactly as before - so
-            # the tile, the player and the category page draw one picture.
-            category = _episode_category(key) if key and SCRIPT_CACHE else ""
-        except Exception:  # noqa: BLE001 - a card's name is never worth a 500
-            log.exception("could not name a written tile")
-            continue
-        if title:
-            tile["title"] = title
-            if summary:
-                tile["angle"] = summary
-        if category:
-            _categorise_written_tile(tile, category)
+            if key:
+                wanted.setdefault(at, []).append(key)
+    try:
+        found = SCRIPT_CACHE.rows_many([k for keys in wanted.values() for k in keys])
+    except Exception:  # noqa: BLE001 - each probe asks for itself
+        log.exception("could not ask the cache about the startup tiles")
+        return probes
+    for at, keys in wanted.items():
+        for key in keys:
+            probes[at].rows[key] = found.get(key)
+    return probes
 
 
-def _startup_written_at(tile: dict) -> int:
+def _startup_written_at(tile: dict, probes: Optional[dict] = None) -> int:
     """The length a "Start here" question has a current script at: the
     browse length it is written ahead at first, then any other a tap wrote.
-    0 when none - a few local reads, never a model call."""
+    0 when none - a few local reads, never a model call. `probes`: from
+    `_startup_probes`, so the page's cards share one read."""
     query = tile.get("query", "")
-    for at in (BROWSE_MINUTES, 1, 2, 3, 4, 5):
+    probes = probes or {}
+    for at in STARTUP_LENGTHS:
         try:
-            if _FeedProbe(at).written(query):
+            if (probes.get(at) or _FeedProbe(at)).written(query):
                 return at
         except Exception:  # noqa: BLE001 - a card's name is never worth a 500
             log.exception("could not ask the cache about a startup tile")
@@ -11317,6 +11858,14 @@ def _episode_category(key: str) -> str:
             words = getattr(SCRIPT_CACHE, "category", lambda _k: "")(key)
     except Exception:  # noqa: BLE001 - a category is never worth a failure
         return ""
+    return _category_of(words, node)
+
+
+def _category_of(words: str, node: str) -> str:
+    """`_episode_category` from the pair already read: Nando's node while the
+    tree holds it, else the writer's words resolved against the tree. A
+    shelf that read the pair with its rows (`cache.recent`, §740) asks this
+    instead of reading each row again. Never a read or a model call."""
     if node:
         import topics
 
@@ -11360,6 +11909,13 @@ def _written_category(query: str, minutes: int, episode: str = "") -> str:
     return _episode_category(_heard_key(query, minutes, episode))
 
 
+#: (question, minutes) -> (its written category or "", its cache key), for
+#: the rows of one shelf being pictured (`_picture_episodes`, §740), each
+#: read with its category; unset everywhere else.
+_KNOWN_CATEGORIES: contextvars.ContextVar = contextvars.ContextVar(
+    "fam_known_categories", default=None)
+
+
 def _playing_category(query: str, minutes: int, episode: str = "",
                       context: str = "") -> str:
     """The node the episode on the player is about, as early as anything
@@ -11367,6 +11923,29 @@ def _playing_category(query: str, minutes: int, episode: str = "",
     is cached, else the one on its live track - the writer's when the script
     has finished, the brief's from before the first word
     (`Brief.category`). "" when neither can be placed. Local reads only."""
+    if not minutes and not episode and not context:
+        # No length and no id (§751): a mix's, a profile's or a catalogue's
+        # picture asked by the question alone. It used to find no key and
+        # fall to the words, so the same episode wore one picture there and
+        # another on its tile and player. Now the written episode at any
+        # length, the browse length first.
+        return _written_category_any(query)
+    if not episode and not context:
+        # A shelf that already filed this row says so (§740): no key to
+        # derive, no read. Only a placed node; anything else asks as before.
+        known = _KNOWN_CATEGORIES.get()
+        hit = known.get((query, as_minutes(minutes))) if known else None
+        if hit is not None:
+            node, key = hit
+            if node:
+                return node
+            # The row said it has none: only an episode in flight could.
+            words = live_captions.read_category(key)
+            if not words:
+                return ""
+            import stories as stories_mod
+
+            return stories_mod.resolve_category(words, near=True)
     key = _heard_key(query, minutes, episode, context)
     if not key:
         return ""
@@ -11388,6 +11967,30 @@ WRITTEN_CATEGORY_SECONDS = 60.0
 #: The memo's ceiling: the pool and the edition hold about fifty stories.
 MAX_WRITTEN_CATEGORY_MEMO = 2000
 _WRITTEN_CATEGORY_MEMO: dict[str, tuple[str, float]] = {}
+
+
+_ANY_LENGTH_MEMO: dict[str, tuple[str, float]] = {}
+
+
+def _written_category_any(query: str) -> str:
+    """The category of the episode written for `query` at whatever length
+    it was written - the browse length first, then 1 to 5 minutes - or "".
+    Local reads, memoised for `WRITTEN_CATEGORY_SECONDS` (§751)."""
+    if not query:
+        return ""
+    now = time.monotonic()
+    hit = _ANY_LENGTH_MEMO.get(query)
+    if hit is not None and now - hit[1] < WRITTEN_CATEGORY_SECONDS:
+        return hit[0]
+    node = ""
+    for at in STARTUP_LENGTHS:
+        node = _written_category(query, at)
+        if node:
+            break
+    if len(_ANY_LENGTH_MEMO) >= MAX_WRITTEN_CATEGORY_MEMO:
+        _ANY_LENGTH_MEMO.clear()
+    _ANY_LENGTH_MEMO[query] = (node, now)
+    return node
 
 
 def _written_category_probe(query: str) -> str:
@@ -11470,7 +12073,8 @@ async def myfam_section(request: Request,
                         interests: str = Query("", max_length=200),
                         page_size: int = Query(0, ge=0, le=40),
                         seen: str = Query("", max_length=6000),
-                        cycle: str = Query("", max_length=16)):
+                        cycle: str = Query("", max_length=16),
+                        taken: str = Query("", max_length=4000)):
     """One myFAM rail, at full length, for the screen behind its "View more".
 
     **Made for you's cycle** (`cycle=cached`, §286, the owner 10.16): the
@@ -11516,8 +12120,10 @@ async def myfam_section(request: Request,
         body["ready"] = sum(1 for t in body["topics"] if t["cached"])
         body["minutes"] = minutes
         body["algo"] = EVENTS.algo_stamp()
-        return topics_mod.page_section(body, _seen_ids(seen), page_size,
+        body = topics_mod.page_section(body, _seen_ids(seen), page_size,
                                        wrap=not cycling)
+        _spread_pictures([body], _taken_pictures(taken))
+        return body
     shared = _FeedProbe(minutes)  # one batch reader for the three (§548)
     written = _written_probe(minutes, shared)
     try:
@@ -11562,6 +12168,7 @@ async def myfam_section(request: Request,
     # impression below: a tile nobody was shown was not passed over.
     topics_mod.page_section(body, _seen_ids(seen), page_size,
                             wrap=not cycling)
+    _spread_pictures([body], _taken_pictures(taken))
     body["friend_faces"] = _mark_friends_listened(user, body["topics"])
     if user and _remembers(request):
         EVENTS.record_impressions(
@@ -11956,7 +12563,8 @@ async def episode_card(request: Request,
                        title: str = Query("", max_length=300),
                        minutes: Minutes = Query(0, ge=0, le=10),
                        episode: str = Query("", max_length=80),
-                       context: str = Query("", max_length=300)) -> dict:
+                       context: str = Query("", max_length=300),
+                       shown: str = Query("", max_length=400)) -> dict:
     """What the player draws around an episode (§190): its picture, and who
     searched it.
 
@@ -11980,6 +12588,13 @@ async def episode_card(request: Request,
     from that category rather than from the words, and the player lets it
     replace one matched off the words.
 
+    `shown` (optional, §751) is the picture the player is showing from the
+    tile that opened it. `keeps` says whether that picture is on the placed
+    episode's own branch (`thumbnails.on_branch`): True, the tile's picture
+    stays (§742); False, the episode turned out to be about something else
+    and the player takes `thumb`. Absent for a picture not placed, or when
+    nothing was shown, so an older client reads what it always read.
+
     Reads the cache and the profile store; no model call.
     """
     _read_limit(request)
@@ -11988,11 +12603,22 @@ async def episode_card(request: Request,
     thumb = ""
     borrowed = False
     placed = False
+    node = ""
+    keeps = None
     try:
         found = _player_picture(asked, words, minutes, episode, context)
         thumb = found.get("url", "") or ""
         borrowed = bool(found.get("fallback"))
         placed = bool(thumb and found.get("placed"))
+        node = found.get("node", "") or ""
+        if placed and shown:
+            import thumbnails
+
+            # Against the episode's own category, never the picture drawn:
+            # a picture borrowed from the facet sits above every node in
+            # it, so another branch's tile picture would always "keep".
+            keeps = thumbnails.on_branch(shown, found.get("category") or node)
+        picture_fit.note("player", found, shown=shown, keeps=keeps)
     except Exception:  # noqa: BLE001 - a picture is never worth a 500
         log.exception("could not pick a picture for the player")
     searcher = ""
@@ -12013,8 +12639,11 @@ async def episode_card(request: Request,
                 handle = SOCIAL.person(author).get("handle") or ""
                 searcher = "@" + handle if handle else ""
             break
-    return {"thumb": thumb, "fallback": borrowed, "placed": placed,
-            "searcher": searcher}
+    out = {"thumb": thumb, "fallback": borrowed, "placed": placed,
+           "searcher": searcher}
+    if keeps is not None:
+        out["keeps"] = keeps
+    return out
 
 
 def _picture_url(asked: str, title: str = "", minutes: int = 0) -> str:
@@ -12049,7 +12678,7 @@ def _player_picture(asked: str, title: str = "", minutes: int = 0,
     found = thumbnails.pick_for_player(
         f"{asked} {title}".strip(), key=normalize_query(asked),
         category=node) or {}
-    return dict(found, placed=bool(node)) if found else {}
+    return dict(found, placed=bool(node), category=node) if found else {}
 
 
 @app.get("/api/episode/topic")
@@ -12132,15 +12761,23 @@ async def myfam_search(request: Request,
     return {"episodes": episodes}
 
 
-def _picture_episodes(episodes: list[dict]) -> None:
+def _picture_episodes(episodes: list[dict], known: dict | None = None) -> None:
     """Give each Search DailyFAM row the picture the player would draw for
     it (`thumb`), so the list shows what each episode is about rather than a
     column of identical play buttons. Local reads only; "" when nothing is
-    approved, and the row keeps its play glyph."""
-    for episode in episodes:
-        episode["thumb"] = _picture_url(episode.get("query", ""),
-                                        episode.get("title", ""),
-                                        episode.get("minutes", 0))
+    approved, and the row keeps its play glyph.
+
+    `known`: (question, minutes) -> the category its row was read with
+    (§740), so the picture is chosen without a read per row."""
+    token = _KNOWN_CATEGORIES.set(known or None)
+    try:
+        for episode in episodes:
+            episode["thumb"] = _picture_url(episode.get("query", ""),
+                                            episode.get("title", ""),
+                                            episode.get("minutes", 0))
+    finally:
+        _KNOWN_CATEGORIES.reset(token)
+    thumbnails_mod.spread(episodes, window=LIST_PICTURE_WINDOW)
 
 
 #: How far back the A to Z catalogue reads (10.2 feedback): every row kept
@@ -12205,8 +12842,23 @@ async def myfam_catalog(request: Request) -> dict:
     for episode in ordered:
         letter = _catalog_sort_key(episode["title"])[0]
         episode["letter"] = "#" if letter == "~" else letter
-    await asyncio.to_thread(_picture_episodes, ordered)
+    await asyncio.to_thread(_picture_episodes, ordered, _known_categories(entries))
     return {"episodes": ordered}
+
+
+def _known_categories(entries: list[dict]) -> dict:
+    """(question, minutes) -> written category, for cache rows that were read
+    with their category (`cache.recent`, §740); a row read without it is left
+    out, and its picture reads its category as before."""
+    known: dict = {}
+    for entry in entries:
+        if not entry.get("key") or ("category_node" not in entry
+                                    and "category" not in entry):
+            continue
+        node = _category_of(entry.get("category") or "", entry.get("category_node") or "")
+        known.setdefault((entry.get("query") or "", as_minutes(entry.get("minutes") or 0)),
+                         (node, entry["key"]))
+    return known
 
 
 # --------------------------------------------------------------------------
@@ -12222,10 +12874,19 @@ EXPLORE_ALL = "all"
 #: How many rows "All" sends, and how many rows of any page carry their
 #: one-line `hook` (a cache read each).
 EXPLORE_ALL_LIMIT = 60
-#: How long one filing of today's cached episodes serves every category page
-#: and every "Your categories" count. A filing is one category read per row.
+#: How long one filing of the kept episodes serves every category page and
+#: every "Your categories" count as it is. A filing is one read of the cache
+#: (§740; it was a read per row).
 CATEGORY_MEMO_SECONDS = 30.0
+#: Past `CATEGORY_MEMO_SECONDS` and inside this, **a listener never waits for
+#: a filing** (§740, as the welcome samples, §338): the last one answers at
+#: once and one thread files again. Past this the asker files, under the lock.
+CATEGORY_STALE_SECONDS = 600.0
 _CATEGORY_MEMO: dict = {"at": 0.0}
+#: One filing at a time: Explore's two requests (the chips' counts and the
+#: cards) arriving together share one, as visitors share the samples.
+_CATEGORY_LOCK = threading.Lock()
+_CATEGORY_REFILING = threading.Event()
 #: **Explore's shelf** (the 11.25 packet, §694): today's episodes and, from
 #: the days before, the ones still *current* - what `ttl_for` says a new
 #: request would still be served, so a settled story stays and yesterday's
@@ -12344,22 +13005,35 @@ def _filed_under(entry: dict) -> tuple[str, frozenset]:
     fallback every other reader of an uncategorised episode uses - and its
     deepest match is its node, and only that node's branch is its chain.
     ("", empty) when nothing places it."""
-    node = _episode_category(entry.get("key", ""))
+    node, chain, _written = _filed_under_read(entry)
+    return node, chain
+
+
+def _filed_under_read(entry: dict) -> tuple[str, frozenset, str]:
+    """`_filed_under`, and the writer's own category as `_episode_category`
+    gives it ("" when the words placed it). A row read with its category
+    (`cache.recent`, §740) is filed from what it carries; any other is read."""
+    if "category_node" in entry or "category" in entry:
+        written = _category_of(entry.get("category") or "",
+                               entry.get("category_node") or "")
+    else:
+        written = _episode_category(entry.get("key", ""))
+    node = written
     tree = topics_mod.category_tree()
     if node:
         try:
             above = tree.ancestors(node)
         except Exception:  # noqa: BLE001
             above = []
-        return node, frozenset([node, *above])
+        return node, frozenset([node, *above]), written
     text = f"{entry.get('title', '')} {entry.get('query', '')}"
     try:
         tags = set(topics_mod.tags_for_text(text))
     except Exception:  # noqa: BLE001 - a filing is never worth a failure
-        return "", frozenset()
+        return "", frozenset(), ""
     placed = [t for t in tags if categories_mod.holds(tree, t)]
     if not placed:
-        return "", frozenset()
+        return "", frozenset(), ""
 
     def depth(t: str) -> int:
         if t in topics_mod.TAG_LABELS:
@@ -12379,7 +13053,7 @@ def _filed_under(entry: dict) -> tuple[str, frozenset]:
     except Exception:  # noqa: BLE001
         above = []
     facet = topics_mod._root_facet(node)
-    return node, frozenset([node, *above, *([facet] if facet else [])])
+    return node, frozenset([node, *above, *([facet] if facet else [])]), ""
 
 
 def _mix_counts() -> dict:
@@ -12412,19 +13086,102 @@ def _filed_rows() -> list[dict]:
     warmed episodes nobody has tapped yet, which sit in the same cache under
     the key the tap will ask for. Shared by every listener, so it is not yet
     screened or one per title - `_todays_for` does both for one viewer.
-    Memoised briefly per day and per store."""
+
+    The filing is shared (`_filed_shelf`); only "today" is this listener's
+    (`listener_clock`), so listeners in different zones share one filing."""
     day_start = _day_start()
-    now_mono = time.monotonic()
-    stores = (id(SCRIPT_CACHE), id(MIXES), day_start)
-    if (_CATEGORY_MEMO.get("stores") == stores
-            and now_mono - _CATEGORY_MEMO["at"] < CATEGORY_MEMO_SECONDS):
-        return _CATEGORY_MEMO["rows"]
+    since = day_start - EXPLORE_PAST_DAYS * 86400.0
+    return [dict(row, today=row["created"] >= day_start)
+            for row in _filed_shelf() if row["created"] >= since]
+
+
+#: How far back the shared filing reaches: `EXPLORE_PAST_DAYS` before the
+#: start of anybody's day, with a day to spare for zones and clock changes.
+FILED_SHELF_DAYS = EXPLORE_PAST_DAYS + 2
+
+
+def _filed_shelf() -> list[dict]:
+    """The kept episodes, filed, for every listener at once. Memoised
+    (`CATEGORY_MEMO_SECONDS`) and **never refiled on a listener's time while
+    a recent filing exists** (§740): past the memo and inside
+    `CATEGORY_STALE_SECONDS` the last filing answers and one thread files
+    again. Only a cold memo - after a boot, a long quiet or a new store -
+    files on the asker's thread, under a lock, so requests arriving together
+    share it."""
+    stores = (id(SCRIPT_CACHE), id(MIXES))
+    memo = _CATEGORY_MEMO
+    if memo.get("stores") == stores and memo["at"]:
+        age = time.monotonic() - memo["at"]
+        if age < CATEGORY_MEMO_SECONDS:
+            return memo["rows"]
+        if age < CATEGORY_STALE_SECONDS:
+            rows = memo["rows"]  # this answer, whatever the thread files
+            _refile_later()
+            return rows
+    with _CATEGORY_LOCK:
+        memo = _CATEGORY_MEMO
+        if (memo.get("stores") == stores and memo["at"]
+                and time.monotonic() - memo["at"] < CATEGORY_MEMO_SECONDS):
+            return memo["rows"]  # filed while this one waited
+        return _file_shelf(stores)
+
+
+def _refile_later() -> None:
+    """File the shelf again on a thread of its own, once at a time."""
+    if _CATEGORY_REFILING.is_set():
+        return
+    _CATEGORY_REFILING.set()
+
+    def run() -> None:
+        try:
+            with _CATEGORY_LOCK:
+                _file_shelf((id(SCRIPT_CACHE), id(MIXES)))
+        except Exception:  # noqa: BLE001 - the last filing keeps answering
+            log.exception("could not refile the category pages")
+        finally:
+            _CATEGORY_REFILING.clear()
+
+    threading.Thread(target=run, name="category-filing", daemon=True).start()
+
+
+def _forget_filing() -> bool:
+    """Drop the shared filing and the cards' remembered lines (a wipe,
+    [wipe-derived]): the next ask files the cache as it now is."""
+    with _CATEGORY_LOCK:
+        _CATEGORY_MEMO.clear()
+        _CATEGORY_MEMO["at"] = 0.0
+    _HOOK_MEMO.update(store=None, lines={})
+    return True
+
+
+def _warm_filing() -> None:
+    """At boot, off any listener's time (§740): the kept rows' Es judged
+    once (`cache.mark_explicit`), then the first filing, so the first
+    Explore after a deploy is not the one that waits. Never raises."""
+    try:
+        mark = getattr(SCRIPT_CACHE, "mark_explicit", None)
+        if callable(mark):
+            marked = mark()
+            if marked:
+                log.info("cache: judged the E of %d kept script(s)", marked)
+        with _CATEGORY_LOCK:
+            _file_shelf((id(SCRIPT_CACHE), id(MIXES)))
+    except Exception:  # noqa: BLE001 - a warm-up is never worth a boot
+        log.exception("could not file the category pages at boot")
+
+
+def _file_shelf(stores: tuple) -> list[dict]:
+    """One filing, stored in the memo. Under `_CATEGORY_LOCK`. One read of
+    the cache: each row comes with its category (`cache.recent`, §740), so
+    no row is read again to be filed; a store whose rows do not carry it is
+    asked per row, as before."""
     store = SCRIPT_CACHE if SCRIPT_CACHE is not None else build_cache()
     if store is None:
         return []
+    started = time.monotonic()
     entries = store.recent(CATEGORY_SCAN)
     mixed = _mix_counts()
-    since = day_start - EXPLORE_PAST_DAYS * 86400.0
+    since = time.time() - FILED_SHELF_DAYS * 86400.0
     cold = _cold_buckets(entries)
     rows = []
     for entry in entries:
@@ -12437,7 +13194,9 @@ def _filed_rows() -> list[dict]:
         title = (entry.get("title") or (query[:1].upper() + query[1:])).strip()
         if not title:
             continue
-        node, chain = _filed_under(entry)
+        node, chain, written = _filed_under_read(entry)
+        if "category_node" not in entry and "category" not in entry:
+            written = None  # not read with the row: its picture reads it
         if not node:
             continue
         plays = int(entry.get("plays") or 0)
@@ -12459,14 +13218,21 @@ def _filed_rows() -> list[dict]:
             "explicit": bool(entry.get("explicit")),
             "node": node,
             "chain": chain,
-            # Made today (the listener's day), and whether a new request
-            # would still be served it (§143) - Explore's shelf reads both.
-            "today": made >= day_start,
+            # Whether a new request would still be served it (§143) -
+            # Explore's shelf reads it. "today" is the listener's
+            # (`_filed_rows`), never the filing's.
             "current": bool(entry.get("current", True)),
             # For `_visible_episodes` only; never sent (`_category_row`).
             "author": entry.get("author") or "",
+            # Read with the row (§740), never sent: the card's line
+            # (`_hook_episodes`) and the picture's category
+            # (`_picture_episodes`). None when the store did not send it.
+            "summary": entry.get("summary_raw"),  # unscrubbed; scrubbed when shown
+            "written": written,
         })
-    _CATEGORY_MEMO.update(at=now_mono, stores=stores, rows=rows)
+    _CATEGORY_MEMO.update(at=time.monotonic(), stores=stores, rows=rows)
+    log.debug("filed %d kept episode(s) in %.0f ms", len(rows),
+              (time.monotonic() - started) * 1000)
     return rows
 
 
@@ -12640,11 +13406,16 @@ def _opening_line(key: str) -> str:
     return first
 
 
-def _hook_episodes(episodes: list[dict]) -> None:
+def _hook_episodes(episodes: list[dict], summaries: dict | None = None) -> None:
     """Each row's one line (`hook`): the episode's own stored summary, else
     its own first sentence (§720), "" when it has neither. A local cache
     read per row not read in the last `CATEGORY_MEMO_SECONDS`, the first
-    `EXPLORE_ALL_LIMIT` rows only; never fails the page."""
+    `EXPLORE_ALL_LIMIT` rows only; never fails the page.
+
+    `summaries`: key -> the summary its row was read with (§740). A row
+    with one needs no read; a row read without one still has its first
+    sentence read."""
+    summaries = summaries or {}
     read = getattr(SCRIPT_CACHE, "summary", None)
     # The store itself, not its id: an id is reused once a store is gone.
     if _HOOK_MEMO["store"] is not SCRIPT_CACHE:
@@ -12655,13 +13426,17 @@ def _hook_episodes(episodes: list[dict]) -> None:
         lines.clear()
     for n, episode in enumerate(episodes):
         hook, key = "", episode.get("key") or ""
-        if read is not None and n < EXPLORE_ALL_LIMIT and key:
+        if n < EXPLORE_ALL_LIMIT and key and summaries.get(key):
+            hook = content_filter.scrub(summaries[key].strip())
+        elif read is not None and n < EXPLORE_ALL_LIMIT and key:
             held = lines.get(key)
             if held is not None and now - held[1] < CATEGORY_MEMO_SECONDS:
                 hook = held[0]
             else:
                 try:
-                    hook = content_filter.scrub((read(key) or "").strip())
+                    # A row read with no summary (§740) is not asked again.
+                    hook = ("" if key in summaries
+                            else content_filter.scrub((read(key) or "").strip()))
                 except Exception:  # noqa: BLE001 - a line is never worth the page
                     hook = ""
                 if not hook:
@@ -12814,8 +13589,14 @@ async def category_episodes(
     episodes = [_category_row(row, now) for row in inside]
     for episode in episodes:
         episode["trending"] = bool(episode["key"]) and episode["key"] in leading
+    # What each row was read with (§740): its summary and its category, so
+    # neither its line nor its picture reads the cache again.
+    summaries = {row["key"]: row["summary"] for row in inside
+                 if row.get("key") and row.get("summary") is not None}
+    known = {(row["query"], as_minutes(row["minutes"])): (row["written"], row["key"])
+             for row in inside if row.get("written") is not None and row.get("key")}
     # Off the event loop, as the other store reads here are.
-    await asyncio.to_thread(_hook_episodes, episodes)
+    await asyncio.to_thread(_hook_episodes, episodes, summaries)
     # The numbers down a reel card's right side (the category's reel, as
     # Explore's): vibes, likes and comments, and this listener's own thumb
     # and vibe so the buttons open in the right state. A count is never
@@ -12836,7 +13617,7 @@ async def category_episodes(
     # hero and rows), as the A to Z catalogue's rows carry it: local reads
     # only, "" when nothing is approved.
     try:
-        await asyncio.to_thread(_picture_episodes, episodes)
+        await asyncio.to_thread(_picture_episodes, episodes, known)
     except Exception:  # noqa: BLE001 - a picture is never worth a failed page
         log.exception("could not picture a category's episodes")
     return {"id": node, "label": "All" if everything else _category_label(node),
@@ -13156,6 +13937,7 @@ async def explore_new(request: Request, interests: str = Query("", max_length=20
     body = topics_mod.build_explore_new(
         EVENTS, user, interests=_interests_for(request, interests)
     )
+    thumbnails_mod.spread(body.get("topics") or [])
     if user and _remembers(request):
         EVENTS.record_impressions(user, [("explore_new", t["id"]) for t in body["topics"]])
     body["algo"] = EVENTS.algo_stamp()
@@ -13177,6 +13959,36 @@ class EventRequest(BaseModel):
     episode: str = Field("", max_length=80)
 
 
+#: How close in a long list (Explore, the A to Z catalogue, search's rows)
+#: one picture may come again: about two screens of rows (12.2).
+LIST_PICTURE_WINDOW = 12
+
+
+def _spread_pictures(sections: list, taken=()) -> None:
+    """No picture twice on one screen (12.2, `thumbnails.spread`): every
+    tile a page of rails draws - each section's, and a View more's
+    continent groups - in the order it draws them. `taken` are pictures
+    the screen already shows from elsewhere (View more's head)."""
+    tiles = []
+    for section in sections or ():
+        tiles.extend(section.get("topics") or ())
+        for group in section.get("groups") or ():
+            tiles.extend(group.get("topics") or ())
+    thumbnails_mod.spread(tiles, taken=taken)
+
+
+#: At most this many pictures a client may say its screen already shows.
+MAX_TAKEN_PICTURES = 40
+
+
+def _taken_pictures(raw: str) -> tuple:
+    """`taken` as picture rows: what View more's head already shows, which
+    the client holds and sends (§742). A row name only, never anything
+    else read from it."""
+    return tuple(r.strip() for r in (raw or "").split(",")
+                 if r.strip())[:MAX_TAKEN_PICTURES]
+
+
 def _draw_guest_myfam(user: str, minutes: int) -> dict:
     """A guest's myFAM: the bank on every rail (see `myfam`). Synchronous, so
     the endpoint draws it in a worker thread (§548)."""
@@ -13184,6 +13996,7 @@ def _draw_guest_myfam(user: str, minutes: int) -> dict:
     feed = topics_mod.guest_feed()
     for section in feed["sections"]:
         _mark_guest_tiles(section["topics"], minutes)
+    _spread_pictures(feed["sections"])
     feed["minutes"] = minutes
     feed["algo"] = EVENTS.algo_stamp()
     return feed
@@ -13201,6 +14014,11 @@ def _draw_myfam(request: Request, user: str, minutes: int, interests: str,
     written = _written_probe(minutes, shared)
     place = _place_for(request)
     circle = _listening_shown(SOCIAL.circle_of(user))
+    # What Made for you showed before today and they never played (§747).
+    today = _day_start()
+    passed = (EVENTS.passed_over(user, "from_history", before=today,
+                                 since=today - topics_mod.PASSED_OVER_DAYS * 86400.0)
+              if remembers else set())
     feed = topics_mod.build_feed(
         EVENTS, user, interests=_interests_for(request, interests),
         circle=circle, written=written,
@@ -13209,7 +14027,7 @@ def _draw_myfam(request: Request, user: str, minutes: int, interests: str,
         authored=_authored_by_circle(circle),
         place=place.words, place_name=place.label,
         has_account=_has_account(request),
-        country=_country_for(request, place), shelves=shelves)
+        country=_country_for(request, place), shelves=shelves, passed=passed)
     ask = feed.get("follow_ask") or {}
     if ask and content_filter.scrub(ask.get("topic", "")) != ask.get("topic"):
         feed["follow_ask"] = {}
@@ -13227,6 +14045,7 @@ def _draw_myfam(request: Request, user: str, minutes: int, interests: str,
                         if s["topics"] or not s.get("shelf")]
     for section in feed["sections"]:
         _name_written_tiles(section["topics"], minutes)
+    _spread_pictures(feed["sections"])
     feed["friend_faces"] = _mark_friends_listened(
         user, [t for sec in feed["sections"] for t in sec["topics"]])
     feed["minutes"] = minutes
@@ -14073,9 +14892,10 @@ async def profile_stats_read(request: Request, period: str = Query("month", max_
 
     def build() -> dict:
         now = time.time()
+        # Ranked against friends (§747): a request opens no listening.
         shown = set(_listening_shown(
-            [p.get("user_id") for p in SOCIAL.following(user)]))
-        follows = [p for p in _without_apart(user, SOCIAL.following(user))
+            [p.get("user_id") for p in SOCIAL.friends(user)]))
+        follows = [p for p in _without_apart(user, SOCIAL.friends(user))
                    if p.get("user_id") in shown
                    and not MODERATION.is_suspended(p.get("user_id"))]
         return {
@@ -14104,7 +14924,7 @@ CIRCLE_CANDIDATES = 200
 
 
 def _circle_row(user: str, notes: bool = False) -> list[dict]:
-    """The story-style avatar row on YourFAM: friends first, then follows.
+    """The story-style avatar row on YourFAM: friends (follows too until §747).
 
     Every flag is read off something stored - the echoes table and the
     unread counts - so a ring or a badge on somebody's face is a claim the
@@ -14116,7 +14936,8 @@ def _circle_row(user: str, notes: bool = False) -> list[dict]:
         return []
     people: list[dict] = []
     seen: set[str] = set()
-    for person in _without_apart(user, SOCIAL.friends(user) + SOCIAL.following(user)):
+    # Friends only (§747): a request sent is not a door to their stories.
+    for person in _without_apart(user, SOCIAL.friends(user)):
         uid = person.get("user_id") or ""
         if uid and uid not in seen:
             seen.add(uid)
@@ -16590,6 +17411,10 @@ async def admin_wipe(req: WipeRequest, request: Request) -> dict:
                             erase_listener=erase_listener,
                             scope=req.scope, dry_run=req.dry_run)
     if not req.dry_run:
+        # What this process filed from the rows just emptied ([wipe-derived],
+        # §740): Explore's shelf and its cards' lines, filed again on the
+        # next ask rather than answered from the old rows for ten minutes.
+        report["explore_filing_dropped"] = _forget_filing()
         # Loud, and in the server's own log, because this is the one
         # destructive operation the app offers and "why is the feed empty"
         # is a question somebody will ask later.
@@ -17742,7 +18567,8 @@ class WaitlistJoinRequest(BaseModel):
     password: str = Field("", max_length=accounts_mod.MAX_PASSWORD)
     referral_code: str = Field("", max_length=64)
     want_token: bool = False
-    #: The join form's checkbox (§228).
+    #: The join form's checkbox (§228). No longer asked (§749): the Terms
+    #: come once let in. Kept when an older client still sends it.
     accept_terms: bool = False
     #: An optional FAM Ambassador code (§648): a right one makes the
     #: account an ambassador and lets it in at once.
@@ -17807,7 +18633,9 @@ def _admin_previewing_join(req, request: Request):
 async def waitlist_join(req: WaitlistJoinRequest, request: Request) -> dict:
     """Join: the app's own sign-up, then the waitlist half.
 
-    **The email alone** (the owner, PROBLEMS.md §606, reversing §571): the
+    **The email alone** - no Terms box and no profile either since §749;
+    both are the app's setup once let in (the owner, PROBLEMS.md §606,
+    reversing §571, for the password): the
     account is made with no password (`passwordless`), as a Google-or-Apple
     one is, and the waitlist never asks for one. Let in, the account is
     recognised - this browser's session, or the let-in link (`/claim/<code>`,
@@ -17826,7 +18654,11 @@ async def waitlist_join(req: WaitlistJoinRequest, request: Request) -> dict:
     is closed to them.
     """
     _rate_limit(request)
-    _require_terms(request, req.accept_terms)
+    # No Terms box on the join (§749, the owner 12.3: "they should only have
+    # to put their email in, not agree to the terms and conditions"): the
+    # Terms are asked once let in, on the app's first screen (`checkTerms`,
+    # `/api/consent` - closed to the waitlisted, so never while waiting).
+    # A client that still ticks one has it kept, as before.
     admin_seen = _admin_previewing_join(req, request)
     if admin_seen is not None:
         return admin_seen

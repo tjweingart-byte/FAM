@@ -173,8 +173,8 @@ JUDGE_SYSTEM = (
     "rumours, listicles, betting odds and ticket sales do not matter.\n"
     "new: is it different from everything they were already told?\n\n"
     "When all three are yes, write the tile. title: what happened, in up to "
-    "ten words, saying only what the headlines say - no score, no figure "
-    "the headlines do not give. direction: up to twelve words on what the "
+    "six words, saying only what the headlines say - no score, no figure "
+    "the headlines do not give. direction: up to eight words on what the "
     "episode will explain. query: 6-16 words, the question the episode "
     "researches, naming the people and organisations involved. Otherwise "
     "leave the three empty. why: one short sentence for the app's own log."
@@ -1383,8 +1383,39 @@ def tile(event: Event, tags: Iterable[str] = (), now: Optional[float] = None):
         id=event.id, title=event.title, subtitle=event.angle, query=event.query,
         tags=tags, icon=topics._icon_for_tags(tags),  # noqa: SLF001
         angle=event.angle, source="watch",
+        category=_subject_node(tags, f"{event.query} {event.title}"),
         freshness=round(max(0.05, 1.0 - (now - event.last_seen) / span), 3),
         coverage=event.outlets, last_seen=event.last_seen)
+
+
+def _subject_node(tags, words: str = "") -> str:
+    """The tree node of the subject an event was found for, as the tile's
+    category, or "" (12.2, the owner: a Lakers story and a Dodgers story
+    both wore one city's picture under WORLD). The judge said the event is
+    about this subject, so its picture is the subject's, never whichever
+    node on another branch the headline's other words happen to name.
+
+    **Unless the words name something beneath it** (`words`): a follow of
+    the NFL whose event is an Eagles signing wears the Eagles, as it did -
+    the words decide then, kept to the subject's facet by
+    `thumbnails._within_facets`. A heading is no subject.
+    `Topic.category` decides only the picture and its facet word."""
+    try:
+        import categories
+        import topics
+
+        node = next(iter(tags or ()), "")
+        if not node or node in topics.FACETS:
+            return ""
+        tree = topics.category_tree()
+        if not categories.holds(tree, node):
+            return ""
+        for named in (tree.match(words) if words else ()):
+            if named != node and node in tree.ancestors(named):
+                return ""
+        return node
+    except Exception:  # noqa: BLE001 - the words decide, as before
+        return ""
 
 
 def tiles_for(subjects: Iterable, now: Optional[float] = None) -> list:

@@ -958,13 +958,13 @@ point. Numbers in words, as said: "six hundred twelve yards".
 
 Five lines after the script, never spoken:
 
-<<TITLE: three to eight words>>
+<<TITLE: three to six words>>
 
 What it turned out to be *about*, never the question you were asked: the \
 subject by name, then the angle - "Why the Fed Held Rates Again", not "A \
 Costly Pause". No colon, no question mark.
 
-<<SUMMARY: one plain sentence on what it covers>>
+<<SUMMARY: one short plain sentence, six to ten words>>
 
 <<CATEGORY: its most specific kind - "heavyweight boxing", never "sport">>
 
@@ -2277,19 +2277,20 @@ and stop. Do not tease what you are not covering, do not end on a question, and
 do not summarise what they just heard.
 
 {pronounce}Then five lines after the script. Name the episode by what it turned out to be
-about, never by the question you were asked - three to eight words, no colon and
+about, never by the question you were asked - three to six words, no colon and
 no question mark. Clear first, curious second: name the actual subject plainly
 (the person, team, company, place or event), so nobody reading it cold wonders
 what it could be about, and let the angle make them want to hear what the
 episode says about it - "Why the Fed Held Rates Again", not "A Pause With
 Consequences". Spell it correctly, even where the question was misspelled:
 
-<<TITLE: three to eight words>>
+<<TITLE: three to six words>>
 
-Say in one plain sentence what the episode is, for somebody deciding from a list
-whether to come back to it - the subject and the angle, no tease, no question:
+Say in one short plain sentence what the episode is, for somebody deciding from
+a list whether to come back to it - the subject and the angle, no tease, no
+question, nothing the title already says:
 
-<<SUMMARY: twelve to twenty words>>
+<<SUMMARY: six to ten words>>
 
 Name the most specific kind of thing it is about, in two to four plain words - \
 "heavyweight boxing", "nutrition", "premier league football", never just \

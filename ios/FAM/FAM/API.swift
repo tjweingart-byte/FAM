@@ -111,11 +111,14 @@ final class FAMAPI: @unchecked Sendable {
 
     /// Make an account. An iOS client must say the terms were agreed
     /// (`accept_terms`, §228) or the server answers 400.
-    func signUp(email: String, password: String) async throws -> Listener {
-        let who = try await send("POST", "api/v1/auth/signup",
-                                 body: ["email": email, "password": password,
-                                        "accept_terms": true, "want_token": true],
-                                 as: Listener.self)
+    func signUp(email: String, password: String, phone: String = "",
+                referral: String = "") async throws -> Listener {
+        var body: [String: Any] = ["email": email, "password": password,
+                                   "accept_terms": true, "want_token": true]
+        // The door's account (§735): a phone if given, an invite's code.
+        if !phone.isEmpty { body["phone"] = phone }
+        if !referral.isEmpty { body["referral_code"] = String(referral.prefix(64)) }
+        let who = try await send("POST", "api/v1/auth/signup", body: body, as: Listener.self)
         if let fresh = who.sessionToken { token = fresh }
         return who
     }
@@ -191,18 +194,39 @@ final class FAMAPI: @unchecked Sendable {
         return data
     }
 
+    /// The picture rows these tiles show, read off their `thumb`
+    /// ("/api/thumb/nba%232?v=1" -> "nba#2"), as the web's `heldPictures`
+    /// does (§742). A tile with no picture adds nothing.
+    static func heldPictures(_ tiles: [Tile]) -> [String] {
+        tiles.compactMap { tile in
+            guard let start = tile.thumb.range(of: "/api/thumb/") else { return nil }
+            let rest = tile.thumb[start.upperBound...]
+            let name = rest.split(separator: "?", maxSplits: 1,
+                                  omittingEmptySubsequences: false).first.map(String.init) ?? ""
+            guard !name.isEmpty else { return nil }
+            return name.removingPercentEncoding ?? name
+        }
+    }
+
     static func decodeRails(_ data: Data) throws -> RailsPage {
         do { return try decoder.decode(RailsPage.self, from: data) } catch { throw FAMError.unreadable }
     }
 
     /// One rail's View more: up to 16 at a time (§363), `seen` dealt past.
-    func section(_ key: String, seen: [String], pageSize: Int) async throws -> SectionPage {
+    /// `taken`: the pictures the screen already shows from elsewhere - Made
+    /// for you's head, which this app holds - so the page is given none of
+    /// them (§742, `heldPictures`). Sent only when there are some.
+    func section(_ key: String, seen: [String], pageSize: Int,
+                 taken: [String] = []) async throws -> SectionPage {
         var items = [
             URLQueryItem(name: "key", value: key),
             URLQueryItem(name: "minutes", value: Self.minutes(Self.browseMinutes)),
             URLQueryItem(name: "page_size", value: String(pageSize)),
             URLQueryItem(name: "seen", value: seen.joined(separator: ",")),
         ]
+        if !taken.isEmpty {
+            items.append(URLQueryItem(name: "taken", value: taken.joined(separator: ",")))
+        }
         // Made for you cycles through what is written (`SECTION_CYCLES`).
         if key == "from_history" { items.append(URLQueryItem(name: "cycle", value: "cached")) }
         return try await get("api/v1/myfam/section", items, as: SectionPage.self)
@@ -318,8 +342,8 @@ final class FAMAPI: @unchecked Sendable {
 
     /// Sign up, the web's way (decision 1): every sign-up goes through the
     /// waitlist (`/waitlist`'s join form) - the email alone, no password
-    /// (§296), the terms box ticked (§228) and the invite code a link
-    /// carried. The account is put on the list; the token comes back
+    /// (§296), no terms box (§749: asked once let in, `checkTerms`) and the
+    /// invite code a link carried. The account is put on the list; the token comes back
     /// because it is asked for.
     /// The join (§571): the email and a password, set on the account as it
     /// is made. A server from before §571 already took `password` (it was
@@ -328,7 +352,7 @@ final class FAMAPI: @unchecked Sendable {
         let who = try await send("POST", "api/v1/waitlist/join",
                                  body: ["email": email, "password": password,
                                         "referral_code": String(referral.prefix(64)),
-                                        "accept_terms": true, "want_token": true],
+                                        "want_token": true],
                                  as: Listener.self)
         if let fresh = who.sessionToken { token = fresh }
         return who
@@ -890,9 +914,12 @@ struct ScoreCard: Decodable, Hashable {
     let awayScore: Int?
     let detail: String
     let startsUtc: String
+    /// Polymarket's prices before kickoff (§747, `game_odds.for_game`);
+    /// nil once the game starts or when no market was found.
+    let odds: GameOdds?
 
     enum CodingKeys: String, CodingKey {
-        case state, home, away, homeScore, awayScore, detail, startsUtc
+        case state, home, away, homeScore, awayScore, detail, startsUtc, odds
     }
 
     init(from decoder: Decoder) throws {
@@ -904,11 +931,32 @@ struct ScoreCard: Decodable, Hashable {
         awayScore = (try? c.decodeIfPresent(Int.self, forKey: .awayScore)) ?? nil
         detail = (try? c.decodeIfPresent(String.self, forKey: .detail)) ?? ""
         startsUtc = (try? c.decodeIfPresent(String.self, forKey: .startsUtc)) ?? ""
+        odds = (try? c.decodeIfPresent(GameOdds.self, forKey: .odds)) ?? nil
     }
 
     /// Both scores are there (`c.home_score !== null`): a live score too
     /// old to stand comes without them (`SCORE_CARD_MAX_AGE`).
     var scored: Bool { homeScore != nil && awayScore != nil }
+}
+
+/// A game's Polymarket prices (§747): each part optional, as the web's
+/// `scoreOddsHTML` reads them.
+struct GameOdds: Decodable, Hashable {
+    let favourite: String?
+    let winPercent: Int?
+    let spread: String?
+    let total: String?
+
+    /// "Eagles −3.5 · Eagles 64% · O/U 47.5", or "" when it holds nothing.
+    var line: String {
+        var bits: [String] = []
+        if let s = spread, !s.isEmpty {
+            bits.append(s.replacingOccurrences(of: " -", with: " \u{2212}"))
+        }
+        if let f = favourite, let p = winPercent, !f.isEmpty { bits.append("\(f) \(p)%") }
+        if let t = total, !t.isEmpty { bits.append(t) }
+        return bits.joined(separator: " \u{00B7} ")
+    }
 }
 
 /// A followed company's price (§720, `topics.followed_quotes`; the web's
@@ -1059,6 +1107,21 @@ struct StockSearchPage: Decodable {
 /// listener's own first, then popular ones; `signed_in` whether the
 /// server knows an account (a guest's + is offered sign-up). A rail that
 /// will not decode is an empty rail, never a failed page.
+/// `GET /api/live/now` (§747): the strip's teams and prices as the server
+/// holds them now, and the game lines of the tiles asked about.
+struct LiveNowPage: Decodable {
+    let teams: [Tile]?
+    let quotes: [StockQuote]?
+    let lines: [LiveNowLine]?
+}
+
+struct LiveNowLine: Decodable {
+    let id: String
+    let liveLine: String?
+    let liveStatus: String?
+    let liveAsOf: Double?
+}
+
 struct ExploreLivePage: Decodable {
     let sports: [ExploreLiveItem<Tile>]
     let markets: [ExploreLiveItem<StockQuote>]
@@ -1450,9 +1513,9 @@ struct Tile: Decodable, Identifiable, Hashable {
     /// Written already: plays at once ("ready").
     let cached: Bool
     /// A game's line ("Eagles 21 - 17 Cowboys, Q3") and how live it is.
-    let liveLine: String
-    let liveStatus: String
-    let liveAsOf: Double
+    var liveLine: String
+    var liveStatus: String
+    var liveAsOf: Double
     let friendsListened: Int
     /// Indexes into the page's `friend_faces`.
     let friendsFaces: [Int]
@@ -1478,15 +1541,22 @@ struct Tile: Decodable, Identifiable, Hashable {
     /// packet: "always have the league in the top right"). "" when unknown
     /// or from an older server.
     let league: String
+    /// The card's own short title and line (§747, `card_title` and
+    /// `card_angle`): `title` and `angle` stay whole for the player, the
+    /// queue and history. "" from an older server.
+    let cardTitle: String
+    let cardAngle: String
 
-    /// The card's one line under the title: the angle, else the subtitle
-    /// (`seedHook` on the web).
-    var hook: String { angle.isEmpty ? subtitle : angle }
+    /// The card's one line under the title: its short line, else the angle,
+    /// else the subtitle (`seedHook` on the web).
+    var hook: String { !cardAngle.isEmpty ? cardAngle : angle.isEmpty ? subtitle : angle }
+    /// The title a card draws: its short one, else the whole one.
+    var cardHeading: String { cardTitle.isEmpty ? title : cardTitle }
 
     enum CodingKeys: String, CodingKey {
         case id, title, subtitle, angle, query, thumb, thumbFacet, cached
         case liveLine, liveStatus, liveAsOf, friendsListened, friendsFaces, tags, icon, why, related, filler
-        case card, league
+        case card, league, cardTitle, cardAngle
     }
 
     /// Lenient: a tile from any rail decodes even if a field is missing,
@@ -1516,6 +1586,8 @@ struct Tile: Decodable, Identifiable, Hashable {
         let read = (try? c.decodeIfPresent(ScoreCard.self, forKey: .card)) ?? nil
         card = (read?.state.isEmpty ?? true) ? nil : read
         league = (try? c.decodeIfPresent(String.self, forKey: .league)) ?? ""
+        cardTitle = (try? c.decodeIfPresent(String.self, forKey: .cardTitle)) ?? ""
+        cardAngle = (try? c.decodeIfPresent(String.self, forKey: .cardAngle)) ?? ""
     }
 
     /// A tile made here rather than decoded: a followed company's price
@@ -1542,6 +1614,8 @@ struct Tile: Decodable, Identifiable, Hashable {
         filler = ""
         card = nil
         league = ""
+        cardTitle = ""
+        cardAngle = ""
     }
 
     /// The word on the picture (`seedTagText`): the picture's own facet,
@@ -2965,6 +3039,17 @@ extension FAMAPI {
                                 [URLQueryItem(name: "user_id", value: userID)], as: FollowAnswer.self)
     }
 
+    /// Confirm or Delete a friend request (§747, `answerFriendRequest`).
+    func answerFriendRequest(userID: String, yes: Bool) async throws {
+        _ = try await send("POST", yes ? "api/v1/friends/requests/accept" : "api/v1/friends/requests/decline",
+                           body: ["user_id": userID], as: FollowAnswer.self)
+    }
+
+    /// Remove a friend (§747, `removeFriend`): neither follows the other after.
+    func removeFriend(userID: String) async throws {
+        _ = try await send("POST", "api/v1/friends/remove", body: ["user_id": userID], as: FollowAnswer.self)
+    }
+
     /// Find somebody by handle or name (two letters at least).
     func people(_ words: String) async throws -> [FollowPerson] {
         try await get("api/v1/people", [URLQueryItem(name: "q", value: words)], as: PeoplePage.self).people
@@ -3179,6 +3264,9 @@ struct FriendsPage: Decodable {
     let counts: FollowCounts?
     let newFollowers: [FollowPerson]?
     let announce: [FollowPerson]?
+    /// Friend requests (§747): waiting on this listener, and sent by them.
+    let requests: [FollowPerson]?
+    let requested: [FollowPerson]?
 }
 
 struct FollowCounts: Decodable, Hashable {
@@ -4190,8 +4278,35 @@ extension FAMAPI {
     /// Explore's live rails (`loadLiveRails`, §726): Sports above Markets,
     /// read from the server's memory only. No `interests`: the server
     /// takes an account's own, as it does for every other call here.
+    /// Scores and prices for a page already drawn (`/api/live/now`, §747).
+    func liveNow(ids: [String]) async throws -> LiveNowPage {
+        try await get("api/v1/live/now", [URLQueryItem(name: "ids", value: ids.prefix(60).joined(separator: ","))],
+                      as: LiveNowPage.self)
+    }
+
     func exploreLive() async throws -> ExploreLivePage {
         try await get("api/v1/explore/live", [], as: ExploreLivePage.self)
+    }
+
+    /// "Popular on FAM" (`/api/follow/popular`, §735): offered subjects three
+    /// or more accounts follow; empty on a young server or an older one.
+    func followPopular() async throws -> [String] {
+        try await get("api/v1/follow/popular", [], as: FollowPopularPage.self).topics ?? []
+    }
+
+    /// Who an invite link is from (`/api/invite/<code>`, §735); 404 when the
+    /// code names nobody.
+    func invite(_ code: String) async throws -> DoorInviter {
+        let safe = code.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? code
+        let page = try await get("api/v1/invite/" + safe, [], as: InvitePage.self)
+        return DoorInviter(code: page.code ?? code, name: page.name ?? (page.handle.map { "@" + $0 } ?? ""),
+                           avatar: page.avatar ?? "", topics: page.topics ?? [])
+    }
+
+    /// This member's invite link (`/api/invite`, §735): the referral link while
+    /// the waitlist runs, the app's invite door once it is off.
+    func myInvite() async throws -> String {
+        try await get("api/v1/invite", [], as: MyInvitePage.self).link ?? ""
     }
 
     /// The chosen topics as a first mix, "My topics" (`/api/follow/mix`):
@@ -4201,6 +4316,26 @@ extension FAMAPI {
     func followMix() async throws -> Bool {
         try await send("POST", "api/v1/follow/mix", as: FollowMixAnswer.self).made ?? false
     }
+}
+
+/// `/api/follow/popular` (§735).
+struct FollowPopularPage: Decodable {
+    let topics: [String]?
+}
+
+/// `/api/invite/<code>` (§735): no listener id, ever.
+struct InvitePage: Decodable {
+    let name: String?
+    let handle: String?
+    let avatar: String?
+    let topics: [String]?
+    let code: String?
+}
+
+/// `/api/invite` (§735).
+struct MyInvitePage: Decodable {
+    let code: String?
+    let link: String?
 }
 
 /// `/api/follow/tree` (`topics.follow_tree`).
@@ -4224,6 +4359,9 @@ struct FollowSubject: Decodable, Hashable {
 /// Something under a subject: a league, a team. Its label is what is followed.
 struct FollowLeaf: Decodable, Hashable {
     let label: String
+    /// The league a team sits in (§747), for the picker's league chips;
+    /// absent on a subject's own children.
+    var under: String? = nil
 }
 
 /// `POST /api/follow/preview`.

@@ -177,7 +177,9 @@ struct RootView: View {
                 case .identity:
                     IdentityView(mode: .firstRun)
                 case .interests:
-                    InterestsView(mode: .firstRun)
+                    // The door's own steps after Who are you? (§735): an
+                    // invite's or a member's topics and free ears, then in.
+                    DoorSignedIn(door: model.door)
                 case .password:
                     PasswordFirstView()
                 case nil:
@@ -585,6 +587,16 @@ struct MainTabs: View {
         .task(id: scenePhase == .active && model.feedDrawn) {
             guard scenePhase == .active, model.feedDrawn else { return }
             await social.runNotifications()
+        }
+        // Scores and prices keep themselves current (§747): every minute
+        // while DailyFAM is the tab in front.
+        .task(id: scenePhase == .active && model.feedDrawn && tab == .daily) {
+            guard scenePhase == .active, model.feedDrawn, tab == .daily else { return }
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: AppModel.livePollSeconds * 1_000_000_000)
+                if Task.isCancelled { return }
+                await model.refreshLiveNow()
+            }
         }
         // The morning's new mix (§550): asked with the notifications - so
         // again on every return to the app - and every quarter hour.

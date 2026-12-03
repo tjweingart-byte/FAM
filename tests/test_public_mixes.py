@@ -280,12 +280,17 @@ def test_a_private_mix_cannot_be_opened_or_added():
     assert me.post(f"/api/mixes/{hidden['id']}/add").status_code == 404
 
 
-def test_sharing_a_mix_gives_a_link_and_words_for_every_destination():
+def test_sharing_a_mix_gives_a_link_and_words_for_every_destination(monkeypatch):
+    # Outside FAM is an admin's (§752).
+    monkeypatch.setenv("FAM_ADMIN_ACCOUNTS", "bee@fam.test")
     bee = person("bee@fam.test", "Bee", "bee")
     gym = make_mix(bee, "Gym", ["f:ai", {"query": "AI updates"}])
     body = bee.post(f"/api/mixes/{gym['id']}/share",
                     headers={"host": "fam.example.com"}).json()
-    assert body["url"].endswith(f"/m/{gym['id']}")
+    # The link names the edition it was shared on (§741): what somebody
+    # without an account hears; an account opens it live.
+    assert body["url"].endswith(
+        f"/m/{gym['id']}?d={appmod.daily_edition.edition_day().isoformat()}")
     assert set(body["targets"]) == set(sharing.TARGET_KEYS)
     assert "Gym" in body["targets"]["sms"]["text"]
     assert body["url"] in body["targets"]["sms"]["text"]
@@ -302,7 +307,9 @@ def test_only_a_public_mix_can_be_shared():
 
 
 def test_a_shared_mix_link_opens_the_app_on_that_mix():
-    res = TestClient(appmod.app).get("/m/abc123", follow_redirects=False)
+    """For an account the app is open to (§741); anyone else gets the
+    playlist's own page - see tests/test_playlist_link_741.py."""
+    res = person("me@fam.test").get("/m/abc123", follow_redirects=False)
     assert res.status_code == 302
     assert res.headers["location"] == "/app?mix=abc123"
 

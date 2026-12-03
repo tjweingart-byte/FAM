@@ -147,6 +147,11 @@ def main() -> int:
             # phone if they like, the Terms ticked.
             page.fill("#obEmail", "smoke@example.com")
             page.fill("#obPassword", "a-long-enough-password")
+            # Every password field has its eye (§283), the door's too.
+            page.click("[data-step='account'] .pw-eye[data-pw='obPassword']")
+            assert page.get_attribute("#obPassword", "type") == "text", "the door's eye did not show the password"
+            page.click("[data-step='account'] .pw-eye[data-pw='obPassword']")
+            assert page.get_attribute("#obPassword", "type") == "password", "the door's eye did not hide it again"
             page.fill("#obPhone", "4155550142")
             assert page.input_value("#obPhone") == "(415) 555-0142", \
                 "the phone field did not format what was typed into it"
@@ -1116,7 +1121,8 @@ def main() -> int:
             }""")
             page.wait_for_selector("#followerOverlay.active", timeout=8000)
             said = page.text_content("#nfName").strip()
-            assert "Nadia Okoro" in said and "started following you" in said, \
+            # A follow is a friend request (§747).
+            assert "Nadia Okoro" in said and "sent you a friend request" in said, \
                 f"the popup says {said!r}"
             assert page.eval_on_selector("#nfAvatar", "e => e.innerHTML.length") > 0, \
                 "no picture at the top of the popup"
@@ -1134,7 +1140,8 @@ def main() -> int:
             }""")
             page.wait_for_timeout(300)
             assert page.eval_on_selector("#nfBack", "e => e.hidden"), \
-                "Follow back was offered to somebody already followed"
+                "Confirm was offered to somebody already a friend"
+            assert "accepted your friend request" in page.text_content("#nfName")
             page.evaluate("closeFollowerPopup()")
             page.wait_for_timeout(300)
             assert not page.query_selector("#followerOverlay.active"), \
@@ -1512,7 +1519,7 @@ def main() -> int:
                 pollNotifications();
             """)
             page.wait_for_selector("#notifBanner.show", timeout=8000)
-            assert "started following you" in page.text_content("#notifTitle")
+            assert "sent you a friend request" in page.text_content("#notifTitle")
             page.evaluate("openNotification()")
             page.wait_for_timeout(600)
             assert page.eval_on_selector(".screen.active", "e => e.id") \
@@ -5074,6 +5081,75 @@ def main() -> int:
             )
             assert leftovers == 0, f"{leftovers} old per-screen overlay(s) survive"
 
+        def explore_is_asked_for_ahead_and_drawn_at_once():
+            """§740, the owner 12.2 ("always taking so long to load"):
+            Explore's All is asked for once the dailyFAM page has drawn, so
+            arriving on Explore draws its cards on the arrival's own frame -
+            never "Loading today's stories…" - and a kept copy is drawn the
+            same way after a reload."""
+            ensure_account()
+            page.evaluate("Tour.on() && Tour.skip(); stopSpeech(); clearGenOverlay();"
+                          " document.querySelectorAll('.modal-overlay.active, .sheet-overlay.active')"
+                          ".forEach(function(e){ e.classList.remove('active'); })")
+            page.evaluate("exploreKept = null; exploreAheadAsked = false;"
+                          " try { localStorage.removeItem('famLastExplore'); } catch(e){}")
+            page.evaluate("setTab('myfam'); loadMyFamFeed()")
+            page.wait_for_function("exploreKept && exploreKept.episodes.length > 0", timeout=8000)
+            drawn = page.evaluate("""() => { openPlayFAM('mixes');
+                document.getElementById('catPanel').innerHTML = '';
+                showPlayfamTab('categories');
+                var p = document.getElementById('catPanel');
+                return { cards: p.querySelectorAll('.xp-card').length,
+                         text: p.textContent, busy: p.getAttribute('aria-busy') }; }""")
+            assert drawn["cards"] > 0, f"Explore was not drawn on its arrival: {drawn['text'][:80]!r}"
+            assert "Loading" not in drawn["text"] and drawn["busy"] is None, \
+                "Explore showed its loading line with an answer in hand"
+            # A reload's first frame: only the device's copy, no answer yet.
+            kept = page.evaluate("""() => { exploreKept = null;
+                var k = JSON.parse(localStorage.getItem('famLastExplore') || 'null');
+                return !!(k && k.data && k.data.episodes && k.data.episodes.length); }""")
+            assert kept, "Explore's answer was not kept on the device"
+            again = page.evaluate("""() => { openPlayFAM('mixes');
+                document.getElementById('catPanel').innerHTML = '';
+                showPlayfamTab('categories');
+                return document.querySelectorAll('#catPanel .xp-card').length; }""")
+            assert again > 0, "the kept Explore was not drawn on the arrival's frame"
+            page.wait_for_timeout(600)
+            assert page.query_selector("#catPanel .xp-card"), "the answer took the kept cards away"
+            page.click("#pfTabMixes")
+            page.wait_for_timeout(300)
+
+        def your_fam_is_drawn_on_its_first_frame():
+            """§750, the owner 12.3 ("the app side of the slow screens"):
+            yourFAM's page is asked for behind dailyFAM and kept for the
+            account, so an open draws it on the tap's own frame - even with
+            the profile's answer held back - and with nothing kept the page
+            still loads as before."""
+            ensure_account()
+            page.evaluate("Tour.on() && Tour.skip(); stopSpeech(); clearGenOverlay();"
+                          " document.querySelectorAll('.modal-overlay.active, .sheet-overlay.active')"
+                          ".forEach(function(e){ e.classList.remove('active'); })")
+            page.evaluate("profileAheadAsked = false; profileAsking = null;"
+                          " try { localStorage.removeItem('famLastProfile'); } catch(e){}")
+            page.evaluate("setTab('myfam'); loadMyFamFeed()")
+            page.wait_for_function("!!localStorage.getItem('famLastProfile')", timeout=10000)
+            drawn = page.evaluate("""() => { profileNow = null;
+                document.getElementById('profileBody').innerHTML = '';
+                var real = window.fetch;
+                window.fetch = function(u){
+                  if(String(u).indexOf('/api/profile?') === 0)
+                    return new Promise(function(res){ setTimeout(function(){ res(real.apply(window, [u])); }, 2000); });
+                  return real.apply(window, arguments); };
+                try { setTab('profile'); loadProfile();
+                  return document.getElementById('profileBody').children.length; }
+                finally { setTimeout(function(){ window.fetch = real; }, 2500); } }""")
+            assert drawn > 0, "yourFAM was not drawn on its first frame from the kept page"
+            page.wait_for_timeout(2700)
+            assert page.evaluate("document.getElementById('profileBody').children.length") > 0, \
+                "the answer took the drawn page away"
+            page.evaluate("setTab('myfam')")
+            page.wait_for_timeout(300)
+
         def category_chips_filter_the_page_in_place():
             """§691, the owner's 11.24 mock, over the 11.3 packet's chips:
             the screen that shows "myFAM" opens on Explore - All on, cards
@@ -5614,6 +5690,8 @@ def main() -> int:
               following_reaches_dailyfam)
         check("Not interested takes a tile off the page", not_interested_takes_a_tile_off_the_page)
         check("Category chips filter the page in place", category_chips_filter_the_page_in_place)
+        check("Explore is asked for ahead and drawn at once", explore_is_asked_for_ahead_and_drawn_at_once)
+        check("yourFAM is drawn on its first frame", your_fam_is_drawn_on_its_first_frame)
         check("A playlist's page follows what plays", a_playlists_page_follows_what_plays)
         check("Messages opens and closes", messages_sheet)
         check("YourFAM renders identity, friends, messages and shelf", profile)
@@ -5865,16 +5943,17 @@ def main() -> int:
             page.wait_for_timeout(200)
             assert page.get_attribute("#privateBubble", "aria-pressed") == "false"
 
-            # Friends: two tabs, and Following lists everyone followed.
+            # Friends: two tabs, Friends | Requests (§747), and Requests lists
+            # the requests waiting and the ones sent.
             page.evaluate("openFriends()")
             page.wait_for_timeout(1200)
             tabs = page.eval_on_selector_all("#friendsBody .fr-tabs .pf-tab", "e => e.map(t => t.textContent.trim())")
-            assert len(tabs) == 2 and tabs[0].startswith("Friends") and tabs[1].startswith("Following"), tabs
+            assert len(tabs) == 2 and tabs[0].startswith("Friends") and tabs[1].startswith("Requests"), tabs
             page.click("#friendsBody .fr-tabs .pf-tab:nth-child(2)")
             page.wait_for_timeout(200)
             rows = page.eval_on_selector_all("#friendsBody .fr-row", "e => e.length")
-            assert rows == page.evaluate("(friendsData.following || []).length"), \
-                "Following does not list everyone followed"
+            assert rows == page.evaluate("(friendsData.requests || []).length + (friendsData.requested || []).length"), \
+                "Requests does not list every request"
             page.evaluate("showFriendsTab('friends'); goBack()")
 
             # Captions: what was said stays above the sentence being read.
@@ -6026,6 +6105,47 @@ def main() -> int:
 
         check("§653: Report a problem on the player opens the report box with the episode",
               report_a_problem_from_the_player)
+
+        def the_747_packet_picker_chips_and_requests():
+            """§747: Settings' topics open the door's picker as an editor;
+            the sports tab and the team search filter by league; the
+            Friends page has a Requests tab."""
+            page.evaluate("openSettings()")
+            page.wait_for_timeout(500)
+            page.evaluate("Onboarding.editTopics()")
+            page.wait_for_selector("#screen-ob.active #obList .ob-row", timeout=10000)
+            assert page.evaluate("document.getElementById('obBars').hidden"), \
+                "editing topics showed the run's step bars"
+            assert page.inner_text("#obLabel").strip() == "Save"
+            page.evaluate("Onboarding.tab('sports')")
+            page.wait_for_selector("#obList .ob-league", timeout=5000)
+            chips = page.eval_on_selector_all("#obList .ob-league", "e => e.map(x => x.textContent)")
+            assert chips[0] == "All" and "NFL" in chips, chips
+            page.evaluate("Onboarding.league('sports', 'NFL')")
+            page.wait_for_timeout(200)
+            teams = page.eval_on_selector_all("#obList .ob-row", "e => e.map(x => x.dataset.label)")
+            assert teams[0] == "NFL" and "Philadelphia Eagles" in teams, teams[:5]
+            assert teams[1:] == sorted(teams[1:], key=str.lower), "the league's teams are not A to Z"
+            page.evaluate("Onboarding.back()")
+            page.wait_for_selector("#screen-settings.active", timeout=5000)
+            page.evaluate("openLiveSearch('teams')")
+            page.wait_for_selector("#lsBody .ls-league", timeout=5000)
+            leagues = page.eval_on_selector_all("#lsBody .ls-league", "e => e.map(x => x.textContent)")
+            assert leagues[:5] == ["All", "NFL", "NBA", "MLB", "NHL"], leagues
+            page.evaluate("pickLiveLeague('NHL')")
+            page.wait_for_timeout(150)
+            shown = page.eval_on_selector_all("#lsBody .ls-row i", "e => e.map(x => x.textContent)")
+            assert shown and set(shown) == {"NHL"}, shown[:5]
+            page.evaluate("goBack()")
+            page.wait_for_timeout(400)
+            page.evaluate("openFriends && openFriends()")
+            page.wait_for_timeout(600)
+            assert "Requests" in page.inner_text("#screen-friends"), "no Requests tab on Friends"
+            page.evaluate("openMyFamTab()")
+            page.wait_for_timeout(400)
+
+        check("§747: the new picker from Settings, league chips, and friend requests",
+              the_747_packet_picker_chips_and_requests)
 
         if errors:
             failures.append(f"page errors: {errors}")

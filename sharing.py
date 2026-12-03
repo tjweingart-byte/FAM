@@ -817,7 +817,7 @@ HEAD_MARKER = "<!--FAM_SHARE_HEAD-->"
 DATA_MARKER = "<!--FAM_SHARE_DATA-->"
 
 
-#: Where "Want to hear more? Be a part of the conversation with FAM" goes,
+#: Where "Want to hear more? Create your own episodes on FAM" goes,
 #: App Store or not (PROBLEMS.md §319, at the owner's direction): the waitlist
 #: page, which is where the app's own Sign Up goes too (§192). Relative, so it
 #: names the host that served the landing page and nothing else - the same
@@ -878,7 +878,7 @@ def landing_payload(share: dict, *, url: str, card_url: str = "",
         # Whether the App Store is where the doors go. False means there is
         # no app to send anybody to - see `join` for where they go instead.
         "has_app": bool(app_store),
-        # "Want to hear more? Be a part of the conversation with FAM" (§319,
+        # "Want to hear more? Create your own episodes on FAM" (§319,
         # at the owner's direction; §175 drew it first): the one door drawn
         # whether or not the app is out, and it always goes to this server's
         # waitlist page - a real page on the host that served this one, so it
@@ -988,5 +988,114 @@ def render_landing(template: str, payload: dict) -> str:
     """
     page = template.replace(HEAD_MARKER, landing_head(payload))
     data = (f'<script>window.FAM_SHARE = {_json_for_script(payload)};'
+            f'</script>')
+    return page.replace(DATA_MARKER, data)
+
+
+# --- A playlist's link (§741) ------------------------------------------------
+#
+# `/m/<id>` opens the playlist **live** in the app for somebody it is open to
+# (an account, let in). Everyone else - a guest, somebody on the waitlist, a
+# link previewer - gets this page: the edition the link was shared on, by
+# its episodes' own titles, **one** of them playable if its audio is already
+# kept, and a door to "hear more on FAM" (the owner, 12.2: "someone with no
+# account cannot play a full playlist. They can play one episode that has
+# already been cached, then it should direct them to hear more on FAM"; "keep
+# it live, only if the person listening has a FAM account").
+
+#: Where a playlist page's pictures may come from (§752): this server's own
+#: approved tile pictures and stored covers, never anything else.
+PAGE_PICTURE_PREFIXES = ("/api/thumb/", "/api/image/")
+
+
+def _page_picture(value) -> str:
+    """A picture url the playlist page may draw, or ""."""
+    url = str(value or "")
+    if len(url) > 300 or not url.startswith(PAGE_PICTURE_PREFIXES):
+        return ""
+    return url
+
+
+def playlist_payload(view: dict, *, url: str, image_url: str = "",
+                     wide: bool = False, join: str = JOIN_PATH) -> dict:
+    """Everything the playlist page may know. `view` is `app._mix_link_view`:
+    the name, the owner's name and handle (never an id), the day and its
+    episodes. Like `landing_payload`, no `user_id` and nothing private."""
+    owner = view.get("owner") or {}
+    episodes = []
+    for ep in view.get("episodes") or ():
+        episodes.append({
+            "topic": str(ep.get("topic") or "")[:MAX_TITLE],
+            "title": str(ep.get("title") or "")[:MAX_TITLE],
+            # Only a kept episode carries what playing it sends.
+            "query": str(ep.get("query") or "")[:MAX_QUERY] if ep.get("kept") else "",
+            "kept": bool(ep.get("kept")),
+            "picture": _page_picture(ep.get("picture")),
+        })
+    return {
+        "id": str(view.get("id") or ""),
+        "name": str(view.get("name") or "A FAM playlist")[:MAX_TITLE],
+        "owner": {"name": str(owner.get("name") or "")[:80],
+                  "handle": str(owner.get("handle") or "")[:40]},
+        "day": str(view.get("day") or ""),
+        "day_label": str(view.get("day_label") or ""),
+        "minutes": view.get("minutes") or 1,
+        "topics": mix_topics_line([e["topic"] for e in episodes if e["topic"]]),
+        "count": len(episodes),
+        "cover": _page_picture(view.get("cover")),
+        "episodes": episodes,
+        "url": url or "",
+        "image": image_url or "",
+        "image_wide": bool(image_url) and bool(wide),
+        "join": join or JOIN_PATH,
+    }
+
+
+def playlist_head(payload: dict) -> str:
+    """The preview card a pasted playlist link is built from (§741): the
+    playlist's name, who made it, its subjects and its picture - in the HTML,
+    because no previewer runs JavaScript."""
+    esc = html.escape
+    name = esc(payload.get("name") or "A FAM playlist")
+    owner = payload.get("owner") or {}
+    who = owner.get("name") or (("@" + owner["handle"]) if owner.get("handle") else "")
+    topics = payload.get("topics") or ""
+    description = esc(
+        "A daily FAM playlist" + (f" by {who}" if who else "")
+        + (f": {topics}." if topics else "."))
+    url = payload.get("url") or ""
+    image = payload.get("image") or ""
+    tags = [
+        f'<title>{name} - FAM</title>',
+        f'<meta name="description" content="{description}">',
+        '<meta property="og:site_name" content="FAM">',
+        '<meta property="og:type" content="music.playlist">',
+        f'<meta property="og:title" content="{name}">',
+        f'<meta property="og:description" content="{description}">',
+    ]
+    if is_public_link(url):
+        tags.append(f'<meta property="og:url" content="{esc(url)}">')
+    if is_public_link(image):
+        height = 630 if payload.get("image_wide") else 1200
+        tags += [
+            f'<meta property="og:image" content="{esc(image)}">',
+            '<meta property="og:image:type" content="image/jpeg">',
+            '<meta property="og:image:width" content="1200">',
+            f'<meta property="og:image:height" content="{height}">',
+            f'<meta property="og:image:alt" content="{name}">',
+            '<meta name="twitter:card" content="summary_large_image">',
+            f'<meta name="twitter:image" content="{esc(image)}">',
+        ]
+    else:
+        tags.append('<meta name="twitter:card" content="summary">')
+    tags.append(f'<meta name="twitter:title" content="{name}">')
+    tags.append(f'<meta name="twitter:description" content="{description}">')
+    return "\n  ".join(tags)
+
+
+def render_playlist(template: str, payload: dict) -> str:
+    """`static/playlist.html` with this playlist's head and payload in it."""
+    page = template.replace(HEAD_MARKER, playlist_head(payload))
+    data = (f'<script>window.FAM_PLAYLIST = {_json_for_script(payload)};'
             f'</script>')
     return page.replace(DATA_MARKER, data)

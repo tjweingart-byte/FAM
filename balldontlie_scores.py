@@ -357,12 +357,16 @@ WINDOW_REUSE_SECONDS = 15.0
 PAGES = 3
 
 
+#: Pages of a league's team catalogue read (§746): four hundred teams.
+TEAM_PAGES = 4
+
+
 async def _pages(client, league: League, kind: str, path: str,
-                 params: dict) -> list:
+                 params: dict, pages: int = PAGES) -> list:
     """Every row, following `next_cursor` up to `PAGES` (§281)."""
     rows: list = []
     cursor = None
-    for _ in range(PAGES):
+    for _ in range(pages):
         asked = dict(params, cursor=cursor) if cursor else dict(params)
         data = await client.get(league, kind, path, asked)
         rows += [r for r in (data or {}).get("data") or [] if isinstance(r, dict)]
@@ -380,8 +384,9 @@ async def league_teams(client, league: League) -> dict:
     params: dict = {"per_page": 100}
     if SHAPES.get(league.key) is _SOCCER:
         params["season"] = balldontlie.season_for(league)
-    data = await client.get(league, "teams", "teams", params)
-    rows = {r.get("id"): r for r in (data or {}).get("data") or []
+    # Every page (§746): college basketball has some 360 teams.
+    rows = {r.get("id"): r for r in await _pages(client, league, "teams", "teams",
+                                                 params, pages=TEAM_PAGES)
             if isinstance(r, dict) and r.get("id") is not None}
     store[league.key] = (time.time(), rows)
     return rows
@@ -949,6 +954,9 @@ def pick_event(events: list, start_key: str, end_key: str,
 #: The leagues the sweep follows (§191's list, in BALLDONTLIE's leagues).
 SWEPT = ("nfl", "ncaaf", "nba", "ncaab", "wnba", "mlb", "nhl", "ucl", "epl",
          "laliga", "bundesliga", "fifa")
+#: The swept leagues whose team catalogue is read too, though their games
+#: carry the teams' names (§746): what the team search offers.
+CATALOGUED = frozenset({"wnba", "ncaab", "ncaaf"})
 #: When each league was last swept, and its last failure.
 SWEPT_AT: dict = {}
 FAILURES: dict = {}
@@ -1051,6 +1059,30 @@ def _keep_readings(league: League, rows: list, catalogue: dict, source: str,
         log.warning("sweep scores were not kept as readings: %s", exc)
 
 
+async def _ask_odds(league: str, rows: list, catalogue: dict) -> None:
+    """`game_odds.refresh` for the swept games that have not started (§747).
+    Never raises: odds are a card's extra line, never worth a sweep."""
+    try:
+        import game_odds
+
+        games = []
+        for row in rows:
+            if status_of(row) != live_facts.SCHEDULED:
+                continue
+            home, away = sides(row, catalogue)
+            home, away = team_said(home), team_said(away)
+            day = _day_of(row)
+            # The league and the day say which event is this game (review):
+            # teams meet on consecutive days, and nicknames repeat across
+            # leagues.
+            if home and away and day:
+                games.append((home, away, league, day))
+        if games:
+            await game_odds.refresh(games)
+    except Exception:  # noqa: BLE001 - said, and the sweep carries on
+        log.exception("game odds: could not ask about the swept games")
+
+
 def make_signals():
     """`Signals` is built lazily: `stories` imports `story_sources`, which
     names this class in its registry."""
@@ -1107,7 +1139,14 @@ def make_signals():
 
         def due(self, key: str, now: float) -> list:
             today = datetime.fromtimestamp(now, tz=timezone.utc).date()
-            days = [today.isoformat(), (today - timedelta(days=1)).isoformat()]
+            # **Tomorrow's UTC date too** (§739): the provider files a game
+            # under its own (US) date, and the card files it under its UTC
+            # start. A 7:30 PM Pacific tip-off is 03:30 UTC tomorrow, so with
+            # today and yesterday asked, every evening game in the West - and
+            # every game from 7 PM Eastern in winter - was read and thrown
+            # away until UTC midnight: the Lakers were never on the card.
+            days = [today.isoformat(), (today - timedelta(days=1)).isoformat(),
+                    (today + timedelta(days=1)).isoformat()]
             held = CARDS.get(key, {})
             if today.isoformat() in held and not any(
                     watching(held.get(d, (0, []))[1], now, SHAPES.get(key))
@@ -1143,9 +1182,11 @@ def make_signals():
                 params: dict = {"per_page": 100}
                 if shape.dates:
                     params[shape.dates] = days
-                    data = await self.client.get(league, "games", shape.path, params)
-                    rows = [r for r in (data or {}).get("data") or []
-                            if isinstance(r, dict)]
+                    # Every page (§739): three days of college basketball
+                    # run past one page of a hundred, and a cut card loses
+                    # whichever games the provider listed last.
+                    rows = await _pages(self.client, league, "games", shape.path,
+                                        params)
                 else:
                     params.update(_season_param(shape, balldontlie.season_for(league)))
                     rows = await _pages(self.client, league, "games", shape.path,
@@ -1161,6 +1202,15 @@ def make_signals():
                 catalogue = {}
                 if shape is _SOCCER or not shape.dates:
                     catalogue = await league_teams(self.client, league)
+                elif key in CATALOGUED:
+                    # The WNBA's and the colleges' teams, so a listener can
+                    # find and follow any of them (§746): read at most once
+                    # a day (`TEAMS_SECONDS`), inside a sweep already running,
+                    # and never at the cost of the sweep.
+                    try:
+                        await league_teams(self.client, league)
+                    except Exception as exc:  # noqa: BLE001
+                        log.info("stories: BALLDONTLIE %s teams not read: %s", key, exc)
                 return league, rows, catalogue
 
             out, failures = [], []
@@ -1212,6 +1262,9 @@ def make_signals():
                 _keep_finals(league, rows, catalogue, source)
                 # Every score the sweep saw, as Consuela's series (§397).
                 _keep_readings(league, rows, catalogue, source, now)
+                # Polymarket's prices for the games not yet started (§747),
+                # on this sweep's clock and never a listener's.
+                await _ask_odds(league.key, rows, catalogue)
             for key, exc in failures:
                 log.warning("stories: BALLDONTLIE %s failed: %s", key, exc)
             if failures and not out:

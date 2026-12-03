@@ -1544,6 +1544,12 @@ class Settings:
         default_factory=lambda: os.environ.get("AP_ELECTIONS_KEY", "").strip())
     ddhq_key: str = field(
         default_factory=lambda: os.environ.get("DDHQ_KEY", "").strip())
+    # §747: Polymarket's prices for today's games (favourite, spread, total)
+    # on a sports card before kickoff, asked on the sports sweep's clock
+    # (`game_odds.py`). Keyless; off on staging (`spend_guard.FORCED`).
+    game_odds: bool = field(
+        default_factory=lambda: os.environ.get("GAME_ODDS", "1")
+        not in ("0", "false", "False", ""))
     # Polymarket's public read API needs no credential.
     polymarket_base: str = field(
         default_factory=lambda: os.environ.get(
