@@ -12552,6 +12552,16 @@ def _refile_later() -> None:
     threading.Thread(target=run, name="category-filing", daemon=True).start()
 
 
+def _forget_filing() -> bool:
+    """Drop the shared filing and the cards' remembered lines (a wipe,
+    [wipe-derived]): the next ask files the cache as it now is."""
+    with _CATEGORY_LOCK:
+        _CATEGORY_MEMO.clear()
+        _CATEGORY_MEMO["at"] = 0.0
+    _HOOK_MEMO.update(store=None, lines={})
+    return True
+
+
 def _warm_filing() -> None:
     """At boot, off any listener's time (§739): the kept rows' Es judged
     once (`cache.mark_explicit`), then the first filing, so the first
@@ -16769,6 +16779,10 @@ async def admin_wipe(req: WipeRequest, request: Request) -> dict:
                             erase_listener=erase_listener,
                             scope=req.scope, dry_run=req.dry_run)
     if not req.dry_run:
+        # What this process filed from the rows just emptied ([wipe-derived],
+        # §739): Explore's shelf and its cards' lines, filed again on the
+        # next ask rather than answered from the old rows for ten minutes.
+        report["explore_filing_dropped"] = _forget_filing()
         # Loud, and in the server's own log, because this is the one
         # destructive operation the app offers and "why is the feed empty"
         # is a question somebody will ask later.

@@ -3001,9 +3001,12 @@ class SqliteScriptCache:
                     return done
                 for key, sentences in rows:
                     seen.add(key)
+                    # Only while still unjudged: a `put` that rewrote the
+                    # row since the read has marked its own new script.
                     self._conn().execute(
-                        "UPDATE scripts SET explicit_mark = ? WHERE key = ?",
-                        (explicit_mark(_explicit_json(sentences)), key))
+                        "UPDATE scripts SET explicit_mark = ? WHERE key = ?"
+                        " AND explicit_mark NOT IN (?, ?)",
+                        (explicit_mark(_explicit_json(sentences)), key, *marks))
                 done += len(rows)
         except Exception:
             log.exception("could not mark the kept scripts' Es")

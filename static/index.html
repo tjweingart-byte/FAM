@@ -12284,6 +12284,7 @@
       .then(function(res){
         if(!res.ok){ toast((res.d && (res.d.error || res.d.detail)) || "Couldn\u2019t send that report"); return; }
         toast(res.d.message || "Thanks for telling us");
+        forgetExploreAll();
         if(onHidden) onHidden();
       })
       .catch(function(){ toast("Couldn\u2019t send that report"); });
@@ -12307,6 +12308,7 @@
             .then(function(res){
               if(!res.ok){ toast((res.d && (res.d.error || res.d.detail)) || "Couldn\u2019t block them"); return; }
               toast("Blocked");
+              forgetExploreAll();
               loadBlocked();
               if(typeof loadFriends === "function") try { loadFriends(); } catch(e){}
               if(after) after();
@@ -17513,6 +17515,14 @@
     if(exploreAheadAsked) return;
     exploreAheadAsked = true;
     setTimeout(function(){ askExploreAll().catch(function(){}); }, 1000);
+  }
+  // Blocking or reporting changes what Explore may show this listener
+  // (§739): no copy screened before it is drawn again, and the next arrival
+  // asks afresh.
+  function forgetExploreAll(){
+    exploreKept = null;
+    exploreAsking = null;
+    try { localStorage.removeItem("famLastExplore"); } catch(e){}
   }
   // The kept answer, its ages moved on by the time it was kept, or null.
   function keptExploreAll(){

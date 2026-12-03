@@ -44976,6 +44976,35 @@ Tests: `tests/test_explore_speed_739.py` gained the web's and the Swift's;
 (asked for once dailyFAM drew; drawn with no loading line on arrival; drawn
 again from the device's copy alone).
 
+**Double-checked** (the owner: "Double check all changes made in this
+branch"), by a second reader given the diff and not this entry, then here.
+Fixed:
+- **An answer across accounts.** Web: an All request in flight was shared
+  with whoever asked next, so a listener signing in within the second could
+  be drawn the last one's list (screened for the last one's blocks) - it is
+  now shared only with the listener who asked (`exploreAskingWho`), an
+  answer that lands after a change of account is neither drawn nor kept,
+  and log-out drops it. iPhone: an answer asked for before a sign-out is
+  neither drawn nor kept (`MixesModel.resets`).
+- **A block or a report** drops the kept Explore on both (`forgetExploreAll`;
+  on the iPhone `MixesModel.live` for the report sheet, which holds no
+  model): the first frame after one never draws a page screened before it.
+- **A wipe** (`/api/admin/wipe`) drops the shared filing and the cards'
+  remembered lines (`_forget_filing`, `[wipe-derived]`): with the filing
+  now answering for up to ten minutes, a wiped deployment went on showing
+  its old rows that long.
+- **The backfill's race**: `mark_explicit`'s write is conditional on the row
+  being still unjudged, so a `put` between its read and its write keeps its
+  own mark.
+- **Every caller of `recent` paid a scrub per row** (about 40 ms a thousand;
+  one caller reads 5,000): the summary is handed on unscrubbed as
+  `summary_raw`, read only by Explore's filing, and scrubbed where the card
+  shows it (tested with a word from `SLURS`).
+Left as designed: a filing up to `CATEGORY_STALE_SECONDS` old answers once
+after a quiet spell (its `current` and an expiry since are that old; a
+takedown or a block is screened per request); on the iPhone a failed reload
+keeps the page that was drawn for the same category.
+
 **Not verified here:** production's own timings - the 2 ms a read is an
 estimate of Render's internal Postgres, and the real before/after is one
 `curl -w '%{time_total}'` of the request above on each side of the deploy.

@@ -72,7 +72,12 @@ final class MixesModel: ObservableObject {
 
     init(api: FAMAPI) {
         self.api = api
+        Self.live = self
     }
+
+    /// The model in use, for a report sent from a sheet that holds none
+    /// (`FAMReportSheet`): it drops the kept Explore (§739).
+    static weak var live: MixesModel?
 
     func mix(_ id: String) -> Mix? { mixes.first { $0.id == id } }
 
@@ -205,6 +210,13 @@ final class MixesModel: ObservableObject {
     /// Counts `reset`s: an answer asked for before one (another account's,
     /// screened for them) is never kept for whoever comes after (§739).
     private(set) var resets = 0
+
+    /// A block or a report changes what Explore may show (§739): no page
+    /// screened before it is drawn again.
+    func forgetExploreAll() {
+        exploreAll = nil
+        exploreAllAt = nil
+    }
 
     /// Explore's All, kept from an answer (§739).
     func keepExploreAll(_ page: CategoryEpisodes) {

@@ -328,3 +328,52 @@ def test_the_iphone_warms_explore_and_draws_it_as_last_answered():
     assert "mixes.keepExploreAll(answer)" in load
     assert "if asker != mixes.resets { return }" in load and "asker == resets" in warm
     assert "if page != nil && pageNode == wanted { return }" in load
+
+
+# --- the review's fixes -----------------------------------------------------
+
+def test_the_backfill_never_overwrites_a_mark_a_rewrite_just_made(tmp_path, monkeypatch):
+    """Between the backfill's read and its write, a `put` rewrote the row
+    with a script that swears: the old script's verdict must not land."""
+    store = SqliteScriptCache(str(tmp_path / "e.db"))
+    store.put("k", ["Clean."], 3600, "q", "", 2, "", "", "a", origin="search")
+    with store._conn() as conn:
+        conn.execute("UPDATE scripts SET explicit_mark = ''")
+    real = cache_mod._explicit_json
+
+    def judged_then_rewritten(sentences_json):
+        verdict = real(sentences_json)
+        store.put("k", ["What a shitty day."], 3600, "q", "", 2, "", "", "a",
+                  origin="search")
+        return verdict
+    monkeypatch.setattr(cache_mod, "_explicit_json", judged_then_rewritten)
+    store.mark_explicit()
+    monkeypatch.setattr(cache_mod, "_explicit_json", real)
+    assert store.recent(5)[0]["explicit"] is True
+
+
+def test_a_wipe_drops_the_filing_it_was_made_from(client):
+    import inspect
+    _put("k1", "A story")
+    assert appmod._filed_shelf()
+    appmod._HOOK_MEMO["lines"]["k1"] = ("old line", time.monotonic())
+    assert appmod._forget_filing() is True
+    assert appmod._CATEGORY_MEMO.get("at") == 0.0 and "rows" not in appmod._CATEGORY_MEMO
+    assert appmod._HOOK_MEMO["lines"] == {}
+    src = inspect.getsource(appmod.admin_wipe)
+    assert 'report["explore_filing_dropped"] = _forget_filing()' in src
+    assert src.index("_forget_filing()") > src.index("if not req.dry_run:")
+
+
+def test_blocking_or_reporting_drops_the_kept_explore():
+    forget = _fn("forgetExploreAll")
+    assert "exploreKept = null;" in forget and "exploreAsking = null;" in forget
+    assert 'localStorage.removeItem("famLastExplore")' in forget
+    assert "forgetExploreAll();" in _fn("sendReport")
+    block = _fn("blockPerson")
+    assert block.index('toast("Blocked");') < block.index("forgetExploreAll();")
+    social = (IOS / "Views" / "SocialParts.swift").read_text(encoding="utf-8")
+    assert "MixesModel.live?.forgetExploreAll()" in social
+    assert "model.mixes.forgetExploreAll()" in social
+    mixes = (IOS / "Mixes.swift").read_text(encoding="utf-8")
+    assert "static weak var live: MixesModel?" in mixes and "Self.live = self" in mixes
