@@ -46222,3 +46222,50 @@ read as well as writers' titles on a card has not been judged by anybody.
 The card in the screenshot is fixed at the next filing after deploy (its
 title becomes "Trending Stock/Finance"; it has no stored title to do
 better with until its topic is next written).
+
+## 758. A candidate wording for the card's one line, tried and not moved in (2026-12-03)
+
+**Asked.** The owner, after §757: "Put a candidate summary wording through
+a writing run."
+
+**Built.** `tools/summary_eval.py`, offered by the Writing run workflow:
+eight questions (the first a typed playlist topic as `mixes` sends it), each
+prepared once and written twice from the same brief and evidence, once under
+today's `<<SUMMARY:>>` instruction and once under a candidate that asks for
+"the single most surprising concrete thing the episode establishes ...
+stated plainly as a fact". Six to ten words in both (§747). The candidate is
+swapped in for the length of one call and lives nowhere else;
+`tests/test_summary_eval_758.py` pins that only that instruction changes.
+
+**Measured** (run 47176084525, one sample per arm, read by nobody but this
+session; writers cost $0.0332, briefs and searches not counted):
+
+| | today's wording | candidate |
+|---|---|---|
+| summaries written | 7 of 8 | 7 of 8 |
+| within ten words | 0 of 7 (11-14) | 5 of 7 (9-11) |
+| reads as | a caption ("X, and why it matters") | a fact ("Nearly every Fed official expects a quarter-point hike in December.") |
+
+- **Two of sixteen writers ended without their closing lines**, one in each
+  arm, so the wording is not the cause. Both episodes were stored under the
+  brief's title by §757's `settle` ("How a Heat Pump Moves Heat Uphill",
+  "The Lakers' Latest Games and Roster News") - the first time that path
+  ran against a real writer.
+- **The candidate puts figures on cards that no guard has checked.** On
+  "latest on the Lakers" the score guard removed "37 to 25" from the script
+  (no scoreboard vouched for it) and the candidate's summary said "Lakers
+  rallied to beat New Orleans with a 37-25 final quarter." The summary is
+  taken from the marker line, which `rule:score-guard` never reads. Today's
+  wording asks for no fact, so it rarely carries one; the candidate asks
+  for one every time.
+
+**Not moved in.** The candidate is better to read and keeps its length, and
+it is not safe until a summary carrying a score or a market figure is held
+to the same check as the script (dropped when it fails; the card then draws
+the first sentence, §720). That is the owner's decision.
+
+**Not verified.** Whether each candidate line is said in its own script:
+the run's `summary_eval.json` holds the scripts and its download is refused
+from this environment (the artifact host is not allowed); it is on the
+run's page. Nothing was graded. Eight questions, one sample each: the title
+differences between the arms are sampling, not the wording.

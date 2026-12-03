@@ -748,3 +748,4 @@ and `limit` = Lines.
 | 46095 | 47 | 755. iOS build 16: the audit of Main since build 15 (2026-12-03) |
 | 46142 | 26 | 756. Main's nine red tests after §751 (2026-12-03) |
 | 46168 | 58 | 757. Explore drew a playlist topic's whole instruction as a headline (2026-12-03) |
+| 46226 | 47 | 758. A candidate wording for the card's one line, tried and not moved in (2026-12-03) |
