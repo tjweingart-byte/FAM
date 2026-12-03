@@ -59,6 +59,7 @@ import apple_iap
 import billing
 import entitlements
 import episode_quality
+import picture_fit
 import pipeline_errors
 import spend_guard
 import voice_ahead as voice_ahead_mod
@@ -11883,6 +11884,13 @@ def _playing_category(query: str, minutes: int, episode: str = "",
     is cached, else the one on its live track - the writer's when the script
     has finished, the brief's from before the first word
     (`Brief.category`). "" when neither can be placed. Local reads only."""
+    if not minutes and not episode and not context:
+        # No length and no id (§749): a mix's, a profile's or a catalogue's
+        # picture asked by the question alone. It used to find no key and
+        # fall to the words, so the same episode wore one picture there and
+        # another on its tile and player. Now the written episode at any
+        # length, the browse length first.
+        return _written_category_any(query)
     if not episode and not context:
         # A shelf that already filed this row says so (§740): no key to
         # derive, no read. Only a placed node; anything else asks as before.
@@ -11920,6 +11928,30 @@ WRITTEN_CATEGORY_SECONDS = 60.0
 #: The memo's ceiling: the pool and the edition hold about fifty stories.
 MAX_WRITTEN_CATEGORY_MEMO = 2000
 _WRITTEN_CATEGORY_MEMO: dict[str, tuple[str, float]] = {}
+
+
+_ANY_LENGTH_MEMO: dict[str, tuple[str, float]] = {}
+
+
+def _written_category_any(query: str) -> str:
+    """The category of the episode written for `query` at whatever length
+    it was written - the browse length first, then 1 to 5 minutes - or "".
+    Local reads, memoised for `WRITTEN_CATEGORY_SECONDS` (§749)."""
+    if not query:
+        return ""
+    now = time.monotonic()
+    hit = _ANY_LENGTH_MEMO.get(query)
+    if hit is not None and now - hit[1] < WRITTEN_CATEGORY_SECONDS:
+        return hit[0]
+    node = ""
+    for at in STARTUP_LENGTHS:
+        node = _written_category(query, at)
+        if node:
+            break
+    if len(_ANY_LENGTH_MEMO) >= MAX_WRITTEN_CATEGORY_MEMO:
+        _ANY_LENGTH_MEMO.clear()
+    _ANY_LENGTH_MEMO[query] = (node, now)
+    return node
 
 
 def _written_category_probe(query: str) -> str:
@@ -12492,7 +12524,8 @@ async def episode_card(request: Request,
                        title: str = Query("", max_length=300),
                        minutes: Minutes = Query(0, ge=0, le=10),
                        episode: str = Query("", max_length=80),
-                       context: str = Query("", max_length=300)) -> dict:
+                       context: str = Query("", max_length=300),
+                       shown: str = Query("", max_length=400)) -> dict:
     """What the player draws around an episode (§190): its picture, and who
     searched it.
 
@@ -12516,6 +12549,13 @@ async def episode_card(request: Request,
     from that category rather than from the words, and the player lets it
     replace one matched off the words.
 
+    `shown` (optional, §749) is the picture the player is showing from the
+    tile that opened it. `keeps` says whether that picture is on the placed
+    episode's own branch (`thumbnails.on_branch`): True, the tile's picture
+    stays (§742); False, the episode turned out to be about something else
+    and the player takes `thumb`. Absent for a picture not placed, or when
+    nothing was shown, so an older client reads what it always read.
+
     Reads the cache and the profile store; no model call.
     """
     _read_limit(request)
@@ -12524,11 +12564,19 @@ async def episode_card(request: Request,
     thumb = ""
     borrowed = False
     placed = False
+    node = ""
+    keeps = None
     try:
         found = _player_picture(asked, words, minutes, episode, context)
         thumb = found.get("url", "") or ""
         borrowed = bool(found.get("fallback"))
         placed = bool(thumb and found.get("placed"))
+        node = found.get("node", "") or ""
+        if placed and shown:
+            import thumbnails
+
+            keeps = thumbnails.on_branch(shown, node)
+        picture_fit.note("player", found, shown=shown, keeps=keeps)
     except Exception:  # noqa: BLE001 - a picture is never worth a 500
         log.exception("could not pick a picture for the player")
     searcher = ""
@@ -12549,8 +12597,11 @@ async def episode_card(request: Request,
                 handle = SOCIAL.person(author).get("handle") or ""
                 searcher = "@" + handle if handle else ""
             break
-    return {"thumb": thumb, "fallback": borrowed, "placed": placed,
-            "searcher": searcher}
+    out = {"thumb": thumb, "fallback": borrowed, "placed": placed,
+           "searcher": searcher}
+    if keeps is not None:
+        out["keeps"] = keeps
+    return out
 
 
 def _picture_url(asked: str, title: str = "", minutes: int = 0) -> str:
@@ -12585,7 +12636,7 @@ def _player_picture(asked: str, title: str = "", minutes: int = 0,
     found = thumbnails.pick_for_player(
         f"{asked} {title}".strip(), key=normalize_query(asked),
         category=node) or {}
-    return dict(found, placed=bool(node)) if found else {}
+    return dict(found, placed=bool(node), category=node) if found else {}
 
 
 @app.get("/api/episode/topic")

@@ -340,6 +340,7 @@ class ThumbnailStore:
         self._local = threading.local()
         self._approved: dict[str, tuple[float, str]] = {}
         self._pictures: dict[str, tuple[tuple[str, float], ...]] = {}
+        self._scenes: dict[str, frozenset] = {}
         with self._conn() as conn:
             conn.execute(
                 """CREATE TABLE IF NOT EXISTS thumbnails (
@@ -398,7 +399,7 @@ class ThumbnailStore:
         read - a browse page reads the map and nothing else."""
         try:
             rows = self._conn().execute(
-                "SELECT node_id, updated_at, facet FROM thumbnails"
+                "SELECT node_id, updated_at, facet, scene FROM thumbnails"
                 " WHERE status = ? AND image IS NOT NULL",
                 (STATUS_APPROVED,)).fetchall()
         except Exception:
@@ -411,7 +412,9 @@ class ThumbnailStore:
         # `pictures` lists every live picture it can wear.
         approved: dict[str, tuple[float, str]] = {}
         pictures: dict[str, list[tuple[str, float]]] = {}
-        for row_id, updated, facet in rows:
+        scenes: dict[str, frozenset] = {}
+        for row_id, updated, facet, scene in rows:
+            scenes[row_id] = scene_words(scene or "")
             node = node_of(row_id)
             pictures.setdefault(node, []).append((row_id, float(updated)))
             if row_id == node or node not in approved:
@@ -419,6 +422,7 @@ class ThumbnailStore:
         self._pictures = {n: tuple(sorted(p, key=lambda x: picture_number(x[0])))
                           for n, p in pictures.items()}
         self._approved = approved
+        self._scenes = scenes
         try:
             self._data_version = self._version()
         except Exception:  # noqa: BLE001
@@ -427,6 +431,10 @@ class ThumbnailStore:
 
     def approved(self) -> dict[str, tuple[float, str]]:
         return self._approved
+
+    def scene_of(self, row_id: str) -> frozenset:
+        """The content words of a live picture's scene (§749)."""
+        return self._scenes.get(row_id, frozenset())
 
     def pictures(self, node_id: str) -> tuple[tuple[str, float], ...]:
         """Every live picture of a node, as (row id, version), its first
@@ -752,11 +760,49 @@ def picture_id(node_id: str, number: int) -> str:
     return node_id if number <= 1 else f"{node_id}{PICTURE_MARK}{number}"
 
 
+#: Words a scene and a question share that say nothing about either.
+_SCENE_STOP = frozenset(
+    "about after again against also among an and are around as at away be "
+    "been before being below between both but by can could did does doing "
+    "down during each few for from further had has have having her here "
+    "hers him his how into its just more most new not now off once only "
+    "other our out over own same she should some such than that the their "
+    "them then there these they this those through too under until very "
+    "was were what when where which while who whom why will with would "
+    "you your year years today week says said make makes made like over "
+    "scene painted painting picture watercolour watercolor light colour "
+    "color view seen".split())
+
+
+def _stem(word: str) -> str:
+    for end in ("ing", "ies", "es", "s"):
+        if word.endswith(end) and len(word) - len(end) >= 4:
+            return word[:-len(end)] + ("y" if end == "ies" else "")
+    return word
+
+
+def scene_words(text: str) -> frozenset:
+    """The content words of a scene or a question, crudely stemmed, for
+    `choose_picture`'s overlap (§749): "oil tankers" and "tanker traffic"
+    share `tanker`."""
+    return frozenset(_stem(w) for w in re.findall(r"[a-z]+", (text or "").lower())
+                     if len(w) >= 4 and w not in _SCENE_STOP)
+
+
 def choose_picture(node_id: str, key: str) -> tuple[str, float]:
     """Which of a node's live pictures an episode wears, as (row id,
     version), or ("", 0) when it has none.
 
-    Chosen at random across episodes but **the same every time for one
+    **The one whose scene shares most with the question** (§749): a broad
+    node's pictures are different scenes of it (a tanker in a strait, a
+    border crossing, a summit table), and the question's own words often
+    name one ("tanker traffic in the Strait of Hormuz"). Counted on content
+    words, crudely stemmed (`scene_words`) - no model: this is on every
+    page load, and a choice that changed once a vector arrived would put
+    two pictures on one episode again.
+
+    Among equal scores - and with nothing shared, which is most episodes -
+    chosen at random across episodes but **the same every time for one
     episode**: a hash of the node and the episode's words picks it, so the
     tile, the player, the vibe and the share card it opens all agree (§286)
     while two episodes on one node mostly do not. A node with one picture
@@ -771,6 +817,18 @@ def choose_picture(node_id: str, key: str) -> tuple[str, float]:
         return "", 0.0
     if len(pictures) == 1:
         return pictures[0]
+    asked = scene_words(key)
+    if asked:
+        try:
+            held = store()
+            scores = [len(asked & held.scene_of(row)) for row, _v in pictures]
+        except Exception:  # noqa: BLE001 - the hash alone, as before
+            scores = []
+        best = max(scores) if scores else 0
+        if best > 0:
+            pictures = tuple(p for p, sc in zip(pictures, scores) if sc == best)
+            if len(pictures) == 1:
+                return pictures[0]
     stable = f"{node_id}|{(key or '').strip().lower()}"
     digest = hashlib.sha1(stable.encode("utf-8")).digest()
     return pictures[int.from_bytes(digest[:4], "big") % len(pictures)]
@@ -1099,6 +1157,35 @@ def row_of_url(url: str) -> str:
     return unquote(path[len(prefix):])
 
 
+def on_branch(shown: str, node: str) -> bool:
+    """Whether the picture `shown` (a `url_for` url or a row id) sits on
+    `node`'s own branch: `node` itself, one of its pictures, a node above it
+    (a borrowed picture, or one `spread` moved up the branch) or one below
+    it. False for another branch, and for anything unreadable (§749).
+
+    The player opened from a tile keeps the tile's picture (§742's
+    `fromTile`) - that is how a picture `spread` changed plays on. But the
+    tile was pictured before its episode was written, from the composer's
+    words, and when the written episode turned out to be about something on
+    another branch the player kept the guess while its vibe and share card,
+    drawn later from the episode, wore another picture. The card says
+    `keeps` from this, and the player gives up the tile's picture only when
+    it is off the episode's branch."""
+    row = row_of_url(shown) or (shown or "")
+    held = node_of(row)
+    if not held or not node:
+        return False
+    if held == node:
+        return True
+    try:
+        import topics
+
+        tree = topics.category_tree()
+        return held in tree.ancestors(node) or node in tree.ancestors(held)
+    except Exception:  # noqa: BLE001 - unknown is "keep", as before
+        return True
+
+
 def _alternatives(tree, approved: dict, row_id: str):
     """Pictures that may stand in for `row_id` on a tile, best first, as
     (row id, version, borrowed): the other pictures of its own node, then
@@ -1170,6 +1257,7 @@ def spread(tiles: list, window: int = 0, taken: Iterable[str] = ()) -> list:
             return False
 
         moving = []
+        moved = blanked = 0
         if window <= 0:
             # Each picture's keeper first: own pictures before borrowed,
             # each in screen order.
@@ -1199,8 +1287,17 @@ def spread(tiles: list, window: int = 0, taken: Iterable[str] = ()) -> list:
                     tile["thumb"] = ""
                     if "thumb_borrowed" in tile:
                         tile["thumb_borrowed"] = False
+                    blanked += 1
                     continue
+                moved += 1
             worn.setdefault(row, []).append((i, question))
+        # What keeping a screen free of repeats cost its pictures (§749).
+        import picture_fit
+
+        if moved:
+            picture_fit.bump("spread", "moved", n=moved)
+        if blanked:
+            picture_fit.bump("spread", "blanked", n=blanked)
         return tiles
     except Exception:  # noqa: BLE001 - a repeat is never worth a screen
         log.exception("thumbnails: could not spread a screen's pictures")
@@ -1284,6 +1381,23 @@ def _named_subject(tree, words_nodes, category: str, facets) -> str:
                     key=lambda n: (-_depth(tree, n, facets), n))
     if not ranked or _depth(tree, ranked[0], facets) < SUBJECT_DEPTH:
         return ""
+    # §749: and **more specific than the category**. A league, team or
+    # person is deeper than the generic node it outranked (a team at three
+    # over sports betting at one); a sibling topic at the category's own
+    # depth is not a named subject - "stadium dates" named `live touring`
+    # beside a pop music episode's `pop music`, and the picture left the
+    # episode's own node for its neighbour's.
+    if _depth(tree, ranked[0], facets) <= _depth(tree, category, facets):
+        return ""
+    # §749: and never when the words also name something under the
+    # category itself - they confirm it. "Ultra-processed food" sat under a
+    # nutrition episode's own node, and "depression", one level deeper on
+    # another branch and first by name, took its picture.
+    try:
+        if any(category in tree.ancestors(n) for n in ranked):
+            return ""
+    except Exception:  # noqa: BLE001 - the depth rule alone
+        pass
     subject = ranked[0]
     if subject == category:
         return ""

@@ -14538,6 +14538,9 @@
     if(ep) heard += "&episode=" + encodeURIComponent(ep);
     // A follow-up's key carries what it follows, as `/api/next`'s does.
     if(PLAYER_CARD.context) heard += "&context=" + encodeURIComponent(PLAYER_CARD.context);
+    // The tile's picture, so the server can say whether it is on the
+    // written episode's own branch (`keeps`, §749).
+    if(PLAYER_CARD.fromTile && PLAYER_CARD.thumb) heard += "&shown=" + encodeURIComponent(PLAYER_CARD.thumb);
     fetch("/api/episode/card?q=" + encodeURIComponent(q)
           + "&title=" + encodeURIComponent(title || "") + heard)
       .then(function(r){ return r.ok ? r.json() : null; })
@@ -14545,10 +14548,15 @@
         // The episode may have changed while this was asked.
         if(!d || PLAYER_CARD.key !== key) return;
         PLAYER_CARD.searcher = d.searcher || PLAYER_CARD.searcher;
-        var may = d.placed ? !PLAYER_CARD.fromTile
+        // A tile's picture stays while it is on the episode's branch (§742);
+        // when the written episode turned out to be about something on
+        // another branch (`keeps: false`, §749) the player takes its own,
+        // so it wears what its vibe and share card will.
+        var may = d.placed ? (!PLAYER_CARD.fromTile || d.keeps === false)
                            : (!PLAYER_CARD.thumb
                               || (PLAYER_CARD.borrowed && !PLAYER_CARD.placed));
         if(d.thumb && may){
+          if(d.keeps === false) PLAYER_CARD.fromTile = false;
           PLAYER_CARD.borrowed = !!d.fallback;
           PLAYER_CARD.placed = PLAYER_CARD.placed || !!d.placed;
           if(d.thumb !== PLAYER_CARD.thumb){
@@ -14574,7 +14582,9 @@
   function refreshPlayerCard(title){
     var key = currentPlayingTopicKey;
     var t = key ? TOPICS[key] : null;
-    if(!t || PLAYER_CARD.key !== key || PLAYER_CARD.fromTile) return;
+    // A tile's picture is asked about too (§749): the writer's title is
+    // when its category is known, and the card says whether to keep it.
+    if(!t || PLAYER_CARD.key !== key) return;
     // Once placed, asked again only for a new title (the writer's).
     if(PLAYER_CARD.placed && PLAYER_CARD.asked === title) return;
     PLAYER_CARD.asked = title;

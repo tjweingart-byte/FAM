@@ -97,7 +97,28 @@ def note(query: str, words: str, origin: str = "",
         topics.category_tree().note_written(row, at=at)
     except Exception:  # noqa: BLE001 - a log, never the episode
         log.exception("could not log a categorisation")
+    if words and not row.get("writer"):
+        _embed_now(words)
     return row
+
+
+def _embed_now(words: str) -> None:
+    """Embed the writer's words for the nearest-node reader now (§749).
+
+    The readers of a written episode's category ask `category_near` with
+    `inline=0` - nothing is embedded on a page load - so words no phrase
+    places came back "" on the first tile, card and player drawn after the
+    episode was stored, and were placed only on a later read: one episode
+    could wear two pictures. Here the script is already stored, on a path
+    nobody is waiting on, so the one text is embedded inline once and every
+    reader after finds it. Only words the phrases do not place need it.
+    Never raises; no model is no answer, as before."""
+    try:
+        import category_near
+
+        category_near.lookup(words, inline=1)
+    except Exception:  # noqa: BLE001 - a warm-up, never the episode
+        log.exception("could not embed a written category")
 
 
 def _nando_summary(rows: list, examples: int) -> dict:

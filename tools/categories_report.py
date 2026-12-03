@@ -219,6 +219,37 @@ def alone(store, as_json: bool = False) -> int:
     return 0
 
 
+def pictures(days: int, as_json: bool) -> int:
+    """How the pictures served fitted their episodes (§749): per surface,
+    own / borrowed / none, placed and overruled, and how often the player
+    gave up a tile's picture. A server's counts reach the store at most
+    every `picture_fit.FLUSH_SECONDS`."""
+    import time
+
+    import picture_fit
+
+    found = picture_fit.report(since=time.time() - days * 86400)
+    if as_json:
+        print(json.dumps(found, indent=2))
+        return 0
+    if not found:
+        print(f"  No pictures counted in the last {days} days.")
+        return 0
+    print(f"  Pictures served, last {days} days (§749)")
+    for surface in sorted(found):
+        s = found[surface]
+        r = s["rates"]
+        print(f"  {surface:7} {s['served']:>7}  own {_pct(r['own'])}"
+              f"  borrowed {_pct(r['borrowed'])}  none {_pct(r['none'])}"
+              f"  placed {_pct(r['placed'])}  overruled {_pct(r['overruled'])}")
+        if s["moved"] or s["blanked"]:
+            print(f"          repeats moved {s['moved']}, blanked {s['blanked']}")
+        if s["kept"] or s["switched"]:
+            print(f"          tile picture kept {s['kept']}, switched"
+                  f" {s['switched']} ({_pct(r['switched'])})")
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--tree", action="store_true",
@@ -236,8 +267,13 @@ def main() -> int:
     parser.add_argument("--alone", action="store_true",
                         help="one-word nodes this tree has grown, and the phrases"
                              " NEVER_ALONE leaves out (§512, §513)")
+    parser.add_argument("--pictures", action="store_true",
+                        help="how the pictures served fitted their episodes"
+                             " (§749)")
     args = parser.parse_args()
 
+    if args.pictures:
+        return pictures(args.days, args.json)
     if args.audit:
         return audit(args.days, args.json)
     if args.alone:
