@@ -15324,10 +15324,6 @@ async def episode_stats(request: Request,
     return _episode_stats(_listener(request), q, minutes, key)
 
 
-def _capitalised(text: str) -> str:
-    return text[:1].upper() + text[1:]
-
-
 #: How many trending searches the search page offers (10.1 #3): five to
 #: ten, the owner's range.
 TRENDING_SEARCHES_MAX = 8
