@@ -1394,6 +1394,14 @@ final class AppModel: ObservableObject {
         if inviteLink == nil { await loadInviteLink() }
         if Task.isCancelled { return }
         await mixes.warm()
+        // yourFAM's page and its numbers (§749): a first open was blank
+        // until the profile answered. Last, after myFAM's, and only once.
+        if Task.isCancelled { return }
+        if listener?.waitlisted != true, you.profile == nil {
+            await you.loadProfile()
+            if Task.isCancelled { return }
+            await you.refreshStats()
+        }
     }
 
     func loadCircle() async {

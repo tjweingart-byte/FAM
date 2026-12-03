@@ -15127,6 +15127,7 @@
       localStorage.removeItem("famLastPickUp");
       localStorage.removeItem("famLastCircle");
       localStorage.removeItem("famLastExplore");
+      localStorage.removeItem("famLastProfile");
       localStorage.removeItem("famStoriesSeen");
       localStorage.removeItem("famSignedIn");
       // "Follow this?" names a search: never the next account's (§697).
@@ -15136,6 +15137,9 @@
     exploreKept = null;
     exploreAsking = null;
     exploreAheadAsked = false;
+    // yourFAM's page as last answered (§749).
+    profileAsking = null;
+    profileAheadAsked = false;
     OfflineShelf.clear();
     savedTileQueries = {};
     tileSavePending = {};
@@ -22935,6 +22939,8 @@
         loadGoDeeper();
         // Explore's All, asked for now that this page is drawn (§740).
         exploreAheadSoon();
+        // And yourFAM's page and numbers, a second after it (§749).
+        profileAheadSoon();
       })
       .catch(function(err){
         // No connection: the last page drawn, with what is on this device
@@ -23849,13 +23855,70 @@
     // when it is about to be drawn.
     checkNewFollowers();
 
-    fetch("/api/profile?notes=1")
-      .then(function(r){ if(!r.ok) throw new Error(); return r.json(); })
-      .then(renderProfile)
+    // **Drawn on this frame, asked beside its numbers** (§749, the owner
+    // 12.3: "the app side of the slow screens"). A first open was blank until
+    // the profile answered, and the Listening numbers were only asked after
+    // that. Now the page as last answered for this account (`famLastProfile`,
+    // as §641's rows) is drawn at once, the numbers are asked beside the
+    // profile, and the answer redraws only if it says something else.
+    var shown = !!(el.firstChild && profileNow);
+    if(!shown){
+      var kept = keptProfile();
+      if(kept){ renderProfile(kept); shown = true; }
+    }
+    loadProfileStats(profileStatPeriod, false);
+    var drawn = shown ? JSON.stringify(profileNow) : "";
+    askProfile()
+      .then(function(p){
+        if(JSON.stringify(p) === drawn) return;
+        renderProfile(p);
+      })
       .catch(function(){
+        // What is drawn - the last answer - stays (§641's rule).
+        if(shown) return;
         document.getElementById("pfTop").innerHTML = "";
         el.innerHTML = '<div class="pf-note">Your profile could not load. Nothing is lost \u2014 try again in a moment.</div>';
       });
+  }
+
+  // **The profile, asked ahead and kept** (§749). One request at a time,
+  // shared, and only for the listener who asked it; the answer is kept for
+  // this account on this device (emptied at log-out) unless it is too big
+  // to be worth the storage.
+  var profileAsking = null, profileAskingWho = "";
+  var PROFILE_KEEP_MAX = 200000;
+  function askProfile(){
+    var who = AUTH.user_id || "";
+    if(profileAsking && profileAskingWho === who) return profileAsking;
+    var asking = fetch("/api/profile?notes=1")
+      .then(function(r){ if(!r.ok) throw new Error(); return r.json(); })
+      .then(function(p){
+        if(profileAsking === asking) profileAsking = null;
+        if(who !== (AUTH.user_id || "")) throw new Error("asked for another listener");
+        try {
+          if(JSON.stringify(p).length <= PROFILE_KEEP_MAX) rememberLateRow("famLastProfile", p);
+        } catch(e){}
+        return p;
+      }, function(err){
+        if(profileAsking === asking) profileAsking = null;
+        throw err;
+      });
+    profileAsking = asking;
+    profileAskingWho = who;
+    return asking;
+  }
+  function keptProfile(){ return rememberedLateRow("famLastProfile"); }
+  // Behind dailyFAM, after Explore's (§740): yourFAM's first open is then
+  // answered before it is opened. Once per app open.
+  var profileAheadAsked = false;
+  function profileAheadSoon(){
+    if(profileAheadAsked || !AUTH.authenticated) return;
+    profileAheadAsked = true;
+    setTimeout(function(){
+      if(!AUTH.authenticated) return;
+      askProfile().catch(function(){});
+      loadProfileStats(profileStatPeriod, false);
+    }, 2000);
   }
 
   // One lock for the visibility switch (visibility-switch: B, §642, the
