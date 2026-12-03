@@ -94,7 +94,7 @@ def _message(to: str, subject: str, body: str, html: str = "") -> EmailMessage:
     msg["To"] = to
     msg["Subject"] = subject
     msg.set_content(body)
-    # A drawn version beside the text (§743): a mail app shows the one it
+    # A drawn version beside the text (§744): a mail app shows the one it
     # can, and the text is always there for the rest.
     if html:
         msg.add_alternative(html, subtype="html")

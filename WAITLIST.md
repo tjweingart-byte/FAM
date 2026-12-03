@@ -20,12 +20,12 @@ section when a decision changes, including why.
   that creates an account (email, phone, Google, Apple) writes `waitlisted`
   in the `INSERT` itself (`AccountStore.new_account_status`).
 * **The gate** (`app._waitlist_refusal`, inside the session middleware):
-  since §742 a waitlisted account asking for `/app` or `/index.html` is
+  since §743 a waitlisted account asking for `/app` or `/index.html` is
   served the web app, which shows its own waitlist screen (place, Ambassador
   code, invite link, Log out, Delete account); a kept release (`/v/*`) sends it to
   `/app`, and a playlist link (`/m/*`) is the playlist's own page (§741). The bare address `/` is the website for everybody (§719). A guest
   at `/app` is served the app's front door - Get Started, Sign Up and an
-  invite all make the account **in the app** (§742; before it, Sign Up
+  invite all make the account **in the app** (§743; before it, Sign Up
   went to `/waitlist`), and its Log In signs a member in and shows anyone
   still in line their place there - except a referral link
   (`/?referralCode=x`), which goes to `/waitlist` with the query string kept. An admin typing an email that already has an account

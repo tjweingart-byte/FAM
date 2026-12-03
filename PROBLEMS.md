@@ -45249,7 +45249,104 @@ person's first name (`socialFirstName(t.name, handle: t.handle)`, the web's
 `firstName(t)`: name, else handle, else "Someone"), or "You". The
 conversation view already named them from `from`. Written without a
 compiler; the Mac build (`.github/workflows/ios.yml`) is its first compile.
-## 742. Creating an account in the web app sent people to the website (2026-12-03)
+
+## 742. One picture twice on one screen, and a Lakers story under WORLD (2026-12-02)
+
+The owner sent a screenshot of the rails page: Made for you's first two cards,
+"Luka Doncic opens up about potentially retiring in Los Angeles" (because you
+follow the Lakers) and "MLB officially enters lockout, freezing Dodgers'
+roster moves" (because you follow the Los Angeles Dodgers), wore one picture
+of Los Angeles freeways, both labelled WORLD - "First thing I see is the same
+thumbnail? ... Repeat thumbnail on the same screen should never happen, and
+they seem to happen a lot."
+
+**Why WORLD and the city.** Both are the watcher's tiles (§706). `watch.tile`
+gave a tile its followed subject only as a tag (`("los angeles lakers",)`)
+and no category, so the picture was `thumbnails.pick`'s deepest node the
+words name. The headline names the city as well as the team; a city node
+under world sits as deep as a team or deeper, and at one depth the node's
+name breaks the tie, so "los angeles" beat "los angeles lakers". The tile's
+own tags - sport - were read only when the words named nothing. The
+production tree is outside the session's network, so which node the city
+is was not seen; a seeded tree with world > united states > california >
+los angeles reproduces both cards (the city at depth 3, as the team).
+
+**Why the same picture twice.** Nothing on the server looked at a screen
+whole. `choose_picture` spreads a broad node's pictures across episodes by
+a hash, and a narrow node has one; two tiles on one node, or one borrowing
+what another owns, wore the same picture.
+
+**What changed.**
+
+1. **A watcher tile's category is its subject's node**
+   (`watch._subject_node`): the judge said the event is about that subject,
+   so it decides the picture and the facet word. `Topic.category` decides
+   only those.
+2. **A tagged tile reads its words inside its own facets**
+   (`thumbnails._within_facets`, in `pick` and in `pick_for_player`'s
+   borrowing walk): with no category, the nodes the words name are kept to
+   the tile's declared facets, §510's rule for a category. Only a
+   narrowing: a money tile about rents in Los Angeles still wears the city,
+   since nothing under money is named. Covers the composed interest tiles
+   and anything else carrying a team's tag.
+3. **No picture twice on one screen** (`thumbnails.spread`). The rails page
+   (guest and account: every section, and View more's continent groups,
+   as one screen), View more and Explore New pass their final tiles
+   through it. A repeat takes another of its node's pictures, else one of a
+   painted node above it (`thumb_borrowed`), else none - never another
+   branch's (§507). A tile on its own node's picture keeps it over a
+   borrower; one question twice is one episode and may share. Long lists -
+   Explore's category rows, the A to Z catalogue, search's rows, through
+   `_picture_episodes` - repeat no closer than `LIST_PICTURE_WINDOW` (12)
+   rows, since a list can be longer than the deployment's pictures.
+   The player opened from a tile keeps the tile's picture (`fromTile`), so
+   the changed picture plays on; a vibe or share card drawn later from the
+   episode alone still wears its own.
+
+**What it costs.** Nothing: local reads of the approved set and the tree,
+once per page. A tile with nothing free on its branch shows the drawing
+rather than a repeat - more of those while narrow nodes hold one picture;
+§507's sweep paints extras only for broad nodes.
+
+**The double-check** (an independent review of the branch, at the owner's
+request) found four things, all fixed:
+
+1. *A broad follow pinned the broad picture.* A catalogue follow's first
+   tag is often a league or a sport (`nfl`, `basketball`), so an Eagles
+   signing for an NFL follower wore the NFL's picture, not the Eagles' it
+   wore before - and several such tiles crowded one node. The subject is
+   the category only when the words name nothing beneath it; otherwise
+   the words decide, inside the subject's facet.
+2. *View more's first page could repeat a picture.* Made for you's View
+   more opens on the rail's own four tiles, which the client holds, and
+   the server spread only its page. The client now sends the head's
+   pictures (`taken`, `heldPictures`), and the page is given none of them.
+3. *A rail card could play under another picture.* View more wrote its
+   copy of a tile into `myFamTopics`, which the rail's tap reads; with
+   pictures chosen per screen, the rail's card then opened the player on
+   View more's picture. It now fills only a gap there.
+4. *A moved tile could blank one higher on the page.* Own-picture tiles
+   were all served before borrowers, so an own tile that moved up its
+   branch could take the only picture a borrower above it wore. Now each
+   picture's keeper is chosen first, then the movers are served in screen
+   order.
+
+The review also found the memo of a borrowed picture keyed without the
+tile's tags, which the narrowing reads (fixed in the merge, with a test),
+and checked, finding nothing: url parsing of `#` and spaces, shared or
+memoised tile dicts (every one is a fresh `as_dict()`), `page_section`,
+Trending's groups, `Topic.category`'s other readers, and the windowed
+lists' callers.
+
+Tests: `tests/test_thumbnail_spread.py` (the two picture tests, the memo
+test and the ordering test fail on the old code). The iOS app's View more
+does not send `taken`; its first page can still repeat a head picture.
+
+**Not verified here:** the production tree and pictures (which node the city
+is, how many tiles a real page now leaves without a picture); the page was
+not looked at on a phone. The iOS app draws the server's `thumb`, so it
+follows without a build.
+## 743. Creating an account in the web app sent people to the website (2026-12-03)
 
 **The owner (12.3):** "Right now, when someone presses create an account in
 the app on the original signup page, it redirects them to the website. This
@@ -45298,7 +45395,7 @@ taken to `arrive()` - their first run marked done with nothing picked and
 no profile. `accountMade` now hands any account that is not in line, while
 the gate runs, to `afterAccount` (the member's run). Checked in Chromium:
 a let-in account logging in at the door lands on its profile step. Merging
-Main renumbered this §742 (Main took §740 and §741); `/m/*` is now the
+Main renumbered this §743 (Main took §740 to §742); `/m/*` is now the
 playlist's own page (§741), so only a kept release (`/v/*`) is sent to
 `/app`.
 
@@ -45322,7 +45419,7 @@ the app; `test_the_apps_sign_up_stays_in_the_app` new),
 still send a waitlisted account to `/waitlist/me` - it is already on the
 website there.
 
-## 743. The "you're off the waitlist" email: no TestFlight steps, and the web door's Get Started (2026-12-03)
+## 744. The "you're off the waitlist" email: no TestFlight steps, and the web door's Get Started (2026-12-03)
 
 **The owner (12.3), with the email a tester received and a screenshot of
 where it led:** "The email when people get let off of the waitlist is also
@@ -45363,7 +45460,7 @@ the tester on "Have an invite?" instead.
 
 **Verified:** both versions drawn in Chromium at 390 px (no sideways
 scroll); a test parses the MIME (text/plain then text/html).
-`tests/test_let_in_email_743.py` (6), `tests/test_waitlist_notify.py` and
+`tests/test_let_in_email_744.py` (6), `tests/test_waitlist_notify.py` and
 `tests/test_implementations_720.py` updated for the new words.
 
 **Not verified.** How Gmail, Apple Mail and Outlook draw it: no mail was sent

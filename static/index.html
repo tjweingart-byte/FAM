@@ -3256,7 +3256,7 @@
     margin:14px 0 26px; }
   .entry-h{ font-family:'Bricolage Grotesque', sans-serif; font-weight:600; font-size:20px;
     color:var(--text); line-height:1.2; }
-  /* The waitlist, in the app (§742): the iPhone's status page. */
+  /* The waitlist, in the app (§743): the iPhone's status page. */
   .wl-wrap{ min-height:0; gap:14px; }
   .wl-top{ display:flex; align-items:flex-start; justify-content:space-between; gap:12px; }
   .wl-hello{ min-width:0; }
@@ -5534,7 +5534,7 @@
         </div>
       </section>
 
-      <!-- The waitlist, in the app (PROBLEMS.md §742, the owner 12.3: "it
+      <!-- The waitlist, in the app (PROBLEMS.md §743, the owner 12.3: "it
            should stay within the app"). An account made in the app while
            the gate runs is waitlisted; this is its place in line - the
            iPhone's `WaitlistStatusPage` - so nobody is sent to the website.
@@ -7261,7 +7261,7 @@
       // The waitlist (WAITLIST.md): while it runs the server answers anybody
       // who is not a member 403 with `X-FAM-Waitlist` naming where to go -
       // after a logout, or a sign-up made from inside the app. The app shows
-      // its own waitlist screen (§742) rather than drawing the refusal as a
+      // its own waitlist screen (§743) rather than drawing the refusal as a
       // failure, and never leaves for the website.
       return raw.call(this, input, init).then(function(res){
         try {
@@ -10623,7 +10623,7 @@
       toast("That screen is missing");
       return;
     }
-    // An account still in line (§742) has one screen: every other one is
+    // An account still in line (§743) has one screen: every other one is
     // closed to it on the server, so it is never drawn.
     if(id !== "waitlist" && typeof onWaitlist === "function" && onWaitlist()){
       id = "waitlist";
@@ -21906,6 +21906,16 @@
     loadSectionPage("open");
   }
 
+  // The picture rows the head of a View more already shows (§742), so the
+  // server hands its page none of them: "/api/thumb/nba%232?v=1" -> "nba#2".
+  function heldPictures(tiles){
+    var out = [];
+    (tiles || []).forEach(function(t){
+      var m = /\/api\/thumb\/([^?]+)/.exec((t && t.thumb) || "");
+      if(m){ try { out.push(decodeURIComponent(m[1])); } catch(e){} }
+    });
+    return out;
+  }
   function loadSectionPage(how){
     var reason = document.getElementById("sectionReason");
     var btn = document.getElementById("sectionRefresh");
@@ -21932,7 +21942,8 @@
                         + "&minutes=" + myfamLengthMinutes
                         + "&page_size=" + size
                         + (cycles ? "&cycle=cached" : "")
-                        + "&seen=" + encodeURIComponent(seen.join(","))))
+                        + "&seen=" + encodeURIComponent(seen.join(","))
+                        + (head.length ? "&taken=" + encodeURIComponent(heldPictures(head).join(",")) : "")))
       .then(function(r){ if(!r.ok) throw new Error("section unavailable"); return r.json(); })
       .then(function(d){
         // A late answer for a section the listener has already left, or
@@ -22045,8 +22056,10 @@
     function card(t){
       sectionTopics[t.id] = t;
       // In the feed's map too, so the card's save button finds it the way
-      // the rail's does.
-      myFamTopics[t.id] = t;
+      // the rail's does - but never over the rail's own copy: a picture is
+      // chosen per screen (§742), and the rail's card must play under the
+      // picture it showed.
+      if(!myFamTopics[t.id]) myFamTopics[t.id] = t;
       var tag = seedTagText(d.key, t);
       return '<div class="seed-card" data-topic="' + escapeHtml(t.id) + '" onclick="startSectionTopic(\'' + t.id + '\')">'
         + seedThumbOpen(t) + seedActsHtml(t)
@@ -22923,7 +22936,7 @@
         AUTH = d;
         authKnown = true;
         // An account still in line while the waitlist runs sees its place,
-        // in the app (§742) - never the website. A guest stays, on the front
+        // in the app (§743) - never the website. A guest stays, on the front
         // door, to sign in or sign up (§217, §231).
         if(d && d.waitlist && d.status === "waitlisted" && d.authenticated){
           openWaitlistScreen();
@@ -23291,7 +23304,7 @@
   // "You're in. Set your password" (§606): the first screen for an account
   // let in off the waitlist with no way back in. Set, `/api/auth/me` is read
   // again and the app carries on from the top, as if just opened.
-  // ================= The waitlist, in the app (§742) =================
+  // ================= The waitlist, in the app (§743) =================
   // The owner (12.3): pressing create an account "should stay within the
   // app". While the gate runs an account made here is waitlisted, and the
   // server refuses it everything but its own few endpoints; it used to be
@@ -31841,7 +31854,7 @@
   var authReturn = "";
 
   function openAuth(mode){
-    // Sign-up is the app's own form, the waitlist on or off (§742, the
+    // Sign-up is the app's own form, the waitlist on or off (§743, the
     // owner: "it should stay within the app"). While the gate runs the
     // account it makes is waitlisted, and is shown its place here.
     authMode = mode;
@@ -32257,7 +32270,7 @@
         // Let in off the waitlist, signed in by the email alone (§619): the
         // password comes before anything else, as it does on opening.
         if(AUTH.password_needed){ authReturn = ""; openPasswordFirst(); return; }
-        // Still in line (§742): its place, here in the app.
+        // Still in line (§743): its place, here in the app.
         if(onWaitlist()){ authReturn = ""; openWaitlistScreen(); return; }
         // Anything chosen before signing up is theirs now, so it is written
         // through rather than left stranded in this browser.
@@ -33352,7 +33365,7 @@
     }
     function forgetInvite(){ try { sessionStorage.removeItem("fam.invite"); } catch(e){} }
     // While the waitlist runs nobody new gets into the app (rule
-    // `waitlist-gate`), but joining stays in it (§742): the door is the
+    // `waitlist-gate`), but joining stays in it (§743): the door is the
     // account step alone - topics, free ears and alerts read endpoints the
     // gate refuses a guest - and an invite's code rides along as the
     // account's referral, as the iPhone's join carries it.
@@ -34530,7 +34543,7 @@
     // ================= arriving (01-S7, 06-S6) =================
     function accountMade(d){
       // A waitlisted account (the gate is on) sees its place in line, in
-      // the app (§742).
+      // the app (§743).
       if(onWaitlist()){ referral = ""; openWaitlistScreen(); return; }
       // In while the gate runs - somebody let in logging in at the door's
       // one step, or an admin: the door asked nothing else, so what the
@@ -35658,7 +35671,7 @@
       openMyFamTab();
       return;
     }
-    // Still in line while the waitlist runs: its place, in the app (§742).
+    // Still in line while the waitlist runs: its place, in the app (§743).
     if(onWaitlist()){ openWaitlistScreen(); return; }
     if(!AUTH.authenticated){
       // Not "the first run", which is a different thing and runs after

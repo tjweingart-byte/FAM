@@ -16,7 +16,7 @@ import UIKit
 //   The free ears still set the daily reminder's time for a browser.
 // * While the waitlist runs, Get Started and an invite are the waitlist's
 //   join (`AuthView(making: true)`), as the web's door goes straight to its
-//   account step (§742).
+//   account step (§743).
 // * A pick's icon springs into the tray rather than arcing to it.
 
 /// A free ear: when they have one (01-S4).

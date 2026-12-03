@@ -266,15 +266,15 @@ def test_guests_and_waitlisted_are_kept_out_of_the_app(world):
     assert guest.get("/waitlist").status_code == 200
     page = (ROOT / "static" / "index.html").read_text(encoding="utf-8")
     assert 'd.status === "waitlisted"' in page
-    # Refused as waitlisted, the app shows its own waitlist screen (§742).
+    # Refused as waitlisted, the app shows its own waitlist screen (§743).
     assert 'if(go === "/waitlist/me" && typeof openWaitlistScreen === "function") openWaitlistScreen();' in page
     assert 'location.replace("/waitlist");' not in page
-    # Nothing in the app sends anybody to the website's join (§742).
+    # Nothing in the app sends anybody to the website's join (§743).
     assert 'location.href = "/waitlist' not in page
 
     member, body = _join("w@fam.test")
     assert body["status"] == "waitlisted" and body["redirect"] == "/waitlist/me"
-    # The app is served to them and shows their place itself (§742).
+    # The app is served to them and shows their place itself (§743).
     r = member.get("/app", follow_redirects=False)
     assert r.status_code == 200 and "location" not in r.headers
     # The bare address is the website for them too, never a redirect (§719).
@@ -303,7 +303,7 @@ def test_granted_accounts_get_in(world):
 def test_the_apps_sign_in_sends_each_account_where_it_belongs(world):
     """§231: a guest on the app's front door (`/app`, §701) signs in with
     the app's own form. An account still in line stays in the app, on its
-    own waitlist screen (§742); one let in is in."""
+    own waitlist screen (§743); one let in is in."""
     waiting, _ = _join("wait@fam.test")
     let_in, _ = _join("in@fam.test")
     appmod.WAITLIST.grant([let_in.get("/api/auth/me").json()["user_id"]])
@@ -623,7 +623,7 @@ def test_waitlisted_can_delete_their_account(world):
 
 
 def test_the_shell_is_closed_under_every_spelling(world):
-    # A guest is let onto the app's front door (§217), and since §742 a
+    # A guest is let onto the app's front door (§217), and since §743 a
     # waitlisted account onto its waitlist screen there, under any spelling
     # of it - but the app's API stays closed to it.
     member, _ = _join("s@fam.test")
@@ -885,7 +885,7 @@ def test_the_status_page_has_a_settings_gear_and_learn_more():
 
 
 def test_the_apps_sign_up_stays_in_the_app():
-    """§742, the owner 12.3: pressing create an account "should stay within
+    """§743, the owner 12.3: pressing create an account "should stay within
     the app". Sign Up opens the app's own form, Get Started the door's
     account step, an invite's code rides along as the referral, and an
     account still in line sees its place on the app's own screen."""
@@ -902,7 +902,7 @@ def test_the_apps_sign_up_stays_in_the_app():
     assert "else if(referral) body.referral_code = referral;" in page
     # The in-app waitlist screen, drawn from endpoints open past the gate.
     assert 'id="screen-waitlist"' in page
-    screen = page.split("// ================= The waitlist, in the app (§742)", 1)[1] \
+    screen = page.split("// ================= The waitlist, in the app (§743)", 1)[1] \
                  .split("function openPasswordFirst(){", 1)[0]
     for path in ("/api/waitlist/me", "/api/ambassador", "/api/account"):
         assert path in screen
@@ -910,7 +910,7 @@ def test_the_apps_sign_up_stays_in_the_app():
     made = page.split("function accountMade(d){", 1)[1].split("Promise.all", 1)[0]
     assert "openWaitlistScreen()" in made
     # Somebody let in who logs in at the gated door's one step owes the
-    # member's run, never "done" with nothing picked (the §742 review).
+    # member's run, never "done" with nothing picked (the §743 review).
     assert made.index("openWaitlistScreen()") < made.index(
         'if(waitlistDoor()){ referral = ""; afterAccount(); return; }')
 
