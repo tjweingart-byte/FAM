@@ -72,7 +72,7 @@ few for the shell and the copy tool) under the plan's limit: Render's plans
 allow from about 100 connections upward - check the plan page before
 raising either number.
 
-A statement is cancelled by the database when it runs too long (§758):
+A statement is cancelled by the database when it runs too long (§759):
 `DATABASE_STATEMENT_SECONDS` (15) for a request somebody sent,
 `DATABASE_BACKGROUND_STATEMENT_SECONDS` (300) for everything else; 0 is no
 limit. The store that asked logs "could not read" and answers as it does for

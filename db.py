@@ -129,7 +129,7 @@ def background_connections() -> int:
 
 
 def statement_seconds(background: bool = False) -> float:
-    """How long one statement may run before the database cancels it (§758).
+    """How long one statement may run before the database cancels it (§759).
 
     There was none: a statement the database could not answer held its
     connection, and whoever asked, until it did. A request somebody sent is
@@ -531,7 +531,7 @@ class _Pool:
             slot = self._take(schema)
             try:
                 # A request's statements are cut short; boot and background
-                # work get longer (§758). Sent only when it changes hands.
+                # work get longer (§759). Sent only when it changes hands.
                 limit = int(statement_seconds(not _FOR_REQUEST.get()) * 1000)
                 if slot.timeout_ms != limit:
                     slot.pg.execute(f"SET statement_timeout = {limit}")

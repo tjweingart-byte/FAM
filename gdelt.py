@@ -323,7 +323,7 @@ def parse_gkg_file(blob: bytes, known: Optional[dict] = None,
 # --------------------------------------------------------------------------
 class Headlines:
     """A window of the copy's headlines held in memory, answering
-    `ExportStore.naming` for it: the same rows in the same order (§757).
+    `ExportStore.naming` for it: the same rows in the same order (§758).
 
     The lower-cased titles are one string, a line each, so a phrase is found
     by one search of it and never by a loop over the rows."""
@@ -524,7 +524,7 @@ class ExportStore:
 
     def headlines(self, since: float) -> "Headlines":
         """Every headline since `since`, read once, to be asked `naming`
-        many times (§757). The watcher asked the database for each followed
+        many times (§758). The watcher asked the database for each followed
         subject in turn - a substring match no index serves, so every
         subject was a read of the whole window, twice a pass. One read, and
         the matching happens here."""

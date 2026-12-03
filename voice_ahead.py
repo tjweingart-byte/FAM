@@ -262,7 +262,7 @@ async def run_once(cache, voice_for: Callable[[str], Optional[str]],
     now = time.time()
     for old in [k for k, at in _TRIED.items() if now - at >= RETRY_SECONDS]:
         _TRIED.pop(old, None)
-    # Chosen on a thread (§757): the scan is a few hundred local reads, and
+    # Chosen on a thread (§758): the scan is a few hundred local reads, and
     # on the loop each one was a pause in every listener's request - once a
     # minute, whenever nobody was playing, which is when they are browsing.
     picked = await asyncio.to_thread(_pick, cache, voice_for, make_pipeline)

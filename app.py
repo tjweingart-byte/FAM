@@ -1005,7 +1005,7 @@ def off_the_loop(handler):
 
     Every `async def` handler runs on the one thread that serves every
     request, and a store call is a blocking round trip to the database: one
-    listener's slow inbox was every listener's wait (§757). Under this the
+    listener's slow inbox was every listener's wait (§758). Under this the
     body is a plain `def`, run in Starlette's request threadpool - not the
     default executor, which editions, sweeps and the watcher share - and the
     loop carries on serving. The context (who is asking, their clock,
@@ -1013,7 +1013,7 @@ def off_the_loop(handler):
 
     Only for a body that never awaits and never touches the loop: nothing
     under it may call `asyncio.create_task` or `get_running_loop`
-    (`tests/test_off_the_loop_757.py` reads every one). The wrapper stays a
+    (`tests/test_off_the_loop_758.py` reads every one). The wrapper stays a
     coroutine function with the handler's own signature, so FastAPI and a
     test that awaits the handler directly see what they saw before.
     """
@@ -2944,7 +2944,7 @@ async def auth_me(request: Request) -> dict:
     # listener is known to be here: ask for a GPU now rather than at the tap
     # (§329). `/api/voice/wake` is the same for a return to the foreground.
     _wake_for(listener)
-    # The wake needs the loop; the four store reads below do not (§757).
+    # The wake needs the loop; the four store reads below do not (§758).
     return await run_in_threadpool(_auth_me_body, listener)
 
 
@@ -4625,7 +4625,7 @@ def messages_inbox(request: Request) -> dict:
     _read_limit(request)
     user = _require_account(request)
     apart = MODERATION.apart(user)
-    # Every count this answer carries, read once (§757): each row's, a
+    # Every count this answer carries, read once (§758): each row's, a
     # group's without the people apart, and the badge - which is their sum.
     # It was the same walk of the messages three times over.
     unread = MESSAGES.unread_by_thread(user, exclude_senders=apart)
@@ -4638,7 +4638,7 @@ def messages_inbox(request: Request) -> dict:
     following, followers = SOCIAL.following(user), SOCIAL.followers(user)
     known = _decorate(following + followers)
     graph = _graph_sets(following, followers)
-    # Each group once, and its people with everybody else below (§757).
+    # Each group once, and its people with everybody else below (§758).
     groups = {row["with"]: MESSAGES.group(row["with"])
               for row in inbox if row.get("group")}
     # Everybody else on the list in one read (§745), not one a row.
@@ -4692,7 +4692,7 @@ def messages_inbox(request: Request) -> dict:
 def _graph_sets(following: list, followers: list) -> Optional[tuple]:
     """(ids followed, ids following back) from the two graph reads a list
     already made, so a group's members are not asked about one at a time
-    (§757). None when either read may have been cut at its limit: then
+    (§758). None when either read may have been cut at its limit: then
     `_group_view` asks, as before."""
     if len(following) >= 500 or len(followers) >= 500:
         return None
@@ -4977,7 +4977,7 @@ def notifications(request: Request,
     head_seen = max([head] + [m.id for m in arrived])
     if apart:
         arrived = [m for m in arrived if m.sender not in apart]
-    # Who they know, only when there is somebody to draw (§757): this is
+    # Who they know, only when there is somebody to draw (§758): this is
     # polled, and nearly every poll has nothing new in it - it was reading
     # both sides of the follow graph, pictures and all, to draw nobody.
     known = (_decorate(SOCIAL.following(user) + SOCIAL.followers(user))
@@ -8084,7 +8084,7 @@ def carry_the_session(app):
         # and "yesterday" mean in anything written for this request.
         listener_clock.set_for_request(request.headers.get(listener_clock.HEADER, ""))
         token = _session_token(request)
-        # On a request thread, never the loop (§757): this is every request
+        # On a request thread, never the loop (§758): this is every request
         # there is, and a slow answer here was every listener's wait.
         listener = (await run_in_threadpool(ACCOUNTS.listener_for, token)
                     if token else None)
@@ -9671,7 +9671,7 @@ def _mix_episode_titles(body: dict) -> None:
     items = list(body.get("items") or ())
     read = getattr(SCRIPT_CACHE, "rows_many", None)
     if read is not None:
-        # Every row's episode in one read (§757), where it was three
+        # Every row's episode in one read (§758), where it was three
         # statements a row: held, its title, its line.
         try:
             keys = [_today_key(out.get("prompt") or "", out.get("minutes"))
@@ -15044,7 +15044,7 @@ def _circle_row(user: str, notes: bool = False) -> list[dict]:
     people: list[dict] = []
     seen: set[str] = set()
     # Friends only (§747): a request sent is not a door to their stories.
-    # One read of the friends for the row and its `friend` flag (§757).
+    # One read of the friends for the row and its `friend` flag (§758).
     all_friends = SOCIAL.friends(user)
     for person in _without_apart(user, all_friends):
         uid = person.get("user_id") or ""
@@ -15069,7 +15069,7 @@ def _circle_row(user: str, notes: bool = False) -> list[dict]:
                 else (1, 0.0))
     people = people[:CIRCLE_MAX]
     latest = SOCIAL.latest_echo_at([p["user_id"] for p in people], viewer=user)
-    # Whose conversation has something unread: the counts alone (§757). It
+    # Whose conversation has something unread: the counts alone (§758). It
     # built the whole inbox - every thread's last message - to read one flag.
     waiting = MESSAGES.unread_by_thread(user)
     unread = {p["user_id"] for p in people

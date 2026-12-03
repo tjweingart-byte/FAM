@@ -1192,7 +1192,7 @@ async def run_pass(subjects: Iterable[dict], now: Optional[float] = None) -> dic
 
         def read(asked: dict) -> None:
             # The window's headlines once for the whole pass, and for both
-            # reads of it (§757): it was one read of them a subject.
+            # reads of it (§758): it was one read of them a subject.
             if not window:
                 window.append(_headlines(now))
             for key in order:

@@ -46165,7 +46165,7 @@ on Main failed nine tests no CI run had finished on; all followed from
   node was right but reached by the question's own "tour dates", not the
   drafted entity; the question is now one only the entity can place.
 
-## 757. The app itself was slow: the loop did the database's waiting (2026-12-03)
+## 758. The app itself was slow: the loop did the database's waiting (2026-12-03)
 
 **Asked.** The owner, with screenshots of Messages, yourFAM, Playlists and
 profile Listening stuck on "Loading…", "Your playlists could not load", an
@@ -46240,11 +46240,11 @@ work in its own process; production deploying on every merge.
 and voice-ahead on production's data; iOS (no client change).
 
 `accounts.py`, `app.py`, `messages.py`, `cache.py`, `gdelt.py`, `watch.py`,
-`voice_ahead.py`, `tests/test_off_the_loop_757.py`.
+`voice_ahead.py`, `tests/test_off_the_loop_758.py`.
 
-## 758. A read is never waited on for ever; three more screens open on what they last showed; production deploys by hand (2026-12-03)
+## 759. A read is never waited on for ever; three more screens open on what they last showed; production deploys by hand (2026-12-03)
 
-**Asked.** The owner, after §757: "now do items 5 and 6" (the diagnosis's
+**Asked.** The owner, after §758: "now do items 5 and 6" (the diagnosis's
 client timeout with last-known screens, and a statement timeout), and, while
 that was being built: "production shouldn't be autodeploying, it should be
 manual deploy. Only staging should be on autodeploy".
@@ -46287,7 +46287,7 @@ answered read and a POST unchanged.
 
 **Not done.** iOS - where the owner's screenshots are from - has neither
 the timeout nor the kept screens: no Swift compiler here (§754 was a build
-broken by exactly that), and it ships as a build, not a deploy. §757 and the
+broken by exactly that), and it ships as a build, not a deploy. §758 and the
 statement timeout reach it at once, being the server's.
 
 **Not verified here:** that Render's dashboard already reads `autoDeploy`
@@ -46297,4 +46297,4 @@ legitimate request.
 
 `db.py`, `static/index.html`, `render.yaml`, `STAGING.md`, `POSTGRES.md`,
 `.env.example`, `docs/claude/workflow.md`, `CLAUDE.md`,
-`tests/test_statement_timeout_758.py`, `tests/test_kept_screens_758.py`.
+`tests/test_statement_timeout_759.py`, `tests/test_kept_screens_759.py`.

@@ -186,7 +186,7 @@ Contracts are never overwritten without `--force`.
    commit"), then check production's `/api/health` → `build.commit`, which
    should be the merge commit.
 
-Production is deployed by hand (the owner, 12.3, §758): `autoDeploy: false`
+Production is deployed by hand (the owner, 12.3, §759): `autoDeploy: false`
 on `fam` in `render.yaml`, so a merge and a release are separate decisions.
 After the batch merges: Render -> `fam` -> Manual Deploy -> "Deploy latest
 commit". Only `fam-staging` deploys itself.
