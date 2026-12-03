@@ -174,7 +174,10 @@ struct MixView: View {
                 .tourCover()
         }
         .famSheet(isPresented: $sharing) {
-            MixShareSheet(id: id)
+            MixShareSheet(id: id, mix: mix, onInvite: {
+                sharing = false
+                later { Task { await invite() } }
+            })
                 .environmentObject(model)
         }
         .famSheet(isPresented: $pickingTime) {
@@ -1330,6 +1333,10 @@ struct MixShareSheet: View {
     @EnvironmentObject private var model: AppModel
     @Environment(\.dismiss) private var dismiss
     let id: String
+    /// The playlist as the link will show it (§741, `drawShareMixHead`).
+    var mix: Mix? = nil
+    /// "Invite to edit": the owner's collaborator link (`shareMixInvite`).
+    var onInvite: (() -> Void)? = nil
 
     @State private var link: MixShare?
     @State private var problem = ""
@@ -1344,14 +1351,21 @@ struct MixShareSheet: View {
                 .padding(.bottom, 14)
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
+                    if let mix { head(mix) }
                     // To a person or a group inside FAM: the link's words,
                     // as a message (`shareSubject.kind == "mix"`).
                     SendInsideFAM(send: { to, label in await sendInside(to: to, label: label) },
                                   sent: { dismiss() })
-                    Text("Anywhere else").monoLabel(9.5, tracking: 0.76)
-                        .padding(.top, 20)
-                        .padding(.bottom, 4)
-                    if let link {
+                    // A playlist goes outside FAM from an admin only (§752):
+                    // for everyone else no "Anywhere else" over nothing.
+                    if link?.external != false {
+                        Text("Anywhere else").monoLabel(9.5, tracking: 0.76)
+                            .padding(.top, 20)
+                            .padding(.bottom, 4)
+                    }
+                    if let link, !link.external {
+                        EmptyView()
+                    } else if let link {
                         ShareTargetRows(url: link.url, targets: link.targets ?? [:],
                                         isPublic: link.public,
                                         card: link.card ?? "", cardName: "fam-playlist.png") { dismiss() }
@@ -1379,6 +1393,56 @@ struct MixShareSheet: View {
         .task { await load() }
     }
 
+    /// The top of the sheet (§741, `drawShareMixHead`): the playlist as the
+    /// link will show it, then Share | Invite to edit - Invite is the
+    /// owner's collaborator link, which a joint playlist's member cannot make.
+    @ViewBuilder
+    private func head(_ mix: Mix) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 10) {
+                if !mix.shownCover.isEmpty {
+                    MixArt(cover: mix.shownCover, size: 46, radius: 10)
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(mix.name)
+                        .font(FAMFont.body(14, .semibold))
+                        .foregroundStyle(FAMColor.text)
+                        .lineLimit(1).truncationMode(.tail)
+                    Text("\(MixesModel.briefings(mix.items.count)) · daily · public")
+                        .font(FAMFont.body(11.5))
+                        .foregroundStyle(FAMColor.textMuted)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(9)
+            .background(RoundedRectangle(cornerRadius: 12).fill(FAMColor.surface2))
+            if mix.role != "member", let onInvite {
+                HStack(spacing: 8) {
+                    mode("Share", "They add their own copy", on: true) {}
+                    mode("Invite to edit", "They add topics to yours", on: false) { onInvite() }
+                }
+                .accessibilityElement(children: .contain)
+                .accessibilityLabel("What the link does")
+            }
+        }
+        .padding(.bottom, 14)
+    }
+
+    private func mode(_ title: String, _ detail: String, on: Bool, _ tap: @escaping () -> Void) -> some View {
+        Button(action: tap) {
+            VStack(alignment: .leading, spacing: 1) {
+                Text(title).font(FAMFont.body(12.5, .bold)).foregroundStyle(FAMColor.text)
+                Text(detail).font(FAMFont.body(11)).foregroundStyle(FAMColor.textMuted)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.vertical, 8).padding(.horizontal, 10)
+            .background(RoundedRectangle(cornerRadius: 10)
+                .strokeBorder(on ? FAMColor.copper : FAMColor.surface2, lineWidth: 1))
+        }
+        .buttonStyle(.press)
+        .accessibilityAddTraits(on ? .isSelected : [])
+    }
+
     private func load() async {
         do {
             link = try await model.api.shareMix(id)
@@ -1394,7 +1458,13 @@ struct MixShareSheet: View {
             model.nowPlaying.say("Still making the link \u{2014} try again in a moment")
             return false
         }
-        let words = link.targets?["sms"]?.text ?? link.targets?["copy"]?.text ?? link.url
+        // An admin's sheet has destinations; everyone's has the message (§752).
+        let words = link.targets?["sms"]?.text ?? link.targets?["copy"]?.text
+            ?? link.message ?? link.url
+        guard !words.isEmpty else {
+            model.nowPlaying.say("Still making the link \u{2014} try again in a moment")
+            return false
+        }
         return await model.social.sendShare(to: to, label: label, text: words)
     }
 }
