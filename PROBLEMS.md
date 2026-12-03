@@ -46408,8 +46408,8 @@ written and read as a file with `DATABASE_URL` set; a 47.4 MB table with
 **How it scales** (the answer given to the owner; estimates, not
 measurements of production): the database's memory need follows the
 *hot* rows, not the user count - sessions, the last weeks of messages and
-events, a week of scripts. Per listener it is on the order of tens of
-kilobytes a month (impressions, kept 30 days, are most of it);
+events, a week of scripts. A daily listener holds up to about 1 MB, nearly
+all of it impressions (18 a page load, 30 days) - the next thing to shrink;
 per written episode a few tens of kilobytes for a week (script) and for 60
 days (quality record). Audio is in R2 and costs the database a name.
 
