@@ -46165,6 +46165,38 @@ on Main failed nine tests no CI run had finished on; all followed from
   node was right but reached by the question's own "tour dates", not the
   drafted entity; the question is now one only the entity can place.
 
+## 757. The 12.3.26 packet: one clock on a live card, LA not AL, "audio" on a link (2026-12-03)
+
+**Asked.** The owner's packet of three screenshots.
+
+- **"The time in the Lakers game should be displayed the same way as it is
+  in the cal game. I don't know why it says 'the' 2nd quarter. Just say 2nd
+  quarter."** (and: it "can come with a delay, but it should be
+  consistent"). The Cal card printed the provider's own detail ("14:58 -
+  1st Half"); the Lakers row had none, so the card printed the *spoken*
+  wording `where_said` builds for the writer ("the 2nd quarter, 5:21
+  left"). `balldontlie_scores.where_shown` is now the card's: the
+  provider's detail when given, else the same shape built from period and
+  clock - "5:21 - 2nd Quarter", "2nd Quarter", "End of 2nd Quarter" (only
+  the clock is taken from the clock field: "Q2 5:21" gives "5:21").
+  `live_line` uses it; `where_said` and the sentences the writer and
+  ScoreGuard read are unchanged.
+- **"Base it off the first two words, not the last two. Don't do AL and OP.
+  Do LA and NO."** `teamBadge` took the last two words' initials; it takes
+  the first two - on the web and in the iPhone app
+  (`LiveCardText.badge`), which the screenshots are of.
+- **"Change to say 1.5 minute AUDIO episode"** on external links.
+  `link_preview._length` writes "1.5 MINUTE AUDIO EPISODE" on every card it
+  draws (wide, square cover, post).
+
+**Not verified here:** no Swift compiler here, so the iPhone's one-word
+change is first compiled by the Mac CI build and reaches a phone with the
+next build; the clock and the link card are the server's and need none. No live game was on to read a real NBA row's clock
+field; the form is built from the fields `where_said` already read. A link
+already unfurled keeps the picture the other app cached.
+
+Tests: `tests/test_implementations_757.py`.
+
 ## 758. The app itself was slow: the loop did the database's waiting (2026-12-03)
 
 **Asked.** The owner, with screenshots of Messages, yourFAM, Playlists and
