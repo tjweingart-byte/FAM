@@ -45788,7 +45788,7 @@ The test's point - a failed first read waits the interval, not every tick
 `Main` with §740 and §745 merged had this as its only failure (8,770
 passed).
 
-## 749. yourFAM was blank until it was tapped, then waited two round trips (2026-12-03)
+## 750. yourFAM was blank until it was tapped, then waited two round trips (2026-12-03)
 
 **Asked.** The owner, after §745: "now look at the app side of the slow
 screens".
@@ -45826,6 +45826,6 @@ navigation (scratch scripts, not committed):
 2.4 s, before any tap; with the profile's answer held back three seconds,
 a tap draws the whole page on its own frame, both from the copy in memory
 and after a reload from the device's copy alone. Tests:
-`tests/test_profile_ahead_749.py`; `tools/smoke_preview.py` "yourFAM is
+`tests/test_profile_ahead_750.py`; `tools/smoke_preview.py` "yourFAM is
 drawn on its first frame". The Swift is compiled by the iOS workflow on
 the push, not here.

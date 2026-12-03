@@ -15137,7 +15137,7 @@
     exploreKept = null;
     exploreAsking = null;
     exploreAheadAsked = false;
-    // yourFAM's page as last answered (§749).
+    // yourFAM's page as last answered (§750).
     profileAsking = null;
     profileAheadAsked = false;
     OfflineShelf.clear();
@@ -22939,7 +22939,7 @@
         loadGoDeeper();
         // Explore's All, asked for now that this page is drawn (§740).
         exploreAheadSoon();
-        // And yourFAM's page and numbers, a second after it (§749).
+        // And yourFAM's page and numbers, a second after it (§750).
         profileAheadSoon();
       })
       .catch(function(err){
@@ -23855,7 +23855,7 @@
     // when it is about to be drawn.
     checkNewFollowers();
 
-    // **Drawn on this frame, asked beside its numbers** (§749, the owner
+    // **Drawn on this frame, asked beside its numbers** (§750, the owner
     // 12.3: "the app side of the slow screens"). A first open was blank until
     // the profile answered, and the Listening numbers were only asked after
     // that. Now the page as last answered for this account (`famLastProfile`,
@@ -23881,7 +23881,7 @@
       });
   }
 
-  // **The profile, asked ahead and kept** (§749). One request at a time,
+  // **The profile, asked ahead and kept** (§750). One request at a time,
   // shared, and only for the listener who asked it; the answer is kept for
   // this account on this device (emptied at log-out) unless it is too big
   // to be worth the storage.
