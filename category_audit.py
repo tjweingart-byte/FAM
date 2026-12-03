@@ -103,7 +103,7 @@ def note(query: str, words: str, origin: str = "",
 
 
 def _embed_now(words: str) -> None:
-    """Embed the writer's words for the nearest-node reader now (§749).
+    """Embed the writer's words for the nearest-node reader now (§751).
 
     The readers of a written episode's category ask `category_near` with
     `inline=0` - nothing is embedded on a page load - so words no phrase

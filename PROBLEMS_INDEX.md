@@ -739,4 +739,6 @@ and `limit` = Lines.
 | 45538 | 47 | 746. Every team a listener can follow: nicknames, clubs, the WNBA and every college (2026-12-03) |
 | 45585 | 188 | 747. The 12.2.26 implementations packet: friend requests, yesterday's tiles gone, the new picker in Settings, a question that stops asking, shorter cards, Polymarket on game cards, league chips, A to Z, live scores, the dark door, and "Create your own" (2026-12-02) |
 | 45773 | 18 | 748. The sweep test that still expected two days after §739 asked three (2026-12-03) |
-| 45791 | 124 | 749. One episode, one picture: the categorisation audit's fixes, and a number for picture fit (2026-12-03) |
+| 45791 | 61 | 749. Joining the waitlist asked for the Terms and a whole profile (2026-12-03) |
+| 45852 | 42 | 750. yourFAM was blank until it was tapped, then waited two round trips (2026-12-03) |
+| 45894 | 124 | 751. One episode, one picture: the categorisation audit's fixes, and a number for picture fit (2026-12-03) |

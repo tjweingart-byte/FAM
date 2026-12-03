@@ -220,7 +220,7 @@ def alone(store, as_json: bool = False) -> int:
 
 
 def pictures(days: int, as_json: bool) -> int:
-    """How the pictures served fitted their episodes (§749): per surface,
+    """How the pictures served fitted their episodes (§751): per surface,
     own / borrowed / none, placed and overruled, and how often the player
     gave up a tile's picture. A server's counts reach the store at most
     every `picture_fit.FLUSH_SECONDS`."""
@@ -235,7 +235,7 @@ def pictures(days: int, as_json: bool) -> int:
     if not found:
         print(f"  No pictures counted in the last {days} days.")
         return 0
-    print(f"  Pictures served, last {days} days (§749)")
+    print(f"  Pictures served, last {days} days (§751)")
     for surface in sorted(found):
         s = found[surface]
         r = s["rates"]
@@ -269,7 +269,7 @@ def main() -> int:
                              " NEVER_ALONE leaves out (§512, §513)")
     parser.add_argument("--pictures", action="store_true",
                         help="how the pictures served fitted their episodes"
-                             " (§749)")
+                             " (§751)")
     args = parser.parse_args()
 
     if args.pictures:

@@ -321,8 +321,8 @@ final class FAMAPI: @unchecked Sendable {
 
     /// Sign up, the web's way (decision 1): every sign-up goes through the
     /// waitlist (`/waitlist`'s join form) - the email alone, no password
-    /// (§296), the terms box ticked (§228) and the invite code a link
-    /// carried. The account is put on the list; the token comes back
+    /// (§296), no terms box (§749: asked once let in, `checkTerms`) and the
+    /// invite code a link carried. The account is put on the list; the token comes back
     /// because it is asked for.
     /// The join (§571): the email and a password, set on the account as it
     /// is made. A server from before §571 already took `password` (it was
@@ -331,7 +331,7 @@ final class FAMAPI: @unchecked Sendable {
         let who = try await send("POST", "api/v1/waitlist/join",
                                  body: ["email": email, "password": password,
                                         "referral_code": String(referral.prefix(64)),
-                                        "accept_terms": true, "want_token": true],
+                                        "want_token": true],
                                  as: Listener.self)
         if let fresh = who.sessionToken { token = fresh }
         return who

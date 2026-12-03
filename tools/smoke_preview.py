@@ -5119,6 +5119,37 @@ def main() -> int:
             page.click("#pfTabMixes")
             page.wait_for_timeout(300)
 
+        def your_fam_is_drawn_on_its_first_frame():
+            """§750, the owner 12.3 ("the app side of the slow screens"):
+            yourFAM's page is asked for behind dailyFAM and kept for the
+            account, so an open draws it on the tap's own frame - even with
+            the profile's answer held back - and with nothing kept the page
+            still loads as before."""
+            ensure_account()
+            page.evaluate("Tour.on() && Tour.skip(); stopSpeech(); clearGenOverlay();"
+                          " document.querySelectorAll('.modal-overlay.active, .sheet-overlay.active')"
+                          ".forEach(function(e){ e.classList.remove('active'); })")
+            page.evaluate("profileAheadAsked = false; profileAsking = null;"
+                          " try { localStorage.removeItem('famLastProfile'); } catch(e){}")
+            page.evaluate("setTab('myfam'); loadMyFamFeed()")
+            page.wait_for_function("!!localStorage.getItem('famLastProfile')", timeout=10000)
+            drawn = page.evaluate("""() => { profileNow = null;
+                document.getElementById('profileBody').innerHTML = '';
+                var real = window.fetch;
+                window.fetch = function(u){
+                  if(String(u).indexOf('/api/profile?') === 0)
+                    return new Promise(function(res){ setTimeout(function(){ res(real.apply(window, [u])); }, 2000); });
+                  return real.apply(window, arguments); };
+                try { setTab('profile'); loadProfile();
+                  return document.getElementById('profileBody').children.length; }
+                finally { setTimeout(function(){ window.fetch = real; }, 2500); } }""")
+            assert drawn > 0, "yourFAM was not drawn on its first frame from the kept page"
+            page.wait_for_timeout(2700)
+            assert page.evaluate("document.getElementById('profileBody').children.length") > 0, \
+                "the answer took the drawn page away"
+            page.evaluate("setTab('myfam')")
+            page.wait_for_timeout(300)
+
         def category_chips_filter_the_page_in_place():
             """§691, the owner's 11.24 mock, over the 11.3 packet's chips:
             the screen that shows "myFAM" opens on Explore - All on, cards
@@ -5660,6 +5691,7 @@ def main() -> int:
         check("Not interested takes a tile off the page", not_interested_takes_a_tile_off_the_page)
         check("Category chips filter the page in place", category_chips_filter_the_page_in_place)
         check("Explore is asked for ahead and drawn at once", explore_is_asked_for_ahead_and_drawn_at_once)
+        check("yourFAM is drawn on its first frame", your_fam_is_drawn_on_its_first_frame)
         check("A playlist's page follows what plays", a_playlists_page_follows_what_plays)
         check("Messages opens and closes", messages_sheet)
         check("YourFAM renders identity, friends, messages and shelf", profile)

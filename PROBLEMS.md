@@ -45788,7 +45788,110 @@ The test's point - a failed first read waits the interval, not every tick
 `Main` with §740 and §745 merged had this as its only failure (8,770
 passed).
 
-## 749. One episode, one picture: the categorisation audit's fixes, and a number for picture fit (2026-12-03)
+## 749. Joining the waitlist asked for the Terms and a whole profile (2026-12-03)
+
+**The ask** (the owner, 12.3): "For the waitlist, I want to completely remove
+the step of adding someones information in. They should only have to put
+their email in, not agree to the terms and conditions in, and not put any
+other information in. This should all come once they are off of the waitlist
+and are into the setup page of the app."
+
+**What it was.** Four joins, each asking more than the email:
+`/waitlist`'s form had the Terms box and then sent the person to
+`/waitlist/me?setup=1` - name, handle, photo, date of birth, country, state,
+city, phone, interests and topics, with Skip for now gated on the name; the
+app's door account step and its Sign up (both reached while `WAITLIST=1`,
+§743) asked for an email, a password, a phone and the Terms; iOS's join had
+the Terms box, and Apple and Google waited for it. `/api/waitlist/join`
+refused a web or iOS join without `accept_terms` (`_require_terms`).
+
+**What changed.**
+- `/api/waitlist/join` no longer calls `_require_terms`. An `accept_terms`
+  still sent by an older client is recorded as before (`old-clients`).
+  `/api/auth/signup` is unchanged: with the gate off, the account step still
+  ticks the box.
+- `static/waitlist.html`: the Terms box, the `?setup=1` profile, its bar
+  (Skip for now), the required-fields popup and the gear's Edit profile are
+  deleted - about 450 lines - and the join goes straight to `/waitlist/me`.
+  The status page reads only `/api/waitlist/me`. The gear keeps Sign out and
+  Delete account.
+- `static/index.html`: while `AUTH.waitlist`, the door's account step is
+  "Join the waitlist" with the email field alone and posts
+  `{email, referral_code}` to `/api/waitlist/join`; Sign up
+  (`openAuth("signup")`) hides the password, phone and Terms and posts
+  through `joinWaitlistFromAuth`. Log in is unchanged. With the gate off
+  both are exactly as before.
+- iOS: `AuthView` drops the Terms box and its guard; `joinWaitlist` stops
+  sending `accept_terms`; `ProviderButtons` loses `agreed` and sends
+  `acceptTerms: false` (the provider endpoint never required it).
+- The admin walkthrough (`/admin/signup`) loses its "setup" step; a join
+  goes to the status page.
+
+**Where the Terms and the profile come now.** Nothing new was built: §228's
+`checkTerms` already asks any account without an accepted version on its
+first screen (web `#termsOverlay`, iOS `TermsCard`), and `/api/consent` is
+behind the gate, so it runs only once let in. The profile is the app's first
+run (`afterAccount`: who you are, then interests) and the activation step
+(date of birth, 13 and over; place). Both already ran for let-in accounts.
+
+**Known and left.**
+- The let-in text (§587) reaches only accounts with a phone; nobody waiting
+  is asked for one now, so let-in notices are email only unless a phone was
+  given another way.
+- Between let-in and ticking the Terms card an account can see the screen
+  under the overlay; it is the same order §228 accepted for Google and Apple
+  accounts.
+- The waitlist's friend search (§282) finds people by name or handle; nobody
+  waiting has either now unless they had one before, so it finds people
+  mostly by a whole email.
+- `static/places.json` is no longer read by any page (kept for
+  `tools/build_places.py`).
+- Not verified on an iPhone or in Xcode: the Swift changes are checked by the
+  contract tests only.
+
+## 750. yourFAM was blank until it was tapped, then waited two round trips (2026-12-03)
+
+**Asked.** The owner, after §745: "now look at the app side of the slow
+screens".
+
+**Measured in a browser, not read off the code.** The real server on
+Postgres with §745's seeded listener (2 ms added per statement), the app
+opened signed in, and every request's start and finish recorded from
+navigation (scratch scripts, not committed):
+- **dailyFAM**: every request starts within 140 ms of navigation, in
+  parallel; the rails land at about 250 ms locally. Nothing to move earlier
+  without drawing yesterday's rails, which §734 #5 rules against (a heard
+  tile must not be on the page when the app reopens) - not done.
+- **Messages**: the inbox is already asked for at boot beside the
+  notifications poll (§644, chat-loading C) and drawn on the first frame;
+  §745 made that request cheap. Unchanged.
+- **Explore**: asked behind the feed since §740 (1.3 s).
+- **yourFAM**: nothing asked until the tab was tapped; the page drew blank
+  until `/api/profile` answered; only `renderProfile` then asked
+  `/api/profile/stats` - two round trips in a row on a phone's network.
+
+**What changed.**
+- Web: `askProfile` is the one profile request, shared, for the listener
+  who asked it only, and its answer is kept for the account on the device
+  (`famLastProfile`, as §641's rows; not kept past `PROFILE_KEEP_MAX`
+  characters; emptied at log-out). `profileAheadSoon` asks it and the
+  Listening numbers a second after Explore's, once per app open.
+  `loadProfile` draws the kept page on the tap's frame when nothing is
+  drawn, asks the numbers beside the profile rather than after it, and
+  redraws only if the answer differs; a failure keeps what is drawn.
+- iPhone: `warmBehindFeed` loads the profile and its numbers last, after
+  myFAM's, when none is held (`YouModel.reset` already clears it at
+  sign-out). The iPhone keeps it in memory only, as for Explore.
+
+**Verified.** In the browser: the profile and its numbers are asked at
+2.4 s, before any tap; with the profile's answer held back three seconds,
+a tap draws the whole page on its own frame, both from the copy in memory
+and after a reload from the device's copy alone. Tests:
+`tests/test_profile_ahead_750.py`; `tools/smoke_preview.py` "yourFAM is
+drawn on its first frame". The Swift is compiled by the iOS workflow on
+the push, not here.
+
+## 751. One episode, one picture: the categorisation audit's fixes, and a number for picture fit (2026-12-03)
 
 **The owner asked** for a full audit of why episode titles and content and
 their pictures disagree. The audit (from the code; production's databases
@@ -45868,7 +45971,7 @@ Counted in memory, added to `categories.db` (`picture_fit` table) at most
 every ten minutes, emptied by a wipe of the tree.
 `python tools/categories_report.py --pictures [--days N] [--json]`.
 The audit's 25 episodes are a labelled set in
-`tests/test_picture_fit_749.py`: every writer category places, and a tile
+`tests/test_picture_fit_751.py`: every writer category places, and a tile
 filed under it wears the player's picture on the episode's branch.
 
 **Measured** (the audit's probe, seeded tree, every node painted, no
@@ -45908,6 +46011,6 @@ phone.
 Noted, not changed: the player card is asked about three times a play, so
 the `player` counts are about three per episode - read them as rates.
 
-Tests: `tests/test_picture_fit_749.py`; updated
+Tests: `tests/test_picture_fit_751.py`; updated
 `tests/test_categorisation_209.py`, `tests/test_categorisation_235.py`,
 `tests/test_agents_categorizer_clashes.py`.

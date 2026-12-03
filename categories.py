@@ -187,7 +187,7 @@ SWEEP_INTERVAL = 7200.0
 #: research, which three listeners typing a phrase never have.
 WRITER_MIN_EPISODES = 2
 
-#: §749, at the owner's direction (the picture audit: ten of twenty-five
+#: §751, at the owner's direction (the picture audit: ten of twenty-five
 #: probe categories had no node, and an episode filed nowhere wears no
 #: picture of its own): a **confident** writer's category is minted after
 #: one episode. Confident is two or more words *and* a facet its question
@@ -526,7 +526,7 @@ class CategoryStore:
                     pass
             conn.execute("CREATE INDEX IF NOT EXISTS category_audit_at"
                          " ON category_audit(at)")
-            # §749: how the pictures served fitted what the episodes were
+            # §751: how the pictures served fitted what the episodes were
             # filed under - counts per surface, kept a flush at a time by
             # `picture_fit`. A log beside the audit, emptied with it.
             conn.execute(
@@ -1189,7 +1189,7 @@ class CategoryStore:
             return False
 
     def note_pictures(self, counts: dict, at: float = 0.0) -> bool:
-        """Add one flush of picture-fit counts (§749): `counts` maps
+        """Add one flush of picture-fit counts (§751): `counts` maps
         `(surface, kind, placed, overruled, keeps)` to how many pictures were
         served so. Rows older than `AUDIT_DAYS` go. Never raises."""
         now = at or time.time()
@@ -1850,7 +1850,7 @@ def writer_subjects(store: "CategoryStore", resolve,
     `min_episodes` different questions and `resolve` - the exact reader,
     `stories.resolve_category(..., near=False)` - still places none of
     them against the tree as it is now - or on one, when the phrase is
-    confident (`WRITER_MIN_EPISODES_CONFIDENT`, §749). Returns `(phrase, facet)`, the
+    confident (`WRITER_MIN_EPISODES_CONFIDENT`, §751). Returns `(phrase, facet)`, the
     facet being the one its episodes' questions pointed at most often
     (`facet_hint`), or "". Never raises; never a model call."""
     try:
@@ -1891,7 +1891,7 @@ def writer_subjects(store: "CategoryStore", resolve,
             continue
         votes = facets.get(phrase, {})
         facet = max(sorted(votes), key=lambda f: votes[f]) if votes else ""
-        # §749: one episode is enough for a confident phrase - two words or
+        # §751: one episode is enough for a confident phrase - two words or
         # more, and a facet its question itself points at (`facet_hint`;
         # the keyword map's fallback names a facet for nearly anything).
         # Only at the default bar: a caller asking for more gets more.

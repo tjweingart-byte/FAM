@@ -5361,7 +5361,7 @@
                        autocomplete="email" placeholder="you@example.com"
                        style="margin-bottom:0;" oninput="clearAuthError()">
               </div>
-              <div class="auth-field">
+              <div class="auth-field" id="authPasswordField">
                 <div class="auth-label">Password</div>
                 <div class="pw-row">
                   <input class="modal-input" id="authPassword" type="password"
@@ -14539,7 +14539,7 @@
     // A follow-up's key carries what it follows, as `/api/next`'s does.
     if(PLAYER_CARD.context) heard += "&context=" + encodeURIComponent(PLAYER_CARD.context);
     // The tile's picture, so the server can say whether it is on the
-    // written episode's own branch (`keeps`, §749).
+    // written episode's own branch (`keeps`, §751).
     if(PLAYER_CARD.fromTile && PLAYER_CARD.tileThumb) heard += "&shown=" + encodeURIComponent(PLAYER_CARD.tileThumb);
     fetch("/api/episode/card?q=" + encodeURIComponent(q)
           + "&title=" + encodeURIComponent(title || "") + heard)
@@ -14550,7 +14550,7 @@
         PLAYER_CARD.searcher = d.searcher || PLAYER_CARD.searcher;
         // A tile's picture stays while it is on the episode's branch (§742);
         // when the episode is filed on another branch (`keeps: false`,
-        // §749) the player wears its own, as its vibe and share card will.
+        // §751) the player wears its own, as its vibe and share card will.
         // Each answer decides afresh: the first may be the brief's
         // provisional category, and when the writer's lands back on the
         // tile's branch the tile's picture comes back.
@@ -14591,7 +14591,7 @@
   function refreshPlayerCard(title){
     var key = currentPlayingTopicKey;
     var t = key ? TOPICS[key] : null;
-    // A tile's picture is asked about too (§749): the writer's title is
+    // A tile's picture is asked about too (§751): the writer's title is
     // when its category is known, and the card says whether to keep it.
     if(!t || PLAYER_CARD.key !== key) return;
     // Once placed, asked again only for a new title (the writer's).
@@ -15146,6 +15146,7 @@
       localStorage.removeItem("famLastPickUp");
       localStorage.removeItem("famLastCircle");
       localStorage.removeItem("famLastExplore");
+      localStorage.removeItem("famLastProfile");
       localStorage.removeItem("famStoriesSeen");
       localStorage.removeItem("famSignedIn");
       // "Follow this?" names a search: never the next account's (§697).
@@ -15155,6 +15156,9 @@
     exploreKept = null;
     exploreAsking = null;
     exploreAheadAsked = false;
+    // yourFAM's page as last answered (§750).
+    profileAsking = null;
+    profileAheadAsked = false;
     OfflineShelf.clear();
     savedTileQueries = {};
     tileSavePending = {};
@@ -22954,6 +22958,8 @@
         loadGoDeeper();
         // Explore's All, asked for now that this page is drawn (§740).
         exploreAheadSoon();
+        // And yourFAM's page and numbers, a second after it (§750).
+        profileAheadSoon();
       })
       .catch(function(err){
         // No connection: the last page drawn, with what is on this device
@@ -23868,13 +23874,70 @@
     // when it is about to be drawn.
     checkNewFollowers();
 
-    fetch("/api/profile?notes=1")
-      .then(function(r){ if(!r.ok) throw new Error(); return r.json(); })
-      .then(renderProfile)
+    // **Drawn on this frame, asked beside its numbers** (§750, the owner
+    // 12.3: "the app side of the slow screens"). A first open was blank until
+    // the profile answered, and the Listening numbers were only asked after
+    // that. Now the page as last answered for this account (`famLastProfile`,
+    // as §641's rows) is drawn at once, the numbers are asked beside the
+    // profile, and the answer redraws only if it says something else.
+    var shown = !!(el.firstChild && profileNow);
+    if(!shown){
+      var kept = keptProfile();
+      if(kept){ renderProfile(kept); shown = true; }
+    }
+    loadProfileStats(profileStatPeriod, false);
+    var drawn = shown ? JSON.stringify(profileNow) : "";
+    askProfile()
+      .then(function(p){
+        if(JSON.stringify(p) === drawn) return;
+        renderProfile(p);
+      })
       .catch(function(){
+        // What is drawn - the last answer - stays (§641's rule).
+        if(shown) return;
         document.getElementById("pfTop").innerHTML = "";
         el.innerHTML = '<div class="pf-note">Your profile could not load. Nothing is lost \u2014 try again in a moment.</div>';
       });
+  }
+
+  // **The profile, asked ahead and kept** (§750). One request at a time,
+  // shared, and only for the listener who asked it; the answer is kept for
+  // this account on this device (emptied at log-out) unless it is too big
+  // to be worth the storage.
+  var profileAsking = null, profileAskingWho = "";
+  var PROFILE_KEEP_MAX = 200000;
+  function askProfile(){
+    var who = AUTH.user_id || "";
+    if(profileAsking && profileAskingWho === who) return profileAsking;
+    var asking = fetch("/api/profile?notes=1")
+      .then(function(r){ if(!r.ok) throw new Error(); return r.json(); })
+      .then(function(p){
+        if(profileAsking === asking) profileAsking = null;
+        if(who !== (AUTH.user_id || "")) throw new Error("asked for another listener");
+        try {
+          if(JSON.stringify(p).length <= PROFILE_KEEP_MAX) rememberLateRow("famLastProfile", p);
+        } catch(e){}
+        return p;
+      }, function(err){
+        if(profileAsking === asking) profileAsking = null;
+        throw err;
+      });
+    profileAsking = asking;
+    profileAskingWho = who;
+    return asking;
+  }
+  function keptProfile(){ return rememberedLateRow("famLastProfile"); }
+  // Behind dailyFAM, after Explore's (§740): yourFAM's first open is then
+  // answered before it is opened. Once per app open.
+  var profileAheadAsked = false;
+  function profileAheadSoon(){
+    if(profileAheadAsked || !AUTH.authenticated) return;
+    profileAheadAsked = true;
+    setTimeout(function(){
+      if(!AUTH.authenticated) return;
+      askProfile().catch(function(){});
+      loadProfileStats(profileStatPeriod, false);
+    }, 2000);
   }
 
   // One lock for the visibility switch (visibility-switch: B, §642, the
@@ -32183,6 +32246,10 @@
 
   var authReturn = "";
 
+  // Signing up while the gate runs is the waitlist's join (§749): the
+  // email alone, through `/api/waitlist/join`.
+  function waitlistJoining(){ return !!(AUTH && AUTH.waitlist); }
+
   function openAuth(mode){
     // Sign-up is the app's own form, the waitlist on or off (§743, the
     // owner: "it should stay within the app"). While the gate runs the
@@ -32195,14 +32262,21 @@
     // The door (§735) is the front door, not a gate to come back to: a log-in
     // from it goes on into the app (`afterAccount`).
     authReturn = (here && here !== "welcome" && here !== "auth" && here !== "ob") ? here : "";
+    // While the waitlist runs, signing up is joining it: the email alone
+    // (§749, the owner 12.3: "they should only have to put their email in,
+    // not agree to the terms and conditions in, and not put any other
+    // information in"). The password, the Terms and the profile come once
+    // they are let in, as the app's setup.
+    var joining = mode !== "login" && waitlistJoining();
     document.getElementById("authTitle").textContent =
-      mode === "login" ? "Log in" : "Sign up";
+      mode === "login" ? "Log in" : (joining ? "Join the waitlist" : "Sign up");
     document.getElementById("authSubmit").textContent =
-      mode === "login" ? "Log in" : "Create account";
+      mode === "login" ? "Log in" : (joining ? "Join the waitlist" : "Create account");
+    document.getElementById("authPasswordField").hidden = joining;
     // Logging in identifies an account that exists; a phone number is a
     // second way in rather than a second field to fill, so the form asks for
     // one identifier and the account carries both.
-    document.getElementById("authPhoneField").hidden = (mode === "login");
+    document.getElementById("authPhoneField").hidden = (mode === "login") || joining;
     // The one place an address may be remembered: somebody coming back to an
     // account on a device they have already used. Signing up is a new
     // identity, so nothing about the last one is offered.
@@ -32212,10 +32286,11 @@
       "autocomplete", mode === "login" ? "current-password" : "new-password");
     togglePasswordShown("authPassword", document.getElementById("authPwEye"), false);
     document.getElementById("authSub").textContent = mode === "login"
-      ? "Welcome back." : "Takes ten seconds. Listening stays free either way.";
-    document.getElementById("authNote").hidden = mode === "login";
+      ? "Welcome back." : joining ? "Just your email. You\u2019ll see your place in line."
+      : "Takes ten seconds. Listening stays free either way.";
+    document.getElementById("authNote").hidden = mode === "login" || joining;
     document.getElementById("authLetInNote").hidden = mode !== "login";
-    document.getElementById("authTermsField").hidden = mode === "login";
+    document.getElementById("authTermsField").hidden = mode === "login" || joining;
     document.getElementById("authTerms").checked = false;
     document.getElementById("authSwitch").innerHTML = mode === "login"
       ? 'New to FAM? <button type="button" onclick="switchAuthMode(\'signup\')">Sign up</button>'
@@ -32559,6 +32634,25 @@
     num.value = prettyPhone(raw.slice(best.length), best);
   }
 
+  // The waitlist's join from the app's Sign up (§749): the email and
+  // nothing else; the account is waitlisted and shown its place here.
+  function joinWaitlistFromAuth(email){
+    clearAuthError();
+    var btn = document.getElementById("authSubmit");
+    var label = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = "Joining\u2026";
+    postAuth("/api/waitlist/join", { email: email }, "", showAuthError)
+      .then(function(){
+        btn.disabled = false;
+        btn.textContent = label;
+        if(!AUTH.authenticated) return;    // the error is under the field
+        authReturn = "";
+        if(onWaitlist()){ openWaitlistScreen(); return; }
+        afterAccount();
+      });
+  }
+
   function submitAuthForm(){
     var email = document.getElementById("authEmail").value.trim();
     var password = document.getElementById("authPassword").value;
@@ -32569,6 +32663,7 @@
     if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){
       showAuthError("That email address doesn\u2019t look right."); return;
     }
+    if(authMode === "signup" && waitlistJoining()){ joinWaitlistFromAuth(email); return; }
     // Logging in, an empty password is sent (§619): an account let in off
     // the waitlist has none yet, and the server signs it in by its email to
     // set one first. Any other account is told "do not match" by the server.
@@ -34212,7 +34307,7 @@
       if(name === "moments") return { label: "Continue", second: "" };
       if(name === "alerts") return { label: "Turn On Notifications", second: "Maybe Later" };
       if(name === "profile") return { label: "Continue", second: "" };
-      return { label: emailMode === "login" ? "Log In" : "Create Account", second: "" };
+      return { label: emailMode === "login" ? "Log In" : waitlistDoor() ? "Join the Waitlist" : "Create Account", second: "" };
     }
     function paintDock(animate){
       var st = dockState();
@@ -34707,7 +34802,8 @@
     // the old form used.
     function accountHTML(){
       var invited = flow === "invite" && invite;
-      var head = invited ? ["Join " + escapeHtml(invite.first), "on FAM"] : ["Create your", "account"];
+      var head = invited ? ["Join " + escapeHtml(invite.first), "on FAM"]
+        : waitlistDoor() ? ["Join the", "waitlist"] : ["Create your", "account"];
       return '<h1 class="ob-h">' + lines(head) + '</h1>'
         + '<p class="ob-sub" id="obAccSub"></p>'
         + '<div class="ob-form" id="obForm"></div>'
@@ -34721,27 +34817,31 @@
       page = page || current();
       if(!page || page.dataset.step !== "account") return;
       var login = emailMode === "login";
+      // While the waitlist runs, joining is the email alone (§749): no
+      // password, phone or Terms until they are let in.
+      var joining = !login && waitlistDoor();
       page.querySelector("#obAccSub").textContent = login ? "Welcome back."
+        : joining ? "Just your email. You\u2019ll join the waitlist and see your place."
         : (flow === "invite" ? "Your email and a password, so your FAM is yours on any device."
-           : waitlistDoor() ? "Your email and a password. You\u2019ll join the waitlist and see your place."
-                            : "So your topics and times are here tomorrow, on any device.");
+                             : "So your topics and times are here tomorrow, on any device.");
       var typed = ($("obEmail") || {}).value || "";
       page.querySelector("#obForm").innerHTML = '<div class="auth-field"><div class="auth-label">Email</div>'
-        + '<input class="modal-input" id="obEmail" type="email" autocomplete="email" placeholder="you@example.com" style="margin-bottom:0" oninput="Onboarding.clearError()"></div>'
-        + '<div class="auth-field"><div class="auth-label">Password</div><div class="pw-row">'
+        + '<input class="modal-input" id="obEmail" type="email" autocomplete="email" placeholder="you@example.com" style="margin-bottom:0" oninput="Onboarding.clearError()"'
+        + (joining ? ' onkeydown="if(event.key===\'Enter\'){event.preventDefault();Onboarding.primary();}"' : '') + '></div>'
+        + (joining ? '' : '<div class="auth-field"><div class="auth-label">Password</div><div class="pw-row">'
         + '<input class="modal-input" id="obPassword" type="password" maxlength="1024" autocomplete="' + (login ? "current-password" : "new-password")
         + '" placeholder="' + (login ? "your password" : "at least 8 characters") + '" style="margin-bottom:0" oninput="Onboarding.clearError()"'
-        + ' onkeydown="if(event.key===\'Enter\'){event.preventDefault();Onboarding.primary();}"><button class="pw-eye" type="button" data-pw="obPassword" aria-label="Show password" aria-pressed="false"><svg class="pw-eye-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><svg class="pw-eye-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.1A10.7 10.7 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.2M6.6 6.6C3.9 8.3 2 12 2 12s3.6 7 10 7a9.9 9.9 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg></button></div></div>'
-        + (login ? "" : '<div class="auth-field"><div class="auth-label">Phone <span class="auth-opt">optional</span></div>'
+        + ' onkeydown="if(event.key===\'Enter\'){event.preventDefault();Onboarding.primary();}"><button class="pw-eye" type="button" data-pw="obPassword" aria-label="Show password" aria-pressed="false"><svg class="pw-eye-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><svg class="pw-eye-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.1A10.7 10.7 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.2M6.6 6.6C3.9 8.3 2 12 2 12s3.6 7 10 7a9.9 9.9 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg></button></div></div>')
+        + (login || joining ? "" : '<div class="auth-field"><div class="auth-label">Phone <span class="auth-opt">optional</span></div>'
             + '<div class="phone-row"><select class="modal-input phone-cc" id="obCC" aria-label="Country code"></select>'
             + '<input class="modal-input phone-num" id="obPhone" type="tel" inputmode="tel" autocomplete="tel-national"'
             + ' placeholder="(888) 888-8888" style="margin-bottom:0" oninput="formatPhoneInput(this);Onboarding.clearError()"></div></div>');
       if(typed) $("obEmail").value = typed;
-      if(!login) fillCountryCodes("obCC");
+      if(!login && !joining) fillCountryCodes("obCC");
       page.querySelector("#obLinks").innerHTML = login
         ? '<button type="button" class="ob-link" onclick="Onboarding.emailMode(\'signup\')">New to FAM? Create an account</button>'
         : '<button type="button" class="ob-link" onclick="Onboarding.emailMode(\'login\')">Already have an account? Log in</button>';
-      page.querySelector("#obTermsRow").hidden = login;
+      page.querySelector("#obTermsRow").hidden = login || joining;
     }
     function error(msg){
       var el = $("obErr");
@@ -34771,10 +34871,15 @@
       if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ error("That email address doesn\u2019t look right."); return; }
       // Logging in, an empty password is somebody just let in off the
       // waitlist (§619), as on the log-in screen.
-      if(!login && password.length < 8){ error("Use at least 8 characters for your password."); return; }
-      if(!login && !termsOK()) return;
-      var body = { email: email, password: password };
-      if(!login){
+      // The waitlist's join (§749): the email alone, nothing else asked.
+      var joining = !login && waitlistDoor();
+      if(!login && !joining && password.length < 8){ error("Use at least 8 characters for your password."); return; }
+      if(!login && !joining && !termsOK()) return;
+      var body = joining ? { email: email } : { email: email, password: password };
+      if(joining){
+        if(invite) body.referral_code = invite.code;
+        else if(referral) body.referral_code = referral;
+      } else if(!login){
         body.accept_terms = true;
         var phone = phoneValue("obCC", "obPhone");
         if(phone) body.phone = phone;
@@ -34782,8 +34887,8 @@
         else if(referral) body.referral_code = referral;
       }
       submitting = true;
-      setLabel(login ? "Logging in\u2026" : "Creating account\u2026", true);
-      postAuth(login ? "/api/auth/login" : "/api/auth/signup", body, "", function(msg){ error(msg); })
+      setLabel(login ? "Logging in\u2026" : joining ? "Joining\u2026" : "Creating account\u2026", true);
+      postAuth(login ? "/api/auth/login" : joining ? "/api/waitlist/join" : "/api/auth/signup", body, "", function(msg){ error(msg); })
         .then(function(d){
           submitting = false;
           paintDock(true);

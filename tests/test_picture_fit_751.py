@@ -1,5 +1,5 @@
 """One episode, one picture, and a number for how well pictures fit
-(PROBLEMS.md §749, the categorisation and picture audit of 2026-12-03).
+(PROBLEMS.md §751, the categorisation and picture audit of 2026-12-03).
 
 The audit pushed twenty-five realistic episodes through the real picture
 code against the seeded tree: tile and player disagreed on twelve, eleven

@@ -272,7 +272,7 @@ def test_the_player_card_passes_the_written_category(tree, written, monkeypatch)
     with TestClient(appmod.app) as client:
         client.get("/api/episode/card", params={"q": QUERY, "minutes": 3})
         assert asked["category"] == "boxing"
-        # §749: no length named is a mix's, profile's or catalogue's picture,
+        # §751: no length named is a mix's, profile's or catalogue's picture,
         # and the question's written episode at any length decides it - it
         # used to find nothing and fall to the words, a second picture.
         client.get("/api/episode/card", params={"q": QUERY})

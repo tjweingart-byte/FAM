@@ -433,7 +433,7 @@ class ThumbnailStore:
         return self._approved
 
     def scene_of(self, row_id: str) -> frozenset:
-        """The content words of a live picture's scene (§749)."""
+        """The content words of a live picture's scene (§751)."""
         return self._scenes.get(row_id, frozenset())
 
     def pictures(self, node_id: str) -> tuple[tuple[str, float], ...]:
@@ -783,7 +783,7 @@ def _stem(word: str) -> str:
 
 def scene_words(text: str) -> frozenset:
     """The content words of a scene or a question, crudely stemmed, for
-    `choose_picture`'s overlap (§749): "oil tankers" and "tanker traffic"
+    `choose_picture`'s overlap (§751): "oil tankers" and "tanker traffic"
     share `tanker`."""
     return frozenset(_stem(w) for w in re.findall(r"[a-z]+", (text or "").lower())
                      if len(w) >= 4 and w not in _SCENE_STOP)
@@ -793,7 +793,7 @@ def choose_picture(node_id: str, key: str) -> tuple[str, float]:
     """Which of a node's live pictures an episode wears, as (row id,
     version), or ("", 0) when it has none.
 
-    **The one whose scene shares most with the question** (§749): a broad
+    **The one whose scene shares most with the question** (§751): a broad
     node's pictures are different scenes of it (a tanker in a strait, a
     border crossing, a summit table), and the question's own words often
     name one ("tanker traffic in the Strait of Hormuz"). Counted on content
@@ -1161,7 +1161,7 @@ def on_branch(shown: str, node: str) -> bool:
     """Whether the picture `shown` (a `url_for` url or a row id) sits on
     `node`'s own branch: `node` itself, one of its pictures, a node above it
     (a borrowed picture, or one `spread` moved up the branch) or one below
-    it. False for another branch, and for anything unreadable (§749).
+    it. False for another branch, and for anything unreadable (§751).
 
     The player opened from a tile keeps the tile's picture (§742's
     `fromTile`) - that is how a picture `spread` changed plays on. But the
@@ -1291,7 +1291,7 @@ def spread(tiles: list, window: int = 0, taken: Iterable[str] = ()) -> list:
                     continue
                 moved += 1
             worn.setdefault(row, []).append((i, question))
-        # What keeping a screen free of repeats cost its pictures (§749).
+        # What keeping a screen free of repeats cost its pictures (§751).
         import picture_fit
 
         if moved:
@@ -1381,7 +1381,7 @@ def _named_subject(tree, words_nodes, category: str, facets) -> str:
                     key=lambda n: (-_depth(tree, n, facets), n))
     if not ranked or _depth(tree, ranked[0], facets) < SUBJECT_DEPTH:
         return ""
-    # §749: and **more specific than the category**. A league, team or
+    # §751: and **more specific than the category**. A league, team or
     # person is deeper than the generic node it outranked (a team at three
     # over sports betting at one); a sibling topic at the category's own
     # depth is not a named subject - "stadium dates" named `live touring`
@@ -1389,7 +1389,7 @@ def _named_subject(tree, words_nodes, category: str, facets) -> str:
     # episode's own node for its neighbour's.
     if _depth(tree, ranked[0], facets) <= _depth(tree, category, facets):
         return ""
-    # §749: and never when the words also name something under the
+    # §751: and never when the words also name something under the
     # category itself - they confirm it. "Ultra-processed food" sat under a
     # nutrition episode's own node, and "depression", one level deeper on
     # another branch and first by name, took its picture.

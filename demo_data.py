@@ -248,7 +248,7 @@ def _forget_what_the_log_taught() -> dict:
         topics.reset_category_tree()
         topics.reset_engagement()
         # What was counted of the pictures served and not yet flushed
-        # (§749) is about episodes the wipe empties: never written into the
+        # (§751) is about episodes the wipe empties: never written into the
         # emptied table.
         import picture_fit
 

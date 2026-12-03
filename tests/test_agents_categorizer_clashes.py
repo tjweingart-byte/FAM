@@ -122,7 +122,7 @@ def test_a_name_with_nothing_deciding_it_files_nothing(tree, question):
 
 
 def test_a_word_that_names_the_reading_decides_it(tree):
-    # §749: "movie" is a seed alias of `film`, so the Power Rangers movie
+    # §751: "movie" is a seed alias of `film`, so the Power Rangers movie
     # has its cue - it was in the list above while no word decided it.
     assert node("Power Rangers movie").node == "film"
 
@@ -144,7 +144,7 @@ def test_two_decided_names_that_disagree_are_a_tie_between_themselves(tree):
 
 def test_a_reading_with_no_node_contradicts_nothing(tree):
     # The birds file nothing; the heat wave still decides the weather (§378)
-    # - since §749 its own node under extreme weather.
+    # - since §751 its own node under extreme weather.
     assert node("bald eagles nest survives heat wave").node == "heat waves"
 
 

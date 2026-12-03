@@ -11885,7 +11885,7 @@ def _playing_category(query: str, minutes: int, episode: str = "",
     has finished, the brief's from before the first word
     (`Brief.category`). "" when neither can be placed. Local reads only."""
     if not minutes and not episode and not context:
-        # No length and no id (§749): a mix's, a profile's or a catalogue's
+        # No length and no id (§751): a mix's, a profile's or a catalogue's
         # picture asked by the question alone. It used to find no key and
         # fall to the words, so the same episode wore one picture there and
         # another on its tile and player. Now the written episode at any
@@ -11936,7 +11936,7 @@ _ANY_LENGTH_MEMO: dict[str, tuple[str, float]] = {}
 def _written_category_any(query: str) -> str:
     """The category of the episode written for `query` at whatever length
     it was written - the browse length first, then 1 to 5 minutes - or "".
-    Local reads, memoised for `WRITTEN_CATEGORY_SECONDS` (§749)."""
+    Local reads, memoised for `WRITTEN_CATEGORY_SECONDS` (§751)."""
     if not query:
         return ""
     now = time.monotonic()
@@ -12549,7 +12549,7 @@ async def episode_card(request: Request,
     from that category rather than from the words, and the player lets it
     replace one matched off the words.
 
-    `shown` (optional, §749) is the picture the player is showing from the
+    `shown` (optional, §751) is the picture the player is showing from the
     tile that opened it. `keeps` says whether that picture is on the placed
     episode's own branch (`thumbnails.on_branch`): True, the tile's picture
     stays (§742); False, the episode turned out to be about something else
@@ -18528,7 +18528,8 @@ class WaitlistJoinRequest(BaseModel):
     password: str = Field("", max_length=accounts_mod.MAX_PASSWORD)
     referral_code: str = Field("", max_length=64)
     want_token: bool = False
-    #: The join form's checkbox (§228).
+    #: The join form's checkbox (§228). No longer asked (§749): the Terms
+    #: come once let in. Kept when an older client still sends it.
     accept_terms: bool = False
     #: An optional FAM Ambassador code (§648): a right one makes the
     #: account an ambassador and lets it in at once.
@@ -18593,7 +18594,9 @@ def _admin_previewing_join(req, request: Request):
 async def waitlist_join(req: WaitlistJoinRequest, request: Request) -> dict:
     """Join: the app's own sign-up, then the waitlist half.
 
-    **The email alone** (the owner, PROBLEMS.md §606, reversing §571): the
+    **The email alone** - no Terms box and no profile either since §749;
+    both are the app's setup once let in (the owner, PROBLEMS.md §606,
+    reversing §571, for the password): the
     account is made with no password (`passwordless`), as a Google-or-Apple
     one is, and the waitlist never asks for one. Let in, the account is
     recognised - this browser's session, or the let-in link (`/claim/<code>`,
@@ -18612,7 +18615,11 @@ async def waitlist_join(req: WaitlistJoinRequest, request: Request) -> dict:
     is closed to them.
     """
     _rate_limit(request)
-    _require_terms(request, req.accept_terms)
+    # No Terms box on the join (§749, the owner 12.3: "they should only have
+    # to put their email in, not agree to the terms and conditions"): the
+    # Terms are asked once let in, on the app's first screen (`checkTerms`,
+    # `/api/consent` - closed to the waitlisted, so never while waiting).
+    # A client that still ticks one has it kept, as before.
     admin_seen = _admin_previewing_join(req, request)
     if admin_seen is not None:
         return admin_seen

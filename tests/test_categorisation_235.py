@@ -48,7 +48,7 @@ def test_the_writers_words_become_a_phrase_the_tree_can_hold():
 
 def test_a_category_given_on_two_episodes_is_a_subject(tree):
     # A lone word is one writer's choice until a second question names it
-    # (§235); §749 lets a confident phrase through after one (below).
+    # (§235); §751 lets a confident phrase through after one (below).
     category_audit.note("Why tankers avoid the ports", "Tankers", "tap")
     exact = lambda w: S.resolve_category(w, near=False)  # noqa: E731
     assert C.writer_subjects(tree, exact) == [], "one lone word is one choice"
@@ -58,7 +58,7 @@ def test_a_category_given_on_two_episodes_is_a_subject(tree):
 
 
 def test_a_confident_phrase_is_a_subject_after_one_episode(tree):
-    # §749: two words and a facet the question points at - minted at once,
+    # §751: two words and a facet the question points at - minted at once,
     # so the next episode that names it is filed and pictured.
     category_audit.note("Iran's pressure in the Strait of Hormuz",
                         "Strait of Hormuz", "tap")

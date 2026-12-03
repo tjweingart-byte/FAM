@@ -586,7 +586,7 @@ SEED: dict[str, dict] = {
         "hobbies": {"board games": {}, "chess": {}, "crossword puzzles": {},
                     "collecting": {}},
         "outdoor recreation": {"hiking": {}, "camping": {}, "fishing": {},
-                               # §749: "rock climbing gyms" had nowhere.
+                               # §751: "rock climbing gyms" had nowhere.
                                "rock climbing": {}},
         "unexplained mysteries": {"ufos": {}, "paranormal": {}},
         "languages": {"linguistics": {}},
@@ -630,7 +630,7 @@ SEED: dict[str, dict] = {
                           "black holes": {}, "moon missions": {},
                           "asteroids": {}, "exoplanets": {},
                           "solar system": {}},
-        # §749: the storms a writer names, which had no node - under
+        # §751: the storms a writer names, which had no node - under
         # `extreme weather`, where Nando files "hurricane" (§377). Not
         # "hurricanes": the Carolina Hurricanes are left to grow
         # (`LEFT_TO_GROW`) and a weather node by their name would take
@@ -821,7 +821,7 @@ ALIASES: dict[str, str] = {
     "trade unions": "labor unions", "pope": "catholic church",
     "vatican": "catholic church", "opioid": "opioids",
     "global warming": "climate change", "olympics": "olympic sport",
-    # §749: the picture audit's probe - subjects every news day names that
+    # §751: the picture audit's probe - subjects every news day names that
     # the tree could not place, in the writer's words and the headline's.
     # Singular storms only: "Hurricanes" is the hockey team (`LEFT_TO_GROW`).
     "hurricane": "tropical storms", "hurricane season": "tropical storms",
