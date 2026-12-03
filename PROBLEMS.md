@@ -45890,3 +45890,32 @@ and after a reload from the device's copy alone. Tests:
 `tests/test_profile_ahead_750.py`; `tools/smoke_preview.py` "yourFAM is
 drawn on its first frame". The Swift is compiled by the iOS workflow on
 the push, not here.
+
+## 751. The iPhone's View more sends the pictures its head already shows (2026-12-03)
+
+§742 left one gap open: Made for you's View more opens on the rail's own
+four tiles, which the client holds, followed by the server's page, and the
+web began sending the head's pictures (`taken`) so the page wears none of
+them. The iPhone did not, so its first View more page could still repeat a
+head picture. The owner asked for it.
+
+`FAMAPI.section` takes `taken` (sent only when non-empty, so every other
+rail's request is unchanged), `FAMAPI.heldPictures` reads each head tile's
+picture row off its `thumb` - what follows `/api/thumb/` up to `?`,
+percent-decoded, the inverse of `thumbnails.url_for` - and View more passes
+the head's. `URLComponents` encodes `#` and spaces in the value; the server
+reads it as rows (`app._taken_pictures`, capped at 40). An installed build
+that sends nothing is served as before.
+
+Tests: `tests/test_view_more_taken_ios_751.py`; a row in `ios/FAM/PARITY.md`.
+
+Also found red on `Main` (846d94d), not this change's:
+`test_every_field_the_app_decodes_is_one_the_server_sends` faked
+`SOCIAL.following`, but §747 ranks a profile's stats against friends
+(`SOCIAL.friends`) - a request sent opens no listening - so the test had no
+one to rank against and `follows` came back None. It fakes `friends` now;
+the assertion is unchanged.
+
+**Not verified here:** no Swift compiler in this environment - the Mac CI
+build (`.github/workflows/ios.yml`) is the first compile; nothing ran on a
+phone.

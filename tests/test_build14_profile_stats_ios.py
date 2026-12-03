@@ -161,7 +161,8 @@ def client(monkeypatch, tmp_path):
     monkeypatch.setattr(appmod, "PREFS", PR.PreferenceStore(str(tmp_path / "p.db")))
     monkeypatch.setattr(appmod, "_remembers", lambda request: True)
     monkeypatch.setattr(appmod, "_listener", lambda request: "me")
-    monkeypatch.setattr(appmod.SOCIAL, "following", lambda user, limit=500: [
+    # Ranked against friends since §747 (a request sent opens no listening).
+    monkeypatch.setattr(appmod.SOCIAL, "friends", lambda user, *a, **k: [
         {"user_id": "ann", "name": "Ann Lee", "handle": "ann", "avatar": ""}])
     yield TestClient(appmod.app)
     P.reset()

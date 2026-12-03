@@ -1586,8 +1586,10 @@ struct SectionView: View {
         let head = (cycles && seen.isEmpty)
             ? (model.rails.first(where: { $0.key == key })?.topics ?? []) : []
         do {
+            // The head's pictures too, so the page wears none of them (§742).
             var next = try await model.api.section(key, seen: seen + head.map(\.id),
-                                                   pageSize: max(1, Self.pageSize - head.count))
+                                                   pageSize: max(1, Self.pageSize - head.count),
+                                                   taken: FAMAPI.heldPictures(head))
             failed = false
             if !head.isEmpty {
                 let topics = head + next.topics
