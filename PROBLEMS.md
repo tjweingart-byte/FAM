@@ -46177,7 +46177,8 @@ on Main failed nine tests no CI run had finished on; all followed from
   wording `where_said` builds for the writer ("the 2nd quarter, 5:21
   left"). `balldontlie_scores.where_shown` is now the card's: the
   provider's detail when given, else the same shape built from period and
-  clock - "5:21 - 2nd Quarter", "2nd Quarter", "End of 2nd Quarter".
+  clock - "5:21 - 2nd Quarter", "2nd Quarter", "End of 2nd Quarter" (only
+  the clock is taken from the clock field: "Q2 5:21" gives "5:21").
   `live_line` uses it; `where_said` and the sentences the writer and
   ScoreGuard read are unchanged.
 - **"Base it off the first two words, not the last two. Don't do AL and OP.

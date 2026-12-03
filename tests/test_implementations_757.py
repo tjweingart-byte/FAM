@@ -37,6 +37,10 @@ def test_a_built_clock_reads_as_the_provider_s_own_does():
     assert _detail("ncaab", period_detail="14:58 - 1st Half") == "14:58 - 1st Half"
     assert _detail("nba", period=2, time="5:21") == "5:21 - 2nd Quarter"
     assert _detail("nba", period=2) == "2nd Quarter"
+    # A clock field that names the quarter itself, or is a word, not a time.
+    assert _detail("nba", period=2, time="Q2 5:21") == "5:21 - 2nd Quarter"
+    assert _detail("nba", period=4, time="38.4") == "38.4 - 4th Quarter"
+    assert _detail("nba", period=2, time="Half") == "2nd Quarter"
     assert _detail("nhl", period=2, in_intermission=True) == "End of 2nd Period"
     assert _detail("mlb", period=7, time="x") == "7th Inning"
 

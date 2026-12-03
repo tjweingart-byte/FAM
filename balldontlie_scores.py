@@ -239,9 +239,12 @@ def where_shown(row: dict, shape: Shape) -> str:
     said = f"{_ordinal(period)} {shape.period.capitalize()}"
     if row.get("in_intermission"):
         return f"End of {said}"
-    clock = str(row.get("time_remaining") or row.get("time")
-                or row.get("display_clock") or "").strip()
-    return f"{clock} - {said}" if clock and shape.period != "inning" else said
+    # Only the clock itself: a provider's "Q2 5:21" would say the quarter
+    # twice, and a word in the field ("Half", "Final") is not a time.
+    clock = re.search(r"\d{1,2}:\d{2}(?:\.\d)?|\d{1,2}\.\d", str(
+        row.get("time_remaining") or row.get("time")
+        or row.get("display_clock") or ""))
+    return f"{clock.group()} - {said}" if clock and shape.period != "inning" else said
 
 
 def game_facts(league: League, row: dict, status: str,
