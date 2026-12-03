@@ -1930,7 +1930,7 @@
   **Share | Invite to edit**, because the two buttons under a playlist do
   different things. "Friends who have this" was drawn and left out: a copy
   starts private, so naming who added it would publish a private playlist.
-  > **Current:** **only an admin shares a playlist outside FAM** (§751, the
+  > **Current:** **only an admin shares a playlist outside FAM** (§752, the
   > owner 12.3: "Admin accounts only should be able to share playlists
   > through external links, especially on the instagram story"). For anyone
   > else `/api/mixes/<id>/share` answers `external: false` with no `url`, no

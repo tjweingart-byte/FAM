@@ -281,7 +281,7 @@ def test_a_private_mix_cannot_be_opened_or_added():
 
 
 def test_sharing_a_mix_gives_a_link_and_words_for_every_destination(monkeypatch):
-    # Outside FAM is an admin's (§751).
+    # Outside FAM is an admin's (§752).
     monkeypatch.setenv("FAM_ADMIN_ACCOUNTS", "bee@fam.test")
     bee = person("bee@fam.test", "Bee", "bee")
     gym = make_mix(bee, "Gym", ["f:ai", {"query": "AI updates"}])

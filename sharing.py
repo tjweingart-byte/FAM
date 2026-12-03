@@ -1003,7 +1003,7 @@ def render_landing(template: str, payload: dict) -> str:
 # already been cached, then it should direct them to hear more on FAM"; "keep
 # it live, only if the person listening has a FAM account").
 
-#: Where a playlist page's pictures may come from (§751): this server's own
+#: Where a playlist page's pictures may come from (§752): this server's own
 #: approved tile pictures and stored covers, never anything else.
 PAGE_PICTURE_PREFIXES = ("/api/thumb/", "/api/image/")
 

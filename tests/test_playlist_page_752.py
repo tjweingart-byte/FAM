@@ -1,4 +1,4 @@
-"""The shared playlist, §751 (the owner 12.3).
+"""The shared playlist, §752 (the owner 12.3).
 
 * Only an admin shares a playlist outside FAM - a link, a story card, any
   destination. Everybody else still sends it to people inside FAM.

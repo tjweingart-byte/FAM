@@ -14539,6 +14539,9 @@
     if(ep) heard += "&episode=" + encodeURIComponent(ep);
     // A follow-up's key carries what it follows, as `/api/next`'s does.
     if(PLAYER_CARD.context) heard += "&context=" + encodeURIComponent(PLAYER_CARD.context);
+    // The tile's picture, so the server can say whether it is on the
+    // written episode's own branch (`keeps`, §751).
+    if(PLAYER_CARD.fromTile && PLAYER_CARD.tileThumb) heard += "&shown=" + encodeURIComponent(PLAYER_CARD.tileThumb);
     fetch("/api/episode/card?q=" + encodeURIComponent(q)
           + "&title=" + encodeURIComponent(title || "") + heard)
       .then(function(r){ return r.ok ? r.json() : null; })
@@ -14546,6 +14549,20 @@
         // The episode may have changed while this was asked.
         if(!d || PLAYER_CARD.key !== key) return;
         PLAYER_CARD.searcher = d.searcher || PLAYER_CARD.searcher;
+        // A tile's picture stays while it is on the episode's branch (§742);
+        // when the episode is filed on another branch (`keeps: false`,
+        // §751) the player wears its own, as its vibe and share card will.
+        // Each answer decides afresh: the first may be the brief's
+        // provisional category, and when the writer's lands back on the
+        // tile's branch the tile's picture comes back.
+        if(PLAYER_CARD.fromTile && d.placed && typeof d.keeps === "boolean"){
+          var want = d.keeps ? PLAYER_CARD.tileThumb : d.thumb;
+          if(want && want !== PLAYER_CARD.thumb){
+            PLAYER_CARD.thumb = want;
+            drawPlayerPicture(want);
+          }
+          return;
+        }
         var may = d.placed ? !PLAYER_CARD.fromTile
                            : (!PLAYER_CARD.thumb
                               || (PLAYER_CARD.borrowed && !PLAYER_CARD.placed));
@@ -14562,7 +14579,7 @@
   }
   function loadPlayerCard(key, t, minutes){
     PLAYER_CARD = { key: key, thumb: t.thumb || "", searcher: "", borrowed: false,
-                    placed: false, fromTile: !!t.thumb, asked: "",
+                    placed: false, fromTile: !!t.thumb, tileThumb: t.thumb || "", asked: "",
                     minutes: minutes || 0, episode: t.episode || "",
                     context: t.parentTopic || "" };
     drawPlayerPicture(PLAYER_CARD.thumb);
@@ -14575,7 +14592,9 @@
   function refreshPlayerCard(title){
     var key = currentPlayingTopicKey;
     var t = key ? TOPICS[key] : null;
-    if(!t || PLAYER_CARD.key !== key || PLAYER_CARD.fromTile) return;
+    // A tile's picture is asked about too (§751): the writer's title is
+    // when its category is known, and the card says whether to keep it.
+    if(!t || PLAYER_CARD.key !== key) return;
     // Once placed, asked again only for a new title (the writer's).
     if(PLAYER_CARD.placed && PLAYER_CARD.asked === title) return;
     PLAYER_CARD.asked = title;
@@ -31547,7 +31566,7 @@
     var note = document.getElementById("shareNote");
     shareTargets = null;
     note.hidden = true;
-    // An episode goes anywhere (§751 limits playlists only).
+    // An episode goes anywhere (§752 limits playlists only).
     grid.hidden = false;
     var elsewhere = document.getElementById("shareElsewhere");
     if(elsewhere) elsewhere.hidden = false;
@@ -31575,7 +31594,7 @@
     var note = document.getElementById("shareNote");
     var elsewhere = document.getElementById("shareElsewhere");
     shareTargets = d;
-    // A playlist goes outside FAM from an admin only (§751): for everyone
+    // A playlist goes outside FAM from an admin only (§752): for everyone
     // else the sheet is the people they follow, with no "Anywhere else"
     // heading over an empty grid.
     var outside = d.external !== false;
@@ -31949,7 +31968,7 @@
   // the iMessage tile would use.
   function sendMixToContact(person, done){
     var t = shareTargets && shareTargets.targets && (shareTargets.targets.sms || shareTargets.targets.copy);
-    // An admin's sheet has destinations; everyone's has the message (§751).
+    // An admin's sheet has destinations; everyone's has the message (§752).
     if(!t && shareTargets && shareTargets.message) t = { text: shareTargets.message };
     if(!t){ done(false, "Still making the link \u2014 try again in a moment"); return; }
     var first = person.group ? (person.name || "the group")
