@@ -992,7 +992,7 @@ def render_landing(template: str, payload: dict) -> str:
     return page.replace(DATA_MARKER, data)
 
 
-# --- A playlist's link (§737) ------------------------------------------------
+# --- A playlist's link (§741) ------------------------------------------------
 #
 # `/m/<id>` opens the playlist **live** in the app for somebody it is open to
 # (an account, let in). Everyone else - a guest, somebody on the waitlist, a
@@ -1037,7 +1037,7 @@ def playlist_payload(view: dict, *, url: str, image_url: str = "",
 
 
 def playlist_head(payload: dict) -> str:
-    """The preview card a pasted playlist link is built from (§737): the
+    """The preview card a pasted playlist link is built from (§741): the
     playlist's name, who made it, its subjects and its picture - in the HTML,
     because no previewer runs JavaScript."""
     esc = html.escape

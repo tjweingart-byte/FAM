@@ -1380,10 +1380,10 @@
     border:1.5px solid var(--copper); font-family:'Geist',sans-serif;
     font-size:12px; font-weight:700; cursor:pointer; margin:0 0 11px; }
   .pub-add-btn.on{ background:var(--copper); color:var(--ink); }
-  /* Who shared the playlist a link opened (§737). */
+  /* Who shared the playlist a link opened (§741). */
   .pub-shared-by{ font-size:12.5px; color:var(--text-muted); margin:0 0 12px;
     padding:9px 12px; border-radius:12px; background:var(--surface); }
-  /* A playlist's share sheet (§737): what they will see, and Share | Invite
+  /* A playlist's share sheet (§741): what they will see, and Share | Invite
      to edit - the two buttons under a playlist do different things. */
   .share-mix-head{ display:flex; flex-direction:column; gap:10px; margin:0 0 14px; }
   .share-mix-head[hidden]{ display:none; }
@@ -6634,7 +6634,7 @@
       <div class="modal-overlay" id="shareOverlay" onclick="if(event.target===this) closeShareModal()">
         <div class="modal-card">
           <div class="modal-title" id="shareTitle">Share this FAM</div>
-          <!-- A playlist only (§737): what they will see, and whether this
+          <!-- A playlist only (§741): what they will see, and whether this
                gives them a copy or lets them edit yours. -->
           <div class="share-mix-head" id="shareMixHead" hidden></div>
           <!-- The Audio / Transcript toggle used to live here. It only ever
@@ -19568,7 +19568,7 @@
   function openPublicMix(m, fromLink){
     publicMix = m;
     // Set before drawing: the page says who shared it only when a link
-    // opened it (§737).
+    // opened it (§741).
     publicMixFromLink = !!fromLink;
     document.getElementById("publicMixTitle").textContent = m.name;
     renderPublicMix();
@@ -19607,7 +19607,7 @@
             + (o.name ? ' · @' + escapeHtml(o.handle) : '') + '</button>'
           : '<div class="mix-hero-c" style="cursor:default;">by ' + escapeHtml(o.name || "another listener") + '</div>')
       + '</div></div>';
-    // Opened from a link (§737): who shared it, above everything. Only the
+    // Opened from a link (§741): who shared it, above everything. Only the
     // owner can share a playlist, so the sharer is the owner.
     if(publicMixFromLink && !m.mine && (o.name || o.handle)){
       html = '<div class="pub-shared-by">' + escapeHtml(o.name || ("@" + o.handle))
@@ -19904,7 +19904,7 @@
       });
   }
 
-  // The top of a playlist's share sheet (§737): the playlist as the link
+  // The top of a playlist's share sheet (§741): the playlist as the link
   // will show it, and Share | Invite to edit. Invite is the owner's
   // collaborator link, which a joint playlist's member cannot make.
   function drawShareMixHead(m){
@@ -28467,7 +28467,7 @@
           + (last.topic ? " · " + escapeHtml(last.topic) : "") + '</span>'
         : last.kind === "system" && t.group
           ? '<span>' + escapeHtml((who || "Someone") + " " + (last.text || "")) + '</span>'
-        // A one-to-one line ("added your playlist", §737): who, then what.
+        // A one-to-one line ("added your playlist", §741): who, then what.
         : last.kind === "system"
           ? '<span>' + escapeHtml((last.mine ? "You" : firstName(t)) + " " + (last.text || "")) + '</span>'
           : '<span>' + lead + escapeHtml(last.text || "") + '</span>';
@@ -29516,7 +29516,7 @@
         return '<div class="msg-system' + fresh[i] + '"' + mi + '>' + escapeHtml((m.mine ? "You" : firstName(m.from))
           + " " + (m.text || "")) + '</div>';
       }
-      // A one-to-one system line (§737's "added your playlist"), centred
+      // A one-to-one system line (§741's "added your playlist"), centred
       // like a group's.
       if(m.kind === "system"){
         lastFrom = "";

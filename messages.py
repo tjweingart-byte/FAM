@@ -310,7 +310,7 @@ class MessageStore:
 
     def sent_once(self, sender: str, recipient: str, text: str) -> bool:
         """Whether `sender` has already left `recipient` this system line in
-        their one-to-one thread (§737's "added your playlist"), so taking a
+        their one-to-one thread (§741's "added your playlist"), so taking a
         playlist out and adding it again does not say so twice."""
         try:
             row = self._conn().execute(

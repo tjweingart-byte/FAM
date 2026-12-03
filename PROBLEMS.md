@@ -44777,7 +44777,7 @@ be tapped - the row toggles by a tap and the time is its own control.
 only by the iOS build on CI.
 
 
-## 737. A shared playlist's link: live for an account, one kept episode for anyone else (2026-12-02)
+## 741. A shared playlist's link: live for an account, one kept episode for anyone else (2026-12-02)
 
 **Asked.** The owner, with a screenshot of a playlist: "Brainstorm what
 sharing the link to a playlist would look like. What does the interface
@@ -44844,7 +44844,7 @@ pointers from summary lines (each rule's full text keeps them) and ", post
 photo, clip" from the share-link line, which its cited `[post-photo]` and
 `[post-clip]` already say.
 
-**Tests.** `tests/test_playlist_link_737.py` (18). Two tests that pinned the
+**Tests.** `tests/test_playlist_link_741.py` (20). Two tests that pinned the
 old behaviour now pin the new one on purpose: `test_public_mixes.py`'s link
 (now with `?d=`) and "opens the app" (now for an account),
 `test_waitlist.py`'s waitlisted `/m/` (now the page, not a redirect).

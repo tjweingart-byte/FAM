@@ -1,4 +1,4 @@
-"""A shared playlist's link (PROBLEMS.md §737, the owner 12.2).
+"""A shared playlist's link (PROBLEMS.md §741, the owner 12.2).
 
 * Somebody the app is open to opens it live in the app.
 * Anyone else - a guest, somebody on the waitlist, a link previewer - gets

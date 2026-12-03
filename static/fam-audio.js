@@ -622,7 +622,7 @@ window.FamAudio = (function () {
               // The myFAM mix this plays from (§656): a free listener hears
               // half of one, counted on the server.
               (listener && listener.mix ? "&mix=" + encodeURIComponent(listener.mix) : "") +
-              // A shared playlist's page (§737): which public playlist and
+              // A shared playlist's page (§741): which public playlist and
               // which day's edition, so the server can tell this kept
               // episode is one of them - a guest may hear only that.
               (listener && listener.playlist ? "&playlist=" + encodeURIComponent(listener.playlist)

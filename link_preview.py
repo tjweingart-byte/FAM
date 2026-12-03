@@ -276,7 +276,7 @@ def draw(picture: Optional[bytes], title: str, minutes: float,
         return None
 
 
-# --- A playlist's picture (§737) ---------------------------------------------
+# --- A playlist's picture (§741) ---------------------------------------------
 #
 # A playlist link previews with today's episodes, the way an album's link
 # shows its art: four pictures of their own in a two-by-two grid, or the one

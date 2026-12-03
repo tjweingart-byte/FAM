@@ -566,7 +566,7 @@ identical.
 * **It generates nothing by itself.** Drawing the page costs a row read. The
   episode is written only if somebody presses play.
 
-## A shared playlist (§737)
+## A shared playlist (§741)
 
 `/m/<id>?d=<day>` is a playlist's link. **Somebody the app is open to gets
 the app**, opened on the playlist, live: today's edition and the (+) that

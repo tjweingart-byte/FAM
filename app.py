@@ -4698,7 +4698,7 @@ async def messages_thread(request: Request,
                              "handle": who.get("handle") or "",
                              "avatar": who.get("avatar") or ""}
     else:
-        # A one-to-one system line ("added your playlist", §737) is drawn
+        # A one-to-one system line ("added your playlist", §741) is drawn
         # under who did it, as a group's is: iOS names it from `from`.
         for m, r in zip(thread, rows):
             if m.kind == "system" and not r["mine"]:
@@ -4843,7 +4843,7 @@ async def notifications(request: Request,
     known = _decorate(SOCIAL.following(user) + SOCIAL.followers(user))
     out = []
     for message in arrived:
-        # A one-to-one system line ("added your playlist", §737) is a badge
+        # A one-to-one system line ("added your playlist", §741) is a badge
         # and a line in the conversation, never a banner.
         if message.kind == "system" and not messages_mod.is_group(message.thread):
             continue
@@ -8049,7 +8049,7 @@ WAITLIST_OPEN_PATHS = frozenset({
 #: Pages that are the app, sent to the waitlist instead while it is on. A
 #: shared *episode* (`/s/<id>`) is not here: anyone may listen to one, waitlist
 #: or not (the owner, 01/10) - see `_shared_episode_request` for the audio it
-#: needs. Nor is a shared *playlist* (`/m/<id>`, §737): somebody it is not
+#: needs. Nor is a shared *playlist* (`/m/<id>`, §741): somebody it is not
 #: open to gets its own page, one kept episode and a door, never the app -
 #: see `_shared_mix_request`.
 WAITLIST_CLOSED_PAGES = ("/app", "/index.html")
@@ -8100,7 +8100,7 @@ def _shared_episode_request(request: Request) -> bool:
 
 
 def _shared_mix_request(request: Request) -> bool:
-    """Whether this API call is a shared playlist's page at work (§737).
+    """Whether this API call is a shared playlist's page at work (§741).
 
     Its pictures, which every link previewer fetches with no account, and
     the audio of **an episode of the edition the link names whose audio is
@@ -10281,7 +10281,7 @@ async def add_public_mix(mix_id: str, request: Request) -> dict:
 
 
 def _tell_owner_added(user: str, source) -> None:
-    """"Maya added your playlist" (§737, the owner 12.2: "Use a badge in
+    """"Maya added your playlist" (§741, the owner 12.2: "Use a badge in
     messages only"): one system line in their conversation, so it counts on
     the Messages badge - never a push and never a banner
     (`/api/notifications` leaves a one-to-one system line out). **Friend or
@@ -10317,7 +10317,7 @@ async def remove_public_mix(mix_id: str, request: Request) -> dict:
 
 def _mix_url(mix_id: str, request: Request, day=None) -> tuple[str, bool]:
     """A playlist's link, carrying the edition it was shared on (`?d=`,
-    §737): what somebody without an account hears from it. An account opens
+    §741): what somebody without an account hears from it. An account opens
     it live whatever the day says."""
     base = _public_base(request)
     path = f"/m/{mix_id}" + (f"?d={day.isoformat()}" if day else "")
@@ -10428,7 +10428,7 @@ def _profile_qr(handle: str) -> Response:
                     headers={"Cache-Control": "private, max-age=300"})
 
 
-#: How far back a playlist link's day may name (§737): as long as an
+#: How far back a playlist link's day may name (§741): as long as an
 #: episode is kept, past which nothing of that day could play anyway.
 def _mix_link_days() -> int:
     return max(1, int((settings.cache_life_seconds or 7 * 86400) // 86400))
@@ -10437,7 +10437,7 @@ def _mix_link_days() -> int:
 def _mix_link_day(raw: str):
     """The edition a playlist link names (`?d=YYYY-MM-DD`, stamped when it
     was shared), or today's edition when it names none, a day in the future,
-    or one older than an episode is kept (§737)."""
+    or one older than an episode is kept (§741)."""
     from datetime import date as _date
 
     today = daily_edition.edition_day()
@@ -10451,7 +10451,7 @@ def _mix_link_day(raw: str):
 
 
 def _mix_prompts(mix, day):
-    """Each item of `mix` with what playing it sent on `day` (§737): today's
+    """Each item of `mix` with what playing it sent on `day` (§741): today's
     edition asks `daily_edition.prompt_for`, an older day rebuilds the dated
     words. An item that will not date is left out, never the page."""
     today = daily_edition.edition_day()
@@ -10464,7 +10464,7 @@ def _mix_prompts(mix, day):
 
 
 def _mix_edition(mix, day) -> list[dict]:
-    """A playlist's episodes on `day` (§737): each item's topic, what playing
+    """A playlist's episodes on `day` (§741): each item's topic, what playing
     it sent that day, the episode's title once it was written, and whether
     its audio is kept. Today's edition asks `daily_edition.prompt_for`, so a
     watched event plays under its own words as in the app; an older day
@@ -10501,7 +10501,7 @@ def _app_open_to(request: Request) -> bool:
 
 
 def _mix_link_picture(mix, day) -> Optional[bytes]:
-    """A playlist link's picture (§737): the owner's cover, else up to four
+    """A playlist link's picture (§741): the owner's cover, else up to four
     of that day's episodes' **own** pictures as a grid (`link_preview.mosaic`;
     never a borrowed one, §621), else None - the title cover is drawn."""
     import link_preview
@@ -10565,7 +10565,7 @@ async def _mix_drawing(mix_id: str, kind: str, d: str) -> bytes:
 
 @app.get("/api/mixes/{mix_id}/preview.jpg")
 async def mix_preview(mix_id: str, request: Request, d: str = Query("", max_length=10)) -> Response:
-    """The square picture a pasted playlist link previews with (§737).
+    """The square picture a pasted playlist link previews with (§741).
     Public, like the link: Messages and the rest have no account."""
     _read_limit(request)
     data = await _mix_drawing(mix_id, "preview", d)
@@ -10575,7 +10575,7 @@ async def mix_preview(mix_id: str, request: Request, d: str = Query("", max_leng
 
 @app.get("/api/mixes/{mix_id}/wide.jpg")
 async def mix_wide(mix_id: str, request: Request, d: str = Query("", max_length=10)) -> Response:
-    """The wide card for Facebook's crawler (§621, §737). Public."""
+    """The wide card for Facebook's crawler (§621, §741). Public."""
     _read_limit(request)
     data = await _mix_drawing(mix_id, "wide", d)
     return Response(content=data, media_type="image/jpeg",
@@ -10596,7 +10596,7 @@ def _playlist_template() -> str:
 
 @app.get("/m/{mix_id}")
 async def open_shared_mix(mix_id: str, request: Request, d: str = Query("", max_length=10)):
-    """Where a shared playlist link lands (§737).
+    """Where a shared playlist link lands (§741).
 
     **Somebody the app is open to gets the app**, opened on the playlist,
     live: today's edition, with the (+) that adds it. **Anyone else gets a

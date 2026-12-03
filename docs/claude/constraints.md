@@ -1523,7 +1523,7 @@
   time: a second sign-up form left standing is one somebody wires a new gate
   to by accident.
 <!-- rule:waitlist-gate -->
-> **Current (PROBLEMS.md §737, the owner 12.2):** a shared *playlist* link (`/m/<id>`) is no longer closed to a waitlisted account: it is the playlist's own page (`playlist-link`), on which one episode whose audio is already kept may be played (`_shared_mix_request`). "A shared episode plays for anyone (only it)" below now has that one exception.
+> **Current (PROBLEMS.md §741, the owner 12.2):** a shared *playlist* link (`/m/<id>`) is no longer closed to a waitlisted account: it is the playlist's own page (`playlist-link`), on which one episode whose audio is already kept may be played (`_shared_mix_request`). "A shared episode plays for anyone (only it)" below now has that one exception.
 > **Current (PROBLEMS.md §735):** the app's front door is the two doors (`two-doors`). While `WAITLIST=1`, Get Started and an invite link still go to `/waitlist` (an invite as `?referralCode=`), exactly as Sign Up did; with the gate off the whole of flow 01 and 06 runs in the app and the account is made at its account step (email and password). An account made either way while the gate is on is `waitlisted`, as before.
 > **Current (PROBLEMS.md §719, the owner 30/11: "Familiarize.net should go to the website, and familiarize.net/app should go to the web version of the app, there should be no redirecting here"):** `/` is the website **for everybody** - signed in, let in, waiting or admin - served in place, never a redirect. Only an old link carrying something for the app (`/?person=`, `/?mix=`, `/?listen=`...) still forwards to `/app`; the server's own links point at `/app` directly. The §701 note below that sends a signed-in account from `/` to `/app` is superseded.
 > **Current (PROBLEMS.md §701, the owner 27/11: "make the website be on familiarize.net and make the web version on familiarize.net/app"):** the bare address `/` **is the website** (`static/waitlist.html`, served in place) for anybody not signed in, waitlist on or off, and **`/app` is the web app**. §231 stands at `/app`: a guest there gets the app's own sign-in and sign-up, a waitlisted account goes to `/waitlist/me`. Nothing older breaks (`app._front_door`): a signed-in account the app is open to is sent from `/` on to `/app`, and so is any `/` link carrying something for the app (`/?person=`, `/?mix=`, `/?billing=`, `/?listen=`; only `referralCode` and `utm_*` are the website's). `/waitlist` still serves the website and `/index.html` the shell. A session is minted for `/app`, never for `/`. Below, "typing the address opens the app's front door" now describes `/app`.
@@ -1880,7 +1880,7 @@
   > (`link_preview`), because the SVG card was skipped by Messages.
 <!-- rule:playlist-link -->
 - **A playlist link is live for an account and one kept episode for anyone
-  else** (PROBLEMS.md §737, the owner 12.2, answering four questions on a
+  else** (PROBLEMS.md §741, the owner 12.2, answering four questions on a
   drawn brainstorm: "someone with no account cannot play a full playlist.
   They can play one episode that has already been cached, then it should
   direct them to 'hear more on FAM'"; "Keep it live, only if the person

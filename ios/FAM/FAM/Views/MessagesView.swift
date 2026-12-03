@@ -206,7 +206,7 @@ struct InboxRow: View {
             let who = last.mine == true ? "You" : (from.isEmpty ? "Someone" : from)
             return who + " " + text
         }
-        // A one-to-one system line ("added your playlist", §737): who, then
+        // A one-to-one system line ("added your playlist", §741): who, then
         // what - the other person's first name, as the web's `firstName(t)`.
         if kind == "system" {
             let who = last.mine == true ? "You"
