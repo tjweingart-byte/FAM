@@ -326,7 +326,7 @@ struct PersonView: View {
                 .buttonStyle(.press)
                 }
                 Button {
-                    if shownFollowing { unfollow() } else { follow() }
+                    if shownFollowing { askUnfollow() } else { follow() }
                 } label: {
                     FollowPill(following: shownFollowing, justFollowed: flipped,
                                asked: social.followsMe(userID), size: 12, padding: 14)
@@ -612,6 +612,17 @@ struct PersonView: View {
             flipped = false
             working = false
         }
+    }
+
+    /// `unfollowPerson`: a friend is removed only after FAM's sheet asks
+    /// "Remove <first> as a friend" (§747); a request you sent cancels at once.
+    private func askUnfollow() {
+        guard social.isFriend(userID) else { unfollow(); return }
+        let name = (page?.name ?? open.name).trimmingCharacters(in: .whitespaces)
+        let first = name.isEmpty ? "them" : (name.split(separator: " ").first.map(String.init) ?? "them")
+        confirm = SheetSpec(actions: [SheetAction(label: "Remove \(first) as a friend", danger: true) {
+            unfollow()
+        }])
     }
 
     /// One tap (`unfollowPerson`): "Follow" at once, put back if refused.

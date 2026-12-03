@@ -91,6 +91,13 @@ struct FriendsView: View {
         // Your handle, for the invite's "I'm @handle".
         .task { if social.me == nil { await social.loadMe() } }
         .task { await social.friendsOpened() }
+        // A friend request's banner opens on Requests (§747).
+        .task(id: social.friendsTabAsked) {
+            if let asked = social.friendsTabAsked {
+                tab = asked
+                social.friendsTabAsked = nil
+            }
+        }
         .task(id: model.listener?.userId) {
             find.prepare(for: model.listener?.userId)
             await find.loadDiscover(api: model.api)

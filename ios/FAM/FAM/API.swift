@@ -195,7 +195,7 @@ final class FAMAPI: @unchecked Sendable {
     }
 
     /// The picture rows these tiles show, read off their `thumb`
-    /// ("/api/thumb/nba%232?v=1" -> "nba#2"), as the web's `heldPictures`
+    /// (a thumb of row nba#2 - percent-encoded, with its ?v=1 - reads "nba#2"), as the web's `heldPictures`
     /// does (§742). A tile with no picture adds nothing.
     static func heldPictures(_ tiles: [Tile]) -> [String] {
         tiles.compactMap { tile in

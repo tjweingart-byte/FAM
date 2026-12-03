@@ -128,5 +128,5 @@ def test_the_contract_names_the_new_routes():
         assert route in routes, route
     registry = json.loads((ROOT / "releases" / "registry.json").read_text())
     ios = [r for r in registry["releases"] if r["platform"] == "ios"][0]
-    assert ios["build"] == "15"
+    assert int(ios["build"]) >= 15  # build 16 replaced it (§754)
     assert re.search(r"Recut for build 15 \(§736", ios["notes"])

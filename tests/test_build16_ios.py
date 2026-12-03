@@ -27,6 +27,16 @@ def test_the_build_number_and_the_registry():
     ios = [r for r in json.loads((ROOT / "releases" / "registry.json").read_text())["releases"]
            if r["platform"] == "ios"]
     assert ios and int(ios[0]["build"]) >= 16
+    assert "Recut for build 16 (\u00a7754" in ios[0]["notes"] or "Recut for build 16 (§754" in ios[0]["notes"]
+    # The notes of every earlier recut were kept (cut_release replaces them).
+    assert "Recut for build 15 (§736" in ios[0]["notes"]
+    contract = json.loads((ROOT / "releases" / "contracts" / "ios-1.0.0.json").read_text())
+    routes = set(contract["routes"])
+    for route in ("/api/live/now", "/api/friends/requests/accept",
+                  "/api/friends/requests/decline", "/api/friends/remove"):
+        assert route in routes, route
+    # Only calls: nothing picked out of a doc comment.
+    assert not any(r.startswith("/api/thumb/") and r != "/api/thumb/" for r in routes)
 
 
 # --- §738: the door's password has its eye ---------------------------------

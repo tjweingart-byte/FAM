@@ -46074,3 +46074,49 @@ the assertion is unchanged.
 **Not verified here:** no Swift compiler in this environment - the Mac CI
 build (`.github/workflows/ios.yml`) is the first compile; nothing ran on a
 phone.
+
+## 754. iOS build 16: the audit of Main since build 15 (2026-12-03)
+
+**Asked.** The owner: "Time for a new iOS build. Do a full audit of the
+differences between the code the the previous iOS build and make sure
+nothing is left out of the new one," with the sessions merged since.
+
+**Since build 15** (2dbbe22, #376): #378 (§737-§738), #379 (§739), #380
+(§740), #381 (§741), #382 (§742), #383 (§743-§744), #384 (§745), #385
+(§746), #386 (§747), #387 (§748), #388 (§749), #389 (§750), #390 (§751),
+#391 (§752) and #392 (§753). Every remote branch from those sessions is
+merged into Main; magical-ptolemy's one unmerged commit is §738, landed on
+Main under another hash.
+
+**The audit** - four readers, each given a slice of the merges, told to
+open the Swift and not to trust a log entry's or PARITY.md's claim:
+
+| Change | On the iPhone |
+|---|---|
+| #378 §737, #383 §744, #391's `playlist.html`, #381's `/m/` previews | Nothing: website, email, guest pages. The let-in email's steps (Log In top right, an empty password) match the app's door |
+| #379 §739, #380 §740, #382 §742's spreading, #384 §745, #385 §746, #387 §748, #390 §751's audit | Nothing: server-side, no response shape the app decodes changed; the new leagues arrive in the team search's chips by themselves |
+| #379 "Popular" only with `why`, the 6 h roll; #380 Explore's All warmed; #381's "added your playlist" lines; #382/#392 `taken`; #383's in-app join; #389 §750 yourFAM behind the feed | Already in the Swift |
+| #378 §738 | **Missing, built:** the door's password eye |
+| #381 §741 | **Missing, built:** "<Name> shared this playlist"; the share sheet's head (the playlist, Share \| Invite to edit) |
+| #386 §747 | Mostly already. **Missing, built:** the dark door for the whole sign-up (`doorDark()`: Sign up, Log in, the reset, the first password, the first run's Who are you?; fields on the surface); a returning member's door saved labels for stored ids; Explore's minute refresh closed an open pick; a stale league filter; a friend request's banner opening Friends on Friends rather than Requests; removing a friend from a profile without asking; four wordings ("Nobody to message yet. When someone accepts your friend request…", "Friend request sent to <first>", Accept on Find friends' rows and their VoiceOver words, "Could not save your topics. Try again.") |
+| #388 §749 | AuthView's join and the Terms after let-in were already. **Missing, built:** a join still went to "Who are you?" while waiting - now straight to the status page; the status page's gear lost Edit profile; "You're in." says "Your friends are already there. Set up your profile in the app."; the door's account step is the email alone if the gate is on by then (Get Started already went to the join) |
+| #390 §751 | **Missing, built:** the player sends the tile's picture as `shown` and follows `keeps`: a tile's picture stays only on the written episode's branch |
+| #391 §752 | **Missing, built - and a bug:** a non-admin's playlist share drew "Anywhere else" over nothing, and a send to a friend carried `link.url`, which is "" for them: an empty message. `MixShare` reads `external` (absent is true) and `message` |
+
+**The build.** `CURRENT_PROJECT_VERSION` 16. **The contract is recut**
+(`tools/cut_release.py --platform ios --version 1.0.0 --build 16 --source
+ios/FAM/FAM --force`): the app now names `/api/live/now`,
+`/api/friends/requests/accept`, `/api/friends/requests/decline` and
+`/api/friends/remove` (§747's, in build 15's code after its cut); nothing
+was removed. The cut picked a route out of a doc comment in §753's
+`heldPictures` ("/api/thumb/nba…"); the comment is reworded so the
+contract holds only calls. `cut_release.py --force` replaces the
+registry's notes; they were put back and build 16's sentence added.
+**Build 15 on phones** (`old-clients`): nothing it decodes was removed.
+
+Tests: `tests/test_build16_ios.py`; build 15's number test takes a later
+build.
+
+**Not verified here:** no Swift compiler in this environment - the Mac CI
+build (`.github/workflows/ios.yml`) is the first compile; nothing ran on a
+phone.
