@@ -45849,3 +45849,44 @@ run (`afterAccount`: who you are, then interests) and the activation step
 - Not verified on an iPhone or in Xcode: the Swift changes are checked by the
   contract tests only.
 
+## 750. yourFAM was blank until it was tapped, then waited two round trips (2026-12-03)
+
+**Asked.** The owner, after §745: "now look at the app side of the slow
+screens".
+
+**Measured in a browser, not read off the code.** The real server on
+Postgres with §745's seeded listener (2 ms added per statement), the app
+opened signed in, and every request's start and finish recorded from
+navigation (scratch scripts, not committed):
+- **dailyFAM**: every request starts within 140 ms of navigation, in
+  parallel; the rails land at about 250 ms locally. Nothing to move earlier
+  without drawing yesterday's rails, which §734 #5 rules against (a heard
+  tile must not be on the page when the app reopens) - not done.
+- **Messages**: the inbox is already asked for at boot beside the
+  notifications poll (§644, chat-loading C) and drawn on the first frame;
+  §745 made that request cheap. Unchanged.
+- **Explore**: asked behind the feed since §740 (1.3 s).
+- **yourFAM**: nothing asked until the tab was tapped; the page drew blank
+  until `/api/profile` answered; only `renderProfile` then asked
+  `/api/profile/stats` - two round trips in a row on a phone's network.
+
+**What changed.**
+- Web: `askProfile` is the one profile request, shared, for the listener
+  who asked it only, and its answer is kept for the account on the device
+  (`famLastProfile`, as §641's rows; not kept past `PROFILE_KEEP_MAX`
+  characters; emptied at log-out). `profileAheadSoon` asks it and the
+  Listening numbers a second after Explore's, once per app open.
+  `loadProfile` draws the kept page on the tap's frame when nothing is
+  drawn, asks the numbers beside the profile rather than after it, and
+  redraws only if the answer differs; a failure keeps what is drawn.
+- iPhone: `warmBehindFeed` loads the profile and its numbers last, after
+  myFAM's, when none is held (`YouModel.reset` already clears it at
+  sign-out). The iPhone keeps it in memory only, as for Explore.
+
+**Verified.** In the browser: the profile and its numbers are asked at
+2.4 s, before any tap; with the profile's answer held back three seconds,
+a tap draws the whole page on its own frame, both from the copy in memory
+and after a reload from the device's copy alone. Tests:
+`tests/test_profile_ahead_750.py`; `tools/smoke_preview.py` "yourFAM is
+drawn on its first frame". The Swift is compiled by the iOS workflow on
+the push, not here.
