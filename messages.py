@@ -453,6 +453,9 @@ class MessageStore:
 
         out = []
         seen = set()
+        # Every thread's unread count in one statement (§742), where it was
+        # three statements a conversation.
+        unread = self.unread_by_thread(user_id) if rows else {}
         for r in rows:
             last = Message(r[1], r[0], r[2], r[3], r[4], r[5], r[6], r[7], r[8], r[9],
                            r[10] or "")
@@ -469,8 +472,37 @@ class MessageStore:
                 # Who said the last thing, for a group's preview line.
                 "last_sender": last.sender,
                 "last": last.as_dict(user_id),
-                "unread": self.unread_in(user_id, last.thread),
+                "unread": unread.get(last.thread, 0),
             })
+        return out
+
+    def unread_by_thread(self, user_id: str, exclude_senders=()) -> dict:
+        """thread -> unread, for every thread this listener has unread in:
+        `unread_in` for all of them at once (§742), on `unread_total`'s
+        terms - a conversation's messages to them, a group's from others
+        since they joined, each after their read mark and their Delete chat.
+        A thread with nothing unread is absent."""
+        skip = set(exclude_senders or ())
+        try:
+            rows = self._conn().execute(
+                "SELECT m.thread, m.sender, COUNT(*) FROM messages m"
+                " LEFT JOIN reads r ON r.thread = m.thread AND r.user_id = ?"
+                " LEFT JOIN clears c ON c.thread = m.thread AND c.user_id = ?"
+                " LEFT JOIN group_members g ON g.gid = m.recipient AND g.user_id = ?"
+                " WHERE (m.recipient = ?"
+                "        OR (g.user_id IS NOT NULL AND m.sender != ?"
+                "            AND m.id > g.joined))"
+                "   AND m.at > COALESCE(r.read_at, 0)"
+                "   AND m.id > COALESCE(c.after_id, 0)"
+                " GROUP BY m.thread, m.sender",
+                (user_id, user_id, user_id, user_id, user_id)).fetchall()
+        except Exception:
+            log.exception("could not count unread messages")
+            return {}
+        out: dict = {}
+        for thread, sender, n in rows:
+            if sender not in skip:
+                out[thread] = out.get(thread, 0) + int(n)
         return out
 
     def unread_in(self, user_id: str, thread: str, exclude_senders=()) -> int:

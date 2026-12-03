@@ -663,6 +663,43 @@ class SocialStore:
             "known": bool(row),
         }
 
+    #: Ids asked about in one statement by `people_many`.
+    PEOPLE_CHUNK = 500
+
+    def people_many(self, user_ids) -> dict:
+        """user_id -> `person(user_id)`, for many at once (§742): one
+        statement per `PEOPLE_CHUNK` ids where a list of conversations or
+        banners asked once per row. Every id asked about is answered, one
+        the app has never seen as `person` answers it (`known` False)."""
+        wanted = list(dict.fromkeys(u for u in user_ids if u))
+        found: dict = {}
+        for at in range(0, len(wanted), self.PEOPLE_CHUNK):
+            chunk = wanted[at:at + self.PEOPLE_CHUNK]
+            try:
+                rows = self._conn().execute(
+                    "SELECT user_id, name, handle, joined, last_seen, avatar"
+                    " FROM people WHERE user_id IN (" + ",".join("?" * len(chunk)) + ")",
+                    tuple(chunk)).fetchall()
+            except Exception:
+                log.exception("could not read people")
+                rows = []
+            for uid, name, handle, joined, last_seen, avatar in rows:
+                found[uid] = (name, handle, joined, last_seen, avatar)
+        out = {}
+        for uid in wanted:
+            row = found.get(uid)
+            out[uid] = {
+                "user_id": uid,
+                "name": row[0] if row else "",
+                "handle": row[1] if row else "",
+                "joined": row[2] if row else 0.0,
+                "last_seen": row[3] if row else 0.0,
+                "avatar": (row[4] if row else "") or "",
+                "explicit": explicit_name(row[0], row[1]) if row else False,
+                "known": bool(row),
+            }
+        return out
+
     def seen(self, user_id: str, at: float = 0.0) -> None:
         """Note that this listener exists and is here now.
 
