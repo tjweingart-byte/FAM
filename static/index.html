@@ -7291,9 +7291,41 @@
   // Every call to this server's API names the client, so a release the
   // registry retires can be told so, and /api/health can count who is still
   // on an old version before anything is retired.
+  //: How long a screen's read waits for the server's first byte before it
+  //: is given up and asked once more (§758). There was no limit at all: a
+  //: request the server never answered left "Loading…" on the screen for as
+  //: long as the app stayed open. Eight seconds is far past any answer worth
+  //: waiting for, and after the second try the screen's own failure line -
+  //: or the copy it kept - is the honest thing to show.
+  var READ_TIMEOUT_MS = 8000;
+  //: The reads this covers: the ones a screen draws from, each a plain GET
+  //: answered from stores. Never audio, a search, or anything that writes -
+  //: those are long on purpose or must not be sent twice.
+  var TIMED_READS = /^\/api\/(messages|mixes|mixes\/fresh|topics|profile|profile\/stats|circle|friends|friends\/joined|preferences|categories|categories\/episodes|explore\/live|godeeper|auth\/me|notifications)(\?|$)/;
   (function(){
     var raw = window.fetch;
     if(!raw) return;
+    function patiently(self, input, init){
+      var timed = typeof input === "string" && TIMED_READS.test(input)
+        && typeof AbortController === "function"
+        && !(init && (init.signal || (init.method && String(init.method).toUpperCase() !== "GET")));
+      if(!timed) return raw.call(self, input, init);
+      // The poll asks again by itself in three seconds; a second try of it
+      // would only queue behind the first.
+      var tries = /^\/api\/notifications/.test(input) ? 1 : 2;
+      function attempt(n){
+        var stop = new AbortController(), late = false;
+        var timer = setTimeout(function(){ late = true; stop.abort(); }, READ_TIMEOUT_MS);
+        return raw.call(self, input, Object.assign({}, init, { signal: stop.signal }))
+          .then(function(res){ clearTimeout(timer); return res; },
+                function(err){
+                  clearTimeout(timer);
+                  if(late && n < tries) return attempt(n + 1);
+                  throw err;
+                });
+      }
+      return attempt(1);
+    }
     window.fetch = function(input, init){
       try {
         var url = typeof input === "string" ? input : (input && input.url) || "";
@@ -7312,7 +7344,7 @@
       // after a logout, or a sign-up made from inside the app. The app shows
       // its own waitlist screen (§743) rather than drawing the refusal as a
       // failure, and never leaves for the website.
-      return raw.call(this, input, init).then(function(res){
+      return patiently(this, input, init).then(function(res){
         try {
           var go = res && res.status === 403 && res.headers.get("X-FAM-Waitlist");
           // Only a waitlisted account is moved: a guest refused here stays
@@ -15148,6 +15180,10 @@
       localStorage.removeItem("famLastCircle");
       localStorage.removeItem("famLastExplore");
       localStorage.removeItem("famLastProfile");
+      // §758: the inbox, the playlists and the Listening tab as last seen.
+      localStorage.removeItem("famLastInbox");
+      localStorage.removeItem("famLastMixes");
+      ["week", "month", "all"].forEach(function(p){ localStorage.removeItem("famLastStats." + p); });
       localStorage.removeItem("famStoriesSeen");
       localStorage.removeItem("famSignedIn");
       // "Follow this?" names a search: never the next account's (§697).
@@ -17136,6 +17172,7 @@
   // myFAM, so two people whose mixes both contain the Fed episode share one
   // script.
   var mixes = [];
+  var MIXES_KEEP_MAX = 300000;
   // Every read of the listener's mixes asks for the joint ones too (11.7
   // packet): the server leaves them out for a client that does not ask,
   // since an older one would draw owner controls on them.
@@ -17182,6 +17219,13 @@
     // §229: drawn whatever the mixes answer - a guest is offered the
     // account, and a failed mixes read is no reason to hide categories.
     loadMyCategories();
+    // The playlists as last seen (§758), on the first frame, while the
+    // read is out: kept for this account on this device, emptied at log-out.
+    var fromKept = false;
+    if(!mixes.length && AUTH.authenticated){
+      var keptMixes = rememberedLateRow("famLastMixes");
+      if(keptMixes && keptMixes.length){ mixes = keptMixes; fromKept = true; renderMixList(); }
+    }
     Promise.all([
       fetch(MIXES_URL).then(function(r){
         // 401 is not a failure: mixes are kept for you, and that is what an
@@ -17226,10 +17270,20 @@
       }
       sampleMix = null;
       mixes = res[0].mixes;
+      if(JSON.stringify(mixes || []).length <= MIXES_KEEP_MAX) rememberLateRow("famLastMixes", mixes || []);
       renderMixList();
     }).catch(function(){
       // A failure has to look like one. An empty page here would read as
       // "you have no mixes", which is a different and much worse message.
+      // With the playlists as last seen on screen (§758) they stay, and the
+      // line above them says they are not today's.
+      if(fromKept && mixes.length){
+        renderMixList();
+        if(!el.querySelector("[data-mix-stale]"))
+          el.insertAdjacentHTML("afterbegin", '<div class="mix-empty" data-mix-stale>Couldn\u2019t refresh your playlists \u2014 showing them as last loaded.</div>');
+        el._drawn = null;
+        return;
+      }
       el._drawn = null;
       el.innerHTML = '<div class="mix-empty">Your playlists could not load. They\u2019re safe \u2014 try again in a moment.</div>';
     });
@@ -24744,7 +24798,11 @@
     profileStatAt[period] = Date.now();
     fetch("/api/profile/stats?period=" + encodeURIComponent(period))
       .then(function(r){ if(!r.ok) throw new Error(); return r.json(); })
-      .then(function(d){ profileStatData[period] = d; })
+      .then(function(d){
+        profileStatData[period] = d;
+        if(d && d.account && JSON.stringify(d).length <= PROFILE_KEEP_MAX)
+          rememberLateRow("famLastStats." + period, d);
+      })
       .catch(function(){ profileStatData[period] = profileStatData[period] || { failed: true }; })
       .then(function(){
         profileStatLoading[period] = false;
@@ -24766,6 +24824,12 @@
     });
     var bar = document.querySelector("#screen-profile .yf-tabs");
     if(bar) bar.classList.toggle("mixes", profileStatTab === "rankings");
+    // The period as last answered on this device, on the first frame
+    // (§758): its age is 0, so it is read again at once behind what is drawn.
+    if(!profileStatData[profileStatPeriod]){
+      var keptStats = rememberedLateRow("famLastStats." + profileStatPeriod);
+      if(keptStats && keptStats.account) profileStatData[profileStatPeriod] = keptStats;
+    }
     var d = profileStatData[profileStatPeriod];
     // Drawn from what is held, and read again when it is older than
     // `PS_STALE_MS` (or a failed read older than `PS_RETRY_MS`), so a page
@@ -29102,8 +29166,35 @@
       .then(function(d){
         inboxThreads = (d.threads || []).filter(function(t){ return !threadsGone[t["with"]]; });
         inboxLoaded = true;
+        rememberInbox(d.threads || []);
         return d;
       });
+  }
+  // **The inbox as last seen** (§758), like the rows above the rails
+  // (`rememberLateRow`): kept for this account on this device, emptied at
+  // log-out, drawn on the first frame while the read is out - where the
+  // list said "Loading…" for as long as the server took. A picture carried
+  // inline is left out of the copy (up to 96 KB each); its row draws
+  // initials until the answer lands.
+  var INBOX_KEEP_MAX = 200000;
+  function rememberInbox(threads){
+    var slim = threads.map(function(t){
+      var out = Object.assign({}, t);
+      if(/^data:/.test(out.avatar || "")) out.avatar = "";
+      if(out.members) out.members = out.members.map(function(m){
+        return /^data:/.test(m.avatar || "") ? Object.assign({}, m, { avatar: "" }) : m;
+      });
+      return out;
+    });
+    if(JSON.stringify(slim).length <= INBOX_KEEP_MAX) rememberLateRow("famLastInbox", slim);
+  }
+  function paintRememberedInbox(){
+    if(inboxLoaded) return false;
+    var kept = rememberedLateRow("famLastInbox");
+    if(!kept || !kept.length) return false;
+    inboxThreads = kept.filter(function(t){ return !threadsGone[t["with"]]; });
+    inboxLoaded = true;
+    return true;
   }
 
   // `fromPoll`: the notifications poll asking because something changed -
@@ -29117,6 +29208,7 @@
     // only what changed (chat-to-top: A). With nothing in hand yet,
     // "Loading" waits 300 ms.
     var loader = null;
+    paintRememberedInbox();
     if(inboxLoaded){ if(!fromPoll) renderThreadRows(); }
     else loader = lateLoader(function(){
       if(!inboxLoaded) el.innerHTML = '<div class="pf-empty">Loading…</div>';

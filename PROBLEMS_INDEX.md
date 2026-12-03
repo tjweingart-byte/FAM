@@ -748,3 +748,4 @@ and `limit` = Lines.
 | 46095 | 47 | 755. iOS build 16: the audit of Main since build 15 (2026-12-03) |
 | 46142 | 26 | 756. Main's nine red tests after §751 (2026-12-03) |
 | 46168 | 77 | 757. The app itself was slow: the loop did the database's waiting (2026-12-03) |
+| 46245 | 57 | 758. A read is never waited on for ever; three more screens open on what they last showed; production deploys by hand (2026-12-03) |

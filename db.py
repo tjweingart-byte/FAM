@@ -128,6 +128,26 @@ def background_connections() -> int:
     return max(1, min(wanted, max_connections() - 1))
 
 
+def statement_seconds(background: bool = False) -> float:
+    """How long one statement may run before the database cancels it (§758).
+
+    There was none: a statement the database could not answer held its
+    connection, and whoever asked, until it did. A request somebody sent is
+    cut at `DATABASE_STATEMENT_SECONDS` (15) - the listener stopped waiting
+    long before, and the connection goes back to somebody it can serve.
+    Everything else (boot, an edition, a sweep) gets
+    `DATABASE_BACKGROUND_STATEMENT_SECONDS` (300): long enough for a purge
+    or an index made at boot, short enough that nothing waits for ever.
+    0 is no limit. A cancelled statement reads as `sqlite3.OperationalError`,
+    which every store already answers as "could not read"."""
+    name, default = (("DATABASE_BACKGROUND_STATEMENT_SECONDS", 300.0) if background
+                     else ("DATABASE_STATEMENT_SECONDS", 15.0))
+    try:
+        return max(0.0, float(os.environ.get(name) or default))
+    except ValueError:
+        return default
+
+
 def for_request() -> contextvars.Token:
     """Mark this context as serving a request (`app.carry_the_session`)."""
     return _FOR_REQUEST.set(True)
@@ -463,6 +483,8 @@ class _Slot:
     def __init__(self, pg):
         self.pg = pg
         self.schema: Optional[str] = None
+        #: The statement_timeout it was last set to, in ms (None: never set).
+        self.timeout_ms: Optional[int] = None
         self.last_used = time.monotonic()
         #: The thread holding it, and whether it counts against the
         #: background share, while it is out of the pool.
@@ -508,6 +530,12 @@ class _Pool:
         for attempt in (1, 2):
             slot = self._take(schema)
             try:
+                # A request's statements are cut short; boot and background
+                # work get longer (§758). Sent only when it changes hands.
+                limit = int(statement_seconds(not _FOR_REQUEST.get()) * 1000)
+                if slot.timeout_ms != limit:
+                    slot.pg.execute(f"SET statement_timeout = {limit}")
+                    slot.timeout_ms = limit
                 if schema is not None and slot.schema != schema:
                     if schema not in _SCHEMAS:
                         try:
@@ -682,7 +710,9 @@ class _Pool:
             return {"open": self._count, "idle": len(self._idle), "max": max_connections(),
                     "background_busy": len(self._background),
                     "background_max": background_connections(),
-                    "idle_seconds": idle_seconds(), "closed_idle": self._closed_idle}
+                    "idle_seconds": idle_seconds(), "closed_idle": self._closed_idle,
+                    "statement_seconds": statement_seconds(),
+                    "background_statement_seconds": statement_seconds(True)}
 
 
 def _close(slots) -> None:

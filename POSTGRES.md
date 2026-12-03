@@ -72,6 +72,12 @@ few for the shell and the copy tool) under the plan's limit: Render's plans
 allow from about 100 connections upward - check the plan page before
 raising either number.
 
+A statement is cancelled by the database when it runs too long (§758):
+`DATABASE_STATEMENT_SECONDS` (15) for a request somebody sent,
+`DATABASE_BACKGROUND_STATEMENT_SECONDS` (300) for everything else; 0 is no
+limit. The store that asked logs "could not read" and answers as it does for
+any failed read. Both are in `/api/health` -> `database.pool`.
+
 ### The database's own safety net (§574)
 
 Postgres can close a session that has sat idle too long, whatever the client

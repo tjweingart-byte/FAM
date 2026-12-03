@@ -46241,3 +46241,60 @@ and voice-ahead on production's data; iOS (no client change).
 
 `accounts.py`, `app.py`, `messages.py`, `cache.py`, `gdelt.py`, `watch.py`,
 `voice_ahead.py`, `tests/test_off_the_loop_757.py`.
+
+## 758. A read is never waited on for ever; three more screens open on what they last showed; production deploys by hand (2026-12-03)
+
+**Asked.** The owner, after §757: "now do items 5 and 6" (the diagnosis's
+client timeout with last-known screens, and a statement timeout), and, while
+that was being built: "production shouldn't be autodeploying, it should be
+manual deploy. Only staging should be on autodeploy".
+
+**The statement timeout** (`db.statement_seconds`). There was none: a
+statement the database could not answer held its connection and its asker
+until it did. A request's statements are cancelled at
+`DATABASE_STATEMENT_SECONDS` (15); boot and background work at
+`DATABASE_BACKGROUND_STATEMENT_SECONDS` (300, so a purge or an index made at
+boot is not cut); 0 is no limit. Sent to a pooled connection only when it
+changes hands between the two. A cancelled statement is
+`sqlite3.OperationalError`, which every store already logs and answers as a
+failed read. Both limits are in `/api/health` -> `database.pool`.
+
+**The web client's reads.** `patiently`, inside the page's one `fetch`
+wrapper: a plain GET of a screen (`TIMED_READS` - never audio, a search,
+the feed's writer, a conversation, or anything that writes) is given up
+after `READ_TIMEOUT_MS` (8 s) without a first byte and asked once more; the
+notifications poll once, since it comes round by itself. Only a timeout is
+retried.
+
+**Last seen, on the first frame.** The feed, Pick up, the faces row,
+Explore and the profile already kept their last answer (`rememberLateRow`,
+§641). Now also the inbox (`famLastInbox`, inline pictures left out), the
+playlists (`famLastMixes`) and each Listening period (`famLastStats.<p>`):
+per account, per device, emptied at log-out, each read again at once behind
+what is drawn. Kept playlists that could not be refreshed say so above
+themselves; with nothing kept the failure line is as it was.
+
+**Production deploys by hand.** `autoDeploy: false` on `fam` in
+`render.yaml` (it was to go off "once the app is in the App Store");
+STAGING.md's step 5 and `[staging-flow]` say so. Staging still deploys
+itself.
+
+**Measured.** On a local Postgres 16: a request's `pg_sleep(5)` cancelled
+at its limit, the connection good for the next statement, background work
+not held to it. In Chromium against this build: a read never answered was
+asked twice and failed after 1.4 s at a 0.7 s limit; the poll once; an
+answered read and a POST unchanged.
+
+**Not done.** iOS - where the owner's screenshots are from - has neither
+the timeout nor the kept screens: no Swift compiler here (§754 was a build
+broken by exactly that), and it ships as a build, not a deploy. §757 and the
+statement timeout reach it at once, being the server's.
+
+**Not verified here:** that Render's dashboard already reads `autoDeploy`
+from the blueprint - if the service's own setting was changed by hand, set
+Auto-Deploy to Off there too; the 15 s limit against production's slowest
+legitimate request.
+
+`db.py`, `static/index.html`, `render.yaml`, `STAGING.md`, `POSTGRES.md`,
+`.env.example`, `docs/claude/workflow.md`, `CLAUDE.md`,
+`tests/test_statement_timeout_758.py`, `tests/test_kept_screens_758.py`.
