@@ -46196,3 +46196,20 @@ field; the form is built from the fields `where_said` already read. A link
 already unfurled keeps the picture the other app cached.
 
 Tests: `tests/test_implementations_757.py`.
+
+## 758. A shared playlist's page asks "Want to hear more?" (2026-12-03)
+
+**Asked.** The owner, with a drawing of two notes for the external links:
+a single episode ends "Want to hear more? / Create your own episodes on
+FAM →", a playlist "Want to hear more? / Create your own playlist on
+FAM →", in place of "Be a part of the conversation with FAM →" seen on
+familiarize.net.
+
+- **The episode link** (`static/listen.html`, the website's episode sheet,
+  the iPhone's shared listen) already read this since §747; the
+  screenshot was a deploy older than that. Nothing to change.
+- **The playlist link** (`static/playlist.html`, §752) had the button
+  without the question or the arrow. The dock now draws "Want to hear
+  more?" over "Create your own playlist on FAM →"; the page's bottom
+  padding grew by the line's height so the last row still clears the dock.
+  `tests/test_playlist_page_752.py` pins both lines.

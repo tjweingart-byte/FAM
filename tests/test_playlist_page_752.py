@@ -129,9 +129,11 @@ def test_the_view_takes_the_first_episodes_picture_without_a_cover(monkeypatch):
 
 def test_the_page_is_option_two():
     page = open(os.path.join(ROOT, "static", "playlist.html"), encoding="utf-8").read()
-    # The door, worded as the owner asked, to the waitlist.
-    assert re.search(r'<a class="door" data-door="join" href="/waitlist" id="join">'
-                     r'Create your own playlist on FAM</a>', page)
+    # The door, worded as the owner drew it (§758): the question, then the
+    # button with its arrow, to the waitlist.
+    assert re.search(r'<p class="join-lede">Want to hear more\?</p>\s*'
+                     r'<a class="door" data-door="join" href="/waitlist" id="join">'
+                     r'Create your own playlist on FAM &rarr;</a>', page)
     # Pinned with the mini player at the bottom; the picture beside the title.
     assert 'class="dock"' in page and 'class="mini' in page
     assert 'class="head"' in page and 'id="cover"' in page
