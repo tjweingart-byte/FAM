@@ -83,12 +83,13 @@ ends in an ID; `grep -n 'rule:ID' docs/claude/*.md` jumps to the full text.
   the episode's topic to a mix. [interface-181]
 - **Two doors** (§735); tour once [two-doors] [tour]
 
-- **The player is Spotify's layout**: back « (§690), picture (4:3, §192;
-  centred between GO DEEPER and the title; `pick_for_player` borrows (tiles
-  §214), by category §247, named team first §282, never hashed, several per broad node §507; mini player cropped §193), sources by it, GO
-  DEEPER pill at the top, share/vibe/save on the right, CC pill,
-  captions on the picture, off per episode, ⋯ menu; no "exclude from taste"; searcher
-  if `searches_public`. [player-layout]
+- **The player is Spotify's layout**: back « §690, picture (4:3, §192;
+  between GO DEEPER and title; `pick_for_player` borrows (tiles §214),
+  by category §247, named team first §282, never hashed, several per broad
+  node §507, never twice on a screen §742; mini player cropped §193),
+  sources by it, GO DEEPER pill on top, share/vibe/save right, CC pill,
+  captions on picture, off per episode, ⋯ menu; no "exclude from taste";
+  searcher if `searches_public`. [player-layout]
 - **Search DailyFAM opens on an A-Z catalogue** of others' cached episodes,
   lettered (`/api/myfam/catalog`); typing shows the closest; each row
   says the day it was made, then a date past six days. [dailyfam-catalogue]

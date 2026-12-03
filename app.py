@@ -11808,7 +11808,8 @@ async def myfam_section(request: Request,
                         interests: str = Query("", max_length=200),
                         page_size: int = Query(0, ge=0, le=40),
                         seen: str = Query("", max_length=6000),
-                        cycle: str = Query("", max_length=16)):
+                        cycle: str = Query("", max_length=16),
+                        taken: str = Query("", max_length=4000)):
     """One myFAM rail, at full length, for the screen behind its "View more".
 
     **Made for you's cycle** (`cycle=cached`, §286, the owner 10.16): the
@@ -11854,8 +11855,10 @@ async def myfam_section(request: Request,
         body["ready"] = sum(1 for t in body["topics"] if t["cached"])
         body["minutes"] = minutes
         body["algo"] = EVENTS.algo_stamp()
-        return topics_mod.page_section(body, _seen_ids(seen), page_size,
+        body = topics_mod.page_section(body, _seen_ids(seen), page_size,
                                        wrap=not cycling)
+        _spread_pictures([body], _taken_pictures(taken))
+        return body
     shared = _FeedProbe(minutes)  # one batch reader for the three (§548)
     written = _written_probe(minutes, shared)
     try:
@@ -11900,6 +11903,7 @@ async def myfam_section(request: Request,
     # impression below: a tile nobody was shown was not passed over.
     topics_mod.page_section(body, _seen_ids(seen), page_size,
                             wrap=not cycling)
+    _spread_pictures([body], _taken_pictures(taken))
     body["friend_faces"] = _mark_friends_listened(user, body["topics"])
     if user and _remembers(request):
         EVENTS.record_impressions(
@@ -12486,6 +12490,7 @@ def _picture_episodes(episodes: list[dict], known: dict | None = None) -> None:
                                             episode.get("minutes", 0))
     finally:
         _KNOWN_CATEGORIES.reset(token)
+    thumbnails_mod.spread(episodes, window=LIST_PICTURE_WINDOW)
 
 
 #: How far back the A to Z catalogue reads (10.2 feedback): every row kept
@@ -13645,6 +13650,7 @@ async def explore_new(request: Request, interests: str = Query("", max_length=20
     body = topics_mod.build_explore_new(
         EVENTS, user, interests=_interests_for(request, interests)
     )
+    thumbnails_mod.spread(body.get("topics") or [])
     if user and _remembers(request):
         EVENTS.record_impressions(user, [("explore_new", t["id"]) for t in body["topics"]])
     body["algo"] = EVENTS.algo_stamp()
@@ -13666,6 +13672,36 @@ class EventRequest(BaseModel):
     episode: str = Field("", max_length=80)
 
 
+#: How close in a long list (Explore, the A to Z catalogue, search's rows)
+#: one picture may come again: about two screens of rows (12.2).
+LIST_PICTURE_WINDOW = 12
+
+
+def _spread_pictures(sections: list, taken=()) -> None:
+    """No picture twice on one screen (12.2, `thumbnails.spread`): every
+    tile a page of rails draws - each section's, and a View more's
+    continent groups - in the order it draws them. `taken` are pictures
+    the screen already shows from elsewhere (View more's head)."""
+    tiles = []
+    for section in sections or ():
+        tiles.extend(section.get("topics") or ())
+        for group in section.get("groups") or ():
+            tiles.extend(group.get("topics") or ())
+    thumbnails_mod.spread(tiles, taken=taken)
+
+
+#: At most this many pictures a client may say its screen already shows.
+MAX_TAKEN_PICTURES = 40
+
+
+def _taken_pictures(raw: str) -> tuple:
+    """`taken` as picture rows: what View more's head already shows, which
+    the client holds and sends (§742). A row name only, never anything
+    else read from it."""
+    return tuple(r.strip() for r in (raw or "").split(",")
+                 if r.strip())[:MAX_TAKEN_PICTURES]
+
+
 def _draw_guest_myfam(user: str, minutes: int) -> dict:
     """A guest's myFAM: the bank on every rail (see `myfam`). Synchronous, so
     the endpoint draws it in a worker thread (§548)."""
@@ -13673,6 +13709,7 @@ def _draw_guest_myfam(user: str, minutes: int) -> dict:
     feed = topics_mod.guest_feed()
     for section in feed["sections"]:
         _mark_guest_tiles(section["topics"], minutes)
+    _spread_pictures(feed["sections"])
     feed["minutes"] = minutes
     feed["algo"] = EVENTS.algo_stamp()
     return feed
@@ -13716,6 +13753,7 @@ def _draw_myfam(request: Request, user: str, minutes: int, interests: str,
                         if s["topics"] or not s.get("shelf")]
     for section in feed["sections"]:
         _name_written_tiles(section["topics"], minutes)
+    _spread_pictures(feed["sections"])
     feed["friend_faces"] = _mark_friends_listened(
         user, [t for sec in feed["sections"] for t in sec["topics"]])
     feed["minutes"] = minutes
