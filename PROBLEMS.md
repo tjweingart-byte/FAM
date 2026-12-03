@@ -44841,3 +44841,24 @@ old code).
 is, how many tiles a real page now leaves without a picture); the page was
 not looked at on a phone. The iOS app draws the server's `thumb`, so it
 follows without a build.
+
+## 738. Main's two red tests after §735: the onboarding password's eye, and a loop read as a move (2026-12-02)
+
+CI on `Main` (605a752) failed two tests that §735's onboarding left behind.
+The owner asked for both fixed.
+
+* **`test_every_password_field_has_an_eye`**: the door's account step
+  (`Onboarding`, flow 01) draws its own password field, `obPassword`, and it
+  had no eye - every other password field on both pages has one (§723).
+  It now carries the same button as the sign-in screen's, in the same
+  `.pw-row`, through `togglePasswordShown` (`this.dataset.pw`, since the
+  markup is a quoted string). The form is redrawn whole on each step, so
+  the eye always starts shut.
+* **`test_every_new_time_is_a_token_read_by_motion`**: `--dur-notif-cycle`
+  (2600 ms) broke the 450 ms ceiling. It is the period of the lock screen's
+  notification loop (`setInterval(..., T.notif)`), each swap itself a
+  300 ms move, and §735 measured that the loop never starts under reduced
+  motion - a loop's period, like `typing` and `beat`, which the test already
+  exempts. Added to that list, with why; the ceiling on moves is unchanged.
+
+**Not verified here:** CI's own run of these on Python 3.12.

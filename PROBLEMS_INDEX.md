@@ -728,3 +728,4 @@ and `limit` = Lines.
 | 44549 | 151 | 735. Two doors: the Round 2 onboarding, flows 01 and 06, in the app (2026-12-02) |
 | 44700 | 79 | 736. iOS build 15: the two doors on the iPhone, and the audit of Main since build 14 (2026-12-02) |
 | 44779 | 66 | 737. One picture twice on one screen, and a Lakers story under WORLD (2026-12-02) |
+| 44845 | 21 | 738. Main's two red tests after §735: the onboarding password's eye, and a loop read as a move (2026-12-02) |
