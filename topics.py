@@ -2427,7 +2427,7 @@ ENDORSEMENTS = frozenset(("share", "vibe", "save"))
 #: feed teach itself its own taste.
 IMPRESSION = "impression"
 
-#: **Passed over is not offered again** (§740, the owner: "I didn't listen
+#: **Passed over is not offered again** (§741, the owner: "I didn't listen
 #: to these episodes yesterday, don't recommend them to me again today").
 #: A tile Made for you showed on an earlier day of the listener's own clock,
 #: within this many days, and never played, is left off that rail. A
@@ -2918,7 +2918,7 @@ class EventStore:
     def passed_over(self, user_id: str, section: str, before: float,
                     since: float) -> set[str]:
         """The tiles one rail showed this listener in [since, before) that
-        they never played (§740, the owner on Made for you: "I didn't listen
+        they never played (§741, the owner on Made for you: "I didn't listen
         to these episodes yesterday, don't recommend them to me again
         today"). A play is any listening event on the tile's id, at any
         time. Never raises: a failed read removes nothing."""
@@ -3929,7 +3929,7 @@ def _follow_build() -> tuple:
             found, named = [], []
             placed = []
             for parent in level:
-                # "under" names the league a team sits in (§740: the picker
+                # "under" names the league a team sits in (§741: the picker
                 # groups sports by league, the way a sports app does). The
                 # subject's own children need none: they are under it.
                 under = ({"under": follow_label(parent)}
@@ -3951,7 +3951,7 @@ def _follow_build() -> tuple:
         for node_id in kids.get(facet, []):
             more = below(node_id)
             subs.append({**entry(node_id), "more": more})
-        # A to Z (§740: the owner asked for every list to be alphabetised;
+        # A to Z (§741: the owner asked for every list to be alphabetised;
         # it was largest first).
         subs.sort(key=lambda sub: sub["label"].lower())
         worlds.append({"id": facet, "label": label, "subtopics": subs})
@@ -4474,7 +4474,7 @@ def score_cards(games: list, now: Optional[float] = None) -> list:
             age = now - float(getattr(t, "live_as_of", 0.0) or 0.0)
             if age > SCORE_CARD_MAX_AGE:
                 card.update(home_score=None, away_score=None, detail="")
-        # Before kickoff only, Polymarket's prices (§740): a forecast beside
+        # Before kickoff only, Polymarket's prices (§741): a forecast beside
         # the game, never once it has started (`rule:forecast-beside`).
         if card["state"] == "scheduled" and card.get("home") and card.get("away"):
             import game_odds
@@ -4741,7 +4741,7 @@ LIVE_NOW_IDS = 60
 def live_now(interests: Iterable[str], ids: Iterable[str] = (),
              now: Optional[float] = None) -> dict:
     """What a page already drawn needs to keep its scores and prices current
-    (§740, the owner: "I want the scores, data, and stocks to be updating
+    (§741, the owner: "I want the scores, data, and stocks to be updating
     automatically every time it gets more up-to-date information").
 
     `{"teams", "quotes", "lines"}`: the DailyFAM strip's cards exactly as
@@ -6744,7 +6744,7 @@ def build_feed(store: EventStore, user_id: str, now: Optional[float] = None,
     """The whole myFAM page for one listener.
 
     `passed` is what Made for you showed on an earlier day and they never
-    played (`EventStore.passed_over`, §740): it is not offered there again,
+    played (`EventStore.passed_over`, §741): it is not offered there again,
     ranked or topped up. A removal only, like no repeats.
 
     `shelves` adds a row per chosen subject under Made for you ("More Cal

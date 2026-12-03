@@ -45002,7 +45002,7 @@ those cards until then. Main's two red tests of the time
 (`test_motion_round_three_641`, `test_password_eye`) were fixed on Main
 in §738, merged in here before the PR.
 
-## 740. The 12.2.26 implementations packet: friend requests, yesterday's tiles gone, the new picker in Settings, a question that stops asking, shorter cards, Polymarket on game cards, league chips, A to Z, live scores, the dark door, and "Create your own" (2026-12-02)
+## 741. The 12.2.26 implementations packet: friend requests, yesterday's tiles gone, the new picker in Settings, a question that stops asking, shorter cards, Polymarket on game cards, league chips, A to Z, live scores, the dark door, and "Create your own" (2026-12-02)
 
 The owner's PDF, "Some changes for today": nine pages of iPhone and web
 screenshots with notes. Before any of it, Main's CI was red on two tests
@@ -45137,7 +45137,7 @@ listeners now:** everybody somebody followed without being followed back
 becomes a pending request on the other side, and those one-way follows
 stop showing vibes and interests until confirmed.
 
-Tests: `tests/test_owner_notes_740.py`; tests that assumed a follow opened
+Tests: `tests/test_owner_notes_741.py`; tests that assumed a follow opened
 a profile or the circle now make the follow mutual, and the circle test
 asserts a request is not in it.
 

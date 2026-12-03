@@ -59,7 +59,7 @@ def test_follow_is_built_on_transforms_and_keeps_its_tick():
     assert "scaleX(" in button and "DUR.follow" in button and "slideFrom(" in button
     assert "motion-tick path" in button
     # Following carries its tick in its own markup, so a redraw keeps it.
-    # The tick is in the sent and the friends states (§740).
+    # The tick is in the sent and the friends states (§741).
     assert 'following ? TICK + (asked ? "Friends" : "Requested")' in _mfn("followLabel")
     assert "Motion.followLabel(" in _fn("personRow")
     assert ".follow-btn.is-following" in INDEX

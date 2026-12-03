@@ -730,4 +730,4 @@ and `limit` = Lines.
 | 44779 | 71 | 737. The owner's 12.2 website notes: rings that fit what they name, the profile after §727, and slower cards (2026-12-02) |
 | 44850 | 36 | 738. Main's two red tests after the two doors: the door's password had no eye, and the lock screen's loop read as one long move (2026-12-02) |
 | 44886 | 119 | 739. A followed team's game was missing from Explore while a college game nobody follows was "Popular" (2026-12-02) |
-| 45005 | 142 | 740. The 12.2.26 implementations packet: friend requests, yesterday's tiles gone, the new picker in Settings, a question that stops asking, shorter cards, Polymarket on game cards, league chips, A to Z, live scores, the dark door, and "Create your own" (2026-12-02) |
+| 45005 | 142 | 741. The 12.2.26 implementations packet: friend requests, yesterday's tiles gone, the new picker in Settings, a question that stops asking, shorter cards, Polymarket on game cards, league chips, A to Z, live scores, the dark door, and "Create your own" (2026-12-02) |

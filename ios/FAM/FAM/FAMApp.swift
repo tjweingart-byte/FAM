@@ -588,7 +588,7 @@ struct MainTabs: View {
             guard scenePhase == .active, model.feedDrawn else { return }
             await social.runNotifications()
         }
-        // Scores and prices keep themselves current (§740): every minute
+        // Scores and prices keep themselves current (§741): every minute
         // while DailyFAM is the tab in front.
         .task(id: scenePhase == .active && model.feedDrawn && tab == .daily) {
             guard scenePhase == .active, model.feedDrawn, tab == .daily else { return }

@@ -231,7 +231,7 @@ struct DoorShell<Page: View>: View {
     let onPrimary: () -> Void
     var secondary: String?
     var onSecondary: (() -> Void)?
-    /// Settings' "Topics you follow" (§740): one step, so no bars and no Skip.
+    /// Settings' "Topics you follow" (§741): one step, so no bars and no Skip.
     var editing = false
     @ViewBuilder var page: () -> Page
 
@@ -680,7 +680,7 @@ struct InviteCodeSheet: View {
     }
 }
 
-// MARK: - Settings' "Topics you follow" (§740)
+// MARK: - Settings' "Topics you follow" (§741)
 
 /// The door's own topic picker, opened from Settings (the owner: "Topics in
 /// settings is still the old version"), the web's `Onboarding.editTopics`.
@@ -758,13 +758,13 @@ struct DoorTopicsStep: View {
     @ObservedObject var door: DoorModel
     var back: (() -> Void)?
     let next: () -> Void
-    /// Opened from Settings (§740, `TopicsEditorView`): "Save", and zero
+    /// Opened from Settings (§741, `TopicsEditorView`): "Save", and zero
     /// picks is an answer.
     var editing = false
     @State private var tab = "foryou"
     @State private var search = ""
     @State private var open: Set<String> = []
-    /// §740: the league chip picked on a sports world ("" is All).
+    /// §741: the league chip picked on a sports world ("" is All).
     @State private var league = ""
 
     /// A world's leagues, most teams first, as the web's `leaguesOf`: a

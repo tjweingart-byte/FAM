@@ -557,7 +557,7 @@
   Tiingo lookup is in neither. With `ALLOW_TOPUPS=1` (off by default) a
   top-up would follow the credit.
 <!-- rule:sweep-on-demand -->
-> **Current (PROBLEMS.md §740):** Polymarket's prices for a game not yet started (`game_odds.py`) are asked on the sports sweep's clock, for the games it just read, each at most every two hours and eight a sweep, never by a page; `GAME_ODDS=0` and staging (`spend_guard.FORCED`) turn it off. Pages keep scores and prices current by asking FAM, never a provider: `/api/live/now` reads memory, every minute while DailyFAM or Explore's live rails are in front.
+> **Current (PROBLEMS.md §741):** Polymarket's prices for a game not yet started (`game_odds.py`) are asked on the sports sweep's clock, for the games it just read, each at most every two hours and eight a sweep, never by a page; `GAME_ODDS=0` and staging (`spend_guard.FORCED`) turn it off. Pages keep scores and prices current by asking FAM, never a provider: `/api/live/now` reads memory, every minute while DailyFAM or Explore's live rails are in front.
 > **Current (PROBLEMS.md §712):** one asker is on a clock whoever is looking: the watcher asks GNews, Tiingo's news and the web search about followed subjects, each under a daily ceiling and a per-subject gap (`rule:watcher`). The sweeps below are unchanged. (§713: not Tiingo, which has prices and no news.)
 > **Current (PROBLEMS.md §709, at the owner's direction, 11.30: "there are supposed to be live updates for events that are active, but not sweeps when events aren't happening"; a full NFL Sunday drew 22 requests):** a followed league is swept every `STORIES_SPORTS_INTERVAL_SECONDS` (15 min) **while one of its games is on or within 15 minutes of starting, whoever is looking**, and not at all otherwise; its card is still read once a UTC day to know what is on. The demand gate (`Signals.idle` asking `stories.recent_demand`) is removed from the sweep, and with it §563's finals-followers exception (`publish_finals_followed`, `stories.finals_followed`, `balldontlie_scores.followed_game`), which only narrowed a sweep that now watches every game. `note_demand` still starts a refresh on the first look after a quiet spell. "Only if myFAM was drawn recently" and the §563 note below are history.
 > **Current (PROBLEMS.md §563, at the owner's direction, 11.12: "sweep scores for followers with finals on"):** somebody with finals notifications on (and somewhere to receive them) is demand too, **for their own teams' games only**. The push loop hands the sweep the team names those people *chose* to follow (`push_stories.publish_finals_followed`, every 5 min; stale after 15, so a stopped loop stops the sweep it asked for). With nobody drawing myFAM, `Signals.idle` lets the sweep run while that list is non-empty, and `Signals.due` reads a league only for a game on or about to start that names one of those teams (`balldontlie_scores.followed_game`; a soccer row whose teams are not named yet counts), until the sweep sees it final. Each league's card is still read once per UTC day to know what is on - about a dozen requests a day with nobody looking - and myFAM demand keeps the old rule (every game on is watched). "Only if myFAM was drawn recently" below is history.
@@ -624,7 +624,7 @@
   > two hours, and the services page counts requests by the file they fetched.
 
 <!-- rule:forecast-beside -->
-> **Current (PROBLEMS.md §740):** a scheduled game's card carries Polymarket's spread, favourite's chance and total (`card.odds`), labelled Polymarket - a forecast beside the game, dropped the moment the card is live or final. Never evidence and never in a script.
+> **Current (PROBLEMS.md §741):** a scheduled game's card carries Polymarket's spread, favourite's chance and total (`card.odds`), labelled Polymarket - a forecast beside the game, dropped the moment the card is live or final. Never evidence and never in a script.
 - **A forecast beside every outcome-dependent question** *(PROBLEMS.md §211,
   at the owner's direction).* Polymarket was asked only when EI said
   `elections`, and then matched a shared word against the twenty busiest
@@ -957,7 +957,7 @@
   rule episode intelligence lives by.
 
 <!-- rule:card-hook-startup -->
-> **Current (PROBLEMS.md §740, the owner: "All of these thumbnails on dailyFAM are WAYYYY too wordy"):** every browse card's line is held to `MAX_HOOK` and its title to `MAX_CARD_TITLE_WORDS` (8) in code (`app._short_cards`, `startup.short_hook` / `short_title`): a line is cut at a clause, else at a word with an ellipsis; a title only at a clause, never mid-thought. The writer is asked for a title of three to six words and a summary of six to ten; the watcher's title six words and direction eight; the composer's title 3-6 and angle eight. The player still shows the whole title.
+> **Current (PROBLEMS.md §741, the owner: "All of these thumbnails on dailyFAM are WAYYYY too wordy"):** every browse card's line is held to `MAX_HOOK` and its title to `MAX_CARD_TITLE_WORDS` (8) in code (`app._short_cards`, `startup.short_hook` / `short_title`): a line is cut at a clause, else at a word with an ellipsis; a title only at a clause, never mid-thought. The writer is asked for a title of three to six words and a summary of six to ten; the watcher's title six words and direction eight; the composer's title 3-6 and angle eight. The player still shows the whole title.
 > **Current (PROBLEMS.md §696, the owner 11.26):** a Made-for-you card that is there for a followed topic also says so - "Because you follow X", a second line above the hook (`seedBecauseHTML`, the tile's `why`). The hook itself is unchanged and is still the episode's - see `follow-topics`.
 > **Current (PROBLEMS.md §174):** the eight startup questions are written ahead at every Trending edition slot (`trending_bank.write_startup`, `STARTUP_WRITE_AHEAD`, needs no GNews key), rewritten each slot because they ask about *this week*, so a card carries the episode's own title (§161's `_name_written_tiles`) before anybody taps. The ninth, local question is never written ahead: it is personal. An outcome-dependent brief is still left for the tap.
 
@@ -1845,7 +1845,7 @@
   > conversation with FAM" and always links to the waitlist page
   > (`sharing.JOIN_PATH` = `/waitlist`), App Store or not *(§319, at the
   > owner's direction)*.
-  > **Current (PROBLEMS.md §740, the owner's 12.2 packet):** the door reads
+  > **Current (PROBLEMS.md §741, the owner's 12.2 packet):** the door reads
   > "Create your own episodes on FAM →" under "Want to hear more?" (the
   > link page, the website's episode sheet, the iPhone's shared listen); a
   > shared playlist opened by somebody who is not its owner ends in "Want

@@ -37,7 +37,7 @@ def test_a_friends_vibes_and_mixes_carry_a_picture_field(client):
     client.post("/api/auth/signup", json={"email": "ian@b.com", "password": "password12"})
     client.post("/api/me", json={"name": "Ian", "handle": "ian"})
     client.post("/api/friends/follow", json={"handle": "beth"})  # §637
-    with TestClient(appmod.app) as beth:                         # friends, §740
+    with TestClient(appmod.app) as beth:                         # friends, §741
         beth.post("/api/auth/login", json={"email": "beth@b.com", "password": "password12"})
         beth.post("/api/friends/follow", json={"handle": "ian"})
     body = client.get("/api/person?handle=beth").json()

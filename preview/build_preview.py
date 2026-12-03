@@ -90,7 +90,7 @@ def _preview_teams() -> list:
     out = []
     for name, node in sorted(category_seed.all_teams().items()):
         league = next((label for label, roster in leagues if node and node in roster), "")
-        # A team the tree leaves out has its league by name (§740).
+        # A team the tree leaves out has its league by name (§741).
         league = league or next((key.upper() for key, names in category_seed.LEFT_LEAGUE.items()
                                  if name in names), "")
         out.append({"name": " ".join(w if w[:1].isdigit() else w.capitalize()
@@ -105,7 +105,7 @@ FOLLOW_JS = """
     // draw. The team search is the tree's own list; a stock search needs
     // Tiingo, which a preview never reaches.
     if (path === "/api/explore/live") return json({ sports: [], markets: [], signed_in: true });
-    // §740: the page's minute poll - nothing held, so nothing moves.
+    // §741: the page's minute poll - nothing held, so nothing moves.
     if (path === "/api/live/now") return json({ teams: [], quotes: [], lines: [] });
     if (path === "/api/teams/search") {
       var tsWords = String(qs.get("q") || "").toLowerCase().split(/\\s+/).filter(Boolean);
@@ -1424,7 +1424,7 @@ __PREVIEW_PICTURE__
                      avatar: "", at: 0, follows_back: false };
           });
       var told = this.announced;
-      // Friend requests (§740), read off the graph as the server reads them.
+      // Friend requests (§741), read off the graph as the server reads them.
       var requests = pick(this.followers.filter(function (id) {
         return self.following.indexOf(id) === -1; }));
       var requested = pick(this.following.filter(function (id) {

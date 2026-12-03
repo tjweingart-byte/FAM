@@ -426,7 +426,7 @@ struct PersonView: View {
             if tab == 0 {
                 let vibes = page.vibes ?? []
                 if page.locked == true {
-                    // §638: vibes and interests are for their friends (§740).
+                    // §638: vibes and interests are for their friends (§741).
                     SocialNote(text: "Add them as a friend to see their vibes and interests.")
                 } else if vibes.isEmpty {
                     SocialNote(text: "Nothing vibed yet.")
@@ -573,7 +573,7 @@ struct PersonView: View {
     private var menuSheet: some View {
         var actions: [SheetAction] = []
         if !userID.isEmpty {
-            // A follow is a friend request (§740).
+            // A follow is a friend request (§741).
             if following {
                 actions.append(SheetAction(label: social.followsMe(userID) ? "Remove friend" : "Cancel friend request",
                                            danger: true) { unfollow() })

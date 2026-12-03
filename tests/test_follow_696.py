@@ -256,7 +256,7 @@ def test_my_topics_is_for_followers_while_its_owner_is_private(client, monkeypat
     client.post("/api/preferences", json={"private_mode": True})
     assert sees() == (False, 404)
     assert not appmod._mix_shown_to(stored, "")
-    # Friendship is the door (§740: it was following); the owner always
+    # Friendship is the door (§741: it was following); the owner always
     # sees their own.
     monkeypatch.setattr(appmod.SOCIAL, "is_following",
                         lambda me, them: {me, them} == {viewer, owner})

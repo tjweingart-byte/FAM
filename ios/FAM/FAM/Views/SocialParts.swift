@@ -512,7 +512,7 @@ struct SocialBannerLayer: View {
     }
 }
 
-// MARK: - "<Name> sent you a friend request" (`#followerOverlay`, §740)
+// MARK: - "<Name> sent you a friend request" (`#followerOverlay`, §741)
 
 struct FollowerPopup: View {
     @EnvironmentObject private var social: SocialModel
@@ -874,7 +874,7 @@ struct FollowTick: View {
     }
 }
 
-/// Add friend / Requested / Friends (§740), one look everywhere (§645's
+/// Add friend / Requested / Friends (§741), one look everywhere (§645's
 /// follow-button C,
 /// `Motion.followLabel`): Follow filled copper with ink words, bold;
 /// Following an outline in the text colour with its tick always before the
@@ -884,7 +884,7 @@ struct FollowPill: View {
     let following: Bool
     var justFollowed = false
     /// Whether they follow this listener (`followsMe`): following back is
-    /// Friends, and an unanswered request of theirs reads Accept (§740).
+    /// Friends, and an unanswered request of theirs reads Accept (§741).
     var asked = false
     var size: CGFloat = 12.5
     var height: CGFloat = 34
