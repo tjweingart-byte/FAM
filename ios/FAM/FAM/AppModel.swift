@@ -19,11 +19,6 @@ final class AppModel: ObservableObject {
         case ready
     }
 
-    /// The public mix a shared `/m/` link opened (§747): its page ends in
-    /// "Want to hear more? Create your own playlist on FAM", as the web's -
-    /// and says who shared it (§741). Stored, so in the class itself: an
-    /// extension cannot hold it (the Mac build's error since #386).
-    @Published var linkedPublicMix = ""
     @Published private(set) var stage: Stage = .opening
     @Published private(set) var listener: Listener?
     /// The claimed free-month card closed on this phone (§593), under the
@@ -101,6 +96,11 @@ final class AppModel: ObservableObject {
     var mixDonePictures: [URL?] = []
     /// The myFAM tab's stack, and a request to show a tab.
     @Published var mixPath: [MixRoute] = []
+    // In the class, not its extension (§754): Swift keeps no stored
+    // property in an extension, and Main's iOS build failed on it there.
+    /// The public mix a shared `/m/` link opened (§747): its page ends in
+    /// "Want to hear more? Create your own playlist on FAM", as the web's.
+    @Published var linkedPublicMix = ""
     @Published var tabRequest: Tab?
     /// DailyFAM's stack: a rail's View more (`screen-section`), which has
     /// no tab bar and no mini player, as on the web.

@@ -1,4 +1,4 @@
-"""iOS build 16 (PROBLEMS.md §754): the audit of Main since build 15
+"""iOS build 16 (PROBLEMS.md §755): the audit of Main since build 15
 (#378-#392) and what it found missing on the iPhone. The Swift is read as
 text: nothing here compiles it - the iOS build on CI does."""
 from __future__ import annotations
@@ -27,7 +27,7 @@ def test_the_build_number_and_the_registry():
     ios = [r for r in json.loads((ROOT / "releases" / "registry.json").read_text())["releases"]
            if r["platform"] == "ios"]
     assert ios and int(ios[0]["build"]) >= 16
-    assert "Recut for build 16 (\u00a7754" in ios[0]["notes"] or "Recut for build 16 (§754" in ios[0]["notes"]
+    assert "Recut for build 16 (\u00a7755" in ios[0]["notes"] or "Recut for build 16 (§755" in ios[0]["notes"]
     # The notes of every earlier recut were kept (cut_release replaces them).
     assert "Recut for build 15 (§736" in ios[0]["notes"]
     contract = json.loads((ROOT / "releases" / "contracts" / "ios-1.0.0.json").read_text())

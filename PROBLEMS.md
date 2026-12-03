@@ -46075,7 +46075,24 @@ the assertion is unchanged.
 build (`.github/workflows/ios.yml`) is the first compile; nothing ran on a
 phone.
 
-## 754. iOS build 16: the audit of Main since build 15 (2026-12-03)
+## 754. Every iOS build on Main failed: a stored property in an extension (2026-12-03)
+
+**Found** by §750's own iOS build, after PR 389 merged: every iOS build on
+`Main` since §741 (shared playlists) had failed - `AppModel.swift:2311:
+extensions must not contain stored properties` - because `@Published var
+linkedPublicMix` was declared inside `extension AppModel`. Swift refuses a
+stored property there; the CI build is the only place Swift is compiled.
+
+**Fix.** The declaration moves into `AppModel`'s body, unchanged, with a
+comment saying why it lives there. Nothing else in the iOS app keeps a
+stored property in an extension (scanned). `tests/test_ios_extensions_754.py`
+checks that shape - a `var`/`let` with no body at the top level of an
+extension, not `static` - since nothing here compiles Swift; it fails on
+Main's file and passes on this one.
+
+**Not verified here:** the build itself - the iOS workflow on this PR is the
+first compile.
+## 755. iOS build 16: the audit of Main since build 15 (2026-12-03)
 
 **Asked.** The owner: "Time for a new iOS build. Do a full audit of the
 differences between the code the the previous iOS build and make sure
@@ -46084,7 +46101,8 @@ nothing is left out of the new one," with the sessions merged since.
 **Since build 15** (2dbbe22, #376): #378 (§737-§738), #379 (§739), #380
 (§740), #381 (§741), #382 (§742), #383 (§743-§744), #384 (§745), #385
 (§746), #386 (§747), #387 (§748), #388 (§749), #389 (§750), #390 (§751),
-#391 (§752) and #392 (§753). Every remote branch from those sessions is
+#391 (§752), #392 (§753) and #393 (§754: the stored property in an
+extension that had failed every iOS build on Main). Every remote branch from those sessions is
 merged into Main; magical-ptolemy's one unmerged commit is §738, landed on
 Main under another hash.
 
@@ -46108,7 +46126,7 @@ open the Swift and not to trust a log entry's or PARITY.md's claim:
 ios/FAM/FAM --force`): the app now names `/api/live/now`,
 `/api/friends/requests/accept`, `/api/friends/requests/decline` and
 `/api/friends/remove` (§747's, in build 15's code after its cut); nothing
-was removed. The cut picked a route out of a doc comment in §753's
+was removed. Main's iOS build had been failing since #386 on a stored property in an extension; §754 (#393) fixed it, merged here. The cut picked a route out of a doc comment in §753's
 `heldPictures` ("/api/thumb/nba…"); the comment is reworded so the
 contract holds only calls. `cut_release.py --force` replaces the
 registry's notes; they were put back and build 16's sentence added.
