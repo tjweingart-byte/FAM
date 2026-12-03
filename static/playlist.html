@@ -36,7 +36,7 @@
     -webkit-font-smoothing:antialiased; min-height:100%;
   }
   .stage{
-    max-width:520px; margin:0 auto; min-height:100vh; padding:28px 22px 190px;
+    max-width:520px; margin:0 auto; min-height:100vh; padding:28px 22px 222px;
     display:flex; flex-direction:column;
   }
   /* The wordmark is the app's own drawn mark (F, the two chevrons, M), not
@@ -108,7 +108,8 @@
   .status.bad{ color:var(--coral); }
   .footnote{ margin:6px 0 0; font-size:12px; line-height:1.5; color:var(--muted); }
 
-  /* The dock: the door, then the mini player, fixed to the bottom. */
+  /* The dock: "Want to hear more?", the door, then the mini player, fixed
+     to the bottom. */
   .dock{
     position:fixed; left:0; right:0; bottom:0; z-index:5;
     padding:10px 12px calc(12px + env(safe-area-inset-bottom));
@@ -120,6 +121,10 @@
     text-decoration:none; font-family:'Geist', sans-serif; font-size:15px; font-weight:700;
     padding:13px 18px; border-radius:999px; border:0; margin:0 0 8px;
     background:var(--copper); color:var(--ink);
+  }
+  .join-lede{
+    font-family:'Bricolage Grotesque', sans-serif; font-size:16px; font-weight:500;
+    color:var(--paper); margin:0 6px 8px;
   }
   .dock.lit .door{ box-shadow:0 0 0 3px rgba(224,181,99,0.35); }
   .mini{
@@ -182,7 +187,8 @@
   <!-- Pinned: the door above the mini player (§752). -->
   <div class="dock" id="doors">
     <div class="dock-in">
-      <a class="door" data-door="join" href="/waitlist" id="join">Create your own playlist on FAM</a>
+      <p class="join-lede">Want to hear more?</p>
+      <a class="door" data-door="join" href="/waitlist" id="join">Create your own playlist on FAM &rarr;</a>
       <section class="mini idle" id="now" aria-live="polite" aria-label="Player">
         <div class="mini-row">
           <div class="th" id="nowArt" aria-hidden="true"></div>
