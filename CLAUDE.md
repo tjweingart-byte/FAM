@@ -438,14 +438,14 @@ Accounts, tiers, sharing
   the outbox, never loses a signup; waitlisted hidden from discovery except
   friends and the status page's search; a shared episode plays for anyone (only it); the landing
   page plays the three sign-up samples as replays, own picture only; a `/waitlist` join is
-  always waitlisted (never an admin, who previews it, §216); joining and the line stay in the app (§740);
+  always waitlisted (not an admin, who previews it, §216); joining stays in-app (§740);
   `/` is the website for all, no redirect, `/app` the web app (§719). [waitlist-gate]
 - **Tiers built, off** (`ENFORCE_QUOTAS=0`); admins `unlimited` [tiers-off];
   every account's free month from launch [free-month];
 - **Paid by Stripe on the web, Apple IAP on iPhone** (`billing.py`, `apple_iap.py`):
   Student (.edu-verified), Single, FAM plan (4) all `plus`, unlimited; free: 1 search/Go Deeper
   a week, tiles free, half a mix, no own mixes; signed events set plans [web-billing]
-  let in: mail+text a claim link, month at launch [waitlist-notice]
+  let in: mail+text a claim link, month at launch; drawn steps §741 [waitlist-notice]
 - An admin-made **ambassador code**: tag, free unlimited, off the waitlist; revocable [ambassadors]
 - A refusal names what the listener was doing (`service_label`), composed
   server-side, in the body as well as `X-FAM-Quota`, in the reader's clock. [refusal-wording]

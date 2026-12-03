@@ -86,7 +86,7 @@ def report() -> dict:
                 "last_error_at": _last_error["at"]}
 
 
-def _message(to: str, subject: str, body: str) -> EmailMessage:
+def _message(to: str, subject: str, body: str, html: str = "") -> EmailMessage:
     s = _settings()
     name, address = parseaddr(s.mail_from)
     msg = EmailMessage()
@@ -94,10 +94,14 @@ def _message(to: str, subject: str, body: str) -> EmailMessage:
     msg["To"] = to
     msg["Subject"] = subject
     msg.set_content(body)
+    # A drawn version beside the text (§741): a mail app shows the one it
+    # can, and the text is always there for the rest.
+    if html:
+        msg.add_alternative(html, subtype="html")
     return msg
 
 
-def send(to: str, subject: str, body: str) -> bool:
+def send(to: str, subject: str, body: str, html: str = "") -> bool:
     """Deliver one message now. Never raises; returns whether it was accepted."""
     if not status()["available"]:
         log.warning("mail not sent to a listener: %s", status()["reason"])
@@ -105,7 +109,7 @@ def send(to: str, subject: str, body: str) -> bool:
     s = _settings()
     port = int(s.smtp_port or 587)
     try:
-        msg = _message(to, subject, body)
+        msg = _message(to, subject, body, html)
         context = ssl.create_default_context()
         if port == 465:
             server = smtplib.SMTP_SSL(s.smtp_host, port, timeout=TIMEOUT_SECONDS,

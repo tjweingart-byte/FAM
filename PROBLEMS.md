@@ -45062,3 +45062,53 @@ the app; `test_the_apps_sign_up_stays_in_the_app` new),
 **Not verified.** The iPhone is untouched. The website's sign-in and join
 still send a waitlisted account to `/waitlist/me` - it is already on the
 website there.
+
+## 741. The "you're off the waitlist" email: no TestFlight steps, and the web door's Get Started (2026-12-03)
+
+**The owner (12.3), with the email a tester received and a screenshot of
+where it led:** "The email when people get let off of the waitlist is also
+very confusing and should be more enthusiastic and have more clear
+directions on how to download TestFlight and the app." The tester's own
+words, forwarded: what matters is "from the time they get that email saying
+they've been off the waitlist to them clicking on something in the email
+and then getting TestFlight and the app downloaded", and "maybe we even
+include images with a step-by-step embedded in the email".
+
+**Why it was confusing.** The email the owner forwarded has no TestFlight steps at
+all: §720 draws them only with `TESTFLIGHT_URL` set, and production does not
+have it set. What was left was "Sign in the way you joined:" and the web
+app's address, then a second link for the month. Opened on the phone, that
+address is the web app's door, whose big button is **Get Started** (new
+accounts) and whose Log In is small at the top right; the screenshot shows
+the tester on "Have an invite?" instead.
+
+**Now** (`waitlist_notify.email_html`, rule `waitlist-notice`):
+
+- Sent as text and a drawn HTML version together (`mail.send(..., html=)`,
+  `multipart/alternative`); every other FAM email is unchanged.
+- "You're in! 🎉", then three numbered steps, each with a small picture of
+  what to tap and one button: **Get TestFlight** (the App Store; "tap Get"),
+  **Join the FAM beta** (on the same iPhone; Accept, then Install), **Open
+  FAM and log in** ("tap Log In at the top right - not Get Started, which is
+  for new accounts"). An account with no password yet is told to leave it
+  empty (§619).
+- The free month is its own card after the steps: "A thank-you for
+  waiting", **Claim my free month**.
+- Then "Not on an iPhone? FAM works in your browser too", the web app.
+- The pictures are drawn in tables and inline styles, never images: mail
+  apps that hold images back still show them, and nothing is fetched. They
+  are drawings of the buttons, not screenshots of TestFlight.
+- Without `TESTFLIGHT_URL` it still names no iPhone app (§720): one step,
+  Open FAM and log in, with the web app's button.
+- The text version says the same, in the same order.
+
+**Verified:** both versions drawn in Chromium at 390 px (no sideways
+scroll); a test parses the MIME (text/plain then text/html).
+`tests/test_let_in_email_741.py` (6), `tests/test_waitlist_notify.py` and
+`tests/test_implementations_720.py` updated for the new words.
+
+**Not verified.** How Gmail, Apple Mail and Outlook draw it: no mail was sent
+from here (no SMTP here). **`TESTFLIGHT_URL` must be set in the Render
+dashboard** (production and staging) for any of the TestFlight steps to
+appear; until then the email is the one-step version. The text message is
+unchanged.

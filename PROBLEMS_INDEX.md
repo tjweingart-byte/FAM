@@ -731,3 +731,4 @@ and `limit` = Lines.
 | 44850 | 36 | 738. Main's two red tests after the two doors: the door's password had no eye, and the lock screen's loop read as one long move (2026-12-02) |
 | 44886 | 119 | 739. A followed team's game was missing from Explore while a college game nobody follows was "Popular" (2026-12-02) |
 | 45005 | 61 | 740. Creating an account in the web app sent people to the website (2026-12-03) |
+| 45066 | 50 | 741. The "you're off the waitlist" email: no TestFlight steps, and the web door's Get Started (2026-12-03) |
