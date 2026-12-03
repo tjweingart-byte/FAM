@@ -354,7 +354,9 @@ def test_following_mid_load_does_not_draw_an_empty_category():
     # the panel, so a follow mid-load cannot draw an empty category.
     assert "drawCategoryPanel" not in _fn("toggleFollowCategory")
     load = _fn("loadCategoryEpisodes")
-    assert load.count("catPage.loading = false;") == 2 and "catPage.loading = true;" in load
+    # Cleared on every way a load lands: the answer, the failure, and All
+    # drawn as last answered (§740), which is never loading.
+    assert load.count("catPage.loading = false;") == 3 and "catPage.loading = true;" in load
 
 
 def test_starting_something_else_drops_a_categorys_queued_rest():

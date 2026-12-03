@@ -11,6 +11,7 @@ Endpoints
 from __future__ import annotations
 
 import asyncio
+import contextvars
 import gzip
 import base64
 import dataclasses
@@ -958,6 +959,9 @@ async def lifespan(_: FastAPI):
     # (§548): the agents' modules, the house style's pictures and the
     # ranker's semantic model, loaded in a thread while nobody waits.
     _BACKGROUND.add(asyncio.create_task(asyncio.to_thread(_warm_first_calls)))
+    # Explore's filing (§740), so the first Explore after a deploy does not
+    # wait for it - and the kept rows' Es judged once, before it.
+    _BACKGROUND.add(asyncio.create_task(asyncio.to_thread(_warm_filing)))
     # The server's own size once a minute, and a full report in the log the
     # first time each boot it crosses each watch line (§334).
     _BACKGROUND.add(asyncio.create_task(_watch_memory_forever()))
@@ -8521,6 +8525,14 @@ def _served_tile_query(topic_id: str, user: str = "") -> str:
                     tuple(prefs.interests) + tuple(prefs.topics)):
                 if symbol and watch_mod.symbol_for(subject.name) == symbol:
                     return topics_mod.quote_query(subject.label)
+        if user and topic_id.startswith(topics_mod.GAME_TILE_PREFIX):
+            # A followed team's game with no story held (§739): theirs only,
+            # read off the scoreboard the rail drew it from.
+            prefs = PREFS.get(user)
+            for game in topics_mod.followed_games(
+                    tuple(prefs.interests) + tuple(prefs.topics), now):
+                if game.get("id") == topic_id:
+                    return game.get("query") or ""
         for tile in topics_mod.live_topics(now):
             if tile.id == topic_id:
                 return tile.query
@@ -11405,12 +11417,23 @@ async def unfollow_topic(req: FollowRequest, request: Request) -> dict:
     user = _require_account(request)
     current = PREFS.get(user)
     gone = topics_mod._name_key(req.topic)  # noqa: SLF001
-    kept = [t for t in current.topics if topics_mod._name_key(t) != gone]  # noqa: SLF001
+    # The subject the star names, as the follow was read (§739): "Los
+    # Angeles Lakers" pressed off takes a "Lakers" saved by its short name
+    # with it. A topic that names more than this one subject stays.
+    meant = {s.name for s in topics_mod.chosen_subjects((req.topic,))} or {gone}
+
+    def same(topic: str) -> bool:
+        if topics_mod._name_key(topic) == gone:  # noqa: SLF001
+            return True
+        names = {s.name for s in topics_mod.chosen_subjects((topic,))}
+        return bool(names) and names <= meant
+
+    kept = [t for t in current.topics if not same(t)]
     try:
         prefs = PREFS.save(user, topics=kept)
     except prefs_mod.PreferenceError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
-    still = any(s.name == gone for s in topics_mod.chosen_subjects(
+    still = any(s.name in meant for s in topics_mod.chosen_subjects(
         tuple(prefs.interests) + tuple(prefs.topics)))
     return {"topics": list(prefs.topics), "following": still}
 
@@ -11601,6 +11624,14 @@ def _episode_category(key: str) -> str:
             words = getattr(SCRIPT_CACHE, "category", lambda _k: "")(key)
     except Exception:  # noqa: BLE001 - a category is never worth a failure
         return ""
+    return _category_of(words, node)
+
+
+def _category_of(words: str, node: str) -> str:
+    """`_episode_category` from the pair already read: Nando's node while the
+    tree holds it, else the writer's words resolved against the tree. A
+    shelf that read the pair with its rows (`cache.recent`, §740) asks this
+    instead of reading each row again. Never a read or a model call."""
     if node:
         import topics
 
@@ -11644,6 +11675,13 @@ def _written_category(query: str, minutes: int, episode: str = "") -> str:
     return _episode_category(_heard_key(query, minutes, episode))
 
 
+#: (question, minutes) -> (its written category or "", its cache key), for
+#: the rows of one shelf being pictured (`_picture_episodes`, §740), each
+#: read with its category; unset everywhere else.
+_KNOWN_CATEGORIES: contextvars.ContextVar = contextvars.ContextVar(
+    "fam_known_categories", default=None)
+
+
 def _playing_category(query: str, minutes: int, episode: str = "",
                       context: str = "") -> str:
     """The node the episode on the player is about, as early as anything
@@ -11651,6 +11689,22 @@ def _playing_category(query: str, minutes: int, episode: str = "",
     is cached, else the one on its live track - the writer's when the script
     has finished, the brief's from before the first word
     (`Brief.category`). "" when neither can be placed. Local reads only."""
+    if not episode and not context:
+        # A shelf that already filed this row says so (§740): no key to
+        # derive, no read. Only a placed node; anything else asks as before.
+        known = _KNOWN_CATEGORIES.get()
+        hit = known.get((query, as_minutes(minutes))) if known else None
+        if hit is not None:
+            node, key = hit
+            if node:
+                return node
+            # The row said it has none: only an episode in flight could.
+            words = live_captions.read_category(key)
+            if not words:
+                return ""
+            import stories as stories_mod
+
+            return stories_mod.resolve_category(words, near=True)
     key = _heard_key(query, minutes, episode, context)
     if not key:
         return ""
@@ -12416,15 +12470,22 @@ async def myfam_search(request: Request,
     return {"episodes": episodes}
 
 
-def _picture_episodes(episodes: list[dict]) -> None:
+def _picture_episodes(episodes: list[dict], known: dict | None = None) -> None:
     """Give each Search DailyFAM row the picture the player would draw for
     it (`thumb`), so the list shows what each episode is about rather than a
     column of identical play buttons. Local reads only; "" when nothing is
-    approved, and the row keeps its play glyph."""
-    for episode in episodes:
-        episode["thumb"] = _picture_url(episode.get("query", ""),
-                                        episode.get("title", ""),
-                                        episode.get("minutes", 0))
+    approved, and the row keeps its play glyph.
+
+    `known`: (question, minutes) -> the category its row was read with
+    (§740), so the picture is chosen without a read per row."""
+    token = _KNOWN_CATEGORIES.set(known or None)
+    try:
+        for episode in episodes:
+            episode["thumb"] = _picture_url(episode.get("query", ""),
+                                            episode.get("title", ""),
+                                            episode.get("minutes", 0))
+    finally:
+        _KNOWN_CATEGORIES.reset(token)
 
 
 #: How far back the A to Z catalogue reads (10.2 feedback): every row kept
@@ -12489,8 +12550,23 @@ async def myfam_catalog(request: Request) -> dict:
     for episode in ordered:
         letter = _catalog_sort_key(episode["title"])[0]
         episode["letter"] = "#" if letter == "~" else letter
-    await asyncio.to_thread(_picture_episodes, ordered)
+    await asyncio.to_thread(_picture_episodes, ordered, _known_categories(entries))
     return {"episodes": ordered}
+
+
+def _known_categories(entries: list[dict]) -> dict:
+    """(question, minutes) -> written category, for cache rows that were read
+    with their category (`cache.recent`, §740); a row read without it is left
+    out, and its picture reads its category as before."""
+    known: dict = {}
+    for entry in entries:
+        if not entry.get("key") or ("category_node" not in entry
+                                    and "category" not in entry):
+            continue
+        node = _category_of(entry.get("category") or "", entry.get("category_node") or "")
+        known.setdefault((entry.get("query") or "", as_minutes(entry.get("minutes") or 0)),
+                         (node, entry["key"]))
+    return known
 
 
 # --------------------------------------------------------------------------
@@ -12506,10 +12582,19 @@ EXPLORE_ALL = "all"
 #: How many rows "All" sends, and how many rows of any page carry their
 #: one-line `hook` (a cache read each).
 EXPLORE_ALL_LIMIT = 60
-#: How long one filing of today's cached episodes serves every category page
-#: and every "Your categories" count. A filing is one category read per row.
+#: How long one filing of the kept episodes serves every category page and
+#: every "Your categories" count as it is. A filing is one read of the cache
+#: (§740; it was a read per row).
 CATEGORY_MEMO_SECONDS = 30.0
+#: Past `CATEGORY_MEMO_SECONDS` and inside this, **a listener never waits for
+#: a filing** (§740, as the welcome samples, §338): the last one answers at
+#: once and one thread files again. Past this the asker files, under the lock.
+CATEGORY_STALE_SECONDS = 600.0
 _CATEGORY_MEMO: dict = {"at": 0.0}
+#: One filing at a time: Explore's two requests (the chips' counts and the
+#: cards) arriving together share one, as visitors share the samples.
+_CATEGORY_LOCK = threading.Lock()
+_CATEGORY_REFILING = threading.Event()
 #: **Explore's shelf** (the 11.25 packet, §694): today's episodes and, from
 #: the days before, the ones still *current* - what `ttl_for` says a new
 #: request would still be served, so a settled story stays and yesterday's
@@ -12628,22 +12713,35 @@ def _filed_under(entry: dict) -> tuple[str, frozenset]:
     fallback every other reader of an uncategorised episode uses - and its
     deepest match is its node, and only that node's branch is its chain.
     ("", empty) when nothing places it."""
-    node = _episode_category(entry.get("key", ""))
+    node, chain, _written = _filed_under_read(entry)
+    return node, chain
+
+
+def _filed_under_read(entry: dict) -> tuple[str, frozenset, str]:
+    """`_filed_under`, and the writer's own category as `_episode_category`
+    gives it ("" when the words placed it). A row read with its category
+    (`cache.recent`, §740) is filed from what it carries; any other is read."""
+    if "category_node" in entry or "category" in entry:
+        written = _category_of(entry.get("category") or "",
+                               entry.get("category_node") or "")
+    else:
+        written = _episode_category(entry.get("key", ""))
+    node = written
     tree = topics_mod.category_tree()
     if node:
         try:
             above = tree.ancestors(node)
         except Exception:  # noqa: BLE001
             above = []
-        return node, frozenset([node, *above])
+        return node, frozenset([node, *above]), written
     text = f"{entry.get('title', '')} {entry.get('query', '')}"
     try:
         tags = set(topics_mod.tags_for_text(text))
     except Exception:  # noqa: BLE001 - a filing is never worth a failure
-        return "", frozenset()
+        return "", frozenset(), ""
     placed = [t for t in tags if categories_mod.holds(tree, t)]
     if not placed:
-        return "", frozenset()
+        return "", frozenset(), ""
 
     def depth(t: str) -> int:
         if t in topics_mod.TAG_LABELS:
@@ -12663,7 +12761,7 @@ def _filed_under(entry: dict) -> tuple[str, frozenset]:
     except Exception:  # noqa: BLE001
         above = []
     facet = topics_mod._root_facet(node)
-    return node, frozenset([node, *above, *([facet] if facet else [])])
+    return node, frozenset([node, *above, *([facet] if facet else [])]), ""
 
 
 def _mix_counts() -> dict:
@@ -12696,19 +12794,102 @@ def _filed_rows() -> list[dict]:
     warmed episodes nobody has tapped yet, which sit in the same cache under
     the key the tap will ask for. Shared by every listener, so it is not yet
     screened or one per title - `_todays_for` does both for one viewer.
-    Memoised briefly per day and per store."""
+
+    The filing is shared (`_filed_shelf`); only "today" is this listener's
+    (`listener_clock`), so listeners in different zones share one filing."""
     day_start = _day_start()
-    now_mono = time.monotonic()
-    stores = (id(SCRIPT_CACHE), id(MIXES), day_start)
-    if (_CATEGORY_MEMO.get("stores") == stores
-            and now_mono - _CATEGORY_MEMO["at"] < CATEGORY_MEMO_SECONDS):
-        return _CATEGORY_MEMO["rows"]
+    since = day_start - EXPLORE_PAST_DAYS * 86400.0
+    return [dict(row, today=row["created"] >= day_start)
+            for row in _filed_shelf() if row["created"] >= since]
+
+
+#: How far back the shared filing reaches: `EXPLORE_PAST_DAYS` before the
+#: start of anybody's day, with a day to spare for zones and clock changes.
+FILED_SHELF_DAYS = EXPLORE_PAST_DAYS + 2
+
+
+def _filed_shelf() -> list[dict]:
+    """The kept episodes, filed, for every listener at once. Memoised
+    (`CATEGORY_MEMO_SECONDS`) and **never refiled on a listener's time while
+    a recent filing exists** (§740): past the memo and inside
+    `CATEGORY_STALE_SECONDS` the last filing answers and one thread files
+    again. Only a cold memo - after a boot, a long quiet or a new store -
+    files on the asker's thread, under a lock, so requests arriving together
+    share it."""
+    stores = (id(SCRIPT_CACHE), id(MIXES))
+    memo = _CATEGORY_MEMO
+    if memo.get("stores") == stores and memo["at"]:
+        age = time.monotonic() - memo["at"]
+        if age < CATEGORY_MEMO_SECONDS:
+            return memo["rows"]
+        if age < CATEGORY_STALE_SECONDS:
+            rows = memo["rows"]  # this answer, whatever the thread files
+            _refile_later()
+            return rows
+    with _CATEGORY_LOCK:
+        memo = _CATEGORY_MEMO
+        if (memo.get("stores") == stores and memo["at"]
+                and time.monotonic() - memo["at"] < CATEGORY_MEMO_SECONDS):
+            return memo["rows"]  # filed while this one waited
+        return _file_shelf(stores)
+
+
+def _refile_later() -> None:
+    """File the shelf again on a thread of its own, once at a time."""
+    if _CATEGORY_REFILING.is_set():
+        return
+    _CATEGORY_REFILING.set()
+
+    def run() -> None:
+        try:
+            with _CATEGORY_LOCK:
+                _file_shelf((id(SCRIPT_CACHE), id(MIXES)))
+        except Exception:  # noqa: BLE001 - the last filing keeps answering
+            log.exception("could not refile the category pages")
+        finally:
+            _CATEGORY_REFILING.clear()
+
+    threading.Thread(target=run, name="category-filing", daemon=True).start()
+
+
+def _forget_filing() -> bool:
+    """Drop the shared filing and the cards' remembered lines (a wipe,
+    [wipe-derived]): the next ask files the cache as it now is."""
+    with _CATEGORY_LOCK:
+        _CATEGORY_MEMO.clear()
+        _CATEGORY_MEMO["at"] = 0.0
+    _HOOK_MEMO.update(store=None, lines={})
+    return True
+
+
+def _warm_filing() -> None:
+    """At boot, off any listener's time (§740): the kept rows' Es judged
+    once (`cache.mark_explicit`), then the first filing, so the first
+    Explore after a deploy is not the one that waits. Never raises."""
+    try:
+        mark = getattr(SCRIPT_CACHE, "mark_explicit", None)
+        if callable(mark):
+            marked = mark()
+            if marked:
+                log.info("cache: judged the E of %d kept script(s)", marked)
+        with _CATEGORY_LOCK:
+            _file_shelf((id(SCRIPT_CACHE), id(MIXES)))
+    except Exception:  # noqa: BLE001 - a warm-up is never worth a boot
+        log.exception("could not file the category pages at boot")
+
+
+def _file_shelf(stores: tuple) -> list[dict]:
+    """One filing, stored in the memo. Under `_CATEGORY_LOCK`. One read of
+    the cache: each row comes with its category (`cache.recent`, §740), so
+    no row is read again to be filed; a store whose rows do not carry it is
+    asked per row, as before."""
     store = SCRIPT_CACHE if SCRIPT_CACHE is not None else build_cache()
     if store is None:
         return []
+    started = time.monotonic()
     entries = store.recent(CATEGORY_SCAN)
     mixed = _mix_counts()
-    since = day_start - EXPLORE_PAST_DAYS * 86400.0
+    since = time.time() - FILED_SHELF_DAYS * 86400.0
     cold = _cold_buckets(entries)
     rows = []
     for entry in entries:
@@ -12721,7 +12902,9 @@ def _filed_rows() -> list[dict]:
         title = (entry.get("title") or (query[:1].upper() + query[1:])).strip()
         if not title:
             continue
-        node, chain = _filed_under(entry)
+        node, chain, written = _filed_under_read(entry)
+        if "category_node" not in entry and "category" not in entry:
+            written = None  # not read with the row: its picture reads it
         if not node:
             continue
         plays = int(entry.get("plays") or 0)
@@ -12743,14 +12926,21 @@ def _filed_rows() -> list[dict]:
             "explicit": bool(entry.get("explicit")),
             "node": node,
             "chain": chain,
-            # Made today (the listener's day), and whether a new request
-            # would still be served it (§143) - Explore's shelf reads both.
-            "today": made >= day_start,
+            # Whether a new request would still be served it (§143) -
+            # Explore's shelf reads it. "today" is the listener's
+            # (`_filed_rows`), never the filing's.
             "current": bool(entry.get("current", True)),
             # For `_visible_episodes` only; never sent (`_category_row`).
             "author": entry.get("author") or "",
+            # Read with the row (§740), never sent: the card's line
+            # (`_hook_episodes`) and the picture's category
+            # (`_picture_episodes`). None when the store did not send it.
+            "summary": entry.get("summary_raw"),  # unscrubbed; scrubbed when shown
+            "written": written,
         })
-    _CATEGORY_MEMO.update(at=now_mono, stores=stores, rows=rows)
+    _CATEGORY_MEMO.update(at=time.monotonic(), stores=stores, rows=rows)
+    log.debug("filed %d kept episode(s) in %.0f ms", len(rows),
+              (time.monotonic() - started) * 1000)
     return rows
 
 
@@ -12924,11 +13114,16 @@ def _opening_line(key: str) -> str:
     return first
 
 
-def _hook_episodes(episodes: list[dict]) -> None:
+def _hook_episodes(episodes: list[dict], summaries: dict | None = None) -> None:
     """Each row's one line (`hook`): the episode's own stored summary, else
     its own first sentence (§720), "" when it has neither. A local cache
     read per row not read in the last `CATEGORY_MEMO_SECONDS`, the first
-    `EXPLORE_ALL_LIMIT` rows only; never fails the page."""
+    `EXPLORE_ALL_LIMIT` rows only; never fails the page.
+
+    `summaries`: key -> the summary its row was read with (§740). A row
+    with one needs no read; a row read without one still has its first
+    sentence read."""
+    summaries = summaries or {}
     read = getattr(SCRIPT_CACHE, "summary", None)
     # The store itself, not its id: an id is reused once a store is gone.
     if _HOOK_MEMO["store"] is not SCRIPT_CACHE:
@@ -12939,13 +13134,17 @@ def _hook_episodes(episodes: list[dict]) -> None:
         lines.clear()
     for n, episode in enumerate(episodes):
         hook, key = "", episode.get("key") or ""
-        if read is not None and n < EXPLORE_ALL_LIMIT and key:
+        if n < EXPLORE_ALL_LIMIT and key and summaries.get(key):
+            hook = content_filter.scrub(summaries[key].strip())
+        elif read is not None and n < EXPLORE_ALL_LIMIT and key:
             held = lines.get(key)
             if held is not None and now - held[1] < CATEGORY_MEMO_SECONDS:
                 hook = held[0]
             else:
                 try:
-                    hook = content_filter.scrub((read(key) or "").strip())
+                    # A row read with no summary (§740) is not asked again.
+                    hook = ("" if key in summaries
+                            else content_filter.scrub((read(key) or "").strip()))
                 except Exception:  # noqa: BLE001 - a line is never worth the page
                     hook = ""
                 if not hook:
@@ -13098,8 +13297,14 @@ async def category_episodes(
     episodes = [_category_row(row, now) for row in inside]
     for episode in episodes:
         episode["trending"] = bool(episode["key"]) and episode["key"] in leading
+    # What each row was read with (§740): its summary and its category, so
+    # neither its line nor its picture reads the cache again.
+    summaries = {row["key"]: row["summary"] for row in inside
+                 if row.get("key") and row.get("summary") is not None}
+    known = {(row["query"], as_minutes(row["minutes"])): (row["written"], row["key"])
+             for row in inside if row.get("written") is not None and row.get("key")}
     # Off the event loop, as the other store reads here are.
-    await asyncio.to_thread(_hook_episodes, episodes)
+    await asyncio.to_thread(_hook_episodes, episodes, summaries)
     # The numbers down a reel card's right side (the category's reel, as
     # Explore's): vibes, likes and comments, and this listener's own thumb
     # and vibe so the buttons open in the right state. A count is never
@@ -13120,7 +13325,7 @@ async def category_episodes(
     # hero and rows), as the A to Z catalogue's rows carry it: local reads
     # only, "" when nothing is approved.
     try:
-        await asyncio.to_thread(_picture_episodes, episodes)
+        await asyncio.to_thread(_picture_episodes, episodes, known)
     except Exception:  # noqa: BLE001 - a picture is never worth a failed page
         log.exception("could not picture a category's episodes")
     return {"id": node, "label": "All" if everything else _category_label(node),
@@ -16874,6 +17079,10 @@ async def admin_wipe(req: WipeRequest, request: Request) -> dict:
                             erase_listener=erase_listener,
                             scope=req.scope, dry_run=req.dry_run)
     if not req.dry_run:
+        # What this process filed from the rows just emptied ([wipe-derived],
+        # §740): Explore's shelf and its cards' lines, filed again on the
+        # next ask rather than answered from the old rows for ten minutes.
+        report["explore_filing_dropped"] = _forget_filing()
         # Loud, and in the server's own log, because this is the one
         # destructive operation the app offers and "why is the feed empty"
         # is a question somebody will ask later.

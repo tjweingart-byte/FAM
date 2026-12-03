@@ -34,7 +34,10 @@ enum LiveCardText {
         var day = utcCalendar.dateComponents([.year, .month, .day], from: now)
         day.hour = hour
         day.minute = minute
-        guard let at = utcCalendar.date(from: day) else { return "Today" }
+        guard var at = utcCalendar.date(from: day) else { return "Today" }
+        // A time more than six hours gone is tomorrow's, in UTC (§739, as
+        // `topics._start_at`): a 7:30 PM Pacific tip-off is 03:30 UTC.
+        if at < now.addingTimeInterval(-6 * 3600) { at = at.addingTimeInterval(86400) }
         let label = Calendar.current.isDate(at, inSameDayAs: now)
             ? "Today" : at.formatted(.dateTime.weekday(.abbreviated))
         return label + " " + at.formatted(date: .omitted, time: .shortened)
@@ -441,7 +444,9 @@ struct ExploreLiveRails: View {
             }
             .frame(maxHeight: .infinity, alignment: .top)
             if popular || !follow.isEmpty {
-                foot(key, why: why.isEmpty && popular ? "Popular" : why, follow: follow)
+                // Only the server's reason (§739): "Popular" on a game
+                // nobody here follows claimed a crowd never counted.
+                foot(key, why: why, follow: follow)
             }
         }
         .modifier(LiveCardWidth())
