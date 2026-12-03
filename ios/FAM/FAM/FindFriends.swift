@@ -364,7 +364,7 @@ struct ContactsBlock: View {
                             Task { await find.followAllContacts(api: model.api, social: social,
                                                                 via: "contacts_all") }
                         } label: {
-                            Text("Follow all")
+                            Text("Add all")
                                 .font(FAMFont.body(12, .bold))
                                 .foregroundStyle(FAMColor.ink)
                                 .padding(.horizontal, 12)

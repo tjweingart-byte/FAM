@@ -1,8 +1,11 @@
 import SwiftUI
 
 /// Friends (`#screen-friends`), laid out as Instagram's: a search pill,
-/// then two tabs, Friends | Following (11.16 notes, the owner's sketch;
-/// `renderFriends`), then the rows. Under the listener's own people:
+/// then two tabs, Friends | Requests (§747, the owner's 12.2 packet: a
+/// follow is a friend request; it was Friends | Following, 11.16 notes;
+/// `renderFriends`), then the rows. Requests holds the ones waiting on you,
+/// each with Confirm and Delete, then the ones you sent. The note below is
+/// from before §747. Under the listener's own people:
 /// Suggested for you as a list of rows (never the sideways cards, which
 /// the testers' note took out of every screen), your contacts on FAM, your
 /// profile link and the invite. A search shows its results and nothing
@@ -28,6 +31,10 @@ struct FriendsView: View {
     @State private var invite: [Any]?
     /// The tab asked for (`friendsTab`); `shownTab` is the one drawn.
     @State private var tab: FriendsTab = .friends
+    /// A friend whose Friends pill was tapped: removing asks first (§747).
+    @State private var removing: FollowPerson?
+    /// Requests answered and not yet re-read, drawn dimmed.
+    @State private var answering: Set<String> = []
     /// Your profile link's QR card (§670).
     @State private var qr: QRSubject?
     @ObservedObject private var find = FindFriendsModel.shared
@@ -58,7 +65,8 @@ struct FriendsView: View {
                         .padding(.bottom, 18)
                     } header: {
                         if found == nil, let g = social.graph {
-                            FriendsTabs(tab: shownTab(g), friends: g.friends.count, following: g.following.count) { tab = $0 }
+                            FriendsTabs(tab: shownTab(g), friends: g.friends.count,
+                                        requests: (g.requests ?? []).count) { tab = $0 }
                                 .padding(.top, 12)
                                 .background(FAMColor.background)
                         }
@@ -88,6 +96,13 @@ struct FriendsView: View {
             await find.loadDiscover(api: model.api)
         }
         .famSheet(item: $qr) { subject in ProfileQRCard(subject: subject).famObjects(model) }
+        .confirmationDialog("Remove friend?", isPresented: Binding(get: { removing != nil },
+                                                                     set: { if !$0 { removing = nil } }),
+                            titleVisibility: .hidden) {
+            if let p = removing {
+                Button("Remove \(displayName(p)) as a friend", role: .destructive) { unfollow(p); removing = nil }
+            }
+        }
         .sheet(isPresented: Binding(get: { invite != nil }, set: { if !$0 { invite = nil } })) {
             ActivityView(items: invite ?? []) { invite = nil }
                 .tourCover()
@@ -162,43 +177,86 @@ struct FriendsView: View {
 
     // MARK: The graph
 
-    /// Followers this listener does not follow back (`followsYou`).
-    private func followsYou(_ g: FriendsPage) -> [FollowPerson] {
-        let friendIDs = Set(g.friends.map(\.userId))
-        let followedIDs = Set(g.following.map(\.userId))
-        return g.followers.filter { !friendIDs.contains($0.userId) && !followedIDs.contains($0.userId) }
-    }
-
-    /// The tab drawn: the one asked for - but with nobody to show under
-    /// Friends and somebody followed, Following (`renderFriends`).
-    private func shownTab(_ g: FriendsPage) -> FriendsTab {
-        if tab == .following { return .following }
-        if g.friends.isEmpty && followsYou(g).isEmpty && !g.following.isEmpty { return .following }
-        return .friends
-    }
+    /// The tab drawn (`renderFriends`).
+    private func shownTab(_ g: FriendsPage) -> FriendsTab { tab }
 
     @ViewBuilder private var graphView: some View {
         if let g = social.graph {
-            if shownTab(g) == .following {
-                if g.following.isEmpty {
-                    SocialNote(text: "You are not following anybody yet. Search a @handle above.")
+            let incoming = g.requests ?? []
+            let sent = g.requested ?? []
+            if shownTab(g) == .requests {
+                if incoming.isEmpty {
+                    SocialNote(text: "No friend requests right now.")
                 } else {
-                    ForEach(g.following) { p in row(p) }
+                    ForEach(incoming) { p in requestRow(p) }
+                }
+                if !sent.isEmpty {
+                    group("Sent", sent, note: "Waiting for them to accept.")
                 }
             } else {
-                let waiting = followsYou(g)
                 ForEach(g.friends) { p in row(p) }
-                if !waiting.isEmpty {
-                    group("Follows you", waiting, note: "Following back makes you friends.")
+                if !incoming.isEmpty {
+                    Button { tab = .requests } label: {
+                        Text("\(incoming.count) friend request\(incoming.count == 1 ? "" : "s") \u{203A}")
+                            .font(FAMFont.body(13, .semibold))
+                            .foregroundStyle(FAMColor.copper)
+                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                            .padding(.horizontal, 2)
+                    }
+                    .buttonStyle(.press)
                 }
-                if g.friends.isEmpty && waiting.isEmpty {
-                    SocialNote(text: "Nobody yet. Search a @handle above. When someone follows you back, you\u{2019}re friends.")
+                if g.friends.isEmpty {
+                    SocialNote(text: "Nobody yet. Search a @handle above and tap Add friend. When they accept, you\u{2019}re friends.")
                 }
             }
         } else if social.graphState == .failed {
             SocialNote(text: "Could not load your friends list.")
         } else {
             SocialNote(text: "Loading\u{2026}")
+        }
+    }
+
+    /// A request waiting on this listener (§747): the face and name open
+    /// the profile; Confirm and Delete answer it.
+    private func requestRow(_ p: FollowPerson) -> some View {
+        HStack(spacing: 12) {
+            Button { social.openPerson(handle: p.handle ?? "", userID: p.userId, name: p.name ?? "",
+                                       avatar: p.avatar ?? "") } label: {
+                HStack(spacing: 12) {
+                    Face(name: p.name ?? "", handle: p.handle ?? "", avatar: p.avatar ?? "", size: 40, initialsSize: 14)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(rowName(p)).font(FAMFont.body(14, .semibold)).foregroundStyle(FAMColor.text)
+                        Text("Wants to be friends").font(FAMFont.body(11)).foregroundStyle(FAMColor.textMuted)
+                    }
+                    Spacer(minLength: 0)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.press)
+            Button { answer(p, yes: true) } label: {
+                Text("Confirm").font(FAMFont.body(12, .bold)).foregroundStyle(FAMColor.ink)
+                    .padding(.horizontal, 12).frame(minHeight: 34)
+                    .background(FAMColor.copper, in: Capsule())
+            }
+            .buttonStyle(.press)
+            Button { answer(p, yes: false) } label: {
+                Text("Delete").font(FAMFont.body(12, .medium)).foregroundStyle(FAMColor.text)
+                    .padding(.horizontal, 12).frame(minHeight: 34)
+                    .overlay(Capsule().stroke(FAMColor.borderStrong))
+            }
+            .buttonStyle(.press)
+        }
+        .opacity(answering.contains(p.userId) ? 0.45 : 1)
+        .disabled(answering.contains(p.userId))
+        .padding(.vertical, 10)
+        .padding(.horizontal, 2)
+    }
+
+    private func answer(_ p: FollowPerson, yes: Bool) {
+        answering.insert(p.userId)
+        Task {
+            await social.answerRequest(p, yes: yes)
+            answering.remove(p.userId)
         }
     }
 
@@ -326,15 +384,18 @@ struct FriendsView: View {
         let on = isFollowing(p)
         return Button {
             if on {
-                if !flipping.contains(p.userId) { unfollow(p) }
+                // Removing a friend asks first; a request sent cancels at once (§747).
+                if social.followsMe(p.userId) { removing = p }
+                else if !flipping.contains(p.userId) { unfollow(p) }
             } else if !unflipping.contains(p.userId) {
                 follow(p)
             }
         } label: {
-            FollowPill(following: on, justFollowed: flipping.contains(p.userId))
+            FollowPill(following: on, justFollowed: flipping.contains(p.userId), asked: social.followsMe(p.userId))
         }
         .buttonStyle(.press)
-        .accessibilityLabel(on ? "Following \(displayName(p)), tap to unfollow" : "Follow \(displayName(p))")
+        .accessibilityLabel(on ? (social.followsMe(p.userId) ? "Friends with \(displayName(p))" : "Friend request sent to \(displayName(p)), tap to cancel")
+                               : "Add \(displayName(p)) as a friend")
     }
 
     /// `followPerson`: flipped at once; then the search clears and the
@@ -385,24 +446,24 @@ struct FriendsView: View {
     }
 }
 
-/// The Friends page's two tabs (`friendsTab`).
+/// The Friends page's two tabs (`friendsTab`): Friends | Requests (§747).
 enum FriendsTab {
-    case friends, following
+    case friends, requests
 }
 
-/// Friends | Following (`.pf-tabs.fr-tabs`): two equal tabs, a copper rule
+/// Friends | Requests (`.pf-tabs.fr-tabs`, §747): two equal tabs, a copper rule
 /// under the one that is on and each with its count, drawn as myFAM's
 /// Mixes | Categories are (`PlayfamTabs`).
 struct FriendsTabs: View {
     let tab: FriendsTab
     let friends: Int
-    let following: Int
+    let requests: Int
     let pick: (FriendsTab) -> Void
 
     var body: some View {
         HStack(spacing: 0) {
             button(.friends, "Friends", friends)
-            button(.following, "Following", following)
+            button(.requests, "Requests", requests)
         }
         // The hairline under both; the copper rule of the one on is drawn
         // over it (`margin-bottom:-1px`).

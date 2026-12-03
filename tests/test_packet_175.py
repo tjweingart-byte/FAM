@@ -211,6 +211,6 @@ def test_join_goes_to_the_waitlist_when_there_is_no_app():
 def test_the_landing_page_offers_join_whether_or_not_the_app_is_out():
     page = (ROOT / "static" / "listen.html").read_text()
     assert "Want to hear more?" in page
-    assert "Be a part of the conversation with FAM" in page
+    assert "Create your own episodes on FAM" in page
     assert 'data-door="join" href="/waitlist"' in page
     assert "share.join" in page

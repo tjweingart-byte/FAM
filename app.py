@@ -3797,9 +3797,10 @@ def _mutual(me: str, other: str) -> bool:
 
 
 def _follows(me: str, other: str) -> bool:
-    """Whether `me` follows `other` - what opens their vibes and interests
-    to `me` (§638, `profile-followers-only`)."""
-    return bool(me and other and me != other and SOCIAL.is_following(me, other))
+    """Whether `other`'s vibes and interests are open to `me` (§638): since
+    friend requests (§747) that is being friends - a follow not followed
+    back is a request, and a request opens nothing until it is accepted."""
+    return _mutual(me, other)
 
 
 def _mix_shown_to(mix, viewer: str, private: Optional[set] = None) -> bool:
@@ -3956,8 +3957,9 @@ def _mark_waitlisted(people: list[dict]) -> list[dict]:
 async def friends_read(request: Request) -> dict:
     """Who this listener follows, who follows them, and who does both.
 
-    Mutuals are derived rather than stored, so there is no request-and-accept
-    state machine and no way for the two directions to disagree.
+    Mutuals are derived rather than stored, and so are friend requests
+    (§747): a follow not followed back is one, so there is no second state
+    machine and no way for the two directions to disagree.
     """
     _read_limit(request)
     user = _require_account(request)
@@ -3975,7 +3977,60 @@ async def friends_read(request: Request) -> dict:
         # before (§142). A follower announced once is not announced again on
         # the next open of the app.
         "announce": _without_apart(user, SOCIAL.new_followers(user, unannounced=True)),
+        # Friend requests (§747): waiting on this listener, newest first,
+        # and the ones they sent that are still unanswered.
+        "requests": _mark_waitlisted(_without_apart(user, SOCIAL.requests_to(user))),
+        "requested": _mark_waitlisted(_without_apart(user, SOCIAL.requests_from(user))),
     }
+
+
+class FriendRequestAnswer(BaseModel):
+    """Who a request is from (or, for Remove friend, who the friend is): an
+    id the server gave out on the Friends page, or a handle."""
+    user_id: str = Field("", max_length=64)
+    handle: str = Field("", max_length=social_mod.MAX_HANDLE + 1)
+
+
+def _answer_target(user: str, req: FriendRequestAnswer) -> str:
+    target = req.user_id or (_person_by_handle(req.handle) if req.handle else "")
+    if not target or target == user:
+        raise HTTPException(status_code=404, detail="No listener by that handle.")
+    return target
+
+
+@app.post("/api/friends/requests/accept")
+async def friend_request_accept(req: FriendRequestAnswer, request: Request) -> dict:
+    """Confirm a friend request (§747): following back makes you friends."""
+    _rate_limit(request)
+    user = _require_account(request)
+    _require_can_post(user)
+    target = _answer_target(user, req)
+    if not _reachable(user, target):
+        raise HTTPException(status_code=404, detail="No listener by that handle.")
+    if not SOCIAL.accept_request(user, target):
+        raise HTTPException(status_code=404, detail="That request is no longer there.")
+    return {"ok": True, "relation": SOCIAL.relation(user, target),
+            "counts": SOCIAL.follow_counts(user)}
+
+
+@app.post("/api/friends/requests/decline")
+async def friend_request_decline(req: FriendRequestAnswer, request: Request) -> dict:
+    """Delete a friend request (§747): it goes, and leaves nothing pending."""
+    _rate_limit(request)
+    user = _require_account(request)
+    target = _answer_target(user, req)
+    return {"ok": SOCIAL.decline_request(user, target),
+            "counts": SOCIAL.follow_counts(user)}
+
+
+@app.post("/api/friends/remove")
+async def friend_remove(req: FriendRequestAnswer, request: Request) -> dict:
+    """Remove a friend (§747): neither follows the other afterwards."""
+    _rate_limit(request)
+    user = _require_account(request)
+    target = _answer_target(user, req)
+    return {"ok": bool(SOCIAL.unfriend(user, target)),
+            "counts": SOCIAL.follow_counts(user)}
 
 
 class AnnouncedRequest(BaseModel):
@@ -4127,6 +4182,9 @@ async def person_profile(request: Request,
         # True when this listener does not follow them, so `vibes` and
         # `interests` above are withheld rather than empty (§638).
         "locked": locked,
+        # The button between you (§747): "friends", "requested" (yours,
+        # unanswered), "requested_you" (theirs, waiting on you) or "".
+        "relation": SOCIAL.relation(me, target) if me else "",
         # Whether they are in private mode: the page says so (§638).
         "private": prefs.private_mode,
         # The "FAM Ambassador" tag under their name (§648): a code an admin
@@ -4445,7 +4503,10 @@ async def friends_follow(req: FollowRequest, request: Request) -> dict:
         changed = SOCIAL.follow(user, target, via=req.via)
     except social_mod.SocialError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+    # A follow is a friend request (§747): "requested" until they follow
+    # back, "friends" at once when they had already asked you.
     return {"ok": True, "changed": changed,
+            "relation": SOCIAL.relation(user, target),
             "counts": SOCIAL.follow_counts(user)}
 
 
@@ -11243,17 +11304,40 @@ async def explore_live(
     return dict(rails, signed_in=_has_account(request))
 
 
+@app.get("/api/live/now")
+async def live_now(
+    request: Request,
+    ids: str = Query("", max_length=4000),
+    interests: str = Query("", max_length=200),
+) -> dict:
+    """Scores, game lines and prices for a page already on screen (§747):
+    `topics.live_now`. The web asks every `LIVE_POLL_MS` while DailyFAM is
+    in front, the app as often; read from memory, so nothing here asks an
+    outside service (`rule:sweep-on-demand`)."""
+    _read_limit(request)
+    wanted = [i.strip() for i in ids.split(",") if i.strip()]
+    return await asyncio.to_thread(
+        topics_mod.live_now, _interests_for(request, interests), wanted)
+
+
 #: The most rows a team or stock search answers with (§731).
 LIVE_SEARCH_ROWS = 12
 
 
-def _team_league(node: str) -> str:
+def _team_league(node: str, name: str = "") -> str:
+    """The league a seeded team plays in. A team `LEFT_TO_GROW` keeps out of
+    the tree has no node, so its full name is looked up in
+    `category_seed.LEFT_LEAGUE` (§747: those 31 teams had no league, so the
+    league chips on the team search would have lost them)."""
     import category_seed
 
     for label, roster in (("NFL", category_seed.NFL_TEAMS), ("NBA", category_seed.NBA_TEAMS),
                           ("MLB", category_seed.MLB_TEAMS), ("NHL", category_seed.NHL_TEAMS)):
         if node and node in roster:
             return label
+    for league, names in category_seed.LEFT_LEAGUE.items():
+        if name and name in names:
+            return league.upper()
     return ""
 
 
@@ -11287,7 +11371,7 @@ async def teams_search(
         if words and not all(any(w.startswith(t) for w in said) for t in words):
             continue
         label = " ".join(w if w[:1].isdigit() else w.capitalize() for w in said)
-        rows.append({"name": label, "league": _team_league(node),
+        rows.append({"name": label, "league": _team_league(node, name),
                      "following": name in followed})
     # The SEC, Big Ten, Big 12 and ACC (12.1.26 packet): a college team
     # starred here is the listener's own, its games on the rail.
@@ -11567,44 +11651,69 @@ def _name_written_tiles(tiles: list[dict], minutes: int) -> None:
     # read a card a length - six for each card nothing had written yet.
     probes = _startup_probes(tiles)
     for tile in tiles:
-        tid = str(tile.get("id", ""))
-        renamed = (tid.startswith(startup.ID_PREFIX)
-                   or (bool(tile.get("source"))
-                       and tid not in topics_mod.BANK_BY_ID))
-        if not renamed:
-            continue
-        at = minutes
-        if not tile.get("cached"):
-            # **Never the bare question's words** (12.1.26 packet, the owner,
-            # over "This Week's Biggest Storylines in Sports" on an episode
-            # about the 49ers: "The titles and headlines should never be
-            # this vague"). A "Start here" question is written ahead at the
-            # browse length (`trending_bank.write_startup`), so a page asked
-            # at another length found nothing current and drew the question's
-            # stand-in. What that episode turned out to be about names the
-            # card whatever length the page asks for; a tap still plays at
-            # the page's.
-            at = _startup_written_at(tile, probes) if tid.startswith(startup.ID_PREFIX) else 0
-            if not at:
-                continue
-        try:
-            key = _episode_key(_validated_plan(tile.get("query", ""), at))
-            title = SCRIPT_CACHE.title(key) if key and SCRIPT_CACHE else ""
-            summary = (getattr(SCRIPT_CACHE, "summary", lambda _k: "")(key)
-                       if title else "")
-            # Through the one reader (review, §376): Nando's node when he
-            # filed it, else the writer's words placed exactly as before - so
-            # the tile, the player and the category page draw one picture.
-            category = _episode_category(key) if key and SCRIPT_CACHE else ""
-        except Exception:  # noqa: BLE001 - a card's name is never worth a 500
-            log.exception("could not name a written tile")
-            continue
-        if title:
-            tile["title"] = title
-            if summary:
-                tile["angle"] = summary
-        if category:
-            _categorise_written_tile(tile, category)
+        _name_written_tile(tile, minutes, probes)
+    # Every card, written or not, within its budget (§747).
+    _short_cards(tiles)
+
+
+def _name_written_tile(tile: dict, minutes: int,
+                       probes: Optional[dict] = None) -> None:
+    """One tile of `_name_written_tiles`."""
+    tid = str(tile.get("id", ""))
+    renamed = (tid.startswith(startup.ID_PREFIX)
+               or (bool(tile.get("source"))
+                   and tid not in topics_mod.BANK_BY_ID))
+    if not renamed:
+        return
+    at = minutes
+    if not tile.get("cached"):
+        # **Never the bare question's words** (12.1.26 packet, the owner,
+        # over "This Week's Biggest Storylines in Sports" on an episode
+        # about the 49ers: "The titles and headlines should never be
+        # this vague"). A "Start here" question is written ahead at the
+        # browse length (`trending_bank.write_startup`), so a page asked
+        # at another length found nothing current and drew the question's
+        # stand-in. What that episode turned out to be about names the
+        # card whatever length the page asks for; a tap still plays at
+        # the page's.
+        at = _startup_written_at(tile, probes) if tid.startswith(startup.ID_PREFIX) else 0
+        if not at:
+            return
+    try:
+        key = _episode_key(_validated_plan(tile.get("query", ""), at))
+        title = SCRIPT_CACHE.title(key) if key and SCRIPT_CACHE else ""
+        summary = (getattr(SCRIPT_CACHE, "summary", lambda _k: "")(key)
+                   if title else "")
+        # Through the one reader (review, §376): Nando's node when he
+        # filed it, else the writer's words placed exactly as before - so
+        # the tile, the player and the category page draw one picture.
+        category = _episode_category(key) if key and SCRIPT_CACHE else ""
+    except Exception:  # noqa: BLE001 - a card's name is never worth a 500
+        log.exception("could not name a written tile")
+        return
+    if title:
+        tile["title"] = title
+        if summary:
+            tile["angle"] = summary
+    if category:
+        _categorise_written_tile(tile, category)
+
+
+def _short_cards(tiles: list[dict]) -> None:
+    """A card's title and one line within their budgets (§747, the owner:
+    "All of these thumbnails on dailyFAM are WAYYYY too wordy"):
+    `startup.short_title` and `startup.short_hook`. The player still shows
+    the episode's whole title; only the card is cut, and only at a clause or
+    a word: `card_title` and `card_angle`, with `title` and `angle` kept
+    whole."""
+    # Beside the whole ones, never over them (review): a tap hands the tile's
+    # `title` to the player as a title nothing replaces (`titleOverridden`),
+    # and the queue, Saved for Later and history keep it.
+    for tile in tiles:
+        if tile.get("title"):
+            tile["card_title"] = startup.short_title(tile["title"])
+        if tile.get("angle"):
+            tile["card_angle"] = startup.short_hook(tile["angle"])
 
 
 #: The lengths a "Start here" question is looked for at, in this order:
@@ -13812,6 +13921,11 @@ def _draw_myfam(request: Request, user: str, minutes: int, interests: str,
     written = _written_probe(minutes, shared)
     place = _place_for(request)
     circle = _listening_shown(SOCIAL.circle_of(user))
+    # What Made for you showed before today and they never played (§747).
+    today = _day_start()
+    passed = (EVENTS.passed_over(user, "from_history", before=today,
+                                 since=today - topics_mod.PASSED_OVER_DAYS * 86400.0)
+              if remembers else set())
     feed = topics_mod.build_feed(
         EVENTS, user, interests=_interests_for(request, interests),
         circle=circle, written=written,
@@ -13820,7 +13934,7 @@ def _draw_myfam(request: Request, user: str, minutes: int, interests: str,
         authored=_authored_by_circle(circle),
         place=place.words, place_name=place.label,
         has_account=_has_account(request),
-        country=_country_for(request, place), shelves=shelves)
+        country=_country_for(request, place), shelves=shelves, passed=passed)
     ask = feed.get("follow_ask") or {}
     if ask and content_filter.scrub(ask.get("topic", "")) != ask.get("topic"):
         feed["follow_ask"] = {}
@@ -14685,9 +14799,10 @@ async def profile_stats_read(request: Request, period: str = Query("month", max_
 
     def build() -> dict:
         now = time.time()
+        # Ranked against friends (§747): a request opens no listening.
         shown = set(_listening_shown(
-            [p.get("user_id") for p in SOCIAL.following(user)]))
-        follows = [p for p in _without_apart(user, SOCIAL.following(user))
+            [p.get("user_id") for p in SOCIAL.friends(user)]))
+        follows = [p for p in _without_apart(user, SOCIAL.friends(user))
                    if p.get("user_id") in shown
                    and not MODERATION.is_suspended(p.get("user_id"))]
         return {
@@ -14716,7 +14831,7 @@ CIRCLE_CANDIDATES = 200
 
 
 def _circle_row(user: str, notes: bool = False) -> list[dict]:
-    """The story-style avatar row on YourFAM: friends first, then follows.
+    """The story-style avatar row on YourFAM: friends (follows too until §747).
 
     Every flag is read off something stored - the echoes table and the
     unread counts - so a ring or a badge on somebody's face is a claim the
@@ -14728,7 +14843,8 @@ def _circle_row(user: str, notes: bool = False) -> list[dict]:
         return []
     people: list[dict] = []
     seen: set[str] = set()
-    for person in _without_apart(user, SOCIAL.friends(user) + SOCIAL.following(user)):
+    # Friends only (§747): a request sent is not a door to their stories.
+    for person in _without_apart(user, SOCIAL.friends(user)):
         uid = person.get("user_id") or ""
         if uid and uid not in seen:
             seen.add(uid)

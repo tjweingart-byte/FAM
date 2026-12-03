@@ -205,7 +205,7 @@ extension AppModel {
                 await mixes.load()
                 if mixes.mix(found.id) != nil { openMix(found.id) }
             } else {
-                openPublicMix(found.id)
+                openPublicMix(found.id, fromLink: true)
             }
         } catch {
             nowPlaying.say(MixesModel.sentence(error, else: "That playlist is private or no longer exists."))

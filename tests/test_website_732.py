@@ -173,7 +173,7 @@ def test_the_owners_pick_a_row_of_three_with_taller_centred_pictures_and_the_she
     assert "history.back()" in sheet
     # The link's own door, to the form at the foot of the page.
     door = re.search(r'<a [^>]*id="hmSheetJoin"[^>]*>(.*?)</a>', PAGE).group(0)
-    assert "data-hm-join" in door and "Be a part of the conversation with FAM" in door
+    assert "data-hm-join" in door and "Create your own episodes on FAM" in door
     assert '<div class="hm-sheet" id="hmSheet"' in PAGE and "hidden>" in PAGE.split('id="hmSheet"', 1)[1][:200]
 
 

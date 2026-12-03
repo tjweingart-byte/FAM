@@ -211,3 +211,57 @@ def local_spec(place: str) -> StartupSpec | None:
 #: what happens when a layout assertion depends on which fonts the machine
 #: running it happens to have.
 MAX_HOOK = 58
+
+
+#: The most words a card's title shows (§747, the owner: "these thumbnails
+#: ... are WAYYYY too wordy"). The writer is asked for three to six; one
+#: written before that, or one that ran on, is cut back here at a clause.
+MAX_CARD_TITLE_WORDS = 8
+
+_CLAUSE = (": ", " - ", " — ", " – ", "; ", ", ")
+_LOOSE_END = {"a", "an", "the", "and", "or", "but", "of", "to", "in", "on",
+              "for", "with", "as", "at", "by", "from", "after", "over", "is",
+              "are", "was", "its", "their", "his", "her"}
+
+
+def _clause_head(text: str, fits) -> str:
+    """The longest leading clause of `text` that `fits`, or ""."""
+    best = ""
+    for mark in _CLAUSE:
+        at = text.find(mark)
+        while at > 0:
+            head = text[:at].rstrip(" ,;:-")
+            if fits(head) and len(head) > len(best):
+                best = head
+            at = text.find(mark, at + 1)
+    return best
+
+
+def short_hook(text: str, limit: int = MAX_HOOK) -> str:
+    """A card's one line within `limit` characters (§747). Whole when it
+    fits; else its first clause that fits and says something (four words or
+    more); else cut at a word with an ellipsis, never mid-word, never on a
+    dangling "the"."""
+    text = " ".join(str(text or "").split())
+    if len(text) <= limit:
+        return text
+    head = _clause_head(text, lambda h: len(h) <= limit and len(h.split()) >= 4)
+    if head:
+        return head.rstrip(".") + "."
+    words = text[:limit - 1].split()
+    if len(text) > limit - 1 and not text[limit - 1].isspace() and len(words) > 1:
+        words = words[:-1]
+    while len(words) > 1 and words[-1].lower().strip(",;:") in _LOOSE_END:
+        words = words[:-1]
+    return " ".join(words).rstrip(" ,;:-.") + "…"
+
+
+def short_title(text: str, limit: int = MAX_CARD_TITLE_WORDS) -> str:
+    """A card's title within `limit` words (§747). Cut only at a clause, so
+    what is left still names the subject; a title with no clause to cut at is
+    left whole rather than ended mid-thought."""
+    text = " ".join(str(text or "").split())
+    if len(text.split()) <= limit:
+        return text
+    head = _clause_head(text, lambda h: 3 <= len(h.split()) <= limit)
+    return head or text
