@@ -124,8 +124,8 @@ ends in an ID; `grep -n 'rule:ID' docs/claude/*.md` jumps to the full text.
 - **Endings do not tease**: no dangling hook, no rhetorical question,
   no forecasting; say anything unresolved inside the piece. [endings-do-not-tease]
 - Every sentence carries information; atmosphere alone is cut. [every-sentence-informs]
-- **Titled by what it turned out to be about**: C3P0's title while he works
- , else the writer's stripped `<<TITLE:>>`; no extra call, never a result;
+- **Titled by what it turned out to be about**: C3P0's title while he works,
+ else the writer's stripped `<<TITLE:>>`; no extra call, never a result;
   derived title first, then swapped; `titleOverridden` never replaced; own column;
   a written live-story tile takes the episode's title, summary, category. [title-from-content]
 - `<<NEXT:>>` is the way down, `<<THREADS:>>` more, beside the
@@ -352,8 +352,8 @@ Research and truth
 - **Weather**: NWS first, Open-Meteo second; fetched on demand, then
   swept at 05:00/17:00 in each asked place's own time; US warnings asked live;
   worded as a forecast, never an outcome; never prefetched. [weather]
-- **GDELT is read from its 15-minute export files, never its search API**
- : one job downloads them; readers use the copy;
+- **GDELT is read from its 15-minute export files, never its search API**:
+ one job downloads them; readers use the copy;
   nothing a listener does reaches GDELT; polls on GDELT's clock, a named
   file waited for, a failing one written off. [gdelt-exports]
 - **A forecast beside every outcome-dependent question**:
@@ -460,14 +460,14 @@ Accounts, tiers, sharing
   counted by the page; its join note always goes to `/waitlist` -
   other doors need `APP_STORE_URL`; no `user_id`; host from the request;
   picture own or cover, Facebook wide, post photo, clip. [share-link] [link-picture] [post-photo] [post-clip]
-- **Playlist link** (`/m/`): live for an account, else one kept episode. [playlist-link]
+- **Playlist link** (`/m/`), admins only: live if member, else 1 kept episode. [playlist-link]
 - FAM never posts; link per group. [no-social-posting] [community-outreach] [post-kit]
 - **App review**: Report everywhere, block both ways (`moderation.py`, `/admin`);
   a listener's words reach Anthropic only after a yes (`consent.py`); photos checked; Terms ticked at sign-up. [app-review-safety]
 - **Authorship is provenance, never identity**: `PodcastPipeline.author`, never
   on `EpisodePlan` or in `key_for`; first writer keeps it; prefetch writes none. [authorship-provenance]
-- **Type: Bricolage Grotesque (headings), Geist (body), Geist Mono (labels)**
- ; daily/my/your one rule, centred, web light, app dark. [typefaces]
+- **Type: Bricolage Grotesque (headings), Geist (body), Geist Mono (labels)**;
+ daily/my/your one rule, centred, web light, app dark. [typefaces]
 - **Larger phone text never breaks a screen**: heights are floors,
   headings never share a squeezed row. [large-text]
 - **A speed change must not change the voice** (WSOLA; bypassed at 1x; default 1x). [speed-pitch]

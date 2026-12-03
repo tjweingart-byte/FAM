@@ -163,7 +163,8 @@ def test_an_older_day_rebuilds_that_days_words():
     assert appmod._mix_edition(mix, yesterday)[0]["query"] != appmod._mix_edition(mix, today)[0]["query"]
 
 
-def test_sharing_stamps_the_edition_on_the_link():
+def test_sharing_stamps_the_edition_on_the_link(monkeypatch):
+    monkeypatch.setenv("FAM_ADMIN_ACCOUNTS", "bee@fam.test")
     bee = person("bee@fam.test", "Bee", "bee")
     gym = make_mix(bee, "Gym", ["f:ai"])
     url = bee.post(f"/api/mixes/{gym['id']}/share",

@@ -4124,6 +4124,7 @@
      One sheet with two halves rather than two sheets, because "share this"
      is one intent and the listener should not have to know which kind of
      sharing they want before they can start. */
+  .sh-grid[hidden], #shareElsewhere[hidden]{ display:none; }
   .sh-grid{ display:grid; grid-template-columns:repeat(4, 1fr); gap:10px 6px;
     margin-top:4px; }
   .sh-target{ display:flex; flex-direction:column; align-items:center; gap:5px;
@@ -6756,7 +6757,7 @@
                sheet and each platform's own app do the posting, with the
                person looking at it - so FAM holds no token for any of them.
                See sharing.py. -->
-          <div class="gc-label" style="margin:4px 0 8px;">Anywhere else</div>
+          <div class="gc-label" id="shareElsewhere" style="margin:4px 0 8px;">Anywhere else</div>
           <div class="sh-grid" id="shareTargets"></div>
           <div class="sh-note" id="shareNote" hidden></div>
           <!-- Tapping a person selects them and nothing else (§142). It used
@@ -31172,6 +31173,10 @@
     var note = document.getElementById("shareNote");
     shareTargets = null;
     note.hidden = true;
+    // An episode goes anywhere (§747 limits playlists only).
+    grid.hidden = false;
+    var elsewhere = document.getElementById("shareElsewhere");
+    if(elsewhere) elsewhere.hidden = false;
     if(!ep){ grid.innerHTML = ""; return; }
     grid.innerHTML = '<div class="sh-name">Making a link\u2026</div>';
     fetch("/api/share", {
@@ -31194,7 +31199,15 @@
   function drawShareTargets(d){
     var grid = document.getElementById("shareTargets");
     var note = document.getElementById("shareNote");
+    var elsewhere = document.getElementById("shareElsewhere");
     shareTargets = d;
+    // A playlist goes outside FAM from an admin only (§747): for everyone
+    // else the sheet is the people they follow, with no "Anywhere else"
+    // heading over an empty grid.
+    var outside = d.external !== false;
+    grid.hidden = !outside;
+    if(elsewhere) elsewhere.hidden = !outside;
+    if(!outside){ grid.innerHTML = ""; note.hidden = true; return; }
     grid.innerHTML = Object.keys(d.targets).map(function(key){
       var t = d.targets[key];
       return '<div class="sh-target" onclick="shareTo(\'' + key + '\')">'
@@ -31562,6 +31575,8 @@
   // the iMessage tile would use.
   function sendMixToContact(person, done){
     var t = shareTargets && shareTargets.targets && (shareTargets.targets.sms || shareTargets.targets.copy);
+    // An admin's sheet has destinations; everyone's has the message (§747).
+    if(!t && shareTargets && shareTargets.message) t = { text: shareTargets.message };
     if(!t){ done(false, "Still making the link \u2014 try again in a moment"); return; }
     var first = person.group ? (person.name || "the group")
       : (person.name || person.handle || "").split(" ")[0];

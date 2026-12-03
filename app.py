@@ -10382,6 +10382,18 @@ async def share_mix(mix_id: str, request: Request) -> dict:
                             detail="Only a public playlist can be shared. Make it public first.")
     url, public = _mix_url(mix.id, request, daily_edition.edition_day())
     titles = [i.title for i in mix.items]
+    # What a message inside FAM carries: the link, which opens the app for
+    # whoever receives it there.
+    message = sharing.render_mix("sms", name=mix.name, topics=titles, url=url)["text"]
+    # **Only an admin shares a playlist outside FAM** (§747, the owner 12.3:
+    # "Admin accounts only should be able to share playlists through external
+    # links, especially on the Instagram story"). Everybody else still sends
+    # it to the people they follow, so the sheet keeps its people and loses
+    # every destination: no tile, no card, nothing to copy. `external` says
+    # which, so the sheet draws no control with nothing behind it.
+    if not _allowed_admin(getattr(request.state, "listener", None)):
+        return {"url": "", "public": public, "card": "", "targets": {},
+                "external": False, "message": message}
     base = _public_base(request)
     card = f"/api/mixes/{quote(mix.id)}/card"
     return {
@@ -10391,6 +10403,8 @@ async def share_mix(mix_id: str, request: Request) -> dict:
         "targets": _with_handoffs(
             {t.key: sharing.render_mix(t.key, name=mix.name, topics=titles, url=url)
              for t in sharing.TARGETS}),
+        "external": True,
+        "message": message,
     }
 
 
@@ -10517,14 +10531,39 @@ def _mix_edition(mix, day) -> list[dict]:
     return out
 
 
+def _own_picture_url(query: str, title: str, minutes: int) -> str:
+    """An episode's **own** picture as a url (`/api/thumb/...`), or "": the
+    player's pick without its borrowing, as every share draws (§621)."""
+    try:
+        found = _player_picture(query, title, minutes)
+    except Exception:  # noqa: BLE001 - a row without a picture
+        log.exception("playlist page: could not pick an episode's picture")
+        return ""
+    if not found or found.get("fallback"):
+        return ""
+    return str(found.get("url") or "")
+
+
 def _mix_link_view(mix, day) -> dict:
-    """What a playlist link shows of `mix` on `day`: never an id."""
+    """What a playlist link shows of `mix` on `day`: never an id. Each
+    written episode carries its own picture (§747's page draws one per row);
+    the playlist's picture is the owner's stored cover, else the first
+    episode's own picture, else "" and the page draws the name."""
     owner = SOCIAL.person(mix.user_id) or {}
+    minutes = daily_edition.minutes()
+    episodes = _mix_edition(mix, day)
+    for ep in episodes:
+        ep["picture"] = (_own_picture_url(ep["query"], ep["title"], minutes)
+                         if ep.get("title") else "")
+    cover = getattr(mix, "cover", "") or ""
+    if not image_store.is_url(cover):
+        cover = next((ep["picture"] for ep in episodes if ep.get("picture")), "")
     return {"id": mix.id, "name": mix.name, "day": day.isoformat(),
             "day_label": f"{day:%b} {day.day}",
-            "minutes": daily_edition.minutes(),
+            "minutes": minutes,
             "owner": {"name": owner.get("name") or "", "handle": owner.get("handle") or ""},
-            "episodes": _mix_edition(mix, day)}
+            "cover": cover,
+            "episodes": episodes}
 
 
 def _app_open_to(request: Request) -> bool:

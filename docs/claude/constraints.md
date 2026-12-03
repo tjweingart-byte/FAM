@@ -1920,6 +1920,19 @@
   **Share | Invite to edit**, because the two buttons under a playlist do
   different things. "Friends who have this" was drawn and left out: a copy
   starts private, so naming who added it would publish a private playlist.
+  > **Current:** **only an admin shares a playlist outside FAM** (§747, the
+  > owner 12.3: "Admin accounts only should be able to share playlists
+  > through external links, especially on the instagram story"). For anyone
+  > else `/api/mixes/<id>/share` answers `external: false` with no `url`, no
+  > `card` and no `targets`, plus the `message` an in-app send carries; the
+  > sheet then shows only people, with no "Anywhere else" heading over an
+  > empty grid. Links already shared keep working. The page itself is option
+  > 2 of the owner's five: the playlist's picture (its stored cover, else
+  > the first episode's **own** picture, else its initial) beside the title,
+  > every episode with its own picture (never a borrowed one, [link-picture];
+  > `sharing._page_picture` admits only `/api/thumb/` and `/api/image/`),
+  > and "Create your own playlist on FAM" to the waitlist pinned above a mini
+  > player that keeps both transport gestures.
 
 <!-- rule:link-picture -->
 - **A link's picture is the episode's own or the title cover, and Facebook
