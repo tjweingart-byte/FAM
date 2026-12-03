@@ -14540,7 +14540,7 @@
     if(PLAYER_CARD.context) heard += "&context=" + encodeURIComponent(PLAYER_CARD.context);
     // The tile's picture, so the server can say whether it is on the
     // written episode's own branch (`keeps`, §749).
-    if(PLAYER_CARD.fromTile && PLAYER_CARD.thumb) heard += "&shown=" + encodeURIComponent(PLAYER_CARD.thumb);
+    if(PLAYER_CARD.fromTile && PLAYER_CARD.tileThumb) heard += "&shown=" + encodeURIComponent(PLAYER_CARD.tileThumb);
     fetch("/api/episode/card?q=" + encodeURIComponent(q)
           + "&title=" + encodeURIComponent(title || "") + heard)
       .then(function(r){ return r.ok ? r.json() : null; })
@@ -14549,14 +14549,23 @@
         if(!d || PLAYER_CARD.key !== key) return;
         PLAYER_CARD.searcher = d.searcher || PLAYER_CARD.searcher;
         // A tile's picture stays while it is on the episode's branch (§742);
-        // when the written episode turned out to be about something on
-        // another branch (`keeps: false`, §749) the player takes its own,
-        // so it wears what its vibe and share card will.
-        var may = d.placed ? (!PLAYER_CARD.fromTile || d.keeps === false)
+        // when the episode is filed on another branch (`keeps: false`,
+        // §749) the player wears its own, as its vibe and share card will.
+        // Each answer decides afresh: the first may be the brief's
+        // provisional category, and when the writer's lands back on the
+        // tile's branch the tile's picture comes back.
+        if(PLAYER_CARD.fromTile && d.placed && typeof d.keeps === "boolean"){
+          var want = d.keeps ? PLAYER_CARD.tileThumb : d.thumb;
+          if(want && want !== PLAYER_CARD.thumb){
+            PLAYER_CARD.thumb = want;
+            drawPlayerPicture(want);
+          }
+          return;
+        }
+        var may = d.placed ? !PLAYER_CARD.fromTile
                            : (!PLAYER_CARD.thumb
                               || (PLAYER_CARD.borrowed && !PLAYER_CARD.placed));
         if(d.thumb && may){
-          if(d.keeps === false) PLAYER_CARD.fromTile = false;
           PLAYER_CARD.borrowed = !!d.fallback;
           PLAYER_CARD.placed = PLAYER_CARD.placed || !!d.placed;
           if(d.thumb !== PLAYER_CARD.thumb){
@@ -14569,7 +14578,7 @@
   }
   function loadPlayerCard(key, t, minutes){
     PLAYER_CARD = { key: key, thumb: t.thumb || "", searcher: "", borrowed: false,
-                    placed: false, fromTile: !!t.thumb, asked: "",
+                    placed: false, fromTile: !!t.thumb, tileThumb: t.thumb || "", asked: "",
                     minutes: minutes || 0, episode: t.episode || "",
                     context: t.parentTopic || "" };
     drawPlayerPicture(PLAYER_CARD.thumb);

@@ -45849,8 +45849,8 @@ every surface.
   still waits for two (§599's junk was lone words).
 * Words no phrase places are embedded when the episode is stored
   (`category_audit._embed_now`, after the script, on no listener's wait),
-  and the brief's category is queued as it is published, so the near
-  reader answers on the first read instead of "" then a placement.
+  so the near reader answers on the first read after it instead of "" then
+  a placement. Nothing is added before the first word.
 * The writer's shortlist the audit proposed already exists (§209 B7,
   `writer_vocabulary`); the writer's instructions were not changed.
 
@@ -45882,6 +45882,31 @@ with no picture from their words alone 11 -> 4.
 overlap on production's scenes; the iOS app, which does not send `shown`
 and keeps its tile's picture as before. The page was not looked at on a
 phone.
+
+**An independent review of the branch** found, and this fixes:
+
+1. *`keeps` was judged against the picture drawn, not the category.* A
+   borrowed facet picture sits above every node in its facet, so an NFL
+   tile's picture "kept" on a golf episode. Now against the episode's
+   category.
+2. *A provisional answer dropped the tile's picture for good.* The first
+   card answer can come from the brief's category; the client set
+   `fromTile` false on it, and when the writer's category came back on the
+   tile's branch the picture swapped a third time. Now every answer decides
+   afresh between the tile's picture and the episode's.
+3. *"blizzard" filed Activision Blizzard as weather*, and "cyclone" a
+   roller coaster: both aliases removed.
+4. *"Confident" was nearly every phrase*: the facet fell back to the
+   keyword map. Now the question's own facet (`facet_hint`), and only at
+   the default bar - a caller asking for more episodes gets more.
+5. *The brief's category was queued for embedding before the first word*,
+   where loading the model on a cold process would block: removed; the
+   write-time embedding stays.
+6. *A wipe left unflushed counts* to be written into the emptied table:
+   `demo_data._forget_what_the_log_taught` resets `picture_fit`.
+
+Noted, not changed: the player card is asked about three times a play, so
+the `player` counts are about three per episode - read them as rates.
 
 Tests: `tests/test_picture_fit_749.py`; updated
 `tests/test_categorisation_209.py`, `tests/test_categorisation_235.py`,

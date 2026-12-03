@@ -4501,15 +4501,6 @@ def _publish_title(notes: "ScriptNotes | None", brief) -> None:
         category = getattr(brief, "category", "") if brief is not None else ""
         if notes is not None and notes.caption_key and category:
             live_captions.publish_category(notes.caption_key, category)
-            # Queued, never embedded here (this is before the first word):
-            # the player's card places these words by meaning when no
-            # phrase does, and finds them ready on its next ask (§749).
-            try:
-                import taste_vectors
-
-                taste_vectors.vectors([category], inline=0)
-            except Exception:  # noqa: BLE001 - a warm-up
-                pass
         # Who or what it is about, for "Follow this?" after a search (§696).
         subject = getattr(brief, "subject", "") if brief is not None else ""
         if notes is not None and notes.caption_key and subject:

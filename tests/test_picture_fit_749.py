@@ -197,8 +197,8 @@ def test_the_card_says_to_give_up_an_off_branch_tile_picture(painted, written):
 def test_the_player_asks_about_a_tiles_picture():
     page = open(os.path.join(os.path.dirname(appmod.__file__), "static",
                              "index.html"), encoding="utf-8").read()
-    assert '"&shown=" + encodeURIComponent(PLAYER_CARD.thumb)' in page
-    assert "d.keeps === false" in page
+    assert '"&shown=" + encodeURIComponent(PLAYER_CARD.tileThumb)' in page
+    assert "d.keeps ? PLAYER_CARD.tileThumb : d.thumb" in page
 
 
 def test_no_length_is_the_written_episode_at_any_length(painted, written):
@@ -321,3 +321,55 @@ def test_the_report_tool_prints_the_pictures(tree, capsys):
     assert categories_report.pictures(1, False) == 0
     out = capsys.readouterr().out
     assert "tile" in out and "own 100%" in out
+
+
+# --------------------------------------------------------------------------
+# The independent review's findings, pinned
+# --------------------------------------------------------------------------
+def test_keeps_is_judged_on_the_category_not_a_borrowed_picture(tree, written):
+    # Only the facet is painted: a golf episode's player borrows `sports`,
+    # and an NFL tile's picture is "above" nothing of golf's - it must go.
+    _put("sports", "sports")
+    _put("nfl", "sports")
+    written(query="Scheffler leads the Hero", minutes=2, category="golf")
+    with TestClient(appmod.app) as client:
+        out = client.get("/api/episode/card", params={
+            "q": "Scheffler leads the Hero", "minutes": 2,
+            "shown": th.url_for("nfl", 1)}).json()
+    assert out["placed"] and out["keeps"] is False
+
+
+def test_a_provisional_answer_never_drops_the_tile_for_good():
+    page = open(os.path.join(os.path.dirname(appmod.__file__), "static",
+                             "index.html"), encoding="utf-8").read()
+    assert "var want = d.keeps ? PLAYER_CARD.tileThumb : d.thumb;" in page
+    assert "PLAYER_CARD.fromTile = false" not in page
+
+
+@pytest.mark.parametrize("headline", [
+    "Activision Blizzard announces layoffs", "Blizzard announces new Diablo",
+    "The Cyclone roller coaster reopens"])
+def test_a_company_or_a_ride_is_not_weather(tree, headline):
+    found = tree.match(headline)
+    assert "winter storms" not in found and "tropical storms" not in found
+
+
+def test_confident_needs_the_questions_own_facet(tree):
+    exact = lambda w: S.resolve_category(w, near=False)  # noqa: E731
+    # The question points at no facet; only the keyword map's fallback
+    # might - one episode is not enough.
+    category_audit.note("tell me something interesting about the news",
+                        "daily life habits", "tap")
+    assert C.writer_subjects(tree, exact) == []
+    # A caller asking for a higher bar gets it.
+    category_audit.note("Iran's pressure in the Strait of Hormuz",
+                        "Strait of Hormuz", "tap")
+    assert C.writer_subjects(tree, exact, min_episodes=3) == []
+
+
+def test_a_wipe_forgets_unflushed_counts():
+    import demo_data
+
+    picture_fit.note("tile", {"url": "/api/thumb/nba", "node": "nba"})
+    demo_data._forget_what_the_log_taught()
+    assert picture_fit.pending() == {}

@@ -247,6 +247,12 @@ def _forget_what_the_log_taught() -> dict:
         # opens the emptied table rather than inheriting a live object.
         topics.reset_category_tree()
         topics.reset_engagement()
+        # What was counted of the pictures served and not yet flushed
+        # (§749) is about episodes the wipe empties: never written into the
+        # emptied table.
+        import picture_fit
+
+        picture_fit.reset()
         # The fitted ranking order is dropped by `EventStore.clear` itself,
         # in the same statement batch as the log it was fitted to (§131).
         # And the floor goes back under it. Through `category_tree()` again,

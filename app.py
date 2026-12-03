@@ -12575,7 +12575,10 @@ async def episode_card(request: Request,
         if placed and shown:
             import thumbnails
 
-            keeps = thumbnails.on_branch(shown, node)
+            # Against the episode's own category, never the picture drawn:
+            # a picture borrowed from the facet sits above every node in
+            # it, so another branch's tile picture would always "keep".
+            keeps = thumbnails.on_branch(shown, found.get("category") or node)
         picture_fit.note("player", found, shown=shown, keeps=keeps)
     except Exception:  # noqa: BLE001 - a picture is never worth a 500
         log.exception("could not pick a picture for the player")

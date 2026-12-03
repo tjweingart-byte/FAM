@@ -826,10 +826,12 @@ ALIASES: dict[str, str] = {
     # Singular storms only: "Hurricanes" is the hockey team (`LEFT_TO_GROW`).
     "hurricane": "tropical storms", "hurricane season": "tropical storms",
     "tropical storm": "tropical storms", "typhoon": "tropical storms",
-    "typhoons": "tropical storms", "cyclone": "tropical storms",
+    "typhoons": "tropical storms",
     "heat wave": "heat waves", "heatwave": "heat waves",
     "heatwaves": "heat waves", "winter storm": "winter storms",
-    "blizzard": "winter storms", "snowstorm": "winter storms",
+    # No "blizzard" (Activision Blizzard) and no "cyclone" (a roller
+    # coaster, Iowa State): each filed other stories as weather.
+    "snowstorm": "winter storms",
     "cryptocurrency": "crypto", "cryptocurrencies": "crypto",
     "bitcoin": "crypto", "ethereum": "crypto", "stablecoins": "crypto",
     "monetary policy": "central banks", "rate cut": "interest rates",

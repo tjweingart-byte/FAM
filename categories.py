@@ -191,7 +191,8 @@ WRITER_MIN_EPISODES = 2
 #: probe categories had no node, and an episode filed nowhere wears no
 #: picture of its own): a **confident** writer's category is minted after
 #: one episode. Confident is two or more words *and* a facet its question
-#: points at, so the sweep knows where it goes. A lone word still waits for
+#: itself points at (`facet_hint`, not the keyword map's fallback), so the
+#: sweep knows where it goes. A lone word still waits for
 #: `WRITER_MIN_EPISODES` - the shape most of §599's junk took.
 WRITER_MIN_EPISODES_CONFIDENT = 1
 
@@ -1859,6 +1860,7 @@ def writer_subjects(store: "CategoryStore", resolve,
         return []
     queries: dict[str, set[str]] = {}
     facets: dict[str, dict[str, int]] = {}
+    hinted: set[str] = set()
     placed: dict[str, bool] = {}
     for row in rows:
         words = (row.get("words") or "").strip()
@@ -1875,8 +1877,10 @@ def writer_subjects(store: "CategoryStore", resolve,
         if not phrase or phrase in _reserved_slugs():
             continue
         queries.setdefault(phrase, set()).add(normalise(row.get("query", "")))
-        facet = facet_hint(row.get("query", "") or "") or (
-            (row.get("keywords") or "").split() or [""])[0]
+        hint = facet_hint(row.get("query", "") or "")
+        if hint:
+            hinted.add(phrase)
+        facet = hint or ((row.get("keywords") or "").split() or [""])[0]
         if facet:
             votes = facets.setdefault(phrase, {})
             votes[facet] = votes.get(facet, 0) + 1
@@ -1888,10 +1892,13 @@ def writer_subjects(store: "CategoryStore", resolve,
         votes = facets.get(phrase, {})
         facet = max(sorted(votes), key=lambda f: votes[f]) if votes else ""
         # §749: one episode is enough for a confident phrase - two words or
-        # more, with a facet to file it under.
+        # more, and a facet its question itself points at (`facet_hint`;
+        # the keyword map's fallback names a facet for nearly anything).
+        # Only at the default bar: a caller asking for more gets more.
         needed = min_episodes
-        if facet and len(phrase.split()) > 1:
-            needed = min(min_episodes, WRITER_MIN_EPISODES_CONFIDENT)
+        if (phrase in hinted and len(phrase.split()) > 1
+                and min_episodes == WRITER_MIN_EPISODES):
+            needed = WRITER_MIN_EPISODES_CONFIDENT
         if len(asked) < needed:
             continue
         out.append((phrase, facet))
