@@ -26,6 +26,7 @@ from __future__ import annotations
 import logging
 import threading
 import time
+from html import escape
 
 import mail
 import sms
@@ -33,7 +34,7 @@ import waitlist as waitlist_mod
 
 log = logging.getLogger("fam.waitlist_notify")
 
-SUBJECT = "You're off the FAM waitlist"
+SUBJECT = "You're off the FAM waitlist - you're in!"
 
 #: TestFlight, Apple's own app for beta builds, on the App Store.
 TESTFLIGHT_APP = "https://apps.apple.com/app/testflight/id899247664"
@@ -55,48 +56,244 @@ def _when(starts: float) -> str:
     return f"It starts on {day}, the day the full FAM app is published."
 
 
+def _sign_in_words(can_sign_in: bool) -> str:
+    """Step three, the same on the iPhone and the web: both doors have
+    Log In at the top right, beside Get Started, which would make a second
+    account (§744: the owner's tester tapped the wrong one)."""
+    if can_sign_in:
+        return ("Open FAM and tap Log In at the top right - not Get "
+                "Started, which is for new accounts. Sign in the way you "
+                "joined.")
+    return ("Open FAM and tap Log In at the top right - not Get Started, "
+            "which is for new accounts. Sign in with this email address "
+            "and leave the password empty; the first thing it asks is to "
+            "set your password.")
+
+
 def beta_steps(testflight: str, can_sign_in: bool = True) -> str:
     """How to get the iPhone beta, or "" with no TestFlight link (§720)."""
     if not testflight:
         return ""
-    sign_in = ("Open FAM and sign in the way you joined."
-               if can_sign_in else
-               "Open FAM and sign in with this email address; the first "
-               "thing it asks is to set your password.")
-    return ("Get FAM on your iPhone. The app is in beta on TestFlight, "
-            "Apple's app for trying apps before they reach the App Store:\n"
-            "1. On your iPhone, install TestFlight from the App Store:\n"
-            f"   {TESTFLIGHT_APP}\n"
-            "2. On the same iPhone, open this link and tap Accept, then "
-            f"Install:\n   {testflight}\n"
-            f"3. {sign_in}\n\n")
+    return ("GET FAM ON YOUR iPHONE (about two minutes)\n"
+            "FAM is in beta on TestFlight, Apple's free app for trying apps "
+            "before they reach the App Store. Do all three on your iPhone:\n\n"
+            "1. On your iPhone, install TestFlight from the App Store "
+            "(tap Get):\n"
+            f"   {TESTFLIGHT_APP}\n\n"
+            "2. On the same iPhone, open this link - TestFlight opens it. "
+            "Tap Accept, then Install:\n"
+            f"   {testflight}\n\n"
+            f"3. {_sign_in_words(can_sign_in)}\n\n")
 
 
 def email_body(name: str, link: str, home: str, starts: float,
                can_sign_in: bool = True, testflight: str = "") -> str:
-    """The let-in email. An account that joined with the email alone has
-    no password (§606); it signs in with that email and the app's first
+    """The let-in email's plain text, for a mail app that does not draw
+    `email_html`. An account that joined with the email alone has no
+    password (§606); it signs in with that email and the app's first
     screen sets one (§619) - the email is a notice, never a step."""
-    hello = f"Hi {name}," if name else "Hi,"
+    hello = f"Hi {name}!" if name else "Hi!"
     beta = beta_steps(testflight, can_sign_in)
-    if not can_sign_in:
-        return (f"{hello}\n\n"
-                "You're off the waitlist - FAM is open to you now. Open FAM "
-                "and sign in with this email address; the first thing it "
-                f"asks is to set your password:\n{home}\n\n"
-                f"{beta}"
-                "You also get a free month of FAM Plus. Claim it here:\n"
-                f"{link}\n\n"
-                f"{_when(starts)} Nothing to pay, and nothing is billed after.\n\n"
-                "- FAM\n")
+    if beta:
+        web = ("Not on an iPhone? FAM works in your browser too: open "
+               f"{home} and tap Log In.\n\n")
+    else:
+        web = ("Open FAM in your browser:\n"
+               f"{home}\n"
+               f"{_sign_in_words(can_sign_in)}\n\n")
     return (f"{hello}\n\n"
-            "You're off the waitlist - FAM is open to you now. Sign in the "
-            f"way you joined:\n{home}\n\n"
-            f"{beta}"
-            "You also get a free month of FAM Plus. Claim it here:\n"
-            f"{link}\n\n"
+            "Great news: you're off the waitlist. FAM is open to you now, "
+            "and we can't wait for you to hear it.\n\n"
+            f"{beta}{web}"
+            "YOUR FREE MONTH OF FAM PLUS\n"
+            "As one of the first in, you get a month of FAM Plus free. "
+            f"Claim it here:\n{link}\n"
             f"{_when(starts)} Nothing to pay, and nothing is billed after.\n\n"
-            "- FAM\n")
+            "Welcome to FAM.\n- The FAM team\n")
+
+
+# The let-in email, drawn (§744). Tables and inline styles only: that is what
+# Gmail, Apple Mail and Outlook all draw alike. The pictures of what to tap
+# are drawn the same way, never images, so a mail app that holds images back
+# still shows them, and nothing is fetched from anywhere.
+_INK = "#18151F"
+_COPPER = "#E0B563"
+_DEEP = "#A87520"
+_MUTED = "#5E5770"
+_PAGE = "#F4EFE4"
+_FONT = ("-apple-system,BlinkMacSystemFont,'Helvetica Neue',Helvetica,"
+         "Arial,sans-serif")
+_BLUE = "#0A84FF"
+
+
+def _button(href: str, label: str) -> str:
+    return (f'<table role="presentation" cellpadding="0" cellspacing="0" '
+            f'border="0" style="margin:16px 0 0;"><tr><td style="border-radius:24px;'
+            f'background:{_COPPER};"><a href="{escape(href)}" style="display:'
+            f'inline-block;padding:13px 26px;font-family:{_FONT};font-size:16px;'
+            f'font-weight:700;color:{_INK};text-decoration:none;border-radius:24px;">'
+            f'{escape(label)}</a></td></tr></table>')
+
+
+def _pill(label: str, filled: bool = True) -> str:
+    """An iPhone button, drawn: what the step says to tap."""
+    if filled:
+        look = f"background:{_BLUE};color:#FFFFFF;"
+    else:
+        look = f"background:#E9EEF6;color:{_BLUE};"
+    return (f'<span style="display:inline-block;{look}border-radius:16px;'
+            f'padding:6px 16px;font-family:{_FONT};font-size:14px;'
+            f'font-weight:700;">{escape(label)}</span>')
+
+
+def _screen(inner: str, dark: bool = False) -> str:
+    """A phone's screen, drawn small: a rounded frame round `inner`."""
+    bg, edge = ("#2A2733", "#0A0912") if dark else ("#FFFFFF", "#1E1B27")
+    return (f'<table role="presentation" cellpadding="0" cellspacing="0" '
+            f'border="0" width="100%" style="margin:14px 0 0;"><tr><td '
+            f'style="background:{bg};border:5px solid {edge};border-radius:22px;'
+            f'padding:14px 16px;">{inner}</td></tr></table>')
+
+
+def _picture_testflight() -> str:
+    """Step one: TestFlight's row in the App Store, and Get."""
+    return _screen(
+        '<table role="presentation" cellpadding="0" cellspacing="0" border="0" '
+        'width="100%"><tr>'
+        f'<td width="52" style="width:52px;"><div style="width:48px;height:48px;'
+        f'border-radius:12px;background:{_BLUE};"></div></td>'
+        f'<td style="padding:0 10px;font-family:{_FONT};"><div style="font-size:15px;'
+        f'font-weight:700;color:#1E1B27;">TestFlight</div><div style="font-size:12px;'
+        f'color:#7D768C;">Apple &middot; free</div></td>'
+        f'<td align="right">{_pill("Get", filled=False)}</td>'
+        '</tr></table>')
+
+
+def _picture_join() -> str:
+    """Step two: the FAM beta in TestFlight - Accept, then Install."""
+    arrow = (f'<span style="font-family:{_FONT};font-size:18px;color:{_MUTED};'
+             f'padding:0 8px;">&rarr;</span>')
+    return _screen(
+        '<table role="presentation" cellpadding="0" cellspacing="0" border="0" '
+        'width="100%"><tr>'
+        f'<td width="52" style="width:52px;"><div style="width:48px;height:48px;'
+        f'border-radius:12px;background:{_INK};color:{_COPPER};font-family:{_FONT};'
+        f'font-size:15px;font-weight:800;line-height:48px;text-align:center;">FAM</div></td>'
+        f'<td style="padding:0 0 0 10px;font-family:{_FONT};"><div style="font-size:15px;'
+        f'font-weight:700;color:#1E1B27;">FAM beta</div><div style="margin-top:8px;">'
+        f'{_pill("Accept")}{arrow}{_pill("Install")}</div></td>'
+        '</tr></table>')
+
+
+def _picture_log_in() -> str:
+    """Step three: FAM's door, Log In at the top right ringed."""
+    return _screen(
+        '<table role="presentation" cellpadding="0" cellspacing="0" border="0" '
+        'width="100%"><tr>'
+        f'<td style="font-family:{_FONT};font-size:20px;font-weight:800;'
+        f'letter-spacing:1px;color:{_COPPER};">FAM</td>'
+        f'<td align="right"><span style="display:inline-block;border:2px solid '
+        f'{_COPPER};border-radius:14px;padding:4px 12px;font-family:{_FONT};'
+        f'font-size:14px;font-weight:700;color:#F4EFE4;">Log In &larr; tap here</span></td>'
+        '</tr><tr><td colspan="2" style="padding-top:18px;">'
+        f'<div style="border-radius:20px;background:#3A3546;color:#8A83A0;'
+        f'font-family:{_FONT};font-size:13px;font-weight:700;text-align:center;'
+        f'padding:9px 0;">Get Started (new accounts only)</div></td></tr></table>',
+        dark=True)
+
+
+def _step(n: int, title: str, words: str, picture: str, button: str = "") -> str:
+    return (f'<tr><td style="padding:0 0 14px;"><table role="presentation" '
+            f'cellpadding="0" cellspacing="0" border="0" width="100%" style="'
+            f'background:#FFFFFF;border-radius:18px;"><tr><td style="padding:20px;">'
+            f'<table role="presentation" cellpadding="0" cellspacing="0" border="0">'
+            f'<tr><td width="34" valign="top" style="width:34px;"><div style="width:'
+            f'28px;height:28px;border-radius:14px;background:{_INK};color:{_COPPER};'
+            f'font-family:{_FONT};font-size:15px;font-weight:800;line-height:28px;'
+            f'text-align:center;">{n}</div></td><td style="font-family:{_FONT};'
+            f'font-size:18px;font-weight:700;color:{_INK};line-height:28px;">'
+            f'{escape(title)}</td></tr></table>'
+            f'<div style="font-family:{_FONT};font-size:15px;line-height:1.5;'
+            f'color:{_MUTED};margin-top:8px;">{words}</div>'
+            f'{picture}{button}</td></tr></table></td></tr>')
+
+
+def email_html(name: str, link: str, home: str, starts: float,
+               can_sign_in: bool = True, testflight: str = "") -> str:
+    """The let-in email as people see it (§744, the owner 12.3: "more
+    enthusiastic and have more clear directions on how to download
+    TestFlight and the app"): what changed, then the three steps, each with
+    a picture of what to tap and one button, then the free month. Without
+    `TESTFLIGHT_URL` it names no iPhone app (§720) and sends them to the
+    web app instead."""
+    hello = f"Hi {escape(name)}!" if name else "Hi!"
+    # `home` is the web app itself (`app._notice_bases`: `.../app`).
+    app_url = home
+    if can_sign_in:
+        sign_in = ("Tap <b>Log In</b> at the top right &mdash; not Get Started, "
+                   "which is for new accounts &mdash; and sign in the way you "
+                   "joined.")
+    else:
+        sign_in = ("Tap <b>Log In</b> at the top right &mdash; not Get Started, "
+                   "which is for new accounts. Sign in with this email address "
+                   "and <b>leave the password empty</b>; the first thing it asks "
+                   "is to set your password.")
+    if testflight:
+        lede = ("Getting FAM on your iPhone takes about two minutes. FAM is in "
+                "beta, so it comes through <b>TestFlight</b>, Apple&rsquo;s free "
+                "app for trying apps before they reach the App Store. Do all "
+                "three steps on your iPhone.")
+        steps = (
+            _step(1, "Get TestFlight",
+                  "Install TestFlight from the App Store: tap <b>Get</b>.",
+                  _picture_testflight(), _button(TESTFLIGHT_APP, "Get TestFlight"))
+            + _step(2, "Join the FAM beta",
+                    "On the <b>same iPhone</b>, tap the button below. TestFlight "
+                    "opens: tap <b>Accept</b>, then <b>Install</b>.",
+                    _picture_join(), _button(testflight, "Join the FAM beta"))
+            + _step(3, "Open FAM and log in", sign_in, _picture_log_in()))
+        web = (f'Not on an iPhone? FAM works in your browser too: '
+               f'<a href="{escape(app_url)}" style="color:{_DEEP};">'
+               f'{escape(app_url)}</a> &mdash; tap Log In.')
+    else:
+        lede = "Here&rsquo;s how to get in:"
+        steps = _step(1, "Open FAM and log in", sign_in, _picture_log_in(),
+                      _button(app_url, "Open FAM"))
+        web = ""
+    month = (f'<tr><td style="padding:6px 0 14px;"><table role="presentation" '
+             f'cellpadding="0" cellspacing="0" border="0" width="100%" style="'
+             f'background:{_INK};border-radius:18px;"><tr><td style="padding:22px;">'
+             f'<div style="font-family:{_FONT};font-size:12px;font-weight:700;'
+             f'letter-spacing:2px;text-transform:uppercase;color:{_COPPER};">'
+             f'A thank-you for waiting</div><div style="font-family:{_FONT};'
+             f'font-size:21px;font-weight:700;color:#F4EFE4;margin-top:6px;">'
+             f'A free month of FAM Plus</div><div style="font-family:{_FONT};'
+             f'font-size:14px;line-height:1.5;color:#ABA3C4;margin-top:6px;">'
+             f'{escape(_when(starts))} Nothing to pay, and nothing is billed after.'
+             f'</div>{_button(link, "Claim my free month")}</td></tr></table></td></tr>')
+    foot = (f'<tr><td style="padding:8px 4px 0;font-family:{_FONT};font-size:13px;'
+            f'line-height:1.5;color:{_MUTED};">{web}{"<br><br>" if web else ""}'
+            f'Welcome to FAM.<br>&mdash; The FAM team</td></tr>')
+    return (
+        '<!doctype html><html><head><meta charset="utf-8">'
+        '<meta name="viewport" content="width=device-width,initial-scale=1">'
+        f'<title>{escape(SUBJECT)}</title></head>'
+        f'<body style="margin:0;padding:0;background:{_PAGE};">'
+        f'<table role="presentation" cellpadding="0" cellspacing="0" border="0" '
+        f'width="100%" style="background:{_PAGE};"><tr><td align="center" '
+        f'style="padding:24px 12px;"><table role="presentation" cellpadding="0" '
+        f'cellspacing="0" border="0" width="100%" style="max-width:520px;">'
+        f'<tr><td style="padding:0 4px 18px;font-family:{_FONT};font-size:26px;'
+        f'font-weight:800;letter-spacing:2px;color:{_DEEP};">FAM</td></tr>'
+        f'<tr><td style="padding:0 4px;font-family:{_FONT};"><div style="'
+        f'font-size:30px;line-height:1.15;font-weight:800;color:{_INK};">'
+        f'You&rsquo;re in! &#127881;</div><div style="font-size:16px;line-height:1.5;'
+        f'color:{_INK};margin-top:12px;">{hello} Great news: you&rsquo;re off the '
+        f'waitlist. FAM is open to you now, and we can&rsquo;t wait for you to '
+        f'hear it.</div><div style="font-size:15px;line-height:1.5;color:{_MUTED};'
+        f'margin:10px 0 20px;">{lede}</div></td></tr>'
+        f'{steps}{month}{foot}'
+        '</table></td></tr></table></body></html>')
 
 
 def sms_body(link: str, starts: float, can_sign_in: bool = True) -> str:
@@ -142,10 +339,12 @@ def _drain(waitlist, base: str, home: str, limit: int, result: dict,
                     waitlist.mark_done(item["id"])
                     result["skipped"] += 1
                     continue
+                can = view.get("can_sign_in", True)
                 ok = mail.send(view["email"], SUBJECT,
                                email_body(view["name"], link, home, starts,
-                                          view.get("can_sign_in", True),
-                                          testflight))
+                                          can, testflight),
+                               html=email_html(view["name"], link, home,
+                                               starts, can, testflight))
                 why = mail.status()["reason"] or "the mail server refused it"
             else:
                 if not view["phone"]:

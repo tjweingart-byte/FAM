@@ -138,6 +138,10 @@ without an account and a name. Nothing is drawn that would have nothing behind
 it: no texted code, no Apple or Google on the web, no count of friends, no notification of a
 kind FAM does not send, no "popular" list that fewer than three accounts
 follow. While the waitlist runs, joining stays the website's (`waitlist-gate`).
+> **Current (PROBLEMS.md §743):** joining stays **in the app** while the
+> waitlist runs: the door is the account step alone, an invite's code is
+> its referral, and the account in line sees its place on the app's own
+> waitlist screen (`waitlist-gate`).
 
 <!-- rule:tour -->
 **A tour, once, after sign-up (§594, the owner's ask: "walk them through all of

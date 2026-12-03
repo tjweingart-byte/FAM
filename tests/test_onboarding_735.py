@@ -194,10 +194,16 @@ def test_the_web_door_draws_nothing_it_cannot_do():
     assert "vibed" not in js
 
 
-def test_while_the_waitlist_runs_joining_is_still_the_websites():
+def test_while_the_waitlist_runs_joining_stays_in_the_app():
+    """§743 (the owner 12.3: "it should stay within the app"), reversing
+    this test's old "joining is the website's": the door is the account step
+    alone, an invite's code is carried as the referral, and a waitlisted
+    account sees its place in the app."""
     js = _onboarding_js()
-    assert 'if(waitlistDoor()){ location.href = "/waitlist"; return; }' in js
-    assert 'location.href = "/waitlist?referralCode=" + encodeURIComponent(code)' in js
+    assert "location.href =" not in js
+    assert 'if(kind !== "member" && waitlistDoor()) return ["account"];' in js
+    assert "referral = code;" in js
+    assert "if(onWaitlist()){ referral = \"\"; openWaitlistScreen(); return; }" in js
 
 
 def test_reduced_motion_is_a_150ms_crossfade():

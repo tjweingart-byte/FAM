@@ -41,7 +41,7 @@ def wl(acc):
 def outbox(monkeypatch):
     sent = {"mail": [], "sms": []}
     monkeypatch.setattr(waitlist_notify.mail, "send",
-                        lambda to, subject, body: sent["mail"].append((to, subject, body)) or True)
+                        lambda to, subject, body, html="": sent["mail"].append((to, subject, body)) or True)
     monkeypatch.setattr(waitlist_notify.sms, "send",
                         lambda to, body: sent["sms"].append((to, body)) or True)
     return sent
@@ -101,7 +101,7 @@ def test_drain_sends_both_with_the_claim_link_and_no_launch_date(acc, wl, outbox
 def test_a_failed_send_is_retried_not_lost(acc, wl, monkeypatch):
     acc.sign_up("e", "e@fam.test", PASSWORD)
     wl.grant(["e"])
-    monkeypatch.setattr(waitlist_notify.mail, "send", lambda *a: False)
+    monkeypatch.setattr(waitlist_notify.mail, "send", lambda *a, **k: False)
     assert waitlist_notify.drain(wl, "https://x", "https://x")["failed"] == 1
     assert wl.outbox_summary()["pending"] >= 1
     row = wl._conn().execute("SELECT attempts, done_at FROM waitlist_outbox"
@@ -159,7 +159,7 @@ def test_two_drains_at_once_send_once(acc, wl, monkeypatch):
     wl.grant(["e"])
     started, release, sent = threading.Event(), threading.Event(), []
 
-    def slow_send(*a):
+    def slow_send(*a, **k):
         started.set(); release.wait(5); sent.append(a); return True
     monkeypatch.setattr(waitlist_notify.mail, "send", slow_send)
     first = threading.Thread(target=waitlist_notify.drain, args=(wl, "https://x", "https://x"))
@@ -247,7 +247,7 @@ def _texts(monkeypatch, *outcomes):
         sent.append(to)
         return answers.pop(0) if answers else waitlist_notify.sms.SENT
     monkeypatch.setattr(waitlist_notify.sms, "send", fake)
-    monkeypatch.setattr(waitlist_notify.mail, "send", lambda *a: True)
+    monkeypatch.setattr(waitlist_notify.mail, "send", lambda *a, **k: True)
     return sent
 
 
@@ -336,7 +336,8 @@ def test_an_email_only_join_is_told_to_sign_in_with_its_email(acc, wl, outbox):
     assert view["can_sign_in"] is False
     waitlist_notify.drain(wl, "https://familiarize.net", "https://familiarize.net")
     (_to, _subject, body), = outbox["mail"]
-    assert "sign in with this email address" in body and "set your password" in body
+    assert "Sign in with this email address" in body and "set your password" in body
+    assert "leave the password empty" in body
     assert "Open this link to sign in" not in body
     assert f"/claim/{view['claim_code']}" in body and "Sign in the way you joined" not in body
     (_number, text), = outbox["sms"]
