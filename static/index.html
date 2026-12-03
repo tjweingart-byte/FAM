@@ -21256,9 +21256,11 @@
   //: above the rails. Empty when there is neither. A tap plays the game's or
   //: the company's episode.
   var myFamTeams = [], myFamQuotes = [];
+  // The first two words' initials (12.3.26: "Base it off the first two
+  // words, not the last two ... Do LA and NO"), never the last two's.
   function teamBadge(name){
     var words = String(name || "").split(/\s+/).filter(Boolean);
-    return escapeHtml(words.slice(-2).map(function(w){ return w.charAt(0); }).join("").toUpperCase());
+    return escapeHtml(words.slice(0, 2).map(function(w){ return w.charAt(0); }).join("").toUpperCase());
   }
   // "20:15" UTC today, on this device's clock: "Today 3:15 PM".
   function scoreStart(utc){

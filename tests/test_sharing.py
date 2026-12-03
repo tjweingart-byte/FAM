@@ -439,7 +439,7 @@ def test_a_half_minute_episode_keeps_its_half_on_the_cover():
     import link_preview
     from PIL import ImageDraw, Image
 
-    assert f"{1.5:g} MIN EPISODE" == "1.5 MIN EPISODE"
+    assert link_preview._length(1.5) == "1.5 MINUTE AUDIO EPISODE"
     assert link_preview.draw(None, "Title", 1.5)
 
 
