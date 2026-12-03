@@ -566,6 +566,28 @@ identical.
 * **It generates nothing by itself.** Drawing the page costs a row read. The
   episode is written only if somebody presses play.
 
+## A shared playlist (§741)
+
+`/m/<id>?d=<day>` is a playlist's link. **Somebody the app is open to gets
+the app**, opened on the playlist, live: today's edition and the (+) that
+adds a copy. **Anyone else gets `static/playlist.html`**: the playlist's
+name, who made it, and the edition the link was shared on (`?d=`, stamped
+by `POST /api/mixes/<id>/share`), each row called by its episode's own
+title. Only an episode whose audio is already kept has a play button; one
+may be played, then "Hear more on FAM" (the waitlist). The waitlist gate
+lets that one request through and nothing else (`_shared_mix_request`).
+
+The head is rendered on the server, as an episode's is: `og:type`
+`music.playlist`, and `/api/mixes/<id>/preview.jpg` (square) or `wide.jpg`
+(Facebook's crawler): the owner's cover, else up to four of that day's
+episodes' own pictures in a grid, else the title on FAM's ground, labelled
+DAILY PLAYLIST where an episode's length would be.
+
+Adding somebody's playlist - friend or not - leaves one system line in your
+conversation with them, "added your playlist “Gym”", which counts on the
+Messages badge and raises no banner and no push. Replying to a stranger is
+still refused, as any message to somebody who does not follow you back is.
+
 ## What is not built
 
 * **Group threads**, and the decision about what a share to a group means.

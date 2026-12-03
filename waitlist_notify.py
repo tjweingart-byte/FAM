@@ -59,7 +59,7 @@ def _when(starts: float) -> str:
 def _sign_in_words(can_sign_in: bool) -> str:
     """Step three, the same on the iPhone and the web: both doors have
     Log In at the top right, beside Get Started, which would make a second
-    account (§741: the owner's tester tapped the wrong one)."""
+    account (§743: the owner's tester tapped the wrong one)."""
     if can_sign_in:
         return ("Open FAM and tap Log In at the top right - not Get "
                 "Started, which is for new accounts. Sign in the way you "
@@ -112,7 +112,7 @@ def email_body(name: str, link: str, home: str, starts: float,
             "Welcome to FAM.\n- The FAM team\n")
 
 
-# The let-in email, drawn (§741). Tables and inline styles only: that is what
+# The let-in email, drawn (§743). Tables and inline styles only: that is what
 # Gmail, Apple Mail and Outlook all draw alike. The pictures of what to tap
 # are drawn the same way, never images, so a mail app that holds images back
 # still shows them, and nothing is fetched from anywhere.
@@ -220,7 +220,7 @@ def _step(n: int, title: str, words: str, picture: str, button: str = "") -> str
 
 def email_html(name: str, link: str, home: str, starts: float,
                can_sign_in: bool = True, testflight: str = "") -> str:
-    """The let-in email as people see it (§741, the owner 12.3: "more
+    """The let-in email as people see it (§743, the owner 12.3: "more
     enthusiastic and have more clear directions on how to download
     TestFlight and the app"): what changed, then the three steps, each with
     a picture of what to tap and one button, then the free month. Without

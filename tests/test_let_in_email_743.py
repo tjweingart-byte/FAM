@@ -1,4 +1,4 @@
-"""§741, the owner 12.3: the let-in email "is also very confusing and should
+"""§743, the owner 12.3: the let-in email "is also very confusing and should
 be more enthusiastic and have more clear directions on how to download
 TestFlight and the app" - a drawn version beside the text, three steps with
 a picture of what to tap and one button each, and Log In named over Get

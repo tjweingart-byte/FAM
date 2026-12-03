@@ -1523,7 +1523,8 @@
   time: a second sign-up form left standing is one somebody wires a new gate
   to by accident.
 <!-- rule:waitlist-gate -->
-> **Current (PROBLEMS.md §740, the owner 12.3: "when someone presses create an account in the app on the original signup page, it redirects them to the website. This should not happen, it should stay within the app"; asked where a waitlisted account then lands, the owner chose "an in-app waitlist screen"):** **nothing in the web app sends anybody to the website.** While `WAITLIST=1`, the door's Get Started goes straight to its account step (topics, free ears and alerts read endpoints the gate refuses a guest - the iPhone's join does the same), Sign Up and Log In's "Create an account" open the app's own form, and an invite (`/app?invite=`, or a code typed at I Have an Invite) rides along as the account's `referral_code`. The account is `waitlisted` as before, and the app shows its **own waitlist screen** (`#screen-waitlist`, the iPhone's `WaitlistStatusPage`): the place, the Ambassador code (a right one opens the app), the invite link to copy and share, Check again, and a gear with Log out and Delete account - all endpoints already open past the gate. `showScreen` draws nothing else for an account in line. **On the server a waitlisted account is now served `/app` and `/index.html`** (a mix link or kept release goes to `/app`); every other API call is still refused, so the gate is unchanged. The website keeps its own join and `/waitlist/me` for people who arrive there, and a `?referralCode=` link still lands on the website. Below, §735's "Get Started and an invite link still go to `/waitlist`", §231's "Sign Up goes to `/waitlist`" and "sends a `waitlisted` one to `/waitlist/me`", and §192's "the app's Sign Up goes to `/waitlist`" are superseded.
+> **Current (PROBLEMS.md §742, the owner 12.3: "when someone presses create an account in the app on the original signup page, it redirects them to the website. This should not happen, it should stay within the app"; asked where a waitlisted account then lands, the owner chose "an in-app waitlist screen"):** **nothing in the web app sends anybody to the website.** While `WAITLIST=1`, the door's Get Started goes straight to its account step (topics, free ears and alerts read endpoints the gate refuses a guest - the iPhone's join does the same), Sign Up and Log In's "Create an account" open the app's own form, and an invite (`/app?invite=`, or a code typed at I Have an Invite) rides along as the account's `referral_code`. The account is `waitlisted` as before, and the app shows its **own waitlist screen** (`#screen-waitlist`, the iPhone's `WaitlistStatusPage`): the place, the Ambassador code (a right one opens the app), the invite link to copy and share, Check again, and a gear with Log out and Delete account - all endpoints already open past the gate. `showScreen` draws nothing else for an account in line. **On the server a waitlisted account is now served `/app` and `/index.html`** (a kept release, `/v/`, goes to `/app`; a playlist link is its own page, §741); every other API call is still refused, so the gate is unchanged. The website keeps its own join and `/waitlist/me` for people who arrive there, and a `?referralCode=` link still lands on the website. Below, §735's "Get Started and an invite link still go to `/waitlist`", §231's "Sign Up goes to `/waitlist`" and "sends a `waitlisted` one to `/waitlist/me`", and §192's "the app's Sign Up goes to `/waitlist`" are superseded.
+> **Current (PROBLEMS.md §741, the owner 12.2):** a shared *playlist* link (`/m/<id>`) is no longer closed to a waitlisted account: it is the playlist's own page (`playlist-link`), on which one episode whose audio is already kept may be played (`_shared_mix_request`). "A shared episode plays for anyone (only it)" below now has that one exception.
 > **Current (PROBLEMS.md §735):** the app's front door is the two doors (`two-doors`). While `WAITLIST=1`, Get Started and an invite link still go to `/waitlist` (an invite as `?referralCode=`), exactly as Sign Up did; with the gate off the whole of flow 01 and 06 runs in the app and the account is made at its account step (email and password). An account made either way while the gate is on is `waitlisted`, as before.
 > **Current (PROBLEMS.md §719, the owner 30/11: "Familiarize.net should go to the website, and familiarize.net/app should go to the web version of the app, there should be no redirecting here"):** `/` is the website **for everybody** - signed in, let in, waiting or admin - served in place, never a redirect. Only an old link carrying something for the app (`/?person=`, `/?mix=`, `/?listen=`...) still forwards to `/app`; the server's own links point at `/app` directly. The §701 note below that sends a signed-in account from `/` to `/app` is superseded.
 > **Current (PROBLEMS.md §701, the owner 27/11: "make the website be on familiarize.net and make the web version on familiarize.net/app"):** the bare address `/` **is the website** (`static/waitlist.html`, served in place) for anybody not signed in, waitlist on or off, and **`/app` is the web app**. §231 stands at `/app`: a guest there gets the app's own sign-in and sign-up, a waitlisted account goes to `/waitlist/me`. Nothing older breaks (`app._front_door`): a signed-in account the app is open to is sent from `/` on to `/app`, and so is any `/` link carrying something for the app (`/?person=`, `/?mix=`, `/?billing=`, `/?listen=`; only `referralCode` and `utm_*` are the website's). `/waitlist` still serves the website and `/index.html` the shell. A session is minted for `/app`, never for `/`. Below, "typing the address opens the app's front door" now describes `/app`.
@@ -1582,7 +1583,7 @@
   everyone; it only raises a plan. The page's "five" is pinned to
   `FREE_MONTH_INVITES` by a test.
 <!-- rule:waitlist-notice -->
-> **Current (PROBLEMS.md §741, the owner 12.3: the let-in email "is also very confusing and should be more enthusiastic and have more clear directions on how to download TestFlight and the app"; the tester, quoted: "from the time they get that email ... to them clicking on something in the email and then getting TestFlight and the app downloaded", "maybe we even include images with a step-by-step"):** the email is sent as **text and a drawn HTML version together** (`mail.send(..., html=)`, `multipart/alternative`; every other FAM email stays text). It opens "You're in!", then three numbered steps - **Get TestFlight**, **Join the FAM beta** (on the same iPhone; Accept, then Install), **Open FAM and log in** - each with a small picture of what to tap and one button (the App Store, `TESTFLIGHT_URL`, none), then the free month as its own card with **Claim my free month**, then the web app for anyone not on an iPhone. The pictures are drawn in tables and inline styles, **never images**, so nothing is held back or fetched. Step three says **tap Log In at the top right - not Get Started**, which made a tester a second account; an account with no password yet is told to leave it empty (§619). Without `TESTFLIGHT_URL` the email still names no iPhone app (§720): one step, Open FAM, to the web app. **Production had no `TESTFLIGHT_URL` on 12.3**, which is why the email the owner forwarded had no steps at all; it is set in the Render dashboard, not here.
+> **Current (PROBLEMS.md §743, the owner 12.3: the let-in email "is also very confusing and should be more enthusiastic and have more clear directions on how to download TestFlight and the app"; the tester, quoted: "from the time they get that email ... to them clicking on something in the email and then getting TestFlight and the app downloaded", "maybe we even include images with a step-by-step"):** the email is sent as **text and a drawn HTML version together** (`mail.send(..., html=)`, `multipart/alternative`; every other FAM email stays text). It opens "You're in!", then three numbered steps - **Get TestFlight**, **Join the FAM beta** (on the same iPhone; Accept, then Install), **Open FAM and log in** - each with a small picture of what to tap and one button (the App Store, `TESTFLIGHT_URL`, none), then the free month as its own card with **Claim my free month**, then the web app for anyone not on an iPhone. The pictures are drawn in tables and inline styles, **never images**, so nothing is held back or fetched. Step three says **tap Log In at the top right - not Get Started**, which made a tester a second account; an account with no password yet is told to leave it empty (§619). Without `TESTFLIGHT_URL` the email still names no iPhone app (§720): one step, Open FAM, to the web app. **Production had no `TESTFLIGHT_URL` on 12.3**, which is why the email the owner forwarded had no steps at all; it is set in the Render dashboard, not here.
 > **Current (PROBLEMS.md §720, the owner 11.29: "change the 'you're off the waitlist' email to include the instructions and link to beta test flight"):** with `TESTFLIGHT_URL` set, the let-in email carries the iPhone beta's steps - install TestFlight (its App Store link), open the public link on the same iPhone and tap Accept then Install, open FAM and sign in - before the free month (`waitlist_notify.beta_steps`). Unset, it says nothing about an iPhone app. The text message is unchanged.
 - **Letting somebody off the waitlist tells them** (PROBLEMS.md §587, the
   owner 13/11): `Waitlist.grant` queues `notify_email` (if the account has an
@@ -1879,6 +1880,47 @@
   > A pasted link's preview is no longer the story card (§559): `og:image`
   > is a square JPEG of the episode's picture with a play button
   > (`link_preview`), because the SVG card was skipped by Messages.
+<!-- rule:playlist-link -->
+- **A playlist link is live for an account and one kept episode for anyone
+  else** (PROBLEMS.md §741, the owner 12.2, answering four questions on a
+  drawn brainstorm: "someone with no account cannot play a full playlist.
+  They can play one episode that has already been cached, then it should
+  direct them to 'hear more on FAM'"; "Keep it live, only if the person
+  listening has a FAM account"; "make it public first"; "Use a badge in
+  messages only"). `/m/<id>` sends somebody the app is open to
+  (`app._app_open_to`: an account let in, any account once the waitlist is
+  off, an admin) to `/app?mix=<id>`, which opens today's edition. Everyone
+  else - a guest, a waitlisted account, every link previewer - gets
+  `static/playlist.html`: the head rendered server-side
+  (`sharing.playlist_head`, `og:type` `music.playlist`) with the playlist's
+  own picture (`/api/mixes/<id>/preview.jpg`, or `wide.jpg` for Facebook's
+  crawler: the owner's cover, else up to four of that day's episodes' **own**
+  pictures as a grid, `link_preview.mosaic`, else the title cover; never a
+  borrowed one, [link-picture]), and the body is **the edition the link was
+  shared on** (`?d=`, stamped by `/api/mixes/<id>/share`; a day in the future
+  or older than `CACHE_LIFE_SECONDS` reads as today), by its episodes' own
+  titles. Only an episode whose **audio is already kept** carries its words
+  and a play button; one may be played (remembered per device and edition),
+  then every other row and the page's one door say "Hear more on FAM" and go
+  to the waitlist. The server lets a non-member's `/api/audio` through only
+  for exactly that (`app._shared_mix_request`: `cached_only`, the DailyFAM
+  length, no voice, nothing attached, a kept episode of that public
+  playlist on that day), so the page can neither write a script nor wake the
+  voice. The payload names the owner by name and handle and carries no id.
+  Sharing stays public-only ("make it public first" asks, as before).
+  **Adding somebody's playlist tells them in Messages**: one system line in
+  your conversation, "added your playlist “Gym”", which counts on the
+  Messages badge and is never a banner or a push (`/api/notifications`
+  leaves a one-to-one system line out). **Friend or not** (the owner: "It
+  can be shared to non friends"): the line is FAM's notice, not a message,
+  so the friends-only rule on sending stands - replying to a stranger is
+  still refused. Never from somebody blocked either way, suspended or in
+  private mode; once per person and playlist. In the app, a playlist a link opened says "<owner>
+  shared this playlist", and a playlist's share sheet shows the playlist and
+  **Share | Invite to edit**, because the two buttons under a playlist do
+  different things. "Friends who have this" was drawn and left out: a copy
+  starts private, so naming who added it would publish a private playlist.
+
 <!-- rule:link-picture -->
 - **A link's picture is the episode's own or the title cover, and Facebook
   is named a wide one with the title on it** (§621, the owner's pick of two

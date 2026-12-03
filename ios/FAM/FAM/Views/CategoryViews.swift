@@ -205,6 +205,13 @@ struct CategoryPanel: View {
             page = nil
             pageNode = ""
         }
+        // All as last answered (§740), on this frame and live to the touch:
+        // warmed behind DailyFAM's feed, so the first arrival is answered
+        // too. The answer below replaces it.
+        if node.isEmpty && page == nil, let kept = mixes.keptExploreAll {
+            page = kept
+            pageNode = wanted
+        }
         if page == nil {
             // The line only after 300 ms (`lateLoader`).
             slow = false
@@ -214,13 +221,20 @@ struct CategoryPanel: View {
             }
         }
         do {
+            let asker = mixes.resets
             let answer = try await model.api.categoryEpisodes(wanted)
             if Task.isCancelled { return }
+            // Asked for the listener before a sign-out: not this one's.
+            if asker != mixes.resets { return }
             page = answer
             pageNode = wanted
+            if wanted == FAMAPI.exploreAll { mixes.keepExploreAll(answer) }
         } catch {
             // A load overtaken by the next node's says nothing.
             if Task.isCancelled { return }
+            // What is drawn is this page's own (All as last answered): it
+            // stays, and still plays (§740).
+            if page != nil && pageNode == wanted { return }
             failed = true
             page = nil
             pageNode = ""

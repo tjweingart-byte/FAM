@@ -195,7 +195,7 @@ def test_the_web_door_draws_nothing_it_cannot_do():
 
 
 def test_while_the_waitlist_runs_joining_stays_in_the_app():
-    """§740 (the owner 12.3: "it should stay within the app"), reversing
+    """§742 (the owner 12.3: "it should stay within the app"), reversing
     this test's old "joining is the website's": the door is the account step
     alone, an invite's code is carried as the referral, and a waitlisted
     account sees its place in the app."""
