@@ -616,7 +616,7 @@ private struct SettingsPresentations<Sheet: View>: ViewModifier {
             .sheet(item: $page) { p in SafariView(url: p.url).ignoresSafeArea().tourCover() }
             .pageSheetCover(isPresented: $editing) { IdentityView(mode: .edit).famObjects(model) }
             .pageSheetCover(isPresented: $locating) { LocationView().famObjects(model) }
-            .pageSheetCover(isPresented: $interestsOpen) { InterestsView(mode: .settings).famObjects(model) }
+            .pageSheetCover(isPresented: $interestsOpen) { TopicsEditorView().famObjects(model) }
             .famSheet(item: $activation) { a in
                 ActivationCard(activation: a).famObjects(model)
             }

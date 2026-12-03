@@ -588,6 +588,16 @@ struct MainTabs: View {
             guard scenePhase == .active, model.feedDrawn else { return }
             await social.runNotifications()
         }
+        // Scores and prices keep themselves current (§747): every minute
+        // while DailyFAM is the tab in front.
+        .task(id: scenePhase == .active && model.feedDrawn && tab == .daily) {
+            guard scenePhase == .active, model.feedDrawn, tab == .daily else { return }
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: AppModel.livePollSeconds * 1_000_000_000)
+                if Task.isCancelled { return }
+                await model.refreshLiveNow()
+            }
+        }
         // The morning's new mix (§550): asked with the notifications - so
         // again on every return to the app - and every quarter hour.
         .task(id: scenePhase == .active && model.feedDrawn) {

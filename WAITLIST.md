@@ -62,7 +62,7 @@ section when a decision changes, including why.
    `WAITLIST=1` - see `docs/claude/constraints.md`, rule `waitlist-gate`.
    Guests are closed out too: a guest door would make the waitlist optional.
 3. **Sign-up is the email alone - no Terms box, no profile, no password**
-   (the owner, 12.3, PROBLEMS.md §747): "They should only have to put their
+   (the owner, 12.3, PROBLEMS.md §749): "They should only have to put their
    email in, not agree to the terms and conditions in, and not put any other
    information in. This should all come once they are off of the waitlist."
    The website, the app's door and Sign up, and iOS all join with the email
@@ -196,7 +196,7 @@ section when a decision changes, including why.
     the audio problem, the people around you), what they add up to
     (information isolation), the cure (social information), then the same
     group chat without FAM and with it, before the product.
-20. *(Superseded by §747: no profile on the waitlist at all; the gear
+20. *(Superseded by §749: no profile on the waitlist at all; the gear
     holds Sign out and Delete account.)* **The profile comes straight after joining; the status page has a gear
     and "Learn more about FAM"** (the owner, 07/10, PROBLEMS.md §215). Joining
     lands on `/waitlist/me?setup=1`: the profile and nothing else - the app's

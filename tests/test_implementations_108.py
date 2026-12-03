@@ -83,7 +83,7 @@ def test_an_account_already_in_is_not_found_by_its_account_name(world):
 
 
 # --- the waitlist's profile ---------------------------------------------------
-# Gone (§747, the owner 12.3): the join is the email alone, and the profile -
+# Gone (§749, the owner 12.3): the join is the email alone, and the profile -
 # name, photo, date of birth, place, phone - is the app's setup once let in.
 # `test_waitlist.test_joining_goes_straight_to_the_place_with_no_profile`
 # pins that it stays gone. `places.json` is kept for `tools/build_places.py`.

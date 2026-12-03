@@ -17,7 +17,7 @@
 <!--
   The pre-launch waitlist (WAITLIST.md). One page, two views:
 
-  * /waitlist     - the landing page: the email, nothing else (§747: no
+  * /waitlist     - the landing page: the email, nothing else (§749: no
                     Terms box, no profile; §606 took the password).
                     The Terms, the profile and the password are the
                     app's setup once let in. The password is
@@ -31,7 +31,7 @@
                     link that moves them up, and Your FAM with its friend
                     search (the unlock row went in the 10.15 packet).
                     The settings gear at the top right signs out or deletes
-                    the account; there is no profile here (§747).
+                    the account; there is no profile here (§749).
 
   Nothing here decides anything: place, cutoff, friends and status all come
   from /api/waitlist/me, and every rule is enforced by the server.
@@ -740,7 +740,7 @@
         </div>
         <p class="hm-sheet-status" id="hmSheetStatus" aria-live="polite"></p>
         <p class="hm-sheet-lede">Want to hear more?</p>
-        <a class="hm-btn hm-big hm-gold" href="#joinForm" id="hmSheetJoin" data-hm-join>Be a part of the conversation with FAM &rarr;</a>
+        <a class="hm-btn hm-big hm-gold" href="#joinForm" id="hmSheetJoin" data-hm-join>Create your own episodes on FAM &rarr;</a>
       </div>
     </div>
   </div>
@@ -1920,7 +1920,7 @@
     homeEpisodes();
     WaitMotion.landing();
     if(referral) $("invited").classList.remove("hidden");
-    // The email alone (§606, §747): the account the app opens with later,
+    // The email alone (§606, §749): the account the app opens with later,
     // made here with no password, no Terms box and no profile, and put on
     // the list. The password, the Terms and the profile are the app's
     // setup once let in, never asked for while waiting.
@@ -1942,7 +1942,7 @@
             try { sessionStorage.setItem("famAmbErr", d.ambassador_error); } catch(e){}
           }
           // Straight to their place in line: nothing else is asked while
-          // waiting (§747).
+          // waiting (§749).
           WaitMotion.joined($("joinBtn"));
           location.replace(d.redirect || "/waitlist/me");
         })

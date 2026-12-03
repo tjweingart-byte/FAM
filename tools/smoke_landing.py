@@ -88,11 +88,11 @@ def main() -> int:
         check("Every control that is not play is a door", len(doors) >= 4,
               f"{len(doors)} doors")
 
-        # "Want to hear more? Be a part of the conversation with FAM"
+        # "Want to hear more? Create your own episodes on FAM"
         # (§319): the door
         # a recipient is offered, drawn under the player.
         check("The page invites the listener into the conversation",
-              "Be a part of the conversation with FAM"
+              "Create your own episodes on FAM"
               in page.inner_text("[data-door='join']")
               and "Want to hear more?" in page.inner_text("#doors"))
         check("That invitation links to the waitlist page",

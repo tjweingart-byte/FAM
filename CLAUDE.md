@@ -91,8 +91,8 @@ ends in an ID; `grep -n 'rule:ID' docs/claude/*.md` jumps to the full text.
   captions on picture, off per episode, ⋯ menu; no "exclude from taste";
   searcher if `searches_public`. [player-layout]
 - **Search DailyFAM opens on an A-Z catalogue** of others' cached episodes,
-  lettered (`/api/myfam/catalog`); typing shows the closest; each row
-  says the day it was made, then a date past six days. [dailyfam-catalogue]
+  lettered (`/api/myfam/catalog`); typing shows the closest; rows
+  say the day made, a date past six days. [dailyfam-catalogue]
 - **Explore is a tab**: myFAM is Explore | Playlists (§691); trending
   first; chips; cache. [your-categories] [explore-live-rails]
 - **A queue**: Add to / Go to Queue from the player's and a DailyFAM
@@ -227,7 +227,8 @@ ends in an ID; `grep -n 'rule:ID' docs/claude/*.md` jumps to the full text.
   minor-league game from another continent unless followed; market moves on
   any money taste; ranks every held story. [mfy-field-variety]
 - **Made for you ranks on chosen topics alone** (§705): no listening,
-  place, crowd, learned order; none: Start here. [mfy-chosen-only]
+  place, crowd, learned order; none: Start here; yesterday's unplayed
+  drop (§747). [mfy-chosen-only]
 - **The watcher** (`watch.py`, §706, §712-6): followed subjects' headlines from
   the GDELT copy, GNews, web search (daily ceilings); one judge call;
   no = nothing; events lead Made for you, play in mixes; quiet says so
@@ -248,8 +249,8 @@ ends in an ID; `grep -n 'rule:ID' docs/claude/*.md` jumps to the full text.
 - **Pick up where you left off**: episodes under **60% heard** (the real
   length once the player has it, else the minutes) and finished episodes'
   Go Deeper prompts, from the **last 24 hours** only; fewer than four is honest. [pick-up-rail]
-- Follows asymmetric; friend = mutual, derived; cards show the
-  friends' faces. [op-follow-graph] [friends-listened]
+- Unreturned follow = friend request (§747); friend = mutual, derived,
+  the only door; cards show friends' faces. [op-follow-graph] [friends-listened]
 - **Find your friends** is the Friends page, never a sign-up step (§704):
   search, tabs, people, then Suggested for you as rows - there only;
   contacts matched, never kept (a newcomer's match leaves one "just
@@ -260,7 +261,7 @@ ends in an ID; `grep -n 'rule:ID' docs/claude/*.md` jumps to the full text.
   badge cleared by the Friends tab; **85% through counts as finished**. [op-friend-profile]
 - **Private mode** tops Settings: plays and searches shown to nobody,
   over `searches_public`; vibes still reach followers. A profile's vibes and
-  interests are for its followers only (`locked`). [private-mode]
+  interests: friends only (`locked`, §747). [private-mode]
 - Social updates itself: message cursor is a **row id, never a timestamp**,
   and belongs to the client; `bootstrap` announces nothing; send draws
   optimistically. VIBE! = `echo` in code (`/api/vibe` and `/api/echo` are one
@@ -418,10 +419,10 @@ Browse surfaces
   others heard 3-7 days ago, unheard by you; no live-feed or top-up, §141). [missed-rail]
 - **Heard, not tapped**: crowd rows and faces count 30s/30% (server
   clock) or a finish; people first. [heard-not-tapped]
-- Trending is chosen before any personal rail, from its own edition, so it never
+- Trending is chosen first, from its own edition, so it never
   competes with Made for you for tiles. [trending-floor]
 - **Two crowd rows, not blended**: `most_played` is FAM's plays; Trending is the
-  world. Trending feeds the bank, live facts feed the evidence; one fetch serves
+  world. Trending feeds the bank, live facts the evidence; one fetch serves
   everyone; `why_now` is never evidence; ids hash the subject; an empty row is
   a fact about the deployment, never "nothing is trending". [two-crowd-rows]
 - A composed story names its **category** (resolved against the tree in code;
@@ -435,7 +436,7 @@ Accounts, tiers, sharing
   `gateActions()` - one sign-up screen. [account-gates-kept]
 - **Waitlist** (`WAITLIST.md`): `WAITLIST=1` closes the app to all but
   `active` accounts, server-enforced; new accounts start `waitlisted`;
-  one account, granting flips `status`; join: email alone, Terms/profile once in (§747), then email signs in; place counted in FAM; Viral Loops via
+  one account, granting flips `status`; join: email alone, Terms/profile once in (§749), then email signs in; place counted in FAM; Viral Loops via
   the outbox, never loses a signup; waitlisted hidden from discovery except
   friends and the status page search; a shared episode (or playlist's one) plays for anyone; the landing
   page plays three sign-up samples as replays, own pictures; a `/waitlist` join is
@@ -471,7 +472,7 @@ Accounts, tiers, sharing
 - **Larger phone text never breaks a screen**: heights are floors,
   headings never share a squeezed row. [large-text]
 - **A speed change must not change the voice** (WSOLA; bypassed at 1x; default 1x). [speed-pitch]
-- **A control with nothing behind it is worse than no control**; never fabricate people. [no-dead-controls]
+- **A dead control is worse than none**; never fabricate people. [no-dead-controls]
 - **The intro screen is not on the navigation stack**; screens opened over it
   return by name. [intro-not-on-stack]
 - **A listener id is never accepted from the client** - take it from

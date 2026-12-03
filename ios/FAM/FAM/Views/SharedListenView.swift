@@ -244,7 +244,7 @@ struct SharedListenView: View {
                     .font(FAMFont.heading(19, .medium))
                     .foregroundStyle(Self.paper)
                     .padding(.bottom, 12)
-                door("Be a part of the conversation with FAM \u{2192}", join: true)
+                door("Create your own episodes on FAM \u{2192}", join: true)
                 if share?.hasApp == true {
                     Text("This is one episode. FAM makes them about anything you ask.")
                         .font(FAMFont.body(13.5))

@@ -90,6 +90,9 @@ def _preview_teams() -> list:
     out = []
     for name, node in sorted(category_seed.all_teams().items()):
         league = next((label for label, roster in leagues if node and node in roster), "")
+        # A team the tree leaves out has its league by name (§747).
+        league = league or next((key.upper() for key, names in category_seed.LEFT_LEAGUE.items()
+                                 if name in names), "")
         out.append({"name": " ".join(w if w[:1].isdigit() else w.capitalize()
                                      for w in name.split()),
                     "league": league})
@@ -102,6 +105,8 @@ FOLLOW_JS = """
     // draw. The team search is the tree's own list; a stock search needs
     // Tiingo, which a preview never reaches.
     if (path === "/api/explore/live") return json({ sports: [], markets: [], signed_in: true });
+    // §747: the page's minute poll - nothing held, so nothing moves.
+    if (path === "/api/live/now") return json({ teams: [], quotes: [], lines: [] });
     if (path === "/api/teams/search") {
       var tsWords = String(qs.get("q") || "").toLowerCase().split(/\\s+/).filter(Boolean);
       var tsRows = PREVIEW_TEAMS.filter(function (t) {
@@ -1419,8 +1424,14 @@ __PREVIEW_PICTURE__
                      avatar: "", at: 0, follows_back: false };
           });
       var told = this.announced;
+      // Friend requests (§747), read off the graph as the server reads them.
+      var requests = pick(this.followers.filter(function (id) {
+        return self.following.indexOf(id) === -1; }));
+      var requested = pick(this.following.filter(function (id) {
+        return self.followers.indexOf(id) === -1; }));
       return { following: pick(this.following), followers: pick(this.followers),
                friends: pick(friends), new_followers: fresh,
+               requests: requests, requested: requested,
                // Only who has never been announced (§142), like the server.
                announce: fresh.filter(function (p) { return !told[p.user_id]; }),
                counts: { following: this.following.length,
@@ -1922,6 +1933,21 @@ __PREVIEW_PICTURE__
       var who = asked.user_id || (PEOPLE.all.concat(PEOPLE.others).filter(function (p) {
         return asked.handle && p.handle === asked.handle; })[0] || {}).user_id;
       if (who && PEOPLE.following.indexOf(who) === -1) PEOPLE.following.push(who);
+      return json({ ok: true, counts: PEOPLE.graph().counts });
+    }
+    if (path === "/api/friends/requests/accept" || path === "/api/friends/requests/decline"
+        || path === "/api/friends/remove") {
+      var ans = JSON.parse((init && init.body) || "{}").user_id || "";
+      if (path.slice(-6) === "accept") {
+        if (ans && PEOPLE.following.indexOf(ans) === -1) PEOPLE.following.push(ans);
+      } else {
+        var fi = PEOPLE.followers.indexOf(ans);
+        if (fi !== -1) PEOPLE.followers.splice(fi, 1);
+        if (path.slice(-6) === "remove") {
+          var gi = PEOPLE.following.indexOf(ans);
+          if (gi !== -1) PEOPLE.following.splice(gi, 1);
+        }
+      }
       return json({ ok: true, counts: PEOPLE.graph().counts });
     }
     if (path === "/api/friends/follow" && method === "DELETE") {

@@ -232,6 +232,8 @@ struct DoorShell<Page: View>: View {
     let onPrimary: () -> Void
     var secondary: String?
     var onSecondary: (() -> Void)?
+    /// Settings' "Topics you follow" (§747): one step, so no bars and no Skip.
+    var editing = false
     @ViewBuilder var page: () -> Page
 
     var body: some View {
@@ -277,6 +279,7 @@ struct DoorShell<Page: View>: View {
             .opacity(back == nil ? 0 : 1).disabled(back == nil)
             .accessibilityLabel("Back")
             Spacer()
+            if !editing {
             VStack(spacing: 6) {
                 HStack(spacing: 5) {
                     ForEach(all.indices, id: \.self) { i in
@@ -290,11 +293,12 @@ struct DoorShell<Page: View>: View {
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Step \(at + 1) of \(all.count)")
+            }
             Spacer()
             Button("Skip") { skip?() }
                 .font(FAMFont.body(12.5, .semibold))
                 .frame(width: 44, height: 44)
-                .opacity(skip == nil ? 0 : 1).disabled(skip == nil)
+                .opacity(skip == nil || editing ? 0 : 1).disabled(skip == nil || editing)
         }
         .foregroundStyle(FAMColor.textMuted)
         .padding(.horizontal, 10)
@@ -677,6 +681,85 @@ struct InviteCodeSheet: View {
     }
 }
 
+// MARK: - Settings' "Topics you follow" (§747)
+
+/// The door's own topic picker, opened from Settings (the owner: "Topics in
+/// settings is still the old version"), the web's `Onboarding.editTopics`.
+/// Its own `DoorModel`, never the app's run: the listener's topics already
+/// picked, "Save" writes the list and closes, Back closes without saving.
+/// A list that did not load is never saved over theirs.
+struct TopicsEditorView: View {
+    @EnvironmentObject private var model: AppModel
+    @EnvironmentObject private var you: YouModel
+    @Environment(\.dismiss) private var dismiss
+    @StateObject private var door = DoorModel()
+    @State private var loaded = false
+    @State private var failed = false
+    @State private var saving = false
+    /// Each saved topic's stored id by its lower-cased label (`load`).
+    @State private var storedID: [String: String] = [:]
+
+    var body: some View {
+        Group {
+            if loaded {
+                DoorTopicsStep(door: door, back: { dismiss() }, next: save, editing: true)
+            } else {
+                VStack(spacing: 14) {
+                    if failed {
+                        Text("Your topics could not load. Try again in a moment.")
+                            .font(FAMFont.body(14)).multilineTextAlignment(.center)
+                        Button("Close") { dismiss() }.buttonStyle(EntryButtonStyle(primary: false))
+                    } else {
+                        ProgressView()
+                    }
+                }
+                .padding(28)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .foregroundStyle(FAMColor.text)
+                .background(DoorBackground().ignoresSafeArea())
+                .environment(\.colorScheme, .dark)
+            }
+        }
+        .task { await load() }
+    }
+
+    private func load() async {
+        door.reset(.member)
+        await door.load(model.api)
+        guard let prefs = try? await model.api.preferences(), prefs.saved == true else {
+            failed = true
+            return
+        }
+        door.memberRead = true
+        let chosen = prefs.topicsChosen ?? []
+        door.picks = chosen.map { door.entry($0.label ?? $0.id) }
+        // Each saved topic's stored id by its label (review, §747): the
+        // label is only for display, and saving it in the id's place would
+        // turn a catalogue entry into typed words.
+        storedID = [:]
+        for t in chosen {
+            let key = (t.label ?? t.id).lowercased()
+            if !key.isEmpty, storedID[key] == nil { storedID[key] = t.id }
+        }
+        loaded = true
+    }
+
+    private func save() {
+        guard !saving, door.memberRead else { return }
+        saving = true
+        let ids = door.picks.map { storedID[$0.label.lowercased()] ?? $0.label }
+        Task {
+            let ok = await you.savePreference(["topics": ids])
+            saving = false
+            model.nowPlaying.say(ok ? "Saved" : "Could not save that")
+            if ok {
+                await you.loadProfile()
+                dismiss()
+            }
+        }
+    }
+}
+
 // MARK: - The steps
 
 /// Pick what you care about (01-S3; 06's "Sarah's topics, now yours"):
@@ -687,14 +770,54 @@ struct DoorTopicsStep: View {
     @ObservedObject var door: DoorModel
     var back: (() -> Void)?
     let next: () -> Void
+    /// Opened from Settings (§747, `TopicsEditorView`): "Save", and zero
+    /// picks is an answer.
+    var editing = false
     @State private var tab = "foryou"
     @State private var search = ""
     @State private var open: Set<String> = []
+    /// §747: the league chip picked on a sports world ("" is All).
+    @State private var league = ""
+
+    /// A world's leagues, most teams first, as the web's `leaguesOf`: a
+    /// league with fewer than four entries under it is not a chip.
+    private func leagues(_ w: FollowWorld) -> [String] {
+        var count: [String: Int] = [:], order: [String] = []
+        for sub in w.subtopics ?? [] {
+            for m in sub.more ?? [] {
+                guard let u = m.under, !u.isEmpty else { continue }
+                if count[u] == nil { order.append(u) }
+                count[u, default: 0] += 1
+            }
+        }
+        return order.filter { (count[$0] ?? 0) >= 4 }
+            .sorted { (count[$0] ?? 0) != (count[$1] ?? 0) ? (count[$0] ?? 0) > (count[$1] ?? 0) : $0 < $1 }
+    }
+
+    private func leagueChips(_ w: FollowWorld, _ all: [String]) -> some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                ForEach([""] + all, id: \.self) { l in
+                    let on = l == league
+                    Button(l.isEmpty ? "All" : l) { league = l }
+                        .font(FAMFont.body(13, .semibold))
+                        .foregroundStyle(on ? FAMColor.background : FAMColor.text)
+                        .padding(.horizontal, 14)
+                        .frame(minHeight: 34)
+                        .background(on ? FAMColor.text : Color.clear, in: Capsule())
+                        .overlay(Capsule().stroke(on ? FAMColor.text : FAMColor.borderStrong, lineWidth: 1))
+                        .accessibilityAddTraits(on ? .isSelected : [])
+                }
+            }
+            .padding(.vertical, 10)
+        }
+    }
 
     var body: some View {
         DoorShell(door: door, step: .topics, back: back, skip: next, showTray: true,
-                  primary: door.picks.isEmpty ? "Continue" : "Continue \u{00B7} \(door.picks.count) picked",
-                  primaryDisabled: door.picks.isEmpty, onPrimary: next) {
+                  primary: editing ? "Save"
+                      : door.picks.isEmpty ? "Continue" : "Continue \u{00B7} \(door.picks.count) picked",
+                  primaryDisabled: !editing && door.picks.isEmpty, onPrimary: next, editing: editing) {
             VStack(alignment: .leading, spacing: 0) {
                 DoorHeadline(lines: door.flow == .invite && door.inviter != nil
                              ? ["\(door.inviter!.first)\u{2019}s topics,", "now yours"]
@@ -755,6 +878,15 @@ struct DoorTopicsStep: View {
             } else if tab == "foryou" {
                 forYou
             } else if let w = door.tree.first(where: { $0.id == tab }) {
+                let all = leagues(w)
+                if !all.isEmpty { leagueChips(w, all) }
+                if !league.isEmpty && all.contains(league) {
+                    let home = (w.subtopics ?? []).first { ($0.more ?? []).contains { $0.under == league } }
+                    row(league, home?.label ?? w.label, w.id)
+                    let teams = (w.subtopics ?? []).flatMap { $0.more ?? [] }.filter { $0.under == league }
+                        .map(\.label).sorted { $0.lowercased() < $1.lowercased() }
+                    ForEach(teams, id: \.self) { t in row(t, league, w.id) }
+                } else {
                 ForEach(w.subtopics ?? [], id: \.label) { sub in
                     HStack(spacing: 0) {
                         row(sub.label, w.label, w.id)
@@ -771,6 +903,7 @@ struct DoorTopicsStep: View {
                             row(leaf.label, sub.label, w.id).padding(.leading, 22)
                         }
                     }
+                }
                 }
             }
         }

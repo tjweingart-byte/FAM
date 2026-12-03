@@ -8,7 +8,7 @@ import UIKit
 ///
 /// **Sign up is the web's waitlist join** (decision 1, `signupGoesToWaitlist`):
 /// every web sign-up goes to `/waitlist`, whose form asks for the email
-/// alone (§606 took the password; §747 the terms box and the profile), and
+/// alone (§606 took the password; §749 the terms box and the profile), and
 /// carries the invite code a link brought (`referral_code`). The account is
 /// put on the list and shown its place; the terms, the password and the
 /// profile are the app's setup once let in. Log in is
@@ -125,7 +125,7 @@ struct AuthView: View {
         }
     }
 
-    // MARK: Sign up: the waitlist join (the email alone; §606, §747)
+    // MARK: Sign up: the waitlist join (the email alone; §606, §749)
 
     private var joinFields: some View {
         VStack(alignment: .leading, spacing: 0) {

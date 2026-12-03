@@ -819,7 +819,7 @@ def test_the_profile_keeps_birth_date_phone_and_location(world):
 
 
 def test_the_waitlist_page_asks_for_the_email_alone_and_says_the_place():
-    """§747 (the owner 12.3: "They should only have to put their email in, not
+    """§749 (the owner 12.3: "They should only have to put their email in, not
     agree to the terms and conditions in, and not put any other information
     in"): the join form is the email - no password (§606), no Terms box - and
     the join sends neither."""
@@ -837,7 +837,7 @@ def test_the_waitlist_page_asks_for_the_email_alone_and_says_the_place():
 
 
 def test_joining_goes_straight_to_the_place_with_no_profile():
-    """§747, reversing §215: nothing else is asked while waiting. The join
+    """§749, reversing §215: nothing else is asked while waiting. The join
     lands on the status page, never a profile; the profile, the Terms and the
     password are the app's setup once let in."""
     page = (ROOT / "static" / "waitlist.html").read_text(encoding="utf-8")
@@ -1087,7 +1087,7 @@ def test_the_homepage_moves_only_where_the_owner_asked():
 
 def test_the_10_7_packet_on_the_waitlist_page():
     """The foot of the landing page signs a member in. (Its profile's
-    optional location and "View all topics" went with the profile, §747.)"""
+    optional location and "View all topics" went with the profile, §749.)"""
     page = (ROOT / "static" / "waitlist.html").read_text(encoding="utf-8")
     landing = page.split('id="landing"', 1)[1].split('id="status"', 1)[0]
     cta = landing.split('class="ab-wrap ab-cta', 1)[1].split("</section>", 1)[0]
@@ -1489,7 +1489,7 @@ def test_the_activation_card_waits_behind_set_your_password():
 
 
 def test_the_apps_sign_up_while_waiting_is_the_email_alone():
-    """§747: the app's own sign-ups (the door's account step and Sign up)
+    """§749: the app's own sign-ups (the door's account step and Sign up)
     are the waitlist's join while the gate runs - the email, nothing else:
     no password, phone or Terms box, sent to `/api/waitlist/join`."""
     page = (ROOT / "static" / "index.html").read_text(encoding="utf-8")
@@ -1510,7 +1510,7 @@ def test_the_apps_sign_up_while_waiting_is_the_email_alone():
 
 
 def test_the_join_needs_no_terms_and_they_are_asked_once_let_in(world):
-    """§747: a join with no Terms box is accepted from every client, and the
+    """§749: a join with no Terms box is accepted from every client, and the
     Terms are owed (`/api/consent` says not accepted) - asked on the app's
     first screen once let in, never while waiting (the gate refuses it)."""
     c = TestClient(appmod.app)

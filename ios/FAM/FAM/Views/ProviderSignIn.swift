@@ -6,7 +6,7 @@ import SwiftUI
 /// Continue with Apple and Continue with Google (App Store 4.8): the
 /// system's own sheets, then the identity token to `/api/auth/provider`,
 /// which verifies it against the provider's keys. The web has neither -
-/// they only complete on the phone. Neither asks for the terms (§747: the
+/// they only complete on the phone. Neither asks for the terms (§749: the
 /// join is the email alone); an account made here is asked on its first
 /// screen once let in (`checkTerms`, §228).
 struct ProviderButtons: View {
