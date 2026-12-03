@@ -223,14 +223,23 @@ struct FindFollowButton: View {
     let on: Bool
     let ticking: Bool
     let name: String
+    /// They asked first (`followsMe`): the pill reads Accept, and once
+    /// answered Friends - the web's `personRow` passes the user id (§747).
+    var asked = false
     let action: () -> Void
+
+    /// The pill's own words, as the web's button is read: Add friend,
+    /// Accept, Requested or Friends, then whose.
+    private var words: String {
+        on ? (asked ? "Friends" : "Requested") : (asked ? "Accept" : "Add friend")
+    }
 
     var body: some View {
         Button(action: action) {
-            FollowPill(following: on, justFollowed: ticking, size: 12, height: 34, padding: 16)
+            FollowPill(following: on, justFollowed: ticking, asked: asked, size: 12, height: 34, padding: 16)
         }
         .buttonStyle(.press)
-        .accessibilityLabel(on ? "Following \(name), tap to unfollow" : "Follow \(name)")
+        .accessibilityLabel("\(words), \(name)")
     }
 }
 
@@ -304,7 +313,8 @@ struct FindPersonRow: View {
             }
             .buttonStyle(.press)
             FindFollowButton(on: find.isFollowing(person, social: social),
-                             ticking: find.flipping.contains(person.userId), name: name) {
+                             ticking: find.flipping.contains(person.userId), name: name,
+                             asked: social.followsMe(person.userId)) {
                 find.toggle(person, via: via, social: social)
             }
             if let dismiss {

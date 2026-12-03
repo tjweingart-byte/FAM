@@ -70,6 +70,10 @@ final class DoorModel: ObservableObject {
     /// A member's saved topics were read: only then may the run's list
     /// replace them (a failed read must not erase them, as on the web).
     var memberRead = false
+    /// A member's saved topics' stored ids by their label (review, §747,
+    /// the web's `storedIds`): saving the label in the id's place would turn
+    /// a catalogue entry into typed words.
+    var storedIDs: [String: String] = [:]
     /// The follow tree and FAM's popular list, read once.
     @Published var tree: [FollowWorld] = []
     @Published var popular: [String] = []
@@ -100,6 +104,7 @@ final class DoorModel: ObservableObject {
         moments = [:]
         guestStepsDone = false
         memberRead = false
+        storedIDs = [:]
         if let inviter {
             for t in inviter.topics where !picked(t) { picks.append(entry(t)) }
         }
@@ -193,7 +198,7 @@ final class DoorModel: ObservableObject {
         let labels = picks.map(\.label)
         var body: [String: Any] = ["intro_done": true]
         if flow == .member && memberRead {
-            body["topics"] = labels
+            body["topics"] = labels.map { storedIDs[$0.lowercased()] ?? $0 }
         } else if let prefs = try? await api.preferences(), prefs.saved == true {
             let existing = prefs.topics ?? []
             let have = Set(existing.map { $0.lowercased() })
@@ -751,7 +756,7 @@ struct TopicsEditorView: View {
         Task {
             let ok = await you.savePreference(["topics": ids])
             saving = false
-            model.nowPlaying.say(ok ? "Saved" : "Could not save that")
+            model.nowPlaying.say(ok ? "Saved" : "Could not save your topics. Try again.")
             if ok {
                 await you.loadProfile()
                 dismiss()
@@ -1124,16 +1129,26 @@ struct DoorAccountStep: View {
     @State private var agreed = false
     @State private var working = false
     @State private var problem = ""
+    @State private var showPassword = false
+
+    /// While the waitlist runs, joining is the email alone (§749, the web's
+    /// `joining`): no password, phone or Terms until let in. Get Started goes
+    /// to the waitlist's join itself (`start`), so this is the door reached
+    /// before the server turned the gate on.
+    private var joining: Bool { !logIn && model.waitlistRuns }
 
     static let codes = ["+1", "+44", "+61", "+64", "+353", "+33", "+49", "+34", "+39", "+31", "+52", "+55", "+91", "+81"]
 
     var body: some View {
         DoorShell(door: door, step: .account, back: back,
-                  primary: logIn ? "Log In" : "Create Account", working: working, onPrimary: submit) {
+                  primary: logIn ? "Log In" : joining ? "Join the Waitlist" : "Create Account",
+                  working: working, onPrimary: submit) {
             VStack(alignment: .leading, spacing: 12) {
                 DoorHeadline(lines: door.flow == .invite && door.inviter != nil
-                             ? ["Join \(door.inviter!.first)", "on FAM"] : ["Create your", "account"])
+                             ? ["Join \(door.inviter!.first)", "on FAM"]
+                             : joining ? ["Join the", "waitlist"] : ["Create your", "account"])
                 Text(logIn ? "Welcome back."
+                     : joining ? "Just your email. You\u{2019}ll join the waitlist and see your place."
                      : door.flow == .invite ? "Your email and a password, so your FAM is yours on any device."
                      : "So your topics and times are here tomorrow, on any device.")
                     .font(FAMFont.body(13)).foregroundStyle(FAMColor.textMuted)
@@ -1142,11 +1157,29 @@ struct DoorAccountStep: View {
                         .keyboardType(.emailAddress).textContentType(.emailAddress)
                         .textInputAutocapitalization(.never).autocorrectionDisabled()
                 }
+                if !joining {
                 field("Password") {
-                    SecureField(logIn ? "your password" : "at least 8 characters", text: $password)
+                    // The eye, as the web's door has (§738) and AuthView's field.
+                    HStack {
+                        Group {
+                            if showPassword {
+                                TextField(logIn ? "your password" : "at least 8 characters", text: $password)
+                            } else {
+                                SecureField(logIn ? "your password" : "at least 8 characters", text: $password)
+                            }
+                        }
                         .textContentType(logIn ? .password : .newPassword)
+                        .textInputAutocapitalization(.never).autocorrectionDisabled()
+                        Button { showPassword.toggle() } label: {
+                            Image(systemName: showPassword ? "eye.slash" : "eye")
+                                .foregroundStyle(FAMColor.textMuted)
+                        }
+                        .accessibilityLabel(showPassword ? "Hide password" : "Show password")
+                        .accessibilityAddTraits(showPassword ? .isSelected : [])
+                    }
                 }
-                if !logIn {
+                }
+                if !logIn && !joining {
                     field("Phone \u{00B7} optional") {
                         HStack {
                             Menu(country) {
@@ -1163,11 +1196,11 @@ struct DoorAccountStep: View {
                         .font(FAMFont.body(12.5)).foregroundStyle(FAMColor.coral)
                 }
                 Button(logIn ? "New to FAM? Create an account" : "Already have an account? Log in") {
-                    logIn.toggle(); problem = ""
+                    logIn.toggle(); problem = ""; showPassword = false
                 }
                 .font(FAMFont.body(12.5, .semibold)).foregroundStyle(FAMColor.text).underline()
                 .frame(maxWidth: .infinity, minHeight: 44)
-                if !logIn {
+                if !logIn && !joining {
                     Button { agreed.toggle(); problem = "" } label: {
                         HStack(alignment: .top, spacing: 9) {
                             Image(systemName: agreed ? "checkmark.square.fill" : "square")
@@ -1199,8 +1232,9 @@ struct DoorAccountStep: View {
         guard !working else { return }
         let mail = email.trimmingCharacters(in: .whitespacesAndNewlines)
         if mail.isEmpty || !mail.contains("@") { problem = "Enter your email address."; return }
-        if !logIn && password.count < 8 { problem = "Use at least 8 characters for your password."; return }
-        if !logIn && !agreed { problem = "Tick the box to agree to the Terms and conditions."; return }
+        let joining = self.joining
+        if !logIn && !joining && password.count < 8 { problem = "Use at least 8 characters for your password."; return }
+        if !logIn && !joining && !agreed { problem = "Tick the box to agree to the Terms and conditions."; return }
         let digits = phone.filter(\.isNumber)
         working = true
         problem = ""
@@ -1214,6 +1248,10 @@ struct DoorAccountStep: View {
                     if door.guestStepsDone && model.stage == .ready && model.entry == nil {
                         await door.arrive(model)
                     }
+                } else if joining {
+                    // The waitlist's join: the email and an invite's code.
+                    if let code = door.inviter?.code, !code.isEmpty { model.keepReferral(code) }
+                    try await model.joinWaitlist(email: mail, password: "")
                 } else {
                     try await model.doorSignUp(email: mail, password: password,
                                                phone: digits.isEmpty ? "" : country + digits,
@@ -1265,7 +1303,13 @@ struct DoorSignedIn: View {
             door.reset(.member)
             if let prefs = try? await model.api.preferences(), prefs.saved == true {
                 door.memberRead = true
-                door.picks = (prefs.topicsChosen ?? []).map { door.entry($0.label ?? $0.id) }
+                let chosen = prefs.topicsChosen ?? []
+                door.picks = chosen.map { door.entry($0.label ?? $0.id) }
+                door.storedIDs = [:]
+                for t in chosen {
+                    let key = (t.label ?? t.id).lowercased()
+                    if !key.isEmpty, door.storedIDs[key] == nil { door.storedIDs[key] = t.id }
+                }
             }
         }
         go(.topics)

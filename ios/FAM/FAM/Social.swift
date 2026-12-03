@@ -69,6 +69,9 @@ struct SocialBanner: Identifiable, Equatable {
     let avatar: String
     /// A message opens its conversation; a follow opens Friends.
     let chat: ChatOpen?
+    /// A friend request not yet answered opens Friends on Requests, where
+    /// Confirm is (§747, the web's `if(!item.answered) friendsTab = "requests"`).
+    var requests: Bool = false
 }
 
 enum LoadState: Equatable {
@@ -112,6 +115,9 @@ final class SocialModel: ObservableObject {
     // over whichever tab a face or a row was tapped on.
     @Published var messagesPath: [SocialRoute] = []
     @Published var cover: SocialCover?
+    /// The tab the next Friends page opens on (`friendsTab`), set by a
+    /// friend request's banner; Friends takes it and clears it.
+    @Published var friendsTabAsked: FriendsTab?
     @Published var coverPath: [SocialRoute] = []
 
     // The drop-down banner and the "started following you" popup.
@@ -480,7 +486,7 @@ final class SocialModel: ObservableObject {
     }
 
     /// New message's empty sentence (`paintNewChatContacts`, §520).
-    static let nobodyToMessage = "Nobody to message yet. When someone you follow follows you back, you can message them."
+    static let nobodyToMessage = "Nobody to message yet. When someone accepts your friend request, you can message them."
     /// The share sheet's (`loadShareContacts`).
     static let nobodyToSend = "Nobody to send to yet \u{2014} find people under Friends"
 
@@ -655,7 +661,8 @@ final class SocialModel: ObservableObject {
             let answered = p.followsBack == true
             enqueue(SocialBanner(title: name + (answered ? " accepted your friend request" : " sent you a friend request"),
                                  text: handle.isEmpty ? (answered ? "You\u{2019}re friends now" : "Tap to answer") : "@" + handle,
-                                 name: name, handle: handle, avatar: p.avatar ?? "", chat: nil))
+                                 name: name, handle: handle, avatar: p.avatar ?? "", chat: nil,
+                                 requests: !answered))
         }
         if !page.follows.isEmpty { Task { await loadGraph() } }
     }
@@ -755,6 +762,7 @@ final class SocialModel: ObservableObject {
         if let chat = b.chat {
             open(.thread(chat))
         } else {
+            if b.requests { friendsTabAsked = .requests }
             if cover != nil {
                 coverPath.append(.friends)
             } else {
@@ -827,7 +835,8 @@ final class SocialModel: ObservableObject {
                 try await api.follow(userID: p.userId, via: joined ? "joined" : "")
                 followingBack = false
                 let name = (p.name ?? "").isEmpty ? "they" : (p.name ?? "")
-                say(joined ? "Friend request sent" : "You and \(name) are friends now")
+                say(joined ? "Friend request sent to " + socialFirstName(p.name ?? "", handle: p.handle ?? "")
+                           : "You and \(name) are friends now")
                 await loadGraph()
                 followShown[p.userId] = nil
                 Task { await loadMe() }

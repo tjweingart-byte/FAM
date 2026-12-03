@@ -498,20 +498,41 @@ final class NowPlayingModel: ObservableObject {
     // MARK: - The picture (`askPlayerCard`)
 
     private func askCard(_ mine: Int) async {
-        guard let ep = episode,
-              let card = try? await api.card(ep.key, title: title, episode: player.episodeID),
+        guard let ep = episode else { return }
+        let fromTile = ep.picture != nil
+        // The tile's picture as the server drew it (`PLAYER_CARD.tileThumb`):
+        // only an `/api/thumb/` path can be placed on a branch.
+        let tileThumb = fromTile ? Self.thumbPath(ep.picture) : ""
+        guard let card = try? await api.card(ep.key, title: title, episode: player.episodeID,
+                                             shown: tileThumb),
               mine == run else { return }
         if let s = card.searcher { searcher = s }
+        // A tile's picture stays while it is on the episode's branch (§742);
+        // filed on another branch (`keeps: false`, §751) the player wears
+        // its own, as its vibe and share card will. Each answer decides
+        // afresh: when the writer's category lands back on the tile's
+        // branch the tile's picture comes back.
+        if fromTile && card.placed == true, let keeps = card.keeps {
+            let want = keeps ? ep.picture : card.thumb.flatMap { $0.isEmpty ? nil : api.picture($0) }
+            if let want, picture != want { picture = want }
+            return
+        }
         guard let path = card.thumb, !path.isEmpty, let url = api.picture(path) else { return }
         // `askPlayerCard`: a placed answer replaces anything but a tile's
         // picture; any other answer fills an empty picture or replaces a
         // borrowed one that was never placed.
-        let fromTile = ep.picture != nil
         let may = card.placed == true ? !fromTile : (picture == nil || (cardBorrowed && !cardPlaced))
         guard may else { return }
         cardBorrowed = card.fallback == true
         cardPlaced = cardPlaced || card.placed == true
         if picture != url { picture = url }
+    }
+
+    /// `/api/thumb/<row>` of a picture the server drew, else "".
+    static func thumbPath(_ url: URL?) -> String {
+        guard let url, let parts = URLComponents(url: url, resolvingAgainstBaseURL: true) else { return "" }
+        let path = parts.percentEncodedPath
+        return path.hasPrefix("/api/thumb/") ? path : ""
     }
 
     // MARK: - Sources (`fetchEpisodeSources`)
