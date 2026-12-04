@@ -242,9 +242,9 @@ def test_the_website_opens_on_what_is_fam():
 def test_what_is_fam_is_put_once_and_kept():
     cache = cache_mod.MemoryScriptCache()
     first = asyncio.run(house_episodes.ensure(cache))
-    assert first == {"what is FAM": "written"}
+    assert first["what is FAM"] == "written" and set(first.values()) == {"written"}
     again = asyncio.run(house_episodes.ensure(cache))
-    assert again == {"what is FAM": "kept"}
+    assert again["what is FAM"] == "kept" and set(again.values()) == {"kept"}
     # Every sentence says something; no line is a question.
     for line in house_episodes.WHAT_IS_FAM.sentences:
         assert line.strip() and not line.rstrip().endswith("?")

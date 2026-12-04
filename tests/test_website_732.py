@@ -45,13 +45,51 @@ def test_the_setting_reads_links_ids_and_titles_in_order_once_each():
 
 
 def test_the_default_is_the_three_the_owner_chose():
-    # The first swapped for FAM's own episode (§734: "replace the
-    # thanksgiving one").
+    # FAM's own episode first (§734), then Ian's pair, hand-written (§766).
+    import house_episodes
+
     assert we.entries(we.DEFAULT) == [
         "What Is FAM",
-        "Why is the western conference so much better than the eastern one in the nba",
-        "Asteroid Pallas Turns Around in December"]
+        "Why It Feels Like Time Moves Faster as You Get Older",
+        "Why Walking Might Be the Most Underrated Exercise"]
+    # Each is a house episode, so the page plays these words and no namesake.
+    assert [house_episodes.named(e) for e in we.entries(we.DEFAULT)] == list(house_episodes.EPISODES)
     assert appmod.settings.website_episodes or True  # read without raising
+
+
+def test_the_hand_written_pair_fit_their_length_and_end_plainly():
+    import house_episodes
+
+    for ep in house_episodes.EPISODES:
+        words = sum(len(line.split()) for line in ep.sentences)
+        # A minute and a half at the voice's pace, with the room the
+        # first one was given (§734's was 259 words).
+        assert ep.minutes == 1.5 and 200 <= words <= 265, (ep.title, words)
+        # No line is a question, and none teases (`endings-do-not-tease`).
+        assert all(line.strip() and not line.rstrip().endswith("?") for line in ep.sentences)
+        # The card's one line is six to ten words where it was written new.
+        assert ep.summary and not ep.summary.endswith("?")
+    # Asked as a person would ask it, at the browse length, it is the key.
+    assert house_episodes.named("Why does it feel like time moves faster as you get older?") \
+        is house_episodes.TIME_MOVES_FASTER
+    assert house_episodes.named("why is walking the most underrated exercise") \
+        is house_episodes.WALKING_UNDERRATED
+
+
+def test_all_three_reach_the_website_once_voiced(site, monkeypatch):
+    import asyncio
+
+    import house_episodes
+
+    shares, store = site
+    put = asyncio.run(house_episodes.ensure(store))
+    assert set(put.values()) == {"written"} and len(put) == 3
+    for ep in house_episodes.EPISODES:
+        store.put_audio(house_episodes.KEYS[ep.query], "v", 24000, b"\0\0" * 2400, list(ep.sentences), [0.0])
+    _setting(monkeypatch, we.DEFAULT)
+    got = TestClient(appmod.app).get("/api/waitlist/episodes").json()["episodes"]
+    assert [e["title"] for e in got] == [ep.title for ep in house_episodes.EPISODES]
+    assert [e["minutes"] for e in got] == [1.5, 1.5, 1.5]
 
 
 def test_a_title_matches_through_case_quotes_and_punctuation():
@@ -370,7 +408,7 @@ def _house(store):
 
     import house_episodes
 
-    assert asyncio.run(house_episodes.ensure(store)) == {"what is FAM": "written"}
+    assert asyncio.run(house_episodes.ensure(store))["what is FAM"] == "written"
     ep = house_episodes.WHAT_IS_FAM
     key = house_episodes.KEYS[ep.query]
     store.put_audio(key, "v", 24000, b"\0\0" * 2400, list(ep.sentences), [0.0])
