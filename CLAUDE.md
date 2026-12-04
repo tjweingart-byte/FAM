@@ -85,8 +85,8 @@ ends in an ID; `grep -n 'rule:ID' docs/claude/*.md` jumps to the full text.
 
 - **The player is Spotify's layout**: back « §690, picture (4:3, §192;
   between GO DEEPER and title; `pick_for_player` borrows (tiles §214),
-  by category §247, named team first §282, never hashed, several per broad
-  node §507, never twice on a screen §742; mini player cropped §193),
+  by category §247, named team first §282, never hashed, extras by
+  searches §778, never twice on a screen §742; mini player cropped §193),
   sources by it, GO DEEPER pill on top, share/vibe/save right, CC pill,
   captions on picture, off per episode, ⋯ menu; no "exclude from taste";
   searcher if `searches_public`. [player-layout]
@@ -142,10 +142,11 @@ ends in an ID; `grep -n 'rule:ID' docs/claude/*.md` jumps to the full text.
   ranking and tags; events name the heard episode; a written live story ranks under it;
   the writer sees its branch's names; nodes match as in-order phrases; each
   write is audited (`categories_report.py --audit`). [one-category]
-- **Category gaps**: beneath the phrases, the nearest node by meaning
-  (`category_near`); a writer's category unplaced on 2+ episodes is minted;
-  a town's question is offered the local branch; scenes paint geography,
-  not names. [category-gaps] Tree fixes: §585. [tree-review]
+- **Category gaps**: under the phrases, the nearest node by meaning
+  (`category_near`); a writer's unplaced category is minted; a town's
+  gets the local branch; scenes paint geography, not names.
+  [category-gaps] Fixes §585 [tree-review]; new nodes gated §779
+  [category-gate]
 - Openings are concrete and open a question - not inverted-pyramid news style. [no-inverted-pyramid]
 
 ## The writing problem (`product.md`)
@@ -438,7 +439,7 @@ Accounts, tiers, sharing
   `active` accounts, server-enforced; new accounts start `waitlisted`;
   one account, granting flips `status`; join: email alone, Terms/profile once in (§749), then email signs in; place counted in FAM; Viral Loops via
   the outbox, never loses a signup; waitlisted hidden from discovery except
-  friends and the status page search; a shared episode (or playlist's one) plays for anyone; the landing
+  friends and the status page search; a shared episode (or playlist's) plays for anyone; the landing
   page plays three sign-up samples as replays, own pictures; a `/waitlist` join is
   always waitlisted (admins preview); joins in-app (§743);
   `/` is the website for all, no redirect, `/app` the web app. [waitlist-gate]
@@ -461,7 +462,7 @@ Accounts, tiers, sharing
   counted by the page; its join note always goes to `/waitlist` -
   other doors need `APP_STORE_URL`; no `user_id`; host from the request;
   picture own or cover, Facebook wide, post photo, clip. [share-link] [link-picture] [post-photo] [post-clip]
-- **Playlist link** (`/m/`), admin-shared: live if member, else 1 kept. [playlist-link]
+- **Playlist link** (`/m/`), admin-shared: live if member, else plays. [playlist-link]
 - FAM never posts; link per group. [no-social-posting] [community-outreach] [post-kit]
 - **App review**: Report everywhere, block both ways (`moderation.py`, `/admin`);
   a listener's words reach Anthropic only after a yes (`consent.py`); photos checked; Terms ticked at sign-up. [app-review-safety]

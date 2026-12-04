@@ -20,13 +20,19 @@ every key - the same call a tap on the question makes. `ensure` only puts
 what is not already there in these exact words, so the audio already kept
 is kept.
 
+Two more are the website's other samples (§766), hand-written at the
+owner's direction though the web knows their subjects well: see the note
+above them.
+
 Edit the words here; the next boot puts the new ones (and their audio is
 voiced again, because new words drop old audio - `cache.put`).
 """
 from __future__ import annotations
 
 import logging
+import zlib
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Optional
 
 log = logging.getLogger("fam.house")
@@ -40,6 +46,9 @@ class HouseEpisode:
     category: str
     sentences: tuple = field(default_factory=tuple)
     minutes: float = 1.5
+    #: Its own picture, a file in `static/house/` (§771), or "" for the
+    #: picture its category would wear like any other episode.
+    picture: str = ""
 
 
 #: "What Is FAM" (12.1.26 packet; rewritten 12.4, §765, for the homepage
@@ -56,7 +65,11 @@ WHAT_IS_FAM = HouseEpisode(
     category="social media apps",
     sentences=(
         "FAM is an app that turns whatever you want to know about into a short audio story.",
-        "You type a question, or just say it, and a voice tells you the answer in the minutes you have.",
+        # "out loud" was added in §775 so these are new words: the audio kept
+        # for the old ones spelled FAM as three letters, and only new words
+        # drop kept audio (`cache.put`).
+        "You type a question, or just say it out loud, and a voice tells you the answer "
+        "in the minutes you have.",
         "It exists because there is too much information and not enough time.",
         "Everything worth knowing is out there, but getting to it means searching, reading articles, "
         "scrolling a feed, or sitting through an hour of podcast for the ten minutes you wanted.",
@@ -75,10 +88,87 @@ WHAT_IS_FAM = HouseEpisode(
         "That is social information, not social media: less time trying to keep up, "
         "and more time being part of the conversation.",
     ),
+    # The owner's pick of five drawn options (12.4, §771): headlines funnel
+    # through the chevron and come out as one voice. Source:
+    # `tools/house/what-is-fam.svg`. A painted newsstand scene replaced it
+    # for a few minutes and he put this back (§772): this *is* the picture.
+    picture="what-is-fam.jpg",
+)
+
+#: The website's other two (the owner, 12.4, §766: "Hand write them both"),
+#: chosen with Ian for the two listeners the page is for. Unlike "What Is
+#: FAM" these are about the world, so they are the one place a question is
+#: answered without research (`rule:always-researched`), at the owner's
+#: direction and for these two questions only: the homepage's samples have
+#: to be the same words every day. Every figure was checked against its
+#: source when written (§766 lists them); change a number only with its
+#: source in hand. Asked at 1.5 minutes each plays these words; any other
+#: length is researched as usual.
+TIME_MOVES_FASTER = HouseEpisode(
+    query="why does it feel like time moves faster as you get older",
+    title="Why It Feels Like Time Moves Faster as You Get Older",
+    summary="Your brain keeps new experiences and drops routine ones.",
+    category="psychology",
+    sentences=(
+        "Summers lasted forever when you were ten, and now a whole year is gone "
+        "before you have taken the decorations down.",
+        "The clock has not changed; what changed is how your brain keeps the record.",
+        "The oldest explanation is simple arithmetic.",
+        "In 1877 a French philosopher pointed out that a year is a tenth of a ten-year-old's life "
+        "but only a fiftieth of a fifty-year-old's, so each one feels smaller against everything that came before.",
+        "But the feeling comes mostly from memory.",
+        "Your brain stores new experiences in detail and barely records familiar ones.",
+        "Childhood is almost all firsts, so it leaves a thick record, and looking back, "
+        "a thick record feels like a long time.",
+        "Adult life runs on routine: the same commute, the same desk, the same week, "
+        "and those days collapse into one memory.",
+        "The psychologist Claudia Hammond calls the proof of this the holiday paradox.",
+        "A week somewhere new flies by while you are in it, yet afterwards it feels longer than "
+        "a month at home, because it is packed with things you had never seen.",
+        "A survey of 499 people aged 14 to 94 found the same pattern: nobody felt a week or a month "
+        "pass differently, but the older people said the last ten years had gone faster.",
+        "So the speed is not in the years, it is in how little of them you kept.",
+        "New places, new skills and new people give a year more to remember, "
+        "and a year with more in it feels longer.",
+    ),
+    # §772, the owner's pick of five scenes: a father and son fishing off
+    # a dock on a long summer evening, painted in the app's style.
+    picture="time-moves-faster.jpg",
+)
+
+WALKING_UNDERRATED = HouseEpisode(
+    query="why is walking the most underrated exercise",
+    title="Why Walking Might Be the Most Underrated Exercise",
+    summary="The biggest gain comes from the first few thousand steps.",
+    category="exercise science",
+    sentences=(
+        "The ten-thousand-steps goal did not come from a doctor; it most likely came from a Japanese "
+        "pedometer sold in 1965, whose name translates roughly as ten-thousand-steps meter.",
+        "Nobody tested the number first, and when researchers finally did, walking turned out "
+        "to do more, and to ask for less, than the slogan suggests.",
+        "In 2019 a Harvard study followed nearly 17,000 older women who wore step counters.",
+        "Those who averaged about 4,400 steps a day died at a significantly lower rate over the next "
+        "four years than those who took about 2,700, and the benefit levelled off at around 7,500.",
+        "How fast they walked made no clear difference once the steps were counted.",
+        "In 2023 a pooled analysis of 17 studies and about 227,000 people found the benefit starts at "
+        "just under 4,000 steps a day, and every extra thousand was linked to a 15 percent lower risk "
+        "of dying from any cause.",
+        "Timing helps as well: a few minutes of light walking after a meal blunts the rise "
+        "in blood sugar better than sitting or standing does.",
+        "It is underrated because it does not feel like exercise.",
+        "There is no gym, no equipment and no recovery, and almost anyone can do it every day "
+        "for the rest of their life, which is the one thing most workout plans fail at.",
+        "These studies show a link, not proof of cause, and healthier people may simply walk more.",
+        "But the pattern is the same in every one of them: the biggest gain comes from "
+        "the first few thousand steps, going from almost none to some.",
+    ),
+    # §772, the owner's pick of five scenes: a woman walking a dog over a
+    # hill above a town, painted in the app's style.
+    picture="walking.jpg",
 )
 
 #: Every house episode `ensure` keeps in the cache.
-EPISODES = (WHAT_IS_FAM,)
+EPISODES = (WHAT_IS_FAM, TIME_MOVES_FASTER, WALKING_UNDERRATED)
 
 #: Where `ensure` last put each one, by its question: the key the website
 #: reads to play *these* words and nobody else's episode of the same name
@@ -99,6 +189,69 @@ def named(entry: str) -> Optional[HouseEpisode]:
         if want and want in (plain(ep.title), plain(ep.query)):
             return ep
     return None
+
+
+# ------------------------------------------------------------------ pictures
+#
+# A house episode may carry its own picture (§771). It is served through
+# `/api/thumb/` under a row name no category can have, so every place that
+# already accepts an episode's picture - the player, a vibe, a feedback
+# report, a shared page, the iPhone - accepts this one unchanged.
+
+#: What a house picture's row starts with; a category node never does.
+PICTURE_PREFIX = "house."
+PICTURE_DIR = Path(__file__).resolve().parent / "static" / "house"
+_PICTURES: dict = {}
+
+
+def picture_row(ep: HouseEpisode) -> str:
+    """The `/api/thumb/` row of an episode's own picture, or ""."""
+    return PICTURE_PREFIX + ep.picture.rsplit(".", 1)[0] if ep.picture else ""
+
+
+def picture_bytes(row: str) -> Optional[tuple]:
+    """`(bytes, mime)` for a house picture's row, else None. Only a file an
+    episode here names is ever read. Never raises."""
+    if not (row or "").startswith(PICTURE_PREFIX):
+        return None
+    if row not in _PICTURES:
+        ep = next((e for e in EPISODES if picture_row(e) == row), None)
+        if ep is None:
+            # Not remembered: the route is public, and a made-up name must
+            # not grow this for as long as the process lives.
+            return None
+        found = None
+        try:
+            found = ((PICTURE_DIR / ep.picture).read_bytes(), "image/jpeg")
+        except OSError:
+            log.exception("house picture %r could not be read", ep.picture)
+        _PICTURES[row] = found
+    return _PICTURES[row]
+
+
+def picture_for(query: str, minutes=0) -> Optional[dict]:
+    """The picture of the house episode `query` names, shaped as
+    `thumbnails.pick_for_player` answers, else None.
+
+    Only at the length the house words are kept at, or with no length given
+    (a list row asked by its question alone): the same question at another
+    length is a researched episode of its own (§766) and wears its
+    category's picture. None, too, when the file is missing, so the episode
+    falls back to that picture rather than a broken one."""
+    from config import as_minutes
+
+    ep = named(query)
+    if ep is None or not ep.picture:
+        return None
+    if minutes and as_minutes(minutes) != as_minutes(ep.minutes):
+        return None
+    row = picture_row(ep)
+    got = picture_bytes(row)
+    if not got:
+        return None
+    version = zlib.crc32(got[0])
+    return {"url": f"/api/thumb/{row}?v={version}", "picture": row, "node": "",
+            "facet": "", "fallback": False, "house": True}
 
 
 async def ensure(cache, client=None, now: Optional[float] = None) -> dict:

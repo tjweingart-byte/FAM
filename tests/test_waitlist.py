@@ -256,6 +256,13 @@ def test_guests_and_waitlisted_are_kept_out_of_the_app(world):
     assert guest.get("/?person=a", follow_redirects=False).headers[
         "location"] == "/app?person=a"
     assert guest.get("/?utm_source=x", follow_redirects=False).status_code == 200
+    # A click id a platform adds is not a link into the app (§774):
+    # Instagram's bio link arrives as `/?fbclid=...` and is the website.
+    for tagged in ("/?fbclid=PAZXh0", "/?igsh=abc&utm_source=ig", "/?gclid=x"):
+        r = guest.get(tagged, follow_redirects=False)
+        assert r.status_code == 200 and r.text == website, tagged
+    assert guest.get("/?fbclid=x&person=a", follow_redirects=False).headers[
+        "location"] == "/app?fbclid=x&person=a"
     # A referral link is the website's own, read where it lands (§719).
     r = guest.get("/?referralCode=abc", follow_redirects=False)
     assert r.status_code == 200 and r.text == website
@@ -1519,3 +1526,14 @@ def test_the_join_needs_no_terms_and_they_are_asked_once_let_in(world):
     assert r.status_code == 200, r.text
     me = c.get("/api/waitlist/me").json()
     assert me["place"] >= 1
+
+
+def test_a_pasted_link_to_the_site_previews_as_fam_alone():
+    """The owner, 12.4, on a texted familiarize.net: "Take away the 'get
+    early access', just have it say FAM" (§768). Messages draws <title>."""
+    import pathlib
+
+    page = (pathlib.Path(__file__).resolve().parent.parent / "static"
+            / "waitlist.html").read_text(encoding="utf-8")
+    assert "<title>FAM</title>" in page
+    assert "og:title" not in page

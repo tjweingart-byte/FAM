@@ -574,7 +574,9 @@ means the handler refuses a guest (`_require_account`, 401); "admin" means
 | POST | `/api/mixes/{mix_id}/add` | Copy someone's mix (starts private). |
 | DELETE | `/api/mixes/{mix_id}/add` | Take that copy back out. |
 | POST | `/api/mixes/{mix_id}/share` | Share a mix. |
-| GET | `/api/mixes/{mix_id}/card` | A shared mix's story image (SVG). |
+| GET | `/api/mixes/{mix_id}/card` | A shared mix's story image (SVG), for a client from before §768. |
+| GET | `/api/mixes/{mix_id}/story.jpg` | A shared mix's link card on a 9:16 story (§768). |
+| GET | `/api/mixes/{mix_id}/sticker.png` | That card alone, for Instagram's sticker (§768). |
 | GET | `/m/{mix_id}` | A shared mix link lands in the app on that mix. |
 | GET | `/api/push` | Whether this server can send pushes, its VAPID key, or why not. |
 | POST | `/api/push/subscribe` | Store a Web Push subscription. |

@@ -749,10 +749,24 @@ and `limit` = Lines.
 | 46142 | 26 | 756. Main's nine red tests after §751 (2026-12-03) |
 | 46168 | 32 | 757. The 12.3.26 packet: one clock on a live card, LA not AL, "audio" on a link (2026-12-03) |
 | 46200 | 17 | 758. A shared playlist's page asks "Want to hear more?" (2026-12-03) |
-| 46217 | 58 | 759. Explore drew a playlist topic's whole instruction as a headline (2026-12-03) |
-| 46275 | 47 | 760. A candidate wording for the card's one line, tried and not moved in (2026-12-03) |
-| 46322 | 77 | 761. The app itself was slow: the loop did the database's waiting (2026-12-03) |
-| 46399 | 57 | 762. A read is never waited on for ever; three more screens open on what they last showed; production deploys by hand (2026-12-03) |
-| 46456 | 76 | 763. Room in the listeners' database: GDELT's copy out, expiry on a clock, the tables named (2026-12-03) |
-| 46532 | 66 | 764. What one listener costs the database, and when to move up a plan (2026-12-03) |
-| 46598 | 86 | 765. The homepage's phone: a fixed top bar, episodes you play on a phone, and why "What Is FAM" never reached the page (2026-12-04) |
+| 46217 | 70 | 759. Explore drew a playlist topic's whole instruction as a headline (2026-12-03) |
+| 46287 | 47 | 760. A candidate wording for the card's one line, tried and not moved in (2026-12-03) |
+| 46334 | 77 | 761. The app itself was slow: the loop did the database's waiting (2026-12-03) |
+| 46411 | 57 | 762. A read is never waited on for ever; three more screens open on what they last showed; production deploys by hand (2026-12-03) |
+| 46468 | 76 | 763. Room in the listeners' database: GDELT's copy out, expiry on a clock, the tables named (2026-12-03) |
+| 46544 | 66 | 764. What one listener costs the database, and when to move up a plan (2026-12-03) |
+| 46610 | 86 | 765. The homepage's phone: a fixed top bar, episodes you play on a phone, and why "What Is FAM" never reached the page (2026-12-04) |
+| 46696 | 42 | 766. The website's other two episodes, written by hand (2026-12-04) |
+| 46738 | 39 | 767. The score and stock tiles are smaller with nothing taken off them (2026-12-04) |
+| 46777 | 55 | 768. A shared playlist plays in the browser, its story is its link card, and the site's link says FAM (2026-12-04) |
+| 46832 | 105 | 769. The 12.3.26 II packet: every team in the search, a league to follow, college sports with conferences and a Top 25, and a sideways swipe through a playlist (2026-12-04) |
+| 46937 | 34 | 770. Offline is a card with a way back (2026-12-04) |
+| 46971 | 49 | 771. "What Is FAM" has its own picture, everywhere (2026-12-04) |
+| 47020 | 46 | 772. The other two house episodes have their own pictures, painted (2026-12-04) |
+| 47066 | 21 | 773. Main's iOS build failed on §769's team search: three lists joined in one expression (2026-12-04) |
+| 47087 | 27 | 774. Instagram's bio link opened the app, not the website (2026-12-04) |
+| 47114 | 22 | 775. "What Is FAM" said eff-ay-em (2026-12-04) |
+| 47136 | 18 | 776. The door's dark stopped short of the top of the phone (2026-12-04) |
+| 47154 | 42 | 777. Swiping out of a chat on the iPhone slid it off over black, then slid it out again (2026-12-04) |
+| 47196 | 44 | 778. Second pictures only for the most searched subjects (2026-12-04) |
+| 47240 | 68 | 779. A gate on new categories, and an audit of the tree that is there (2026-12-04) |

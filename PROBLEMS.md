@@ -46272,6 +46272,18 @@ The card in the screenshot is fixed at the next filing after deploy (its
 title becomes "Trending Stock/Finance"; it has no stored title to do
 better with until its topic is next written).
 
+**Added 2026-12-04 - Pick up, for the iPhone app.** Asked whether any of
+this needs a new iOS build, the answer was almost no, and the exception is
+closed on the server. The app draws the titles the API sends; it makes one
+itself (`SearchTitle.from`, the first seven words) only for a Pick up card
+the server sent with none. `/api/go-deeper`'s resume rows did exactly that
+for a playlist episode whose writer left no title, so an installed app
+would have read "Today's Daily Episode of "Trending Stock/Finance", for…".
+The server now sends the subject on those rows (`episode_title.from_request`),
+and only on those: an ordinary question's row is still sent bare, so each
+client titles it as it always has. `tests/test_episode_title.py` pins it.
+
+
 ## 760. A candidate wording for the card's one line, tried and not moved in (2026-12-03)
 
 **Asked.** The owner, after §759: "Put a candidate summary wording through
@@ -46680,3 +46692,615 @@ show one episode. Make each in the app at 1.5 minutes, then set
 was driven in a browser with a stand-in for `fam-audio.js`, not with real
 audio. Whether production's "What Is FAM" has audio yet is not visible
 from here.
+
+## 766. The website's other two episodes, written by hand (2026-12-04)
+
+**Asked.** The owner, 12.4, after §765: "How about the other episodes, do I
+have to generate those? If so, write a quality script for them and tell me
+what to search in the app." Offered the two routes (search them, so the
+writer researches and writes them; or hand-write them as "What Is FAM" is)
+and told that the second skips research for those two questions, he chose:
+"Hand write them both." The two are Ian's: "Why It Feels Like Time Moves
+Faster as You Get Older" and "Why Walking Might Be the Most Underrated
+Exercise".
+
+**Built.** `house_episodes.TIME_MOVES_FASTER` and `WALKING_UNDERRATED`,
+thirteen and eleven sentences (253 and 263 words), put at boot under the
+key their question's tap finds at 1.5 minutes, voiced by the idle worker
+or by that tap, and read by the website by key (§765).
+`website_episodes.DEFAULT` is now the three; the NBA's West and the
+asteroid are gone from it.
+
+**An exception to `always-researched`, and how far it goes.** These are
+about the world and no search runs for them: at the owner's direction, for
+these two questions at 1.5 minutes only, because the homepage's samples
+must be the same words every day. The same question at another length is
+researched as usual. Every figure was checked on the day against:
+- Lee et al., JAMA Internal Medicine 2019 (16,741 older women; about 4,400
+  steps a day against about 2,700; levelling near 7,500; intensity not
+  clearly related once steps were counted; the 1965 Manpo-kei as the likely
+  origin of 10,000).
+- Banach et al., European Journal of Preventive Cardiology 2023 (17
+  cohorts, 226,889 people; 15% lower all-cause mortality per extra 1,000
+  steps). Its all-cause threshold is printed as 3,867 in the abstract and
+  3,967 in the paper's quartiles, so the script says "just under 4,000".
+- Buffey et al., Sports Medicine 2022 (light walking breaks lower
+  post-meal glucose more than standing or sitting). "A few minutes" is the
+  breaks' length as reported in coverage, not read from the paper here.
+- Wittmann and Lehnhoff 2005 (499 people aged 14 to 94), Janet's 1877
+  proportion and Hammond's holiday paradox, as Scientific American and
+  Hammond's own book tell them.
+
+**Not verified.** Nobody has heard either in the voice. They show on the
+page only once each has audio. If `WEBSITE_EPISODES` is set on the
+service it overrides the new default.
+
+## 767. The score and stock tiles are smaller with nothing taken off them (2026-12-04)
+
+**Asked.** The owner: "I want the stocks and scores tiles to be smaller
+while containing the same information", then five ways drawn from the
+app's own styles and measured in a browser, then "do way 2 everywhere plus
+way 5 on Explore".
+
+**Built, on the web and the iPhone alike.**
+- *A game is two rows where it was three.* Where it stands (a red Live
+  over the clock, Final, or the day over the start time) and the league
+  under it are a column on the right of the two teams (`.sc-meta`,
+  `ScoreCardFace.standing`). 188 x 88 became 240 x 60: 32% shorter, 14%
+  less area, and wider so the whole of a team's name still fits beside the
+  column.
+- *A company's name joins its symbol's row* (`.qt-top`): symbol, name,
+  time, then price and move. 188 x 81 became 172 x 53.
+- *Explore's cards have no footer.* The reason ("Popular") is a label on
+  the card's top border and the star a column on its right; the row leaves
+  seven points above itself because a sideways row clips what is over it.
+  A game there went from 130 tall to 60. Asking which of a game's two
+  teams opens a row under the card for as long as the question is up
+  (`lr-picking`, `which`).
+- Widths are per kind (`is-game` 240, `is-quote` 172, a followable Explore
+  card wider by its star's column); heights are floors (`large-text`).
+
+**Changed from an earlier direction.** §734's "always have the league in
+the top right": it is still on the card's right, now the foot of the
+column there. §734's 68-point floor is 52.
+
+**Not changed.** A row is as tall as its tallest card, so beside a game
+that has not started (its Polymarket line wraps to two lines and a credit)
+every card in the row is about 92 tall. Shortening that line is a separate
+decision about what it says.
+
+**Not verified.** The web was driven in a browser with sample games and
+prices, in the strip and on Explore, the picker included. The Swift was
+written without a compiler here: `ios.yml` is what builds it, and nobody
+has looked at it on a phone.
+
+## 768. A shared playlist plays in the browser, its story is its link card, and the site's link says FAM (2026-12-04)
+
+**The owner, three drawings (12.4).** (1) "I want the Instagram story tile
+for playlists to look like this" - the card Messages draws for a playlist
+link - "Not this", the words-only card. (2) "When I click on the link of a
+playlist, I want to be able to actually listen to the episodes in that
+browser. Similar to a sent episode, you should be able to listen to the
+episodes of the sent playlist without being redirected." The screenshot is
+`/m/<id>` for FAM of the Day, Dec 3: four titled rows, every one "ON FAM",
+"None of this edition can be played here any more". (3) A texted
+familiarize.net previews as "FAM — Get early access": "just have it say
+FAM".
+
+**What was wrong in (2).** Two rules of §741 together. The page played an
+episode only if its **audio** was already kept, and an edition's scripts
+are written ahead while its audio exists only once somebody has played it
+or an idle worker got to it - so a playlist shared before anyone listened
+had nothing to play. And of what was kept, one episode, then every row was
+a door to the waitlist. Both were the owner's own answers on 12.2; this
+reverses them on the owner's word.
+
+**What changed.**
+- *Every written episode plays on the page* (`static/playlist.html`), one
+  after the next; no count, nothing in `localStorage`. `_mix_edition` says
+  `written` beside `kept`, the payload carries `query` for a written
+  episode, and the gate (`app._shared_mix_request`) asks "written" where
+  it asked "audio kept". The request is still `cached_only`, so nothing is
+  ever written for the page; what is new is that **a visitor with no
+  account can now have a written episode voiced**, exactly as a shared
+  episode's visitor can. Bounded by the playlist's items on the days a
+  link may name.
+- *The story* is `link_preview.card` / `story` with a label: the wide link
+  card over the strip (name, host). `/api/mixes/<id>/story.jpg`,
+  `/sticker.png`, public like the previews; `/api/mixes/<id>/share` names
+  them as `story_image` / `story_sticker`, which the web share sheet
+  already preferred to `card`. The iPhone's `MixShare` reads them and
+  hands them to the same rows an episode uses. `card` is unchanged for an
+  installed client.
+- *`static/waitlist.html`'s title is "FAM".* It has no `og:title`, so the
+  title is what Messages draws.
+
+**Not changed.** A member still gets the app, live (§741). Only an admin
+shares a playlist outside FAM (§752). The door is still "Want to hear
+more? / Create your own playlist on FAM →" (§758). The strip under the card is dark on
+a playlist's and an episode's alike (`link_preview.STRIP`; it was light),
+the owner the same day: "make the strip dark like my screenshot", then
+"make episodes dark too".
+
+**Not verified.** The end-to-end test voices with the test engine: nobody
+has opened a real link on a phone and heard the production voice start
+for a guest, and how long that wait is on the page is unmeasured (it says
+"Starting the episode…"). Messages caches a link's preview, so a thread
+that already shows "FAM — Get early access" may keep it. The Swift was
+written without a compiler here.
+
+## 769. The 12.3.26 II packet: every team in the search, a league to follow, college sports with conferences and a Top 25, and a sideways swipe through a playlist (2026-12-04)
+
+**Asked.** Two pages from the owner. On the team search, over a
+screenshot of the NBA chip holding four teams: "In these categories, not
+every team is displayed..fix it so it has every team as an option to
+select. At the top before listing teams, have the league as an option to
+follow. This would display all the scores of that league". "The ACC and
+Big Ten are conferences within the greater sports of college football,
+college basketball ... The top should say NCAAF, NCAAM(Mens basketball),
+NCAAW(Womens basketball), etc. When that one is selected, the major
+conferences should pop up below that can be selected individually." "For
+college sports, it should also say 'top 25' that should have the games of
+all the ranked teams in the sport (Based off of the AP poll rankings or
+most credible rankings), similar to the espn app ... (but just have the
+teams with their rankings next to them in numerical order." And on the
+player: "If you swipe to the left on a myFAM playlist i want it to go to
+the next episode"; "left to right should take you to the previous
+episode".
+
+**Cause of the missing teams.** `/api/teams/search` answered
+`rows[:200]` with nothing typed, sorted followed-first then by name. Since
+§746 the list is some hundreds long (every college the provider names), so
+the answer ended in the Bs: the NBA chip showed Atlanta, Boston, Brooklyn
+and the one team the owner follows. Separately three major-league teams
+were in no list at all: the tree's seed cannot hold a name with "St."
+(St. Louis Cardinals, St. Louis Blues) and predates the Utah Mammoth.
+
+**What changed.**
+- *Every team.* The answer is uncapped with nothing typed (a typed search
+  is still `LIVE_SEARCH_ROWS`). The three missing teams are seeded in
+  `followable_teams.SEEDED` under `mlb` / `nhl`, which also lets the
+  provider's own cards name a team the seed does not.
+- *The top row is the server's* (`leagues`, `app.TEAM_SEARCH_LEAGUES`):
+  NFL, NBA, MLB, NHL, NCAAF, NCAAM, NCAAW, WNBA, then the soccer leagues.
+  Each row says which chips it is under (`groups`; a major-conference
+  school is under all three college sports) and its `conference`. The
+  conferences are no longer chips of their own: they are a second row
+  under a college sport. `league` keeps its old value, so an installed
+  build draws what it drew, with every team now in it.
+- *Following a league.* A league opens on a row with the star every team
+  has; it follows the league's topic ("NBA", "College football").
+  `topics.followed_leagues` reads those among the chosen subjects and
+  `followed_games` then treats every game on that league's card as the
+  listener's own - on Explore's Sports rail and DailyFAM's strip. A
+  college league shows only games with a side in a major conference or in
+  the week's Top 25 (`_league_game`): a Saturday has over a hundred.
+  **This applies to anyone who already follows "NFL" or "NBA" as a
+  topic**: their rail now holds that league's games.
+- *Top 25.* `balldontlie_scores.league_rankings` reads a college league's
+  polls inside a sweep already running, at most once a day whatever the
+  read said, and keeps the newest week of the AP's (`_poll_rows`). The
+  search draws them 1 to 25, each with its game on today's card (live,
+  final or the start time) and a star. With no poll held the chip is not
+  drawn (`rule:no-dead-controls`).
+- *Women's college basketball* is swept for its card alone
+  (`CARD_ONLY`): followed teams' and the followed league's games are read
+  off it; none of its games is offered to the story pool or to everybody's
+  "later today".
+- *The swipe.* On the web the player's touch handler presses
+  `#mixSkipBtn` (right to left) or `#mixPrevBtn` (left to right) for a
+  drag past 60 px that is plainly sideways; on the iPhone
+  `PlayerView.collapseDrag` calls `skipMixItem` / `prevMixItem`. So it is
+  exactly the transport's next and previous, and does nothing where they
+  are not drawn. Not the drag from the left edge (back), not the bar.
+
+**Decided here, for the owner to overrule.** "Top 25" is the ranked teams
+in order with each one's game beside it, rather than a scoreboard of
+cards: the note's last clause ("just have the teams with their rankings
+next to them in numerical order"). A school's one name is its football
+side and both basketball sides, so starring it from NCAAW follows all
+three. Card labels stay CFB / NCAAB (§734); only the search's chips say
+NCAAF / NCAAM. The conferences filter; only a league is followed whole.
+
+**Found on a second read of the branch, and fixed.** Women's games were
+going to the history archive, the score series and Polymarket like any
+swept league's - some hundreds of rows a night into a database §763 had
+just made room in; a card-only league now keeps its card and nothing else.
+A ranked team's game was taken from any of the three days the card holds,
+and a card's start is "HH:MM" read as today's, so a game the day after
+tomorrow's would have been printed as today's: the Top 25 keeps the
+windows a followed team's card keeps (`FOLLOWED_FINAL_HOURS`,
+`LATER_HOURS`). With a league chip on, typing for a team in another
+league drew an empty list (§747 had closed that gap once): the typed rows
+are shown wherever they are. And the web's swipe would have fired inside
+anything on the player that scrolls sideways; such a drag is left alone.
+
+**Not verified.**
+- **The poll's endpoint and shape.** BALLDONTLIE's documentation could not
+  be reached from this machine (the network refuses its hosts) and there
+  is no key here. `rankings?season=` and the row fields (`poll`, `week`,
+  `rank`, `team`) are written from memory of its college APIs and read
+  leniently; the plan it needs is taken as ALL-STAR. If the path or the
+  fields differ, the read fails or finds nothing, is logged once a day,
+  and no Top 25 chip is drawn - nothing else is affected. The first
+  college sweep in production says which.
+- **Women's college basketball's games endpoint**, the same way: a
+  refusal is recorded in `FAILURES` (shown on /admin) and that league's
+  card stays empty.
+- The Swift was written without a compiler: `ios.yml` builds it, and
+  nobody has run it on a phone. The web's screen was driven in a browser
+  against the preview's teams with a sample poll put in by hand, and the
+  swipe with touch events there: left is next, right is previous, nothing
+  outside a playlist, from the left edge, on the bar or on a diagonal. No
+  real finger, and no real playlist playing.
+
+## 770. Offline is a card with a way back (2026-12-04)
+
+**Asked.** The owner, over a screenshot of §161's grey line ("You're
+offline. Episodes you've finished on this device still play.") and
+Spotify's "No internet connection" bar: "Present five options to choose
+from of what the interface could look like when the user is off-line and
+can't connect to Fam". Five were drawn as phone screens on a canvas - a
+strip above the tabs, a banner with buttons, the device's shelf first, a
+whole screen, the header alone - and the owner chose: "build option 2".
+
+**Built, on the web and the iPhone alike.**
+- *The line is a card, first on DailyFAM* (`#offlineBar`, `OfflineBar`):
+  a copper border, "No internet connection", and under it what still
+  plays. It was under the faces and Pick up; it is above them now.
+- *Try again asks FAM itself* (`retryOnline`; `/api/health`, six seconds
+  on the web): an answer clears offline and reloads the page, none says
+  "Still no connection" and the card stays (`verify-not-inspect` - a phone
+  can report a network that reaches nothing).
+- *On this device* opens the kept episodes, last played first, in the
+  queue sheet's rows (`OfflineShelf.list`, `openOnDevice`, `OnDeviceSheet`);
+  a tap plays one under the shelf's own key - question, length, parent -
+  so the server is asked for nothing. With nothing kept the button is not
+  drawn and the line says so (`no-dead-controls`).
+- *The faces row is at 45%* while offline: stories need the connection.
+- Buttons are 44 points and a floor (`large-text`).
+
+**Not changed.** Faded cards, the remembered page, what is kept and for
+how long (§161, §208). The other four options were not built.
+
+**Not verified.** The web's card and list are driven by the smoke run
+(`offline_fades_what_is_not_on_the_device`); Try again's request is not,
+there. The Swift was written without a compiler here: `ios.yml` builds
+it, and nobody has looked at it on a phone.
+
+## 771. "What Is FAM" has its own picture, everywhere (2026-12-04)
+
+**Asked.** The owner, over a screenshot of the homepage's phone playing
+"What Is FAM" above a blank dark card: "Can we put a custom thumbnail on
+the what is Fam episode? Think of a creative broad thumbnail for this,
+something visually appealing. Create 5 options for this and show me what
+they look like." Five were drawn in the app's colours and shown at full
+size, in the phone and at the list tile's size: headlines funnelling into
+a waveform, three speech bubbles, the wordmark sending rings, a question
+mark over a play button, an hourglass. He chose: "go with 1, and use it
+everywhere".
+
+**Why the card was blank.** An episode's picture is its category's
+(`thumbnails.pick_for_player`), and the website draws only an episode's
+own, never a borrowed one (§621). "social media apps" has no approved
+picture, so the page fell to the link's drawn title cover.
+
+**Built.**
+- `HouseEpisode.picture` names a file in `static/house/`;
+  `WHAT_IS_FAM.picture = "what-is-fam.jpg"` (1200 x 900; its source is
+  `tools/house/what-is-fam.svg`).
+- `house_episodes.picture_for(query, minutes)` answers in
+  `pick_for_player`'s shape and `app._player_picture` asks it first. That
+  one function is what the player's card, the homepage, a share's drawn
+  previews, a playlist page, the catalogue and profile rows all read, so
+  the picture is the same on each without a change to any of them.
+- It is served by the existing `/api/thumb/` route under the row
+  `house.what-is-fam`, with a `?v=` that is the file's checksum. Vibes,
+  feedback reports, the share page and the iPhone each accept only an
+  `/api/thumb/` path; a static address would have been dropped by all
+  four.
+- `_preview_picture` reads the file's bytes for the link's square, wide
+  card, sticker, story and post photo.
+
+**Bounds.** Only at 1.5 minutes or with no length given: "what is FAM"
+asked at another length is researched (§766) and wears its category's
+picture. A missing file falls back the same way. The other two house
+episodes have no picture of their own and are unchanged.
+
+**Not changed.** `rule:link-picture`'s "its own picture or none" - this
+is the episode's own. The picture is a drawn graphic, not a painting in
+`HOUSE_STYLE`; that was shown to the owner before he chose.
+
+**Not verified.** Tests cover the route, the player's card, the
+homepage's response and the link preview's bytes. Nobody has looked at it
+on the live site or on a phone; the iPhone app needed no change but was
+not built here. A browser that already holds the old homepage response
+shows the new picture within ten minutes (`WEBSITE_EPISODES_SECONDS`).
+
+## 772. The other two house episodes have their own pictures, painted (2026-12-04)
+
+**Asked.** The owner, after §771: "make thumbnails for the other two
+episodes too". Two flat graphics were drawn and installed (a clock in
+widening slices, footprints up a levelling curve) and he refused them:
+"these thumbnails are too simple, they should be similar to the thumbnails
+that are in the app. The first one is for the male archetype and the
+second is for the female." Offered five scenes for each, he chose the
+first for the man and the fourth for the woman.
+
+**Built.** Two paintings in the app's style, wired as §771's is
+(`HouseEpisode.picture`, a file in `static/house/`):
+- *Why It Feels Like Time Moves Faster as You Get Older*
+  (`time-moves-faster.jpg`): a father and his young son fishing off the
+  end of a dock on a long summer evening, seen from behind.
+- *Why Walking Might Be the Most Underrated Exercise* (`walking.jpg`): a
+  woman walking a golden retriever over a hill above a town at golden
+  hour.
+
+**How they were painted.** Not by the app's painter (`thumbnails.py`),
+which needs the server's Google key: by the owner's Higgsfield account
+(Seedream 5.0 Flash, 4:3, one credit for the pair), given
+`thumbnail_style/watercolour_airport.jpg` as the style reference and the
+words of `thumbnails.HOUSE_STYLE` after each scene. The models first
+tried need a paid plan there. One of each was painted; there was no
+second attempt to choose from. The dock's right edge had a strip of bare
+paper and was cropped by 2.5% before it was sized to 1200 x 900.
+
+**Not run through the app's checker.** `thumbnails` screens a painted
+picture for words, logos and real people before it is approved; these
+were looked at by eye instead (wordless, nobody recognisable). The
+woman faces the viewer, which the house style allows ("calm,
+expressionless faces").
+
+**"What Is FAM" keeps its drawn picture.** Told it was now the only one
+not a painting, the owner said "paint the what is fam one too", and a
+different scene was painted and installed in its place (a man in
+headphones passing a newsstand). He refused the swap over a screenshot of
+§771's option 1: "This is the what is FAM, we literally did that in this
+branch". The drawn picture and its SVG source were restored. **Lesson:**
+"paint it" meant that design, not a new subject; a picture the owner
+chose from options is not replaced by a different idea without showing
+him first.
+
+**Not verified.** As §771: tests, not the live site or a phone.
+
+## 773. Main's iOS build failed on §769's team search: three lists joined in one expression (2026-12-04)
+
+**What happened.** The first iOS build on `Main` to include §769 failed:
+`LiveCards.swift:971: the compiler is unable to type-check this expression
+in reasonable time`. The line gathered the names to light in the team
+search - followed teams, followed leagues and followed Top 25 teams - as
+three key-path chains joined with `+` inside a call. §769 said the Swift
+was written without a compiler; this is what that cost.
+
+**Fixed, twice.** Another session reached the line first (the three
+lists typed, then joined; merged to `Main`), and its branch's iOS build
+passed - so that one line was the only thing in §769's Swift the compiler
+refused. This branch keeps that fix and adds only what is left of its
+own: a ranked team's game line built from typed parts rather than a chain
+of `+`, and the league filter's closure and fallback typed. Those are
+tidying, not a repair; no behaviour changes.
+
+**Learnt.** The iOS workflow runs on every push that touches `ios/`, so
+§769's branch had already failed this build before it was merged, and
+nobody looked. "Written without a compiler" is a reason to read that run
+before asking for a merge, not a line for the log.
+## 774. Instagram's bio link opened the app, not the website (2026-12-04)
+
+**Reported.** The owner: "No matter what I do, the link in our instagram
+bio redirects someone to the app instead of to the website."
+
+**Cause: ours, not theirs.** Instagram adds `?fbclid=...` to every link
+tapped inside it. `app._front_door` (§701) sends any `/` link with a
+query parameter it does not know on to `/app`, on the reasoning that an
+unknown parameter is a link written while the app lived at the address;
+only `referralCode` and `utm_*` were the website's. So `fbclid` read as
+a link into the app. Measured on the live site before the fix:
+`/` 200, `/?utm_source=ig...` 200, `/?fbclid=...` 302 to `/app?fbclid=...`.
+
+**Fix.** `app._TRACKING_PARAMS`: the click ids platforms add (`fbclid`,
+`igsh`, `igshid`, `gclid`, TikTok's, X's, LinkedIn's and the like) are
+ignored when deciding. A link with a click id *and* something for the
+app (`/?fbclid=x&person=a`) still goes on to the app.
+
+**Known limit.** The list is written by hand, so a platform that invents
+a new click id will do this again until it is added. The other way round
+- listing the app's own parameters - would break old links instead,
+which §701 promised not to do.
+
+**Not verified.** On the live site after deploy, or from a phone inside
+Instagram: `Main` is deployed by hand (§762).
+
+
+## 775. "What Is FAM" said eff-ay-em (2026-12-04)
+
+**Asked.** The owner, on the website's first episode: "This episode ...
+says FAM as eff-A-em instead of saying FAM as one word."
+
+**Cause.** `spoken_text` spells a word of two or three capitals as letters
+unless it is listed (`SAID_AS_WORDS`); FAM was not, so the voice was handed
+"F A M". The script was right; the text handed to the voice was not.
+
+**Fixed.** FAM is in `SAID_AS_WORDS`, so the voice is handed "Fam" in every
+episode, researched ones too. Captions, titles and the cache keep "FAM".
+`searchFAM`, `dailyFAM` and `myFAM` are not capitals words and reach the
+voice as written, as before. The kept audio was voiced from the old text
+and only new words drop kept audio, so the house script's second line
+gained two words ("or just say it out loud"); the next boot puts it and it
+is voiced again. Until it is, the website keeps playing the old audio
+(§765).
+
+**Not verified.** Nothing here can hear the voice: "Fam" is reasoned to
+read as the word, unheard. If it comes out wrong, the next step is a
+respelling heard on /admin.
+
+## 776. The door's dark stopped short of the top of the phone (2026-12-04)
+
+**Asked.** The owner, on a picture of `/app` opened from Instagram:
+"Extend the gradient background to the top of the phone." A white band sat
+between the notch and the dark door.
+
+**Cause.** The band above every screen (`.statusbar`) is the frame's and
+takes the theme's ground; the door and the sign-in screens are dark in
+either theme (§735, §747), so in the light theme the band was white over
+them.
+
+**Fixed.** While a door or sign-in screen is the active one (`.ob`,
+`.auth-dark`), and during the door's opening splash, the frame wears the
+same dark and glow and the screen is clear over it, so the glow runs to
+the top in one piece. An arriving screen keeps its own ground until it
+lands. Seen in a browser at the drawn-phone width in the light theme; on a
+real phone the band is the status bar's height and takes the same ground.
+
+## 777. Swiping out of a chat on the iPhone slid it off over black, then slid it out again (2026-12-04)
+
+**The owner's recording** (four seconds, "This is a little glitchy. Is
+there a way to make it smoother?"): Messages, a tap on a conversation, a
+swipe right. Frame by frame the swipe is the chat sliding right over a
+**black** screen, about nine black frames, then the chat back in place and
+sliding right a second time with the list coming in under it.
+
+**Why.** §731's swipe moved the chat by its own `.offset(x:)` and then
+called `social.back()`. A screen pushed on a `NavigationStack` has nothing
+behind it - UIKit takes the list out of the hierarchy once the push ends -
+so the offset uncovered the stack's black background; and `back()` then
+started iOS's own pop, which animates the chat from where it rests, so
+`swipeX = 0` put it back on screen to be slid away again. §731 said this
+had never run on a phone.
+
+**The fix** (`ChatView.swift`). On the Messages tab the swipe no longer
+moves the chat. Once a sideways drag has travelled 44 points
+(`swipeBackAt`) it goes back **once** (`swipedBack`) and the slide is the
+stack's own, the list arriving under the chat as it does for the back
+arrow and the edge swipe. The first 28 points are still iOS's. In a cover,
+where the chat is the root and there is no pop, the finger-following drag
+is unchanged.
+
+**Opening a chat** scrolled its messages to the foot with a 0.2 s
+animation while the screen was still sliding in (the second row of the
+recording's frames). The first load now lands at the foot with no
+animation; a new message later is followed as before.
+
+**What it costs.** The mid-screen swipe on the tab is no longer 1:1 under
+the finger and cannot be taken back once past 44 points; the edge swipe is
+still iOS's own interactive one. A true 1:1 from anywhere needs the stack's
+interactive pop driven from a second recogniser - iOS 26's
+`interactiveContentPopGestureRecognizer`, which the CI Mac's SDK does not
+have - and is not attempted here.
+
+**Not verified.** No Swift compiler here: the iOS build job is the check
+that it compiles, and nobody has felt it on a phone. The cover's swipe was
+not in the recording and was left alone; it may show the same black. The
+tab bar and mini player still leave at once when a chat opens.
+
+
+## 778. Second pictures only for the most searched subjects (2026-12-04)
+
+**Seen.** The owner sent `/admin/thumbnails`: 102 pictures waiting, a page
+of them `streaming business#2`, `social policy#2`, `sleep quality#2`,
+`semiconductors#2`. "The number of topics that have double thumbnails is
+too high. This should be limited to the most searched topics, not ones that
+are searched sparsely ... The ones that are there are fine, but don't keep
+making more."
+
+**Cause.** §507 gave four pictures to every facet and **every node directly
+under one**, and costed it at 75 such nodes. That set is not fixed: the
+sweep, the writer (§235, and after one episode since §751) and the owner
+all mint nodes at that depth, and each new one queued three more paintings
+whether or not anyone had searched for it. Nothing in `more_pictures_wanted`
+asked about demand.
+
+**Changed.**
+* `thumbnails.most_searched_broad`: extras are wanted only for the
+  `THUMBNAILS_BROAD_NODES` (10) nodes directly under a facet with the most
+  kept search episodes filed at or beneath them, and for the eight facets,
+  each only with at least `THUMBNAILS_BROAD_MIN_SEARCHES` (3). The facets
+  are outside the ten: one counts every search beneath it, so ranked
+  together they would take eight of the places. At most (10 + 8) x 3 = 54
+  extras wanted at any time, under $4, and the facets' were painted first
+  under §507 so most of theirs exist - where it was three per depth-one
+  node without end.
+* The count is `app._searched_nodes` - the category node of every kept
+  episode whose origin is `search` (the cache's own week) - handed over by
+  `thumbnails.set_search_source`, so `thumbnails.py` still imports no cache.
+  **No count means no extra**: an offline tool run or an unreadable cache
+  paints first pictures only.
+* Nothing is deleted. Extras already live are still worn
+  (`choose_picture`); those waiting can still be approved, rejected or
+  repainted by hand (`only=` is unchanged).
+
+**Not changed.** Every node's first picture is painted as before. The
+ranking can move as searches do, so over months a different node can enter
+the ten and be given its extras; the two settings bound how fast.
+
+**Not verified.** No production data here: which ten nodes qualify today
+was not looked at. `tests/test_thumbnail_variety.py` pins the floor, the
+ceiling, the roll-up to a facet and the no-count case.
+
+
+## 779. A gate on new categories, and an audit of the tree that is there (2026-12-04)
+
+**Asked.** The owner, after §778: "a way to double check or audit a new
+category creation to make sure it is actually a necessary category, and not
+a word that happened to popup in multiple searches. This could be an agent
+or something else that double checks the categories before they are
+approved." Then, on the brainstorm: "Build your recommendation, and audit
+the existing categories too."
+
+**Where the tree stood.** Three sources mint a node - searches (three
+listeners, two wordings), the writer's category (two episodes, or one if
+confident since §751), a live story's subject - and only the first was
+ever questioned, by the placer (§599). A node was live the moment it was
+minted and the same sweep painted it. Nothing asked whether it was needed.
+
+**Built** (`category_gate.py`, rule `category-gate`).
+* *Probation.* A grown node minted after the gate's epoch is held until a
+  verdict keeps it. Held means one thing: `thumbnails.wanted` does not
+  paint it. It is still filed under, matched and ranked; a tile borrows the
+  parent's picture (§214). Explore's chips are the facets alone (§694), so
+  there was nothing else to hold it from.
+* *Code.* `duplicate_of`: the same words as another node, plurals and
+  order taken off, where the other is seeded, the owner's, or older.
+  Recorded as a merge by `code`; no model is asked.
+* *The auditor.* One call per sweep for up to `CATEGORIES_GATE_BATCH` (40)
+  candidates, on the placer's model, effort, token ceiling and timeout,
+  metered as "category auditor". Each line: phrase, path, source, kept
+  episodes, up to three titles the writer wrote (`node_titles(
+  written_only=True)` - not the question standing in for a missing title,
+  not a private search), siblings, what code noted. Verdict keep / merge /
+  reject / unsure and a reason. A reply about a node it was not shown, an
+  unknown verdict, or a merge into something the tree does not hold
+  (recorded unsure) changes nothing.
+* *The owner's queue.* /admin, Categories: "New categories waiting for
+  you" lists every verdict but keep with its reason, the titles and Keep /
+  Merge / Remove; the auditor's keeps are listed under it to spot-check.
+  `/api/admin/categories/gate` (GET, POST, `/run`). Remove and merge go
+  through `category_review.apply`, so they are the owner's edits.
+* *Agreement.* `category_gate.first` is what code or the auditor said
+  before the owner; the page shows the share of the owner's answers that
+  matched it.
+* *The existing tree.* Every grown node without a verdict is a candidate,
+  new ones first. At 40 a sweep and twelve sweeps a day a tree of about a
+  thousand grown nodes is through in two to three days. A node that was
+  already live is not held while it waits.
+
+**Chosen against the brainstorm.** The recommendation said the queue would
+show "only what the auditor is unsure about". Built: it shows every verdict
+that is not keep, and the auditor takes nothing out by itself. Its
+judgement has never been read against a real tree (no key here), a wrong
+removal moves episodes, and the page now measures agreement - acting alone
+on merge and reject is one setting away once that number has been looked
+at. "Graduation by use" (option 4) is not built.
+
+**Not an agent in §347's sense.** It is the placer's sibling: same module
+family, same client and settings, one batched call in the sweep. It is not
+on the roster and has no rulebook.
+
+**Cost, estimated.** Not measured. A batch is roughly 40 lines in and 40
+short verdicts out, a few cents at the placer's model; the whole existing
+tree is on the order of a dollar or two, once. After that, only new nodes.
+
+**Not verified.** No key: the auditor's prompt has never produced a real
+verdict, and the admin section was syntax-checked and its endpoints driven
+by tests, not looked at in a browser. The first batch on production is the
+first evidence - read the queue's reasons before trusting the keeps.
+=======

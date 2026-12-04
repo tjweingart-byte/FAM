@@ -726,10 +726,23 @@
     border:0; background:none; color:var(--text-muted); display:flex; align-items:center;
     justify-content:center; cursor:pointer; }
   .fm-x[hidden]{ display:none; }
-  .offline-bar{ margin:0 16px 10px; padding:9px 12px; border-radius:12px;
-    background:var(--surface); border:1px solid var(--border); font-size:12px;
-    color:var(--text-muted); }
+  /* No connection (12.4 packet, option 2 of five): a card at the top of
+     the page with a way back - Try again asks FAM for real, On this device
+     lists what still plays. Heights are floors (rule:large-text). */
+  .offline-bar{ margin:2px 0 14px; padding:14px 15px 15px; border-radius:14px;
+    background:var(--surface); border:1px solid var(--copper); }
   .offline-bar[hidden]{ display:none; }
+  .ob-top{ display:flex; gap:12px; align-items:flex-start; }
+  .ob-top svg{ flex:none; color:var(--copper); margin-top:2px; }
+  .ob-title{ font-family:'Bricolage Grotesque', sans-serif; font-size:18px; font-weight:600;
+    line-height:1.2; color:var(--text); }
+  .ob-body{ font-size:13px; line-height:1.4; color:var(--text-muted); margin-top:3px; }
+  .ob-acts{ display:flex; flex-wrap:wrap; gap:10px; padding-top:12px; }
+  .ob-acts .pf-btn{ height:auto; min-height:44px; padding:0 18px; font-size:14px; font-weight:600; }
+  .ob-acts .pf-btn[hidden]{ display:none; }
+  .ob-acts .pf-btn:disabled{ opacity:0.6; cursor:default; }
+  /* Friends' stories need the connection the page does not have. */
+  .is-offline .myfam-circle{ opacity:0.45; }
   .seed-card{ background:var(--surface); border:1px solid var(--border); border-radius:13px; overflow:hidden; cursor:pointer; }
   .seed-thumb{ width:100%; aspect-ratio:4/3; background:#EDE6D6; position:relative; overflow:hidden; }
   .seed-thumb svg{ position:absolute; inset:0; width:100%; height:100%; }
@@ -3422,6 +3435,17 @@
       radial-gradient(420px 320px at 85% 8%, rgba(224,181,99,0.13), transparent 65%),
       radial-gradient(360px 300px at 0% 70%, rgba(224,181,99,0.06), transparent 60%), #2A2733; }
   .auth-dark .screen-top, .auth-dark .back-row{ background:transparent; }
+  /* The band above the screen (the drawn phone's notch row, a real phone's
+     status bar) is the frame's, and in the light theme it was white over
+     the dark door (the owner, 12.4, §776: "Extend the gradient background
+     to the top of the phone"). While a door or sign-in screen is up the
+     frame wears the same dark and glow and the screen is clear over it, so
+     the glow runs to the top in one piece (an arriving screen keeps its
+     own ground until it lands, so nothing shows through it mid-move). */
+  .frame:has(> .screen.ob.active), .frame:has(> .screen.auth-dark.active), html.ob-boot .frame{ background:
+      radial-gradient(420px 320px at 85% 8%, rgba(224,181,99,0.13), transparent 65%),
+      radial-gradient(360px 300px at 0% 70%, rgba(224,181,99,0.06), transparent 60%), #2A2733; }
+  .frame > .screen.ob.active:not(.arriving), .frame > .screen.auth-dark.active:not(.arriving){ background:transparent; }
   .ob-head{ flex:none; display:grid; grid-template-columns:44px 1fr 44px; align-items:center;
     padding:6px 10px 4px; min-height:48px; }
   .ob-head[hidden]{ display:none; }
@@ -3795,35 +3819,52 @@
   .team-rail{ display:flex; gap:9px; overflow-x:auto; scrollbar-width:none; padding-bottom:2px; }
   .team-rail::-webkit-scrollbar{ display:none; }
   /* A little thinner (12.1.26 packet: "I want these tiles to be a little
-     thinner vertically"): 86 -> 68 tall, the rows closer. */
-  .team-game{ flex:0 0 auto; width:188px; min-height:68px; padding:8px 12px; border-radius:14px;
+     thinner vertically"): 86 -> 68 tall, the rows closer. Smaller again
+     with nothing taken off them (12.4.26, the owner's pick of five drawn
+     ways): where the game stands moves to a column on the right, so a
+     game is two rows (88 -> 60 tall, 240 wide for the whole of a team's
+     name), and a company's name joins its symbol's row (81 -> 53, 172
+     wide). Heights are floors (large text). */
+  .team-game{ flex:0 0 auto; width:188px; min-height:52px; padding:7px 10px 7px 12px; border-radius:14px;
     background:var(--surface); border:1px solid var(--border); color:var(--text); cursor:pointer;
     text-align:left; font-family:'Geist', sans-serif; display:flex; flex-direction:column;
-    gap:4px; }
+    justify-content:center; gap:3px; }
+  .team-game.is-game{ width:240px; }
+  .team-game.is-quote{ width:172px; gap:2px; }
   .team-game:active{ background:rgba(var(--fg-rgb),0.06); }
   .team-game > b{ font-size:12.5px; font-weight:600; line-height:1.25; }
   .team-game > span{ font-family:'Geist Mono', monospace; font-size:10.5px; color:var(--copper); }
-  .sc-top{ display:flex; align-items:center; justify-content:space-between; gap:6px; min-height:18px;
-    font-family:'Geist Mono', monospace; font-size:10px; color:var(--text-muted); }
-  .sc-top i{ font-style:normal; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; min-width:0; }
+  .sc-grid{ display:flex; align-items:stretch; gap:9px; }
+  .sc-main{ flex:1 1 auto; min-width:0; display:flex; flex-direction:column; justify-content:center; gap:3px; }
+  /* Where the game stands, the league under it: the card's right. */
+  .sc-meta{ flex:0 0 auto; max-width:74px; display:flex; flex-direction:column; align-items:flex-end;
+    justify-content:center; gap:2px; padding-left:9px; border-left:1px solid var(--border);
+    font-family:'Geist Mono', monospace; font-size:10px; line-height:1.25; color:var(--text-muted);
+    text-align:right; }
   /* Held down for "Listen as a private search" (12.1.26): no text
      selection or the phone's own callout under the finger. */
   [data-hold-ep]{ -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; }
-  /* The league, always the card's top right (12.1.26 packet). */
-  .sc-right{ flex:0 0 auto; display:flex; align-items:center; gap:6px; }
+  /* The league, always on the card's right (12.1.26 packet), now the
+     foot of that column. */
   .sc-lg{ flex:0 0 auto; letter-spacing:0.08em; text-transform:uppercase; color:var(--text-muted); }
   .sc-live{ flex:0 0 auto; font-family:'Geist', sans-serif; font-size:10px; font-weight:700;
-    color:#fff; background:#b3261e; border-radius:6px; padding:2px 7px; }
-  .sc-side{ display:flex; align-items:center; gap:8px; font-size:12.5px; line-height:1.2; }
+    color:#fff; background:#b3261e; border-radius:6px; padding:1px 6px; }
+  .sc-side{ display:flex; align-items:center; gap:6px; font-size:12.5px; line-height:1.2; }
+  .sc-side .sc-badge{ width:18px; height:18px; font-size:7px; }
   .sc-badge{ flex:0 0 auto; width:22px; height:22px; border-radius:50%; display:grid; place-items:center;
     font-family:'Geist Mono', monospace; font-size:8.5px; font-weight:600;
     background:rgba(var(--fg-rgb),0.08); color:var(--text-muted); }
   .sc-name{ flex:1 1 auto; min-width:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
   .sc-score{ flex:0 0 auto; font-family:'Geist Mono', monospace; font-size:14px; font-weight:600; }
   .sc-side.is-behind .sc-name, .sc-side.is-behind .sc-score{ color:var(--text-muted); }
-  .qt-name{ font-size:12.5px; font-weight:600; line-height:1.25; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+  .qt-top{ display:flex; align-items:baseline; gap:6px; min-width:0; }
+  .qt-top i{ flex:0 0 auto; font-style:normal; font-family:'Geist Mono', monospace; font-size:10px;
+    color:var(--text-muted); white-space:nowrap; }
+  .qt-top .qt-at{ margin-left:auto; }
+  .qt-name{ flex:0 1 auto; min-width:0; font-size:12.5px; font-weight:600; line-height:1.25; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
   .qt-price{ display:flex; align-items:baseline; gap:8px; }
   .qt-price b{ font-family:'Geist Mono', monospace; font-size:16px; font-weight:600; }
+  .team-game .qt-price b{ font-size:15px; }
   .qt-up{ color:#2e9e5b; } .qt-down{ color:#d0453b; }
   .qt-move{ font-family:'Geist Mono', monospace; font-size:11px; font-weight:600; }
   /* Explore's live rails (§726): Sports above Markets, the same cards as
@@ -3835,24 +3876,37 @@
   .lr-rail{ margin:0 0 12px; }
   .lr-h{ font-family:'Bricolage Grotesque', sans-serif; font-weight:600; font-size:16px;
     line-height:1.25; margin:0 2px 8px; color:var(--text); }
-  .lr-row{ align-items:stretch; }
-  .lr-card{ flex:0 0 auto; width:188px; display:flex; flex-direction:column; border-radius:14px;
+  /* The room above the row is for a card's reason, which sits on its top
+     border; a sideways-scrolling row clips anything above itself. */
+  .lr-row{ align-items:stretch; padding-top:7px; }
+  /* No footer (12.4.26, the owner's pick): the reason is a label on the
+     card's top border and the star a column on its right, so a card is
+     as tall as the strip's (a game 130 -> 60). Asking which of a game's
+     two teams (`lr-picking`) opens a row under the card for as long as
+     the question is up. */
+  .lr-card{ flex:0 0 auto; width:188px; display:flex; flex-wrap:wrap; position:relative; border-radius:14px;
     background:var(--surface); border:1px solid var(--border); }
+  .lr-card.is-game{ width:240px; } .lr-card.is-quote{ width:172px; }
+  .lr-card.is-game.has-star{ width:284px; } .lr-card.is-quote.has-star{ width:216px; }
   .lr-card.lr-pop{ background:transparent; border-color:var(--border-strong); }
-  .lr-card > .team-game{ width:auto; flex:1 1 auto; background:none; border:0; border-radius:14px; }
+  .lr-card > .team-game{ width:auto; flex:1 1 0; min-width:0; background:none; border:0; border-radius:14px; }
   .lr-card > .lr-still{ cursor:default; }
   .lr-card > .lr-still:active{ background:none; }
-  .lr-foot{ display:flex; align-items:center; justify-content:space-between; gap:6px;
-    min-height:32px; margin:0 12px; padding:4px 0 5px; border-top:1px solid var(--border); }
-  .lr-why{ font-family:'Geist Mono', monospace; font-size:9.5px; letter-spacing:0.1em;
+  .lr-foot{ flex:0 0 auto; display:flex; align-items:center; gap:6px; }
+  .lr-card.has-star .lr-foot{ padding:0 8px; border-left:1px solid var(--border); }
+  .lr-card.lr-picking .lr-foot{ flex:1 1 100%; box-sizing:border-box; min-height:32px;
+    padding:4px 12px 5px; border-left:0; border-top:1px solid var(--border); }
+  .lr-why{ position:absolute; top:-7px; left:11px; padding:0 5px; background:var(--bg);
+    font-family:'Geist Mono', monospace; font-size:8.5px; line-height:13px; letter-spacing:0.1em;
     text-transform:uppercase; color:var(--text-muted); white-space:nowrap; }
+  .lr-why:empty{ display:none; }
   .lr-plus{ flex:0 0 auto; width:26px; height:26px; border-radius:50%; display:grid; place-items:center;
     border:1.5px solid var(--copper); color:var(--copper); background:none; padding:0; cursor:pointer; }
   .lr-plus.on{ background:var(--copper); color:var(--sig-ink); }
   .lr-plus:active{ transform:scale(.92); }
   .lr-plus:not(.on):active{ background:rgba(var(--fg-rgb),0.08); }
   /* A rail's heading with its search on the right (§731). */
-  .lr-head{ display:flex; align-items:center; justify-content:space-between; gap:8px; margin:0 0 8px; }
+  .lr-head{ display:flex; align-items:center; justify-content:space-between; gap:8px; margin:0 0 1px; }
   .lr-head .lr-h{ margin:0 2px; }
   .lr-search{ flex:0 0 auto; width:36px; height:36px; border-radius:50%; display:grid; place-items:center;
     border:1px solid var(--border-strong); background:none; color:var(--text); padding:0; cursor:pointer; }
@@ -3867,7 +3921,7 @@
   .ls-main > b{ font-size:14px; font-weight:600; color:var(--text); overflow:hidden;
     text-overflow:ellipsis; white-space:nowrap; }
   .ls-main > i{ font-style:normal; font-family:'Geist Mono', monospace; font-size:10px;
-    letter-spacing:0.06em; color:var(--text-muted); }
+    letter-spacing:0.06em; color:var(--text-muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .ls-main .qt-price{ display:flex; align-items:baseline; gap:8px; }
   .ls-note{ padding:16px 18px; }
   /* §747: a game's Polymarket prices before kickoff. */
@@ -3881,6 +3935,13 @@
     border:1px solid var(--border-strong); background:transparent; color:var(--text);
     font:600 13px/1 'Geist', sans-serif; transition:background-color var(--dur-colour) ease, color var(--dur-colour) ease; }
   .ls-league.on{ background:var(--text); color:var(--bg); border-color:var(--text); }
+  /* §769: the second row (Top 25, the conferences), the whole-league row
+     and a ranked team's number. */
+  .ls-leagues[data-row="subs"]{ padding-top:0; }
+  .ls-leagues[data-row="subs"] .ls-league{ min-height:30px; padding:0 12px; font-size:12px; }
+  .ls-rank{ flex:0 0 22px; text-align:right; font-family:'Geist Mono', monospace; font-size:12px;
+    font-weight:600; color:var(--text-muted); font-variant-numeric:tabular-nums; }
+  .ls-main > i.ls-on{ color:var(--copper); }
   .ls-sec{ padding:14px 18px 4px; font-family:'Geist Mono', monospace; font-size:9.5px;
     letter-spacing:.14em; text-transform:uppercase; color:var(--text-faint); }
   .ls-credit{ margin:12px 18px; }
@@ -5950,7 +6011,7 @@
         <label class="yf-search">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
           <input id="lsInput" data-enter="blur" type="search" autocomplete="off" spellcheck="false"
-                 placeholder="Any NFL, NBA, MLB or NHL team" aria-label="Any NFL, NBA, MLB or NHL team"
+                 placeholder="Any team" aria-label="Any team"
                  oninput="onLiveSearchInput()">
         </label>
         <div class="scroll" id="lsBody"></div>
@@ -6110,12 +6171,24 @@
         <div class="scroll">
           <!-- The friends row from YourFAM, first thing on the page (10.2
                packet #1): faces with a VIBE badge play as stories. -->
+          <div class="offline-bar" id="offlineBar" role="status" hidden>
+            <div class="ob-top">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M8.5 16.4a5 5 0 0 1 7 0"/><path d="M5 12.9a10 10 0 0 1 5.2-2.7"/><path d="M13.8 10.2a10 10 0 0 1 5.2 2.7"/><path d="M2 8.8a15 15 0 0 1 4.2-2.6"/><path d="M10.7 5.1A15 15 0 0 1 22 8.8"/><circle cx="12" cy="20" r="0.6"/></svg>
+              <div>
+                <div class="ob-title">No internet connection</div>
+                <div class="ob-body" id="offlineBody">Episodes you&rsquo;ve finished on this device still play.</div>
+              </div>
+            </div>
+            <div class="ob-acts">
+              <button type="button" class="pf-btn primary" id="offlineRetry" onclick="retryOnline()">Try again</button>
+              <button type="button" class="pf-btn" id="offlineShelfBtn" onclick="openOnDevice()">On this device</button>
+            </div>
+          </div>
           <div class="fm-card" id="freeMonthCard" hidden></div>
           <!-- "Follow this?", after a search (§696). -->
           <div class="follow-ask" id="followAsk" hidden></div>
           <div class="myfam-circle" id="myfamCircle" hidden></div>
           <div id="goDeeperBlock"></div>
-          <div class="offline-bar" id="offlineBar" hidden>You&rsquo;re offline. Episodes you&rsquo;ve finished on this device still play.</div>
           <div id="myfamFeed"></div>
           <!-- "Different picks" used to sit here and reload the page for a
                fresh draw. Removed at the owner's direction: every rail now
@@ -15118,7 +15191,12 @@
       }).catch(function(){});
     }
     function count(){ return Object.keys(index).length; }
-    return { load: load, has: has, put: put, get: get, clear: clear, count: count };
+    // What is here, last played first - the "On this device" list.
+    function list(){
+      return Object.keys(index).map(function(k){ return index[k]; })
+        .sort(function(a, b){ return b.at - a.at; });
+    }
+    return { load: load, has: has, put: put, get: get, clear: clear, count: count, list: list };
   })();
 
   // Offline is the browser's word plus what a failed request says: a phone
@@ -15135,7 +15213,72 @@
     document.documentElement.classList.toggle("is-offline", isOffline());
     var bar = document.getElementById("offlineBar");
     if(bar) bar.hidden = !isOffline();
+    paintOfflineBar();
     markOfflineCards();
+  }
+  // The card's second line and button say what is true of this device: a
+  // button to an empty list would be a dead control.
+  function paintOfflineBar(){
+    var n = OfflineShelf.count();
+    var body = document.getElementById("offlineBody");
+    var shelf = document.getElementById("offlineShelfBtn");
+    if(body) body.textContent = n
+      ? "Episodes you\u2019ve finished on this device still play."
+      : "Nothing is on this device yet. Episodes you finish are kept here to play offline.";
+    if(shelf) shelf.hidden = !n;
+  }
+  // Try again asks FAM itself (`rule:verify-not-inspect`): the browser's
+  // "online" can be a network that reaches nothing. An answer redraws the
+  // page; none says so, and the card stays.
+  var retryingOnline = false;
+  function retryOnline(){
+    if(retryingOnline) return;
+    retryingOnline = true;
+    var btn = document.getElementById("offlineRetry");
+    if(btn) btn.disabled = true;
+    var ctl = (typeof AbortController !== "undefined") ? new AbortController() : null;
+    var timer = setTimeout(function(){ if(ctl) ctl.abort(); }, 6000);
+    fetch("/api/health", { cache: "no-store", signal: ctl ? ctl.signal : undefined })
+      .then(function(r){ if(!r.ok) throw new Error("no answer"); return true; })
+      .catch(function(){ return false; })
+      .then(function(reached){
+        clearTimeout(timer);
+        retryingOnline = false;
+        if(btn) btn.disabled = false;
+        if(!reached){ toast("Still no connection"); return; }
+        setOffline(false);
+        loadMyFamFeed();
+      });
+  }
+  // On this device: every episode kept here, last played first, each a tap
+  // away - in the queue sheet's rows.
+  var onDeviceRows = [];
+  function openOnDevice(){
+    onDeviceRows = OfflineShelf.list();
+    if(!onDeviceRows.length){ paintOfflineBar(); return; }
+    var html = '<div class="q-sheet-head"><span class="q-sheet-title">On this device</span></div>'
+      + '<div class="sheet-scroll q-sheet">';
+    onDeviceRows.forEach(function(m, i){
+      var mins = m.minutes ? (m.minutes + " min") : "";
+      html += '<div class="q-row"><span class="q-tap" role="button" tabindex="0" onclick="playOnDevice(' + i + ')">'
+        + queuePic("", "\u25B6") + queueRow(m.title || m.query, mins) + '</span></div>';
+    });
+    html += '</div><div class="sheet-cancel" onclick="closeSheet()">Close</div>';
+    document.getElementById("sheetCard").innerHTML = html;
+    document.getElementById("sheetOverlay").classList.add("active");
+  }
+  function playOnDevice(i){
+    var m = onDeviceRows[i];
+    if(!m) return;
+    closeSheet();
+    var key = "device_" + Date.now();
+    // The shelf's own key - question, length, parent - so `speakText` finds
+    // the copy and asks the server for nothing.
+    TOPICS[key] = { title: m.title || m.query, surface: "other", source: "this device",
+                    caption: "Live captions will appear here as this plays\u2014",
+                    prompt: m.query, parentTopic: m.context || "",
+                    exploreMinutes: m.minutes, titleOverridden: true };
+    generate(key);
   }
   function markOfflineCards(){
     var off = isOffline();
@@ -15148,7 +15291,7 @@
   }
   window.addEventListener("online", function(){ setOffline(false); });
   window.addEventListener("offline", function(){ setOffline(true); });
-  OfflineShelf.load().then(markOfflineCards);
+  OfflineShelf.load().then(function(){ paintOfflineBar(); markOfflineCards(); });
 
   // The last myFAM page drawn, so an offline open still shows the cards
   // (faded, apart from the ones on this device). A per-device convenience,
@@ -15696,6 +15839,13 @@
       if(e.target.closest("input, textarea, select, .progress-wrap, .modal-overlay, .nextup-grid, .nextup-search, #ccPanel.on, [data-no-edge-swipe]")){
         touchStartY = touchStartX = null;
       }
+      // Nor one inside something that itself scrolls sideways (§769): that
+      // drag is a scroll, never the playlist's next.
+      for(var n = e.target; touchStartX !== null && n && n !== playerScreen; n = n.parentElement){
+        if(n.scrollWidth > n.clientWidth + 1 && /auto|scroll/.test(getComputedStyle(n).overflowX)){
+          touchStartY = touchStartX = null;
+        }
+      }
     }, { passive: true });
     playerScreen.addEventListener("touchend", function(e){
       if(touchStartY === null) return;
@@ -15705,6 +15855,25 @@
       // episode. The captions card's own swipe down closes captions and
       // stops here first (`ccPanel`).
       var down = endY - touchStartY, across = Math.abs(endX - touchStartX);
+      // **Sideways through a playlist** (§769, the 12.3.26 II packet: "If
+      // you swipe to the left on a myFAM playlist i want it to go to the
+      // next episode"; "left to right should take you to the previous
+      // episode"). The swipe presses the transport's own skip or previous
+      // button, so it does exactly what they do and nothing where they are
+      // not drawn (an episode outside a playlist, the first of one). Never
+      // the drag from the left edge that goes back, never one that is
+      // more down than across.
+      if(across > 60 && across > Math.abs(down) * 1.5 && stack[stack.length - 1] === "player"
+          && touchStartX - playerScreen.getBoundingClientRect().left > 28){
+        var mixBtn = document.getElementById(endX < touchStartX ? "mixSkipBtn" : "mixPrevBtn");
+        touchStartY = touchStartX = null;
+        if(mixBtn && !mixBtn.hidden && !scrollLocked){
+          scrollLocked = true;
+          mixBtn.click();
+          setTimeout(function(){ scrollLocked = false; }, 600);
+        }
+        return;
+      }
       if(down > 90 && down > across * 1.2 && stack[stack.length - 1] === "player"){
         touchStartY = touchStartX = null;
         minimizePlayer();
@@ -21349,20 +21518,25 @@
     if(!c.state) return '<b>' + escapeHtml(t.title) + '</b>'
       + (t.live_line ? '<span>' + escapeHtml(t.live_line) + '</span>' : '');
     var scored = c.home_score !== null && c.home_score !== undefined;
-    // The league is always the top right (12.1.26 packet: "Remove the
-    // later today, always have the league in the top right").
+    // The league is always on the right (12.1.26 packet: "Remove the
+    // later today, always have the league in the top right"), under
+    // where the game stands since that moved beside the teams (12.4.26).
     var lg = t.league ? '<span class="sc-lg">' + escapeHtml(t.league) + '</span>' : '';
-    var top = c.state === "live" ? '<i>' + escapeHtml(c.detail || "") + '</i><span class="sc-right">' + lg + '<span class="sc-live">Live</span></span>'
-      : (c.state === "final" ? '<i>Final</i>' : '<i>' + escapeHtml(scoreStart(c.starts_utc)) + '</i>')
-        + (lg ? '<span class="sc-right">' + lg + '</span>' : '');
+    // "Today 7:30 PM" on two lines, the day over the time.
+    var start = scoreStart(c.starts_utc), cut = start.indexOf(" ");
+    var when = c.state === "live" ? '<span class="sc-live">Live</span>' + (c.detail ? '<span>' + escapeHtml(c.detail) + '</span>' : '')
+      : c.state === "final" ? '<span>Final</span>'
+      : cut < 0 ? '<span>' + escapeHtml(start) + '</span>'
+      : '<span>' + escapeHtml(start.slice(0, cut)) + '</span><span>' + escapeHtml(start.slice(cut + 1)) + '</span>';
     var side = function(name, mine, theirs){
       var behind = scored && c.state === "final" && mine < theirs;
       return '<div class="sc-side' + (behind ? ' is-behind' : '') + '"><span class="sc-badge">' + teamBadge(name) + '</span>'
         + '<span class="sc-name">' + escapeHtml(name || t.title) + '</span>'
         + (scored ? '<span class="sc-score">' + mine + '</span>' : '') + '</div>';
     };
-    return '<div class="sc-top">' + top + '</div>'
+    return '<div class="sc-grid"><div class="sc-main">'
       + side(c.away, c.away_score, c.home_score) + side(c.home, c.home_score, c.away_score)
+      + '</div><div class="sc-meta">' + when + lg + '</div></div>'
       + (c.state === "scheduled" ? scoreOddsHTML(c.odds) : "");
   }
   // **Before kickoff, what Polymarket prices it at** (§747, the owner: "add
@@ -21391,8 +21565,8 @@
         closed = on.toLocaleDateString([], { weekday: "short" }) + " close";
       }
     }
-    return '<div class="sc-top"><i>' + escapeHtml(q.symbol) + '</i><i>' + (q.open ? escapeHtml(asOf) : escapeHtml(closed)) + '</i></div>'
-      + '<div class="qt-name">' + escapeHtml(q.name) + '</div>'
+    return '<div class="qt-top"><i>' + escapeHtml(q.symbol) + '</i><span class="qt-name">' + escapeHtml(q.name) + '</span>'
+      + '<i class="qt-at">' + (q.open ? escapeHtml(asOf) : escapeHtml(closed)) + '</i></div>'
       + '<div class="qt-price"><b>' + Number(q.price).toFixed(2) + '</b>'
       + '<span class="qt-move ' + (up ? 'qt-up' : 'qt-down') + '">' + (up ? '\u25b2' : '\u25bc') + ' '
       + Math.abs(Number(q.change)).toFixed(2) + '%</span></div>';
@@ -21402,14 +21576,14 @@
     var quotes = (myFamQuotes || []).filter(function(q){ return q && q.id && q.symbol; });
     if(!games.length && !quotes.length) return "";
     var head = games.length && quotes.length ? "Your teams and stocks" : games.length ? "Your teams" : "Your stocks";
-    var card = function(t, inner, label){
+    var card = function(t, inner, label, kind){
       myFamTopics[t.id] = t;
-      return '<button type="button" class="team-game" data-topic="' + escapeHtml(t.id) + '"'
+      return '<button type="button" class="team-game ' + kind + '" data-topic="' + escapeHtml(t.id) + '"'
         + ' aria-label="' + escapeHtml(label) + '" onclick="startBankTopic(this.dataset.topic)">' + inner + '</button>';
     };
     return '<div class="team-strip"><div class="team-strip-h">' + head + '</div><div class="team-rail">'
-      + games.map(function(t){ return card(t, scoreCardHTML(t), "Play " + t.title); }).join("")
-      + quotes.map(function(q){ return card(q, quoteCardHTML(q), "Play " + q.name + " stock"); }).join("")
+      + games.map(function(t){ return card(t, scoreCardHTML(t), "Play " + t.title, "is-game"); }).join("")
+      + quotes.map(function(q){ return card(q, quoteCardHTML(q), "Play " + q.name + " stock", "is-quote"); }).join("")
       + '</div></div>';
   }
 
@@ -21553,18 +21727,20 @@
   }
   function liveCardHTML(t, inner, label, key){
     liveItems[key] = t;
-    var body;
+    // "s3" is a game on the Sports rail, "m0" a price on Markets.
+    var body, kind = key.charAt(0) === "m" ? "is-quote" : "is-game";
     if(t.id){
       myFamTopics[t.id] = t;
-      body = '<button type="button" class="team-game" data-topic="' + escapeHtml(t.id) + '"'
+      body = '<button type="button" class="team-game ' + kind + '" data-topic="' + escapeHtml(t.id) + '"'
         + ' aria-label="' + escapeHtml(label) + '" onclick="startBankTopic(this.dataset.topic)">' + inner + '</button>';
     } else {
       // A company nobody follows, or a game nobody asked about, has no
       // story held: its card reports and plays nothing.
-      body = '<div class="team-game lr-still">' + inner + '</div>';
+      body = '<div class="team-game ' + kind + ' lr-still">' + inner + '</div>';
     }
     var foot = t.popular || (t.follow || []).length;
-    return '<div class="lr-card' + (t.popular ? ' lr-pop' : '') + '" data-lr="' + key + '">' + body
+    return '<div class="lr-card ' + kind + (t.popular ? ' lr-pop' : '') + ((t.follow || []).length ? ' has-star' : '')
+      + '" data-lr="' + key + '">' + body
       + (foot ? '<div class="lr-foot">' + liveFootHTML(key) + '</div>' : '') + '</div>';
   }
   // "Kansas City Chiefs" -> "Chiefs"; "Boston Red Sox" -> "Red Sox".
@@ -21602,8 +21778,10 @@
   }
   function redrawLiveFeet(){
     document.querySelectorAll("#liveRails [data-lr]").forEach(function(card){
-      var foot = card.querySelector(".lr-foot");
-      if(foot) foot.innerHTML = liveFootHTML(card.getAttribute("data-lr"));
+      var foot = card.querySelector(".lr-foot"), key = card.getAttribute("data-lr");
+      if(foot) foot.innerHTML = liveFootHTML(key);
+      // The row under the card is there only while it asks which team.
+      card.classList.toggle("lr-picking", !!(foot && foot.querySelector(".lr-pick")));
     });
     drawLiveSearch();
   }
@@ -21716,8 +21894,14 @@
   // §747 (the owner: "sort this by league? Have filters on the top?", like a
   // sports app's chip row): "" is All, drawn as one section per league.
   var liveSearchLeague = "";
+  // §769 (the 12.3.26 II packet): the top row is the server's (`leagues`:
+  // NFL, NBA, MLB, NHL, NCAAF, NCAAM, NCAAW, ...), each with the topic that
+  // follows the whole league, and for a college sport a second row under
+  // it - Top 25 and the major conferences. "" is every team of the league.
+  var liveSearchTop = [], liveSearchSub = "";
   var LEAGUE_ORDER = ["NFL", "NBA", "MLB", "NHL"];
   function liveSearchLeagues(){
+    if(liveSearchTop.length) return liveSearchTop.map(function(l){ return l.key; });
     var seen = [];
     liveSearchRows.forEach(function(r){ if(r.league && seen.indexOf(r.league) === -1) seen.push(r.league); });
     return seen.sort(function(a, b){
@@ -21727,18 +21911,35 @@
       return i - j || a.localeCompare(b);
     });
   }
+  // The chips a team is under: the server's `groups`, else its one league
+  // (a server from before §769).
+  function liveRowGroups(row){
+    return row.groups && row.groups.length ? row.groups : (row.league ? [row.league] : []);
+  }
+  function liveLeagueNamed(key){
+    for(var i = 0; i < liveSearchTop.length; i++) if(liveSearchTop[i].key === key) return liveSearchTop[i];
+    return null;
+  }
   function pickLiveLeague(league){
     liveSearchLeague = league || "";
+    liveSearchSub = "";
+    drawLiveSearch();
+    var body = document.getElementById("lsBody");
+    if(body) body.scrollTop = 0;
+  }
+  function pickLiveSub(sub){
+    liveSearchSub = sub || "";
     drawLiveSearch();
   }
   function openLiveSearch(kind){
     liveSearchKind = kind === "stocks" ? "stocks" : "teams";
     liveSearchLeague = "";
+    liveSearchSub = "";
     liveSearchRows = [];
     liveSearchNote = "";
     var box = document.getElementById("lsInput");
     document.getElementById("lsTitle").textContent = liveSearchKind === "teams" ? "Search teams" : "Search stock prices";
-    box.placeholder = liveSearchKind === "teams" ? "Any NFL, NBA, MLB or NHL team" : "A company or ticker";
+    box.placeholder = liveSearchKind === "teams" ? "Any team" : "A company or ticker";
     box.setAttribute("aria-label", box.placeholder);
     box.value = "";
     navigate("livesearch");
@@ -21767,6 +21968,15 @@
       .then(function(d){
         if(req !== liveSearchReq) return;
         liveSearchRows = (liveSearchKind === "teams" ? d.teams : d.stocks) || [];
+        if(liveSearchKind === "teams"){
+          liveSearchTop = d.leagues || [];
+          liveSearchTop.forEach(function(l){
+            if(l.following && liveFollowed[l.follow] === undefined) liveFollowed[l.follow] = true;
+            (l.top25 || []).forEach(function(t){
+              if(t.following && liveFollowed[t.name] === undefined) liveFollowed[t.name] = true;
+            });
+          });
+        }
         liveSearchRows.forEach(function(row){
           var on = liveSearchKind === "teams" ? (row.following ? [row.name] : []) : (row.following || []);
           on.forEach(function(n){ if(liveFollowed[n] === undefined) liveFollowed[n] = true; });
@@ -21810,32 +22020,87 @@
       + (row.league ? '<i>' + escapeHtml(row.league) + '</i>' : '') + '</span>' + star + '</div>';
   }
   // Teams: the league chips, then the rows - one league's A to Z, or under
-  // All, the listener's own teams and then a section per league.
+  // All, the listener's own teams and then a section per league. A league
+  // opens on a row that follows the whole league (§769, the owner: "have
+  // the league as an option to follow. This would display all the scores
+  // of that league"); a college sport has Top 25 and its conferences under
+  // the chips.
+  function liveChipRowHTML(cls, label, items, chosen, pick){
+    return '<div class="ls-leagues"' + (cls ? ' data-row="' + cls + '"' : "") + ' role="group" aria-label="' + label + '">'
+      + items.map(function(it){
+          var on = it[0] === chosen;
+          return '<button type="button" class="ls-league' + (on ? " on" : "") + '" aria-pressed="' + (on ? "true" : "false") + '"'
+            + ' data-pick="' + escapeHtml(it[0]) + '" onclick="' + pick + '(this.dataset.pick)">' + escapeHtml(it[1]) + '</button>';
+        }).join("") + '</div>';
+  }
+  // The line under a ranked team: its game on today's card, if it has one.
+  function liveRankGameLine(name, c){
+    if(!c || !c.state) return "";
+    var home = c.home === name, other = home ? c.away : c.home;
+    var scored = c.home_score !== null && c.home_score !== undefined;
+    var mine = home ? c.home_score : c.away_score, theirs = home ? c.away_score : c.home_score;
+    var versus = (home ? "vs " : "at ") + shortTeam(other || "");
+    if(c.state === "scheduled") return versus + " · " + scoreStart(c.starts_utc);
+    if(!scored) return (c.state === "live" ? "Live " : "Final ") + versus;
+    return (c.state === "live" ? "Live" : "Final") + " · " + mine + "–" + theirs + " " + versus;
+  }
+  function liveTop25HTML(lg){
+    return (lg.top25 || []).map(function(t){
+      var line = liveRankGameLine(t.name, t.card);
+      return '<div class="ls-row"><span class="ls-rank">' + Number(t.rank) + '</span>'
+        + '<span class="sc-badge">' + teamBadge(t.name) + '</span>'
+        + '<span class="ls-main"><b>' + escapeHtml(t.name) + '</b>'
+        + (line ? '<i' + (t.card.state === "live" ? ' class="ls-on"' : '') + '>' + escapeHtml(line) + '</i>' : '') + '</span>'
+        + liveStarHTML([t.name], "tapLiveNamedStar(this)").replace('<button ', '<button data-name="' + escapeHtml(t.name) + '" ') + '</div>';
+    }).join("");
+  }
+  function liveLeagueFollowHTML(lg){
+    if(!lg || !lg.follow) return "";
+    return '<div class="ls-row"><span class="sc-badge">' + escapeHtml(lg.label.slice(0, 4)) + '</span>'
+      + '<span class="ls-main"><b>' + escapeHtml(lg.label) + '</b><i>Every ' + escapeHtml(lg.label) + ' score</i></span>'
+      + liveStarHTML([lg.follow], "tapLiveNamedStar(this)").replace('<button ', '<button data-name="' + escapeHtml(lg.follow) + '" ') + '</div>';
+  }
   function liveTeamsHTML(){
     var leagues = liveSearchLeagues();
     if(leagues.indexOf(liveSearchLeague) === -1) liveSearchLeague = "";
-    var chips = leagues.length > 1 ? '<div class="ls-leagues" role="group" aria-label="Filter by league">'
-      + [""].concat(leagues).map(function(l){
-          var on = l === liveSearchLeague;
-          return '<button type="button" class="ls-league' + (on ? " on" : "") + '" aria-pressed="' + (on ? "true" : "false") + '"'
-            + ' data-league="' + escapeHtml(l) + '" onclick="pickLiveLeague(this.dataset.league)">' + escapeHtml(l || "All") + '</button>';
-        }).join("") + '</div>' : "";
+    var chips = leagues.length > 1 ? liveChipRowHTML("", "Filter by league",
+      [["", "All"]].concat(leagues.map(function(l){ return [l, l]; })), liveSearchLeague, "pickLiveLeague") : "";
     var indexed = liveSearchRows.map(function(row, i){ return { row: row, i: i }; });
     var byName = function(a, b){ return a.row.name.localeCompare(b.row.name); };
     var rows = function(list){ return list.sort(byName).map(function(x){ return liveTeamRowHTML(x.row, x.i); }).join(""); };
-    if(liveSearchLeague){
-      return chips + rows(indexed.filter(function(x){ return x.row.league === liveSearchLeague; }));
-    }
     var typed = (document.getElementById("lsInput") || {}).value;
+    if(liveSearchLeague){
+      var lg = liveLeagueNamed(liveSearchLeague);
+      var subs = lg ? ((lg.top25 || []).length ? [["top25", "Top 25"]] : [])
+        .concat((lg.conferences || []).map(function(c){ return [c, c]; })) : [];
+      if(liveSearchSub && !subs.some(function(x){ return x[0] === liveSearchSub; })) liveSearchSub = "";
+      var out = chips;
+      if(subs.length) out += liveChipRowHTML("subs", "Filter by conference",
+        [["", "All"]].concat(subs), liveSearchSub, "pickLiveSub");
+      if(!typed && !liveSearchSub) out += liveLeagueFollowHTML(lg);
+      if(liveSearchSub === "top25" && !typed) return out + liveTop25HTML(lg);
+      var kept = indexed.filter(function(x){
+        return liveRowGroups(x.row).indexOf(liveSearchLeague) !== -1
+          && (!liveSearchSub || liveSearchSub === "top25" || x.row.conference === liveSearchSub);
+      });
+      // Typing never leaves a filter on that shows nothing (§747): what was
+      // typed for is in another league, so it is shown wherever it is.
+      return out + rows(typed && !kept.length ? indexed : kept);
+    }
     var out = chips;
     var mine = typed ? [] : indexed.filter(function(x){ return liveFollowed[x.row.name] || x.row.following; });
     if(mine.length) out += '<div class="ls-sec">Your teams</div>' + rows(mine);
     leagues.concat([""]).forEach(function(l){
-      var group = indexed.filter(function(x){ return (x.row.league || "") === l && mine.indexOf(x) === -1; });
+      var group = indexed.filter(function(x){ return (liveRowGroups(x.row)[0] || "") === l && mine.indexOf(x) === -1; });
       if(!group.length) return;
       out += '<div class="ls-sec">' + escapeHtml(l || "Other") + '</div>' + rows(group);
     });
     return out;
+  }
+  // A star that follows by name: a whole league, a ranked team.
+  function tapLiveNamedStar(el){
+    var name = el && el.dataset ? el.dataset.name : "";
+    if(name) setLiveFollow(name, !liveFollowed[name], "");
   }
   function tapLiveSearchStar(i){
     var row = liveSearchRows[i];
@@ -31849,8 +32114,9 @@
     toast(igLink ? "Making your card\u2026 the link is copied for Instagram\u2019s Link sticker"
                  : "Making your card\u2026");
     // The player card a FAM link makes in Messages, centred on a 9:16 story
-    // (the owner's 11.12 notes) - drawn by the server, so no canvas; a mix,
-    // or an older server, keeps the words-only SVG card.
+    // (the owner's 11.12 notes) - drawn by the server, so no canvas; a
+    // playlist's is its own link card (12.4). Only an older server keeps
+    // the words-only SVG card.
     var story = shareTargets.story_image || "";
     var made = story
       ? fetch(story).then(function(r){

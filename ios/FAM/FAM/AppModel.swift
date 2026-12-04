@@ -2704,6 +2704,32 @@ extension AppModel {
         keptKeys.contains(OfflineShelf.keyOf(query: tile.query, minutes: FAMAPI.browseMinutes, context: ""))
     }
 
+    /// Every episode kept on this phone, last played first (`OfflineShelf.list`).
+    var keptEpisodes: [OfflineEpisode] {
+        shelf.index.values.sorted { $0.at > $1.at }
+    }
+
+    /// One of them, played from here: the shelf's own key - question,
+    /// length, parent - so nothing is asked of the server (`playOnDevice`).
+    func playKept(_ row: OfflineEpisode) {
+        play(Episode(key: EpisodeKey(query: row.query, minutes: row.minutes, context: row.context),
+                     title: row.title, surface: "other"))
+    }
+
+    /// **Try again** on the offline card (`retryOnline`, §770): FAM itself
+    /// is asked (`verify-not-inspect`). An answer redraws the page; none
+    /// says so, and the card stays.
+    func retryOnline() async {
+        do {
+            _ = try await api.health()
+        } catch {
+            nowPlaying.say("Still no connection")
+            return
+        }
+        setOffline(false)
+        await loadRails()
+    }
+
     /// `setOffline`: what a failed (or a successful) request says about the
     /// connection, beside the phone's own word.
     func setOffline(_ off: Bool) {

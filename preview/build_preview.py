@@ -113,8 +113,14 @@ FOLLOW_JS = """
         var said = t.name.toLowerCase().split(/\\s+/);
         return tsWords.every(function (w) {
           return said.some(function (x) { return x.indexOf(w) === 0; }); });
-      }).map(function (t) { return { name: t.name, league: t.league, following: false }; });
-      return json({ teams: tsRows.slice(0, tsWords.length ? 12 : 200), signed_in: true });
+      }).map(function (t) { return { name: t.name, league: t.league, following: false,
+                                    groups: t.league ? [t.league] : [], conference: "" }; });
+      // §769: every team, and the top row with a league to follow. A
+      // preview holds no colleges and no poll, so no second row is drawn.
+      var tsLeagues = ["NFL", "NBA", "MLB", "NHL"].map(function (l) {
+        return { key: l, label: l, follow: l, following: false, conferences: [], top25: [] }; });
+      return json({ teams: tsWords.length ? tsRows.slice(0, 12) : tsRows,
+                    leagues: tsLeagues, signed_in: true });
     }
     if (path === "/api/markets/search") {
       return json({ error: "Stock prices aren\u2019t available in this preview." }, 503);
