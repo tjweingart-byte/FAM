@@ -47063,7 +47063,28 @@ him first.
 
 **Not verified.** As §771: tests, not the live site or a phone.
 
-## 773. Instagram's bio link opened the app, not the website (2026-12-04)
+## 773. Main's iOS build failed on §769's team search: three lists joined in one expression (2026-12-04)
+
+**What happened.** The first iOS build on `Main` to include §769 failed:
+`LiveCards.swift:971: the compiler is unable to type-check this expression
+in reasonable time`. The line gathered the names to light in the team
+search - followed teams, followed leagues and followed Top 25 teams - as
+three key-path chains joined with `+` inside a call. §769 said the Swift
+was written without a compiler; this is what that cost.
+
+**Fixed, twice.** Another session reached the line first (the three
+lists typed, then joined; merged to `Main`), and its branch's iOS build
+passed - so that one line was the only thing in §769's Swift the compiler
+refused. This branch keeps that fix and adds only what is left of its
+own: a ranked team's game line built from typed parts rather than a chain
+of `+`, and the league filter's closure and fallback typed. Those are
+tidying, not a repair; no behaviour changes.
+
+**Learnt.** The iOS workflow runs on every push that touches `ios/`, so
+§769's branch had already failed this build before it was merged, and
+nobody looked. "Written without a compiler" is a reason to read that run
+before asking for a merge, not a line for the log.
+## 774. Instagram's bio link opened the app, not the website (2026-12-04)
 
 **Reported.** The owner: "No matter what I do, the link in our instagram
 bio redirects someone to the app instead of to the website."

@@ -8367,7 +8367,7 @@ _WEBSITE_PARAMS = (waitlist_mod.REFERRAL_PARAM,)
 #: Click ids other platforms add to every link tapped inside them. They say
 #: where a visitor came from and carry nothing for the app: Instagram adds
 #: `fbclid` to its bio link, which sent every visitor from there into the
-#: app instead of the website (§773).
+#: app instead of the website (§774).
 _TRACKING_PARAMS = frozenset((
     "fbclid", "igsh", "igshid", "gclid", "gbraid", "wbraid", "dclid",
     "gad_source", "srsltid", "_gl", "msclkid", "ttclid", "twclid",
