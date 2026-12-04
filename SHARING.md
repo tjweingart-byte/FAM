@@ -573,9 +573,17 @@ the app**, opened on the playlist, live: today's edition and the (+) that
 adds a copy. **Anyone else gets `static/playlist.html`**: the playlist's
 name, who made it, and the edition the link was shared on (`?d=`, stamped
 by `POST /api/mixes/<id>/share`), each row called by its episode's own
-title. Only an episode whose audio is already kept has a play button; one
-may be played, then "Hear more on FAM" (the waitlist). The waitlist gate
-lets that one request through and nothing else (`_shared_mix_request`).
+title. **Every written episode has a play button and plays there, one
+after the next** (§768; until then only an episode whose audio was already
+kept, and one of those). The request is a replay, so nothing is written for
+the page; a written episode nobody has heard is voiced for the visitor, as
+a shared episode's is. The waitlist gate lets exactly those requests
+through and nothing else (`_shared_mix_request`).
+
+A playlist's story picture is its link card (§768): the wide card over a
+strip with the name and the host, at `/api/mixes/<id>/story.jpg` (9:16)
+and `/sticker.png`, named by the share answer as `story_image` and
+`story_sticker`.
 
 The head is rendered on the server, as an episode's is: `og:type`
 `music.playlist`, and `/api/mixes/<id>/preview.jpg` (square) or `wide.jpg`
