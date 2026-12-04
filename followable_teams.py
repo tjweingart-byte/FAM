@@ -44,16 +44,23 @@ _CLUB_LETTERS = frozenset({"fc", "cf", "afc"})
 #: what the team search says beside a team.
 LEAGUES = {"wnba": "WNBA", "epl": "Premier League", "laliga": "La Liga",
            "bundesliga": "Bundesliga", "ucl": "Champions League",
-           "ncaab": "College basketball", "ncaaf": "College football"}
+           "ncaab": "College basketball", "ncaaf": "College football",
+           "ncaaw": "Women's college basketball",
+           # §769: the three major-league teams the tree's seed cannot
+           # hold (a name with "St." or one newer than the seed), and
+           # whoever else the provider's own cards name.
+           "mlb": "MLB", "nhl": "NHL"}
 #: Soccer: a side is matched leniently (`same_team`), because the provider
 #: and a listener say a club differently ("Tottenham" / "Tottenham Hotspur").
 SOCCER = frozenset({"epl", "laliga", "bundesliga", "ucl", "fifa"})
 #: College: a school is followed by its name alone ("Gonzaga").
-COLLEGE = frozenset({"ncaab", "ncaaf"})
+COLLEGE = frozenset({"ncaab", "ncaaf", "ncaaw"})
 
 #: The teams findable before the sweep has read a card. Soccer clubs as of
 #: the 2025-26 seasons; the provider's catalogue adds whoever came up since.
 SEEDED = {
+    "mlb": ("St. Louis Cardinals",),
+    "nhl": ("St. Louis Blues", "Utah Mammoth"),
     "wnba": ("Atlanta Dream", "Chicago Sky", "Connecticut Sun", "Dallas Wings",
              "Golden State Valkyries", "Indiana Fever", "Las Vegas Aces",
              "Los Angeles Sparks", "Minnesota Lynx", "New York Liberty",
@@ -142,7 +149,7 @@ def _title(name: str) -> str:
                     for w in str(name or "").split())
 
 
-_SEEN: dict = {"at": 0.0, "teams": {}}
+_SEEN: dict = {"at": 0.0, "teams": {}, "leagues": {}}
 #: How long one reading of the provider's catalogues stands (`known`).
 SEEN_SECONDS = 300.0
 
@@ -155,9 +162,11 @@ def known(now: float | None = None) -> dict:
     if _SEEN["teams"] and now - _SEEN["at"] < SEEN_SECONDS:
         return _SEEN["teams"]
     out: dict = {}
+    every: dict = {}
     for league, names in SEEDED.items():
         for name in names:
             out.setdefault(key_of(name), (name, league))
+            every.setdefault(key_of(name), set()).add(league)
     try:
         import balldontlie_scores as bs
 
@@ -178,10 +187,19 @@ def known(now: float | None = None) -> dict:
                     if seeded:
                         continue
                 out.setdefault(key, (name, league))
+                every.setdefault(key, set()).add(league)
     except Exception:  # noqa: BLE001 - the seed alone still answers
         pass
-    _SEEN.update(at=now, teams=out)
+    _SEEN.update(at=now, teams=out, leagues=every)
     return out
+
+
+def leagues_of(key: str) -> frozenset:
+    """Every league of `LEAGUES` a team plays in (§769): a school's one
+    name is its football side and both its basketball sides, where `known`
+    keeps only the first league that named it."""
+    known()
+    return frozenset(_SEEN["leagues"].get(key) or ())
 
 
 def _club(key: str) -> str:

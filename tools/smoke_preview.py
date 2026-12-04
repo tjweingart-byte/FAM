@@ -5488,7 +5488,7 @@ def main() -> int:
                         f"#myfamFeed .seed-card[data-topic='{kept}']",
                         "e => !e.classList.contains('not-offline')"), \
                         "the card on this device was faded"
-                # §769: the card offers a way back, and "On this device"
+                # §770: the card offers a way back, and "On this device"
                 # only when something is (a dead control is worse than none).
                 assert page.is_visible("#offlineRetry"), "offline, no Try again"
                 assert page.is_visible("#offlineShelfBtn") == bool(

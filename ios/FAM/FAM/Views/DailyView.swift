@@ -53,7 +53,7 @@ struct DailyView: View {
                                 })
                             LazyVStack(alignment: .leading, spacing: 0) {
                                 // No connection, first on the page
-                                // (`#offlineBar`, §769): what still plays
+                                // (`#offlineBar`, §770): what still plays
                                 // and a way back.
                                 if model.isOffline { OfflineBar() }
                                 FreeMonthCard()
@@ -265,7 +265,7 @@ struct FreeMonthCard: View {
     }
 }
 
-/// `.offline-bar` (§769, option 2 of five): a card at the top of the page
+/// `.offline-bar` (§770, option 2 of five): a card at the top of the page
 /// with a way back. **Try again** asks FAM itself; **On this device** lists
 /// what still plays, and is not drawn when nothing is kept (a dead control
 /// is worse than none). Heights are floors (`large-text`).
