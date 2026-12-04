@@ -761,3 +761,5 @@ and `limit` = Lines.
 | 46777 | 55 | 768. A shared playlist plays in the browser, its story is its link card, and the site's link says FAM (2026-12-04) |
 | 46832 | 105 | 769. The 12.3.26 II packet: every team in the search, a league to follow, college sports with conferences and a Top 25, and a sideways swipe through a playlist (2026-12-04) |
 | 46937 | 34 | 770. Offline is a card with a way back (2026-12-04) |
+| 46971 | 49 | 771. "What Is FAM" has its own picture, everywhere (2026-12-04) |
+| 47020 | 46 | 772. The other two house episodes have their own pictures, painted (2026-12-04) |

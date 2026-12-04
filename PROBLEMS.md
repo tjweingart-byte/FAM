@@ -46967,3 +46967,98 @@ how long (§161, §208). The other four options were not built.
 (`offline_fades_what_is_not_on_the_device`); Try again's request is not,
 there. The Swift was written without a compiler here: `ios.yml` builds
 it, and nobody has looked at it on a phone.
+
+## 771. "What Is FAM" has its own picture, everywhere (2026-12-04)
+
+**Asked.** The owner, over a screenshot of the homepage's phone playing
+"What Is FAM" above a blank dark card: "Can we put a custom thumbnail on
+the what is Fam episode? Think of a creative broad thumbnail for this,
+something visually appealing. Create 5 options for this and show me what
+they look like." Five were drawn in the app's colours and shown at full
+size, in the phone and at the list tile's size: headlines funnelling into
+a waveform, three speech bubbles, the wordmark sending rings, a question
+mark over a play button, an hourglass. He chose: "go with 1, and use it
+everywhere".
+
+**Why the card was blank.** An episode's picture is its category's
+(`thumbnails.pick_for_player`), and the website draws only an episode's
+own, never a borrowed one (§621). "social media apps" has no approved
+picture, so the page fell to the link's drawn title cover.
+
+**Built.**
+- `HouseEpisode.picture` names a file in `static/house/`;
+  `WHAT_IS_FAM.picture = "what-is-fam.jpg"` (1200 x 900; its source is
+  `tools/house/what-is-fam.svg`).
+- `house_episodes.picture_for(query, minutes)` answers in
+  `pick_for_player`'s shape and `app._player_picture` asks it first. That
+  one function is what the player's card, the homepage, a share's drawn
+  previews, a playlist page, the catalogue and profile rows all read, so
+  the picture is the same on each without a change to any of them.
+- It is served by the existing `/api/thumb/` route under the row
+  `house.what-is-fam`, with a `?v=` that is the file's checksum. Vibes,
+  feedback reports, the share page and the iPhone each accept only an
+  `/api/thumb/` path; a static address would have been dropped by all
+  four.
+- `_preview_picture` reads the file's bytes for the link's square, wide
+  card, sticker, story and post photo.
+
+**Bounds.** Only at 1.5 minutes or with no length given: "what is FAM"
+asked at another length is researched (§766) and wears its category's
+picture. A missing file falls back the same way. The other two house
+episodes have no picture of their own and are unchanged.
+
+**Not changed.** `rule:link-picture`'s "its own picture or none" - this
+is the episode's own. The picture is a drawn graphic, not a painting in
+`HOUSE_STYLE`; that was shown to the owner before he chose.
+
+**Not verified.** Tests cover the route, the player's card, the
+homepage's response and the link preview's bytes. Nobody has looked at it
+on the live site or on a phone; the iPhone app needed no change but was
+not built here. A browser that already holds the old homepage response
+shows the new picture within ten minutes (`WEBSITE_EPISODES_SECONDS`).
+
+## 772. The other two house episodes have their own pictures, painted (2026-12-04)
+
+**Asked.** The owner, after §771: "make thumbnails for the other two
+episodes too". Two flat graphics were drawn and installed (a clock in
+widening slices, footprints up a levelling curve) and he refused them:
+"these thumbnails are too simple, they should be similar to the thumbnails
+that are in the app. The first one is for the male archetype and the
+second is for the female." Offered five scenes for each, he chose the
+first for the man and the fourth for the woman.
+
+**Built.** Two paintings in the app's style, wired as §771's is
+(`HouseEpisode.picture`, a file in `static/house/`):
+- *Why It Feels Like Time Moves Faster as You Get Older*
+  (`time-moves-faster.jpg`): a father and his young son fishing off the
+  end of a dock on a long summer evening, seen from behind.
+- *Why Walking Might Be the Most Underrated Exercise* (`walking.jpg`): a
+  woman walking a golden retriever over a hill above a town at golden
+  hour.
+
+**How they were painted.** Not by the app's painter (`thumbnails.py`),
+which needs the server's Google key: by the owner's Higgsfield account
+(Seedream 5.0 Flash, 4:3, one credit for the pair), given
+`thumbnail_style/watercolour_airport.jpg` as the style reference and the
+words of `thumbnails.HOUSE_STYLE` after each scene. The models first
+tried need a paid plan there. One of each was painted; there was no
+second attempt to choose from. The dock's right edge had a strip of bare
+paper and was cropped by 2.5% before it was sized to 1200 x 900.
+
+**Not run through the app's checker.** `thumbnails` screens a painted
+picture for words, logos and real people before it is approved; these
+were looked at by eye instead (wordless, nobody recognisable). The
+woman faces the viewer, which the house style allows ("calm,
+expressionless faces").
+
+**"What Is FAM" keeps its drawn picture.** Told it was now the only one
+not a painting, the owner said "paint the what is fam one too", and a
+different scene was painted and installed in its place (a man in
+headphones passing a newsstand). He refused the swap over a screenshot of
+§771's option 1: "This is the what is FAM, we literally did that in this
+branch". The drawn picture and its SVG source were restored. **Lesson:**
+"paint it" meant that design, not a new subject; a picture the owner
+chose from options is not replaced by a different idea without showing
+him first.
+
+**Not verified.** As §771: tests, not the live site or a phone.

@@ -5788,6 +5788,11 @@ def _preview_picture(record: dict) -> tuple[str, Optional[bytes]]:
         if found.get("fallback"):
             return "", None
         row = found.get("picture") or found.get("node") or ""
+        if found.get("house"):
+            import house_episodes
+
+            got = house_episodes.picture_bytes(row)
+            return (row, got[0]) if got else ("", None)
         if not row or not thumbnails._exists():
             return "", None
         got = thumbnails.store().image(row)
@@ -12961,8 +12966,14 @@ def _player_picture(asked: str, title: str = "", minutes: int = 0,
     and an Instant feedback report keeps it: `thumbnails.pick_for_player`
     over the words, with the episode's own category when one is known
     (`placed`). {} when nothing is approved. Never a model call."""
+    import house_episodes
     import thumbnails
 
+    # One of FAM's own episodes with its own picture (§771): that picture
+    # on every surface, whatever its category's is.
+    house = house_episodes.picture_for(asked, minutes)
+    if house:
+        return dict(house, placed=True, category="")
     node = _playing_category(asked, minutes, episode, context)
     found = thumbnails.pick_for_player(
         f"{asked} {title}".strip(), key=normalize_query(asked),
@@ -17793,6 +17804,13 @@ async def thumb_image(node_id: str) -> Response:
 
     Cached for a year: the URL carries the picture's version (`?v=`), so a
     repainted picture is a different URL rather than a stale cache entry."""
+    import house_episodes
+
+    # A house episode's own picture (§771): a file that ships with the app.
+    house = house_episodes.picture_bytes(node_id)
+    if house:
+        return Response(content=house[0], media_type=house[1], headers={
+            "Cache-Control": "public, max-age=31536000, immutable"})
     if not thumbnails_mod._exists():
         raise HTTPException(status_code=404, detail="Not found")
     found = await asyncio.to_thread(thumbnails_mod.store().image, node_id)
