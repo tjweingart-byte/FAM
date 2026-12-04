@@ -166,7 +166,7 @@ def test_the_team_search_finds_clubs_the_wnba_and_colleges(signed_in, monkeypatc
 
 
 def test_the_sweep_reads_the_wnba_and_college_catalogues():
-    assert bs.CATALOGUED == {"wnba", "ncaab", "ncaaf", "ncaaw"}  # §768 adds the women
+    assert bs.CATALOGUED == {"wnba", "ncaab", "ncaaf", "ncaaw"}  # §769 adds the women
     assert set(FT.LEAGUES) >= bs.CATALOGUED
     # Every league the sweep reads is either the tree's or this module's.
     assert set(bs.SWEPT) - set(FT.LEAGUES) <= {"nfl", "nba", "mlb", "nhl", "fifa"}

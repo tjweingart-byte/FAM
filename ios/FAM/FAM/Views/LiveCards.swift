@@ -694,13 +694,13 @@ struct LiveSearchSheet: View {
     @State private var note = ""
     /// §747: the league filter ("" is All), as the web's `liveSearchLeague`.
     @State private var league = ""
-    /// §768: the top row as the server sent it, and the second row's choice
+    /// §769: the top row as the server sent it, and the second row's choice
     /// under a college sport ("" all its teams, "top25", or a conference).
     @State private var topRow: [TeamSearchLeague] = []
     @State private var sub = ""
     @FocusState private var focused: Bool
 
-    /// The chips: the server's top row (§768), else the leagues in the rows
+    /// The chips: the server's top row (§769), else the leagues in the rows
     /// - NFL, NBA, MLB, NHL, then the rest A to Z.
     private var leagues: [String] {
         if !topRow.isEmpty { return topRow.map(\.key) }
@@ -791,13 +791,13 @@ struct LiveSearchSheet: View {
         }
     }
 
-    /// §768: Top 25 and the conferences, under a college sport's chip.
+    /// §769: Top 25 and the conferences, under a college sport's chip.
     private var subChips: some View {
         let items: [(String, String)] = [("", "All")] + subs
         return chipRow(items, chosen: chosenSub, small: true) { picked in sub = picked }
     }
 
-    /// The row that follows a whole league (§768, the owner: "have the
+    /// The row that follows a whole league (§769, the owner: "have the
     /// league as an option to follow. This would display all the scores of
     /// that league"), above its teams.
     private func leagueRow(_ lg: TeamSearchLeague) -> some View {

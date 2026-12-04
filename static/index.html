@@ -3911,7 +3911,7 @@
     border:1px solid var(--border-strong); background:transparent; color:var(--text);
     font:600 13px/1 'Geist', sans-serif; transition:background-color var(--dur-colour) ease, color var(--dur-colour) ease; }
   .ls-league.on{ background:var(--text); color:var(--bg); border-color:var(--text); }
-  /* §768: the second row (Top 25, the conferences), the whole-league row
+  /* §769: the second row (Top 25, the conferences), the whole-league row
      and a ranked team's number. */
   .ls-leagues[data-row="subs"]{ padding-top:0; }
   .ls-leagues[data-row="subs"] .ls-league{ min-height:30px; padding:0 12px; font-size:12px; }
@@ -15733,7 +15733,7 @@
       if(e.target.closest("input, textarea, select, .progress-wrap, .modal-overlay, .nextup-grid, .nextup-search, #ccPanel.on, [data-no-edge-swipe]")){
         touchStartY = touchStartX = null;
       }
-      // Nor one inside something that itself scrolls sideways (§768): that
+      // Nor one inside something that itself scrolls sideways (§769): that
       // drag is a scroll, never the playlist's next.
       for(var n = e.target; touchStartX !== null && n && n !== playerScreen; n = n.parentElement){
         if(n.scrollWidth > n.clientWidth + 1 && /auto|scroll/.test(getComputedStyle(n).overflowX)){
@@ -15749,7 +15749,7 @@
       // episode. The captions card's own swipe down closes captions and
       // stops here first (`ccPanel`).
       var down = endY - touchStartY, across = Math.abs(endX - touchStartX);
-      // **Sideways through a playlist** (§768, the 12.3.26 II packet: "If
+      // **Sideways through a playlist** (§769, the 12.3.26 II packet: "If
       // you swipe to the left on a myFAM playlist i want it to go to the
       // next episode"; "left to right should take you to the previous
       // episode"). The swipe presses the transport's own skip or previous
@@ -21788,7 +21788,7 @@
   // §747 (the owner: "sort this by league? Have filters on the top?", like a
   // sports app's chip row): "" is All, drawn as one section per league.
   var liveSearchLeague = "";
-  // §768 (the 12.3.26 II packet): the top row is the server's (`leagues`:
+  // §769 (the 12.3.26 II packet): the top row is the server's (`leagues`:
   // NFL, NBA, MLB, NHL, NCAAF, NCAAM, NCAAW, ...), each with the topic that
   // follows the whole league, and for a college sport a second row under
   // it - Top 25 and the major conferences. "" is every team of the league.
@@ -21806,7 +21806,7 @@
     });
   }
   // The chips a team is under: the server's `groups`, else its one league
-  // (a server from before §768).
+  // (a server from before §769).
   function liveRowGroups(row){
     return row.groups && row.groups.length ? row.groups : (row.league ? [row.league] : []);
   }
@@ -21915,7 +21915,7 @@
   }
   // Teams: the league chips, then the rows - one league's A to Z, or under
   // All, the listener's own teams and then a section per league. A league
-  // opens on a row that follows the whole league (§768, the owner: "have
+  // opens on a row that follows the whole league (§769, the owner: "have
   // the league as an option to follow. This would display all the scores
   // of that league"); a college sport has Top 25 and its conferences under
   // the chips.
@@ -32008,8 +32008,9 @@
     toast(igLink ? "Making your card\u2026 the link is copied for Instagram\u2019s Link sticker"
                  : "Making your card\u2026");
     // The player card a FAM link makes in Messages, centred on a 9:16 story
-    // (the owner's 11.12 notes) - drawn by the server, so no canvas; a mix,
-    // or an older server, keeps the words-only SVG card.
+    // (the owner's 11.12 notes) - drawn by the server, so no canvas; a
+    // playlist's is its own link card (12.4). Only an older server keeps
+    // the words-only SVG card.
     var story = shareTargets.story_image || "";
     var made = story
       ? fetch(story).then(function(r){

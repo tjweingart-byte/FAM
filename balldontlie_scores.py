@@ -419,7 +419,7 @@ async def league_teams(client, league: League) -> dict:
 
 
 #: `{league key: (read at, [(rank, team name as said)])}`: the latest AP
-#: poll (§768), read at most once every `RANKINGS_SECONDS`; a failed read
+#: poll (§769), read at most once every `RANKINGS_SECONDS`; a failed read
 #: is remembered as long, so a league without the endpoint costs one
 #: request a day.
 RANKINGS: dict = {}
@@ -465,7 +465,7 @@ def _poll_rows(rows: list) -> list:
 
 
 async def league_rankings(client, league: League) -> list:
-    """The league's latest AP poll (§768), `[(rank, name)]`. Held a day,
+    """The league's latest AP poll (§769), `[(rank, name)]`. Held a day,
     whatever the read said."""
     held = RANKINGS.get(league.key)
     if held and time.time() - held[0] < RANKINGS_SECONDS:
@@ -1052,13 +1052,13 @@ SWEPT = ("nfl", "ncaaf", "nba", "ncaab", "ncaaw", "wnba", "mlb", "nhl", "ucl",
 #: The swept leagues whose team catalogue is read too, though their games
 #: carry the teams' names (§746): what the team search offers.
 CATALOGUED = frozenset({"wnba", "ncaab", "ncaaf", "ncaaw"})
-#: Swept for its card alone (§768, the owner: "NCAAW(Womens basketball)"):
+#: Swept for its card alone (§769, the owner: "NCAAW(Womens basketball)"):
 #: a followed team's or a followed league's games are read off the card,
 #: and none of its games is offered to the story pool - three hundred
 #: women's college games a night would take the pool's places from
 #: everything else ("Get the random college basketball games out of here").
 CARD_ONLY = frozenset({"ncaaw"})
-#: The leagues with a weekly poll (§768): its latest week is read once a
+#: The leagues with a weekly poll (§769): its latest week is read once a
 #: day inside a sweep already running, for the team search's Top 25.
 RANKED = frozenset({"ncaaf", "ncaab", "ncaaw"})
 #: When each league was last swept, and its last failure.
@@ -1316,7 +1316,7 @@ def make_signals():
                     except Exception as exc:  # noqa: BLE001
                         log.info("stories: BALLDONTLIE %s teams not read: %s", key, exc)
                 if key in RANKED and balldontlie.plan_reaches(key, "rankings"):
-                    # The week's poll (§768), as the catalogue above: once
+                    # The week's poll (§769), as the catalogue above: once
                     # a day, and never at the cost of the sweep.
                     try:
                         await league_rankings(self.client, league)
@@ -1371,7 +1371,7 @@ def make_signals():
                 # still refuses API-Sports' by name, §397).
                 source = self.name
                 if key in CARD_ONLY:
-                    # Its card is all that is kept (§768): no archive rows,
+                    # Its card is all that is kept (§769): no archive rows,
                     # no score series and no odds for three hundred games
                     # a night nobody is offered.
                     continue

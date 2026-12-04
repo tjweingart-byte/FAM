@@ -46,7 +46,7 @@ LEAGUES = {"wnba": "WNBA", "epl": "Premier League", "laliga": "La Liga",
            "bundesliga": "Bundesliga", "ucl": "Champions League",
            "ncaab": "College basketball", "ncaaf": "College football",
            "ncaaw": "Women's college basketball",
-           # §768: the three major-league teams the tree's seed cannot
+           # §769: the three major-league teams the tree's seed cannot
            # hold (a name with "St." or one newer than the seed), and
            # whoever else the provider's own cards name.
            "mlb": "MLB", "nhl": "NHL"}
@@ -195,7 +195,7 @@ def known(now: float | None = None) -> dict:
 
 
 def leagues_of(key: str) -> frozenset:
-    """Every league of `LEAGUES` a team plays in (§768): a school's one
+    """Every league of `LEAGUES` a team plays in (§769): a school's one
     name is its football side and both its basketball sides, where `known`
     keeps only the first league that named it."""
     known()

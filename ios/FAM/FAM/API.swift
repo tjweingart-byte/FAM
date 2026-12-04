@@ -1049,7 +1049,7 @@ struct TeamSearchRow: Decodable, Hashable {
     let name: String
     let league: String
     let following: Bool
-    /// §768: the chips this team is under (a school is NCAAF, NCAAM and
+    /// §769: the chips this team is under (a school is NCAAF, NCAAM and
     /// NCAAW); its one league from a server before that.
     let groups: [String]
     /// Its major conference ("SEC"), "" for any other team.
@@ -1068,7 +1068,7 @@ struct TeamSearchRow: Decodable, Hashable {
     }
 }
 
-/// A team in a college sport's Top 25 (§768): its place in the week's AP
+/// A team in a college sport's Top 25 (§769): its place in the week's AP
 /// poll, and its game on today's card when it has one.
 struct RankedTeam: Decodable, Hashable {
     let rank: Int
@@ -1087,7 +1087,7 @@ struct RankedTeam: Decodable, Hashable {
     }
 }
 
-/// One chip of the team search's top row (§768): the league, the topic
+/// One chip of the team search's top row (§769): the league, the topic
 /// that follows all of it, and for a college sport its major conferences
 /// and Top 25.
 struct TeamSearchLeague: Decodable, Hashable {
@@ -1113,7 +1113,7 @@ struct TeamSearchLeague: Decodable, Hashable {
 
 struct TeamSearchPage: Decodable {
     let teams: [TeamSearchRow]
-    /// §768: the top row; empty from a server before that.
+    /// §769: the top row; empty from a server before that.
     let leagues: [TeamSearchLeague]
 
     enum CodingKeys: String, CodingKey { case teams, leagues }
@@ -2763,8 +2763,13 @@ struct MixShare: Decodable {
     /// What a message inside FAM carries (§752): the words with the link,
     /// sent to every sheet, admin or not.
     let message: String?
+    /// The playlist's link card for a story (§768): the whole 9:16 picture
+    /// and the card alone as a sticker. Absent from an older server, which
+    /// keeps `card`.
+    let storyImage: String?
+    let storySticker: String?
 
-    enum CodingKeys: String, CodingKey { case url, `public`, targets, card, external, message }
+    enum CodingKeys: String, CodingKey { case url, `public`, targets, card, external, message, storyImage, storySticker }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -2774,6 +2779,8 @@ struct MixShare: Decodable {
         card = try c.decodeIfPresent(String.self, forKey: .card)
         external = (try? c.decodeIfPresent(Bool.self, forKey: .external)) ?? true
         message = try? c.decodeIfPresent(String.self, forKey: .message)
+        storyImage = (try? c.decodeIfPresent(String.self, forKey: .storyImage)) ?? nil
+        storySticker = (try? c.decodeIfPresent(String.self, forKey: .storySticker)) ?? nil
     }
 }
 

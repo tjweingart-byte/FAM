@@ -1,4 +1,4 @@
-"""§768, the 12.3.26 II packet: the team search lists every team, a league
+"""§769, the 12.3.26 II packet: the team search lists every team, a league
 can be followed whole, college sports sit under NCAAF / NCAAM / NCAAW with
 their conferences and a Top 25, and a sideways swipe on the player moves
 through a playlist."""

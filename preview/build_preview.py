@@ -115,7 +115,7 @@ FOLLOW_JS = """
           return said.some(function (x) { return x.indexOf(w) === 0; }); });
       }).map(function (t) { return { name: t.name, league: t.league, following: false,
                                     groups: t.league ? [t.league] : [], conference: "" }; });
-      // §768: every team, and the top row with a league to follow. A
+      // §769: every team, and the top row with a league to follow. A
       // preview holds no colleges and no poll, so no second row is drawn.
       var tsLeagues = ["NFL", "NBA", "MLB", "NHL"].map(function (l) {
         return { key: l, label: l, follow: l, following: false, conferences: [], top25: [] }; });

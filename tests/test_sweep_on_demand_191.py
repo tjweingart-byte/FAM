@@ -103,7 +103,7 @@ def signals():
 # Which leagues are followed
 # --------------------------------------------------------------------------
 def test_the_followed_leagues_are_the_owner_s_list():
-    # §768: the owner named women's college basketball too ("NCAAW").
+    # §769: the owner named women's college basketball too ("NCAAW").
     assert set(bs.SWEPT) == {"nfl", "ncaaf", "nba", "ncaab", "ncaaw", "wnba", "mlb",
                              "nhl", "ucl", "epl", "laliga", "bundesliga", "fifa"}
     for niche in ("seriea", "ligue1", "mls", "cbb", "atp", "wta",

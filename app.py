@@ -8230,7 +8230,8 @@ WAITLIST_OPEN_PATHS = frozenset({
 #: shared *episode* (`/s/<id>`) is not here: anyone may listen to one, waitlist
 #: or not (the owner, 01/10) - see `_shared_episode_request` for the audio it
 #: needs. Nor is a shared *playlist* (`/m/<id>`, §741): somebody it is not
-#: open to gets its own page, one kept episode and a door, never the app -
+#: open to gets its own page, that edition's written episodes and a door
+#: (§768), never the app -
 #: see `_shared_mix_request`.
 WAITLIST_CLOSED_PAGES = ("/app", "/index.html")
 WAITLIST_CLOSED_PAGE_PREFIXES = ("/v/",)
@@ -8283,15 +8284,21 @@ def _shared_mix_request(request: Request) -> bool:
     """Whether this API call is a shared playlist's page at work (§741).
 
     Its pictures, which every link previewer fetches with no account, and
-    the audio of **an episode of the edition the link names whose audio is
-    already kept** - a replay (`cached_only`), at the DailyFAM length, with
-    nothing attached and no voice picked, and a question that is one of
-    that public playlist's items on that day. Nothing else typed into the
-    same URL, so the page can neither write a script nor wake the voice.
+    the audio of **an episode of the edition the link names that is already
+    written** - a replay (`cached_only`, so nothing is ever written for
+    it), at the DailyFAM length, with nothing attached and no voice picked,
+    and a question that is one of that public playlist's items on that day.
+    Nothing else typed into the same URL. Until §768 the audio had to be
+    kept too, and only one episode played; the owner, 12.4, on a page where
+    nothing would play: "Similar to a sent episode, you should be able to
+    listen to the episodes of the sent playlist without being redirected."
+    So a written episode nobody has heard yet is voiced for the visitor, as
+    a shared episode's is - the page still cannot write a script.
     """
     path = request.url.path
     if request.method in ("GET", "HEAD") and path.startswith("/api/mixes/") \
-            and path.endswith(("/preview.jpg", "/wide.jpg")) and path.count("/") == 4:
+            and path.endswith(("/preview.jpg", "/wide.jpg", "/sticker.png",
+                               "/story.jpg")) and path.count("/") == 4:
         return True
     if path != "/api/audio":
         return False
@@ -8314,7 +8321,7 @@ def _shared_mix_request(request: Request) -> bool:
         return False
     day = _mix_link_day(params.get("day", ""))
     # The cache is read only for the item that matches.
-    return any(prompt == q and _audio_is_kept(prompt, minutes)
+    return any(prompt == q and bool(_today_title(prompt, minutes))
                for _item, prompt in _mix_prompts(mix, day))
 
 
@@ -10599,12 +10606,25 @@ async def share_mix(mix_id: str, request: Request) -> dict:
         "url": url,
         "public": public,
         "card": (base + card) if base else card,
+        # The playlist's link card on a story (the owner 12.4), as an
+        # episode's `story_image` / `story_sticker`; `card` stays for a
+        # client installed before them.
+        "story_image": _mix_image_url(mix.id, "story.jpg", request),
+        "story_sticker": _mix_image_url(mix.id, "sticker.png", request),
         "targets": _with_handoffs(
             {t.key: sharing.render_mix(t.key, name=mix.name, topics=titles, url=url)
              for t in sharing.TARGETS}),
         "external": True,
         "message": message,
     }
+
+
+def _mix_image_url(mix_id: str, name: str, request: Request) -> str:
+    """A playlist's drawn picture as a link, today's edition's."""
+    path = (f"/api/mixes/{quote(mix_id)}/{name}"
+            f"?d={daily_edition.edition_day().isoformat()}")
+    base = _public_base(request)
+    return base + path if base else path
 
 
 @app.get("/api/mixes/{mix_id}/card")
@@ -10726,6 +10746,9 @@ def _mix_edition(mix, day) -> list[dict]:
     for item, prompt in _mix_prompts(mix, day):
         title = _today_title(prompt, minutes)
         out.append({"topic": item.title, "query": prompt, "title": title,
+                    # Written is what the page plays (§768); `kept` says
+                    # its audio is there already, so nothing is voiced.
+                    "written": bool(title),
                     "kept": bool(title) and _audio_is_kept(prompt, minutes)})
     return out
 
@@ -10809,17 +10832,18 @@ def _mix_link_picture(mix, day) -> Optional[bytes]:
     return link_preview.mosaic(pictures)
 
 
-async def _mix_drawing(mix_id: str, kind: str, d: str) -> bytes:
+async def _mix_drawing(mix_id: str, kind: str, d: str, host: str = "") -> bytes:
     """A playlist link's preview, "preview" (square) or "wide" (Facebook),
-    kept briefly in `_PREVIEWS` like an episode's. 404 for a mix that is
-    private or gone."""
+    or its link card for a story - "sticker" (the card, PNG) and "story"
+    (the card on 9:16, JPEG) - kept briefly in `_PREVIEWS` like an
+    episode's. 404 for a mix that is private or gone."""
     import link_preview
 
     mix = _public_mix_for(mix_id)
     if not mix:
         raise HTTPException(status_code=404, detail="That playlist is private or no longer exists.")
     day = _mix_link_day(d)
-    key = ("mix", mix.id, mix.name, day.isoformat(), kind)
+    key = ("mix", mix.id, mix.name, day.isoformat(), kind, host)
     now = time.time()
     kept = _PREVIEWS.get(key)
     if kept and now - kept[0] < PREVIEW_SECONDS:
@@ -10827,9 +10851,14 @@ async def _mix_drawing(mix_id: str, kind: str, d: str) -> bytes:
         return kept[1]
     picture = await asyncio.to_thread(_mix_link_picture, mix, day)
     minutes = daily_edition.minutes()
-    draw = link_preview.wide if kind == "wide" else link_preview.draw
-    data = await asyncio.to_thread(draw, picture, mix.name, minutes,
-                                   link_preview.PLAYLIST_LABEL)
+    if kind in ("sticker", "story"):
+        draw = link_preview.card if kind == "sticker" else link_preview.story
+        data = await asyncio.to_thread(draw, picture, mix.name, minutes, host,
+                                       link_preview.PLAYLIST_LABEL)
+    else:
+        draw = link_preview.wide if kind == "wide" else link_preview.draw
+        data = await asyncio.to_thread(draw, picture, mix.name, minutes,
+                                       link_preview.PLAYLIST_LABEL)
     if data is None:
         raise HTTPException(status_code=404, detail="No preview.")
     _PREVIEWS[key] = (now, data)
@@ -10858,6 +10887,26 @@ async def mix_wide(mix_id: str, request: Request, d: str = Query("", max_length=
                     headers={"Cache-Control": "public, max-age=300"})
 
 
+@app.get("/api/mixes/{mix_id}/sticker.png")
+async def mix_sticker(mix_id: str, request: Request, d: str = Query("", max_length=10)) -> Response:
+    """A playlist's link card alone, clear outside its corners: what
+    Instagram's story editor places as a sticker. Public, like the link."""
+    _read_limit(request)
+    data = await _mix_drawing(mix_id, "sticker", d, _share_host(request))
+    return Response(content=data, media_type="image/png",
+                    headers={"Cache-Control": "public, max-age=300"})
+
+
+@app.get("/api/mixes/{mix_id}/story.jpg")
+async def mix_story(mix_id: str, request: Request, d: str = Query("", max_length=10)) -> Response:
+    """A playlist's link card centred on a 9:16 story (the owner 12.4):
+    the picture a pasted playlist link shows, never the words-only card."""
+    _read_limit(request)
+    data = await _mix_drawing(mix_id, "story", d, _share_host(request))
+    return Response(content=data, media_type="image/jpeg",
+                    headers={"Cache-Control": "public, max-age=300"})
+
+
 #: Read once, as `listen.html` is.
 _PLAYLIST_TEMPLATE: str | None = None
 
@@ -10878,9 +10927,8 @@ async def open_shared_mix(mix_id: str, request: Request, d: str = Query("", max_
     live: today's edition, with the (+) that adds it. **Anyone else gets a
     page** - a guest, somebody on the waitlist, and every link previewer,
     which has no account: the head names the playlist and its picture, and
-    the body is the edition the link was shared on (`?d=`), of which one
-    episode whose audio is already kept may be played, and then "Hear more
-    on FAM". A private or deleted playlist is a page saying so, never the
+    the body is the edition the link was shared on (`?d=`), every written
+    episode of which plays there (§768; one kept episode until then). A private or deleted playlist is a page saying so, never the
     front door of an app the person did not ask for."""
     mix_id = mix_id[:64]
     if _app_open_to(request):
@@ -11519,7 +11567,7 @@ def _team_league(node: str, name: str = "") -> str:
     return ""
 
 
-#: The team search's top row (§768, the owner: "The top should say NCAAF,
+#: The team search's top row (§769, the owner: "The top should say NCAAF,
 #: NCAAM(Mens basketball), NCAAW(Womens basketball), etc."): the chip, the
 #: sweep's league behind it, and the topic a listener follows it by
 #: (`topics.LEAGUE_FOLLOWS`). In the order drawn; a league with no team in
@@ -11540,7 +11588,7 @@ _COLLEGE_CHIPS = ("NCAAF", "NCAAM", "NCAAW")
 
 
 def _ranked_teams(key: str, followed: set) -> list:
-    """A college league's Top 25 for the team search (§768): the week's AP
+    """A college league's Top 25 for the team search (§769): the week's AP
     poll as the sweep read it, in order, each with its game on the sweep's
     card when it has one. [] when no poll is held - the chip is then not
     drawn (`rule:no-dead-controls`). Memory only."""
@@ -11611,7 +11659,7 @@ async def teams_search(
     offered too (`followable_teams.known`, memory only): following one now
     puts its games on the rail.
 
-    §768 (the owner: "not every team is displayed..fix it so it has every
+    §769 (the owner: "not every team is displayed..fix it so it has every
     team"): with nothing typed the answer is **every** team - it was the
     first 200 by name, so the NBA ended at Brooklyn. Each row says which
     chips it is under (`groups`: a school is NCAAF, NCAAM and NCAAW) and its

@@ -4510,7 +4510,7 @@ def followed_teams(interests: Iterable[str]) -> tuple:
     return tuple(s.name for s in chosen_subjects(interests) if _is_team(s.name))
 
 
-#: What a followed league is called among the chosen subjects (§768, the
+#: What a followed league is called among the chosen subjects (§769, the
 #: owner: "have the league as an option to follow. This would display all
 #: the scores of that league"), by `_name_key`, and the sweep's league it
 #: is. The team search follows a league by the first name listed.
@@ -4529,7 +4529,7 @@ LEAGUE_FOLLOWS = (
 
 
 def followed_leagues(interests: Iterable[str]) -> tuple:
-    """The sweep's leagues among the chosen subjects (§768): every game of
+    """The sweep's leagues among the chosen subjects (§769): every game of
     one is the listener's own, as a followed team's is."""
     said = {_name_key(s.name) for s in chosen_subjects(interests)}
     return tuple(key for key, names in LEAGUE_FOLLOWS
@@ -4538,7 +4538,7 @@ def followed_leagues(interests: Iterable[str]) -> tuple:
 
 def _league_game(key: str, home: str, away: str) -> bool:
     """Whether a game on a followed league's card is shown as theirs
-    (§768): every game of a professional league; a college league's with a
+    (§769): every game of a professional league; a college league's with a
     side in a major conference or in the week's Top 25 - a Saturday has
     more than a hundred others."""
     if key not in COLLEGE_LEAGUES:
@@ -4707,7 +4707,7 @@ def followed_games(interests: Iterable[str], now: Optional[float] = None,
     # said what its teams are called (§746): "Gonzaga".
     schools = frozenset(ft.key_of(s.name) for s in chosen_subjects(interests)
                         if ft.key_of(s.name) not in own)
-    # A followed league (§768): every game on its card is theirs. College
+    # A followed league (§769): every game on its card is theirs. College
     # leagues by their major games only (`_league_game`).
     leagues = frozenset(followed_leagues(interests))
     if not own and not schools and not leagues:
@@ -5147,7 +5147,7 @@ LATER_LEAGUES = (("nfl", "NFL"), ("nba", "NBA"), ("nhl", "NHL"),
 #: SEC, Big Ten, Big 12 or ACC (`power_conferences`).
 COLLEGE_LEAGUES = frozenset({"ncaaf", "ncaab", "ncaaw"})
 LEAGUE_LABELS = dict(LATER_LEAGUES)
-# Women's college basketball is read for its card alone (§768): never
+# Women's college basketball is read for its card alone (§769): never
 # offered to everybody (`LATER_LEAGUES`), labelled when it is theirs.
 LEAGUE_LABELS["ncaaw"] = "NCAAW"
 LEAGUE_KEYS = {label: key for key, label in LEAGUE_LABELS.items()}

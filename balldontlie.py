@@ -177,7 +177,7 @@ ENDPOINT_TIERS = {
     # The scoreboard (§277): games, matches and events are Free; tables and
     # Formula 1 sessions are not.
     "games": "free", "standings": "all-star", "sessions": "all-star",
-    # The weekly poll (§768): taken as the tables are; not read from the
+    # The weekly poll (§769): taken as the tables are; not read from the
     # provider's spec, which this machine could not reach.
     "rankings": "all-star",
     ("fifa", "games"): "goat",

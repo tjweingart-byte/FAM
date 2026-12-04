@@ -438,7 +438,7 @@ Accounts, tiers, sharing
   `active` accounts, server-enforced; new accounts start `waitlisted`;
   one account, granting flips `status`; join: email alone, Terms/profile once in (§749), then email signs in; place counted in FAM; Viral Loops via
   the outbox, never loses a signup; waitlisted hidden from discovery except
-  friends and the status page search; a shared episode (or playlist's one) plays for anyone; the landing
+  friends and the status page search; a shared episode (or playlist's) plays for anyone; the landing
   page plays three sign-up samples as replays, own pictures; a `/waitlist` join is
   always waitlisted (admins preview); joins in-app (§743);
   `/` is the website for all, no redirect, `/app` the web app. [waitlist-gate]
@@ -461,7 +461,7 @@ Accounts, tiers, sharing
   counted by the page; its join note always goes to `/waitlist` -
   other doors need `APP_STORE_URL`; no `user_id`; host from the request;
   picture own or cover, Facebook wide, post photo, clip. [share-link] [link-picture] [post-photo] [post-clip]
-- **Playlist link** (`/m/`), admin-shared: live if member, else 1 kept. [playlist-link]
+- **Playlist link** (`/m/`), admin-shared: live if member, else plays. [playlist-link]
 - FAM never posts; link per group. [no-social-posting] [community-outreach] [post-kit]
 - **App review**: Report everywhere, block both ways (`moderation.py`, `/admin`);
   a listener's words reach Anthropic only after a yes (`consent.py`); photos checked; Terms ticked at sign-up. [app-review-safety]

@@ -91,7 +91,7 @@ def test_an_account_opens_the_playlist_live_in_the_app():
     assert res.headers["location"] == f"/app?mix={gym['id']}"
 
 
-def test_a_guest_gets_the_page_with_the_edition_and_one_kept_episode(written):
+def test_a_guest_gets_the_page_with_the_edition_and_its_written_episodes(written):
     bee = person("bee@fam.test", "Bee Owens", "bee")
     gym = make_mix(bee, "Gym", ["f:ai", "f:nfl"])
     first, second = edition(gym["id"])
@@ -106,10 +106,12 @@ def test_a_guest_gets_the_page_with_the_edition_and_one_kept_episode(written):
     assert body["owner"] == {"name": "Bee Owens", "handle": "bee"}
     assert body["day"] == appmod.daily_edition.edition_day().isoformat()
     assert [e["title"] for e in body["episodes"]] == ["Why chips fell", "The Eagles collapse"]
-    # Only the kept episode carries what playing it sends.
+    # §768: every written episode carries what playing it sends, kept
+    # audio or not (it was the kept one alone).
     assert [e["kept"] for e in body["episodes"]] == [True, False]
+    assert [e["written"] for e in body["episodes"]] == [True, True]
     assert body["episodes"][0]["query"] == first["query"]
-    assert body["episodes"][1]["query"] == ""
+    assert body["episodes"][1]["query"] == second["query"]
     # Nobody's id anywhere on the page.
     assert uid(bee) not in res.text
     assert "user_id" not in json.dumps(body)
@@ -189,17 +191,20 @@ def _audio_query(q: str, mix_id: str, day: str, **extra) -> str:
     return urlencode(params)
 
 
-def test_only_a_kept_episode_of_that_edition_passes_the_gate(written):
+def test_only_a_written_episode_of_that_edition_passes_the_gate(written):
     bee = person("bee@fam.test", "Bee", "bee")
-    gym = make_mix(bee, "Gym", ["f:ai", "f:nfl"])
-    first, second = edition(gym["id"])
+    gym = make_mix(bee, "Gym", ["f:ai", "f:nfl", "f:stocks"])
+    first, second, third = edition(gym["id"])
     written["title"] = {first["query"]: "One", second["query"]: "Two"}
     written["audio"] = {first["query"]}
     day = appmod.daily_edition.edition_day().isoformat()
     ok = appmod._shared_mix_request
     assert ok(_request("/api/audio", _audio_query(first["query"], gym["id"], day)))
-    # Written but not kept: it would wake the voice.
-    assert not ok(_request("/api/audio", _audio_query(second["query"], gym["id"], day)))
+    # §768, the owner 12.4: written but not yet voiced plays too, as a
+    # shared episode does (until then it was refused: it wakes the voice).
+    assert ok(_request("/api/audio", _audio_query(second["query"], gym["id"], day)))
+    # Not written: the page can never have a script written for it.
+    assert not ok(_request("/api/audio", _audio_query(third["query"], gym["id"], day)))
     # Anything else typed into the same URL.
     assert not ok(_request("/api/audio", _audio_query("something else", gym["id"], day)))
     assert not ok(_request("/api/audio", _audio_query(first["query"], gym["id"], day,
@@ -218,6 +223,8 @@ def test_only_a_kept_episode_of_that_edition_passes_the_gate(written):
     # The pictures previewers fetch, and nothing else under /api/mixes/.
     assert ok(_request(f"/api/mixes/{gym['id']}/preview.jpg"))
     assert ok(_request(f"/api/mixes/{gym['id']}/wide.jpg"))
+    assert ok(_request(f"/api/mixes/{gym['id']}/story.jpg"))
+    assert ok(_request(f"/api/mixes/{gym['id']}/sticker.png"))
     assert not ok(_request(f"/api/mixes/{gym['id']}/card"))
     assert not ok(_request("/api/mixes"))
 
@@ -363,12 +370,19 @@ def _read(*parts) -> str:
         return f.read()
 
 
-def test_the_page_plays_one_kept_episode_then_points_to_fam():
+def test_the_page_plays_every_written_episode_and_never_writes_one():
     page = _read("static", "playlist.html")
     assert sharing.HEAD_MARKER in page and sharing.DATA_MARKER in page
+    # A replay, so the server never writes for this page.
     assert "cachedOnly: true, playlist: pl.id, day: pl.day" in page
-    assert "Hear more on FAM" in page
-    assert "localStorage.setItem(memo" in page
+    # §768: no one-episode limit, nothing remembered to enforce one, and
+    # the playlist plays through to its next written episode.
+    assert "Hear more on FAM" not in page
+    assert "You've heard your episode" not in page
+    assert "localStorage" not in page
+    assert "nextAfter(i)" in page and "ep.written && ep.query" in page
+    # The door stays, the owner's two lines (§758).
+    assert "Want to hear more?" in page and "Create your own playlist on FAM" in page
     # Both transport gestures ([transport]).
     assert 'id="bar"' in page and 'id="back"' in page and 'id="fwd"' in page
     assert '"&playlist=" + encodeURIComponent(listener.playlist)' in _read("static", "fam-audio.js")
@@ -393,3 +407,88 @@ def test_the_inbox_names_who_added_it_on_the_web_and_the_iphone():
     one_to_one = swift.split('if kind == "system" && group {', 1)[1]
     assert 'if kind == "system" {' in one_to_one
     assert 'socialFirstName(t.name ?? "", handle: t.handle ?? "")' in one_to_one
+
+
+# --- §768: the story is the link's own card ----------------------------------
+
+def test_an_admin_share_names_the_playlists_story_pictures(monkeypatch):
+    bee = person("bee@fam.test", "Bee", "bee")
+    gym = make_mix(bee, "Gym", ["f:ai"])
+    monkeypatch.setattr(appmod, "_allowed_admin", lambda listener: True)
+    got = bee.post(f"/api/mixes/{gym['id']}/share").json()
+    assert got["external"] is True
+    assert f"/api/mixes/{gym['id']}/story.jpg?d=" in got["story_image"]
+    assert f"/api/mixes/{gym['id']}/sticker.png?d=" in got["story_sticker"]
+    # A client from before them still has the old card.
+    assert got["card"].endswith(f"/api/mixes/{gym['id']}/card")
+
+
+def test_the_story_is_the_link_card_on_nine_by_sixteen():
+    import io
+
+    from PIL import Image
+
+    bee = person("bee@fam.test", "Bee", "bee")
+    gym = make_mix(bee, "Gym", ["f:ai"])
+    guest = TestClient(appmod.app)
+    story = guest.get(f"/api/mixes/{gym['id']}/story.jpg")
+    assert story.status_code == 200 and story.headers["content-type"] == "image/jpeg"
+    assert Image.open(io.BytesIO(story.content)).size == (1080, 1920)
+    sticker = guest.get(f"/api/mixes/{gym['id']}/sticker.png")
+    assert sticker.status_code == 200 and sticker.headers["content-type"] == "image/png"
+    card = Image.open(io.BytesIO(sticker.content))
+    # The wide link card over the title strip: wider than tall, where an
+    # episode's sticker is its square over the strip.
+    assert card.size[0] == 900 and card.size[0] > card.size[1]
+    assert card.mode == "RGBA" and card.getpixel((0, 0))[3] == 0
+    assert guest.get("/api/mixes/nope/story.jpg").status_code == 404
+
+
+def test_a_playlist_card_is_the_wide_card_and_an_episodes_stays_square():
+    import io
+
+    import link_preview
+    from PIL import Image
+
+    episode = Image.open(io.BytesIO(link_preview.card(None, "A title", 1.5, "fam.test")))
+    playlist = Image.open(io.BytesIO(link_preview.card(
+        None, "Gym", 1.5, "fam.test", link_preview.PLAYLIST_LABEL)))
+    assert episode.size[1] > episode.size[0] > playlist.size[1]
+    # The owner, 12.4: the strip is dark, as Messages drew it, on both.
+    assert link_preview.STRIP == (74, 71, 86)
+    for drawn in (playlist, episode):
+        assert drawn.getpixel((450, drawn.size[1] - 8))[:3] == link_preview.STRIP
+
+
+def test_a_guest_hears_a_written_episode_nobody_has_voiced_and_nothing_is_written(
+        monkeypatch, tmp_path):
+    """§768, end to end behind the waitlist: the real gate, the real audio
+    endpoint and the real cache. A written script with no kept audio plays
+    for somebody with no account; an unwritten item is refused."""
+    import cache as cache_mod
+
+    monkeypatch.setattr(appmod, "DEMO_MODE", False)
+    import dataclasses
+
+    monkeypatch.setattr(appmod, "settings",
+                        dataclasses.replace(appmod.settings, waitlist=True))
+    monkeypatch.setattr(appmod, "SCRIPT_CACHE",
+                        cache_mod.SqliteScriptCache(str(tmp_path / "scripts.db")))
+    bee = person("bee@fam.test", "Bee", "bee")
+    gym = make_mix(bee, "Gym", ["f:ai", "f:nfl"])
+    first, second = edition(gym["id"])
+    minutes = appmod.daily_edition.minutes()
+    key = appmod._episode_key(appmod._validated_plan(first["query"], minutes))
+    appmod.SCRIPT_CACHE.put(key, ["Chips fell on Tuesday.", "Here is why."], 600,
+                            first["query"], minutes=minutes, title="Why chips fell")
+    assert not appmod._audio_is_kept(first["query"], minutes)
+    day = appmod.daily_edition.edition_day().isoformat()
+    guest = TestClient(appmod.app)
+    page = payload(guest.get(f"/m/{gym['id']}").text)
+    assert [e["written"] for e in page["episodes"]] == [True, False]
+    heard = guest.get("/api/audio?fmt=pcm&" + _audio_query(first["query"], gym["id"], day))
+    assert heard.status_code == 200 and len(heard.content) > 1000
+    refused = guest.get("/api/audio?fmt=pcm&" + _audio_query(second["query"], gym["id"], day))
+    assert refused.status_code == 403
+    # The app itself stays closed to the same visitor.
+    assert guest.get("/api/audio?fmt=pcm&q=anything&minutes=1.5").status_code == 403

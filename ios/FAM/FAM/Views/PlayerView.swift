@@ -152,7 +152,7 @@ struct PlayerView: View {
         }
     }
 
-    /// Swipe sideways through a playlist (§768) and
+    /// Swipe sideways through a playlist (§769) and
     /// swipe down to collapse into the mini player (the owner's 11.18
     /// notes: "Ability to swipe down on audio player to collapse into mini
     /// player"). The back arrow's close, by hand: it minimises and never
@@ -176,7 +176,7 @@ struct PlayerView: View {
             }
             .onEnded { value in
                 defer { pulling = nil }
-                // **Sideways through a playlist** (§768, the 12.3.26 II
+                // **Sideways through a playlist** (§769, the 12.3.26 II
                 // packet: "If you swipe to the left on a myFAM playlist i
                 // want it to go to the next episode"; "left to right should
                 // take you to the previous episode"). Exactly what the
