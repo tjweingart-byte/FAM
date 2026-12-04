@@ -2465,12 +2465,13 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
         + '<button type="button" data-gate="remove">Remove</button> '
         + '<input list="catNodes" placeholder="merge into..." style="width:130px"> '
         + '<button type="button" data-gate="merge-typed">Merge</button>';
-    return '<tr data-node="' + esc(r.node) + '" data-target="' + esc(r.target || "") + '">'
-      + '<td><b>' + esc(r.node) + '</b>' + (r["new"] ? ' <small>new</small>' : '') + '<br><span class="sub">' + esc(r.path) + '</span></td>'
-      + '<td>' + esc(said) + '<br><span class="sub">' + esc(r.by) + ': ' + esc(r.reason || "") + '</span>'
+    var attrs = ' data-node="' + esc(r.node) + '" data-target="' + esc(r.target || "") + '"';
+    return '<tr><td style="border-bottom:0"><b>' + esc(r.node) + '</b>' + (r["new"] ? ' <small>new</small>' : '') + '<br><span class="sub">' + esc(r.path) + '</span></td>'
+      + '<td style="border-bottom:0">' + esc(said) + '<br><span class="sub">' + esc(r.by) + ': ' + esc(r.reason || "") + '</span>'
       + (r.findings ? '<br><span class="sub">' + esc(r.findings) + '</span>' : '') + '</td>'
-      + '<td>' + fmt(r.episodes) + ' kept<br><span class="sub">' + (titles || "no titles") + '</span></td>'
-      + '<td>' + acts + ' <span class="sub" data-said></span></td></tr>';
+      + '<td style="border-bottom:0">' + fmt(r.episodes) + ' kept<br><span class="sub">' + (titles || "no titles") + '</span></td></tr>'
+      + '<tr' + attrs + '><td colspan="3" style="padding-top:0;white-space:normal;max-width:none">' + acts
+      + ' <span class="sub" data-said></span></td></tr>';
   }
   function drawGate(d) {
     var rep = d.report || {}, v = rep.verdicts || {};
@@ -2481,7 +2482,7 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
     ].map(function (k) { return '<div class="kpi"><span>' + esc(k[0]) + '</span><b>' + fmt(k[1]) + '</b></div>'; }).join("");
     $("gateCount").textContent = (d.waiting || []).length ? "· " + d.waiting.length : "";
     $("gateRun").hidden = !rep.ready;
-    var head = '<tr><th>Category</th><th>Verdict</th><th>Episodes filed there</th><th>Your answer</th></tr>';
+    var head = '<tr><th>Category</th><th>Verdict</th><th>Episodes filed there</th></tr>';
     $("gateQueue").innerHTML = (d.waiting || []).length
       ? head + d.waiting.map(function (r) { return gateRow(r, false); }).join("")
       : '<tr><td class="sub">Nothing is waiting.</td></tr>';
