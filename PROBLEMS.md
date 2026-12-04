@@ -46823,23 +46823,39 @@ on the live site or on a phone; the iPhone app needed no change but was
 not built here. A browser that already holds the old homepage response
 shows the new picture within ten minutes (`WEBSITE_EPISODES_SECONDS`).
 
-## 769. The other two house episodes have their own pictures (2026-12-04)
+## 769. The other two house episodes have their own pictures, painted (2026-12-04)
 
 **Asked.** The owner, after §768: "make thumbnails for the other two
-episodes too".
+episodes too". Two flat graphics were drawn and installed (a clock in
+widening slices, footprints up a levelling curve) and he refused them:
+"these thumbnails are too simple, they should be similar to the thumbnails
+that are in the app. The first one is for the male archetype and the
+second is for the female." Offered five scenes for each, he chose the
+first for the man and the fourth for the woman.
 
-**Built.** One each, drawn in the same colours as "What Is FAM"'s, and
-wired the same way (`HouseEpisode.picture`, a file in `static/house/`, its
-source in `tools/house/`):
-- *Why It Feels Like Time Moves Faster as You Get Older*: a clock whose
-  hour is cut into slices, each wider and brighter than the last
-  (`time-moves-faster.jpg`).
-- *Why Walking Might Be the Most Underrated Exercise*: footprints up a
-  curve that climbs fast and then levels off, gold at the start and
-  fading, which is the episode's finding (`walking.jpg`).
+**Built.** Two paintings in the app's style, wired as §768's is
+(`HouseEpisode.picture`, a file in `static/house/`):
+- *Why It Feels Like Time Moves Faster as You Get Older*
+  (`time-moves-faster.jpg`): a father and his young son fishing off the
+  end of a dock on a long summer evening, seen from behind.
+- *Why Walking Might Be the Most Underrated Exercise* (`walking.jpg`): a
+  woman walking a golden retriever over a hill above a town at golden
+  hour.
 
-**Not shown first.** §768's five options were chosen from; these two were
-drawn once each and installed, and shown to the owner with the change.
-Replacing one is a new file under the same name.
+**How they were painted.** Not by the app's painter (`thumbnails.py`),
+which needs the server's Google key: by the owner's Higgsfield account
+(Seedream 5.0 Flash, 4:3, one credit for the pair), given
+`thumbnail_style/watercolour_airport.jpg` as the style reference and the
+words of `thumbnails.HOUSE_STYLE` after each scene. The models first
+tried need a paid plan there. One of each was painted; there was no
+second attempt to choose from. The dock's right edge had a strip of bare
+paper and was cropped by 2.5% before it was sized to 1200 x 900.
 
-**Not verified.** As §768: tests, not the live site or a phone.
+**Not run through the app's checker.** `thumbnails` screens a painted
+picture for words, logos and real people before it is approved; these
+were looked at by eye instead (wordless, nobody recognisable). The
+woman faces the viewer, which the house style allows ("calm,
+expressionless faces").
+
+**Not verified.** As §768: tests, not the live site or a phone. "What Is
+FAM" keeps its drawn picture.
