@@ -84,9 +84,9 @@ WHAT_IS_FAM = HouseEpisode(
         "That is social information, not social media: less time trying to keep up, "
         "and more time being part of the conversation.",
     ),
-    # The owner's pick of five drawn options (12.4, §768): headlines funnel
-    # through the chevron and come out as one voice. Source:
-    # `tools/house/what-is-fam.svg`.
+    # §768, then painted at the owner's word (§769): a man in headphones
+    # walking calmly past a newsstand buried in papers - the drawn option he
+    # first chose (headlines in, one voice out) as a scene in the app's style.
     picture="what-is-fam.jpg",
 )
 
