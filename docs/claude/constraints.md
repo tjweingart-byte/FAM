@@ -1970,7 +1970,7 @@
   > (`link_preview.card` / `story` with `PLAYLIST_LABEL`: the wide card a
   > pasted playlist link shows - picture, logo, "DAILY PLAYLIST", name,
   > play - over a **dark** strip with the name and the host, as Messages
-  > drew it in the owner's screenshot; an episode's strip stays light), at
+  > drew it in the owner's screenshot; an episode's strip is dark too), at
   > `/api/mixes/<id>/story.jpg` and `sticker.png`, named by the share
   > answer as `story_image` / `story_sticker` like an episode's; the
   > words-only `card` stays for a client installed before them.

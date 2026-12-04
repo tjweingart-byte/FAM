@@ -46817,9 +46817,10 @@ reverses them on the owner's word.
 
 **Not changed.** A member still gets the app, live (§741). Only an admin
 shares a playlist outside FAM (§752). The door is still "Want to hear
-more? / Create your own playlist on FAM →" (§758). An episode's sticker keeps
-its light strip; a playlist's is dark (`DARK_STRIP`), the owner the same
-day: "make the strip dark like my screenshot".
+more? / Create your own playlist on FAM →" (§758). The strip under the card is dark on
+a playlist's and an episode's alike (`link_preview.STRIP`; it was light),
+the owner the same day: "make the strip dark like my screenshot", then
+"make episodes dark too".
 
 **Not verified.** The end-to-end test voices with the test engine: nobody
 has opened a real link on a phone and heard the production voice start
