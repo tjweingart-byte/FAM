@@ -117,7 +117,8 @@ def test_the_audits_gaps():
     assert "liveTurnedOff.contains($0)" in model
     assert 'if let link = try? await api.myInvite(), !link.isEmpty' in model
     chat = _swift("Views/ChatView.swift")
-    assert "guard !typing, value.startLocation.x" in chat
+    # The swipe never starts while the message box has the keyboard (§777 moved the line).
+    assert "return !typing && value.startLocation.x" in chat
 
 
 def test_the_contract_names_the_new_routes():
