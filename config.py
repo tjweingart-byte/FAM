@@ -952,7 +952,7 @@ class Settings:
     # used and the new subjects are placed on the next sweep.
     categories_place_timeout_seconds: float = _env_float(
         "CATEGORIES_PLACE_TIMEOUT_SECONDS", 30.0)
-    # The gate (category_gate.py, §778): a second look at every grown
+    # The gate (category_gate.py, §779): a second look at every grown
     # category before it is painted - code for duplicates, then one batched
     # model call a sweep on whether the tree needs it. What it does not keep
     # waits for the owner on /admin. With no key nothing is held back.
@@ -1052,7 +1052,7 @@ class Settings:
     # picture is not on every episode that lands on a broad subject. Painted
     # after every node has its first. 1 turns it off.
     thumbnails_broad_pictures: int = _env_int("THUMBNAILS_BROAD_PICTURES", 4)
-    # Which broad nodes get them (§777): only the this-many most searched
+    # Which broad nodes get them (§778): only the this-many most searched
     # nodes under the facets (and the facets themselves), and only those
     # with at least the minimum of kept searches at or under them. Every broad node holding four painted hundreds of pictures for
     # subjects searched once. 0 nodes paints no more extras at all.

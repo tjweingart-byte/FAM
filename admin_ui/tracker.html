@@ -574,7 +574,7 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
     </section>
     <section class="card section">
       <h2>New categories waiting for you <small id="gateCount"></small></h2>
-      <p class="sub">Every category the app grows is checked before it gets a picture (PROBLEMS.md §778): code catches
+      <p class="sub">Every category the app grows is checked before it gets a picture (PROBLEMS.md §779): code catches
         duplicates, then an auditor says keep, merge, reject or unsure. What it keeps goes live on its own. What it
         does not is listed here and changes nothing until you answer. Removing or merging moves the episodes with it
         and the phrase never grows back.</p>
@@ -2454,7 +2454,7 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
     api("/api/admin/categories/edits/" + encodeURIComponent(n), null, "DELETE").then(loadCtEdits);
   });
 
-  // §778: the category gate. What the auditor did not keep, for the owner.
+  // §779: the category gate. What the auditor did not keep, for the owner.
   function gateRow(r, kept) {
     var said = r.verdict === "merge" ? "merge into " + r.target : r.verdict;
     var titles = (r.titles || []).map(function (t) { return "&ldquo;" + esc(t) + "&rdquo;"; }).join("<br>");

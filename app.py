@@ -438,7 +438,7 @@ async def _grow_categories() -> None:
         )
         if result.get("minted") or result.get("pruned"):
             log.info("categories: %s", result)
-        # §778: the gate's pass, before the painter - what it keeps is
+        # §779: the gate's pass, before the painter - what it keeps is
         # painted this sweep, what it does not waits for the owner.
         judged = await category_gate_mod.run(
             tree, await asyncio.to_thread(_category_evidence))
@@ -1124,7 +1124,7 @@ SCRIPT_CACHE = build_cache()
 
 
 def _searched_nodes() -> list:
-    """The category node of every kept search episode (§777): what the
+    """The category node of every kept search episode (§778): what the
     thumbnail sweep ranks broad nodes by before painting one a second
     picture."""
     if not hasattr(SCRIPT_CACHE, "node_rows"):
@@ -1137,7 +1137,7 @@ thumbnails_mod.set_search_source(_searched_nodes)
 
 
 def _category_evidence() -> dict:
-    """What the category gate judges a node on (§778): how many kept
+    """What the category gate judges a node on (§779): how many kept
     episodes are filed there and the writer's titles of a few."""
     counts = SCRIPT_CACHE.node_counts() if hasattr(SCRIPT_CACHE, "node_counts") else {}
     try:
@@ -17667,7 +17667,7 @@ class CategoryGateDecision(BaseModel):
 
 @app.get("/api/admin/categories/gate")
 async def admin_category_gate(request: Request) -> dict:
-    """The category gate (§778): what waits for the owner, the auditor's
+    """The category gate (§779): what waits for the owner, the auditor's
     latest keeps, and how often the two have agreed. Read-only, no model."""
     _require_admin(request)
 

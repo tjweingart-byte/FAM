@@ -250,7 +250,7 @@ OWNER_ACTIONS = ("added", "placed", "removed", "merged")
 #: and are never declined.
 DECLINABLE = (SOURCE_SEARCH, SOURCE_MODEL)
 
-#: The gate's own row: when it first existed here (§778). Never a phrase -
+#: The gate's own row: when it first existed here (§779). Never a phrase -
 #: `normalise` cannot produce a '#'.
 GATE_EPOCH = "#epoch"
 
@@ -567,7 +567,7 @@ class CategoryStore:
                        at  REAL NOT NULL
                    )"""
             )
-            # §778: the gate. One verdict per grown node on whether the tree
+            # §779: the gate. One verdict per grown node on whether the tree
             # needs it (`category_gate.py`): who gave it (code, the auditor,
             # the owner), why, and what the owner then did. `#epoch` is when
             # the gate first existed here - a node older than it was already
@@ -1021,7 +1021,7 @@ class CategoryStore:
             self._conn().execute("DELETE FROM category_audit")
             self._conn().execute("DELETE FROM picture_fit")
             self._conn().execute("DELETE FROM category_declined")
-            # Verdicts on nodes the wipe is emptying (§778); the epoch stays.
+            # Verdicts on nodes the wipe is emptying (§779); the epoch stays.
             self._conn().execute("DELETE FROM category_gate WHERE id != ?",
                                  (GATE_EPOCH,))
         except Exception:
@@ -1063,7 +1063,7 @@ class CategoryStore:
         self.reload()
         return True
 
-    # --- the gate (§778) ------------------------------------------------------
+    # --- the gate (§779) ------------------------------------------------------
 
     def gate(self) -> dict[str, tuple[str, str]]:
         """node -> (verdict, target) for every node the gate has judged."""

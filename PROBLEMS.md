@@ -47063,7 +47063,6 @@ him first.
 
 **Not verified.** As §771: tests, not the live site or a phone.
 
-<<<<<<< HEAD
 ## 773. Main's iOS build failed on §769's team search: three lists joined in one expression (2026-12-04)
 
 **What happened.** The first iOS build on `Main` to include §769 failed:
@@ -47151,10 +47150,50 @@ same dark and glow and the screen is clear over it, so the glow runs to
 the top in one piece. An arriving screen keeps its own ground until it
 lands. Seen in a browser at the drawn-phone width in the light theme; on a
 real phone the band is the status bar's height and takes the same ground.
->>>>>>> origin/Main
+
+## 777. Swiping out of a chat on the iPhone slid it off over black, then slid it out again (2026-12-04)
+
+**The owner's recording** (four seconds, "This is a little glitchy. Is
+there a way to make it smoother?"): Messages, a tap on a conversation, a
+swipe right. Frame by frame the swipe is the chat sliding right over a
+**black** screen, about nine black frames, then the chat back in place and
+sliding right a second time with the list coming in under it.
+
+**Why.** §731's swipe moved the chat by its own `.offset(x:)` and then
+called `social.back()`. A screen pushed on a `NavigationStack` has nothing
+behind it - UIKit takes the list out of the hierarchy once the push ends -
+so the offset uncovered the stack's black background; and `back()` then
+started iOS's own pop, which animates the chat from where it rests, so
+`swipeX = 0` put it back on screen to be slid away again. §731 said this
+had never run on a phone.
+
+**The fix** (`ChatView.swift`). On the Messages tab the swipe no longer
+moves the chat. Once a sideways drag has travelled 44 points
+(`swipeBackAt`) it goes back **once** (`swipedBack`) and the slide is the
+stack's own, the list arriving under the chat as it does for the back
+arrow and the edge swipe. The first 28 points are still iOS's. In a cover,
+where the chat is the root and there is no pop, the finger-following drag
+is unchanged.
+
+**Opening a chat** scrolled its messages to the foot with a 0.2 s
+animation while the screen was still sliding in (the second row of the
+recording's frames). The first load now lands at the foot with no
+animation; a new message later is followed as before.
+
+**What it costs.** The mid-screen swipe on the tab is no longer 1:1 under
+the finger and cannot be taken back once past 44 points; the edge swipe is
+still iOS's own interactive one. A true 1:1 from anywhere needs the stack's
+interactive pop driven from a second recogniser - iOS 26's
+`interactiveContentPopGestureRecognizer`, which the CI Mac's SDK does not
+have - and is not attempted here.
+
+**Not verified.** No Swift compiler here: the iOS build job is the check
+that it compiles, and nobody has felt it on a phone. The cover's swipe was
+not in the recording and was left alone; it may show the same black. The
+tab bar and mini player still leave at once when a chat opens.
 
 
-## 777. Second pictures only for the most searched subjects (2026-12-04)
+## 778. Second pictures only for the most searched subjects (2026-12-04)
 
 **Seen.** The owner sent `/admin/thumbnails`: 102 pictures waiting, a page
 of them `streaming business#2`, `social policy#2`, `sleep quality#2`,
@@ -47198,9 +47237,9 @@ was not looked at. `tests/test_thumbnail_variety.py` pins the floor, the
 ceiling, the roll-up to a facet and the no-count case.
 
 
-## 778. A gate on new categories, and an audit of the tree that is there (2026-12-04)
+## 779. A gate on new categories, and an audit of the tree that is there (2026-12-04)
 
-**Asked.** The owner, after §777: "a way to double check or audit a new
+**Asked.** The owner, after §778: "a way to double check or audit a new
 category creation to make sure it is actually a necessary category, and not
 a word that happened to popup in multiple searches. This could be an agent
 or something else that double checks the categories before they are

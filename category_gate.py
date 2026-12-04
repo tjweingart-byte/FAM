@@ -1,4 +1,4 @@
-"""The gate: does the tree need this category? (PROBLEMS.md §778)
+"""The gate: does the tree need this category? (PROBLEMS.md §779)
 
 The tree grows from three places - what listeners search, what the writer
 files an episode under, what a live story is about - and until this module

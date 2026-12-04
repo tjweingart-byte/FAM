@@ -52,6 +52,24 @@ def test_a_chat_can_be_swiped_away_on_both_clients():
     assert "inCover ? 0 : 28" in chat
 
 
+def test_the_chat_swipe_on_the_messages_tab_is_one_back_and_ios_own_slide():
+    # §777: a pushed chat has nothing behind it, so moving it by its own
+    # offset slid it off over black and then popped it a second time. On
+    # the tab the swipe goes back once and the stack's own slide plays; the
+    # offset is the cover's alone.
+    chat = _swift("Views/ChatView.swift")
+    swipe = chat[chat.index("private var swipeOut"):chat.index("private func presentations")]
+    changed = swipe[:swipe.index(".onEnded")]
+    assert "if inCover {" in changed and "swipeX = value.translation.width" in changed
+    tab = changed[changed.index("} else if !swipedBack"):]
+    assert "swipedBack = true" in tab and "social.back()" in tab and "swipeX" not in tab
+    ended = swipe[swipe.index(".onEnded"):]
+    assert ended.index("if !inCover {") < ended.index("return") < ended.index("social.back()")
+    # A chat opens at its foot; it is not scrolled there as it slides in.
+    opening = chat[chat.index("if old == 0 || !popReady {"):]
+    assert opening.index('proxy.scrollTo("bottom", anchor: .bottom)') < opening.index("withAnimation")
+
+
 # --- Markets: twenty, then a search --------------------------------------
 
 def _quote(price, change, now):
