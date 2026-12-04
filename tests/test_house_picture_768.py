@@ -63,8 +63,14 @@ def test_by_title_or_question_at_the_house_length_only():
     # Another length is a researched episode of its own (§766).
     assert house_episodes.picture_for(EP.query, 3) is None
     assert house_episodes.picture_for("what is the nfl") is None
-    # The other two have none yet and wear their category's.
-    assert house_episodes.picture_for(house_episodes.WALKING_UNDERRATED.query) is None
+    # The other two have their own as well (§769), each a different file.
+    urls = {house_episodes.picture_for(e.query, e.minutes)["url"]
+            for e in house_episodes.EPISODES}
+    assert len(urls) == 3
+    for e in house_episodes.EPISODES:
+        with Image.open(io.BytesIO(house_episodes.picture_bytes(
+                house_episodes.picture_row(e))[0])) as im:
+            assert im.size == (1200, 900), e.title
 
 
 def test_the_route_serves_it_with_no_thumbnail_store(monkeypatch):

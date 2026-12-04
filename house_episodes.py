@@ -126,6 +126,8 @@ TIME_MOVES_FASTER = HouseEpisode(
         "New places, new skills and new people give a year more to remember, "
         "and a year with more in it feels longer.",
     ),
+    # §769: an hour cut into slices, each wider than the last.
+    picture="time-moves-faster.jpg",
 )
 
 WALKING_UNDERRATED = HouseEpisode(
@@ -154,6 +156,8 @@ WALKING_UNDERRATED = HouseEpisode(
         "But the pattern is the same in every one of them: the biggest gain comes from "
         "the first few thousand steps, going from almost none to some.",
     ),
+    # §769: footprints up a curve that climbs fast, then levels off.
+    picture="walking.jpg",
 )
 
 #: Every house episode `ensure` keeps in the cache.

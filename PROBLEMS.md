@@ -46822,3 +46822,24 @@ homepage's response and the link preview's bytes. Nobody has looked at it
 on the live site or on a phone; the iPhone app needed no change but was
 not built here. A browser that already holds the old homepage response
 shows the new picture within ten minutes (`WEBSITE_EPISODES_SECONDS`).
+
+## 769. The other two house episodes have their own pictures (2026-12-04)
+
+**Asked.** The owner, after §768: "make thumbnails for the other two
+episodes too".
+
+**Built.** One each, drawn in the same colours as "What Is FAM"'s, and
+wired the same way (`HouseEpisode.picture`, a file in `static/house/`, its
+source in `tools/house/`):
+- *Why It Feels Like Time Moves Faster as You Get Older*: a clock whose
+  hour is cut into slices, each wider and brighter than the last
+  (`time-moves-faster.jpg`).
+- *Why Walking Might Be the Most Underrated Exercise*: footprints up a
+  curve that climbs fast and then levels off, gold at the start and
+  fading, which is the episode's finding (`walking.jpg`).
+
+**Not shown first.** §768's five options were chosen from; these two were
+drawn once each and installed, and shown to the owner with the change.
+Replacing one is a new file under the same name.
+
+**Not verified.** As §768: tests, not the live site or a phone.
