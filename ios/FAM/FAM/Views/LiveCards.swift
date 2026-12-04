@@ -968,10 +968,16 @@ struct LiveSearchSheet: View {
                 if Task.isCancelled { return }
                 teams = page.teams
                 topRow = page.leagues
-                model.seedLiveFollowed(page.teams.filter(\.following).map(\.name)
-                    + page.leagues.filter(\.following).map(\.follow)
-                    + page.leagues.flatMap { $0.top25.filter(\.following).map(\.name) },
-                    replacing: false)
+                // Three typed steps, not one `+` chain: the chain was more
+                // than the type checker would solve ("unable to type-check
+                // this expression in reasonable time").
+                var followed: [String] = page.teams.filter(\.following).map(\.name)
+                for league in page.leagues {
+                    if league.following { followed.append(league.follow) }
+                    let ranked: [String] = league.top25.filter(\.following).map(\.name)
+                    followed.append(contentsOf: ranked)
+                }
+                model.seedLiveFollowed(followed, replacing: false)
                 note = teams.isEmpty && !q.isEmpty ? "Nothing found for \u{201C}\(q)\u{201D}." : ""
             } else {
                 guard !q.isEmpty else { stocks = []; note = ""; return }
