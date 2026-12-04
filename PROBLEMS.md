@@ -46586,3 +46586,11 @@ on Postgres 16 here with the rest of the branch's new SQL: the inbox and
 unread counts against `unread_in`, the three prunes, the session refresh,
 and a statement cancelled at its limit (1.0 s of a 5 s sleep at
 `DATABASE_STATEMENT_SECONDS=1`).
+
+**Main's Postgres job was red before this branch**, on two tests. One was a
+real fault in production: `SqliteScriptCache.titled_like` (the website's
+episodes found by title, §733) ordered by a bare `created`, which Postgres
+calls ambiguous beside the sourced-at expression, so the search logged an
+error and answered nothing. It says `scripts.created` now, as `recent`
+does. The other was a test asking a Postgres store for a file's journal
+mode. Both reproduced and passed on Postgres 16 here.

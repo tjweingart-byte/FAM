@@ -2907,7 +2907,10 @@ class SqliteScriptCache:
                 " WHERE expires >= ? AND query != '' AND minutes > 0"
                 f"   AND origin != '{ARCHIVE_ORIGIN}' AND origin != '{PRIVATE_ORIGIN}'"
                 f"   AND (({title}) OR ({query}))"
-                " ORDER BY created DESC LIMIT ?",
+                # `scripts.created`, as `recent` says it: on Postgres a bare
+                # `created` beside `_SOURCED` is ambiguous and the search
+                # answered nothing (§764).
+                " ORDER BY scripts.created DESC LIMIT ?",
                 (time.time(), *likes, *likes, int(limit)),
             ).fetchall()
         except Exception:
