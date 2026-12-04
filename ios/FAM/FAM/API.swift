@@ -1049,25 +1049,79 @@ struct TeamSearchRow: Decodable, Hashable {
     let name: String
     let league: String
     let following: Bool
+    /// §769: the chips this team is under (a school is NCAAF, NCAAM and
+    /// NCAAW); its one league from a server before that.
+    let groups: [String]
+    /// Its major conference ("SEC"), "" for any other team.
+    let conference: String
 
-    enum CodingKeys: String, CodingKey { case name, league, following }
+    enum CodingKeys: String, CodingKey { case name, league, following, groups, conference }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         name = (try? c.decodeIfPresent(String.self, forKey: .name)) ?? ""
         league = (try? c.decodeIfPresent(String.self, forKey: .league)) ?? ""
         following = (try? c.decodeIfPresent(Bool.self, forKey: .following)) ?? false
+        let said = (try? c.decodeIfPresent([String].self, forKey: .groups)) ?? []
+        groups = said.isEmpty ? (league.isEmpty ? [] : [league]) : said
+        conference = (try? c.decodeIfPresent(String.self, forKey: .conference)) ?? ""
+    }
+}
+
+/// A team in a college sport's Top 25 (§769): its place in the week's AP
+/// poll, and its game on today's card when it has one.
+struct RankedTeam: Decodable, Hashable {
+    let rank: Int
+    let name: String
+    let following: Bool
+    let card: ScoreCard?
+
+    enum CodingKeys: String, CodingKey { case rank, name, following, card }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        rank = (try? c.decodeIfPresent(Int.self, forKey: .rank)) ?? 0
+        name = (try? c.decodeIfPresent(String.self, forKey: .name)) ?? ""
+        following = (try? c.decodeIfPresent(Bool.self, forKey: .following)) ?? false
+        card = (try? c.decodeIfPresent(ScoreCard.self, forKey: .card)) ?? nil
+    }
+}
+
+/// One chip of the team search's top row (§769): the league, the topic
+/// that follows all of it, and for a college sport its major conferences
+/// and Top 25.
+struct TeamSearchLeague: Decodable, Hashable {
+    let key: String
+    let label: String
+    let follow: String
+    let following: Bool
+    let conferences: [String]
+    let top25: [RankedTeam]
+
+    enum CodingKeys: String, CodingKey { case key, label, follow, following, conferences, top25 }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        key = (try? c.decodeIfPresent(String.self, forKey: .key)) ?? ""
+        label = (try? c.decodeIfPresent(String.self, forKey: .label)) ?? key
+        follow = (try? c.decodeIfPresent(String.self, forKey: .follow)) ?? ""
+        following = (try? c.decodeIfPresent(Bool.self, forKey: .following)) ?? false
+        conferences = (try? c.decodeIfPresent([String].self, forKey: .conferences)) ?? []
+        top25 = (try? c.decodeIfPresent([RankedTeam].self, forKey: .top25)) ?? []
     }
 }
 
 struct TeamSearchPage: Decodable {
     let teams: [TeamSearchRow]
+    /// §769: the top row; empty from a server before that.
+    let leagues: [TeamSearchLeague]
 
-    enum CodingKeys: String, CodingKey { case teams }
+    enum CodingKeys: String, CodingKey { case teams, leagues }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         teams = (try? c.decodeIfPresent([TeamSearchRow].self, forKey: .teams)) ?? []
+        leagues = (try? c.decodeIfPresent([TeamSearchLeague].self, forKey: .leagues)) ?? []
     }
 }
 
