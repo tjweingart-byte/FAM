@@ -297,14 +297,14 @@ struct TeamStrip: View {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(alignment: .top, spacing: 9) {
                         ForEach(games) { game in
-                            card(game) { ScoreCardFace(game: game) }
+                            card(game, kind: .game) { ScoreCardFace(game: game) }
                         }
                         ForEach(prices, id: \.symbol) { quote in
-                            card(quote.tile) { QuoteCardFace(quote: quote) }
+                            card(quote.tile, kind: .quote) { QuoteCardFace(quote: quote) }
                         }
                     }
                     // Every card as tall as the tallest (`.team-rail`'s
-                    // stretch); 86 is the floor, never a cap.
+                    // stretch); 52 is the floor, never a cap.
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.bottom, 2)
                     .padding(.trailing, 14)
@@ -318,10 +318,10 @@ struct TeamStrip: View {
 
     /// `.team-game`: the card's box, and a tap that plays it
     /// (`startBankTopic`).
-    private func card<Face: View>(_ tile: Tile, @ViewBuilder face: () -> Face) -> some View {
+    private func card<Face: View>(_ tile: Tile, kind: LiveCardKind, @ViewBuilder face: () -> Face) -> some View {
         let inner = face()
         return Button { model.play(tile) } label: {
-            LiveCardBox { inner }
+            LiveCardBox(kind: kind) { inner }
                 .frame(maxHeight: .infinity, alignment: .top)
         }
         .buttonStyle(.press)

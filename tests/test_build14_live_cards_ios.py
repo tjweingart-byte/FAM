@@ -114,7 +114,7 @@ def test_the_strip_draws_games_and_prices_under_the_webs_heading():
     assert "model.quotes.filter { !$0.id.isEmpty && !$0.symbol.isEmpty }" in strip
     assert "ScoreCardFace(game: game)" in strip and "QuoteCardFace(quote: quote)" in strip
     # A price plays through the same path a game does.
-    assert "card(quote.tile)" in strip and "model.play(tile)" in strip
+    assert "card(quote.tile, kind: .quote)" in strip and "model.play(tile)" in strip
 
 
 def test_a_game_card_is_the_webs():
@@ -122,7 +122,7 @@ def test_a_game_card_is_the_webs():
     # Away above home, as `side(c.away, ...) + side(c.home, ...)`.
     assert face.index("side(card.away") < face.index("side(card.home")
     assert "side(c.away, c.away_score, c.home_score) + side(c.home, c.home_score, c.away_score)" in HTML
-    assert 'Text("Live")' in face and 'LiveCardTop(lead: "Final")' in face
+    assert 'Text("Live")' in face and 'line("Final")' in face
     assert "LiveCardText.start(card.startsUtc)" in face
     # The side behind at the final whistle is dimmed.
     assert 'card.scored && card.state == "final" && (mine ?? 0) < (theirs ?? 0)' in face
@@ -194,9 +194,10 @@ def test_the_rails_sit_above_the_chips_on_explore_and_are_asked_on_every_arrival
 
 def test_a_popular_card_is_outlined_with_its_reason_and_a_star():
     rails = _struct(_swift("Views/LiveCards.swift"), "ExploreLiveRails")
-    # Every card that can be followed has a foot with the star, theirs too
-    # (§731: it stays, and pressed again it unfollows).
-    assert "if popular || !follow.isEmpty {" in rails
+    # Every card that can be followed has the star, theirs too (§731: it
+    # stays, and pressed again it unfollows); the reason is on the card's
+    # top border since §766, where the foot was.
+    assert "if (popular || !follow.isEmpty) && !why.isEmpty && !asking {" in rails
     assert "popular ? FAMColor.borderStrong : FAMColor.border" in rails
     # A popular price nobody follows plays nothing.
     assert "if id.isEmpty {" in rails
@@ -234,9 +235,11 @@ def test_reduce_motion_and_large_text_are_respected():
     assert "accessibilityReduceMotion" in cards and "reduceMotion ? nil" in cards
     # Widths grow with the text size; heights are floors.
     assert "@ScaledMetric(relativeTo: .body)" in cards
-    # A little thinner since §734 (86 -> 68, the foot 40 -> 32): floors still.
-    assert ".frame(minHeight: 68" in cards and ".frame(minHeight: 32)" in cards
-    assert ".frame(height: 68" not in cards
+    # A little thinner since §734 (86 -> 68), smaller again since §766
+    # (68 -> 52, the foot gone but for the row that asks which team):
+    # floors still.
+    assert ".frame(minHeight: 52" in cards and ".frame(minHeight: 32)" in cards
+    assert ".frame(height: 52" not in cards
 
 
 def test_no_new_top_level_name_is_declared_twice():
@@ -244,7 +247,7 @@ def test_no_new_top_level_name_is_declared_twice():
                        _all_swift(), re.M)
     for name in ("ScoreCard", "StockQuote", "ExploreLiveItem", "ExploreLivePage", "ExploreLiveRails",
                  "ScoreCardFace", "QuoteCardFace", "LiveCardBox", "LiveCardText", "LiveCardColor",
-                 "LiveCardTop", "LiveCardWidth"):
+                 "LiveCardKind", "LiveCardWidth"):
         assert names.count(name) == 1, name
 
 

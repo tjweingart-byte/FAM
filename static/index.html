@@ -3795,35 +3795,52 @@
   .team-rail{ display:flex; gap:9px; overflow-x:auto; scrollbar-width:none; padding-bottom:2px; }
   .team-rail::-webkit-scrollbar{ display:none; }
   /* A little thinner (12.1.26 packet: "I want these tiles to be a little
-     thinner vertically"): 86 -> 68 tall, the rows closer. */
-  .team-game{ flex:0 0 auto; width:188px; min-height:68px; padding:8px 12px; border-radius:14px;
+     thinner vertically"): 86 -> 68 tall, the rows closer. Smaller again
+     with nothing taken off them (12.4.26, the owner's pick of five drawn
+     ways): where the game stands moves to a column on the right, so a
+     game is two rows (88 -> 60 tall, 240 wide for the whole of a team's
+     name), and a company's name joins its symbol's row (81 -> 53, 172
+     wide). Heights are floors (large text). */
+  .team-game{ flex:0 0 auto; width:188px; min-height:52px; padding:7px 10px 7px 12px; border-radius:14px;
     background:var(--surface); border:1px solid var(--border); color:var(--text); cursor:pointer;
     text-align:left; font-family:'Geist', sans-serif; display:flex; flex-direction:column;
-    gap:4px; }
+    justify-content:center; gap:3px; }
+  .team-game.is-game{ width:240px; }
+  .team-game.is-quote{ width:172px; gap:2px; }
   .team-game:active{ background:rgba(var(--fg-rgb),0.06); }
   .team-game > b{ font-size:12.5px; font-weight:600; line-height:1.25; }
   .team-game > span{ font-family:'Geist Mono', monospace; font-size:10.5px; color:var(--copper); }
-  .sc-top{ display:flex; align-items:center; justify-content:space-between; gap:6px; min-height:18px;
-    font-family:'Geist Mono', monospace; font-size:10px; color:var(--text-muted); }
-  .sc-top i{ font-style:normal; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; min-width:0; }
+  .sc-grid{ display:flex; align-items:stretch; gap:9px; }
+  .sc-main{ flex:1 1 auto; min-width:0; display:flex; flex-direction:column; justify-content:center; gap:3px; }
+  /* Where the game stands, the league under it: the card's right. */
+  .sc-meta{ flex:0 0 auto; max-width:74px; display:flex; flex-direction:column; align-items:flex-end;
+    justify-content:center; gap:2px; padding-left:9px; border-left:1px solid var(--border);
+    font-family:'Geist Mono', monospace; font-size:10px; line-height:1.25; color:var(--text-muted);
+    text-align:right; }
   /* Held down for "Listen as a private search" (12.1.26): no text
      selection or the phone's own callout under the finger. */
   [data-hold-ep]{ -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; }
-  /* The league, always the card's top right (12.1.26 packet). */
-  .sc-right{ flex:0 0 auto; display:flex; align-items:center; gap:6px; }
+  /* The league, always on the card's right (12.1.26 packet), now the
+     foot of that column. */
   .sc-lg{ flex:0 0 auto; letter-spacing:0.08em; text-transform:uppercase; color:var(--text-muted); }
   .sc-live{ flex:0 0 auto; font-family:'Geist', sans-serif; font-size:10px; font-weight:700;
-    color:#fff; background:#b3261e; border-radius:6px; padding:2px 7px; }
-  .sc-side{ display:flex; align-items:center; gap:8px; font-size:12.5px; line-height:1.2; }
+    color:#fff; background:#b3261e; border-radius:6px; padding:1px 6px; }
+  .sc-side{ display:flex; align-items:center; gap:6px; font-size:12.5px; line-height:1.2; }
+  .sc-side .sc-badge{ width:18px; height:18px; font-size:7px; }
   .sc-badge{ flex:0 0 auto; width:22px; height:22px; border-radius:50%; display:grid; place-items:center;
     font-family:'Geist Mono', monospace; font-size:8.5px; font-weight:600;
     background:rgba(var(--fg-rgb),0.08); color:var(--text-muted); }
   .sc-name{ flex:1 1 auto; min-width:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
   .sc-score{ flex:0 0 auto; font-family:'Geist Mono', monospace; font-size:14px; font-weight:600; }
   .sc-side.is-behind .sc-name, .sc-side.is-behind .sc-score{ color:var(--text-muted); }
-  .qt-name{ font-size:12.5px; font-weight:600; line-height:1.25; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+  .qt-top{ display:flex; align-items:baseline; gap:6px; min-width:0; }
+  .qt-top i{ flex:0 0 auto; font-style:normal; font-family:'Geist Mono', monospace; font-size:10px;
+    color:var(--text-muted); white-space:nowrap; }
+  .qt-top .qt-at{ margin-left:auto; }
+  .qt-name{ flex:0 1 auto; min-width:0; font-size:12.5px; font-weight:600; line-height:1.25; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
   .qt-price{ display:flex; align-items:baseline; gap:8px; }
   .qt-price b{ font-family:'Geist Mono', monospace; font-size:16px; font-weight:600; }
+  .team-game .qt-price b{ font-size:15px; }
   .qt-up{ color:#2e9e5b; } .qt-down{ color:#d0453b; }
   .qt-move{ font-family:'Geist Mono', monospace; font-size:11px; font-weight:600; }
   /* Explore's live rails (§726): Sports above Markets, the same cards as
@@ -3835,24 +3852,37 @@
   .lr-rail{ margin:0 0 12px; }
   .lr-h{ font-family:'Bricolage Grotesque', sans-serif; font-weight:600; font-size:16px;
     line-height:1.25; margin:0 2px 8px; color:var(--text); }
-  .lr-row{ align-items:stretch; }
-  .lr-card{ flex:0 0 auto; width:188px; display:flex; flex-direction:column; border-radius:14px;
+  /* The room above the row is for a card's reason, which sits on its top
+     border; a sideways-scrolling row clips anything above itself. */
+  .lr-row{ align-items:stretch; padding-top:7px; }
+  /* No footer (12.4.26, the owner's pick): the reason is a label on the
+     card's top border and the star a column on its right, so a card is
+     as tall as the strip's (a game 130 -> 60). Asking which of a game's
+     two teams (`lr-picking`) opens a row under the card for as long as
+     the question is up. */
+  .lr-card{ flex:0 0 auto; width:188px; display:flex; flex-wrap:wrap; position:relative; border-radius:14px;
     background:var(--surface); border:1px solid var(--border); }
+  .lr-card.is-game{ width:240px; } .lr-card.is-quote{ width:172px; }
+  .lr-card.is-game.has-star{ width:284px; } .lr-card.is-quote.has-star{ width:216px; }
   .lr-card.lr-pop{ background:transparent; border-color:var(--border-strong); }
-  .lr-card > .team-game{ width:auto; flex:1 1 auto; background:none; border:0; border-radius:14px; }
+  .lr-card > .team-game{ width:auto; flex:1 1 0; min-width:0; background:none; border:0; border-radius:14px; }
   .lr-card > .lr-still{ cursor:default; }
   .lr-card > .lr-still:active{ background:none; }
-  .lr-foot{ display:flex; align-items:center; justify-content:space-between; gap:6px;
-    min-height:32px; margin:0 12px; padding:4px 0 5px; border-top:1px solid var(--border); }
-  .lr-why{ font-family:'Geist Mono', monospace; font-size:9.5px; letter-spacing:0.1em;
+  .lr-foot{ flex:0 0 auto; display:flex; align-items:center; gap:6px; }
+  .lr-card.has-star .lr-foot{ padding:0 8px; border-left:1px solid var(--border); }
+  .lr-card.lr-picking .lr-foot{ flex:1 1 100%; box-sizing:border-box; min-height:32px;
+    padding:4px 12px 5px; border-left:0; border-top:1px solid var(--border); }
+  .lr-why{ position:absolute; top:-7px; left:11px; padding:0 5px; background:var(--bg);
+    font-family:'Geist Mono', monospace; font-size:8.5px; line-height:13px; letter-spacing:0.1em;
     text-transform:uppercase; color:var(--text-muted); white-space:nowrap; }
+  .lr-why:empty{ display:none; }
   .lr-plus{ flex:0 0 auto; width:26px; height:26px; border-radius:50%; display:grid; place-items:center;
     border:1.5px solid var(--copper); color:var(--copper); background:none; padding:0; cursor:pointer; }
   .lr-plus.on{ background:var(--copper); color:var(--sig-ink); }
   .lr-plus:active{ transform:scale(.92); }
   .lr-plus:not(.on):active{ background:rgba(var(--fg-rgb),0.08); }
   /* A rail's heading with its search on the right (§731). */
-  .lr-head{ display:flex; align-items:center; justify-content:space-between; gap:8px; margin:0 0 8px; }
+  .lr-head{ display:flex; align-items:center; justify-content:space-between; gap:8px; margin:0 0 1px; }
   .lr-head .lr-h{ margin:0 2px; }
   .lr-search{ flex:0 0 auto; width:36px; height:36px; border-radius:50%; display:grid; place-items:center;
     border:1px solid var(--border-strong); background:none; color:var(--text); padding:0; cursor:pointer; }
@@ -21349,20 +21379,25 @@
     if(!c.state) return '<b>' + escapeHtml(t.title) + '</b>'
       + (t.live_line ? '<span>' + escapeHtml(t.live_line) + '</span>' : '');
     var scored = c.home_score !== null && c.home_score !== undefined;
-    // The league is always the top right (12.1.26 packet: "Remove the
-    // later today, always have the league in the top right").
+    // The league is always on the right (12.1.26 packet: "Remove the
+    // later today, always have the league in the top right"), under
+    // where the game stands since that moved beside the teams (12.4.26).
     var lg = t.league ? '<span class="sc-lg">' + escapeHtml(t.league) + '</span>' : '';
-    var top = c.state === "live" ? '<i>' + escapeHtml(c.detail || "") + '</i><span class="sc-right">' + lg + '<span class="sc-live">Live</span></span>'
-      : (c.state === "final" ? '<i>Final</i>' : '<i>' + escapeHtml(scoreStart(c.starts_utc)) + '</i>')
-        + (lg ? '<span class="sc-right">' + lg + '</span>' : '');
+    // "Today 7:30 PM" on two lines, the day over the time.
+    var start = scoreStart(c.starts_utc), cut = start.indexOf(" ");
+    var when = c.state === "live" ? '<span class="sc-live">Live</span>' + (c.detail ? '<span>' + escapeHtml(c.detail) + '</span>' : '')
+      : c.state === "final" ? '<span>Final</span>'
+      : cut < 0 ? '<span>' + escapeHtml(start) + '</span>'
+      : '<span>' + escapeHtml(start.slice(0, cut)) + '</span><span>' + escapeHtml(start.slice(cut + 1)) + '</span>';
     var side = function(name, mine, theirs){
       var behind = scored && c.state === "final" && mine < theirs;
       return '<div class="sc-side' + (behind ? ' is-behind' : '') + '"><span class="sc-badge">' + teamBadge(name) + '</span>'
         + '<span class="sc-name">' + escapeHtml(name || t.title) + '</span>'
         + (scored ? '<span class="sc-score">' + mine + '</span>' : '') + '</div>';
     };
-    return '<div class="sc-top">' + top + '</div>'
+    return '<div class="sc-grid"><div class="sc-main">'
       + side(c.away, c.away_score, c.home_score) + side(c.home, c.home_score, c.away_score)
+      + '</div><div class="sc-meta">' + when + lg + '</div></div>'
       + (c.state === "scheduled" ? scoreOddsHTML(c.odds) : "");
   }
   // **Before kickoff, what Polymarket prices it at** (§747, the owner: "add
@@ -21391,8 +21426,8 @@
         closed = on.toLocaleDateString([], { weekday: "short" }) + " close";
       }
     }
-    return '<div class="sc-top"><i>' + escapeHtml(q.symbol) + '</i><i>' + (q.open ? escapeHtml(asOf) : escapeHtml(closed)) + '</i></div>'
-      + '<div class="qt-name">' + escapeHtml(q.name) + '</div>'
+    return '<div class="qt-top"><i>' + escapeHtml(q.symbol) + '</i><span class="qt-name">' + escapeHtml(q.name) + '</span>'
+      + '<i class="qt-at">' + (q.open ? escapeHtml(asOf) : escapeHtml(closed)) + '</i></div>'
       + '<div class="qt-price"><b>' + Number(q.price).toFixed(2) + '</b>'
       + '<span class="qt-move ' + (up ? 'qt-up' : 'qt-down') + '">' + (up ? '\u25b2' : '\u25bc') + ' '
       + Math.abs(Number(q.change)).toFixed(2) + '%</span></div>';
@@ -21402,14 +21437,14 @@
     var quotes = (myFamQuotes || []).filter(function(q){ return q && q.id && q.symbol; });
     if(!games.length && !quotes.length) return "";
     var head = games.length && quotes.length ? "Your teams and stocks" : games.length ? "Your teams" : "Your stocks";
-    var card = function(t, inner, label){
+    var card = function(t, inner, label, kind){
       myFamTopics[t.id] = t;
-      return '<button type="button" class="team-game" data-topic="' + escapeHtml(t.id) + '"'
+      return '<button type="button" class="team-game ' + kind + '" data-topic="' + escapeHtml(t.id) + '"'
         + ' aria-label="' + escapeHtml(label) + '" onclick="startBankTopic(this.dataset.topic)">' + inner + '</button>';
     };
     return '<div class="team-strip"><div class="team-strip-h">' + head + '</div><div class="team-rail">'
-      + games.map(function(t){ return card(t, scoreCardHTML(t), "Play " + t.title); }).join("")
-      + quotes.map(function(q){ return card(q, quoteCardHTML(q), "Play " + q.name + " stock"); }).join("")
+      + games.map(function(t){ return card(t, scoreCardHTML(t), "Play " + t.title, "is-game"); }).join("")
+      + quotes.map(function(q){ return card(q, quoteCardHTML(q), "Play " + q.name + " stock", "is-quote"); }).join("")
       + '</div></div>';
   }
 
@@ -21553,18 +21588,20 @@
   }
   function liveCardHTML(t, inner, label, key){
     liveItems[key] = t;
-    var body;
+    // "s3" is a game on the Sports rail, "m0" a price on Markets.
+    var body, kind = key.charAt(0) === "m" ? "is-quote" : "is-game";
     if(t.id){
       myFamTopics[t.id] = t;
-      body = '<button type="button" class="team-game" data-topic="' + escapeHtml(t.id) + '"'
+      body = '<button type="button" class="team-game ' + kind + '" data-topic="' + escapeHtml(t.id) + '"'
         + ' aria-label="' + escapeHtml(label) + '" onclick="startBankTopic(this.dataset.topic)">' + inner + '</button>';
     } else {
       // A company nobody follows, or a game nobody asked about, has no
       // story held: its card reports and plays nothing.
-      body = '<div class="team-game lr-still">' + inner + '</div>';
+      body = '<div class="team-game ' + kind + ' lr-still">' + inner + '</div>';
     }
     var foot = t.popular || (t.follow || []).length;
-    return '<div class="lr-card' + (t.popular ? ' lr-pop' : '') + '" data-lr="' + key + '">' + body
+    return '<div class="lr-card ' + kind + (t.popular ? ' lr-pop' : '') + ((t.follow || []).length ? ' has-star' : '')
+      + '" data-lr="' + key + '">' + body
       + (foot ? '<div class="lr-foot">' + liveFootHTML(key) + '</div>' : '') + '</div>';
   }
   // "Kansas City Chiefs" -> "Chiefs"; "Boston Red Sox" -> "Red Sox".
@@ -21602,8 +21639,10 @@
   }
   function redrawLiveFeet(){
     document.querySelectorAll("#liveRails [data-lr]").forEach(function(card){
-      var foot = card.querySelector(".lr-foot");
-      if(foot) foot.innerHTML = liveFootHTML(card.getAttribute("data-lr"));
+      var foot = card.querySelector(".lr-foot"), key = card.getAttribute("data-lr");
+      if(foot) foot.innerHTML = liveFootHTML(key);
+      // The row under the card is there only while it asks which team.
+      card.classList.toggle("lr-picking", !!(foot && foot.querySelector(".lr-pick")));
     });
     drawLiveSearch();
   }

@@ -756,3 +756,4 @@ and `limit` = Lines.
 | 46456 | 76 | 763. Room in the listeners' database: GDELT's copy out, expiry on a clock, the tables named (2026-12-03) |
 | 46532 | 66 | 764. What one listener costs the database, and when to move up a plan (2026-12-03) |
 | 46598 | 86 | 765. The homepage's phone: a fixed top bar, episodes you play on a phone, and why "What Is FAM" never reached the page (2026-12-04) |
+| 46684 | 39 | 766. The score and stock tiles are smaller with nothing taken off them (2026-12-04) |
