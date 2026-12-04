@@ -759,4 +759,4 @@ and `limit` = Lines.
 | 46696 | 42 | 766. The website's other two episodes, written by hand (2026-12-04) |
 | 46738 | 39 | 767. The score and stock tiles are smaller with nothing taken off them (2026-12-04) |
 | 46777 | 49 | 768. "What Is FAM" has its own picture, everywhere (2026-12-04) |
-| 46826 | 48 | 769. The other two house episodes have their own pictures, painted (2026-12-04) |
+| 46826 | 46 | 769. The other two house episodes have their own pictures, painted (2026-12-04) |

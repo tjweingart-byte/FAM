@@ -46857,16 +46857,14 @@ were looked at by eye instead (wordless, nobody recognisable). The
 woman faces the viewer, which the house style allows ("calm,
 expressionless faces").
 
-**"What Is FAM" was painted too.** Asked whether its drawn picture should
-stay now that it was the only one not a painting: "paint the what is fam
-one too". Same painter and style reference: a young man in headphones
-walking calmly past a street newsstand buried in stacks of newspapers,
-loose pages lifting around him - §768's chosen idea (headlines in, one
-voice out) as a scene. It replaces the drawn file under the same name;
-the drawing's SVG source is gone from `tools/house/`. **The papers carry
-marks that look like print**: the scene was asked for with blank pages
-and came back with illegible scribbled mastheads and columns, as a
-painted newspaper has. No real word or title can be read in it, but it is
-not the "wordless" the house style asks for, and the owner was told.
+**"What Is FAM" keeps its drawn picture.** Told it was now the only one
+not a painting, the owner said "paint the what is fam one too", and a
+different scene was painted and installed in its place (a man in
+headphones passing a newsstand). He refused the swap over a screenshot of
+§768's option 1: "This is the what is FAM, we literally did that in this
+branch". The drawn picture and its SVG source were restored. **Lesson:**
+"paint it" meant that design, not a new subject; a picture the owner
+chose from options is not replaced by a different idea without showing
+him first.
 
 **Not verified.** As §768: tests, not the live site or a phone.
