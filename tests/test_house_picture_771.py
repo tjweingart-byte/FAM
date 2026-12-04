@@ -46,6 +46,8 @@ def test_the_picture_ships_and_is_the_players_shape():
     # Only a file an episode names is read, whatever is asked for.
     assert house_episodes.picture_bytes("house.../../config") is None
     assert house_episodes.picture_bytes("sports") is None
+    # A made-up name is refused without being remembered (a public route).
+    assert "house.../../config" not in house_episodes._PICTURES
 
 
 def test_its_address_passes_everything_that_checks_a_picture():

@@ -211,13 +211,16 @@ def picture_bytes(row: str) -> Optional[tuple]:
     if not (row or "").startswith(PICTURE_PREFIX):
         return None
     if row not in _PICTURES:
-        found = None
         ep = next((e for e in EPISODES if picture_row(e) == row), None)
-        if ep is not None:
-            try:
-                found = ((PICTURE_DIR / ep.picture).read_bytes(), "image/jpeg")
-            except OSError:
-                log.exception("house picture %r could not be read", ep.picture)
+        if ep is None:
+            # Not remembered: the route is public, and a made-up name must
+            # not grow this for as long as the process lives.
+            return None
+        found = None
+        try:
+            found = ((PICTURE_DIR / ep.picture).read_bytes(), "image/jpeg")
+        except OSError:
+            log.exception("house picture %r could not be read", ep.picture)
         _PICTURES[row] = found
     return _PICTURES[row]
 
