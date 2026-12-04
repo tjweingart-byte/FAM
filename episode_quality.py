@@ -85,7 +85,7 @@ LABELS = {
 AHEAD_ORIGINS = frozenset({"prefetch", "dailyfam", "myfam", "trending", "startup"})
 
 #: Rows are kept this long, so a change can be compared with the weeks
-#: before it. 60 since §761 (it was 180): each row is the whole script a
+#: before it. 60 since §763 (it was 180): each row is the whole script a
 #: second time, and it was the largest thing in the listeners' database.
 #: `QUALITY_KEEP_DAYS` sets it.
 KEEP_DAYS = max(1, int(settings.quality_keep_days))

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Hand deleted rows' space back to the database's disk (§761).
+"""Hand deleted rows' space back to the database's disk (§763).
 
 Deleting rows in Postgres does not shrink a table: the space is reused by
 later rows but stays on the disk, so a database that was once large stays

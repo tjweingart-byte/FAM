@@ -2566,7 +2566,7 @@ ENGAGEMENT_CACHE_SECONDS = 300.0
 #: so left alone they would be the whole table inside a week. A month is long
 #: enough to compare two ALGO_VERSIONs against each other and short enough
 #: that the file stays a file.
-#: 14 days since §762 (`IMPRESSION_KEEP_DAYS`; it was 30): impressions were
+#: 14 days since §764 (`IMPRESSION_KEEP_DAYS`; it was 30): impressions were
 #: nearly all of what one listener costs the database. Fatigue, the
 #: engagement table and the learned order all read this window, so it is
 #: theirs too - which is why the change moved `ALGO_VERSION`.
@@ -2859,7 +2859,7 @@ class EventStore:
 
     def _fresh(self, user_id: str, shown: list, algo: str, now: float) -> list:
         """`shown` without what this listener was already logged as shown in
-        this `FATIGUE_BUCKET` hour (§762).
+        this `FATIGUE_BUCKET` hour (§764).
 
         Every reader of impressions counts occasions - distinct hours - or
         distinct tiles, never rows (`impression_occasions`,

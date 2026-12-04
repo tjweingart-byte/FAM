@@ -657,7 +657,7 @@ class Settings:
     quality_grade: str = field(
         default_factory=lambda: os.environ.get("QUALITY_GRADE", "off"))
     # How long a written episode's quality record is kept, and the evidence
-    # it was written from (§761). Each record holds the script again.
+    # it was written from (§763). Each record holds the script again.
     quality_keep_days: int = _env_int("QUALITY_KEEP_DAYS", 60)
     quality_evidence_days: int = _env_int("QUALITY_EVIDENCE_DAYS", 14)
     # The grader is not the writer: a stronger model, so Haiku is not
@@ -1126,15 +1126,15 @@ class Settings:
     gdelt_export_keep_hours: float = _env_float("GDELT_EXPORT_KEEP_HOURS", 24.0)
     # Articles kept per file (the theme counts are taken over all of them).
     gdelt_export_rows_per_file: int = _env_int("GDELT_EXPORT_ROWS_PER_FILE", 1500)
-    # Where the copy lives when the stores are in Postgres (§761): 1 (the
+    # Where the copy lives when the stores are in Postgres (§763): 1 (the
     # default) keeps it in a file on this machine, out of the listeners'
     # database - it is a day of downloaded news, rewritten every fifteen
     # minutes, and a restart downloads it again. 0 puts it back in Postgres.
     gdelt_export_local: bool = os.environ.get("GDELT_EXPORT_LOCAL", "1") != "0"
-    # §762: days a "this tile was shown" row is kept. Fatigue, the engagement
+    # §764: days a "this tile was shown" row is kept. Fatigue, the engagement
     # table and the learned order read exactly this window.
     impression_keep_days: int = _env_int("IMPRESSION_KEEP_DAYS", 14)
-    # §762: the database plan's memory, so /api/health can say how much of it
+    # §764: the database plan's memory, so /api/health can say how much of it
     # the stored data would fill. Set it to the plan; it changes nothing else.
     database_memory_mb: int = _env_int("DATABASE_MEMORY_MB", 1024)
     # Files fetched behind the newest when the copy is behind - after a boot

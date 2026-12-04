@@ -22,7 +22,7 @@ def test_a_written_episode_names_its_row_and_the_topic_stays(monkeypatch):
     import types
 
     # A cache with no batch read takes the row-by-row path `_today_title`
-    # serves; the one-read path (§759) has tests/test_off_the_loop_759.py.
+    # serves; the one-read path (§761) has tests/test_off_the_loop_761.py.
     monkeypatch.setattr(appmod, "SCRIPT_CACHE", types.SimpleNamespace())
     titles = {"eagles prompt": "Hurts throws for four as the Eagles take the East"}
     monkeypatch.setattr(appmod, "_today_title",

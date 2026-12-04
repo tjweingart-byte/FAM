@@ -488,7 +488,7 @@ def test_expired_entries_are_actually_deleted(tmp_path, kept_only_while_current)
 
 @pytest.mark.sqlite_file
 def test_the_hourly_tidy_purges_the_script_cache(tmp_path, monkeypatch, kept_only_while_current):
-    """The wiring, not just the method. The purge ran at boot until §761;
+    """The wiring, not just the method. The purge ran at boot until §763;
     it is the tidy loop's now, which lifespan starts (its own test)."""
     import app as appmod
 

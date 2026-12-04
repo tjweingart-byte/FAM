@@ -275,7 +275,7 @@ def test_training_is_linear_at_a_realistic_size(tmp_path):
     for user in users:
         _with_history(store, user)
     rows_written = 0
-    # The window impressions are kept (14 days since §762; it was 30), with
+    # The window impressions are kept (14 days since §764; it was 30), with
     # twice the listeners an hour so the log is the size it was.
     days = T.IMPRESSION_TTL // 86400
     for hour in range(1, days * 24, 4):

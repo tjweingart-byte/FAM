@@ -244,7 +244,7 @@ def _story(row: dict, cls):
 # --------------------------------------------------------------------------
 # Storage
 # --------------------------------------------------------------------------
-#: How long a built edition's row is kept (§761). The newest is what is read.
+#: How long a built edition's row is kept (§763). The newest is what is read.
 EDITIONS_KEEP_DAYS = 30
 
 class BankStore:
@@ -393,7 +393,7 @@ class BankStore:
         return int(row[0]) if row else 0
 
     def prune(self, now: Optional[float] = None) -> int:
-        """Drop editions claimed more than `EDITIONS_KEEP_DAYS` ago (§761):
+        """Drop editions claimed more than `EDITIONS_KEEP_DAYS` ago (§763):
         each holds its whole page or report, two a day, and only the newest
         is ever read - so the newest two stay whatever their age. How many
         went; never raises."""

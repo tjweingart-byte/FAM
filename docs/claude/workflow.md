@@ -45,7 +45,7 @@ into `staging`, which Render deploys to `fam-staging` (zero spend). Production
 (`fam`) follows `Main` and gets `staging` in batched PRs. Both services come
 from `render.yaml` and share nothing: not a disk, a key, an admin token or a
 voice worker. Back up production's `/data` before any batch that changes a
-database. Production is deployed by hand (`autoDeploy: false`, §760); only
+database. Production is deployed by hand (`autoDeploy: false`, §762); only
 staging deploys itself.
 Each App Store submission is cut with `tools/cut_release.py` from the commit it
 was built from.

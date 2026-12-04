@@ -1,4 +1,4 @@
-"""§761: room in the listeners' database.
+"""§763: room in the listeners' database.
 
 The owner (12.3), after the database ran at 97% of its memory: move GDELT's
 copy out of it, keep nothing for ever by accident, run the cleanups on a
@@ -219,7 +219,7 @@ def test_the_compaction_plan_is_smallest_first_and_skips_tidy_tables():
     assert 'if not args.yes' in source  # a dry run unless told
 
 
-# -- §762: what one listener costs, and when to move up a plan ----------------
+# -- §764: what one listener costs, and when to move up a plan ----------------
 def test_a_tile_shown_twice_in_an_hour_is_logged_once(tmp_path):
     import topics as T
 

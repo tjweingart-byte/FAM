@@ -116,7 +116,7 @@ How six tiles score (affinity, before the multipliers):
 
 ## What changed
 
-**2026-12-03.1** (§762)
+**2026-12-03.1** (§764)
 
 - A record that a tile was shown is kept 14 days, not 30. A tile passed over longer ago than that is no longer held back for it, and the crowd's taken-or-not figures and the learned order are drawn from the same shorter window.
 - Showing the same tile twice in one hour is recorded once. It was always counted once.

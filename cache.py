@@ -781,7 +781,7 @@ class ProbeRow:
     created: float = 0.0
     title: str = ""
     sources: str = ""
-    #: The one-line summary (§759), so a playlist's rows are one read.
+    #: The one-line summary (§761), so a playlist's rows are one read.
     summary: str = ""
 
     def summary_text(self, now: float) -> str:
@@ -1506,7 +1506,7 @@ class SqliteScriptCache:
             )
             conn.execute("CREATE INDEX IF NOT EXISTS scripts_expires ON scripts(expires)")
             # Newest first is how every list reads this table (`recent`,
-            # §759): without it each read sorted every live row to keep a
+            # §761): without it each read sorted every live row to keep a
             # few hundred.
             conn.execute("CREATE INDEX IF NOT EXISTS scripts_created ON scripts(created)")
             # Added after the table shipped, so existing caches need widening
@@ -2406,7 +2406,7 @@ class SqliteScriptCache:
         log.info("audio cache: evicted down to %.1f MB", total / 1048576)
 
     def audio_inline_bytes(self) -> Optional[int]:
-        """How many bytes of audio sit in rows rather than the bucket (§762).
+        """How many bytes of audio sit in rows rather than the bucket (§764).
         With a bucket this should be nothing; None when it cannot be read."""
         try:
             return int(self._conn().execute(

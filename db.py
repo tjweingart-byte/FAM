@@ -129,7 +129,7 @@ def background_connections() -> int:
 
 
 def statement_seconds(background: bool = False) -> float:
-    """How long one statement may run before the database cancels it (§760).
+    """How long one statement may run before the database cancels it (§762).
 
     There was none: a statement the database could not answer held its
     connection, and whoever asked, until it did. A request somebody sent is
@@ -531,7 +531,7 @@ class _Pool:
             slot = self._take(schema)
             try:
                 # A request's statements are cut short; boot and background
-                # work get longer (§760). Sent only when it changes hands.
+                # work get longer (§762). Sent only when it changes hands.
                 limit = int(statement_seconds(not _FOR_REQUEST.get()) * 1000)
                 if slot.timeout_ms != limit:
                     slot.pg.execute(f"SET statement_timeout = {limit}")
@@ -1140,7 +1140,7 @@ def drop_schemas_under(directory: str) -> int:
 
 def drop_schema(path: str) -> bool:
     """Drop one store's schema and everything in it - for a store that no
-    longer lives here (`gdelt.drop_database_copy`, §761). True when dropped.
+    longer lives here (`gdelt.drop_database_copy`, §763). True when dropped.
     The caller answers for nothing reading it; never raises."""
     if not enabled():
         return False
@@ -1241,7 +1241,7 @@ _SCHEMA_SIZES = (
     " GROUP BY n.nspname")
 
 
-#: How many tables `sizes()` names (§761).
+#: How many tables `sizes()` names (§763).
 TABLES_REPORTED = 15
 
 _TABLE_SIZES = (

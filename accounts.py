@@ -628,7 +628,7 @@ class AccountStore:
         # at most once an hour, because a write on every request would make a
         # read endpoint a writer for no benefit. The read above already says
         # when it was last written, so the statement is only *sent* when it
-        # is due (§759): on Postgres even an UPDATE that matches no row is a
+        # is due (§761): on Postgres even an UPDATE that matches no row is a
         # transaction under this store's writer lock, and this runs on every
         # request there is. The WHERE stays, so two requests at the hour
         # still write once.

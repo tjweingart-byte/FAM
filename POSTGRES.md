@@ -72,7 +72,7 @@ few for the shell and the copy tool) under the plan's limit: Render's plans
 allow from about 100 connections upward - check the plan page before
 raising either number.
 
-A statement is cancelled by the database when it runs too long (§760):
+A statement is cancelled by the database when it runs too long (§762):
 `DATABASE_STATEMENT_SECONDS` (15) for a request somebody sent,
 `DATABASE_BACKGROUND_STATEMENT_SECONDS` (300) for everything else; 0 is no
 limit. The store that asked logs "could not read" and answers as it does for
@@ -167,7 +167,7 @@ is what allows a second instance - but read the next section first.
   tile; batch those before production carries real traffic, and run the load
   test against staging on Postgres first.
 
-## Keeping it small (§761)
+## Keeping it small (§763)
 
 - `/api/health` -> `database.tables` lists the fifteen biggest tables with
   their megabytes, rows and dead rows; `database.tidy` says when the hourly

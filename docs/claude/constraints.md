@@ -593,7 +593,7 @@
     (`live_sources.TEAMS_REFUSED`).
 
 <!-- rule:gdelt-exports -->
-> **Current (PROBLEMS.md §761):** in production the copy is a SQLite file on
+> **Current (PROBLEMS.md §763):** in production the copy is a SQLite file on
 > the web machine (`GDELT_EXPORT_LOCAL=1`, `gdelt.local()`), not a schema in
 > the listeners' Postgres: it was that database's busiest writer and the one
 > store nothing is lost by losing (the boot downloads it again). Readers
@@ -2667,7 +2667,7 @@
   `python tools/voice_doctor.py` against the running deployment is what turns
   that from careful into known.
 <!-- rule:storage-durability -->
-> **Current (PROBLEMS.md §761):** a second store does not go through
+> **Current (PROBLEMS.md §763):** a second store does not go through
 > `db.connect` when `DATABASE_URL` is set: GDELT's export copy
 > (`gdelt.ExportStore`, `GDELT_EXPORT_LOCAL=1`) opens its file directly,
 > because it holds no listener's data and is rebuilt at boot. It still gets

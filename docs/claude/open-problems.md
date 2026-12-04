@@ -737,7 +737,7 @@
   listening outvotes" (§121 and before).
 
 <!-- rule:op-taste-scoring -->
-> **Current (PROBLEMS.md §762):** impressions are kept 14 days
+> **Current (PROBLEMS.md §764):** impressions are kept 14 days
 > (`IMPRESSION_KEEP_DAYS`; it was 30), so fatigue, the engagement table and
 > the learned order read 14 days, and a tile shown twice in one
 > `FATIGUE_BUCKET` hour is written once - it was always counted once.

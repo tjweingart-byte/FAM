@@ -268,7 +268,7 @@ class ReferenceStore:
                        (key, time.time() if now is None else now, body))
 
     def prune(self, now: Optional[float] = None) -> int:
-        """Delete answers too old to be read (§761): `get` ignores one past
+        """Delete answers too old to be read (§763): `get` ignores one past
         `CACHE_SECONDS`, and nothing ever deleted it. Never raises."""
         cut = (time.time() if now is None else now) - CACHE_SECONDS
         try:

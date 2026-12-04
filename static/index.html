@@ -7292,7 +7292,7 @@
   // registry retires can be told so, and /api/health can count who is still
   // on an old version before anything is retired.
   //: How long a screen's read waits for the server's first byte before it
-  //: is given up and asked once more (§760). There was no limit at all: a
+  //: is given up and asked once more (§762). There was no limit at all: a
   //: request the server never answered left "Loading…" on the screen for as
   //: long as the app stayed open. Eight seconds is far past any answer worth
   //: waiting for, and after the second try the screen's own failure line -
@@ -15180,7 +15180,7 @@
       localStorage.removeItem("famLastCircle");
       localStorage.removeItem("famLastExplore");
       localStorage.removeItem("famLastProfile");
-      // §760: the inbox, the playlists and the Listening tab as last seen.
+      // §762: the inbox, the playlists and the Listening tab as last seen.
       localStorage.removeItem("famLastInbox");
       localStorage.removeItem("famLastMixes");
       ["week", "month", "all"].forEach(function(p){ localStorage.removeItem("famLastStats." + p); });
@@ -17219,7 +17219,7 @@
     // §229: drawn whatever the mixes answer - a guest is offered the
     // account, and a failed mixes read is no reason to hide categories.
     loadMyCategories();
-    // The playlists as last seen (§760), on the first frame, while the
+    // The playlists as last seen (§762), on the first frame, while the
     // read is out: kept for this account on this device, emptied at log-out.
     var fromKept = false;
     if(!mixes.length && AUTH.authenticated){
@@ -17275,7 +17275,7 @@
     }).catch(function(){
       // A failure has to look like one. An empty page here would read as
       // "you have no mixes", which is a different and much worse message.
-      // With the playlists as last seen on screen (§760) they stay, and the
+      // With the playlists as last seen on screen (§762) they stay, and the
       // line above them says they are not today's.
       if(fromKept && mixes.length){
         renderMixList();
@@ -24827,7 +24827,7 @@
     var bar = document.querySelector("#screen-profile .yf-tabs");
     if(bar) bar.classList.toggle("mixes", profileStatTab === "rankings");
     // The period as last answered on this device, on the first frame
-    // (§760): its age is 0, so it is read again at once behind what is drawn.
+    // (§762): its age is 0, so it is read again at once behind what is drawn.
     if(!profileStatData[profileStatPeriod]){
       var keptStats = rememberedLateRow("famLastStats." + profileStatPeriod);
       if(keptStats && keptStats.account) profileStatData[profileStatPeriod] = keptStats;
@@ -29172,7 +29172,7 @@
         return d;
       });
   }
-  // **The inbox as last seen** (§760), like the rows above the rails
+  // **The inbox as last seen** (§762), like the rows above the rails
   // (`rememberLateRow`): kept for this account on this device, emptied at
   // log-out, drawn on the first frame while the read is out - where the
   // list said "Loading…" for as long as the server took. A picture carried

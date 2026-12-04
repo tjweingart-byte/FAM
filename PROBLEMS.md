@@ -46214,7 +46214,7 @@ familiarize.net.
   padding grew by the line's height so the last row still clears the dock.
   `tests/test_playlist_page_752.py` pins both lines.
 
-## 759. The app itself was slow: the loop did the database's waiting (2026-12-03)
+## 761. The app itself was slow: the loop did the database's waiting (2026-12-03)
 
 **Asked.** The owner, with screenshots of Messages, yourFAM, Playlists and
 profile Listening stuck on "Loading…", "Your playlists could not load", an
@@ -46289,11 +46289,11 @@ work in its own process; production deploying on every merge.
 and voice-ahead on production's data; iOS (no client change).
 
 `accounts.py`, `app.py`, `messages.py`, `cache.py`, `gdelt.py`, `watch.py`,
-`voice_ahead.py`, `tests/test_off_the_loop_759.py`.
+`voice_ahead.py`, `tests/test_off_the_loop_761.py`.
 
-## 760. A read is never waited on for ever; three more screens open on what they last showed; production deploys by hand (2026-12-03)
+## 762. A read is never waited on for ever; three more screens open on what they last showed; production deploys by hand (2026-12-03)
 
-**Asked.** The owner, after §759: "now do items 5 and 6" (the diagnosis's
+**Asked.** The owner, after §761: "now do items 5 and 6" (the diagnosis's
 client timeout with last-known screens, and a statement timeout), and, while
 that was being built: "production shouldn't be autodeploying, it should be
 manual deploy. Only staging should be on autodeploy".
@@ -46336,7 +46336,7 @@ answered read and a POST unchanged.
 
 **Not done.** iOS - where the owner's screenshots are from - has neither
 the timeout nor the kept screens: no Swift compiler here (§754 was a build
-broken by exactly that), and it ships as a build, not a deploy. §759 and the
+broken by exactly that), and it ships as a build, not a deploy. §761 and the
 statement timeout reach it at once, being the server's.
 
 **Not verified here:** that Render's dashboard already reads `autoDeploy`
@@ -46346,13 +46346,13 @@ legitimate request.
 
 `db.py`, `static/index.html`, `render.yaml`, `STAGING.md`, `POSTGRES.md`,
 `.env.example`, `docs/claude/workflow.md`, `CLAUDE.md`,
-`tests/test_statement_timeout_760.py`, `tests/test_kept_screens_760.py`.
+`tests/test_statement_timeout_762.py`, `tests/test_kept_screens_762.py`.
 
-## 761. Room in the listeners' database: GDELT's copy out, expiry on a clock, the tables named (2026-12-03)
+## 763. Room in the listeners' database: GDELT's copy out, expiry on a clock, the tables named (2026-12-03)
 
 **The owner (12.3):** "now do 2 and 3. Also, how will this memory scale with
 users, and how can we optimize it so we don't run up a massive Render bill"
-- 2 and 3 being §759's systemic list: GDELT out of the listener database;
+- 2 and 3 being §761's systemic list: GDELT out of the listener database;
 retention everywhere, cleanups on a schedule, per-table sizes in health.
 The owner had already moved `fam-db` to 1 GB of memory and 5 GB of disk.
 
@@ -46388,7 +46388,7 @@ the bill; they grow with people and are small per person.
 boot and then hourly, in a thread, each step alone (one failing is recorded
 and the rest run), and nothing is purged in a pass where sent episodes
 could not be held first (§612). The boot purge is gone: with production
-deployed by hand (§760) it would have run whenever somebody deployed, and
+deployed by hand (§762) it would have run whenever somebody deployed, and
 it made boot wait on a DELETE. `/api/health` -> `database.tidy` says when
 it last ran and what each store gave up; the loop restarts from /admin.
 
@@ -46422,11 +46422,11 @@ not: the boot backfills).
 `gdelt.py`, `db.py`, `app.py`, `config.py`, `.env.example`,
 `episode_quality.py`, `trending_bank.py`, `daily_edition.py`, `wikimedia.py`,
 `tools/db_compact.py`, `POSTGRES.md`, `docs/claude/constraints.md`,
-`tests/test_database_room_761.py`.
+`tests/test_database_room_763.py`.
 
-## 762. What one listener costs the database, and when to move up a plan (2026-12-03)
+## 764. What one listener costs the database, and when to move up a plan (2026-12-03)
 
-**The owner (12.3):** "Do 1-4" - the four ways §761's answer gave to keep
+**The owner (12.3):** "Do 1-4" - the four ways §763's answer gave to keep
 the Render bill down: shrink impressions; move up a plan on evidence, after
 compacting; keep bytes out of Postgres; one instance, no autoscaling,
 deploys by hand.
@@ -46458,7 +46458,7 @@ number: `database.tidy.audio_in_rows_mb`, measured hourly, which with a
 bucket should read 0. Nothing was moved by this change.
 
 **4. One instance.** `render.yaml` says `numInstances: 1` on `fam` with the
-reason, and a test refuses a `scaling:` block. Deploys by hand were §760.
+reason, and a test refuses a `scaling:` block. Deploys by hand were §762.
 
 **Not verified:** how many rows the hourly rule saves in production - it
 depends on how often a listener reloads inside an hour, which only the
@@ -46469,4 +46469,4 @@ blueprint cannot turn off what was set by hand).
 `topics.py`, `config.py`, `.env.example`, `app.py`, `cache.py`,
 `render.yaml`, `tools/algorithm_docs.py`, `docs/claude/open-problems.md`,
 `tests/conftest.py`, `tests/test_learned_rank.py`, `tests/test_engagement.py`,
-`tests/test_database_room_761.py`.
+`tests/test_database_room_763.py`.
