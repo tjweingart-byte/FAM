@@ -113,10 +113,21 @@ def _words(text: str) -> set:
 def search_words(entry: str, most: int = 3) -> list[str]:
     """The entry's rarest-looking words - the longest that are not common -
     for asking the cache which rows might be it (`titled_like`). Letters and
-    digits only, so nothing in them is a pattern."""
-    words = sorted({w for w in _words(entry) if w.isalnum() and w not in _COMMON
-                    and len(w) >= 4}, key=lambda w: (-len(w), w))
-    return words[:most]
+    digits only, so nothing in them is a pattern.
+
+    A title with no long word still has to be findable (§761): "What Is
+    FAM" has two common words and one of three letters, so the four-letter
+    floor left nothing to ask with and FAM's own episode was never found.
+    Then the short words that are not common, and failing those, every
+    word; `best` still judges the rows that come back."""
+    words = {w for w in _words(entry) if w.isalnum()}
+    for keep in (lambda w: w not in _COMMON and len(w) >= 4,
+                 lambda w: w not in _COMMON and len(w) >= 2,
+                 lambda w: True):
+        found = sorted((w for w in words if keep(w)), key=lambda w: (-len(w), w))
+        if found:
+            return found[:most]
+    return []
 
 
 def closeness(entry: str, row: dict) -> float:

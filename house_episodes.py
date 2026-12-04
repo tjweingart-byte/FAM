@@ -42,40 +42,63 @@ class HouseEpisode:
     minutes: float = 1.5
 
 
-#: "What Is FAM" (12.1.26 packet). About a minute and a half at the voice's
-#: pace; every line from the Doctrine or the app as it is.
+#: "What Is FAM" (12.1.26 packet; rewritten 12.4, §761, for the homepage
+#: whose headline is its third line). About a minute and a half at the
+#: voice's pace; every line from the Doctrine or the app as it is. It is the
+#: writer's own rules applied by hand: what it is in the first two lines,
+#: because / so / but for a spine, no question, no tease, and the last line
+#: the plainest.
 WHAT_IS_FAM = HouseEpisode(
     query="what is FAM",
     title="What Is FAM",
-    summary="The app that turns what you care about into short audio stories, "
-            "and why it exists.",
+    summary="The app that turns what you want to know about into short audio "
+            "stories, and why it exists.",
     category="social media apps",
     sentences=(
-        "FAM is an app that turns the things you care about into short audio stories.",
-        "You ask about anything - why the Fed held rates, what happened in last night's game, "
-        "what a new drug actually does - and a voice tells you the story, in the minutes you have.",
-        "Before a word of it is written, FAM searches the news, dates every source and weighs "
-        "which ones to trust, so the story is about where things stand today.",
-        "It exists because keeping up takes work.",
-        "The information is all out there, but getting it means searching, reading articles, "
-        "scrolling feeds, or sitting through an hour of podcast for the ten minutes you wanted.",
-        "So people let whole subjects go, and the next morning they are on the outside of the conversation.",
-        "Three things put them there.",
-        "Your feed shows you what keeps you scrolling, not what you need to know.",
-        "Almost everything worth knowing is written to be read, and there is never time to sit and read it.",
-        "And what your friends are learning stays invisible to you.",
-        "FAM answers each one.",
-        "You choose the teams, companies and subjects you follow, and dailyFAM has stories about them ready every morning.",
-        "searchFAM answers whatever you ask, out loud.",
-        "And your friends' faces sit at the top of the page, so you can hear what they heard, "
-        "send a story on, or go deeper on the part that caught you.",
-        "Less time trying to keep up, and more time being part of the conversation: "
-        "social information, not social media.",
+        "FAM is an app that turns whatever you want to know about into a short audio story.",
+        "You type a question, or just say it, and a voice tells you the answer in the minutes you have.",
+        "It exists because there is too much information and not enough time.",
+        "Everything worth knowing is out there, but getting to it means searching, reading articles, "
+        "scrolling a feed, or sitting through an hour of podcast for the ten minutes you wanted.",
+        "So people let whole subjects go, and the next day, at work or in the group chat, "
+        "they are outside the conversation.",
+        "FAM does the keeping up for you.",
+        "Before a word is written, it searches the news, dates every source and weighs "
+        "which ones to trust, so what you hear is where things stand today.",
+        "Then it tells it the way a friend who followed the whole thing would: "
+        "what happened, why, and what it changes.",
+        "You can follow the teams, companies and subjects you care about, "
+        "and every morning new stories about them are waiting.",
+        "If one part catches you, Go Deeper takes you further into it.",
+        "And because it is audio, it fits where reading never did: the walk, the drive, the dishes.",
+        "Your friends are in it too, so you can hear what they heard and send a story on.",
+        "That is social information, not social media: less time trying to keep up, "
+        "and more time being part of the conversation.",
     ),
 )
 
 #: Every house episode `ensure` keeps in the cache.
 EPISODES = (WHAT_IS_FAM,)
+
+#: Where `ensure` last put each one, by its question: the key the website
+#: reads to play *these* words and nobody else's episode of the same name
+#: (§761). Empty until the boot's `ensure` has run.
+KEYS: dict = {}
+
+
+def named(entry: str) -> Optional[HouseEpisode]:
+    """The house episode an entry names, by its title or its question,
+    case and punctuation aside; else None."""
+    import re
+
+    def plain(text: str) -> str:
+        return " ".join(re.sub(r"[^\w ]+", " ", (text or "").casefold()).split())
+
+    want = plain(entry)
+    for ep in EPISODES:
+        if want and want in (plain(ep.title), plain(ep.query)):
+            return ep
+    return None
 
 
 async def ensure(cache, client=None, now: Optional[float] = None) -> dict:
@@ -100,6 +123,7 @@ async def ensure(cache, client=None, now: Optional[float] = None) -> dict:
             if not key:
                 out[ep.query] = "failed"
                 continue
+            KEYS[ep.query] = key
             held = cache.get(key)
             if held and list(held) == list(ep.sentences):
                 out[ep.query] = "kept"
