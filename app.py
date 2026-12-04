@@ -61,6 +61,7 @@ import apple_iap
 import billing
 import entitlements
 import episode_quality
+import episode_title
 import picture_fit
 import pipeline_errors
 import spend_guard
@@ -12886,8 +12887,7 @@ async def myfam_search(request: Request,
     for entry in ranked:
         episodes.append({
             "query": entry["query"],
-            "title": entry.get("title")
-                     or (entry["query"][:1].upper() + entry["query"][1:]),
+            "title": episode_title.shown(entry.get("title") or "", entry["query"]),
             "minutes": entry["minutes"],
             "plays": entry.get("plays", 0),
             "sourced_age_seconds": max(
@@ -12960,7 +12960,7 @@ async def myfam_catalog(request: Request) -> dict:
     best: dict[str, dict] = {}
     for entry in entries:
         query = entry.get("query") or ""
-        title = (entry.get("title") or (query[:1].upper() + query[1:])).strip()
+        title = episode_title.shown(entry.get("title") or "", query)
         if not title:
             continue
         held = best.get(title.casefold())
@@ -13328,7 +13328,7 @@ def _file_shelf(stores: tuple) -> list[dict]:
         if _is_follow_up(entry, cold):
             continue  # never a card: it presumes another episode was heard
         query = entry.get("query") or ""
-        title = (entry.get("title") or (query[:1].upper() + query[1:])).strip()
+        title = episode_title.shown(entry.get("title") or "", query)
         if not title:
             continue
         node, chain, written = _filed_under_read(entry)
@@ -15469,10 +15469,6 @@ async def episode_stats(request: Request,
     return _episode_stats(_listener(request), q, minutes, key)
 
 
-def _capitalised(text: str) -> str:
-    return text[:1].upper() + text[1:]
-
-
 #: How many trending searches the search page offers (10.1 #3): five to
 #: ten, the owner's range.
 TRENDING_SEARCHES_MAX = 8
@@ -15785,8 +15781,10 @@ async def explore(request: Request, limit: int = Query(30, ge=1, le=60),
             # written before this column did.
             # Through the speller, so a misspelled question is never a
             # card's title (10.1 #4).
-            "title": entry.get("title")
-                     or _capitalised(spelled.get(entry["query"], entry["query"])),
+            # Never words FAM composed, never a paragraph (§759).
+            "title": episode_title.shown(
+                entry.get("title") or "",
+                spelled.get(entry["query"], entry["query"])),
             "minutes": entry["minutes"],
             # How many times it has actually been played - `scripts.plays`,
             # counted where an episode starts and nowhere that only looks

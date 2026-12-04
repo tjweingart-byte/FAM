@@ -73,6 +73,7 @@ from urllib.parse import quote
 
 import config
 import db as store_db
+import episode_title
 from config import as_minutes
 from paths import data_path
 
@@ -588,7 +589,7 @@ def catalogue(cache, limit: int = 200) -> list[dict]:
     for row in rows:
         if row.get("explicit") or not row.get("query"):
             continue
-        title = row.get("title") or row["query"]
+        title = episode_title.shown(row.get("title") or "", row["query"])
         try:
             vector = embeddings.embed(f"{title}. {row['query']}")
         except Exception:  # noqa: BLE001

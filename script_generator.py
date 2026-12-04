@@ -2772,9 +2772,21 @@ class _ScriptReader:
                     self.notes.threads[0], self.notes.threads[1:])
             # C3P0's title is the episode's title when he wrote one (decided
             # item 1, §375); the writer's names it otherwise, as before.
-            self.notes.title = (getattr(self.notes, "c3p0_title", "")
-                                or extract_title(self.buffer))
-            self.notes.summary = extract_summary(self.buffer)
+            # A writer's title that is the request handed back is refused,
+            # and a script that ended without one takes the brief's (§759):
+            # no shelf is left to title it from the request.
+            import episode_title
+
+            _request = getattr(self.plan, "query", "")
+            self.notes.title = (
+                getattr(self.notes, "c3p0_title", "")
+                or episode_title.settle(
+                    extract_title(self.buffer),
+                    content_filter.scrub(str(getattr(
+                        getattr(self.plan, "brief", None), "title", "") or "")),
+                    _request))
+            self.notes.summary = episode_title.line(
+                extract_summary(self.buffer), self.notes.title, _request)
             self.notes.category = extract_category(self.buffer)
             self._note_drops()
             # What the quality record judges it against (§309).
