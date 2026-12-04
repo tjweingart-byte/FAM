@@ -47062,3 +47062,29 @@ chose from options is not replaced by a different idea without showing
 him first.
 
 **Not verified.** As §771: tests, not the live site or a phone.
+
+## 773. Instagram's bio link opened the app, not the website (2026-12-04)
+
+**Reported.** The owner: "No matter what I do, the link in our instagram
+bio redirects someone to the app instead of to the website."
+
+**Cause: ours, not theirs.** Instagram adds `?fbclid=...` to every link
+tapped inside it. `app._front_door` (§701) sends any `/` link with a
+query parameter it does not know on to `/app`, on the reasoning that an
+unknown parameter is a link written while the app lived at the address;
+only `referralCode` and `utm_*` were the website's. So `fbclid` read as
+a link into the app. Measured on the live site before the fix:
+`/` 200, `/?utm_source=ig...` 200, `/?fbclid=...` 302 to `/app?fbclid=...`.
+
+**Fix.** `app._TRACKING_PARAMS`: the click ids platforms add (`fbclid`,
+`igsh`, `igshid`, `gclid`, TikTok's, X's, LinkedIn's and the like) are
+ignored when deciding. A link with a click id *and* something for the
+app (`/?fbclid=x&person=a`) still goes on to the app.
+
+**Known limit.** The list is written by hand, so a platform that invents
+a new click id will do this again until it is added. The other way round
+- listing the app's own parameters - would break old links instead,
+which §701 promised not to do.
+
+**Not verified.** On the live site after deploy, or from a phone inside
+Instagram: `Main` is deployed by hand (§762).
