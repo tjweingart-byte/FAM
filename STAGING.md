@@ -182,12 +182,14 @@ Contracts are never overwritten without `--force`.
    click; it cannot roll back a changed database.
 4. Open one PR from `staging` into `Main`, which is the batch. CI must be green,
    including the client contracts.
-5. After it deploys, check production's `/api/health` → `build.commit`, which
+5. Deploy it by hand (Render → `fam` → Manual Deploy → "Deploy latest
+   commit"), then check production's `/api/health` → `build.commit`, which
    should be the merge commit.
 
-Once the app is in the App Store, set `autoDeploy: false` on `fam` in
-`render.yaml` and deploy production by hand, so a merge and a release are
-separate decisions.
+Production is deployed by hand (the owner, 12.3, §762): `autoDeploy: false`
+on `fam` in `render.yaml`, so a merge and a release are separate decisions.
+After the batch merges: Render -> `fam` -> Manual Deploy -> "Deploy latest
+commit". Only `fam-staging` deploys itself.
 
 ### Staging checklist
 

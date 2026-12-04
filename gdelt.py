@@ -57,6 +57,7 @@ import hashlib
 import html
 import io
 import logging
+import os
 import re
 import sqlite3
 
@@ -321,6 +322,48 @@ def parse_gkg_file(blob: bytes, known: Optional[dict] = None,
 # --------------------------------------------------------------------------
 # The copy on disk
 # --------------------------------------------------------------------------
+class Headlines:
+    """A window of the copy's headlines held in memory, answering
+    `ExportStore.naming` for it: the same rows in the same order (§761).
+
+    The lower-cased titles are one string, a line each, so a phrase is found
+    by one search of it and never by a loop over the rows."""
+
+    def __init__(self, rows, since: float):
+        import bisect
+
+        self._bisect = bisect.bisect_right
+        self.since = float(since)
+        # Newest first, as `naming` orders them.
+        self.rows = [tuple(r) for r in rows]
+        starts, parts, at = [], [], 0
+        for row in self.rows:
+            line = str(row[0] or "").lower().replace("\n", " ")
+            starts.append(at)
+            parts.append(line)
+            at += len(line) + 1
+        self._starts = starts
+        self._text = "\n".join(parts)
+
+    def naming(self, phrases: Iterable[str], since: float, limit: int) -> list:
+        wanted = [str(p).strip().lower() for p in phrases or () if str(p).strip()]
+        if not wanted or not self.rows:
+            return []
+        hit: set = set()
+        for phrase in wanted:
+            if "\n" in phrase:
+                continue
+            at = self._text.find(phrase)
+            while at >= 0:
+                line = self._bisect(self._starts, at) - 1
+                hit.add(line)
+                # On to the next headline: one match a line is enough.
+                nxt = self._starts[line + 1] if line + 1 < len(self._starts) else -1
+                at = self._text.find(phrase, nxt) if nxt >= 0 else -1
+        out = [self.rows[i] for i in sorted(hit) if float(self.rows[i][2] or 0) >= since]
+        return out[:max(0, int(limit))]
+
+
 class ExportStore:
     """GDELT's last `GDELT_EXPORT_KEEP_HOURS` of articles, on the data disk.
 
@@ -334,6 +377,8 @@ class ExportStore:
     def __init__(self, path: Optional[str] = None) -> None:
         self.path = data_path("GDELT_EXPORT_DB", "gdelt_export.db", path)
         self._lock = threading.Lock()
+        if local():
+            os.makedirs(os.path.dirname(os.path.abspath(self.path)), exist_ok=True)
         with closing(self._connect()) as db:
             db.executescript("""
                 CREATE TABLE IF NOT EXISTS files (
@@ -356,7 +401,10 @@ class ExportStore:
             """)
 
     def _connect(self) -> sqlite3.Connection:
-        db = store_db.connect(self.path, timeout=10)
+        # A file on this machine even when the stores are in Postgres
+        # (`local`, §763): never the listeners' database.
+        db = (sqlite3.connect(self.path, timeout=10) if local()
+              else store_db.connect(self.path, timeout=10))
         db.execute("PRAGMA journal_mode=WAL")
         return db
 
@@ -480,6 +528,16 @@ class ExportStore:
             f"AND ({marks}) ORDER BY seen DESC LIMIT ?",
             (since, *(f"%{p}%" for p in wanted), int(limit)))
 
+    def headlines(self, since: float) -> "Headlines":
+        """Every headline since `since`, read once, to be asked `naming`
+        many times (§761). The watcher asked the database for each followed
+        subject in turn - a substring match no index serves, so every
+        subject was a read of the whole window, twice a pass. One read, and
+        the matching happens here."""
+        return Headlines(self._rows(
+            "SELECT title, url, seen, country FROM articles WHERE seen >= ? "
+            "ORDER BY seen DESC", (since,)), since)
+
     def search(self, words: list, since: float, limit: int) -> list:
         """Articles whose title or extracted names carry these words, best
         first: most words matched, then newest. At least two words must match
@@ -530,9 +588,45 @@ def reset_store() -> None:
     _NAMED.clear()
 
 
+def local() -> bool:
+    """Whether the copy is a file on this machine although the stores are in
+    Postgres (§763, `GDELT_EXPORT_LOCAL`).
+
+    The one store that is not the listeners': a day of downloaded headlines,
+    every row rewritten within the day, that was the busiest writer in a
+    database whose memory the accounts and messages needed - and nothing in
+    it is lost by losing it, because the boot downloads it again
+    (`GDELT_EXPORT_BACKFILL_FILES`). False without `DATABASE_URL`: it is a
+    file there already."""
+    return bool(settings.gdelt_export_local) and store_db.enabled()
+
+
 def exists() -> bool:
+    path = data_path("GDELT_EXPORT_DB", "gdelt_export.db")
+    if local():
+        return os.path.exists(path)
     # Its file, or its schema when the stores are in Postgres (§243).
-    return store_db.has_tables(data_path("GDELT_EXPORT_DB", "gdelt_export.db"))
+    return store_db.has_tables(path)
+
+
+def drop_database_copy() -> bool:
+    """Drop the copy Postgres still holds from before it moved to a file
+    (§763): nothing reads it, and it is the space the move was for. Only
+    when the copy is local; True when a schema was dropped. Never raises."""
+    if not local():
+        return False
+    try:
+        path = data_path("GDELT_EXPORT_DB", "gdelt_export.db")
+        if not store_db.has_tables(path):
+            return False
+        dropped = store_db.drop_schema(path)
+        if dropped:
+            log.info("gdelt: dropped the copy Postgres held (%s); the copy is "
+                     "a file on this machine now", store_db.schema_for(path))
+        return dropped
+    except Exception:  # noqa: BLE001 - space left behind is not an outage
+        log.exception("gdelt: could not drop the copy Postgres held")
+        return False
 
 
 def _results(rows: list) -> list:
@@ -1127,6 +1221,10 @@ def report() -> dict:
     try:
         if exists():
             out.update(store().counts())
+            # Where the copy is, and what it weighs when it is a file (§763).
+            out["copy"] = "file" if local() or not store_db.enabled() else "postgres"
+            if out["copy"] == "file" and os.path.exists(store().path):
+                out["copy_mb"] = round(os.path.getsize(store().path) / 1048576, 1)
             age = freshness()
             out["newest_age_seconds"] = None if age is None else round(age)
     except Exception:  # noqa: BLE001 - a report is never load-bearing

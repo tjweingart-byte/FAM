@@ -51,6 +51,14 @@ FINGERPRINT = OUT / "fingerprint.txt"
 #: What changed, newest first. The first entry's version must be
 #: `topics.ALGO_VERSION` - add one whenever that moves.
 CHANGES: list[tuple[str, str, list[str]]] = [
+    ("2026-12-03.1", "§764", [
+        f"A record that a tile was shown is kept {T.IMPRESSION_TTL // 86400} "
+        "days, not 30. A tile passed over longer ago than that is no longer "
+        "held back for it, and the crowd's taken-or-not figures and the "
+        "learned order are drawn from the same shorter window.",
+        "Showing the same tile twice in one hour is recorded once. It was "
+        "always counted once.",
+    ]),
     ("2026-11-30.3", "§713", [
         "With nothing about a chosen topic itself, the rail goes to a story "
         "on the subject next to it - another football story for a Cal "

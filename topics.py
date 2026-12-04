@@ -2447,7 +2447,7 @@ EVENT_KINDS = frozenset(EVENT_WEIGHT) | {IMPRESSION}
 #: rather than an archaeology project. Date-and-counter rather than a plain
 #: integer, because the useful question is nearly always "what were we running
 #: in September" and not "what was the sixth version".
-ALGO_VERSION = "2026-11-30.3"
+ALGO_VERSION = "2026-12-03.1"
 
 #: **Fatigue**: how a tile that keeps being shown and never played stops being
 #: offered quite so hard. This is the one thing impressions are allowed to do
@@ -2566,7 +2566,21 @@ ENGAGEMENT_CACHE_SECONDS = 300.0
 #: so left alone they would be the whole table inside a week. A month is long
 #: enough to compare two ALGO_VERSIONs against each other and short enough
 #: that the file stays a file.
-IMPRESSION_TTL = 30 * 86400
+#: 14 days since §764 (`IMPRESSION_KEEP_DAYS`; it was 30): impressions were
+#: nearly all of what one listener costs the database. Fatigue, the
+#: engagement table and the learned order all read this window, so it is
+#: theirs too - which is why the change moved `ALGO_VERSION`.
+def _impression_keep_days() -> int:
+    from config import settings  # read here, as the rest of this module does
+
+    return max(1, int(settings.impression_keep_days))
+
+
+IMPRESSION_TTL = _impression_keep_days() * 86400
+#: How many listeners' "already logged this hour" sets are remembered
+#: (`EventStore._fresh`). Past it the oldest is forgotten, which costs one
+#: repeated batch of rows and nothing else.
+SHOWN_MEMO_LISTENERS = 5000
 
 
 def _decay(age_seconds: float) -> float:
@@ -2703,6 +2717,8 @@ class EventStore:
                    )"""
             )
         self._pruned_at = 0.0
+        self._shown: dict = {}
+        self._shown_lock = threading.Lock()
 
     def learned_model(self) -> str:
         """The stored ranking model as JSON, or "". See `learned_rank`."""
@@ -2816,6 +2832,7 @@ class EventStore:
             return 0
         now = time.time() if at is None else at
         algo = self.algo_stamp() if algo is None else algo
+        shown = self._fresh(user_id[:64], list(shown), str(algo)[:40], now)
         rows = [
             (user_id[:64], IMPRESSION, topic_id[:64], "",
              ",".join(tags_for_id(topic_id)),
@@ -2836,9 +2853,42 @@ class EventStore:
             # and on its way to the listener. Losing the audit trail for it is
             # not a reason to fail the page.
             log.exception("could not record impressions; continuing")
+            # Not written, so not "already logged": the next page this hour
+            # tries again.
+            with self._shown_lock:
+                held = self._shown.get(user_id[:64])
+                if held is not None:
+                    held[1].difference_update(
+                        (r[7], r[2], r[8]) for r in rows)
             return 0
         self._maybe_prune(now)
         return len(rows)
+
+    def _fresh(self, user_id: str, shown: list, algo: str, now: float) -> list:
+        """`shown` without what this listener was already logged as shown in
+        this `FATIGUE_BUCKET` hour (§764).
+
+        Every reader of impressions counts occasions - distinct hours - or
+        distinct tiles, never rows (`impression_occasions`,
+        `impression_outcomes`, `passed_over`), so a second page load in the
+        hour wrote eighteen rows nothing could tell from the first. Kept in
+        this process, bounded: a restart forgets it and one batch repeats."""
+        bucket = int(now // FATIGUE_BUCKET)
+        with self._shown_lock:
+            held = self._shown.get(user_id)
+            if held is None or held[0] != bucket:
+                held = (bucket, set())
+                self._shown.pop(user_id, None)
+                self._shown[user_id] = held  # newest last
+                while len(self._shown) > SHOWN_MEMO_LISTENERS:
+                    self._shown.pop(next(iter(self._shown)))
+            fresh = []
+            for section, topic_id in shown:
+                mark = (str(section)[:40], str(topic_id)[:64], algo)
+                if mark not in held[1]:
+                    held[1].add(mark)
+                    fresh.append((section, topic_id))
+        return fresh
 
     def between(self, start: float, end: float, kinds: Iterable[str]) -> list:
         """(user_id, kind, tags, at) for every event of `kinds` in [start, end)
@@ -3622,6 +3672,10 @@ class EventStore:
             return 0
         finally:
             _crowd_changed(self.path)
+        # What was "already logged this hour" is of the rows just emptied
+        # ([wipe-derived]): kept, the next page would log nothing.
+        with self._shown_lock:
+            self._shown.clear()
         # Derived from the plays it empties (§124, [wipe-derived]): who heard
         # what goes with the log it was measured against.
         try:
@@ -3664,6 +3718,8 @@ class EventStore:
                 removed += cur.rowcount or 0
             except Exception:
                 log.exception("could not erase %s for %r", table, user_id)
+        with self._shown_lock:
+            self._shown.pop(user_id[:64], None)
         _crowd_changed(self.path)
         _wiped(self.path)
         return removed

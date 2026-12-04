@@ -593,6 +593,11 @@
     (`live_sources.TEAMS_REFUSED`).
 
 <!-- rule:gdelt-exports -->
+> **Current (PROBLEMS.md §763):** in production the copy is a SQLite file on
+> the web machine (`GDELT_EXPORT_LOCAL=1`, `gdelt.local()`), not a schema in
+> the listeners' Postgres: it was that database's busiest writer and the one
+> store nothing is lost by losing (the boot downloads it again). Readers
+> still use the copy and nothing a listener does reaches GDELT.
 - **GDELT is read from its export files, never its search API** *(PROBLEMS.md
   §211, at the owner's direction: "We must be able to keep GDELT under its
   limit, and not have scaling put any extra pressure on it").* The DOC API
@@ -2662,6 +2667,12 @@
   `python tools/voice_doctor.py` against the running deployment is what turns
   that from careful into known.
 <!-- rule:storage-durability -->
+> **Current (PROBLEMS.md §763):** a second store does not go through
+> `db.connect` when `DATABASE_URL` is set: GDELT's export copy
+> (`gdelt.ExportStore`, `GDELT_EXPORT_LOCAL=1`) opens its file directly,
+> because it holds no listener's data and is rebuilt at boot. It still gets
+> its path from `data_path`. Every store that holds something a listener
+> made stays in `db.connect`.
 > **Current (PROBLEMS.md §308):** one store does not go through
 > `db.connect`, at the owner's direction: the history archive
 > (`history_archive.py`) lives in **MongoDB Atlas** in production
