@@ -573,6 +573,20 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
       </details>
     </section>
     <section class="card section">
+      <h2>New categories waiting for you <small id="gateCount"></small></h2>
+      <p class="sub">Every category the app grows is checked before it gets a picture (PROBLEMS.md §769): code catches
+        duplicates, then an auditor says keep, merge, reject or unsure. What it keeps goes live on its own. What it
+        does not is listed here and changes nothing until you answer. Removing or merging moves the episodes with it
+        and the phrase never grows back.</p>
+      <div class="kpis" id="gateKpis"></div>
+      <p><button class="go" type="button" id="gateRun" style="padding:8px 16px">Check the next batch now</button>
+        <span class="sub" id="gateMsg"></span></p>
+      <div class="tbl"><table id="gateQueue"></table></div>
+      <details style="margin-top:12px"><summary class="sub">Kept by the auditor, newest first - remove any it got wrong</summary>
+        <div class="tbl"><table id="gateKept"></table></div></details>
+    </section>
+
+    <section class="card section">
       <h2>How Nando is graded</h2>
       <p class="sub">The answer key grades a few of Nando's filings each night, only where Nando, the writer and the
         composer disagree (PROBLEMS.md §503). Your own reviews below cost nothing, count ahead of any model's grade,
@@ -2440,9 +2454,78 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
     api("/api/admin/categories/edits/" + encodeURIComponent(n), null, "DELETE").then(loadCtEdits);
   });
 
+  // §769: the category gate. What the auditor did not keep, for the owner.
+  function gateRow(r, kept) {
+    var said = r.verdict === "merge" ? "merge into " + r.target : r.verdict;
+    var titles = (r.titles || []).map(function (t) { return "&ldquo;" + esc(t) + "&rdquo;"; }).join("<br>");
+    var acts = kept
+      ? '<button type="button" data-gate="remove">Remove</button>'
+      : '<button class="go" type="button" data-gate="keep">Keep</button> '
+        + (r.verdict === "merge" ? '<button type="button" data-gate="merge">Merge into ' + esc(r.target) + '</button> ' : '')
+        + '<button type="button" data-gate="remove">Remove</button> '
+        + '<input list="catNodes" placeholder="merge into..." style="width:130px"> '
+        + '<button type="button" data-gate="merge-typed">Merge</button>';
+    return '<tr data-node="' + esc(r.node) + '" data-target="' + esc(r.target || "") + '">'
+      + '<td><b>' + esc(r.node) + '</b>' + (r["new"] ? ' <small>new</small>' : '') + '<br><span class="sub">' + esc(r.path) + '</span></td>'
+      + '<td>' + esc(said) + '<br><span class="sub">' + esc(r.by) + ': ' + esc(r.reason || "") + '</span>'
+      + (r.findings ? '<br><span class="sub">' + esc(r.findings) + '</span>' : '') + '</td>'
+      + '<td>' + fmt(r.episodes) + ' kept<br><span class="sub">' + (titles || "no titles") + '</span></td>'
+      + '<td>' + acts + ' <span class="sub" data-said></span></td></tr>';
+  }
+  function drawGate(d) {
+    var rep = d.report || {}, v = rep.verdicts || {};
+    var agree = rep.agreement == null ? "—" : Math.round(rep.agreement * 100) + "% of " + rep.owner_decided;
+    $("gateKpis").innerHTML = [
+      ["Waiting for you", (d.waiting || []).length], ["Not yet checked", rep.unjudged], ["Kept", v.keep],
+      ["You agreed with it", agree], ["Auditor", rep.ready ? "on" : "off (no key or CATEGORIES_GATE=0)"]
+    ].map(function (k) { return '<div class="kpi"><span>' + esc(k[0]) + '</span><b>' + fmt(k[1]) + '</b></div>'; }).join("");
+    $("gateCount").textContent = (d.waiting || []).length ? "· " + d.waiting.length : "";
+    $("gateRun").hidden = !rep.ready;
+    var head = '<tr><th>Category</th><th>Verdict</th><th>Episodes filed there</th><th>Your answer</th></tr>';
+    $("gateQueue").innerHTML = (d.waiting || []).length
+      ? head + d.waiting.map(function (r) { return gateRow(r, false); }).join("")
+      : '<tr><td class="sub">Nothing is waiting.</td></tr>';
+    $("gateKept").innerHTML = (d.kept || []).length
+      ? head + d.kept.map(function (r) { return gateRow(r, true); }).join("")
+      : '<tr><td class="sub">Nothing kept yet.</td></tr>';
+  }
+  function loadGate() {
+    return api("/api/admin/categories/gate").then(drawGate)
+      .catch(function (e) { $("gateKpis").innerHTML = '<p class="sub">Could not load: ' + esc(e.message) + '</p>'; });
+  }
+  function gateClick(ev) {
+    var b = ev.target.closest("button[data-gate]"); if (!b) return;
+    var tr = b.closest("tr"), kind = b.getAttribute("data-gate"), out = tr.querySelector("[data-said]");
+    var body = { node: tr.getAttribute("data-node"), action: kind, target: "" };
+    if (kind === "merge") body.target = tr.getAttribute("data-target");
+    if (kind === "merge-typed") {
+      body.action = "merge"; body.target = (tr.querySelector("input").value || "").trim();
+      if (!body.target) { out.textContent = "Type the category to merge into."; return; }
+    }
+    b.disabled = true;
+    api("/api/admin/categories/gate", body)
+      .then(function (r) { out.textContent = r.said || "done"; setTimeout(loadGate, 700); })
+      .catch(function (e) { b.disabled = false; out.textContent = e.message; });
+  }
+  $("gateQueue").addEventListener("click", gateClick);
+  $("gateKept").addEventListener("click", gateClick);
+  $("gateRun").addEventListener("click", function () {
+    var b = this; b.disabled = true; $("gateMsg").textContent = "Checking...";
+    api("/api/admin/categories/gate/run", {})
+      .then(function (r) {
+        $("gateMsg").textContent = r.failed ? "The auditor did not answer; try again."
+          : (r.asked + r.code) ? "Checked " + (r.asked + r.code) + ": " + r.keep + " kept, " + (r.merge + r.reject + r.unsure) + " for you."
+          : "Nothing left to check.";
+        return loadGate();
+      })
+      .catch(function (e) { $("gateMsg").textContent = e.message; })
+      .then(function () { b.disabled = false; });
+  });
+
   function loadCategories() {
     loadTree();
     loadCtEdits();
+    loadGate();
     return Promise.all([api("/api/admin/categories"), api("/api/admin/categories/queue?limit=20")])
       .then(function (got) { drawCategories(got[0]); drawCatQueue(got[1].episodes || []); })
       .catch(function (e) { $("catKpis").innerHTML = '<p class="sub">Could not load: ' + esc(e.message) + '</p>'; });

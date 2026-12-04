@@ -766,6 +766,33 @@ length but two minutes. Now:
   stands - a team named like weather still matches the weather in order
   ("Miami heat wave") - and is now a narrower problem.
 
+<!-- rule:category-gate -->
+- **A grown category is checked before the tree treats it as needed**
+  *(PROBLEMS.md §769, the owner 12.4: "a way to double check or audit a new
+  category creation to make sure it is actually a necessary category, and
+  not a word that happened to popup in multiple searches").*
+  `category_gate.py`. (1) **Probation**: a node grown from searches, the
+  writer's words or a story, minted since the gate existed, is *held* -
+  filed under and ranked as before, but **not painted**
+  (`thumbnails.wanted`) - until a verdict keeps it. (2) **Code first**: a
+  plural or reordering of another node's words is a merge with no model
+  (`duplicate_of`). (3) **The auditor**: one batched call a sweep
+  (`CATEGORIES_GATE_BATCH`, the placer's model and settings) sees each
+  candidate's path, siblings, kept-episode count and the writer's titles -
+  never a listener's question - and answers keep, merge, reject or unsure.
+  **The auditor removes nothing.** Keep makes a node live; anything else
+  stays held and waits on /admin ("New categories waiting for you"), where
+  the owner's answer is their own edit (`category_review.apply`: episodes
+  move with it §600, the phrase never grows back §585). The owner's answer
+  is kept beside each verdict and `report` counts agreement - the auditor
+  may act alone only once that number says so, which is a later decision.
+  **The existing tree is audited at the same pace**, new nodes first; a
+  node already live is held only by a verdict against it, never by the
+  lack of one. **No key or `CATEGORIES_GATE=0` holds nothing unjudged** (a
+  layer that adds quality must not subtract availability). The seed, the
+  owner's nodes and owner-placed nodes are never judged. A wipe empties
+  the verdicts (`CategoryStore.clear`).
+
 <!-- rule:category-gaps -->
 > **Current (PROBLEMS.md §751, the owner's 12.3 audit):** a **confident** writer's category - two or more words with a facet its question points at - is minted after **one** episode (`WRITER_MIN_EPISODES_CONFIDENT`); a lone word still waits for two. "Two or more different questions" below is narrowed to that. The seed gained the storms under extreme weather (tropical storms, heat waves, winter storms; never "hurricanes", the hockey team), rock climbing, and aliases for the subjects the audit found unplaced (crypto, Fed policy words, mortgages, movies, streaming services, spaceflight, iPhones, GLP-1 drugs, concert tours, tankers).
 

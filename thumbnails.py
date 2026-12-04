@@ -2241,8 +2241,18 @@ def wanted(tree, thumb_store: ThumbnailStore, *, regenerate: bool = False,
     else:
         pool = sorted(facets) + list(nodes)
     have = {t.node_id: t.status for t in thumb_store.all()}
+    # A grown node the gate has not kept is not painted (§769): it borrows
+    # its parent's picture until the auditor or the owner says the tree
+    # needs it. Naming a node (`only`) paints it whatever the gate says.
+    on_hold: frozenset = frozenset()
+    if not only:
+        import category_gate
+
+        on_hold = category_gate.held(tree)
     out = []
     for node_id in pool:
+        if node_id in on_hold:
+            continue
         status = have.get(node_id)
         if status is None or regenerate:
             out.append(node_id)

@@ -250,6 +250,10 @@ OWNER_ACTIONS = ("added", "placed", "removed", "merged")
 #: and are never declined.
 DECLINABLE = (SOURCE_SEARCH, SOURCE_MODEL)
 
+#: The gate's own row: when it first existed here (§769). Never a phrase -
+#: `normalise` cannot produce a '#'.
+GATE_EPOCH = "#epoch"
+
 _WORD = re.compile(r"[a-z0-9]+")
 
 #: What an unknown node's word set reads as. Never a subset of anything real,
@@ -563,8 +567,32 @@ class CategoryStore:
                        at  REAL NOT NULL
                    )"""
             )
+            # §769: the gate. One verdict per grown node on whether the tree
+            # needs it (`category_gate.py`): who gave it (code, the auditor,
+            # the owner), why, and what the owner then did. `#epoch` is when
+            # the gate first existed here - a node older than it was already
+            # live and is audited without being held back.
+            conn.execute(
+                """CREATE TABLE IF NOT EXISTS category_gate (
+                       id        TEXT PRIMARY KEY,
+                       verdict   TEXT NOT NULL DEFAULT '',
+                       target    TEXT NOT NULL DEFAULT '',
+                       reason    TEXT NOT NULL DEFAULT '',
+                       judge     TEXT NOT NULL DEFAULT '',
+                       at        REAL NOT NULL DEFAULT 0,
+                       findings  TEXT NOT NULL DEFAULT '',
+                       owner     TEXT NOT NULL DEFAULT '',
+                       owner_at  REAL NOT NULL DEFAULT 0,
+                       first     TEXT NOT NULL DEFAULT ''
+                   )"""
+            )
+            conn.execute(
+                "INSERT INTO category_gate (id, at) VALUES (?, ?)"
+                " ON CONFLICT(id) DO NOTHING", (GATE_EPOCH, time.time()))
         self._owner: dict[str, tuple[str, str]] = {}
         self._declined: frozenset[str] = frozenset()
+        self._gate: dict[str, tuple[str, str]] = {}
+        self._gate_epoch = 0.0
         self.reload()
 
     def _conn(self) -> sqlite3.Connection:
@@ -607,6 +635,18 @@ class CategoryStore:
         except Exception:  # noqa: BLE001 - the tree reads without them
             log.exception("could not read the declined phrases")
             declined = getattr(self, "_declined", frozenset())
+        try:
+            gate, epoch = {}, 0.0
+            for r in self._conn().execute(
+                    "SELECT id, verdict, target, at FROM category_gate").fetchall():
+                if r[0] == GATE_EPOCH:
+                    epoch = float(r[3] or 0.0)
+                elif r[1]:
+                    gate[r[0]] = (r[1], r[2] or "")
+        except Exception:  # noqa: BLE001 - the tree reads without them
+            log.exception("could not read the category gate")
+            gate = dict(getattr(self, "_gate", {}))
+            epoch = getattr(self, "_gate_epoch", 0.0)
         # **The check (§513).** A grown node holding a `NEVER_ALONE` word -
         # "lead", or "world record", "power grid" - is not a category: it is
         # left out of the tree as read, so it never matches, `get` never
@@ -691,6 +731,7 @@ class CategoryStore:
         self._silenced = silenced
         self._owner = owner
         self._declined = declined
+        self._gate, self._gate_epoch = gate, epoch
         self._loaded_at = time.time()
         return len(nodes)
 
@@ -980,6 +1021,9 @@ class CategoryStore:
             self._conn().execute("DELETE FROM category_audit")
             self._conn().execute("DELETE FROM picture_fit")
             self._conn().execute("DELETE FROM category_declined")
+            # Verdicts on nodes the wipe is emptying (§769); the epoch stays.
+            self._conn().execute("DELETE FROM category_gate WHERE id != ?",
+                                 (GATE_EPOCH,))
         except Exception:
             log.exception("could not clear the category tree")
             return 0
@@ -1015,6 +1059,82 @@ class CategoryStore:
                 (node_id, at or time.time()))
         except Exception:
             log.exception("could not decline %r", node_id)
+            return False
+        self.reload()
+        return True
+
+    # --- the gate (§769) ------------------------------------------------------
+
+    def gate(self) -> dict[str, tuple[str, str]]:
+        """node -> (verdict, target) for every node the gate has judged."""
+        return dict(getattr(self, "_gate", {}))
+
+    def gate_epoch(self) -> float:
+        """When the gate first existed on this deployment."""
+        return float(getattr(self, "_gate_epoch", 0.0) or 0.0)
+
+    def gate_rows(self) -> list[dict]:
+        """Every verdict with its reason and what the owner did, newest
+        first. [] when it cannot be read."""
+        try:
+            rows = self._conn().execute(
+                "SELECT id, verdict, target, reason, judge, at, findings, owner,"
+                " owner_at, first FROM category_gate WHERE id != ? ORDER BY at DESC",
+                (GATE_EPOCH,)).fetchall()
+        except Exception:  # noqa: BLE001 - a report, never a failed page
+            log.exception("could not read the category gate")
+            return []
+        return [{"node": r[0], "verdict": r[1], "target": r[2], "reason": r[3],
+                 "by": r[4], "at": float(r[5] or 0), "findings": r[6],
+                 "owner": r[7], "owner_at": float(r[8] or 0),
+                 "first": r[9]} for r in rows]
+
+    def gate_set(self, node_id: str, verdict: str, target: str = "",
+                 reason: str = "", by: str = "", findings: str = "",
+                 at: float = 0.0) -> bool:
+        """Record one verdict. `first` is what code or the auditor said
+        before the owner did: set once, never by the owner, so the count of
+        how often they agreed survives an overrule."""
+        node_id = normalise(node_id)
+        if not node_id:
+            return False
+        try:
+            self._conn().execute(
+                "INSERT INTO category_gate (id, verdict, target, reason, judge,"
+                " at, findings, first) VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
+                " ON CONFLICT(id) DO UPDATE SET verdict = excluded.verdict,"
+                " target = excluded.target, reason = excluded.reason,"
+                " judge = excluded.judge, at = excluded.at,"
+                " findings = excluded.findings",
+                (node_id, verdict, normalise(target), (reason or "")[:240],
+                 by, at or time.time(), (findings or "")[:400],
+                 "" if by == "owner" else verdict))
+        except Exception:
+            log.exception("could not record the gate's verdict on %r", node_id)
+            return False
+        self.reload()
+        return True
+
+    def gate_owner(self, node_id: str, action: str) -> bool:
+        """What the owner did with a judged node: kept beside the verdict,
+        which is how the auditor's agreement with them is counted."""
+        try:
+            self._conn().execute(
+                "UPDATE category_gate SET owner = ?, owner_at = ? WHERE id = ?",
+                (action, time.time(), normalise(node_id)))
+        except Exception:
+            log.exception("could not record the owner's gate decision")
+            return False
+        return True
+
+    def gate_forget(self, node_id: str) -> bool:
+        """Drop a verdict, so the node is judged again on the next sweep."""
+        try:
+            self._conn().execute(
+                "DELETE FROM category_gate WHERE id = ? AND id != ?",
+                (normalise(node_id), GATE_EPOCH))
+        except Exception:
+            log.exception("could not forget the gate's verdict")
             return False
         self.reload()
         return True

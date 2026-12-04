@@ -142,10 +142,11 @@ ends in an ID; `grep -n 'rule:ID' docs/claude/*.md` jumps to the full text.
   ranking and tags; events name the heard episode; a written live story ranks under it;
   the writer sees its branch's names; nodes match as in-order phrases; each
   write is audited (`categories_report.py --audit`). [one-category]
-- **Category gaps**: beneath the phrases, the nearest node by meaning
-  (`category_near`); a writer's category unplaced on 2+ episodes is minted;
-  a town's question is offered the local branch; scenes paint geography,
-  not names. [category-gaps] Tree fixes: §585. [tree-review]
+- **Category gaps**: under the phrases, the nearest node by meaning
+  (`category_near`); a writer's unplaced category is minted; a town's
+  gets the local branch; scenes paint geography, not names.
+  [category-gaps] Fixes §585 [tree-review]; new nodes gated §769
+  [category-gate]
 - Openings are concrete and open a question - not inverted-pyramid news style. [no-inverted-pyramid]
 
 ## The writing problem (`product.md`)

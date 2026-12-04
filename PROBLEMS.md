@@ -46813,3 +46813,71 @@ the ten and be given its extras; the two settings bound how fast.
 **Not verified.** No production data here: which ten nodes qualify today
 was not looked at. `tests/test_thumbnail_variety.py` pins the floor, the
 ceiling, the roll-up to a facet and the no-count case.
+
+
+## 769. A gate on new categories, and an audit of the tree that is there (2026-12-04)
+
+**Asked.** The owner, after §768: "a way to double check or audit a new
+category creation to make sure it is actually a necessary category, and not
+a word that happened to popup in multiple searches. This could be an agent
+or something else that double checks the categories before they are
+approved." Then, on the brainstorm: "Build your recommendation, and audit
+the existing categories too."
+
+**Where the tree stood.** Three sources mint a node - searches (three
+listeners, two wordings), the writer's category (two episodes, or one if
+confident since §751), a live story's subject - and only the first was
+ever questioned, by the placer (§599). A node was live the moment it was
+minted and the same sweep painted it. Nothing asked whether it was needed.
+
+**Built** (`category_gate.py`, rule `category-gate`).
+* *Probation.* A grown node minted after the gate's epoch is held until a
+  verdict keeps it. Held means one thing: `thumbnails.wanted` does not
+  paint it. It is still filed under, matched and ranked; a tile borrows the
+  parent's picture (§214). Explore's chips are the facets alone (§694), so
+  there was nothing else to hold it from.
+* *Code.* `duplicate_of`: the same words as another node, plurals and
+  order taken off, where the other is seeded, the owner's, or older.
+  Recorded as a merge by `code`; no model is asked.
+* *The auditor.* One call per sweep for up to `CATEGORIES_GATE_BATCH` (40)
+  candidates, on the placer's model, effort, token ceiling and timeout,
+  metered as "category auditor". Each line: phrase, path, source, kept
+  episodes, up to three titles the writer wrote (`node_titles(
+  written_only=True)` - not the question standing in for a missing title,
+  not a private search), siblings, what code noted. Verdict keep / merge /
+  reject / unsure and a reason. A reply about a node it was not shown, an
+  unknown verdict, or a merge into something the tree does not hold
+  (recorded unsure) changes nothing.
+* *The owner's queue.* /admin, Categories: "New categories waiting for
+  you" lists every verdict but keep with its reason, the titles and Keep /
+  Merge / Remove; the auditor's keeps are listed under it to spot-check.
+  `/api/admin/categories/gate` (GET, POST, `/run`). Remove and merge go
+  through `category_review.apply`, so they are the owner's edits.
+* *Agreement.* `category_gate.first` is what code or the auditor said
+  before the owner; the page shows the share of the owner's answers that
+  matched it.
+* *The existing tree.* Every grown node without a verdict is a candidate,
+  new ones first. At 40 a sweep and twelve sweeps a day a tree of about a
+  thousand grown nodes is through in two to three days. A node that was
+  already live is not held while it waits.
+
+**Chosen against the brainstorm.** The recommendation said the queue would
+show "only what the auditor is unsure about". Built: it shows every verdict
+that is not keep, and the auditor takes nothing out by itself. Its
+judgement has never been read against a real tree (no key here), a wrong
+removal moves episodes, and the page now measures agreement - acting alone
+on merge and reject is one setting away once that number has been looked
+at. "Graduation by use" (option 4) is not built.
+
+**Not an agent in §347's sense.** It is the placer's sibling: same module
+family, same client and settings, one batched call in the sweep. It is not
+on the roster and has no rulebook.
+
+**Cost, estimated.** Not measured. A batch is roughly 40 lines in and 40
+short verdicts out, a few cents at the placer's model; the whole existing
+tree is on the order of a dollar or two, once. After that, only new nodes.
+
+**Not verified.** No key: the auditor's prompt has never produced a real
+verdict, and the admin section was syntax-checked and its endpoints driven
+by tests, not looked at in a browser. The first batch on production is the
+first evidence - read the queue's reasons before trusting the keeps.

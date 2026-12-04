@@ -952,6 +952,16 @@ class Settings:
     # used and the new subjects are placed on the next sweep.
     categories_place_timeout_seconds: float = _env_float(
         "CATEGORIES_PLACE_TIMEOUT_SECONDS", 30.0)
+    # The gate (category_gate.py, §769): a second look at every grown
+    # category before it is painted - code for duplicates, then one batched
+    # model call a sweep on whether the tree needs it. What it does not keep
+    # waits for the owner on /admin. With no key nothing is held back.
+    categories_gate: bool = field(
+        default_factory=lambda: os.environ.get("CATEGORIES_GATE", "1")
+        not in ("0", "false", "False", ""))
+    # Categories judged per sweep, new ones first; the rest of the existing
+    # tree follows at this pace (twelve sweeps a day).
+    categories_gate_batch: int = _env_int("CATEGORIES_GATE_BATCH", 40)
     # The photo check (image_check.py, §224): one model call per profile
     # picture or mix cover, before strangers can see it. On by default; with
     # no key (staging) a photo goes through unchecked and the log says so.

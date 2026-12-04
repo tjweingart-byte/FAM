@@ -114,6 +114,7 @@ import categories as categories_mod
 import topics as topics_mod
 import profile_stats
 import thumbnails as thumbnails_mod
+import category_gate as category_gate_mod
 import communities
 import accounts as accounts_mod
 import viral_loops as viral_loops_mod
@@ -437,6 +438,12 @@ async def _grow_categories() -> None:
         )
         if result.get("minted") or result.get("pruned"):
             log.info("categories: %s", result)
+        # §769: the gate's pass, before the painter - what it keeps is
+        # painted this sweep, what it does not waits for the owner.
+        judged = await category_gate_mod.run(
+            tree, await asyncio.to_thread(_category_evidence))
+        if judged.get("asked") or judged.get("code") or judged.get("failed"):
+            log.info("category gate: %s", judged)
         # Pictures for whatever the vocabulary now holds that has none
         # (§160). After the sweep rather than beside it, so a node minted
         # this pass is painted this pass; inside the daily ceiling; and
@@ -1127,6 +1134,18 @@ def _searched_nodes() -> list:
 
 
 thumbnails_mod.set_search_source(_searched_nodes)
+
+
+def _category_evidence() -> dict:
+    """What the category gate judges a node on (§769): how many kept
+    episodes are filed there and the writer's titles of a few."""
+    counts = SCRIPT_CACHE.node_counts() if hasattr(SCRIPT_CACHE, "node_counts") else {}
+    try:
+        titles = SCRIPT_CACHE.node_titles(written_only=True) \
+            if hasattr(SCRIPT_CACHE, "node_titles") else {}
+    except TypeError:  # a cache without the argument: no titles, not questions
+        titles = {}
+    return {"counts": counts, "titles": titles}
 ATTACHMENTS = attachments_mod.AttachmentStore()
 
 # With no credentials the app runs on a built-in sample script instead of
@@ -17465,6 +17484,53 @@ async def admin_edit_category(req: CategoryEdit, request: Request) -> dict:
                                        SCRIPT_CACHE)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+class CategoryGateDecision(BaseModel):
+    node: str = Field(..., min_length=1, max_length=120)
+    #: keep, remove or merge.
+    action: str = Field(..., min_length=1, max_length=12)
+    target: str = Field("", max_length=120)
+    reason: str = Field("", max_length=200)
+
+
+@app.get("/api/admin/categories/gate")
+async def admin_category_gate(request: Request) -> dict:
+    """The category gate (§769): what waits for the owner, the auditor's
+    latest keeps, and how often the two have agreed. Read-only, no model."""
+    _require_admin(request)
+
+    def _read() -> dict:
+        return category_gate_mod.queue(topics_mod.category_tree(),
+                                       _category_evidence())
+    return await asyncio.to_thread(_read)
+
+
+@app.post("/api/admin/categories/gate")
+async def admin_category_gate_decide(req: CategoryGateDecision,
+                                     request: Request) -> dict:
+    """The owner's answer on one judged category: keep it, remove it or
+    merge it. A removal or merge is the owner's own edit (§585, §600)."""
+    _require_admin(request)
+    try:
+        return await asyncio.to_thread(
+            category_gate_mod.decide, topics_mod.category_tree(), req.node,
+            req.action, req.target, req.reason, SCRIPT_CACHE)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@app.post("/api/admin/categories/gate/run")
+async def admin_category_gate_run(request: Request) -> dict:
+    """Judge the next batch now rather than at the next sweep. One model
+    call at most."""
+    _require_admin(request)
+    if not category_gate_mod.ready():
+        raise HTTPException(status_code=409, detail=(
+            "The gate cannot run: it is off (CATEGORIES_GATE) or there is "
+            "no Anthropic key."))
+    return await category_gate_mod.run(
+        topics_mod.category_tree(), await asyncio.to_thread(_category_evidence))
 
 
 @app.get("/api/admin/categories/edits")
