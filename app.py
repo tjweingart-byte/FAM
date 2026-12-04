@@ -11519,6 +11519,69 @@ def _team_league(node: str, name: str = "") -> str:
     return ""
 
 
+#: The team search's top row (§768, the owner: "The top should say NCAAF,
+#: NCAAM(Mens basketball), NCAAW(Womens basketball), etc."): the chip, the
+#: sweep's league behind it, and the topic a listener follows it by
+#: (`topics.LEAGUE_FOLLOWS`). In the order drawn; a league with no team in
+#: the answer is left out.
+TEAM_SEARCH_LEAGUES = (
+    ("NFL", "nfl", "NFL"), ("NBA", "nba", "NBA"), ("MLB", "mlb", "MLB"),
+    ("NHL", "nhl", "NHL"),
+    ("NCAAF", "ncaaf", "College football"),
+    ("NCAAM", "ncaab", "Men's college basketball"),
+    ("NCAAW", "ncaaw", "Women's college basketball"),
+    ("WNBA", "wnba", "WNBA"),
+    ("Premier League", "epl", "Premier League"),
+    ("La Liga", "laliga", "La Liga"),
+    ("Bundesliga", "bundesliga", "Bundesliga"),
+    ("Champions League", "ucl", "Champions League"),
+)
+_COLLEGE_CHIPS = ("NCAAF", "NCAAM", "NCAAW")
+
+
+def _ranked_teams(key: str, followed: set) -> list:
+    """A college league's Top 25 for the team search (§768): the week's AP
+    poll as the sweep read it, in order, each with its game on the sweep's
+    card when it has one. [] when no poll is held - the chip is then not
+    drawn (`rule:no-dead-controls`). Memory only."""
+    import balldontlie_scores as bs
+    import followable_teams
+    import live_facts
+
+    ranked = bs.top25(key)
+    if not ranked:
+        return []
+    league = bs.LEAGUES.get(key)
+    catalogue = (bs.TEAMS.get(key) or (0.0, {}))[1]
+    games: dict = {}
+    order = {live_facts.IN_PROGRESS: 0, live_facts.SCHEDULED: 1, live_facts.FINAL: 2}
+    for _day, (_at, rows) in sorted((bs.CARDS.get(key) or {}).items()):
+        for row in rows or ():
+            try:
+                status, line = bs.live_line(league, row, catalogue)
+                home_t, away_t = bs.sides(row, catalogue)
+                home, away = bs.team_said(home_t), bs.team_said(away_t)
+                card = bs.score_card(line, f"{home} vs {away}") if line else {}
+            except Exception:  # noqa: BLE001 - one odd row costs one line
+                continue
+            if not card or status not in order:
+                continue
+            for side in (home, away):
+                kept = games.get(topics_mod._name_key(side))  # noqa: SLF001
+                # The game under way, else the next, else the last.
+                if kept is None or order[status] < kept[0]:
+                    games[topics_mod._name_key(side)] = (order[status], card)  # noqa: SLF001
+    out = []
+    for rank, name in ranked:
+        folded = topics_mod._name_key(name)  # noqa: SLF001
+        game = games.get(folded)
+        out.append({"rank": rank, "name": name,
+                    "following": folded in followed
+                    or followable_teams.key_of(name) in followed,
+                    "card": game[1] if game else None})
+    return out
+
+
 @app.get("/api/teams/search")
 async def teams_search(
     request: Request,
@@ -11534,48 +11597,76 @@ async def teams_search(
     would put nothing on the rail (`rule:no-dead-controls`). Since §746 the
     soccer clubs, the WNBA and every college the scoreboard names are
     offered too (`followable_teams.known`, memory only): following one now
-    puts its games on the rail."""
+    puts its games on the rail.
+
+    §768 (the owner: "not every team is displayed..fix it so it has every
+    team"): with nothing typed the answer is **every** team - it was the
+    first 200 by name, so the NBA ended at Brooklyn. Each row says which
+    chips it is under (`groups`: a school is NCAAF, NCAAM and NCAAW) and its
+    major conference; `leagues` is the top row, each with the topic that
+    follows the whole league, its conferences and its Top 25. `league` is
+    kept as it was for the clients already installed."""
     import category_seed
 
     _read_limit(request)
     words = topics_mod._name_key(q).split()  # noqa: SLF001
+    mine = _interests_for(request, interests)
     followed = {topics_mod._name_key(n)  # noqa: SLF001
-                for n in topics_mod.followed_teams(_interests_for(request, interests))}
+                for n in topics_mod.followed_teams(mine)}
     rows = []
     import power_conferences
 
+    def typed(said: list) -> bool:
+        return not words or all(any(w.startswith(t) for w in said) for t in words)
+
     for name, node in category_seed.all_teams().items():
         said = name.split()
-        if words and not all(any(w.startswith(t) for w in said) for t in words):
-            continue
         label = " ".join(w if w[:1].isdigit() else w.capitalize() for w in said)
-        rows.append({"name": label, "league": _team_league(node, name),
-                     "following": name in followed})
+        league = _team_league(node, name)
+        rows.append({"name": label, "league": league,
+                     "following": name in followed, "shown": typed(said),
+                     "groups": [league] if league else [], "conference": ""})
     # The SEC, Big Ten, Big 12 and ACC (12.1.26 packet): a college team
     # starred here is the listener's own, its games on the rail.
     for name, conference in power_conferences.teams():
-        said = name.split()
-        if words and not all(any(w.startswith(t) for w in said) for t in words):
-            continue
         rows.append({"name": power_conferences.display(name), "league": conference,
-                     "following": topics_mod._name_key(name) in followed})  # noqa: SLF001
+                     "following": topics_mod._name_key(name) in followed,  # noqa: SLF001
+                     "shown": typed(name.split()),
+                     "groups": list(_COLLEGE_CHIPS), "conference": conference})
     # Every other team the scoreboard names (§746): the soccer clubs, the
     # WNBA, every college - the seed and the provider's catalogue in memory.
     import followable_teams
 
+    chip_of = {key: chip for chip, key, _follow in TEAM_SEARCH_LEAGUES}
     shown = {topics_mod._name_key(r["name"]) for r in rows}  # noqa: SLF001
     folded = {followable_teams.key_of(n) for n in followed}
     for key, (name, league) in followable_teams.known().items():
-        said = key.split()
         if key in shown or power_conferences.conference_of(name):
             continue
-        if words and not all(any(w.startswith(t) for w in said) for t in words):
-            continue
         shown.add(key)
-        rows.append({"name": name, "league": followable_teams.LEAGUES.get(league, ""),
-                     "following": key in folded})
+        label = followable_teams.LEAGUES.get(league, "")
+        groups = [chip for chip, lg, _f in TEAM_SEARCH_LEAGUES
+                  if lg in followable_teams.leagues_of(key)]
+        rows.append({"name": name, "league": label, "following": key in folded,
+                     "shown": typed(key.split()),
+                     "groups": groups or [chip_of.get(league, label)],
+                     "conference": ""})
+    # The top row, from every team - not only the ones typed for.
+    own_leagues = set(topics_mod.followed_leagues(mine))
+    leagues = []
+    for chip, key, follow in TEAM_SEARCH_LEAGUES:
+        if not any(chip in r["groups"] for r in rows):
+            continue
+        college = chip in _COLLEGE_CHIPS
+        leagues.append({
+            "key": chip, "label": chip, "follow": follow,
+            "following": key in own_leagues,
+            "conferences": list(power_conferences.CONFERENCES) if college else [],
+            "top25": _ranked_teams(key, followed | folded) if college else []})
+    rows = [r for r in rows if r.pop("shown")]
     rows.sort(key=lambda r: (not r["following"] if not words else 0, r["name"]))
-    return {"teams": rows[:LIVE_SEARCH_ROWS if words else 200],
+    return {"teams": rows[:LIVE_SEARCH_ROWS] if words else rows,
+            "leagues": leagues,
             "signed_in": _has_account(request)}
 
 

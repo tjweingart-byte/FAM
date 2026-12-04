@@ -694,10 +694,16 @@ struct LiveSearchSheet: View {
     @State private var note = ""
     /// §747: the league filter ("" is All), as the web's `liveSearchLeague`.
     @State private var league = ""
+    /// §768: the top row as the server sent it, and the second row's choice
+    /// under a college sport ("" all its teams, "top25", or a conference).
+    @State private var top: [TeamSearchLeague] = []
+    @State private var sub = ""
     @FocusState private var focused: Bool
 
-    /// The leagues in the rows: NFL, NBA, MLB, NHL, then the rest A to Z.
+    /// The chips: the server's top row (§768), else the leagues in the rows
+    /// - NFL, NBA, MLB, NHL, then the rest A to Z.
     private var leagues: [String] {
+        if !top.isEmpty { return top.map(\.key) }
         let order = ["NFL", "NBA", "MLB", "NHL"]
         var seen: [String] = []
         for row in teams where !row.league.isEmpty && !seen.contains(row.league) {
@@ -714,36 +720,53 @@ struct LiveSearchSheet: View {
     /// never leaves a filter on that shows nothing.
     private var chosenLeague: String { leagues.contains(league) ? league : "" }
 
+    private var typed: Bool { !text.trimmingCharacters(in: .whitespaces).isEmpty }
+
+    /// The chosen league's own row of the answer, nil under All.
+    private var chosenTop: TeamSearchLeague? { top.first { $0.key == chosenLeague } }
+
+    /// The second row under a college sport: Top 25 when a poll is held,
+    /// then the major conferences (`liveTeamsHTML`'s `subs`).
+    private var subs: [(String, String)] {
+        guard let lg = chosenTop else { return [] }
+        return (lg.top25.isEmpty ? [] : [("top25", "Top 25")]) + lg.conferences.map { ($0, $0) }
+    }
+
+    private var chosenSub: String { subs.contains { $0.0 == sub } ? sub : "" }
+
     /// The team rows in sections: one league's, or under All the listener's
     /// own teams (with nothing typed) and then one per league.
     private var teamSections: [(String, [TeamSearchRow])] {
         let byName: (TeamSearchRow, TeamSearchRow) -> Bool = { $0.name < $1.name }
         let league = chosenLeague
         if !league.isEmpty {
-            return [("", teams.filter { $0.league == league }.sorted(by: byName))]
+            let conference = chosenSub == "top25" ? "" : chosenSub
+            return [("", teams.filter {
+                $0.groups.contains(league) && (conference.isEmpty || $0.conference == conference)
+            }.sorted(by: byName))]
         }
-        let typed = !text.trimmingCharacters(in: .whitespaces).isEmpty
         let mine = typed ? [] : teams.filter { $0.following || model.liveFollowed.contains($0.name) }
         var out: [(String, [TeamSearchRow])] = []
         if !mine.isEmpty { out.append(("Your teams", mine.sorted(by: byName))) }
         let mineNames = Set(mine.map(\.name))
         for l in leagues + [""] {
-            let group = teams.filter { $0.league == l && !mineNames.contains($0.name) }
+            let group = teams.filter { ($0.groups.first ?? "") == l && !mineNames.contains($0.name) }
             if !group.isEmpty { out.append((l.isEmpty ? "Other" : l, group.sorted(by: byName))) }
         }
         return out
     }
 
-    private var leagueChips: some View {
+    private func chipRow(_ items: [(String, String)], chosen: String, small: Bool,
+                         pick: @escaping (String) -> Void) -> some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
-                ForEach([""] + leagues, id: \.self) { l in
-                    let on = l == chosenLeague
-                    Button(l.isEmpty ? "All" : l) { league = l }
-                        .font(FAMFont.body(13, .semibold))
+                ForEach(items, id: \.0) { item in
+                    let on = item.0 == chosen
+                    Button(item.1) { pick(item.0) }
+                        .font(FAMFont.body(small ? 12 : 13, .semibold))
                         .foregroundStyle(on ? FAMColor.background : FAMColor.text)
-                        .padding(.horizontal, 14)
-                        .frame(minHeight: 34)
+                        .padding(.horizontal, small ? 12 : 14)
+                        .frame(minHeight: small ? 30 : 34)
                         .background(on ? FAMColor.text : Color.clear, in: Capsule())
                         .overlay(Capsule().stroke(on ? FAMColor.text : FAMColor.borderStrong, lineWidth: 1))
                         .accessibilityAddTraits(on ? .isSelected : [])
@@ -752,6 +775,92 @@ struct LiveSearchSheet: View {
             .padding(.horizontal, 18)
             .padding(.bottom, 10)
         }
+    }
+
+    private var leagueChips: some View {
+        chipRow([("", "All")] + leagues.map { ($0, $0) }, chosen: chosenLeague, small: false) {
+            league = $0
+            sub = ""
+        }
+    }
+
+    /// §768: Top 25 and the conferences, under a college sport's chip.
+    private var subChips: some View {
+        chipRow([("", "All")] + subs, chosen: chosenSub, small: true) { sub = $0 }
+    }
+
+    /// The row that follows a whole league (§768, the owner: "have the
+    /// league as an option to follow. This would display all the scores of
+    /// that league"), above its teams.
+    private func leagueRow(_ lg: TeamSearchLeague) -> some View {
+        let on = model.liveFollowed.contains(lg.follow)
+        return HStack(spacing: 12) {
+            badge(lg.label)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(lg.label)
+                    .font(FAMFont.body(14, .semibold))
+                    .foregroundStyle(FAMColor.text)
+                    .lineLimit(1)
+                Text("Every \(lg.label) score").monoLabel(10, tracking: 0.6)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            LiveStar(on: on, names: [lg.follow]) { toggle(lg.follow, on: on, symbol: "") }
+        }
+        .padding(.horizontal, 18)
+        .frame(minHeight: 56)
+        .overlay(alignment: .bottom) { Rectangle().fill(FAMColor.border).frame(height: 1) }
+    }
+
+    /// `liveRankGameLine`: a ranked team's game on today's card, in a line.
+    private func gameLine(_ name: String, _ card: ScoreCard?) -> String {
+        guard let c = card, !c.state.isEmpty else { return "" }
+        let home = c.home == name
+        let versus = (home ? "vs " : "at ") + LiveCardText.shortTeam(home ? c.away : c.home)
+        if c.state == "scheduled" { return versus + " \u{00B7} " + LiveCardText.start(c.startsUtc) }
+        let word = c.state == "live" ? "Live" : "Final"
+        guard let h = c.homeScore, let a = c.awayScore else { return word + " " + versus }
+        return word + " \u{00B7} \(home ? h : a)\u{2013}\(home ? a : h) " + versus
+    }
+
+    /// A team of the Top 25: its number, its name, its game, its star.
+    private func rankedRow(_ team: RankedTeam) -> some View {
+        let on = model.liveFollowed.contains(team.name)
+        let line = gameLine(team.name, team.card)
+        return HStack(spacing: 12) {
+            Text("\(team.rank)")
+                .font(FAMFont.mono(12, bold: true))
+                .foregroundStyle(FAMColor.textMuted)
+                .monospacedDigit()
+                .frame(width: 22, alignment: .trailing)
+            badge(team.name)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(team.name)
+                    .font(FAMFont.body(14, .semibold))
+                    .foregroundStyle(FAMColor.text)
+                    .lineLimit(1)
+                if !line.isEmpty {
+                    Text(line)
+                        .font(FAMFont.mono(10))
+                        .foregroundStyle(team.card?.state == "live" ? FAMColor.copper : FAMColor.textMuted)
+                        .lineLimit(1)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            LiveStar(on: on, names: [team.name]) { toggle(team.name, on: on, symbol: "") }
+        }
+        .padding(.horizontal, 18)
+        .frame(minHeight: 56)
+        .overlay(alignment: .bottom) { Rectangle().fill(FAMColor.border).frame(height: 1) }
+        .accessibilityElement(children: .combine)
+    }
+
+    private func badge(_ name: String) -> some View {
+        Text(LiveCardText.badge(name))
+            .font(FAMFont.mono(8.5, bold: true))
+            .foregroundStyle(FAMColor.textMuted)
+            .frame(width: 28, height: 28)
+            .background(FAMColor.text.opacity(0.08), in: Circle())
+            .accessibilityHidden(true)
     }
 
     var body: some View {
@@ -772,7 +881,7 @@ struct LiveSearchSheet: View {
             HStack(spacing: 8) {
                 WebIcon(path: Icons.search, size: 15, line: 2)
                     .foregroundStyle(FAMColor.textMuted)
-                TextField(kind == .teams ? "Any NFL, NBA, MLB or NHL team" : "A company or ticker", text: $text)
+                TextField(kind == .teams ? "Any team" : "A company or ticker", text: $text)
                     .font(FAMFont.body(15))
                     .foregroundStyle(FAMColor.text)
                     .textInputAutocapitalization(.never)
@@ -786,9 +895,15 @@ struct LiveSearchSheet: View {
             .padding(.horizontal, 16)
             .padding(.bottom, 8)
             if kind == .teams && leagues.count > 1 { leagueChips }
+            if kind == .teams && !subs.isEmpty { subChips }
             ScrollView {
                 LazyVStack(spacing: 0) {
-                    if kind == .teams {
+                    if kind == .teams, !typed, chosenSub == "top25", let lg = chosenTop {
+                        ForEach(lg.top25, id: \.rank) { team in rankedRow(team) }
+                    } else if kind == .teams {
+                        if !typed, chosenSub.isEmpty, let lg = chosenTop, !lg.follow.isEmpty {
+                            leagueRow(lg)
+                        }
                         ForEach(teamSections, id: \.0) { section in
                             if !section.0.isEmpty {
                                 Text(section.0.uppercased())
@@ -844,7 +959,11 @@ struct LiveSearchSheet: View {
                 let page = try await model.api.teamsSearch(q)
                 if Task.isCancelled { return }
                 teams = page.teams
-                model.seedLiveFollowed(page.teams.filter(\.following).map(\.name), replacing: false)
+                top = page.leagues
+                model.seedLiveFollowed(page.teams.filter(\.following).map(\.name)
+                    + page.leagues.filter(\.following).map(\.follow)
+                    + page.leagues.flatMap { $0.top25.filter(\.following).map(\.name) },
+                    replacing: false)
                 note = teams.isEmpty && !q.isEmpty ? "Nothing found for \u{201C}\(q)\u{201D}." : ""
             } else {
                 guard !q.isEmpty else { stocks = []; note = ""; return }
@@ -868,12 +987,7 @@ struct LiveSearchSheet: View {
     private func teamRow(_ row: TeamSearchRow) -> some View {
         let on = model.liveFollowed.contains(row.name)
         return HStack(spacing: 12) {
-            Text(LiveCardText.badge(row.name))
-                .font(FAMFont.mono(8.5, bold: true))
-                .foregroundStyle(FAMColor.textMuted)
-                .frame(width: 28, height: 28)
-                .background(FAMColor.text.opacity(0.08), in: Circle())
-                .accessibilityHidden(true)
+            badge(row.name)
             VStack(alignment: .leading, spacing: 2) {
                 Text(row.name)
                     .font(FAMFont.body(14, .semibold))

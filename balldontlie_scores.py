@@ -418,6 +418,75 @@ async def league_teams(client, league: League) -> dict:
     return rows
 
 
+#: `{league key: (read at, [(rank, team name as said)])}`: the latest AP
+#: poll (§768), read at most once every `RANKINGS_SECONDS`; a failed read
+#: is remembered as long, so a league without the endpoint costs one
+#: request a day.
+RANKINGS: dict = {}
+RANKINGS_SECONDS = 86400.0
+#: Pages of a season's polls read: every week of two polls of twenty-five.
+RANKING_PAGES = 10
+
+
+def _poll_rows(rows: list) -> list:
+    """`[(rank, name)]` for the newest week of the AP poll in `rows`, 1 to
+    25 in order. The AP's when a row names its poll, any poll's when none
+    does; a row without a rank or a team is skipped. [] when nothing reads
+    as a poll - never a guessed order."""
+    def poll(row):
+        return str(row.get("poll") or row.get("poll_name") or row.get("type") or "").lower()
+
+    named = [r for r in rows if poll(r)]
+    ap = [r for r in named if re.search(r"\bap\b|associated press", poll(r))]
+    pool = ap or ([] if named else rows)
+    if named and not ap:
+        # Another poll only (the playoff committee's, the coaches'): the
+        # first one named, whole.
+        first = poll(named[0])
+        pool = [r for r in named if poll(r) == first]
+
+    def when(row):
+        return (_int(row.get("season")) or 0, 1 if row.get("postseason") else 0,
+                _int(row.get("week")) or 0)
+
+    if not pool:
+        return []
+    newest = max(when(r) for r in pool)
+    out: dict = {}
+    for row in pool:
+        if when(row) != newest:
+            continue
+        rank = _int(row.get("rank"))
+        team = row.get("team")
+        name = team_said(team) if isinstance(team, dict) else str(team or "").strip()
+        if rank and 1 <= rank <= 25 and name:
+            out.setdefault(rank, name)
+    return sorted(out.items())
+
+
+async def league_rankings(client, league: League) -> list:
+    """The league's latest AP poll (§768), `[(rank, name)]`. Held a day,
+    whatever the read said."""
+    held = RANKINGS.get(league.key)
+    if held and time.time() - held[0] < RANKINGS_SECONDS:
+        return held[1]
+    kept = held[1] if held else []
+    RANKINGS[league.key] = (time.time(), kept)
+    rows = await _pages(client, league, "rankings", "rankings",
+                        {"per_page": 100, "season": balldontlie.season_for(league)},
+                        pages=RANKING_PAGES)
+    found = _poll_rows(rows)
+    if found:
+        RANKINGS[league.key] = (time.time(), found)
+    return found or kept
+
+
+def top25(key: str) -> list:
+    """The held poll for a league, `[(rank, name)]`; [] when none was read.
+    Memory only."""
+    return list((RANKINGS.get(key) or (0.0, []))[1])
+
+
 async def league_standings(client, league: League) -> dict:
     held = STANDINGS.get(league.key)
     if held and time.time() - held[0] < STANDINGS_SECONDS:
@@ -978,11 +1047,20 @@ def pick_event(events: list, start_key: str, end_key: str,
 # The myFAM sweep: today's games on tiles, with the score
 # --------------------------------------------------------------------------
 #: The leagues the sweep follows (§191's list, in BALLDONTLIE's leagues).
-SWEPT = ("nfl", "ncaaf", "nba", "ncaab", "wnba", "mlb", "nhl", "ucl", "epl",
-         "laliga", "bundesliga", "fifa")
+SWEPT = ("nfl", "ncaaf", "nba", "ncaab", "ncaaw", "wnba", "mlb", "nhl", "ucl",
+         "epl", "laliga", "bundesliga", "fifa")
 #: The swept leagues whose team catalogue is read too, though their games
 #: carry the teams' names (§746): what the team search offers.
-CATALOGUED = frozenset({"wnba", "ncaab", "ncaaf"})
+CATALOGUED = frozenset({"wnba", "ncaab", "ncaaf", "ncaaw"})
+#: Swept for its card alone (§768, the owner: "NCAAW(Womens basketball)"):
+#: a followed team's or a followed league's games are read off the card,
+#: and none of its games is offered to the story pool - three hundred
+#: women's college games a night would take the pool's places from
+#: everything else ("Get the random college basketball games out of here").
+CARD_ONLY = frozenset({"ncaaw"})
+#: The leagues with a weekly poll (§768): its latest week is read once a
+#: day inside a sweep already running, for the team search's Top 25.
+RANKED = frozenset({"ncaaf", "ncaab", "ncaaw"})
 #: When each league was last swept, and its last failure.
 SWEPT_AT: dict = {}
 FAILURES: dict = {}
@@ -1237,6 +1315,13 @@ def make_signals():
                         await league_teams(self.client, league)
                     except Exception as exc:  # noqa: BLE001
                         log.info("stories: BALLDONTLIE %s teams not read: %s", key, exc)
+                if key in RANKED and balldontlie.plan_reaches(key, "rankings"):
+                    # The week's poll (§768), as the catalogue above: once
+                    # a day, and never at the cost of the sweep.
+                    try:
+                        await league_rankings(self.client, league)
+                    except Exception as exc:  # noqa: BLE001
+                        log.info("stories: BALLDONTLIE %s rankings not read: %s", key, exc)
                 return league, rows, catalogue
 
             out, failures = [], []
@@ -1276,7 +1361,7 @@ def make_signals():
                 FAILURES.pop(key, None)
                 league, rows, catalogue = result
                 now = datetime.now(timezone.utc)
-                for row in rows:
+                for row in () if key in CARD_ONLY else rows:
                     signal = self._signal(league, row, catalogue, now)
                     if signal is not None:
                         out.append(signal)

@@ -46773,3 +46773,93 @@ decision about what it says.
 prices, in the strip and on Explore, the picker included. The Swift was
 written without a compiler here: `ios.yml` is what builds it, and nobody
 has looked at it on a phone.
+
+## 768. The 12.3.26 II packet: every team in the search, a league to follow, college sports with conferences and a Top 25, and a sideways swipe through a playlist (2026-12-04)
+
+**Asked.** Two pages from the owner. On the team search, over a
+screenshot of the NBA chip holding four teams: "In these categories, not
+every team is displayed..fix it so it has every team as an option to
+select. At the top before listing teams, have the league as an option to
+follow. This would display all the scores of that league". "The ACC and
+Big Ten are conferences within the greater sports of college football,
+college basketball ... The top should say NCAAF, NCAAM(Mens basketball),
+NCAAW(Womens basketball), etc. When that one is selected, the major
+conferences should pop up below that can be selected individually." "For
+college sports, it should also say 'top 25' that should have the games of
+all the ranked teams in the sport (Based off of the AP poll rankings or
+most credible rankings), similar to the espn app ... (but just have the
+teams with their rankings next to them in numerical order." And on the
+player: "If you swipe to the left on a myFAM playlist i want it to go to
+the next episode"; "left to right should take you to the previous
+episode".
+
+**Cause of the missing teams.** `/api/teams/search` answered
+`rows[:200]` with nothing typed, sorted followed-first then by name. Since
+§746 the list is some hundreds long (every college the provider names), so
+the answer ended in the Bs: the NBA chip showed Atlanta, Boston, Brooklyn
+and the one team the owner follows. Separately three major-league teams
+were in no list at all: the tree's seed cannot hold a name with "St."
+(St. Louis Cardinals, St. Louis Blues) and predates the Utah Mammoth.
+
+**What changed.**
+- *Every team.* The answer is uncapped with nothing typed (a typed search
+  is still `LIVE_SEARCH_ROWS`). The three missing teams are seeded in
+  `followable_teams.SEEDED` under `mlb` / `nhl`, which also lets the
+  provider's own cards name a team the seed does not.
+- *The top row is the server's* (`leagues`, `app.TEAM_SEARCH_LEAGUES`):
+  NFL, NBA, MLB, NHL, NCAAF, NCAAM, NCAAW, WNBA, then the soccer leagues.
+  Each row says which chips it is under (`groups`; a major-conference
+  school is under all three college sports) and its `conference`. The
+  conferences are no longer chips of their own: they are a second row
+  under a college sport. `league` keeps its old value, so an installed
+  build draws what it drew, with every team now in it.
+- *Following a league.* A league opens on a row with the star every team
+  has; it follows the league's topic ("NBA", "College football").
+  `topics.followed_leagues` reads those among the chosen subjects and
+  `followed_games` then treats every game on that league's card as the
+  listener's own - on Explore's Sports rail and DailyFAM's strip. A
+  college league shows only games with a side in a major conference or in
+  the week's Top 25 (`_league_game`): a Saturday has over a hundred.
+  **This applies to anyone who already follows "NFL" or "NBA" as a
+  topic**: their rail now holds that league's games.
+- *Top 25.* `balldontlie_scores.league_rankings` reads a college league's
+  polls inside a sweep already running, at most once a day whatever the
+  read said, and keeps the newest week of the AP's (`_poll_rows`). The
+  search draws them 1 to 25, each with its game on today's card (live,
+  final or the start time) and a star. With no poll held the chip is not
+  drawn (`rule:no-dead-controls`).
+- *Women's college basketball* is swept for its card alone
+  (`CARD_ONLY`): followed teams' and the followed league's games are read
+  off it; none of its games is offered to the story pool or to everybody's
+  "later today".
+- *The swipe.* On the web the player's touch handler presses
+  `#mixSkipBtn` (right to left) or `#mixPrevBtn` (left to right) for a
+  drag past 60 px that is plainly sideways; on the iPhone
+  `PlayerView.collapseDrag` calls `skipMixItem` / `prevMixItem`. So it is
+  exactly the transport's next and previous, and does nothing where they
+  are not drawn. Not the drag from the left edge (back), not the bar.
+
+**Decided here, for the owner to overrule.** "Top 25" is the ranked teams
+in order with each one's game beside it, rather than a scoreboard of
+cards: the note's last clause ("just have the teams with their rankings
+next to them in numerical order"). A school's one name is its football
+side and both basketball sides, so starring it from NCAAW follows all
+three. Card labels stay CFB / NCAAB (§734); only the search's chips say
+NCAAF / NCAAM. The conferences filter; only a league is followed whole.
+
+**Not verified.**
+- **The poll's endpoint and shape.** BALLDONTLIE's documentation could not
+  be reached from this machine (the network refuses its hosts) and there
+  is no key here. `rankings?season=` and the row fields (`poll`, `week`,
+  `rank`, `team`) are written from memory of its college APIs and read
+  leniently; the plan it needs is taken as ALL-STAR. If the path or the
+  fields differ, the read fails or finds nothing, is logged once a day,
+  and no Top 25 chip is drawn - nothing else is affected. The first
+  college sweep in production says which.
+- **Women's college basketball's games endpoint**, the same way: a
+  refusal is recorded in `FAILURES` (shown on /admin) and that league's
+  card stays empty.
+- The Swift was written without a compiler: `ios.yml` builds it, and
+  nobody has run it on a phone. The web's screen was driven in a browser
+  against the preview's teams with a sample poll put in by hand; the swipe
+  was not driven by a finger.

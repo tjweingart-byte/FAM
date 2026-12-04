@@ -152,7 +152,8 @@ struct PlayerView: View {
         }
     }
 
-    /// Swipe down to collapse into the mini player (the owner's 11.18
+    /// Swipe sideways through a playlist (§768) and
+    /// swipe down to collapse into the mini player (the owner's 11.18
     /// notes: "Ability to swipe down on audio player to collapse into mini
     /// player"). The back arrow's close, by hand: it minimises and never
     /// stops (`transport`), and goes the way every close goes - shrinking
@@ -175,6 +176,25 @@ struct PlayerView: View {
             }
             .onEnded { value in
                 defer { pulling = nil }
+                // **Sideways through a playlist** (§768, the 12.3.26 II
+                // packet: "If you swipe to the left on a myFAM playlist i
+                // want it to go to the next episode"; "left to right should
+                // take you to the previous episode"). Exactly what the
+                // transport's own next and previous do, and nothing where
+                // they are not drawn. The scrubber's drag is its own, and
+                // the captions card keeps its swipe.
+                let across = value.translation.width
+                if pulling == false, abs(across) > 60,
+                   abs(across) > abs(value.translation.height) * 1.5,
+                   popup == nil, sheet == nil,
+                   !(now.captionsOn && playerStage.pictureFrame.contains(value.startLocation)) {
+                    if across < 0, showsNext {
+                        model.skipMixItem()
+                    } else if across > 0, model.mixPlay != nil {
+                        model.prevMixItem()
+                    }
+                    return
+                }
                 guard pulling == true else { return }
                 let far = value.translation.height > 120
                     || value.predictedEndTranslation.height > 280
