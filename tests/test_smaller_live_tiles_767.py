@@ -1,4 +1,4 @@
-"""§766: the score and stock tiles are smaller with nothing taken off them.
+"""§767: the score and stock tiles are smaller with nothing taken off them.
 
 The owner picked two of five drawn ways (12.4.26): where a game stands
 moves to a column on the right of the two teams, a company's name joins its

@@ -196,7 +196,7 @@ def test_a_popular_card_is_outlined_with_its_reason_and_a_star():
     rails = _struct(_swift("Views/LiveCards.swift"), "ExploreLiveRails")
     # Every card that can be followed has the star, theirs too (§731: it
     # stays, and pressed again it unfollows); the reason is on the card's
-    # top border since §766, where the foot was.
+    # top border since §767, where the foot was.
     assert "if (popular || !follow.isEmpty) && !why.isEmpty && !asking {" in rails
     assert "popular ? FAMColor.borderStrong : FAMColor.border" in rails
     # A popular price nobody follows plays nothing.
@@ -235,7 +235,7 @@ def test_reduce_motion_and_large_text_are_respected():
     assert "accessibilityReduceMotion" in cards and "reduceMotion ? nil" in cards
     # Widths grow with the text size; heights are floors.
     assert "@ScaledMetric(relativeTo: .body)" in cards
-    # A little thinner since §734 (86 -> 68), smaller again since §766
+    # A little thinner since §734 (86 -> 68), smaller again since §767
     # (68 -> 52, the foot gone but for the row that asks which team):
     # floors still.
     assert ".frame(minHeight: 52" in cards and ".frame(minHeight: 32)" in cards

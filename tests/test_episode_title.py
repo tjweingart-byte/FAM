@@ -106,3 +106,15 @@ def test_the_interface_unwraps_a_composed_prompt_too():
     html = (pathlib.Path(__file__).resolve().parent.parent / "static" / "index.html").read_text()
     assert "function composedSubject(" in html
     assert "var subject = composedSubject(promptText);" in html
+
+
+def test_pick_up_names_a_composed_prompts_subject_itself():
+    """An installed client titles a Pick up card with no title from its
+    request, seven words of it; the server must not leave it to."""
+    import inspect
+    import app
+    source = inspect.getsource(app)
+    at = source.index('row["title"] = title or row.get("title") or ""')
+    after = source[at:at + 600]
+    assert 'episode_title.is_composed(row["query"])' in after
+    assert 'episode_title.from_request(row["query"])' in after

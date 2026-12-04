@@ -20,6 +20,10 @@ every key - the same call a tap on the question makes. `ensure` only puts
 what is not already there in these exact words, so the audio already kept
 is kept.
 
+Two more are the website's other samples (§766), hand-written at the
+owner's direction though the web knows their subjects well: see the note
+above them.
+
 Edit the words here; the next boot puts the new ones (and their audio is
 voiced again, because new words drop old audio - `cache.put`).
 """
@@ -77,8 +81,74 @@ WHAT_IS_FAM = HouseEpisode(
     ),
 )
 
+#: The website's other two (the owner, 12.4, §766: "Hand write them both"),
+#: chosen with Ian for the two listeners the page is for. Unlike "What Is
+#: FAM" these are about the world, so they are the one place a question is
+#: answered without research (`rule:always-researched`), at the owner's
+#: direction and for these two questions only: the homepage's samples have
+#: to be the same words every day. Every figure was checked against its
+#: source when written (§766 lists them); change a number only with its
+#: source in hand. Asked at 1.5 minutes each plays these words; any other
+#: length is researched as usual.
+TIME_MOVES_FASTER = HouseEpisode(
+    query="why does it feel like time moves faster as you get older",
+    title="Why It Feels Like Time Moves Faster as You Get Older",
+    summary="Your brain keeps new experiences and drops routine ones.",
+    category="psychology",
+    sentences=(
+        "Summers lasted forever when you were ten, and now a whole year is gone "
+        "before you have taken the decorations down.",
+        "The clock has not changed; what changed is how your brain keeps the record.",
+        "The oldest explanation is simple arithmetic.",
+        "In 1877 a French philosopher pointed out that a year is a tenth of a ten-year-old's life "
+        "but only a fiftieth of a fifty-year-old's, so each one feels smaller against everything that came before.",
+        "But the feeling comes mostly from memory.",
+        "Your brain stores new experiences in detail and barely records familiar ones.",
+        "Childhood is almost all firsts, so it leaves a thick record, and looking back, "
+        "a thick record feels like a long time.",
+        "Adult life runs on routine: the same commute, the same desk, the same week, "
+        "and those days collapse into one memory.",
+        "The psychologist Claudia Hammond calls the proof of this the holiday paradox.",
+        "A week somewhere new flies by while you are in it, yet afterwards it feels longer than "
+        "a month at home, because it is packed with things you had never seen.",
+        "A survey of 499 people aged 14 to 94 found the same pattern: nobody felt a week or a month "
+        "pass differently, but the older people said the last ten years had gone faster.",
+        "So the speed is not in the years, it is in how little of them you kept.",
+        "New places, new skills and new people give a year more to remember, "
+        "and a year with more in it feels longer.",
+    ),
+)
+
+WALKING_UNDERRATED = HouseEpisode(
+    query="why is walking the most underrated exercise",
+    title="Why Walking Might Be the Most Underrated Exercise",
+    summary="The biggest gain comes from the first few thousand steps.",
+    category="exercise science",
+    sentences=(
+        "The ten-thousand-steps goal did not come from a doctor; it most likely came from a Japanese "
+        "pedometer sold in 1965, whose name translates roughly as ten-thousand-steps meter.",
+        "Nobody tested the number first, and when researchers finally did, walking turned out "
+        "to do more, and to ask for less, than the slogan suggests.",
+        "In 2019 a Harvard study followed nearly 17,000 older women who wore step counters.",
+        "Those who averaged about 4,400 steps a day died at a significantly lower rate over the next "
+        "four years than those who took about 2,700, and the benefit levelled off at around 7,500.",
+        "How fast they walked made no clear difference once the steps were counted.",
+        "In 2023 a pooled analysis of 17 studies and about 227,000 people found the benefit starts at "
+        "just under 4,000 steps a day, and every extra thousand was linked to a 15 percent lower risk "
+        "of dying from any cause.",
+        "Timing helps as well: a few minutes of light walking after a meal blunts the rise "
+        "in blood sugar better than sitting or standing does.",
+        "It is underrated because it does not feel like exercise.",
+        "There is no gym, no equipment and no recovery, and almost anyone can do it every day "
+        "for the rest of their life, which is the one thing most workout plans fail at.",
+        "These studies show a link, not proof of cause, and healthier people may simply walk more.",
+        "But the pattern is the same in every one of them: the biggest gain comes from "
+        "the first few thousand steps, going from almost none to some.",
+    ),
+)
+
 #: Every house episode `ensure` keeps in the cache.
-EPISODES = (WHAT_IS_FAM,)
+EPISODES = (WHAT_IS_FAM, TIME_MOVES_FASTER, WALKING_UNDERRATED)
 
 #: Where `ensure` last put each one, by its question: the key the website
 #: reads to play *these* words and nobody else's episode of the same name

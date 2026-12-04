@@ -79,7 +79,7 @@ def test_a_game_to_come_says_its_league_and_not_later_today():
 
 
 def test_game_cards_are_thinner_on_both_clients():
-    # 68 since §734; 52 since §766, with nothing taken off the card.
+    # 68 since §734; 52 since §767, with nothing taken off the card.
     assert "min-height:52px; padding:7px 10px 7px 12px" in HTML
     assert ".frame(minHeight: 52, alignment: .leading)" in _swift("Views/LiveCards.swift")
     assert "game.league" in _swift("Views/LiveCards.swift")
@@ -243,9 +243,9 @@ def test_the_website_opens_on_what_is_fam():
 def test_what_is_fam_is_put_once_and_kept():
     cache = cache_mod.MemoryScriptCache()
     first = asyncio.run(house_episodes.ensure(cache))
-    assert first == {"what is FAM": "written"}
+    assert first["what is FAM"] == "written" and set(first.values()) == {"written"}
     again = asyncio.run(house_episodes.ensure(cache))
-    assert again == {"what is FAM": "kept"}
+    assert again["what is FAM"] == "kept" and set(again.values()) == {"kept"}
     # Every sentence says something; no line is a question.
     for line in house_episodes.WHAT_IS_FAM.sentences:
         assert line.strip() and not line.rstrip().endswith("?")

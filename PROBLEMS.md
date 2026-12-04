@@ -46272,6 +46272,18 @@ The card in the screenshot is fixed at the next filing after deploy (its
 title becomes "Trending Stock/Finance"; it has no stored title to do
 better with until its topic is next written).
 
+**Added 2026-12-04 - Pick up, for the iPhone app.** Asked whether any of
+this needs a new iOS build, the answer was almost no, and the exception is
+closed on the server. The app draws the titles the API sends; it makes one
+itself (`SearchTitle.from`, the first seven words) only for a Pick up card
+the server sent with none. `/api/go-deeper`'s resume rows did exactly that
+for a playlist episode whose writer left no title, so an installed app
+would have read "Today's Daily Episode of "Trending Stock/Finance", for…".
+The server now sends the subject on those rows (`episode_title.from_request`),
+and only on those: an ordinary question's row is still sent bare, so each
+client titles it as it always has. `tests/test_episode_title.py` pins it.
+
+
 ## 760. A candidate wording for the card's one line, tried and not moved in (2026-12-03)
 
 **Asked.** The owner, after §759: "Put a candidate summary wording through
@@ -46681,7 +46693,49 @@ was driven in a browser with a stand-in for `fam-audio.js`, not with real
 audio. Whether production's "What Is FAM" has audio yet is not visible
 from here.
 
-## 766. The score and stock tiles are smaller with nothing taken off them (2026-12-04)
+## 766. The website's other two episodes, written by hand (2026-12-04)
+
+**Asked.** The owner, 12.4, after §765: "How about the other episodes, do I
+have to generate those? If so, write a quality script for them and tell me
+what to search in the app." Offered the two routes (search them, so the
+writer researches and writes them; or hand-write them as "What Is FAM" is)
+and told that the second skips research for those two questions, he chose:
+"Hand write them both." The two are Ian's: "Why It Feels Like Time Moves
+Faster as You Get Older" and "Why Walking Might Be the Most Underrated
+Exercise".
+
+**Built.** `house_episodes.TIME_MOVES_FASTER` and `WALKING_UNDERRATED`,
+thirteen and eleven sentences (253 and 263 words), put at boot under the
+key their question's tap finds at 1.5 minutes, voiced by the idle worker
+or by that tap, and read by the website by key (§765).
+`website_episodes.DEFAULT` is now the three; the NBA's West and the
+asteroid are gone from it.
+
+**An exception to `always-researched`, and how far it goes.** These are
+about the world and no search runs for them: at the owner's direction, for
+these two questions at 1.5 minutes only, because the homepage's samples
+must be the same words every day. The same question at another length is
+researched as usual. Every figure was checked on the day against:
+- Lee et al., JAMA Internal Medicine 2019 (16,741 older women; about 4,400
+  steps a day against about 2,700; levelling near 7,500; intensity not
+  clearly related once steps were counted; the 1965 Manpo-kei as the likely
+  origin of 10,000).
+- Banach et al., European Journal of Preventive Cardiology 2023 (17
+  cohorts, 226,889 people; 15% lower all-cause mortality per extra 1,000
+  steps). Its all-cause threshold is printed as 3,867 in the abstract and
+  3,967 in the paper's quartiles, so the script says "just under 4,000".
+- Buffey et al., Sports Medicine 2022 (light walking breaks lower
+  post-meal glucose more than standing or sitting). "A few minutes" is the
+  breaks' length as reported in coverage, not read from the paper here.
+- Wittmann and Lehnhoff 2005 (499 people aged 14 to 94), Janet's 1877
+  proportion and Hammond's holiday paradox, as Scientific American and
+  Hammond's own book tell them.
+
+**Not verified.** Nobody has heard either in the voice. They show on the
+page only once each has audio. If `WEBSITE_EPISODES` is set on the
+service it overrides the new default.
+
+## 767. The score and stock tiles are smaller with nothing taken off them (2026-12-04)
 
 **Asked.** The owner: "I want the stocks and scores tiles to be smaller
 while containing the same information", then five ways drawn from the

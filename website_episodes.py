@@ -36,9 +36,11 @@ from typing import Iterable, Optional
 #: (`house_episodes.WHAT_IS_FAM`), first. **Chosen by hand only** (the
 #: owner: "we will choose them manually when we want to change them"):
 #: change them here or in `WEBSITE_EPISODES`; nothing picks them.
+#: Then (12.4, §766) the other two became Ian's pair, hand-written like the
+#: first (`house_episodes`): the NBA's West and the asteroid are gone.
 DEFAULT = ("What Is FAM"
-           "|Why is the western conference so much better than the eastern one in the nba"
-           "|Asteroid Pallas Turns Around in December")
+           "|Why It Feels Like Time Moves Faster as You Get Older"
+           "|Why Walking Might Be the Most Underrated Exercise")
 
 #: The account the website's shares are made under. Not a listener: no row
 #: in `people`, so a share's card names nobody, and authorship stays
