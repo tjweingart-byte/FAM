@@ -3435,6 +3435,17 @@
       radial-gradient(420px 320px at 85% 8%, rgba(224,181,99,0.13), transparent 65%),
       radial-gradient(360px 300px at 0% 70%, rgba(224,181,99,0.06), transparent 60%), #2A2733; }
   .auth-dark .screen-top, .auth-dark .back-row{ background:transparent; }
+  /* The band above the screen (the drawn phone's notch row, a real phone's
+     status bar) is the frame's, and in the light theme it was white over
+     the dark door (the owner, 12.4, §770: "Extend the gradient background
+     to the top of the phone"). While a door or sign-in screen is up the
+     frame wears the same dark and glow and the screen is clear over it, so
+     the glow runs to the top in one piece (an arriving screen keeps its
+     own ground until it lands, so nothing shows through it mid-move). */
+  .frame:has(> .screen.ob.active), .frame:has(> .screen.auth-dark.active), html.ob-boot .frame{ background:
+      radial-gradient(420px 320px at 85% 8%, rgba(224,181,99,0.13), transparent 65%),
+      radial-gradient(360px 300px at 0% 70%, rgba(224,181,99,0.06), transparent 60%), #2A2733; }
+  .frame > .screen.ob.active:not(.arriving), .frame > .screen.auth-dark.active:not(.arriving){ background:transparent; }
   .ob-head{ flex:none; display:grid; grid-template-columns:44px 1fr 44px; align-items:center;
     padding:6px 10px 4px; min-height:48px; }
   .ob-head[hidden]{ display:none; }
