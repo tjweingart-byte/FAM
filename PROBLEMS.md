@@ -46773,3 +46773,52 @@ decision about what it says.
 prices, in the strip and on Explore, the picker included. The Swift was
 written without a compiler here: `ios.yml` is what builds it, and nobody
 has looked at it on a phone.
+
+## 768. "What Is FAM" has its own picture, everywhere (2026-12-04)
+
+**Asked.** The owner, over a screenshot of the homepage's phone playing
+"What Is FAM" above a blank dark card: "Can we put a custom thumbnail on
+the what is Fam episode? Think of a creative broad thumbnail for this,
+something visually appealing. Create 5 options for this and show me what
+they look like." Five were drawn in the app's colours and shown at full
+size, in the phone and at the list tile's size: headlines funnelling into
+a waveform, three speech bubbles, the wordmark sending rings, a question
+mark over a play button, an hourglass. He chose: "go with 1, and use it
+everywhere".
+
+**Why the card was blank.** An episode's picture is its category's
+(`thumbnails.pick_for_player`), and the website draws only an episode's
+own, never a borrowed one (§621). "social media apps" has no approved
+picture, so the page fell to the link's drawn title cover.
+
+**Built.**
+- `HouseEpisode.picture` names a file in `static/house/`;
+  `WHAT_IS_FAM.picture = "what-is-fam.jpg"` (1200 x 900; its source is
+  `tools/house/what-is-fam.svg`).
+- `house_episodes.picture_for(query, minutes)` answers in
+  `pick_for_player`'s shape and `app._player_picture` asks it first. That
+  one function is what the player's card, the homepage, a share's drawn
+  previews, a playlist page, the catalogue and profile rows all read, so
+  the picture is the same on each without a change to any of them.
+- It is served by the existing `/api/thumb/` route under the row
+  `house.what-is-fam`, with a `?v=` that is the file's checksum. Vibes,
+  feedback reports, the share page and the iPhone each accept only an
+  `/api/thumb/` path; a static address would have been dropped by all
+  four.
+- `_preview_picture` reads the file's bytes for the link's square, wide
+  card, sticker, story and post photo.
+
+**Bounds.** Only at 1.5 minutes or with no length given: "what is FAM"
+asked at another length is researched (§766) and wears its category's
+picture. A missing file falls back the same way. The other two house
+episodes have no picture of their own and are unchanged.
+
+**Not changed.** `rule:link-picture`'s "its own picture or none" - this
+is the episode's own. The picture is a drawn graphic, not a painting in
+`HOUSE_STYLE`; that was shown to the owner before he chose.
+
+**Not verified.** Tests cover the route, the player's card, the
+homepage's response and the link preview's bytes. Nobody has looked at it
+on the live site or on a phone; the iPhone app needed no change but was
+not built here. A browser that already holds the old homepage response
+shows the new picture within ten minutes (`WEBSITE_EPISODES_SECONDS`).

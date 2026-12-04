@@ -30,7 +30,9 @@ voiced again, because new words drop old audio - `cache.put`).
 from __future__ import annotations
 
 import logging
+import zlib
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Optional
 
 log = logging.getLogger("fam.house")
@@ -44,6 +46,9 @@ class HouseEpisode:
     category: str
     sentences: tuple = field(default_factory=tuple)
     minutes: float = 1.5
+    #: Its own picture, a file in `static/house/` (§768), or "" for the
+    #: picture its category would wear like any other episode.
+    picture: str = ""
 
 
 #: "What Is FAM" (12.1.26 packet; rewritten 12.4, §765, for the homepage
@@ -79,6 +84,10 @@ WHAT_IS_FAM = HouseEpisode(
         "That is social information, not social media: less time trying to keep up, "
         "and more time being part of the conversation.",
     ),
+    # The owner's pick of five drawn options (12.4, §768): headlines funnel
+    # through the chevron and come out as one voice. Source:
+    # `tools/house/what-is-fam.svg`.
+    picture="what-is-fam.jpg",
 )
 
 #: The website's other two (the owner, 12.4, §766: "Hand write them both"),
@@ -169,6 +178,66 @@ def named(entry: str) -> Optional[HouseEpisode]:
         if want and want in (plain(ep.title), plain(ep.query)):
             return ep
     return None
+
+
+# ------------------------------------------------------------------ pictures
+#
+# A house episode may carry its own picture (§768). It is served through
+# `/api/thumb/` under a row name no category can have, so every place that
+# already accepts an episode's picture - the player, a vibe, a feedback
+# report, a shared page, the iPhone - accepts this one unchanged.
+
+#: What a house picture's row starts with; a category node never does.
+PICTURE_PREFIX = "house."
+PICTURE_DIR = Path(__file__).resolve().parent / "static" / "house"
+_PICTURES: dict = {}
+
+
+def picture_row(ep: HouseEpisode) -> str:
+    """The `/api/thumb/` row of an episode's own picture, or ""."""
+    return PICTURE_PREFIX + ep.picture.rsplit(".", 1)[0] if ep.picture else ""
+
+
+def picture_bytes(row: str) -> Optional[tuple]:
+    """`(bytes, mime)` for a house picture's row, else None. Only a file an
+    episode here names is ever read. Never raises."""
+    if not (row or "").startswith(PICTURE_PREFIX):
+        return None
+    if row not in _PICTURES:
+        found = None
+        ep = next((e for e in EPISODES if picture_row(e) == row), None)
+        if ep is not None:
+            try:
+                found = ((PICTURE_DIR / ep.picture).read_bytes(), "image/jpeg")
+            except OSError:
+                log.exception("house picture %r could not be read", ep.picture)
+        _PICTURES[row] = found
+    return _PICTURES[row]
+
+
+def picture_for(query: str, minutes=0) -> Optional[dict]:
+    """The picture of the house episode `query` names, shaped as
+    `thumbnails.pick_for_player` answers, else None.
+
+    Only at the length the house words are kept at, or with no length given
+    (a list row asked by its question alone): the same question at another
+    length is a researched episode of its own (§766) and wears its
+    category's picture. None, too, when the file is missing, so the episode
+    falls back to that picture rather than a broken one."""
+    from config import as_minutes
+
+    ep = named(query)
+    if ep is None or not ep.picture:
+        return None
+    if minutes and as_minutes(minutes) != as_minutes(ep.minutes):
+        return None
+    row = picture_row(ep)
+    got = picture_bytes(row)
+    if not got:
+        return None
+    version = zlib.crc32(got[0])
+    return {"url": f"/api/thumb/{row}?v={version}", "picture": row, "node": "",
+            "facet": "", "fallback": False, "house": True}
 
 
 async def ensure(cache, client=None, now: Optional[float] = None) -> dict:
