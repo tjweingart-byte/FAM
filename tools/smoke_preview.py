@@ -6149,7 +6149,9 @@ def main() -> int:
             page.evaluate("pickLiveLeague('NHL')")
             page.wait_for_timeout(150)
             shown = page.eval_on_selector_all("#lsBody .ls-row i", "e => e.map(x => x.textContent)")
-            assert shown and set(shown) == {"NHL"}, shown[:5]
+            # The league's own row, on top since §769, says "Every NHL
+            # score"; every team under it says its league.
+            assert shown and set(shown) <= {"NHL", "Every NHL score"} and "NHL" in shown, shown[:5]
             page.evaluate("goBack()")
             page.wait_for_timeout(400)
             page.evaluate("openFriends && openFriends()")
