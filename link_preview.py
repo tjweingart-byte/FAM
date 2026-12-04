@@ -545,11 +545,25 @@ STRIP_HOST = (120, 114, 128)
 STORY = (1080, 1920)
 
 
-def _card(picture: Optional[bytes], title: str, minutes: float, host: str):
-    """The card as an RGBA image (clear outside its rounded corners)."""
+def _card(picture: Optional[bytes], title: str, minutes: float, host: str,
+          label: str = ""):
+    """The card as an RGBA image (clear outside its rounded corners).
+
+    With a `label` (a playlist's "DAILY PLAYLIST") the top is the wide card
+    a pasted playlist link shows in Messages - the picture beside the logo,
+    the label, the name and the play button - where an episode's is its
+    square (the owner's drawing, 12.4: "I want the Instagram story tile for
+    playlists to look like this")."""
     from PIL import Image, ImageDraw
 
-    square = _preview(picture, title, minutes).resize((CARD_WIDTH, CARD_WIDTH), Image.LANCZOS)
+    if label:
+        top_h = round(CARD_WIDTH * WIDE[1] / WIDE[0])
+        square = _wide(picture, title, minutes, label).resize((CARD_WIDTH, top_h),
+                                                              Image.LANCZOS)
+    else:
+        top_h = CARD_WIDTH
+        square = _preview(picture, title, minutes).resize((CARD_WIDTH, CARD_WIDTH),
+                                                          Image.LANCZOS)
     measure = ImageDraw.Draw(square)
     title_font = _font("Geist-SemiBold.ttf", 46)
     host_font = _font("Geist-Regular.ttf", 34)
@@ -557,10 +571,10 @@ def _card(picture: Optional[bytes], title: str, minutes: float, host: str):
     # Every line of the title (§615): the strip grows to hold it.
     lines = _wrap(measure, title or "A FAM episode", title_font, CARD_WIDTH - 2 * pad)
     strip_h = 40 + 58 * len(lines) + 12 + 42 + 36
-    card = Image.new("RGBA", (CARD_WIDTH, CARD_WIDTH + strip_h), STRIP + (255,))
+    card = Image.new("RGBA", (CARD_WIDTH, top_h + strip_h), STRIP + (255,))
     card.paste(square, (0, 0))
     d = ImageDraw.Draw(card)
-    y = CARD_WIDTH + 40
+    y = top_h + 40
     for line in lines:
         d.text((pad, y), line, font=title_font, fill=STRIP_TITLE)
         y += 58
@@ -573,11 +587,11 @@ def _card(picture: Optional[bytes], title: str, minutes: float, host: str):
 
 
 def card(picture: Optional[bytes], title: str, minutes: float,
-         host: str = "") -> Optional[bytes]:
+         host: str = "", label: str = "") -> Optional[bytes]:
     """The player card as PNG bytes (a sticker); `None` only if Pillow fails."""
     try:
         out = io.BytesIO()
-        _card(picture, title, minutes, host).save(out, format="PNG", optimize=True)
+        _card(picture, title, minutes, host, label).save(out, format="PNG", optimize=True)
         return out.getvalue()
     except Exception:  # noqa: BLE001 - never worth a 500
         log.exception("story card: could not draw")
@@ -604,13 +618,13 @@ def _ground(picture: Optional[bytes]):
 
 
 def story(picture: Optional[bytes], title: str, minutes: float,
-          host: str = "") -> Optional[bytes]:
+          host: str = "", label: str = "") -> Optional[bytes]:
     """The whole 1080x1920 story, the card centred, as JPEG bytes."""
     try:
         from PIL import Image, ImageFilter
 
         ground = _ground(picture)
-        c = _card(picture, title, minutes, host)
+        c = _card(picture, title, minutes, host, label)
         x = (STORY[0] - c.size[0]) // 2
         y = (STORY[1] - c.size[1]) // 2
         shadow = Image.new("L", ground.size, 0)

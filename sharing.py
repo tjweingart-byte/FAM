@@ -1005,11 +1005,12 @@ def render_landing(template: str, payload: dict) -> str:
 # `/m/<id>` opens the playlist **live** in the app for somebody it is open to
 # (an account, let in). Everyone else - a guest, somebody on the waitlist, a
 # link previewer - gets this page: the edition the link was shared on, by
-# its episodes' own titles, **one** of them playable if its audio is already
-# kept, and a door to "hear more on FAM" (the owner, 12.2: "someone with no
-# account cannot play a full playlist. They can play one episode that has
-# already been cached, then it should direct them to hear more on FAM"; "keep
-# it live, only if the person listening has a FAM account").
+# its episodes' own titles, **every written one playable there** (§768, the
+# owner 12.4: "Similar to a sent episode, you should be able to listen to
+# the episodes of the sent playlist without being redirected"), and a door
+# to make their own. It was one kept episode and then "hear more on FAM"
+# (the owner, 12.2); "keep it live, only if the person listening has a FAM
+# account" stands: the page is the edition the link names, never today's.
 
 #: Where a playlist page's pictures may come from (§752): this server's own
 #: approved tile pictures and stored covers, never anything else.
@@ -1024,6 +1025,12 @@ def _page_picture(value) -> str:
     return url
 
 
+def _written(ep: dict) -> bool:
+    """Whether a playlist page may play this episode: its script is
+    written. A view from before `written` existed says so by `kept`."""
+    return bool(ep.get("written", ep.get("kept")))
+
+
 def playlist_payload(view: dict, *, url: str, image_url: str = "",
                      wide: bool = False, join: str = JOIN_PATH) -> dict:
     """Everything the playlist page may know. `view` is `app._mix_link_view`:
@@ -1035,8 +1042,11 @@ def playlist_payload(view: dict, *, url: str, image_url: str = "",
         episodes.append({
             "topic": str(ep.get("topic") or "")[:MAX_TITLE],
             "title": str(ep.get("title") or "")[:MAX_TITLE],
-            # Only a kept episode carries what playing it sends.
-            "query": str(ep.get("query") or "")[:MAX_QUERY] if ep.get("kept") else "",
+            # Only a written episode carries what playing it sends (§768:
+            # every written one plays; `kept` says its audio is already
+            # there).
+            "query": str(ep.get("query") or "")[:MAX_QUERY] if _written(ep) else "",
+            "written": _written(ep),
             "kept": bool(ep.get("kept")),
             "picture": _page_picture(ep.get("picture")),
         })
