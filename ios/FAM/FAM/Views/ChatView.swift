@@ -56,7 +56,7 @@ struct ChatScreen: View {
     @FocusState private var typing: Bool
     /// How far a swipe right has carried the conversation (§731).
     @State private var swipeX: CGFloat = 0
-    /// This swipe has already gone back (§773): one swipe, one back.
+    /// This swipe has already gone back (§777): one swipe, one back.
     @State private var swipedBack = false
 
     /// The conversation as kept in memory (`SocialModel.chat(for:)`).
@@ -124,7 +124,7 @@ struct ChatScreen: View {
     ///
     /// On the Messages tab the swipe goes back **once**, as the back arrow
     /// does, the moment it has travelled `swipeBackAt` - and the slide is
-    /// iOS's own, the list coming in under the chat (§773). The chat used
+    /// iOS's own, the list coming in under the chat (§777). The chat used
     /// to follow the finger by its own offset, but a pushed screen has
     /// nothing behind it: the owner's recording shows it sliding off over
     /// black, snapping back, then sliding out a second time as the stack
@@ -375,7 +375,7 @@ struct ChatScreen: View {
                 // itself (§644). Anywhere else their place is kept.
                 let mineLast = chat.rows.last?.message.mine == true
                 if old == 0 || !popReady {
-                    // The chat opening (§773): it is drawn at its foot, not
+                    // The chat opening (§777): it is drawn at its foot, not
                     // scrolled there while the screen is still sliding in.
                     proxy.scrollTo("bottom", anchor: .bottom)
                 } else if atBottom || mineLast {

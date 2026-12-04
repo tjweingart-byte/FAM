@@ -53,7 +53,7 @@ def test_a_chat_can_be_swiped_away_on_both_clients():
 
 
 def test_the_chat_swipe_on_the_messages_tab_is_one_back_and_ios_own_slide():
-    # §773: a pushed chat has nothing behind it, so moving it by its own
+    # §777: a pushed chat has nothing behind it, so moving it by its own
     # offset slid it off over black and then popped it a second time. On
     # the tab the swipe goes back once and the stack's own slide plays; the
     # offset is the cover's alone.

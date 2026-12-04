@@ -108,12 +108,13 @@ def decimal(text: str) -> str:
 #: dictionary says. Since §567 most are found in the CMU dictionary instead
 #: (`_said_as_word`); this list is for the ones it lacks or gets wrong, and
 #: for the short ones (two or three letters) it is never asked about.
+#: FAM is here because the website's own episode said "eff ay em" (§775).
 SAID_AS_WORDS = frozenset("""
 NASA NATO FIFA UEFA OPEC COVID UNESCO UNICEF NAFTA SWAT NASDAQ LASIK SCOTUS
 AIDS ASAP PIN RAM ROM LAN WAN GIF JPEG IKEA LEGO SARS MERS NIMBY FOMO YOLO
 OK NOAA DARPA ASEAN CERN INTERPOL NORAD ICE FEMA OSHA MAGA LOL
 LIV EBITDA CAPTCHA SPAC DACA FAFSA HIPAA UTEP FAANG CONCACAF CONMEBOL
-NASCAR DOGE FOX ARM PAC ZIP AXIOS
+NASCAR DOGE FOX ARM PAC ZIP AXIOS FAM
 """.split())
 
 #: Capitals with a spoken form of their own, part word and part letters, or

@@ -743,12 +743,14 @@ struct LiveSearchSheet: View {
         let league = chosenLeague
         if !league.isEmpty {
             let conference = chosenSub == "top25" ? "" : chosenSub
-            let kept = teams.filter {
-                $0.groups.contains(league) && (conference.isEmpty || $0.conference == conference)
+            let kept: [TeamSearchRow] = teams.filter { row in
+                guard row.groups.contains(league) else { return false }
+                return conference.isEmpty || row.conference == conference
             }
             // Typing never leaves a filter on that shows nothing (§747):
             // what was typed for is shown wherever it is.
-            return [("", (typed && kept.isEmpty ? teams : kept).sorted(by: byName))]
+            let shown: [TeamSearchRow] = typed && kept.isEmpty ? teams : kept
+            return [("", shown.sorted(by: byName))]
         }
         let mine = typed ? [] : teams.filter { $0.following || model.liveFollowed.contains($0.name) }
         var out: [(String, [TeamSearchRow])] = []
@@ -822,12 +824,18 @@ struct LiveSearchSheet: View {
     /// `liveRankGameLine`: a ranked team's game on today's card, in a line.
     private func gameLine(_ name: String, _ card: ScoreCard?) -> String {
         guard let c = card, !c.state.isEmpty else { return "" }
-        let home = c.home == name
-        let versus = (home ? "vs " : "at ") + LiveCardText.shortTeam(home ? c.away : c.home)
-        if c.state == "scheduled" { return versus + " \u{00B7} " + LiveCardText.start(c.startsUtc) }
-        let word = c.state == "live" ? "Live" : "Final"
-        guard let h = c.homeScore, let a = c.awayScore else { return word + " " + versus }
-        return word + " \u{00B7} \(home ? h : a)\u{2013}\(home ? a : h) " + versus
+        let home: Bool = c.home == name
+        let other: String = LiveCardText.shortTeam(home ? c.away : c.home)
+        let versus: String = (home ? "vs " : "at ") + other
+        if c.state == "scheduled" {
+            let at: String = LiveCardText.start(c.startsUtc)
+            return "\(versus) \u{00B7} \(at)"
+        }
+        let word: String = c.state == "live" ? "Live" : "Final"
+        guard let h = c.homeScore, let a = c.awayScore else { return "\(word) \(versus)" }
+        let mine: Int = home ? h : a
+        let theirs: Int = home ? a : h
+        return "\(word) \u{00B7} \(mine)\u{2013}\(theirs) \(versus)"
     }
 
     /// A team of the Top 25: its number, its name, its game, its star.
