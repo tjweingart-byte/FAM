@@ -46272,6 +46272,18 @@ The card in the screenshot is fixed at the next filing after deploy (its
 title becomes "Trending Stock/Finance"; it has no stored title to do
 better with until its topic is next written).
 
+**Added 2026-12-04 - Pick up, for the iPhone app.** Asked whether any of
+this needs a new iOS build, the answer was almost no, and the exception is
+closed on the server. The app draws the titles the API sends; it makes one
+itself (`SearchTitle.from`, the first seven words) only for a Pick up card
+the server sent with none. `/api/go-deeper`'s resume rows did exactly that
+for a playlist episode whose writer left no title, so an installed app
+would have read "Today's Daily Episode of "Trending Stock/Finance", for…".
+The server now sends the subject on those rows (`episode_title.from_request`),
+and only on those: an ordinary question's row is still sent bare, so each
+client titles it as it always has. `tests/test_episode_title.py` pins it.
+
+
 ## 760. A candidate wording for the card's one line, tried and not moved in (2026-12-03)
 
 **Asked.** The owner, after §759: "Put a candidate summary wording through

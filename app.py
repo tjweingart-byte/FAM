@@ -15419,6 +15419,13 @@ async def go_deeper(request: Request, interests: str = Query("", max_length=200)
         title, summary = await _episode_blurb(pipeline, row["query"], row["minutes"],
                                               row.get("context", ""))
         row["title"] = title or row.get("title") or ""
+        if (not row["title"] or episode_title.is_composed(row["title"])) \
+                and episode_title.is_composed(row["query"]):
+            # A client with no title makes one from the request; for a
+            # playlist's composed prompt the server names its subject (§759).
+            row["title"] = episode_title.from_request(row["query"])
+        elif episode_title.is_composed(row["title"]):
+            row["title"] = ""
         row["summary"] = summary
 
     resuming = {" ".join(r["query"].lower().split()) for r in resume}
