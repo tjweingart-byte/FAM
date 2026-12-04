@@ -56,6 +56,8 @@ struct ChatScreen: View {
     @FocusState private var typing: Bool
     /// How far a swipe right has carried the conversation (§731).
     @State private var swipeX: CGFloat = 0
+    /// This swipe has already gone back (§773): one swipe, one back.
+    @State private var swipedBack = false
 
     /// The conversation as kept in memory (`SocialModel.chat(for:)`).
     init(chat: ChatModel) {
@@ -102,31 +104,54 @@ struct ChatScreen: View {
     /// The foot of the screen the message box sits in: no swipe starts there.
     static let composerZone: CGFloat = 90
 
+    /// How far right a swipe on the Messages tab travels before it goes back.
+    static let swipeBackAt: CGFloat = 44
+
+    /// A sideways drag to the right, begun clear of the message box and of
+    /// the edge iOS's own swipe owns on the Messages tab.
+    private func swipesRight(_ value: DragGesture.Value) -> Bool {
+        let dx = value.translation.width, dy = value.translation.height
+        // Never from the message box (§731): a drag there is the text's.
+        return !typing && value.startLocation.x > (inCover ? 0 : 28)
+            && value.startLocation.y < UIScreen.main.bounds.height - Self.composerZone
+            && dx > 0 && abs(dx) > abs(dy) * 1.5
+    }
+
     /// **Swipe right out of the chat** (§731, the 12.01 packet: "Ability to
-    /// swipe right out of chat"): a sideways drag to the right follows the
-    /// finger and, past a third of the screen or flicked, goes back as the
-    /// back arrow does (`social.back()`, which closes a cover too); short
-    /// of that it settles. On the Messages tab the first 28 points are left
-    /// to iOS's own edge swipe (`EdgeSwipeBack`) so one swipe is never two
-    /// backs; in a cover, where iOS has none, it starts anywhere.
+    /// swipe right out of chat"). On the Messages tab the first 28 points
+    /// are left to iOS's own edge swipe (`EdgeSwipeBack`) so one swipe is
+    /// never two backs.
+    ///
+    /// On the Messages tab the swipe goes back **once**, as the back arrow
+    /// does, the moment it has travelled `swipeBackAt` - and the slide is
+    /// iOS's own, the list coming in under the chat (§773). The chat used
+    /// to follow the finger by its own offset, but a pushed screen has
+    /// nothing behind it: the owner's recording shows it sliding off over
+    /// black, snapping back, then sliding out a second time as the stack
+    /// popped. In a cover, where the chat is the root and iOS has no pop,
+    /// it still follows the finger and goes past a third of the screen or
+    /// a flick.
     private var swipeOut: some Gesture {
         DragGesture(minimumDistance: 18, coordinateSpace: .global)
             .onChanged { value in
-                let dx = value.translation.width, dy = value.translation.height
-                // Never from the message box (§731): a drag there is the text's.
-                guard !typing, value.startLocation.x > (inCover ? 0 : 28),
-                      value.startLocation.y < UIScreen.main.bounds.height - Self.composerZone,
-                      dx > 0, abs(dx) > abs(dy) * 1.5 else { return }
-                if !reduceMotion { swipeX = dx }
+                guard swipesRight(value) else { return }
+                if inCover {
+                    if !reduceMotion { swipeX = value.translation.width }
+                } else if !swipedBack, value.translation.width > Self.swipeBackAt {
+                    swipedBack = true
+                    typing = false
+                    social.back()
+                }
             }
             .onEnded { value in
-                let dx = value.translation.width, dy = value.translation.height
+                if !inCover {
+                    swipedBack = false
+                    return
+                }
+                let dx = value.translation.width
                 let width = UIScreen.main.bounds.width
                 let flicked = value.predictedEndTranslation.width > width * 0.5
-                let go = !typing && value.startLocation.x > (inCover ? 0 : 28)
-                    && value.startLocation.y < UIScreen.main.bounds.height - Self.composerZone && dx > 0
-                    && abs(dx) > abs(dy) * 1.5 && (dx > width / 3 || flicked)
-                if go {
+                if swipesRight(value) && (dx > width / 3 || flicked) {
                     typing = false
                     withAnimation(reduceMotion ? nil : Motion.easeOut(0.2)) { swipeX = reduceMotion ? 0 : width }
                     DispatchQueue.main.asyncAfter(deadline: .now() + (reduceMotion ? 0 : 0.18)) {
@@ -349,7 +374,11 @@ struct ChatScreen: View {
                 // already at the bottom; their own send always shows
                 // itself (§644). Anywhere else their place is kept.
                 let mineLast = chat.rows.last?.message.mine == true
-                if atBottom || mineLast || old == 0 {
+                if old == 0 || !popReady {
+                    // The chat opening (§773): it is drawn at its foot, not
+                    // scrolled there while the screen is still sliding in.
+                    proxy.scrollTo("bottom", anchor: .bottom)
+                } else if atBottom || mineLast {
                     withAnimation(.easeOut(duration: 0.2)) { proxy.scrollTo("bottom", anchor: .bottom) }
                 }
                 if chat.state == .loaded && !popReady {
