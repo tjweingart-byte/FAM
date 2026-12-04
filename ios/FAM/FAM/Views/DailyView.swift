@@ -52,15 +52,20 @@ struct DailyView: View {
                                                            value: geo.frame(in: .named("dailyScroll")).minY)
                                 })
                             LazyVStack(alignment: .leading, spacing: 0) {
+                                // No connection, first on the page
+                                // (`#offlineBar`, §770): what still plays
+                                // and a way back.
+                                if model.isOffline { OfflineBar() }
                                 FreeMonthCard()
                                 // "Follow this?", after a search (§696,
                                 // `#followAsk`): until it is answered.
                                 FollowAskCard()
+                                // Friends' stories need the connection
+                                // the page does not have (`.is-offline
+                                // .myfam-circle`).
                                 FacesRow()
+                                    .opacity(model.isOffline ? 0.45 : 1)
                                 PickUpBlock()
-                                // No connection: what still plays (`#offlineBar`),
-                                // in the page under the faces and Pick up.
-                                if model.isOffline { OfflineBar() }
                                 feed
                             }
                             // `#myfamFeed` for the tour: the rails stay lazy,
@@ -260,21 +265,126 @@ struct FreeMonthCard: View {
     }
 }
 
-/// `.offline-bar`: margin 0 16 10, padding 9 12, radius 12, the surface
-/// with its border, Geist 12 muted - the web's words.
+/// `.offline-bar` (§770, option 2 of five): a card at the top of the page
+/// with a way back. **Try again** asks FAM itself; **On this device** lists
+/// what still plays, and is not drawn when nothing is kept (a dead control
+/// is worse than none). Heights are floors (`large-text`).
 struct OfflineBar: View {
+    @EnvironmentObject private var model: AppModel
+    @State private var checking = false
+    @State private var listOpen = false
+
     var body: some View {
-        Text("You\u{2019}re offline. Episodes you\u{2019}ve finished on this device still play.")
-            .font(FAMFont.body(12))
-            .foregroundStyle(FAMColor.textMuted)
-            .fixedSize(horizontal: false, vertical: true)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.vertical, 9)
-            .padding(.horizontal, 12)
-            .background(FAMColor.surface, in: RoundedRectangle(cornerRadius: 12))
-            .overlay(RoundedRectangle(cornerRadius: 12).stroke(FAMColor.border))
-            .padding(.horizontal, 16)
-            .padding(.bottom, 10)
+        let kept = !model.keptKeys.isEmpty
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .top, spacing: 12) {
+                Image(systemName: "wifi.slash")
+                    .font(.system(size: 18, weight: .medium))
+                    .foregroundStyle(FAMColor.copper)
+                    .padding(.top, 2)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("No internet connection")
+                        .font(FAMFont.heading(18, .semibold))
+                        .foregroundStyle(FAMColor.text)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text(kept
+                         ? "Episodes you\u{2019}ve finished on this device still play."
+                         : "Nothing is on this device yet. Episodes you finish are kept here to play offline.")
+                        .font(FAMFont.body(13))
+                        .foregroundStyle(FAMColor.textMuted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            HStack(spacing: 10) {
+                Button {
+                    guard !checking else { return }
+                    checking = true
+                    Task {
+                        await model.retryOnline()
+                        checking = false
+                    }
+                } label: {
+                    Text("Try again")
+                        .font(FAMFont.body(14, .semibold))
+                        .foregroundStyle(FAMColor.ink)
+                        .padding(.horizontal, 18)
+                        .frame(minHeight: 44)
+                        .background(FAMColor.copper, in: Capsule())
+                }
+                .buttonStyle(.press)
+                .opacity(checking ? 0.6 : 1)
+                .disabled(checking)
+                if kept {
+                    Button { listOpen = true } label: {
+                        Text("On this device")
+                            .font(FAMFont.body(14, .semibold))
+                            .foregroundStyle(FAMColor.text)
+                            .padding(.horizontal, 18)
+                            .frame(minHeight: 44)
+                            .overlay(Capsule().stroke(FAMColor.borderStrong))
+                            .contentShape(Capsule())
+                    }
+                    .buttonStyle(.press)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.top, 14)
+        .padding(.horizontal, 15)
+        .padding(.bottom, 15)
+        .background(FAMColor.surface, in: RoundedRectangle(cornerRadius: 14))
+        .overlay(RoundedRectangle(cornerRadius: 14).stroke(FAMColor.copper))
+        .padding(.horizontal, 16)
+        .padding(.top, 2)
+        .padding(.bottom, 14)
+        .famSheet(isPresented: $listOpen) {
+            OnDeviceSheet().environmentObject(model).famThemed()
+        }
+    }
+}
+
+/// **On this device**: every episode kept on this phone, last played first,
+/// each a tap away (`openOnDevice`).
+struct OnDeviceSheet: View {
+    @EnvironmentObject private var model: AppModel
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text("On this device")
+                .font(FAMFont.heading(19, .semibold))
+                .foregroundStyle(FAMColor.text)
+                .accessibilityAddTraits(.isHeader)
+                .padding(.horizontal, 22)
+                .padding(.top, 6)
+                .padding(.bottom, 4)
+            ScrollView {
+                VStack(spacing: 0) {
+                    ForEach(model.keptEpisodes, id: \.key) { row in
+                        Button {
+                            dismiss()
+                            model.playKept(row)
+                        } label: {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(row.title)
+                                    .font(FAMFont.body(14, .semibold))
+                                    .foregroundStyle(FAMColor.text)
+                                    .lineLimit(2)
+                                    .multilineTextAlignment(.leading)
+                                Text(FAMAPI.minutes(row.minutes) + " min")
+                                    .font(FAMFont.body(11.5))
+                                    .foregroundStyle(FAMColor.textMuted)
+                            }
+                            .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
+                            .padding(.horizontal, 22)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.press)
+                    }
+                }
+            }
+        }
     }
 }
 
