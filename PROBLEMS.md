@@ -47072,12 +47072,15 @@ search - followed teams, followed leagues and followed Top 25 teams - as
 three key-path chains joined with `+` inside a call. §769 said the Swift
 was written without a compiler; this is what that cost.
 
-**Fixed.** The names are appended a step at a time into a `[String]`. The
-other expressions §769 added that ask the same of the compiler are split
-the same way before it objects: a ranked team's game line is built from
-typed parts by interpolation rather than a chain of `+`, and the league
-filter's closure and its fallback are typed. No behaviour changes.
+**Fixed, twice.** Another session reached the line first (the three
+lists typed, then joined; merged to `Main`), and its branch's iOS build
+passed - so that one line was the only thing in §769's Swift the compiler
+refused. This branch keeps that fix and adds only what is left of its
+own: a ranked team's game line built from typed parts rather than a chain
+of `+`, and the league filter's closure and fallback typed. Those are
+tidying, not a repair; no behaviour changes.
 
-**Not verified.** Still no compiler here: `ios.yml` on the pull request is
-the check. The build stops at the first file that fails, so a second error
-elsewhere in §769's Swift would only show once this one is gone.
+**Learnt.** The iOS workflow runs on every push that touches `ios/`, so
+§769's branch had already failed this build before it was merged, and
+nobody looked. "Written without a compiler" is a reason to read that run
+before asking for a merge, not a line for the log.

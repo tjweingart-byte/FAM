@@ -272,10 +272,10 @@ def test_a_sideways_scroller_keeps_its_own_drag():
 
 
 def test_the_search_s_follows_are_gathered_a_step_at_a_time():
-    """§773: Main's iOS build failed on three lists joined in one
-    expression ("unable to type-check this expression in reasonable
-    time"). Each is appended on its own line."""
+    """§773: Main's iOS build failed on three key-path chains joined in
+    one expression ("unable to type-check this expression in reasonable
+    time"). Each list is typed before they are joined."""
     cards = (ROOT / "ios/FAM/FAM/Views/LiveCards.swift").read_text(encoding="utf-8")
     search = cards[cards.index("private func search() async"):cards.index("private func teamRow")]
-    assert "model.seedLiveFollowed(lit, replacing: false)" in search
+    assert "let followedTeams: [String]" in search
     assert "+ page.leagues" not in search
