@@ -267,6 +267,18 @@ class ReferenceStore:
                        "VALUES (?, ?, ?)",
                        (key, time.time() if now is None else now, body))
 
+    def prune(self, now: Optional[float] = None) -> int:
+        """Delete answers too old to be read (§763): `get` ignores one past
+        `CACHE_SECONDS`, and nothing ever deleted it. Never raises."""
+        cut = (time.time() if now is None else now) - CACHE_SECONDS
+        try:
+            with self._lock, closing(self._connect()) as db, db:
+                return int(db.execute("DELETE FROM answers WHERE at < ?",
+                                      (cut,)).rowcount or 0)
+        except Exception:  # noqa: BLE001 - tidying is never an outage
+            log.exception("could not prune old reference answers")
+            return 0
+
     def count(self, month: str) -> int:
         with closing(self._connect()) as db:
             row = db.execute("SELECT requests FROM enterprise WHERE month = ?",

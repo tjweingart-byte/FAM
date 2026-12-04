@@ -128,6 +128,26 @@ def background_connections() -> int:
     return max(1, min(wanted, max_connections() - 1))
 
 
+def statement_seconds(background: bool = False) -> float:
+    """How long one statement may run before the database cancels it (§762).
+
+    There was none: a statement the database could not answer held its
+    connection, and whoever asked, until it did. A request somebody sent is
+    cut at `DATABASE_STATEMENT_SECONDS` (15) - the listener stopped waiting
+    long before, and the connection goes back to somebody it can serve.
+    Everything else (boot, an edition, a sweep) gets
+    `DATABASE_BACKGROUND_STATEMENT_SECONDS` (300): long enough for a purge
+    or an index made at boot, short enough that nothing waits for ever.
+    0 is no limit. A cancelled statement reads as `sqlite3.OperationalError`,
+    which every store already answers as "could not read"."""
+    name, default = (("DATABASE_BACKGROUND_STATEMENT_SECONDS", 300.0) if background
+                     else ("DATABASE_STATEMENT_SECONDS", 15.0))
+    try:
+        return max(0.0, float(os.environ.get(name) or default))
+    except ValueError:
+        return default
+
+
 def for_request() -> contextvars.Token:
     """Mark this context as serving a request (`app.carry_the_session`)."""
     return _FOR_REQUEST.set(True)
@@ -463,6 +483,8 @@ class _Slot:
     def __init__(self, pg):
         self.pg = pg
         self.schema: Optional[str] = None
+        #: The statement_timeout it was last set to, in ms (None: never set).
+        self.timeout_ms: Optional[int] = None
         self.last_used = time.monotonic()
         #: The thread holding it, and whether it counts against the
         #: background share, while it is out of the pool.
@@ -508,6 +530,12 @@ class _Pool:
         for attempt in (1, 2):
             slot = self._take(schema)
             try:
+                # A request's statements are cut short; boot and background
+                # work get longer (§762). Sent only when it changes hands.
+                limit = int(statement_seconds(not _FOR_REQUEST.get()) * 1000)
+                if slot.timeout_ms != limit:
+                    slot.pg.execute(f"SET statement_timeout = {limit}")
+                    slot.timeout_ms = limit
                 if schema is not None and slot.schema != schema:
                     if schema not in _SCHEMAS:
                         try:
@@ -682,7 +710,9 @@ class _Pool:
             return {"open": self._count, "idle": len(self._idle), "max": max_connections(),
                     "background_busy": len(self._background),
                     "background_max": background_connections(),
-                    "idle_seconds": idle_seconds(), "closed_idle": self._closed_idle}
+                    "idle_seconds": idle_seconds(), "closed_idle": self._closed_idle,
+                    "statement_seconds": statement_seconds(),
+                    "background_statement_seconds": statement_seconds(True)}
 
 
 def _close(slots) -> None:
@@ -1108,6 +1138,31 @@ def drop_schemas_under(directory: str) -> int:
     return dropped
 
 
+def drop_schema(path: str) -> bool:
+    """Drop one store's schema and everything in it - for a store that no
+    longer lives here (`gdelt.drop_database_copy`, §763). True when dropped.
+    The caller answers for nothing reading it; never raises."""
+    if not enabled():
+        return False
+    import psycopg
+
+    name = schema_for(path)
+    try:
+        slot = _POOL.acquire(None)
+    except (sqlite3.Error, psycopg.Error, DatabaseRefused):
+        return False
+    try:
+        slot.pg.execute(f'DROP SCHEMA IF EXISTS "{name}" CASCADE')
+        slot.schema = None
+    except psycopg.Error as exc:
+        log.warning("left schema %s: %s", name, exc)
+        return False
+    finally:
+        _POOL.release(slot)
+    _forget_schema(name)
+    return True
+
+
 def _forget_schema(name: str) -> None:
     _DIRS.pop(name, None)
     _SCHEMAS.discard(name)
@@ -1186,6 +1241,30 @@ _SCHEMA_SIZES = (
     " GROUP BY n.nspname")
 
 
+#: How many tables `sizes()` names (§763).
+TABLES_REPORTED = 15
+
+_TABLE_SIZES = (
+    "SELECT schemaname, relname, pg_total_relation_size(relid),"
+    " n_live_tup, n_dead_tup FROM pg_stat_user_tables"
+    " ORDER BY pg_total_relation_size(relid) DESC LIMIT %d" % TABLES_REPORTED)
+
+
+def _table_rows(rows) -> list:
+    """`_TABLE_SIZES` as health reports it. `dead_pct` is the share of a
+    table's rows that are deleted but still on disk: a high one on a big
+    table is space `tools/db_compact.py` can hand back."""
+    out = []
+    for schema, table, size, live, dead in rows:
+        live, dead = int(live or 0), int(dead or 0)
+        out.append({"store": str(schema), "table": str(table),
+                    "mb": round(int(size or 0) / 1048576, 1),
+                    "rows": live, "dead_rows": dead,
+                    "dead_pct": round(100.0 * dead / (live + dead), 1)
+                    if live + dead else 0.0})
+    return out
+
+
 def sizes() -> dict:
     """What the database holds, as the database measures it (§252): the
     whole database, and each schema - one per store - with its indexes and
@@ -1199,10 +1278,12 @@ def sizes() -> dict:
             total = int(slot.pg.execute(
                 "SELECT pg_database_size(current_database())").fetchone()[0])
             rows = slot.pg.execute(_SCHEMA_SIZES).fetchall()
+            tables = slot.pg.execute(_TABLE_SIZES).fetchall()
         finally:
             _POOL.release(slot)
         result = {"total_bytes": total,
-                  "schemas": {str(r[0]): int(r[1]) for r in rows}}
+                  "schemas": {str(r[0]): int(r[1]) for r in rows},
+                  "tables": _table_rows(tables)}
     except Exception as exc:  # noqa: BLE001 - reported, not raised
         result = {"error": str(exc)[:200]}
     _SIZED[:] = [now, result]

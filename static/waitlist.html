@@ -441,11 +441,20 @@
   .hm-in{ max-width:1200px; margin:0 auto; padding:0 24px; }
   .hm-band{ padding:96px 0; }
   .hm-grey{ background:var(--hm-grey); }
-  .hm-nav{ display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px 24px;
-    padding:max(12px, env(safe-area-inset-top)) 24px 12px; }
+  /* The top bar stays put while the page scrolls under it (the owner, 12.4,
+     §765): the logo, How it works, Our story, Join the waitlist, Sign in.
+     It is a child of the landing, not of the hero's .hm - that one is a
+     layer (z-index 1) the sections after it paint over, which is what
+     once covered the episode sheet. */
+  .hm.hm-nav{ position:fixed; left:0; right:0; top:0; z-index:15; display:flex; flex-wrap:nowrap; align-items:center;
+    justify-content:space-between; gap:12px 24px; padding:max(12px, env(safe-area-inset-top)) 24px 12px;
+    background:rgba(255,255,255,0.94); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px);
+    box-shadow:0 1px 0 var(--hm-line); font-size:18px; }
+  .hm-top{ padding-top:calc(max(12px, env(safe-area-inset-top)) + 60px); }
+  html{ scroll-padding-top:84px; }
   .hm-logo{ display:inline-flex; color:#A9761F; }
   .hm-logo svg{ height:22px; width:63px; overflow:visible; }
-  .hm-links{ display:flex; flex-wrap:wrap; align-items:center; gap:8px; font-size:16px; font-weight:500; }
+  .hm-links{ display:flex; flex-wrap:nowrap; align-items:center; gap:8px; font-size:16px; font-weight:500; white-space:nowrap; }
   .hm-links a.hm-wide{ margin-right:18px; }
   .hm-btn{ display:inline-flex; align-items:center; min-height:48px; padding:0 18px; border-radius:16px;
     background:var(--hm-chip); font-weight:600; }
@@ -456,6 +465,7 @@
   .hm-hero-copy{ flex:1 1 420px; min-width:0; display:flex; flex-direction:column; gap:28px; }
   .hm-h1{ margin:0; font-family:'Bricolage Grotesque', sans-serif; font-weight:600; font-size:clamp(38px, 4.6vw, 56px);
     line-height:1.06; letter-spacing:-0.04em; }
+  .hm-hero-lede{ font-size:20px; line-height:1.45; color:var(--hm-soft); max-width:27em; }
   .hm-hero-btns{ display:flex; flex-wrap:wrap; gap:10px; }
   .hm-collage{ flex:1.15 1 440px; min-width:0; position:relative; aspect-ratio:10 / 9; }
   .hm-collage img{ position:absolute; height:auto; border-radius:18px; }
@@ -583,14 +593,14 @@
   @media (prefers-reduced-motion: reduce){
     .hm-dot, .hm-mark, .hm-bubble, .hm-bubble span, .hm-cap, .hm-cards, .hm-tab{ transition:none; }
   }
-  /* The episodes you can play (§732, the owner's 12.1 notes): the shares
-     `WEBSITE_EPISODES` names, each a tap from playing in the sheet below,
-     which is its `/s/<id>` link; until the episodes arrive, and if none
-     do, the collage stands as it was. */
+  /* The episodes you can play (§732), on a phone you can work (the owner,
+     12.4, §765): the shares `WEBSITE_EPISODES` names, listed beside a
+     phone that plays the one tapped - the bar, back and forward 15
+     seconds, play and pause. Until the episodes arrive, and if none do,
+     the collage stands as it was. */
   .hm-eps{ display:none; }
   .hm-hero.hm-live .hm-collage{ display:none; }
-  .hm-hero.hm-live .hm-eps{ display:flex; }
-  .hm-ep{ position:relative; display:flex; flex-direction:column; padding:0; border:0; background:none; color:inherit;
+  .hm-ep{ position:relative; display:flex; padding:0; border:0; background:none; color:inherit;
     font:inherit; text-align:left; cursor:pointer; -webkit-tap-highlight-color:transparent; }
   .hm-ep img{ display:block; width:100%; height:100%; object-fit:cover; }
   .hm-ep-pic, .hm-ep-text{ display:flex; flex-direction:column; }
@@ -598,74 +608,65 @@
   .hm-ep-pic img{ position:absolute; inset:0; }
   .hm-ep-title{ font-weight:600; line-height:1.25; }
   .hm-ep-meta{ font-size:13px; color:var(--hm-faint); }
-  .hm-ep-play{ position:absolute; display:flex; align-items:center; justify-content:center; width:46px; height:46px;
-    border-radius:50%; background:var(--hm-gold); color:var(--hm-ink); box-shadow:0 8px 20px rgba(30,27,39,0.28);
-    transition:transform .2s ease; }
-  .hm-ep-play svg{ width:20px; height:20px; fill:currentColor; margin-left:3px; }
-  .hm-ep:hover .hm-ep-play, .hm-ep:focus-visible .hm-ep-play{ transform:scale(1.08); }
+  .hm-ep-play{ display:flex; align-items:center; justify-content:center; border-radius:50%; color:var(--hm-ink); }
+  .hm-ep-play svg{ width:18px; height:18px; fill:currentColor; }
 
-  /* The headline centred over a row of three, each a line to play (the
-     owner's pick of three layouts, 12.1, §732). The picture fills the
-     tile's left edge, top to bottom, centred on its subject; the words sit
-     in the middle of what is left, the play button beside them. On a phone
-     one at a time, turning every two seconds. Only once episodes are
-     drawn: the collage keeps the side-by-side hero. */
-  .hm-hero.hm-live{ flex-direction:column; align-items:stretch; text-align:center; }
+  /* One column, centred, on a phone and a narrow window: the words, the
+     phone, the episodes under it. On a computer screen the words are on
+     the left and the phone and its episodes to their right. */
+  .hm-hero.hm-live{ flex-direction:column; flex-wrap:nowrap; align-items:center; text-align:center; }
   .hm-hero.hm-live .hm-hero-copy{ flex:none; align-items:center; }
-  .hm-hero.hm-live .hm-h1{ max-width:13em; }
+  .hm-hero.hm-live .hm-h1{ max-width:12em; }
   .hm-hero.hm-live .hm-hero-btns{ justify-content:center; }
-  .hm-hero.hm-live .hm-eps{ display:block; }
-  .hm-eps-track{ display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:16px; }
-  .hm-ep{ flex-direction:row; align-items:stretch; min-height:140px; border-radius:22px; overflow:hidden;
-    background:var(--hm-grey); box-shadow:inset 0 0 0 1px var(--hm-line); }
-  .hm-ep-pic{ position:relative; flex:none; width:118px; }
+  .hm-hero.hm-live .hm-eps{ display:flex; flex-direction:column; align-items:center; gap:22px; width:100%; min-width:0; }
+  .hm-eps-track{ display:flex; flex-direction:column; gap:10px; width:min(100%, 360px); }
+  .hm-ep{ flex-direction:row; align-items:center; gap:12px; min-height:68px; padding:8px 12px 8px 8px; border-radius:18px;
+    background:var(--hm-grey); box-shadow:inset 0 0 0 1px var(--hm-line); transition:background-color .2s ease, box-shadow .2s ease; }
+  .hm-ep[aria-current="true"]{ background:#FCF1D4; box-shadow:inset 0 0 0 1.5px var(--hm-gold); }
+  .hm-ep-pic{ position:relative; flex:none; width:52px; height:52px; border-radius:12px; }
   .hm-ep img{ object-position:50% 50%; }
-  .hm-ep-text{ justify-content:center; gap:6px; min-width:0; flex:1; padding:16px 10px 16px 18px; }
-  .hm-ep-title{ font-size:16px; }
-  .hm-ep-play{ position:static; flex:none; align-self:center; width:42px; height:42px; margin-right:16px; }
-  .hm-ep.hm-clone{ display:none; }
+  .hm-ep-text{ justify-content:center; gap:2px; min-width:0; flex:1; }
+  .hm-ep-title{ font-size:15px; }
+  .hm-ep-play{ flex:none; width:32px; height:32px; }
 
-  /* the sheet: the shared link, playing */
-  /* Moved to the end of <body> when the page starts (`episodeSheet`): inside
-     the hero's .hm it was in that layer, and the sections under the hero
-     painted over it. So it carries the colours .hm would have given it. */
-  .hm-sheet{ --hm-ink:#1E1B27; --hm-gold:#F0C35E; --hm-chip:#ECE9E3;
-    position:fixed; inset:0; z-index:50; display:flex; align-items:center; justify-content:center; padding:16px;
-    background:rgba(20,18,26,0.55); }
-  .hm-sheet[hidden]{ display:none; }
-  .hm-sheet a{ text-decoration:none; }
-  .hm-sheet h2, .hm-sheet p{ margin:0; }
-  .hm-sheet-card{ position:relative; width:min(420px, 100%); max-height:100%; overflow:auto; border-radius:28px;
-    background:#1E1B27; color:#F4EFE4; box-shadow:0 30px 80px rgba(0,0,0,0.45); }
-  .hm-sheet-pic{ display:block; width:100%; aspect-ratio:4 / 3; object-fit:cover; background:#2A2733; }
-  .hm-sheet-body{ display:flex; flex-direction:column; gap:12px; padding:20px 22px 24px; }
-  .hm-sheet-x{ position:absolute; right:12px; top:12px; width:40px; height:40px; padding:0; border:0; border-radius:50%;
-    background:rgba(20,18,26,0.6); color:#F4EFE4; display:flex; align-items:center; justify-content:center; cursor:pointer; }
-  .hm-sheet-x svg{ width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:2.4; stroke-linecap:round; }
-  .hm-sheet-chip{ font-family:'Geist Mono', monospace; font-size:11px; letter-spacing:0.14em; text-transform:uppercase; color:#A9A2B8; }
-  .hm-sheet-chip:empty{ display:none; }
-  .hm-sheet-title{ font-family:'Bricolage Grotesque', sans-serif; font-weight:600; font-size:26px; line-height:1.12; letter-spacing:-0.03em; }
-  .hm-sheet-row{ display:flex; align-items:center; gap:14px; }
-  .hm-sheet-play{ flex:none; width:56px; height:56px; padding:0; border:0; border-radius:50%; background:var(--hm-gold); color:var(--hm-ink);
+  .hm-ph{ flex:none; width:270px; max-width:100%; padding:9px; border-radius:46px; background:#0F0E14;
+    box-shadow:0 0 0 2px #D5D0DB, 0 28px 70px rgba(30,27,39,0.3); }
+  .hm-ph-screen{ position:relative; display:flex; flex-direction:column; align-items:center; gap:8px; padding:44px 18px 16px;
+    border-radius:38px; background:#1E1B27; color:#F4EFE4; text-align:center; }
+  .hm-ph-notch{ position:absolute; top:9px; left:50%; width:82px; height:22px; margin-left:-41px; border-radius:12px; background:#0F0E14; }
+  .hm-ph-mark{ display:flex; margin-bottom:6px; }
+  .hm-ph-mark svg{ height:16px; width:46px; overflow:visible; }
+  .hm .hm-ph-pic{ width:100%; aspect-ratio:4 / 3; object-fit:cover; border-radius:14px; background:#2A2733; }
+  /* Three lines' room whatever the title, so the phone is one height
+     for every episode and nothing under it moves when another is tapped. */
+  .hm .hm-ph-title{ display:flex; align-items:center; justify-content:center; height:3.6em; overflow:hidden; margin-top:6px;
+    font-family:'Bricolage Grotesque', sans-serif; font-weight:600; font-size:17px; line-height:1.2; letter-spacing:-0.02em; }
+  .hm-ph-meta{ font-size:13px; color:#A9A2B8; }
+  .hm-ph-bar{ width:100%; padding:8px 0; cursor:pointer; touch-action:none; border-radius:6px; }
+  .hm-ph-line{ display:block; height:4px; border-radius:2px; background:rgba(244,239,228,0.18); overflow:hidden; }
+  .hm-ph-fill{ display:block; height:100%; width:0; background:#F4EFE4; }
+  .hm-ph-times{ display:flex; justify-content:space-between; width:100%; margin-top:-6px;
+    font-family:'Geist Mono', monospace; font-size:11px; color:#A9A2B8; }
+  .hm-ph-row{ display:flex; align-items:center; justify-content:center; gap:18px; }
+  .hm-ph-skip{ width:44px; height:44px; padding:0; border:0; border-radius:50%; background:none; color:#F4EFE4;
     display:flex; align-items:center; justify-content:center; cursor:pointer; }
-  .hm-sheet-play svg{ width:24px; height:24px; fill:currentColor; }
-  .hm-sheet-bar{ flex:1; height:6px; border-radius:3px; background:rgba(244,239,228,0.16); overflow:hidden; }
-  .hm-sheet-fill{ height:100%; width:0; background:var(--hm-gold); }
-  .hm-sheet-time{ flex:none; font-family:'Geist Mono', monospace; font-size:12px; color:#A9A2B8; min-width:70px; text-align:right; }
-  .hm-sheet-status{ min-height:18px; font-size:14px; color:#A9A2B8; }
-  .hm-sheet-lede{ margin-top:6px; font-family:'Bricolage Grotesque', sans-serif; font-size:19px; font-weight:500; }
-  .hm-sheet .hm-btn{ justify-content:center; text-align:center; color:var(--hm-ink); }
+  .hm-ph-skip svg{ width:30px; height:30px; }
+  .hm-ph-skip:disabled{ opacity:0.35; cursor:default; }
+  .hm-ph-play{ width:60px; height:60px; padding:0; border:0; border-radius:50%; background:var(--hm-gold); color:var(--hm-ink);
+    display:flex; align-items:center; justify-content:center; cursor:pointer; transition:transform .2s ease; }
+  .hm-ph-play:hover{ transform:scale(1.05); }
+  .hm-ph-play svg{ width:26px; height:26px; fill:currentColor; }
+  .hm-ph .hm-ph-skip:focus-visible, .hm-ph .hm-ph-play:focus-visible, .hm-ph .hm-ph-bar:focus-visible{ outline:3px solid var(--hm-gold); outline-offset:2px; }
+  .hm .hm-ph-status{ min-height:16px; font-size:12px; line-height:16px; color:#A9A2B8; }
 
-  @media (max-width: 760px){
-    .hm-hero.hm-live .hm-eps{ width:100%; min-width:0; overflow:hidden; border-radius:22px; touch-action:pan-y; }
-    .hm-eps-track .hm-ep{ min-width:0; }
-    .hm-eps-track{ display:flex; gap:0; transition:transform .6s cubic-bezier(.3,.7,.2,1); }
-    .hm-eps-track.jump{ transition:none; }
-    .hm-eps-track .hm-ep{ flex:0 0 100%; max-width:100%; }
-    .hm-eps-track .hm-ep.hm-clone{ display:flex; }
-    .hm-ep-pic{ width:108px; }
+  @media (min-width: 1000px){
+    .hm-hero.hm-live{ flex-direction:row; text-align:left; }
+    .hm-hero.hm-live .hm-hero-copy{ flex:1 1 0; align-items:flex-start; }
+    .hm-hero.hm-live .hm-hero-btns{ justify-content:flex-start; }
+    .hm-hero.hm-live .hm-eps{ flex:none; flex-direction:row; width:auto; gap:28px; }
+    .hm-eps-track{ width:300px; }
   }
-  @media (prefers-reduced-motion: reduce){ .hm-ep-play, .hm-eps-track{ transition:none; } }
+  @media (prefers-reduced-motion: reduce){ .hm-ep, .hm-ph-play{ transition:none; } }
   /* The sign-up is the foot of the page now, so it no longer points down at
      an explainer that sits above it. */
   .hero-more{ display:none; }
@@ -693,22 +694,23 @@
       A header, the headline with its two doors, and the app in pictures.
       Both doors lead to the form at the foot of the page; nothing here signs
       anyone up by itself. -->
+ <header class="hm hm-nav">
+  <a class="hm-logo" href="#home" aria-label="FAM"><svg viewBox="0 0 48.7 16.9" aria-hidden="true"><use href="#wm"/></svg></a>
+  <nav class="hm-links" aria-label="On this page">
+    <a class="hm-wide" href="#hmScreens">How it works</a>
+    <a class="hm-wide" href="#founderPhoto">Our story</a>
+    <a class="hm-btn hm-gold" href="#joinForm" data-hm-join>Join the waitlist</a>
+    <a class="hm-btn" href="#joinForm" data-hm-signin>Sign in</a>
+  </nav>
+ </header>
  <div class="hm hm-top" id="home">
-  <header class="hm-nav">
-    <a class="hm-logo" href="#home" aria-label="FAM"><svg viewBox="0 0 48.7 16.9" aria-hidden="true"><use href="#wm"/></svg></a>
-    <nav class="hm-links" aria-label="On this page">
-      <a class="hm-wide" href="#hmScreens">How it works</a>
-      <a class="hm-wide" href="#founderPhoto">Our story</a>
-      <a class="hm-btn hm-gold" href="#joinForm" data-hm-join>Join the waitlist</a>
-      <a class="hm-btn" href="#joinForm" data-hm-signin>Sign in</a>
-    </nav>
-  </header>
   <div class="hm-hero">
     <div class="hm-hero-copy">
-      <h1 class="hm-h1">Listen to everything you want to know about</h1>
+      <h1 class="hm-h1">Too much information and not enough time.</h1>
+      <p class="hm-hero-lede">FAM simplifies complex stories and turns them into short audio episodes about what you care about.</p>
       <div class="hm-hero-btns">
-        <a class="hm-btn hm-big hm-gold" href="#joinForm" data-hm-join>Join the waitlist</a>
-        <a class="hm-btn hm-big" href="#joinForm" data-hm-signin>I already have an account</a>
+        <a class="hm-btn hm-big hm-gold" href="#joinForm" data-hm-join>Join the waitlist &rarr;</a>
+        <a class="hm-btn hm-big" href="#hmScreens">How it works</a>
       </div>
     </div>
     <div class="hm-collage">
@@ -719,29 +721,30 @@
       <img class="hm-collage-phone" src="/landing/home/player-nvidia.jpg" alt="The FAM player on an episode, Why Congress's Return Has Nvidia Investors Watching" style="left:30%; top:3%; width:40%" width="943" height="1898">
       <img class="hm-lift" src="/landing/home/kimjongun.jpg" alt="An episode card: Kim Jong Un's Announced State Visit to China, which your friends played" style="left:69%; top:14%; width:28%" width="447" height="912" loading="lazy">
     </div>
-    <!-- The episodes you can play (§732): drawn by `homeEpisodes` from
-         /api/waitlist/episodes, in place of the collage above. -->
-    <div class="hm-eps" id="hmEps"></div>
-  </div>
-  <!-- One shared episode, playing (§732): what its /s/<id> link plays, with
-       the link's door to the waitlist, and the address is the link while
-       it is open. -->
-  <div class="hm-sheet" id="hmSheet" role="dialog" aria-modal="true" aria-labelledby="hmSheetTitle" hidden>
-    <div class="hm-sheet-card">
-      <img class="hm-sheet-pic" id="hmSheetPic" alt="The episode’s picture">
-      <button type="button" class="hm-sheet-x" id="hmSheetX" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-      <div class="hm-sheet-body">
-        <p class="hm-sheet-chip" id="hmSheetChip"></p>
-        <h2 class="hm-sheet-title" id="hmSheetTitle"></h2>
-        <div class="hm-sheet-row">
-          <button type="button" class="hm-sheet-play" id="hmSheetPlay" aria-label="Pause"></button>
-          <div class="hm-sheet-bar"><div class="hm-sheet-fill" id="hmSheetFill"></div></div>
-          <span class="hm-sheet-time" id="hmSheetTime">0:00</span>
+    <!-- The episodes you can play (§732), on a phone you can work (the
+         owner, 12.4, §765): `homeEpisodes` reads /api/waitlist/episodes,
+         lists them beside the phone and loads the first; a tap on one
+         plays it here. In place of the collage above, and only once there
+         is an episode to play. -->
+    <div class="hm-eps" id="hmEps">
+      <div class="hm-ph" id="hmPh">
+        <div class="hm-ph-screen">
+          <span class="hm-ph-notch" aria-hidden="true"></span>
+          <span class="hm-ph-mark" aria-hidden="true"><svg viewBox="0 0 48.7 16.9"><use href="#wm"/></svg></span>
+          <img class="hm-ph-pic" id="hmPhPic" alt="The episode’s picture">
+          <h2 class="hm-ph-title" id="hmPhTitle"></h2>
+          <p class="hm-ph-meta" id="hmPhMeta"></p>
+          <div class="hm-ph-bar" id="hmPhBar" role="slider" tabindex="0" aria-label="Position in the episode" aria-valuemin="0" aria-valuemax="90" aria-valuenow="0"><span class="hm-ph-line"><span class="hm-ph-fill" id="hmPhFill"></span></span></div>
+          <div class="hm-ph-times"><span id="hmPhAt">0:00</span><span id="hmPhTotal">1:30</span></div>
+          <div class="hm-ph-row">
+            <button type="button" class="hm-ph-skip" id="hmPhBack" aria-label="Back 15 seconds" disabled><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 6.5a10.5 10.5 0 1 1 -8.3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M12.5 2.5l-4 4 4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><text x="16" y="20.5" text-anchor="middle" font-size="9" font-weight="700" fill="currentColor" font-family="Geist, sans-serif">15</text></svg></button>
+            <button type="button" class="hm-ph-play" id="hmPhPlay" aria-label="Play"></button>
+            <button type="button" class="hm-ph-skip" id="hmPhFwd" aria-label="Forward 15 seconds" disabled><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 6.5a10.5 10.5 0 1 0 8.3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19.5 2.5l4 4-4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><text x="16" y="20.5" text-anchor="middle" font-size="9" font-weight="700" fill="currentColor" font-family="Geist, sans-serif">15</text></svg></button>
+          </div>
+          <p class="hm-ph-status" id="hmPhStatus" aria-live="polite"></p>
         </div>
-        <p class="hm-sheet-status" id="hmSheetStatus" aria-live="polite"></p>
-        <p class="hm-sheet-lede">Want to hear more?</p>
-        <a class="hm-btn hm-big hm-gold" href="#joinForm" id="hmSheetJoin" data-hm-join>Create your own episodes on FAM &rarr;</a>
       </div>
+      <div class="hm-eps-track" id="hmEpsList" role="list" aria-label="Episodes to play"></div>
     </div>
   </div>
  </div>
@@ -1493,7 +1496,6 @@
   // the address becomes its /s/<id> link - the page a text opens, with the
   // same door to the waitlist - so it starts inside the tap on every
   // browser rather than after a page load that iPhones would make silent.
-  // The headline over a row of three (the owner's pick of three, 12.1).
   var PLAY_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>';
   var PAUSE_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>';
   function homeEpisodes(){
@@ -1508,92 +1510,59 @@
   function drawEpisodes(box, hero, eps){
     if(!eps.length || !window.FamAudio) return;
     function tile(ep, i){
-      return '<button type="button" class="hm-ep" role="listitem" data-i="' + i + '" aria-label="Play ' + esc(ep.title) + '">'
+      return '<button type="button" class="hm-ep" role="listitem" data-i="' + i + '">'
         + '<span class="hm-ep-pic"><img src="' + esc(ep.picture || ep.preview) + '" alt="" loading="lazy" decoding="async">'
         + '</span>'
         + '<span class="hm-ep-text"><span class="hm-ep-title">' + esc(ep.title) + '</span>'
-        + '<span class="hm-ep-meta">' + esc(ep.minutes + " min · Tap to play") + '</span></span>'
+        + '<span class="hm-ep-meta">' + esc(ep.minutes + " min") + '</span></span>'
         + '<span class="hm-ep-play" aria-hidden="true">' + PLAY_SVG + '</span>'
         + '</button>';
     }
-    // A copy of the first after the last, so a phone's turn from the last
-    // back to the first goes the same way as the others (as homeCards).
-    box.innerHTML = '<div class="hm-eps-track" role="list" aria-label="Episodes to play">' + eps.map(tile).join("")
-      + (eps.length > 1 ? tile(eps[0], 0).replace('class="hm-ep"', 'class="hm-ep hm-clone" aria-hidden="true" tabindex="-1"') : '')
-      + '</div><div class="hm-card-dots hm-narrow" role="tablist" aria-label="Episodes"></div>';
-    var swiped = false;
-    box.addEventListener("click", function(ev){
+    $("hmEpsList").innerHTML = eps.map(tile).join("");
+    $("hmEpsList").addEventListener("click", function(ev){
       var b = ev.target.closest ? ev.target.closest(".hm-ep") : null;
-      if(!b) return;
-      if(swiped){ swiped = false; return; }
-      episodeSheet.open(eps[Number(b.getAttribute("data-i"))]);
+      if(b) episodePhone.pick(eps[Number(b.getAttribute("data-i"))]);
     });
-    episodeTurns(box, eps.length, function(){ swiped = true; });
+    episodePhone.load(eps);
     hero.classList.add("hm-live");
   }
-  // On a phone, one episode at a time, turning every two seconds (the
-  // owner, 12.1: "it should show one episode at a time and rotate every 2
-  // seconds"), with dots and a swipe; a tap, a swipe or a dot restarts the
-  // wait. It stands still while one is playing in the sheet, while the
-  // page is hidden, and for a device that asks for less motion.
-  var HOME_EP_MS = 2000;
-  function episodeTurns(box, count, onSwipe){
-    var track = box.querySelector(".hm-eps-track"), dots = box.querySelector(".hm-card-dots");
-    var narrow = window.matchMedia ? window.matchMedia("(max-width: 760px)") : { matches: false };
-    var at = 0, timer = null, back = null, downAt = null;
-    function place(){ track.style.transform = narrow.matches ? "translateX(" + (-at * 100) + "%)" : ""; }
-    function go(i){
-      clearTimeout(back);
-      track.classList.remove("jump");
-      at = i; place();
-      Array.prototype.forEach.call(dots.children, function(d, k){ d.setAttribute("aria-selected", k === at % count ? "true" : "false"); });
-      if(at === count) back = setTimeout(function(){ track.classList.add("jump"); at = 0; place(); }, 650);
-    }
-    function wait(){
-      clearInterval(timer);
-      if(homeStill() || !narrow.matches || count < 2) return;
-      timer = setInterval(function(){
-        if(document.hidden || !$("hmSheet").hidden) return;
-        go(at % count + 1);
-      }, HOME_EP_MS);
-    }
-    for(var k = 0; k < count && count > 1; k++) (function(k){
-      var d = document.createElement("button");
-      d.type = "button"; d.setAttribute("role", "tab"); d.setAttribute("aria-label", "Episode " + (k + 1) + " of " + count);
-      d.appendChild(document.createElement("i"));
-      d.addEventListener("click", function(){ go(k); wait(); });
-      dots.appendChild(d);
-    })(k);
-    box.addEventListener("pointerdown", function(ev){ downAt = ev.clientX; });
-    box.addEventListener("pointerup", function(ev){
-      if(downAt === null || !narrow.matches) { downAt = null; return; }
-      var moved = ev.clientX - downAt; downAt = null;
-      if(Math.abs(moved) < 40) return;
-      onSwipe();
-      go(moved < 0 ? at % count + 1 : (at % count + count - 1) % count); wait();
-    });
-    box.addEventListener("pointercancel", function(){ downAt = null; });
-    if(narrow.addEventListener) narrow.addEventListener("change", function(){ go(0); wait(); });
-    go(0); wait();
-  }
-  var episodeSheet = (function(){
-    // Out of the hero's layer, over everything (see the .hm-sheet rule).
-    document.body.appendChild($("hmSheet"));
-    var ep = null, state = "", timer = null, pushed = false, opener = null;
+  // The phone in the hero (the owner, 12.4, §765): it plays the episode
+  // tapped beside it, in place - the same replay a shared link plays
+  // (surface "share", by episode id), so nothing is ever written for a
+  // visitor. The first episode is loaded and waits for its play button;
+  // nothing starts by itself. Back and forward 15 seconds and the bar work
+  // once there is audio, and say so by being disabled before.
+  var episodePhone = (function(){
+    var eps = [], ep = null, state = "", timer = null, counted = {};
     function clock(s){ s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ":" + ("0" + s % 60).slice(-2); }
-    function draw(){
-      $("hmSheetPlay").innerHTML = state === "playing" ? PAUSE_SVG : PLAY_SVG;
-      $("hmSheetPlay").setAttribute("aria-label", state === "playing" ? "Pause" : "Play");
-      if(!ep || !window.FamAudio) return;
+    function live(){ return state === "playing" || state === "paused"; }
+    function total(){
       var have = window.FamAudio.duration(), planned = ep.minutes * 60;
-      var total = window.FamAudio.isComplete() ? have : Math.max(have, planned);
-      var at = state ? window.FamAudio.position() : 0;
-      $("hmSheetFill").style.width = (total > 0 ? Math.min(100, at / total * 100) : 0) + "%";
-      $("hmSheetTime").textContent = clock(at) + " / " + clock(total);
+      return window.FamAudio.isComplete() ? have : Math.max(have, planned);
     }
-    function say(text){ $("hmSheetStatus").textContent = text || ""; }
-    function start(episode){
-      if(!episode){ say("That episode could not be played just now."); return; }
+    function draw(){
+      var playing = state === "playing";
+      $("hmPhPlay").innerHTML = playing ? PAUSE_SVG : PLAY_SVG;
+      $("hmPhPlay").setAttribute("aria-label", playing ? "Pause" : "Play");
+      $("hmPhBack").disabled = $("hmPhFwd").disabled = !live();
+      Array.prototype.forEach.call($("hmEpsList").children, function(b){
+        var its = eps[Number(b.getAttribute("data-i"))], on = its === ep;
+        b.setAttribute("aria-current", on ? "true" : "false");
+        b.setAttribute("aria-label", (on && playing ? "Pause " : "Play ") + its.title);
+        b.querySelector(".hm-ep-play").innerHTML = on && playing ? PAUSE_SVG : PLAY_SVG;
+      });
+      if(!ep) return;
+      var all = total(), at = state ? window.FamAudio.position() : 0;
+      $("hmPhFill").style.width = (all > 0 ? Math.min(100, at / all * 100) : 0) + "%";
+      $("hmPhAt").textContent = clock(at);
+      $("hmPhTotal").textContent = clock(all);
+      $("hmPhBar").setAttribute("aria-valuemax", String(Math.round(all)));
+      $("hmPhBar").setAttribute("aria-valuenow", String(Math.round(at)));
+      $("hmPhBar").setAttribute("aria-valuetext", clock(at) + " of " + clock(all));
+    }
+    function say(text){ $("hmPhStatus").textContent = text || ""; }
+    function start(){
+      if(!ep.episode){ say("That episode could not be played just now."); return; }
       state = "playing"; say("Starting the episode…"); draw();
       window.FamAudio.play(ep.question, ep.minutes, {
         onFirstAudio: function(){ say(""); },
@@ -1604,57 +1573,61 @@
           state = ""; draw();
           say((err && err.message) || "That episode could not be played just now.");
         }
-      }, "", null, { surface: "share", episode: episode });
-    }
-    function open(next){
-      if(!next) return;
-      opener = document.activeElement;
-      if(window.FamAudio.stop) window.FamAudio.stop();
-      ep = next;
-      $("hmSheetPic").src = ep.picture || ep.preview;
-      $("hmSheetPic").alt = "The picture for " + ep.title;
-      $("hmSheetChip").textContent = ep.category || "";
-      $("hmSheetTitle").textContent = ep.title;
-      $("hmSheet").hidden = false;
-      start(ep.episode || "");
+      }, "", null, { surface: "share", episode: ep.episode });
       clearInterval(timer); timer = setInterval(draw, 250);
-      // Counted as the link counts an open, by the page in front of a person.
-      fetch("/api/share/" + encodeURIComponent(ep.id) + "/open", { method: "POST", credentials: "same-origin" })
-        .catch(function(){});
-      try {
-        if(location.pathname !== ep.path){ history.pushState({ hmEp: ep.id }, "", ep.path); pushed = true; }
-      } catch(_){ pushed = false; }
-      $("hmSheetX").focus({ preventScroll: true });
+      // Counted as the link counts an open, once per episode per visit.
+      if(!counted[ep.id]){
+        counted[ep.id] = true;
+        fetch("/api/share/" + encodeURIComponent(ep.id) + "/open", { method: "POST", credentials: "same-origin" })
+          .catch(function(){});
+      }
     }
-    function hide(){
-      if($("hmSheet").hidden) return;
-      $("hmSheet").hidden = true;
-      clearInterval(timer);
-      if(window.FamAudio.stop){ window.FamAudio.stop(); state = ""; }
-      // Back to the tile that opened it, for a keyboard.
-      if(opener && opener.focus) try { opener.focus({ preventScroll: true }); } catch(_){}
+    function show(next){
+      if(window.FamAudio.stop) window.FamAudio.stop();
+      clearInterval(timer); state = ""; ep = next;
+      $("hmPhPic").src = ep.picture || ep.preview;
+      $("hmPhPic").alt = "The picture for " + ep.title;
+      $("hmPhTitle").textContent = ep.title;
+      $("hmPhMeta").textContent = ep.minutes + " min";
+      say(""); draw();
     }
-    function close(){
-      hide();
-      if(pushed){ pushed = false; try { history.back(); } catch(_){} }
-    }
-    $("hmSheetX").addEventListener("click", function(){ close(); });
-    $("hmSheet").addEventListener("click", function(ev){ if(ev.target === $("hmSheet")) close(); });
-    document.addEventListener("keydown", function(ev){ if(ev.key === "Escape" && !$("hmSheet").hidden) close(); });
-    // Back closes it as X does, and stops it: nothing plays with no
-    // control left on screen to stop it.
-    window.addEventListener("popstate", function(){ if(pushed){ pushed = false; } hide(); });
-    // The door to the waitlist: the form at the foot (homeDoors wires the
-    // scroll). It stops the episode too, for the same reason.
-    $("hmSheetJoin").addEventListener("click", function(){ close(); });
-    $("hmSheetPlay").addEventListener("click", function(){
+    function toggle(){
       if(!ep) return;
       if(state === "playing"){ window.FamAudio.pause(); state = "paused"; }
       else if(state === "paused"){ window.FamAudio.resume(); state = "playing"; }
-      else start(ep.episode || "");
+      else start();
       draw();
-    });
-    return { open: open };
+    }
+    // A tap on the one already loaded is its play button; on another,
+    // that one plays.
+    function pick(next){
+      if(!next) return;
+      if(next === ep){ toggle(); return; }
+      show(next); start();
+    }
+    function to(seconds){ if(live()){ window.FamAudio.seek(seconds); draw(); } }
+    function load(list){
+      eps = list;
+      $("hmPhPlay").addEventListener("click", toggle);
+      $("hmPhBack").addEventListener("click", function(){ if(live()){ window.FamAudio.skip(-15); draw(); } });
+      $("hmPhFwd").addEventListener("click", function(){ if(live()){ window.FamAudio.skip(15); draw(); } });
+      var bar = $("hmPhBar"), held = false;
+      function at(ev){
+        var box = bar.getBoundingClientRect();
+        to(Math.max(0, Math.min(1, (ev.clientX - box.left) / box.width)) * total());
+      }
+      bar.addEventListener("pointerdown", function(ev){ held = true; try { bar.setPointerCapture(ev.pointerId); } catch(_){} at(ev); });
+      bar.addEventListener("pointermove", function(ev){ if(held) at(ev); });
+      bar.addEventListener("pointerup", function(){ held = false; });
+      bar.addEventListener("pointercancel", function(){ held = false; });
+      bar.addEventListener("keydown", function(ev){
+        if(ev.key !== "ArrowLeft" && ev.key !== "ArrowRight") return;
+        ev.preventDefault();
+        if(live()){ window.FamAudio.skip(ev.key === "ArrowLeft" ? -5 : 5); draw(); }
+      });
+      show(eps[0]);
+    }
+    return { load: load, pick: pick };
   })();
   // The header's two doors and the headline's: both lead to the form at
   // the foot of the page, one of them on its sign-in.

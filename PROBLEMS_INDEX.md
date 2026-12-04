@@ -751,3 +751,8 @@ and `limit` = Lines.
 | 46200 | 17 | 758. A shared playlist's page asks "Want to hear more?" (2026-12-03) |
 | 46217 | 70 | 759. Explore drew a playlist topic's whole instruction as a headline (2026-12-03) |
 | 46287 | 47 | 760. A candidate wording for the card's one line, tried and not moved in (2026-12-03) |
+| 46334 | 77 | 761. The app itself was slow: the loop did the database's waiting (2026-12-03) |
+| 46411 | 57 | 762. A read is never waited on for ever; three more screens open on what they last showed; production deploys by hand (2026-12-03) |
+| 46468 | 76 | 763. Room in the listeners' database: GDELT's copy out, expiry on a clock, the tables named (2026-12-03) |
+| 46544 | 66 | 764. What one listener costs the database, and when to move up a plan (2026-12-03) |
+| 46610 | 86 | 765. The homepage's phone: a fixed top bar, episodes you play on a phone, and why "What Is FAM" never reached the page (2026-12-04) |

@@ -262,6 +262,46 @@ async def run_once(cache, voice_for: Callable[[str], Optional[str]],
     now = time.time()
     for old in [k for k, at in _TRIED.items() if now - at >= RETRY_SECONDS]:
         _TRIED.pop(old, None)
+    # Chosen on a thread (§761): the scan is a few hundred local reads, and
+    # on the loop each one was a pause in every listener's request - once a
+    # minute, whenever nobody was playing, which is when they are browsing.
+    picked = await asyncio.to_thread(_pick, cache, voice_for, make_pipeline)
+    if picked is None:
+        return "nothing"
+    if picked == "off":
+        return "off"
+    row, voice, pipeline = picked
+    key = row["key"]
+    _STATE["current"] = row.get("title") or row.get("query") or key
+    started = time.monotonic()
+    try:
+        outcome = await pipeline.voice_ahead(
+            key, row["query"], row["minutes"],
+            wait=lambda p=pipeline: wait_for_the_active_worker(p.engine))
+    except Exception:
+        _TRIED[key] = time.time()
+        raise
+    finally:
+        _STATE["current"] = ""
+    if outcome not in ("voiced", "changed"):
+        _TRIED[key] = time.time()
+    _STATE["last"] = {"key": key[:12], "title": row.get("title") or "",
+                      "origin": row.get("origin") or "", "voice": voice or "",
+                      "outcome": outcome, "at": time.time(),
+                      "seconds": round(time.monotonic() - started, 1)}
+    if outcome == "voiced":
+        _STATE["voiced"] += 1
+    else:
+        _STATE["skipped"] += 1
+    log.info("voice ahead: %s %r (%s)", outcome,
+             (row.get("title") or row["query"])[:60], row.get("origin"))
+    return outcome
+
+
+def _pick(cache, voice_for, make_pipeline):
+    """The newest written-ahead episode with no audio a tap would play, as
+    `(row, voice, pipeline)`; "off" when audio is not kept; None for nothing
+    to voice. Local reads only, and never on the event loop."""
     for row in candidates(cache):
         key = row["key"]
         if key in _TRIED:
@@ -272,31 +312,8 @@ async def run_once(cache, voice_for: Callable[[str], Optional[str]],
             return "off"
         if cache.has_audio(key, pipeline._audio_voice(), pipeline.engine.sample_rate):
             continue
-        _STATE["current"] = row.get("title") or row.get("query") or key
-        started = time.monotonic()
-        try:
-            outcome = await pipeline.voice_ahead(
-                key, row["query"], row["minutes"],
-                wait=lambda p=pipeline: wait_for_the_active_worker(p.engine))
-        except Exception:
-            _TRIED[key] = time.time()
-            raise
-        finally:
-            _STATE["current"] = ""
-        if outcome not in ("voiced", "changed"):
-            _TRIED[key] = time.time()
-        _STATE["last"] = {"key": key[:12], "title": row.get("title") or "",
-                          "origin": row.get("origin") or "", "voice": voice or "",
-                          "outcome": outcome, "at": time.time(),
-                          "seconds": round(time.monotonic() - started, 1)}
-        if outcome == "voiced":
-            _STATE["voiced"] += 1
-        else:
-            _STATE["skipped"] += 1
-        log.info("voice ahead: %s %r (%s)", outcome,
-                 (row.get("title") or row["query"])[:60], row.get("origin"))
-        return outcome
-    return "nothing"
+        return row, voice, pipeline
+    return None
 
 
 async def run_forever(cache, voice_for, make_pipeline, engine_for,

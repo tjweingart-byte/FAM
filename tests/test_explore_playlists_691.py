@@ -135,6 +135,9 @@ def test_trending_keys_read_the_edition_in_memory_and_nothing_else(monkeypatch):
 
 
 def test_a_playlists_row_carries_todays_one_line(monkeypatch):
+    # A cache with no batch read takes the row-by-row path these two serve;
+    # the one-read path (§761) is tests/test_off_the_loop_761.py's.
+    monkeypatch.setattr(appmod, "SCRIPT_CACHE", SimpleNamespace())
     monkeypatch.setattr(appmod, "_today_title", lambda prompt, minutes: "Today's title")
     monkeypatch.setattr(appmod, "_today_hook", lambda prompt, minutes: "Today's line.")
     body = {"items": [{"prompt": "p", "minutes": 2}]}

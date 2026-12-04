@@ -87,6 +87,8 @@ TOKEN_BYTES = 32
 #: cookie is HttpOnly and the token is revocable, which is what carries the
 #: security rather than a short expiry.
 SESSION_TTL = 90 * 86400
+#: How often a session in use has its expiry pushed forward (`listener_for`).
+SESSION_REFRESH_SECONDS = 3600.0
 
 #: The cookie the whole scheme rests on.
 COOKIE_NAME = "fam_session"
@@ -610,7 +612,8 @@ class AccountStore:
                 "       a.user_id IS NOT NULL, COALESCE(a.status, ''),"
                 "       COALESCE(a.free_month_earned_at, 0),"
                 "       COALESCE(a.ambassador_at, 0),"
-                "       COALESCE(a.created, 0)"
+                "       COALESCE(a.created, 0),"
+                "       COALESCE(s.last_used, 0)"
                 " FROM sessions s"
                 " LEFT JOIN accounts a ON a.user_id = s.user_id"
                 " WHERE s.token_hash = ? AND s.expires > ?",
@@ -623,15 +626,22 @@ class AccountStore:
             return None
         # Sliding expiry: someone who uses the app keeps their session. Written
         # at most once an hour, because a write on every request would make a
-        # read endpoint a writer for no benefit.
-        try:
-            self._conn().execute(
-                "UPDATE sessions SET last_used = ?, expires = ?"
-                " WHERE token_hash = ? AND last_used < ?",
-                (now, now + SESSION_TTL, _token_hash(token), now - 3600),
-            )
-        except Exception:
-            log.exception("could not refresh session; continuing")
+        # read endpoint a writer for no benefit. The read above already says
+        # when it was last written, so the statement is only *sent* when it
+        # is due (§761): on Postgres even an UPDATE that matches no row is a
+        # transaction under this store's writer lock, and this runs on every
+        # request there is. The WHERE stays, so two requests at the hour
+        # still write once.
+        if float(row[10] or 0.0) < now - SESSION_REFRESH_SECONDS:
+            try:
+                self._conn().execute(
+                    "UPDATE sessions SET last_used = ?, expires = ?"
+                    " WHERE token_hash = ? AND last_used < ?",
+                    (now, now + SESSION_TTL, _token_hash(token),
+                     now - SESSION_REFRESH_SECONDS),
+                )
+            except Exception:
+                log.exception("could not refresh session; continuing")
         return Listener(row[0], row[1],
                         self._with_ambassador(
                             self._with_free_month(row[2], row[7], now,
