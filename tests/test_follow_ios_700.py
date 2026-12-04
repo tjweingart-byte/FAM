@@ -232,7 +232,8 @@ def test_follow_this_is_asked_after_a_search_that_is_not_private():
 
 def test_the_card_is_first_on_dailyfam_and_answers_as_the_web_does():
     daily = _swift("Views/DailyView.swift")
-    page = daily[daily.index("FreeMonthCard()"):][:400]
+    # 600: §770's comment over FacesRow() pushed it past the 400 this read.
+    page = daily[daily.index("FreeMonthCard()"):][:600]
     assert page.index("FreeMonthCard()") < page.index("FollowAskCard()") < page.index("FacesRow()")
     card = _struct(_swift("Views/FollowParts.swift"), "FollowAskCard")
     assert "if let ask = model.followAsk {" in card
