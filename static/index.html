@@ -31983,8 +31983,9 @@
     toast(igLink ? "Making your card\u2026 the link is copied for Instagram\u2019s Link sticker"
                  : "Making your card\u2026");
     // The player card a FAM link makes in Messages, centred on a 9:16 story
-    // (the owner's 11.12 notes) - drawn by the server, so no canvas; a mix,
-    // or an older server, keeps the words-only SVG card.
+    // (the owner's 11.12 notes) - drawn by the server, so no canvas; a
+    // playlist's is its own link card (12.4). Only an older server keeps
+    // the words-only SVG card.
     var story = shareTargets.story_image || "";
     var made = story
       ? fetch(story).then(function(r){

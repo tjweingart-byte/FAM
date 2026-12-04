@@ -1368,7 +1368,9 @@ struct MixShareSheet: View {
                     } else if let link {
                         ShareTargetRows(url: link.url, targets: link.targets ?? [:],
                                         isPublic: link.public,
-                                        card: link.card ?? "", cardName: "fam-playlist.png") { dismiss() }
+                                        card: link.card ?? "", cardName: "fam-playlist.png",
+                                        storyImage: link.storyImage ?? "",
+                                        storySticker: link.storySticker ?? "") { dismiss() }
                     } else {
                         Text(problem.isEmpty ? "Making a link\u{2026}" : problem)
                             .font(FAMFont.body(12))

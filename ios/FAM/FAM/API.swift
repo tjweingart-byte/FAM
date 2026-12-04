@@ -2709,8 +2709,13 @@ struct MixShare: Decodable {
     /// What a message inside FAM carries (§752): the words with the link,
     /// sent to every sheet, admin or not.
     let message: String?
+    /// The playlist's link card for a story (§768): the whole 9:16 picture
+    /// and the card alone as a sticker. Absent from an older server, which
+    /// keeps `card`.
+    let storyImage: String?
+    let storySticker: String?
 
-    enum CodingKeys: String, CodingKey { case url, `public`, targets, card, external, message }
+    enum CodingKeys: String, CodingKey { case url, `public`, targets, card, external, message, storyImage, storySticker }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -2720,6 +2725,8 @@ struct MixShare: Decodable {
         card = try c.decodeIfPresent(String.self, forKey: .card)
         external = (try? c.decodeIfPresent(Bool.self, forKey: .external)) ?? true
         message = try? c.decodeIfPresent(String.self, forKey: .message)
+        storyImage = (try? c.decodeIfPresent(String.self, forKey: .storyImage)) ?? nil
+        storySticker = (try? c.decodeIfPresent(String.self, forKey: .storySticker)) ?? nil
     }
 }
 

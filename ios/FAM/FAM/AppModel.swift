@@ -2716,7 +2716,7 @@ extension AppModel {
                      title: row.title, surface: "other"))
     }
 
-    /// **Try again** on the offline card (`retryOnline`, §768): FAM itself
+    /// **Try again** on the offline card (`retryOnline`, §769): FAM itself
     /// is asked (`verify-not-inspect`). An answer redraws the page; none
     /// says so, and the card stays.
     func retryOnline() async {

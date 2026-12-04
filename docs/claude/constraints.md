@@ -1953,6 +1953,27 @@
   > **Current (PROBLEMS.md §758, the owner's drawing):** the pinned door is
   > "Want to hear more?" over "Create your own playlist on FAM →", the same
   > two lines as a shared episode's "Create your own episodes on FAM →".
+  > **Current (PROBLEMS.md §768, the owner 12.4, reversing 12.2's "one
+  > episode" on a page where nothing would play):** "Similar to a sent
+  > episode, you should be able to listen to the episodes of the sent
+  > playlist without being redirected." **Every written episode of the
+  > edition the link names plays on the page**, one after the next, with no
+  > count and nothing remembered on the device. The server's gate
+  > (`app._shared_mix_request`) is now "written", not "audio kept": the
+  > request is still a replay (`cached_only`), so **the page can never have
+  > a script written for it**, but a written episode nobody has heard is
+  > voiced for the visitor, as a shared episode's is. An unwritten item
+  > still says "Not written yet / On FAM". The door and its two lines stay.
+  > Still live only for a member ("keep it live, only if the person
+  > listening has a FAM account" was not withdrawn): the page is the day
+  > the link names. **The story picture is the link's own card**
+  > (`link_preview.card` / `story` with `PLAYLIST_LABEL`: the wide card a
+  > pasted playlist link shows - picture, logo, "DAILY PLAYLIST", name,
+  > play - over a **dark** strip with the name and the host, as Messages
+  > drew it in the owner's screenshot; an episode's strip is dark too), at
+  > `/api/mixes/<id>/story.jpg` and `sticker.png`, named by the share
+  > answer as `story_image` / `story_sticker` like an episode's; the
+  > words-only `card` stays for a client installed before them.
 
 <!-- rule:link-picture -->
 - **A link's picture is the episode's own or the title cover, and Facebook

@@ -46774,7 +46774,62 @@ prices, in the strip and on Explore, the picker included. The Swift was
 written without a compiler here: `ios.yml` is what builds it, and nobody
 has looked at it on a phone.
 
-## 768. Offline is a card with a way back (2026-12-04)
+## 768. A shared playlist plays in the browser, its story is its link card, and the site's link says FAM (2026-12-04)
+
+**The owner, three drawings (12.4).** (1) "I want the Instagram story tile
+for playlists to look like this" - the card Messages draws for a playlist
+link - "Not this", the words-only card. (2) "When I click on the link of a
+playlist, I want to be able to actually listen to the episodes in that
+browser. Similar to a sent episode, you should be able to listen to the
+episodes of the sent playlist without being redirected." The screenshot is
+`/m/<id>` for FAM of the Day, Dec 3: four titled rows, every one "ON FAM",
+"None of this edition can be played here any more". (3) A texted
+familiarize.net previews as "FAM — Get early access": "just have it say
+FAM".
+
+**What was wrong in (2).** Two rules of §741 together. The page played an
+episode only if its **audio** was already kept, and an edition's scripts
+are written ahead while its audio exists only once somebody has played it
+or an idle worker got to it - so a playlist shared before anyone listened
+had nothing to play. And of what was kept, one episode, then every row was
+a door to the waitlist. Both were the owner's own answers on 12.2; this
+reverses them on the owner's word.
+
+**What changed.**
+- *Every written episode plays on the page* (`static/playlist.html`), one
+  after the next; no count, nothing in `localStorage`. `_mix_edition` says
+  `written` beside `kept`, the payload carries `query` for a written
+  episode, and the gate (`app._shared_mix_request`) asks "written" where
+  it asked "audio kept". The request is still `cached_only`, so nothing is
+  ever written for the page; what is new is that **a visitor with no
+  account can now have a written episode voiced**, exactly as a shared
+  episode's visitor can. Bounded by the playlist's items on the days a
+  link may name.
+- *The story* is `link_preview.card` / `story` with a label: the wide link
+  card over the strip (name, host). `/api/mixes/<id>/story.jpg`,
+  `/sticker.png`, public like the previews; `/api/mixes/<id>/share` names
+  them as `story_image` / `story_sticker`, which the web share sheet
+  already preferred to `card`. The iPhone's `MixShare` reads them and
+  hands them to the same rows an episode uses. `card` is unchanged for an
+  installed client.
+- *`static/waitlist.html`'s title is "FAM".* It has no `og:title`, so the
+  title is what Messages draws.
+
+**Not changed.** A member still gets the app, live (§741). Only an admin
+shares a playlist outside FAM (§752). The door is still "Want to hear
+more? / Create your own playlist on FAM →" (§758). The strip under the card is dark on
+a playlist's and an episode's alike (`link_preview.STRIP`; it was light),
+the owner the same day: "make the strip dark like my screenshot", then
+"make episodes dark too".
+
+**Not verified.** The end-to-end test voices with the test engine: nobody
+has opened a real link on a phone and heard the production voice start
+for a guest, and how long that wait is on the page is unmeasured (it says
+"Starting the episode…"). Messages caches a link's preview, so a thread
+that already shows "FAM — Get early access" may keep it. The Swift was
+written without a compiler here.
+
+## 769. Offline is a card with a way back (2026-12-04)
 
 **Asked.** The owner, over a screenshot of §161's grey line ("You're
 offline. Episodes you've finished on this device still play.") and
