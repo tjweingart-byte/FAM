@@ -13907,7 +13907,10 @@ def _website_shares() -> list[dict]:
         for entry in website_episodes_mod.entries(raw):
             share_id = website_episodes_mod.share_id_of(entry)
             found = SHARES.get(share_id) if share_id else None
+            house = None
             if found is None and "/s/" not in entry:
+                house, found = _website_house_share(entry, mine)
+            if found is None and house is None and "/s/" not in entry:
                 found = next((s for s in mine if website_episodes_mod.matches(entry, s)), None)
                 if found is None and SCRIPT_CACHE is not None:
                     kept = _website_candidates(entry)
@@ -13944,6 +13947,40 @@ def _website_shares() -> list[dict]:
         _WEBSITE_MEMO.update(raw=raw, at=now, shares=kept_out, titled={},
                              cards={s["id"]: _website_card(s) for s in kept_out})
         return list(kept_out)
+
+
+def _website_house_share(entry: str, mine: list) -> tuple:
+    """`(house episode, its share)` for an entry naming one of FAM's own
+    episodes (`house_episodes`, §765), else `(None, None)`.
+
+    A title is otherwise found among whatever is kept under it, most played
+    first - and anybody may ask "what is FAM" at another length and be
+    written a researched episode with the same name. So a house episode is
+    read by the key its own words were put under, never by title. Once
+    those words are voiced the website's link names them (`SHARES.create`
+    re-points the same link, so new words replace old ones on the page as
+    soon as they have audio); until then it keeps the episode it already
+    had, or none. Local reads and at most one row written."""
+    import house_episodes
+
+    ep = house_episodes.named(entry)
+    key = house_episodes.KEYS.get(ep.query, "") if ep else ""
+    if not key or SCRIPT_CACHE is None:
+        # Before the boot's `ensure` (or with it failed): found by title.
+        return None, None
+    sharer = website_episodes_mod.SHARER
+    had = next((s for s in mine if s.get("query") == ep.query
+                and as_minutes(s.get("minutes")) == as_minutes(ep.minutes)), None)
+    if not _key_has_audio(key):
+        return ep, had
+    try:
+        episode = cache_mod.episode_id(key, SCRIPT_CACHE.sourced_at(key))
+        if had and had.get("episode") == episode:
+            return ep, had
+        return ep, SHARES.create(sharer, ep.query, ep.minutes, ep.title, episode=episode)
+    except Exception:  # noqa: BLE001 - the page keeps what it had
+        log.exception("website episodes: could not share the house episode %r", ep.title)
+        return ep, had
 
 
 #: How many rows one title's search reads (§733).

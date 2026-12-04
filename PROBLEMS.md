@@ -46594,3 +46594,89 @@ calls ambiguous beside the sourced-at expression, so the search logged an
 error and answered nothing. It says `scripts.created` now, as `recent`
 does. The other was a test asking a Postgres store for a file's journal
 mode. Both reproduced and passed on Postgres 16 here.
+
+## 765. The homepage's phone: a fixed top bar, episodes you play on a phone, and why "What Is FAM" never reached the page (2026-12-04)
+
+**Asked.** The owner, 12.4, with the picture he and Ian settled on: "For
+the landing of the waitlist page, please write a script for the 'what is
+fam' episode and tell me how we can generate it. Also, the join the
+waitlist, sign in, how it works, and our story on the top bar shouldn't
+scroll with the rest of the page (and the logo). On the computer screen
+version, have the phone and episodes be to the right of the text." Ian, in
+the picture's thread: "Those three buttons on the bottom are FAM episodes
+that you can control on the phone ... It's not creating a good episode when
+I ask 'what is Fam?' so we might need to just figure out a way to manually
+make that one."
+
+**Found: the manual one existed and could never reach the page.**
+`house_episodes.py` (§734) already holds a hand-written "What Is FAM" and
+puts it in the cache at boot. The website looks its entries up by title
+(§733, `titled_like` asked with the title's rarest words), and
+`website_episodes.search_words` kept only words of four letters or more
+that are not common: "What Is FAM" is two common words and one of three
+letters, so the cache was asked with nothing and answered nothing. §734's
+test read the default list, never the endpoint. Two more traps behind it,
+both measured with a probe before the fix:
+- A title is matched to *whatever* is kept under it, most played first, so
+  a researched "what is FAM" at another length (which is what Ian heard)
+  could be the one the page shares.
+- Once shared, the link kept its episode: rewriting the house words would
+  archive the old ones (`heard-is-kept`) and the page would go on playing
+  them.
+
+- **On Postgres the title search failed for every title.** Main's Postgres
+  job was red on `test_the_sqlite_cache_searches_title_and_question`:
+  `titled_like` ends `ORDER BY created`, and Postgres names the sourced-at
+  `CASE ... ELSE created END` column "created" too, so it refused the
+  statement as ambiguous; the method logs and answers `[]`. Where the
+  server runs on Postgres, no entry named by title has been found since
+  §733 - only links, ids and titles the website had already shared. Found
+  here and, the same day, on Main (§764), whose fix is the one kept:
+  `scripts.created`, as `recent` and `authored_by` already wrote it.
+
+**Built.**
+- *The script.* `house_episodes.WHAT_IS_FAM` rewritten: thirteen sentences,
+  244 words (the old one was 259), its third line the homepage's headline.
+  Every claim is the app as it is; no question, no tease.
+- *How it is made.* No model: the words are in `house_episodes.py`. A
+  deploy's boot puts them under the key a tap on "what is FAM" at 1.5
+  minutes finds ("what is Fam?", "What is fam" and "whats fam" are the same
+  key, checked); the idle worker voices it (origin `startup`), or one play
+  of that question at 1.5 minutes does. Within ten minutes of audio being
+  kept (`WEBSITE_EPISODES_SECONDS`) the page shows it. A different length
+  is a different key and is researched as any question is.
+- *Found for sure.* `search_words` falls back to short uncommon words, then
+  to every word. An entry naming a house episode (`house_episodes.named`)
+  is read by the key `ensure` recorded (`KEYS`), never by title
+  (`app._website_house_share`); new words re-point the same link as soon as
+  they have audio, and until then the page keeps what it had.
+- *The top bar* is `position:fixed` and moved out of the hero's `.hm`,
+  which is a layer the later sections paint over (what covered the sheet in
+  §732). `scroll-padding-top` keeps its links' targets clear of it.
+- *The hero.* "Too much information and not enough time." and the line
+  under it, Join the waitlist and How it works (Sign in is in the bar). A
+  phone drawn in CSS plays the episode tapped beside it: play and pause,
+  the bar, back and forward 15 seconds (disabled until there is audio).
+  The first episode is loaded and waits; nothing starts itself. From
+  1000px the words are left and the phone and its episodes right; narrower,
+  one centred column. It is the same replay a share link plays (surface
+  `share`, by episode id), and an open is counted once per episode a visit.
+
+**Superseded.** §732's row of three, its sheet, the address becoming
+`/s/<id>` while one plays, and "Create your own episodes on FAM" in the
+sheet (the hero's own Join the waitlist is beside the phone); §732's one
+episode at a time turning every two seconds on a phone (all three are
+listed under the phone); §698's headline "Listen to everything you want to
+know about" and the hero's "I already have an account".
+
+**Not done, and whose it is.** The other two episodes (Ian: "Why It Feels
+Like Time Moves Faster as You Get Older", "Why Walking Might Be the Most
+Underrated Exercise") are not in `website_episodes.DEFAULT`: an entry with
+nothing kept is left off the page, so naming them before they exist would
+show one episode. Make each in the app at 1.5 minutes, then set
+`WEBSITE_EPISODES` (or `DEFAULT`) to their titles.
+
+**Not verified.** Nobody has heard the new script in the voice. The phone
+was driven in a browser with a stand-in for `fam-audio.js`, not with real
+audio. Whether production's "What Is FAM" has audio yet is not visible
+from here.
