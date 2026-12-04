@@ -1,4 +1,4 @@
-"""§768: "What Is FAM" wears its own picture, everywhere an episode's
+"""§771: "What Is FAM" wears its own picture, everywhere an episode's
 picture is drawn (the owner's pick of five, "use it everywhere")."""
 import asyncio
 import dataclasses
@@ -63,7 +63,7 @@ def test_by_title_or_question_at_the_house_length_only():
     # Another length is a researched episode of its own (§766).
     assert house_episodes.picture_for(EP.query, 3) is None
     assert house_episodes.picture_for("what is the nfl") is None
-    # The other two have their own as well (§769), each a different file.
+    # The other two have their own as well (§772), each a different file.
     urls = {house_episodes.picture_for(e.query, e.minutes)["url"]
             for e in house_episodes.EPISODES}
     assert len(urls) == 3

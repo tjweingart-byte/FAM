@@ -46,7 +46,7 @@ class HouseEpisode:
     category: str
     sentences: tuple = field(default_factory=tuple)
     minutes: float = 1.5
-    #: Its own picture, a file in `static/house/` (§768), or "" for the
+    #: Its own picture, a file in `static/house/` (§771), or "" for the
     #: picture its category would wear like any other episode.
     picture: str = ""
 
@@ -84,10 +84,10 @@ WHAT_IS_FAM = HouseEpisode(
         "That is social information, not social media: less time trying to keep up, "
         "and more time being part of the conversation.",
     ),
-    # The owner's pick of five drawn options (12.4, §768): headlines funnel
+    # The owner's pick of five drawn options (12.4, §771): headlines funnel
     # through the chevron and come out as one voice. Source:
     # `tools/house/what-is-fam.svg`. A painted newsstand scene replaced it
-    # for a few minutes and he put this back (§769): this *is* the picture.
+    # for a few minutes and he put this back (§772): this *is* the picture.
     picture="what-is-fam.jpg",
 )
 
@@ -127,7 +127,7 @@ TIME_MOVES_FASTER = HouseEpisode(
         "New places, new skills and new people give a year more to remember, "
         "and a year with more in it feels longer.",
     ),
-    # §769, the owner's pick of five scenes: a father and son fishing off
+    # §772, the owner's pick of five scenes: a father and son fishing off
     # a dock on a long summer evening, painted in the app's style.
     picture="time-moves-faster.jpg",
 )
@@ -158,7 +158,7 @@ WALKING_UNDERRATED = HouseEpisode(
         "But the pattern is the same in every one of them: the biggest gain comes from "
         "the first few thousand steps, going from almost none to some.",
     ),
-    # §769, the owner's pick of five scenes: a woman walking a dog over a
+    # §772, the owner's pick of five scenes: a woman walking a dog over a
     # hill above a town, painted in the app's style.
     picture="walking.jpg",
 )
@@ -189,7 +189,7 @@ def named(entry: str) -> Optional[HouseEpisode]:
 
 # ------------------------------------------------------------------ pictures
 #
-# A house episode may carry its own picture (§768). It is served through
+# A house episode may carry its own picture (§771). It is served through
 # `/api/thumb/` under a row name no category can have, so every place that
 # already accepts an episode's picture - the player, a vibe, a feedback
 # report, a shared page, the iPhone - accepts this one unchanged.
