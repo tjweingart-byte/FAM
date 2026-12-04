@@ -1,4 +1,4 @@
-"""The gate: does the tree need this category? (PROBLEMS.md §769)
+"""The gate: does the tree need this category? (PROBLEMS.md §774)
 
 The tree grows from three places - what listeners search, what the writer
 files an episode under, what a live story is about - and until this module
@@ -359,8 +359,10 @@ def apply_verdicts(store, rows: Iterable[dict], asked: Iterable[str],
                 reason = (reason + " (named no category in the tree to merge "
                           "into)").strip()
         if store.gate_set(node_id, verdict, target, reason, BY_AUDITOR,
-                          ", ".join(noted.get(node_id, ())), at=now or 0.0):
+                          ", ".join(noted.get(node_id, ())), at=now or 0.0,
+                          reload=False):
             out[verdict] += 1
+    store.reload()
     return out
 
 
@@ -379,31 +381,40 @@ async def run(store, evidence: Optional[dict] = None,
             return {**result, "off": True}
         if auditor is None and not ready():
             return {**result, "skipped": "no key"}
-        batch = candidates(
-            store, settings.categories_gate_batch if limit is None else limit)
-        if not batch:
-            return result
-        noted = {n.id: findings(store, n, evidence) for n in batch}
-        to_ask = []
-        for node in batch:
-            twin = duplicate_of(store, node)
-            if twin:
-                store.gate_set(node.id, MERGE, twin,
-                               f"the same words as '{twin}'", BY_CODE,
-                               ", ".join(noted[node.id]), at=now or 0.0)
-                result["code"] += 1
-                result[MERGE] += 1
-            else:
-                to_ask.append(node)
+        size = settings.categories_gate_batch if limit is None else limit
+
+        def _code_pass() -> tuple:
+            # Off the event loop: it walks the tree and writes verdicts.
+            batch = candidates(store, size)
+            noted = {n.id: findings(store, n, evidence) for n in batch}
+            to_ask, by_code = [], 0
+            for node in batch:
+                twin = duplicate_of(store, node)
+                if twin:
+                    store.gate_set(node.id, MERGE, twin,
+                                   f"the same words as '{twin}'", BY_CODE,
+                                   ", ".join(noted[node.id]), at=now or 0.0,
+                                   reload=False)
+                    by_code += 1
+                else:
+                    to_ask.append(node)
+            if by_code:
+                store.reload()
+            prompt = build_prompt(store, to_ask, evidence) if to_ask else ""
+            return to_ask, noted, by_code, prompt
+
+        to_ask, noted, by_code, prompt = await asyncio.to_thread(_code_pass)
+        result["code"] = by_code
+        result[MERGE] += by_code
         if to_ask:
             result["asked"] = len(to_ask)
-            rows = await (auditor or claude_auditor)(
-                build_prompt(store, to_ask, evidence))
+            rows = await (auditor or claude_auditor)(prompt)
             if rows is None:
                 result["failed"] = True
             else:
-                said = apply_verdicts(store, rows, [n.id for n in to_ask],
-                                      noted, now)
+                said = await asyncio.to_thread(
+                    apply_verdicts, store, rows, [n.id for n in to_ask],
+                    noted, now)
                 for verdict, n in said.items():
                     result[verdict] += n
         return result

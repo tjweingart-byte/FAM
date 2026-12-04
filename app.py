@@ -438,7 +438,7 @@ async def _grow_categories() -> None:
         )
         if result.get("minted") or result.get("pruned"):
             log.info("categories: %s", result)
-        # §769: the gate's pass, before the painter - what it keeps is
+        # §774: the gate's pass, before the painter - what it keeps is
         # painted this sweep, what it does not waits for the owner.
         judged = await category_gate_mod.run(
             tree, await asyncio.to_thread(_category_evidence))
@@ -1124,7 +1124,7 @@ SCRIPT_CACHE = build_cache()
 
 
 def _searched_nodes() -> list:
-    """The category node of every kept search episode (§768): what the
+    """The category node of every kept search episode (§773): what the
     thumbnail sweep ranks broad nodes by before painting one a second
     picture."""
     if not hasattr(SCRIPT_CACHE, "node_rows"):
@@ -1137,7 +1137,7 @@ thumbnails_mod.set_search_source(_searched_nodes)
 
 
 def _category_evidence() -> dict:
-    """What the category gate judges a node on (§769): how many kept
+    """What the category gate judges a node on (§774): how many kept
     episodes are filed there and the writer's titles of a few."""
     counts = SCRIPT_CACHE.node_counts() if hasattr(SCRIPT_CACHE, "node_counts") else {}
     try:
@@ -5820,6 +5820,11 @@ def _preview_picture(record: dict) -> tuple[str, Optional[bytes]]:
         if found.get("fallback"):
             return "", None
         row = found.get("picture") or found.get("node") or ""
+        if found.get("house"):
+            import house_episodes
+
+            got = house_episodes.picture_bytes(row)
+            return (row, got[0]) if got else ("", None)
         if not row or not thumbnails._exists():
             return "", None
         got = thumbnails.store().image(row)
@@ -8262,7 +8267,8 @@ WAITLIST_OPEN_PATHS = frozenset({
 #: shared *episode* (`/s/<id>`) is not here: anyone may listen to one, waitlist
 #: or not (the owner, 01/10) - see `_shared_episode_request` for the audio it
 #: needs. Nor is a shared *playlist* (`/m/<id>`, §741): somebody it is not
-#: open to gets its own page, one kept episode and a door, never the app -
+#: open to gets its own page, that edition's written episodes and a door
+#: (§768), never the app -
 #: see `_shared_mix_request`.
 WAITLIST_CLOSED_PAGES = ("/app", "/index.html")
 WAITLIST_CLOSED_PAGE_PREFIXES = ("/v/",)
@@ -8315,15 +8321,21 @@ def _shared_mix_request(request: Request) -> bool:
     """Whether this API call is a shared playlist's page at work (§741).
 
     Its pictures, which every link previewer fetches with no account, and
-    the audio of **an episode of the edition the link names whose audio is
-    already kept** - a replay (`cached_only`), at the DailyFAM length, with
-    nothing attached and no voice picked, and a question that is one of
-    that public playlist's items on that day. Nothing else typed into the
-    same URL, so the page can neither write a script nor wake the voice.
+    the audio of **an episode of the edition the link names that is already
+    written** - a replay (`cached_only`, so nothing is ever written for
+    it), at the DailyFAM length, with nothing attached and no voice picked,
+    and a question that is one of that public playlist's items on that day.
+    Nothing else typed into the same URL. Until §768 the audio had to be
+    kept too, and only one episode played; the owner, 12.4, on a page where
+    nothing would play: "Similar to a sent episode, you should be able to
+    listen to the episodes of the sent playlist without being redirected."
+    So a written episode nobody has heard yet is voiced for the visitor, as
+    a shared episode's is - the page still cannot write a script.
     """
     path = request.url.path
     if request.method in ("GET", "HEAD") and path.startswith("/api/mixes/") \
-            and path.endswith(("/preview.jpg", "/wide.jpg")) and path.count("/") == 4:
+            and path.endswith(("/preview.jpg", "/wide.jpg", "/sticker.png",
+                               "/story.jpg")) and path.count("/") == 4:
         return True
     if path != "/api/audio":
         return False
@@ -8346,7 +8358,7 @@ def _shared_mix_request(request: Request) -> bool:
         return False
     day = _mix_link_day(params.get("day", ""))
     # The cache is read only for the item that matches.
-    return any(prompt == q and _audio_is_kept(prompt, minutes)
+    return any(prompt == q and bool(_today_title(prompt, minutes))
                for _item, prompt in _mix_prompts(mix, day))
 
 
@@ -10631,12 +10643,25 @@ async def share_mix(mix_id: str, request: Request) -> dict:
         "url": url,
         "public": public,
         "card": (base + card) if base else card,
+        # The playlist's link card on a story (the owner 12.4), as an
+        # episode's `story_image` / `story_sticker`; `card` stays for a
+        # client installed before them.
+        "story_image": _mix_image_url(mix.id, "story.jpg", request),
+        "story_sticker": _mix_image_url(mix.id, "sticker.png", request),
         "targets": _with_handoffs(
             {t.key: sharing.render_mix(t.key, name=mix.name, topics=titles, url=url)
              for t in sharing.TARGETS}),
         "external": True,
         "message": message,
     }
+
+
+def _mix_image_url(mix_id: str, name: str, request: Request) -> str:
+    """A playlist's drawn picture as a link, today's edition's."""
+    path = (f"/api/mixes/{quote(mix_id)}/{name}"
+            f"?d={daily_edition.edition_day().isoformat()}")
+    base = _public_base(request)
+    return base + path if base else path
 
 
 @app.get("/api/mixes/{mix_id}/card")
@@ -10758,6 +10783,9 @@ def _mix_edition(mix, day) -> list[dict]:
     for item, prompt in _mix_prompts(mix, day):
         title = _today_title(prompt, minutes)
         out.append({"topic": item.title, "query": prompt, "title": title,
+                    # Written is what the page plays (§768); `kept` says
+                    # its audio is there already, so nothing is voiced.
+                    "written": bool(title),
                     "kept": bool(title) and _audio_is_kept(prompt, minutes)})
     return out
 
@@ -10841,17 +10869,18 @@ def _mix_link_picture(mix, day) -> Optional[bytes]:
     return link_preview.mosaic(pictures)
 
 
-async def _mix_drawing(mix_id: str, kind: str, d: str) -> bytes:
+async def _mix_drawing(mix_id: str, kind: str, d: str, host: str = "") -> bytes:
     """A playlist link's preview, "preview" (square) or "wide" (Facebook),
-    kept briefly in `_PREVIEWS` like an episode's. 404 for a mix that is
-    private or gone."""
+    or its link card for a story - "sticker" (the card, PNG) and "story"
+    (the card on 9:16, JPEG) - kept briefly in `_PREVIEWS` like an
+    episode's. 404 for a mix that is private or gone."""
     import link_preview
 
     mix = _public_mix_for(mix_id)
     if not mix:
         raise HTTPException(status_code=404, detail="That playlist is private or no longer exists.")
     day = _mix_link_day(d)
-    key = ("mix", mix.id, mix.name, day.isoformat(), kind)
+    key = ("mix", mix.id, mix.name, day.isoformat(), kind, host)
     now = time.time()
     kept = _PREVIEWS.get(key)
     if kept and now - kept[0] < PREVIEW_SECONDS:
@@ -10859,9 +10888,14 @@ async def _mix_drawing(mix_id: str, kind: str, d: str) -> bytes:
         return kept[1]
     picture = await asyncio.to_thread(_mix_link_picture, mix, day)
     minutes = daily_edition.minutes()
-    draw = link_preview.wide if kind == "wide" else link_preview.draw
-    data = await asyncio.to_thread(draw, picture, mix.name, minutes,
-                                   link_preview.PLAYLIST_LABEL)
+    if kind in ("sticker", "story"):
+        draw = link_preview.card if kind == "sticker" else link_preview.story
+        data = await asyncio.to_thread(draw, picture, mix.name, minutes, host,
+                                       link_preview.PLAYLIST_LABEL)
+    else:
+        draw = link_preview.wide if kind == "wide" else link_preview.draw
+        data = await asyncio.to_thread(draw, picture, mix.name, minutes,
+                                       link_preview.PLAYLIST_LABEL)
     if data is None:
         raise HTTPException(status_code=404, detail="No preview.")
     _PREVIEWS[key] = (now, data)
@@ -10890,6 +10924,26 @@ async def mix_wide(mix_id: str, request: Request, d: str = Query("", max_length=
                     headers={"Cache-Control": "public, max-age=300"})
 
 
+@app.get("/api/mixes/{mix_id}/sticker.png")
+async def mix_sticker(mix_id: str, request: Request, d: str = Query("", max_length=10)) -> Response:
+    """A playlist's link card alone, clear outside its corners: what
+    Instagram's story editor places as a sticker. Public, like the link."""
+    _read_limit(request)
+    data = await _mix_drawing(mix_id, "sticker", d, _share_host(request))
+    return Response(content=data, media_type="image/png",
+                    headers={"Cache-Control": "public, max-age=300"})
+
+
+@app.get("/api/mixes/{mix_id}/story.jpg")
+async def mix_story(mix_id: str, request: Request, d: str = Query("", max_length=10)) -> Response:
+    """A playlist's link card centred on a 9:16 story (the owner 12.4):
+    the picture a pasted playlist link shows, never the words-only card."""
+    _read_limit(request)
+    data = await _mix_drawing(mix_id, "story", d, _share_host(request))
+    return Response(content=data, media_type="image/jpeg",
+                    headers={"Cache-Control": "public, max-age=300"})
+
+
 #: Read once, as `listen.html` is.
 _PLAYLIST_TEMPLATE: str | None = None
 
@@ -10910,9 +10964,8 @@ async def open_shared_mix(mix_id: str, request: Request, d: str = Query("", max_
     live: today's edition, with the (+) that adds it. **Anyone else gets a
     page** - a guest, somebody on the waitlist, and every link previewer,
     which has no account: the head names the playlist and its picture, and
-    the body is the edition the link was shared on (`?d=`), of which one
-    episode whose audio is already kept may be played, and then "Hear more
-    on FAM". A private or deleted playlist is a page saying so, never the
+    the body is the edition the link was shared on (`?d=`), every written
+    episode of which plays there (§768; one kept episode until then). A private or deleted playlist is a page saying so, never the
     front door of an app the person did not ask for."""
     mix_id = mix_id[:64]
     if _app_open_to(request):
@@ -11551,6 +11604,81 @@ def _team_league(node: str, name: str = "") -> str:
     return ""
 
 
+#: The team search's top row (§769, the owner: "The top should say NCAAF,
+#: NCAAM(Mens basketball), NCAAW(Womens basketball), etc."): the chip, the
+#: sweep's league behind it, and the topic a listener follows it by
+#: (`topics.LEAGUE_FOLLOWS`). In the order drawn; a league with no team in
+#: the answer is left out.
+TEAM_SEARCH_LEAGUES = (
+    ("NFL", "nfl", "NFL"), ("NBA", "nba", "NBA"), ("MLB", "mlb", "MLB"),
+    ("NHL", "nhl", "NHL"),
+    ("NCAAF", "ncaaf", "College football"),
+    ("NCAAM", "ncaab", "Men's college basketball"),
+    ("NCAAW", "ncaaw", "Women's college basketball"),
+    ("WNBA", "wnba", "WNBA"),
+    ("Premier League", "epl", "Premier League"),
+    ("La Liga", "laliga", "La Liga"),
+    ("Bundesliga", "bundesliga", "Bundesliga"),
+    ("Champions League", "ucl", "Champions League"),
+)
+_COLLEGE_CHIPS = ("NCAAF", "NCAAM", "NCAAW")
+
+
+def _ranked_teams(key: str, followed: set) -> list:
+    """A college league's Top 25 for the team search (§769): the week's AP
+    poll as the sweep read it, in order, each with its game on the sweep's
+    card when it has one. [] when no poll is held - the chip is then not
+    drawn (`rule:no-dead-controls`). Memory only."""
+    import balldontlie_scores as bs
+    import followable_teams
+    import live_facts
+
+    ranked = bs.top25(key)
+    if not ranked:
+        return []
+    now = time.time()
+    league = bs.LEAGUES.get(key)
+    catalogue = (bs.TEAMS.get(key) or (0.0, {}))[1]
+    games: dict = {}
+    order = {live_facts.IN_PROGRESS: 0, live_facts.SCHEDULED: 1, live_facts.FINAL: 2}
+    for _day, (_at, rows) in sorted((bs.CARDS.get(key) or {}).items()):
+        for row in rows or ():
+            try:
+                status, line = bs.live_line(league, row, catalogue)
+                home_t, away_t = bs.sides(row, catalogue)
+                home, away = bs.team_said(home_t), bs.team_said(away_t)
+                card = bs.score_card(line, f"{home} vs {away}") if line else {}
+            except Exception:  # noqa: BLE001 - one odd row costs one line
+                continue
+            if not card or status not in order:
+                continue
+            # The same windows a followed team's card keeps (§739): a final
+            # from last night, a start later today - a card's "HH:MM" is
+            # read as today's, so a game further off would say the wrong day.
+            start = bs.start_of(row)
+            at = start.timestamp() if start else None
+            if status == live_facts.FINAL and (
+                    at is None or at < now - topics_mod.FOLLOWED_FINAL_HOURS * 3600):
+                continue
+            if status == live_facts.SCHEDULED and (
+                    at is None or at > now + topics_mod.LATER_HOURS * 3600):
+                continue
+            for side in (home, away):
+                kept = games.get(topics_mod._name_key(side))  # noqa: SLF001
+                # The game under way, else the next, else the last.
+                if kept is None or order[status] < kept[0]:
+                    games[topics_mod._name_key(side)] = (order[status], card)  # noqa: SLF001
+    out = []
+    for rank, name in ranked:
+        folded = topics_mod._name_key(name)  # noqa: SLF001
+        game = games.get(folded)
+        out.append({"rank": rank, "name": name,
+                    "following": folded in followed
+                    or followable_teams.key_of(name) in followed,
+                    "card": game[1] if game else None})
+    return out
+
+
 @app.get("/api/teams/search")
 async def teams_search(
     request: Request,
@@ -11566,48 +11694,76 @@ async def teams_search(
     would put nothing on the rail (`rule:no-dead-controls`). Since §746 the
     soccer clubs, the WNBA and every college the scoreboard names are
     offered too (`followable_teams.known`, memory only): following one now
-    puts its games on the rail."""
+    puts its games on the rail.
+
+    §769 (the owner: "not every team is displayed..fix it so it has every
+    team"): with nothing typed the answer is **every** team - it was the
+    first 200 by name, so the NBA ended at Brooklyn. Each row says which
+    chips it is under (`groups`: a school is NCAAF, NCAAM and NCAAW) and its
+    major conference; `leagues` is the top row, each with the topic that
+    follows the whole league, its conferences and its Top 25. `league` is
+    kept as it was for the clients already installed."""
     import category_seed
 
     _read_limit(request)
     words = topics_mod._name_key(q).split()  # noqa: SLF001
+    mine = _interests_for(request, interests)
     followed = {topics_mod._name_key(n)  # noqa: SLF001
-                for n in topics_mod.followed_teams(_interests_for(request, interests))}
+                for n in topics_mod.followed_teams(mine)}
     rows = []
     import power_conferences
 
+    def typed(said: list) -> bool:
+        return not words or all(any(w.startswith(t) for w in said) for t in words)
+
     for name, node in category_seed.all_teams().items():
         said = name.split()
-        if words and not all(any(w.startswith(t) for w in said) for t in words):
-            continue
         label = " ".join(w if w[:1].isdigit() else w.capitalize() for w in said)
-        rows.append({"name": label, "league": _team_league(node, name),
-                     "following": name in followed})
+        league = _team_league(node, name)
+        rows.append({"name": label, "league": league,
+                     "following": name in followed, "shown": typed(said),
+                     "groups": [league] if league else [], "conference": ""})
     # The SEC, Big Ten, Big 12 and ACC (12.1.26 packet): a college team
     # starred here is the listener's own, its games on the rail.
     for name, conference in power_conferences.teams():
-        said = name.split()
-        if words and not all(any(w.startswith(t) for w in said) for t in words):
-            continue
         rows.append({"name": power_conferences.display(name), "league": conference,
-                     "following": topics_mod._name_key(name) in followed})  # noqa: SLF001
+                     "following": topics_mod._name_key(name) in followed,  # noqa: SLF001
+                     "shown": typed(name.split()),
+                     "groups": list(_COLLEGE_CHIPS), "conference": conference})
     # Every other team the scoreboard names (§746): the soccer clubs, the
     # WNBA, every college - the seed and the provider's catalogue in memory.
     import followable_teams
 
+    chip_of = {key: chip for chip, key, _follow in TEAM_SEARCH_LEAGUES}
     shown = {topics_mod._name_key(r["name"]) for r in rows}  # noqa: SLF001
     folded = {followable_teams.key_of(n) for n in followed}
     for key, (name, league) in followable_teams.known().items():
-        said = key.split()
         if key in shown or power_conferences.conference_of(name):
             continue
-        if words and not all(any(w.startswith(t) for w in said) for t in words):
-            continue
         shown.add(key)
-        rows.append({"name": name, "league": followable_teams.LEAGUES.get(league, ""),
-                     "following": key in folded})
+        label = followable_teams.LEAGUES.get(league, "")
+        groups = [chip for chip, lg, _f in TEAM_SEARCH_LEAGUES
+                  if lg in followable_teams.leagues_of(key)]
+        rows.append({"name": name, "league": label, "following": key in folded,
+                     "shown": typed(key.split()),
+                     "groups": groups or [chip_of.get(league, label)],
+                     "conference": ""})
+    # The top row, from every team - not only the ones typed for.
+    own_leagues = set(topics_mod.followed_leagues(mine))
+    leagues = []
+    for chip, key, follow in TEAM_SEARCH_LEAGUES:
+        if not any(chip in r["groups"] for r in rows):
+            continue
+        college = chip in _COLLEGE_CHIPS
+        leagues.append({
+            "key": chip, "label": chip, "follow": follow,
+            "following": key in own_leagues,
+            "conferences": list(power_conferences.CONFERENCES) if college else [],
+            "top25": _ranked_teams(key, followed | folded) if college else []})
+    rows = [r for r in rows if r.pop("shown")]
     rows.sort(key=lambda r: (not r["following"] if not words else 0, r["name"]))
-    return {"teams": rows[:LIVE_SEARCH_ROWS if words else 200],
+    return {"teams": rows[:LIVE_SEARCH_ROWS] if words else rows,
+            "leagues": leagues,
             "signed_in": _has_account(request)}
 
 
@@ -12842,8 +12998,14 @@ def _player_picture(asked: str, title: str = "", minutes: int = 0,
     and an Instant feedback report keeps it: `thumbnails.pick_for_player`
     over the words, with the episode's own category when one is known
     (`placed`). {} when nothing is approved. Never a model call."""
+    import house_episodes
     import thumbnails
 
+    # One of FAM's own episodes with its own picture (§771): that picture
+    # on every surface, whatever its category's is.
+    house = house_episodes.picture_for(asked, minutes)
+    if house:
+        return dict(house, placed=True, category="")
     node = _playing_category(asked, minutes, episode, context)
     found = thumbnails.pick_for_player(
         f"{asked} {title}".strip(), key=normalize_query(asked),
@@ -17496,7 +17658,7 @@ class CategoryGateDecision(BaseModel):
 
 @app.get("/api/admin/categories/gate")
 async def admin_category_gate(request: Request) -> dict:
-    """The category gate (§769): what waits for the owner, the auditor's
+    """The category gate (§774): what waits for the owner, the auditor's
     latest keeps, and how often the two have agreed. Read-only, no model."""
     _require_admin(request)
 
@@ -17721,6 +17883,13 @@ async def thumb_image(node_id: str) -> Response:
 
     Cached for a year: the URL carries the picture's version (`?v=`), so a
     repainted picture is a different URL rather than a stale cache entry."""
+    import house_episodes
+
+    # A house episode's own picture (§771): a file that ships with the app.
+    house = house_episodes.picture_bytes(node_id)
+    if house:
+        return Response(content=house[0], media_type=house[1], headers={
+            "Cache-Control": "public, max-age=31536000, immutable"})
     if not thumbnails_mod._exists():
         raise HTTPException(status_code=404, detail="Not found")
     found = await asyncio.to_thread(thumbnails_mod.store().image, node_id)

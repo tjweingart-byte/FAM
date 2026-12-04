@@ -183,7 +183,7 @@ def test_extras_are_wanted_for_searched_broad_nodes_after_every_first_picture(
 
 
 def test_a_sparsely_searched_broad_node_gets_no_extra(tree, monkeypatch):
-    """§768: 102 second pictures waited for review, of subjects searched
+    """§773: 102 second pictures waited for review, of subjects searched
     once or never. Extras follow searches."""
     for facet in T.FACETS:
         _put(facet, facet=facet)

@@ -5488,6 +5488,20 @@ def main() -> int:
                         f"#myfamFeed .seed-card[data-topic='{kept}']",
                         "e => !e.classList.contains('not-offline')"), \
                         "the card on this device was faded"
+                # §770: the card offers a way back, and "On this device"
+                # only when something is (a dead control is worse than none).
+                assert page.is_visible("#offlineRetry"), "offline, no Try again"
+                assert page.is_visible("#offlineShelfBtn") == bool(
+                    page.evaluate("OfflineShelf.count()")), \
+                    "On this device did not match what is on the device"
+                if kept:
+                    page.click("#offlineShelfBtn")
+                    page.wait_for_selector("#sheetOverlay.active", timeout=3000)
+                    assert page.eval_on_selector_all(
+                        "#sheetCard .q-row", "e => e.length") >= 1, \
+                        "On this device listed nothing"
+                    page.evaluate("closeSheet()")
+                    page.wait_for_timeout(300)
                 if kept:
                     # And it plays from here, with no request for it (§161's
                     # review: nothing had ever exercised this path).

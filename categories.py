@@ -250,7 +250,7 @@ OWNER_ACTIONS = ("added", "placed", "removed", "merged")
 #: and are never declined.
 DECLINABLE = (SOURCE_SEARCH, SOURCE_MODEL)
 
-#: The gate's own row: when it first existed here (§769). Never a phrase -
+#: The gate's own row: when it first existed here (§774). Never a phrase -
 #: `normalise` cannot produce a '#'.
 GATE_EPOCH = "#epoch"
 
@@ -567,7 +567,7 @@ class CategoryStore:
                        at  REAL NOT NULL
                    )"""
             )
-            # §769: the gate. One verdict per grown node on whether the tree
+            # §774: the gate. One verdict per grown node on whether the tree
             # needs it (`category_gate.py`): who gave it (code, the auditor,
             # the owner), why, and what the owner then did. `#epoch` is when
             # the gate first existed here - a node older than it was already
@@ -1021,7 +1021,7 @@ class CategoryStore:
             self._conn().execute("DELETE FROM category_audit")
             self._conn().execute("DELETE FROM picture_fit")
             self._conn().execute("DELETE FROM category_declined")
-            # Verdicts on nodes the wipe is emptying (§769); the epoch stays.
+            # Verdicts on nodes the wipe is emptying (§774); the epoch stays.
             self._conn().execute("DELETE FROM category_gate WHERE id != ?",
                                  (GATE_EPOCH,))
         except Exception:
@@ -1063,7 +1063,7 @@ class CategoryStore:
         self.reload()
         return True
 
-    # --- the gate (§769) ------------------------------------------------------
+    # --- the gate (§774) ------------------------------------------------------
 
     def gate(self) -> dict[str, tuple[str, str]]:
         """node -> (verdict, target) for every node the gate has judged."""
@@ -1091,7 +1091,7 @@ class CategoryStore:
 
     def gate_set(self, node_id: str, verdict: str, target: str = "",
                  reason: str = "", by: str = "", findings: str = "",
-                 at: float = 0.0) -> bool:
+                 at: float = 0.0, reload: bool = True) -> bool:
         """Record one verdict. `first` is what code or the auditor said
         before the owner did: set once, never by the owner, so the count of
         how often they agreed survives an overrule."""
@@ -1112,7 +1112,10 @@ class CategoryStore:
         except Exception:
             log.exception("could not record the gate's verdict on %r", node_id)
             return False
-        self.reload()
+        if reload:
+            # A batch (`category_gate.run`) reloads once at its end: a
+            # reload rebuilds the whole index.
+            self.reload()
         return True
 
     def gate_owner(self, node_id: str, action: str) -> bool:

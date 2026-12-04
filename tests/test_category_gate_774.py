@@ -1,4 +1,4 @@
-"""The category gate (PROBLEMS.md §769, the owner 12.4).
+"""The category gate (PROBLEMS.md §774, the owner 12.4).
 
 "A way to double check or audit a new category creation to make sure it is
 actually a necessary category, and not a word that happened to popup in

@@ -1312,7 +1312,7 @@ class MemoryScriptCache:
     def node_titles(self, per_node: int = 3, written_only: bool = False) -> dict:
         """{node: [title, ...]} - a few kept episodes Nando filed under each
         node, newest first, for the tree's download (§599). `written_only`
-        (§769) gives the writer's titles alone - never a listener's question
+        (§774) gives the writer's titles alone - never a listener's question
         standing in for one, never a private search."""
         out: dict = {}
         for key in sorted(self._category_nodes,
@@ -2735,7 +2735,7 @@ class SqliteScriptCache:
             return {}
         for node, title, query, origin in rows:
             if written_only:
-                # §769: the writer's own titles, and no private search.
+                # §774: the writer's own titles, and no private search.
                 if origin == PRIVATE_ORIGIN:
                     continue
                 query = ""
