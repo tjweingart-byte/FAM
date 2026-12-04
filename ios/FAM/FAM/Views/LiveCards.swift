@@ -968,10 +968,16 @@ struct LiveSearchSheet: View {
                 if Task.isCancelled { return }
                 teams = page.teams
                 topRow = page.leagues
-                model.seedLiveFollowed(page.teams.filter(\.following).map(\.name)
-                    + page.leagues.filter(\.following).map(\.follow)
-                    + page.leagues.flatMap { $0.top25.filter(\.following).map(\.name) },
-                    replacing: false)
+                // Three typed lists, then joined: one expression of chained
+                // `+` over key paths is more than the type checker will
+                // work out in time (the build's error at this line).
+                let followedTeams: [String] = page.teams.filter { $0.following }.map { $0.name }
+                let followedLeagues: [String] = page.leagues.filter { $0.following }.map { $0.follow }
+                var followedRanked: [String] = []
+                for league in page.leagues {
+                    for team in league.top25 where team.following { followedRanked.append(team.name) }
+                }
+                model.seedLiveFollowed(followedTeams + followedLeagues + followedRanked, replacing: false)
                 note = teams.isEmpty && !q.isEmpty ? "Nothing found for \u{201C}\(q)\u{201D}." : ""
             } else {
                 guard !q.isEmpty else { stocks = []; note = ""; return }
