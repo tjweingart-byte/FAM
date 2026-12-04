@@ -115,7 +115,7 @@ def search_words(entry: str, most: int = 3) -> list[str]:
     for asking the cache which rows might be it (`titled_like`). Letters and
     digits only, so nothing in them is a pattern.
 
-    A title with no long word still has to be findable (§761): "What Is
+    A title with no long word still has to be findable (§765): "What Is
     FAM" has two common words and one of three letters, so the four-letter
     floor left nothing to ask with and FAM's own episode was never found.
     Then the short words that are not common, and failing those, every

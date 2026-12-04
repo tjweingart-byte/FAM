@@ -42,7 +42,7 @@ class HouseEpisode:
     minutes: float = 1.5
 
 
-#: "What Is FAM" (12.1.26 packet; rewritten 12.4, §761, for the homepage
+#: "What Is FAM" (12.1.26 packet; rewritten 12.4, §765, for the homepage
 #: whose headline is its third line). About a minute and a half at the
 #: voice's pace; every line from the Doctrine or the app as it is. It is the
 #: writer's own rules applied by hand: what it is in the first two lines,
@@ -82,7 +82,7 @@ EPISODES = (WHAT_IS_FAM,)
 
 #: Where `ensure` last put each one, by its question: the key the website
 #: reads to play *these* words and nobody else's episode of the same name
-#: (§761). Empty until the boot's `ensure` has run.
+#: (§765). Empty until the boot's `ensure` has run.
 KEYS: dict = {}
 
 

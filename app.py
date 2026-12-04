@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import asyncio
 import contextvars
+import functools
 import gzip
 import base64
 import dataclasses
@@ -37,6 +38,7 @@ from fastapi import Response
 from fastapi.responses import (
     HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse)
 from fastapi.staticfiles import StaticFiles
+from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import Headers, MutableHeaders
 from pydantic import AfterValidator, BaseModel, Field, ValidationError, field_validator
 
@@ -800,21 +802,13 @@ async def lifespan(_: FastAPI):
         import agent_checks
 
         agent_checks.register(SCRIPT_CACHE)
-    # Expired scripts are already filtered out on read, so nothing ever deleted
-    # them and the file grew for the life of the deployment. One DELETE at
-    # startup is enough: entries expire on a timescale of days, not minutes.
-    # Sent episodes first (§612): a row past its clock that a message names
-    # is held, not purged.
-    try:
-        _hold_sent_episodes()
-    except Exception:  # noqa: BLE001 - boot never stops for this
-        log.exception("could not hold sent episodes before the purge")
-    purged = getattr(SCRIPT_CACHE, "purge_expired", lambda: 0)()
-    if purged:
-        log.info("cache: dropped %d expired script(s)", purged)
-    stale = ATTACHMENTS.purge_expired()
-    if stale:
-        log.info("attachments: dropped %d expired", stale)
+    # Expired scripts are filtered out on read, so something has to delete
+    # them or the store grows for the life of the deployment.
+    # §763: that purge is `_tidy_stores_forever` now - its first pass
+    # runs a minute after boot, off the loop, and then every hour, so an
+    # expired row no longer waits for the next deploy and boot no longer
+    # waits for a DELETE.
+    _BACKGROUND.add(asyncio.create_task(_tidy_stores_forever()))
     # Which surfaces this server can predict for. Installed whatever
     # PREFETCH says, because the *registry* is what /api/health reports and a
     # deploy with no sources installed looks identical to one with prefetch
@@ -853,6 +847,9 @@ async def lifespan(_: FastAPI):
         import gdelt as gdelt_mod
 
         _BACKGROUND.add(asyncio.create_task(gdelt_mod.run_forever()))
+        # The copy Postgres held before it moved to a file (§763): dropped
+        # once, off the loop. Nothing reads it.
+        _BACKGROUND.add(asyncio.create_task(asyncio.to_thread(gdelt_mod.drop_database_copy)))
     asyncio.create_task(_warm_stories())
     if settings.stories and settings.stories_background_seconds > 0:
         _BACKGROUND.add(asyncio.create_task(_refresh_stories_forever()))
@@ -987,7 +984,7 @@ async def lifespan(_: FastAPI):
     incidents.restartable(_gdelt.run_forever, local_news_mod.run_forever,
                           weather_mod.run_forever, _refresh_stories_forever,
                           _drain_viral_loops_forever, _drain_notices_forever,
-                          _sweep_audio_forever)
+                          _sweep_audio_forever, _tidy_stores_forever)
     yield
     # Loops that live as long as the process end with it, rather than being
     # destroyed pending when the event loop closes under them.
@@ -997,6 +994,30 @@ async def lifespan(_: FastAPI):
         task.cancel()
     _BACKGROUND.clear()
 
+
+
+def off_the_loop(handler):
+    """A handler whose whole body is store reads, run on a request thread.
+
+    Every `async def` handler runs on the one thread that serves every
+    request, and a store call is a blocking round trip to the database: one
+    listener's slow inbox was every listener's wait (§761). Under this the
+    body is a plain `def`, run in Starlette's request threadpool - not the
+    default executor, which editions, sweeps and the watcher share - and the
+    loop carries on serving. The context (who is asking, their clock,
+    `db.for_request`) is copied to the thread.
+
+    Only for a body that never awaits and never touches the loop: nothing
+    under it may call `asyncio.create_task` or `get_running_loop`
+    (`tests/test_off_the_loop_761.py` reads every one). The wrapper stays a
+    coroutine function with the handler's own signature, so FastAPI and a
+    test that awaits the handler directly see what they saw before.
+    """
+    @functools.wraps(handler)
+    async def on_a_thread(*args, **kwargs):
+        return await run_in_threadpool(handler, *args, **kwargs)
+    on_a_thread.off_the_loop = True
+    return on_a_thread
 
 app = FastAPI(title="Search to Podcast", version="1.0.0", lifespan=lifespan)
 
@@ -1402,7 +1423,10 @@ def _database_report() -> list[dict]:
     try:
         import gdelt as gdelt_mod
 
-        if gdelt_mod.exists():
+        # Not when it is a file beside a Postgres deployment (§763): it is
+        # nobody's data, a restart downloads it again, and listing it here
+        # would report a file as a schema. `gdelt` in health describes it.
+        if gdelt_mod.exists() and not gdelt_mod.local():
             stores.append(("GDELT export copy", "GDELT_EXPORT_DB",
                            gdelt_mod.store().path))
     except Exception:  # pragma: no cover - a report is never load-bearing
@@ -1490,6 +1514,34 @@ def _database_report() -> list[dict]:
     return report
 
 
+#: Dead space worth handing back before anything else is decided, and how
+#: much of the plan's memory stored data may fill before it is said (§764).
+FIT_DEAD_SHARE = 0.2
+FIT_FULL_SHARE = 0.8
+
+
+def _database_fit(total_bytes: int, tables: list) -> dict:
+    """Whether the stored data fits the database plan's memory (§764), and
+    what to do first when it does not - so a plan is moved up on live data,
+    never on deleted rows still on the disk. `DATABASE_MEMORY_MB` is the
+    plan; `dead_mb` counts the tables health names."""
+    memory = max(1, int(settings.database_memory_mb))
+    stored = total_bytes / 1048576
+    dead = sum(t.get("mb", 0) * t.get("dead_pct", 0) / 100.0 for t in tables)
+    live = max(0.0, stored - dead)
+    if stored and dead >= FIT_DEAD_SHARE * stored:
+        advice = "compact: run tools/db_compact.py before changing the plan"
+    elif live >= FIT_FULL_SHARE * memory:
+        advice = ("the live data is near the plan's memory: shorten what is "
+                  "kept (database.tables says where), then move up a plan")
+    else:
+        advice = "fits"
+    return {"memory_mb": memory, "stored_mb": round(stored, 1),
+            "dead_mb": round(dead, 1), "live_mb": round(live, 1),
+            "live_pct_of_memory": round(100.0 * live / memory, 1),
+            "advice": advice}
+
+
 def _database_summary(databases: list) -> dict:
     """`db.report()` plus the size of what the stores hold (§252).
 
@@ -1511,6 +1563,10 @@ def _database_summary(databases: list) -> dict:
                 entry["bytes"] = schemas.get(entry["schema"], 0)
                 by_store[entry["name"]] = entry["bytes"]
         total = measured.get("total_bytes", 0)
+        # §763: the biggest tables by name, with their dead rows - a store's
+        # total says where to look, a table says what to prune or compact.
+        report["tables"] = measured.get("tables", [])
+        report["fit"] = _database_fit(total, report["tables"])
         # §254: stores whose rows are on the disk and not here, from boot.
         report["uncopied"] = list(_UNCOPIED)
     else:
@@ -1522,6 +1578,7 @@ def _database_summary(databases: list) -> dict:
                 by_store[entry["name"]] = entry["bytes"]
         total = sum(seen.values())
     report["size_mb"] = round(total / 1048576, 1)
+    report["tidy"] = dict(_TIDY)
     report["largest"] = [
         {"name": name, "mb": round(size / 1048576, 1)}
         for name, size in sorted(by_store.items(), key=lambda kv: -kv[1])[:3]]
@@ -2919,6 +2976,11 @@ async def auth_me(request: Request) -> dict:
     # listener is known to be here: ask for a GPU now rather than at the tap
     # (§329). `/api/voice/wake` is the same for a return to the foreground.
     _wake_for(listener)
+    # The wake needs the loop; the four store reads below do not (§761).
+    return await run_in_threadpool(_auth_me_body, listener)
+
+
+def _auth_me_body(listener) -> dict:
     return {**listener.as_dict(), "waitlist": settings.waitlist,
             "home": settings.app_home_url,
             # Whether the activation step is still to do (§411): read here,
@@ -3956,7 +4018,8 @@ def _mark_waitlisted(people: list[dict]) -> list[dict]:
 
 
 @app.get("/api/friends")
-async def friends_read(request: Request) -> dict:
+@off_the_loop
+def friends_read(request: Request) -> dict:
     """Who this listener follows, who follows them, and who does both.
 
     Mutuals are derived rather than stored, and so are friend requests
@@ -4453,7 +4516,8 @@ def _tell_contacts_you_joined(user: str, found: list[dict]) -> None:
 
 
 @app.get("/api/friends/joined")
-async def friends_joined(request: Request) -> dict:
+@off_the_loop
+def friends_joined(request: Request) -> dict:
     """Who joined FAM and has this listener in their contacts (§669), each
     once: a notice is deleted when its card goes up
     (`POST /api/friends/joined/seen`), so an app closed before it could show
@@ -4587,42 +4651,51 @@ def _decorate(people: list[dict]) -> dict:
 
 
 @app.get("/api/messages")
-async def messages_inbox(request: Request) -> dict:
+@off_the_loop
+def messages_inbox(request: Request) -> dict:
     """Every conversation, most recent first, with an unread count each."""
     _read_limit(request)
     user = _require_account(request)
-    inbox = MESSAGES.inbox(user)
+    apart = MODERATION.apart(user)
+    # Every count this answer carries, read once (§761): each row's, a
+    # group's without the people apart, and the badge - which is their sum.
+    # It was the same walk of the messages three times over.
+    unread = MESSAGES.unread_by_thread(user, exclude_senders=apart)
+    inbox = MESSAGES.inbox(user, unread=unread)
     # A blocked (or blocking, or suspended) person's conversation is gone
     # from the list; a group stays, without their messages (`moderation.py`).
-    apart = MODERATION.apart(user)
     if apart:
         inbox = [row for row in inbox
                  if row.get("group") or row.get("with") not in apart]
-    known = _decorate(SOCIAL.following(user) + SOCIAL.followers(user))
+    following, followers = SOCIAL.following(user), SOCIAL.followers(user)
+    known = _decorate(following + followers)
+    graph = _graph_sets(following, followers)
+    # Each group once, and its people with everybody else below (§761).
+    groups = {row["with"]: MESSAGES.group(row["with"])
+              for row in inbox if row.get("group")}
     # Everybody else on the list in one read (§745), not one a row.
     others = [row["with"] for row in inbox if not row.get("group")
               and row.get("with") not in known]
     others += [row.get("last_sender") for row in inbox if row.get("group")
                and row.get("last_sender") and row.get("last_sender") not in known]
+    others += [uid for group in groups.values()
+               for uid in group.get("members") or [] if uid not in known]
     if others:
         known = {**_decorate(list(SOCIAL.people_many(others).values())), **known}
-    # Every group's count without the people apart, in one statement (§745).
-    apart_unread = (MESSAGES.unread_by_thread(user, exclude_senders=apart)
-                    if apart and any(row.get("group") for row in inbox) else {})
     for row in inbox:
         sender = row.pop("last_sender", "")
         if row.get("group"):
             # Nothing from somebody this listener cannot see: not counted,
             # and not the preview line (§226).
             if apart:
-                row["unread"] = apart_unread.get(row["with"], 0)
                 if sender in apart:
                     row["last"] = {**(row.get("last") or {}), "text": "", "query": "",
                                    "title": "", "kind": "text"}
                     sender = ""
             # A group (10.6 packet #4): its name, or its people's first
             # names, and who said the last thing.
-            view = _group_view(row["with"], user, known)
+            view = _group_view(row["with"], user, known, graph=graph,
+                               group=groups.get(row["with"]))
             row.update(name=view["name"], handle="", avatar=view["avatar"],
                        members=view["members"])
             last = row.get("last") or {}
@@ -4645,7 +4718,17 @@ async def messages_inbox(request: Request) -> dict:
         last = row.get("last") or {}
         if last.get("kind") == "episode":
             last["topic"] = _topic_label(last.get("query") or "", last.get("title") or "")
-    return {"threads": inbox, "unread": _unread_total(user)}
+    return {"threads": inbox, "unread": sum(unread.values())}
+
+
+def _graph_sets(following: list, followers: list) -> Optional[tuple]:
+    """(ids followed, ids following back) from the two graph reads a list
+    already made, so a group's members are not asked about one at a time
+    (§761). None when either read may have been cut at its limit: then
+    `_group_view` asks, as before."""
+    if len(following) >= 500 or len(followers) >= 500:
+        return None
+    return ({p["user_id"] for p in following}, {p["user_id"] for p in followers})
 
 
 def _unread_total(user: str) -> int:
@@ -4659,7 +4742,8 @@ def _first_name(person: dict) -> str:
     return name.split()[0] if name else "Someone"
 
 
-def _group_view(gid: str, me: str, known: Optional[dict] = None) -> dict:
+def _group_view(gid: str, me: str, known: Optional[dict] = None,
+                graph: Optional[tuple] = None, group: Optional[dict] = None) -> dict:
     """What a group chat draws: its name and its people (10.6 packet #4).
 
     Members carry a name, handle and picture and **no listener id**: the
@@ -4667,9 +4751,16 @@ def _group_view(gid: str, me: str, known: Optional[dict] = None) -> dict:
     An unnamed group is called by its other people's first names, the way
     every phone names one.
     """
-    group = MESSAGES.group(gid)
+    group = MESSAGES.group(gid) if group is None else group
     known = known or {}
     members = []
+    if graph is not None:
+        mine, theirs = graph
+        follows = lambda uid: uid in mine                      # noqa: E731
+        mutual = lambda uid: uid in mine and uid in theirs     # noqa: E731
+    else:
+        follows = lambda uid: SOCIAL.is_following(me, uid)     # noqa: E731
+        mutual = lambda uid: _mutual(me, uid)                  # noqa: E731
     for uid in group.get("members") or []:
         person = known.get(uid) or SOCIAL.person(uid)
         members.append({"name": person.get("name") or "",
@@ -4679,10 +4770,10 @@ def _group_view(gid: str, me: str, known: Optional[dict] = None) -> dict:
                         # Whether this listener and that member follow each
                         # other. Whoever made the group is friends with all
                         # of it; the others may not be (§520).
-                        "friend": uid != me and _mutual(me, uid),
+                        "friend": uid != me and mutual(uid),
                         # Whether this listener follows them: what the
                         # members sheet's Follow all counts (§669).
-                        "following": uid != me and SOCIAL.is_following(me, uid)})
+                        "following": uid != me and follows(uid)})
     others = [m for m in members if not m["me"]]
     name = group.get("name") or ", ".join(
         _first_name(m) for m in others[:4]) + (" +%d" % (len(others) - 4)
@@ -4871,7 +4962,8 @@ async def messages_delete_thread(request: Request,
 
 
 @app.get("/api/notifications")
-async def notifications(request: Request,
+@off_the_loop
+def notifications(request: Request,
                         since: int = Query(0, ge=0),
                         bootstrap: bool = Query(False)) -> dict:
     """What has happened to this listener since they last asked.
@@ -4917,7 +5009,11 @@ async def notifications(request: Request,
     head_seen = max([head] + [m.id for m in arrived])
     if apart:
         arrived = [m for m in arrived if m.sender not in apart]
-    known = _decorate(SOCIAL.following(user) + SOCIAL.followers(user))
+    # Who they know, only when there is somebody to draw (§761): this is
+    # polled, and nearly every poll has nothing new in it - it was reading
+    # both sides of the follow graph, pictures and all, to draw nobody.
+    known = (_decorate(SOCIAL.following(user) + SOCIAL.followers(user))
+             if arrived else {})
     # The senders nobody follows, in one read (§745): this is polled.
     strangers = [m.sender for m in arrived if m.sender not in known]
     if strangers:
@@ -8020,11 +8116,14 @@ def carry_the_session(app):
         # and "yesterday" mean in anything written for this request.
         listener_clock.set_for_request(request.headers.get(listener_clock.HEADER, ""))
         token = _session_token(request)
-        listener = ACCOUNTS.listener_for(token) if token else None
+        # On a request thread, never the loop (§761): this is every request
+        # there is, and a slow answer here was every listener's wait.
+        listener = (await run_in_threadpool(ACCOUNTS.listener_for, token)
+                    if token else None)
         minted = ""
         if listener is None and wants_identity:
             try:
-                minted, user_id = ACCOUNTS.new_session()
+                minted, user_id = await run_in_threadpool(ACCOUNTS.new_session)
                 listener = accounts_mod.Listener(user_id)
             except Exception:
                 # Never fail a request because a session could not be written; the
@@ -9113,7 +9212,8 @@ async def detach(request: Request, id: str = Query(..., max_length=64)) -> dict:
 
 
 @app.get("/api/topics")
-async def bank(request: Request, ranked: bool = Query(False),
+@off_the_loop
+def bank(request: Request, ranked: bool = Query(False),
                interests: str = Query("", max_length=200)):
     """The whole shared bank, for the mix topic picker.
 
@@ -9143,7 +9243,8 @@ async def bank(request: Request, ranked: bool = Query(False),
 
 
 @app.get("/api/mixes")
-async def list_mixes(request: Request):
+@off_the_loop
+def list_mixes(request: Request):
     """This listener's DailyFAM mixes, each with its topics resolved.
 
     Account-gated along with the rest of /api/mixes: a mix is a thing the
@@ -9211,7 +9312,8 @@ def _fresh_mix_ids(mixes: list, now: Optional[float] = None) -> list:
 
 
 @app.get("/api/mixes/fresh")
-async def fresh_mixes(request: Request) -> dict:
+@off_the_loop
+def fresh_mixes(request: Request) -> dict:
     """Which of this listener's mixes have a new edition waiting (§550), and
     the edition it is - the client draws one dot per edition and clears it
     once the listener has looked. A guest has no mixes: an empty answer,
@@ -9598,7 +9700,30 @@ def _mix_episode_titles(body: dict) -> None:
     and must never rename the topic after one day's story. Absent when
     today's episode is not written yet; the client then shows the topic.
     A cache read per row, never a write or a model call; never fails the mix."""
-    for out in body.get("items") or ():
+    items = list(body.get("items") or ())
+    read = getattr(SCRIPT_CACHE, "rows_many", None)
+    if read is not None:
+        # Every row's episode in one read (§761), where it was three
+        # statements a row: held, its title, its line.
+        try:
+            keys = [_today_key(out.get("prompt") or "", out.get("minutes"))
+                    for out in items]
+            rows = read([k for k in keys if k])
+        except Exception:  # noqa: BLE001 - a missing title is no title
+            return
+        now = time.time()
+        for out, key in zip(items, keys):
+            row = rows.get(key)
+            if row is None or not row.holds(now):
+                continue
+            title = row.title_text(now).strip()
+            if title:
+                out["episode_title"] = title
+                hook = content_filter.scrub(row.summary_text(now).strip())
+                if hook:
+                    out["episode_hook"] = hook
+        return
+    for out in items:
         try:
             title = _today_title(out.get("prompt") or "", out.get("minutes"))
         except Exception:  # noqa: BLE001 - a missing title is no title
@@ -9609,6 +9734,17 @@ def _mix_episode_titles(body: dict) -> None:
             hook = _today_hook(out.get("prompt") or "", out.get("minutes"))
             if hook:
                 out["episode_hook"] = hook
+
+
+def _today_key(prompt: str, minutes) -> str:
+    """The cache key of today's episode of a mix item, "" when it has none:
+    the one `_today_title` and `_today_hook` read."""
+    if not prompt:
+        return ""
+    try:
+        return _episode_key(_validated_plan(prompt, as_minutes(minutes or BROWSE_MINUTES))) or ""
+    except Exception:  # noqa: BLE001 - no key is no episode
+        return ""
 
 
 def _mix_watch(mix, body: dict) -> dict:
@@ -11052,7 +11188,8 @@ async def consent_write(req: ConsentRequest, request: Request) -> dict:
 
 
 @app.get("/api/preferences")
-async def read_preferences(request: Request):
+@off_the_loop
+def read_preferences(request: Request):
     """What is on offer, and what this listener chose.
 
     The *choices* are public - the intro is shown before anyone has an account,
@@ -13814,7 +13951,7 @@ def _website_shares() -> list[dict]:
 
 def _website_house_share(entry: str, mine: list) -> tuple:
     """`(house episode, its share)` for an entry naming one of FAM's own
-    episodes (`house_episodes`, §761), else `(None, None)`.
+    episodes (`house_episodes`, §765), else `(None, None)`.
 
     A title is otherwise found among whatever is kept under it, most played
     first - and anybody may ask "what is FAM" at another length and be
@@ -14843,7 +14980,8 @@ async def file_vibe(req: VibeFileRequest, request: Request) -> dict:
 
 
 @app.get("/api/profile")
-async def profile(request: Request, notes: int = Query(0, ge=0, le=1)):
+@off_the_loop
+def profile(request: Request, notes: int = Query(0, ge=0, le=1)):
     """Counts and subjects from this listener's own event log. No model call.
 
     `notes=1` is a client that draws a story with no episode (§297)."""
@@ -14974,7 +15112,9 @@ def _circle_row(user: str, notes: bool = False) -> list[dict]:
     people: list[dict] = []
     seen: set[str] = set()
     # Friends only (§747): a request sent is not a door to their stories.
-    for person in _without_apart(user, SOCIAL.friends(user)):
+    # One read of the friends for the row and its `friend` flag (§761).
+    all_friends = SOCIAL.friends(user)
+    for person in _without_apart(user, all_friends):
         uid = person.get("user_id") or ""
         if uid and uid not in seen:
             seen.add(uid)
@@ -14997,8 +15137,12 @@ def _circle_row(user: str, notes: bool = False) -> list[dict]:
                 else (1, 0.0))
     people = people[:CIRCLE_MAX]
     latest = SOCIAL.latest_echo_at([p["user_id"] for p in people], viewer=user)
-    unread = {t["with"] for t in MESSAGES.inbox(user) if t.get("unread")}
-    friends = {p["user_id"] for p in SOCIAL.friends(user)}
+    # Whose conversation has something unread: the counts alone (§761). It
+    # built the whole inbox - every thread's last message - to read one flag.
+    waiting = MESSAGES.unread_by_thread(user)
+    unread = {p["user_id"] for p in people
+              if waiting.get(messages_mod.thread_id(user, p["user_id"]))}
+    friends = {p["user_id"] for p in all_friends}
     out = []
     for person in people:
         uid = person["user_id"]
@@ -15020,7 +15164,8 @@ def _circle_row(user: str, notes: bool = False) -> list[dict]:
 
 
 @app.get("/api/circle")
-async def circle(request: Request, notes: int = Query(0, ge=0, le=1)) -> dict:
+@off_the_loop
+def circle(request: Request, notes: int = Query(0, ge=0, le=1)) -> dict:
     """The YourFAM avatar row on its own, for the top of the rails screen.
 
     The 10.2 packet #1: the faces on YourFAM sit at the top of the screen
@@ -18460,6 +18605,66 @@ async def _move_images_to_bucket(batch: int = 200) -> None:
     _IMAGE_MOVE.update({"at": time.time(), **total})
     if any(isinstance(v, int) and v for v in total.values()):
         log.info("image store: moved %s picture(s) to the bucket", total)
+
+
+#: What the last tidy removed, for `/api/health` (§763).
+_TIDY: dict = {}
+
+
+def _tidy_stores() -> dict:
+    """One pass of every store's own expiry (§763): how many rows each gave
+    up. Each step stands alone - one that fails is recorded and the rest
+    still run. Nothing here touches accounts, messages, the follow graph,
+    plays or metering: those are kept on purpose."""
+    import daily_edition as _daily
+    import trending_bank as _bank
+    import wikimedia as _wikimedia
+
+    def scripts() -> int:
+        try:
+            _hold_sent_episodes()  # §612: a sent episode is held, not purged
+        except Exception:  # noqa: BLE001 - then purge nothing this pass
+            log.exception("could not hold sent episodes before the purge")
+            return 0
+        return getattr(SCRIPT_CACHE, "purge_expired", lambda: 0)()
+
+    steps = (("scripts", scripts),
+             ("attachments", ATTACHMENTS.purge_expired),
+             ("reference_answers", lambda: _wikimedia.store().prune()),
+             ("trending_editions", lambda: _bank.store().prune()),
+             ("daily_editions", lambda: _daily.store().prune()))
+    counts: dict = {}
+    for name, step in steps:
+        try:
+            counts[name] = int(step() or 0)
+        except Exception as exc:  # noqa: BLE001 - reported, the rest still run
+            log.exception("tidy: %s failed", name)
+            counts[name] = None
+            counts.setdefault("errors", {})[name] = str(exc)[:120]
+    return counts
+
+
+async def _tidy_stores_forever(every: float = 3600.0, first: float = 60.0) -> None:
+    """§763: expiry on a clock, not at boot. Production is deployed by hand
+    now (§762), so a purge that ran only when the server started would run
+    whenever somebody remembered to deploy."""
+    await asyncio.sleep(first)
+    while True:
+        try:
+            counts = await asyncio.to_thread(_tidy_stores)
+            # §764: audio still held in rows, which with a bucket is none.
+            inline = getattr(SCRIPT_CACHE, "audio_inline_bytes", None)
+            held = await asyncio.to_thread(inline) if inline else None
+            _TIDY.clear()
+            _TIDY.update({"at": time.time(), "removed": counts,
+                          "audio_in_rows_mb": None if held is None
+                          else round(held / 1048576, 1)})
+            if any(v for k, v in counts.items() if k != "errors"):
+                log.info("tidy: removed %s", counts)
+        except Exception:  # noqa: BLE001 - a loop that dies stops tidying
+            log.exception("tidy failed; trying again next hour")
+            _TIDY.update({"at": time.time(), "error": "tidy failed"})
+        await asyncio.sleep(every)
 
 
 async def _sweep_audio_forever(every: float = 3600.0) -> None:

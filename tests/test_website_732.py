@@ -4,7 +4,7 @@ The homepage's playable episodes: `WEBSITE_EPISODES` names shares by link,
 id or title; a title is shared once under the website's name and is the
 same link after that; the endpoint is open past the waitlist and its audio
 is a shared episode's. Then the page: the phone in the hero that plays them
-(§761, in place of §732's row of three and its sheet), and the smaller fixes - the arrow without its white outline, no
+(§765, in place of §732's row of three and its sheet), and the smaller fixes - the arrow without its white outline, no
 gold dot on a wide page, searchFAM's round mark.
 """
 
@@ -155,12 +155,12 @@ def test_the_endpoint_is_open_past_the_waitlist_and_its_audio_is_a_shared_episod
 # --- the page ----------------------------------------------------------------
 
 def _phone() -> str:
-    """The hero's player (§761), which took the sheet's place."""
+    """The hero's player (§765), which took the sheet's place."""
     return PAGE.split("var episodePhone = (function(){", 1)[1].split("return { load: load, pick: pick };", 1)[0]
 
 
 def test_the_episodes_play_on_a_phone_in_the_hero_not_in_a_sheet():
-    # §761 (the owner, 12.4) supersedes §732's row of three and its sheet:
+    # §765 (the owner, 12.4) supersedes §732's row of three and its sheet:
     # the episodes are listed beside a phone that plays the one tapped.
     for gone in ("hm-v-", "HOME_HERO", "?hero=", "hm-ep-chip", "hmSheet", "hm-sheet",
                  "episodeSheet", "episodeTurns", "HOME_EP_MS", "history.pushState({ hmEp"):
@@ -351,7 +351,7 @@ def test_the_sqlite_cache_searches_title_and_question(tmp_path):
     assert store.titled_like(["%"]) == []
 
 
-# --- FAM's own episode on the website (§761) ---------------------------------
+# --- FAM's own episode on the website (§765) ---------------------------------
 
 def test_a_title_with_no_long_word_can_still_be_searched_for():
     # "What Is FAM": two common words and one of three letters. The
@@ -438,7 +438,7 @@ def test_new_house_words_replace_the_old_on_the_same_link_once_voiced(site, monk
 def test_the_title_search_orders_by_the_tables_own_column():
     # Postgres names the sourced-at CASE "created" after its ELSE branch, so
     # a bare `ORDER BY created` was ambiguous there and every title search
-    # failed and answered [] (Main's Postgres job, §761). SQLite never minded.
+    # failed and answered [] (Main's Postgres job, §765). SQLite never minded.
     import inspect
 
     body = inspect.getsource(cache_mod.SqliteScriptCache.titled_like)

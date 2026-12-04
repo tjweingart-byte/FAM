@@ -71,9 +71,17 @@ services:
     # on 4 GB while the embedding model's memory was found and fixed (§335,
     # §336); since then it holds ~400 MB, a fifth of this.
     plan: standard
-    # Every merge into `Main` redeploys. Turn this off once the app is in the
-    # App Store and deploy production deliberately (STAGING.md).
-    autoDeploy: true
+    # One instance, and no `scaling:` block (§764): the app keeps its warm
+    # copies and its background loops in one process, so a second instance
+    # doubles the bill and the database's connections and serves nobody
+    # faster. More room is a bigger plan or the worker split, not a copy.
+    numInstances: 1
+    # Deployed by hand (the owner, 12.3, §762): a merge into `Main` is not a
+    # release. Each deploy restarts the server - every warm copy starts cold
+    # and the boot work runs again - and ten merges in two days were ten of
+    # those. Render -> fam -> Manual Deploy -> "Deploy latest commit".
+    # Staging alone deploys itself (STAGING.md).
+    autoDeploy: false
     healthCheckPath: /api/health
     envVars:
       - key: FAM_ENV

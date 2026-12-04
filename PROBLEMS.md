@@ -46319,7 +46319,283 @@ from this environment (the artifact host is not allowed); it is on the
 run's page. Nothing was graded. Eight questions, one sample each: the title
 differences between the arms are sampling, not the wording.
 
-## 761. The homepage's phone: a fixed top bar, episodes you play on a phone, and why "What Is FAM" never reached the page (2026-12-04)
+## 761. The app itself was slow: the loop did the database's waiting (2026-12-03)
+
+**Asked.** The owner, with screenshots of Messages, yourFAM, Playlists and
+profile Listening stuck on "Loading…", "Your playlists could not load", an
+empty Explore, and fam-db at 0.234 of 0.268 GB (then an alert at 97% with
+five connections open, four idle): "Everything on the app has taken a lot
+longer to load recently. This is not in reference to the episodes. This is
+the app itself." After the diagnosis: "start on items 1–4 of section 1".
+
+**Why it was slow.** One thread serves every request, and 315 of 317
+handlers are `async def` with their store calls inline: every statement was
+that thread waiting on the database, so one listener's slow read was every
+listener's wait. The database has no room to answer quickly (888 MB of data
+behind 256 MB of memory - and at five connections that memory is data, not
+connections, so §574's remedy does not apply). Onto that:
+
+- every request sent a session `UPDATE` that matched no row but, on
+  Postgres, is still a transaction under the accounts store's writer lock
+  (`db._statement`): four round trips and one lock a request;
+- the Messages list walked every message anybody sent, three times (the
+  inbox, its counts, the badge), and asked about each group member alone;
+- the notifications poll (every 3 s an open web client) read both sides of
+  the follow graph, pictures and all, to draw nobody;
+- a playlist read three statements a row for today's title and line; the
+  faces row built the whole inbox to read one flag; `recent` sorted every
+  live script (no index on `created`);
+- the watcher (§706, three days old) asked the GDELT copy once a subject,
+  twice a pass - a substring match no index serves, so each was a read of
+  the six-hour window; voice-ahead ran ~600 reads on the loop every minute
+  nobody was playing.
+
+**Built.**
+
+1. **The session.** `listener_for` reads `last_used` with the row and sends
+   the refresh only when its hour is up (`SESSION_REFRESH_SECONDS`); the
+   middleware reads it, and mints, in the request threadpool.
+2. **`app.off_the_loop`**: a handler whose body is store reads becomes a
+   plain `def` run in Starlette's request threadpool (not the default
+   executor, which background work shares), with the request's context. On
+   `/api/messages`, `/api/notifications`, `/api/topics`, `/api/mixes`,
+   `/api/mixes/fresh`, `/api/profile`, `/api/circle`, `/api/friends`,
+   `/api/friends/joined`, `/api/preferences`; `/api/auth/me` wakes the voice
+   on the loop and reads its four stores off it. A test walks everything
+   under each for an `await` or a use of the loop.
+3. **Queries.** The inbox and both unread counts carry a predicate that
+   repeats what they already require in a form the indexes answer
+   (`_TO_ME`, `x.thread IN (...)`), plus `messages_sender`; the Messages
+   list counts unread once and its badge is the sum; a group's members come
+   from the graph already read (`_graph_sets`) and one `people_many`. A
+   playlist's rows are one `rows_many` (`ProbeRow.summary`). The faces row
+   reads `unread_by_thread`. `scripts_created`. The poll reads the graph
+   only when something arrived. The watcher reads the window once a pass
+   (`gdelt.Headlines`: the titles as one lower-cased string, searched; same
+   rows, same order as `ExportStore.naming`).
+4. **Voice-ahead** picks its episode on a thread (`_pick`).
+
+**Measured** on a local Postgres 16 with 200,000 messages between 2,000
+people: the unread count 55.7 ms -> 1.0 ms, the inbox's thread walk 42.9 ms
+-> 1.5 ms; `EXPLAIN` shows the sequential scan gone. Nothing was measured on
+production: the shapes are from the code, the sizes from Render's page.
+
+**Not done, and why.** The notifications poll stays at 3 s: that is the
+owner's own §127 direction ("appear instantly"), and the diagnosis proposed
+slowing it without saying so. Each poll is now about five small statements and no
+write. The owner's to change (`NOTIF_POLL_MS`, and iOS's copy of it).
+
+**Still open** (the diagnosis's sections 1.5, 1.6 and 2): a client timeout
+and a last-known screen; a statement timeout; the database's plan; GDELT
+out of the listener database; retention and reclaiming disk; background
+work in its own process; production deploying on every merge.
+
+**Not verified here:** production's latency before or after; the watcher
+and voice-ahead on production's data; iOS (no client change).
+
+`accounts.py`, `app.py`, `messages.py`, `cache.py`, `gdelt.py`, `watch.py`,
+`voice_ahead.py`, `tests/test_off_the_loop_761.py`.
+
+## 762. A read is never waited on for ever; three more screens open on what they last showed; production deploys by hand (2026-12-03)
+
+**Asked.** The owner, after §761: "now do items 5 and 6" (the diagnosis's
+client timeout with last-known screens, and a statement timeout), and, while
+that was being built: "production shouldn't be autodeploying, it should be
+manual deploy. Only staging should be on autodeploy".
+
+**The statement timeout** (`db.statement_seconds`). There was none: a
+statement the database could not answer held its connection and its asker
+until it did. A request's statements are cancelled at
+`DATABASE_STATEMENT_SECONDS` (15); boot and background work at
+`DATABASE_BACKGROUND_STATEMENT_SECONDS` (300, so a purge or an index made at
+boot is not cut); 0 is no limit. Sent to a pooled connection only when it
+changes hands between the two. A cancelled statement is
+`sqlite3.OperationalError`, which every store already logs and answers as a
+failed read. Both limits are in `/api/health` -> `database.pool`.
+
+**The web client's reads.** `patiently`, inside the page's one `fetch`
+wrapper: a plain GET of a screen (`TIMED_READS` - never audio, a search,
+the feed's writer, a conversation, or anything that writes) is given up
+after `READ_TIMEOUT_MS` (8 s) without a first byte and asked once more; the
+notifications poll once, since it comes round by itself. Only a timeout is
+retried.
+
+**Last seen, on the first frame.** The feed, Pick up, the faces row,
+Explore and the profile already kept their last answer (`rememberLateRow`,
+§641). Now also the inbox (`famLastInbox`, inline pictures left out), the
+playlists (`famLastMixes`) and each Listening period (`famLastStats.<p>`):
+per account, per device, emptied at log-out, each read again at once behind
+what is drawn. Kept playlists that could not be refreshed say so above
+themselves; with nothing kept the failure line is as it was.
+
+**Production deploys by hand.** `autoDeploy: false` on `fam` in
+`render.yaml` (it was to go off "once the app is in the App Store");
+STAGING.md's step 5 and `[staging-flow]` say so. Staging still deploys
+itself.
+
+**Measured.** On a local Postgres 16: a request's `pg_sleep(5)` cancelled
+at its limit, the connection good for the next statement, background work
+not held to it. In Chromium against this build: a read never answered was
+asked twice and failed after 1.4 s at a 0.7 s limit; the poll once; an
+answered read and a POST unchanged.
+
+**Not done.** iOS - where the owner's screenshots are from - has neither
+the timeout nor the kept screens: no Swift compiler here (§754 was a build
+broken by exactly that), and it ships as a build, not a deploy. §761 and the
+statement timeout reach it at once, being the server's.
+
+**Not verified here:** that Render's dashboard already reads `autoDeploy`
+from the blueprint - if the service's own setting was changed by hand, set
+Auto-Deploy to Off there too; the 15 s limit against production's slowest
+legitimate request.
+
+`db.py`, `static/index.html`, `render.yaml`, `STAGING.md`, `POSTGRES.md`,
+`.env.example`, `docs/claude/workflow.md`, `CLAUDE.md`,
+`tests/test_statement_timeout_762.py`, `tests/test_kept_screens_762.py`.
+
+## 763. Room in the listeners' database: GDELT's copy out, expiry on a clock, the tables named (2026-12-03)
+
+**The owner (12.3):** "now do 2 and 3. Also, how will this memory scale with
+users, and how can we optimize it so we don't run up a massive Render bill"
+- 2 and 3 being §761's systemic list: GDELT out of the listener database;
+retention everywhere, cleanups on a schedule, per-table sizes in health.
+The owner had already moved `fam-db` to 1 GB of memory and 5 GB of disk.
+
+**GDELT's copy is a file on the web machine** (`GDELT_EXPORT_LOCAL=1`, the
+default). It was the one store in Postgres that is not the listeners': a
+day of downloaded headlines, every row replaced within the day, written
+every fifteen minutes under a writer lock and read by `LIKE` scans - the
+busiest tenant of a database whose memory the accounts and messages needed,
+and the only one nothing is lost by losing (the boot downloads it again,
+`GDELT_EXPORT_BACKFILL_FILES`). `gdelt.local()` decides; `ExportStore`
+opens SQLite directly when it is true; `drop_database_copy()` drops the old
+schema once, in the background after boot, and `db.drop_schema` is the one
+place that does it. `GDELT_EXPORT_LOCAL=0` puts it back. Without
+`DATABASE_URL` nothing changes: it was a file there already. This is a
+second deliberate exception to `[storage-durability]`'s "every store
+through `db.connect`" (after §308's archive), noted at both rules.
+
+**Retention.** What had no clock, or too long a one:
+
+| store | was | now |
+|---|---|---|
+| quality records (`episode_quality`) - each holds the script again | 180 days | 60, `QUALITY_KEEP_DAYS`; evidence 14, `QUALITY_EVIDENCE_DAYS` |
+| Trending editions, two a day, each the whole page | for ever | 30 days, newest two always |
+| DailyFAM edition reports | for ever | 30 days, newest two always |
+| reference answers (`wikimedia`), ignored past their life | never deleted | deleted past `CACHE_SECONDS` |
+| expired scripts and attachments | purged only at boot | every hour |
+
+Left alone on purpose: accounts, sessions, messages, the follow graph,
+plays and history, metering, the agents' labels. Those are the product or
+the bill; they grow with people and are small per person.
+
+**On a clock, not at boot.** `_tidy_stores_forever` runs a minute after
+boot and then hourly, in a thread, each step alone (one failing is recorded
+and the rest run), and nothing is purged in a pass where sent episodes
+could not be held first (§612). The boot purge is gone: with production
+deployed by hand (§762) it would have run whenever somebody deployed, and
+it made boot wait on a DELETE. `/api/health` -> `database.tidy` says when
+it last ran and what each store gave up; the loop restarts from /admin.
+
+**Health names the tables.** `database.tables`: the fifteen biggest with
+megabytes, rows, dead rows and `dead_pct`. A store's total said where to
+look; a table says what to prune or compact.
+
+**Getting the space back.** A DELETE never shrinks a Postgres table, so
+none of the above lowers Render's disk meter by itself. `tools/db_compact.py`
+prints the plan by default and with `--yes` rewrites tables with over 10%
+dead space, smallest first, stopping at the first that does not fit.
+
+**Measured here** (Postgres 16): an old GDELT schema dropped and the copy
+written and read as a file with `DATABASE_URL` set; a 47.4 MB table with
+75% dead rows compacted, 36.8 MB handed back; `sizes()` returning tables.
+
+**How it scales** (the answer given to the owner; estimates, not
+measurements of production): the database's memory need follows the
+*hot* rows, not the user count - sessions, the last weeks of messages and
+events, a week of scripts. A daily listener holds up to about 1 MB, nearly
+all of it impressions (18 a page load, 30 days) - the next thing to shrink;
+per written episode a few tens of kilobytes for a week (script) and for 60
+days (quality record). Audio is in R2 and costs the database a name.
+
+**Not verified:** production's own numbers - `/api/health` could not be
+reached from here, and the per-table query asked of the owner has not come
+back; how large the GDELT file is on Render's disk (it reports `copy_mb`);
+that the web machine's local disk keeps the file across restarts (it need
+not: the boot backfills).
+
+`gdelt.py`, `db.py`, `app.py`, `config.py`, `.env.example`,
+`episode_quality.py`, `trending_bank.py`, `daily_edition.py`, `wikimedia.py`,
+`tools/db_compact.py`, `POSTGRES.md`, `docs/claude/constraints.md`,
+`tests/test_database_room_763.py`.
+
+## 764. What one listener costs the database, and when to move up a plan (2026-12-03)
+
+**The owner (12.3):** "Do 1-4" - the four ways §763's answer gave to keep
+the Render bill down: shrink impressions; move up a plan on evidence, after
+compacting; keep bytes out of Postgres; one instance, no autoscaling,
+deploys by hand.
+
+**1. Impressions.** They were nearly all of what a listener costs: 18 rows
+a page load, kept 30 days, three indexes each.
+
+- *Kept 14 days* (`IMPRESSION_KEEP_DAYS`). **This is a ranking change**, the
+  only one here: `fatigue` no longer holds back a tile passed over more than
+  two weeks ago, and the engagement table and `tools/learn_rank.py` draw on
+  14 days of offers. `ALGO_VERSION` moved to 2026-12-03.1 so the two windows
+  are never compared as one. `PASSED_OVER_DAYS` is 7 and untouched.
+- *Written once an hour.* Every reader counts occasions (distinct
+  `FATIGUE_BUCKET` hours) or distinct tiles, never rows, so a second page
+  load in the hour wrote rows nothing could tell from the first.
+  `EventStore._fresh` remembers, per listener and in this process, what the
+  hour has already logged (bounded, `SHOWN_MEMO_LISTENERS`); a restart
+  forgets it and one batch repeats. No ranking read changes.
+
+**2. A plan is moved up on evidence.** `/api/health` -> `database.fit`:
+the plan's memory (`DATABASE_MEMORY_MB`, 1024), megabytes stored, dead and
+live, and one word of advice - `compact` when a fifth of what is stored is
+dead rows, "near the plan's memory" when live data passes 80% of it, else
+`fits`.
+
+**3. Bytes out of Postgres.** Already built: audio is in R2 with the row
+empty (§293) and pictures are moved at boot (§330). What was missing was a
+number: `database.tidy.audio_in_rows_mb`, measured hourly, which with a
+bucket should read 0. Nothing was moved by this change.
+
+**4. One instance.** `render.yaml` says `numInstances: 1` on `fam` with the
+reason, and a test refuses a `scaling:` block. Deploys by hand were §762.
+
+**Not verified:** how many rows the hourly rule saves in production - it
+depends on how often a listener reloads inside an hour, which only the
+event log there knows; what 14 days does to tap-through, which is a
+listening question; that Render's dashboard has autoscaling off (the
+blueprint cannot turn off what was set by hand).
+
+`topics.py`, `config.py`, `.env.example`, `app.py`, `cache.py`,
+`render.yaml`, `tools/algorithm_docs.py`, `docs/claude/open-problems.md`,
+`tests/conftest.py`, `tests/test_learned_rank.py`, `tests/test_engagement.py`,
+`tests/test_database_room_763.py`.
+
+**Found on re-reading the branch before its pull request.** The hourly
+memory was marked before the rows were written and never emptied with them:
+a write that failed, a wipe (`EventStore.clear`, [wipe-derived]) and one
+listener's erasure (`forget`) each left tiles "already logged" that were not
+in the log, so nothing was written for them until the hour turned. A failed
+write now takes its marks back, and both deletes empty the memory. Checked
+on Postgres 16 here with the rest of the branch's new SQL: the inbox and
+unread counts against `unread_in`, the three prunes, the session refresh,
+and a statement cancelled at its limit (1.0 s of a 5 s sleep at
+`DATABASE_STATEMENT_SECONDS=1`).
+
+**Main's Postgres job was red before this branch**, on two tests. One was a
+real fault in production: `SqliteScriptCache.titled_like` (the website's
+episodes found by title, §733) ordered by a bare `created`, which Postgres
+calls ambiguous beside the sourced-at expression, so the search logged an
+error and answered nothing. It says `scripts.created` now, as `recent`
+does. The other was a test asking a Postgres store for a file's journal
+mode. Both reproduced and passed on Postgres 16 here.
+
+## 765. The homepage's phone: a fixed top bar, episodes you play on a phone, and why "What Is FAM" never reached the page (2026-12-04)
 
 **Asked.** The owner, 12.4, with the picture he and Ian settled on: "For
 the landing of the waitlist page, please write a script for the 'what is
@@ -46354,10 +46630,9 @@ both measured with a probe before the fix:
   `CASE ... ELSE created END` column "created" too, so it refused the
   statement as ambiguous; the method logs and answers `[]`. Where the
   server runs on Postgres, no entry named by title has been found since
-  §733 - only links, ids and titles the website had already shared. Now
-  `scripts.created`, as `recent` and `authored_by` already wrote it. Not
-  run against Postgres here (none in this environment); CI's job is the
-  check.
+  §733 - only links, ids and titles the website had already shared. Found
+  here and, the same day, on Main (§764), whose fix is the one kept:
+  `scripts.created`, as `recent` and `authored_by` already wrote it.
 
 **Built.**
 - *The script.* `house_episodes.WHAT_IS_FAM` rewritten: thirteen sentences,

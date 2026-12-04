@@ -442,7 +442,7 @@
   .hm-band{ padding:96px 0; }
   .hm-grey{ background:var(--hm-grey); }
   /* The top bar stays put while the page scrolls under it (the owner, 12.4,
-     §761): the logo, How it works, Our story, Join the waitlist, Sign in.
+     §765): the logo, How it works, Our story, Join the waitlist, Sign in.
      It is a child of the landing, not of the hero's .hm - that one is a
      layer (z-index 1) the sections after it paint over, which is what
      once covered the episode sheet. */
@@ -594,7 +594,7 @@
     .hm-dot, .hm-mark, .hm-bubble, .hm-bubble span, .hm-cap, .hm-cards, .hm-tab{ transition:none; }
   }
   /* The episodes you can play (§732), on a phone you can work (the owner,
-     12.4, §761): the shares `WEBSITE_EPISODES` names, listed beside a
+     12.4, §765): the shares `WEBSITE_EPISODES` names, listed beside a
      phone that plays the one tapped - the bar, back and forward 15
      seconds, play and pause. Until the episodes arrive, and if none do,
      the collage stands as it was. */
@@ -722,7 +722,7 @@
       <img class="hm-lift" src="/landing/home/kimjongun.jpg" alt="An episode card: Kim Jong Un's Announced State Visit to China, which your friends played" style="left:69%; top:14%; width:28%" width="447" height="912" loading="lazy">
     </div>
     <!-- The episodes you can play (§732), on a phone you can work (the
-         owner, 12.4, §761): `homeEpisodes` reads /api/waitlist/episodes,
+         owner, 12.4, §765): `homeEpisodes` reads /api/waitlist/episodes,
          lists them beside the phone and loads the first; a tap on one
          plays it here. In place of the collage above, and only once there
          is an episode to play. -->
@@ -1526,7 +1526,7 @@
     episodePhone.load(eps);
     hero.classList.add("hm-live");
   }
-  // The phone in the hero (the owner, 12.4, §761): it plays the episode
+  // The phone in the hero (the owner, 12.4, §765): it plays the episode
   // tapped beside it, in place - the same replay a shared link plays
   // (surface "share", by episode id), so nothing is ever written for a
   // visitor. The first episode is loaded and waits for its play button;

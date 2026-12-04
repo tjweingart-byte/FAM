@@ -643,6 +643,22 @@ def _about(spec: Spec, title: str) -> bool:
     return any(push_stories.phrase_in(p, title) for p in spec.phrases())
 
 
+def _headlines(now: float):
+    """The copy's headlines for the watch window, read once (`gdelt.
+    Headlines`), or None - `detect` then asks the copy itself, as before.
+    Never raises."""
+    try:
+        import gdelt
+
+        if not gdelt.available()[0]:
+            return None
+        since = now - float(_settings().watch_window_hours) * 3600.0
+        return gdelt.store().headlines(since)
+    except Exception:  # noqa: BLE001 - one read a subject is still a read
+        log.exception("watch: could not read the window's headlines once")
+        return None
+
+
 def detect(spec: Spec, now: float, remembered: Iterable[Event] = (),
            export=None, asked: Iterable = ()) -> tuple:
     """`(candidates, touched)` for one subject: the stories that name it in
@@ -1172,9 +1188,16 @@ async def run_pass(subjects: Iterable[dict], now: Optional[float] = None) -> dic
             judgeable[key] = want["sendable"]
             ready[key] = spec
 
+        window: list = []
+
         def read(asked: dict) -> None:
+            # The window's headlines once for the whole pass, and for both
+            # reads of it (§761): it was one read of them a subject.
+            if not window:
+                window.append(_headlines(now))
             for key in order:
                 found, touched = detect(ready[key], now, remembered,
+                                        export=window[0],
                                         asked=asked.get(key, ()))
                 for event_id, seen, outlets in touched:
                     if event_id not in moved:

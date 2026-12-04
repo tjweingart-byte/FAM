@@ -275,8 +275,11 @@ def test_training_is_linear_at_a_realistic_size(tmp_path):
     for user in users:
         _with_history(store, user)
     rows_written = 0
-    for hour in range(1, 30 * 24, 4):
-        for user in rng.sample(users, 10):
+    # The window impressions are kept (14 days since §764; it was 30), with
+    # twice the listeners an hour so the log is the size it was.
+    days = T.IMPRESSION_TTL // 86400
+    for hour in range(1, days * 24, 4):
+        for user in rng.sample(users, 20):
             shown = rng.sample(ids, 12)
             at = hour * HOUR
             store.record_impressions(user, [("from_history", i) for i in shown], at=at)
@@ -286,7 +289,7 @@ def test_training_is_linear_at_a_realistic_size(tmp_path):
                     store.record(T.Event(user, "play", tid, "",
                                          T.BANK_BY_ID[tid].tags, at + 60))
     started = _time.perf_counter()
-    rows, _labels, counts = tool.training_rows(store, now=31 * 24 * HOUR, since=0)
+    rows, _labels, counts = tool.training_rows(store, now=(days + 1) * 24 * HOUR, since=0)
     elapsed = _time.perf_counter() - started
     assert counts["used"] > 15000
     assert elapsed < 10.0, f"{counts['used']} offers took {elapsed:.1f}s"

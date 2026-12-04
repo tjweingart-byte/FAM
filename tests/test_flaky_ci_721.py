@@ -100,4 +100,5 @@ def test_why_missing_says_what_a_fresh_connection_sees(tmp_path):
     store.sign_up_phone(user, "+1 415 555 0142", "password12")
     got = store.why_missing(user)
     assert (got["this_connection"], got["fresh_connection"]) == (1, 1)
-    assert got["journal_mode"] == "wal"
+    # A file's journal mode; the stores in Postgres have none to report.
+    assert got.get("journal_mode", "wal") == "wal"
