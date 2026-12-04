@@ -46773,3 +46773,37 @@ decision about what it says.
 prices, in the strip and on Explore, the picker included. The Swift was
 written without a compiler here: `ios.yml` is what builds it, and nobody
 has looked at it on a phone.
+
+## 768. Offline is a card with a way back (2026-12-04)
+
+**Asked.** The owner, over a screenshot of §161's grey line ("You're
+offline. Episodes you've finished on this device still play.") and
+Spotify's "No internet connection" bar: "Present five options to choose
+from of what the interface could look like when the user is off-line and
+can't connect to Fam". Five were drawn as phone screens on a canvas - a
+strip above the tabs, a banner with buttons, the device's shelf first, a
+whole screen, the header alone - and the owner chose: "build option 2".
+
+**Built, on the web and the iPhone alike.**
+- *The line is a card, first on DailyFAM* (`#offlineBar`, `OfflineBar`):
+  a copper border, "No internet connection", and under it what still
+  plays. It was under the faces and Pick up; it is above them now.
+- *Try again asks FAM itself* (`retryOnline`; `/api/health`, six seconds
+  on the web): an answer clears offline and reloads the page, none says
+  "Still no connection" and the card stays (`verify-not-inspect` - a phone
+  can report a network that reaches nothing).
+- *On this device* opens the kept episodes, last played first, in the
+  queue sheet's rows (`OfflineShelf.list`, `openOnDevice`, `OnDeviceSheet`);
+  a tap plays one under the shelf's own key - question, length, parent -
+  so the server is asked for nothing. With nothing kept the button is not
+  drawn and the line says so (`no-dead-controls`).
+- *The faces row is at 45%* while offline: stories need the connection.
+- Buttons are 44 points and a floor (`large-text`).
+
+**Not changed.** Faded cards, the remembered page, what is kept and for
+how long (§161, §208). The other four options were not built.
+
+**Not verified.** The web's card and list are driven by the smoke run
+(`offline_fades_what_is_not_on_the_device`); Try again's request is not,
+there. The Swift was written without a compiler here: `ios.yml` builds
+it, and nobody has looked at it on a phone.

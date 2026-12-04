@@ -726,10 +726,23 @@
     border:0; background:none; color:var(--text-muted); display:flex; align-items:center;
     justify-content:center; cursor:pointer; }
   .fm-x[hidden]{ display:none; }
-  .offline-bar{ margin:0 16px 10px; padding:9px 12px; border-radius:12px;
-    background:var(--surface); border:1px solid var(--border); font-size:12px;
-    color:var(--text-muted); }
+  /* No connection (12.4 packet, option 2 of five): a card at the top of
+     the page with a way back - Try again asks FAM for real, On this device
+     lists what still plays. Heights are floors (rule:large-text). */
+  .offline-bar{ margin:2px 0 14px; padding:14px 15px 15px; border-radius:14px;
+    background:var(--surface); border:1px solid var(--copper); }
   .offline-bar[hidden]{ display:none; }
+  .ob-top{ display:flex; gap:12px; align-items:flex-start; }
+  .ob-top svg{ flex:none; color:var(--copper); margin-top:2px; }
+  .ob-title{ font-family:'Bricolage Grotesque', sans-serif; font-size:18px; font-weight:600;
+    line-height:1.2; color:var(--text); }
+  .ob-body{ font-size:13px; line-height:1.4; color:var(--text-muted); margin-top:3px; }
+  .ob-acts{ display:flex; flex-wrap:wrap; gap:10px; padding-top:12px; }
+  .ob-acts .pf-btn{ height:auto; min-height:44px; padding:0 18px; font-size:14px; font-weight:600; }
+  .ob-acts .pf-btn[hidden]{ display:none; }
+  .ob-acts .pf-btn:disabled{ opacity:0.6; cursor:default; }
+  /* Friends' stories need the connection the page does not have. */
+  .is-offline .myfam-circle{ opacity:0.45; }
   .seed-card{ background:var(--surface); border:1px solid var(--border); border-radius:13px; overflow:hidden; cursor:pointer; }
   .seed-thumb{ width:100%; aspect-ratio:4/3; background:#EDE6D6; position:relative; overflow:hidden; }
   .seed-thumb svg{ position:absolute; inset:0; width:100%; height:100%; }
@@ -6140,12 +6153,24 @@
         <div class="scroll">
           <!-- The friends row from YourFAM, first thing on the page (10.2
                packet #1): faces with a VIBE badge play as stories. -->
+          <div class="offline-bar" id="offlineBar" role="status" hidden>
+            <div class="ob-top">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M8.5 16.4a5 5 0 0 1 7 0"/><path d="M5 12.9a10 10 0 0 1 5.2-2.7"/><path d="M13.8 10.2a10 10 0 0 1 5.2 2.7"/><path d="M2 8.8a15 15 0 0 1 4.2-2.6"/><path d="M10.7 5.1A15 15 0 0 1 22 8.8"/><circle cx="12" cy="20" r="0.6"/></svg>
+              <div>
+                <div class="ob-title">No internet connection</div>
+                <div class="ob-body" id="offlineBody">Episodes you&rsquo;ve finished on this device still play.</div>
+              </div>
+            </div>
+            <div class="ob-acts">
+              <button type="button" class="pf-btn primary" id="offlineRetry" onclick="retryOnline()">Try again</button>
+              <button type="button" class="pf-btn" id="offlineShelfBtn" onclick="openOnDevice()">On this device</button>
+            </div>
+          </div>
           <div class="fm-card" id="freeMonthCard" hidden></div>
           <!-- "Follow this?", after a search (§696). -->
           <div class="follow-ask" id="followAsk" hidden></div>
           <div class="myfam-circle" id="myfamCircle" hidden></div>
           <div id="goDeeperBlock"></div>
-          <div class="offline-bar" id="offlineBar" hidden>You&rsquo;re offline. Episodes you&rsquo;ve finished on this device still play.</div>
           <div id="myfamFeed"></div>
           <!-- "Different picks" used to sit here and reload the page for a
                fresh draw. Removed at the owner's direction: every rail now
@@ -15148,7 +15173,12 @@
       }).catch(function(){});
     }
     function count(){ return Object.keys(index).length; }
-    return { load: load, has: has, put: put, get: get, clear: clear, count: count };
+    // What is here, last played first - the "On this device" list.
+    function list(){
+      return Object.keys(index).map(function(k){ return index[k]; })
+        .sort(function(a, b){ return b.at - a.at; });
+    }
+    return { load: load, has: has, put: put, get: get, clear: clear, count: count, list: list };
   })();
 
   // Offline is the browser's word plus what a failed request says: a phone
@@ -15165,7 +15195,72 @@
     document.documentElement.classList.toggle("is-offline", isOffline());
     var bar = document.getElementById("offlineBar");
     if(bar) bar.hidden = !isOffline();
+    paintOfflineBar();
     markOfflineCards();
+  }
+  // The card's second line and button say what is true of this device: a
+  // button to an empty list would be a dead control.
+  function paintOfflineBar(){
+    var n = OfflineShelf.count();
+    var body = document.getElementById("offlineBody");
+    var shelf = document.getElementById("offlineShelfBtn");
+    if(body) body.textContent = n
+      ? "Episodes you\u2019ve finished on this device still play."
+      : "Nothing is on this device yet. Episodes you finish are kept here to play offline.";
+    if(shelf) shelf.hidden = !n;
+  }
+  // Try again asks FAM itself (`rule:verify-not-inspect`): the browser's
+  // "online" can be a network that reaches nothing. An answer redraws the
+  // page; none says so, and the card stays.
+  var retryingOnline = false;
+  function retryOnline(){
+    if(retryingOnline) return;
+    retryingOnline = true;
+    var btn = document.getElementById("offlineRetry");
+    if(btn) btn.disabled = true;
+    var ctl = (typeof AbortController !== "undefined") ? new AbortController() : null;
+    var timer = setTimeout(function(){ if(ctl) ctl.abort(); }, 6000);
+    fetch("/api/health", { cache: "no-store", signal: ctl ? ctl.signal : undefined })
+      .then(function(r){ if(!r.ok) throw new Error("no answer"); return true; })
+      .catch(function(){ return false; })
+      .then(function(reached){
+        clearTimeout(timer);
+        retryingOnline = false;
+        if(btn) btn.disabled = false;
+        if(!reached){ toast("Still no connection"); return; }
+        setOffline(false);
+        loadMyFamFeed();
+      });
+  }
+  // On this device: every episode kept here, last played first, each a tap
+  // away - in the queue sheet's rows.
+  var onDeviceRows = [];
+  function openOnDevice(){
+    onDeviceRows = OfflineShelf.list();
+    if(!onDeviceRows.length){ paintOfflineBar(); return; }
+    var html = '<div class="q-sheet-head"><span class="q-sheet-title">On this device</span></div>'
+      + '<div class="sheet-scroll q-sheet">';
+    onDeviceRows.forEach(function(m, i){
+      var mins = m.minutes ? (m.minutes + " min") : "";
+      html += '<div class="q-row"><span class="q-tap" role="button" tabindex="0" onclick="playOnDevice(' + i + ')">'
+        + queuePic("", "\u25B6") + queueRow(m.title || m.query, mins) + '</span></div>';
+    });
+    html += '</div><div class="sheet-cancel" onclick="closeSheet()">Close</div>';
+    document.getElementById("sheetCard").innerHTML = html;
+    document.getElementById("sheetOverlay").classList.add("active");
+  }
+  function playOnDevice(i){
+    var m = onDeviceRows[i];
+    if(!m) return;
+    closeSheet();
+    var key = "device_" + Date.now();
+    // The shelf's own key - question, length, parent - so `speakText` finds
+    // the copy and asks the server for nothing.
+    TOPICS[key] = { title: m.title || m.query, surface: "other", source: "this device",
+                    caption: "Live captions will appear here as this plays\u2014",
+                    prompt: m.query, parentTopic: m.context || "",
+                    exploreMinutes: m.minutes, titleOverridden: true };
+    generate(key);
   }
   function markOfflineCards(){
     var off = isOffline();
@@ -15178,7 +15273,7 @@
   }
   window.addEventListener("online", function(){ setOffline(false); });
   window.addEventListener("offline", function(){ setOffline(true); });
-  OfflineShelf.load().then(markOfflineCards);
+  OfflineShelf.load().then(function(){ paintOfflineBar(); markOfflineCards(); });
 
   // The last myFAM page drawn, so an offline open still shows the cards
   // (faded, apart from the ones on this device). A per-device convenience,
