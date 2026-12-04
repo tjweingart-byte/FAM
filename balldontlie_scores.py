@@ -1370,6 +1370,11 @@ def make_signals():
                 # that answered, BALLDONTLIE's alone since §418 (the archive
                 # still refuses API-Sports' by name, §397).
                 source = self.name
+                if key in CARD_ONLY:
+                    # Its card is all that is kept (§768): no archive rows,
+                    # no score series and no odds for three hundred games
+                    # a night nobody is offered.
+                    continue
                 _keep_finals(league, rows, catalogue, source)
                 # Every score the sweep saw, as Consuela's series (§397).
                 _keep_readings(league, rows, catalogue, source, now)

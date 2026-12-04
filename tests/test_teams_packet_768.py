@@ -228,3 +228,44 @@ def test_the_app_draws_what_the_web_draws():
     for needed in ("struct TeamSearchLeague", "struct RankedTeam", "let groups: [String]"):
         assert needed in api, needed
     assert "Any NFL, NBA, MLB or NHL team" not in cards
+
+
+# --------------------------------------------------------------------------
+# Found on review
+# --------------------------------------------------------------------------
+def test_a_ranked_team_s_game_is_today_s_never_one_further_off(client, monkeypatch):
+    """A card's start is "HH:MM", read as today's: a game two days off
+    would be printed on the wrong day, so it is not printed."""
+    now = datetime.now(timezone.utc)
+    monkeypatch.setattr(bs, "RANKINGS", {"ncaaf": (time.time(), [
+        (1, "Ohio State Buckeyes"), (2, "Texas Longhorns"), (3, "Oregon Ducks")])})
+    day = now.date().isoformat()
+    monkeypatch.setattr(bs, "CARDS", {"ncaaf": {day: (time.time(), [
+        _game(1, "Ohio State Buckeyes", "Michigan Wolverines", now + timedelta(hours=3)),
+        _game(2, "Texas Longhorns", "Texas A&M Aggies", now + timedelta(hours=40)),
+        _game(3, "Oregon Ducks", "Washington Huskies", now - timedelta(hours=30), "post"),
+    ])}})
+    ranked = {t["name"]: t for t in
+              {l["key"]: l for l in _page(client)["leagues"]}["NCAAF"]["top25"]}
+    assert ranked["Ohio State Buckeyes"]["card"]["state"] == "scheduled"
+    assert ranked["Texas Longhorns"]["card"] is None
+    assert ranked["Oregon Ducks"]["card"] is None
+
+
+def test_the_womens_card_is_all_that_is_kept():
+    """No archive rows, score series or odds for a league nobody is
+    offered: the listeners' database has no room to spare (§763)."""
+    src = (ROOT / "balldontlie_scores.py").read_text(encoding="utf-8")
+    sweep = src[src.index("for row in () if key in CARD_ONLY else rows:"):]
+    assert sweep.index("if key in CARD_ONLY:") < sweep.index("_keep_finals(league, rows")
+
+
+def test_typing_never_leaves_a_filter_on_that_shows_nothing():
+    assert "rows(typed && !kept.length ? indexed : kept)" in WEB
+    cards = (ROOT / "ios/FAM/FAM/Views/LiveCards.swift").read_text(encoding="utf-8")
+    assert "(typed && kept.isEmpty ? teams : kept)" in cards
+
+
+def test_a_sideways_scroller_keeps_its_own_drag():
+    block = WEB[WEB.index("Nor one inside something that itself scrolls sideways"):]
+    assert "n.scrollWidth > n.clientWidth + 1" in block[:500]

@@ -11551,6 +11551,7 @@ def _ranked_teams(key: str, followed: set) -> list:
     ranked = bs.top25(key)
     if not ranked:
         return []
+    now = time.time()
     league = bs.LEAGUES.get(key)
     catalogue = (bs.TEAMS.get(key) or (0.0, {}))[1]
     games: dict = {}
@@ -11565,6 +11566,17 @@ def _ranked_teams(key: str, followed: set) -> list:
             except Exception:  # noqa: BLE001 - one odd row costs one line
                 continue
             if not card or status not in order:
+                continue
+            # The same windows a followed team's card keeps (§739): a final
+            # from last night, a start later today - a card's "HH:MM" is
+            # read as today's, so a game further off would say the wrong day.
+            start = bs.start_of(row)
+            at = start.timestamp() if start else None
+            if status == live_facts.FINAL and (
+                    at is None or at < now - topics_mod.FOLLOWED_FINAL_HOURS * 3600):
+                continue
+            if status == live_facts.SCHEDULED and (
+                    at is None or at > now + topics_mod.LATER_HOURS * 3600):
                 continue
             for side in (home, away):
                 kept = games.get(topics_mod._name_key(side))  # noqa: SLF001

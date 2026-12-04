@@ -46847,6 +46847,19 @@ side and both basketball sides, so starring it from NCAAW follows all
 three. Card labels stay CFB / NCAAB (§734); only the search's chips say
 NCAAF / NCAAM. The conferences filter; only a league is followed whole.
 
+**Found on a second read of the branch, and fixed.** Women's games were
+going to the history archive, the score series and Polymarket like any
+swept league's - some hundreds of rows a night into a database §763 had
+just made room in; a card-only league now keeps its card and nothing else.
+A ranked team's game was taken from any of the three days the card holds,
+and a card's start is "HH:MM" read as today's, so a game the day after
+tomorrow's would have been printed as today's: the Top 25 keeps the
+windows a followed team's card keeps (`FOLLOWED_FINAL_HOURS`,
+`LATER_HOURS`). With a league chip on, typing for a team in another
+league drew an empty list (§747 had closed that gap once): the typed rows
+are shown wherever they are. And the web's swipe would have fired inside
+anything on the player that scrolls sideways; such a drag is left alone.
+
 **Not verified.**
 - **The poll's endpoint and shape.** BALLDONTLIE's documentation could not
   be reached from this machine (the network refuses its hosts) and there
@@ -46861,5 +46874,7 @@ NCAAF / NCAAM. The conferences filter; only a league is followed whole.
   card stays empty.
 - The Swift was written without a compiler: `ios.yml` builds it, and
   nobody has run it on a phone. The web's screen was driven in a browser
-  against the preview's teams with a sample poll put in by hand; the swipe
-  was not driven by a finger.
+  against the preview's teams with a sample poll put in by hand, and the
+  swipe with touch events there: left is next, right is previous, nothing
+  outside a playlist, from the left edge, on the bar or on a diagonal. No
+  real finger, and no real playlist playing.

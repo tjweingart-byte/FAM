@@ -15733,6 +15733,13 @@
       if(e.target.closest("input, textarea, select, .progress-wrap, .modal-overlay, .nextup-grid, .nextup-search, #ccPanel.on, [data-no-edge-swipe]")){
         touchStartY = touchStartX = null;
       }
+      // Nor one inside something that itself scrolls sideways (§768): that
+      // drag is a scroll, never the playlist's next.
+      for(var n = e.target; touchStartX !== null && n && n !== playerScreen; n = n.parentElement){
+        if(n.scrollWidth > n.clientWidth + 1 && /auto|scroll/.test(getComputedStyle(n).overflowX)){
+          touchStartY = touchStartX = null;
+        }
+      }
     }, { passive: true });
     playerScreen.addEventListener("touchend", function(e){
       if(touchStartY === null) return;
@@ -21966,10 +21973,13 @@
         [["", "All"]].concat(subs), liveSearchSub, "pickLiveSub");
       if(!typed && !liveSearchSub) out += liveLeagueFollowHTML(lg);
       if(liveSearchSub === "top25" && !typed) return out + liveTop25HTML(lg);
-      return out + rows(indexed.filter(function(x){
+      var kept = indexed.filter(function(x){
         return liveRowGroups(x.row).indexOf(liveSearchLeague) !== -1
           && (!liveSearchSub || liveSearchSub === "top25" || x.row.conference === liveSearchSub);
-      }));
+      });
+      // Typing never leaves a filter on that shows nothing (§747): what was
+      // typed for is in another league, so it is shown wherever it is.
+      return out + rows(typed && !kept.length ? indexed : kept);
     }
     var out = chips;
     var mine = typed ? [] : indexed.filter(function(x){ return liveFollowed[x.row.name] || x.row.following; });
