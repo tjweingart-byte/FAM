@@ -47063,7 +47063,7 @@ him first.
 
 **Not verified.** As §771: tests, not the live site or a phone.
 
-## 767. "What Is FAM" said eff-ay-em (2026-12-04)
+## 770. "What Is FAM" said eff-ay-em (2026-12-04)
 
 **Asked.** The owner, on the website's first episode: "This episode ...
 says FAM as eff-A-em instead of saying FAM as one word."

@@ -184,7 +184,7 @@ def test_nvidia_is_spelled_as_it_sounds():
 
 
 def test_fam_is_said_as_a_word_never_three_letters():
-    # §767: the website's "What Is FAM" was voiced "eff ay em". Three
+    # §770: the website's "What Is FAM" was voiced "eff ay em". Three
     # capitals are spelled unless listed, and FAM was not.
     import house_episodes
     import pronunciation
