@@ -454,6 +454,10 @@ def test_a_playlist_card_is_the_wide_card_and_an_episodes_stays_square():
     playlist = Image.open(io.BytesIO(link_preview.card(
         None, "Gym", 1.5, "fam.test", link_preview.PLAYLIST_LABEL)))
     assert episode.size[1] > episode.size[0] > playlist.size[1]
+    # The owner, 12.4: a playlist's strip is dark, as Messages drew it; an
+    # episode's stays light.
+    assert playlist.getpixel((450, playlist.size[1] - 8))[:3] == link_preview.DARK_STRIP
+    assert episode.getpixel((450, episode.size[1] - 8))[:3] == link_preview.STRIP
 
 
 def test_a_guest_hears_a_written_episode_nobody_has_voiced_and_nothing_is_written(

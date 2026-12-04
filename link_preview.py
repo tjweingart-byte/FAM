@@ -542,6 +542,12 @@ CARD_RADIUS = 46
 STRIP = (236, 232, 224)
 STRIP_TITLE = (24, 21, 31)
 STRIP_HOST = (120, 114, 128)
+#: A playlist's strip is the dark one Messages draws in the owner's
+#: screenshot (12.4: "make the strip dark like my screenshot"); an
+#: episode's keeps the light one.
+DARK_STRIP = (74, 71, 86)
+DARK_STRIP_TITLE = (244, 239, 228)
+DARK_STRIP_HOST = (176, 171, 190)
 STORY = (1080, 1920)
 
 
@@ -571,14 +577,16 @@ def _card(picture: Optional[bytes], title: str, minutes: float, host: str,
     # Every line of the title (§615): the strip grows to hold it.
     lines = _wrap(measure, title or "A FAM episode", title_font, CARD_WIDTH - 2 * pad)
     strip_h = 40 + 58 * len(lines) + 12 + 42 + 36
-    card = Image.new("RGBA", (CARD_WIDTH, top_h + strip_h), STRIP + (255,))
+    ground, ink, faint = ((DARK_STRIP, DARK_STRIP_TITLE, DARK_STRIP_HOST) if label
+                          else (STRIP, STRIP_TITLE, STRIP_HOST))
+    card = Image.new("RGBA", (CARD_WIDTH, top_h + strip_h), ground + (255,))
     card.paste(square, (0, 0))
     d = ImageDraw.Draw(card)
     y = top_h + 40
     for line in lines:
-        d.text((pad, y), line, font=title_font, fill=STRIP_TITLE)
+        d.text((pad, y), line, font=title_font, fill=ink)
         y += 58
-    d.text((pad, y + 12), host or "familiarize.net", font=host_font, fill=STRIP_HOST)
+    d.text((pad, y + 12), host or "familiarize.net", font=host_font, fill=faint)
     mask = Image.new("L", card.size, 0)
     ImageDraw.Draw(mask).rounded_rectangle((0, 0, card.size[0] - 1, card.size[1] - 1),
                                            radius=CARD_RADIUS, fill=255)
