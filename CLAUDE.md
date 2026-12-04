@@ -552,7 +552,7 @@ Every change ends the same way, without being asked [ship-loop]:
   when they are stale; `dev.sh check` rebuilds them. Never hand-edit. [algorithm-docs]
 - `./demo.sh` to show or judge the product; `tools/seed_demo.py` fills browse history. [demo-sh]
 - Feature branches -> `staging` (`fam-staging`, zero spend) -> batched PR into
-  `Main` (`fam`); both services from `render.yaml`, sharing nothing (`STAGING.md`). [staging-flow]
+  `Main` (`fam`, deployed by hand §762); both from `render.yaml`, sharing nothing. [staging-flow]
 
 ## Picking up a session (`workflow.md`)
 

@@ -72,6 +72,12 @@ few for the shell and the copy tool) under the plan's limit: Render's plans
 allow from about 100 connections upward - check the plan page before
 raising either number.
 
+A statement is cancelled by the database when it runs too long (§762):
+`DATABASE_STATEMENT_SECONDS` (15) for a request somebody sent,
+`DATABASE_BACKGROUND_STATEMENT_SECONDS` (300) for everything else; 0 is no
+limit. The store that asked logs "could not read" and answers as it does for
+any failed read. Both are in `/api/health` -> `database.pool`.
+
 ### The database's own safety net (§574)
 
 Postgres can close a session that has sat idle too long, whatever the client
@@ -160,3 +166,19 @@ is what allows a second instance - but read the next section first.
   against ~0.05 ms for a local file. myFAM still asks one query per candidate
   tile; batch those before production carries real traffic, and run the load
   test against staging on Postgres first.
+
+## Keeping it small (§763)
+
+- `/api/health` -> `database.tables` lists the fifteen biggest tables with
+  their megabytes, rows and dead rows; `database.tidy` says when the hourly
+  expiry last ran and what each store gave up.
+- GDELT's copy is not here: it is a file on the web machine
+  (`GDELT_EXPORT_LOCAL=1`). The first boot after that change drops the old
+  schema.
+- Deleting rows does not shrink a table on disk. To hand the space back:
+
+      DATABASE_URL='<External URL>' python tools/db_compact.py         # the plan
+      DATABASE_URL='<External URL>' python tools/db_compact.py --yes   # do it
+
+  It rewrites one table at a time, smallest first, and each needs free disk
+  as large as itself while it is rewritten. Run it when few are listening.

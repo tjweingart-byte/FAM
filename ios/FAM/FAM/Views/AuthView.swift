@@ -83,7 +83,7 @@ struct AuthView: View {
             }
             .scrollDismissesKeyboard(.interactively)
         }
-        .background(FAMColor.background.ignoresSafeArea())
+        .doorDark()
     }
 
     // MARK: The top of the form
@@ -386,13 +386,17 @@ struct TermsSentence: View {
 /// A rounded field (`.auth input`, `.modal-input`): Geist 13, 12 across,
 /// 41 tall at least (a floor, so larger text grows it, `large-text`).
 struct FieldBox: ViewModifier {
+    @Environment(\.famDoorDark) private var onDoor
+
     func body(content: Content) -> some View {
         content
             .font(FAMFont.body(13))
             .foregroundStyle(FAMColor.text)
             .padding(.horizontal, 12)
             .frame(minHeight: 41)
-            .background(FAMColor.background, in: RoundedRectangle(cornerRadius: 10))
+            // On the door's dark (`.auth-dark .modal-input`) a field is drawn
+            // on the surface, so it shows against the glow.
+            .background(onDoor ? FAMColor.surface : FAMColor.background, in: RoundedRectangle(cornerRadius: 10))
             .overlay(RoundedRectangle(cornerRadius: 10).stroke(FAMColor.borderStrong))
     }
 }
@@ -499,7 +503,7 @@ struct ResetPasswordView: View {
             }
             .scrollDismissesKeyboard(.interactively)
         }
-        .background(FAMColor.background.ignoresSafeArea())
+        .doorDark()
         .onAppear {
             if email.isEmpty { email = initialEmail }
             // The address is focused as the form opens (`openReset`).
@@ -608,6 +612,46 @@ struct ResetPasswordView: View {
             model.nowPlaying.say("Password changed. You're signed in.")
         } catch {
             problem = error.localizedDescription
+        }
+    }
+}
+
+// MARK: - The door's dark for the whole sign-up (§747)
+
+private struct FAMDoorDarkKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
+extension EnvironmentValues {
+    /// Drawn on the door's dark and glow (`.auth-dark`), whatever the theme.
+    var famDoorDark: Bool {
+        get { self[FAMDoorDarkKey.self] }
+        set { self[FAMDoorDarkKey.self] = newValue }
+    }
+}
+
+extension View {
+    /// The owner's 12.2 packet (§747, `.auth-dark`): "I want the entire
+    /// login/signup process to have this background. Not the light mode" -
+    /// Log in, Sign up, the reset, the first password and the first run's
+    /// "Who are you?" on the door's dark and copper glow, whichever theme
+    /// the phone keeps. Edit profile, from Settings, keeps the theme.
+    func doorDark(_ on: Bool = true) -> some View {
+        modifier(DoorDark(on: on))
+    }
+}
+
+private struct DoorDark: ViewModifier {
+    let on: Bool
+
+    func body(content: Content) -> some View {
+        if on {
+            content
+                .background(DoorBackground().ignoresSafeArea())
+                .environment(\.colorScheme, .dark)
+                .environment(\.famDoorDark, true)
+        } else {
+            content.background(FAMColor.background.ignoresSafeArea())
         }
     }
 }

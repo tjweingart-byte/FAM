@@ -87,10 +87,11 @@ def test_the_card_says_when_its_picture_was_borrowed(client, tree):
 def test_a_borrowed_picture_is_asked_for_again_when_the_title_lands():
     assert "refreshPlayerCard(title);" in _fn("applyEpisodeTitle")
     refresh = _fn("refreshPlayerCard")
-    # Every title landing asks again (§247) - but never over the picture of
-    # the tile that opened the player - and a borrowed picture is still
-    # replaced by any answer.
-    assert "PLAYER_CARD.fromTile) return;" in refresh
+    # Every title landing asks again (§247), the tile's own picture too since
+    # §751: the card's `keeps` says whether it stays on the episode's branch
+    # - and a borrowed picture is still replaced by any answer.
+    assert "PLAYER_CARD.fromTile) return;" not in refresh
+    assert 'if(PLAYER_CARD.fromTile && d.placed && typeof d.keeps === "boolean"){' in _fn("askPlayerCard")
     assert "PLAYER_CARD.borrowed && !PLAYER_CARD.placed" in _fn("askPlayerCard")
 
 

@@ -781,6 +781,12 @@ class ProbeRow:
     created: float = 0.0
     title: str = ""
     sources: str = ""
+    #: The one-line summary (§761), so a playlist's rows are one read.
+    summary: str = ""
+
+    def summary_text(self, now: float) -> str:
+        """`SqliteScriptCache.summary` for this row."""
+        return "" if self.expires < now else content_filter.scrub(self.summary or "")
 
     def holds(self, now: float, current: bool = True) -> bool:
         if self.expires < now:
@@ -1499,6 +1505,10 @@ class SqliteScriptCache:
                    )"""
             )
             conn.execute("CREATE INDEX IF NOT EXISTS scripts_expires ON scripts(expires)")
+            # Newest first is how every list reads this table (`recent`,
+            # §761): without it each read sorted every live row to keep a
+            # few hundred.
+            conn.execute("CREATE INDEX IF NOT EXISTS scripts_created ON scripts(created)")
             # Added after the table shipped, so existing caches need widening
             # rather than recreating - a cache file is not worth a migration
             # framework, and losing it would only cost one regeneration.
@@ -1691,13 +1701,14 @@ class SqliteScriptCache:
         for at in range(0, len(wanted), ROWS_MANY_CHUNK):
             chunk = wanted[at:at + ROWS_MANY_CHUNK]
             rows = conn.execute(
-                "SELECT key, expires, fresh_until, created, title, sources"
+                "SELECT key, expires, fresh_until, created, title, sources, summary"
                 " FROM scripts WHERE key IN (" + ",".join("?" * len(chunk)) + ")",
                 tuple(chunk),
             ).fetchall()
             for r in rows:
                 out[r[0]] = ProbeRow(float(r[1]), float(r[2] or 0.0),
-                                     float(r[3] or 0.0), r[4] or "", r[5] or "")
+                                     float(r[3] or 0.0), r[4] or "", r[5] or "",
+                                     r[6] or "")
         return out
 
     def holds_many(self, keys, current: bool = True) -> set:
@@ -2394,6 +2405,16 @@ class SqliteScriptCache:
             total -= size
         log.info("audio cache: evicted down to %.1f MB", total / 1048576)
 
+    def audio_inline_bytes(self) -> Optional[int]:
+        """How many bytes of audio sit in rows rather than the bucket (§764).
+        With a bucket this should be nothing; None when it cannot be read."""
+        try:
+            return int(self._conn().execute(
+                "SELECT COALESCE(SUM(length(pcm)), 0) FROM episode_audio"
+            ).fetchone()[0])
+        except Exception:  # noqa: BLE001 - a report is never load-bearing
+            return None
+
     def sweep_audio(self, held, now: Optional[float] = None,
                     check_kept: bool = True, named=()) -> dict:
         """Apply §237's retention to every episode's audio.
@@ -2886,7 +2907,10 @@ class SqliteScriptCache:
                 " WHERE expires >= ? AND query != '' AND minutes > 0"
                 f"   AND origin != '{ARCHIVE_ORIGIN}' AND origin != '{PRIVATE_ORIGIN}'"
                 f"   AND (({title}) OR ({query}))"
-                " ORDER BY created DESC LIMIT ?",
+                # `scripts.created`, as `recent` says it: on Postgres a bare
+                # `created` beside `_SOURCED` is ambiguous and the search
+                # answered nothing (§764).
+                " ORDER BY scripts.created DESC LIMIT ?",
                 (time.time(), *likes, *likes, int(limit)),
             ).fetchall()
         except Exception:

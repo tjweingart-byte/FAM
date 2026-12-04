@@ -5357,7 +5357,7 @@ def main() -> int:
                 myFamTeams = [{ id: 'st-game2', title: 'Boston Celtics vs New York Knicks',
                                 query: 'celtics knicks', tags: ['sports'],
                                 card: { state: 'live', home: 'Boston Celtics', away: 'New York Knicks',
-                                        home_score: 7, away_score: 38, detail: 'the 3rd quarter',
+                                        home_score: 7, away_score: 38, detail: '5:21 - 3rd Quarter',
                                         starts_utc: '' } }];
                 myFamQuotes = [{ id: 'quote-NVDA', symbol: 'NVDA', name: 'Nvidia', price: 182.4,
                                  change: -2.13, open: true, as_of: Date.now() / 1000,

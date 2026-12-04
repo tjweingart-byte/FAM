@@ -14,11 +14,11 @@ enum LiveCardText {
     /// largest sizes 188 x the scale is wider than the phone.
     static let most: CGFloat = 300
 
-    /// `teamBadge`: the first letters of a team's last two words
-    /// ("Kansas City Chiefs" -> "CC").
+    /// `teamBadge`: the first letters of a team's first two words
+    /// ("Los Angeles Lakers" -> "LA", §757), never its last two.
     static func badge(_ name: String) -> String {
         let words = name.split(whereSeparator: { $0 == " " || $0 == "\t" || $0 == "\n" })
-        return words.suffix(2).compactMap { word in word.first.map { String($0) } }.joined().uppercased()
+        return words.prefix(2).compactMap { word in word.first.map { String($0) } }.joined().uppercased()
     }
 
     /// `scoreStart`: "20:15" UTC today on this phone's clock - "Today
@@ -373,7 +373,7 @@ struct ExploreLiveRails: View {
             while !Task.isCancelled {
                 try? await Task.sleep(nanoseconds: AppModel.livePollSeconds * 1_000_000_000)
                 if Task.isCancelled { return }
-                if searching == nil { await load() }
+                if searching == nil { await loadQuietly() }
             }
         }
         .sheet(item: $searching, onDismiss: { Task { await load() } }) { kind in
@@ -388,6 +388,13 @@ struct ExploreLiveRails: View {
                         .padding(.bottom, 24)
                 }
         }
+    }
+
+    /// The minute's refresh (`loadLiveRails(quiet)`): it draws nothing
+    /// while a pick is open, so a card being chosen stays open (§747).
+    private func loadQuietly() async {
+        guard picking.isEmpty else { return }
+        await load()
     }
 
     private func load() async {
@@ -655,10 +662,16 @@ struct LiveSearchSheet: View {
         }
     }
 
+    /// The filter as drawn: a league the rows no longer hold is All, as the
+    /// web's `liveTeamsHTML` resets `liveSearchLeague` (§747), so typing
+    /// never leaves a filter on that shows nothing.
+    private var chosenLeague: String { leagues.contains(league) ? league : "" }
+
     /// The team rows in sections: one league's, or under All the listener's
     /// own teams (with nothing typed) and then one per league.
     private var teamSections: [(String, [TeamSearchRow])] {
         let byName: (TeamSearchRow, TeamSearchRow) -> Bool = { $0.name < $1.name }
+        let league = chosenLeague
         if !league.isEmpty {
             return [("", teams.filter { $0.league == league }.sorted(by: byName))]
         }
@@ -678,7 +691,7 @@ struct LiveSearchSheet: View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
                 ForEach([""] + leagues, id: \.self) { l in
-                    let on = l == league
+                    let on = l == chosenLeague
                     Button(l.isEmpty ? "All" : l) { league = l }
                         .font(FAMFont.body(13, .semibold))
                         .foregroundStyle(on ? FAMColor.background : FAMColor.text)

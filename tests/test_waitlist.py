@@ -998,7 +998,7 @@ def test_the_landing_page_tells_why_fam_exists():
     # and doesn't pop enough". In order: the headline, the screens, the
     # player, the mixes, the idea and its three answers, the video, the
     # founders, the way in.
-    order = ["Listen to everything you want to know about</h1>",
+    order = ["Too much information and not enough time.</h1>",
              "Take a look around", "Tap any card and it plays", "Playlists, new every morning",
              "Social media connects people. Social information connects what they know.",
              "Hear what you care about.", "Built for your ears.", "See what your friends play.",

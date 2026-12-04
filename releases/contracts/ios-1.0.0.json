@@ -1,6 +1,6 @@
 {
-  "commit": "b39a82dd7f92b7887872112fa865d3ce8aa9404b",
-  "cut": "2026-12-02",
+  "commit": "1ee34ef5297cad08a645fd549c241a7e240c68f9",
+  "cut": "2026-12-03",
   "platform": "ios",
   "routes": [
     "/api/account",
@@ -52,6 +52,9 @@
     "/api/friends/follow-all",
     "/api/friends/joined",
     "/api/friends/joined/seen",
+    "/api/friends/remove",
+    "/api/friends/requests/accept",
+    "/api/friends/requests/decline",
     "/api/friends/seen",
     "/api/friends/suggested",
     "/api/godeeper",
@@ -62,6 +65,7 @@
     "/api/invite",
     "/api/invite/",
     "/api/listened",
+    "/api/live/now",
     "/api/markets/search",
     "/api/me",
     "/api/messages",
@@ -439,6 +443,11 @@
       "count": "number",
       "faces": []
     },
+    "/api/live/now": {
+      "lines": [],
+      "quotes": [],
+      "teams": []
+    },
     "/api/markets/search": {
       "signed_in": "boolean",
       "stocks": []
@@ -524,6 +533,7 @@
         {
           "angle": "string",
           "cached": "boolean",
+          "card_title": "string",
           "coverage": "number",
           "freshness": "number",
           "geo": "string",

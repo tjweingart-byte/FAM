@@ -744,3 +744,15 @@ and `limit` = Lines.
 | 45894 | 124 | 751. One episode, one picture: the categorisation audit's fixes, and a number for picture fit (2026-12-03) |
 | 46018 | 31 | 752. A playlist goes outside FAM from an admin only, and its page is option 2 (2026-12-03) |
 | 46049 | 29 | 753. The iPhone's View more sends the pictures its head already shows (2026-12-03) |
+| 46078 | 17 | 754. Every iOS build on Main failed: a stored property in an extension (2026-12-03) |
+| 46095 | 47 | 755. iOS build 16: the audit of Main since build 15 (2026-12-03) |
+| 46142 | 26 | 756. Main's nine red tests after §751 (2026-12-03) |
+| 46168 | 32 | 757. The 12.3.26 packet: one clock on a live card, LA not AL, "audio" on a link (2026-12-03) |
+| 46200 | 17 | 758. A shared playlist's page asks "Want to hear more?" (2026-12-03) |
+| 46217 | 58 | 759. Explore drew a playlist topic's whole instruction as a headline (2026-12-03) |
+| 46275 | 47 | 760. A candidate wording for the card's one line, tried and not moved in (2026-12-03) |
+| 46322 | 77 | 761. The app itself was slow: the loop did the database's waiting (2026-12-03) |
+| 46399 | 57 | 762. A read is never waited on for ever; three more screens open on what they last showed; production deploys by hand (2026-12-03) |
+| 46456 | 76 | 763. Room in the listeners' database: GDELT's copy out, expiry on a clock, the tables named (2026-12-03) |
+| 46532 | 66 | 764. What one listener costs the database, and when to move up a plan (2026-12-03) |
+| 46598 | 86 | 765. The homepage's phone: a fixed top bar, episodes you play on a phone, and why "What Is FAM" never reached the page (2026-12-04) |

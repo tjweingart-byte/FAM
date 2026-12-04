@@ -19,7 +19,10 @@ DOOR = _swift("Views/Door.swift")
 
 
 def test_the_build_number():
-    assert 'CURRENT_PROJECT_VERSION: "15"' in (ROOT / "ios" / "FAM" / "project.yml").read_text()
+    # Build 15 or a later one (build 16, §755).
+    build = re.search(r'CURRENT_PROJECT_VERSION: "(\d+)"',
+                      (ROOT / "ios" / "FAM" / "project.yml").read_text()).group(1)
+    assert int(build) >= 15
 
 
 def test_the_door_is_the_front_door():
@@ -125,5 +128,5 @@ def test_the_contract_names_the_new_routes():
         assert route in routes, route
     registry = json.loads((ROOT / "releases" / "registry.json").read_text())
     ios = [r for r in registry["releases"] if r["platform"] == "ios"][0]
-    assert ios["build"] == "15"
+    assert int(ios["build"]) >= 15  # build 16 replaced it (§755)
     assert re.search(r"Recut for build 15 \(§736", ios["notes"])

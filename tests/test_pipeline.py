@@ -487,20 +487,27 @@ def test_expired_entries_are_actually_deleted(tmp_path, kept_only_while_current)
 
 
 @pytest.mark.sqlite_file
-def test_startup_purges_the_script_cache(tmp_path, monkeypatch, kept_only_while_current):
-    """The wiring, not just the method: lifespan must actually call it."""
+def test_the_hourly_tidy_purges_the_script_cache(tmp_path, monkeypatch, kept_only_while_current):
+    """The wiring, not just the method. The purge ran at boot until §763;
+    it is the tidy loop's now, which lifespan starts (its own test)."""
     import app as appmod
 
     cache = SqliteScriptCache(str(tmp_path / "startup.db"))
     cache.put("stale", ["Long gone."], ttl=-1, query="old")
     monkeypatch.setattr(appmod, "SCRIPT_CACHE", cache)
-    monkeypatch.setattr(appmod, "warm_up", lambda: asyncio.sleep(0))
+    monkeypatch.setattr(appmod, "_hold_sent_episodes", lambda: 0)
 
     async def run() -> None:
-        async with appmod.lifespan(appmod.app):
-            pass
+        task = asyncio.create_task(appmod._tidy_stores_forever(every=3600, first=0))
+        for _ in range(200):
+            if appmod._TIDY.get("removed"):
+                break
+            await asyncio.sleep(0.01)
+        task.cancel()
 
+    appmod._TIDY.clear()
     asyncio.run(run())
+    assert appmod._TIDY["removed"]["scripts"] == 1
     assert cache.get("stale") is None
     import sqlite3
     with sqlite3.connect(str(tmp_path / "startup.db")) as conn:

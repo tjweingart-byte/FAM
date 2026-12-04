@@ -46074,3 +46074,609 @@ the assertion is unchanged.
 **Not verified here:** no Swift compiler in this environment - the Mac CI
 build (`.github/workflows/ios.yml`) is the first compile; nothing ran on a
 phone.
+
+## 754. Every iOS build on Main failed: a stored property in an extension (2026-12-03)
+
+**Found** by §750's own iOS build, after PR 389 merged: every iOS build on
+`Main` since §741 (shared playlists) had failed - `AppModel.swift:2311:
+extensions must not contain stored properties` - because `@Published var
+linkedPublicMix` was declared inside `extension AppModel`. Swift refuses a
+stored property there; the CI build is the only place Swift is compiled.
+
+**Fix.** The declaration moves into `AppModel`'s body, unchanged, with a
+comment saying why it lives there. Nothing else in the iOS app keeps a
+stored property in an extension (scanned). `tests/test_ios_extensions_754.py`
+checks that shape - a `var`/`let` with no body at the top level of an
+extension, not `static` - since nothing here compiles Swift; it fails on
+Main's file and passes on this one.
+
+**Not verified here:** the build itself - the iOS workflow on this PR is the
+first compile.
+## 755. iOS build 16: the audit of Main since build 15 (2026-12-03)
+
+**Asked.** The owner: "Time for a new iOS build. Do a full audit of the
+differences between the code the the previous iOS build and make sure
+nothing is left out of the new one," with the sessions merged since.
+
+**Since build 15** (2dbbe22, #376): #378 (§737-§738), #379 (§739), #380
+(§740), #381 (§741), #382 (§742), #383 (§743-§744), #384 (§745), #385
+(§746), #386 (§747), #387 (§748), #388 (§749), #389 (§750), #390 (§751),
+#391 (§752), #392 (§753) and #393 (§754: the stored property in an
+extension that had failed every iOS build on Main). Every remote branch from those sessions is
+merged into Main; magical-ptolemy's one unmerged commit is §738, landed on
+Main under another hash.
+
+**The audit** - four readers, each given a slice of the merges, told to
+open the Swift and not to trust a log entry's or PARITY.md's claim:
+
+| Change | On the iPhone |
+|---|---|
+| #378 §737, #383 §744, #391's `playlist.html`, #381's `/m/` previews | Nothing: website, email, guest pages. The let-in email's steps (Log In top right, an empty password) match the app's door |
+| #379 §739, #380 §740, #382 §742's spreading, #384 §745, #385 §746, #387 §748, #390 §751's audit | Nothing: server-side, no response shape the app decodes changed; the new leagues arrive in the team search's chips by themselves |
+| #379 "Popular" only with `why`, the 6 h roll; #380 Explore's All warmed; #381's "added your playlist" lines; #382/#392 `taken`; #383's in-app join; #389 §750 yourFAM behind the feed | Already in the Swift |
+| #378 §738 | **Missing, built:** the door's password eye |
+| #381 §741 | **Missing, built:** "<Name> shared this playlist"; the share sheet's head (the playlist, Share \| Invite to edit) |
+| #386 §747 | Mostly already. **Missing, built:** the dark door for the whole sign-up (`doorDark()`: Sign up, Log in, the reset, the first password, the first run's Who are you?; fields on the surface); a returning member's door saved labels for stored ids; Explore's minute refresh closed an open pick; a stale league filter; a friend request's banner opening Friends on Friends rather than Requests; removing a friend from a profile without asking; four wordings ("Nobody to message yet. When someone accepts your friend request…", "Friend request sent to <first>", Accept on Find friends' rows and their VoiceOver words, "Could not save your topics. Try again.") |
+| #388 §749 | AuthView's join and the Terms after let-in were already. **Missing, built:** a join still went to "Who are you?" while waiting - now straight to the status page; the status page's gear lost Edit profile; "You're in." says "Your friends are already there. Set up your profile in the app."; the door's account step is the email alone if the gate is on by then (Get Started already went to the join) |
+| #390 §751 | **Missing, built:** the player sends the tile's picture as `shown` and follows `keeps`: a tile's picture stays only on the written episode's branch |
+| #391 §752 | **Missing, built - and a bug:** a non-admin's playlist share drew "Anywhere else" over nothing, and a send to a friend carried `link.url`, which is "" for them: an empty message. `MixShare` reads `external` (absent is true) and `message` |
+
+**The build.** `CURRENT_PROJECT_VERSION` 16. **The contract is recut**
+(`tools/cut_release.py --platform ios --version 1.0.0 --build 16 --source
+ios/FAM/FAM --force`): the app now names `/api/live/now`,
+`/api/friends/requests/accept`, `/api/friends/requests/decline` and
+`/api/friends/remove` (§747's, in build 15's code after its cut); nothing
+was removed. Main's iOS build had been failing since #386 on a stored property in an extension; §754 (#393) fixed it, merged here. The cut picked a route out of a doc comment in §753's
+`heldPictures` ("/api/thumb/nba…"); the comment is reworded so the
+contract holds only calls. `cut_release.py --force` replaces the
+registry's notes; they were put back and build 16's sentence added.
+**Build 15 on phones** (`old-clients`): nothing it decodes was removed.
+
+Tests: `tests/test_build16_ios.py`; build 15's number test takes a later
+build.
+
+**Not verified here:** no Swift compiler in this environment - the Mac CI
+build (`.github/workflows/ios.yml`) is the first compile; nothing ran on a
+phone.
+
+## 756. Main's nine red tests after §751 (2026-12-03)
+
+**Asked.** The owner, after build 16: "Fix the 9 failures." `./dev.sh check`
+on Main failed nine tests no CI run had finished on; all followed from
+§751 (#390).
+
+- **The player's tile picture** (`test_feedback_1002`, `test_packet_1010`):
+  both pinned `refreshPlayerCard`'s `fromTile` return, which §751 removed
+  on purpose (a tile's picture is asked about and `keeps` decides). The
+  tests now pin the new rule: no such return, and `askPlayerCard`'s `keeps`
+  branch and the `shown` parameter.
+- **"Follow this?"** (`test_follow_696`, two tests): §751's alias "tour
+  dates" -> live touring made "taylor swift tour dates" offer "Follow Live
+  Touring" over the brief's subject, Taylor Swift. A code fix, not a test
+  one: `topics.follow_suggestion` offers the tree's node over a short
+  subject the brief named only when the node's name shares a word with it
+  ("the US Federal Reserve" -> Federal Reserve still); otherwise the
+  subject the episode is about.
+- **"Heat wave"** (`test_nando_corpus_378`, four cases): §751 added
+  `heat waves` under `extreme weather`, a true narrower node; the corpus's
+  acceptable lists predate it and now name it. "Miami heat wave this week"
+  still never reaches the Miami Heat.
+- **The entity's placement** (`test_a_named_thing_places_its_node`): the
+  node was right but reached by the question's own "tour dates", not the
+  drafted entity; the question is now one only the entity can place.
+
+## 757. The 12.3.26 packet: one clock on a live card, LA not AL, "audio" on a link (2026-12-03)
+
+**Asked.** The owner's packet of three screenshots.
+
+- **"The time in the Lakers game should be displayed the same way as it is
+  in the cal game. I don't know why it says 'the' 2nd quarter. Just say 2nd
+  quarter."** (and: it "can come with a delay, but it should be
+  consistent"). The Cal card printed the provider's own detail ("14:58 -
+  1st Half"); the Lakers row had none, so the card printed the *spoken*
+  wording `where_said` builds for the writer ("the 2nd quarter, 5:21
+  left"). `balldontlie_scores.where_shown` is now the card's: the
+  provider's detail when given, else the same shape built from period and
+  clock - "5:21 - 2nd Quarter", "2nd Quarter", "End of 2nd Quarter" (only
+  the clock is taken from the clock field: "Q2 5:21" gives "5:21").
+  `live_line` uses it; `where_said` and the sentences the writer and
+  ScoreGuard read are unchanged.
+- **"Base it off the first two words, not the last two. Don't do AL and OP.
+  Do LA and NO."** `teamBadge` took the last two words' initials; it takes
+  the first two - on the web and in the iPhone app
+  (`LiveCardText.badge`), which the screenshots are of.
+- **"Change to say 1.5 minute AUDIO episode"** on external links.
+  `link_preview._length` writes "1.5 MINUTE AUDIO EPISODE" on every card it
+  draws (wide, square cover, post).
+
+**Not verified here:** no Swift compiler here, so the iPhone's one-word
+change is first compiled by the Mac CI build and reaches a phone with the
+next build; the clock and the link card are the server's and need none. No live game was on to read a real NBA row's clock
+field; the form is built from the fields `where_said` already read. A link
+already unfurled keeps the picture the other app cached.
+
+Tests: `tests/test_implementations_757.py`.
+
+## 758. A shared playlist's page asks "Want to hear more?" (2026-12-03)
+
+**Asked.** The owner, with a drawing of two notes for the external links:
+a single episode ends "Want to hear more? / Create your own episodes on
+FAM →", a playlist "Want to hear more? / Create your own playlist on
+FAM →", in place of "Be a part of the conversation with FAM →" seen on
+familiarize.net.
+
+- **The episode link** (`static/listen.html`, the website's episode sheet,
+  the iPhone's shared listen) already read this since §747; the
+  screenshot was a deploy older than that. Nothing to change.
+- **The playlist link** (`static/playlist.html`, §752) had the button
+  without the question or the arrow. The dock now draws "Want to hear
+  more?" over "Create your own playlist on FAM →"; the page's bottom
+  padding grew by the line's height so the last row still clears the dock.
+  `tests/test_playlist_page_752.py` pins both lines.
+
+## 759. Explore drew a playlist topic's whole instruction as a headline (2026-12-03)
+
+**Asked.** The owner, with a screenshot of myFAM's Explore: a card titled
+"Today's daily episode of "Trending Stock/Finance", for Wednesday, December
+2, 2026. If that names something in the news, cover what happened in the
+last 24 hours and why it matters. If it asks for a kind of thing (a lesson,
+a tip, a story), give a new one, never one from an earlier day." "This is a
+bug that can't happen. Look back into the guardrails on episode titles and
+descriptions."
+
+**Cause.** Two things, neither new. The writer sometimes ends `ok` without
+its closing lines (§710 counts them on /admin and changes nothing), so the
+episode is stored with no title and no summary - the card's line was the
+script's first sentence (§720), which is how the picture shows it was this.
+And every shelf then titled the episode from its request by hand,
+`title or query[:1].upper() + query[1:]`, in six places. For a typed
+question that is dull; for a playlist topic the request is the paragraph
+`mixes.daily_prompt` composes. There was no guard on a title at all between
+the writer's line and the screen: `extract_title` cut to 80 characters and
+the fallback had no limit and no idea what a composed prompt was.
+
+**Fixed.** One module, `episode_title.py`, and no shelf titles by hand:
+
+- `shown(title, query)` is what every shelf draws: the stored title, else
+  one made from the request - a composed prompt becomes the subject it was
+  composed around ("Trending Stock/Finance", "Eagles"), anything else is the
+  question with its first letter raised, as before, cut at a word at 80
+  characters.
+  Used by Explore's filing, the A-Z catalogue, DailyFAM search, the legacy
+  `/api/explore`, `topics.episode_tile` (the crowd rails) and communities. A stored title that is
+  itself composed words is treated as none.
+- `settle(written, brief_title, query)` at the end of every script: a
+  writer's title that is the request handed back is refused (the brief's
+  title already was, `clean_title`), and a script with no title takes the
+  brief's - EI's own name for the episode, already paid for. No call is
+  added (`rule:title-from-content`). C3P0's title still comes first.
+- `line(summary, title, query)`: a summary that only repeats the title or
+  the request, or is composed words, is stored as none; the card then draws
+  the first sentence as before.
+- A share (`sharing.share_title`, `question_title`) never carries a
+  composed prompt, and the interface's `deriveTitleFromPrompt` unwraps one
+  the same way (`composedSubject`).
+- `tests/test_episode_title.py` composes every kind of prompt `mixes` can
+  write, dated and undated, and requires the guard to recognise each; and
+  fails if the by-hand line returns to a shelf.
+
+The writer's instructions for the title and the summary are unchanged: the
+title rule already asks for "clear first, curious second", and the summary
+wording was set by the owner in §747.
+
+**Not verified.** How often a writer ends without its closing lines in
+production, and why this one did - /admin's "ended without its closing
+lines" notices say; nothing here reads production. Whether brief titles
+read as well as writers' titles on a card has not been judged by anybody.
+The card in the screenshot is fixed at the next filing after deploy (its
+title becomes "Trending Stock/Finance"; it has no stored title to do
+better with until its topic is next written).
+
+## 760. A candidate wording for the card's one line, tried and not moved in (2026-12-03)
+
+**Asked.** The owner, after §759: "Put a candidate summary wording through
+a writing run."
+
+**Built.** `tools/summary_eval.py`, offered by the Writing run workflow:
+eight questions (the first a typed playlist topic as `mixes` sends it), each
+prepared once and written twice from the same brief and evidence, once under
+today's `<<SUMMARY:>>` instruction and once under a candidate that asks for
+"the single most surprising concrete thing the episode establishes ...
+stated plainly as a fact". Six to ten words in both (§747). The candidate is
+swapped in for the length of one call and lives nowhere else;
+`tests/test_summary_eval_760.py` pins that only that instruction changes.
+
+**Measured** (run 47176084525, one sample per arm, read by nobody but this
+session; writers cost $0.0332, briefs and searches not counted):
+
+| | today's wording | candidate |
+|---|---|---|
+| summaries written | 7 of 8 | 7 of 8 |
+| within ten words | 0 of 7 (11-14) | 5 of 7 (9-11) |
+| reads as | a caption ("X, and why it matters") | a fact ("Nearly every Fed official expects a quarter-point hike in December.") |
+
+- **Two of sixteen writers ended without their closing lines**, one in each
+  arm, so the wording is not the cause. Both episodes were stored under the
+  brief's title by §759's `settle` ("How a Heat Pump Moves Heat Uphill",
+  "The Lakers' Latest Games and Roster News") - the first time that path
+  ran against a real writer.
+- **The candidate puts figures on cards that no guard has checked.** On
+  "latest on the Lakers" the score guard removed "37 to 25" from the script
+  (no scoreboard vouched for it) and the candidate's summary said "Lakers
+  rallied to beat New Orleans with a 37-25 final quarter." The summary is
+  taken from the marker line, which `rule:score-guard` never reads. Today's
+  wording asks for no fact, so it rarely carries one; the candidate asks
+  for one every time.
+
+**Not moved in.** The candidate is better to read and keeps its length, and
+it is not safe until a summary carrying a score or a market figure is held
+to the same check as the script (dropped when it fails; the card then draws
+the first sentence, §720). That is the owner's decision.
+
+**Not verified.** Whether each candidate line is said in its own script:
+the run's `summary_eval.json` holds the scripts and its download is refused
+from this environment (the artifact host is not allowed); it is on the
+run's page. Nothing was graded. Eight questions, one sample each: the title
+differences between the arms are sampling, not the wording.
+
+## 761. The app itself was slow: the loop did the database's waiting (2026-12-03)
+
+**Asked.** The owner, with screenshots of Messages, yourFAM, Playlists and
+profile Listening stuck on "Loading…", "Your playlists could not load", an
+empty Explore, and fam-db at 0.234 of 0.268 GB (then an alert at 97% with
+five connections open, four idle): "Everything on the app has taken a lot
+longer to load recently. This is not in reference to the episodes. This is
+the app itself." After the diagnosis: "start on items 1–4 of section 1".
+
+**Why it was slow.** One thread serves every request, and 315 of 317
+handlers are `async def` with their store calls inline: every statement was
+that thread waiting on the database, so one listener's slow read was every
+listener's wait. The database has no room to answer quickly (888 MB of data
+behind 256 MB of memory - and at five connections that memory is data, not
+connections, so §574's remedy does not apply). Onto that:
+
+- every request sent a session `UPDATE` that matched no row but, on
+  Postgres, is still a transaction under the accounts store's writer lock
+  (`db._statement`): four round trips and one lock a request;
+- the Messages list walked every message anybody sent, three times (the
+  inbox, its counts, the badge), and asked about each group member alone;
+- the notifications poll (every 3 s an open web client) read both sides of
+  the follow graph, pictures and all, to draw nobody;
+- a playlist read three statements a row for today's title and line; the
+  faces row built the whole inbox to read one flag; `recent` sorted every
+  live script (no index on `created`);
+- the watcher (§706, three days old) asked the GDELT copy once a subject,
+  twice a pass - a substring match no index serves, so each was a read of
+  the six-hour window; voice-ahead ran ~600 reads on the loop every minute
+  nobody was playing.
+
+**Built.**
+
+1. **The session.** `listener_for` reads `last_used` with the row and sends
+   the refresh only when its hour is up (`SESSION_REFRESH_SECONDS`); the
+   middleware reads it, and mints, in the request threadpool.
+2. **`app.off_the_loop`**: a handler whose body is store reads becomes a
+   plain `def` run in Starlette's request threadpool (not the default
+   executor, which background work shares), with the request's context. On
+   `/api/messages`, `/api/notifications`, `/api/topics`, `/api/mixes`,
+   `/api/mixes/fresh`, `/api/profile`, `/api/circle`, `/api/friends`,
+   `/api/friends/joined`, `/api/preferences`; `/api/auth/me` wakes the voice
+   on the loop and reads its four stores off it. A test walks everything
+   under each for an `await` or a use of the loop.
+3. **Queries.** The inbox and both unread counts carry a predicate that
+   repeats what they already require in a form the indexes answer
+   (`_TO_ME`, `x.thread IN (...)`), plus `messages_sender`; the Messages
+   list counts unread once and its badge is the sum; a group's members come
+   from the graph already read (`_graph_sets`) and one `people_many`. A
+   playlist's rows are one `rows_many` (`ProbeRow.summary`). The faces row
+   reads `unread_by_thread`. `scripts_created`. The poll reads the graph
+   only when something arrived. The watcher reads the window once a pass
+   (`gdelt.Headlines`: the titles as one lower-cased string, searched; same
+   rows, same order as `ExportStore.naming`).
+4. **Voice-ahead** picks its episode on a thread (`_pick`).
+
+**Measured** on a local Postgres 16 with 200,000 messages between 2,000
+people: the unread count 55.7 ms -> 1.0 ms, the inbox's thread walk 42.9 ms
+-> 1.5 ms; `EXPLAIN` shows the sequential scan gone. Nothing was measured on
+production: the shapes are from the code, the sizes from Render's page.
+
+**Not done, and why.** The notifications poll stays at 3 s: that is the
+owner's own §127 direction ("appear instantly"), and the diagnosis proposed
+slowing it without saying so. Each poll is now about five small statements and no
+write. The owner's to change (`NOTIF_POLL_MS`, and iOS's copy of it).
+
+**Still open** (the diagnosis's sections 1.5, 1.6 and 2): a client timeout
+and a last-known screen; a statement timeout; the database's plan; GDELT
+out of the listener database; retention and reclaiming disk; background
+work in its own process; production deploying on every merge.
+
+**Not verified here:** production's latency before or after; the watcher
+and voice-ahead on production's data; iOS (no client change).
+
+`accounts.py`, `app.py`, `messages.py`, `cache.py`, `gdelt.py`, `watch.py`,
+`voice_ahead.py`, `tests/test_off_the_loop_761.py`.
+
+## 762. A read is never waited on for ever; three more screens open on what they last showed; production deploys by hand (2026-12-03)
+
+**Asked.** The owner, after §761: "now do items 5 and 6" (the diagnosis's
+client timeout with last-known screens, and a statement timeout), and, while
+that was being built: "production shouldn't be autodeploying, it should be
+manual deploy. Only staging should be on autodeploy".
+
+**The statement timeout** (`db.statement_seconds`). There was none: a
+statement the database could not answer held its connection and its asker
+until it did. A request's statements are cancelled at
+`DATABASE_STATEMENT_SECONDS` (15); boot and background work at
+`DATABASE_BACKGROUND_STATEMENT_SECONDS` (300, so a purge or an index made at
+boot is not cut); 0 is no limit. Sent to a pooled connection only when it
+changes hands between the two. A cancelled statement is
+`sqlite3.OperationalError`, which every store already logs and answers as a
+failed read. Both limits are in `/api/health` -> `database.pool`.
+
+**The web client's reads.** `patiently`, inside the page's one `fetch`
+wrapper: a plain GET of a screen (`TIMED_READS` - never audio, a search,
+the feed's writer, a conversation, or anything that writes) is given up
+after `READ_TIMEOUT_MS` (8 s) without a first byte and asked once more; the
+notifications poll once, since it comes round by itself. Only a timeout is
+retried.
+
+**Last seen, on the first frame.** The feed, Pick up, the faces row,
+Explore and the profile already kept their last answer (`rememberLateRow`,
+§641). Now also the inbox (`famLastInbox`, inline pictures left out), the
+playlists (`famLastMixes`) and each Listening period (`famLastStats.<p>`):
+per account, per device, emptied at log-out, each read again at once behind
+what is drawn. Kept playlists that could not be refreshed say so above
+themselves; with nothing kept the failure line is as it was.
+
+**Production deploys by hand.** `autoDeploy: false` on `fam` in
+`render.yaml` (it was to go off "once the app is in the App Store");
+STAGING.md's step 5 and `[staging-flow]` say so. Staging still deploys
+itself.
+
+**Measured.** On a local Postgres 16: a request's `pg_sleep(5)` cancelled
+at its limit, the connection good for the next statement, background work
+not held to it. In Chromium against this build: a read never answered was
+asked twice and failed after 1.4 s at a 0.7 s limit; the poll once; an
+answered read and a POST unchanged.
+
+**Not done.** iOS - where the owner's screenshots are from - has neither
+the timeout nor the kept screens: no Swift compiler here (§754 was a build
+broken by exactly that), and it ships as a build, not a deploy. §761 and the
+statement timeout reach it at once, being the server's.
+
+**Not verified here:** that Render's dashboard already reads `autoDeploy`
+from the blueprint - if the service's own setting was changed by hand, set
+Auto-Deploy to Off there too; the 15 s limit against production's slowest
+legitimate request.
+
+`db.py`, `static/index.html`, `render.yaml`, `STAGING.md`, `POSTGRES.md`,
+`.env.example`, `docs/claude/workflow.md`, `CLAUDE.md`,
+`tests/test_statement_timeout_762.py`, `tests/test_kept_screens_762.py`.
+
+## 763. Room in the listeners' database: GDELT's copy out, expiry on a clock, the tables named (2026-12-03)
+
+**The owner (12.3):** "now do 2 and 3. Also, how will this memory scale with
+users, and how can we optimize it so we don't run up a massive Render bill"
+- 2 and 3 being §761's systemic list: GDELT out of the listener database;
+retention everywhere, cleanups on a schedule, per-table sizes in health.
+The owner had already moved `fam-db` to 1 GB of memory and 5 GB of disk.
+
+**GDELT's copy is a file on the web machine** (`GDELT_EXPORT_LOCAL=1`, the
+default). It was the one store in Postgres that is not the listeners': a
+day of downloaded headlines, every row replaced within the day, written
+every fifteen minutes under a writer lock and read by `LIKE` scans - the
+busiest tenant of a database whose memory the accounts and messages needed,
+and the only one nothing is lost by losing (the boot downloads it again,
+`GDELT_EXPORT_BACKFILL_FILES`). `gdelt.local()` decides; `ExportStore`
+opens SQLite directly when it is true; `drop_database_copy()` drops the old
+schema once, in the background after boot, and `db.drop_schema` is the one
+place that does it. `GDELT_EXPORT_LOCAL=0` puts it back. Without
+`DATABASE_URL` nothing changes: it was a file there already. This is a
+second deliberate exception to `[storage-durability]`'s "every store
+through `db.connect`" (after §308's archive), noted at both rules.
+
+**Retention.** What had no clock, or too long a one:
+
+| store | was | now |
+|---|---|---|
+| quality records (`episode_quality`) - each holds the script again | 180 days | 60, `QUALITY_KEEP_DAYS`; evidence 14, `QUALITY_EVIDENCE_DAYS` |
+| Trending editions, two a day, each the whole page | for ever | 30 days, newest two always |
+| DailyFAM edition reports | for ever | 30 days, newest two always |
+| reference answers (`wikimedia`), ignored past their life | never deleted | deleted past `CACHE_SECONDS` |
+| expired scripts and attachments | purged only at boot | every hour |
+
+Left alone on purpose: accounts, sessions, messages, the follow graph,
+plays and history, metering, the agents' labels. Those are the product or
+the bill; they grow with people and are small per person.
+
+**On a clock, not at boot.** `_tidy_stores_forever` runs a minute after
+boot and then hourly, in a thread, each step alone (one failing is recorded
+and the rest run), and nothing is purged in a pass where sent episodes
+could not be held first (§612). The boot purge is gone: with production
+deployed by hand (§762) it would have run whenever somebody deployed, and
+it made boot wait on a DELETE. `/api/health` -> `database.tidy` says when
+it last ran and what each store gave up; the loop restarts from /admin.
+
+**Health names the tables.** `database.tables`: the fifteen biggest with
+megabytes, rows, dead rows and `dead_pct`. A store's total said where to
+look; a table says what to prune or compact.
+
+**Getting the space back.** A DELETE never shrinks a Postgres table, so
+none of the above lowers Render's disk meter by itself. `tools/db_compact.py`
+prints the plan by default and with `--yes` rewrites tables with over 10%
+dead space, smallest first, stopping at the first that does not fit.
+
+**Measured here** (Postgres 16): an old GDELT schema dropped and the copy
+written and read as a file with `DATABASE_URL` set; a 47.4 MB table with
+75% dead rows compacted, 36.8 MB handed back; `sizes()` returning tables.
+
+**How it scales** (the answer given to the owner; estimates, not
+measurements of production): the database's memory need follows the
+*hot* rows, not the user count - sessions, the last weeks of messages and
+events, a week of scripts. A daily listener holds up to about 1 MB, nearly
+all of it impressions (18 a page load, 30 days) - the next thing to shrink;
+per written episode a few tens of kilobytes for a week (script) and for 60
+days (quality record). Audio is in R2 and costs the database a name.
+
+**Not verified:** production's own numbers - `/api/health` could not be
+reached from here, and the per-table query asked of the owner has not come
+back; how large the GDELT file is on Render's disk (it reports `copy_mb`);
+that the web machine's local disk keeps the file across restarts (it need
+not: the boot backfills).
+
+`gdelt.py`, `db.py`, `app.py`, `config.py`, `.env.example`,
+`episode_quality.py`, `trending_bank.py`, `daily_edition.py`, `wikimedia.py`,
+`tools/db_compact.py`, `POSTGRES.md`, `docs/claude/constraints.md`,
+`tests/test_database_room_763.py`.
+
+## 764. What one listener costs the database, and when to move up a plan (2026-12-03)
+
+**The owner (12.3):** "Do 1-4" - the four ways §763's answer gave to keep
+the Render bill down: shrink impressions; move up a plan on evidence, after
+compacting; keep bytes out of Postgres; one instance, no autoscaling,
+deploys by hand.
+
+**1. Impressions.** They were nearly all of what a listener costs: 18 rows
+a page load, kept 30 days, three indexes each.
+
+- *Kept 14 days* (`IMPRESSION_KEEP_DAYS`). **This is a ranking change**, the
+  only one here: `fatigue` no longer holds back a tile passed over more than
+  two weeks ago, and the engagement table and `tools/learn_rank.py` draw on
+  14 days of offers. `ALGO_VERSION` moved to 2026-12-03.1 so the two windows
+  are never compared as one. `PASSED_OVER_DAYS` is 7 and untouched.
+- *Written once an hour.* Every reader counts occasions (distinct
+  `FATIGUE_BUCKET` hours) or distinct tiles, never rows, so a second page
+  load in the hour wrote rows nothing could tell from the first.
+  `EventStore._fresh` remembers, per listener and in this process, what the
+  hour has already logged (bounded, `SHOWN_MEMO_LISTENERS`); a restart
+  forgets it and one batch repeats. No ranking read changes.
+
+**2. A plan is moved up on evidence.** `/api/health` -> `database.fit`:
+the plan's memory (`DATABASE_MEMORY_MB`, 1024), megabytes stored, dead and
+live, and one word of advice - `compact` when a fifth of what is stored is
+dead rows, "near the plan's memory" when live data passes 80% of it, else
+`fits`.
+
+**3. Bytes out of Postgres.** Already built: audio is in R2 with the row
+empty (§293) and pictures are moved at boot (§330). What was missing was a
+number: `database.tidy.audio_in_rows_mb`, measured hourly, which with a
+bucket should read 0. Nothing was moved by this change.
+
+**4. One instance.** `render.yaml` says `numInstances: 1` on `fam` with the
+reason, and a test refuses a `scaling:` block. Deploys by hand were §762.
+
+**Not verified:** how many rows the hourly rule saves in production - it
+depends on how often a listener reloads inside an hour, which only the
+event log there knows; what 14 days does to tap-through, which is a
+listening question; that Render's dashboard has autoscaling off (the
+blueprint cannot turn off what was set by hand).
+
+`topics.py`, `config.py`, `.env.example`, `app.py`, `cache.py`,
+`render.yaml`, `tools/algorithm_docs.py`, `docs/claude/open-problems.md`,
+`tests/conftest.py`, `tests/test_learned_rank.py`, `tests/test_engagement.py`,
+`tests/test_database_room_763.py`.
+
+**Found on re-reading the branch before its pull request.** The hourly
+memory was marked before the rows were written and never emptied with them:
+a write that failed, a wipe (`EventStore.clear`, [wipe-derived]) and one
+listener's erasure (`forget`) each left tiles "already logged" that were not
+in the log, so nothing was written for them until the hour turned. A failed
+write now takes its marks back, and both deletes empty the memory. Checked
+on Postgres 16 here with the rest of the branch's new SQL: the inbox and
+unread counts against `unread_in`, the three prunes, the session refresh,
+and a statement cancelled at its limit (1.0 s of a 5 s sleep at
+`DATABASE_STATEMENT_SECONDS=1`).
+
+**Main's Postgres job was red before this branch**, on two tests. One was a
+real fault in production: `SqliteScriptCache.titled_like` (the website's
+episodes found by title, §733) ordered by a bare `created`, which Postgres
+calls ambiguous beside the sourced-at expression, so the search logged an
+error and answered nothing. It says `scripts.created` now, as `recent`
+does. The other was a test asking a Postgres store for a file's journal
+mode. Both reproduced and passed on Postgres 16 here.
+
+## 765. The homepage's phone: a fixed top bar, episodes you play on a phone, and why "What Is FAM" never reached the page (2026-12-04)
+
+**Asked.** The owner, 12.4, with the picture he and Ian settled on: "For
+the landing of the waitlist page, please write a script for the 'what is
+fam' episode and tell me how we can generate it. Also, the join the
+waitlist, sign in, how it works, and our story on the top bar shouldn't
+scroll with the rest of the page (and the logo). On the computer screen
+version, have the phone and episodes be to the right of the text." Ian, in
+the picture's thread: "Those three buttons on the bottom are FAM episodes
+that you can control on the phone ... It's not creating a good episode when
+I ask 'what is Fam?' so we might need to just figure out a way to manually
+make that one."
+
+**Found: the manual one existed and could never reach the page.**
+`house_episodes.py` (§734) already holds a hand-written "What Is FAM" and
+puts it in the cache at boot. The website looks its entries up by title
+(§733, `titled_like` asked with the title's rarest words), and
+`website_episodes.search_words` kept only words of four letters or more
+that are not common: "What Is FAM" is two common words and one of three
+letters, so the cache was asked with nothing and answered nothing. §734's
+test read the default list, never the endpoint. Two more traps behind it,
+both measured with a probe before the fix:
+- A title is matched to *whatever* is kept under it, most played first, so
+  a researched "what is FAM" at another length (which is what Ian heard)
+  could be the one the page shares.
+- Once shared, the link kept its episode: rewriting the house words would
+  archive the old ones (`heard-is-kept`) and the page would go on playing
+  them.
+
+- **On Postgres the title search failed for every title.** Main's Postgres
+  job was red on `test_the_sqlite_cache_searches_title_and_question`:
+  `titled_like` ends `ORDER BY created`, and Postgres names the sourced-at
+  `CASE ... ELSE created END` column "created" too, so it refused the
+  statement as ambiguous; the method logs and answers `[]`. Where the
+  server runs on Postgres, no entry named by title has been found since
+  §733 - only links, ids and titles the website had already shared. Found
+  here and, the same day, on Main (§764), whose fix is the one kept:
+  `scripts.created`, as `recent` and `authored_by` already wrote it.
+
+**Built.**
+- *The script.* `house_episodes.WHAT_IS_FAM` rewritten: thirteen sentences,
+  244 words (the old one was 259), its third line the homepage's headline.
+  Every claim is the app as it is; no question, no tease.
+- *How it is made.* No model: the words are in `house_episodes.py`. A
+  deploy's boot puts them under the key a tap on "what is FAM" at 1.5
+  minutes finds ("what is Fam?", "What is fam" and "whats fam" are the same
+  key, checked); the idle worker voices it (origin `startup`), or one play
+  of that question at 1.5 minutes does. Within ten minutes of audio being
+  kept (`WEBSITE_EPISODES_SECONDS`) the page shows it. A different length
+  is a different key and is researched as any question is.
+- *Found for sure.* `search_words` falls back to short uncommon words, then
+  to every word. An entry naming a house episode (`house_episodes.named`)
+  is read by the key `ensure` recorded (`KEYS`), never by title
+  (`app._website_house_share`); new words re-point the same link as soon as
+  they have audio, and until then the page keeps what it had.
+- *The top bar* is `position:fixed` and moved out of the hero's `.hm`,
+  which is a layer the later sections paint over (what covered the sheet in
+  §732). `scroll-padding-top` keeps its links' targets clear of it.
+- *The hero.* "Too much information and not enough time." and the line
+  under it, Join the waitlist and How it works (Sign in is in the bar). A
+  phone drawn in CSS plays the episode tapped beside it: play and pause,
+  the bar, back and forward 15 seconds (disabled until there is audio).
+  The first episode is loaded and waits; nothing starts itself. From
+  1000px the words are left and the phone and its episodes right; narrower,
+  one centred column. It is the same replay a share link plays (surface
+  `share`, by episode id), and an open is counted once per episode a visit.
+
+**Superseded.** §732's row of three, its sheet, the address becoming
+`/s/<id>` while one plays, and "Create your own episodes on FAM" in the
+sheet (the hero's own Join the waitlist is beside the phone); §732's one
+episode at a time turning every two seconds on a phone (all three are
+listed under the phone); §698's headline "Listen to everything you want to
+know about" and the hero's "I already have an account".
+
+**Not done, and whose it is.** The other two episodes (Ian: "Why It Feels
+Like Time Moves Faster as You Get Older", "Why Walking Might Be the Most
+Underrated Exercise") are not in `website_episodes.DEFAULT`: an entry with
+nothing kept is left off the page, so naming them before they exist would
+show one episode. Make each in the app at 1.5 minutes, then set
+`WEBSITE_EPISODES` (or `DEFAULT`) to their titles.
+
+**Not verified.** Nobody has heard the new script in the voice. The phone
+was driven in a browser with a stand-in for `fam-audio.js`, not with real
+audio. Whether production's "What Is FAM" has audio yet is not visible
+from here.

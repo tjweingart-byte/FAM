@@ -3,8 +3,8 @@
 The homepage's playable episodes: `WEBSITE_EPISODES` names shares by link,
 id or title; a title is shared once under the website's name and is the
 same link after that; the endpoint is open past the waitlist and its audio
-is a shared episode's. Then the page: the row of three, the sheet that is
-the link, and the smaller fixes - the arrow without its white outline, no
+is a shared episode's. Then the page: the phone in the hero that plays them
+(§765, in place of §732's row of three and its sheet), and the smaller fixes - the arrow without its white outline, no
 gold dot on a wide page, searchFAM's round mark.
 """
 
@@ -147,34 +147,64 @@ def test_none_found_is_an_empty_list_and_the_page_keeps_its_pictures(site, monke
 def test_the_endpoint_is_open_past_the_waitlist_and_its_audio_is_a_shared_episodes():
     assert "/api/waitlist/episodes".startswith(appmod.WAITLIST_OPEN_PREFIXES)
     # The sheet plays as the share page does: surface share, by episode id.
-    sheet = PAGE.split("var episodeSheet", 1)[1].split("return { open: open };", 1)[0]
-    assert '{ surface: "share", episode: episode }' in sheet
-    assert '"/api/share/" + encodeURIComponent(ep.id) + "/open"' in sheet
+    phone = _phone()
+    assert '{ surface: "share", episode: ep.episode }' in phone
+    assert '"/api/share/" + encodeURIComponent(ep.id) + "/open"' in phone
 
 
 # --- the page ----------------------------------------------------------------
 
-def test_the_owners_pick_a_row_of_three_with_taller_centred_pictures_and_the_sheet_is_the_link():
-    # Option 3, the row, chosen of three (12.1); the other two are gone.
-    for gone in ("hm-v-", "HOME_HERO", "?hero=", "hm-ep-chip"):
+def _phone() -> str:
+    """The hero's player (§765), which took the sheet's place."""
+    return PAGE.split("var episodePhone = (function(){", 1)[1].split("return { load: load, pick: pick };", 1)[0]
+
+
+def test_the_episodes_play_on_a_phone_in_the_hero_not_in_a_sheet():
+    # §765 (the owner, 12.4) supersedes §732's row of three and its sheet:
+    # the episodes are listed beside a phone that plays the one tapped.
+    for gone in ("hm-v-", "HOME_HERO", "?hero=", "hm-ep-chip", "hmSheet", "hm-sheet",
+                 "episodeSheet", "episodeTurns", "HOME_EP_MS", "history.pushState({ hmEp"):
         assert gone not in PAGE
-    assert ".hm-eps-track{ display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:16px; }" in PAGE
-    # Taller than wide, and centred on the picture's middle.
-    # The picture fills the tile's left edge top to bottom, and the tile is
-    # taller than the picture is wide.
-    pic = re.findall(r"  \.hm-ep-pic\{[^}]*\}", PAGE)[-1]
-    tile = re.findall(r"  \.hm-ep\{[^}]*\}", PAGE)[-1]
-    assert "align-items:stretch" in tile
-    assert int(re.search(r"min-height:(\d+)px", tile).group(1)) > int(re.search(r"width:(\d+)px", pic).group(1))
+    for control in ('id="hmPhPlay"', 'id="hmPhBack"', 'id="hmPhFwd"', 'id="hmPhBar" role="slider"'):
+        assert control in PAGE
+    # Back and forward wait for audio (`no-dead-controls`), and say so.
+    assert re.search(r'id="hmPhBack" aria-label="Back 15 seconds" disabled', PAGE)
+    phone = _phone()
+    assert '$("hmPhBack").disabled = $("hmPhFwd").disabled = !live();' in phone
+    assert "window.FamAudio.skip(-15)" in phone and "window.FamAudio.skip(15)" in phone
+    assert "window.FamAudio.seek(seconds)" in phone
+    # The first is loaded and waits; nothing starts by itself.
+    load = phone.split("function load(list){", 1)[1]
+    assert "show(eps[0]);" in load and "start()" not in load
+    # A tap on another plays it; on the loaded one it is the play button.
+    assert "if(next === ep){ toggle(); return; }" in phone and "show(next); start();" in phone
+    # The picture is centred on its middle.
     assert "object-position:50% 50%" in PAGE
-    sheet = PAGE.split("var episodeSheet", 1)[1].split("return { open: open };", 1)[0]
-    # The address becomes the /s/<id> link while it plays, and goes back.
-    assert "history.pushState({ hmEp: ep.id }, \"\", ep.path)" in sheet
-    assert "history.back()" in sheet
-    # The link's own door, to the form at the foot of the page.
-    door = re.search(r'<a [^>]*id="hmSheetJoin"[^>]*>(.*?)</a>', PAGE).group(0)
-    assert "data-hm-join" in door and "Create your own episodes on FAM" in door
-    assert '<div class="hm-sheet" id="hmSheet"' in PAGE and "hidden>" in PAGE.split('id="hmSheet"', 1)[1][:200]
+
+
+def test_on_a_computer_the_phone_and_episodes_are_right_of_the_words():
+    wide = PAGE.split("@media (min-width: 1000px){", 1)[1].split("\n  }\n", 1)[0]
+    assert ".hm-hero.hm-live{ flex-direction:row; text-align:left; }" in wide
+    assert ".hm-hero.hm-live .hm-eps{ flex:none; flex-direction:row;" in wide
+    hero = PAGE.split('<div class="hm-hero">', 1)[1].split("<!-- What is FAM", 1)[0]
+    assert hero.index('class="hm-hero-copy"') < hero.index('id="hmPh"') < hero.index('id="hmEpsList"')
+    # Under that width, one centred column.
+    assert ".hm-hero.hm-live{ flex-direction:column; flex-wrap:nowrap; align-items:center; text-align:center; }" in PAGE
+    assert "Too much information and not enough time.</h1>" in hero
+    assert 'href="#hmScreens">How it works</a>' in hero
+
+
+def test_the_top_bar_stays_while_the_page_scrolls():
+    rule = re.search(r"  \.hm\.hm-nav\{[^}]*\}", PAGE).group(0)
+    assert "position:fixed" in rule and "top:0" in rule and "z-index:15" in rule
+    # Outside the hero's layer, which later sections paint over.
+    top = PAGE.split('id="landing">', 1)[1]
+    assert top.index('<header class="hm hm-nav">') < top.index('<div class="hm hm-top" id="home">')
+    bar = top.split('<header class="hm hm-nav">', 1)[1].split("</header>", 1)[0]
+    for held in ('class="hm-logo"', "How it works", "Our story", "Join the waitlist", "Sign in"):
+        assert held in bar
+    assert ".hm-top{ padding-top:calc(max(12px, env(safe-area-inset-top)) + 60px); }" in PAGE
+    assert "html{ scroll-padding-top:84px; }" in PAGE
 
 
 def test_the_arrow_has_no_white_outline_and_a_wide_page_no_gold_dot():
@@ -225,20 +255,10 @@ def test_the_same_question_keeps_its_link_and_its_episode(site, monkeypatch):
     assert shares.get(made["id"])["episode"] == first
 
 
-def test_the_sheet_never_asks_the_question_in_the_episodes_place():
-    sheet = PAGE.split("var episodeSheet", 1)[1].split("return { open: open };", 1)[0]
-    assert "start(\"\")" not in sheet and "err.status === 409" not in sheet
-    assert 'if(!episode){ say("That episode could not be played just now."); return; }' in sheet
-
-
-def test_on_a_phone_one_at_a_time_turning_every_two_seconds():
-    assert "var HOME_EP_MS = 2000;" in PAGE
-    turns = PAGE.split("function episodeTurns", 1)[1].split("var episodeSheet", 1)[0]
-    # Still while one plays, while hidden, and for less motion.
-    assert 'if(document.hidden || !$("hmSheet").hidden) return;' in turns
-    assert "if(homeStill() || !narrow.matches || count < 2) return;" in turns
-    phone = "".join(b.split("\n  }\n", 1)[0] for b in PAGE.split("@media (max-width: 760px){")[1:])
-    assert ".hm-eps-track .hm-ep{ flex:0 0 100%; max-width:100%; }" in phone
+def test_the_phone_never_asks_the_question_in_the_episodes_place():
+    phone = _phone()
+    assert "err.status === 409" not in phone
+    assert 'if(!ep.episode){ say("That episode could not be played just now."); return; }' in phone
 
 
 def test_the_video_is_the_founders_film_in_a_wide_frame():
@@ -275,12 +295,9 @@ def test_a_title_is_never_shared_to_a_copy_without_audio(site, monkeypatch):
     assert shares.made_by(we.SHARER) == []
 
 
-def test_every_way_of_closing_the_sheet_stops_the_episode():
-    sheet = PAGE.split("var episodeSheet", 1)[1].split("return { open: open };", 1)[0]
-    hide = sheet.split("function hide(){", 1)[1].split("\n    }\n", 1)[0]
-    assert "window.FamAudio.stop()" in hide and "keepPlaying" not in sheet
-    assert 'window.addEventListener("popstate", function(){ if(pushed){ pushed = false; } hide(); });' in sheet
-    assert '$("hmSheetJoin").addEventListener("click", function(){ close(); });' in sheet
+def test_loading_another_episode_stops_the_one_playing():
+    show = _phone().split("function show(next){", 1)[1].split("\n    }\n", 1)[0]
+    assert "window.FamAudio.stop()" in show
 
 
 def test_a_bare_id_of_letters_alone_is_still_its_share(site, monkeypatch):
@@ -295,18 +312,6 @@ def test_a_bare_id_of_letters_alone_is_still_its_share(site, monkeypatch):
     got = TestClient(appmod.app).get("/api/waitlist/episodes").json()["episodes"]
     assert [e["id"] for e in got] == ["AbcdEfghIjkl"]
 
-
-def test_the_sheet_is_lifted_out_of_the_heros_layer():
-    # Inside the hero's .hm (z-index 1) the sections under the hero painted
-    # over the open sheet, covering its door to the waitlist.
-    sheet = PAGE.split("var episodeSheet = (function(){", 1)[1][:200]
-    assert 'document.body.appendChild($("hmSheet"));' in sheet
-    rule = re.search(r"  \.hm-sheet\{[^}]*\}", PAGE).group(0)
-    assert "--hm-gold:" in rule and "--hm-ink:" in rule and "position:fixed" in rule
-    assert ".hm-sheet a{ text-decoration:none; }" in PAGE
-
-
-# --- §733: the other two were missing on the site ---------------------------
 
 def test_a_title_past_the_newest_rows_is_still_found(site, monkeypatch):
     shares, store = site
@@ -344,3 +349,98 @@ def test_the_sqlite_cache_searches_title_and_question(tmp_path):
     assert [r["key"] for r in store.titled_like(["WESTERN"])] == ["k2"]
     assert store.titled_like(["nothing"]) == []
     assert store.titled_like(["%"]) == []
+
+
+# --- FAM's own episode on the website (§765) ---------------------------------
+
+def test_a_title_with_no_long_word_can_still_be_searched_for():
+    # "What Is FAM": two common words and one of three letters. The
+    # four-letter floor left nothing to ask the cache with, so the website
+    # never found FAM's own episode.
+    assert we.search_words("What Is FAM") == ["fam"]
+    assert we.search_words("Why is the NBA") == ["nba"]
+    # A title of common words only is asked for by all of them.
+    assert we.search_words("What is it") == ["what", "is", "it"]
+    # Long words still lead, as before.
+    assert we.search_words("Asteroid Pallas Turns Around in December")[0] == "asteroid"
+
+
+def _house(store):
+    import asyncio
+
+    import house_episodes
+
+    assert asyncio.run(house_episodes.ensure(store)) == {"what is FAM": "written"}
+    ep = house_episodes.WHAT_IS_FAM
+    key = house_episodes.KEYS[ep.query]
+    store.put_audio(key, "v", 24000, b"\0\0" * 2400, list(ep.sentences), [0.0])
+    return ep, key
+
+
+def test_what_is_fam_reaches_the_website_by_its_title(site, monkeypatch):
+    shares, store = site
+    ep, key = _house(store)
+    _setting(monkeypatch, "What Is FAM")
+    got = TestClient(appmod.app).get("/api/waitlist/episodes").json()["episodes"]
+    assert [e["title"] for e in got] == ["What Is FAM"]
+    assert got[0]["question"] == ep.query
+    assert store.resolve_episode(got[0]["episode"]) == key
+
+
+def test_the_house_episode_is_its_own_words_never_a_namesake(site, monkeypatch):
+    # Somebody asks "what is FAM" at three minutes and is written a
+    # researched episode with the same name, played more. The website
+    # still plays the house episode: it is read by its key, not its title.
+    shares, store = site
+    ep, key = _house(store)
+    other = cache_mod.cache_key("what is FAM", 3, None, "", True)
+    store.put(other, ["A researched guess."], 86400, "what is FAM", minutes=3, title="What Is FAM")
+    store.put_audio(other, "v", 24000, b"\0\0" * 2400, ["A researched guess."], [0.0])
+    for _ in range(5):
+        store.record_play(other)
+    _setting(monkeypatch, "What Is FAM")
+    got = TestClient(appmod.app).get("/api/waitlist/episodes").json()["episodes"]
+    assert len(got) == 1 and store.resolve_episode(got[0]["episode"]) == key
+    assert got[0]["minutes"] == 1.5
+
+
+def test_new_house_words_replace_the_old_on_the_same_link_once_voiced(site, monkeypatch):
+    import asyncio
+
+    import house_episodes
+
+    shares, store = site
+    ep, key = _house(store)
+    _setting(monkeypatch, "What Is FAM")
+    c = TestClient(appmod.app)
+    first = c.get("/api/waitlist/episodes").json()["episodes"][0]
+    # The words are rewritten (as on a deploy): put again, audio dropped.
+    new = dataclasses.replace(ep, sentences=("New words one.", "New words two."))
+    monkeypatch.setattr(house_episodes, "EPISODES", (new,))
+    # (an episode's id is its key and the second it was sourced)
+    import time
+    time.sleep(1.1)
+    assert asyncio.run(house_episodes.ensure(store)) == {"what is FAM": "written"}
+    appmod._WEBSITE_MEMO.clear()
+    waiting = c.get("/api/waitlist/episodes").json()["episodes"]
+    # Not voiced yet: the page keeps the episode it had, or none - never
+    # a link to words with no audio.
+    assert [e["episode"] for e in waiting] in ([first["episode"]], [])
+    store.put_audio(key, "v", 24000, b"\0\0" * 2400, list(new.sentences), [0.0, 1.0])
+    appmod._WEBSITE_MEMO.clear()
+    after = c.get("/api/waitlist/episodes").json()["episodes"][0]
+    assert after["id"] == first["id"], "the same link"
+    assert after["episode"] != first["episode"]
+    assert store.get(store.resolve_episode(after["episode"]), current=False) == list(new.sentences)
+    assert len(shares.made_by(we.SHARER)) == 1
+
+
+def test_the_title_search_orders_by_the_tables_own_column():
+    # Postgres names the sourced-at CASE "created" after its ELSE branch, so
+    # a bare `ORDER BY created` was ambiguous there and every title search
+    # failed and answered [] (Main's Postgres job, §765). SQLite never minded.
+    import inspect
+
+    body = inspect.getsource(cache_mod.SqliteScriptCache.titled_like)
+    assert "ORDER BY scripts.created DESC" in body
+    assert '" ORDER BY created' not in body
