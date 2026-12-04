@@ -764,4 +764,6 @@ and `limit` = Lines.
 | 46971 | 49 | 771. "What Is FAM" has its own picture, everywhere (2026-12-04) |
 | 47020 | 46 | 772. The other two house episodes have their own pictures, painted (2026-12-04) |
 | 47066 | 21 | 773. Main's iOS build failed on §769's team search: three lists joined in one expression (2026-12-04) |
-| 47087 | 26 | 774. Instagram's bio link opened the app, not the website (2026-12-04) |
+| 47087 | 27 | 774. Instagram's bio link opened the app, not the website (2026-12-04) |
+| 47114 | 22 | 775. "What Is FAM" said eff-ay-em (2026-12-04) |
+| 47136 | 18 | 776. The door's dark stopped short of the top of the phone (2026-12-04) |

@@ -47109,3 +47109,44 @@ which §701 promised not to do.
 
 **Not verified.** On the live site after deploy, or from a phone inside
 Instagram: `Main` is deployed by hand (§762).
+
+
+## 775. "What Is FAM" said eff-ay-em (2026-12-04)
+
+**Asked.** The owner, on the website's first episode: "This episode ...
+says FAM as eff-A-em instead of saying FAM as one word."
+
+**Cause.** `spoken_text` spells a word of two or three capitals as letters
+unless it is listed (`SAID_AS_WORDS`); FAM was not, so the voice was handed
+"F A M". The script was right; the text handed to the voice was not.
+
+**Fixed.** FAM is in `SAID_AS_WORDS`, so the voice is handed "Fam" in every
+episode, researched ones too. Captions, titles and the cache keep "FAM".
+`searchFAM`, `dailyFAM` and `myFAM` are not capitals words and reach the
+voice as written, as before. The kept audio was voiced from the old text
+and only new words drop kept audio, so the house script's second line
+gained two words ("or just say it out loud"); the next boot puts it and it
+is voiced again. Until it is, the website keeps playing the old audio
+(§765).
+
+**Not verified.** Nothing here can hear the voice: "Fam" is reasoned to
+read as the word, unheard. If it comes out wrong, the next step is a
+respelling heard on /admin.
+
+## 776. The door's dark stopped short of the top of the phone (2026-12-04)
+
+**Asked.** The owner, on a picture of `/app` opened from Instagram:
+"Extend the gradient background to the top of the phone." A white band sat
+between the notch and the dark door.
+
+**Cause.** The band above every screen (`.statusbar`) is the frame's and
+takes the theme's ground; the door and the sign-in screens are dark in
+either theme (§735, §747), so in the light theme the band was white over
+them.
+
+**Fixed.** While a door or sign-in screen is the active one (`.ob`,
+`.auth-dark`), and during the door's opening splash, the frame wears the
+same dark and glow and the screen is clear over it, so the glow runs to
+the top in one piece. An arriving screen keeps its own ground until it
+lands. Seen in a browser at the drawn-phone width in the light theme; on a
+real phone the band is the status bar's height and takes the same ground.
