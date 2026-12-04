@@ -5491,7 +5491,8 @@ def main() -> int:
                 # §768: the card offers a way back, and "On this device"
                 # only when something is (a dead control is worse than none).
                 assert page.is_visible("#offlineRetry"), "offline, no Try again"
-                assert page.is_visible("#offlineShelfBtn") == bool(kept), \
+                assert page.is_visible("#offlineShelfBtn") == bool(
+                    page.evaluate("OfflineShelf.count()")), \
                     "On this device did not match what is on the device"
                 if kept:
                     page.click("#offlineShelfBtn")
