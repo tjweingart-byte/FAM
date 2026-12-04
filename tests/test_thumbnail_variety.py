@@ -204,7 +204,9 @@ def test_only_the_most_searched_broad_nodes_get_extras(tree, monkeypatch):
     _searched(monkeypatch, football=5, basketball=9)
     extras = {th.node_of(n) for n in th.wanted(tree, th.store())
               if th.node_of(n) != n}
-    assert extras == {"sports"}                        # 14 searches under it
+    # The one most searched node, and its facet (a facet counts every
+    # search beneath it, so it qualifies on the floor, outside the count).
+    assert extras == {"sports", "basketball"}
     _set(monkeypatch, thumbnails_broad_nodes=0)
     assert not [n for n in th.wanted(tree, th.store()) if th.node_of(n) != n]
 

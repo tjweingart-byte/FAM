@@ -763,5 +763,5 @@ and `limit` = Lines.
 | 46937 | 34 | 770. Offline is a card with a way back (2026-12-04) |
 | 46971 | 49 | 771. "What Is FAM" has its own picture, everywhere (2026-12-04) |
 | 47020 | 46 | 772. The other two house episodes have their own pictures, painted (2026-12-04) |
-| 47066 | 40 | 773. Second pictures only for the most searched subjects (2026-12-04) |
-| 47106 | 67 | 774. A gate on new categories, and an audit of the tree that is there (2026-12-04) |
+| 47066 | 44 | 773. Second pictures only for the most searched subjects (2026-12-04) |
+| 47110 | 67 | 774. A gate on new categories, and an audit of the tree that is there (2026-12-04) |

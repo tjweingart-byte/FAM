@@ -2327,17 +2327,25 @@ def searched_broad(tree) -> dict[str, int]:
 
 
 def most_searched_broad(tree) -> list[str]:
-    """The broad nodes that may hold extra pictures (§773): the
-    `THUMBNAILS_BROAD_NODES` most searched, each with at least
-    `THUMBNAILS_BROAD_MIN_SEARCHES` kept searches. Most searched first."""
+    """The broad nodes that may hold extra pictures (§773), most searched
+    first: the `THUMBNAILS_BROAD_NODES` most searched nodes directly under
+    a facet, and the facets themselves - each with at least
+    `THUMBNAILS_BROAD_MIN_SEARCHES` kept searches. A facet counts every
+    search beneath it, so ranked with the nodes the eight of them would
+    take eight places; they are every unplaced episode's fallback and
+    qualify on the floor alone. 0 nodes means no extras at all."""
     from config import settings
 
     most = max(0, int(settings.thumbnails_broad_nodes))
     least = max(1, int(settings.thumbnails_broad_min_searches))
+    if not most:
+        return []
+    facets = _facets()
     counts = searched_broad(tree)
     ranked = sorted((n for n, c in counts.items() if c >= least),
                     key=lambda n: (-counts[n], n))
-    return ranked[:most]
+    return ([n for n in ranked if n in facets]
+            + [n for n in ranked if n not in facets][:most])
 
 
 def more_pictures_wanted(tree, have: dict) -> list[str]:

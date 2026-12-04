@@ -39,10 +39,10 @@ more brings back automatic repaints, for a logo, text, a real person or a
 real product only.
 
 **A broad node holds several pictures, and nothing placed holds none**
-(PROBLEMS.md §507, the owner 11.9: "this rock is everywhere"). The most
-searched facets and nodes directly under one (football, elections and
-politics, ...) - `THUMBNAILS_BROAD_NODES` of them, each with at least
-`THUMBNAILS_BROAD_MIN_SEARCHES` kept searches (§773) - get
+(PROBLEMS.md §507, the owner 11.9: "this rock is everywhere"). The facets,
+and the `THUMBNAILS_BROAD_NODES` most searched nodes directly under one
+(football, elections and politics, ...), each with at least
+`THUMBNAILS_BROAD_MIN_SEARCHES` kept searches (§773), get
 `THUMBNAILS_BROAD_PICTURES` pictures. A grown node the category gate has
 not kept gets none yet (§774). Extras are stored as rows of their own -
 `football#2`, `football#3` - beside the node's row, so they are approved,
@@ -209,7 +209,7 @@ These are list prices, not bills. Spend is recorded per image in
 | `THUMBNAILS_ATTEMPTS` | `1` | Paid paintings per node. 1 holds a failing picture for review; more repaints on a logo, text, a real person or product |
 | `THUMBNAILS_DAILY_IMAGES` | `60` | Images per rolling 24h, whole deployment |
 | `THUMBNAILS_BROAD_PICTURES` | `4` | Pictures a most-searched broad node holds (§507, §773); `1` turns extras off |
-| `THUMBNAILS_BROAD_NODES` | `10` | How many broad nodes, most searched first, get extras (§773); `0` paints no more |
+| `THUMBNAILS_BROAD_NODES` | `10` | How many nodes directly under a facet, most searched first, get extras, beside the facets (§773); `0` paints no more |
 | `THUMBNAILS_BROAD_MIN_SEARCHES` | `3` | Kept searches at or under a broad node before it gets any extra (§773) |
 | `THUMBNAILS_PER_SWEEP` | `20` | Nodes one background sweep paints |
 | `THUMBNAILS_REVIEW` | `flagged` | `flagged` / `all` / `none` - which clean pictures wait for a person |

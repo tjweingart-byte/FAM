@@ -47081,10 +47081,14 @@ asked about demand.
 
 **Changed.**
 * `thumbnails.most_searched_broad`: extras are wanted only for the
-  `THUMBNAILS_BROAD_NODES` (10) broad nodes with the most kept search
-  episodes filed at or beneath them, and only with at least
-  `THUMBNAILS_BROAD_MIN_SEARCHES` (3). At most 10 x 3 = 30 extras wanted at
-  any time, about $2, where it was three per depth-one node without end.
+  `THUMBNAILS_BROAD_NODES` (10) nodes directly under a facet with the most
+  kept search episodes filed at or beneath them, and for the eight facets,
+  each only with at least `THUMBNAILS_BROAD_MIN_SEARCHES` (3). The facets
+  are outside the ten: one counts every search beneath it, so ranked
+  together they would take eight of the places. At most (10 + 8) x 3 = 54
+  extras wanted at any time, under $4, and the facets' were painted first
+  under §507 so most of theirs exist - where it was three per depth-one
+  node without end.
 * The count is `app._searched_nodes` - the category node of every kept
   episode whose origin is `search` (the cache's own week) - handed over by
   `thumbnails.set_search_source`, so `thumbnails.py` still imports no cache.

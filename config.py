@@ -1052,9 +1052,9 @@ class Settings:
     # picture is not on every episode that lands on a broad subject. Painted
     # after every node has its first. 1 turns it off.
     thumbnails_broad_pictures: int = _env_int("THUMBNAILS_BROAD_PICTURES", 4)
-    # Which broad nodes get them (§773): only the this-many most searched,
-    # and only those with at least the minimum of kept searches at or under
-    # them. Every broad node holding four painted hundreds of pictures for
+    # Which broad nodes get them (§773): only the this-many most searched
+    # nodes under the facets (and the facets themselves), and only those
+    # with at least the minimum of kept searches at or under them. Every broad node holding four painted hundreds of pictures for
     # subjects searched once. 0 nodes paints no more extras at all.
     thumbnails_broad_nodes: int = _env_int("THUMBNAILS_BROAD_NODES", 10)
     thumbnails_broad_min_searches: int = _env_int(
