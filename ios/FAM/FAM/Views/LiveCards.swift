@@ -696,14 +696,14 @@ struct LiveSearchSheet: View {
     @State private var league = ""
     /// §768: the top row as the server sent it, and the second row's choice
     /// under a college sport ("" all its teams, "top25", or a conference).
-    @State private var top: [TeamSearchLeague] = []
+    @State private var topRow: [TeamSearchLeague] = []
     @State private var sub = ""
     @FocusState private var focused: Bool
 
     /// The chips: the server's top row (§768), else the leagues in the rows
     /// - NFL, NBA, MLB, NHL, then the rest A to Z.
     private var leagues: [String] {
-        if !top.isEmpty { return top.map(\.key) }
+        if !topRow.isEmpty { return topRow.map(\.key) }
         let order = ["NFL", "NBA", "MLB", "NHL"]
         var seen: [String] = []
         for row in teams where !row.league.isEmpty && !seen.contains(row.league) {
@@ -723,13 +723,15 @@ struct LiveSearchSheet: View {
     private var typed: Bool { !text.trimmingCharacters(in: .whitespaces).isEmpty }
 
     /// The chosen league's own row of the answer, nil under All.
-    private var chosenTop: TeamSearchLeague? { top.first { $0.key == chosenLeague } }
+    private var chosenTop: TeamSearchLeague? { topRow.first { $0.key == chosenLeague } }
 
     /// The second row under a college sport: Top 25 when a poll is held,
     /// then the major conferences (`liveTeamsHTML`'s `subs`).
     private var subs: [(String, String)] {
         guard let lg = chosenTop else { return [] }
-        return (lg.top25.isEmpty ? [] : [("top25", "Top 25")]) + lg.conferences.map { ($0, $0) }
+        var out: [(String, String)] = lg.top25.isEmpty ? [] : [("top25", "Top 25")]
+        for conference in lg.conferences { out.append((conference, conference)) }
+        return out
     }
 
     private var chosenSub: String { subs.contains { $0.0 == sub } ? sub : "" }
@@ -778,15 +780,18 @@ struct LiveSearchSheet: View {
     }
 
     private var leagueChips: some View {
-        chipRow([("", "All")] + leagues.map { ($0, $0) }, chosen: chosenLeague, small: false) {
-            league = $0
+        var items: [(String, String)] = [("", "All")]
+        for l in leagues { items.append((l, l)) }
+        return chipRow(items, chosen: chosenLeague, small: false) { picked in
+            league = picked
             sub = ""
         }
     }
 
     /// §768: Top 25 and the conferences, under a college sport's chip.
     private var subChips: some View {
-        chipRow([("", "All")] + subs, chosen: chosenSub, small: true) { sub = $0 }
+        let items: [(String, String)] = [("", "All")] + subs
+        return chipRow(items, chosen: chosenSub, small: true) { picked in sub = picked }
     }
 
     /// The row that follows a whole league (§768, the owner: "have the
@@ -959,7 +964,7 @@ struct LiveSearchSheet: View {
                 let page = try await model.api.teamsSearch(q)
                 if Task.isCancelled { return }
                 teams = page.teams
-                top = page.leagues
+                topRow = page.leagues
                 model.seedLiveFollowed(page.teams.filter(\.following).map(\.name)
                     + page.leagues.filter(\.following).map(\.follow)
                     + page.leagues.flatMap { $0.top25.filter(\.following).map(\.name) },
