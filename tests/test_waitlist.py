@@ -256,6 +256,13 @@ def test_guests_and_waitlisted_are_kept_out_of_the_app(world):
     assert guest.get("/?person=a", follow_redirects=False).headers[
         "location"] == "/app?person=a"
     assert guest.get("/?utm_source=x", follow_redirects=False).status_code == 200
+    # A click id a platform adds is not a link into the app (§774):
+    # Instagram's bio link arrives as `/?fbclid=...` and is the website.
+    for tagged in ("/?fbclid=PAZXh0", "/?igsh=abc&utm_source=ig", "/?gclid=x"):
+        r = guest.get(tagged, follow_redirects=False)
+        assert r.status_code == 200 and r.text == website, tagged
+    assert guest.get("/?fbclid=x&person=a", follow_redirects=False).headers[
+        "location"] == "/app?fbclid=x&person=a"
     # A referral link is the website's own, read where it lands (§719).
     r = guest.get("/?referralCode=abc", follow_redirects=False)
     assert r.status_code == 200 and r.text == website

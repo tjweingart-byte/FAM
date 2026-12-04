@@ -762,6 +762,10 @@ and `limit` = Lines.
 | 46832 | 105 | 769. The 12.3.26 II packet: every team in the search, a league to follow, college sports with conferences and a Top 25, and a sideways swipe through a playlist (2026-12-04) |
 | 46937 | 34 | 770. Offline is a card with a way back (2026-12-04) |
 | 46971 | 49 | 771. "What Is FAM" has its own picture, everywhere (2026-12-04) |
-| 47020 | 46 | 772. The other two house episodes have their own pictures, painted (2026-12-04) |
-| 47066 | 44 | 773. Second pictures only for the most searched subjects (2026-12-04) |
-| 47110 | 67 | 774. A gate on new categories, and an audit of the tree that is there (2026-12-04) |
+| 47020 | 47 | 772. The other two house episodes have their own pictures, painted (2026-12-04) |
+| 47067 | 21 | 773. Main's iOS build failed on §769's team search: three lists joined in one expression (2026-12-04) |
+| 47088 | 27 | 774. Instagram's bio link opened the app, not the website (2026-12-04) |
+| 47115 | 22 | 775. "What Is FAM" said eff-ay-em (2026-12-04) |
+| 47137 | 20 | 776. The door's dark stopped short of the top of the phone (2026-12-04) |
+| 47157 | 44 | 777. Second pictures only for the most searched subjects (2026-12-04) |
+| 47201 | 68 | 778. A gate on new categories, and an audit of the tree that is there (2026-12-04) |

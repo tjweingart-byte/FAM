@@ -223,7 +223,7 @@ def test_the_app_draws_what_the_web_draws():
     cards = (ROOT / "ios/FAM/FAM/Views/LiveCards.swift").read_text(encoding="utf-8")
     api = (ROOT / "ios/FAM/FAM/API.swift").read_text(encoding="utf-8")
     for needed in ("func leagueRow", "func rankedRow", "private var subChips",
-                   "$0.groups.contains(league)"):
+                   "row.groups.contains(league)"):
         assert needed in cards, needed
     for needed in ("struct TeamSearchLeague", "struct RankedTeam", "let groups: [String]"):
         assert needed in api, needed
@@ -263,9 +263,19 @@ def test_the_womens_card_is_all_that_is_kept():
 def test_typing_never_leaves_a_filter_on_that_shows_nothing():
     assert "rows(typed && !kept.length ? indexed : kept)" in WEB
     cards = (ROOT / "ios/FAM/FAM/Views/LiveCards.swift").read_text(encoding="utf-8")
-    assert "(typed && kept.isEmpty ? teams : kept)" in cards
+    assert "typed && kept.isEmpty ? teams : kept" in cards
 
 
 def test_a_sideways_scroller_keeps_its_own_drag():
     block = WEB[WEB.index("Nor one inside something that itself scrolls sideways"):]
     assert "n.scrollWidth > n.clientWidth + 1" in block[:500]
+
+
+def test_the_search_s_follows_are_gathered_a_step_at_a_time():
+    """§773: Main's iOS build failed on three key-path chains joined in
+    one expression ("unable to type-check this expression in reasonable
+    time"). Each list is typed before they are joined."""
+    cards = (ROOT / "ios/FAM/FAM/Views/LiveCards.swift").read_text(encoding="utf-8")
+    search = cards[cards.index("private func search() async"):cards.index("private func teamRow")]
+    assert "let followedTeams: [String]" in search
+    assert "+ page.leagues" not in search

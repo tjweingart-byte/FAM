@@ -2241,7 +2241,7 @@ def wanted(tree, thumb_store: ThumbnailStore, *, regenerate: bool = False,
     else:
         pool = sorted(facets) + list(nodes)
     have = {t.node_id: t.status for t in thumb_store.all()}
-    # A grown node the gate has not kept is not painted (§774): it borrows
+    # A grown node the gate has not kept is not painted (§778): it borrows
     # its parent's picture until the auditor or the owner says the tree
     # needs it. Naming a node (`only`) paints it whatever the gate says.
     on_hold: frozenset = frozenset()
@@ -2260,7 +2260,7 @@ def wanted(tree, thumb_store: ThumbnailStore, *, regenerate: bool = False,
             out.append(node_id)
     if not only and not regenerate:
         # A broad node's extra pictures (11.9), once its first is live -
-        # only for the most searched of them (§773).
+        # only for the most searched of them (§777).
         out.extend(more_pictures_wanted(tree, have))
 
     # Then nodes a tile has actually asked for (`asked_for`): since a tile
@@ -2297,7 +2297,7 @@ def broad_nodes(tree) -> list[str]:
 #: category node of every kept search episode, one entry per episode
 #: (`app` sets it at import, from the script cache). None - a tool run
 #: offline, a test - means nothing is known, and then no extra is painted:
-#: an extra is spent on evidence of demand, never on its absence (§773).
+#: an extra is spent on evidence of demand, never on its absence (§777).
 _SEARCH_SOURCE: Optional[Callable[[], Iterable[str]]] = None
 
 
@@ -2327,7 +2327,7 @@ def searched_broad(tree) -> dict[str, int]:
 
 
 def most_searched_broad(tree) -> list[str]:
-    """The broad nodes that may hold extra pictures (§773), most searched
+    """The broad nodes that may hold extra pictures (§777), most searched
     first: the `THUMBNAILS_BROAD_NODES` most searched nodes directly under
     a facet, and the facets themselves - each with at least
     `THUMBNAILS_BROAD_MIN_SEARCHES` kept searches. A facet counts every
@@ -2353,7 +2353,7 @@ def more_pictures_wanted(tree, have: dict) -> list[str]:
     lack (`node#2`, ...), for nodes whose first picture is live. A failed
     extra is not retried on its own, as a failed node is not. A broad node
     that is searched sparsely holds one picture; extras it was already
-    given stay and are worn, but no more are painted (§773)."""
+    given stay and are worn, but no more are painted (§777)."""
     from config import settings
 
     wanted_count = max(1, int(settings.thumbnails_broad_pictures))

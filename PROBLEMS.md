@@ -47063,7 +47063,98 @@ him first.
 
 **Not verified.** As §771: tests, not the live site or a phone.
 
-## 773. Second pictures only for the most searched subjects (2026-12-04)
+<<<<<<< HEAD
+## 773. Main's iOS build failed on §769's team search: three lists joined in one expression (2026-12-04)
+
+**What happened.** The first iOS build on `Main` to include §769 failed:
+`LiveCards.swift:971: the compiler is unable to type-check this expression
+in reasonable time`. The line gathered the names to light in the team
+search - followed teams, followed leagues and followed Top 25 teams - as
+three key-path chains joined with `+` inside a call. §769 said the Swift
+was written without a compiler; this is what that cost.
+
+**Fixed, twice.** Another session reached the line first (the three
+lists typed, then joined; merged to `Main`), and its branch's iOS build
+passed - so that one line was the only thing in §769's Swift the compiler
+refused. This branch keeps that fix and adds only what is left of its
+own: a ranked team's game line built from typed parts rather than a chain
+of `+`, and the league filter's closure and fallback typed. Those are
+tidying, not a repair; no behaviour changes.
+
+**Learnt.** The iOS workflow runs on every push that touches `ios/`, so
+§769's branch had already failed this build before it was merged, and
+nobody looked. "Written without a compiler" is a reason to read that run
+before asking for a merge, not a line for the log.
+## 774. Instagram's bio link opened the app, not the website (2026-12-04)
+
+**Reported.** The owner: "No matter what I do, the link in our instagram
+bio redirects someone to the app instead of to the website."
+
+**Cause: ours, not theirs.** Instagram adds `?fbclid=...` to every link
+tapped inside it. `app._front_door` (§701) sends any `/` link with a
+query parameter it does not know on to `/app`, on the reasoning that an
+unknown parameter is a link written while the app lived at the address;
+only `referralCode` and `utm_*` were the website's. So `fbclid` read as
+a link into the app. Measured on the live site before the fix:
+`/` 200, `/?utm_source=ig...` 200, `/?fbclid=...` 302 to `/app?fbclid=...`.
+
+**Fix.** `app._TRACKING_PARAMS`: the click ids platforms add (`fbclid`,
+`igsh`, `igshid`, `gclid`, TikTok's, X's, LinkedIn's and the like) are
+ignored when deciding. A link with a click id *and* something for the
+app (`/?fbclid=x&person=a`) still goes on to the app.
+
+**Known limit.** The list is written by hand, so a platform that invents
+a new click id will do this again until it is added. The other way round
+- listing the app's own parameters - would break old links instead,
+which §701 promised not to do.
+
+**Not verified.** On the live site after deploy, or from a phone inside
+Instagram: `Main` is deployed by hand (§762).
+
+
+## 775. "What Is FAM" said eff-ay-em (2026-12-04)
+
+**Asked.** The owner, on the website's first episode: "This episode ...
+says FAM as eff-A-em instead of saying FAM as one word."
+
+**Cause.** `spoken_text` spells a word of two or three capitals as letters
+unless it is listed (`SAID_AS_WORDS`); FAM was not, so the voice was handed
+"F A M". The script was right; the text handed to the voice was not.
+
+**Fixed.** FAM is in `SAID_AS_WORDS`, so the voice is handed "Fam" in every
+episode, researched ones too. Captions, titles and the cache keep "FAM".
+`searchFAM`, `dailyFAM` and `myFAM` are not capitals words and reach the
+voice as written, as before. The kept audio was voiced from the old text
+and only new words drop kept audio, so the house script's second line
+gained two words ("or just say it out loud"); the next boot puts it and it
+is voiced again. Until it is, the website keeps playing the old audio
+(§765).
+
+**Not verified.** Nothing here can hear the voice: "Fam" is reasoned to
+read as the word, unheard. If it comes out wrong, the next step is a
+respelling heard on /admin.
+
+## 776. The door's dark stopped short of the top of the phone (2026-12-04)
+
+**Asked.** The owner, on a picture of `/app` opened from Instagram:
+"Extend the gradient background to the top of the phone." A white band sat
+between the notch and the dark door.
+
+**Cause.** The band above every screen (`.statusbar`) is the frame's and
+takes the theme's ground; the door and the sign-in screens are dark in
+either theme (§735, §747), so in the light theme the band was white over
+them.
+
+**Fixed.** While a door or sign-in screen is the active one (`.ob`,
+`.auth-dark`), and during the door's opening splash, the frame wears the
+same dark and glow and the screen is clear over it, so the glow runs to
+the top in one piece. An arriving screen keeps its own ground until it
+lands. Seen in a browser at the drawn-phone width in the light theme; on a
+real phone the band is the status bar's height and takes the same ground.
+>>>>>>> origin/Main
+
+
+## 777. Second pictures only for the most searched subjects (2026-12-04)
 
 **Seen.** The owner sent `/admin/thumbnails`: 102 pictures waiting, a page
 of them `streaming business#2`, `social policy#2`, `sleep quality#2`,
@@ -47107,9 +47198,9 @@ was not looked at. `tests/test_thumbnail_variety.py` pins the floor, the
 ceiling, the roll-up to a facet and the no-count case.
 
 
-## 774. A gate on new categories, and an audit of the tree that is there (2026-12-04)
+## 778. A gate on new categories, and an audit of the tree that is there (2026-12-04)
 
-**Asked.** The owner, after §773: "a way to double check or audit a new
+**Asked.** The owner, after §777: "a way to double check or audit a new
 category creation to make sure it is actually a necessary category, and not
 a word that happened to popup in multiple searches. This could be an agent
 or something else that double checks the categories before they are
@@ -47173,3 +47264,4 @@ tree is on the order of a dollar or two, once. After that, only new nodes.
 verdict, and the admin section was syntax-checked and its endpoints driven
 by tests, not looked at in a browser. The first batch on production is the
 first evidence - read the queue's reasons before trusting the keeps.
+=======

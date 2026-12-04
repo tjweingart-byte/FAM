@@ -438,7 +438,7 @@ async def _grow_categories() -> None:
         )
         if result.get("minted") or result.get("pruned"):
             log.info("categories: %s", result)
-        # §774: the gate's pass, before the painter - what it keeps is
+        # §778: the gate's pass, before the painter - what it keeps is
         # painted this sweep, what it does not waits for the owner.
         judged = await category_gate_mod.run(
             tree, await asyncio.to_thread(_category_evidence))
@@ -1124,7 +1124,7 @@ SCRIPT_CACHE = build_cache()
 
 
 def _searched_nodes() -> list:
-    """The category node of every kept search episode (§773): what the
+    """The category node of every kept search episode (§777): what the
     thumbnail sweep ranks broad nodes by before painting one a second
     picture."""
     if not hasattr(SCRIPT_CACHE, "node_rows"):
@@ -1137,7 +1137,7 @@ thumbnails_mod.set_search_source(_searched_nodes)
 
 
 def _category_evidence() -> dict:
-    """What the category gate judges a node on (§774): how many kept
+    """What the category gate judges a node on (§778): how many kept
     episodes are filed there and the writer's titles of a few."""
     counts = SCRIPT_CACHE.node_counts() if hasattr(SCRIPT_CACHE, "node_counts") else {}
     try:
@@ -8396,6 +8396,14 @@ APP_PATH = "/app"
 #: Query parameters the website itself reads; anything else on the bare
 #: address is a link into the app, written before the app moved.
 _WEBSITE_PARAMS = (waitlist_mod.REFERRAL_PARAM,)
+#: Click ids other platforms add to every link tapped inside them. They say
+#: where a visitor came from and carry nothing for the app: Instagram adds
+#: `fbclid` to its bio link, which sent every visitor from there into the
+#: app instead of the website (§774).
+_TRACKING_PARAMS = frozenset((
+    "fbclid", "igsh", "igshid", "gclid", "gbraid", "wbraid", "dclid",
+    "gad_source", "srsltid", "_gl", "msclkid", "ttclid", "twclid",
+    "li_fat_id", "mc_cid", "mc_eid", "yclid", "rdt_cid", "epik", "sccid"))
 
 
 def _front_door(request: Request, listener):
@@ -8412,7 +8420,8 @@ def _front_door(request: Request, listener):
     """
     query = request.url.query
     for key in request.query_params.keys():
-        if key not in _WEBSITE_PARAMS and not key.startswith("utm_"):
+        if (key not in _WEBSITE_PARAMS and not key.startswith("utm_")
+                and key.lower() not in _TRACKING_PARAMS):
             return RedirectResponse(APP_PATH + "?" + query, status_code=302)
     # Signed in or not, the bare address is the website: nobody is sent on
     # from it (§719, the owner 30/11: "familiarize.net should go to the
@@ -17658,7 +17667,7 @@ class CategoryGateDecision(BaseModel):
 
 @app.get("/api/admin/categories/gate")
 async def admin_category_gate(request: Request) -> dict:
-    """The category gate (§774): what waits for the owner, the auditor's
+    """The category gate (§778): what waits for the owner, the auditor's
     latest keeps, and how often the two have agreed. Read-only, no model."""
     _require_admin(request)
 
