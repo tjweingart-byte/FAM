@@ -1114,6 +1114,19 @@ def listener_error(exc: Exception) -> str:
 # One cache shared by every request this worker serves - and, with the SQLite
 # backend, by every other worker on the machine too.
 SCRIPT_CACHE = build_cache()
+
+
+def _searched_nodes() -> list:
+    """The category node of every kept search episode (§768): what the
+    thumbnail sweep ranks broad nodes by before painting one a second
+    picture."""
+    if not hasattr(SCRIPT_CACHE, "node_rows"):
+        return []
+    return [node for node, _question, origin in SCRIPT_CACHE.node_rows()
+            if origin == "search"]
+
+
+thumbnails_mod.set_search_source(_searched_nodes)
 ATTACHMENTS = attachments_mod.AttachmentStore()
 
 # With no credentials the app runs on a built-in sample script instead of

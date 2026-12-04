@@ -205,7 +205,9 @@ These are list prices, not bills. Spend is recorded per image in
 | `THUMBNAILS_MODEL` | `MODEL` (§249) | Scene writer and checker; `THUMBNAILS_CLAUDE_INPUT_PER_MTOK` / `_OUTPUT_PER_MTOK` (2.0 / 10.0) are its prices |
 | `THUMBNAILS_ATTEMPTS` | `1` | Paid paintings per node. 1 holds a failing picture for review; more repaints on a logo, text, a real person or product |
 | `THUMBNAILS_DAILY_IMAGES` | `60` | Images per rolling 24h, whole deployment |
-| `THUMBNAILS_BROAD_PICTURES` | `4` | Pictures each facet and each node directly under one holds (§507); `1` turns extras off |
+| `THUMBNAILS_BROAD_PICTURES` | `4` | Pictures a most-searched broad node holds (§507, §768); `1` turns extras off |
+| `THUMBNAILS_BROAD_NODES` | `10` | How many broad nodes, most searched first, get extras (§768); `0` paints no more |
+| `THUMBNAILS_BROAD_MIN_SEARCHES` | `3` | Kept searches at or under a broad node before it gets any extra (§768) |
 | `THUMBNAILS_PER_SWEEP` | `20` | Nodes one background sweep paints |
 | `THUMBNAILS_REVIEW` | `flagged` | `flagged` / `all` / `none` - which clean pictures wait for a person |
 | `THUMBNAILS_DB` | project root | `/data/thumbnails.db` in the Dockerfile |

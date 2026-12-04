@@ -46773,3 +46773,43 @@ decision about what it says.
 prices, in the strip and on Explore, the picker included. The Swift was
 written without a compiler here: `ios.yml` is what builds it, and nobody
 has looked at it on a phone.
+
+
+## 768. Second pictures only for the most searched subjects (2026-12-04)
+
+**Seen.** The owner sent `/admin/thumbnails`: 102 pictures waiting, a page
+of them `streaming business#2`, `social policy#2`, `sleep quality#2`,
+`semiconductors#2`. "The number of topics that have double thumbnails is
+too high. This should be limited to the most searched topics, not ones that
+are searched sparsely ... The ones that are there are fine, but don't keep
+making more."
+
+**Cause.** §507 gave four pictures to every facet and **every node directly
+under one**, and costed it at 75 such nodes. That set is not fixed: the
+sweep, the writer (§235, and after one episode since §751) and the owner
+all mint nodes at that depth, and each new one queued three more paintings
+whether or not anyone had searched for it. Nothing in `more_pictures_wanted`
+asked about demand.
+
+**Changed.**
+* `thumbnails.most_searched_broad`: extras are wanted only for the
+  `THUMBNAILS_BROAD_NODES` (10) broad nodes with the most kept search
+  episodes filed at or beneath them, and only with at least
+  `THUMBNAILS_BROAD_MIN_SEARCHES` (3). At most 10 x 3 = 30 extras wanted at
+  any time, about $2, where it was three per depth-one node without end.
+* The count is `app._searched_nodes` - the category node of every kept
+  episode whose origin is `search` (the cache's own week) - handed over by
+  `thumbnails.set_search_source`, so `thumbnails.py` still imports no cache.
+  **No count means no extra**: an offline tool run or an unreadable cache
+  paints first pictures only.
+* Nothing is deleted. Extras already live are still worn
+  (`choose_picture`); those waiting can still be approved, rejected or
+  repainted by hand (`only=` is unchanged).
+
+**Not changed.** Every node's first picture is painted as before. The
+ranking can move as searches do, so over months a different node can enter
+the ten and be given its extras; the two settings bound how fast.
+
+**Not verified.** No production data here: which ten nodes qualify today
+was not looked at. `tests/test_thumbnail_variety.py` pins the floor, the
+ceiling, the roll-up to a facet and the no-count case.
