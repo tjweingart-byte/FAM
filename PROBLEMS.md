@@ -47062,3 +47062,22 @@ chose from options is not replaced by a different idea without showing
 him first.
 
 **Not verified.** As §771: tests, not the live site or a phone.
+
+## 773. Main's iOS build failed on §769's team search: three lists joined in one expression (2026-12-04)
+
+**What happened.** The first iOS build on `Main` to include §769 failed:
+`LiveCards.swift:971: the compiler is unable to type-check this expression
+in reasonable time`. The line gathered the names to light in the team
+search - followed teams, followed leagues and followed Top 25 teams - as
+three key-path chains joined with `+` inside a call. §769 said the Swift
+was written without a compiler; this is what that cost.
+
+**Fixed.** The names are appended a step at a time into a `[String]`. The
+other expressions §769 added that ask the same of the compiler are split
+the same way before it objects: a ranked team's game line is built from
+typed parts by interpolation rather than a chain of `+`, and the league
+filter's closure and its fallback are typed. No behaviour changes.
+
+**Not verified.** Still no compiler here: `ios.yml` on the pull request is
+the check. The build stops at the first file that fails, so a second error
+elsewhere in §769's Swift would only show once this one is gone.
