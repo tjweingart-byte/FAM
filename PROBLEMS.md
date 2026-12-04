@@ -46734,3 +46734,42 @@ researched as usual. Every figure was checked on the day against:
 **Not verified.** Nobody has heard either in the voice. They show on the
 page only once each has audio. If `WEBSITE_EPISODES` is set on the
 service it overrides the new default.
+
+## 767. The score and stock tiles are smaller with nothing taken off them (2026-12-04)
+
+**Asked.** The owner: "I want the stocks and scores tiles to be smaller
+while containing the same information", then five ways drawn from the
+app's own styles and measured in a browser, then "do way 2 everywhere plus
+way 5 on Explore".
+
+**Built, on the web and the iPhone alike.**
+- *A game is two rows where it was three.* Where it stands (a red Live
+  over the clock, Final, or the day over the start time) and the league
+  under it are a column on the right of the two teams (`.sc-meta`,
+  `ScoreCardFace.standing`). 188 x 88 became 240 x 60: 32% shorter, 14%
+  less area, and wider so the whole of a team's name still fits beside the
+  column.
+- *A company's name joins its symbol's row* (`.qt-top`): symbol, name,
+  time, then price and move. 188 x 81 became 172 x 53.
+- *Explore's cards have no footer.* The reason ("Popular") is a label on
+  the card's top border and the star a column on its right; the row leaves
+  seven points above itself because a sideways row clips what is over it.
+  A game there went from 130 tall to 60. Asking which of a game's two
+  teams opens a row under the card for as long as the question is up
+  (`lr-picking`, `which`).
+- Widths are per kind (`is-game` 240, `is-quote` 172, a followable Explore
+  card wider by its star's column); heights are floors (`large-text`).
+
+**Changed from an earlier direction.** §734's "always have the league in
+the top right": it is still on the card's right, now the foot of the
+column there. §734's 68-point floor is 52.
+
+**Not changed.** A row is as tall as its tallest card, so beside a game
+that has not started (its Polymarket line wraps to two lines and a credit)
+every card in the row is about 92 tall. Shortening that line is a separate
+decision about what it says.
+
+**Not verified.** The web was driven in a browser with sample games and
+prices, in the strip and on Explore, the picker included. The Swift was
+written without a compiler here: `ios.yml` is what builds it, and nobody
+has looked at it on a phone.
