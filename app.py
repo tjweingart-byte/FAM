@@ -8364,6 +8364,14 @@ APP_PATH = "/app"
 #: Query parameters the website itself reads; anything else on the bare
 #: address is a link into the app, written before the app moved.
 _WEBSITE_PARAMS = (waitlist_mod.REFERRAL_PARAM,)
+#: Click ids other platforms add to every link tapped inside them. They say
+#: where a visitor came from and carry nothing for the app: Instagram adds
+#: `fbclid` to its bio link, which sent every visitor from there into the
+#: app instead of the website (§774).
+_TRACKING_PARAMS = frozenset((
+    "fbclid", "igsh", "igshid", "gclid", "gbraid", "wbraid", "dclid",
+    "gad_source", "srsltid", "_gl", "msclkid", "ttclid", "twclid",
+    "li_fat_id", "mc_cid", "mc_eid", "yclid", "rdt_cid", "epik", "sccid"))
 
 
 def _front_door(request: Request, listener):
@@ -8380,7 +8388,8 @@ def _front_door(request: Request, listener):
     """
     query = request.url.query
     for key in request.query_params.keys():
-        if key not in _WEBSITE_PARAMS and not key.startswith("utm_"):
+        if (key not in _WEBSITE_PARAMS and not key.startswith("utm_")
+                and key.lower() not in _TRACKING_PARAMS):
             return RedirectResponse(APP_PATH + "?" + query, status_code=302)
     # Signed in or not, the bare address is the website: nobody is sent on
     # from it (§719, the owner 30/11: "familiarize.net should go to the

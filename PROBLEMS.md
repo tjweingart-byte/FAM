@@ -47063,7 +47063,55 @@ him first.
 
 **Not verified.** As §771: tests, not the live site or a phone.
 
-## 770. "What Is FAM" said eff-ay-em (2026-12-04)
+## 773. Main's iOS build failed on §769's team search: three lists joined in one expression (2026-12-04)
+
+**What happened.** The first iOS build on `Main` to include §769 failed:
+`LiveCards.swift:971: the compiler is unable to type-check this expression
+in reasonable time`. The line gathered the names to light in the team
+search - followed teams, followed leagues and followed Top 25 teams - as
+three key-path chains joined with `+` inside a call. §769 said the Swift
+was written without a compiler; this is what that cost.
+
+**Fixed, twice.** Another session reached the line first (the three
+lists typed, then joined; merged to `Main`), and its branch's iOS build
+passed - so that one line was the only thing in §769's Swift the compiler
+refused. This branch keeps that fix and adds only what is left of its
+own: a ranked team's game line built from typed parts rather than a chain
+of `+`, and the league filter's closure and fallback typed. Those are
+tidying, not a repair; no behaviour changes.
+
+**Learnt.** The iOS workflow runs on every push that touches `ios/`, so
+§769's branch had already failed this build before it was merged, and
+nobody looked. "Written without a compiler" is a reason to read that run
+before asking for a merge, not a line for the log.
+## 774. Instagram's bio link opened the app, not the website (2026-12-04)
+
+**Reported.** The owner: "No matter what I do, the link in our instagram
+bio redirects someone to the app instead of to the website."
+
+**Cause: ours, not theirs.** Instagram adds `?fbclid=...` to every link
+tapped inside it. `app._front_door` (§701) sends any `/` link with a
+query parameter it does not know on to `/app`, on the reasoning that an
+unknown parameter is a link written while the app lived at the address;
+only `referralCode` and `utm_*` were the website's. So `fbclid` read as
+a link into the app. Measured on the live site before the fix:
+`/` 200, `/?utm_source=ig...` 200, `/?fbclid=...` 302 to `/app?fbclid=...`.
+
+**Fix.** `app._TRACKING_PARAMS`: the click ids platforms add (`fbclid`,
+`igsh`, `igshid`, `gclid`, TikTok's, X's, LinkedIn's and the like) are
+ignored when deciding. A link with a click id *and* something for the
+app (`/?fbclid=x&person=a`) still goes on to the app.
+
+**Known limit.** The list is written by hand, so a platform that invents
+a new click id will do this again until it is added. The other way round
+- listing the app's own parameters - would break old links instead,
+which §701 promised not to do.
+
+**Not verified.** On the live site after deploy, or from a phone inside
+Instagram: `Main` is deployed by hand (§762).
+
+
+## 775. "What Is FAM" said eff-ay-em (2026-12-04)
 
 **Asked.** The owner, on the website's first episode: "This episode ...
 says FAM as eff-A-em instead of saying FAM as one word."
@@ -47085,7 +47133,7 @@ is voiced again. Until it is, the website keeps playing the old audio
 read as the word, unheard. If it comes out wrong, the next step is a
 respelling heard on /admin.
 
-## 771. The door's dark stopped short of the top of the phone (2026-12-04)
+## 776. The door's dark stopped short of the top of the phone (2026-12-04)
 
 **Asked.** The owner, on a picture of `/app` opened from Instagram:
 "Extend the gradient background to the top of the phone." A white band sat

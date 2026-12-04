@@ -1,7 +1,7 @@
 
 
 def test_the_doors_dark_reaches_the_top_of_the_phone():
-    # §771: the band above the screen is the frame's, and was white in the
+    # §776: the band above the screen is the frame's, and was white in the
     # light theme over the dark door.
     import pathlib
     import re

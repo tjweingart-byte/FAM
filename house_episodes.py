@@ -65,7 +65,7 @@ WHAT_IS_FAM = HouseEpisode(
     category="social media apps",
     sentences=(
         "FAM is an app that turns whatever you want to know about into a short audio story.",
-        # "out loud" was added in §770 so these are new words: the audio kept
+        # "out loud" was added in §775 so these are new words: the audio kept
         # for the old ones spelled FAM as three letters, and only new words
         # drop kept audio (`cache.put`).
         "You type a question, or just say it out loud, and a voice tells you the answer "
