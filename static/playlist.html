@@ -101,8 +101,6 @@
   .row-play.on{ background:var(--copper); color:var(--ink); }
   .row-off{ font-family:'Geist Mono', monospace; font-size:10px; letter-spacing:0.08em;
     text-transform:uppercase; color:var(--muted); flex:0 0 auto; }
-  .row.locked{ opacity:0.55; }
-  .row.locked .row-play{ border-color:var(--line); color:var(--muted); }
 
   .status{ min-height:20px; margin:14px 0 0; font-size:13px; line-height:1.45; color:var(--sage); }
   .status.bad{ color:var(--coral); }
@@ -297,27 +295,28 @@
   $("by").textContent = who ? "by " + who : "";
   $("meta").textContent = pl.count + (pl.count === 1 ? " episode" : " episodes")
     + (pl.day_label ? " · " + pl.day_label : "");
-  $("foot").textContent = "Without an account you can hear one episode. On FAM, " + pl.name
-    + " is new every morning.";
+  $("foot").textContent = "On FAM, " + pl.name + " is new every morning.";
 
-  // --- one episode --------------------------------------------------------
-  // The owner (12.2): no account plays one episode that is already kept,
-  // then "hear more on FAM". Remembered on this device for this edition, so
-  // a reload is not a second episode; the server lets through only kept
-  // episodes of this edition whatever this says.
-  var memo = "fam_playlist_" + pl.id + "_" + pl.day;
-  var heard = -1;
-  try { var was = localStorage.getItem(memo); if (was !== null) heard = parseInt(was, 10); } catch (e) {}
-  if (!(heard >= 0 && heard < pl.episodes.length && pl.episodes[heard].kept)) heard = -1;
+  // --- the episodes -------------------------------------------------------
+  // The owner (12.4): "Similar to a sent episode, you should be able to
+  // listen to the episodes of the sent playlist without being redirected."
+  // Every written episode of this edition plays here, one after the next
+  // (it was one kept episode, then a door: 12.2). The server lets through
+  // only written episodes of this edition whatever this says, and never
+  // writes one for this page.
+  function can(i) { var ep = pl.episodes[i]; return !!(ep && ep.written && ep.query); }
   var current = -1, playing = false, started = false, ended = false;
-  var anyKept = pl.episodes.some(function (ep) { return ep.kept; });
+  var anyPlayable = pl.episodes.some(function (ep, i) { return can(i); });
 
-  // Which episode the mini player holds before anything plays: the one
-  // already heard here, else the first that can be played.
+  // Which episode the mini player holds before anything plays: the first
+  // that can be played.
   function waiting() {
     if (current >= 0) return current;
-    if (heard >= 0) return heard;
-    for (var i = 0; i < pl.episodes.length; i++) if (pl.episodes[i].kept) return i;
+    for (var i = 0; i < pl.episodes.length; i++) if (can(i)) return i;
+    return -1;
+  }
+  function nextAfter(i) {
+    for (var j = i + 1; j < pl.episodes.length; j++) if (can(j)) return j;
     return -1;
   }
 
@@ -326,8 +325,7 @@
     list.innerHTML = "";
     pl.episodes.forEach(function (ep, i) {
       var li = document.createElement("li");
-      var locked = ep.kept && heard >= 0 && heard !== i;
-      li.className = "row" + (locked ? " locked" : "") + (i === current ? " on" : "");
+      li.className = "row" + (i === current ? " on" : "");
       var art = document.createElement("div");
       art.className = "th";
       art.setAttribute("aria-hidden", "true");
@@ -340,16 +338,16 @@
       t.textContent = ep.title || ep.topic;
       var sub = document.createElement("div");
       sub.className = "row-topic";
-      sub.textContent = !ep.title ? "Not written yet"
-        : locked ? "Hear more on FAM" : ep.topic;
+      sub.textContent = !ep.title ? "Not written yet" : ep.topic;
       body.appendChild(t); body.appendChild(sub);
       li.appendChild(body);
-      if (ep.kept) {
+      if (can(i)) {
+        var on = i === current && playing;
         var b = document.createElement("button");
         b.type = "button";
-        b.className = "row-play" + (i === current && playing ? " on" : "");
-        b.innerHTML = i === current && playing ? "&#10073;&#10073;" : "&#9654;";
-        b.setAttribute("aria-label", (i === current && playing ? "Pause " : "Play ") + (ep.title || ep.topic));
+        b.className = "row-play" + (on ? " on" : "");
+        b.innerHTML = on ? "&#10073;&#10073;" : "&#9654;";
+        b.setAttribute("aria-label", (on ? "Pause " : "Play ") + (ep.title || ep.topic));
         b.addEventListener("click", function () { tapped(i); });
         li.appendChild(b);
       } else {
@@ -376,9 +374,9 @@
     var ep = pl.episodes[i];
     paint($("nowArt"), ep.picture, ep.title || ep.topic);
     $("nowTitle").textContent = ep.title || ep.topic;
-    $("nowSub").textContent = ended ? "That's your episode"
+    $("nowSub").textContent = ended ? "That's the playlist"
       : started ? (playing ? "Playing" : "Paused")
-      : heard >= 0 ? "You've heard this one" : "Tap to listen · free";
+      : "Tap to listen · free";
   }
 
   function lightDoors() {
@@ -386,12 +384,6 @@
   }
 
   function tapped(i) {
-    if (heard >= 0 && heard !== i) {
-      say("You've heard your episode. Hear the rest of " + pl.name + " on FAM.");
-      lightDoors();
-      $("join").focus();
-      return;
-    }
     if (i === current && started && !ended) {
       if (playing) { window.FamAudio.pause(); playing = false; }
       else { window.FamAudio.resume(); playing = true; }
@@ -403,21 +395,25 @@
 
   function start(i) {
     var ep = pl.episodes[i];
-    current = i; heard = i; started = true; ended = false;
-    try { localStorage.setItem(memo, String(i)); } catch (e) {}
+    current = i; started = true; ended = false;
     say("Starting the episode…");
     window.FamAudio.play(ep.query, pl.minutes, {
-      onFirstAudio: function () { say(""); },
+      onFirstAudio: function () { if (current === i) say(""); },
       onEnd: function () {
+        if (current !== i) return;
+        // A playlist plays through: the next written episode, else the door.
+        var next = nextAfter(i);
+        if (next >= 0) { setTimeout(function () { start(next); }, 0); return; }
         playing = false; ended = true; setIcon(); drawList(); drawMini(); draw();
-        say("That's the episode.");
+        say("That's the playlist.");
         lightDoors();
       },
       onError: function (err) {
-        // Gone since the page was drawn: the visitor has not had their
-        // episode, so another kept one may still be played.
-        playing = false; started = false; current = -1; heard = -1;
-        try { localStorage.removeItem(memo); } catch (e) {}
+        if (current !== i) return;
+        // Gone since the page was drawn: this one is not offered again,
+        // the others still play.
+        playing = false; started = false; current = -1;
+        if (err && (err.status === 409 || err.status === 403)) ep.written = false;
         setIcon(); drawList(); drawMini();
         say(err && (err.status === 409 || err.status === 403)
             ? "That episode isn't kept any more. Try another, or hear it on FAM."
@@ -468,11 +464,8 @@
   bar.addEventListener("touchstart", function (e) { seekFromEvent(e); }, { passive: true });
   bar.addEventListener("touchmove", function (e) { seekFromEvent(e); }, { passive: true });
 
-  if (!anyKept) {
+  if (!anyPlayable) {
     say("None of this edition can be played here any more. " + pl.name + " is on FAM, new every morning.");
-  } else if (heard >= 0) {
-    say("You've heard your episode. Hear the rest of " + pl.name + " on FAM.");
-    lightDoors();
   }
   drawList();
   drawMini();

@@ -758,3 +758,4 @@ and `limit` = Lines.
 | 46610 | 86 | 765. The homepage's phone: a fixed top bar, episodes you play on a phone, and why "What Is FAM" never reached the page (2026-12-04) |
 | 46696 | 42 | 766. The website's other two episodes, written by hand (2026-12-04) |
 | 46738 | 39 | 767. The score and stock tiles are smaller with nothing taken off them (2026-12-04) |
+| 46777 | 55 | 768. A shared playlist plays in the browser, its story is its link card, and the site's link says FAM (2026-12-04) |
