@@ -6148,7 +6148,11 @@ def main() -> int:
             assert leagues[:5] == ["All", "NFL", "NBA", "MLB", "NHL"], leagues
             page.evaluate("pickLiveLeague('NHL')")
             page.wait_for_timeout(150)
-            shown = page.eval_on_selector_all("#lsBody .ls-row i", "e => e.map(x => x.textContent)")
+            # §769: a league opens on the row that follows all of it; the
+            # teams under it are that league's alone.
+            whole = page.eval_on_selector_all("#lsBody .ls-row[data-whole-league] i", "e => e.map(x => x.textContent)")
+            assert whole == ["Every NHL score"], whole
+            shown = page.eval_on_selector_all("#lsBody .ls-row:not([data-whole-league]) i", "e => e.map(x => x.textContent)")
             assert shown and set(shown) == {"NHL"}, shown[:5]
             page.evaluate("goBack()")
             page.wait_for_timeout(400)

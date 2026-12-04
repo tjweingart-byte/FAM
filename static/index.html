@@ -22056,7 +22056,7 @@
   }
   function liveLeagueFollowHTML(lg){
     if(!lg || !lg.follow) return "";
-    return '<div class="ls-row"><span class="sc-badge">' + escapeHtml(lg.label.slice(0, 4)) + '</span>'
+    return '<div class="ls-row" data-whole-league="' + escapeHtml(lg.key) + '"><span class="sc-badge">' + escapeHtml(lg.label.slice(0, 4)) + '</span>'
       + '<span class="ls-main"><b>' + escapeHtml(lg.label) + '</b><i>Every ' + escapeHtml(lg.label) + ' score</i></span>'
       + liveStarHTML([lg.follow], "tapLiveNamedStar(this)").replace('<button ', '<button data-name="' + escapeHtml(lg.follow) + '" ') + '</div>';
   }

@@ -47150,3 +47150,20 @@ same dark and glow and the screen is clear over it, so the glow runs to
 the top in one piece. An arriving screen keeps its own ground until it
 lands. Seen in a browser at the drawn-phone width in the light theme; on a
 real phone the band is the status bar's height and takes the same ground.
+
+## 777. The browser smoke test read §769's "follow the whole league" row as a team (2026-12-04)
+
+**What happened.** `tools/smoke_preview.py` picks the NHL chip on the
+team search and asserts every row's small label says "NHL". §769 put a row
+above the teams that follows the whole league, whose label is "Every NHL
+score", so the check failed: 9,034 tests passed and one smoke check did
+not. §769 was merged before the full check had finished; CI on `Main`
+had not said so because each run was cancelled by the next merge.
+
+**Fixed.** The league's row carries `data-whole-league`; the check now
+asserts that row is there and says "Every NHL score", and that every team
+row under it is the NHL's. The page itself draws as it did.
+
+**Verified.** `tools/smoke_preview.py` ends "all checks passed" here; the
+full test suite ran on §769's merge (9,034 passed, 42 skipped) and has not
+been run again for this two-line change.

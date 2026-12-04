@@ -767,3 +767,4 @@ and `limit` = Lines.
 | 47087 | 27 | 774. Instagram's bio link opened the app, not the website (2026-12-04) |
 | 47114 | 22 | 775. "What Is FAM" said eff-ay-em (2026-12-04) |
 | 47136 | 18 | 776. The door's dark stopped short of the top of the phone (2026-12-04) |
+| 47154 | 17 | 777. The browser smoke test read §769's "follow the whole league" row as a team (2026-12-04) |
