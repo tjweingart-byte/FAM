@@ -952,6 +952,16 @@ class Settings:
     # used and the new subjects are placed on the next sweep.
     categories_place_timeout_seconds: float = _env_float(
         "CATEGORIES_PLACE_TIMEOUT_SECONDS", 30.0)
+    # The gate (category_gate.py, §779): a second look at every grown
+    # category before it is painted - code for duplicates, then one batched
+    # model call a sweep on whether the tree needs it. What it does not keep
+    # waits for the owner on /admin. With no key nothing is held back.
+    categories_gate: bool = field(
+        default_factory=lambda: os.environ.get("CATEGORIES_GATE", "1")
+        not in ("0", "false", "False", ""))
+    # Categories judged per sweep, new ones first; the rest of the existing
+    # tree follows at this pace (twelve sweeps a day).
+    categories_gate_batch: int = _env_int("CATEGORIES_GATE_BATCH", 40)
     # The photo check (image_check.py, §224): one model call per profile
     # picture or mix cover, before strangers can see it. On by default; with
     # no key (staging) a photo goes through unchecked and the log says so.
@@ -1037,11 +1047,18 @@ class Settings:
     # The ceiling on images requested per rolling day, across the deployment.
     # A new node waits for tomorrow rather than a runaway spending tonight.
     thumbnails_daily_images: int = _env_int("THUMBNAILS_DAILY_IMAGES", 60)
-    # How many pictures a broad node holds (the owner 11.9): each facet and
-    # each node directly under one (football, elections and politics, ...)
-    # gets this many, painted after every node has its first, so one picture
-    # is not on every episode that lands on a broad subject. 1 turns it off.
+    # How many pictures a broad node holds (the owner 11.9): a facet or a
+    # node directly under one (football, elections and politics, ...), so one
+    # picture is not on every episode that lands on a broad subject. Painted
+    # after every node has its first. 1 turns it off.
     thumbnails_broad_pictures: int = _env_int("THUMBNAILS_BROAD_PICTURES", 4)
+    # Which broad nodes get them (§778): only the this-many most searched
+    # nodes under the facets (and the facets themselves), and only those
+    # with at least the minimum of kept searches at or under them. Every broad node holding four painted hundreds of pictures for
+    # subjects searched once. 0 nodes paints no more extras at all.
+    thumbnails_broad_nodes: int = _env_int("THUMBNAILS_BROAD_NODES", 10)
+    thumbnails_broad_min_searches: int = _env_int(
+        "THUMBNAILS_BROAD_MIN_SEARCHES", 3)
     # How many nodes one background sweep paints.
     thumbnails_per_sweep: int = _env_int("THUMBNAILS_PER_SWEEP", 20)
     # Nodes per scene-writing call.

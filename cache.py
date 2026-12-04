@@ -1309,14 +1309,20 @@ class MemoryScriptCache:
                  self._origins.get(k, "")) for k, n in self._category_nodes.items()
                 if n and k in self._data]
 
-    def node_titles(self, per_node: int = 3) -> dict:
+    def node_titles(self, per_node: int = 3, written_only: bool = False) -> dict:
         """{node: [title, ...]} - a few kept episodes Nando filed under each
-        node, newest first, for the tree's download (§599)."""
+        node, newest first, for the tree's download (§599). `written_only`
+        (§779) gives the writer's titles alone - never a listener's question
+        standing in for one, never a private search."""
         out: dict = {}
         for key in sorted(self._category_nodes,
                           key=lambda k: -(self.sourced_at(k) or 0)):
             node = self._category_nodes[key]
-            title = self._titles.get(key, "") or (self._data.get(key) or [0, 0, 0, ""])[3]
+            title = self._titles.get(key, "")
+            if written_only and self._origins.get(key, "") == PRIVATE_ORIGIN:
+                continue
+            if not written_only:
+                title = title or (self._data.get(key) or [0, 0, 0, ""])[3]
             if node and title and len(out.setdefault(node, [])) < per_node:
                 out[node].append(content_filter.scrub(title))
         return out
@@ -2715,19 +2721,24 @@ class SqliteScriptCache:
             log.exception("script cache node rows failed")
             return []
 
-    def node_titles(self, per_node: int = 3) -> dict:
+    def node_titles(self, per_node: int = 3, written_only: bool = False) -> dict:
         """{node: [title, ...]} - a few kept episodes Nando filed under each
         node, newest first, for the tree's download (§599), so a reviewer
         can see what a category actually holds. {} when it cannot be read."""
         out: dict = {}
         try:
             rows = self._conn().execute(
-                "SELECT category_node, title, query FROM scripts "
+                "SELECT category_node, title, query, origin FROM scripts "
                 f"WHERE category_node != '' ORDER BY {_SOURCED} DESC").fetchall()
         except Exception:
             log.exception("script cache node titles failed")
             return {}
-        for node, title, query in rows:
+        for node, title, query, origin in rows:
+            if written_only:
+                # §779: the writer's own titles, and no private search.
+                if origin == PRIVATE_ORIGIN:
+                    continue
+                query = ""
             title = title or query or ""
             if title and len(out.setdefault(node, [])) < per_node:
                 out[node].append(content_filter.scrub(title))

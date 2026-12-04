@@ -153,13 +153,21 @@ def _set(monkeypatch, **values):
                         dataclasses.replace(config.settings, **values))
 
 
-def test_extras_are_wanted_for_broad_nodes_after_every_first_picture(
+def _searched(monkeypatch, **counts):
+    """`football=5` is five kept searches filed under football."""
+    filed = [n.replace("_", " ") for n, c in counts.items() for _ in range(c)]
+    monkeypatch.setattr(th, "_SEARCH_SOURCE", lambda: filed)
+
+
+def test_extras_are_wanted_for_searched_broad_nodes_after_every_first_picture(
         tree, monkeypatch):
     _set(monkeypatch, thumbnails_broad_pictures=3)
     for facet in T.FACETS:
         _put(facet, facet=facet)
     _put("football")
     _put("college football")
+    # Searches under a broad node count for it and for its facet.
+    _searched(monkeypatch, champions_league=3, basketball=4)
     todo = th.wanted(tree, th.store())
     extras = [n for n in todo if th.node_of(n) != n]
     firsts = [n for n in todo if th.node_of(n) == n]
@@ -174,9 +182,53 @@ def test_extras_are_wanted_for_broad_nodes_after_every_first_picture(
     assert not any(th.node_of(n) == "basketball" for n in extras)
 
 
+def test_a_sparsely_searched_broad_node_gets_no_extra(tree, monkeypatch):
+    """§778: 102 second pictures waited for review, of subjects searched
+    once or never. Extras follow searches."""
+    for facet in T.FACETS:
+        _put(facet, facet=facet)
+    _put("football")
+    _put("basketball")
+    _searched(monkeypatch, football=5, basketball=2)   # the floor is 3
+    extras = {th.node_of(n) for n in th.wanted(tree, th.store())
+              if th.node_of(n) != n}
+    assert extras == {"football", "sports"}
+
+
+def test_only_the_most_searched_broad_nodes_get_extras(tree, monkeypatch):
+    _set(monkeypatch, thumbnails_broad_nodes=1)
+    for facet in T.FACETS:
+        _put(facet, facet=facet)
+    _put("football")
+    _put("basketball")
+    _searched(monkeypatch, football=5, basketball=9)
+    extras = {th.node_of(n) for n in th.wanted(tree, th.store())
+              if th.node_of(n) != n}
+    # The one most searched node, and its facet (a facet counts every
+    # search beneath it, so it qualifies on the floor, outside the count).
+    assert extras == {"sports", "basketball"}
+    _set(monkeypatch, thumbnails_broad_nodes=0)
+    assert not [n for n in th.wanted(tree, th.store()) if th.node_of(n) != n]
+
+
+def test_no_search_count_paints_no_extra(tree, monkeypatch):
+    """A tool run offline, or a cache that cannot be read: nothing known
+    about demand is not a reason to paint."""
+    for facet in T.FACETS:
+        _put(facet, facet=facet)
+    monkeypatch.setattr(th, "_SEARCH_SOURCE", None)
+    assert not [n for n in th.wanted(tree, th.store()) if th.node_of(n) != n]
+
+    def broken():
+        raise RuntimeError("no cache")
+    monkeypatch.setattr(th, "_SEARCH_SOURCE", broken)
+    assert not [n for n in th.wanted(tree, th.store()) if th.node_of(n) != n]
+
+
 def test_one_picture_turns_extras_off(tree, monkeypatch):
     _set(monkeypatch, thumbnails_broad_pictures=1)
     _put("sports")
+    _searched(monkeypatch, sports=9)
     assert not [n for n in th.wanted(tree, th.store())
                 if th.node_of(n) != n]
 

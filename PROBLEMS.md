@@ -47191,3 +47191,116 @@ have - and is not attempted here.
 that it compiles, and nobody has felt it on a phone. The cover's swipe was
 not in the recording and was left alone; it may show the same black. The
 tab bar and mini player still leave at once when a chat opens.
+
+
+## 778. Second pictures only for the most searched subjects (2026-12-04)
+
+**Seen.** The owner sent `/admin/thumbnails`: 102 pictures waiting, a page
+of them `streaming business#2`, `social policy#2`, `sleep quality#2`,
+`semiconductors#2`. "The number of topics that have double thumbnails is
+too high. This should be limited to the most searched topics, not ones that
+are searched sparsely ... The ones that are there are fine, but don't keep
+making more."
+
+**Cause.** §507 gave four pictures to every facet and **every node directly
+under one**, and costed it at 75 such nodes. That set is not fixed: the
+sweep, the writer (§235, and after one episode since §751) and the owner
+all mint nodes at that depth, and each new one queued three more paintings
+whether or not anyone had searched for it. Nothing in `more_pictures_wanted`
+asked about demand.
+
+**Changed.**
+* `thumbnails.most_searched_broad`: extras are wanted only for the
+  `THUMBNAILS_BROAD_NODES` (10) nodes directly under a facet with the most
+  kept search episodes filed at or beneath them, and for the eight facets,
+  each only with at least `THUMBNAILS_BROAD_MIN_SEARCHES` (3). The facets
+  are outside the ten: one counts every search beneath it, so ranked
+  together they would take eight of the places. At most (10 + 8) x 3 = 54
+  extras wanted at any time, under $4, and the facets' were painted first
+  under §507 so most of theirs exist - where it was three per depth-one
+  node without end.
+* The count is `app._searched_nodes` - the category node of every kept
+  episode whose origin is `search` (the cache's own week) - handed over by
+  `thumbnails.set_search_source`, so `thumbnails.py` still imports no cache.
+  **No count means no extra**: an offline tool run or an unreadable cache
+  paints first pictures only.
+* Nothing is deleted. Extras already live are still worn
+  (`choose_picture`); those waiting can still be approved, rejected or
+  repainted by hand (`only=` is unchanged).
+
+**Not changed.** Every node's first picture is painted as before. The
+ranking can move as searches do, so over months a different node can enter
+the ten and be given its extras; the two settings bound how fast.
+
+**Not verified.** No production data here: which ten nodes qualify today
+was not looked at. `tests/test_thumbnail_variety.py` pins the floor, the
+ceiling, the roll-up to a facet and the no-count case.
+
+
+## 779. A gate on new categories, and an audit of the tree that is there (2026-12-04)
+
+**Asked.** The owner, after §778: "a way to double check or audit a new
+category creation to make sure it is actually a necessary category, and not
+a word that happened to popup in multiple searches. This could be an agent
+or something else that double checks the categories before they are
+approved." Then, on the brainstorm: "Build your recommendation, and audit
+the existing categories too."
+
+**Where the tree stood.** Three sources mint a node - searches (three
+listeners, two wordings), the writer's category (two episodes, or one if
+confident since §751), a live story's subject - and only the first was
+ever questioned, by the placer (§599). A node was live the moment it was
+minted and the same sweep painted it. Nothing asked whether it was needed.
+
+**Built** (`category_gate.py`, rule `category-gate`).
+* *Probation.* A grown node minted after the gate's epoch is held until a
+  verdict keeps it. Held means one thing: `thumbnails.wanted` does not
+  paint it. It is still filed under, matched and ranked; a tile borrows the
+  parent's picture (§214). Explore's chips are the facets alone (§694), so
+  there was nothing else to hold it from.
+* *Code.* `duplicate_of`: the same words as another node, plurals and
+  order taken off, where the other is seeded, the owner's, or older.
+  Recorded as a merge by `code`; no model is asked.
+* *The auditor.* One call per sweep for up to `CATEGORIES_GATE_BATCH` (40)
+  candidates, on the placer's model, effort, token ceiling and timeout,
+  metered as "category auditor". Each line: phrase, path, source, kept
+  episodes, up to three titles the writer wrote (`node_titles(
+  written_only=True)` - not the question standing in for a missing title,
+  not a private search), siblings, what code noted. Verdict keep / merge /
+  reject / unsure and a reason. A reply about a node it was not shown, an
+  unknown verdict, or a merge into something the tree does not hold
+  (recorded unsure) changes nothing.
+* *The owner's queue.* /admin, Categories: "New categories waiting for
+  you" lists every verdict but keep with its reason, the titles and Keep /
+  Merge / Remove; the auditor's keeps are listed under it to spot-check.
+  `/api/admin/categories/gate` (GET, POST, `/run`). Remove and merge go
+  through `category_review.apply`, so they are the owner's edits.
+* *Agreement.* `category_gate.first` is what code or the auditor said
+  before the owner; the page shows the share of the owner's answers that
+  matched it.
+* *The existing tree.* Every grown node without a verdict is a candidate,
+  new ones first. At 40 a sweep and twelve sweeps a day a tree of about a
+  thousand grown nodes is through in two to three days. A node that was
+  already live is not held while it waits.
+
+**Chosen against the brainstorm.** The recommendation said the queue would
+show "only what the auditor is unsure about". Built: it shows every verdict
+that is not keep, and the auditor takes nothing out by itself. Its
+judgement has never been read against a real tree (no key here), a wrong
+removal moves episodes, and the page now measures agreement - acting alone
+on merge and reject is one setting away once that number has been looked
+at. "Graduation by use" (option 4) is not built.
+
+**Not an agent in §347's sense.** It is the placer's sibling: same module
+family, same client and settings, one batched call in the sweep. It is not
+on the roster and has no rulebook.
+
+**Cost, estimated.** Not measured. A batch is roughly 40 lines in and 40
+short verdicts out, a few cents at the placer's model; the whole existing
+tree is on the order of a dollar or two, once. After that, only new nodes.
+
+**Not verified.** No key: the auditor's prompt has never produced a real
+verdict, and the admin section was syntax-checked and its endpoints driven
+by tests, not looked at in a browser. The first batch on production is the
+first evidence - read the queue's reasons before trusting the keeps.
+=======

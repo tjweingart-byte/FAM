@@ -2241,16 +2241,26 @@ def wanted(tree, thumb_store: ThumbnailStore, *, regenerate: bool = False,
     else:
         pool = sorted(facets) + list(nodes)
     have = {t.node_id: t.status for t in thumb_store.all()}
+    # A grown node the gate has not kept is not painted (§779): it borrows
+    # its parent's picture until the auditor or the owner says the tree
+    # needs it. Naming a node (`only`) paints it whatever the gate says.
+    on_hold: frozenset = frozenset()
+    if not only:
+        import category_gate
+
+        on_hold = category_gate.held(tree)
     out = []
     for node_id in pool:
+        if node_id in on_hold:
+            continue
         status = have.get(node_id)
         if status is None or regenerate:
             out.append(node_id)
         elif status == STATUS_FAILED and (retry_failed or only):
             out.append(node_id)
     if not only and not regenerate:
-        # A broad node's extra pictures (11.9), once its first is live:
-        # every facet and every node directly under one.
+        # A broad node's extra pictures (11.9), once its first is live -
+        # only for the most searched of them (§778).
         out.extend(more_pictures_wanted(tree, have))
 
     # Then nodes a tile has actually asked for (`asked_for`): since a tile
@@ -2273,7 +2283,8 @@ def wanted(tree, thumb_store: ThumbnailStore, *, regenerate: bool = False,
 
 
 def broad_nodes(tree) -> list[str]:
-    """The nodes that hold `THUMBNAILS_BROAD_PICTURES` pictures: the facets
+    """The nodes that may hold `THUMBNAILS_BROAD_PICTURES` pictures (the
+    most searched of them do, `most_searched_broad`): the facets
     and every node directly under one - where an episode filed broadly, or
     borrowing from an unpainted subject below, lands."""
     facets = _facets()
@@ -2282,15 +2293,74 @@ def broad_nodes(tree) -> list[str]:
         n for n in nodes if tree.depth_of(n) <= 1 and n not in facets)
 
 
+#: Where the sweep learns what is searched: a callable returning the
+#: category node of every kept search episode, one entry per episode
+#: (`app` sets it at import, from the script cache). None - a tool run
+#: offline, a test - means nothing is known, and then no extra is painted:
+#: an extra is spent on evidence of demand, never on its absence (§778).
+_SEARCH_SOURCE: Optional[Callable[[], Iterable[str]]] = None
+
+
+def set_search_source(source: Optional[Callable[[], Iterable[str]]]) -> None:
+    global _SEARCH_SOURCE
+    _SEARCH_SOURCE = source
+
+
+def searched_broad(tree) -> dict[str, int]:
+    """{broad node: kept searches filed at it or anywhere beneath it}."""
+    if _SEARCH_SOURCE is None:
+        return {}
+    try:
+        filed = list(_SEARCH_SOURCE() or ())
+    except Exception:  # noqa: BLE001 - no count is "paint no extra"
+        log.exception("thumbnails: could not count searches per node")
+        return {}
+    broad = set(broad_nodes(tree))
+    out: dict[str, int] = {}
+    for node in filed:
+        node = (node or "").strip().lower()
+        if not node:
+            continue
+        for above in {node, *tree.ancestors(node)} & broad:
+            out[above] = out.get(above, 0) + 1
+    return out
+
+
+def most_searched_broad(tree) -> list[str]:
+    """The broad nodes that may hold extra pictures (§778), most searched
+    first: the `THUMBNAILS_BROAD_NODES` most searched nodes directly under
+    a facet, and the facets themselves - each with at least
+    `THUMBNAILS_BROAD_MIN_SEARCHES` kept searches. A facet counts every
+    search beneath it, so ranked with the nodes the eight of them would
+    take eight places; they are every unplaced episode's fallback and
+    qualify on the floor alone. 0 nodes means no extras at all."""
+    from config import settings
+
+    most = max(0, int(settings.thumbnails_broad_nodes))
+    least = max(1, int(settings.thumbnails_broad_min_searches))
+    if not most:
+        return []
+    facets = _facets()
+    counts = searched_broad(tree)
+    ranked = sorted((n for n, c in counts.items() if c >= least),
+                    key=lambda n: (-counts[n], n))
+    return ([n for n in ranked if n in facets]
+            + [n for n in ranked if n not in facets][:most])
+
+
 def more_pictures_wanted(tree, have: dict) -> list[str]:
-    """Row ids of the extra pictures broad nodes still lack (`node#2`, ...),
-    for nodes whose first picture is live. A failed extra is not retried on
-    its own, as a failed node is not."""
+    """Row ids of the extra pictures the most searched broad nodes still
+    lack (`node#2`, ...), for nodes whose first picture is live. A failed
+    extra is not retried on its own, as a failed node is not. A broad node
+    that is searched sparsely holds one picture; extras it was already
+    given stay and are worn, but no more are painted (§778)."""
     from config import settings
 
     wanted_count = max(1, int(settings.thumbnails_broad_pictures))
+    if wanted_count < 2:
+        return []
     out = []
-    for node_id in broad_nodes(tree):
+    for node_id in most_searched_broad(tree):
         if have.get(node_id) != STATUS_APPROVED:
             continue
         for number in range(2, wanted_count + 1):

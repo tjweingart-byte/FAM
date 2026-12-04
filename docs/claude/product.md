@@ -766,6 +766,33 @@ length but two minutes. Now:
   stands - a team named like weather still matches the weather in order
   ("Miami heat wave") - and is now a narrower problem.
 
+<!-- rule:category-gate -->
+- **A grown category is checked before the tree treats it as needed**
+  *(PROBLEMS.md §779, the owner 12.4: "a way to double check or audit a new
+  category creation to make sure it is actually a necessary category, and
+  not a word that happened to popup in multiple searches").*
+  `category_gate.py`. (1) **Probation**: a node grown from searches, the
+  writer's words or a story, minted since the gate existed, is *held* -
+  filed under and ranked as before, but **not painted**
+  (`thumbnails.wanted`) - until a verdict keeps it. (2) **Code first**: a
+  plural or reordering of another node's words is a merge with no model
+  (`duplicate_of`). (3) **The auditor**: one batched call a sweep
+  (`CATEGORIES_GATE_BATCH`, the placer's model and settings) sees each
+  candidate's path, siblings, kept-episode count and the writer's titles -
+  never a listener's question - and answers keep, merge, reject or unsure.
+  **The auditor removes nothing.** Keep makes a node live; anything else
+  stays held and waits on /admin ("New categories waiting for you"), where
+  the owner's answer is their own edit (`category_review.apply`: episodes
+  move with it §600, the phrase never grows back §585). The owner's answer
+  is kept beside each verdict and `report` counts agreement - the auditor
+  may act alone only once that number says so, which is a later decision.
+  **The existing tree is audited at the same pace**, new nodes first; a
+  node already live is held only by a verdict against it, never by the
+  lack of one. **No key or `CATEGORIES_GATE=0` holds nothing unjudged** (a
+  layer that adds quality must not subtract availability). The seed, the
+  owner's nodes and owner-placed nodes are never judged. A wipe empties
+  the verdicts (`CategoryStore.clear`).
+
 <!-- rule:category-gaps -->
 > **Current (PROBLEMS.md §751, the owner's 12.3 audit):** a **confident** writer's category - two or more words with a facet its question points at - is minted after **one** episode (`WRITER_MIN_EPISODES_CONFIDENT`); a lone word still waits for two. "Two or more different questions" below is narrowed to that. The seed gained the storms under extreme weather (tropical storms, heat waves, winter storms; never "hurricanes", the hockey team), rock climbing, and aliases for the subjects the audit found unplaced (crypto, Fed policy words, mortgages, movies, streaming services, spaceflight, iPhones, GLP-1 drugs, concert tours, tankers).
 
@@ -991,6 +1018,7 @@ to the writer is judged.
   `visibilitychange`); a length is chosen for one search, not kept.
 
 <!-- rule:player-layout -->
+> **Current (PROBLEMS.md §778, the owner 12.4: "limited to the most searched topics ... don't keep making more"):** **only the most searched broad nodes hold several pictures.** §507's "each facet and each node directly under one" is superseded: the sweep paints `node#2`... only for the `THUMBNAILS_BROAD_NODES` (10) nodes directly under a facet with the most kept searches filed at or beneath them, and for the facets themselves (a facet counts every search under it, so it is not ranked against them), each with at least `THUMBNAILS_BROAD_MIN_SEARCHES` (3) (`thumbnails.most_searched_broad`; `app._searched_nodes` supplies the count). With no count - a tool offline, an unreadable cache - no extra is painted. Extras already painted stay and are worn; none is deleted.
 > **Current (PROBLEMS.md §771, the owner 12.4: "go with 1, and use it everywhere"):** **a house episode may carry its own picture** (`HouseEpisode.picture`, a file in `static/house/`), and "What Is FAM" does: the owner's pick of five drawn options, headlines funnelling through the chevron into one voice (a drawn graphic with FAM's mark in it, kept by him over a painted scene, §772). It outranks the category's picture on every surface because `app._player_picture` asks `house_episodes.picture_for` first - the player, the homepage's phone and list, a shared link's drawn previews, a playlist page, the catalogue and profile rows. It is served at `/api/thumb/house.<name>?v=<crc>` so every check that takes only an `/api/thumb/` path (a vibe, a feedback report, a share page, the iPhone) takes it unchanged; `house.` is a row no category has. Only at the length the house words are kept at, or with no length given: the same question at another length is a researched episode (§766) and wears its category's picture. A missing file falls back to that picture. A second house picture is a field on its episode and a file, nothing else. §772 gave the website's other two their own the same way, and those are paintings in the app's style (a father and son fishing off a dock; a woman walking a dog above a town) after the owner refused flat graphics for them as "too simple".
 
 > **Current (PROBLEMS.md §751):** §282's named subject outranks the category's picture only when it is **deeper than the category** and the words name nothing **under the category itself** - a sibling topic ("stadium dates" -> live touring beside pop music) or a deeper node beside words that confirm the category no longer takes the picture. A broad node's pictures are chosen by the **scene that shares most content words with the question** (`thumbnails.scene_words`), the hash only among equals - no model, so the choice never changes once a vector arrives. The player gives up a tile's picture when the written episode is on another branch (`keeps`, see `one-category`).

@@ -767,4 +767,6 @@ and `limit` = Lines.
 | 47087 | 27 | 774. Instagram's bio link opened the app, not the website (2026-12-04) |
 | 47114 | 22 | 775. "What Is FAM" said eff-ay-em (2026-12-04) |
 | 47136 | 18 | 776. The door's dark stopped short of the top of the phone (2026-12-04) |
-| 47154 | 41 | 777. Swiping out of a chat on the iPhone slid it off over black, then slid it out again (2026-12-04) |
+| 47154 | 42 | 777. Swiping out of a chat on the iPhone slid it off over black, then slid it out again (2026-12-04) |
+| 47196 | 44 | 778. Second pictures only for the most searched subjects (2026-12-04) |
+| 47240 | 68 | 779. A gate on new categories, and an audit of the tree that is there (2026-12-04) |
