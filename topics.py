@@ -2853,6 +2853,13 @@ class EventStore:
             # and on its way to the listener. Losing the audit trail for it is
             # not a reason to fail the page.
             log.exception("could not record impressions; continuing")
+            # Not written, so not "already logged": the next page this hour
+            # tries again.
+            with self._shown_lock:
+                held = self._shown.get(user_id[:64])
+                if held is not None:
+                    held[1].difference_update(
+                        (r[7], r[2], r[8]) for r in rows)
             return 0
         self._maybe_prune(now)
         return len(rows)
@@ -3665,6 +3672,10 @@ class EventStore:
             return 0
         finally:
             _crowd_changed(self.path)
+        # What was "already logged this hour" is of the rows just emptied
+        # ([wipe-derived]): kept, the next page would log nothing.
+        with self._shown_lock:
+            self._shown.clear()
         # Derived from the plays it empties (§124, [wipe-derived]): who heard
         # what goes with the log it was measured against.
         try:
@@ -3707,6 +3718,8 @@ class EventStore:
                 removed += cur.rowcount or 0
             except Exception:
                 log.exception("could not erase %s for %r", table, user_id)
+        with self._shown_lock:
+            self._shown.pop(user_id[:64], None)
         _crowd_changed(self.path)
         _wiped(self.path)
         return removed

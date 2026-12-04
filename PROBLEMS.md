@@ -46575,3 +46575,14 @@ blueprint cannot turn off what was set by hand).
 `render.yaml`, `tools/algorithm_docs.py`, `docs/claude/open-problems.md`,
 `tests/conftest.py`, `tests/test_learned_rank.py`, `tests/test_engagement.py`,
 `tests/test_database_room_763.py`.
+
+**Found on re-reading the branch before its pull request.** The hourly
+memory was marked before the rows were written and never emptied with them:
+a write that failed, a wipe (`EventStore.clear`, [wipe-derived]) and one
+listener's erasure (`forget`) each left tiles "already logged" that were not
+in the log, so nothing was written for them until the hour turned. A failed
+write now takes its marks back, and both deletes empty the memory. Checked
+on Postgres 16 here with the rest of the branch's new SQL: the inbox and
+unread counts against `unread_in`, the three prunes, the session refresh,
+and a statement cancelled at its limit (1.0 s of a 5 s sleep at
+`DATABASE_STATEMENT_SECONDS=1`).

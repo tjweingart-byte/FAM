@@ -237,6 +237,31 @@ def test_a_tile_shown_twice_in_an_hour_is_logged_once(tmp_path):
     assert store.impression_occasions("u") == {"a": 2, "b": 2, "c": 1}
 
 
+def test_what_was_not_written_or_was_wiped_is_logged_again(tmp_path, monkeypatch):
+    import topics as T
+
+    store = T.EventStore(str(tmp_path / "e.db"))
+    shown = [("for_you", "a"), ("for_you", "b")]
+    at = 1_000_000 * 3600.0 + 5
+    real = store._conn
+
+    class Refusing:
+        def executemany(self, *a, **k):
+            raise RuntimeError("database away")
+
+    # A write that failed is not "already logged": the next page tries again.
+    monkeypatch.setattr(store, "_conn", lambda: Refusing())
+    assert store.record_impressions("u", shown, at=at) == 0
+    monkeypatch.setattr(store, "_conn", real)
+    assert store.record_impressions("u", shown, at=at + 60) == 2
+    # A wipe empties the rows, so it empties the memory of them too
+    # ([wipe-derived]); so does erasing one listener.
+    store.clear()
+    assert store.record_impressions("u", shown, at=at + 120) == 2
+    store.forget("u")
+    assert store.record_impressions("u", shown, at=at + 180) == 2
+
+
 def test_the_memory_of_what_was_shown_is_bounded(tmp_path, monkeypatch):
     import topics as T
 
