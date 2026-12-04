@@ -47062,3 +47062,25 @@ chose from options is not replaced by a different idea without showing
 him first.
 
 **Not verified.** As §771: tests, not the live site or a phone.
+
+## 767. "What Is FAM" said eff-ay-em (2026-12-04)
+
+**Asked.** The owner, on the website's first episode: "This episode ...
+says FAM as eff-A-em instead of saying FAM as one word."
+
+**Cause.** `spoken_text` spells a word of two or three capitals as letters
+unless it is listed (`SAID_AS_WORDS`); FAM was not, so the voice was handed
+"F A M". The script was right; the text handed to the voice was not.
+
+**Fixed.** FAM is in `SAID_AS_WORDS`, so the voice is handed "Fam" in every
+episode, researched ones too. Captions, titles and the cache keep "FAM".
+`searchFAM`, `dailyFAM` and `myFAM` are not capitals words and reach the
+voice as written, as before. The kept audio was voiced from the old text
+and only new words drop kept audio, so the house script's second line
+gained two words ("or just say it out loud"); the next boot puts it and it
+is voiced again. Until it is, the website keeps playing the old audio
+(§765).
+
+**Not verified.** Nothing here can hear the voice: "Fam" is reasoned to
+read as the word, unheard. If it comes out wrong, the next step is a
+respelling heard on /admin.

@@ -181,3 +181,19 @@ def test_nvidia_is_spelled_as_it_sounds():
     for written in ("NVIDIA", "Nvidia", "nVidia", "nvidia"):
         assert speakable(f"{written}'s chips") == "Envidia's chips", written
     assert speakable("Nvidias") == "Nvidias"        # whole words only
+
+
+def test_fam_is_said_as_a_word_never_three_letters():
+    # §767: the website's "What Is FAM" was voiced "eff ay em". Three
+    # capitals are spelled unless listed, and FAM was not.
+    import house_episodes
+    import pronunciation
+    import spoken_text
+
+    assert spoken_text.speakable("FAM is an app.") == "Fam is an app."
+    assert spoken_text.speakable("That is what FAM's for.") == "That is what Fam's for."
+    for line in house_episodes.WHAT_IS_FAM.sentences:
+        voiced = spoken_text.speakable(pronunciation.respell(line))
+        assert "F A M" not in voiced and "FAM" not in voiced
+    # Real initialisms beside it are still letters.
+    assert spoken_text.speakable("the NBA and the FBI") == "the N B A and the F B I"
