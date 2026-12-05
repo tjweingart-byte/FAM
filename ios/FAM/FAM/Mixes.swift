@@ -207,12 +207,13 @@ final class MixesModel: ObservableObject {
 
     /// One read of the playlists, kept for the next cold open.
     private func read() async throws {
+        let asked = shelf?.account ?? 0
         let (found, data) = try await api.mixesKeeping()
         mixes = found
         state = .ready
         fromKept = false
         stale = false
-        shelf?.rememberRow(data, as: OfflineShelf.mixesFile, atMost: 300_000)
+        shelf?.rememberRow(data, as: OfflineShelf.mixesFile, atMost: 300_000, asked: asked)
     }
 
     /// The mixes, read now, or the reason they could not be (Add to myFAM

@@ -47327,6 +47327,14 @@ open the Swift and not to trust a log entry's or PARITY.md's claim:
 | #408 §770 | **Different, built:** Try again asked for up to 60 s - now six, never from a cache; "On this device" gets the queue sheet's ▶ tile and Close |
 | #406 §767, #409 §769 | **Different, built:** a star stayed beside a card asking which team; the league row's badge read "N" for NFL, NBA and NCAAF alike (now the label's first four letters) and its line was in capitals; names sorted by code point, so BYU came before Baylor; a league picked did not open at the top of its list |
 
+**Checked again before the pull request.** A read that answers after a
+sign-out would have written the last listener's inbox, playlists or
+profile back onto the shelf the sign-out had just emptied, for the next
+account on the phone to see on its first frame. The shelf now counts its
+listeners (`account`, raised by `clear()`), each read notes the count
+before it goes out, and an answer from an earlier count is not kept - the
+web's "asked for another listener".
+
 **The build.** `CURRENT_PROJECT_VERSION` 17. **The contract is recut**
 (`tools/cut_release.py --platform ios --version 1.0.0 --build 17 --source
 ios/FAM/FAM --force`): the same 128 routes, none added or removed; the

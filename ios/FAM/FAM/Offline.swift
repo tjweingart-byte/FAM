@@ -143,6 +143,7 @@ final class OfflineShelf {
 
     /// Everything kept here for the listener who is leaving.
     func clear() {
+        account += 1
         index = [:]
         let dir = folder
         io.async {
@@ -201,15 +202,18 @@ final class OfflineShelf {
     /// A screen's last answer (§762: the inbox, the playlists, yourFAM and
     /// its numbers), kept unless it is too big to be worth the storage -
     /// the web's `INBOX_KEEP_MAX`, `MIXES_KEEP_MAX`, `PROFILE_KEEP_MAX`.
-    func rememberRow(_ data: Data, as name: String, atMost limit: Int) {
-        guard data.count <= limit else { return }
+    /// `asked`: the shelf's `account` when the read went out. An answer
+    /// that lands after a sign-out is the last listener's and is not kept
+    /// (the web's "asked for another listener").
+    func rememberRow(_ data: Data, as name: String, atMost limit: Int, asked: Int) {
+        guard asked == account, data.count <= limit else { return }
         rememberRow(data, as: name)
     }
 
     /// The inbox as last answered (`rememberInbox`): a picture carried
     /// inline is left out of the copy (up to 96 KB each); its row draws
     /// initials until the answer lands.
-    func rememberInbox(_ data: Data) {
+    func rememberInbox(_ data: Data, asked: Int) {
         guard var body = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
               let threads = body["threads"] as? [[String: Any]] else { return }
         var slim: [[String: Any]] = []
@@ -222,7 +226,7 @@ final class OfflineShelf {
         }
         body["threads"] = slim
         guard let copy = try? JSONSerialization.data(withJSONObject: body) else { return }
-        rememberRow(copy, as: Self.inboxFile, atMost: 200_000)
+        rememberRow(copy, as: Self.inboxFile, atMost: 200_000, asked: asked)
     }
 
     private static func withoutInlinePicture(_ row: [String: Any]) -> [String: Any] {
@@ -231,6 +235,9 @@ final class OfflineShelf {
         copy["avatar"] = ""
         return copy
     }
+
+    /// Counts the listeners this shelf has held: raised at every `clear()`.
+    private(set) var account = 0
 
     static let inboxFile = "last-inbox.json"
     static let mixesFile = "last-mixes.json"

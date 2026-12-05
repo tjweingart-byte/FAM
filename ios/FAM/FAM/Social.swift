@@ -336,9 +336,10 @@ final class SocialModel: ObservableObject {
             }
         }
         if threads.isEmpty { inboxState = .loading }
+        let asked = shelf?.account ?? 0
         do {
             let (page, data) = try await api.inboxKeeping()
-            shelf?.rememberInbox(data)
+            shelf?.rememberInbox(data, asked: asked)
             let gone = threadsGone
             let next = page.threads.filter { !gone.contains($0.with) }
             // A chat moving to the top glides there while the ones it

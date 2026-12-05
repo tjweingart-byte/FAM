@@ -136,11 +136,12 @@ final class YouModel: ObservableObject {
             profileState = .loaded
         }
         if profile == nil { profileState = .loading }
+        let asked = shelf?.account ?? 0
         do {
             let (found, data) = try await api.myProfileKeeping()
             profile = found
             profileState = .loaded
-            shelf?.rememberRow(data, as: OfflineShelf.profileFile, atMost: Self.keepMax)
+            shelf?.rememberRow(data, as: OfflineShelf.profileFile, atMost: Self.keepMax, asked: asked)
         } catch {
             if profile == nil { profileState = .failed }
         }
@@ -173,6 +174,7 @@ final class YouModel: ObservableObject {
         statsLoading.insert(period)
         statsAt[period] = Date()
         let generation = statsGeneration
+        let asked = shelf?.account ?? 0
         let read = try? await api.profileStatsKeeping(period: period)
         guard generation == statsGeneration else { return }
         statsLoading.remove(period)
@@ -182,7 +184,7 @@ final class YouModel: ObservableObject {
             stats[period] = answer
             statsFailed.remove(period)
             if answer.account {
-                shelf?.rememberRow(data, as: OfflineShelf.statsFile(period), atMost: Self.keepMax)
+                shelf?.rememberRow(data, as: OfflineShelf.statsFile(period), atMost: Self.keepMax, asked: asked)
             }
         } else if stats[period] == nil {
             statsFailed.insert(period)

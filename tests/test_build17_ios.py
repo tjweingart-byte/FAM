@@ -64,12 +64,12 @@ def test_the_inbox_opens_on_what_it_last_showed():
     load = _between(social, "func loadInbox() async", "\n    }\n")
     assert "shelf?.rememberedRow(OfflineShelf.inboxFile)" in load
     assert load.index("rememberedRow") < load.index("api.inboxKeeping()")
-    assert "shelf?.rememberInbox(data)" in load
+    assert "shelf?.rememberInbox(data, asked: asked)" in load
     # The count is the server's, never the kept copy's.
     assert "kept.unread" not in load
     shelf = _swift("Offline.swift")
     keep = _between(shelf, "func rememberInbox", "\n    }\n")
-    assert "atMost: 200_000" in keep and "INBOX_KEEP_MAX = 200000" in WEB
+    assert "atMost: 200_000, asked: asked" in keep and "INBOX_KEEP_MAX = 200000" in WEB
     assert 'avatar.hasPrefix("data:")' in shelf
 
 
@@ -99,8 +99,18 @@ def test_yourfam_and_its_numbers_open_on_what_they_last_showed():
     app = _swift("AppModel.swift")
     for model in ("mixes", "social", "you"):
         assert f"{model}.shelf = shelf" in app
-    # Sign-out empties the whole shelf folder, these files with it.
-    assert "removeItem(at: dir)" in _between(_swift("Offline.swift"), "func clear()", "\n    }\n")
+    # Sign-out empties the whole shelf folder, these files with it - and an
+    # answer that lands after it is the last listener's, never kept.
+    shelf = _swift("Offline.swift")
+    clear = _between(shelf, "func clear()", "\n    }\n")
+    assert "removeItem(at: dir)" in clear and "account += 1" in clear
+    assert "guard asked == account, data.count <= limit else { return }" in shelf
+    for name in ("Social.swift", "Mixes.swift", "YourFAM.swift"):
+        text = _swift(name)
+        assert "let asked = shelf?.account ?? 0" in text
+        # Read before the request goes out, not after it answers.
+        for call in re.finditer(r"try\??\s+await api\.\w+Keeping\(", text):
+            assert "let asked = shelf?.account ?? 0" in text[max(0, call.start() - 400):call.start()]
 
 
 # --- §770: the offline card ---------------------------------------------------
