@@ -102,6 +102,9 @@ final class SocialModel: ObservableObject {
     @Published private(set) var threads: [InboxThread] = []
     @Published private(set) var inboxState: LoadState = .idle
     @Published private(set) var unread = 0
+    /// The inbox's first read is out and asking again by itself (§781):
+    /// a second look meanwhile asks once, not three more times of its own.
+    private var inboxFirstAsk = false
 
     // The follow graph (`/api/friends`).
     @Published private(set) var graph: FriendsPage?
@@ -335,10 +338,16 @@ final class SocialModel: ObservableObject {
                 inboxState = .loaded
             }
         }
+        // Nothing fresh has ever answered and nothing is drawn: a failed
+        // read asks again by itself (§781, `FirstLoad`). A refresh over a
+        // drawn list is asked once, as before.
+        let first = threads.isEmpty && inboxState != .loaded && !inboxFirstAsk
         if threads.isEmpty { inboxState = .loading }
         let asked = shelf?.account ?? 0
+        if first { inboxFirstAsk = true }
+        defer { if first { inboxFirstAsk = false } }
         do {
-            let (page, data) = try await api.inboxKeeping()
+            let (page, data) = try await FirstLoad.read(retrying: first) { try await api.inboxKeeping() }
             shelf?.rememberInbox(data, asked: asked)
             let gone = threadsGone
             let next = page.threads.filter { !gone.contains($0.with) }

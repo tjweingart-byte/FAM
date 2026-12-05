@@ -350,6 +350,9 @@ struct ExploreLiveRails: View {
     @Environment(\.scenePhase) private var scenePhase
 
     @State private var page: ExploreLivePage?
+    /// The first read, and every ask after it, went unanswered (§781):
+    /// the rails say they could not load, never that there are no games.
+    @State private var failed = false
     /// The card whose star is asking which of a game's two teams
     /// (`livePicking`); "" when none.
     @State private var picking = ""
@@ -369,7 +372,8 @@ struct ExploreLiveRails: View {
             // Both headings are always drawn, each with its search on the
             // right (§731): a team or a stock can be found and favourited
             // from here whatever the rail holds.
-            rail("Sports", search: .teams, empty: sports.isEmpty ? "No games on today\u{2019}s card yet." : nil) {
+            rail("Sports", search: .teams, empty: quiet(sports.isEmpty, nothing: "No games on today\u{2019}s card yet.",
+                                                    lost: "Couldn\u{2019}t load games right now.")) {
                 ForEach(Array(sports.enumerated()), id: \.offset) { i, item in
                     card(item.body.id, popular: item.popular, why: item.why,
                          follow: item.follow, key: "s\(i)", kind: .game, play: { model.play(item.body) }) {
@@ -377,7 +381,8 @@ struct ExploreLiveRails: View {
                     }
                 }
             }
-            rail("Markets", search: .stocks, empty: markets.isEmpty ? "No prices right now." : nil) {
+            rail("Markets", search: .stocks, empty: quiet(markets.isEmpty, nothing: "No prices right now.",
+                                                      lost: "Couldn\u{2019}t load prices right now.")) {
                 ForEach(Array(markets.enumerated()), id: \.offset) { i, item in
                     card(item.body.id, popular: item.popular, why: item.why,
                          follow: item.follow, key: "m\(i)", kind: .quote, play: { model.play(item.body.tile) }) {
@@ -426,20 +431,37 @@ struct ExploreLiveRails: View {
     /// while a pick is open, so a card being chosen stays open (§747).
     private func loadQuietly() async {
         guard picking.isEmpty else { return }
+        // The first read is still out, asking again by itself (§781).
+        if page == nil && !failed { return }
         await load()
+    }
+
+    /// What a rail holding no cards says (§781): "Loading…" until there is
+    /// an answer - "No games…" is a statement about today, true only of an
+    /// answer - and that it could not load once every ask has failed.
+    private func quiet(_ isEmpty: Bool, nothing: String, lost: String) -> String? {
+        guard isEmpty else { return nil }
+        if page != nil { return nothing }
+        return failed ? lost : "Loading\u{2026}"
     }
 
     private func load() async {
         do {
-            let answer = try await model.api.exploreLive()
+            // With nothing drawn a failed read asks again by itself (§781).
+            let first = page == nil && !failed
+            let answer = try await FirstLoad.read(retrying: first) { try await model.api.exploreLive() }
             if Task.isCancelled { return }
             picking = ""
+            failed = false
             page = answer
             // What the server says they follow is the truth on every read.
             model.seedLiveFollowed(answer.sports.flatMap(\.following) + answer.markets.flatMap(\.following),
                                    replacing: true)
         } catch {
-            // Kept as it was: see the type's note.
+            // Kept as it was: see the type's note. With nothing drawn, and
+            // not merely overtaken by the next arrival, the rails say so.
+            if Task.isCancelled { return }
+            if page == nil { failed = true }
         }
     }
 

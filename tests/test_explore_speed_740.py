@@ -317,15 +317,18 @@ IOS = pathlib.Path(__file__).resolve().parent.parent / "ios" / "FAM" / "FAM"
 def test_the_iphone_warms_explore_and_draws_it_as_last_answered():
     mixes = (IOS / "Mixes.swift").read_text(encoding="utf-8")
     panel = (IOS / "Views" / "CategoryViews.swift").read_text(encoding="utf-8")
-    warm = mixes.split("func warm() async {", 1)[1].split("\n    }\n", 1)[0]
-    assert "api.categoryEpisodes(FAMAPI.exploreAll)" in warm and "keepExploreAll(all)" in warm
+    # Build 18 (§781): `warm()` - the playlists, then the categories, then
+    # All, one after the other - became three reads asked at once beside the
+    # feed, and All is asked with its bytes so the device keeps it too.
+    warm = mixes.split("func warmExploreAll() async -> Bool {", 1)[1].split("\n    }\n", 1)[0]
+    assert "api.categoryEpisodesKeeping(FAMAPI.exploreAll)" in warm and "keepExploreAll(read.0" in warm
     reset = mixes.split("func reset() {", 1)[1].split("\n    }\n", 1)[0]
     assert "exploreAll = nil" in reset and "resets += 1" in reset
     assert "static let exploreKeptFor: TimeInterval = 6 * 3600" in mixes
     load = panel.split("private func load() async {", 1)[1].split("\n    }\n", 1)[0]
     assert "let kept = mixes.keptExploreAll" in load
-    assert load.index("mixes.keptExploreAll") < load.index("model.api.categoryEpisodes(wanted)")
-    assert "mixes.keepExploreAll(answer)" in load
+    assert load.index("mixes.keptExploreAll") < load.index("model.api.categoryEpisodesKeeping(wanted)")
+    assert "mixes.keepExploreAll(answer, bytes: read.1, asked: account)" in load
     assert "if asker != mixes.resets { return }" in load and "asker == resets" in warm
     assert "if page != nil && pageNode == wanted { return }" in load
 

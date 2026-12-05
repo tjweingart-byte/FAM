@@ -15,6 +15,14 @@ struct Picture: View {
     var blurUp = false
 
     @State private var drawnAt = Date()
+    /// How many times a picture that failed has been asked again (§781:
+    /// the owner's recording - every picture blank for 50 s and for good,
+    /// because a failed `AsyncImage` is never asked again). Each count is
+    /// a new `AsyncImage`; after the last wait it stays on its ground.
+    @State private var attempt = 0
+
+    /// Seconds waited before each further ask.
+    static let retryWaits: [UInt64] = [2, 5, 10]
 
     var body: some View {
         ZStack {
@@ -25,6 +33,7 @@ struct Picture: View {
                 AsyncImage(url: url) { phase in
                     pictureContent(phase)
                 }
+                .id(attempt)
             } else if !clearGround {
                 FAMLetters(capHeight: 18, color: FAMColor.copper.opacity(0.35))
             }
@@ -41,9 +50,23 @@ struct Picture: View {
             // already here: no motion (`data-drawn`, 100 ms).
             let late = blurUp && Date().timeIntervalSince(drawnAt) >= 0.1
             PictureBlurUp(image: image, animate: late)
+        } else if phase.error != nil {
+            // Failed: the ground, and asked again after a wait (§781).
+            Color.clear.task(id: attempt) { await askAgain() }
         } else {
             Color.clear
         }
+    }
+
+    /// A failed picture's next ask: 2 s, 5 s, then 10 s later, by a new
+    /// `AsyncImage` (`.id(attempt)`); nothing once those are spent, or if
+    /// the card left the screen while it waited.
+    private func askAgain() async {
+        let tried = attempt
+        guard tried < Self.retryWaits.count else { return }
+        try? await Task.sleep(nanoseconds: Self.retryWaits[tried] * 1_000_000_000)
+        if Task.isCancelled { return }
+        attempt = tried + 1
     }
 }
 

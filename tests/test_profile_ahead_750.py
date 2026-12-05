@@ -53,6 +53,13 @@ def test_the_kept_profile_is_this_accounts_and_leaves_with_it():
 
 def test_the_iphone_warms_the_profile_behind_the_feed():
     model = (IOS / "AppModel.swift").read_text(encoding="utf-8")
+    # Build 18 (§781; the owner, 12.5: yes to asking all tabs at once): the
+    # profile was last in a queue, after myFAM's. It is now one of the reads
+    # asked together beside the feed - still only when no page is in hand.
     warm = model.split("private func warmBehindFeed() async {", 1)[1].split("\n    }\n", 1)[0]
-    assert warm.index("await mixes.warm()") < warm.index("await you.loadProfile()")
-    assert "you.profile == nil" in warm and "await you.refreshStats()" in warm
+    assert "async let page: Void = warmProfile()" in warm
+    assert "async let numbers: Void = warmStats()" in warm
+    profile = model.split("private func warmProfile() async {", 1)[1].split("\n    }\n", 1)[0]
+    assert "you.profile == nil" in profile and "await you.loadProfile()" in profile
+    stats = model.split("private func warmStats() async {", 1)[1].split("\n    }\n", 1)[0]
+    assert "await you.refreshStats()" in stats

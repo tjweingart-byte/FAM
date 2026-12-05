@@ -35,6 +35,15 @@ enum EntryStep: Equatable {
 final class YouModel: ObservableObject {
     @Published private(set) var profile: MyProfile?
     @Published private(set) var profileState: LoadState = .idle
+    /// The profile's first read is out and asking again by itself (§781):
+    /// a second look meanwhile (the tab opened while launch warms it) asks
+    /// once, not three more times of its own.
+    private var profileFirstAsk = false
+    /// The server has answered for the profile, and for which periods'
+    /// numbers, since the last sign-in (§781: the launch report tells an
+    /// answer from the kept copy drawn in its place).
+    private(set) var profileAnswered = false
+    private(set) var statsAnswered: Set<String> = []
     @Published private(set) var prefs: MyPreferences?
     @Published private(set) var account: AccountInfo?
     @Published private(set) var activation: Activation?
@@ -104,6 +113,8 @@ final class YouModel: ObservableObject {
         vibePendingRemove = []
         profile = nil
         profileState = .idle
+        profileAnswered = false
+        statsAnswered = []
         prefs = nil
         account = nil
         activation = nil
@@ -135,12 +146,19 @@ final class YouModel: ObservableObject {
             profile = kept
             profileState = .loaded
         }
+        // Nothing drawn: a failed read asks again by itself (§781,
+        // `FirstLoad`), "Loading…" on the page meanwhile. Over a drawn
+        // page (the kept copy included) it is asked once, as before.
+        let first = profile == nil && !profileFirstAsk
         if profile == nil { profileState = .loading }
         let asked = shelf?.account ?? 0
+        if first { profileFirstAsk = true }
+        defer { if first { profileFirstAsk = false } }
         do {
-            let (found, data) = try await api.myProfileKeeping()
+            let (found, data) = try await FirstLoad.read(retrying: first) { try await api.myProfileKeeping() }
             profile = found
             profileState = .loaded
+            profileAnswered = true
             shelf?.rememberRow(data, as: OfflineShelf.profileFile, atMost: Self.keepMax, asked: asked)
         } catch {
             if profile == nil { profileState = .failed }
@@ -182,6 +200,7 @@ final class YouModel: ObservableObject {
             let answer = read.0
             let data = read.1
             stats[period] = answer
+            statsAnswered.insert(period)
             statsFailed.remove(period)
             if answer.account {
                 shelf?.rememberRow(data, as: OfflineShelf.statsFile(period), atMost: Self.keepMax, asked: asked)

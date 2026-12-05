@@ -58,9 +58,9 @@ struct YouView: View {
             await you.loadProfile()
             await social.loadGraph()
             social.checkNewFollowers()
-            // The playlists number opens myFAM's playlists (§727): the
-            // mixes are no longer asked at launch, so if myFAM has not been
-            // warmed or shown yet, they are asked now (a faster start).
+            // The playlists number opens myFAM's playlists (§727): if
+            // launch's own ask (§781) has not answered and myFAM has not
+            // been shown yet, they are asked now (a faster start).
             if model.mixes.state != .ready { await model.mixes.load() }
         }
     }
@@ -123,6 +123,12 @@ struct YouView: View {
                     .buttonStyle(.press)
             }
             .padding(.top, 2)
+        } else {
+            // Loading says so (§781: the page was blank until the profile
+            // answered, and for good when it never did). No motion - the
+            // words alone (`rule:motion`).
+            SocialNote(text: "Loading\u{2026}")
+                .padding(.top, 2)
         }
     }
 
