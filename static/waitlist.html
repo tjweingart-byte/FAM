@@ -209,7 +209,12 @@
   .ab-foot{ display:flex; flex-direction:column; align-items:center; gap:10px; padding:56px 20px 48px; color:var(--faint); font-size:14px; }
   .ab-foot .wordmark{ font-size:28px; margin:0; }
   .ab-foot .tagline{ margin:0; font-size:13px; }
-  .copyright{ margin:18px 0 0; font-size:12px; color:var(--faint); }
+  /* The company's own pages, where a visitor (or a reviewer checking who
+     runs the site) can find them. Each link is tall enough to tap. */
+  .ab-foot .legal{ display:flex; gap:22px; margin:8px 0 0; font-size:13px; }
+  .ab-foot .legal a{ color:var(--faint); text-decoration:underline; text-underline-offset:3px; padding:14px 2px; }
+  .ab-foot .legal a:hover{ color:var(--gold); }
+  .copyright{ margin:6px 0 0; font-size:12px; color:var(--faint); }
 
   .can-reveal .reveal{ transform:translateY(24px); transition:transform .8s cubic-bezier(.2,.7,.3,1); }
   .can-reveal .reveal.seen{ transform:none; }
@@ -999,7 +1004,8 @@
   <footer class="ab-foot">
       <div class="wordmark" aria-label="FAM"><svg viewBox="0 0 48.7 16.9" style="height:1em;width:2.88em;overflow:visible"><use href="#wm"/></svg></div>
       <p class="tagline label">The social information network</p>
-      <p class="copyright">&copy; 2026 APALI. All rights reserved.</p>
+      <nav class="legal" aria-label="Legal"><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/support">Support</a></nav>
+      <p class="copyright">&copy; 2026 Apali LLC. All rights reserved.</p>
   </footer>
 </main>
 

@@ -47357,3 +47357,36 @@ could not rule out dark status-bar glyphs over the dark door for somebody
 who chose the light theme and then signed out (§776's cousin). The
 8-second limit is URLSession's idle timeout, which is close to but not the
 web's abort-at-eight-seconds.
+
+## 781. A refused let-in text says why, and the website names Apali LLC (2026-12-05)
+
+The owner, from /admin's waitlist page: "26 let-in email(s)/text(s)
+waiting. Last error: Twilio refused it" - what is it and how is it fixed.
+
+**The page could not answer.** `waitlist_notify._drain` wrote the failure
+as `sms.status()["reason"] or "Twilio refused it"`. `status()` only says
+whether texting is set up; on a server that is set up its reason is empty,
+so every refusal was recorded as the fallback and Twilio's own answer -
+kept in `sms.report()["last_error"]`, with the number already taken out -
+never reached the outbox row. Email had the same shape. `_why(sender, ...)`
+now reads the setup reason, then the sender's last error, then the
+fallback. A failure that is announced but names nothing to fix is not
+visible in the sense of [failures-visible].
+
+**The cause was outside the code.** The Twilio account's business profile
+had been rejected, error 18601: "the association between business name and
+website cannot be verified". The home page's footer said "© 2026 APALI"
+and linked none of the pages that name the company; Terms, Privacy and
+Support all say "Apali LLC" but nothing led to them. The footer now reads
+"© 2026 Apali LLC. All rights reserved." under Terms / Privacy / Support
+links, all three open to everybody while the waitlist is on. The copyright
+is still the page's last line (§698's test, reworded for the legal name).
+
+**Left for the owner.** The profile must be resubmitted after this is
+live on familiarize.net, then the sending number registered (toll-free
+verification or A2P 10DLC) before a let-in text can be delivered. A text
+Twilio refuses is retried hourly for as long as it is refused; nobody is
+texted twice. The 33 Viral Loops refusals on the same page (451, a
+disposable address) are that vendor's filter and were left alone.
+
+**Not verified here:** no text was sent; Twilio's review is theirs.
