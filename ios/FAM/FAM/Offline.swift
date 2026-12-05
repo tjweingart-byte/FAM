@@ -198,6 +198,45 @@ final class OfflineShelf {
         }
     }
 
+    /// A screen's last answer (§762: the inbox, the playlists, yourFAM and
+    /// its numbers), kept unless it is too big to be worth the storage -
+    /// the web's `INBOX_KEEP_MAX`, `MIXES_KEEP_MAX`, `PROFILE_KEEP_MAX`.
+    func rememberRow(_ data: Data, as name: String, atMost limit: Int) {
+        guard data.count <= limit else { return }
+        rememberRow(data, as: name)
+    }
+
+    /// The inbox as last answered (`rememberInbox`): a picture carried
+    /// inline is left out of the copy (up to 96 KB each); its row draws
+    /// initials until the answer lands.
+    func rememberInbox(_ data: Data) {
+        guard var body = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
+              let threads = body["threads"] as? [[String: Any]] else { return }
+        var slim: [[String: Any]] = []
+        for thread in threads {
+            var row = Self.withoutInlinePicture(thread)
+            if let members = row["members"] as? [[String: Any]] {
+                row["members"] = members.map(Self.withoutInlinePicture)
+            }
+            slim.append(row)
+        }
+        body["threads"] = slim
+        guard let copy = try? JSONSerialization.data(withJSONObject: body) else { return }
+        rememberRow(copy, as: Self.inboxFile, atMost: 200_000)
+    }
+
+    private static func withoutInlinePicture(_ row: [String: Any]) -> [String: Any] {
+        guard let avatar = row["avatar"] as? String, avatar.hasPrefix("data:") else { return row }
+        var copy = row
+        copy["avatar"] = ""
+        return copy
+    }
+
+    static let inboxFile = "last-inbox.json"
+    static let mixesFile = "last-mixes.json"
+    static let profileFile = "last-profile.json"
+    static func statsFile(_ period: String) -> String { "last-stats-\(period).json" }
+
     func rememberedRow(_ name: String) -> Data? {
         try? Data(contentsOf: folder.appendingPathComponent(name))
     }

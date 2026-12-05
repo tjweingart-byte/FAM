@@ -141,6 +141,11 @@ struct MyFAMView: View {
                 EmptyNote(text: "No playlists yet. Make one for when you listen — the gym, the commute — and it’s fresh every morning.")
                     .padding(.bottom, 11)
             } else {
+                // The kept copy with the read behind it failed (§762).
+                if mixes.stale {
+                    EmptyNote(text: "Couldn’t refresh your playlists — showing them as last loaded.")
+                        .padding(.bottom, 11)
+                }
                 // **One row a playlist** (§691, the owner's 11.24 mock,
                 // after §616's stacked deck). Each new card rises, 40 ms
                 // after the one before (round three, §642

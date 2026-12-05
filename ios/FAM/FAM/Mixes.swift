@@ -17,6 +17,14 @@ final class MixesModel: ObservableObject {
 
     @Published private(set) var mixes: [Mix] = []
     @Published private(set) var state: State = .loading
+    /// The list on screen is the kept copy and the read behind it failed
+    /// (§762): "Couldn’t refresh your playlists — showing them as last loaded."
+    @Published private(set) var stale = false
+    /// The list on screen came from the shelf, not from a read.
+    private var fromKept = false
+    /// Where the playlists are kept as last answered; this account's,
+    /// emptied at sign-out.
+    weak var shelf: OfflineShelf?
     @Published private(set) var subjects: [Subject] = []
     @Published private(set) var tagParent: [String: String] = [:]
     @Published private(set) var tagLabels: [String: String] = [:]
@@ -88,6 +96,8 @@ final class MixesModel: ObservableObject {
         topicPending = [:]
         mixes = []
         state = .loading
+        fromKept = false
+        stale = false
         // The push state and the recommendations are the last account's
         // (`pushState = null`, 10.1 third set).
         push = nil
@@ -173,19 +183,42 @@ final class MixesModel: ObservableObject {
     func load() async {
         exploreAsk += 1
         Task { await loadCategories() }
-        do {
-            mixes = try await api.mixes()
+        // The playlists as last seen (§762, `famLastMixes`), on the first
+        // frame while the read is out.
+        if mixes.isEmpty, state == .loading,
+           let data = shelf?.rememberedRow(OfflineShelf.mixesFile),
+           let kept = try? FAMAPI.decoder.decode(MixesPage.self, from: data), !kept.mixes.isEmpty {
+            mixes = kept.mixes
             state = .ready
-        } catch {
-            state = .failed
+            fromKept = true
         }
+        do {
+            try await read()
+        } catch {
+            // With the playlists as last seen on screen they stay, and the
+            // line above them says they are not today's.
+            if fromKept && !mixes.isEmpty {
+                stale = true
+            } else {
+                state = .failed
+            }
+        }
+    }
+
+    /// One read of the playlists, kept for the next cold open.
+    private func read() async throws {
+        let (found, data) = try await api.mixesKeeping()
+        mixes = found
+        state = .ready
+        fromKept = false
+        stale = false
+        shelf?.rememberRow(data, as: OfflineShelf.mixesFile, atMost: 300_000)
     }
 
     /// The mixes, read now, or the reason they could not be (Add to myFAM
     /// Playlist, which says so in a toast rather than an empty sheet).
     func loadOrThrow() async throws {
-        mixes = try await api.mixes()
-        state = .ready
+        try await read()
     }
 
     /// Warmed a few seconds after DailyFAM's feed is on screen, before the
@@ -193,10 +226,7 @@ final class MixesModel: ObservableObject {
     /// one request after the other - never beside anything else. The tab's
     /// arrival still asks for both afresh; this only means it draws at once.
     func warm() async {
-        if let found = try? await api.mixes() {
-            mixes = found
-            state = .ready
-        }
+        try? await read()
         if Task.isCancelled { return }
         await loadCategories()
         if Task.isCancelled { return }

@@ -157,6 +157,10 @@ final class SocialModel: ObservableObject {
         self.api = api
     }
 
+    /// Where the inbox is kept as last answered (§762); the app's own
+    /// shelf, this account's, emptied at sign-out.
+    weak var shelf: OfflineShelf?
+
     /// Signing out forgets every conversation, the graph and the cursor.
     func reset() {
         threads = []
@@ -319,9 +323,22 @@ final class SocialModel: ObservableObject {
     /// call and whenever the count moves (`fetchInbox`, §644), so the list
     /// is in hand when Messages opens.
     func loadInbox() async {
+        // The inbox as last seen (§762, `paintRememberedInbox`), on the
+        // first frame while the read is out; the count is the server's.
+        if threads.isEmpty, inboxState == .idle,
+           let data = shelf?.rememberedRow(OfflineShelf.inboxFile),
+           let kept = try? FAMAPI.decoder.decode(InboxPage.self, from: data) {
+            let gone = threadsGone
+            let rows = kept.threads.filter { !gone.contains($0.with) }
+            if !rows.isEmpty {
+                threads = rows
+                inboxState = .loaded
+            }
+        }
         if threads.isEmpty { inboxState = .loading }
         do {
-            let page = try await api.inbox()
+            let (page, data) = try await api.inboxKeeping()
+            shelf?.rememberInbox(data)
             let gone = threadsGone
             let next = page.threads.filter { !gone.contains($0.with) }
             // A chat moving to the top glides there while the ones it

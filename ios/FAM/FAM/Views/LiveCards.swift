@@ -518,8 +518,9 @@ struct ExploreLiveRails: View {
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-                // No star where following would move nothing.
-                if !follow.isEmpty {
+                // No star where following would move nothing, nor while the
+                // card asks which team (`liveFootHTML`: the two names alone).
+                if !follow.isEmpty && !asking {
                     LiveStar(on: done != nil, names: done.map { [$0] } ?? follow) {
                         if let name = done { unfollow(name) } else { plus(key, follow: follow) }
                     }
@@ -694,6 +695,7 @@ struct LiveSearchSheet: View {
     @State private var note = ""
     /// §747: the league filter ("" is All), as the web's `liveSearchLeague`.
     @State private var league = ""
+    private static let listTop = "list-top"
     /// §769: the top row as the server sent it, and the second row's choice
     /// under a college sport ("" all its teams, "top25", or a conference).
     @State private var topRow: [TeamSearchLeague] = []
@@ -739,7 +741,10 @@ struct LiveSearchSheet: View {
     /// The team rows in sections: one league's, or under All the listener's
     /// own teams (with nothing typed) and then one per league.
     private var teamSections: [(String, [TeamSearchRow])] {
-        let byName: (TeamSearchRow, TeamSearchRow) -> Bool = { $0.name < $1.name }
+        // The web's `localeCompare`: "Baylor" before "BYU", "Liberty" before "LSU".
+        let byName: (TeamSearchRow, TeamSearchRow) -> Bool = {
+            $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending
+        }
         let league = chosenLeague
         if !league.isEmpty {
             let conference = chosenSub == "top25" ? "" : chosenSub
@@ -805,13 +810,27 @@ struct LiveSearchSheet: View {
     private func leagueRow(_ lg: TeamSearchLeague) -> some View {
         let on = model.liveFollowed.contains(lg.follow)
         return HStack(spacing: 12) {
-            badge(lg.label)
+            // `lg.label.slice(0, 4)`: "NFL", "NCAA", "Prem" - a team's
+            // badge (first letters) would say "N" for every league.
+            Text(String(lg.label.prefix(4)))
+                .font(FAMFont.mono(8.5, bold: true))
+                .foregroundStyle(FAMColor.textMuted)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .frame(width: 28, height: 28)
+                .background(FAMColor.text.opacity(0.08), in: Circle())
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(lg.label)
                     .font(FAMFont.body(14, .semibold))
                     .foregroundStyle(FAMColor.text)
                     .lineLimit(1)
-                Text("Every \(lg.label) score").monoLabel(10, tracking: 0.6)
+                // As written, not in capitals (`.ls-main > i`).
+                Text("Every \(lg.label) score")
+                    .font(FAMFont.mono(10))
+                    .tracking(0.6)
+                    .foregroundStyle(FAMColor.textMuted)
+                    .lineLimit(1)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             LiveStar(on: on, names: [lg.follow]) { toggle(lg.follow, on: on, symbol: "") }
@@ -912,8 +931,10 @@ struct LiveSearchSheet: View {
             .padding(.bottom, 8)
             if kind == .teams && leagues.count > 1 { leagueChips }
             if kind == .teams && !subs.isEmpty { subChips }
+            ScrollViewReader { list in
             ScrollView {
                 LazyVStack(spacing: 0) {
+                    Color.clear.frame(height: 0).id(Self.listTop)
                     if kind == .teams, !typed, chosenSub == "top25", let lg = chosenTop {
                         ForEach(lg.top25, id: \.rank) { team in rankedRow(team) }
                     } else if kind == .teams {
@@ -954,6 +975,10 @@ struct LiveSearchSheet: View {
                 }
             }
             .scrollDismissesKeyboard(.interactively)
+            // A league picked opens at its top (`pickLiveLeague`:
+            // `scrollTop = 0`), where its own row is.
+            .onChange(of: league) { _, _ in list.scrollTo(Self.listTop, anchor: .top) }
+            }
         }
         .background(FAMColor.background)
         // Teams answer as each letter is typed (no network); stocks once
