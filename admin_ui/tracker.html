@@ -1341,7 +1341,9 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
     var el = $("gpuBusy");
     if (!el) return;
     if (!g || g.error) { el.innerHTML = '<p class="sub">' + esc((g && g.error) || "Nothing counted yet.") + '</p>'; return; }
-    var workers = '<p class="sub">Always-on workers: <b>' + (g.active_workers == null ? '—' : g.active_workers) +
+    var hybrid = !!g.hybrid;
+    var workers = hybrid ? '<p class="sub">The hybrid is on (§782): the <b>pod</b> is the always-on card, the <b>endpoint</b> takes a listener\'s chunk the pod cannot take in time, at flex prices. Endpoint workers at most: <b>' +
+      (g.flex_workers == null ? '—' : g.flex_workers) + '</b></p>' : '<p class="sub">Always-on workers: <b>' + (g.active_workers == null ? '—' : g.active_workers) +
       '</b> · flex beside them: <b>' + (g.flex_workers == null ? '—' : g.flex_workers) + '</b> · from <b>' +
       esc(g.workers_from === "runpod" ? "RunPod's console" : "the settings (RunPod not read)") + '</b></p>';
     if (!g.days || !g.days.length) { el.innerHTML = workers + '<p class="sub">No chunk voiced yet.</p>'; if (!(g.taps || []).length) return; g.days = []; }
@@ -1352,7 +1354,8 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
         '</td><td class="n">' + Number(d.average_cards_busy || 0).toFixed(2) + '</td><td class="n">' + (d.peak_in_flight || 0) +
         '</td><td class="n">' + Number(d.jobs || 0).toLocaleString() +
         '</td><td class="n">' + (d.average_start_wait_seconds == null ? '—' : d.average_start_wait_seconds.toFixed(1) + ' s') +
-        ' / ' + Number(d.max_start_wait_seconds || 0).toFixed(0) + ' s</td><td class="n">' + (d.slow_starts || 0) + '</td></tr>';
+        ' / ' + Number(d.max_start_wait_seconds || 0).toFixed(0) + ' s</td><td class="n">' + (d.slow_starts || 0) + '</td>' +
+        (hybrid ? '<td class="n">' + h(d.pod_hours) + '</td><td class="n">' + h(d.endpoint_hours) + '</td><td class="n">' + (d.overflows || 0) + '</td>' : '') + '</tr>';
     }).join("");
     var taps = (g.taps || []).map(function (t) {
       var share = t.kept_share == null ? '—' : Math.round(t.kept_share * 100) + '%';
@@ -1364,7 +1367,8 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
     el.innerHTML = workers + '<p><b>' + esc(g.advice || "") + '</b></p>' +
       '<div class="tbl"><table><thead><tr><th>Day</th><th class="n">Worked</th><th class="n">Listeners</th><th class="n">Background</th>' +
       '<th class="n">Cards busy</th><th class="n">Peak at once</th><th class="n">Chunks</th><th class="n">Start wait avg / max</th>' +
-      '<th class="n">Slow starts (&gt;' + Number(g.slow_start_seconds || 15).toFixed(0) + ' s)</th></tr></thead><tbody>' + rows + '</tbody></table></div>' + tapsHtml;
+      '<th class="n">Slow starts (&gt;' + Number(g.slow_start_seconds || 15).toFixed(0) + ' s)</th>' +
+      (hybrid ? '<th class="n">Pod</th><th class="n">Endpoint</th><th class="n">Overflows</th>' : '') + '</tr></thead><tbody>' + rows + '</tbody></table></div>' + tapsHtml;
   }
   function drawCost(c) {
     var old = document.querySelectorAll("#kpis .kpi.cost");

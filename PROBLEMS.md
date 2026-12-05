@@ -47457,3 +47457,59 @@ documented (without them a chunk is not counted, never counted as 0); that
 the image builds on RunPod's builder with the bake; and how much the bake
 shortens a cold start. The panel is the measurement: slow starts and the
 start wait before and after a build.
+
+## 782. The hybrid: a pod for the steady voice, the endpoint for overflow - built, off (2026-12-05)
+
+The owner, after §781: the always-on worker on the endpoint costs too much.
+RunPod's billing settled the price: Serverless was $13.75-14.00 every day
+from Nov 22 to Dec 4, which is the one always-on worker at the listed
+$0.58/h x 24 with almost nothing left for flex workers. The same 16 GB card
+as a pod is $0.25-0.28/h. The plan
+(`docs/operations/HYBRID_VOICE_PLAN.md`) was written, the owner checked pod
+capacity in every region, and said: build the code now, switch it on when a
+card is available. On 2026-12-05 no RTX 4000 Ada, A4500, A4000 or A5000 pod
+had capacity in North America, Europe, Asia or Oceania, so it ships off.
+
+**What it does with `REMOTE_VOICE_HYBRID=1`** (`voice_lanes.py`). The
+deployment keeps the endpoint as its transport and puts the pod on the
+ladder (pinned or registered). `remote_voice._endpoint` stops taking the
+configured-endpoint shortcut and asks the ladder, so the pod is held. Per
+chunk, `voice_lanes.choose`: a free pod takes it; a background chunk (no
+listener deadline, or voiced ahead) always waits for the pod; a listener's
+chunk with the pod busy goes to the endpoint only when an endpoint worker is
+idle (its free `/health`, believed 5 s, given 1 s to answer) and the pod is
+more than `HYBRID_OVERFLOW_SECONDS` away, or when the pod's queue is longer
+than a cold start (median of recent `delayTime`s past 15 s once three exist,
+else `HYBRID_COLD_START_SECONDS`, 73). Each lane has its own
+earliest-deadline gate: the pod one chunk at a time, the endpoint the
+console's Max workers. A pod failure is the existing failover for a
+listener; a background chunk fails and is tried again later rather than
+paying the endpoint. `wake()` sends nothing while the pod is up.
+`voice_ahead` treats the pod as the always-on card and never asks RunPod
+about the endpoint. `/api/health` → `tts.remote.lanes` names both
+addresses and the last overflow; `/admin`'s GPU panel adds pod hours,
+endpoint hours and overflows a day (`gpu_lanes` table), and its advice
+says when the endpoint's hours (past 12 a day: 24 x 0.28 / 0.58) make a
+second pod cheaper.
+
+**Not built from the plan:** a comparison of the two workers' weights
+revisions - the endpoint's free health read does not carry one. Every reply
+from either lane still names the recording it cloned and a different one is
+refused (§333), so a second voice cannot play; different weights of the same
+voice could, after a voice change that rebuilt the endpoint but not the pod.
+The plan's step "rerun the image build and change the pod's tag" is the
+guard, by hand.
+
+**Also in this change.** `tests/test_hermetic.py` failed the full check on
+§781: the worker's `VOICE_WEIGHTS`, `FAM_BAKED_HF` and `FAM_WEIGHTS_FROM`
+had been added to the list of settings config.py reads, which they are not;
+they moved to the voice worker's list. The smoke runs failed to start a
+browser because the session had installed Playwright 1.65 over the
+container's 1.63, whose Chromium is the one here; 1.63 was put back.
+
+**Not verified:** anything against a real pod or endpoint - the decision is
+tested with fakes (`tests/test_hybrid_voice_782.py`, 22 tests), the HTTP
+path to a pod over plain HTTP was last exercised in §117, and RunPod's
+`/health` shape (`workers.idle`) is the one §610 already reads. Whether one
+chunk's direct call to a pod is faster than the endpoint's job queue is the
+start-wait column on /admin once §781 is deployed.

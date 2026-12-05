@@ -60,6 +60,10 @@ _FIELDS = ("jobs", "busy_ms", "delay_ms", "slow_starts", "max_delay_ms",
 _PENDING: dict = {}
 #: (day, surface, how) -> taps, for "how each tap was voiced".
 _PENDING_TAPS: dict = {}
+#: (day, lane) -> (jobs, busy_ms, overflows): the hybrid's pod and endpoint
+#: (§782). A pod is any worker spoken to over HTTP.
+_PENDING_LANES: dict = {}
+LANES = ("pod", "endpoint")
 _LOCK = threading.Lock()
 _FLUSH_LOCK = threading.Lock()
 _LAST_FLUSH = [0.0]
@@ -108,8 +112,26 @@ def _merge(key: tuple, added: tuple) -> None:
                      max(held[5], added[5]))
 
 
+def _lane(day: str, lane: str, jobs: int, busy_ms: int, overflows: int) -> None:
+    """Under `_LOCK`."""
+    held = _PENDING_LANES.get((day, lane), (0, 0, 0))
+    _PENDING_LANES[(day, lane)] = (held[0] + jobs, held[1] + busy_ms,
+                                   held[2] + overflows)
+
+
+def overflow(reason: str = "", now: Optional[float] = None) -> None:
+    """A listener's chunk the hybrid sent to the endpoint (§782)."""
+    try:
+        with _LOCK:
+            _lane(_day(time.time() if now is None else now), "endpoint", 0, 0, 1)
+        _maybe_flush()
+    except Exception:  # noqa: BLE001
+        return
+
+
 def record(busy_seconds: float, delay_seconds: float = 0.0,
-           kind: Optional[str] = None, now: Optional[float] = None) -> None:
+           kind: Optional[str] = None, now: Optional[float] = None,
+           lane: Optional[str] = None) -> None:
     """Count one chunk a worker voiced. Never raises, never waits."""
     try:
         kind = kind if kind in KINDS else kind_now()
@@ -119,6 +141,8 @@ def record(busy_seconds: float, delay_seconds: float = 0.0,
         key = (_day(time.time() if now is None else now), kind)
         with _LOCK:
             _merge(key, (1, busy_ms, delay_ms, slow, delay_ms, 0))
+            if lane in LANES:
+                _lane(key[0], lane, 1, busy_ms, 0)
         _maybe_flush()
     except Exception as exc:  # noqa: BLE001 - counting never costs a chunk
         log.warning("could not count a voice chunk: %s", exc)
@@ -132,7 +156,8 @@ def from_runpod(body: dict) -> None:
         busy = body.get("executionTime")
         if busy is None:
             return
-        record(float(busy) / 1000.0, float(body.get("delayTime") or 0) / 1000.0)
+        record(float(busy) / 1000.0, float(body.get("delayTime") or 0) / 1000.0,
+               lane="endpoint")
     except Exception:  # noqa: BLE001
         return
 
@@ -197,6 +222,13 @@ def _connect():
                       how     TEXT NOT NULL,
                       taps    INTEGER NOT NULL DEFAULT 0,
                       PRIMARY KEY (day, surface, how))""")
+    db.execute("""CREATE TABLE IF NOT EXISTS gpu_lanes (
+                      day       TEXT NOT NULL,
+                      lane      TEXT NOT NULL,
+                      jobs      INTEGER NOT NULL DEFAULT 0,
+                      busy_ms   INTEGER NOT NULL DEFAULT 0,
+                      overflows INTEGER NOT NULL DEFAULT 0,
+                      PRIMARY KEY (day, lane))""")
     return db
 
 
@@ -217,8 +249,10 @@ def flush() -> None:
             _PENDING.clear()
             taps = dict(_PENDING_TAPS)
             _PENDING_TAPS.clear()
+            lanes = dict(_PENDING_LANES)
+            _PENDING_LANES.clear()
             _LAST_FLUSH[0] = time.monotonic()
-        if not taken and not taps:
+        if not taken and not taps and not lanes:
             return
         try:
             with closing(_connect()) as db:
@@ -229,6 +263,14 @@ def flush() -> None:
                             "VALUES (?, ?, ?, ?) ON CONFLICT(day, surface, how) "
                             "DO UPDATE SET taps = gpu_taps.taps + excluded.taps",
                             [(*k, n) for k, n in taps.items()])
+                    if lanes:
+                        db.executemany(
+                            "INSERT INTO gpu_lanes (day, lane, jobs, busy_ms, overflows) "
+                            "VALUES (?, ?, ?, ?, ?) ON CONFLICT(day, lane) DO UPDATE SET "
+                            "jobs = gpu_lanes.jobs + excluded.jobs, "
+                            "busy_ms = gpu_lanes.busy_ms + excluded.busy_ms, "
+                            "overflows = gpu_lanes.overflows + excluded.overflows",
+                            [(*k, *v) for k, v in lanes.items()])
                     if taken:
                         db.executemany(
                             "INSERT INTO gpu_busy (day, kind, jobs, busy_ms, delay_ms, "
@@ -251,6 +293,8 @@ def flush() -> None:
                     _merge(key, values)
                 for key, n in taps.items():
                     _PENDING_TAPS[key] = _PENDING_TAPS.get(key, 0) + n
+                for (day, lane), v in lanes.items():
+                    _lane(day, lane, *v)
 
 
 def _rows(since: str) -> list:
@@ -273,6 +317,13 @@ def report(now: Optional[float] = None, days: int = REPORT_DAYS) -> dict:
         import runpod_endpoint
 
         out["active_workers"] = remote_voice.active_workers()
+        import voice_lanes
+
+        if voice_lanes.enabled():
+            # The hybrid's always-on card is the pod (§782).
+            out["active_workers"] = 1
+            out["flex_workers"] = voice_lanes.overflow_size()
+            out["hybrid"] = True
         out["flex_workers"] = remote_voice.flex_workers()
         out["workers_from"] = runpod_endpoint.report().get("from")
     except Exception:  # noqa: BLE001 - the counts still draw
@@ -311,9 +362,29 @@ def report(now: Optional[float] = None, days: int = REPORT_DAYS) -> dict:
             d[k] = round(d[k], 3)
         d["today"] = day == today
         out["days"].append(d)
-    out["advice"] = advice(out["days"], out["active_workers"])
+    lanes = _lanes(now, days)
+    for d in out["days"]:
+        d.update(lanes.get(d["day"], {}))
+    out["advice"] = advice(out["days"], out["active_workers"],
+                           hybrid=bool(out.get("hybrid")))
     out["taps"] = _taps_report(now, days)
     out["report_days"] = days
+    return out
+
+
+def _lanes(now: float, days: int) -> dict:
+    """day -> pod and endpoint hours and the day's overflows (§782)."""
+    with closing(_connect()) as db:
+        rows = list(db.execute(
+            "SELECT day, lane, jobs, busy_ms, overflows FROM gpu_lanes WHERE day >= ?",
+            (_day(now - (days - 1) * DAY),)))
+    out: dict = {}
+    for day, lane, jobs, busy, overflows in rows:
+        d = out.setdefault(day, {"pod_hours": 0.0, "endpoint_hours": 0.0,
+                                 "overflows": 0})
+        if lane in LANES:
+            d[f"{lane}_hours"] = round(d[f"{lane}_hours"] + int(busy) / 3_600_000.0, 3)
+        d["overflows"] += int(overflows or 0)
     return out
 
 
@@ -342,7 +413,13 @@ def _taps_report(now: float, days: int) -> list:
 ADD_A_WORKER_HOURS = 16.0
 
 
-def advice(days: list, active: Optional[int]) -> str:
+#: Endpoint hours a day past which a second pod costs less than overflow:
+#: a pod is ~$0.28/h around the clock, the endpoint ~$0.58/h per second
+#: worked, so 24 x 0.28 / 0.58 ~ 12 (§782).
+SECOND_POD_HOURS = 12.0
+
+
+def advice(days: list, active: Optional[int], hybrid: bool = False) -> str:
     """One sentence on the always-on workers, from whole days only.
 
     Sized on **listeners'** work: background voicing (§610) only ever runs
@@ -360,6 +437,17 @@ def advice(days: list, active: Optional[int]) -> str:
             f"{busy:.1f} hours a day, {listener:.1f} of them for listeners "
             f"({listener / 24:.2f} cards busy on average), with {active} "
             "always-on.")
+    if hybrid:
+        endpoint = sum(d.get("endpoint_hours", 0.0) for d in whole) / n
+        overflows = sum(d.get("overflows", 0) for d in whole)
+        head = (f"Over the last {n} whole day{'s' if n != 1 else ''} the pod "
+                f"worked {sum(d.get('pod_hours', 0.0) for d in whole) / n:.1f} "
+                f"hours a day and the endpoint {endpoint:.1f}, with {overflows} "
+                "overflow" + ("s" if overflows != 1 else "") + ".")
+        if endpoint >= SECOND_POD_HOURS:
+            return head + (f" Past {SECOND_POD_HOURS:.0f} endpoint hours a day, "
+                           "a second pod costs less than the overflow.")
+        return head + " One pod carries the steady work."
     beyond = listener - active * 24.0
     if beyond >= ADD_A_WORKER_HOURS:
         return head + (f" Listeners needed about {beyond:.0f} hours a day beyond "
@@ -384,6 +472,7 @@ def reset(path: Optional[str] = None) -> None:
     with _LOCK:
         _PENDING.clear()
         _PENDING_TAPS.clear()
+        _PENDING_LANES.clear()
         _IN_FLIGHT[0] = 0
         _LAST_FLUSH[0] = 0.0
         _FLUSHING[0] = False

@@ -92,6 +92,7 @@ from typing import Any
 
 from config import settings
 import gpu_busy
+import voice_lanes
 import voice_schedule
 from tts import TTSEngine, Voice
 
@@ -620,8 +621,10 @@ class RemoteChatterboxEngine(TTSEngine):
             transport=config.transport, url=config.url, rung="configured",
             why="the transport named in the environment",
             token=config.api_key, sample_rate=config.sample_rate)
-        if not config.problem() and not voice_control.recently_failed(
-                configured.key()):
+        # In the hybrid (§782) the configured transport is the overflow lane;
+        # the pod is found on the ladder, so the shortcut is not taken.
+        if (not voice_lanes.enabled() and not config.problem()
+                and not voice_control.recently_failed(configured.key())):
             return configured
         try:
             return await voice_control.current()
@@ -659,6 +662,8 @@ class RemoteChatterboxEngine(TTSEngine):
                     # The card's own seconds and the queue's, as RunPod
                     # reports them (§781's GPU busy hours on /admin).
                     gpu_busy.from_runpod(body)
+                    voice_lanes.note_start(
+                        float(body.get("delayTime") or 0) / 1000.0)
                 if status == "COMPLETED":
                     output = body.get("output")
                     if not isinstance(output, dict):
@@ -842,7 +847,15 @@ class RemoteChatterboxEngine(TTSEngine):
 
         payload = self._payload(text, config, voice)
         started = time.monotonic()
-        async with self._semaphore(config.concurrency):
+        gate, lane = self._semaphore(config.concurrency), ""
+        if voice_lanes.enabled() and voice_lanes.is_pod(endpoint):
+            # The hybrid (§782): the pod, or the endpoint when a listener's
+            # chunk would wait too long for it. Each lane has its own gate.
+            endpoint, lane, reason = await voice_lanes.choose(endpoint)
+            gate = voice_lanes.gate(lane)
+            if lane == "endpoint":
+                voice_lanes.note_overflow(reason)
+        async with gate:
             try:
                 try:
                     output = await self._speak(payload, config, endpoint)
@@ -874,6 +887,11 @@ class RemoteChatterboxEngine(TTSEngine):
                 # instead. Once: a second address that fails is a deployment
                 # problem, and an episode is not the place to work through a
                 # list of them.
+                if lane == "pod" and gpu_busy.kind_now() == "background":
+                    # Background work never leaves the pod (§782): it fails
+                    # here and is tried again once the pod is back.
+                    self._demote_only(endpoint, str(exc))
+                    raise
                 replacement = await self._after_failure(endpoint, str(exc))
                 if replacement is None:
                     raise
@@ -948,8 +966,19 @@ class RemoteChatterboxEngine(TTSEngine):
             started = time.monotonic()
             output = await self._call_http(payload, config, endpoint.url,
                                            endpoint.token)
-            gpu_busy.record(time.monotonic() - started)
+            took = time.monotonic() - started
+            gpu_busy.record(took, lane="pod")
+            voice_lanes.note_chunk(took)
             return output
+
+    @staticmethod
+    def _demote_only(endpoint, detail: str) -> None:
+        try:
+            import voice_control
+
+            voice_control.demote(endpoint, detail)
+        except Exception as exc:  # pragma: no cover - never costs more
+            log.debug("could not demote %s: %s", endpoint, exc)
 
     async def _after_failure(self, endpoint, detail: str):
         """The next address to try, or `None` when there is not a different one.
@@ -1083,6 +1112,10 @@ class RemoteChatterboxEngine(TTSEngine):
         config = cls.config()
         if config.problem() or config.transport != "runpod":
             return  # nothing to wake: an always-on pod is already up
+        if voice_lanes.active():
+            # The hybrid's pod is up (§782): it is the always-on card, and a
+            # wake would boot an endpoint worker nobody needs.
+            return
         if active_workers():
             # An active worker is never asleep; a wake job would only queue
             # behind it and boot a billed flex worker (§578).
@@ -1162,4 +1195,6 @@ def report() -> dict:
         "endpoint_from": source,
         "configured_endpoint": config.url or None,
         "reachable": RemoteChatterboxEngine.reachability(),
+        # The pod and the endpoint, when the hybrid is on (§782).
+        "lanes": voice_lanes.report(),
     }

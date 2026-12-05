@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Proposed, not built. Needs the owner's yes (it narrows §318 and the standing instruction below) |
+| **Status** | **Built, off** (§782, `REMOTE_VOICE_HYBRID=0`). The owner said yes on 2026-12-05; it is switched on the day a $0.25-0.28/h pod has capacity |
 | **Written** | 2026-12-05, after §781 |
 | **Saves** | about **$8 a day (~$240 a month)** for each always-on card, at the prices the console showed that day |
 | **Size** | one session of code; about an hour in the RunPod console and on Render |
@@ -83,7 +83,7 @@ is down.
 | Worker counts | `runpod_endpoint.py` | unchanged: with Active 0, flex = Max workers, read from the console |
 | The panel | `gpu_busy.py`, `admin_ui/tracker.html` | a `lane` column: pod hours vs endpoint hours per day, overflows and why, and the advice: "the pod was busy 20 h a day for listeners - a second pod" |
 | Health | `/api/health` → `tts.remote.lanes` | both addresses, which is held, the last overflow and its reason |
-| Same voice on both | `voice_control.verify` | refuse an overflow worker whose `weights_revision` or `reference_sha256` differs from the pod's; a row on /admin when they differ |
+| Same voice on both | `remote_voice._refuse_other_voice` | as built: every reply from either lane names the recording it cloned, and one that names another is refused (§333). A comparison of the two workers' `weights_revision` was not built - the endpoint's free health read does not carry it |
 | Docs and rules | `REMOTE_VOICE.md`, `docs/operations/05_RUNPOD.md`, a Current note at `[voice-address-discovered]`, PROBLEMS.md | |
 
 Tests: a free pod takes a listener's chunk; a busy pod overflows only to an
@@ -144,13 +144,20 @@ workers 1; then terminate the pod. Nothing else changes.
   endpoint rebuilds by itself but the pod does not: rerun step 1, change the
   pod's image tag, and FAM refuses the mismatch until both agree.
 
-## What is not known yet
+## What was checked, and what is not known yet
 
-- Whether A4500/4000 Ada **pods** have capacity in a region near Render; on
-  2026-12-05 both were out of capacity in EU-RO-1 while the endpoint had
-  them (separate pools).
-- The endpoint's always-on price may differ from the $0.58/h it lists; read
-  last month's RunPod billing (`/admin` → usage monitors) for the real figure
-  before deciding.
-- Whether a pod at $0.25/h is Community or Secure Cloud; Community machines
-  are cheaper and less reliable.
+- **The price is real.** RunPod's billing, Nov 22 - Dec 4: Serverless
+  $13.75-14.00 every day, which is $0.58 x 24 for the one always-on worker
+  and almost nothing for flex. A pod at $0.28/h is $6.72 a day: about $7 a
+  day, ~$215 a month, saved.
+- **Capacity is the blocker.** On 2026-12-05, RTX 4000 Ada, A4500, A4000 and
+  A5000 pods were out of capacity in North America, Europe, Asia and
+  Oceania (one 4000 Ada showed under "Any region" earlier that day and was
+  gone an hour later). Render is in Oregon: a North American pod first,
+  Europe second (the endpoint's volume is already in Europe, so a European
+  pod is no slower than today). A 3090 in Europe at $0.50/h saves ~$2 a
+  day - not worth the hand work.
+- Whether a pod is Community or Secure Cloud: choose Secure.
+- What the endpoint's queue costs each chunk today: `/admin`'s start-wait
+  column measures it from this branch's deploy; that is what a direct pod
+  saves on every chunk.

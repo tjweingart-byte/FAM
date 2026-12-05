@@ -772,3 +772,4 @@ and `limit` = Lines.
 | 47240 | 66 | 779. A gate on new categories, and an audit of the tree that is there (2026-12-04) |
 | 47306 | 55 | 780. iOS build 17: the audit of Main since build 16 (2026-12-05) |
 | 47361 | 100 | 781. The voice scales from RunPod's console, /admin counts the GPU's hours, prefetch is voiced ahead, and the weights are in the image (2026-12-05) |
+| 47461 | 56 | 782. The hybrid: a pod for the steady voice, the endpoint for overflow - built, off (2026-12-05) |

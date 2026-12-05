@@ -569,6 +569,29 @@ more than the always-on workers give (past that an always-on worker is
 cheaper than flex for the same work); background voicing never counts
 towards one, because it only uses an always-on worker nobody needed.
 
+## A pod for the steady voice, the endpoint for overflow (§782)
+
+Built, **off** (`REMOTE_VOICE_HYBRID=0`). An always-on worker on the
+endpoint is billed at the endpoint's hourly price ($0.58/h for the 16 GB
+class, ~$14 a day, which is what RunPod's billing showed); the same card as a
+pod is $0.25-0.28/h. With the switch on, the pod the ladder finds (pinned
+`REMOTE_VOICE_URL` or registered) is the always-on card and the endpoint,
+set to **Active workers 0**, only takes a listener's chunk when the pod is
+busy and either an endpoint worker is idle and the pod is more than
+`HYBRID_OVERFLOW_SECONDS` (1 s) away, or the pod's queue is longer than a
+cold start (measured from recent slow starts, else
+`HYBRID_COLD_START_SECONDS`, 73). Background voicing (§610, §614) never
+leaves the pod; no wake job is sent while the pod is up; a pod that fails
+is the ordinary failover, so the endpoint carries everything until the pod
+is back. `/api/health` → `tts.remote.lanes` and `/admin`'s GPU panel (pod
+hours, endpoint hours, overflows) show it working.
+
+The steps, in order, and the rollback are in
+`docs/operations/HYBRID_VOICE_PLAN.md`. Do not set the endpoint to Active 0
+before the pod is verified on `/api/health`. On 2026-12-05 no RTX 4000 Ada,
+A4500, A4000 or A5000 pod had capacity in any region; the switch waits for
+one.
+
 ## Flex workers that start fast (§781)
 
 A flex worker is only worth having if it starts in seconds; a chunk waiting

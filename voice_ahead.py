@@ -95,6 +95,12 @@ def always_on(engine) -> tuple[bool, str]:
     import remote_voice
 
     if name == getattr(remote_voice.RemoteChatterboxEngine, "name", "remote"):
+        import voice_lanes
+
+        if voice_lanes.enabled():
+            # The hybrid (§782): the pod is the always-on card; the endpoint
+            # only overflows and never voices ahead.
+            return True, "the hybrid's pod, which runs continuously"
         transport = (settings.remote_voice_transport or "").strip().lower()
         if transport == "runpod":
             if remote_voice.active_workers() > 0:
@@ -175,7 +181,15 @@ async def active_worker_free(engine) -> tuple:
     if not ok:
         return False, why
     import remote_voice
+    import voice_lanes
 
+    if voice_lanes.enabled():
+        # Background chunks never leave the pod (§782), so the endpoint's
+        # workers are not asked about; the pod must be up.
+        if voice_lanes.pod_healthy():
+            return True, "the hybrid's pod is up"
+        return False, ("the hybrid's pod is down: voicing ahead waits for it "
+                       "rather than pay the endpoint")
     if (getattr(engine, "name", "") != remote_voice.RemoteChatterboxEngine.name
             or (settings.remote_voice_transport or "").strip().lower() != "runpod"):
         return True, why  # a pod or a card: billed by the hour regardless

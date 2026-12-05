@@ -1971,6 +1971,21 @@ class Settings:
         default_factory=lambda: os.environ.get(
             "REMOTE_VOICE_WORKERS_FROM_RUNPOD", "1").strip().lower()
         not in ("0", "false", "no", "off"))
+    # The hybrid (§782, docs/operations/HYBRID_VOICE_PLAN.md): a pod is the
+    # always-on card and the RunPod endpoint, at Active workers 0, only takes
+    # a listener's chunk the pod cannot take in time. Background voicing
+    # never leaves the pod, and no wake is sent while the pod is healthy.
+    # 0 is the behaviour before §782 exactly.
+    remote_voice_hybrid: bool = field(
+        default_factory=lambda: os.environ.get(
+            "REMOTE_VOICE_HYBRID", "0").strip().lower()
+        not in ("0", "false", "no", "off", ""))
+    # A listener's chunk goes to an idle endpoint worker only when the pod's
+    # queue would make it wait longer than this.
+    hybrid_overflow_seconds: float = _env_float("HYBRID_OVERFLOW_SECONDS", 1.0)
+    # What a cold endpoint worker is assumed to cost until enough slow starts
+    # have been measured to replace it (§329 measured ~73 s before §781).
+    hybrid_cold_start_seconds: float = _env_float("HYBRID_COLD_START_SECONDS", 73.0)
     # Just-in-time voicing on a shared worker (§614): an episode waits while
     # its listener already has this many seconds of audio in hand, so the
     # worker serves somebody else, and an episode left part-way voices no

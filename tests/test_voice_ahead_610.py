@@ -29,8 +29,10 @@ def configure(monkeypatch, **changes):
     import pipeline
     import remote_voice
     import runpod_endpoint
+    import voice_lanes
 
-    for module in (pipeline, voice_ahead, remote_voice, runpod_endpoint):
+    for module in (pipeline, voice_ahead, remote_voice, runpod_endpoint,
+                   voice_lanes):
         monkeypatch.setattr(module, "settings", dataclasses.replace(
             module.settings, **changes))
 

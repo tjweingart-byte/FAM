@@ -2575,6 +2575,15 @@
 > is a read: nothing here starts, stops, resizes or pays for a worker,
 > still without exception. The worker image carries Chatterbox's weights
 > (`voice_worker/weights.py`), read offline; the voices stay on the volume.
+
+> **Current (PROBLEMS.md §782):** with `REMOTE_VOICE_HYBRID=1` (off by
+> default) two lanes are held at once: the pod the ladder finds is the
+> always-on card, and the serverless endpoint, at Active workers 0, takes
+> only a listener's chunk the pod cannot take in time (`voice_lanes.py`).
+> Background voicing never leaves the pod; no wake is sent while it is up.
+> Failover is unchanged. The pod is the owner's to deploy and replace by
+> hand - a narrowing of §318 the owner accepted - and FAM still never
+> starts, stops or pays for a worker.
 - **The address of the voice is discovered, never written down twice.**
   *(PROBLEMS.md §112, `voice_control.py`, `REMOTE_VOICE.md`.)* `REMOTE_VOICE_URL`
   was a fact about somebody else's infrastructure kept in this app's
