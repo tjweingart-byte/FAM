@@ -49,13 +49,13 @@ final class MixesModel: ObservableObject {
     /// Explore's All as last answered, and when (§740, the owner 12.2:
     /// "always taking so long to load"): asked at launch beside DailyFAM's
     /// feed and kept from every answer, so an arrival draws it on its first
-    /// frame and the answer then replaces it. Kept on the device too (§781,
+    /// frame and the answer then replaces it. Kept on the device too (§782,
     /// `OfflineShelf.exploreFile`, the web's `famLastExplore`), so the next
     /// launch opens on it; never drawn past `exploreKeptFor`, when a card
     /// in it may no longer be kept.
     @Published private(set) var exploreAll: CategoryEpisodes?
     private(set) var exploreAllAt: Date?
-    /// The device's copy has been looked for (§781): once per listener, so
+    /// The device's copy has been looked for (§782): once per listener, so
     /// a copy dropped by a block or a report is never read back.
     private var exploreRestored = false
     static let exploreKeptFor: TimeInterval = 6 * 3600
@@ -112,7 +112,7 @@ final class MixesModel: ObservableObject {
         me = nil
         categories = nil
         // Screened for whoever asked it (blocks, reports): theirs alone,
-        // on the device as in memory (§781; the shelf's `clear()` empties
+        // on the device as in memory (§782; the shelf's `clear()` empties
         // the rest).
         exploreAll = nil
         exploreAllAt = nil
@@ -189,7 +189,7 @@ final class MixesModel: ObservableObject {
     /// Arriving on the tab (`loadMixes`): a failure looks like one - the
     /// sentence in place of the list, whatever was drawn before - because
     /// an old list would read as a fresh one. A load after a failure starts
-    /// over (§781: the sentence stayed up through the next ask, so a
+    /// over (§782: the sentence stayed up through the next ask, so a
     /// stalled launch read as broken for good): "Loading your playlists…",
     /// or the kept copy, while the read is out. With nothing fresh drawn
     /// yet the read asks again by itself (`FirstLoad`).
@@ -248,7 +248,7 @@ final class MixesModel: ObservableObject {
     // Warmed at launch, before the tab is ever shown (a faster start):
     // the playlists, the categories and Explore's All, each asked at once
     // beside DailyFAM's feed (`AppModel.warmBehindFeed`). This reverses
-    // "one request after the other - never beside anything else" (§781;
+    // "one request after the other - never beside anything else" (§782;
     // the owner, 12.5: yes to asking all tabs at once): a stalled server
     // turned the queue into a minute of nothing loading. The tab's arrival
     // still asks for all three afresh; this only means it draws at once.
@@ -288,13 +288,13 @@ final class MixesModel: ObservableObject {
     func forgetExploreAll() {
         exploreAll = nil
         exploreAllAt = nil
-        // The device's copy too (§781), and it is not looked for again.
+        // The device's copy too (§782), and it is not looked for again.
         exploreRestored = true
         shelf?.forgetRow(OfflineShelf.exploreFile)
     }
 
     /// Explore's All, kept from an answer (§740) - and, with the bytes it
-    /// came as, on the device for the next launch (§781). `asked`: the
+    /// came as, on the device for the next launch (§782). `asked`: the
     /// shelf's account when the read went out (`shelfAccount`), so an
     /// answer that lands after a sign-out is never kept for the next
     /// listener.
@@ -312,7 +312,7 @@ final class MixesModel: ObservableObject {
     /// The largest All or category tree worth keeping on the device.
     static let exploreKeepMax = 600_000
 
-    /// The device's copy of All into memory when memory holds none (§781),
+    /// The device's copy of All into memory when memory holds none (§782),
     /// with the time it was kept - the file's own date - so `exploreKeptFor`
     /// still decides whether it is drawn.
     func restoreExploreAll() {
@@ -334,7 +334,7 @@ final class MixesModel: ObservableObject {
     }
 
     /// Asked with every arrival on the tab; a failure keeps the last
-    /// answer. The tree as last answered is kept on the device (§781) and
+    /// answer. The tree as last answered is kept on the device (§782) and
     /// drawn while the first read is out, so the chips are there on a cold
     /// open. True when the server answered.
     @discardableResult

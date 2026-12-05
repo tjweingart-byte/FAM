@@ -208,7 +208,7 @@ struct CategoryPanel: View {
         // All as last answered (§740), on this frame and live to the touch:
         // asked at launch beside DailyFAM's feed, so the first arrival is answered
         // too. The answer below replaces it. A new launch reads it off the
-        // device (§781).
+        // device (§782).
         if node.isEmpty && page == nil { mixes.restoreExploreAll() }
         if node.isEmpty && page == nil, let kept = mixes.keptExploreAll {
             page = kept
@@ -226,7 +226,7 @@ struct CategoryPanel: View {
             let asker = mixes.resets
             let account = mixes.shelfAccount
             // With nothing drawn a failed read asks again by itself
-            // (§781, `FirstLoad`); over a drawn page it is asked once.
+            // (§782, `FirstLoad`); over a drawn page it is asked once.
             let read = try await FirstLoad.read(retrying: page == nil) {
                 try await model.api.categoryEpisodesKeeping(wanted)
             }
@@ -236,7 +236,7 @@ struct CategoryPanel: View {
             let answer = read.0
             page = answer
             pageNode = wanted
-            // All is kept, on the device too (§781).
+            // All is kept, on the device too (§782).
             if wanted == FAMAPI.exploreAll { mixes.keepExploreAll(answer, bytes: read.1, asked: account) }
         } catch {
             // A load overtaken by the next node's says nothing.

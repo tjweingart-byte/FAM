@@ -1,4 +1,4 @@
-"""Pictures already read, kept in this process for a few minutes (§781).
+"""Pictures already read, kept in this process for a few minutes (§782).
 
 `/api/thumb/` read its row from the database, and its bytes from the bucket,
 on every request: a page of tiles was a page of round trips and bucket

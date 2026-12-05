@@ -37,7 +37,7 @@ def test_the_build_number_and_the_registry():
 # --- §762: a read is never waited on for ever -------------------------------
 
 # The reads the iPhone asks at launch that the web's list leaves out (build
-# 18, §781: the owner's recording of a stalled server - each of these waited
+# 18, §782: the owner's recording of a stalled server - each of these waited
 # URLSession's 60 s). Plain GETs answered from stores, like the web's.
 IOS_LAUNCH_READS = {"myfam", "saved", "voices", "consent", "invite", "waitlist/me", "live/now",
                     "health", "client-status"}
@@ -45,7 +45,7 @@ IOS_LAUNCH_READS = {"myfam", "saved", "voices", "consent", "invite", "waitlist/m
 
 def test_the_timed_reads_are_the_webs():
     """Build 17 pinned the iPhone's list equal to the web's sixteen. Build 18
-    (§781) adds the app's own launch reads; every one of the web's is still
+    (§782) adds the app's own launch reads; every one of the web's is still
     there, and nothing else is."""
     web = re.search(r"var TIMED_READS = /\^\\/api\\/\((.*?)\)\(\\\?\|\$\)/;", WEB).group(1)
     web_reads = {r.replace("\\/", "/") for r in web.split("|")}
@@ -86,7 +86,7 @@ def test_the_inbox_opens_on_what_it_last_showed():
 def test_the_playlists_open_on_what_they_last_showed_and_say_when_stale():
     mixes = _swift("Mixes.swift")
     load = _between(mixes, "    func load() async {", "\n    }\n")
-    # Build 18 (§781) moved the kept copy's painting into `paintKept`, which
+    # Build 18 (§782) moved the kept copy's painting into `paintKept`, which
     # launch's own ask uses too; `load` still paints before it reads.
     paint = _between(mixes, "    func paintKept() {", "\n    }\n")
     assert "shelf?.rememberedRow(OfflineShelf.mixesFile)" in paint

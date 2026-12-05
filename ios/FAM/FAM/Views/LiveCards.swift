@@ -350,7 +350,7 @@ struct ExploreLiveRails: View {
     @Environment(\.scenePhase) private var scenePhase
 
     @State private var page: ExploreLivePage?
-    /// The first read, and every ask after it, went unanswered (§781):
+    /// The first read, and every ask after it, went unanswered (§782):
     /// the rails say they could not load, never that there are no games.
     @State private var failed = false
     /// The card whose star is asking which of a game's two teams
@@ -431,12 +431,12 @@ struct ExploreLiveRails: View {
     /// while a pick is open, so a card being chosen stays open (§747).
     private func loadQuietly() async {
         guard picking.isEmpty else { return }
-        // The first read is still out, asking again by itself (§781).
+        // The first read is still out, asking again by itself (§782).
         if page == nil && !failed { return }
         await load()
     }
 
-    /// What a rail holding no cards says (§781): "Loading…" until there is
+    /// What a rail holding no cards says (§782): "Loading…" until there is
     /// an answer - "No games…" is a statement about today, true only of an
     /// answer - and that it could not load once every ask has failed.
     private func quiet(_ isEmpty: Bool, nothing: String, lost: String) -> String? {
@@ -447,7 +447,7 @@ struct ExploreLiveRails: View {
 
     private func load() async {
         do {
-            // With nothing drawn a failed read asks again by itself (§781).
+            // With nothing drawn a failed read asks again by itself (§782).
             let first = page == nil && !failed
             let answer = try await FirstLoad.read(retrying: first) { try await model.api.exploreLive() }
             if Task.isCancelled { return }

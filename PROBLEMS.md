@@ -47358,7 +47358,7 @@ who chose the light theme and then signed out (§776's cousin). The
 8-second limit is URLSession's idle timeout, which is close to but not the
 web's abort-at-eight-seconds.
 
-## 781. The app opened on blank screens: the server had stopped answering (2026-12-05)
+## 782. The app opened on blank screens: the server had stopped answering (2026-12-05)
 
 **Asked.** The owner, with a recording of the iPhone app at 10:15 PT:
 "Nothing loads in at all... the app should have content as soon as it is

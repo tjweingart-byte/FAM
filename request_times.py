@@ -1,4 +1,4 @@
-"""How long each request took, and who waited (§781).
+"""How long each request took, and who waited (§782).
 
 The owner's phone sat on blank screens for a minute and nothing here could
 say why: the access log has a line per answer and no duration, and a request

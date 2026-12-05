@@ -102,7 +102,7 @@ final class SocialModel: ObservableObject {
     @Published private(set) var threads: [InboxThread] = []
     @Published private(set) var inboxState: LoadState = .idle
     @Published private(set) var unread = 0
-    /// The inbox's first read is out and asking again by itself (§781):
+    /// The inbox's first read is out and asking again by itself (§782):
     /// a second look meanwhile asks once, not three more times of its own.
     private var inboxFirstAsk = false
 
@@ -339,7 +339,7 @@ final class SocialModel: ObservableObject {
             }
         }
         // Nothing fresh has ever answered and nothing is drawn: a failed
-        // read asks again by itself (§781, `FirstLoad`). A refresh over a
+        // read asks again by itself (§782, `FirstLoad`). A refresh over a
         // drawn list is asked once, as before.
         let first = threads.isEmpty && inboxState != .loaded && !inboxFirstAsk
         if threads.isEmpty { inboxState = .loading }

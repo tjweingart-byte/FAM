@@ -15,7 +15,7 @@ struct Picture: View {
     var blurUp = false
 
     @State private var drawnAt = Date()
-    /// How many times a picture that failed has been asked again (§781:
+    /// How many times a picture that failed has been asked again (§782:
     /// the owner's recording - every picture blank for 50 s and for good,
     /// because a failed `AsyncImage` is never asked again). Each count is
     /// a new `AsyncImage`; after the last wait it stays on its ground.
@@ -51,7 +51,7 @@ struct Picture: View {
             let late = blurUp && Date().timeIntervalSince(drawnAt) >= 0.1
             PictureBlurUp(image: image, animate: late)
         } else if phase.error != nil {
-            // Failed: the ground, and asked again after a wait (§781).
+            // Failed: the ground, and asked again after a wait (§782).
             Color.clear.task(id: attempt) { await askAgain() }
         } else {
             Color.clear

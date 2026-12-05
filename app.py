@@ -2555,7 +2555,7 @@ def _health_report(request: Request) -> dict:
         "model": settings.model,
         "web_search_default": settings.enable_web_search,
         "http": {"version": describe_http_version(), "http2_negotiated": http2_enabled()},
-        # §781: how long requests take, by route, and what is in flight now;
+        # §782: how long requests take, by route, and what is in flight now;
         # what the apps say their own launches took; pictures kept in memory.
         "requests": request_times.report(),
         "launches": request_times.launches_report(),
@@ -8116,7 +8116,7 @@ def _rewrite_path(scope: dict, path: str) -> None:
 
 #: Pictures: an approved tile picture and a stored photo, each named by its
 #: own version or hash. Served to anybody who was shown the address, with no
-#: session read or minted for the request (§781).
+#: session read or minted for the request (§782).
 PICTURE_PREFIXES = ("/api/thumb/", "/api/image/")
 
 
@@ -8160,7 +8160,7 @@ def carry_the_session(app):
         path = request.url.path
         page = "/" + path.strip("/")
         # A picture is nobody's data and its handler reads no listener
-        # (§781): it is never given an identity. The iPhone's pictures carry
+        # (§782): it is never given an identity. The iPhone's pictures carry
         # no token, so each one minted a session - a write under the
         # accounts store's lock, on a request thread and a connection - and
         # a page of them held every thread and connection there was while
@@ -8256,7 +8256,7 @@ app.add_middleware(_track_memory)
 
 def _time_requests(app):
     """How long every request took, by route, and which are in flight now
-    (§781, `request_times.py`): a stall used to leave nothing behind - the
+    (§782, `request_times.py`): a stall used to leave nothing behind - the
     access log has no line for a request that is never answered."""
     async def asgi(scope, receive, send):
         if scope.get("type") != "http":
@@ -8693,7 +8693,7 @@ class LaunchReport(BaseModel):
 
 @app.post("/api/client/launch")
 async def client_launch(req: LaunchReport, request: Request) -> dict:
-    """What an app measured of its own launch (§781): each first read's
+    """What an app measured of its own launch (§782): each first read's
     name, how long its answer took and whether it came. Kept in memory for
     `/api/admin/requests`; the totals' median is in `/api/health`."""
     _read_limit(request)
@@ -8707,7 +8707,7 @@ async def client_launch(req: LaunchReport, request: Request) -> dict:
 async def admin_requests(request: Request) -> dict:
     """Every route's timings, the requests in flight, the last slow ones
     with who waited, each app's launch report, and the database's slow
-    waits with who held what (§781)."""
+    waits with who held what (§782)."""
     _require_admin(request)
     out = request_times.admin_report()
     out["database_waits"] = db_mod.waits_report()
@@ -12395,7 +12395,7 @@ _ANY_LENGTH_MEMO: dict[str, tuple[str, float]] = {}
 
 def _written_keys_any(query: str) -> list:
     """The keys `query` is written under, in `STARTUP_LENGTHS` order: one
-    read for the six lengths (§781), where each used to be asked alone - a
+    read for the six lengths (§782), where each used to be asked alone - a
     playlist of fourteen topics was eighty-four statements, one after the
     other, to choose its pictures. The keys are `_browse_key`'s, remembered
     and never logged. A cache with no batch read (a test's) is asked the
@@ -15743,7 +15743,7 @@ async def go_deeper(request: Request, interests: str = Query("", max_length=200)
     # Tiles closed with their X are never offered again, so a few more of
     # each are read and the closed ones filtered out - the next one along
     # takes the place of one that was dismissed.
-    # Every read here is on a request thread (§781): this handler ran its
+    # Every read here is on a request thread (§782): this handler ran its
     # fifty-odd statements on the loop, where one listener's Pick up was
     # every listener's wait (§761 moved the other screens; this one awaits).
     def part_heard():
@@ -18023,7 +18023,7 @@ async def stored_image(name: str) -> Response:
     found = None
     object_name = image_store.name_from_url(image_store.URL_PREFIX + name)
     if object_name:
-        # Its name is its hash: read once, then from memory (§781).
+        # Its name is its hash: read once, then from memory (§782).
         found = await asyncio.to_thread(
             picture_cache.get, ("image", object_name),
             lambda: image_store.read(object_name))
@@ -18051,7 +18051,7 @@ async def thumb_image(node_id: str, v: str = Query("", max_length=24)) -> Respon
     if not thumbnails_mod._exists():
         raise HTTPException(status_code=404, detail="Not found")
     # The address carries the picture's version, so its bytes are read once
-    # and then answered from memory (§781): no row and no bucket fetch per
+    # and then answered from memory (§782): no row and no bucket fetch per
     # tile. Without a version the store is asked, as before.
     read = functools.partial(thumbnails_mod.store().image, node_id)
     if v:

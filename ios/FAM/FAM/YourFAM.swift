@@ -35,12 +35,12 @@ enum EntryStep: Equatable {
 final class YouModel: ObservableObject {
     @Published private(set) var profile: MyProfile?
     @Published private(set) var profileState: LoadState = .idle
-    /// The profile's first read is out and asking again by itself (§781):
+    /// The profile's first read is out and asking again by itself (§782):
     /// a second look meanwhile (the tab opened while launch warms it) asks
     /// once, not three more times of its own.
     private var profileFirstAsk = false
     /// The server has answered for the profile, and for which periods'
-    /// numbers, since the last sign-in (§781: the launch report tells an
+    /// numbers, since the last sign-in (§782: the launch report tells an
     /// answer from the kept copy drawn in its place).
     private(set) var profileAnswered = false
     private(set) var statsAnswered: Set<String> = []
@@ -146,7 +146,7 @@ final class YouModel: ObservableObject {
             profile = kept
             profileState = .loaded
         }
-        // Nothing drawn: a failed read asks again by itself (§781,
+        // Nothing drawn: a failed read asks again by itself (§782,
         // `FirstLoad`), "Loading…" on the page meanwhile. Over a drawn
         // page (the kept copy included) it is asked once, as before.
         let first = profile == nil && !profileFirstAsk

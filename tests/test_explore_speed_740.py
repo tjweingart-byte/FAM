@@ -317,7 +317,7 @@ IOS = pathlib.Path(__file__).resolve().parent.parent / "ios" / "FAM" / "FAM"
 def test_the_iphone_warms_explore_and_draws_it_as_last_answered():
     mixes = (IOS / "Mixes.swift").read_text(encoding="utf-8")
     panel = (IOS / "Views" / "CategoryViews.swift").read_text(encoding="utf-8")
-    # Build 18 (§781): `warm()` - the playlists, then the categories, then
+    # Build 18 (§782): `warm()` - the playlists, then the categories, then
     # All, one after the other - became three reads asked at once beside the
     # feed, and All is asked with its bytes so the device keeps it too.
     warm = mixes.split("func warmExploreAll() async -> Bool {", 1)[1].split("\n    }\n", 1)[0]

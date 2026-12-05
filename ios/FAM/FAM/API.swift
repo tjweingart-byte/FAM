@@ -710,7 +710,7 @@ final class FAMAPI: @unchecked Sendable {
     /// answered from stores. Never audio, a search, or anything that
     /// writes - those are long on purpose or must not be sent twice.
     /// The web's sixteen, then the nine more this app asks at launch
-    /// (§781: the owner's recording, a stalled server and every picture
+    /// (§782: the owner's recording, a stalled server and every picture
     /// and tab blank for 50 s on URLSession's 60 s): the feed, the
     /// bookmarks, the voices, the Terms, the invite link, the waitlist's
     /// status, the strip's scores and the two questions asked of the
@@ -763,7 +763,7 @@ final class FAMAPI: @unchecked Sendable {
         try await getKeeping("api/v1/messages", [], as: InboxPage.self)
     }
 
-    /// Explore's stories with their bytes (§781, `famLastExplore`): All is
+    /// Explore's stories with their bytes (§782, `famLastExplore`): All is
     /// kept on the device for the next launch.
     func categoryEpisodesKeeping(_ id: String) async throws -> (CategoryEpisodes, Data) {
         try await getKeeping("api/v1/categories/episodes", [URLQueryItem(name: "id", value: id),
@@ -771,12 +771,12 @@ final class FAMAPI: @unchecked Sendable {
                              as: CategoryEpisodes.self)
     }
 
-    /// The category chips' tree with its bytes (§781).
+    /// The category chips' tree with its bytes (§782).
     func categoriesKeeping() async throws -> (CategoriesPage, Data) {
         try await getKeeping("api/v1/categories", [], as: CategoriesPage.self)
     }
 
-    /// How this launch went (§781, `POST /api/client/launch`): how long
+    /// How this launch went (§782, `POST /api/client/launch`): how long
     /// each tab's first read took from the app's open and whether it was
     /// answered, so a slow start is seen on /admin rather than on the
     /// owner's recording. Fire and forget - a lost report costs nothing.
@@ -2113,7 +2113,7 @@ struct StoryHandoff: Decodable {
 /// An answer whose body nothing reads.
 struct Ignored: Decodable {}
 
-/// A first load that failed asks again by itself (§781: the owner's
+/// A first load that failed asks again by itself (§782: the owner's
 /// recording - Playlists on "could not load", yourFAM blank, until the app
 /// was closed and opened again): up to three more times, after 2 s, 5 s
 /// and 10 s. Only for a screen with nothing drawn yet - a refresh over

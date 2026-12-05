@@ -58,7 +58,7 @@ final class AppModel: ObservableObject {
     @Published private(set) var loadingRails = false
     /// This launch's (or sign-in's) first DailyFAM feed has been asked and
     /// answered: the rails are on screen, so the notifications poll may
-    /// start. The other tabs no longer wait on it (§781): they are asked
+    /// start. The other tabs no longer wait on it (§782): they are asked
     /// beside the feed, as soon as `/api/auth/me` has answered.
     @Published private(set) var feedDrawn = false
     @Published var showPlayer = false
@@ -396,17 +396,17 @@ final class AppModel: ObservableObject {
     /// The rail tiles already drawn, so only new ones arrive (`Motion.arriveRails`).
     let arrivals = ArrivalBook()
 
-    // A faster start: every tab asked at once (§781; it was one tab at a
+    // A faster start: every tab asked at once (§782; it was one tab at a
     // time, which a stalled server turned into nothing loading).
 
     /// The first feed of this launch (after `/api/auth/me`); a second look
     /// waits on this one rather than asking again.
     private var feedTask: Task<Void, Never>?
-    /// What is warmed beside the feed, all of it at once (§781); one per
+    /// What is warmed beside the feed, all of it at once (§782); one per
     /// launch or sign-in, dropped with the feed at sign-out.
     private var warmTask: Task<Void, Never>?
 
-    /// One first read of this launch, for the launch report (§781): its
+    /// One first read of this launch, for the launch report (§782): its
     /// name, how long after `open()` began its answer landed, whether it
     /// was answered, and whether a kept copy was on screen before it.
     private struct LaunchStep {
@@ -647,7 +647,7 @@ final class AppModel: ObservableObject {
     /// the FAM intro over the first screen, the first run on a phone that
     /// never finished it (an account let in off the waitlist), the Terms.
     func open() async {
-        // The launch report's clock starts here (§781).
+        // The launch report's clock starts here (§782).
         launchStart = Date()
         launchSteps = []
         launchReported = false
@@ -687,7 +687,7 @@ final class AppModel: ObservableObject {
         // Who this is first; the feed after it, asked by the DailyFAM tab as
         // it opens and waiting on this answer (the owner's call: never the
         // two together). Every other tab is asked beside the feed, the
-        // moment this answer is in (§781; the owner, 12.5: yes to asking
+        // moment this answer is in (§782; the owner, 12.5: yes to asking
         // all tabs at once) - it was "nothing else until the feed is on
         // screen", and a stalled feed held every tab back with it.
         let ask = Task { [weak self] () -> Bool in
@@ -1364,7 +1364,7 @@ final class AppModel: ObservableObject {
         if let feedTask { return feedTask }
         let task = Task { [weak self] in
             guard let self else { return }
-            // The remembered page was on screen before the answer (§781).
+            // The remembered page was on screen before the answer (§782).
             let kept = !self.rails.isEmpty
             await self.loadRails()
             if Task.isCancelled { return }
@@ -1400,14 +1400,14 @@ final class AppModel: ObservableObject {
     /// The feed is on screen: the poll may start (MainTabs watches
     /// `feedDrawn`). The other tabs were asked beside it at launch
     /// (`open`); after a sign-in, which has no launch, they are asked now -
-    /// at once, with no three-second wait (§781).
+    /// at once, with no three-second wait (§782).
     private func feedArrived() {
         guard !feedDrawn else { return }
         feedDrawn = true
         startWarm(reporting: false)
     }
 
-    /// Every tab's first read, started once per launch or sign-in (§781):
+    /// Every tab's first read, started once per launch or sign-in (§782):
     /// from `open()` the moment `/api/auth/me` has answered with this
     /// account, else from the first feed's arrival. `dropFirstFeed` cancels
     /// it and lets the next listener's start. A launch's warm ends by
@@ -1421,7 +1421,7 @@ final class AppModel: ObservableObject {
         }
     }
 
-    /// All together, beside the feed (§781; the owner, 12.5: yes to asking
+    /// All together, beside the feed (§782; the owner, 12.5: yes to asking
     /// all tabs at once). This reverses "one after another, never
     /// together": the owner's recording showed what that queue does when
     /// the server stalls - Explore, Playlists and yourFAM each waiting on
@@ -1491,7 +1491,7 @@ final class AppModel: ObservableObject {
         noteLaunch("categories", ok: ok, fromKept: kept)
     }
 
-    /// Explore's All (§740): the device's copy into memory first (§781),
+    /// Explore's All (§740): the device's copy into memory first (§782),
     /// so the tab's first frame has it, then the answer.
     private func warmExplore() async {
         if Task.isCancelled { return }
@@ -1521,7 +1521,7 @@ final class AppModel: ObservableObject {
         noteLaunch("stats", ok: you.statsAnswered.contains(period), fromKept: kept)
     }
 
-    // MARK: - The launch report (§781)
+    // MARK: - The launch report (§782)
 
     /// One first read's answer landed: kept once per name, and only until
     /// the report has gone.
@@ -1531,7 +1531,7 @@ final class AppModel: ObservableObject {
         launchSteps.append(LaunchStep(name: name, ms: ms, ok: ok, fromKept: fromKept))
     }
 
-    /// The launch as it went, told to the server once (§781,
+    /// The launch as it went, told to the server once (§782,
     /// `FAMAPI.reportLaunch`): after every tab's first read has landed or
     /// failed, and the feed's with them.
     private func sendLaunchReport() async {

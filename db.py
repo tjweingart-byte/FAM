@@ -483,7 +483,7 @@ class StoreBusy(sqlite3.OperationalError):
 
 
 #: A wait for a connection or for a store's writer lock this long is
-#: recorded (§781): who waited, how long, and who held what at that moment.
+#: recorded (§782): who waited, how long, and who held what at that moment.
 SLOW_WAIT_SECONDS = 1.0
 #: The most recent waits kept, and the holders named in each.
 WAITS_KEPT = 40
@@ -534,7 +534,7 @@ def _note_wait(kind: str, schema: Optional[str], seconds: float, got: bool,
 
 
 def waits_report() -> dict:
-    """`database.waits` in `/api/health` (§781): how often a statement waited
+    """`database.waits` in `/api/health` (§782): how often a statement waited
     over `SLOW_WAIT_SECONDS` for a connection or a store's lock since boot,
     and the last few with who held what. Store and function names only."""
     with _WAITS_LOCK:
@@ -555,7 +555,7 @@ class _Slot:
         #: background share, while it is out of the pool.
         self.owner: Optional[int] = None
         self.background = False
-        #: When it went out (monotonic), for `waits_report` (§781).
+        #: When it went out (monotonic), for `waits_report` (§782).
         self.lent_at = 0.0
         #: `close_all` ran while it was out: closed when it comes back,
         #: never under the thread still using it.
@@ -634,7 +634,7 @@ class _Pool:
         return slot
 
     def _holders(self, but: Optional[_Slot] = None) -> list:
-        """Who has the connections that are out, longest first (§781)."""
+        """Who has the connections that are out, longest first (§782)."""
         now = time.monotonic()
         names = {t.ident: t.name for t in threading.enumerate()}
         with self._cond:
@@ -885,7 +885,7 @@ class Connection:
         return self.execute_if_free(sql, list(seq), many=True)
 
     def execute_if_free(self, sql: str, params=(), many: bool = False) -> bool:
-        """A lone write that never waits for the store's lock (§781): run
+        """A lone write that never waits for the store's lock (§782): run
         now if no other writer holds it, else skipped - False. For a write a
         read makes in passing (a listener's `last_seen`), where waiting ten
         seconds for the lock made the read ten seconds long. Only outside a
@@ -904,7 +904,7 @@ class Connection:
 
     def _lock(self, slot: _Slot) -> None:
         """BEGIN and this store's writer lock, with a slow wait recorded
-        (§781): which store, how long, and who else was holding connections."""
+        (§782): which store, how long, and who else was holding connections."""
         import psycopg
 
         if getattr(self, "_only_if_free", False):

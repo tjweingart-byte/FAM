@@ -53,7 +53,7 @@ def test_the_kept_profile_is_this_accounts_and_leaves_with_it():
 
 def test_the_iphone_warms_the_profile_behind_the_feed():
     model = (IOS / "AppModel.swift").read_text(encoding="utf-8")
-    # Build 18 (§781; the owner, 12.5: yes to asking all tabs at once): the
+    # Build 18 (§782; the owner, 12.5: yes to asking all tabs at once): the
     # profile was last in a queue, after myFAM's. It is now one of the reads
     # asked together beside the feed - still only when no page is in hand.
     warm = model.split("private func warmBehindFeed() async {", 1)[1].split("\n    }\n", 1)[0]

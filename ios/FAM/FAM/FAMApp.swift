@@ -676,7 +676,7 @@ struct MainTabs: View {
             model.tabRequest = nil
             if wanted == .myfam { Task { await model.mixes.load() } }
         }
-        // myFAM's mixes are asked at launch beside the feed (§781,
+        // myFAM's mixes are asked at launch beside the feed (§782,
         // `AppModel.warmBehindFeed`), and the tab asks again on arrival.
         .background(FAMColor.background.ignoresSafeArea())
         // Full screen, as the web's player is a screen of its own; the Home

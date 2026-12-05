@@ -1,4 +1,4 @@
-"""iOS build 18 (PROBLEMS.md §781): the owner's recording of a stalled
+"""iOS build 18 (PROBLEMS.md §782): the owner's recording of a stalled
 server - dailyFAM drawn from disk, every picture blank for 50 s, Explore
 saying "No games on today's card yet.", Playlists "could not load", yourFAM
 blank - and what the app's launch did to turn a slow server into nothing
@@ -48,7 +48,7 @@ def test_launch_warms_every_tab_at_once_beside_the_feed():
     awaited = set(re.findall(r"\w+", " ".join(re.findall(r"_ = await \((.*?)\)", warm))))
     assert awaited == set(children)
     assert "Task.sleep" not in warm and "feedDrawn" not in warm
-    assert "12.5: yes to asking" in app and "§781" in app
+    assert "12.5: yes to asking" in app and "§782" in app
 
 
 def test_the_warm_starts_from_the_auth_answer_and_only_once():

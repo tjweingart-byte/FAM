@@ -2843,7 +2843,7 @@ class EventStore:
             return 0
         try:
             conn = self._conn()
-            # Never waited for (§781): the page is on its way, and a store
+            # Never waited for (§782): the page is on its way, and a store
             # another writer holds made this read ten seconds long. Skipped
             # is "not written": the next page this hour tries again.
             write = getattr(conn, "executemany_if_free", None) or conn.executemany

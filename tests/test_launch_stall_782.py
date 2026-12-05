@@ -1,4 +1,4 @@
-"""§781: the app opened on blank screens because the server stopped answering.
+"""§782: the app opened on blank screens because the server stopped answering.
 
 The owner's recording (12.5) showed every picture blank, Explore on its
 loading line, "Your playlists could not load" and an empty yourFAM; Render's
@@ -321,7 +321,7 @@ def test_a_slow_wait_for_a_stores_lock_is_recorded(tmp_path, monkeypatch):
     assert report["lock"] == before + 1
     last = report["recent"][-1]
     assert last["kind"] == "lock" and last["got_it"] is True and last["waited_s"] >= 0.2
-    assert last["store"] == "slow" and "test_launch_stall_781.py" in last["waiter"]
+    assert last["store"] == "slow" and "test_launch_stall_782.py" in last["waiter"]
 
 
 # --- a slow wait says who held what ------------------------------------------

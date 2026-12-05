@@ -183,7 +183,7 @@ def test_the_rails_sit_above_the_chips_on_explore_and_are_asked_on_every_arrival
     assert "No games on today" in rails and "No prices right now." in rails
     assert "searching = search" in rails and "LiveSearchSheet(kind: kind)" in rails
     # A failed read keeps what was drawn.
-    # (900: build 18, §781, added the first load's own re-asks above the catch.)
+    # (900: build 18, §782, added the first load's own re-asks above the catch.)
     load = _func(rails, "private func load() async", 900)
     assert "catch {" in load and "page = nil" not in load
     # The credit under Markets (`rule:tiingo-credit`).
