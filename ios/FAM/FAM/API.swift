@@ -375,6 +375,17 @@ final class FAMAPI: @unchecked Sendable {
         try await get("api/v1/health", [], as: ServerHealth.self)
     }
 
+    /// `retryOnline`'s question (§770): whether FAM itself answers, asked
+    /// for six seconds and never from a cache.
+    func reaches() async -> Bool {
+        var req = request("GET", "api/v1/health")
+        req.timeoutInterval = 6
+        req.cachePolicy = .reloadIgnoringLocalCacheData
+        guard let answer = try? await URLSession.shared.data(for: req),
+              let http = answer.1 as? HTTPURLResponse else { return false }
+        return (200..<300).contains(http.statusCode)
+    }
+
     /// What the server makes of this build (asked at launch).
     func clientStatus() async throws -> ClientStatus {
         try await get("api/v1/client-status", [], as: ClientStatus.self)
@@ -683,11 +694,83 @@ final class FAMAPI: @unchecked Sendable {
     /// the 60-in-10-s read allowance was briefly full. A second refusal is
     /// answered as it was before.
     func readPaced(_ req: URLRequest) async throws -> (Data, URLResponse) {
-        let first = try await URLSession.shared.data(for: req)
+        let first = try await patiently(req)
         guard let wait = Self.paceWait(first.1, first.0) else { return first }
         try? await Task.sleep(nanoseconds: UInt64(wait * 1_000_000_000))
         if Task.isCancelled { return first }
-        return try await URLSession.shared.data(for: req)
+        return try await patiently(req)
+    }
+
+    /// `READ_TIMEOUT_MS` (§762): how long a screen's read is waited on
+    /// before it is given up and asked once more. URLSession's own limit is
+    /// 60 s, which left "Loading…" up for a minute on a stalled answer.
+    static let readTimeout: TimeInterval = 8
+
+    /// `TIMED_READS`: the reads a screen draws from, each a plain GET
+    /// answered from stores. Never audio, a search, or anything that
+    /// writes - those are long on purpose or must not be sent twice.
+    static let timedReads: Set<String> = [
+        "messages", "mixes", "mixes/fresh", "topics", "profile", "profile/stats", "circle",
+        "friends", "friends/joined", "preferences", "categories", "categories/episodes",
+        "explore/live", "godeeper", "auth/me", "notifications",
+    ]
+
+    /// The path after `api/v1/` when this is one of the timed reads.
+    static func timedRead(_ req: URLRequest) -> String? {
+        guard req.httpMethod == "GET", let path = req.url?.path,
+              let cut = path.range(of: "/api/v1/") else { return nil }
+        let name = String(path[cut.upperBound...])
+        return timedReads.contains(name) ? name : nil
+    }
+
+    /// One of the timed reads waits `readTimeout`, then is asked once more;
+    /// the notifications poll asks again by itself in three seconds, so it
+    /// is tried once. Anything else is sent as it always was.
+    private func patiently(_ req: URLRequest) async throws -> (Data, URLResponse) {
+        guard let name = Self.timedRead(req) else {
+            return try await URLSession.shared.data(for: req)
+        }
+        var timed = req
+        timed.timeoutInterval = Self.readTimeout
+        do {
+            return try await URLSession.shared.data(for: timed)
+        } catch let error as URLError {
+            let again = error.code == .timedOut && name != "notifications" && !Task.isCancelled
+            guard again else { throw error }
+            return try await URLSession.shared.data(for: timed)
+        }
+    }
+
+    /// A read's answer beside the bytes it came as, for the screens that
+    /// keep their last answer to draw on the first frame (§762).
+    private func getKeeping<T: Decodable>(_ path: String, _ items: [URLQueryItem],
+                                          as type: T.Type) async throws -> (T, Data) {
+        let (data, response) = try await readPaced(request("GET", path, query: items))
+        try Self.check(response, data)
+        do { return (try Self.decoder.decode(T.self, from: data), data) } catch { throw FAMError.unreadable }
+    }
+
+    /// The inbox with its bytes (`rememberInbox`).
+    func inboxKeeping() async throws -> (InboxPage, Data) {
+        try await getKeeping("api/v1/messages", [], as: InboxPage.self)
+    }
+
+    /// Your playlists with their bytes (`famLastMixes`).
+    func mixesKeeping() async throws -> ([Mix], Data) {
+        let (page, data) = try await getKeeping("api/v1/mixes", [URLQueryItem(name: "joint", value: "1")],
+                                                as: MixesPage.self)
+        return (page.mixes, data)
+    }
+
+    /// Your profile with its bytes (`famLastProfile`).
+    func myProfileKeeping() async throws -> (MyProfile, Data) {
+        try await getKeeping("api/v1/profile", [URLQueryItem(name: "notes", value: "1")], as: MyProfile.self)
+    }
+
+    /// A period's numbers with their bytes (`famLastStats.<period>`).
+    func profileStatsKeeping(period: String) async throws -> (ProfileStats, Data) {
+        try await getKeeping("api/v1/profile/stats", [URLQueryItem(name: "period", value: period)],
+                             as: ProfileStats.self)
     }
 
     /// Seconds to wait before asking again, when the answer is the pace's

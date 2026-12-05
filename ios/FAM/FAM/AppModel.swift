@@ -414,6 +414,10 @@ final class AppModel: ObservableObject {
         surveys = SurveysModel(api: api)
         social = SocialModel(api: api)
         you = YouModel(api: api, safety: safety)
+        // The screens that open on what they last showed (§762).
+        mixes.shelf = shelf
+        social.shelf = shelf
+        you.shelf = shelf
         store = FAMStore(api: api)
         speller = Speller(api: api)
         attachments = AttachModel(api: api)
@@ -2720,9 +2724,7 @@ extension AppModel {
     /// is asked (`verify-not-inspect`). An answer redraws the page; none
     /// says so, and the card stays.
     func retryOnline() async {
-        do {
-            _ = try await api.health()
-        } catch {
+        guard await api.reaches() else {
             nowPlaying.say("Still no connection")
             return
         }

@@ -1,6 +1,6 @@
 {
-  "commit": "1ee34ef5297cad08a645fd549c241a7e240c68f9",
-  "cut": "2026-12-03",
+  "commit": "ffd1e19283bb725ecbccb2c6bea79567c2bdfa19",
+  "cut": "2026-12-05",
   "platform": "ios",
   "routes": [
     "/api/account",
@@ -764,10 +764,24 @@
       "searches": []
     },
     "/api/teams/search": {
+      "leagues": [
+        {
+          "conferences": [],
+          "follow": "string",
+          "following": "boolean",
+          "key": "string",
+          "label": "string",
+          "top25": []
+        }
+      ],
       "signed_in": "boolean",
       "teams": [
         {
+          "conference": "string",
           "following": "boolean",
+          "groups": [
+            "string"
+          ],
           "league": "string",
           "name": "string"
         }
