@@ -999,7 +999,14 @@ def test_the_landing_page_tells_why_fam_exists():
     foot = landing.split('class="ab-foot"', 1)[1]
     assert foot.index('class="wordmark"') < foot.index("The social information network")
     # The copyright is the last line on the page.
-    assert foot.index("The social information network") < foot.index("&copy; 2026 APALI. All rights reserved.") < foot.index("</footer>")
+    # It names the company by its legal name, and the links to the pages
+    # that say who runs FAM sit just above it: Twilio refused the business
+    # profile (error 18601) because the home page said only "APALI".
+    assert (foot.index("The social information network")
+            < foot.index('href="/terms"') < foot.index('href="/privacy"')
+            < foot.index('href="/support"')
+            < foot.index("&copy; 2026 Apali LLC. All rights reserved.")
+            < foot.index("</footer>"))
     # §698 (the owner, 11.26): the page shows the app first and says why
     # after, in a line each - the doctrine's long telling (§246) "is wordy
     # and doesn't pop enough". In order: the headline, the screens, the
