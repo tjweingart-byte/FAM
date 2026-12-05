@@ -771,3 +771,4 @@ and `limit` = Lines.
 | 47196 | 44 | 778. Second pictures only for the most searched subjects (2026-12-04) |
 | 47240 | 66 | 779. A gate on new categories, and an audit of the tree that is there (2026-12-04) |
 | 47306 | 55 | 780. iOS build 17: the audit of Main since build 16 (2026-12-05) |
+| 47361 | 87 | 781. The app opened on blank screens: the server had stopped answering (2026-12-05) |

@@ -120,6 +120,8 @@ import accounts as accounts_mod
 import viral_loops as viral_loops_mod
 import waitlist as waitlist_mod
 import website_episodes as website_episodes_mod
+import picture_cache
+import request_times
 from paths import PROJECT_ROOT
 import mixes as mixes_mod
 import topic_title
@@ -2553,6 +2555,11 @@ def _health_report(request: Request) -> dict:
         "model": settings.model,
         "web_search_default": settings.enable_web_search,
         "http": {"version": describe_http_version(), "http2_negotiated": http2_enabled()},
+        # §781: how long requests take, by route, and what is in flight now;
+        # what the apps say their own launches took; pictures kept in memory.
+        "requests": request_times.report(),
+        "launches": request_times.launches_report(),
+        "pictures": picture_cache.report(),
         "api_key_configured": bool(credentials.active("ANTHROPIC_API_KEY")
                                     or settings.anthropic_api_key),
         # Configured is not the same as working, and only one of them matters.
@@ -8107,6 +8114,12 @@ def _rewrite_path(scope: dict, path: str) -> None:
     scope["path"] = path
     scope["raw_path"] = path.encode("latin-1")
 
+#: Pictures: an approved tile picture and a stored photo, each named by its
+#: own version or hash. Served to anybody who was shown the address, with no
+#: session read or minted for the request (§781).
+PICTURE_PREFIXES = ("/api/thumb/", "/api/image/")
+
+
 def carry_the_session(app):
     """Resolve who is asking, from a cookie the client cannot forge.
 
@@ -8146,13 +8159,20 @@ def carry_the_session(app):
         request = Request(scope, receive)
         path = request.url.path
         page = "/" + path.strip("/")
-        wants_identity = page == APP_PATH or (
+        # A picture is nobody's data and its handler reads no listener
+        # (§781): it is never given an identity. The iPhone's pictures carry
+        # no token, so each one minted a session - a write under the
+        # accounts store's lock, on a request thread and a connection - and
+        # a page of them held every thread and connection there was while
+        # that lock was slow, with sign-in waiting behind them.
+        picture = path.startswith(PICTURE_PREFIXES)
+        wants_identity = not picture and (page == APP_PATH or (
             path.startswith("/api/") and path not in MACHINE_PATHS
-        )
+        ))
         # The listener's clock, from their device (10.1): what "today", "tonight"
         # and "yesterday" mean in anything written for this request.
         listener_clock.set_for_request(request.headers.get(listener_clock.HEADER, ""))
-        token = _session_token(request)
+        token = "" if picture else _session_token(request)
         # On a request thread, never the loop (§761): this is every request
         # there is, and a slow answer here was every listener's wait.
         listener = (await run_in_threadpool(ACCOUNTS.listener_for, token)
@@ -8232,6 +8252,42 @@ def _track_memory(app):
 
 
 app.add_middleware(_track_memory)
+
+
+def _time_requests(app):
+    """How long every request took, by route, and which are in flight now
+    (§781, `request_times.py`): a stall used to leave nothing behind - the
+    access log has no line for a request that is never answered."""
+    async def asgi(scope, receive, send):
+        if scope.get("type") != "http":
+            await app(scope, receive, send)
+            return
+        client = ""
+        for name, value in scope.get("headers") or ():
+            if name == b"x-fam-client":
+                client = value.decode("latin-1")[:40]
+                break
+        token = request_times.begin(scope.get("method", ""), scope.get("path", ""), client)
+        status = [0]
+
+        async def sending(message):
+            if message.get("type") == "http.response.start":
+                status[0] = int(message.get("status") or 0)
+            await send(message)
+
+        try:
+            await app(scope, receive, sending)
+        finally:
+            try:
+                route = getattr(scope.get("route"), "path", "") or ""
+                who = getattr((scope.get("state") or {}).get("listener"), "user_id", "") or ""
+                request_times.end(token, status[0], route, who)
+            except Exception:  # noqa: BLE001 - a measurement, never a failure
+                pass
+    return asgi
+
+
+app.add_middleware(_time_requests)
 
 
 #: While `WAITLIST` is on, the API a listener who is not active may still reach:
@@ -8626,6 +8682,36 @@ def security_headers(app):
 
 
 app.add_middleware(security_headers)
+
+
+class LaunchReport(BaseModel):
+    #: From the app's first frame to every tab holding a fresh answer.
+    total_ms: float = 0
+    #: `[{"name": "feed", "ms": 412, "ok": true, "from_kept": false}, ...]`
+    steps: list = Field(default_factory=list, max_length=40)
+
+
+@app.post("/api/client/launch")
+async def client_launch(req: LaunchReport, request: Request) -> dict:
+    """What an app measured of its own launch (§781): each first read's
+    name, how long its answer took and whether it came. Kept in memory for
+    `/api/admin/requests`; the totals' median is in `/api/health`."""
+    _read_limit(request)
+    request_times.note_launch(_listener(request) or "",
+                              request.headers.get(client_versions.HEADER, ""),
+                              req.steps, req.total_ms)
+    return {"ok": True}
+
+
+@app.get("/api/admin/requests")
+async def admin_requests(request: Request) -> dict:
+    """Every route's timings, the requests in flight, the last slow ones
+    with who waited, each app's launch report, and the database's slow
+    waits with who held what (§781)."""
+    _require_admin(request)
+    out = request_times.admin_report()
+    out["database_waits"] = db_mod.waits_report()
+    return out
 
 
 @app.get("/api/client-status")
@@ -9795,7 +9881,7 @@ def _today_key(prompt: str, minutes) -> str:
     if not prompt:
         return ""
     try:
-        return _episode_key(_validated_plan(prompt, as_minutes(minutes or BROWSE_MINUTES))) or ""
+        return _browse_key(prompt, as_minutes(minutes or BROWSE_MINUTES)) or ""
     except Exception:  # noqa: BLE001 - no key is no episode
         return ""
 
@@ -10035,7 +10121,7 @@ def _today_title(prompt: str, minutes) -> str:
     if not prompt or SCRIPT_CACHE is None:
         return ""
     try:
-        key = _episode_key(_validated_plan(prompt, as_minutes(minutes or BROWSE_MINUTES)))
+        key = _browse_key(prompt, as_minutes(minutes or BROWSE_MINUTES))
         if not key or not _cache_holds(key):
             return ""
         return (SCRIPT_CACHE.title(key) or "").strip()
@@ -10050,7 +10136,7 @@ def _today_hook(prompt: str, minutes) -> str:
     if not prompt or read is None:
         return ""
     try:
-        key = _episode_key(_validated_plan(prompt, as_minutes(minutes or BROWSE_MINUTES)))
+        key = _browse_key(prompt, as_minutes(minutes or BROWSE_MINUTES))
         return content_filter.scrub((read(key) or "").strip()) if key else ""
     except Exception:  # noqa: BLE001 - a missing line is no line
         return ""
@@ -12307,6 +12393,32 @@ _WRITTEN_CATEGORY_MEMO: dict[str, tuple[str, float]] = {}
 _ANY_LENGTH_MEMO: dict[str, tuple[str, float]] = {}
 
 
+def _written_keys_any(query: str) -> list:
+    """The keys `query` is written under, in `STARTUP_LENGTHS` order: one
+    read for the six lengths (§781), where each used to be asked alone - a
+    playlist of fourteen topics was eighty-four statements, one after the
+    other, to choose its pictures. The keys are `_browse_key`'s, remembered
+    and never logged. A cache with no batch read (a test's) is asked the
+    old way, every length."""
+    keys = []
+    for at in STARTUP_LENGTHS:
+        try:
+            key = _browse_key(query, at)
+        except Exception:  # noqa: BLE001 - a lookup, never a failure
+            key = None
+        if key:
+            keys.append(key)
+    many = getattr(SCRIPT_CACHE, "rows_many", None)
+    if not keys or not callable(many):
+        return keys
+    try:
+        rows = many(keys)
+    except Exception:  # noqa: BLE001 - each is asked alone, as before
+        return keys
+    now = time.time()
+    return [k for k in keys if k in rows and rows[k].holds(now, current=False)]
+
+
 def _written_category_any(query: str) -> str:
     """The category of the episode written for `query` at whatever length
     it was written - the browse length first, then 1 to 5 minutes - or "".
@@ -12318,8 +12430,8 @@ def _written_category_any(query: str) -> str:
     if hit is not None and now - hit[1] < WRITTEN_CATEGORY_SECONDS:
         return hit[0]
     node = ""
-    for at in STARTUP_LENGTHS:
-        node = _written_category(query, at)
+    for key in _written_keys_any(query):
+        node = _episode_category(key)
         if node:
             break
     if len(_ANY_LENGTH_MEMO) >= MAX_WRITTEN_CATEGORY_MEMO:
@@ -15564,6 +15676,27 @@ async def _episode_blurb(pipeline, query: str, minutes: int,
         return "", ""
 
 
+def _blurbs_on_a_thread(pipeline, rows: list) -> list:
+    """`_episode_blurb` for each row, run to its end on this thread: its
+    reads are store reads with nothing to wait for unless the key itself
+    needs a model call (`CACHE_SEMANTIC_KEY`). A blurb that does wait is
+    None, and the caller awaits it on the loop instead."""
+    out = []
+    for row in rows:
+        coro = _episode_blurb(pipeline, row["query"], row["minutes"],
+                              row.get("context", ""))
+        try:
+            coro.send(None)
+        except StopIteration as done:
+            out.append(done.value)
+        except Exception:  # noqa: BLE001 - asked again on the loop
+            out.append(None)
+        else:
+            coro.close()
+            out.append(None)
+    return out
+
+
 #: How far back "Pick up where you left off" looks. Both of its sources -
 #: episodes started and not finished, and the follow-up the player's Go Deeper
 #: button would offer on an episode heard - must come from listening inside
@@ -15610,17 +15743,29 @@ async def go_deeper(request: Request, interests: str = Query("", max_length=200)
     # Tiles closed with their X are never offered again, so a few more of
     # each are read and the closed ones filtered out - the next one along
     # takes the place of one that was dismissed.
-    hidden = SAVED.dismissed(user)
-    resume = [r for r in SAVED.progress(user, limit=GO_DEEPER_DEPTH + len(hidden),
-                                        since=since)
-              if not SAVED.is_dismissed(hidden, r["query"])][:GO_DEEPER_DEPTH]
+    # Every read here is on a request thread (§781): this handler ran its
+    # fifty-odd statements on the loop, where one listener's Pick up was
+    # every listener's wait (§761 moved the other screens; this one awaits).
+    def part_heard():
+        hidden = SAVED.dismissed(user)
+        rows = [r for r in SAVED.progress(user, limit=GO_DEEPER_DEPTH + len(hidden),
+                                          since=since)
+                if not SAVED.is_dismissed(hidden, r["query"])][:GO_DEEPER_DEPTH]
+        return hidden, rows
+
+    hidden, resume = await run_in_threadpool(part_heard)
     try:
         pipeline = _make_pipeline() if resume else None
     except TTSUnavailable:
         pipeline = None
-    for row in resume:
-        title, summary = await _episode_blurb(pipeline, row["query"], row["minutes"],
-                                              row.get("context", ""))
+    blurbs = await run_in_threadpool(_blurbs_on_a_thread, pipeline, resume)
+    for row, blurb in zip(resume, blurbs):
+        if blurb is None:
+            # It had something to wait for (a key that needs a model call):
+            # asked on the loop, as it always was.
+            blurb = await _episode_blurb(pipeline, row["query"], row["minutes"],
+                                         row.get("context", ""))
+        title, summary = blurb
         row["title"] = title or row.get("title") or ""
         if (not row["title"] or episode_title.is_composed(row["title"])) \
                 and episode_title.is_composed(row["query"]):
@@ -15632,8 +15777,9 @@ async def go_deeper(request: Request, interests: str = Query("", max_length=200)
         row["summary"] = summary
 
     resuming = {" ".join(r["query"].lower().split()) for r in resume}
-    threads = [t for t in EVENTS.open_threads(
-                   user, limit=GO_DEEPER_DEPTH + len(hidden), since=since)
+    threads = [t for t in await run_in_threadpool(functools.partial(
+                   EVENTS.open_threads, user, limit=GO_DEEPER_DEPTH + len(hidden),
+                   since=since))
                if not SAVED.is_dismissed(hidden, t.get("thread", ""))
                # Already one of the part-heard tiles: offered once, as that.
                and " ".join(t.get("thread", "").lower().split()) not in resuming
@@ -17877,7 +18023,10 @@ async def stored_image(name: str) -> Response:
     found = None
     object_name = image_store.name_from_url(image_store.URL_PREFIX + name)
     if object_name:
-        found = await asyncio.to_thread(image_store.read, object_name)
+        # Its name is its hash: read once, then from memory (§781).
+        found = await asyncio.to_thread(
+            picture_cache.get, ("image", object_name),
+            lambda: image_store.read(object_name))
     if not found:
         raise HTTPException(status_code=404, detail="Not found")
     data, mime = found
@@ -17886,7 +18035,7 @@ async def stored_image(name: str) -> Response:
 
 
 @app.get("/api/thumb/{node_id:path}", include_in_schema=False)
-async def thumb_image(node_id: str) -> Response:
+async def thumb_image(node_id: str, v: str = Query("", max_length=24)) -> Response:
     """An approved tile picture. 404 for anything else, including a picture
     waiting for review - a tile only ever asks for one `pick` said was live.
 
@@ -17901,7 +18050,14 @@ async def thumb_image(node_id: str) -> Response:
             "Cache-Control": "public, max-age=31536000, immutable"})
     if not thumbnails_mod._exists():
         raise HTTPException(status_code=404, detail="Not found")
-    found = await asyncio.to_thread(thumbnails_mod.store().image, node_id)
+    # The address carries the picture's version, so its bytes are read once
+    # and then answered from memory (§781): no row and no bucket fetch per
+    # tile. Without a version the store is asked, as before.
+    read = functools.partial(thumbnails_mod.store().image, node_id)
+    if v:
+        found = await asyncio.to_thread(picture_cache.get, ("thumb", node_id, v), read)
+    else:
+        found = await asyncio.to_thread(read)
     if not found:
         raise HTTPException(status_code=404, detail="Not found")
     data, mime = found

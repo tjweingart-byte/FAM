@@ -50,6 +50,7 @@ that does not say where it goes (`service=`, `hostaddr=`) is refused.
 from __future__ import annotations
 
 import asyncio
+import collections
 import contextvars
 import hashlib
 import ipaddress
@@ -477,6 +478,70 @@ def _number_loader():
     return Number
 
 
+class StoreBusy(sqlite3.OperationalError):
+    """`Connection.execute_if_free` found the store's writer lock taken."""
+
+
+#: A wait for a connection or for a store's writer lock this long is
+#: recorded (§781): who waited, how long, and who held what at that moment.
+SLOW_WAIT_SECONDS = 1.0
+#: The most recent waits kept, and the holders named in each.
+WAITS_KEPT = 40
+HOLDERS_SHOWN = 8
+_WAITS: "collections.deque" = collections.deque(maxlen=WAITS_KEPT)
+_WAIT_COUNTS = {"connection": 0, "lock": 0, "failed": 0}
+_WAITS_LOCK = threading.Lock()
+
+
+def _store_name(schema: Optional[str]) -> str:
+    """`accounts_9112fb28` -> `accounts`: the store, never the address."""
+    return (schema or "").rsplit("_", 1)[0] if schema else ""
+
+
+def _where(ident) -> str:
+    """The innermost frames of FAM's own code a thread is in, for a wait's
+    record: `app.py:list_mixes:9310 < mixes.py:list_for_user:412`."""
+    import sys as _sys
+
+    frame = _sys._current_frames().get(ident)
+    here = os.path.dirname(os.path.abspath(__file__))
+    found = []
+    while frame is not None and len(found) < 3:
+        path = frame.f_code.co_filename
+        if path.startswith(here) and os.path.basename(path) != "db.py":
+            found.append(f"{os.path.basename(path)}:{frame.f_code.co_name}:{frame.f_lineno}")
+        frame = frame.f_back
+    return " < ".join(found)
+
+
+def _note_wait(kind: str, schema: Optional[str], seconds: float, got: bool,
+               holders: list) -> None:
+    """One slow wait, kept for `/api/health` and said once in the log."""
+    row = {"at": time.time(), "kind": kind, "store": _store_name(schema),
+           "waited_s": round(seconds, 1), "got_it": got,
+           "for_request": bool(_FOR_REQUEST.get()),
+           "waiter": _where(threading.get_ident()), "holders": holders}
+    with _WAITS_LOCK:
+        _WAIT_COUNTS[kind] = _WAIT_COUNTS.get(kind, 0) + 1
+        if not got:
+            _WAIT_COUNTS["failed"] += 1
+        _WAITS.append(row)
+    log.warning("database wait: %.1fs for a %s on %s (%s); held by %s",
+                seconds, kind, row["store"] or "any store",
+                "got it" if got else "gave up",
+                "; ".join(f"{h['store']} {h['held_s']}s {h['doing']}" for h in holders[:4])
+                or "nobody in this process")
+
+
+def waits_report() -> dict:
+    """`database.waits` in `/api/health` (§781): how often a statement waited
+    over `SLOW_WAIT_SECONDS` for a connection or a store's lock since boot,
+    and the last few with who held what. Store and function names only."""
+    with _WAITS_LOCK:
+        return {"slow_after_seconds": SLOW_WAIT_SECONDS, **_WAIT_COUNTS,
+                "recent": list(_WAITS)[-12:]}
+
+
 class _Slot:
     """One pooled server connection and the schema its search_path names."""
 
@@ -490,6 +555,8 @@ class _Slot:
         #: background share, while it is out of the pool.
         self.owner: Optional[int] = None
         self.background = False
+        #: When it went out (monotonic), for `waits_report` (§781).
+        self.lent_at = 0.0
         #: `close_all` ran while it was out: closed when it comes back,
         #: never under the thread still using it.
         self.retired = False
@@ -555,6 +622,30 @@ class _Pool:
         raise AssertionError("unreachable")
 
     def _take(self, schema: Optional[str]) -> _Slot:
+        began = time.monotonic()
+        try:
+            slot = self._take_one(schema)
+        except sqlite3.OperationalError:
+            _note_wait("connection", schema, time.monotonic() - began, False, self._holders())
+            raise
+        waited = time.monotonic() - began
+        if waited >= SLOW_WAIT_SECONDS:
+            _note_wait("connection", schema, waited, True, self._holders(but=slot))
+        return slot
+
+    def _holders(self, but: Optional[_Slot] = None) -> list:
+        """Who has the connections that are out, longest first (§781)."""
+        now = time.monotonic()
+        names = {t.ident: t.name for t in threading.enumerate()}
+        with self._cond:
+            out = [s for s in self._all if s.owner is not None and s is not but]
+        rows = [{"store": _store_name(s.schema), "held_s": round(now - s.lent_at, 1),
+                 "background": bool(s.background),
+                 "thread": names.get(s.owner, str(s.owner)),
+                 "doing": _where(s.owner)} for s in out]
+        return sorted(rows, key=lambda r: -r["held_s"])[:HOLDERS_SHOWN]
+
+    def _take_one(self, schema: Optional[str]) -> _Slot:
         deadline = time.monotonic() + WAIT_SECONDS
         background = not _FOR_REQUEST.get() and not _on_event_loop()
         me = threading.get_ident()
@@ -598,6 +689,7 @@ class _Pool:
     def _lend(self, slot: _Slot, background: bool, me: int) -> _Slot:
         """Under the lock: `slot` goes out to thread `me`."""
         slot.owner, slot.background = me, background
+        slot.lent_at = time.monotonic()
         if background:
             self._background.add(slot)
         return slot
@@ -782,11 +874,61 @@ class Connection:
         try:
             # The store's writer lock, taken at BEGIN as SQLite's IMMEDIATE
             # takes it: a transaction reads what it will write under it.
+            self._lock(slot)
+        except BaseException:
+            _POOL.release(slot)
+            raise
+        self._held = slot
+
+    def executemany_if_free(self, sql: str, seq) -> bool:
+        """`execute_if_free` for a batch of rows."""
+        return self.execute_if_free(sql, list(seq), many=True)
+
+    def execute_if_free(self, sql: str, params=(), many: bool = False) -> bool:
+        """A lone write that never waits for the store's lock (§781): run
+        now if no other writer holds it, else skipped - False. For a write a
+        read makes in passing (a listener's `last_seen`), where waiting ten
+        seconds for the lock made the read ten seconds long. Only outside a
+        transaction, on a store that commits each statement."""
+        if self._held is not None or self._implicit:
+            self._statement(sql, params, many=many)
+            return True
+        self._only_if_free = True
+        try:
+            self._statement(sql, params, many=many)
+            return True
+        except StoreBusy:
+            return False
+        finally:
+            self._only_if_free = False
+
+    def _lock(self, slot: _Slot) -> None:
+        """BEGIN and this store's writer lock, with a slow wait recorded
+        (§781): which store, how long, and who else was holding connections."""
+        import psycopg
+
+        if getattr(self, "_only_if_free", False):
+            # `execute_if_free`: take the lock only if nobody has it.
+            try:
+                slot.pg.execute("BEGIN")
+                free = slot.pg.execute(
+                    self._lock_sql.replace("pg_advisory_xact_lock",
+                                           "pg_try_advisory_xact_lock")).fetchone()
+            except psycopg.Error as exc:
+                raise _sqlite_error(exc) from exc
+            if not (free and free[0]):
+                raise StoreBusy("database is locked: the store is being written")
+            return
+        began = time.monotonic()
+        try:
             slot.pg.execute("BEGIN; " + self._lock_sql)
         except psycopg.Error as exc:
-            _POOL.release(slot)
+            _note_wait("lock", self.schema, time.monotonic() - began, False,
+                       _POOL._holders(but=slot))
             raise _sqlite_error(exc) from exc
-        self._held = slot
+        waited = time.monotonic() - began
+        if waited >= SLOW_WAIT_SECONDS:
+            _note_wait("lock", self.schema, waited, True, _POOL._holders(but=slot))
 
     def _end(self, statement: str) -> None:
         import psycopg
@@ -972,10 +1114,7 @@ class Connection:
             # so ids are committed in the order they were handed out.
             slot = _POOL.acquire(self.schema)
             try:
-                try:
-                    slot.pg.execute("BEGIN; " + self._lock_sql)
-                except psycopg.Error as exc:
-                    raise _sqlite_error(exc) from exc
+                self._lock(slot)
                 out = self._run(slot, sql, pg_sql, kind, table, columns, args, many)
                 try:
                     slot.pg.execute("COMMIT")
@@ -1407,7 +1546,8 @@ def report() -> dict:
     except DatabaseRefused:
         private = False
     return {"backend": "postgres", "private": private,
-            "connections_opened": _OPENED[0], "pool": _POOL.stats(), **probe()}
+            "connections_opened": _OPENED[0], "pool": _POOL.stats(),
+            "waits": waits_report(), **probe()}
 
 
 def server_connections() -> Optional[dict]:

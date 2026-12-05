@@ -47357,3 +47357,90 @@ could not rule out dark status-bar glyphs over the dark door for somebody
 who chose the light theme and then signed out (§776's cousin). The
 8-second limit is URLSession's idle timeout, which is close to but not the
 web's abort-at-eight-seconds.
+
+## 781. The app opened on blank screens: the server had stopped answering (2026-12-05)
+
+**Asked.** The owner, with a recording of the iPhone app at 10:15 PT:
+"Nothing loads in at all... the app should have content as soon as it is
+opened. When it is first opened, old content can be displayed as new
+content is loading in, and new content shouldn't take more than 5-10
+seconds to load in for the whole app." Then, with Render's log for
+10:14-10:17: "Do all 7, and yes to asking all tabs at once... this is a
+recurring and consistent problem that is not caused by airplane mode."
+
+**My first reading was wrong.** I measured the server while it was idle,
+found it quick, and offered the phone's network as a candidate. The log
+says otherwise: no request was answered between 18:14:58 and at least
+18:17:08 UTC; inside single playlist reads there are gaps of 15, 27 and 30
+seconds - `db.py`'s statement limit and its wait for a free connection;
+and each playlist subject logs `SEARCH yes ... every episode is
+researched` six times a read.
+
+**What happens at launch, as it was.** The app asks who it is, then the
+feed, then faces, saved and Pick up; three seconds later, one at a time:
+consent, preferences, voices, vocabulary, invite, playlists, categories,
+Explore's All, the profile, stats. Every tile on screen asks for a
+picture. Nothing drawn before was kept except finished audio, so a tab
+whose read had not answered drew nothing, "No games", or a failure line
+that never retried.
+
+**Why the server stopped, as far as it can be shown.**
+
+- **Each picture minted a session.** The iPhone sends pictures without
+  its token (AsyncImage), so `carry_the_session` wrote a new session row
+  for every one - a write under the accounts store's writer lock, on one
+  of 40 request threads. Checked on production: a picture answers with a
+  `Set-Cookie`; the accounts store holds 64,173 session rows. A page of
+  pictures behind one slow holder of that lock takes every thread, and
+  then nothing is answered, sign-in included.
+- **A read wrote, and waited to.** `SocialStore.seen` on every feed read
+  and `record_impressions` after it take their stores' writer locks.
+- **A playlist's picture was six plans per item** (§751's six lengths,
+  each through `_validated_plan`), on every read once the minute's memo
+  lapsed.
+- **Pick up read four stores on the event loop**, where one slow
+  statement stops every request.
+
+Reproduced on Postgres 16 behind a relay adding 1 ms each way, with one
+store's writer lock held for 40 seconds:
+
+| Lock held | Before | After |
+|---|---|---|
+| accounts | pictures 20 s each, sign-in and profile timed out, feed 10 s | feed 0.29 s, pictures unaffected |
+| social | feed 10 s, profile timed out | feed 0.43 s |
+| none | a picture 280 ms, 13 new database connections per launch | a picture 39 ms, none |
+
+**Who held the lock in production at 18:15 is not known.** Nothing
+recorded it. That is the first thing built.
+
+**Built, server.**
+
+- `db.py` records every wait over a second for a connection or a store's
+  lock: the store, the code that waited, and what every busy connection
+  was doing and for how long (`waits_report`, health's `database.waits`,
+  a warning in the log). `execute_if_free` / `executemany_if_free` write
+  only if the store is free (`pg_try_advisory_xact_lock`).
+- A picture gets no identity (`PICTURE_PREFIXES`): no session read, none
+  minted. Picture bytes are kept in memory (`picture_cache.py`,
+  `PICTURE_CACHE_MB` 48, ten minutes; a miss thirty seconds) - Render's
+  CDN answers `cf-cache-status: DYNAMIC` and is not ours to configure.
+- `seen` is written once a minute per listener and only if the store is
+  free; impressions likewise, into the "marks taken back" path that
+  already existed.
+- `_written_keys_any`: the six lengths' keys from `_browse_key`, one
+  `rows_many` read; `_today_key/_title/_hook` use `_browse_key` too.
+- Pick up's reads run on a request thread (`_blurbs_on_a_thread`).
+- `request_times.py`: every request timed by route; health's `requests`
+  names nobody; `/api/admin/requests` adds who waited, what is in flight
+  and each app's launch report (`POST /api/client/launch`).
+
+**Not done.** `IDLE_KEPT` stays 8 (§574, the owner's). `/api/consent`,
+`/api/voices`, parts of `/api/categories` and `/api/explore/live` still
+make small reads on the loop, as do the push tick and the watcher. No
+panel on `/admin`: the endpoint is JSON, as `/api/admin/memory` is. The
+64,173 session rows are not pruned.
+
+**Also found.** The Gemini image account is out of credit (402
+"prepayment credits are depleted"; no picture painted in 24 hours), so
+new subjects have no picture whatever the app does. The owner's to top
+up.

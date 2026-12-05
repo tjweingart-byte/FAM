@@ -1154,6 +1154,9 @@ class Settings:
     # §764: the database plan's memory, so /api/health can say how much of it
     # the stored data would fill. Set it to the plan; it changes nothing else.
     database_memory_mb: int = _env_int("DATABASE_MEMORY_MB", 1024)
+    # §781: megabytes of picture bytes kept in memory (`picture_cache`, which
+    # reads the variable itself so a test can change it). 0 turns it off.
+    picture_cache_mb: int = _env_int("PICTURE_CACHE_MB", 48)
     # Files fetched behind the newest when the copy is behind - after a boot
     # or an outage - so a first sweep has more than fifteen minutes to read.
     gdelt_export_backfill_files: int = _env_int("GDELT_EXPORT_BACKFILL_FILES", 8)

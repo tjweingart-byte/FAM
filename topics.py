@@ -2842,17 +2842,26 @@ class EventStore:
         if not rows:
             return 0
         try:
-            self._conn().executemany(
+            conn = self._conn()
+            # Never waited for (§781): the page is on its way, and a store
+            # another writer holds made this read ten seconds long. Skipped
+            # is "not written": the next page this hour tries again.
+            write = getattr(conn, "executemany_if_free", None) or conn.executemany
+            if write(
                 "INSERT INTO events"
                 " (user_id, kind, topic_id, text, tags, at, thread, section, algo)"
                 " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 rows,
-            )
-        except Exception:
+            ) is False:
+                raise store_db.StoreBusy("the event log is being written")
+        except Exception as exc:
             # Same rule as every other write here: the feed is already built
             # and on its way to the listener. Losing the audit trail for it is
             # not a reason to fail the page.
-            log.exception("could not record impressions; continuing")
+            if isinstance(exc, store_db.StoreBusy):
+                log.info("impressions not recorded: the event log was busy")
+            else:
+                log.exception("could not record impressions; continuing")
             # Not written, so not "already logged": the next page this hour
             # tries again.
             with self._shown_lock:
