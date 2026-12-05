@@ -41,7 +41,7 @@ def test_launch_warms_every_tab_at_once_beside_the_feed():
     assert "guard listener != nil, stage == .ready else { return }" in warm
     children = re.findall(r"async let (\w+): Void = ", warm)
     assert len(children) == 10 and len(set(children)) == 10
-    for call in ("warmConsent()", "warmPrefs()", "warmVoices()", "mixes.loadVocabulary()", "warmInvite()",
+    for call in ("warmConsent()", "warmPrefs()", "warmVoices()", "warmVocabulary()", "warmInvite()",
                  "warmPlaylists()", "warmCategories()", "warmExplore()", "warmProfile()", "warmStats()"):
         assert "= " + call in warm, call
     # Every child is awaited, and nothing waits or runs in a chain.
@@ -72,7 +72,8 @@ def test_the_warms_keep_their_guards():
     for name in ("warmPrefs", "warmVoices", "warmProfile", "warmStats"):
         body = _func(app, f"private func {name}() async {{")
         assert "listener?.waitlisted != true" in body, name
-    for name in ("warmConsent", "warmPrefs", "warmVoices", "warmInvite", "warmPlaylists", "warmCategories",
+    for name in ("warmConsent", "warmPrefs", "warmVoices", "warmVocabulary", "warmInvite", "warmPlaylists",
+                 "warmCategories",
                  "warmExplore", "warmProfile", "warmStats"):
         assert "if Task.isCancelled { return }" in _func(app, f"private func {name}() async {{"), name
     mixes = _swift("Mixes.swift")

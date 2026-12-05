@@ -1438,7 +1438,7 @@ final class AppModel: ObservableObject {
         async let asked: Void = warmConsent()
         async let prefs: Void = warmPrefs()
         async let bank: Void = warmVoices()
-        async let names: Void = mixes.loadVocabulary()
+        async let names: Void = warmVocabulary()
         async let invite: Void = warmInvite()
         async let playlists: Void = warmPlaylists()
         async let chips: Void = warmCategories()
@@ -1463,6 +1463,11 @@ final class AppModel: ObservableObject {
         if Task.isCancelled { return }
         guard listener?.waitlisted != true, voices == nil else { return }
         if let page = try? await api.voices() { voices = page }
+    }
+
+    private func warmVocabulary() async {
+        if Task.isCancelled { return }
+        await mixes.loadVocabulary()
     }
 
     private func warmInvite() async {
