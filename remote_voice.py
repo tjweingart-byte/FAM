@@ -662,8 +662,7 @@ class RemoteChatterboxEngine(TTSEngine):
                     # The card's own seconds and the queue's, as RunPod
                     # reports them (§783's GPU busy hours on /admin).
                     gpu_busy.from_runpod(body)
-                    voice_lanes.note_start(
-                        float(body.get("delayTime") or 0) / 1000.0)
+                    voice_lanes.note_start(body.get("delayTime"))
                 if status == "COMPLETED":
                     output = body.get("output")
                     if not isinstance(output, dict):
@@ -847,7 +846,14 @@ class RemoteChatterboxEngine(TTSEngine):
 
         payload = self._payload(text, config, voice)
         started = time.monotonic()
-        gate, lane = self._semaphore(config.concurrency), ""
+        gate, lane, pod = self._semaphore(config.concurrency), "", endpoint
+        if (voice_lanes.enabled() and not voice_lanes.is_pod(endpoint)
+                and gpu_busy.kind_now() == "background"):
+            # The hybrid's pod is down (§784): background work - voiced
+            # ahead, or an episode finished after its listener left - waits
+            # for it rather than pay the endpoint by the second.
+            raise RemoteVoiceError(
+                "the hybrid's pod is down; background voicing waits for it")
         if voice_lanes.enabled() and voice_lanes.is_pod(endpoint):
             # The hybrid (§784): the pod, or the endpoint when a listener's
             # chunk would wait too long for it. Each lane has its own gate.
@@ -892,14 +898,29 @@ class RemoteChatterboxEngine(TTSEngine):
                     # here and is tried again once the pod is back.
                     self._demote_only(endpoint, str(exc))
                     raise
-                replacement = await self._after_failure(endpoint, str(exc))
-                if replacement is None:
-                    raise
-                log.warning("remote voice: %s failed (%s); trying %s (%s)",
-                            endpoint.url, exc, replacement.url, replacement.rung)
-                output = await self._speak(payload, config, replacement)
-                endpoint = replacement
-                self._refuse_other_voice(payload, output, endpoint)
+                if lane == "endpoint":
+                    # A failed overflow (§784): the endpoint is skipped for
+                    # `VOICE_RETRY_SECONDS` and the chunk waits for the pod,
+                    # through the pod's own gate - one chunk at a time there.
+                    self._demote_only(endpoint, str(exc))
+                    log.warning("remote voice: overflow failed (%s); back to "
+                                "the pod", exc)
+                    async with voice_lanes.gate("pod"):
+                        output = await self._speak(payload, config, pod)
+                    endpoint = pod
+                    self._refuse_other_voice(payload, output, endpoint)
+                    replacement = None
+                else:
+                    replacement = await self._after_failure(endpoint, str(exc))
+                    if replacement is None:
+                        raise
+                if replacement is not None:
+                    log.warning("remote voice: %s failed (%s); trying %s (%s)",
+                                endpoint.url, exc, replacement.url,
+                                replacement.rung)
+                    output = await self._speak(payload, config, replacement)
+                    endpoint = replacement
+                    self._refuse_other_voice(payload, output, endpoint)
             except Exception as exc:
                 # Network errors arrive as a dozen different exception types.
                 # All of them mean the same thing to a listener, and none of

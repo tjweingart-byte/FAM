@@ -317,6 +317,7 @@ def report(now: Optional[float] = None, days: int = REPORT_DAYS) -> dict:
         import runpod_endpoint
 
         out["active_workers"] = remote_voice.active_workers()
+        out["flex_workers"] = remote_voice.flex_workers()
         import voice_lanes
 
         if voice_lanes.enabled():
@@ -324,7 +325,6 @@ def report(now: Optional[float] = None, days: int = REPORT_DAYS) -> dict:
             out["active_workers"] = 1
             out["flex_workers"] = voice_lanes.overflow_size()
             out["hybrid"] = True
-        out["flex_workers"] = remote_voice.flex_workers()
         out["workers_from"] = runpod_endpoint.report().get("from")
     except Exception:  # noqa: BLE001 - the counts still draw
         pass

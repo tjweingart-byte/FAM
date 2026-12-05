@@ -135,7 +135,7 @@ def test_an_unreadable_endpoint_health_means_the_pod(monkeypatch):
 def test_the_cold_start_is_measured_once_there_are_slow_starts(monkeypatch):
     hybrid(monkeypatch, hybrid_cold_start_seconds=73.0)
     for seconds in (5.0, 20.0, 30.0, 40.0):
-        voice_lanes.note_start(seconds)
+        voice_lanes.note_start(seconds * 1000)
     assert voice_lanes.cold_start_seconds() == 30.0
 
 
@@ -266,3 +266,63 @@ def test_the_switch_is_off_by_default():
     example = open(os.path.join(os.path.dirname(__file__), "..",
                                 ".env.example")).read()
     assert "REMOTE_VOICE_HYBRID=0" in example
+
+
+# ---- what the review found (§784) ---------------------------------------
+
+def test_an_overflow_uses_up_the_idle_worker_it_was_sent_to(monkeypatch):
+    hybrid(monkeypatch)
+    busy_pod()
+    _, lane, why = as_turn(listener(), lambda: choose(idle(1)))
+    assert lane == "endpoint"
+    voice_lanes.note_overflow(why)
+    # Inside IDLE_SECONDS the count is not asked again: no worker is idle now.
+    _, lane, _ = as_turn(listener(), lambda: choose(idle(1)))
+    assert lane == "pod"
+
+
+def test_an_endpoint_that_just_failed_is_not_overflowed_to(monkeypatch):
+    hybrid(monkeypatch)
+    busy_pod()
+    voice_control.demote(voice_control._serverless(), "boom")
+    _, lane, why = as_turn(listener(), lambda: choose(idle(1)))
+    assert lane == "pod" and "no endpoint" in why
+
+
+def test_a_failed_overflow_goes_back_to_the_pod(monkeypatch):
+    hybrid(monkeypatch)
+
+    async def overflow(pod, ask=None):
+        return voice_control._serverless(), "endpoint", "a test"
+    monkeypatch.setattr(voice_lanes, "choose", overflow)
+    client = install(monkeypatch, FakeResponse({}, status_code=500, text="boom"),
+                     audio_reply())
+    pcm = as_turn(listener(), lambda: RemoteChatterboxEngine().synth("Hi.", 150))
+    assert pcm == PCM
+    assert "/runsync" in client.posts[0]["url"]
+    assert client.posts[1]["url"] == f"{POD}/synth"
+    assert voice_lanes.gate("pod")._busy == 0  # the pod's slot was given back
+
+
+def test_background_work_waits_while_the_pod_is_down(monkeypatch):
+    hybrid(monkeypatch)
+    voice_control.demote(voice_control._pinned(), "gone")
+    monkeypatch.setattr(voice_control, "recently_failed",
+                        lambda key: key.startswith("http:"))
+    client = install(monkeypatch, completed())
+    with pytest.raises(RemoteVoiceError, match="pod is down"):
+        asyncio.run(RemoteChatterboxEngine().synth("Hi.", 150))
+    assert client.posts == []
+
+
+def test_admin_shows_the_endpoints_size_in_the_hybrid(monkeypatch):
+    hybrid(monkeypatch, remote_voice_flex_workers=2)
+    monkeypatch.setattr(voice_lanes, "settings", remote_voice.settings)
+    assert gpu_busy.report()["flex_workers"] == 2
+
+
+def test_a_strange_delay_time_never_fails_a_chunk():
+    voice_lanes.note_start("soon")
+    voice_lanes.note_start(None)
+    voice_lanes.note_start(90_000)
+    assert list(voice_lanes._COLD) == [90.0]

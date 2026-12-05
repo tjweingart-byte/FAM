@@ -47671,3 +47671,22 @@ path to a pod over plain HTTP was last exercised in §117, and RunPod's
 `/health` shape (`workers.idle`) is the one §610 already reads. Whether one
 chunk's direct call to a pod is faster than the endpoint's job queue is the
 start-wait column on /admin once §783 is deployed.
+
+**A second reading before the merge** (an independent reviewer over the
+whole branch, told the rules, not the conclusions). It found nothing that
+changes behaviour with the switch off and no secret in `/api/health`, and
+five faults on the hybrid's path, fixed with a test each: the idle count
+was believed for 5 s after an overflow had used the idle worker, so two
+quick overflows could send the second to a cold start; a failed overflow
+was retried on the pod outside the pod's gate (two chunks on one card),
+and the failed endpoint was overflowed to again on the next chunk; with
+the pod down, background work (and an episode finished after its listener
+left, §614) went to the endpoint, which the plan says never happens - it
+now waits; /admin's endpoint size was overwritten by 0; and a
+non-numeric `delayTime` could fail a chunk. Left as they are, said here:
+`gpu_busy.flush` writes three tables without one transaction, so a write
+that fails half-way can count the first part twice (rare, a count only);
+§783's advice compares listener hours beyond 24 x the always-on workers
+with 16 h, which is a lower bound on the flex hours, so it is slow to say
+"add a worker" when listeners peak; and the /admin round trip (`hear`)
+feeds the pod's chunk times.

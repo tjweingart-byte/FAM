@@ -91,7 +91,10 @@ def overflow_endpoint():
     try:
         import voice_control
 
-        return voice_control._serverless()
+        endpoint = voice_control._serverless()
+        if endpoint is not None and voice_control.recently_failed(endpoint.key()):
+            return None  # failed inside VOICE_RETRY_SECONDS: wait for the pod
+        return endpoint
     except Exception:  # noqa: BLE001
         return None
 
@@ -143,12 +146,17 @@ def cold_start_seconds() -> float:
     return float(settings.hybrid_cold_start_seconds)
 
 
-def note_start(delay_seconds: float) -> None:
-    """A finished endpoint job's `delayTime`; only slow starts are kept."""
-    import gpu_busy
+def note_start(delay_ms) -> None:
+    """A finished endpoint job's `delayTime` (ms); only slow starts are
+    kept. Never raises: a count never fails a chunk."""
+    try:
+        import gpu_busy
 
-    if delay_seconds and delay_seconds > gpu_busy.SLOW_START_SECONDS:
-        _COLD.append(float(delay_seconds))
+        seconds = float(delay_ms or 0) / 1000.0
+        if seconds > gpu_busy.SLOW_START_SECONDS:
+            _COLD.append(seconds)
+    except Exception:  # noqa: BLE001
+        return
 
 
 def pod_wait(g, deadline: float) -> float:
@@ -223,6 +231,11 @@ async def choose(pod, ask=None):
 
 
 def note_overflow(reason: str) -> None:
+    # The idle worker this chunk was sent to is not idle any more; without
+    # this, a second chunk inside IDLE_SECONDS would go to a worker that is
+    # not there and queue or boot cold.
+    if _STATE["idle"]:
+        _STATE["idle"] -= 1
     _STATE["overflows"] += 1
     _STATE["recent"].append({"at": time.time(), "reason": reason})
     del _STATE["recent"][:-MAX_RECENT]

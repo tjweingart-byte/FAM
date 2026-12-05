@@ -774,4 +774,4 @@ and `limit` = Lines.
 | 47362 | 34 | 781. A refused let-in text says why, and the website names Apali LLC (2026-12-05) |
 | 47396 | 123 | 782. The app opened on blank screens: the server had stopped answering (2026-12-05) |
 | 47519 | 100 | 783. The voice scales from RunPod's console, /admin counts the GPU's hours, prefetch is voiced ahead, and the weights are in the image (2026-12-05) |
-| 47619 | 56 | 784. The hybrid: a pod for the steady voice, the endpoint for overflow - built, off (2026-12-05) |
+| 47619 | 75 | 784. The hybrid: a pod for the steady voice, the endpoint for overflow - built, off (2026-12-05) |
