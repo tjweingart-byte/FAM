@@ -47357,3 +47357,43 @@ could not rule out dark status-bar glyphs over the dark door for somebody
 who chose the light theme and then signed out (§776's cousin). The
 8-second limit is URLSession's idle timeout, which is close to but not the
 web's abort-at-eight-seconds.
+
+## 781. What the voice would cost: Chatterbox against ElevenLabs (2026-12-05)
+
+The owner asked what ElevenLabs would cost in Chatterbox's place, and
+whether that cost could be brought down ("this 5x's our per episode
+generation cost"). Nothing about the voice changed: `[op-voice]` still
+says Chatterbox is the only voice, and `[dec-voices]` stays open. This
+entry adds a way to answer the question with FAM's own numbers instead of
+VOICE_OPTIONS.md's per-episode arithmetic.
+
+**`tools/voice_cost.py`.** Reads the written episodes and how far each
+listener got (`episode_quality.db`), the voicings kept per episode
+(`scripts.db`'s `episode_audio`) and the script spend (`metering.db`),
+through `financials._read`, so a missing store is never created. A hosted
+voice is billed by the character, so three ways of running one are priced:
+*as today* (every written episode voiced whole, the editions' ahead of any
+tap by `voice_ahead`, times the voices kept per episode), *on tap* (only
+episodes somebody played, once) and *stop early* (only as far as the
+furthest listener got plus `LOOKAHEAD_SECONDS`, which would need audio
+kept per sentence - FAM keeps whole episodes today). Chatterbox is the
+always-on pod (`GPU_USD_PER_HOUR` x `GPU_HOURS_PER_DAY`, fixed whatever is
+voiced) and serverless flex (`metering.gpu_cost`). Each line shows dollars
+a month, per listen and as a multiple of the script spend;
+`--monthly-listens` projects the same habits to another volume (the pod
+does not move); `--what-if` prices stated habits when there are no stores.
+
+**What the conversation found.** The script costs ~$0.011, not VOICE_OPTIONS.md's
+$0.03 (`financials.NEW_EPISODE_USD`, the Haiku writer), so ElevenLabs
+Flash ($0.05 per 1,000 characters on its API page, 2026-12-05) is nearer
+12x the script than 5x for a 3-minute episode. Against the pod, though,
+it is a per-use cost replacing a ~$500 fixed one: at low volume ElevenLabs
+is cheaper than the pod, at high volume dearer. `voice_ahead` is the
+habit that costs most under per-character billing.
+
+**Not measured:** a guest's listens are never logged and a private search
+keeps no row, so listens are a floor and per-listen figures a ceiling.
+The ElevenLabs plan credits are from the owner's screenshot, at one
+credit a character. Nobody has heard either voice on a FAM episode.
+
+Tests: `tests/test_voice_cost.py`.
