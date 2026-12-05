@@ -2475,6 +2475,7 @@
   screen is ever shown that way, this is the line to read before wiring its
   back button.
 <!-- rule:listener-id-server -->
+> **Current (PROBLEMS.md §782):** a picture (`/api/thumb/`, `/api/image/`) is given no identity at all - no session is read and none is minted (`app.PICTURE_PREFIXES`). The iPhone's picture requests carry no token, so each one minted a session row under the accounts store's writer lock; a page of them took every request thread. A new handler under those prefixes must not call `_listener`.
 - **A listener id is never accepted from the client.** It arrives from an
   HttpOnly session cookie the server minted, and `?user=` is ignored wherever
   it still appears. This replaced `famUserId()`, which made an id up with
@@ -2529,6 +2530,7 @@
   so the only thing leaving it out would change is which page saw the tree
   half-built.
 <!-- rule:failures-visible -->
+> **Current (PROBLEMS.md §782):** a server that stops answering says why afterwards. Every wait over a second for a database connection or a store's writer lock is kept with the store, the code that waited and what every busy connection was doing (`db.waits_report`, in health as `database.waits`), and every request is timed by route (`request_times`: health's `requests`, with nobody named; `/api/admin/requests` adds who waited and each app's own launch timings, which the iPhone sends to `/api/client/launch`). A read's bookkeeping - a visit noted, a feed's impressions - is written only when its store is free (`execute_if_free`), never waited for.
 > **Current (PROBLEMS.md §282, the owner 10.15):** an Instant feedback report filed on the player lists the **APIs used** beside its sources and transcript (`app._episode_services`): the search backends that contributed (provenance's `retrievers`), each live and reference source, every live provider the brief asked and what it answered (`live_routing`), and the models and voice configured when it was filed. **Names, never keys**: a credential's value is never read into a report.
 - **Failures must be visible.** Silent success (empty audio, a placeholder tone,
   demo mode mistaken for live) has caused more lost time on this project than

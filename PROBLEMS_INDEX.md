@@ -770,5 +770,6 @@ and `limit` = Lines.
 | 47154 | 42 | 777. Swiping out of a chat on the iPhone slid it off over black, then slid it out again (2026-12-04) |
 | 47196 | 44 | 778. Second pictures only for the most searched subjects (2026-12-04) |
 | 47240 | 66 | 779. A gate on new categories, and an audit of the tree that is there (2026-12-04) |
-| 47306 | 55 | 780. iOS build 17: the audit of Main since build 16 (2026-12-05) |
-| 47361 | 33 | 781. A refused let-in text says why, and the website names Apali LLC (2026-12-05) |
+| 47306 | 56 | 780. iOS build 17: the audit of Main since build 16 (2026-12-05) |
+| 47362 | 34 | 781. A refused let-in text says why, and the website names Apali LLC (2026-12-05) |
+| 47396 | 123 | 782. The app opened on blank screens: the server had stopped answering (2026-12-05) |
