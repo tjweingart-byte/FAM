@@ -82,7 +82,7 @@ def test_a_period_is_read_again_after_a_minute_and_a_failure_after_ten_seconds()
     you = _swift("YourFAM.swift")
     assert "static let statsStale: TimeInterval = 60" in you
     assert "static let statsRetry: TimeInterval = 10" in you
-    load = _body(you, "func refreshStats(force: Bool = false) async", 1400)
+    load = _body(you, "func refreshStats(force: Bool = false) async", 2200)
     assert "due = age > Self.statsStale" in load
     assert "due = age > Self.statsRetry" in load
     # One read per period at a time, and a failure keeps what was held.
