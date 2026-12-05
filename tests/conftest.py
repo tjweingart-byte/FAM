@@ -244,8 +244,9 @@ FAM_ENVIRONMENT = (
     "VOICE_BACKEND", "REMOTE_VOICE_TRANSPORT", "REMOTE_VOICE_URL",
     "REMOTE_VOICE_TOKEN", "REMOTE_VOICE_SAMPLE_RATE", "REMOTE_VOICE_TIMEOUT",
     "REMOTE_VOICE_CONNECT_TIMEOUT", "REMOTE_VOICE_CONCURRENCY",
-    "REMOTE_VOICE_ID", "REMOTE_VOICE_WAKE_INTERVAL", "REMOTE_VOICE_ACTIVE_WORKERS", "REMOTE_VOICE_FLEX_WORKERS", "VOICE_LEAD_SECONDS",
+    "REMOTE_VOICE_ID", "REMOTE_VOICE_WAKE_INTERVAL", "REMOTE_VOICE_ACTIVE_WORKERS", "REMOTE_VOICE_FLEX_WORKERS", "REMOTE_VOICE_WORKERS_FROM_RUNPOD", "VOICE_LEAD_SECONDS",
     "VOICE_AHEAD", "VOICE_AHEAD_ORIGINS", "VOICE_AHEAD_QUIET_SECONDS", "VOICE_AHEAD_SCAN",
+    "VOICE_WEIGHTS", "FAM_BAKED_HF", "FAM_WEIGHTS_FROM",
     "RUNPOD_ENDPOINT_ID", "RUNPOD_API_KEY", "RUNPOD_BASE_URL",
     # How the worker is *found* rather than what it is (§112). A developer
     # with VOICE_REGISTRY_TOKEN or RUNPOD_POD set must not run a suite whose
@@ -682,9 +683,14 @@ def isolated_provider_usage(tmp_path, monkeypatch):
 
     ahead_budget.reset()
     ahead_budget._ANNOUNCED.clear()
+    # The GPU's busy hours (§781) live in the same store too.
+    import gpu_busy
+
+    gpu_busy.reset()
     yield
     provider_usage.reset()
     ahead_budget.reset()
+    gpu_busy.reset()
 
 
 @pytest.fixture(autouse=True)

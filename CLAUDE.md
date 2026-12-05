@@ -45,7 +45,7 @@ ends in an ID; `grep -n 'rule:ID' docs/claude/*.md` jumps to the full text.
   gone**. myFAM and DailyFAM are personalised. [three-surfaces]
 - **Decouple script generation from synthesis in time**: pre-generate scripts
   and briefs for likely taps. Cached episodes keep audio; idle
-  always-on workers voice edition scripts ahead, listener first. [decouple-script-audio]
+  always-on workers voice written-ahead scripts, listener first. [decouple-script-audio]
 - Matching happens at write time too: `CACHE_VECTOR` embeds once at store,
   **on by default** (§107; `=0` restores the old cache); an edition's
   prompt matches only itself (§690). [match-at-write-time]

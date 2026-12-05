@@ -47357,3 +47357,103 @@ could not rule out dark status-bar glyphs over the dark door for somebody
 who chose the light theme and then signed out (§776's cousin). The
 8-second limit is URLSession's idle timeout, which is close to but not the
 web's abort-at-eight-seconds.
+
+## 781. The voice scales from RunPod's console, /admin counts the GPU's hours, prefetch is voiced ahead, and the weights are in the image (2026-12-05)
+
+The owner: episode generation is too slow, "specifically the runpod part"
+- how can RunPod be more adaptive as listeners grow, keeping cost the main
+priority. Asked, the owner chose four of the five things proposed: read the
+console's worker counts instead of copying them (3), a panel saying how
+many hours a day the GPU works (with 3), move browse taps voiced live to
+voicing ahead (4), make flex workers start fast (2); and a walk-through for
+measuring the fast loop on a card (1, §446), which needs a GPU this session
+does not have. Not built, because it would reverse §118: anything that
+changes the endpoint's worker counts by itself (a time-of-day schedule).
+
+**Why it is slow, from the code and the log.** Since §651 the always-on
+worker is an A4500-class card, ~2.5-3x realtime by estimate (never
+measured) against the 4090's 4.6x; since §578/§609 every listener's chunks
+take turns on it; a flex worker started for an overlap boots cold, ~73 s
+(§329), so a chunk that queued for one is silence. /admin's "voice fell
+behind" rows already say which: "waiting for the worker" (capacity) or a
+realtime rate (the card).
+
+**1. The worker counts are RunPod's, not two copies of them**
+(`runpod_endpoint.py`). `REMOTE_VOICE_ACTIVE_WORKERS` and
+`REMOTE_VOICE_FLEX_WORKERS` had to be kept equal to the console by hand
+(§578, §613); drift either left paid capacity unused or queued chunks that
+booted flex workers nobody chose. Each voice supervisor beat (60 s) reads
+the endpoint's `workersMin` and `workersMax` - REST v2, then v1, then
+GraphQL, the same free read §610's voice-ahead check makes - and while a
+read is believed (`STALE_SECONDS`, 10 minutes) `remote_voice.active_workers()`
+is `workersMin` and `flex_workers()` is `workersMax - workersMin`. Chunks
+in flight are still capped by `REMOTE_VOICE_CONCURRENCY` (4), so a Max
+workers left high in the console cannot by itself start more than that.
+Unreadable for ten minutes, the settings are used again. A disagreement is
+logged once and shown on `/api/health` (`tts.remote.workers`). Voice
+ahead's own check shares the read and still fails closed on a read that
+fails now. Nothing is written to RunPod (a test reads the module for a
+mutation). `REMOTE_VOICE_WORKERS_FROM_RUNPOD=0` restores the settings.
+
+**2. /admin: "The voice GPU, hours worked a day"** (`gpu_busy.py`). Every
+chunk is counted as the worker reports it: RunPod's own `executionTime`
+(card seconds) and `delayTime` (queue plus any boot; over 15 s is a slow
+start), or on an HTTP pod the call's time; the day's peak in flight; split
+into `listener` and `background` (voiced ahead or a held episode finished
+after its listener left) by the chunk's deadline. Per UTC day, 14 days,
+beside the always-on and flex workers in force and where they came from,
+and one sentence: add an always-on worker when **listeners** needed about
+16 hours a day beyond the always-on ones (docs/SCALING_TIMELINE.md's
+break-even), one fewer when a whole card's worth less was used, else the
+slow starts. Background work never counts towards a worker - it only uses
+an always-on card nobody needed. In memory, written by a thread at most a
+minute apart, into `provider_usage.db` (`gpu_busy`, `gpu_taps`), so
+Postgres where `DATABASE_URL` is set. Never raises.
+
+**3. Every tap says how it was voiced, and prefetch is voiced ahead.**
+`pipeline._note_tap` counts each listener's tap by surface: `kept` (stored
+audio, no GPU), `script` (written ahead, voiced on the GPU while they
+waited) or `written` (written and voiced). Voicing ahead is never counted.
+The panel's second table is that, so "how many browse taps still wait for
+the GPU" is a number. One gap found reading the code: production writes
+prefetch's scripts whole (`PREFETCH_LEVEL=script`, §568), origin
+`prefetch`, and `VOICE_AHEAD_ORIGINS` did not list it, so a tap on one
+always waited for the GPU. It is listed now, **after** every edition's
+script (`voice_ahead.LATER_ORIGINS`): an edition's card is on a page, a
+prefetched script is a guess. Same rules as §610 - the always-on worker's
+idle time only, a listener first - so it costs no GPU, only kept-audio
+storage for a week. Rail tiles written on tap (`RAILS_EDITION` off, §706)
+have no script to voice ahead and still count as `written`.
+
+**4. The weights are in the worker image** (`voice_worker/weights.py`,
+`Dockerfile.voice`). A boot asked Hugging Face about five files (a round
+trip each, cached or not) and read ~3 GB of them over the network volume.
+The image now downloads them at build (`--bake /opt/hf`, before the tree
+is copied so a code change does not download again), with the hearing
+model (§325); `voice_worker/start.py` points `HF_HOME` there and sets
+`HF_HUB_OFFLINE=1` before anything loads, only when every file is there -
+offline without the recogniser would leave the round trip deaf. The worker
+reports `weights_from`. It also pins the weights per build (§176). The
+voices and rights records stay on the volume and never go into an image.
+`VOICE_WEIGHTS=volume` or `--build-arg BAKE_WEIGHTS=0` restores the old
+path; `WEIGHTS_REVISION` pins a commit. The console half - FlashBoot on, a
+~30 s idle timeout - is the owner's, in REMOTE_VOICE.md's new sections.
+
+**What this costs.** Nothing per episode. The image is ~4 GB larger, so
+the first worker on a host after a build pulls longer (cached after). The
+first build after this may be different weights from the volume's if
+`main` moved: `verify_voice.py --fingerprint` and the `weights_revision`
+before listeners hear it, or build with the old revision.
+
+Tests: `tests/test_runpod_workers_781.py`, `tests/test_gpu_busy_781.py`,
+`tests/test_baked_weights_781.py`; `test_voice_ahead_610` and
+`test_remote_voice` patch the new module's settings.
+
+**Not verified here:** no RunPod key, no GPU and no Docker in this
+session. Whether REST v2's endpoint answer carries `workersMax` (the code
+falls back to v1, then GraphQL, then the setting); whether RunPod's
+`executionTime` and `delayTime` arrive on `/runsync` and `/status` as
+documented (without them a chunk is not counted, never counted as 0); that
+the image builds on RunPod's builder with the bake; and how much the bake
+shortens a cold start. The panel is the measurement: slow starts and the
+start wait before and after a build.

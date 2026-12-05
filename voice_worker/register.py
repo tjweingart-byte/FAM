@@ -201,6 +201,9 @@ def identity() -> dict:
         # Which Chatterbox weights are on this card, and which package spoke
         # them (§176): neither can be read off a pod from outside otherwise.
         "weights_revision": _weights_revision(),
+        # Whether they were baked into the image or read from the volume
+        # (§781), as `voice_worker/start.py` decided before loading them.
+        "weights_from": (os.environ.get("FAM_WEIGHTS_FROM") or "").strip() or "unknown",
         "chatterbox_version": _chatterbox_version(),
         # Which synthesis path this worker runs (§446): stock Chatterbox, or
         # the fast loop with or without bf16 and compile. A speed-up that

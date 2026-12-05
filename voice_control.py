@@ -1230,6 +1230,17 @@ async def supervise_once() -> None:
         raise
     except Exception:  # pragma: no cover - must never end the loop
         log.exception("voice supervisor hit an unexpected error")
+    # The endpoint's Active and Max workers, read from RunPod (§781), so the
+    # chunks in flight follow the console without a setting copied by hand.
+    try:
+        import runpod_endpoint
+
+        if runpod_endpoint.enabled():
+            await runpod_endpoint.refresh()
+    except asyncio.CancelledError:  # pragma: no cover - shutdown
+        raise
+    except Exception:  # pragma: no cover - must never end the loop
+        log.exception("could not read the RunPod endpoint's workers")
     lapse = registration_lapse()
     if lapse:
         _alert("registration lapsed", lapse, "notice")

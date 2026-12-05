@@ -2567,6 +2567,14 @@
   and says so on every tab. Anything that reports readiness must perform the
   real action, not confirm that it was configured.
 <!-- rule:voice-address-discovered -->
+> **Current (PROBLEMS.md §781):** the endpoint's **worker counts** are
+> discovered as well as its address: `runpod_endpoint` reads `workersMin`
+> and `workersMax` from RunPod each supervisor beat, and while that read is
+> believed (10 minutes) they replace `REMOTE_VOICE_ACTIVE_WORKERS` and
+> `REMOTE_VOICE_FLEX_WORKERS`, so scaling is one change in the console. It
+> is a read: nothing here starts, stops, resizes or pays for a worker,
+> still without exception. The worker image carries Chatterbox's weights
+> (`voice_worker/weights.py`), read offline; the voices stay on the volume.
 - **The address of the voice is discovered, never written down twice.**
   *(PROBLEMS.md §112, `voice_control.py`, `REMOTE_VOICE.md`.)* `REMOTE_VOICE_URL`
   was a fact about somebody else's infrastructure kept in this app's

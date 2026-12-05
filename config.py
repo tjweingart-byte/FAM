@@ -1951,7 +1951,7 @@ class Settings:
     voice_ahead_quiet_seconds: float = _env_float("VOICE_AHEAD_QUIET_SECONDS", 3.0)
     # Which written-ahead episodes it voices, by the cache row's origin.
     voice_ahead_origins: str = field(default_factory=lambda: os.environ.get(
-        "VOICE_AHEAD_ORIGINS", "myfam,dailyfam,trending,startup,push"))
+        "VOICE_AHEAD_ORIGINS", "myfam,dailyfam,trending,startup,push,prefetch"))
     # Episodes looked at per pass, newest first.
     voice_ahead_scan: int = _env_int("VOICE_AHEAD_SCAN", 300)
     # Flex workers FAM may make RunPod start beside the active ones (§613):
@@ -1962,6 +1962,15 @@ class Settings:
     # billed per second for its boot, the chunk and the idle timeout. 0 keeps
     # §578: nothing ever queues, so no flex worker ever starts.
     remote_voice_flex_workers: int = _env_int("REMOTE_VOICE_FLEX_WORKERS", 0)
+    # §781: while RunPod's own answer for the endpoint can be read (its
+    # workersMin and workersMax, a free read every voice supervisor beat),
+    # it replaces the two settings above, so scaling the voice is one change
+    # in the endpoint's console. The settings are used whenever RunPod
+    # cannot be read. 0 uses the settings always (before §781).
+    remote_voice_workers_from_runpod: bool = field(
+        default_factory=lambda: os.environ.get(
+            "REMOTE_VOICE_WORKERS_FROM_RUNPOD", "1").strip().lower()
+        not in ("0", "false", "no", "off"))
     # Just-in-time voicing on a shared worker (§614): an episode waits while
     # its listener already has this many seconds of audio in hand, so the
     # worker serves somebody else, and an episode left part-way voices no

@@ -91,6 +91,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from config import settings
+import gpu_busy
 import voice_schedule
 from tts import TTSEngine, Voice
 
@@ -156,17 +157,30 @@ class RemoteVoiceError(RuntimeError):
 
 def active_workers() -> int:
     """Always-on workers the RunPod endpoint keeps (§578); 0 when none, or
-    when the transport is not RunPod."""
+    when the transport is not RunPod. RunPod's own `workersMin` while a
+    read of it is believed (§781), else `REMOTE_VOICE_ACTIVE_WORKERS`."""
     if (settings.remote_voice_transport or "").strip().lower() != "runpod":
         return 0
+    import runpod_endpoint
+
+    read = runpod_endpoint.known()
+    if read is not None:
+        return max(0, read[0])
     return max(0, int(settings.remote_voice_active_workers or 0))
 
 
 def flex_workers() -> int:
     """Flex workers FAM may make RunPod start beside the active ones (§613);
-    only counted with an active worker, on the RunPod transport."""
+    only counted with an active worker, on the RunPod transport. The
+    console's Max workers less its Active while RunPod's read is believed
+    (§781), else `REMOTE_VOICE_FLEX_WORKERS`."""
     if not active_workers():
         return 0
+    import runpod_endpoint
+
+    read = runpod_endpoint.known()
+    if read is not None and read[1] is not None:
+        return max(0, read[1] - read[0])
     return max(0, int(settings.remote_voice_flex_workers or 0))
 
 
@@ -641,6 +655,10 @@ class RemoteChatterboxEngine(TTSEngine):
         try:
             while True:
                 status = str(body.get("status", "")).upper()
+                if status in ("COMPLETED", "FAILED"):
+                    # The card's own seconds and the queue's, as RunPod
+                    # reports them (§781's GPU busy hours on /admin).
+                    gpu_busy.from_runpod(body)
                 if status == "COMPLETED":
                     output = body.get("output")
                     if not isinstance(output, dict):
@@ -920,12 +938,18 @@ class RemoteChatterboxEngine(TTSEngine):
                 "heard_by": str(output.get("heard_by") or "")}
 
     async def _speak(self, payload: dict, config: RemoteConfig, endpoint) -> dict:
-        """One request to one worker, in that worker's envelope."""
-        if endpoint.transport == "runpod":
-            return await self._call_runpod(payload, config, endpoint.url,
+        """One request to one worker, in that worker's envelope. Counted
+        for /admin's GPU busy hours (§781): RunPod's job reports its own
+        seconds; a pod's are the time the call took."""
+        with gpu_busy.in_flight():
+            if endpoint.transport == "runpod":
+                return await self._call_runpod(payload, config, endpoint.url,
+                                               endpoint.token)
+            started = time.monotonic()
+            output = await self._call_http(payload, config, endpoint.url,
                                            endpoint.token)
-        return await self._call_http(payload, config, endpoint.url,
-                                     endpoint.token)
+            gpu_busy.record(time.monotonic() - started)
+            return output
 
     async def _after_failure(self, endpoint, detail: str):
         """The next address to try, or `None` when there is not a different one.
@@ -1094,6 +1118,15 @@ class RemoteChatterboxEngine(TTSEngine):
                                          at=time.time())
 
 
+def _workers_report() -> dict:
+    try:
+        import runpod_endpoint
+
+        return runpod_endpoint.report()
+    except Exception:  # pragma: no cover - a report is never load-bearing
+        return {}
+
+
 def report() -> dict:
     """What `/api/health` says about the remote voice, if one is configured.
 
@@ -1120,6 +1153,8 @@ def report() -> dict:
         "transport": config.transport,
         "active_workers": active_workers(),
         "flex_workers": flex_workers(),
+        # Whether those two are RunPod's console or the settings (§781).
+        "workers": _workers_report(),
         "concurrency": config.concurrency,
         "sample_rate": config.sample_rate,
         # Where it points, never what authorises it.

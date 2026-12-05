@@ -745,6 +745,11 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
       <p class="sub">Episodes written before anybody taps (§568), by the three writers, named as listeners see them: the playlists are <b>myFAM</b> on the screen (DailyFAM in the code), the cards and news are <b>DailyFAM</b> (myFAM in the code). Each stops at its own ceilings or the shared daily budget, whichever comes first. The day runs from the 05:00 edition to the next. Read-only: every figure is a setting in Render, named beside it.</p>
       <div id="aheadSpend"></div>
     </section>
+    <section class="card section" id="gpuCard">
+      <h2>The voice GPU, hours worked a day</h2>
+      <p class="sub">Every chunk the voice spoke, timed by the worker itself (RunPod's own <b>executionTime</b>; on a pod, the call). <b>Listeners</b> is work somebody was waiting for; <b>background</b> is episodes voiced ahead on an always-on worker nobody needed (§610), which costs nothing extra. <b>Cards busy</b> is hours worked over the hours in the day: keep the console's <b>Active workers</b> near the listeners' share of it, and let flex workers cover peaks (§781). <b>Start wait</b> is RunPod's queue plus any worker boot; a <b>slow start</b> waited longer than the figure below, usually a flex worker booting cold. Days are UTC; today is still filling.</p>
+      <div id="gpuBusy"></div>
+    </section>
     <section class="card section" id="listensCard">
       <h2>Tapped against heard, last 24 hours</h2>
       <p class="sub">The server starts a <b>play</b> the moment it begins sending audio, before a word is heard. <b>What FAM can't stop playing</b>, <b>What your friends are listening to</b>, the friends' faces on a card and <b>What you missed last week</b> count only a <b>heard</b> listen: past 30 seconds, or 30% of a shorter episode, held to the time since the play began at the player's fastest speed - or finished. A big gap between tapped and heard on a question is people leaving early. Accounts only; nobody is named.</p>
@@ -1332,6 +1337,35 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
       '<div class="tbl"><table><thead><tr><th>Writer</th><th class="n">Episodes / max</th><th class="n">Spend / max</th><th></th><th>Now</th></tr></thead><tbody>' +
       rows + total + '</tbody></table></div>' + costHtml + hitHtml;
   }
+  function drawGpu(g) {
+    var el = $("gpuBusy");
+    if (!el) return;
+    if (!g || g.error) { el.innerHTML = '<p class="sub">' + esc((g && g.error) || "Nothing counted yet.") + '</p>'; return; }
+    var workers = '<p class="sub">Always-on workers: <b>' + (g.active_workers == null ? '—' : g.active_workers) +
+      '</b> · flex beside them: <b>' + (g.flex_workers == null ? '—' : g.flex_workers) + '</b> · from <b>' +
+      esc(g.workers_from === "runpod" ? "RunPod's console" : "the settings (RunPod not read)") + '</b></p>';
+    if (!g.days || !g.days.length) { el.innerHTML = workers + '<p class="sub">No chunk voiced yet.</p>'; if (!(g.taps || []).length) return; g.days = []; }
+    function h(v) { return Number(v || 0).toFixed(1) + ' h'; }
+    var rows = g.days.map(function (d) {
+      return '<tr><td>' + esc(d.day) + (d.today ? ' <small style="color:var(--muted)">so far</small>' : '') + '</td>' +
+        '<td class="n">' + h(d.busy_hours) + '</td><td class="n">' + h(d.listener_hours) + '</td><td class="n">' + h(d.background_hours) +
+        '</td><td class="n">' + Number(d.average_cards_busy || 0).toFixed(2) + '</td><td class="n">' + (d.peak_in_flight || 0) +
+        '</td><td class="n">' + Number(d.jobs || 0).toLocaleString() +
+        '</td><td class="n">' + (d.average_start_wait_seconds == null ? '—' : d.average_start_wait_seconds.toFixed(1) + ' s') +
+        ' / ' + Number(d.max_start_wait_seconds || 0).toFixed(0) + ' s</td><td class="n">' + (d.slow_starts || 0) + '</td></tr>';
+    }).join("");
+    var taps = (g.taps || []).map(function (t) {
+      var share = t.kept_share == null ? '—' : Math.round(t.kept_share * 100) + '%';
+      return '<tr><td>' + esc(t.surface) + '</td><td class="n">' + Number(t.taps || 0).toLocaleString() + '</td><td class="n">' + share +
+        '</td><td class="n">' + (t.kept || 0) + '</td><td class="n">' + (t.script || 0) + '</td><td class="n">' + (t.written || 0) + '</td></tr>';
+    }).join("");
+    var tapsHtml = '<h3 class="ah">How each tap was voiced, last ' + (g.report_days || 14) + ' days</h3><p class="sub"><b>Kept</b> replayed stored audio: no GPU, no wait for a worker. <b>Script ready</b> had its words written ahead but was voiced on the GPU while the listener waited - on myFAM and DailyFAM, the ones voicing ahead had not reached yet. <b>Written</b> was written and voiced on the tap (every search; rail tiles while <b>RAILS_EDITION</b> is off).</p>' +
+      (taps ? '<div class="tbl"><table><thead><tr><th>Surface</th><th class="n">Taps</th><th class="n">Kept</th><th class="n">Kept audio</th><th class="n">Script ready</th><th class="n">Written</th></tr></thead><tbody>' + taps + '</tbody></table></div>' : '<p class="sub">No taps counted yet.</p>');
+    el.innerHTML = workers + '<p><b>' + esc(g.advice || "") + '</b></p>' +
+      '<div class="tbl"><table><thead><tr><th>Day</th><th class="n">Worked</th><th class="n">Listeners</th><th class="n">Background</th>' +
+      '<th class="n">Cards busy</th><th class="n">Peak at once</th><th class="n">Chunks</th><th class="n">Start wait avg / max</th>' +
+      '<th class="n">Slow starts (&gt;' + Number(g.slow_start_seconds || 15).toFixed(0) + ' s)</th></tr></thead><tbody>' + rows + '</tbody></table></div>' + tapsHtml;
+  }
   function drawCost(c) {
     var old = document.querySelectorAll("#kpis .kpi.cost");
     Array.prototype.forEach.call(old, function (el) { el.remove(); });
@@ -1872,6 +1906,7 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
       drawClaudeSpend(s.claude_spend);
       drawReturning(s.returning);
       drawAhead(s.written_ahead);
+      drawGpu(s.gpu_busy);
       drawAgentsWatch(s.agents_watch);
       keithData.inc = s.incidents;
       drawKeith(keithData.inc, keithData.fixes);

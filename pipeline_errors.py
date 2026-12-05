@@ -872,9 +872,9 @@ EXPLAIN = (
          "(§578; the detail says how long the episode waited for it), or the "
          "GPU or the network to it was slow (the detail gives the realtime "
          "rate). Since §609 the worker serves the nearest silence first.",
-         "Mostly waiting: more workers - flex (REMOTE_VOICE_FLEX_WORKERS "
-         "with the console's Max workers, §613) or active "
-         "(REMOTE_VOICE_ACTIVE_WORKERS with the console's), together. Never waiting and under 1x: a "
+         "Mostly waiting: more workers - the console's Max workers (flex) "
+         "or Active workers; FAM reads both within a minute (§781), and "
+         "/admin's GPU hours say which. Never waiting and under 1x: a "
          "faster GPU class on the endpoint.")),
 )
 _EXPLAIN = [(stage, re.compile(pattern, re.I), words)
