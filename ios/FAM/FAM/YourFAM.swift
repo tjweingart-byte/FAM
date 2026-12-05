@@ -92,6 +92,12 @@ final class YouModel: ObservableObject {
         self.safety = safety
     }
 
+    /// Where the page and its numbers are kept as last answered (§750,
+    /// §762); this account's, emptied at sign-out.
+    weak var shelf: OfflineShelf?
+    /// `PROFILE_KEEP_MAX`: bigger than this is not worth the storage.
+    static let keepMax = 200_000
+
     /// Signing out forgets everything about the listener.
     func reset() {
         savedPendingRemove = []
@@ -122,10 +128,20 @@ final class YouModel: ObservableObject {
     /// `loadProfile`: nothing is cleared first - a revisit keeps the old
     /// page until the new one lands; a first open is blank until then.
     func loadProfile() async {
-        if profile == nil { profileState = .loading }
-        do {
-            profile = try await api.myProfile()
+        // The page as last answered for this account (`famLastProfile`,
+        // §750), on the first frame while the read is out.
+        if profile == nil, let data = shelf?.rememberedRow(OfflineShelf.profileFile),
+           let kept = try? FAMAPI.decoder.decode(MyProfile.self, from: data) {
+            profile = kept
             profileState = .loaded
+        }
+        if profile == nil { profileState = .loading }
+        let asked = shelf?.account ?? 0
+        do {
+            let (found, data) = try await api.myProfileKeeping()
+            profile = found
+            profileState = .loaded
+            shelf?.rememberRow(data, as: OfflineShelf.profileFile, atMost: Self.keepMax, asked: asked)
         } catch {
             if profile == nil { profileState = .failed }
         }
@@ -138,6 +154,13 @@ final class YouModel: ObservableObject {
     /// whatever was held; only with nothing held does the page say so.
     func refreshStats(force: Bool = false) async {
         let period = statsPeriod
+        // The period as last answered on this device, on the first frame
+        // (§762, `famLastStats`): it has no age, so it is read again at
+        // once behind what is drawn.
+        if stats[period] == nil, let data = shelf?.rememberedRow(OfflineShelf.statsFile(period)),
+           let kept = try? FAMAPI.decoder.decode(ProfileStats.self, from: data), kept.account {
+            stats[period] = kept
+        }
         let age = statsAt[period].map { Date().timeIntervalSince($0) } ?? .infinity
         let due: Bool
         if stats[period] != nil {
@@ -151,12 +174,18 @@ final class YouModel: ObservableObject {
         statsLoading.insert(period)
         statsAt[period] = Date()
         let generation = statsGeneration
-        let answer = try? await api.profileStats(period: period)
+        let asked = shelf?.account ?? 0
+        let read = try? await api.profileStatsKeeping(period: period)
         guard generation == statsGeneration else { return }
         statsLoading.remove(period)
-        if let answer {
+        if let read {
+            let answer = read.0
+            let data = read.1
             stats[period] = answer
             statsFailed.remove(period)
+            if answer.account {
+                shelf?.rememberRow(data, as: OfflineShelf.statsFile(period), atMost: Self.keepMax, asked: asked)
+            }
         } else if stats[period] == nil {
             statsFailed.insert(period)
         }

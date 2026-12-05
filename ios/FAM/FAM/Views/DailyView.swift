@@ -357,7 +357,7 @@ struct OnDeviceSheet: View {
                 .foregroundStyle(FAMColor.text)
                 .accessibilityAddTraits(.isHeader)
                 .padding(.horizontal, 22)
-                .padding(.top, 6)
+                .padding(.top, 16)
                 .padding(.bottom, 4)
             ScrollView {
                 VStack(spacing: 0) {
@@ -366,15 +366,25 @@ struct OnDeviceSheet: View {
                             dismiss()
                             model.playKept(row)
                         } label: {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(row.title)
-                                    .font(FAMFont.body(14, .semibold))
-                                    .foregroundStyle(FAMColor.text)
-                                    .lineLimit(2)
-                                    .multilineTextAlignment(.leading)
-                                Text(FAMAPI.minutes(row.minutes) + " min")
-                                    .font(FAMFont.body(11.5))
+                            // The queue sheet's row (`queuePic("", "▶")`).
+                            HStack(spacing: 12) {
+                                Text("\u{25B6}")
+                                    .font(FAMFont.mono(11, bold: true))
                                     .foregroundStyle(FAMColor.textMuted)
+                                    .frame(width: 42, height: 42)
+                                    .background(FAMColor.surface2, in: RoundedRectangle(cornerRadius: 8))
+                                    .accessibilityHidden(true)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(row.title)
+                                        .font(FAMFont.body(14, .semibold))
+                                        .foregroundStyle(FAMColor.text)
+                                        .lineLimit(2)
+                                        .multilineTextAlignment(.leading)
+                                    Text(FAMAPI.minutes(row.minutes) + " min")
+                                        .font(FAMFont.body(11.5))
+                                        .foregroundStyle(FAMColor.textMuted)
+                                }
+                                .frame(maxWidth: .infinity, alignment: .leading)
                             }
                             .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
                             .padding(.horizontal, 22)
@@ -384,7 +394,19 @@ struct OnDeviceSheet: View {
                     }
                 }
             }
+            Button { dismiss() } label: {
+                Text("Close")
+                    .font(FAMFont.body(13, .bold))
+                    .foregroundStyle(FAMColor.textMuted)
+                    .frame(maxWidth: .infinity)
+                    .padding(12)
+                    .background(FAMColor.background, in: RoundedRectangle(cornerRadius: 14))
+            }
+            .buttonStyle(.press)
+            .padding(.horizontal, 16)
+            .padding(.top, 8)
         }
+        .padding(.bottom, 12)
     }
 }
 

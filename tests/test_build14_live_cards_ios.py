@@ -202,7 +202,7 @@ def test_a_popular_card_is_outlined_with_its_reason_and_a_star():
     # A popular price nobody follows plays nothing.
     assert "if id.isEmpty {" in rails
     # No star where following would move nothing.
-    assert "if !follow.isEmpty {" in rails and "LiveStar(on: done != nil" in rails
+    assert "if !follow.isEmpty && !asking {" in rails and "LiveStar(on: done != nil" in rails
     assert "model.unfollowFromLiveRail(name)" in rails
     # A game with two sides asks which, by short name.
     assert "if follow.count > 1 {" in rails and "LiveCardText.shortTeam(name)" in rails

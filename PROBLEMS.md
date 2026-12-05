@@ -47303,4 +47303,57 @@ tree is on the order of a dollar or two, once. After that, only new nodes.
 verdict, and the admin section was syntax-checked and its endpoints driven
 by tests, not looked at in a browser. The first batch on production is the
 first evidence - read the queue's reasons before trusting the keeps.
-=======
+## 780. iOS build 17: the audit of Main since build 16 (2026-12-05)
+
+**Asked.** The owner, with the list of sessions merged since: "Time for a
+new iOS build... run a full audit of the differences between the code and
+the iOS build while making the new build."
+
+**Since build 16** (133e506, #394): #395-#399, #401-#418 (§756-§779).
+Every remote branch from those sessions is merged into Main;
+determined-faraday's one unmerged commit is a smoke fix Main already has
+another way (4431a3e).
+
+**The audit** - three readers, each given a slice of the merges, told to
+open the Swift and not to trust a log entry's or PARITY.md's claim:
+
+| Change | On the iPhone |
+|---|---|
+| #399 §758, #403 §765, #405 §766, #407's `/m/` page and link cards, #414 §774, #415 §775 | Nothing: website, link cards, the voice's text |
+| #396 §756, #401 §761 / §763 / §764, #402, #404 §759, #410 §771-§772, #417 §778-§779 | Nothing: server-side, and no response shape the app decodes changed (the inbox, mixes, Pick up, `/api/episode/card` and `/api/thumb` were each checked against the Swift's structs). A house episode's picture reaches the player through the card |
+| #398 §757, #406 §767's tiles, #407's `story_image`, #408 §770's card and wording, #409 §769's search, league row, Top 25 and sideways swipe, #413 §773, #418 §777 | Already in the Swift |
+| #401 §762 a read is never waited on for ever | **Missing, built:** a screen's read waited URLSession's 60 s, once. The web's sixteen reads now wait 8 s and are asked once more (`FAMAPI.patiently`; the poll once) |
+| #401 §762 three screens open on what they last showed (and §750's yourFAM, older, also missing) | **Missing, built:** the inbox, the playlists, yourFAM and its Listening numbers are kept on the phone's shelf and drawn on the first frame; a kept playlist list whose read fails says "Couldn’t refresh your playlists — showing them as last loaded." |
+| #408 §770 | **Different, built:** Try again asked for up to 60 s - now six, never from a cache; "On this device" gets the queue sheet's ▶ tile and Close |
+| #406 §767, #409 §769 | **Different, built:** a star stayed beside a card asking which team; the league row's badge read "N" for NFL, NBA and NCAAF alike (now the label's first four letters) and its line was in capitals; names sorted by code point, so BYU came before Baylor; a league picked did not open at the top of its list |
+
+**Checked again before the pull request.** A read that answers after a
+sign-out would have written the last listener's inbox, playlists or
+profile back onto the shelf the sign-out had just emptied, for the next
+account on the phone to see on its first frame. The shelf now counts its
+listeners (`account`, raised by `clear()`), each read notes the count
+before it goes out, and an answer from an earlier count is not kept - the
+web's "asked for another listener".
+
+**The build.** `CURRENT_PROJECT_VERSION` 17. **The contract is recut**
+(`tools/cut_release.py --platform ios --version 1.0.0 --build 17 --source
+ios/FAM/FAM --force`): the same 128 routes, none added or removed; the
+team search's recorded shape gains §769's `leagues`, `groups` and
+`conference`. The registry's notes were put back and build 17's sentence
+added. **Build 16 on phones** (`old-clients`): nothing it decodes was
+removed.
+
+Tests: `tests/test_build17_ios.py` (the timed reads are read out of the
+web's own pattern, so the two lists cannot drift).
+
+**Left for the owner.** A `/m/` playlist link opened in the app by
+somebody signed out or waiting is still held until they are let in; on the
+web that person now hears every written episode (§768). The holding is
+older than this build and PARITY.md records it as deliberate, but the gap
+is wider now. A shared-playlist screen in the app would be new work.
+
+**Not verified here:** nothing ran on a phone. The reader of slice C
+could not rule out dark status-bar glyphs over the dark door for somebody
+who chose the light theme and then signed out (§776's cousin). The
+8-second limit is URLSession's idle timeout, which is close to but not the
+web's abort-at-eight-seconds.
