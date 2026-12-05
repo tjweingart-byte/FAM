@@ -47444,3 +47444,38 @@ panel on `/admin`: the endpoint is JSON, as `/api/admin/memory` is. The
 "prepayment credits are depleted"; no picture painted in 24 hours), so
 new subjects have no picture whatever the app does. The owner's to top
 up.
+
+**Built, iPhone (build 18).** The owner's seven, app side:
+
+- **Kept and drawn first.** Explore's All and the category tree join the
+  feed, playlists, profile and stats on the device (`OfflineShelf`), read
+  into memory at launch; All is still not drawn past six hours.
+- **Every tab asked at once**, the moment `/api/auth/me` answers
+  (`startWarm`, ten `async let` reads, no three-second wait). This
+  reverses "one after another, never together" on the owner's yes of
+  12.5; ten reads against an allowance of 60 in 10 s.
+- **Eight seconds and a re-ask on every launch read**: nine more paths in
+  `timedReads` (the feed, saved, voices, consent, invite, waitlist, the
+  score strip, health, client-status). A first load with nothing drawn
+  asks again after 2, 5 and 10 s (`FirstLoad`); playlists leave "could
+  not load" for loading on the next ask.
+- **Loading says loading**: the score rails say "Loading…" until an
+  answer and "Couldn't load games right now." after every ask fails -
+  "No games" only of a real answer; yourFAM and playlists say they are
+  loading.
+- **A failed picture is asked again** after 2, 5 and 10 s (`Picture`).
+- **The app reports its launch** (`/api/client/launch`): each tab's first
+  read, when it landed, whether a kept copy was already on screen.
+
+The release contract is recut for build 18 (one new route, nothing
+removed). The build is not uploaded: the owner is holding it for other
+branches.
+
+**Not verified here:** nothing ran on a phone and no Swift compiles in
+this container - the iOS workflow on the push is the only compile. The
+fix was measured against a lock held by hand on a local Postgres, not
+against production, and production is deployed by hand. What held the
+lock at 18:15 is unknown until `database.waits` catches the next one.
+The launch report is sent only for a launch that authenticated, not a
+later sign-in; a kept Explore card's "made" day is not aged by how long
+it was kept, unlike the web.
