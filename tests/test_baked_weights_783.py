@@ -1,4 +1,4 @@
-"""§781: the voice worker reads weights baked into its image, offline, when
+"""§783: the voice worker reads weights baked into its image, offline, when
 the image has them; the volume otherwise. No download, no GPU."""
 from __future__ import annotations
 

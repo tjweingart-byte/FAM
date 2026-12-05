@@ -180,6 +180,7 @@ FAM_ENVIRONMENT = (
     "GDELT_EXPORT_POLL_SECONDS", "GDELT_EXPORT_TIMEOUT_SECONDS",
     "GDELT_EXPORT_KEEP_HOURS", "GDELT_EXPORT_ROWS_PER_FILE", "GDELT_EXPORT_LOCAL",
     "IMPRESSION_KEEP_DAYS", "DATABASE_MEMORY_MB",
+    "PICTURE_CACHE_MB",
     "GDELT_EXPORT_BACKFILL_FILES", "GDELT_EXPORT_FILE_TRIES", "GDELT_EXPORT_MAX_WAITS",
     "GDELT_EXPORT_POLL_OFFSET_SECONDS",
     "GDELT_EXPORT_WAIT_SECONDS", "GDELT_EXPORT_RETRY_SECONDS",
@@ -372,7 +373,7 @@ VOICE_ENVIRONMENT = ("FAM_VOICES_DIR", "VOICES_DIR",
                      "PARALLEL_API_KEY", "PARALLEL_API_KEYS",
                      "PERPLEXITY_API_KEY", "PERPLEXITY_API_KEYS",
                      "FAM_ENV", "ZERO_SPEND",
-                     # the worker's weights (§781), read by voice_worker/
+                     # the worker's weights (§783), read by voice_worker/
                      "VOICE_WEIGHTS", "FAM_BAKED_HF", "FAM_WEIGHTS_FROM")
 
 #: Everything the suite clears, in one name so a new group cannot be added to
@@ -684,7 +685,7 @@ def isolated_provider_usage(tmp_path, monkeypatch):
 
     ahead_budget.reset()
     ahead_budget._ANNOUNCED.clear()
-    # The GPU's busy hours (§781) live in the same store too.
+    # The GPU's busy hours (§783) live in the same store too.
     import gpu_busy
 
     gpu_busy.reset()

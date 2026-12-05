@@ -747,7 +747,7 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
     </section>
     <section class="card section" id="gpuCard">
       <h2>The voice GPU, hours worked a day</h2>
-      <p class="sub">Every chunk the voice spoke, timed by the worker itself (RunPod's own <b>executionTime</b>; on a pod, the call). <b>Listeners</b> is work somebody was waiting for; <b>background</b> is episodes voiced ahead on an always-on worker nobody needed (§610), which costs nothing extra. <b>Cards busy</b> is hours worked over the hours in the day: keep the console's <b>Active workers</b> near the listeners' share of it, and let flex workers cover peaks (§781). <b>Start wait</b> is RunPod's queue plus any worker boot; a <b>slow start</b> waited longer than the figure below, usually a flex worker booting cold. Days are UTC; today is still filling.</p>
+      <p class="sub">Every chunk the voice spoke, timed by the worker itself (RunPod's own <b>executionTime</b>; on a pod, the call). <b>Listeners</b> is work somebody was waiting for; <b>background</b> is episodes voiced ahead on an always-on worker nobody needed (§610), which costs nothing extra. <b>Cards busy</b> is hours worked over the hours in the day: keep the console's <b>Active workers</b> near the listeners' share of it, and let flex workers cover peaks (§783). <b>Start wait</b> is RunPod's queue plus any worker boot; a <b>slow start</b> waited longer than the figure below, usually a flex worker booting cold. Days are UTC; today is still filling.</p>
       <div id="gpuBusy"></div>
     </section>
     <section class="card section" id="listensCard">
@@ -1342,7 +1342,7 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
     if (!el) return;
     if (!g || g.error) { el.innerHTML = '<p class="sub">' + esc((g && g.error) || "Nothing counted yet.") + '</p>'; return; }
     var hybrid = !!g.hybrid;
-    var workers = hybrid ? '<p class="sub">The hybrid is on (§782): the <b>pod</b> is the always-on card, the <b>endpoint</b> takes a listener\'s chunk the pod cannot take in time, at flex prices. Endpoint workers at most: <b>' +
+    var workers = hybrid ? '<p class="sub">The hybrid is on (§784): the <b>pod</b> is the always-on card, the <b>endpoint</b> takes a listener\'s chunk the pod cannot take in time, at flex prices. Endpoint workers at most: <b>' +
       (g.flex_workers == null ? '—' : g.flex_workers) + '</b></p>' : '<p class="sub">Always-on workers: <b>' + (g.active_workers == null ? '—' : g.active_workers) +
       '</b> · flex beside them: <b>' + (g.flex_workers == null ? '—' : g.flex_workers) + '</b> · from <b>' +
       esc(g.workers_from === "runpod" ? "RunPod's console" : "the settings (RunPod not read)") + '</b></p>';

@@ -529,7 +529,7 @@ class PodcastPipeline:
         self._ahead_wait: Callable[[], Any] = _refuse_ahead
 
     def _note_tap(self, how: str) -> None:
-        """How a listener's tap was voiced, by surface (§781): `kept` audio
+        """How a listener's tap was voiced, by surface (§783): `kept` audio
         (no GPU), a ready `script` voiced on the GPU while they waited, or
         `written` and voiced. Never for voicing ahead, which nobody tapped."""
         if self.ahead:

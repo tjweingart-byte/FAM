@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| **Status** | **Built, off** (§782, `REMOTE_VOICE_HYBRID=0`). The owner said yes on 2026-12-05; it is switched on the day a $0.25-0.28/h pod has capacity |
-| **Written** | 2026-12-05, after §781 |
+| **Status** | **Built, off** (§784, `REMOTE_VOICE_HYBRID=0`). The owner said yes on 2026-12-05; it is switched on the day a $0.25-0.28/h pod has capacity |
+| **Written** | 2026-12-05, after §783 |
 | **Saves** | about **$8 a day (~$240 a month)** for each always-on card, at the prices the console showed that day |
 | **Size** | one session of code; about an hour in the RunPod console and on Render |
 
@@ -46,7 +46,7 @@ worked a day*).
 ## How FAM would route a chunk
 
 Two lanes, one voice: the **pod** (base) and the **endpoint** (overflow).
-Same image build, same weights (baked since §781), same reference
+Same image build, same weights (baked since §783), same reference
 recording, checked by `VOICE_REFERENCE_FINGERPRINT` on both - failing over
 is still not falling back.
 
@@ -63,7 +63,7 @@ For each chunk, in order:
      more than `HYBRID_OVERFLOW_SECONDS` (default 1 s); or
    - no worker is idle, but the pod's queue is longer than a **cold start**
      (the median `delayTime` of recent slow starts in `gpu_busy`, ~73 s
-     before §781's baked weights). Usually that means: wait for the pod.
+     before §783's baked weights). Usually that means: wait for the pod.
 4. **The pod does not answer** → the existing failover: the chunk is retried
    on the endpoint, the pod is demoted, the supervisor alerts and emails.
 
@@ -128,7 +128,7 @@ pod is `base`, verified; the endpoint is `overflow`. Play a new episode;
 
 **4. Only then, the endpoint:** Edit Endpoint → **Active workers 0**, Max
 workers 2, idle timeout ~30 s, FlashBoot on. FAM reads this within a minute
-(§781). From here the always-on card is the pod.
+(§783). From here the always-on card is the pod.
 
 **Rollback**, any time: Render `REMOTE_VOICE_HYBRID=0`; endpoint Active
 workers 1; then terminate the pod. Nothing else changes.

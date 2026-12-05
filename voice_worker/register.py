@@ -202,7 +202,7 @@ def identity() -> dict:
         # them (§176): neither can be read off a pod from outside otherwise.
         "weights_revision": _weights_revision(),
         # Whether they were baked into the image or read from the volume
-        # (§781), as `voice_worker/start.py` decided before loading them.
+        # (§783), as `voice_worker/start.py` decided before loading them.
         "weights_from": (os.environ.get("FAM_WEIGHTS_FROM") or "").strip() or "unknown",
         "chatterbox_version": _chatterbox_version(),
         # Which synthesis path this worker runs (§446): stock Chatterbox, or

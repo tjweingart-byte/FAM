@@ -1,4 +1,4 @@
-"""The RunPod endpoint's worker counts, as RunPod states them (§781).
+"""The RunPod endpoint's worker counts, as RunPod states them (§783).
 
 Why
 ---

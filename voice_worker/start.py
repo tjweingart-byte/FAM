@@ -68,7 +68,7 @@ def decide(environ: dict | None = None) -> tuple[str, str]:
 
 
 def main() -> None:
-    # Before anything imports Hugging Face (§781): baked weights, read from
+    # Before anything imports Hugging Face (§783): baked weights, read from
     # local disk with no network check, when the image has them.
     from voice_worker import weights
 

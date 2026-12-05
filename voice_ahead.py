@@ -71,7 +71,7 @@ _STATE: dict = {
 }
 
 
-#: Origins voiced only once nothing an edition wrote is waiting (§781):
+#: Origins voiced only once nothing an edition wrote is waiting (§783):
 #: prefetch's scripts are guesses at a tap, not cards already on a page.
 LATER_ORIGINS = ("prefetch",)
 
@@ -98,7 +98,7 @@ def always_on(engine) -> tuple[bool, str]:
         import voice_lanes
 
         if voice_lanes.enabled():
-            # The hybrid (§782): the pod is the always-on card; the endpoint
+            # The hybrid (§784): the pod is the always-on card; the endpoint
             # only overflows and never voices ahead.
             return True, "the hybrid's pod, which runs continuously"
         transport = (settings.remote_voice_transport or "").strip().lower()
@@ -162,7 +162,7 @@ def _workers_min(body, endpoint_id: str):
 async def endpoint_workers_min(config) -> tuple:
     """The endpoint's always-on workers as RunPod states them, or None.
 
-    One read with `runpod_endpoint` (§781), which also keeps the counts
+    One read with `runpod_endpoint` (§783), which also keeps the counts
     `remote_voice` uses; a read that fails now is a None here even while an
     older answer still stands in for the settings there - this check fails
     closed."""
@@ -184,7 +184,7 @@ async def active_worker_free(engine) -> tuple:
     import voice_lanes
 
     if voice_lanes.enabled():
-        # Background chunks never leave the pod (§782), so the endpoint's
+        # Background chunks never leave the pod (§784), so the endpoint's
         # workers are not asked about; the pod must be up.
         if voice_lanes.pod_healthy():
             return True, "the hybrid's pod is up"
@@ -250,7 +250,7 @@ def candidates(cache, limit: Optional[int] = None) -> list:
                         if r.get("current"))
         except Exception:  # noqa: BLE001 - a list, never a reason to stop
             log.exception("voice ahead: could not list %s episodes", origin)
-    # Guesses last (§781): an edition's script is on a card somebody will
+    # Guesses last (§783): an edition's script is on a card somebody will
     # see; a prefetched one is a guess at a tap. Each group newest first.
     rows.sort(key=lambda r: (r.get("origin") in LATER_ORIGINS,
                              -float(r.get("created") or 0.0)))

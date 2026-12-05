@@ -36,12 +36,22 @@ def test_the_build_number_and_the_registry():
 
 # --- §762: a read is never waited on for ever -------------------------------
 
+# The reads the iPhone asks at launch that the web's list leaves out (build
+# 18, §782: the owner's recording of a stalled server - each of these waited
+# URLSession's 60 s). Plain GETs answered from stores, like the web's.
+IOS_LAUNCH_READS = {"myfam", "saved", "voices", "consent", "invite", "waitlist/me", "live/now",
+                    "health", "client-status"}
+
+
 def test_the_timed_reads_are_the_webs():
+    """Build 17 pinned the iPhone's list equal to the web's sixteen. Build 18
+    (§782) adds the app's own launch reads; every one of the web's is still
+    there, and nothing else is."""
     web = re.search(r"var TIMED_READS = /\^\\/api\\/\((.*?)\)\(\\\?\|\$\)/;", WEB).group(1)
     web_reads = {r.replace("\\/", "/") for r in web.split("|")}
     api = _swift("API.swift")
     block = _between(api, "static let timedReads: Set<String> = [", "]")
-    assert set(re.findall(r'"([^"]+)"', block)) == web_reads
+    assert set(re.findall(r'"([^"]+)"', block)) == web_reads | IOS_LAUNCH_READS
     ms = int(re.search(r"var READ_TIMEOUT_MS = (\d+);", WEB).group(1))
     assert f"static let readTimeout: TimeInterval = {ms // 1000}\n" in api
 
@@ -76,7 +86,11 @@ def test_the_inbox_opens_on_what_it_last_showed():
 def test_the_playlists_open_on_what_they_last_showed_and_say_when_stale():
     mixes = _swift("Mixes.swift")
     load = _between(mixes, "    func load() async {", "\n    }\n")
-    assert "shelf?.rememberedRow(OfflineShelf.mixesFile)" in load
+    # Build 18 (§782) moved the kept copy's painting into `paintKept`, which
+    # launch's own ask uses too; `load` still paints before it reads.
+    paint = _between(mixes, "    func paintKept() {", "\n    }\n")
+    assert "shelf?.rememberedRow(OfflineShelf.mixesFile)" in paint
+    assert load.index("paintKept()") < load.index("read()")
     assert "if fromKept && !mixes.isEmpty {\n                stale = true" in load
     assert "atMost: 300_000" in mixes and "MIXES_KEEP_MAX = 300000" in WEB
     reset = _between(mixes, "    func reset() {", "\n    }\n")

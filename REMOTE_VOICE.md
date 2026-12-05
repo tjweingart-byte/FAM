@@ -547,7 +547,7 @@ To try it:
    the voice can be traced to the workers that had it on. Then measure the
    realtime factor again and set `SYNTHESIS_REALTIME_FACTOR` on Render.
 
-## Scaling is the console's job (§781)
+## Scaling is the console's job (§783)
 
 FAM reads the endpoint's **Active workers** (`workersMin`) and **Max
 workers** (`workersMax`) from RunPod every voice supervisor beat (60 s),
@@ -569,7 +569,7 @@ more than the always-on workers give (past that an always-on worker is
 cheaper than flex for the same work); background voicing never counts
 towards one, because it only uses an always-on worker nobody needed.
 
-## A pod for the steady voice, the endpoint for overflow (§782)
+## A pod for the steady voice, the endpoint for overflow (§784)
 
 Built, **off** (`REMOTE_VOICE_HYBRID=0`). An always-on worker on the
 endpoint is billed at the endpoint's hourly price ($0.58/h for the 16 GB
@@ -592,7 +592,7 @@ before the pod is verified on `/api/health`. On 2026-12-05 no RTX 4000 Ada,
 A4500, A4000 or A5000 pod had capacity in any region; the switch waits for
 one.
 
-## Flex workers that start fast (§781)
+## Flex workers that start fast (§783)
 
 A flex worker is only worth having if it starts in seconds; a chunk waiting
 on a ~73 s cold boot (§329) is a listener hearing silence. Three things, the

@@ -47,12 +47,17 @@ final class MixesModel: ObservableObject {
     /// stories again, so All is never yesterday's list (§691).
     @Published private(set) var exploreAsk = 0
     /// Explore's All as last answered, and when (§740, the owner 12.2:
-    /// "always taking so long to load"): warmed behind DailyFAM's feed and
-    /// kept from every answer, so an arrival draws it on its first frame and
-    /// the answer then replaces it. In memory only; never drawn past
-    /// `exploreKeptFor`, when a card in it may no longer be kept.
+    /// "always taking so long to load"): asked at launch beside DailyFAM's
+    /// feed and kept from every answer, so an arrival draws it on its first
+    /// frame and the answer then replaces it. Kept on the device too (§782,
+    /// `OfflineShelf.exploreFile`, the web's `famLastExplore`), so the next
+    /// launch opens on it; never drawn past `exploreKeptFor`, when a card
+    /// in it may no longer be kept.
     @Published private(set) var exploreAll: CategoryEpisodes?
     private(set) var exploreAllAt: Date?
+    /// The device's copy has been looked for (§782): once per listener, so
+    /// a copy dropped by a block or a report is never read back.
+    private var exploreRestored = false
     static let exploreKeptFor: TimeInterval = 6 * 3600
     /// Which of myFAM's two tabs is on (§550, `playfamTab`): an arrival
     /// opens on Explore, the first tab (§691), unless it is about a
@@ -106,9 +111,13 @@ final class MixesModel: ObservableObject {
         bankTags = [:]
         me = nil
         categories = nil
-        // Screened for whoever asked it (blocks, reports): theirs alone.
+        // Screened for whoever asked it (blocks, reports): theirs alone,
+        // on the device as in memory (§782; the shelf's `clear()` empties
+        // the rest).
         exploreAll = nil
         exploreAllAt = nil
+        exploreRestored = false
+        shelf?.forgetRow(OfflineShelf.exploreFile)
         categoryState = CategoryState()
         playfamTab = .categories
         // The previous listener's new mix is not this one's.
@@ -179,22 +188,24 @@ final class MixesModel: ObservableObject {
 
     /// Arriving on the tab (`loadMixes`): a failure looks like one - the
     /// sentence in place of the list, whatever was drawn before - because
-    /// an old list would read as a fresh one.
+    /// an old list would read as a fresh one. A load after a failure starts
+    /// over (§782: the sentence stayed up through the next ask, so a
+    /// stalled launch read as broken for good): "Loading your playlists…",
+    /// or the kept copy, while the read is out. With nothing fresh drawn
+    /// yet the read asks again by itself (`FirstLoad`).
     func load() async {
         exploreAsk += 1
+        restoreExploreAll()
         Task { await loadCategories() }
-        // The playlists as last seen (§762, `famLastMixes`), on the first
-        // frame while the read is out.
-        if mixes.isEmpty, state == .loading,
-           let data = shelf?.rememberedRow(OfflineShelf.mixesFile),
-           let kept = try? FAMAPI.decoder.decode(MixesPage.self, from: data), !kept.mixes.isEmpty {
-            mixes = kept.mixes
-            state = .ready
-            fromKept = true
-        }
+        if state == .failed { state = .loading }
+        paintKept()
+        // Nothing answered yet (nothing drawn, or only the kept copy).
+        let first = state == .loading || fromKept
         do {
-            try await read()
+            try await FirstLoad.read(retrying: first) { try await read() }
         } catch {
+            // Left before it answered: the next arrival asks again.
+            if Task.isCancelled { return }
             // With the playlists as last seen on screen they stay, and the
             // line above them says they are not today's.
             if fromKept && !mixes.isEmpty {
@@ -203,6 +214,18 @@ final class MixesModel: ObservableObject {
                 state = .failed
             }
         }
+    }
+
+    /// The playlists as last seen (§762, `famLastMixes`), on the first
+    /// frame while the read is out - only into an empty, unanswered list.
+    func paintKept() {
+        guard mixes.isEmpty, state == .loading,
+              let data = shelf?.rememberedRow(OfflineShelf.mixesFile),
+              let kept = try? FAMAPI.decoder.decode(MixesPage.self, from: data),
+              !kept.mixes.isEmpty else { return }
+        mixes = kept.mixes
+        state = .ready
+        fromKept = true
     }
 
     /// One read of the playlists, kept for the next cold open.
@@ -222,20 +245,38 @@ final class MixesModel: ObservableObject {
         try await read()
     }
 
-    /// Warmed a few seconds after DailyFAM's feed is on screen, before the
-    /// tab is ever shown (a faster start): the mixes, then the categories,
-    /// one request after the other - never beside anything else. The tab's
-    /// arrival still asks for both afresh; this only means it draws at once.
-    func warm() async {
-        try? await read()
-        if Task.isCancelled { return }
-        await loadCategories()
-        if Task.isCancelled { return }
-        // Explore's All (§740), the tab's first screen.
-        let asker = resets
-        if let all = try? await api.categoryEpisodes(FAMAPI.exploreAll), asker == resets {
-            keepExploreAll(all)
+    // Warmed at launch, before the tab is ever shown (a faster start):
+    // the playlists, the categories and Explore's All, each asked at once
+    // beside DailyFAM's feed (`AppModel.warmBehindFeed`). This reverses
+    // "one request after the other - never beside anything else" (§782;
+    // the owner, 12.5: yes to asking all tabs at once): a stalled server
+    // turned the queue into a minute of nothing loading. The tab's arrival
+    // still asks for all three afresh; this only means it draws at once.
+
+    /// The playlists, asked once; true when they were answered.
+    func warmPlaylists() async -> Bool {
+        do {
+            try await read()
+            return true
+        } catch {
+            return false
         }
+    }
+
+    /// The category chips' tree; true when it was answered.
+    func warmCategories() async -> Bool {
+        await loadCategories()
+    }
+
+    /// Explore's All (§740), the tab's first screen; true when it was
+    /// answered for the listener who asked.
+    func warmExploreAll() async -> Bool {
+        let asker = resets
+        let asked = shelf?.account ?? 0
+        guard let read = try? await api.categoryEpisodesKeeping(FAMAPI.exploreAll),
+              asker == resets else { return false }
+        keepExploreAll(read.0, bytes: read.1, asked: asked)
+        return true
     }
 
     /// Counts `reset`s: an answer asked for before one (another account's,
@@ -247,12 +288,42 @@ final class MixesModel: ObservableObject {
     func forgetExploreAll() {
         exploreAll = nil
         exploreAllAt = nil
+        // The device's copy too (§782), and it is not looked for again.
+        exploreRestored = true
+        shelf?.forgetRow(OfflineShelf.exploreFile)
     }
 
-    /// Explore's All, kept from an answer (§740).
-    func keepExploreAll(_ page: CategoryEpisodes) {
+    /// Explore's All, kept from an answer (§740) - and, with the bytes it
+    /// came as, on the device for the next launch (§782). `asked`: the
+    /// shelf's account when the read went out (`shelfAccount`), so an
+    /// answer that lands after a sign-out is never kept for the next
+    /// listener.
+    func keepExploreAll(_ page: CategoryEpisodes, bytes: Data? = nil, asked: Int = 0) {
         exploreAll = page
         exploreAllAt = Date()
+        guard let bytes else { return }
+        shelf?.rememberRow(bytes, as: OfflineShelf.exploreFile, atMost: Self.exploreKeepMax, asked: asked)
+    }
+
+    /// Which listener the shelf holds now, read before a request whose
+    /// answer will be kept.
+    var shelfAccount: Int { shelf?.account ?? 0 }
+
+    /// The largest All or category tree worth keeping on the device.
+    static let exploreKeepMax = 600_000
+
+    /// The device's copy of All into memory when memory holds none (§782),
+    /// with the time it was kept - the file's own date - so `exploreKeptFor`
+    /// still decides whether it is drawn.
+    func restoreExploreAll() {
+        guard exploreAll == nil, !exploreRestored, let shelf else { return }
+        exploreRestored = true
+        guard let at = shelf.rememberedRowDate(OfflineShelf.exploreFile),
+              Date().timeIntervalSince(at) < Self.exploreKeptFor,
+              let data = shelf.rememberedRow(OfflineShelf.exploreFile),
+              let kept = try? FAMAPI.decoder.decode(CategoryEpisodes.self, from: data) else { return }
+        exploreAll = kept
+        exploreAllAt = at
     }
 
     /// The kept All, or nil when there is none or it is too old to draw.
@@ -262,9 +333,22 @@ final class MixesModel: ObservableObject {
         return page
     }
 
-    /// Asked with every arrival on the tab; a failure keeps the last answer.
-    func loadCategories() async {
-        if let page = try? await api.categories() { categories = page }
+    /// Asked with every arrival on the tab; a failure keeps the last
+    /// answer. The tree as last answered is kept on the device (§782) and
+    /// drawn while the first read is out, so the chips are there on a cold
+    /// open. True when the server answered.
+    @discardableResult
+    func loadCategories() async -> Bool {
+        if categories == nil, let data = shelf?.rememberedRow(OfflineShelf.categoriesFile),
+           let kept = try? FAMAPI.decoder.decode(CategoriesPage.self, from: data) {
+            categories = kept
+        }
+        let asker = resets
+        let asked = shelf?.account ?? 0
+        guard let read = try? await api.categoriesKeeping(), asker == resets else { return false }
+        categories = read.0
+        shelf?.rememberRow(read.1, as: OfflineShelf.categoriesFile, atMost: Self.exploreKeepMax, asked: asked)
+        return true
     }
 
     func follows(_ id: String) -> Bool {

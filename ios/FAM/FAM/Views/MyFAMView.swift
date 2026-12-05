@@ -132,7 +132,10 @@ struct MyFAMView: View {
     private var list: some View {
         switch mixes.state {
         case .loading:
-            EmptyView()
+            // Loading says so (§782: a blank page read as an empty one).
+            // The kept copy, when there is one, is `.ready` already.
+            EmptyNote(text: "Loading your playlists\u{2026}")
+                .padding(.bottom, 11)
         case .failed:
             EmptyNote(text: "Your playlists could not load. They’re safe — try again in a moment.")
                 .padding(.bottom, 11)

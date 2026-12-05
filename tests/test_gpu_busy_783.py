@@ -1,4 +1,4 @@
-"""§781: the voice GPU's hours worked a day, as the worker reports them, and
+"""§783: the voice GPU's hours worked a day, as the worker reports them, and
 what they say about the always-on workers. No network, no GPU."""
 from __future__ import annotations
 

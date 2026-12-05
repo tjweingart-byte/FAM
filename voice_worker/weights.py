@@ -1,4 +1,4 @@
-"""The voice's weights, baked into the worker image (§781).
+"""The voice's weights, baked into the worker image (§783).
 
 Why
 ---

@@ -583,7 +583,7 @@ def snapshot(now: Optional[float] = None) -> dict:
             # the one budget they share (§568).
             "written_ahead": _written_ahead(now),
             # How many hours a day the voice GPU worked, and what that says
-            # about the always-on workers (§781).
+            # about the always-on workers (§783).
             "gpu_busy": _gpu_busy(now),
             # Each service's own usage, read hourly by Keith (§483).
             "usage_monitors": _usage_monitors(now),

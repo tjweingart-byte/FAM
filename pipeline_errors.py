@@ -873,7 +873,7 @@ EXPLAIN = (
          "GPU or the network to it was slow (the detail gives the realtime "
          "rate). Since §609 the worker serves the nearest silence first.",
          "Mostly waiting: more workers - the console's Max workers (flex) "
-         "or Active workers; FAM reads both within a minute (§781), and "
+         "or Active workers; FAM reads both within a minute (§783), and "
          "/admin's GPU hours say which. Never waiting and under 1x: a "
          "faster GPU class on the endpoint.")),
 )

@@ -346,7 +346,7 @@ swapped names.
 <!-- rule:decouple-script-audio -->
 ## The architectural consequence that matters most
 
-> **Current (PROBLEMS.md §781, the owner's go-ahead on "move every browse tap
+> **Current (PROBLEMS.md §783, the owner's go-ahead on "move every browse tap
 > voiced live to voicing ahead"):** voicing ahead also takes prefetch's
 > scripts (origin `prefetch`, written while `PREFETCH_LEVEL=script`), after
 > every edition's script has audio - an edition's card is on a page, a

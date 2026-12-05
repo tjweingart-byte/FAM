@@ -1230,7 +1230,7 @@ async def supervise_once() -> None:
         raise
     except Exception:  # pragma: no cover - must never end the loop
         log.exception("voice supervisor hit an unexpected error")
-    # The endpoint's Active and Max workers, read from RunPod (§781), so the
+    # The endpoint's Active and Max workers, read from RunPod (§783), so the
     # chunks in flight follow the console without a setting copied by hand.
     try:
         import runpod_endpoint

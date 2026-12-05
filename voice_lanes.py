@@ -1,5 +1,5 @@
 """Two lanes for one voice: a pod for the steady work, the endpoint for overflow
-(§782, docs/operations/HYBRID_VOICE_PLAN.md).
+(§784, docs/operations/HYBRID_VOICE_PLAN.md).
 
 Why
 ---
@@ -98,7 +98,7 @@ def overflow_endpoint():
 
 def overflow_size() -> int:
     """Chunks the endpoint may take at once: the console's Max workers
-    while RunPod's read is believed (§781), else `REMOTE_VOICE_FLEX_WORKERS`,
+    while RunPod's read is believed (§783), else `REMOTE_VOICE_FLEX_WORKERS`,
     at least one."""
     try:
         import runpod_endpoint

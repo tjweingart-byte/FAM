@@ -1,4 +1,4 @@
-"""§782: the hybrid - a pod as the always-on card, the RunPod endpoint for a
+"""§784: the hybrid - a pod as the always-on card, the RunPod endpoint for a
 listener's chunk the pod cannot take in time. No network, no GPU."""
 from __future__ import annotations
 

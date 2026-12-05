@@ -159,7 +159,7 @@ class RemoteVoiceError(RuntimeError):
 def active_workers() -> int:
     """Always-on workers the RunPod endpoint keeps (§578); 0 when none, or
     when the transport is not RunPod. RunPod's own `workersMin` while a
-    read of it is believed (§781), else `REMOTE_VOICE_ACTIVE_WORKERS`."""
+    read of it is believed (§783), else `REMOTE_VOICE_ACTIVE_WORKERS`."""
     if (settings.remote_voice_transport or "").strip().lower() != "runpod":
         return 0
     import runpod_endpoint
@@ -174,7 +174,7 @@ def flex_workers() -> int:
     """Flex workers FAM may make RunPod start beside the active ones (§613);
     only counted with an active worker, on the RunPod transport. The
     console's Max workers less its Active while RunPod's read is believed
-    (§781), else `REMOTE_VOICE_FLEX_WORKERS`."""
+    (§783), else `REMOTE_VOICE_FLEX_WORKERS`."""
     if not active_workers():
         return 0
     import runpod_endpoint
@@ -621,7 +621,7 @@ class RemoteChatterboxEngine(TTSEngine):
             transport=config.transport, url=config.url, rung="configured",
             why="the transport named in the environment",
             token=config.api_key, sample_rate=config.sample_rate)
-        # In the hybrid (§782) the configured transport is the overflow lane;
+        # In the hybrid (§784) the configured transport is the overflow lane;
         # the pod is found on the ladder, so the shortcut is not taken.
         if (not voice_lanes.enabled() and not config.problem()
                 and not voice_control.recently_failed(configured.key())):
@@ -660,7 +660,7 @@ class RemoteChatterboxEngine(TTSEngine):
                 status = str(body.get("status", "")).upper()
                 if status in ("COMPLETED", "FAILED"):
                     # The card's own seconds and the queue's, as RunPod
-                    # reports them (§781's GPU busy hours on /admin).
+                    # reports them (§783's GPU busy hours on /admin).
                     gpu_busy.from_runpod(body)
                     voice_lanes.note_start(
                         float(body.get("delayTime") or 0) / 1000.0)
@@ -849,7 +849,7 @@ class RemoteChatterboxEngine(TTSEngine):
         started = time.monotonic()
         gate, lane = self._semaphore(config.concurrency), ""
         if voice_lanes.enabled() and voice_lanes.is_pod(endpoint):
-            # The hybrid (§782): the pod, or the endpoint when a listener's
+            # The hybrid (§784): the pod, or the endpoint when a listener's
             # chunk would wait too long for it. Each lane has its own gate.
             endpoint, lane, reason = await voice_lanes.choose(endpoint)
             gate = voice_lanes.gate(lane)
@@ -888,7 +888,7 @@ class RemoteChatterboxEngine(TTSEngine):
                 # problem, and an episode is not the place to work through a
                 # list of them.
                 if lane == "pod" and gpu_busy.kind_now() == "background":
-                    # Background work never leaves the pod (§782): it fails
+                    # Background work never leaves the pod (§784): it fails
                     # here and is tried again once the pod is back.
                     self._demote_only(endpoint, str(exc))
                     raise
@@ -957,7 +957,7 @@ class RemoteChatterboxEngine(TTSEngine):
 
     async def _speak(self, payload: dict, config: RemoteConfig, endpoint) -> dict:
         """One request to one worker, in that worker's envelope. Counted
-        for /admin's GPU busy hours (§781): RunPod's job reports its own
+        for /admin's GPU busy hours (§783): RunPod's job reports its own
         seconds; a pod's are the time the call took."""
         with gpu_busy.in_flight():
             if endpoint.transport == "runpod":
@@ -1113,7 +1113,7 @@ class RemoteChatterboxEngine(TTSEngine):
         if config.problem() or config.transport != "runpod":
             return  # nothing to wake: an always-on pod is already up
         if voice_lanes.active():
-            # The hybrid's pod is up (§782): it is the always-on card, and a
+            # The hybrid's pod is up (§784): it is the always-on card, and a
             # wake would boot an endpoint worker nobody needs.
             return
         if active_workers():
@@ -1186,7 +1186,7 @@ def report() -> dict:
         "transport": config.transport,
         "active_workers": active_workers(),
         "flex_workers": flex_workers(),
-        # Whether those two are RunPod's console or the settings (§781).
+        # Whether those two are RunPod's console or the settings (§783).
         "workers": _workers_report(),
         "concurrency": config.concurrency,
         "sample_rate": config.sample_rate,
@@ -1195,6 +1195,6 @@ def report() -> dict:
         "endpoint_from": source,
         "configured_endpoint": config.url or None,
         "reachable": RemoteChatterboxEngine.reachability(),
-        # The pod and the endpoint, when the hybrid is on (§782).
+        # The pod and the endpoint, when the hybrid is on (§784).
         "lanes": voice_lanes.report(),
     }

@@ -58,7 +58,8 @@ final class AppModel: ObservableObject {
     @Published private(set) var loadingRails = false
     /// This launch's (or sign-in's) first DailyFAM feed has been asked and
     /// answered: the rails are on screen, so the notifications poll may
-    /// start and myFAM may be warmed behind it (a faster start).
+    /// start. The other tabs no longer wait on it (§782): they are asked
+    /// beside the feed, as soon as `/api/auth/me` has answered.
     @Published private(set) var feedDrawn = false
     @Published var showPlayer = false
     /// "taste", or "startup"/"sample": rail 1 is headed "Start here".
@@ -395,13 +396,30 @@ final class AppModel: ObservableObject {
     /// The rail tiles already drawn, so only new ones arrive (`Motion.arriveRails`).
     let arrivals = ArrivalBook()
 
-    // A faster start: one tab at a time.
+    // A faster start: every tab asked at once (§782; it was one tab at a
+    // time, which a stalled server turned into nothing loading).
 
     /// The first feed of this launch (after `/api/auth/me`); a second look
     /// waits on this one rather than asking again.
     private var feedTask: Task<Void, Never>?
-    /// What is warmed behind the feed, one request at a time.
+    /// What is warmed beside the feed, all of it at once (§782); one per
+    /// launch or sign-in, dropped with the feed at sign-out.
     private var warmTask: Task<Void, Never>?
+
+    /// One first read of this launch, for the launch report (§782): its
+    /// name, how long after `open()` began its answer landed, whether it
+    /// was answered, and whether a kept copy was on screen before it.
+    private struct LaunchStep {
+        let name: String
+        let ms: Double
+        let ok: Bool
+        let fromKept: Bool
+    }
+    /// When `open()` began, what has landed since, and whether the report
+    /// has gone (once per launch).
+    private var launchStart = Date()
+    private var launchSteps: [LaunchStep] = []
+    private var launchReported = false
 
     init(api: FAMAPI = FAMAPI()) {
         self.api = api
@@ -629,6 +647,10 @@ final class AppModel: ObservableObject {
     /// the FAM intro over the first screen, the first run on a phone that
     /// never finished it (an account let in off the waitlist), the Terms.
     func open() async {
+        // The launch report's clock starts here (§782).
+        launchStart = Date()
+        launchSteps = []
+        launchReported = false
         // Apple's renewals and late purchases reach the server whenever
         // they arrive (§657); a new plan redraws Settings' row.
         store.onPlanChanged = { [weak self] in
@@ -664,13 +686,17 @@ final class AppModel: ObservableObject {
         }
         // Who this is first; the feed after it, asked by the DailyFAM tab as
         // it opens and waiting on this answer (the owner's call: never the
-        // two together). Nothing else is asked until the feed is on screen.
+        // two together). Every other tab is asked beside the feed, the
+        // moment this answer is in (§782; the owner, 12.5: yes to asking
+        // all tabs at once) - it was "nothing else until the feed is on
+        // screen", and a stalled feed held every tab back with it.
         let ask = Task { [weak self] () -> Bool in
             guard let self else { return false }
             return await self.askWho(introPlayed: drawnAhead)
         }
         whoTask = ask
         guard await ask.value else { return }
+        if stage == .ready { startWarm(reporting: true) }
         // Signed in on a phone that never finished the first run (most
         // often somebody let in off the waitlist): the steps a new account
         // gets (`routeFirstScreen` → `afterAccount({fromBoot})`). The feed
@@ -694,6 +720,7 @@ final class AppModel: ObservableObject {
     private func askWho(introPlayed: Bool) async -> Bool {
         do {
             let who = try await api.me()
+            noteLaunch("auth", ok: true)
             arrive(who)
             if !introPlayed { playIntro() }
             noteActivation(who)
@@ -710,6 +737,7 @@ final class AppModel: ObservableObject {
         } catch {
             // Offline or the server is away: keep the account, show what
             // can be shown, and let the rails say why they are empty.
+            noteLaunch("auth", ok: false)
             stage = .ready
             if !introPlayed { playIntro() }
             return false
@@ -1148,7 +1176,7 @@ final class AppModel: ObservableObject {
         UserDefaults.standard.set(!held, forKey: Self.readyKey)
         if !held { stopSample() }
         // At launch the AI question's answer and the search settings are
-        // asked behind the feed (`warmBehindFeed`); once the app is running
+        // asked beside the feed (`warmBehindFeed`); once the app is running
         // (a link, a new password) they are asked again at once, as before.
         guard feedDrawn else { return }
         Task { await consent.load() }
@@ -1336,8 +1364,11 @@ final class AppModel: ObservableObject {
         if let feedTask { return feedTask }
         let task = Task { [weak self] in
             guard let self else { return }
+            // The remembered page was on screen before the answer (§782).
+            let kept = !self.rails.isEmpty
             await self.loadRails()
             if Task.isCancelled { return }
+            self.noteLaunch("feed", ok: self.railsProblem.isEmpty && !self.isOffline, fromKept: kept)
             self.feedArrived()
         }
         feedTask = task
@@ -1367,48 +1398,155 @@ final class AppModel: ObservableObject {
     }
 
     /// The feed is on screen: the poll may start (MainTabs watches
-    /// `feedDrawn`), and a few seconds later what the other tabs and the
-    /// first search need is warmed, one request at a time.
+    /// `feedDrawn`). The other tabs were asked beside it at launch
+    /// (`open`); after a sign-in, which has no launch, they are asked now -
+    /// at once, with no three-second wait (§782).
     private func feedArrived() {
         guard !feedDrawn else { return }
         feedDrawn = true
-        warmTask?.cancel()
+        startWarm(reporting: false)
+    }
+
+    /// Every tab's first read, started once per launch or sign-in (§782):
+    /// from `open()` the moment `/api/auth/me` has answered with this
+    /// account, else from the first feed's arrival. `dropFirstFeed` cancels
+    /// it and lets the next listener's start. A launch's warm ends by
+    /// sending the launch report.
+    private func startWarm(reporting: Bool) {
+        guard warmTask == nil else { return }
         warmTask = Task { [weak self] in
-            try? await Task.sleep(nanoseconds: 3_000_000_000)
-            if Task.isCancelled { return }
             await self?.warmBehindFeed()
+            if Task.isCancelled { return }
+            if reporting { await self?.sendLaunchReport() }
         }
     }
 
-    /// One after another, never together, so the read allowance (60 in
-    /// 10 s) is never spent by the warming: the AI question's answer and
-    /// the search settings (so private search is on from the first search
-    /// or Go Deeper), the facets' names (the tuning dial's "Tuning in to
-    /// …"), the invite link (a share sheet must open inside the tap), then
-    /// myFAM's mixes and categories, so that tab draws at once.
+    /// All together, beside the feed (§782; the owner, 12.5: yes to asking
+    /// all tabs at once). This reverses "one after another, never
+    /// together": the owner's recording showed what that queue does when
+    /// the server stalls - Explore, Playlists and yourFAM each waiting on
+    /// the read before it, every tab blank for most of a minute. The read
+    /// allowance is 60 in 10 s and this is ten reads, so it is not spent.
+    /// What is asked: the AI question's answer and the search settings (so
+    /// private search is on from the first search or Go Deeper), the
+    /// facets' names (the tuning dial's "Tuning in to …"), the invite link
+    /// (a share sheet must open inside the tap), myFAM's playlists,
+    /// categories and Explore's All, and yourFAM's page and its numbers
+    /// (§750) - so every tab draws at once.
     private func warmBehindFeed() async {
         guard listener != nil, stage == .ready else { return }
-        if consent.current == nil { await consent.load() }
+        async let asked: Void = warmConsent()
+        async let prefs: Void = warmPrefs()
+        async let bank: Void = warmVoices()
+        async let names: Void = warmVocabulary()
+        async let invite: Void = warmInvite()
+        async let playlists: Void = warmPlaylists()
+        async let chips: Void = warmCategories()
+        async let explore: Void = warmExplore()
+        async let page: Void = warmProfile()
+        async let numbers: Void = warmStats()
+        _ = await (asked, prefs, bank, names, invite)
+        _ = await (playlists, chips, explore, page, numbers)
+    }
+
+    private func warmConsent() async {
         if Task.isCancelled { return }
-        if listener?.waitlisted != true {
-            if you.prefs == nil { await you.loadPrefs() }
-            if Task.isCancelled { return }
-            if voices == nil, let page = try? await api.voices() { voices = page }
-            if Task.isCancelled { return }
-        }
+        if consent.current == nil { await consent.load() }
+    }
+
+    private func warmPrefs() async {
+        if Task.isCancelled { return }
+        if listener?.waitlisted != true, you.prefs == nil { await you.loadPrefs() }
+    }
+
+    private func warmVoices() async {
+        if Task.isCancelled { return }
+        guard listener?.waitlisted != true, voices == nil else { return }
+        if let page = try? await api.voices() { voices = page }
+    }
+
+    private func warmVocabulary() async {
+        if Task.isCancelled { return }
         await mixes.loadVocabulary()
+    }
+
+    private func warmInvite() async {
         if Task.isCancelled { return }
         if inviteLink == nil { await loadInviteLink() }
+    }
+
+    /// myFAM's playlists: the kept copy on screen first, then the answer.
+    private func warmPlaylists() async {
         if Task.isCancelled { return }
-        await mixes.warm()
-        // yourFAM's page and its numbers (§750): a first open was blank
-        // until the profile answered. Last, after myFAM's, and only once.
+        mixes.paintKept()
+        let kept = !mixes.mixes.isEmpty
+        let ok = await mixes.warmPlaylists()
+        noteLaunch("playlists", ok: ok, fromKept: kept)
+    }
+
+    private func warmCategories() async {
         if Task.isCancelled { return }
-        if listener?.waitlisted != true, you.profile == nil {
-            await you.loadProfile()
-            if Task.isCancelled { return }
-            await you.refreshStats()
+        let kept = mixes.categories != nil || shelf.remembers(OfflineShelf.categoriesFile)
+        let ok = await mixes.warmCategories()
+        noteLaunch("categories", ok: ok, fromKept: kept)
+    }
+
+    /// Explore's All (§740): the device's copy into memory first (§782),
+    /// so the tab's first frame has it, then the answer.
+    private func warmExplore() async {
+        if Task.isCancelled { return }
+        mixes.restoreExploreAll()
+        let kept = mixes.keptExploreAll != nil
+        let ok = await mixes.warmExploreAll()
+        noteLaunch("explore", ok: ok, fromKept: kept)
+    }
+
+    /// yourFAM's page (§750): a first open was blank until it answered.
+    /// Only once: a page already in hand is the tab's own to refresh.
+    private func warmProfile() async {
+        if Task.isCancelled { return }
+        guard listener?.waitlisted != true, you.profile == nil else { return }
+        let kept = shelf.remembers(OfflineShelf.profileFile)
+        await you.loadProfile()
+        noteLaunch("profile", ok: you.profileAnswered, fromKept: kept)
+    }
+
+    /// yourFAM's numbers for the shown period (§750).
+    private func warmStats() async {
+        if Task.isCancelled { return }
+        guard listener?.waitlisted != true else { return }
+        let period = you.statsPeriod
+        let kept = shelf.remembers(OfflineShelf.statsFile(period))
+        await you.refreshStats()
+        noteLaunch("stats", ok: you.statsAnswered.contains(period), fromKept: kept)
+    }
+
+    // MARK: - The launch report (§782)
+
+    /// One first read's answer landed: kept once per name, and only until
+    /// the report has gone.
+    private func noteLaunch(_ name: String, ok: Bool, fromKept: Bool = false) {
+        guard !launchReported, !launchSteps.contains(where: { $0.name == name }) else { return }
+        let ms = (Date().timeIntervalSince(launchStart) * 1000).rounded()
+        launchSteps.append(LaunchStep(name: name, ms: ms, ok: ok, fromKept: fromKept))
+    }
+
+    /// The launch as it went, told to the server once (§782,
+    /// `FAMAPI.reportLaunch`): after every tab's first read has landed or
+    /// failed, and the feed's with them.
+    private func sendLaunchReport() async {
+        guard !launchReported else { return }
+        if let feedTask { await feedTask.value }
+        guard !launchReported, !Task.isCancelled, api.token != nil else { return }
+        launchReported = true
+        var steps: [[String: Any]] = []
+        for step in launchSteps {
+            let row: [String: Any] = ["name": step.name, "ms": step.ms, "ok": step.ok,
+                                      "from_kept": step.fromKept]
+            steps.append(row)
         }
+        let total = (Date().timeIntervalSince(launchStart) * 1000).rounded()
+        await api.reportLaunch(totalMs: total, steps: steps)
     }
 
     func loadCircle() async {

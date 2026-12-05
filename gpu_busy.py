@@ -1,4 +1,4 @@
-"""How many hours a day the voice GPU actually worked (§781).
+"""How many hours a day the voice GPU actually worked (§783).
 
 Why
 ---
@@ -61,7 +61,7 @@ _PENDING: dict = {}
 #: (day, surface, how) -> taps, for "how each tap was voiced".
 _PENDING_TAPS: dict = {}
 #: (day, lane) -> (jobs, busy_ms, overflows): the hybrid's pod and endpoint
-#: (§782). A pod is any worker spoken to over HTTP.
+#: (§784). A pod is any worker spoken to over HTTP.
 _PENDING_LANES: dict = {}
 LANES = ("pod", "endpoint")
 _LOCK = threading.Lock()
@@ -120,7 +120,7 @@ def _lane(day: str, lane: str, jobs: int, busy_ms: int, overflows: int) -> None:
 
 
 def overflow(reason: str = "", now: Optional[float] = None) -> None:
-    """A listener's chunk the hybrid sent to the endpoint (§782)."""
+    """A listener's chunk the hybrid sent to the endpoint (§784)."""
     try:
         with _LOCK:
             _lane(_day(time.time() if now is None else now), "endpoint", 0, 0, 1)
@@ -320,7 +320,7 @@ def report(now: Optional[float] = None, days: int = REPORT_DAYS) -> dict:
         import voice_lanes
 
         if voice_lanes.enabled():
-            # The hybrid's always-on card is the pod (§782).
+            # The hybrid's always-on card is the pod (§784).
             out["active_workers"] = 1
             out["flex_workers"] = voice_lanes.overflow_size()
             out["hybrid"] = True
@@ -373,7 +373,7 @@ def report(now: Optional[float] = None, days: int = REPORT_DAYS) -> dict:
 
 
 def _lanes(now: float, days: int) -> dict:
-    """day -> pod and endpoint hours and the day's overflows (§782)."""
+    """day -> pod and endpoint hours and the day's overflows (§784)."""
     with closing(_connect()) as db:
         rows = list(db.execute(
             "SELECT day, lane, jobs, busy_ms, overflows FROM gpu_lanes WHERE day >= ?",
@@ -415,7 +415,7 @@ ADD_A_WORKER_HOURS = 16.0
 
 #: Endpoint hours a day past which a second pod costs less than overflow:
 #: a pod is ~$0.28/h around the clock, the endpoint ~$0.58/h per second
-#: worked, so 24 x 0.28 / 0.58 ~ 12 (§782).
+#: worked, so 24 x 0.28 / 0.58 ~ 12 (§784).
 SECOND_POD_HOURS = 12.0
 
 

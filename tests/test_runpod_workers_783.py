@@ -1,4 +1,4 @@
-"""§781: the RunPod endpoint's Active and Max workers are read from RunPod,
+"""§783: the RunPod endpoint's Active and Max workers are read from RunPod,
 so the chunks in flight follow the console rather than two settings copied
 by hand. No network: RunPod's answers are given."""
 from __future__ import annotations
