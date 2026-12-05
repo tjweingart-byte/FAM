@@ -42,14 +42,31 @@ RUN python -m pip install --upgrade pip \
  && python -m pip install -r requirements-chatterbox.txt \
  && python -m pip install -r requirements-voice-worker.txt
 
+# The weights, baked in (§783): a flex worker started for a busy moment reads
+# them from local disk with no network check, instead of asking Hugging Face
+# about five files and reading ~3 GB over the network volume. Before the
+# tree is copied, so a code change does not download them again. It also
+# pins them: every worker from one image speaks with the same files.
+# BAKE_WEIGHTS=0 builds the old image (weights from HF_HOME on the volume);
+# WEIGHTS_REVISION names a Chatterbox commit to pin (default main).
+ARG BAKE_WEIGHTS=1
+ARG WEIGHTS_REVISION=main
+COPY voice_worker/weights.py /opt/fam-bake/weights.py
+RUN if [ "$BAKE_WEIGHTS" = "1" ]; then \
+      python /opt/fam-bake/weights.py --bake /opt/hf --revision "$WEIGHTS_REVISION"; \
+    fi
+
 # The whole tree, because `voice_worker/synth.py` imports the real
 # `ChatterboxEngine` rather than reimplementing it. The generation settings are
 # the voice; a copy of them in this image would be a second place to drift.
 COPY . .
 
-# Two trees must outlive the container, and neither may be baked into it.
+# Two trees can outlive the container. The voices may never be baked into
+# it; the weights are, since §783 (above), unless BAKE_WEIGHTS=0.
 #
-#   /state/hf      Chatterbox weights. from_pretrained downloads on first use,
+#   /state/hf      Chatterbox weights, when the image was built without them
+#                  (BAKE_WEIGHTS=0) or VOICE_WEIGHTS=volume is set (§783).
+#                  from_pretrained downloads on first use,
 #                  which is most of a cold worker's boot. On a network volume
 #                  it is paid once, by the first worker, ever - which is what
 #                  makes serverless cold starts survivable at all.

@@ -582,6 +582,9 @@ def snapshot(now: Optional[float] = None) -> dict:
             # Written ahead today, per writer, against its own ceilings and
             # the one budget they share (§568).
             "written_ahead": _written_ahead(now),
+            # How many hours a day the voice GPU worked, and what that says
+            # about the always-on workers (§783).
+            "gpu_busy": _gpu_busy(now),
             # Each service's own usage, read hourly by Keith (§483).
             "usage_monitors": _usage_monitors(now),
             # Keith's incidents, open and recently closed (§488).
@@ -601,6 +604,16 @@ def snapshot(now: Optional[float] = None) -> dict:
             # Who listened this week and also last (§639) - the number the
             # owner's plan is stated in.
             "returning": returning_listeners(by_alias, now)}
+
+
+def _gpu_busy(now: float) -> dict:
+    """`gpu_busy.report`, never able to break the page."""
+    try:
+        import gpu_busy
+
+        return gpu_busy.report(now)
+    except Exception as exc:  # noqa: BLE001
+        return {"days": [], "error": f"could not be read ({type(exc).__name__})"}
 
 
 #: How many weeks of returning listeners /admin draws.

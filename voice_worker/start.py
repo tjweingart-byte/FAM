@@ -68,6 +68,13 @@ def decide(environ: dict | None = None) -> tuple[str, str]:
 
 
 def main() -> None:
+    # Before anything imports Hugging Face (§783): baked weights, read from
+    # local disk with no network check, when the image has them.
+    from voice_worker import weights
+
+    where, reason = weights.use_baked()
+    os.environ["FAM_WEIGHTS_FROM"] = where
+    log.info("voice weights: %s (%s)", where, reason)
     mode, why = decide()
     port = (os.environ.get("PORT") or "8001").strip()
     log.info("voice worker mode: %s (%s)", mode, why)

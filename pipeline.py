@@ -528,6 +528,16 @@ class PodcastPipeline:
         self.ahead = False
         self._ahead_wait: Callable[[], Any] = _refuse_ahead
 
+    def _note_tap(self, how: str) -> None:
+        """How a listener's tap was voiced, by surface (§783): `kept` audio
+        (no GPU), a ready `script` voiced on the GPU while they waited, or
+        `written` and voiced. Never for voicing ahead, which nobody tapped."""
+        if self.ahead:
+            return
+        import gpu_busy
+
+        gpu_busy.tap(self.origin or "tap", how)
+
     def _may_voice(self) -> None:
         if self.stored_only:
             raise TTSUnavailable(
@@ -1815,12 +1825,14 @@ class PodcastPipeline:
                     # `blob`, not `pcm`: `pcm` decodes the whole episode,
                     # on the loop, only to ask whether it is empty (§242).
                     if stored is not None and stored.blob:
+                        self._note_tap("kept")
                         async for chunk in self._play_stored(stored, stats):
                             yield chunk
                         return
                     # Not kept yet - a script from before §132, another voice,
                     # or evicted. Synthesised once more, and kept this time.
                     stats.audio_key = key
+                self._note_tap("script")
                 # Replaying the same sentences through the same controller
                 # reproduces the episode - the same script, in the same order,
                 # for zero API tokens. Not sample-identical under Phase 6: the
@@ -1863,6 +1875,7 @@ class PodcastPipeline:
 
             plan = await daily_edition.with_earlier_editions(plan, self.cache)
 
+        self._note_tap("written")
         # --- Generate ------------------------------------------------------
         # Nothing is spoken until the real script arrives. The opener that used
         # to cover this wait is gone: see PROBLEMS.md 55.

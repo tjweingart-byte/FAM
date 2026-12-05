@@ -547,6 +547,87 @@ To try it:
    the voice can be traced to the workers that had it on. Then measure the
    realtime factor again and set `SYNTHESIS_REALTIME_FACTOR` on Render.
 
+## Scaling is the console's job (§783)
+
+FAM reads the endpoint's **Active workers** (`workersMin`) and **Max
+workers** (`workersMax`) from RunPod every voice supervisor beat (60 s),
+with the key it already holds. While that read is believed, they replace
+`REMOTE_VOICE_ACTIVE_WORKERS` and `REMOTE_VOICE_FLEX_WORKERS`: chunks in
+flight are Max workers, capped by `REMOTE_VOICE_CONCURRENCY` (4). So to scale
+the voice, change the console and nothing else; FAM follows within a minute.
+If RunPod cannot be read for ten minutes the two settings are used again, so
+keep them roughly right as a floor. `/api/health` → `tts.remote.workers`
+says which one is in force and names any disagreement;
+`REMOTE_VOICE_WORKERS_FROM_RUNPOD=0` goes back to the settings. FAM never
+writes to the endpoint (§118).
+
+When to change the console is on `/admin` → **The voice GPU, hours worked a
+day**: hours the card worked for listeners and in the background, cards busy
+on average, the peak at once, start waits and slow starts, and one sentence
+on the always-on workers. Add one when listeners need about 16 hours a day
+more than the always-on workers give (past that an always-on worker is
+cheaper than flex for the same work); background voicing never counts
+towards one, because it only uses an always-on worker nobody needed.
+
+## A pod for the steady voice, the endpoint for overflow (§784)
+
+Built, **off** (`REMOTE_VOICE_HYBRID=0`). An always-on worker on the
+endpoint is billed at the endpoint's hourly price ($0.58/h for the 16 GB
+class, ~$14 a day, which is what RunPod's billing showed); the same card as a
+pod is $0.25-0.28/h. With the switch on, the pod the ladder finds (pinned
+`REMOTE_VOICE_URL` or registered) is the always-on card and the endpoint,
+set to **Active workers 0**, only takes a listener's chunk when the pod is
+busy and either an endpoint worker is idle and the pod is more than
+`HYBRID_OVERFLOW_SECONDS` (1 s) away, or the pod's queue is longer than a
+cold start (measured from recent slow starts, else
+`HYBRID_COLD_START_SECONDS`, 73). Background voicing (§610, §614) never
+leaves the pod; no wake job is sent while the pod is up; a pod that fails
+is the ordinary failover, so the endpoint carries everything until the pod
+is back. `/api/health` → `tts.remote.lanes` and `/admin`'s GPU panel (pod
+hours, endpoint hours, overflows) show it working.
+
+The steps, in order, and the rollback are in
+`docs/operations/HYBRID_VOICE_PLAN.md`. Do not set the endpoint to Active 0
+before the pod is verified on `/api/health`. On 2026-12-05 no RTX 4000 Ada,
+A4500, A4000 or A5000 pod had capacity in any region; the switch waits for
+one.
+
+## Flex workers that start fast (§783)
+
+A flex worker is only worth having if it starts in seconds; a chunk waiting
+on a ~73 s cold boot (§329) is a listener hearing silence. Three things, the
+first two in the console:
+
+1. **FlashBoot on** (Edit Endpoint). RunPod keeps a recently stopped worker's
+   state and restores it rather than booting it from nothing; the worker
+   already loads the model and speaks a warm-up line before taking a job
+   (`voice_worker/handler.py`), so a restored worker is ready at once.
+2. **Idle timeout ~30 s** for flex workers, so one stays up through a busy
+   stretch without billing minutes after it. (The always-on worker has no
+   idle timeout.)
+3. **The weights are in the image.** `Dockerfile.voice` downloads the five
+   Chatterbox files and the hearing model at build time
+   (`voice_worker/weights.py --bake /opt/hf`), and the worker reads them from
+   local disk with `HF_HUB_OFFLINE=1`: no question to Hugging Face and no
+   ~3 GB read over the network volume on a boot. It also pins them - every
+   worker from one build speaks with the same files. The **volume is still
+   needed** for the reference recordings and their rights records, which
+   never go into an image. The worker's identity says `weights_from: image`
+   (or `volume`, with the reason in the first lines of its log).
+   `VOICE_WEIGHTS=volume` on the endpoint reads the volume's copy as before;
+   building with `--build-arg BAKE_WEIGHTS=0` makes the old image.
+
+   **The first build after this is a change of weights**, if `main` has
+   moved since the volume's copy was downloaded. Before the first listener
+   hears it, on a pod with the new image: `python verify_voice.py
+   --fingerprint`, and compare the worker's `weights_revision` with the old
+   one on `/api/health`. To keep exactly the old files, build with
+   `--build-arg WEIGHTS_REVISION=<the old weights_revision>`.
+
+   The image is ~4 GB larger. The first worker on a host after a new build
+   pulls it (minutes, as before - "A fresh build" below); after that the
+   host has it cached.
+
 ## The cold start, and what is done about it
 
 A serverless worker at zero pays container boot plus a ~10s model load before

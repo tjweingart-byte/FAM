@@ -346,6 +346,15 @@ swapped names.
 <!-- rule:decouple-script-audio -->
 ## The architectural consequence that matters most
 
+> **Current (PROBLEMS.md §783, the owner's go-ahead on "move every browse tap
+> voiced live to voicing ahead"):** voicing ahead also takes prefetch's
+> scripts (origin `prefetch`, written while `PREFETCH_LEVEL=script`), after
+> every edition's script has audio - an edition's card is on a page, a
+> prefetched script is a guess at a tap. Same rules: the always-on worker's
+> idle time only, a listener first. The prefetcher itself still writes text
+> only. How each tap was voiced (kept audio, a ready script voiced while
+> they waited, written and voiced) is counted per surface on /admin.
+
 > **Current (PROBLEMS.md §610, at the owner's direction, 11.14):** "prefetch
 > warms text, never audio" no longer holds for what the editions write ahead.
 > The owner's reasoning: myFAM's and DailyFAM's scripts are already written

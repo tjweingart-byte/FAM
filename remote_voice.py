@@ -91,6 +91,8 @@ from dataclasses import dataclass
 from typing import Any
 
 from config import settings
+import gpu_busy
+import voice_lanes
 import voice_schedule
 from tts import TTSEngine, Voice
 
@@ -156,17 +158,30 @@ class RemoteVoiceError(RuntimeError):
 
 def active_workers() -> int:
     """Always-on workers the RunPod endpoint keeps (§578); 0 when none, or
-    when the transport is not RunPod."""
+    when the transport is not RunPod. RunPod's own `workersMin` while a
+    read of it is believed (§783), else `REMOTE_VOICE_ACTIVE_WORKERS`."""
     if (settings.remote_voice_transport or "").strip().lower() != "runpod":
         return 0
+    import runpod_endpoint
+
+    read = runpod_endpoint.known()
+    if read is not None:
+        return max(0, read[0])
     return max(0, int(settings.remote_voice_active_workers or 0))
 
 
 def flex_workers() -> int:
     """Flex workers FAM may make RunPod start beside the active ones (§613);
-    only counted with an active worker, on the RunPod transport."""
+    only counted with an active worker, on the RunPod transport. The
+    console's Max workers less its Active while RunPod's read is believed
+    (§783), else `REMOTE_VOICE_FLEX_WORKERS`."""
     if not active_workers():
         return 0
+    import runpod_endpoint
+
+    read = runpod_endpoint.known()
+    if read is not None and read[1] is not None:
+        return max(0, read[1] - read[0])
     return max(0, int(settings.remote_voice_flex_workers or 0))
 
 
@@ -606,8 +621,10 @@ class RemoteChatterboxEngine(TTSEngine):
             transport=config.transport, url=config.url, rung="configured",
             why="the transport named in the environment",
             token=config.api_key, sample_rate=config.sample_rate)
-        if not config.problem() and not voice_control.recently_failed(
-                configured.key()):
+        # In the hybrid (§784) the configured transport is the overflow lane;
+        # the pod is found on the ladder, so the shortcut is not taken.
+        if (not voice_lanes.enabled() and not config.problem()
+                and not voice_control.recently_failed(configured.key())):
             return configured
         try:
             return await voice_control.current()
@@ -641,6 +658,11 @@ class RemoteChatterboxEngine(TTSEngine):
         try:
             while True:
                 status = str(body.get("status", "")).upper()
+                if status in ("COMPLETED", "FAILED"):
+                    # The card's own seconds and the queue's, as RunPod
+                    # reports them (§783's GPU busy hours on /admin).
+                    gpu_busy.from_runpod(body)
+                    voice_lanes.note_start(body.get("delayTime"))
                 if status == "COMPLETED":
                     output = body.get("output")
                     if not isinstance(output, dict):
@@ -824,7 +846,22 @@ class RemoteChatterboxEngine(TTSEngine):
 
         payload = self._payload(text, config, voice)
         started = time.monotonic()
-        async with self._semaphore(config.concurrency):
+        gate, lane, pod = self._semaphore(config.concurrency), "", endpoint
+        if (voice_lanes.enabled() and not voice_lanes.is_pod(endpoint)
+                and gpu_busy.kind_now() == "background"):
+            # The hybrid's pod is down (§784): background work - voiced
+            # ahead, or an episode finished after its listener left - waits
+            # for it rather than pay the endpoint by the second.
+            raise RemoteVoiceError(
+                "the hybrid's pod is down; background voicing waits for it")
+        if voice_lanes.enabled() and voice_lanes.is_pod(endpoint):
+            # The hybrid (§784): the pod, or the endpoint when a listener's
+            # chunk would wait too long for it. Each lane has its own gate.
+            endpoint, lane, reason = await voice_lanes.choose(endpoint)
+            gate = voice_lanes.gate(lane)
+            if lane == "endpoint":
+                voice_lanes.note_overflow(reason)
+        async with gate:
             try:
                 try:
                     output = await self._speak(payload, config, endpoint)
@@ -856,14 +893,34 @@ class RemoteChatterboxEngine(TTSEngine):
                 # instead. Once: a second address that fails is a deployment
                 # problem, and an episode is not the place to work through a
                 # list of them.
-                replacement = await self._after_failure(endpoint, str(exc))
-                if replacement is None:
+                if lane == "pod" and gpu_busy.kind_now() == "background":
+                    # Background work never leaves the pod (§784): it fails
+                    # here and is tried again once the pod is back.
+                    self._demote_only(endpoint, str(exc))
                     raise
-                log.warning("remote voice: %s failed (%s); trying %s (%s)",
-                            endpoint.url, exc, replacement.url, replacement.rung)
-                output = await self._speak(payload, config, replacement)
-                endpoint = replacement
-                self._refuse_other_voice(payload, output, endpoint)
+                if lane == "endpoint":
+                    # A failed overflow (§784): the endpoint is skipped for
+                    # `VOICE_RETRY_SECONDS` and the chunk waits for the pod,
+                    # through the pod's own gate - one chunk at a time there.
+                    self._demote_only(endpoint, str(exc))
+                    log.warning("remote voice: overflow failed (%s); back to "
+                                "the pod", exc)
+                    async with voice_lanes.gate("pod"):
+                        output = await self._speak(payload, config, pod)
+                    endpoint = pod
+                    self._refuse_other_voice(payload, output, endpoint)
+                    replacement = None
+                else:
+                    replacement = await self._after_failure(endpoint, str(exc))
+                    if replacement is None:
+                        raise
+                if replacement is not None:
+                    log.warning("remote voice: %s failed (%s); trying %s (%s)",
+                                endpoint.url, exc, replacement.url,
+                                replacement.rung)
+                    output = await self._speak(payload, config, replacement)
+                    endpoint = replacement
+                    self._refuse_other_voice(payload, output, endpoint)
             except Exception as exc:
                 # Network errors arrive as a dozen different exception types.
                 # All of them mean the same thing to a listener, and none of
@@ -920,12 +977,29 @@ class RemoteChatterboxEngine(TTSEngine):
                 "heard_by": str(output.get("heard_by") or "")}
 
     async def _speak(self, payload: dict, config: RemoteConfig, endpoint) -> dict:
-        """One request to one worker, in that worker's envelope."""
-        if endpoint.transport == "runpod":
-            return await self._call_runpod(payload, config, endpoint.url,
+        """One request to one worker, in that worker's envelope. Counted
+        for /admin's GPU busy hours (§783): RunPod's job reports its own
+        seconds; a pod's are the time the call took."""
+        with gpu_busy.in_flight():
+            if endpoint.transport == "runpod":
+                return await self._call_runpod(payload, config, endpoint.url,
+                                               endpoint.token)
+            started = time.monotonic()
+            output = await self._call_http(payload, config, endpoint.url,
                                            endpoint.token)
-        return await self._call_http(payload, config, endpoint.url,
-                                     endpoint.token)
+            took = time.monotonic() - started
+            gpu_busy.record(took, lane="pod")
+            voice_lanes.note_chunk(took)
+            return output
+
+    @staticmethod
+    def _demote_only(endpoint, detail: str) -> None:
+        try:
+            import voice_control
+
+            voice_control.demote(endpoint, detail)
+        except Exception as exc:  # pragma: no cover - never costs more
+            log.debug("could not demote %s: %s", endpoint, exc)
 
     async def _after_failure(self, endpoint, detail: str):
         """The next address to try, or `None` when there is not a different one.
@@ -1059,6 +1133,10 @@ class RemoteChatterboxEngine(TTSEngine):
         config = cls.config()
         if config.problem() or config.transport != "runpod":
             return  # nothing to wake: an always-on pod is already up
+        if voice_lanes.active():
+            # The hybrid's pod is up (§784): it is the always-on card, and a
+            # wake would boot an endpoint worker nobody needs.
+            return
         if active_workers():
             # An active worker is never asleep; a wake job would only queue
             # behind it and boot a billed flex worker (§578).
@@ -1094,6 +1172,15 @@ class RemoteChatterboxEngine(TTSEngine):
                                          at=time.time())
 
 
+def _workers_report() -> dict:
+    try:
+        import runpod_endpoint
+
+        return runpod_endpoint.report()
+    except Exception:  # pragma: no cover - a report is never load-bearing
+        return {}
+
+
 def report() -> dict:
     """What `/api/health` says about the remote voice, if one is configured.
 
@@ -1120,6 +1207,8 @@ def report() -> dict:
         "transport": config.transport,
         "active_workers": active_workers(),
         "flex_workers": flex_workers(),
+        # Whether those two are RunPod's console or the settings (§783).
+        "workers": _workers_report(),
         "concurrency": config.concurrency,
         "sample_rate": config.sample_rate,
         # Where it points, never what authorises it.
@@ -1127,4 +1216,6 @@ def report() -> dict:
         "endpoint_from": source,
         "configured_endpoint": config.url or None,
         "reachable": RemoteChatterboxEngine.reachability(),
+        # The pod and the endpoint, when the hybrid is on (§784).
+        "lanes": voice_lanes.report(),
     }

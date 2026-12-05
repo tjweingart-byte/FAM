@@ -71,6 +71,11 @@ _STATE: dict = {
 }
 
 
+#: Origins voiced only once nothing an edition wrote is waiting (§783):
+#: prefetch's scripts are guesses at a tap, not cards already on a page.
+LATER_ORIGINS = ("prefetch",)
+
+
 def origins() -> tuple:
     return tuple(o.strip() for o in (settings.voice_ahead_origins or "").split(",")
                  if o.strip())
@@ -90,6 +95,12 @@ def always_on(engine) -> tuple[bool, str]:
     import remote_voice
 
     if name == getattr(remote_voice.RemoteChatterboxEngine, "name", "remote"):
+        import voice_lanes
+
+        if voice_lanes.enabled():
+            # The hybrid (§784): the pod is the always-on card; the endpoint
+            # only overflows and never voices ahead.
+            return True, "the hybrid's pod, which runs continuously"
         transport = (settings.remote_voice_transport or "").strip().lower()
         if transport == "runpod":
             if remote_voice.active_workers() > 0:
@@ -143,40 +154,24 @@ async def _ask(method: str, url: str, key: str, json: Optional[dict] = None):
 
 def _workers_min(body, endpoint_id: str):
     """`workersMin` for this endpoint out of whichever shape RunPod sent."""
-    if isinstance(body, dict) and isinstance(body.get("data"), dict):
-        found = ((body["data"].get("myself") or {}).get("endpoints") or [])
-        body = next((e for e in found if isinstance(e, dict)
-                     and e.get("id") == endpoint_id), None)
-    if isinstance(body, dict) and isinstance(body.get("endpoint"), dict):
-        body = body["endpoint"]
-    if not isinstance(body, dict):
-        return None
-    value = body.get("workersMin")
-    try:
-        return int(value) if value is not None else None
-    except (TypeError, ValueError):
-        return None
+    import runpod_endpoint
+
+    return runpod_endpoint.parse(body, endpoint_id)[0]
 
 
 async def endpoint_workers_min(config) -> tuple:
-    """The endpoint's always-on workers as RunPod states them, or None."""
-    now = time.monotonic()
-    if _ENDPOINT["min"] is not None and now - _ENDPOINT["at"] < ENDPOINT_SECONDS:
-        return _ENDPOINT["min"], _ENDPOINT["why"]
-    eid = (settings.runpod_endpoint_id or "").strip()
-    asks = (
-        ("GET", f"{settings.runpod_api_url.rstrip('/')}/endpoints/{eid}", None),
-        ("GET", f"{settings.runpod_rest_url.rstrip('/')}/endpoints/{eid}", None),
-        ("POST", settings.runpod_graphql_url,
-         {"query": "query { myself { endpoints { id workersMin } } }"}),
-    )
-    for method, url, body in asks:
-        found = _workers_min(await _ask(method, url, config.api_key, body), eid)
-        if found is not None:
-            _ENDPOINT.update(at=now, min=found, why=f"RunPod says workersMin={found}")
-            return found, _ENDPOINT["why"]
-    _ENDPOINT.update(at=0.0, min=None, why="")
-    return None, "RunPod did not say whether the endpoint keeps an always-on worker"
+    """The endpoint's always-on workers as RunPod states them, or None.
+
+    One read with `runpod_endpoint` (§783), which also keeps the counts
+    `remote_voice` uses; a read that fails now is a None here even while an
+    older answer still stands in for the settings there - this check fails
+    closed."""
+    import runpod_endpoint
+
+    found, _high, why = await runpod_endpoint.refresh(config.api_key, ask=_ask)
+    _ENDPOINT.update(at=time.monotonic() if found is not None else 0.0,
+                     min=found, why=why if found is not None else "")
+    return found, why
 
 
 async def active_worker_free(engine) -> tuple:
@@ -186,7 +181,15 @@ async def active_worker_free(engine) -> tuple:
     if not ok:
         return False, why
     import remote_voice
+    import voice_lanes
 
+    if voice_lanes.enabled():
+        # Background chunks never leave the pod (§784), so the endpoint's
+        # workers are not asked about; the pod must be up.
+        if voice_lanes.pod_healthy():
+            return True, "the hybrid's pod is up"
+        return False, ("the hybrid's pod is down: voicing ahead waits for it "
+                       "rather than pay the endpoint")
     if (getattr(engine, "name", "") != remote_voice.RemoteChatterboxEngine.name
             or (settings.remote_voice_transport or "").strip().lower() != "runpod"):
         return True, why  # a pod or a card: billed by the hour regardless
@@ -247,7 +250,10 @@ def candidates(cache, limit: Optional[int] = None) -> list:
                         if r.get("current"))
         except Exception:  # noqa: BLE001 - a list, never a reason to stop
             log.exception("voice ahead: could not list %s episodes", origin)
-    rows.sort(key=lambda r: -float(r.get("created") or 0.0))
+    # Guesses last (§783): an edition's script is on a card somebody will
+    # see; a prefetched one is a guess at a tap. Each group newest first.
+    rows.sort(key=lambda r: (r.get("origin") in LATER_ORIGINS,
+                             -float(r.get("created") or 0.0)))
     return rows[:limit]
 
 
@@ -364,3 +370,6 @@ def reset() -> None:
                   last=None, last_error="", current="",
                   worker="")
     _ENDPOINT.update(at=0.0, min=None, why="")
+    import runpod_endpoint
+
+    runpod_endpoint.reset()

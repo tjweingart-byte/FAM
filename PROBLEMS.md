@@ -47515,3 +47515,178 @@ The launch report is sent only for a launch that authenticated, not a
 later sign-in; a kept Explore card's "made" day is not aged by how long
 it was kept, unlike the web.
 =======
+
+## 783. The voice scales from RunPod's console, /admin counts the GPU's hours, prefetch is voiced ahead, and the weights are in the image (2026-12-05)
+
+The owner: episode generation is too slow, "specifically the runpod part"
+- how can RunPod be more adaptive as listeners grow, keeping cost the main
+priority. Asked, the owner chose four of the five things proposed: read the
+console's worker counts instead of copying them (3), a panel saying how
+many hours a day the GPU works (with 3), move browse taps voiced live to
+voicing ahead (4), make flex workers start fast (2); and a walk-through for
+measuring the fast loop on a card (1, §446), which needs a GPU this session
+does not have. Not built, because it would reverse §118: anything that
+changes the endpoint's worker counts by itself (a time-of-day schedule).
+
+**Why it is slow, from the code and the log.** Since §651 the always-on
+worker is an A4500-class card, ~2.5-3x realtime by estimate (never
+measured) against the 4090's 4.6x; since §578/§609 every listener's chunks
+take turns on it; a flex worker started for an overlap boots cold, ~73 s
+(§329), so a chunk that queued for one is silence. /admin's "voice fell
+behind" rows already say which: "waiting for the worker" (capacity) or a
+realtime rate (the card).
+
+**1. The worker counts are RunPod's, not two copies of them**
+(`runpod_endpoint.py`). `REMOTE_VOICE_ACTIVE_WORKERS` and
+`REMOTE_VOICE_FLEX_WORKERS` had to be kept equal to the console by hand
+(§578, §613); drift either left paid capacity unused or queued chunks that
+booted flex workers nobody chose. Each voice supervisor beat (60 s) reads
+the endpoint's `workersMin` and `workersMax` - REST v2, then v1, then
+GraphQL, the same free read §610's voice-ahead check makes - and while a
+read is believed (`STALE_SECONDS`, 10 minutes) `remote_voice.active_workers()`
+is `workersMin` and `flex_workers()` is `workersMax - workersMin`. Chunks
+in flight are still capped by `REMOTE_VOICE_CONCURRENCY` (4), so a Max
+workers left high in the console cannot by itself start more than that.
+Unreadable for ten minutes, the settings are used again. A disagreement is
+logged once and shown on `/api/health` (`tts.remote.workers`). Voice
+ahead's own check shares the read and still fails closed on a read that
+fails now. Nothing is written to RunPod (a test reads the module for a
+mutation). `REMOTE_VOICE_WORKERS_FROM_RUNPOD=0` restores the settings.
+
+**2. /admin: "The voice GPU, hours worked a day"** (`gpu_busy.py`). Every
+chunk is counted as the worker reports it: RunPod's own `executionTime`
+(card seconds) and `delayTime` (queue plus any boot; over 15 s is a slow
+start), or on an HTTP pod the call's time; the day's peak in flight; split
+into `listener` and `background` (voiced ahead or a held episode finished
+after its listener left) by the chunk's deadline. Per UTC day, 14 days,
+beside the always-on and flex workers in force and where they came from,
+and one sentence: add an always-on worker when **listeners** needed about
+16 hours a day beyond the always-on ones (docs/SCALING_TIMELINE.md's
+break-even), one fewer when a whole card's worth less was used, else the
+slow starts. Background work never counts towards a worker - it only uses
+an always-on card nobody needed. In memory, written by a thread at most a
+minute apart, into `provider_usage.db` (`gpu_busy`, `gpu_taps`), so
+Postgres where `DATABASE_URL` is set. Never raises.
+
+**3. Every tap says how it was voiced, and prefetch is voiced ahead.**
+`pipeline._note_tap` counts each listener's tap by surface: `kept` (stored
+audio, no GPU), `script` (written ahead, voiced on the GPU while they
+waited) or `written` (written and voiced). Voicing ahead is never counted.
+The panel's second table is that, so "how many browse taps still wait for
+the GPU" is a number. One gap found reading the code: production writes
+prefetch's scripts whole (`PREFETCH_LEVEL=script`, §568), origin
+`prefetch`, and `VOICE_AHEAD_ORIGINS` did not list it, so a tap on one
+always waited for the GPU. It is listed now, **after** every edition's
+script (`voice_ahead.LATER_ORIGINS`): an edition's card is on a page, a
+prefetched script is a guess. Same rules as §610 - the always-on worker's
+idle time only, a listener first - so it costs no GPU, only kept-audio
+storage for a week. Rail tiles written on tap (`RAILS_EDITION` off, §706)
+have no script to voice ahead and still count as `written`.
+
+**4. The weights are in the worker image** (`voice_worker/weights.py`,
+`Dockerfile.voice`). A boot asked Hugging Face about five files (a round
+trip each, cached or not) and read ~3 GB of them over the network volume.
+The image now downloads them at build (`--bake /opt/hf`, before the tree
+is copied so a code change does not download again), with the hearing
+model (§325); `voice_worker/start.py` points `HF_HOME` there and sets
+`HF_HUB_OFFLINE=1` before anything loads, only when every file is there -
+offline without the recogniser would leave the round trip deaf. The worker
+reports `weights_from`. It also pins the weights per build (§176). The
+voices and rights records stay on the volume and never go into an image.
+`VOICE_WEIGHTS=volume` or `--build-arg BAKE_WEIGHTS=0` restores the old
+path; `WEIGHTS_REVISION` pins a commit. The console half - FlashBoot on, a
+~30 s idle timeout - is the owner's, in REMOTE_VOICE.md's new sections.
+
+**What this costs.** Nothing per episode. The image is ~4 GB larger, so
+the first worker on a host after a build pulls longer (cached after). The
+first build after this may be different weights from the volume's if
+`main` moved: `verify_voice.py --fingerprint` and the `weights_revision`
+before listeners hear it, or build with the old revision.
+
+Tests: `tests/test_runpod_workers_783.py`, `tests/test_gpu_busy_783.py`,
+`tests/test_baked_weights_783.py`; `test_voice_ahead_610` and
+`test_remote_voice` patch the new module's settings.
+
+**Not verified here:** no RunPod key, no GPU and no Docker in this
+session. Whether REST v2's endpoint answer carries `workersMax` (the code
+falls back to v1, then GraphQL, then the setting); whether RunPod's
+`executionTime` and `delayTime` arrive on `/runsync` and `/status` as
+documented (without them a chunk is not counted, never counted as 0); that
+the image builds on RunPod's builder with the bake; and how much the bake
+shortens a cold start. The panel is the measurement: slow starts and the
+start wait before and after a build.
+
+## 784. The hybrid: a pod for the steady voice, the endpoint for overflow - built, off (2026-12-05)
+
+The owner, after §783: the always-on worker on the endpoint costs too much.
+RunPod's billing settled the price: Serverless was $13.75-14.00 every day
+from Nov 22 to Dec 4, which is the one always-on worker at the listed
+$0.58/h x 24 with almost nothing left for flex workers. The same 16 GB card
+as a pod is $0.25-0.28/h. The plan
+(`docs/operations/HYBRID_VOICE_PLAN.md`) was written, the owner checked pod
+capacity in every region, and said: build the code now, switch it on when a
+card is available. On 2026-12-05 no RTX 4000 Ada, A4500, A4000 or A5000 pod
+had capacity in North America, Europe, Asia or Oceania, so it ships off.
+
+**What it does with `REMOTE_VOICE_HYBRID=1`** (`voice_lanes.py`). The
+deployment keeps the endpoint as its transport and puts the pod on the
+ladder (pinned or registered). `remote_voice._endpoint` stops taking the
+configured-endpoint shortcut and asks the ladder, so the pod is held. Per
+chunk, `voice_lanes.choose`: a free pod takes it; a background chunk (no
+listener deadline, or voiced ahead) always waits for the pod; a listener's
+chunk with the pod busy goes to the endpoint only when an endpoint worker is
+idle (its free `/health`, believed 5 s, given 1 s to answer) and the pod is
+more than `HYBRID_OVERFLOW_SECONDS` away, or when the pod's queue is longer
+than a cold start (median of recent `delayTime`s past 15 s once three exist,
+else `HYBRID_COLD_START_SECONDS`, 73). Each lane has its own
+earliest-deadline gate: the pod one chunk at a time, the endpoint the
+console's Max workers. A pod failure is the existing failover for a
+listener; a background chunk fails and is tried again later rather than
+paying the endpoint. `wake()` sends nothing while the pod is up.
+`voice_ahead` treats the pod as the always-on card and never asks RunPod
+about the endpoint. `/api/health` → `tts.remote.lanes` names both
+addresses and the last overflow; `/admin`'s GPU panel adds pod hours,
+endpoint hours and overflows a day (`gpu_lanes` table), and its advice
+says when the endpoint's hours (past 12 a day: 24 x 0.28 / 0.58) make a
+second pod cheaper.
+
+**Not built from the plan:** a comparison of the two workers' weights
+revisions - the endpoint's free health read does not carry one. Every reply
+from either lane still names the recording it cloned and a different one is
+refused (§333), so a second voice cannot play; different weights of the same
+voice could, after a voice change that rebuilt the endpoint but not the pod.
+The plan's step "rerun the image build and change the pod's tag" is the
+guard, by hand.
+
+**Also in this change.** `tests/test_hermetic.py` failed the full check on
+§783: the worker's `VOICE_WEIGHTS`, `FAM_BAKED_HF` and `FAM_WEIGHTS_FROM`
+had been added to the list of settings config.py reads, which they are not;
+they moved to the voice worker's list. The smoke runs failed to start a
+browser because the session had installed Playwright 1.65 over the
+container's 1.63, whose Chromium is the one here; 1.63 was put back.
+
+**Not verified:** anything against a real pod or endpoint - the decision is
+tested with fakes (`tests/test_hybrid_voice_784.py`, 22 tests), the HTTP
+path to a pod over plain HTTP was last exercised in §117, and RunPod's
+`/health` shape (`workers.idle`) is the one §610 already reads. Whether one
+chunk's direct call to a pod is faster than the endpoint's job queue is the
+start-wait column on /admin once §783 is deployed.
+
+**A second reading before the merge** (an independent reviewer over the
+whole branch, told the rules, not the conclusions). It found nothing that
+changes behaviour with the switch off and no secret in `/api/health`, and
+five faults on the hybrid's path, fixed with a test each: the idle count
+was believed for 5 s after an overflow had used the idle worker, so two
+quick overflows could send the second to a cold start; a failed overflow
+was retried on the pod outside the pod's gate (two chunks on one card),
+and the failed endpoint was overflowed to again on the next chunk; with
+the pod down, background work (and an episode finished after its listener
+left, §614) went to the endpoint, which the plan says never happens - it
+now waits; /admin's endpoint size was overwritten by 0; and a
+non-numeric `delayTime` could fail a chunk. Left as they are, said here:
+`gpu_busy.flush` writes three tables without one transaction, so a write
+that fails half-way can count the first part twice (rare, a count only);
+§783's advice compares listener hours beyond 24 x the always-on workers
+with 16 h, which is a lower bound on the flex hours, so it is slow to say
+"add a worker" when listeners peak; and the /admin round trip (`hear`)
+feeds the pod's chunk times.
