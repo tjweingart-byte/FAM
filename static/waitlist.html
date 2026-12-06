@@ -210,6 +210,10 @@
     color:var(--gold); font-size:15px; text-decoration:underline; text-underline-offset:4px; }
   .tm-in svg{ width:16px; height:16px; fill:currentColor; flex:none; }
   .tm-in:hover{ color:#F6F0E4; }
+  .tm-mail{ align-self:flex-start; display:inline-flex; align-items:center; min-height:44px; max-width:100%;
+    color:var(--muted); font-size:14px; overflow-wrap:anywhere; text-decoration:underline; text-underline-offset:4px; }
+  .tm-mail:hover{ color:var(--gold); }
+  .tm-in + .tm-mail{ margin-top:-8px; }
   @media (min-width:640px){ .tm-grid{ grid-template-columns:repeat(3, minmax(0,1fr)); } }
   @media (min-width:960px){ .tm-grid{ grid-template-columns:repeat(5, minmax(0,1fr)); gap:28px 22px; } }
 
@@ -941,7 +945,8 @@
     </section>
 
     <!-- Our team (the owner's 12.6 packet, PROBLEMS.md §786): the five of
-         them, a picture, name, title and LinkedIn each. The photos are
+         them, a picture, name, title, LinkedIn and
+         email each (§787). The photos are
          static/team/, squared from the packet. -->
     <section class="ab-wrap ab-team reveal" id="ourTeam" aria-labelledby="ourTeamH">
       <div class="ab-kicker label">Our team</div>
@@ -952,30 +957,35 @@
           <h3 class="tm-name">Ian Solomon</h3>
           <p class="tm-title">Cofounder and CEO</p>
           <a class="tm-in" href="https://www.linkedin.com/in/ianmsolomon/" target="_blank" rel="noopener noreferrer" aria-label="Ian Solomon on LinkedIn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.98 3.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM3 9.75h4V21H3zM9.5 9.75h3.8v1.6h.06c.53-1 1.83-2.05 3.77-2.05 4.03 0 4.77 2.65 4.77 6.1V21h-4v-5c0-1.2-.02-2.73-1.66-2.73-1.67 0-1.92 1.3-1.92 2.65V21h-4z"/></svg>LinkedIn</a>
+          <a class="tm-mail" href="mailto:ian@familiarize.net">ian@familiarize.net</a>
         </li>
         <li class="tm-card">
           <img src="/team/tj-weingart.jpg" alt="TJ Weingart" width="600" height="600" loading="lazy" decoding="async">
           <h3 class="tm-name">TJ Weingart</h3>
           <p class="tm-title">Cofounder and CTO</p>
           <a class="tm-in" href="https://www.linkedin.com/in/tj-weingart-119801326/" target="_blank" rel="noopener noreferrer" aria-label="TJ Weingart on LinkedIn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.98 3.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM3 9.75h4V21H3zM9.5 9.75h3.8v1.6h.06c.53-1 1.83-2.05 3.77-2.05 4.03 0 4.77 2.65 4.77 6.1V21h-4v-5c0-1.2-.02-2.73-1.66-2.73-1.67 0-1.92 1.3-1.92 2.65V21h-4z"/></svg>LinkedIn</a>
+          <a class="tm-mail" href="mailto:tj@familiarize.net">tj@familiarize.net</a>
         </li>
         <li class="tm-card">
           <img src="/team/brady-weingart.jpg" alt="Brady Weingart" width="600" height="600" loading="lazy" decoding="async">
           <h3 class="tm-name">Brady Weingart</h3>
           <p class="tm-title">Cofounder and COO</p>
           <a class="tm-in" href="https://www.linkedin.com/in/brady-weingart-61b0a62b2/" target="_blank" rel="noopener noreferrer" aria-label="Brady Weingart on LinkedIn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.98 3.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM3 9.75h4V21H3zM9.5 9.75h3.8v1.6h.06c.53-1 1.83-2.05 3.77-2.05 4.03 0 4.77 2.65 4.77 6.1V21h-4v-5c0-1.2-.02-2.73-1.66-2.73-1.67 0-1.92 1.3-1.92 2.65V21h-4z"/></svg>LinkedIn</a>
+          <a class="tm-mail" href="mailto:brady@familiarize.net">brady@familiarize.net</a>
         </li>
         <li class="tm-card">
           <img src="/team/quinn-spieker.jpg" alt="Quinn Spieker" width="600" height="600" loading="lazy" decoding="async">
           <h3 class="tm-name">Quinn Spieker</h3>
           <p class="tm-title">VP of Operations</p>
           <a class="tm-in" href="https://www.linkedin.com/in/quinn-spieker/" target="_blank" rel="noopener noreferrer" aria-label="Quinn Spieker on LinkedIn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.98 3.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM3 9.75h4V21H3zM9.5 9.75h3.8v1.6h.06c.53-1 1.83-2.05 3.77-2.05 4.03 0 4.77 2.65 4.77 6.1V21h-4v-5c0-1.2-.02-2.73-1.66-2.73-1.67 0-1.92 1.3-1.92 2.65V21h-4z"/></svg>LinkedIn</a>
+          <a class="tm-mail" href="mailto:quinn@familiarize.net">quinn@familiarize.net</a>
         </li>
         <li class="tm-card">
           <img src="/team/angelo-celli.jpg" alt="Angelo Celli" width="600" height="600" loading="lazy" decoding="async">
           <h3 class="tm-name">Angelo Celli</h3>
           <p class="tm-title">Head of Marketing</p>
           <a class="tm-in" href="https://www.linkedin.com/in/angelo-celli-1b823b251/" target="_blank" rel="noopener noreferrer" aria-label="Angelo Celli on LinkedIn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.98 3.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM3 9.75h4V21H3zM9.5 9.75h3.8v1.6h.06c.53-1 1.83-2.05 3.77-2.05 4.03 0 4.77 2.65 4.77 6.1V21h-4v-5c0-1.2-.02-2.73-1.66-2.73-1.67 0-1.92 1.3-1.92 2.65V21h-4z"/></svg>LinkedIn</a>
+          <a class="tm-mail" href="mailto:angelo@familiarize.net">angelo@familiarize.net</a>
         </li>
       </ul>
     </section>

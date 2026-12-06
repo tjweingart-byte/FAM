@@ -47750,3 +47750,19 @@ people, their name, their title, and a link to their LinkedIn."
 overflow at 761px, the narrowest width that shows its links; no page
 errors. **Not verified:** that each LinkedIn address opens the right
 profile - they are copied from the packet as given.
+
+## 787. Our team shows each person's email (2026-12-06)
+
+**Asked.** After §786 left the packet's familiarize.net addresses off the
+page, the owner: "add their emails too".
+
+**Changed.** Each Our team card now ends with the address from the packet
+(ian@, tj@, brady@, quinn@, angelo@familiarize.net) as a `mailto:` link
+under LinkedIn, in the muted grey so the gold LinkedIn link still leads.
+§786's "the addresses are not on the page" is superseded.
+`tests/test_website_team.py` pins each one.
+
+**Verified.** Screenshots at 390, 800 and 1280px: the longest address
+(angelo@familiarize.net) fits its card at every width; no page errors.
+**Not verified:** that the five mailboxes exist and receive mail. Printed
+addresses also draw spam.

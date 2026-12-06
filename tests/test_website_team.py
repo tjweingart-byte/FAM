@@ -1,6 +1,7 @@
 """The website's Our team section (the owner's 12.6 packet, PROBLEMS.md §786).
 
-Five people, each with a picture, a name, a title and a LinkedIn link, and a
+Five people, each with a picture, a name, a title, a LinkedIn link and an
+email (§787), and a
 top-bar link that scrolls to them.
 """
 from pathlib import Path
@@ -43,6 +44,8 @@ def test_every_person_has_a_picture_name_title_and_linkedin_in_order():
         assert f'<h3 class="tm-name">{name}</h3>' in card
         assert f'<p class="tm-title">{title}</p>' in card
         assert f'href="{url}" target="_blank" rel="noopener noreferrer"' in card
+        mail = f"{name.split()[0].lower()}@familiarize.net"
+        assert f'<a class="tm-mail" href="mailto:{mail}">{mail}</a>' in card
         here = section.index(f"/team/{slug}.jpg")
         assert here > last
         last = here
