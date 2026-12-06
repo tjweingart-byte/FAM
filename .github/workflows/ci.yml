@@ -8,9 +8,13 @@ on:
   pull_request:
   workflow_dispatch:
 
+# A branch's newer push replaces its older run. On Main a run in progress
+# is left to finish (§785): three merges in an afternoon cancelled one
+# another and Main had no verdict for eight days. A newer merge still
+# replaces a run that is only waiting.
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/Main' }}
 
 jobs:
   test:
@@ -117,10 +121,17 @@ jobs:
   # that read a store's SQLite file are marked `sqlite_file` and skip here.
   postgres:
     runs-on: ubuntu-latest
-    # §729: a run takes about an hour. Without a limit a hung job holds its
-    # runner for GitHub's default six hours, and ten of them left Main's run
-    # queued behind every branch's.
-    timeout-minutes: 120
+    # §785: the suite on Postgres grew past its two-hour limit (89% done
+    # when it was cancelled, nothing hung), so it is three jobs, each with
+    # its own database and every third test file. One failing does not
+    # stop the others: each reports its own files.
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [0, 1, 2]
+    # §729: without a limit a hung job holds its runner for GitHub's
+    # default six hours.
+    timeout-minutes: 90
     services:
       postgres:
         image: postgres:16
@@ -160,5 +171,10 @@ jobs:
           done
           psql "$DATABASE_URL" -c "SELECT pg_reload_conf()"
 
+      # Every third file by name, so the parts stay even as files are
+      # added and no file can be left out of all three.
       - name: Tests on Postgres
-        run: python -m pytest tests/ -q
+        run: |
+          files=$(ls tests/test_*.py | sort | awk -v part=${{ matrix.part }} 'NR % 3 == part')
+          echo "part ${{ matrix.part }}: $(echo "$files" | wc -l) of $(ls tests/test_*.py | wc -l) test files"
+          python -m pytest $files -q

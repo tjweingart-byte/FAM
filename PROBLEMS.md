@@ -47690,3 +47690,31 @@ that fails half-way can count the first part twice (rare, a count only);
 with 16 h, which is a lower bound on the flex hours, so it is slow to say
 "add a worker" when listeners peak; and the /admin round trip (`hear`)
 feeds the pod's chunk times.
+
+## 785. CI's Postgres job outgrew its two hours, and Main's runs cancelled one another (2026-12-06)
+
+**Asked.** After §782 merged with no CI verdict, the owner: "find out why
+the Postgres job times out and fix it."
+
+**Found.** Nothing hangs. The job's log on b0b9695 shows steady progress
+- 10% at 15 minutes, 47% at 62, 85% at 115 - and the two-hour limit
+(§729) cancelled it at about 89%. The run before §782 (b839b91) was
+cancelled at exactly two hours the same way. The suite on Postgres now
+needs about 135 minutes; the last green CI run on Main was 27 November.
+
+A second cause of the missing verdicts: `cancel-in-progress` was true on
+every ref, so on 5 December each of four merges into Main cancelled the
+run before it.
+
+**Changed** (`.github/workflows/ci.yml` only).
+
+- The Postgres job is three, each with its own database and every third
+  test file by name (163, 164, 163), `fail-fast` off, 90 minutes each.
+- On Main a run in progress finishes; a newer merge still replaces one
+  that is only waiting. Branches cancel as before.
+
+**Not verified:** how long each part takes - about 45 minutes is the
+estimate from the log, and the first run on the branch is the
+measurement. Whether any test depends on a file in another part having
+run first; the plain `test` job runs them in one process and would hide
+that. The `test` job itself (85 minutes of its 120) is untouched.
