@@ -122,6 +122,7 @@ import waitlist as waitlist_mod
 import website_episodes as website_episodes_mod
 import picture_cache
 import request_times
+import slow_stacks as slow_stacks_mod
 from paths import PROJECT_ROOT
 import mixes as mixes_mod
 import topic_title
@@ -2558,6 +2559,8 @@ def _health_report(request: Request) -> dict:
         # §782: how long requests take, by route, and what is in flight now;
         # what the apps say their own launches took; pictures kept in memory.
         "requests": request_times.report(),
+        # §789: what the server was doing while a request was slow.
+        "slow_stacks": slow_stacks_mod.report(),
         "launches": request_times.launches_report(),
         "pictures": picture_cache.report(),
         "api_key_configured": bool(credentials.active("ANTHROPIC_API_KEY")

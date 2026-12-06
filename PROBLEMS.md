@@ -47827,3 +47827,43 @@ identified.
 the cause of the 10:15 recording (§782) is an inference: that log shows
 the same repeated playlist reads with gaps of 15 to 30 seconds, but
 nothing then recorded who was doing what.
+
+## 789. §788 was not the cause; the server now says what a slow request is running (2026-12-06)
+
+**What production said after §788 was deployed** (build 96bd58a, twenty
+minutes into the boot, `/api/health`):
+
+| Route | Asked | Median | Slowest |
+|---|---|---|---|
+| `/api/mixes` | 4 | 135 s | 136 s |
+| `/api/myfam` | 3 | 35 s | 42 s |
+| `/api/notifications` | 7 | 1.4 s | 1.8 s |
+| `/api/thumb/…` | 12 | 2 ms | 135 ms |
+
+Nothing was inside `watch.remembered`, so §788's loop is gone - and the
+playlists still take over two minutes with four requests in flight, no
+lock waited for and the database answering in 3 ms. §788 fixed a real
+loop that made a slow server slower. It was not why the playlists are
+slow. That is the second cause I have named and been wrong about (§782
+was the first).
+
+**It does not reproduce here.** A test account with three playlists on
+the local Postgres: 15 statements, 0.08 seconds. Whatever costs 135
+seconds depends on the owner's own playlists, written episodes and
+stories, which this checkout does not hold. Reading `_mix_out` cannot
+say which branch.
+
+**Built** (`slow_stacks.py`). While any request has been in flight over
+two seconds, one thread looks at every other thread twice a second and
+counts where it is: the innermost frame (waiting on a socket, or
+computing) and the FAM functions above it, the event loop marked apart.
+`/api/health` reports the commonest stacks as `slow_stacks`. Code only -
+never a listener, a question or a value. It sleeps while requests are
+quick; `SLOW_STACKS=0` turns it off.
+
+**Next:** deploy, open the app once, read `slow_stacks`. Nothing more is
+claimed fixed until that names the code.
+
+**Not verified:** on production. The cost of a look with production's
+thread count is not measured; it runs only while something is already
+slow.
