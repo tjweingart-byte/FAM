@@ -778,3 +778,4 @@ and `limit` = Lines.
 | 47694 | 28 | 785. CI's Postgres job outgrew its two hours, and Main's runs cancelled one another (2026-12-06) |
 | 47722 | 32 | 786. The website gets an Our team section (2026-12-06) |
 | 47754 | 16 | 787. Our team shows each person's email (2026-12-06) |
+| 47770 | 61 | 788. One slow request made every page read the watcher's whole table (2026-12-06) |

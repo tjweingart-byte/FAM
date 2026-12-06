@@ -47766,3 +47766,64 @@ under LinkedIn, in the muted grey so the gold LinkedIn link still leads.
 (angelo@familiarize.net) fits its card at every width; no page errors.
 **Not verified:** that the five mailboxes exist and receive mail. Printed
 addresses also draw spam.
+
+## 788. One slow request made every page read the watcher's whole table (2026-12-06)
+
+**Asked.** The owner, on build 18 minutes after a deploy, with the
+dailyFAM page under "No internet connection": "Every time we try to fix
+this it keeps getting worse... I have perfectly good internet
+connection. Why does this take so long to load."
+
+**What production said.** §782's reporting was live on this boot. Twelve
+minutes after it (`/api/health`, 01:21 UTC):
+
+| Route | Asked | Median | Slowest |
+|---|---|---|---|
+| `/api/mixes` | 14 | 192 s | 222 s |
+| `/api/myfam` | 7 | 75 s | 195 s |
+| `/api/profile` | 11 | 56 s | 78 s |
+| `/api/thumb/…` | 100 | 2.8 s | 9 s |
+| `/api/client-status` | 13 | 1.7 s | 7.6 s |
+
+No lock was waited for longer than 1.6 seconds, and the database
+answered its ping in 124 ms. So §782's cause - writes queueing behind a
+lock - was not this. What `database.waits` did show, in every sample, was
+up to twelve request threads at once inside
+`watch.py:remembered < _snapshot < events_for`, each holding its
+connection for 14 to 17 seconds. Fifteen minutes after boot, with nobody
+asking, every request answered in under half a second.
+
+**The cause.** `watch._snapshot` reused what it held for a caller within
+twenty seconds of the clock that built it, on either side
+(`abs(now - at)`). The feed and the playlists pass the time their request
+began. Once one request has been running for more than twenty seconds -
+a boot does that - it rebuilds the snapshot stamped with its own old
+time; the next request finds that stale and rebuilds it; and they take
+turns, every `events_for` a read of the whole table (2,544 rows) and a
+parse of each row, once per followed name per playlist item. The server
+has one processor, so that work starves every other request, which makes
+more requests older than twenty seconds. Reproduced: with two callers 30
+seconds apart alternating, every call was a read; a rebuild costs 49 ms
+on SQLite with nothing else running.
+
+**Why build 18 made it worse.** It asks every tab at once, gives each
+read eight seconds and a re-ask, and retries first loads three more
+times. The server does not stop working on a request the app has given
+up on. Each retry was another request of a different age.
+
+**Changed** (`watch.py`). A caller behind the clock that built the
+snapshot reads it, however far behind; only one a full
+`SNAPSHOT_SECONDS` ahead builds; one builder at a time, and with an
+older snapshot in hand nobody waits for it.
+
+**Not changed, and the owner's to decide.** The app says "No internet
+connection" when FAM itself did not answer in time, on a phone that is
+online; and its retries are not spaced for a server that is struggling.
+Both are build 19. The server keeps working on abandoned requests. What
+makes the first minutes after a boot slow enough to start this is not
+identified.
+
+**Not verified:** on production - this is deployed by hand. That this is
+the cause of the 10:15 recording (§782) is an inference: that log shows
+the same repeated playlist reads with gaps of 15 to 30 seconds, but
+nothing then recorded who was doing what.
