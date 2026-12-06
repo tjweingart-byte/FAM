@@ -308,6 +308,15 @@ def sms_body(link: str, starts: float, can_sign_in: bool = True) -> str:
             f"({when}): {link} Reply STOP to opt out.")
 
 
+def _why(sender, otherwise: str) -> str:
+    """Why a send did not go, in the sender's own words. A server that is
+    not set up says so; one that is set up and was refused has Twilio's or
+    the mail server's answer in `report()`, and that answer is the one the
+    admin page needs - "Twilio refused it" alone names nothing to fix."""
+    report = sender.report()
+    return report["reason"] or report["last_error"] or otherwise
+
+
 def drain(waitlist, base: str, home: str, limit: int = 50,
           testflight: str = "") -> dict:
     """Send whatever notices are due. Never raises. Blocking (SMTP, HTTP):
@@ -345,7 +354,7 @@ def _drain(waitlist, base: str, home: str, limit: int, result: dict,
                                           can, testflight),
                                html=email_html(view["name"], link, home,
                                                starts, can, testflight))
-                why = mail.status()["reason"] or "the mail server refused it"
+                why = _why(mail, "the mail server refused it")
             else:
                 if not view["phone"]:
                     waitlist.mark_done(item["id"])
@@ -372,7 +381,7 @@ def _drain(waitlist, base: str, home: str, limit: int, result: dict,
                 else:
                     waitlist.give_text_back(item["user_id"])
                     ok = False
-                why = sms.status()["reason"] or "Twilio refused it"
+                why = _why(sms, "Twilio refused it")
             if ok:
                 waitlist.mark_done(item["id"])
                 result["sent"] += 1

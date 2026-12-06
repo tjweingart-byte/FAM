@@ -358,6 +358,12 @@ def like_literal(text: str) -> str:
     return str(text).replace("!", "!!").replace("%", "!%").replace("_", "!_")
 
 
+#: `SocialStore.seen` writes `last_seen` at most this often per listener.
+SEEN_EVERY_SECONDS = 60.0
+_SEEN_AT: dict = {}
+_SEEN_LOCK = threading.Lock()
+
+
 class SocialStore:
     def __init__(self, path: str | None = None) -> None:
         self.path = data_path("SOCIAL_DB", "social.db", path)
@@ -715,14 +721,37 @@ class SocialStore:
         if not user_id:
             return
         now = at or time.time()
+        # Once a minute a listener (§782). Every feed and profile read ends
+        # here, and each was a write under this store's lock: a screen's read
+        # waited ten seconds whenever that lock was held. `last_seen` is read
+        # to the minute at most (`active_since`), so nothing is lost; a row
+        # that does not exist yet is always written.
+        if not at:
+            with _SEEN_LOCK:
+                last = _SEEN_AT.get((self.path, user_id), 0.0)
+                if now - last < SEEN_EVERY_SECONDS:
+                    return
+                if len(_SEEN_AT) >= 50_000:
+                    _SEEN_AT.clear()
+                _SEEN_AT[(self.path, user_id)] = now
         try:
-            self._conn().execute(
+            conn = self._conn()
+            # Never waited for (§782): if another writer has this store the
+            # visit is noted on the next read instead. SQLite, and a test's
+            # connection, write as they always did.
+            write = (getattr(conn, "execute_if_free", None) if not at else None) or conn.execute
+            done = write(
                 "INSERT INTO people (user_id, name, handle, joined, last_seen)"
                 " VALUES (?, '', '', ?, ?)"
                 " ON CONFLICT(user_id) DO UPDATE SET last_seen = excluded.last_seen",
                 (user_id[:64], now, now),
             )
+            if done is False:
+                with _SEEN_LOCK:
+                    _SEEN_AT.pop((self.path, user_id), None)
         except Exception:
+            with _SEEN_LOCK:
+                _SEEN_AT.pop((self.path, user_id), None)  # not written: try again
             log.exception("could not record listener; continuing")
 
     def active_since(self, since: float, limit: int = 500) -> list[str]:
@@ -2076,6 +2105,9 @@ class SocialStore:
         Returns rows removed, so the endpoint can report what it did rather
         than that it tried.
         """
+        with _SEEN_LOCK:
+            # The row goes; the next visit writes it again at once (§782).
+            _SEEN_AT.pop((self.path, user_id), None)
         removed = 0
         # Follows are erased in both directions: a deleted listener must not
         # stay in anybody else's follower count, pointing at an id that no

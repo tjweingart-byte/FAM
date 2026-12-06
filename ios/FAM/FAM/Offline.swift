@@ -243,9 +243,38 @@ final class OfflineShelf {
     static let mixesFile = "last-mixes.json"
     static let profileFile = "last-profile.json"
     static func statsFile(_ period: String) -> String { "last-stats-\(period).json" }
+    /// Explore's All and the category chips' tree as last answered (§782):
+    /// in the shelf's folder like the rest, so `clear()` empties them at
+    /// sign-out with everything else.
+    static let exploreFile = "last-explore.json"
+    static let categoriesFile = "last-categories.json"
 
     func rememberedRow(_ name: String) -> Data? {
         try? Data(contentsOf: folder.appendingPathComponent(name))
+    }
+
+    /// When a kept row was last written (§782): Explore's All is never
+    /// drawn past `MixesModel.exploreKeptFor`, on the next launch either.
+    func rememberedRowDate(_ name: String) -> Date? {
+        let url = folder.appendingPathComponent(name)
+        let values = try? url.resourceValues(forKeys: [.contentModificationDateKey])
+        return values?.contentModificationDate
+    }
+
+    /// Whether a row is kept at all, without reading it (§782: the launch
+    /// report's `from_kept`).
+    func remembers(_ name: String) -> Bool {
+        FileManager.default.fileExists(atPath: folder.appendingPathComponent(name).path)
+    }
+
+    /// One kept row dropped (§782: a block or a report forgets Explore's
+    /// All on the device too). On the file queue, so it lands after any
+    /// write already on its way.
+    func forgetRow(_ name: String) {
+        let url = folder.appendingPathComponent(name)
+        io.async {
+            try? FileManager.default.removeItem(at: url)
+        }
     }
 
     func rememberedFeed() -> RailsPage? {

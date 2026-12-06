@@ -294,6 +294,27 @@ def test_a_certain_failure_keeps_the_one_text_owed(acc, wl, monkeypatch):
     assert len(sent) == 2
 
 
+def test_a_refused_text_keeps_twilios_own_words(acc, wl, monkeypatch):
+    """/admin said "Twilio refused it" for 26 texts and named nothing to fix:
+    the reason Twilio gave was in `sms.report()` and never reached the row."""
+    import httpx
+    import sms
+    _phone_user(acc)
+    monkeypatch.setattr(sms, "status", lambda: {"available": True, "reason": ""})
+    monkeypatch.setattr(sms, "_token", lambda: "tok")
+    monkeypatch.setattr(sms, "_settings", lambda: type("S", (), {
+        "twilio_account_sid": "AC1", "twilio_from": "+18885550100"})())
+    monkeypatch.setattr(httpx, "post", lambda *a, **k: httpx.Response(
+        400, json={"message": "The number is unverified. Trial accounts "
+                              "cannot send to unverified numbers."}))
+    wl.grant(["t"])
+    waitlist_notify.drain(wl, "https://x", "https://x")
+    said = wl.outbox_summary(waitlist_mod.NOTIFY_ACTIONS)["last_error"]
+    assert "HTTP 400" in said and "unverified" in said
+    assert "+14155550199" not in said
+    sms.reset_counts()
+
+
 def test_only_one_claim_on_the_text_wins(acc, wl):
     _phone_user(acc)
     assert wl.take_text("t") is True

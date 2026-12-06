@@ -180,6 +180,7 @@ FAM_ENVIRONMENT = (
     "GDELT_EXPORT_POLL_SECONDS", "GDELT_EXPORT_TIMEOUT_SECONDS",
     "GDELT_EXPORT_KEEP_HOURS", "GDELT_EXPORT_ROWS_PER_FILE", "GDELT_EXPORT_LOCAL",
     "IMPRESSION_KEEP_DAYS", "DATABASE_MEMORY_MB",
+    "PICTURE_CACHE_MB",
     "GDELT_EXPORT_BACKFILL_FILES", "GDELT_EXPORT_FILE_TRIES", "GDELT_EXPORT_MAX_WAITS",
     "GDELT_EXPORT_POLL_OFFSET_SECONDS",
     "GDELT_EXPORT_WAIT_SECONDS", "GDELT_EXPORT_RETRY_SECONDS",
@@ -244,7 +245,7 @@ FAM_ENVIRONMENT = (
     "VOICE_BACKEND", "REMOTE_VOICE_TRANSPORT", "REMOTE_VOICE_URL",
     "REMOTE_VOICE_TOKEN", "REMOTE_VOICE_SAMPLE_RATE", "REMOTE_VOICE_TIMEOUT",
     "REMOTE_VOICE_CONNECT_TIMEOUT", "REMOTE_VOICE_CONCURRENCY",
-    "REMOTE_VOICE_ID", "REMOTE_VOICE_WAKE_INTERVAL", "REMOTE_VOICE_ACTIVE_WORKERS", "REMOTE_VOICE_FLEX_WORKERS", "VOICE_LEAD_SECONDS",
+    "REMOTE_VOICE_ID", "REMOTE_VOICE_WAKE_INTERVAL", "REMOTE_VOICE_ACTIVE_WORKERS", "REMOTE_VOICE_FLEX_WORKERS", "REMOTE_VOICE_WORKERS_FROM_RUNPOD", "REMOTE_VOICE_HYBRID", "HYBRID_OVERFLOW_SECONDS", "HYBRID_COLD_START_SECONDS", "VOICE_LEAD_SECONDS",
     "VOICE_AHEAD", "VOICE_AHEAD_ORIGINS", "VOICE_AHEAD_QUIET_SECONDS", "VOICE_AHEAD_SCAN",
     "RUNPOD_ENDPOINT_ID", "RUNPOD_API_KEY", "RUNPOD_BASE_URL",
     # How the worker is *found* rather than what it is (§112). A developer
@@ -371,7 +372,9 @@ NO_EMBED_MODEL = str(pathlib.Path(__file__).resolve().parent / "no-embed-model-h
 VOICE_ENVIRONMENT = ("FAM_VOICES_DIR", "VOICES_DIR",
                      "PARALLEL_API_KEY", "PARALLEL_API_KEYS",
                      "PERPLEXITY_API_KEY", "PERPLEXITY_API_KEYS",
-                     "FAM_ENV", "ZERO_SPEND")
+                     "FAM_ENV", "ZERO_SPEND",
+                     # the worker's weights (§783), read by voice_worker/
+                     "VOICE_WEIGHTS", "FAM_BAKED_HF", "FAM_WEIGHTS_FROM")
 
 #: Everything the suite clears, in one name so a new group cannot be added to
 #: the list above and forgotten at the two places that use it.
@@ -682,9 +685,14 @@ def isolated_provider_usage(tmp_path, monkeypatch):
 
     ahead_budget.reset()
     ahead_budget._ANNOUNCED.clear()
+    # The GPU's busy hours (§783) live in the same store too.
+    import gpu_busy
+
+    gpu_busy.reset()
     yield
     provider_usage.reset()
     ahead_budget.reset()
+    gpu_busy.reset()
 
 
 @pytest.fixture(autouse=True)

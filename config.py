@@ -1154,6 +1154,9 @@ class Settings:
     # §764: the database plan's memory, so /api/health can say how much of it
     # the stored data would fill. Set it to the plan; it changes nothing else.
     database_memory_mb: int = _env_int("DATABASE_MEMORY_MB", 1024)
+    # §782: megabytes of picture bytes kept in memory (`picture_cache`, which
+    # reads the variable itself so a test can change it). 0 turns it off.
+    picture_cache_mb: int = _env_int("PICTURE_CACHE_MB", 48)
     # Files fetched behind the newest when the copy is behind - after a boot
     # or an outage - so a first sweep has more than fifteen minutes to read.
     gdelt_export_backfill_files: int = _env_int("GDELT_EXPORT_BACKFILL_FILES", 8)
@@ -1951,7 +1954,7 @@ class Settings:
     voice_ahead_quiet_seconds: float = _env_float("VOICE_AHEAD_QUIET_SECONDS", 3.0)
     # Which written-ahead episodes it voices, by the cache row's origin.
     voice_ahead_origins: str = field(default_factory=lambda: os.environ.get(
-        "VOICE_AHEAD_ORIGINS", "myfam,dailyfam,trending,startup,push"))
+        "VOICE_AHEAD_ORIGINS", "myfam,dailyfam,trending,startup,push,prefetch"))
     # Episodes looked at per pass, newest first.
     voice_ahead_scan: int = _env_int("VOICE_AHEAD_SCAN", 300)
     # Flex workers FAM may make RunPod start beside the active ones (§613):
@@ -1962,6 +1965,30 @@ class Settings:
     # billed per second for its boot, the chunk and the idle timeout. 0 keeps
     # §578: nothing ever queues, so no flex worker ever starts.
     remote_voice_flex_workers: int = _env_int("REMOTE_VOICE_FLEX_WORKERS", 0)
+    # §783: while RunPod's own answer for the endpoint can be read (its
+    # workersMin and workersMax, a free read every voice supervisor beat),
+    # it replaces the two settings above, so scaling the voice is one change
+    # in the endpoint's console. The settings are used whenever RunPod
+    # cannot be read. 0 uses the settings always (before §783).
+    remote_voice_workers_from_runpod: bool = field(
+        default_factory=lambda: os.environ.get(
+            "REMOTE_VOICE_WORKERS_FROM_RUNPOD", "1").strip().lower()
+        not in ("0", "false", "no", "off"))
+    # The hybrid (§784, docs/operations/HYBRID_VOICE_PLAN.md): a pod is the
+    # always-on card and the RunPod endpoint, at Active workers 0, only takes
+    # a listener's chunk the pod cannot take in time. Background voicing
+    # never leaves the pod, and no wake is sent while the pod is healthy.
+    # 0 is the behaviour before §784 exactly.
+    remote_voice_hybrid: bool = field(
+        default_factory=lambda: os.environ.get(
+            "REMOTE_VOICE_HYBRID", "0").strip().lower()
+        not in ("0", "false", "no", "off", ""))
+    # A listener's chunk goes to an idle endpoint worker only when the pod's
+    # queue would make it wait longer than this.
+    hybrid_overflow_seconds: float = _env_float("HYBRID_OVERFLOW_SECONDS", 1.0)
+    # What a cold endpoint worker is assumed to cost until enough slow starts
+    # have been measured to replace it (§329 measured ~73 s before §783).
+    hybrid_cold_start_seconds: float = _env_float("HYBRID_COLD_START_SECONDS", 73.0)
     # Just-in-time voicing on a shared worker (§614): an episode waits while
     # its listener already has this many seconds of audio in hand, so the
     # worker serves somebody else, and an episode left part-way voices no

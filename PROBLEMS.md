@@ -47357,3 +47357,412 @@ could not rule out dark status-bar glyphs over the dark door for somebody
 who chose the light theme and then signed out (§776's cousin). The
 8-second limit is URLSession's idle timeout, which is close to but not the
 web's abort-at-eight-seconds.
+
+<<<<<<< HEAD
+## 781. A refused let-in text says why, and the website names Apali LLC (2026-12-05)
+
+The owner, from /admin's waitlist page: "26 let-in email(s)/text(s)
+waiting. Last error: Twilio refused it" - what is it and how is it fixed.
+
+**The page could not answer.** `waitlist_notify._drain` wrote the failure
+as `sms.status()["reason"] or "Twilio refused it"`. `status()` only says
+whether texting is set up; on a server that is set up its reason is empty,
+so every refusal was recorded as the fallback and Twilio's own answer -
+kept in `sms.report()["last_error"]`, with the number already taken out -
+never reached the outbox row. Email had the same shape. `_why(sender, ...)`
+now reads the setup reason, then the sender's last error, then the
+fallback. A failure that is announced but names nothing to fix is not
+visible in the sense of [failures-visible].
+
+**The cause was outside the code.** The Twilio account's business profile
+had been rejected, error 18601: "the association between business name and
+website cannot be verified". The home page's footer said "© 2026 APALI"
+and linked none of the pages that name the company; Terms, Privacy and
+Support all say "Apali LLC" but nothing led to them. The footer now reads
+"© 2026 Apali LLC. All rights reserved." under Terms / Privacy / Support
+links, all three open to everybody while the waitlist is on. The copyright
+is still the page's last line (§698's test, reworded for the legal name).
+
+**Left for the owner.** The profile must be resubmitted after this is
+live on familiarize.net, then the sending number registered (toll-free
+verification or A2P 10DLC) before a let-in text can be delivered. A text
+Twilio refuses is retried hourly for as long as it is refused; nobody is
+texted twice. The 33 Viral Loops refusals on the same page (451, a
+disposable address) are that vendor's filter and were left alone.
+
+**Not verified here:** no text was sent; Twilio's review is theirs.
+>>>>>>> origin/Main
+
+## 782. The app opened on blank screens: the server had stopped answering (2026-12-05)
+
+**Asked.** The owner, with a recording of the iPhone app at 10:15 PT:
+"Nothing loads in at all... the app should have content as soon as it is
+opened. When it is first opened, old content can be displayed as new
+content is loading in, and new content shouldn't take more than 5-10
+seconds to load in for the whole app." Then, with Render's log for
+10:14-10:17: "Do all 7, and yes to asking all tabs at once... this is a
+recurring and consistent problem that is not caused by airplane mode."
+
+**My first reading was wrong.** I measured the server while it was idle,
+found it quick, and offered the phone's network as a candidate. The log
+says otherwise: no request was answered between 18:14:58 and at least
+18:17:08 UTC; inside single playlist reads there are gaps of 15, 27 and 30
+seconds - `db.py`'s statement limit and its wait for a free connection;
+and each playlist subject logs `SEARCH yes ... every episode is
+researched` six times a read.
+
+**What happens at launch, as it was.** The app asks who it is, then the
+feed, then faces, saved and Pick up; three seconds later, one at a time:
+consent, preferences, voices, vocabulary, invite, playlists, categories,
+Explore's All, the profile, stats. Every tile on screen asks for a
+picture. Nothing drawn before was kept except finished audio, so a tab
+whose read had not answered drew nothing, "No games", or a failure line
+that never retried.
+
+**Why the server stopped, as far as it can be shown.**
+
+- **Each picture minted a session.** The iPhone sends pictures without
+  its token (AsyncImage), so `carry_the_session` wrote a new session row
+  for every one - a write under the accounts store's writer lock, on one
+  of 40 request threads. Checked on production: a picture answers with a
+  `Set-Cookie`; the accounts store holds 64,173 session rows. A page of
+  pictures behind one slow holder of that lock takes every thread, and
+  then nothing is answered, sign-in included.
+- **A read wrote, and waited to.** `SocialStore.seen` on every feed read
+  and `record_impressions` after it take their stores' writer locks.
+- **A playlist's picture was six plans per item** (§751's six lengths,
+  each through `_validated_plan`), on every read once the minute's memo
+  lapsed.
+- **Pick up read four stores on the event loop**, where one slow
+  statement stops every request.
+
+Reproduced on Postgres 16 behind a relay adding 1 ms each way, with one
+store's writer lock held for 40 seconds:
+
+| Lock held | Before | After |
+|---|---|---|
+| accounts | pictures 20 s each, sign-in and profile timed out, feed 10 s | feed 0.29 s, pictures unaffected |
+| social | feed 10 s, profile timed out | feed 0.43 s |
+| none | a picture 280 ms, 13 new database connections per launch | a picture 39 ms, none |
+
+**Who held the lock in production at 18:15 is not known.** Nothing
+recorded it. That is the first thing built.
+
+**Built, server.**
+
+- `db.py` records every wait over a second for a connection or a store's
+  lock: the store, the code that waited, and what every busy connection
+  was doing and for how long (`waits_report`, health's `database.waits`,
+  a warning in the log). `execute_if_free` / `executemany_if_free` write
+  only if the store is free (`pg_try_advisory_xact_lock`).
+- A picture gets no identity (`PICTURE_PREFIXES`): no session read, none
+  minted. Picture bytes are kept in memory (`picture_cache.py`,
+  `PICTURE_CACHE_MB` 48, ten minutes; a miss thirty seconds) - Render's
+  CDN answers `cf-cache-status: DYNAMIC` and is not ours to configure.
+- `seen` is written once a minute per listener and only if the store is
+  free; impressions likewise, into the "marks taken back" path that
+  already existed.
+- `_written_keys_any`: the six lengths' keys from `_browse_key`, one
+  `rows_many` read; `_today_key/_title/_hook` use `_browse_key` too.
+- Pick up's reads run on a request thread (`_blurbs_on_a_thread`).
+- `request_times.py`: every request timed by route; health's `requests`
+  names nobody; `/api/admin/requests` adds who waited, what is in flight
+  and each app's launch report (`POST /api/client/launch`).
+
+**Not done.** `IDLE_KEPT` stays 8 (§574, the owner's). `/api/consent`,
+`/api/voices`, parts of `/api/categories` and `/api/explore/live` still
+make small reads on the loop, as do the push tick and the watcher. No
+panel on `/admin`: the endpoint is JSON, as `/api/admin/memory` is. The
+64,173 session rows are not pruned.
+
+**Also found.** The Gemini image account is out of credit (402
+"prepayment credits are depleted"; no picture painted in 24 hours), so
+new subjects have no picture whatever the app does. The owner's to top
+up.
+
+**Built, iPhone (build 18).** The owner's seven, app side:
+
+- **Kept and drawn first.** Explore's All and the category tree join the
+  feed, playlists, profile and stats on the device (`OfflineShelf`), read
+  into memory at launch; All is still not drawn past six hours.
+- **Every tab asked at once**, the moment `/api/auth/me` answers
+  (`startWarm`, ten `async let` reads, no three-second wait). This
+  reverses "one after another, never together" on the owner's yes of
+  12.5; ten reads against an allowance of 60 in 10 s.
+- **Eight seconds and a re-ask on every launch read**: nine more paths in
+  `timedReads` (the feed, saved, voices, consent, invite, waitlist, the
+  score strip, health, client-status). A first load with nothing drawn
+  asks again after 2, 5 and 10 s (`FirstLoad`); playlists leave "could
+  not load" for loading on the next ask.
+- **Loading says loading**: the score rails say "Loading…" until an
+  answer and "Couldn't load games right now." after every ask fails -
+  "No games" only of a real answer; yourFAM and playlists say they are
+  loading.
+- **A failed picture is asked again** after 2, 5 and 10 s (`Picture`).
+- **The app reports its launch** (`/api/client/launch`): each tab's first
+  read, when it landed, whether a kept copy was already on screen.
+
+The release contract is recut for build 18 (one new route, nothing
+removed). The build is not uploaded: the owner is holding it for other
+branches.
+
+**Not verified here:** nothing ran on a phone and no Swift compiles in
+this container - the iOS workflow on the push is the only compile. The
+fix was measured against a lock held by hand on a local Postgres, not
+against production, and production is deployed by hand. What held the
+lock at 18:15 is unknown until `database.waits` catches the next one.
+The launch report is sent only for a launch that authenticated, not a
+later sign-in; a kept Explore card's "made" day is not aged by how long
+it was kept, unlike the web.
+=======
+
+## 783. The voice scales from RunPod's console, /admin counts the GPU's hours, prefetch is voiced ahead, and the weights are in the image (2026-12-05)
+
+The owner: episode generation is too slow, "specifically the runpod part"
+- how can RunPod be more adaptive as listeners grow, keeping cost the main
+priority. Asked, the owner chose four of the five things proposed: read the
+console's worker counts instead of copying them (3), a panel saying how
+many hours a day the GPU works (with 3), move browse taps voiced live to
+voicing ahead (4), make flex workers start fast (2); and a walk-through for
+measuring the fast loop on a card (1, §446), which needs a GPU this session
+does not have. Not built, because it would reverse §118: anything that
+changes the endpoint's worker counts by itself (a time-of-day schedule).
+
+**Why it is slow, from the code and the log.** Since §651 the always-on
+worker is an A4500-class card, ~2.5-3x realtime by estimate (never
+measured) against the 4090's 4.6x; since §578/§609 every listener's chunks
+take turns on it; a flex worker started for an overlap boots cold, ~73 s
+(§329), so a chunk that queued for one is silence. /admin's "voice fell
+behind" rows already say which: "waiting for the worker" (capacity) or a
+realtime rate (the card).
+
+**1. The worker counts are RunPod's, not two copies of them**
+(`runpod_endpoint.py`). `REMOTE_VOICE_ACTIVE_WORKERS` and
+`REMOTE_VOICE_FLEX_WORKERS` had to be kept equal to the console by hand
+(§578, §613); drift either left paid capacity unused or queued chunks that
+booted flex workers nobody chose. Each voice supervisor beat (60 s) reads
+the endpoint's `workersMin` and `workersMax` - REST v2, then v1, then
+GraphQL, the same free read §610's voice-ahead check makes - and while a
+read is believed (`STALE_SECONDS`, 10 minutes) `remote_voice.active_workers()`
+is `workersMin` and `flex_workers()` is `workersMax - workersMin`. Chunks
+in flight are still capped by `REMOTE_VOICE_CONCURRENCY` (4), so a Max
+workers left high in the console cannot by itself start more than that.
+Unreadable for ten minutes, the settings are used again. A disagreement is
+logged once and shown on `/api/health` (`tts.remote.workers`). Voice
+ahead's own check shares the read and still fails closed on a read that
+fails now. Nothing is written to RunPod (a test reads the module for a
+mutation). `REMOTE_VOICE_WORKERS_FROM_RUNPOD=0` restores the settings.
+
+**2. /admin: "The voice GPU, hours worked a day"** (`gpu_busy.py`). Every
+chunk is counted as the worker reports it: RunPod's own `executionTime`
+(card seconds) and `delayTime` (queue plus any boot; over 15 s is a slow
+start), or on an HTTP pod the call's time; the day's peak in flight; split
+into `listener` and `background` (voiced ahead or a held episode finished
+after its listener left) by the chunk's deadline. Per UTC day, 14 days,
+beside the always-on and flex workers in force and where they came from,
+and one sentence: add an always-on worker when **listeners** needed about
+16 hours a day beyond the always-on ones (docs/SCALING_TIMELINE.md's
+break-even), one fewer when a whole card's worth less was used, else the
+slow starts. Background work never counts towards a worker - it only uses
+an always-on card nobody needed. In memory, written by a thread at most a
+minute apart, into `provider_usage.db` (`gpu_busy`, `gpu_taps`), so
+Postgres where `DATABASE_URL` is set. Never raises.
+
+**3. Every tap says how it was voiced, and prefetch is voiced ahead.**
+`pipeline._note_tap` counts each listener's tap by surface: `kept` (stored
+audio, no GPU), `script` (written ahead, voiced on the GPU while they
+waited) or `written` (written and voiced). Voicing ahead is never counted.
+The panel's second table is that, so "how many browse taps still wait for
+the GPU" is a number. One gap found reading the code: production writes
+prefetch's scripts whole (`PREFETCH_LEVEL=script`, §568), origin
+`prefetch`, and `VOICE_AHEAD_ORIGINS` did not list it, so a tap on one
+always waited for the GPU. It is listed now, **after** every edition's
+script (`voice_ahead.LATER_ORIGINS`): an edition's card is on a page, a
+prefetched script is a guess. Same rules as §610 - the always-on worker's
+idle time only, a listener first - so it costs no GPU, only kept-audio
+storage for a week. Rail tiles written on tap (`RAILS_EDITION` off, §706)
+have no script to voice ahead and still count as `written`.
+
+**4. The weights are in the worker image** (`voice_worker/weights.py`,
+`Dockerfile.voice`). A boot asked Hugging Face about five files (a round
+trip each, cached or not) and read ~3 GB of them over the network volume.
+The image now downloads them at build (`--bake /opt/hf`, before the tree
+is copied so a code change does not download again), with the hearing
+model (§325); `voice_worker/start.py` points `HF_HOME` there and sets
+`HF_HUB_OFFLINE=1` before anything loads, only when every file is there -
+offline without the recogniser would leave the round trip deaf. The worker
+reports `weights_from`. It also pins the weights per build (§176). The
+voices and rights records stay on the volume and never go into an image.
+`VOICE_WEIGHTS=volume` or `--build-arg BAKE_WEIGHTS=0` restores the old
+path; `WEIGHTS_REVISION` pins a commit. The console half - FlashBoot on, a
+~30 s idle timeout - is the owner's, in REMOTE_VOICE.md's new sections.
+
+**What this costs.** Nothing per episode. The image is ~4 GB larger, so
+the first worker on a host after a build pulls longer (cached after). The
+first build after this may be different weights from the volume's if
+`main` moved: `verify_voice.py --fingerprint` and the `weights_revision`
+before listeners hear it, or build with the old revision.
+
+Tests: `tests/test_runpod_workers_783.py`, `tests/test_gpu_busy_783.py`,
+`tests/test_baked_weights_783.py`; `test_voice_ahead_610` and
+`test_remote_voice` patch the new module's settings.
+
+**Not verified here:** no RunPod key, no GPU and no Docker in this
+session. Whether REST v2's endpoint answer carries `workersMax` (the code
+falls back to v1, then GraphQL, then the setting); whether RunPod's
+`executionTime` and `delayTime` arrive on `/runsync` and `/status` as
+documented (without them a chunk is not counted, never counted as 0); that
+the image builds on RunPod's builder with the bake; and how much the bake
+shortens a cold start. The panel is the measurement: slow starts and the
+start wait before and after a build.
+
+## 784. The hybrid: a pod for the steady voice, the endpoint for overflow - built, off (2026-12-05)
+
+The owner, after §783: the always-on worker on the endpoint costs too much.
+RunPod's billing settled the price: Serverless was $13.75-14.00 every day
+from Nov 22 to Dec 4, which is the one always-on worker at the listed
+$0.58/h x 24 with almost nothing left for flex workers. The same 16 GB card
+as a pod is $0.25-0.28/h. The plan
+(`docs/operations/HYBRID_VOICE_PLAN.md`) was written, the owner checked pod
+capacity in every region, and said: build the code now, switch it on when a
+card is available. On 2026-12-05 no RTX 4000 Ada, A4500, A4000 or A5000 pod
+had capacity in North America, Europe, Asia or Oceania, so it ships off.
+
+**What it does with `REMOTE_VOICE_HYBRID=1`** (`voice_lanes.py`). The
+deployment keeps the endpoint as its transport and puts the pod on the
+ladder (pinned or registered). `remote_voice._endpoint` stops taking the
+configured-endpoint shortcut and asks the ladder, so the pod is held. Per
+chunk, `voice_lanes.choose`: a free pod takes it; a background chunk (no
+listener deadline, or voiced ahead) always waits for the pod; a listener's
+chunk with the pod busy goes to the endpoint only when an endpoint worker is
+idle (its free `/health`, believed 5 s, given 1 s to answer) and the pod is
+more than `HYBRID_OVERFLOW_SECONDS` away, or when the pod's queue is longer
+than a cold start (median of recent `delayTime`s past 15 s once three exist,
+else `HYBRID_COLD_START_SECONDS`, 73). Each lane has its own
+earliest-deadline gate: the pod one chunk at a time, the endpoint the
+console's Max workers. A pod failure is the existing failover for a
+listener; a background chunk fails and is tried again later rather than
+paying the endpoint. `wake()` sends nothing while the pod is up.
+`voice_ahead` treats the pod as the always-on card and never asks RunPod
+about the endpoint. `/api/health` → `tts.remote.lanes` names both
+addresses and the last overflow; `/admin`'s GPU panel adds pod hours,
+endpoint hours and overflows a day (`gpu_lanes` table), and its advice
+says when the endpoint's hours (past 12 a day: 24 x 0.28 / 0.58) make a
+second pod cheaper.
+
+**Not built from the plan:** a comparison of the two workers' weights
+revisions - the endpoint's free health read does not carry one. Every reply
+from either lane still names the recording it cloned and a different one is
+refused (§333), so a second voice cannot play; different weights of the same
+voice could, after a voice change that rebuilt the endpoint but not the pod.
+The plan's step "rerun the image build and change the pod's tag" is the
+guard, by hand.
+
+**Also in this change.** `tests/test_hermetic.py` failed the full check on
+§783: the worker's `VOICE_WEIGHTS`, `FAM_BAKED_HF` and `FAM_WEIGHTS_FROM`
+had been added to the list of settings config.py reads, which they are not;
+they moved to the voice worker's list. The smoke runs failed to start a
+browser because the session had installed Playwright 1.65 over the
+container's 1.63, whose Chromium is the one here; 1.63 was put back.
+
+**Not verified:** anything against a real pod or endpoint - the decision is
+tested with fakes (`tests/test_hybrid_voice_784.py`, 22 tests), the HTTP
+path to a pod over plain HTTP was last exercised in §117, and RunPod's
+`/health` shape (`workers.idle`) is the one §610 already reads. Whether one
+chunk's direct call to a pod is faster than the endpoint's job queue is the
+start-wait column on /admin once §783 is deployed.
+
+**A second reading before the merge** (an independent reviewer over the
+whole branch, told the rules, not the conclusions). It found nothing that
+changes behaviour with the switch off and no secret in `/api/health`, and
+five faults on the hybrid's path, fixed with a test each: the idle count
+was believed for 5 s after an overflow had used the idle worker, so two
+quick overflows could send the second to a cold start; a failed overflow
+was retried on the pod outside the pod's gate (two chunks on one card),
+and the failed endpoint was overflowed to again on the next chunk; with
+the pod down, background work (and an episode finished after its listener
+left, §614) went to the endpoint, which the plan says never happens - it
+now waits; /admin's endpoint size was overwritten by 0; and a
+non-numeric `delayTime` could fail a chunk. Left as they are, said here:
+`gpu_busy.flush` writes three tables without one transaction, so a write
+that fails half-way can count the first part twice (rare, a count only);
+§783's advice compares listener hours beyond 24 x the always-on workers
+with 16 h, which is a lower bound on the flex hours, so it is slow to say
+"add a worker" when listeners peak; and the /admin round trip (`hear`)
+feeds the pod's chunk times.
+
+## 785. CI's Postgres job outgrew its two hours, and Main's runs cancelled one another (2026-12-06)
+
+**Asked.** After §782 merged with no CI verdict, the owner: "find out why
+the Postgres job times out and fix it."
+
+**Found.** Nothing hangs. The job's log on b0b9695 shows steady progress
+- 10% at 15 minutes, 47% at 62, 85% at 115 - and the two-hour limit
+(§729) cancelled it at about 89%. The run before §782 (b839b91) was
+cancelled at exactly two hours the same way. The suite on Postgres now
+needs about 135 minutes; the last green CI run on Main was 27 November.
+
+A second cause of the missing verdicts: `cancel-in-progress` was true on
+every ref, so on 5 December each of four merges into Main cancelled the
+run before it.
+
+**Changed** (`.github/workflows/ci.yml` only).
+
+- The Postgres job is three, each with its own database and every third
+  test file by name (163, 164, 163), `fail-fast` off, 90 minutes each.
+- On Main a run in progress finishes; a newer merge still replaces one
+  that is only waiting. Branches cancel as before.
+
+**Not verified:** how long each part takes - about 45 minutes is the
+estimate from the log, and the first run on the branch is the
+measurement. Whether any test depends on a file in another part having
+run first; the plain `test` job runs them in one process and would hide
+that. The `test` job itself (85 minutes of its 120) is untouched.
+
+## 786. The website gets an Our team section (2026-12-06)
+
+**Asked.** The owner's 12.6 packet ("The Team Implementation"): "Create a
+tab on the website called our team. On there, I want pictures of all five
+people, their name, their title, and a link to their LinkedIn."
+
+**Changed.**
+
+- `static/waitlist.html`: a top-bar link, **Our team**, after Our story,
+  that scrolls to a new section (`#ourTeam`) between the founders' story
+  and the closing call to join. The website's sections are one page and
+  its top bar links to them (§765), so the "tab" is a link of the same
+  kind, not a second page. Under 760px it hides with How it works and Our
+  story, as those do.
+- Five cards in the packet's order: Ian Solomon (Cofounder and CEO), TJ
+  Weingart (Cofounder and CTO), Brady Weingart (Cofounder and COO), Quinn
+  Spieker (VP of Operations), Angelo Celli (Head of Marketing). Each is a
+  square photo, the name, the title and a LinkedIn link opening in a new
+  tab. Two across on a phone, three from 640px, five from 960px.
+- `static/team/*.jpg`: the packet's photos, squared to 600px (TJ's upright
+  one cropped near the top), no metadata, 28-52 KB each.
+- The packet also lists each person's familiarize.net address; the
+  request names only picture, name, title and LinkedIn, so the addresses
+  are not on the page.
+- `tests/test_website_team.py` pins the link, the five cards in order and
+  the photos' size and shape.
+
+**Verified.** Screenshots at 390, 800 and 1280px; the top bar does not
+overflow at 761px, the narrowest width that shows its links; no page
+errors. **Not verified:** that each LinkedIn address opens the right
+profile - they are copied from the packet as given.
+
+## 787. Our team shows each person's email (2026-12-06)
+
+**Asked.** After §786 left the packet's familiarize.net addresses off the
+page, the owner: "add their emails too".
+
+**Changed.** Each Our team card now ends with the address from the packet
+(ian@, tj@, brady@, quinn@, angelo@familiarize.net) as a `mailto:` link
+under LinkedIn, in the muted grey so the gold LinkedIn link still leads.
+§786's "the addresses are not on the page" is superseded.
+`tests/test_website_team.py` pins each one.
+
+**Verified.** Screenshots at 390, 800 and 1280px: the longest address
+(angelo@familiarize.net) fits its card at every width; no page errors.
+**Not verified:** that the five mailboxes exist and receive mail. Printed
+addresses also draw spam.

@@ -26,8 +26,10 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import config  # noqa: E402
 import remote_voice  # noqa: E402
+import runpod_endpoint  # noqa: E402
 import tts  # noqa: E402
 import voice_control  # noqa: E402
+import voice_lanes  # noqa: E402
 from remote_voice import RemoteChatterboxEngine, RemoteVoiceError  # noqa: E402
 
 
@@ -79,8 +81,10 @@ def configure(monkeypatch, **overrides):
     patched = dataclasses.replace(config.settings, **defaults)
     # Each of these bound `settings` at import, so each has to be told -
     # `voice_control` included, since §119 made it one of the inputs.
-    for module in (config, remote_voice, tts, voice_control):
+    for module in (config, remote_voice, tts, voice_control, runpod_endpoint,
+                   voice_lanes):
         monkeypatch.setattr(module, "settings", patched)
+    runpod_endpoint.reset()
     # `credentials.active` outranks the settings snapshot; keep it quiet so the
     # test is describing the settings it just set.
     monkeypatch.setattr(
