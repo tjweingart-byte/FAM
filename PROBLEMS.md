@@ -47718,3 +47718,35 @@ estimate from the log, and the first run on the branch is the
 measurement. Whether any test depends on a file in another part having
 run first; the plain `test` job runs them in one process and would hide
 that. The `test` job itself (85 minutes of its 120) is untouched.
+
+## 786. The website gets an Our team section (2026-12-06)
+
+**Asked.** The owner's 12.6 packet ("The Team Implementation"): "Create a
+tab on the website called our team. On there, I want pictures of all five
+people, their name, their title, and a link to their LinkedIn."
+
+**Changed.**
+
+- `static/waitlist.html`: a top-bar link, **Our team**, after Our story,
+  that scrolls to a new section (`#ourTeam`) between the founders' story
+  and the closing call to join. The website's sections are one page and
+  its top bar links to them (§765), so the "tab" is a link of the same
+  kind, not a second page. Under 760px it hides with How it works and Our
+  story, as those do.
+- Five cards in the packet's order: Ian Solomon (Cofounder and CEO), TJ
+  Weingart (Cofounder and CTO), Brady Weingart (Cofounder and COO), Quinn
+  Spieker (VP of Operations), Angelo Celli (Head of Marketing). Each is a
+  square photo, the name, the title and a LinkedIn link opening in a new
+  tab. Two across on a phone, three from 640px, five from 960px.
+- `static/team/*.jpg`: the packet's photos, squared to 600px (TJ's upright
+  one cropped near the top), no metadata, 28-52 KB each.
+- The packet also lists each person's familiarize.net address; the
+  request names only picture, name, title and LinkedIn, so the addresses
+  are not on the page.
+- `tests/test_website_team.py` pins the link, the five cards in order and
+  the photos' size and shape.
+
+**Verified.** Screenshots at 390, 800 and 1280px; the top bar does not
+overflow at 761px, the narrowest width that shows its links; no page
+errors. **Not verified:** that each LinkedIn address opens the right
+profile - they are copied from the packet as given.
