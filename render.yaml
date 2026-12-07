@@ -791,6 +791,36 @@ services:
           type: web
           name: fam
           envVarKey: DATABASE_URL
+      - key: CONTEXTUALIZER
+        fromService:
+          type: web
+          name: fam
+          envVarKey: CONTEXTUALIZER
+      - key: DAILY_EDITION_MAX_DOLLARS
+        fromService:
+          type: web
+          name: fam
+          envVarKey: DAILY_EDITION_MAX_DOLLARS
+      - key: DAILY_EDITION_MAX_EPISODES
+        fromService:
+          type: web
+          name: fam
+          envVarKey: DAILY_EDITION_MAX_EPISODES
+      - key: EDITOR_AGENT
+        fromService:
+          type: web
+          name: fam
+          envVarKey: EDITOR_AGENT
+      - key: EDITOR_TANDEM
+        fromService:
+          type: web
+          name: fam
+          envVarKey: EDITOR_TANDEM
+      - key: EDITOR_TRIAL
+        fromService:
+          type: web
+          name: fam
+          envVarKey: EDITOR_TRIAL
       - key: TWILIO_ACCOUNT_SID
         fromService:
           type: web
