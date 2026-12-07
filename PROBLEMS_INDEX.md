@@ -791,3 +791,4 @@ and `limit` = Lines.
 | 48415 | 48 | 798. Twenty seconds to open the app: one listener's followed teams cost 1.9 s of the processor everyone waits on (2026-12-07) |
 | 48463 | 37 | 799. /admin/thumbnails went empty after the worker split: four stores judged "made" by a file Postgres never writes (2026-12-07) |
 | 48500 | 77 | 800. The 12.7 packet: final scores on Explore, eight on every rail and no View more, who viewed your story (2026-12-07) |
+| 48577 | 26 | 801. SpaceX episodes wear the aerospace picture (2026-12-07) |

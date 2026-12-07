@@ -48573,3 +48573,29 @@ strangers and guests, readable by the poster only, gone with an account).
 
 **Not verified:** the finals rail against a live scoreboard (fixtures only);
 the iOS change, which was not compiled here; the story button on a phone.
+
+## 801. SpaceX episodes wear the aerospace picture (2026-12-07)
+
+The owner, answering §800's open question: "use the aerospace picture for
+SpaceX episodes". The `aerospace` node (grown in production, not in the
+seed) holds a rocket on a pad that the checker flagged "identifiable
+product". The tree files SpaceX under `reusable rockets`, and §282/§751 keep
+an episode's category picture unless its words name something more specific
+on another branch, so no reading of the tree would reliably put that picture
+on a SpaceX episode.
+
+So it is said outright: `thumbnails.NAMED_PICTURES` maps a name to the node
+whose picture it wears - `spacex` and `starship` to `aerospace` - and `pick`
+asks it before the category and the words. Tiles and the player both go
+through `pick`, so they agree. Whole words only ("SpaceX's" yes,
+"spacexplorer" no). Only while `aerospace` is **approved**: a picture in
+review or rejected leaves the ordinary choice, so taking it down in
+/admin/thumbnails undoes this without a deploy.
+
+**Pinned:** `tests/test_spacex_picture_801.py` (four SpaceX episodes under
+four categories, tile and player; unapproved falls back; whole words).
+
+**Not verified:** whether `aerospace` is approved in production. The card in
+the owner's screenshot shows the red "identifiable product" chip, which may
+mean it is held for review; if so it needs an Approve on /admin/thumbnails
+before any SpaceX episode shows it.
