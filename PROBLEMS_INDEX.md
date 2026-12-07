@@ -785,5 +785,5 @@ and `limit` = Lines.
 | 47985 | 58 | 792. An episode's register: sport and entertainment may be read livelier, by a table in code, off (2026-12-07) |
 | 48043 | 52 | 793. One timed-out health request was "the voice is down" (2026-12-07) |
 | 48095 | 118 | 794. "No internet connection" on a working phone: production had stopped answering, and nothing could say why (2026-12-07) |
-| 48213 | 41 | 795. The background jobs move to a worker of their own (2026-12-07) |
-| 48254 | 65 | 796. The suite took over an hour; it now takes six minutes (2026-12-07) |
+| 48213 | 50 | 795. The background jobs move to a worker of their own (2026-12-07) |
+| 48263 | 65 | 796. The suite took over an hour; it now takes six minutes (2026-12-07) |

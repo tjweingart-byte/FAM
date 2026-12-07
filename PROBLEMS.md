@@ -48251,6 +48251,15 @@ instance.
 **Not verified** on Render: no blueprint sync from here. Tests:
 `tests/test_worker_role_795.py`.
 
+**Later the same day: fam is no Blueprint.** The owner's Render has no
+Blueprint instance - fam and fam-staging were made by hand, so
+`render.yaml` was never applied, and a Blueprint made from it would create
+second copies of both. `fam-worker` moved to `render-worker.yaml`, a
+Blueprint naming only the worker, every value read from the existing fam
+by `fromService`. `FAM_ROLE=web` is set on fam by hand. Also seen in the
+deploy's log: Gemini answered 402, "prepayment credits are depleted" -
+thumbnails stop until the account is topped up.
+
 ## 796. The suite took over an hour; it now takes six minutes (2026-12-07)
 
 **Seen.** `./dev.sh check` could not finish inside an hour in a cloud
