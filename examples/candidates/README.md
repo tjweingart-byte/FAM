@@ -15,6 +15,15 @@ writer's instructions.
   session from the same packet and passed both of
   `tools/teaching_pairs.py`'s gates (§625 has the numbers).
 
+- `2-miracle-on-ice.txt` - a two-minute sports example written for the
+  voice (§786): no dash, colon or semicolon, short sentences where the game
+  turns, one question in the middle, and the one exclamation mark inside a
+  real quotation. **Never adopted and not yet measured.** Its sentences
+  average eleven words against the house examples' twenty, which is the
+  shape the six pairs had when storytelling was marked lower, so measure it
+  alone: `--arms none,none_voice_note,none_voice` (`tools/editor_eval.py`).
+  The rest of this file is about the other seven.
+
 ## What happened to them
 
 The owner adopted all seven (§626). Then they were measured (§629): 50

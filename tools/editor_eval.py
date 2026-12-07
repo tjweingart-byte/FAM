@@ -55,6 +55,20 @@ would. Nothing is moved and nothing a listener hears changes:
     python tools/editor_eval.py --run --arms none,none_candidates --dir ...
     python tools/editor_eval.py --compare none_candidates,none --dir ...
 
+And two for the voice (§786), each measured the same way before anything
+is switched on: `none_voice_note` - no editor, `VOICE_SHAPE` on, so the
+writer is told what the voice can perform (a turn in its own sentence,
+short sentences where the piece turns, a question in the middle);
+`none_voice` - that, and the one candidate example written to show it
+(`examples/candidates/2-miracle-on-ice.txt`), with no other candidate and
+no pair:
+
+    python tools/editor_eval.py --run --arms none,none_voice_note,none_voice --dir ...
+    python tools/editor_eval.py --compare none_voice_note,none --dir ...
+    python tools/editor_eval.py --compare none_voice,none --dir ...
+
+`none_candidates` shows every candidate, that example among them.
+
 **A new folder each time.** A run re-uses the scripts it finds, and a script
 written from other instructions under the same arm's name would be compared
 as if it were this one. Each result records a mark of the instructions it
@@ -148,7 +162,14 @@ QUESTIONS = [
 ]
 
 ARMS = ("none", "haiku", "sonnet", "none_matched", "haiku_taught", "none_low",
-        "none_unpaired", "none_before_625", "none_candidates")
+        "none_unpaired", "none_before_625", "none_candidates",
+        "none_voice_note", "none_voice")
+#: The arms written with `VOICE_SHAPE` on (§786): the note alone, and the
+#: note with the one candidate example written to show it.
+VOICE_ARMS = frozenset({"none_voice_note", "none_voice"})
+#: The candidate examples one arm is shown, by file name; every other arm
+#: that shows candidates shows them all.
+ARM_CANDIDATES = {"none_voice": ("2-miracle-on-ice",)}
 #: What `--arms` runs when it is not given: §437's three.
 DEFAULT_ARMS = ("none", "haiku", "sonnet")
 #: The editor each arm runs, or none.
@@ -163,10 +184,13 @@ ADOPTED_626 = ("3-virus-and-bacteria",)
 CANDIDATES = pathlib.Path(__file__).resolve().parent.parent / "examples" / "candidates"
 
 
-def candidate_examples() -> list:
-    """`examples/candidates/*.txt` as (query, script, file name without .txt)."""
+def candidate_examples(only: tuple = ()) -> list:
+    """`examples/candidates/*.txt` as (query, script, file name without .txt);
+    `only` keeps the files so named."""
     found = []
     for path in sorted(CANDIDATES.glob("*.txt")):
+        if only and path.stem not in only:
+            continue
         head, _, body = path.read_text(encoding="utf-8").partition("\n\n")
         if head.strip() and body.strip():
             found.append((head.strip(), body.strip(), path.stem))
@@ -211,6 +235,11 @@ class _Settings:
         self.candidates = arm == "none_candidates"
         if self.candidates:
             changes["teaching_pairs"] = True
+        # §786: what the voice can perform, said to the writer - and, for
+        # `none_voice`, the one example written to show it, without the
+        # other candidates or any pair.
+        changes["voice_shape"] = arm in VOICE_ARMS
+        self.only = ARM_CANDIDATES.get(arm, ())
         self.replaced = dataclasses.replace(config.settings, **changes)
 
     def __enter__(self):
@@ -230,11 +259,11 @@ class _Settings:
                 script_generator.STYLE_EXAMPLES = [
                     (query, script) for query, script in self.examples
                     if script_generator.EXAMPLE_STEMS.get(query) not in ADOPTED_626]
-            if self.candidates:
+            if self.candidates or self.only:
                 # What adopting them would put in front of the writer, for
                 # this script only (§633): the examples in file-name order,
                 # and never more pairs than the writer is shown.
-                extra = candidate_examples()
+                extra = candidate_examples(self.only)
                 named = [(script_generator.EXAMPLE_STEMS.get(q, ""), q, s)
                          for q, s in self.examples] + [(stem, q, s) for q, s, stem in extra]
                 script_generator.STYLE_EXAMPLES = [(q, s) for _, q, s in sorted(named)]
@@ -242,8 +271,9 @@ class _Settings:
                     head = stem.split("-", 1)[0]
                     if head.isdigit():
                         script_generator.EXAMPLE_MINUTES[query] = script_generator.as_minutes(head)
-                script_generator.TEACHING_PAIRS = (
-                    self.pairs + candidate_pairs())[:script_generator.MAX_TEACHING_PAIRS]
+                if self.candidates:
+                    script_generator.TEACHING_PAIRS = (
+                        self.pairs + candidate_pairs())[:script_generator.MAX_TEACHING_PAIRS]
         except BaseException:
             # Half-swapped state would be written under every later arm's name.
             self.__exit__()
