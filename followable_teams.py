@@ -30,6 +30,7 @@ are one key.
 """
 from __future__ import annotations
 
+import functools
 import re
 import time
 import unicodedata
@@ -136,8 +137,10 @@ boston buffalo dayton toledo akron tulsa denver san diego francisco jose
 """.split())
 
 
+@functools.lru_cache(maxsize=16384)
 def key_of(name: str) -> str:
-    """A team's key: lower case, accents folded, a club's letters dropped."""
+    """A team's key: lower case, accents folded, a club's letters dropped.
+    Memoised (§796): a profile's subjects asked it 1.6 million times."""
     folded = unicodedata.normalize("NFKD", str(name or "")).encode("ascii", "ignore")
     words = _WORD.findall(folded.decode().lower().replace("&", " "))
     kept = [w for w in words if w not in _CLUB_LETTERS]
@@ -212,7 +215,24 @@ def _club(key: str) -> str:
     return named or ""
 
 
+#: `follow_nicknames`'s last table and what it was built from (§796): it
+#: was rebuilt on every call - for every followed team of every listener on
+#: every page, on the thread that answers everyone - and took 0.4 s each
+#: with the college catalogues held. It changes only when `known` does.
+_NICKNAMES: dict = {"from": None, "table": {}}
+
+
 def follow_nicknames() -> dict:
+    """The table `_follow_nicknames` builds, kept until `known` changes.
+    Read only: every caller shares it."""
+    known()
+    stamp = (id(_SEEN["teams"]), _SEEN["at"])
+    if _NICKNAMES["from"] != stamp:
+        _NICKNAMES.update(table=_follow_nicknames(), **{"from": stamp})
+    return _NICKNAMES["table"]
+
+
+def _follow_nicknames() -> dict:
     """`{short name: full key}` for following only (§746): each major-league
     team's nickname - "celtics", "cowboys", "red sox" - where it names one
     team and is not an everyday subject (`EVERYDAY`); each club's other
@@ -256,20 +276,30 @@ def _school_of(name: str) -> str:
     """A college team's school: its name less the mascot, as
     `power_conferences` knows the mascots, else the name less its last
     word. "" when that leaves a state or a city alone ("Michigan")."""
-    import power_conferences
-
     key = key_of(name)
-    for _conference, schools in power_conferences.CONFERENCES.items():
-        for aliases, mascot in schools:
-            for alias in aliases:
-                if key == key_of(f"{alias} {mascot}"):
-                    school = key_of(aliases[0])
-                    return "" if _bare_place(school) else school
+    school = _MASCOT_SCHOOLS().get(key)
+    if school is not None:
+        return "" if _bare_place(school) else school
     words = key.split()
     if len(words) < 2:
         return ""
     school = " ".join(words[:-1])
     return "" if _bare_place(school) else school
+
+
+@functools.lru_cache(maxsize=1)
+def _MASCOT_SCHOOLS() -> dict:  # noqa: N802 - a constant, built once
+    """`{key of "alias mascot": school's key}` over `power_conferences`, the
+    first alias winning as the loop in `_school_of` did (§796: that loop ran
+    94 aliases for every college team, 17,833 times for one profile)."""
+    import power_conferences
+
+    out: dict = {}
+    for _conference, schools in power_conferences.CONFERENCES.items():
+        for aliases, mascot in schools:
+            for alias in aliases:
+                out.setdefault(key_of(f"{alias} {mascot}"), key_of(aliases[0]))
+    return out
 
 
 def _bare_place(school: str) -> bool:

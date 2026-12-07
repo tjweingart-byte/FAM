@@ -786,3 +786,4 @@ and `limit` = Lines.
 | 48043 | 52 | 793. One timed-out health request was "the voice is down" (2026-12-07) |
 | 48095 | 118 | 794. "No internet connection" on a working phone: production had stopped answering, and nothing could say why (2026-12-07) |
 | 48213 | 59 | 795. The background jobs move to a worker of their own (2026-12-07) |
+| 48272 | 34 | 796. Twenty seconds to open the app: one listener's followed teams cost 1.9 s of the processor everyone waits on (2026-12-07) |
