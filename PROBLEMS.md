@@ -48496,3 +48496,81 @@ nothing. Under Postgres, the picture check now keeps a no for
 
 **Not verified** on Render: the page should fill on the next deploy of FAM
 (the web). fam-worker needs no change.
+
+## 800. Go Deeper offers a way down, never the episode just heard: missing lines filled, the title-built chip gone, the parent's articles left out, a headline (2026-12-07)
+
+**Asked** (the owner, with a screenshot of the Go Deeper sheet over "Rolovich
+named Cal offensive coordinator", whose chip read "FOLLOW THE THREAD: What's
+the bigger story behind Rolovich named Cal offensive coordinator?"): "Right
+now the recommended go deeper prompt is very similar to the first prompt,
+uses the same sources, and mostly just recycles old information. We want it
+to bring up an interesting title that is actually going deeper on the story
+... unique and interesting, but also directly related to the previous
+episode." Five ideas were proposed; the owner chose 1-4 ("Do 1, 2, 3 and 4");
+the paid before-and-after eval (5) was not asked for.
+
+**Diagnosis.** The chip in the screenshot was not the writer's. "What's the
+bigger story behind <title>?" is the clients' stand-in for an episode with no
+`<<NEXT:>>` line (web `goDeeperFallback`/`nextUpFallback`, iPhone
+`goDeeperSuggestion` and the sheet's `suggestion`), and it asks for the
+episode just heard - so the follow-up told it again, from the same articles.
+§710's eval had found 8 of 18 scripts ending with no closing lines on calls
+that ended `ok`, and `circles_back`/`names_unsaid` drop more. When the line
+exists, §710 measured it working (narrower 5/5, 76% new words).
+
+1. **Missing lines filled after the store** (`go_deeper.py`,
+   `GO_DEEPER_FILL`, Haiku, low effort). Beside every `cache.put` of a
+   written script - live (`pipeline`), prefetch, Trending and the edition -
+   `go_deeper.fill_after_store` starts a task when the script was stored
+   with no thread: one small call is shown the script and the title (never
+   the listener's words), answers `{"next", "threads"}`, and the answer is
+   turned into the writer's own lines and held to the writer's own checks
+   (`script_generator.settle_ways_down`, factored out of `_ScriptReader`
+   so both share it). Stored by `ScriptCache.set_ways_down` only while the
+   row still holds that script and has no thread, so a re-write or a
+   writer's own line is never overwritten. Nothing waits on it - the
+   stream's end is not held. Metered (`go deeper fill`); a failed call is a
+   notice on /admin. No key (staging) or `GO_DEEPER_FILL=0`: no call. The
+   title is untouched ([title-from-content] still has no extra call).
+   This changes [next-is-prediction]'s "free from `/api/next`": reading is
+   still free; writing a missing line costs one small call.
+   The writer's style-example note asked only for "the NEXT and THREADS
+   lines"; it now asks for all five closing lines - a guess at one cause of
+   the skipped lines, unmeasured.
+2. **The title-built stand-in is gone**, on the web (chip and the What's
+   next lead tile) and the iPhone (sheet, model and What's next). With no
+   line the sheet shows the box alone; the What's next
+   grid has no Go Deeper lead tile. The chip's label is always "Pick up the
+   thread" ("Follow the thread" was the stand-in's). Because a filled line
+   lands seconds after the store, an open sheet with no chip asks
+   `/api/next` again four times, 4 s apart (web `askThreadWhileOpen`,
+   iPhone `lookAgain`).
+3. **Sources.** `research.put_seen_last` now leaves the parent's articles
+   out entirely when `SEEN_DROP_AT` (3) new ones were found; with fewer they
+   stay last, so no follow-up has less than its parent's evidence
+   ([ei-before-search]). The brief of a follow-up with the parent's script is
+   told those articles are left out and that the way down usually lives in
+   background, profiles and older coverage: search it by its own names and
+   leave the window wide unless the request is about something new. And
+   C3P0's search half is now shown the parent's script (`heard`), which
+   §693 noted it never was.
+4. **A headline.** The NEXT and THREADS lines are written as sentence-case
+   headlines, capitals only on names ("The vaccine mandate that ended
+   Rolovich at Washington State"), in the system prompt, the user prompt and
+   the fill's prompt. Sentence case keeps `names_unsaid` working: a Title
+   Case line would capitalise every word. The system prompt is 7,791
+   characters, under `test_the_prompt_stays_lean`'s 7,800.
+
+Tests: `tests/test_go_deeper_800.py` (15); `test_packet_930`'s lead-tile
+check now asserts the stand-in is gone; §710's put-last test renamed.
+
+**Not verified.** No paid run (no key here). Unmeasured: how often the fill
+is needed and how often its line passes the checks (the /admin notice and
+the `go deeper fill` spend line will say); whether the headline form reads
+better or changes what follow-ups search for; whether leaving the parent's
+articles out makes thin stories' follow-ups thinner. `tools/go_deeper_eval.py`
+through the Writing run workflow answers the writing questions. The Swift
+was not compiled here (no Xcode); the iOS workflow builds it on push, and
+installed builds keep the stand-in until they update - the server half
+(fill, sources, headline) reaches them as they are. GDELT, the keyless last
+rung, still does not put the parent's articles last or out.

@@ -594,12 +594,19 @@ final class NowPlayingModel: ObservableObject {
         listenedFriends = PlayerFriends(count: count, faces: faces)
     }
 
-    /// One more look, when Go Deeper opens.
+    /// One more look, when Go Deeper opens - and, while it stays open with
+    /// no line, a few more (`askThreadWhileOpen`): a line filled in after the
+    /// store (§800) lands seconds after the episode is kept.
     func lookAgain() {
         let mine = run
         Task {
             await refreshThreadOnce(mine)
             await refreshSourcesOnce(mine)
+            for _ in 0..<4 {
+                try? await Task.sleep(nanoseconds: 4_000_000_000)
+                guard mine == run, goDeeperOpen, thread.isEmpty else { return }
+                await refreshThreadOnce(mine)
+            }
         }
     }
 
@@ -977,11 +984,9 @@ final class NowPlayingModel: ObservableObject {
     }
 
     /// Go Deeper's suggestion (`goDeeperSuggestionText`): the episode's
-    /// `<<NEXT:>>` thread, else a line built from its title.
-    var goDeeperSuggestion: String {
-        if !thread.isEmpty { return thread }
-        return title.isEmpty ? "" : "What's the bigger story behind \(title)?"
-    }
+    /// `<<NEXT:>>` thread, or nothing - never a line built from its title,
+    /// which asked for the episode just heard (§800).
+    var goDeeperSuggestion: String { thread }
 
     /// A search's provisional title (`deriveTitleFromPrompt`, `SearchTitle`).
     static func titleFromPrompt(_ text: String) -> String {

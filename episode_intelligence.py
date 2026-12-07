@@ -1441,6 +1441,20 @@ def build_ei_prompt(query: str, minutes: int, context: str = "",
                 "Everything in it is known to them. Aim the search past it: "
                 "at the cause, the detail or the development it did not "
                 "reach.\n")
+            # §800, the owner: a Go Deeper "uses the same sources". The
+            # parent's articles are left out of this packet when enough new
+            # ones are found (`research.put_seen_last`), so a search for the
+            # same news comes back thin; the way down is usually background.
+            follow_up += (
+                "That briefing was written from the latest coverage of its "
+                "story, and those articles are left out here, so searching "
+                "for the same news finds nothing new. The narrower thing "
+                "asked about usually lives elsewhere: a person's earlier "
+                "career, the history of a mechanism, the precedent, the first "
+                "time it happened - background, profiles and explainers, "
+                "often older. Search for that thing on its own terms, by the "
+                "names it needs, and leave the time window wide enough to "
+                "reach it unless the request is itself about something new.\n")
     if covered:
         # A daily episode's earlier editions
         # (`daily_edition.with_earlier_editions`).
@@ -2082,7 +2096,8 @@ async def understand(query: str, minutes: int = DEFAULT_MINUTES, context: str = 
                             heard=heard)
             return contextualizer.search_half(query, minutes, context, now,
                                               tuple(covered or ()), ahead, notes,
-                                              candidates, fallback, reading=reading)
+                                              candidates, fallback, reading=reading,
+                                              heard=heard)
 
         main = asyncio.gather(*(_timed(part, path, ask(part), notes) for part in parts))
         if framed_apart:

@@ -1028,6 +1028,11 @@ def _address(url: str) -> str:
     return text.rstrip("/")
 
 
+#: How many new articles a Go Deeper's search must find before its parent's
+#: own are left out of the packet rather than put last (§800).
+SEEN_DROP_AT = 3
+
+
 def put_seen_last(results, seen) -> list:
     """`results` with the articles in `seen` moved to the end (§710).
 
@@ -1038,6 +1043,15 @@ def put_seen_last(results, seen) -> list:
     article it did read is still used when there is nothing else - a layer
     that adds quality never subtracts availability ([ei-before-search]).
     Order is otherwise kept.
+
+    **Left out, when there is enough without them** (§800, the owner: Go
+    Deeper "uses the same sources, and mostly just recycles old
+    information"). Last was not far enough: a packet holds several sources,
+    so on a thin story the parent's articles still filled the places the new
+    ones left, and a writer handed them told them again. With at least
+    `SEEN_DROP_AT` new articles the parent's are not in the packet at all;
+    with fewer they stay last, so no follow-up is written from less than
+    the parent's own evidence.
     """
     results = list(results)
     wanted = {_address(u) for u in (seen or ()) if u}
@@ -1046,6 +1060,10 @@ def put_seen_last(results, seen) -> list:
         return results
     fresh = [r for r in results if _address(getattr(r, "url", "")) not in wanted]
     old = [r for r in results if _address(getattr(r, "url", "")) in wanted]
+    if old and len(fresh) >= SEEN_DROP_AT:
+        log.info("leaving out %d article(s) the episode it follows already "
+                 "read: %d new one(s) found", len(old), len(fresh))
+        return fresh
     if old:
         log.info("putting %d article(s) the episode it follows already read "
                  "after %d new one(s)", len(old), len(fresh))
@@ -1230,7 +1248,8 @@ def _retrieve_blocking(query: str, num_results: int, packet_sources: int,
     results = within_window(results, recency_days)
     if must_name:
         results = names_place(results, must_name)
-    # A Go Deeper's parent's own articles last (§710).
+    # A Go Deeper's parent's own articles last, or out when enough are
+    # new (§710, §800).
     results = put_seen_last(results, seen)
     import provenance as provenance_mod
 

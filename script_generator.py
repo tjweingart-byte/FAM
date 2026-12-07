@@ -108,8 +108,8 @@ def style_example_block() -> str:
         "it opens and closes. Do not borrow its facts or its topics - only how it "
         "sounds - and how much one answer holds at its length: each says how "
         "many minutes it was asked for and how many words it took. They show "
-        "the spoken script only; you must still end with the "
-        "<<NEXT: ...>> and <<THREADS: ...>> lines:\n"
+        "the spoken script only; you must still end with all five closing "
+        "lines, <<TITLE:>> through <<THREADS:>>:\n"
     ]
     for query, script in STYLE_EXAMPLES:
         words = len(script.split())
@@ -973,12 +973,12 @@ Costly Pause". No colon, no question mark.
 This is a *prediction*, not a promise; the script must not gesture at it. The \
 way down, not the way across: one thing you said only in passing, named as \
 you said it, with a story of its own. Narrower, never broader, never this \
-subject again. A request of six to twelve words - "how the Fed's dot plot \
-gets drawn".
+subject again. A sentence-case headline of six to twelve words, capitals \
+only on names - "How the Fed's dot plot gets drawn".
 
 <<THREADS: another | and another>>
 
-Two or three more such loose ends, each a request, " | " between. Nothing after.
+Two or three more such loose ends, each a headline, " | " between. Nothing after.
 """
 
 
@@ -1564,6 +1564,37 @@ def names_unsaid(line: str, said: str) -> list:
         if any(not (p in words or any(w.startswith(p) for w in words)) for p in parts):
             missing.append(word)
     return missing
+
+
+def settle_ways_down(lines: str, written: str, query: str = "",
+                     context: str = "") -> tuple:
+    """`(thread, threads)`: Go Deeper's lines out of `lines` (the writer's
+    trailing `<<NEXT:>>` and `<<THREADS:>>`, or the same lines filled in
+    afterwards, §800), each held to what the episode said.
+
+    A line that only leads back to this request or the briefing it follows
+    is not offered (§693): the tap would write the same ground again and
+    offer it back, round and round. None is the NEXT line again (§710). None
+    names what the episode never said (§710, the eval: a Panama episode that
+    never mentioned John Stevens offered "John Stevens's sanitation
+    campaign", and the follow-up opened by correcting its own request). When
+    the NEXT line is dropped, the first clean thread leads.
+    """
+    thread = extract_thread(lines)
+    if thread and circles_back(thread, query, context):
+        log.info("dropping a <<NEXT>> line that leads back to what "
+                 "was heard: %r", thread)
+        thread = ""
+    threads = extract_threads(lines, query, context, thread)
+    said = " ".join((re.sub(r"<<[^<>]*>>", " ", written or ""), query, context))
+    if thread and names_unsaid(thread, said):
+        log.warning("dropping a <<NEXT>> line naming what the episode "
+                    "never said: %r", thread)
+        thread = ""
+    threads = tuple(t for t in threads if not names_unsaid(t, said))
+    if not thread and threads:
+        thread, threads = threads[0], threads[1:]
+    return thread, threads
 
 
 #: Words that say nothing about which subject a follow-up is on.
@@ -2334,12 +2365,16 @@ And name where a listener who wants more goes down from here: the one
 narrower thing this episode said only in passing that has a story of its
 own - a person, a mechanism, a precedent, a number, a place - never this
 subject again, never broader. Name only what the script itself named, as it
-named it: never a person or fact it did not give:
+named it: never a person or fact it did not give. Write it as a headline
+in sentence case, capitals only on names, that promises what the script did
+not tell - "The vaccine mandate that ended Rolovich at Washington State",
+not "more about Rolovich". It is shown on Go Deeper's button and becomes the
+next episode's request:
 
 <<NEXT: six to twelve words>>
 
 Then two or three more loose ends of the same kind, each a different thing
-you named without explaining, separated by " | ":
+you named without explaining, each a headline the same way, separated by " | ":
 
 <<THREADS: six to twelve words | six to twelve words>>
 
@@ -2771,37 +2806,9 @@ class _ScriptReader:
             if line:
                 out.append(line)
         if self.notes is not None:
-            self.notes.thread = extract_thread(self.buffer)
-            # A thread that only leads back to this request, or to the
-            # briefing it follows, is not offered: the tap would write the
-            # same ground again and offer it back, round and round.
-            if self.notes.thread and circles_back(
-                    self.notes.thread, getattr(self.plan, "query", ""),
-                    getattr(self.plan, "context", "")):
-                log.info("dropping a <<NEXT>> line that leads back to what "
-                         "was heard: %r", self.notes.thread)
-                self.notes.thread = ""
-            # The other ways down (§710): none that leads back, none that is
-            # the NEXT line again.
-            self.notes.threads = extract_threads(
-                self.buffer, getattr(self.plan, "query", ""),
-                getattr(self.plan, "context", ""), self.notes.thread)
-            # Nothing the episode did not name (§710, the eval: a Panama
-            # episode that never mentioned John Stevens offered "John
-            # Stevens's sanitation campaign", and the follow-up opened by
-            # correcting its own request).
-            said = " ".join((re.sub(r"<<[^<>]*>>", " ", self.written),
-                             getattr(self.plan, "query", ""),
-                             getattr(self.plan, "context", "")))
-            if self.notes.thread and names_unsaid(self.notes.thread, said):
-                log.warning("dropping a <<NEXT>> line naming what the episode "
-                            "never said: %r", self.notes.thread)
-                self.notes.thread = ""
-            self.notes.threads = tuple(t for t in self.notes.threads
-                                       if not names_unsaid(t, said))
-            if not self.notes.thread and self.notes.threads:
-                self.notes.thread, self.notes.threads = (
-                    self.notes.threads[0], self.notes.threads[1:])
+            self.notes.thread, self.notes.threads = settle_ways_down(
+                self.buffer, self.written, getattr(self.plan, "query", ""),
+                getattr(self.plan, "context", ""))
             # C3P0's title is the episode's title when he wrote one (decided
             # item 1, §375); the writer's names it otherwise, as before.
             # A writer's title that is the request handed back is refused,

@@ -859,6 +859,11 @@ class Prefetcher:
             self.cache.put(key, sentences, ttl,
                            candidate.query, notes.thread, candidate.minutes,
                            self._bucket(plan), **stamp)
+            import go_deeper
+
+            go_deeper.fill_after_store(self.cache, key, sentences, notes.thread,
+                                       candidate.query, getattr(plan, "context", ""),
+                                       getattr(notes, "title", ""))
             # What each categoriser said about it (§209), for the audit.
             import category_audit
 

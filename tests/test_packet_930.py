@@ -48,11 +48,13 @@ def _fn(name):
 
 def test_the_lead_tile_is_what_go_deeper_would_offer():
     body = _fn("buildNextUpTiles")
-    # The `<<NEXT:>>` line, else the title-built follow-up Go Deeper uses.
-    assert "episodeThread || nextUpFallback(baseKey)" in body
-    assert "What's the bigger story behind" in _fn("nextUpFallback")
-    assert _fn("nextUpFallback").split("return", 1)[1].strip() == \
-        _fn("goDeeperFallback").split("return", 1)[1].strip()
+    # The `<<NEXT:>>` line, or no lead tile: the title-built follow-up
+    # ("What's the bigger story behind ...?") asked for the episode just
+    # heard and is gone (§800).
+    assert "var text = episodeThread;" in body
+    assert "nextUpFallback" not in INDEX and "goDeeperFallback" not in INDEX
+    assert "What's the bigger story behind" not in INDEX.replace(
+        '("What\'s the bigger story behind ...?")', "")
     # And it plays the way Go Deeper does: a follow-up on this episode.
     assert "startFollowUp(tile.query, tile.baseKey, tile.minutes)" in _fn("playNextUp")
     # Corrected at send first (§247), then the same follow-up.

@@ -13,8 +13,8 @@ import UIKit
 // MARK: - Go Deeper
 
 /// "Go deeper" (`#goDeeperOverlay`): the suggestion chip ("Pick up the
-/// thread" - the episode's `<<NEXT:>>` - or "Follow the thread" and a line
-/// built from the title), the box, the six lengths, Cancel / Continue. The
+/// thread" - the episode's `<<NEXT:>>`, or the line filled in after the store,
+/// §800; no chip until one lands, never a line built from the title), the box, the six lengths, Cancel / Continue. The
 /// episode keeps playing under it; one that ends under it starts nothing
 /// (`goDeeperIsOpen`). Over the player it is the centred modal (`close`);
 /// from a message it is a sheet.
@@ -62,12 +62,10 @@ struct GoDeeperSheet: View {
         let list = base == nil ? now.threads : baseThreads
         return Array(list.filter { !$0.isEmpty && $0 != thread }.prefix(3))
     }
-    private var baseTitle: String { base?.title ?? now.title }
 
-    private var suggestion: String {
-        if !thread.isEmpty { return thread }
-        return baseTitle.isEmpty ? "" : "What's the bigger story behind \(baseTitle)?"
-    }
+    /// The way down, or nothing (§800): "What's the bigger story behind
+    /// <title>?" asked for the episode just heard, so it is gone.
+    private var suggestion: String { thread }
 
     var body: some View {
         if close == nil {
@@ -185,7 +183,7 @@ struct GoDeeperSheet: View {
             go(line, typed: false)
         } label: {
             VStack(alignment: .leading, spacing: 4) {
-                Text(thread.isEmpty ? "Follow the thread" : "Pick up the thread")
+                Text("Pick up the thread")
                     .monoLabel(8, tracking: 0.64)
                 Text(chipLine)
                     .font(FAMFont.body(12, .semibold))

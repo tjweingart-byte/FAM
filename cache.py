@@ -687,6 +687,12 @@ class ScriptCache(Protocol):
     #: The episode's other loose ends (`<<THREADS:>>`, §710), beside `thread`
     #: and for the same reason; () when it wrote none.
     def threads(self, key: str) -> tuple: ...
+    #: Go Deeper's lines filled in after the script was stored (§800,
+    #: `go_deeper.fill_after_store`): written only while the row still holds
+    #: `sentences` and has no thread, so a re-write is never given another
+    #: script's lines. Optional on a backend: callers use `getattr`.
+    def set_ways_down(self, key: str, sentences: list[str], thread: str,
+                      threads: tuple = ()) -> bool: ...
     #: The episode's own title, written by the model on the same kind of
     #: trailing line as `thread` and stored for the same reason: a replayed
     #: episode has no `notes`, so without this a shared or Explore episode
@@ -1242,6 +1248,18 @@ class MemoryScriptCache:
         if not entry or entry[0] < time.time():
             return ()
         return tuple(self._threads.get(key, ()))
+
+    def set_ways_down(self, key: str, sentences: list[str], thread: str,
+                      threads: tuple = ()) -> bool:
+        """See `ScriptCache.set_ways_down`."""
+        entry = self._data.get(key)
+        if (not entry or entry[2] or not thread
+                or list(entry[1]) != list(sentences)):
+            return False
+        self._data[key] = (entry[0], entry[1], thread[:200], *entry[3:])
+        self._threads[key] = tuple(t.replace("\n", " ")[:160]
+                                   for t in (threads or ())[:4])
+        return True
 
     def sources(self, key: str) -> str:
         entry = self._data.get(key)
@@ -2608,6 +2626,23 @@ class SqliteScriptCache:
         except Exception:
             log.exception("script cache sources read failed; continuing")
             return ""
+
+    def set_ways_down(self, key: str, sentences: list[str], thread: str,
+                      threads: tuple = ()) -> bool:
+        """See `ScriptCache.set_ways_down`. Never raises."""
+        if not thread:
+            return False
+        try:
+            cursor = self._conn().execute(
+                "UPDATE scripts SET thread = ?, threads = ?"
+                " WHERE key = ? AND thread = '' AND sentences = ?",
+                (thread[:200],
+                 "\n".join(t.replace("\n", " ")[:160] for t in (threads or ())[:4]),
+                 key, json.dumps(sentences)))
+            return bool(getattr(cursor, "rowcount", 0))
+        except Exception:
+            log.exception("script cache could not fill Go Deeper's lines")
+            return False
 
     def threads(self, key: str) -> tuple:
         """The episode's other loose ends (§710), or () - never raises."""
