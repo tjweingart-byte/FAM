@@ -48099,3 +48099,11 @@ tap) and is not built on a guess.
 read from the screenshots. The next failed row says which timeout it was.
 
 Tests: `tests/test_brief_asked_again_793.py`.
+
+**Found on the way, both from §792 and red on `Main`:** `prepare` set
+`notes.register_brief` with no notes (nine tests in `test_no_evidence` and
+`test_evidence_digest_270` failed on it; guarded), and `VOICE_REGISTER` /
+`VOICE_SHAPE` were never added to `tests/conftest.py`'s `FAM_ENVIRONMENT`
+(`test_hermetic`), so a shell that set them would have steered the suite. And
+`test_spoken_text` still pinned the one engine call §792 made two, both in
+`_synth`; the test now names both.
