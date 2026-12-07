@@ -55,7 +55,7 @@ would. Nothing is moved and nothing a listener hears changes:
     python tools/editor_eval.py --run --arms none,none_candidates --dir ...
     python tools/editor_eval.py --compare none_candidates,none --dir ...
 
-And two for the voice (§786), each measured the same way before anything
+And two for the voice (§790), each measured the same way before anything
 is switched on: `none_voice_note` - no editor, `VOICE_SHAPE` on, so the
 writer is told what the voice can perform (a turn in its own sentence,
 short sentences where the piece turns, a question in the middle);
@@ -164,7 +164,7 @@ QUESTIONS = [
 ARMS = ("none", "haiku", "sonnet", "none_matched", "haiku_taught", "none_low",
         "none_unpaired", "none_before_625", "none_candidates",
         "none_voice_note", "none_voice")
-#: The arms written with `VOICE_SHAPE` on (§786): the note alone, and the
+#: The arms written with `VOICE_SHAPE` on (§790): the note alone, and the
 #: note with the one candidate example written to show it.
 VOICE_ARMS = frozenset({"none_voice_note", "none_voice"})
 #: The candidate examples one arm is shown, by file name; every other arm
@@ -235,7 +235,7 @@ class _Settings:
         self.candidates = arm == "none_candidates"
         if self.candidates:
             changes["teaching_pairs"] = True
-        # §786: what the voice can perform, said to the writer - and, for
+        # §790: what the voice can perform, said to the writer - and, for
         # `none_voice`, the one example written to show it, without the
         # other candidates or any pair.
         changes["voice_shape"] = arm in VOICE_ARMS

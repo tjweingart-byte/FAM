@@ -23,7 +23,7 @@ and moving between them is two environment variables. Nothing in `pipeline.py`,
                "samples": int, "engine": "chatterbox"}
 
 One optional field, for /admin's listening trial and nothing an episode
-sends (§786): `"generation": {"exaggeration": float, "cfg_weight": float}`.
+sends (§790): `"generation": {"exaggeration": float, "cfg_weight": float}`.
 A worker that used it echoes it in the reply; one built before it ignores
 it, and `trial` says so.
 

@@ -982,7 +982,7 @@ Two or three more such loose ends, each a request, " | " between. Nothing after.
 """
 
 
-#: What the voice can perform, said to the writer (§786, `VOICE_SHAPE`).
+#: What the voice can perform, said to the writer (§790, `VOICE_SHAPE`).
 #: Chatterbox turns a colon, a semicolon and an ellipsis into commas
 #: (`punc_norm`) and FAM turns a dash into one (`spoken_text._dashes`), so
 #: the only marks the voice acts on are the four named here - and the house

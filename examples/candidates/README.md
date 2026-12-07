@@ -16,7 +16,7 @@ writer's instructions.
   `tools/teaching_pairs.py`'s gates (§625 has the numbers).
 
 - `2-miracle-on-ice.txt` - a two-minute sports example written for the
-  voice (§786): no dash, colon or semicolon, short sentences where the game
+  voice (§790): no dash, colon or semicolon, short sentences where the game
   turns, one question in the middle, and the one exclamation mark inside a
   real quotation. **Never adopted and not yet measured.** Its sentences
   average eleven words against the house examples' twenty, which is the

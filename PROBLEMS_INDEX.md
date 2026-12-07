@@ -776,4 +776,8 @@ and `limit` = Lines.
 | 47519 | 100 | 783. The voice scales from RunPod's console, /admin counts the GPU's hours, prefetch is voiced ahead, and the weights are in the image (2026-12-05) |
 | 47619 | 75 | 784. The hybrid: a pod for the steady voice, the endpoint for overflow - built, off (2026-12-05) |
 | 47694 | 28 | 785. CI's Postgres job outgrew its two hours, and Main's runs cancelled one another (2026-12-06) |
-| 47722 | 72 | 786. The voice sounds flat: a listening trial on /admin, and the writer's half built and off (2026-12-07) |
+| 47722 | 32 | 786. The website gets an Our team section (2026-12-06) |
+| 47754 | 16 | 787. Our team shows each person's email (2026-12-06) |
+| 47770 | 61 | 788. One slow request made every page read the watcher's whole table (2026-12-06) |
+| 47831 | 40 | 789. §788 was not the cause; the server now says what a slow request is running (2026-12-06) |
+| 47871 | 72 | 790. The voice sounds flat: a listening trial on /admin, and the writer's half built and off (2026-12-07) |

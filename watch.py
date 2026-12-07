@@ -513,6 +513,7 @@ _STORE: Optional[WatchStore] = None
 #: The page-load path's read of the store. **Replaced whole, never emptied
 #: and refilled** (§716): other threads index it.
 _SNAPSHOT: dict = {}
+_SNAPSHOT_LOCK = threading.Lock()
 
 
 def _forget_snapshot() -> None:
@@ -1331,11 +1332,35 @@ def _snapshot(now: float) -> dict:
     """The store as the page-load path reads it: current events by subject,
     and which subjects are being watched right now. Reused for
     `SNAPSHOT_SECONDS`, so a page costs no query."""
-    global _SNAPSHOT
     held = _SNAPSHOT
-    # A caller a little behind the clock that built it reads it too.
-    if held and abs(now - held.get("at", 0.0)) < SNAPSHOT_SECONDS:
+    if _snapshot_serves(held, now):
         return held
+    # One builder at a time (§788). With an older snapshot in hand nobody
+    # waits for the builder: they read the older one, as a page always may.
+    if not _SNAPSHOT_LOCK.acquire(blocking=not held):
+        return held
+    try:
+        held = _SNAPSHOT
+        if _snapshot_serves(held, now):
+            return held
+        return _build_snapshot(now)
+    finally:
+        _SNAPSHOT_LOCK.release()
+
+
+def _snapshot_serves(held: dict, now: float) -> bool:
+    """Whether a caller at `now` reads the held snapshot rather than
+    building one. Any caller *behind* the clock that built it does, however
+    far behind (§788): a request that had been running for 25 seconds
+    rebuilt it stamped 25 seconds ago, the next request found that stale
+    and rebuilt it, and the two took turns - every call a read of the whole
+    table, on the two routes every launch asks. Only a caller a full
+    `SNAPSHOT_SECONDS` *ahead* builds."""
+    return bool(held) and now - held.get("at", 0.0) < SNAPSHOT_SECONDS
+
+
+def _build_snapshot(now: float) -> dict:
+    global _SNAPSHOT
     events: dict = {}
     last: dict = {}
     alive: set = set()

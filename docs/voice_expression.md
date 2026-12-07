@@ -1,6 +1,6 @@
 # More feeling in the voice: the levers, and how to pull each
 
-PROBLEMS.md §786. The owner, 12.6: "a lot of the time it sounds pretty
+PROBLEMS.md §790. The owner, 12.6: "a lot of the time it sounds pretty
 monotone and there's not enough excitement in the voices". Nothing below has
 been heard by the session that wrote it - there is no GPU in a build
 container - so every step ends in listening, on /admin's **Voice bank ->
@@ -64,7 +64,7 @@ is deployed.
    passages.
 2. Change `exaggeration` and `cfg_weight` in `tts.CHATTERBOX_GENERATION`,
    and the same two numbers where tests pin them
-   (`tests/test_voice_expression_786.py`, `tests/test_chatterbox_engine.py`).
+   (`tests/test_voice_expression_790.py`, `tests/test_chatterbox_engine.py`).
 3. Ship it to `Main`. **The worker holds the numbers** - an episode's
    request carries none - so the change is heard when RunPod has rebuilt
    the worker, not when the app restarts.

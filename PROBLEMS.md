@@ -47719,7 +47719,156 @@ measurement. Whether any test depends on a file in another part having
 run first; the plain `test` job runs them in one process and would hide
 that. The `test` job itself (85 minutes of its 120) is untouched.
 
-## 786. The voice sounds flat: a listening trial on /admin, and the writer's half built and off (2026-12-07)
+## 786. The website gets an Our team section (2026-12-06)
+
+**Asked.** The owner's 12.6 packet ("The Team Implementation"): "Create a
+tab on the website called our team. On there, I want pictures of all five
+people, their name, their title, and a link to their LinkedIn."
+
+**Changed.**
+
+- `static/waitlist.html`: a top-bar link, **Our team**, after Our story,
+  that scrolls to a new section (`#ourTeam`) between the founders' story
+  and the closing call to join. The website's sections are one page and
+  its top bar links to them (§765), so the "tab" is a link of the same
+  kind, not a second page. Under 760px it hides with How it works and Our
+  story, as those do.
+- Five cards in the packet's order: Ian Solomon (Cofounder and CEO), TJ
+  Weingart (Cofounder and CTO), Brady Weingart (Cofounder and COO), Quinn
+  Spieker (VP of Operations), Angelo Celli (Head of Marketing). Each is a
+  square photo, the name, the title and a LinkedIn link opening in a new
+  tab. Two across on a phone, three from 640px, five from 960px.
+- `static/team/*.jpg`: the packet's photos, squared to 600px (TJ's upright
+  one cropped near the top), no metadata, 28-52 KB each.
+- The packet also lists each person's familiarize.net address; the
+  request names only picture, name, title and LinkedIn, so the addresses
+  are not on the page.
+- `tests/test_website_team.py` pins the link, the five cards in order and
+  the photos' size and shape.
+
+**Verified.** Screenshots at 390, 800 and 1280px; the top bar does not
+overflow at 761px, the narrowest width that shows its links; no page
+errors. **Not verified:** that each LinkedIn address opens the right
+profile - they are copied from the packet as given.
+
+## 787. Our team shows each person's email (2026-12-06)
+
+**Asked.** After §786 left the packet's familiarize.net addresses off the
+page, the owner: "add their emails too".
+
+**Changed.** Each Our team card now ends with the address from the packet
+(ian@, tj@, brady@, quinn@, angelo@familiarize.net) as a `mailto:` link
+under LinkedIn, in the muted grey so the gold LinkedIn link still leads.
+§786's "the addresses are not on the page" is superseded.
+`tests/test_website_team.py` pins each one.
+
+**Verified.** Screenshots at 390, 800 and 1280px: the longest address
+(angelo@familiarize.net) fits its card at every width; no page errors.
+**Not verified:** that the five mailboxes exist and receive mail. Printed
+addresses also draw spam.
+
+## 788. One slow request made every page read the watcher's whole table (2026-12-06)
+
+**Asked.** The owner, on build 18 minutes after a deploy, with the
+dailyFAM page under "No internet connection": "Every time we try to fix
+this it keeps getting worse... I have perfectly good internet
+connection. Why does this take so long to load."
+
+**What production said.** §782's reporting was live on this boot. Twelve
+minutes after it (`/api/health`, 01:21 UTC):
+
+| Route | Asked | Median | Slowest |
+|---|---|---|---|
+| `/api/mixes` | 14 | 192 s | 222 s |
+| `/api/myfam` | 7 | 75 s | 195 s |
+| `/api/profile` | 11 | 56 s | 78 s |
+| `/api/thumb/…` | 100 | 2.8 s | 9 s |
+| `/api/client-status` | 13 | 1.7 s | 7.6 s |
+
+No lock was waited for longer than 1.6 seconds, and the database
+answered its ping in 124 ms. So §782's cause - writes queueing behind a
+lock - was not this. What `database.waits` did show, in every sample, was
+up to twelve request threads at once inside
+`watch.py:remembered < _snapshot < events_for`, each holding its
+connection for 14 to 17 seconds. Fifteen minutes after boot, with nobody
+asking, every request answered in under half a second.
+
+**The cause.** `watch._snapshot` reused what it held for a caller within
+twenty seconds of the clock that built it, on either side
+(`abs(now - at)`). The feed and the playlists pass the time their request
+began. Once one request has been running for more than twenty seconds -
+a boot does that - it rebuilds the snapshot stamped with its own old
+time; the next request finds that stale and rebuilds it; and they take
+turns, every `events_for` a read of the whole table (2,544 rows) and a
+parse of each row, once per followed name per playlist item. The server
+has one processor, so that work starves every other request, which makes
+more requests older than twenty seconds. Reproduced: with two callers 30
+seconds apart alternating, every call was a read; a rebuild costs 49 ms
+on SQLite with nothing else running.
+
+**Why build 18 made it worse.** It asks every tab at once, gives each
+read eight seconds and a re-ask, and retries first loads three more
+times. The server does not stop working on a request the app has given
+up on. Each retry was another request of a different age.
+
+**Changed** (`watch.py`). A caller behind the clock that built the
+snapshot reads it, however far behind; only one a full
+`SNAPSHOT_SECONDS` ahead builds; one builder at a time, and with an
+older snapshot in hand nobody waits for it.
+
+**Not changed, and the owner's to decide.** The app says "No internet
+connection" when FAM itself did not answer in time, on a phone that is
+online; and its retries are not spaced for a server that is struggling.
+Both are build 19. The server keeps working on abandoned requests. What
+makes the first minutes after a boot slow enough to start this is not
+identified.
+
+**Not verified:** on production - this is deployed by hand. That this is
+the cause of the 10:15 recording (§782) is an inference: that log shows
+the same repeated playlist reads with gaps of 15 to 30 seconds, but
+nothing then recorded who was doing what.
+
+## 789. §788 was not the cause; the server now says what a slow request is running (2026-12-06)
+
+**What production said after §788 was deployed** (build 96bd58a, twenty
+minutes into the boot, `/api/health`):
+
+| Route | Asked | Median | Slowest |
+|---|---|---|---|
+| `/api/mixes` | 4 | 135 s | 136 s |
+| `/api/myfam` | 3 | 35 s | 42 s |
+| `/api/notifications` | 7 | 1.4 s | 1.8 s |
+| `/api/thumb/…` | 12 | 2 ms | 135 ms |
+
+Nothing was inside `watch.remembered`, so §788's loop is gone - and the
+playlists still take over two minutes with four requests in flight, no
+lock waited for and the database answering in 3 ms. §788 fixed a real
+loop that made a slow server slower. It was not why the playlists are
+slow. That is the second cause I have named and been wrong about (§782
+was the first).
+
+**It does not reproduce here.** A test account with three playlists on
+the local Postgres: 15 statements, 0.08 seconds. Whatever costs 135
+seconds depends on the owner's own playlists, written episodes and
+stories, which this checkout does not hold. Reading `_mix_out` cannot
+say which branch.
+
+**Built** (`slow_stacks.py`). While any request has been in flight over
+two seconds, one thread looks at every other thread twice a second and
+counts where it is: the innermost frame (waiting on a socket, or
+computing) and the FAM functions above it, the event loop marked apart.
+`/api/health` reports the commonest stacks as `slow_stacks`. Code only -
+never a listener, a question or a value. It sleeps while requests are
+quick; `SLOW_STACKS=0` turns it off.
+
+**Next:** deploy, open the app once, read `slow_stacks`. Nothing more is
+claimed fixed until that names the code.
+
+**Not verified:** on production. The cost of a look with production's
+thread count is not measured; it runs only while something is already
+slow.
+
+## 790. The voice sounds flat: a listening trial on /admin, and the writer's half built and off (2026-12-07)
 
 The owner, 12.6: "a lot of the time it sounds pretty monotone and there's
 not enough excitement in the voices", asking for both what the scripts and
