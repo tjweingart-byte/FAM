@@ -605,6 +605,31 @@ class CategoryStore:
 
     # --- reading ----------------------------------------------------------
 
+    def fingerprint(self) -> tuple:
+        """What `reload` reads, summarised (§798): equal fingerprints, the
+        same tree. The web asks this every ten minutes and reloads only when
+        the worker changed something, because every reload restamps
+        `_loaded_at` and so empties every cache keyed on it - for every
+        listener at once. Never raises; `()` when it cannot tell."""
+        try:
+            conn = self._conn()
+            out = tuple(conn.execute(
+                "SELECT COUNT(*), COALESCE(MAX(last_seen), 0),"
+                " COALESCE(SUM(depth), 0), COALESCE(SUM(degraded), 0),"
+                " COALESCE(SUM(LENGTH(COALESCE(parent_id, ''))), 0),"
+                " COALESCE(SUM(LENGTH(label)), 0) FROM categories").fetchone())
+            for sql in ("SELECT COUNT(*) FROM category_owner",
+                        "SELECT COUNT(*) FROM category_declined",
+                        "SELECT COUNT(*), COALESCE(MAX(at), 0) FROM category_gate"):
+                try:
+                    out += tuple(conn.execute(sql).fetchone())
+                except Exception:  # noqa: BLE001 - a table not made yet
+                    out += (None,)
+            return out
+        except Exception:  # noqa: BLE001
+            log.exception("could not fingerprint the category tree")
+            return ()
+
     def reload(self) -> int:
         """Rebuild the in-process index from the table.
 

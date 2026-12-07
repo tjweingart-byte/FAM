@@ -482,12 +482,25 @@ async def _grow_categories_forever(every: float = 600.0) -> None:
 async def _reload_categories_forever(every: float = 600.0) -> None:
     """On the web while the worker grows the tree (§795): re-read it every
     ten minutes, so what the worker added reaches the rails. Never raises."""
+    # Only when the worker changed it (§798): a reload restamps the tree,
+    # and every cache keyed on that stamp - each listener's subjects, the
+    # rails' matches - then rebuilds at once, on the processor listeners use.
+    async def read() -> tuple:
+        fingerprint = getattr(topics_mod.category_tree(), "fingerprint", None)
+        return await asyncio.to_thread(fingerprint) if fingerprint else ()
+
+    try:
+        last = await read()         # what the boot's own load read
+    except Exception:  # noqa: BLE001
+        last = ()
     while True:
         await asyncio.sleep(every)
         try:
             reload = getattr(topics_mod.category_tree(), "reload", None)
-            if reload is not None:
+            now = await read()
+            if reload is not None and (not now or now != last):
                 await asyncio.to_thread(reload)
+            last = now
         except Exception:  # noqa: BLE001
             log.exception("categories: could not re-read the tree")
 

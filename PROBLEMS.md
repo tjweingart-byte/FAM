@@ -48260,6 +48260,15 @@ by `fromService`. `FAM_ROLE=web` is set on fam by hand. Also seen in the
 deploy's log: Gemini answered 402, "prepayment credits are depleted" -
 thumbnails stop until the account is topped up.
 
+**Live, 12.7.** The Blueprint failed twice, saying only "a Blueprint file
+was found, but there was an issue": first because `render-worker.yaml`
+read five keys fam did not have (and missed 43 it had, `AGENTS` among
+them), then because the service is named `FAM`, not `fam`. With fam's own
+113 keys read from `FAM` it created `fam-worker`; `FAM_ROLE=web` was set on
+FAM by hand. `/api/health` then said `"role": "web"` and `"worker":
+{"alive": true, "build": "71752fb", "stopped_loops": {}}`. The CPU on
+both is not yet seen.
+
 ## 796. A brief written ahead gave up on a dropped connection, and its error could not say which timeout it was (2026-12-07)
 
 The owner, with two screenshots of /admin: **"The brief failed"**, 5 in 24 h
@@ -48402,3 +48411,37 @@ other order-dependence is left; a test that fails only in parallel is the
 next leak of this kind, not a reason to go back to one process.
 
 Tests: `tests/test_fast_suite_797.py`.
+
+## 798. Twenty seconds to open the app: one listener's followed teams cost 1.9 s of the processor everyone waits on (2026-12-07)
+
+**Asked:** after §795 went live, "App partially loaded and it took a long
+time still. The DailyFAM landing page showed that I had no wifi even
+though my wifi is great... Thumbnails didn't load in either."
+
+**What health said.** `launches.median_ms` 19,991: a launch took twenty
+seconds. `slow_stacks` named, on the event loop, `topics.chosen_subjects`
+-> `_teams_named` -> `followable_teams.follow_nicknames` -> `_school_of`
+-> `key_of`. The worker split took the background jobs away; this is a
+request's own work, so it stayed.
+
+**Measured here**, with college catalogues the size of BALLDONTLIE's
+(982 teams): `chosen_subjects` for six interests took 1.86 s - 1.6 million
+`key_of` calls. `follow_nicknames` rebuilt its whole table on every call,
+for every followed team, and `_school_of` compared each college team
+against 94 school aliases, normalising each again. Now `key_of` is
+memoised, `_school_of` reads one table built once, and
+`follow_nicknames` is kept until `known` changes (at most every 300 s):
+0.013 s for the same profile.
+
+**And §795 made it worse.** The web re-read the category tree every ten
+minutes, and a reload restamps `_loaded_at` - emptying every cache keyed
+on it (each listener's subjects, the rails' matches) at once. It now
+reloads only when `CategoryStore.fingerprint()` (counts and sums over the
+tables `reload` reads) has changed.
+
+**"No wifi" is still on the phones.** The wording fix (§794) is in the
+Swift app; the installed build predates it, and says offline on any slow
+answer until the next TestFlight build. Thumbnails: Gemini is out of
+prepaid credit (§795), so no new pictures are made.
+
+**Not verified** on production. Tests: `tests/test_profile_speed_798.py`.
