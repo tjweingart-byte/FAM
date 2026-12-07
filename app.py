@@ -485,19 +485,19 @@ async def _reload_categories_forever(every: float = 600.0) -> None:
     # Only when the worker changed it (§798): a reload restamps the tree,
     # and every cache keyed on that stamp - each listener's subjects, the
     # rails' matches - then rebuilds at once, on the processor listeners use.
-    async def read() -> tuple:
+    async def tree_fingerprint() -> tuple:
         fingerprint = getattr(topics_mod.category_tree(), "fingerprint", None)
         return await asyncio.to_thread(fingerprint) if fingerprint else ()
 
     try:
-        last = await read()         # what the boot's own load read
+        last = await tree_fingerprint()         # what the boot's own load read
     except Exception:  # noqa: BLE001
         last = ()
     while True:
         await asyncio.sleep(every)
         try:
             reload = getattr(topics_mod.category_tree(), "reload", None)
-            now = await read()
+            now = await tree_fingerprint()
             if reload is not None and (not now or now != last):
                 await asyncio.to_thread(reload)
             last = now
