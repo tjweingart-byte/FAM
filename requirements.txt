@@ -43,6 +43,8 @@ numpy>=1.24
 
 # Development only
 pytest>=8.0
+# Runs the suite on every core (§797): `./dev.sh check` and CI pass `-n auto`.
+pytest-xdist>=3.5
 
 # No longer development-only. `remote_voice.py` uses this to reach a Chatterbox
 # worker on a GPU somewhere else, so with VOICE_BACKEND=remote it is on the

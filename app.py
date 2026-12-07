@@ -482,7 +482,7 @@ async def _grow_categories_forever(every: float = 600.0) -> None:
 async def _reload_categories_forever(every: float = 600.0) -> None:
     """On the web while the worker grows the tree (§795): re-read it every
     ten minutes, so what the worker added reaches the rails. Never raises."""
-    # Only when the worker changed it (§797): a reload restamps the tree,
+    # Only when the worker changed it (§798): a reload restamps the tree,
     # and every cache keyed on that stamp - each listener's subjects, the
     # rails' matches - then rebuilds at once, on the processor listeners use.
     async def read() -> tuple:

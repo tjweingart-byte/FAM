@@ -1,4 +1,4 @@
-"""§797: a listener's followed teams cost 1.9 s of the processor everyone waits on.
+"""§798: a listener's followed teams cost 1.9 s of the processor everyone waits on.
 
 After the worker split (§795) production still took 20 s to launch the app.
 `/api/health`'s slow stacks showed `topics.chosen_subjects` ->

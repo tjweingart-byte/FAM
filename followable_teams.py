@@ -140,7 +140,7 @@ boston buffalo dayton toledo akron tulsa denver san diego francisco jose
 @functools.lru_cache(maxsize=16384)
 def key_of(name: str) -> str:
     """A team's key: lower case, accents folded, a club's letters dropped.
-    Memoised (§797): a profile's subjects asked it 1.6 million times."""
+    Memoised (§798): a profile's subjects asked it 1.6 million times."""
     folded = unicodedata.normalize("NFKD", str(name or "")).encode("ascii", "ignore")
     words = _WORD.findall(folded.decode().lower().replace("&", " "))
     kept = [w for w in words if w not in _CLUB_LETTERS]
@@ -215,7 +215,7 @@ def _club(key: str) -> str:
     return named or ""
 
 
-#: `follow_nicknames`'s last table and what it was built from (§797): it
+#: `follow_nicknames`'s last table and what it was built from (§798): it
 #: was rebuilt on every call - for every followed team of every listener on
 #: every page, on the thread that answers everyone - and took 0.4 s each
 #: with the college catalogues held. It changes only when `known` does.
@@ -290,7 +290,7 @@ def _school_of(name: str) -> str:
 @functools.lru_cache(maxsize=1)
 def _MASCOT_SCHOOLS() -> dict:  # noqa: N802 - a constant, built once
     """`{key of "alias mascot": school's key}` over `power_conferences`, the
-    first alias winning as the loop in `_school_of` did (§797: that loop ran
+    first alias winning as the loop in `_school_of` did (§798: that loop ran
     94 aliases for every college team, 17,833 times for one profile)."""
     import power_conferences
 

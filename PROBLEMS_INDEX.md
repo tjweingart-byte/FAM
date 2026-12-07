@@ -787,4 +787,5 @@ and `limit` = Lines.
 | 48095 | 118 | 794. "No internet connection" on a working phone: production had stopped answering, and nothing could say why (2026-12-07) |
 | 48213 | 59 | 795. The background jobs move to a worker of their own (2026-12-07) |
 | 48272 | 68 | 796. A brief written ahead gave up on a dropped connection, and its error could not say which timeout it was (2026-12-07) |
-| 48340 | 34 | 797. Twenty seconds to open the app: one listener's followed teams cost 1.9 s of the processor everyone waits on (2026-12-07) |
+| 48340 | 75 | 797. The suite took over an hour; it now takes six minutes (2026-12-07) |
+| 48415 | 34 | 798. Twenty seconds to open the app: one listener's followed teams cost 1.9 s of the processor everyone waits on (2026-12-07) |

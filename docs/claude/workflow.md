@@ -258,6 +258,12 @@ browser build that is not there, and all six smoke runs failed on launch.
 `pip install 'playwright==<that version>'`; never `playwright install`.
 
 <!-- rule:baseline-check-counts -->
+> **Current (PROBLEMS.md §797):** the tests run on every core
+> (`pytest-xdist`, `-n auto --dist loadfile`; about six minutes on four). A
+> test that fails only in parallel is state leaking between files - fix the
+> leak (usually a process-wide cache `conftest.py` should reset), never the
+> runner.
+
 Then run `./dev.sh check` before changing anything, so you know the baseline is
 green rather than assuming it. A complete run ends with `all checks passed`
 **twice** - once per preview build - and **eighty-six** named smoke
