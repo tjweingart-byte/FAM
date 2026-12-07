@@ -871,6 +871,7 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
         <label class="capssent">Your own: exaggeration <input id="feelEx" type="number" step="0.05" inputmode="decimal"> cfg weight <input id="feelCfg" type="number" step="0.05" inputmode="decimal"></label>
         <button class="go" id="feelBtn" type="submit">Hear them</button>
       </form>
+      <p class="sub" id="feelRegister"></p>
       <p class="sub" id="feelState"></p>
       <div id="feelOut"></div>
     </section>
@@ -3261,6 +3262,12 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
         return '<label class="capssent"><input type="checkbox" data-feel-set="' + esc(x.id) + '" checked> ' + esc(x.label) +
           ' <span class="faint">' + x.exaggeration + ' / ' + x.cfg_weight + '</span></label>';
       }).join("");
+      var reg = d.register;
+      if (reg) {
+        $("feelRegister").innerHTML = reg.on
+          ? '<b>Episodes by category: on.</b> Sport and entertainment (' + esc(reg.lively.join(", ")) + ') are read at "' + esc(reg.step) + '" (' + esc(reg.generation.exaggeration) + ' / ' + esc(reg.generation.cfg_weight) + '); anything grave and every other category at today\'s. Set by VOICE_REGISTER.'
+          : '<b>Episodes by category: off.</b> Once you have a setting you like for sport and entertainment (' + esc(reg.lively.join(", ")) + '), name it in VOICE_REGISTER (warmer, lively or most). Anything grave and every other category stays at today\'s.';
+      }
       ["exaggeration", "cfg_weight"].forEach(function (k, i) {
         var box = $(i ? "feelCfg" : "feelEx");
         box.min = d.bounds[k][0]; box.max = d.bounds[k][1];

@@ -47984,3 +47984,61 @@ server takes as before; the phone box there is a build of its own
 **Tests:** `tests/test_waitlist.py` - the page's box, its consent and its
 order; the app's two forms; the number kept on the account and shown in
 `/api/waitlist/me`; a bad or taken number refuses and makes nothing.
+
+## 792. An episode's register: sport and entertainment may be read livelier, by a table in code, off (2026-12-07)
+
+The owner, 12.7, on the third Chatterbox lever of §790 ("vary exaggeration
+per episode"): "build this". The lever as written: a short table in code
+mapping an episode's category to a register, lively for sport and
+entertainment, today's for anything grave, no model choosing it; the
+register passed through the pipeline to the voice; and the register added
+to the kept audio's key so a replay never mixes two.
+
+**Built** (`voice_register.py`):
+
+- `BRANCH_REGISTER`: `sports` (the whole branch) and six entertainment nodes
+  - film, television, music industry, celebrity, video games, performing
+  arts - are lively. Entertainment has no branch: it sits under culture
+  beside religion, history and true crime, so the nodes are named one by
+  one and culture itself stays plain. The nearest named node above a
+  category wins; a category named nowhere is today's.
+- **Grave wins and stays.** `GRAVE_WORDS` (whole words) in the question, the
+  brief's subject, the title or any sentence makes the episode today's from
+  that sentence on, one way. `NOT_GRAVE` takes out "sudden death", "dead
+  heat", "group of death" and the like first. The list is deliberately
+  broad: a false match costs one episode its lift, a miss reads a death
+  brightly.
+- **The category is the one the episode already has** (`one-category`):
+  Nando's placement (`notes.category_placement`), else the brief's path or
+  its words resolved as phrases, while it is written; the stored node on a
+  replay of a kept script or one voiced ahead. Local reads, no model, no
+  network, decided once at the first chunk (`PodcastPipeline._register`).
+- **Through to the voice**: `_synth` passes `generation=` only when the
+  register is lively and the engine says it takes one (`takes_generation`
+  on the in-process and the remote Chatterbox engines; the placeholder tone
+  and every other engine are called as before). The remote engine sends the
+  trial's wire field. A worker from before §790 ignores it and does not echo
+  it: the engine notes that for ten minutes and every episode reads on in
+  today's, rather than fail an episode over its tone.
+- **Off** (`VOICE_REGISTER` empty). The value names the trial step used for
+  lively - warmer, lively or most - so the numbers adopted are ones that
+  were heard on the card. An unknown name is off and logged. Off, `_synth`
+  makes the call it always made; a test pins the arguments.
+- /admin's "How much feeling" card says whether it is on, at which numbers,
+  and which categories are lively.
+
+**Not built, and why: the audio key.** Kept audio is one voicing of a whole
+episode, kept whole (`_keep_audio`), and a replay plays that row; there is
+no path that voices half an episode now and half later. So a replay cannot
+mix two registers, and the key did not need the register. Adding it would
+also have meant every reader of kept audio deriving the register before the
+script is known, and the grave rule makes that depend on the script's own
+sentences. What follows from leaving it: turning the setting on or changing
+its step does not re-voice audio already kept; those episodes play as they
+were for their week.
+
+**Not heard.** No GPU here. Whether 0.65 lifts a race report without
+slurring, and whether a one-way drop mid-episode is audible as a change of
+voice, are for the trial card and a real episode. That is why it is off.
+
+Tests: `tests/test_voice_register_792.py`.

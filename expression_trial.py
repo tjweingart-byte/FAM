@@ -271,6 +271,7 @@ async def take(passage: str = "", wording: str = "written", text: str = "",
 def describe() -> dict:
     """What the page draws before anything is said."""
     import voice_bank
+    import voice_register
     from tts import GENERATION_BOUNDS
 
     return {
@@ -283,4 +284,5 @@ def describe() -> dict:
                    for v in voice_bank.catalogue()],
         "house": voice_bank.house_slug(),
         "max_characters": MAX_CHARACTERS,
+        "register": voice_register.describe(),
     }

@@ -782,3 +782,4 @@ and `limit` = Lines.
 | 47831 | 40 | 789. §788 was not the cause; the server now says what a slow request is running (2026-12-06) |
 | 47871 | 72 | 790. The voice sounds flat: a listening trial on /admin, and the writer's half built and off (2026-12-07) |
 | 47943 | 45 | 791. The waitlist's join takes an optional phone number (2026-12-07) |
+| 47988 | 58 | 792. An episode's register: sport and entertainment may be read livelier, by a table in code, off (2026-12-07) |

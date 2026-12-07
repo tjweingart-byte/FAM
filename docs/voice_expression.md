@@ -75,21 +75,37 @@ is deployed.
 Audio kept before the change stays as it was for its week; nothing is
 re-voiced.
 
-## Lever 3: more feeling for some episodes than others (not built)
+## Lever 3: more feeling for some episodes than others (built, off)
 
-One number for every episode is the limit of lever 2: what suits a final
-score is wrong for a death. The engine and the wire already take a setting
-per request (`ChatterboxEngine.synth(generation=)`, the worker's
-`"generation"` field), and the prepared recording is cached per
-exaggeration. What is left to build, once lever 2's listening says which
-settings are safe:
+`voice_register.py` (§792). A table in code maps an episode's category to a
+**register**: sport (the whole branch) and entertainment (film, television,
+music industry, celebrity, video games, performing arts) are *lively*; every
+other category is today's. No model chooses it: the category is the one the
+episode already has (Nando's placement or the brief's while it is written,
+the stored node on a replay of a kept script).
 
-1. a register per episode, decided in code from its category
-   (`app._episode_category`): a short table, lively for sport and
-   entertainment, today's for everything grave, nothing a model chooses;
-2. `pipeline._synth` and `RemoteChatterboxEngine.synth` passing it on, and
-   the echo check `trial` already makes;
-3. the kept audio's key gaining the register, so a replay never mixes two.
+Grave wins and stays. A death, an assault or a funeral in the question, the
+title, the brief's subject or any sentence puts the episode in today's
+register from that sentence to its end (`GRAVE_WORDS`, whole words, with a
+short list of everyday phrases such as "sudden death" taken out first).
+
+To turn it on, after listening on the trial card:
+
+1. Pick the step you liked for the race passage: `warmer` (0.65 / 0.4),
+   `lively` (0.75 / 0.3) or `most` (0.9 / 0.3).
+2. Set `VOICE_REGISTER=<that step>` on the server (Render, `fam`), and
+   redeploy. Empty is off, and off the voice is called exactly as before.
+3. The voice worker must be the image built after §790 (it reads the
+   `generation` field). An older one ignores it and speaks today's settings;
+   the server notices, logs it once, and stops asking for ten minutes.
+
+The trial card on /admin says whether it is on, at which numbers, and which
+categories are lively.
+
+What it does not do: re-voice audio already kept. An episode is voiced once,
+whole, and kept whole for a week, so a replay is always the one register it
+was made in and the kept audio's key did not need to change; episodes kept
+before the switch play as they were until they expire.
 
 ## Not recommended
 
