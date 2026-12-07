@@ -48587,3 +48587,16 @@ link (`image_store.link`), and R2 sends the bytes:
 - A picture still draws on the phone.
 
 fam-worker needs no change.
+
+**After the deploy (build 667e1fe).**
+
+- Tiles redirect to R2, and R2 sends the picture (`sports`: 32 KB webp)
+  with the year-long cache header.
+- The processor was busy about 5% of a minute: 2.0 s on requests, 1.1 s
+  outside them. The 30 s outside requests since boot was the boot itself.
+- The heaviest route was the review page:
+  `/api/admin/thumbnails/{node}/image`, 382 pictures for 3.5 s of
+  processor, still sending bytes.
+- That route now redirects too, through `ThumbnailStore.blob`: any status,
+  or the held repaint. Its redirect is `no-store`, because a repaint
+  changes what the address points at.

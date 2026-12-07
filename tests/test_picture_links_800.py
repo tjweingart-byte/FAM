@@ -148,3 +148,20 @@ def test_a_thumbnail_held_inline_is_sent_as_bytes(bucket, tmp_path, monkeypatch)
     monkeypatch.setattr(appmod.thumbnails_mod, "store", lambda: store)
     res = _client().get("/api/thumb/world?v=1")
     assert res.status_code == 200 and res.content == JPEG
+
+
+def test_the_review_pages_pictures_come_from_the_bucket_too(bucket, tmp_path, monkeypatch):
+    store = th.ThumbnailStore(str(tmp_path / "thumbs.db"))
+    store.put(th.Thumb(node_id="golf", status=th.STATUS_REVIEW, mime="image/jpeg"), JPEG)
+    monkeypatch.setattr(appmod, "ADMIN_TOKEN", "secret")
+    monkeypatch.setattr(appmod.thumbnails_mod, "_exists", lambda: True)
+    monkeypatch.setattr(appmod.thumbnails_mod, "store", lambda: store)
+    headers = {"X-Admin-Token": "secret"}
+    res = _client().get("/api/admin/thumbnails/golf/image", headers=headers)
+    # Any status, by a link; never stored, as a repaint changes the address.
+    assert res.status_code == 302 and res.headers["location"].startswith("memory://images/thumb/")
+    assert res.headers["cache-control"] == "no-store"
+    assert _client().get("/api/admin/thumbnails/golf/image").status_code in (401, 403, 404)
+    monkeypatch.setenv("PICTURE_LINKS", "0")
+    res = _client().get("/api/admin/thumbnails/golf/image", headers=headers)
+    assert res.status_code == 200 and res.content == JPEG

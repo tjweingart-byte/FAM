@@ -516,9 +516,23 @@ class ThumbnailStore:
         """(BLOB, mime) of an approved picture as its row holds it - the
         bytes, or a pointer into the bucket (§330) - without reading the
         bucket: `/api/thumb/` answers a pointer with a link (§800)."""
-        r = self._conn().execute(
-            "SELECT image, mime FROM thumbnails WHERE node_id = ? AND status = ?",
-            (node_id, STATUS_APPROVED)).fetchone()
+        return self.blob(node_id)
+
+    def blob(self, node_id: str, *, any_status: bool = False,
+             pending: bool = False) -> Optional[tuple[bytes, str]]:
+        """`image`'s row as held, unread from the bucket: approved only by
+        default; any status, or the repaint waiting beside it, for the
+        review page (§800)."""
+        if pending:
+            sql = "SELECT pending_image, pending_mime FROM thumbnails WHERE node_id = ?"
+            args: tuple = (node_id,)
+        else:
+            sql = "SELECT image, mime FROM thumbnails WHERE node_id = ?"
+            args = (node_id,)
+            if not any_status:
+                sql += " AND status = ?"
+                args += (STATUS_APPROVED,)
+        r = self._conn().execute(sql, args).fetchone()
         if not r or r[0] is None:
             return None
         return bytes(r[0]), r[1] or "image/png"
