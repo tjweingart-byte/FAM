@@ -55,10 +55,10 @@ BRANCH_REGISTER = {
 GRAVE_WORDS = (
     "dead", "death", "deaths", "die", "dies", "died", "dying", "killed",
     "killing", "killings", "murder", "murdered", "manslaughter", "homicide",
-    "shooting", "shootings", "massacre", "suicide", "overdose", "fatal",
-    "fatally", "funeral", "memorial", "obituary", "mourning", "mourns",
+    "shootings", "gunman", "gunned", "massacre", "suicide", "overdose", "fatal",
+    "fatally", "funeral", "obituary", "mourning", "mourns",
     "grief", "grieving", "tragedy", "tragic", "victim", "victims", "cancer",
-    "terminal", "cardiac", "paralysed", "paralyzed", "hospitalised",
+    "cardiac", "paralysed", "paralyzed", "hospitalised",
     "hospitalized", "abuse", "abused", "assault", "assaulted", "rape",
     "raped", "trafficking", "molested", "drowned", "stillborn", "miscarriage",
     "bombing", "terrorist", "genocide", "famine",
@@ -69,8 +69,17 @@ GRAVE_WORDS = (
 NOT_GRAVE = (
     "sudden death", "dead heat", "dead ball", "dead rubber", "dead cap",
     "dead money", "group of death", "death overs", "killed the game",
-    "killed off the game", "killing it", "drop dead gorgeous",
+    "killed off the game", "killing it", "drop dead gorgeous", "die-hard",
+    "die hard", "dead last", "walking dead", "grateful dead", "red dead",
+    "evil dead", "dead & company", "dead and company", "death star",
+    "death stranding", "death metal", "death cab", "suicide squad",
 )
+
+#: Left out of `GRAVE_WORDS` on purpose, because sport and film say them
+#: every day: "shooting" (a shooting percentage, shooting a film - the plural
+#: and "gunman" are listed instead), "memorial" (the Memorial Tournament,
+#: Memorial Stadium), "terminal", "crash" (every motor race), "injury".
+DELIBERATELY_ABSENT = ("shooting", "memorial", "terminal", "crash", "injury")
 
 _GRAVE = re.compile(r"\b(?:" + "|".join(GRAVE_WORDS) + r")\b", re.IGNORECASE)
 _NOT_GRAVE = re.compile("|".join(re.escape(p) for p in NOT_GRAVE), re.IGNORECASE)

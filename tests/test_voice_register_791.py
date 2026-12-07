@@ -88,6 +88,8 @@ def test_grave_words_keep_a_sports_episode_plain(on, words):
     "the Chiefs won in sudden death overtime",
     "a dead heat at the Derby", "the group of death draw",
     "Deadpool opened at number one", "the deadline deal",
+    "his three-point shooting", "shooting began in Prague",
+    "the Memorial Tournament", "die-hard fans", "The Walking Dead finale",
 ])
 def test_everyday_phrases_are_not_grave(words):
     assert not voice_register.grave(words)
@@ -263,3 +265,10 @@ def test_the_remote_engine_sends_it_and_notices_a_worker_that_ignores_it(monkeyp
     reply.clear()
     asyncio.run(engine.synth("Hello.", 150.0, generation=asked))
     assert engine.generation_ignored
+
+
+def test_words_left_out_on_purpose_are_out():
+    for word in voice_register.DELIBERATELY_ABSENT:
+        assert word not in voice_register.GRAVE_WORDS
+    assert voice_register.grave("two mass shootings this week")
+    assert voice_register.grave("the gunman was arrested")
