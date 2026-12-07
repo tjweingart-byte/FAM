@@ -733,7 +733,7 @@ def _exists() -> bool:
     if _STORE is not None:
         return True
     try:
-        return os.path.exists(data_path("THUMBNAILS_DB", "thumbnails.db"))
+        return store_db.has_tables(data_path("THUMBNAILS_DB", "thumbnails.db"))
     except Exception:  # noqa: BLE001
         return False
 

@@ -48445,3 +48445,33 @@ answer until the next TestFlight build. Thumbnails: Gemini is out of
 prepaid credit (§795), so no new pictures are made.
 
 **Not verified** on production. Tests: `tests/test_profile_speed_798.py`.
+
+## 799. /admin/thumbnails went empty after the worker split: four stores judged "made" by a file Postgres never writes (2026-12-07)
+
+**Seen:** /admin/thumbnails read Live 0, Failed 0, Spent $0, 1,192 nodes
+with no picture - after §795 moved the background jobs to fam-worker.
+
+**Cause.** `thumbnails._exists()` answered "is there a store?" with
+`os.path.exists(data_path("THUMBNAILS_DB", ...))`. In production every store
+is in Postgres (`DATABASE_URL`) and that file is never written, so the check
+was always False. It went unnoticed because the web process used to paint
+pictures itself, which opened the store, and an open handle answers yes.
+Once painting moved to the worker, nothing on the web opened the store. The
+admin page then treated it as missing and listed every node as unpainted,
+and `picture_for` returned no picture, so tiles fell back to covers. **The
+pictures and the spend ledger were not lost**: they are still in their
+Postgres schema. The worker, which opens the store, can see them.
+
+The same file check was on three more stores: `trending_bank` (Trending's
+edition moved to the worker too, so `trending_bank.current()` on the web
+read no edition and the rail was empty), `local_news.exists()` and
+`agents/supervisor_training.exists()`. `communities` already asked
+`db.has_tables`, which checks for the schema on Postgres and the file on
+SQLite. All four now use it.
+
+**Pinned:** `tests/test_store_exists_799.py` fails if any module outside
+`tests/` judges a store by `os.path.exists(data_path(...))`, and checks that
+each of the four asks `has_tables`.
+
+**Not verified** on Render: the page should fill on the next deploy of FAM
+(the web). fam-worker needs no change.
