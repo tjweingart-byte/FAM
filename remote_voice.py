@@ -996,6 +996,7 @@ class RemoteChatterboxEngine(TTSEngine):
         if not endpoint.url:
             raise RemoteVoiceError(
                 f"remote voice is not configured: {config.problem()}")
+
         def body(with_recording: bool = False) -> dict:
             payload = self._payload(text, config, voice, with_recording)
             if generation:
