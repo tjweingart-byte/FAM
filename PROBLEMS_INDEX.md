@@ -781,3 +781,4 @@ and `limit` = Lines.
 | 47770 | 61 | 788. One slow request made every page read the watcher's whole table (2026-12-06) |
 | 47831 | 40 | 789. §788 was not the cause; the server now says what a slow request is running (2026-12-06) |
 | 47871 | 72 | 790. The voice sounds flat: a listening trial on /admin, and the writer's half built and off (2026-12-07) |
+| 47943 | 45 | 791. The waitlist's join takes an optional phone number (2026-12-07) |

@@ -19282,6 +19282,10 @@ class WaitlistJoinRequest(BaseModel):
     #: An optional FAM Ambassador code (§648): a right one makes the
     #: account an ambassador and lets it in at once.
     ambassador_code: str = Field("", max_length=40)
+    #: Optional (§791, the owner 12.7: "an email and an optional phone
+    #: number"): kept on the account as the app's sign-up keeps one, and
+    #: what the let-in text is sent to. Empty is every join before §791.
+    phone: str = Field("", max_length=accounts_mod.MAX_PHONE * 2)
 
 
 def _admin_previewing_join(req, request: Request):
@@ -19342,7 +19346,11 @@ def _admin_previewing_join(req, request: Request):
 async def waitlist_join(req: WaitlistJoinRequest, request: Request) -> dict:
     """Join: the app's own sign-up, then the waitlist half.
 
-    **The email alone** - no Terms box and no profile either since §749;
+    **The email, and a phone number if they give one** (§791, the owner
+    12.7): the number is optional, stored on the account in the INSERT as
+    the app's sign-up stores one, and a number that will not do refuses the
+    join with a sentence about the number, making nothing. No Terms box and
+    no profile either since §749;
     both are the app's setup once let in (the owner, PROBLEMS.md §606,
     reversing §571, for the password): the
     account is made with no password (`passwordless`), as a Google-or-Apple
@@ -19374,7 +19382,9 @@ async def waitlist_join(req: WaitlistJoinRequest, request: Request) -> dict:
     user, fresh = _signup_listener(request)
     try:
         listener = await asyncio.to_thread(ACCOUNTS.sign_up, user, req.email,
-                                           req.password, waitlisted=True,
+                                           req.password,
+                                           phone=req.phone.strip(),
+                                           waitlisted=True,
                                            passwordless=not req.password)
     except accounts_mod.AuthError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
