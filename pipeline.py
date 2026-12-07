@@ -26,6 +26,7 @@ import time
 
 from audio_utils import PaceController, pcm_duration, silence, streaming_wav_header
 import pipeline_errors
+import voice_register
 import voice_schedule
 import live_keep
 import prefetch
@@ -233,6 +234,12 @@ class GenerationStats:
     voice: str = ""
     sample_rate: int = settings.sample_rate
     truncated: bool = False
+    #: The register this episode is read in (§791, `voice_register`): None
+    #: until its first chunk decides, then "plain" or "lively" - and "plain"
+    #: for good after a grave sentence.
+    register: Optional[str] = None
+    #: The episode's notes while it is written, for its category.
+    register_notes: object = field(default=None, repr=False, compare=False)
     #: This episode's pace, chunk by chunk (`pace_level`, 11.12 notes).
     pace_leveller: Any = field(default=None, repr=False, compare=False)
     topups: int = 0
@@ -875,11 +882,69 @@ class PodcastPipeline:
         turn = voice_schedule.VoiceTurn(deadline=deadline, ahead=self.ahead,
                                         first=not stats.first_audio_at)
         token = voice_schedule.CURRENT.set(turn)
+        generation = self._register(stats, text)
         try:
+            if generation:
+                pcm = await self.engine.synth(text, wpm, self.voice,
+                                              generation=generation)
+                if getattr(self.engine, "generation_ignored", False):
+                    # A worker from before the field read it at today's
+                    # settings (§791): the rest is asked for the same way.
+                    stats.register = voice_register.PLAIN
+                return pcm
+            # Today's register is the call every episode has always made.
             return await self.engine.synth(text, wpm, self.voice)
         finally:
             voice_schedule.CURRENT.reset(token)
             stats.voice_wait += turn.waited
+
+    def _register(self, stats: "GenerationStats", text: str) -> dict:
+        """The voice's settings for this chunk (§791, `voice_register`): `{}`
+        for today's. Decided once, at the episode's first chunk, from the
+        category it already has - Nando's placement or the brief's while it
+        is being written, the stored node on a replay - and lowered for good
+        by the first grave sentence. Code only, local reads only; anything
+        that goes wrong is today's register."""
+        try:
+            if not voice_register.step() or not getattr(
+                    self.engine, "takes_generation", False):
+                return {}
+            if stats.register is None:
+                if getattr(self.engine, "generation_ignored", False):
+                    stats.register = voice_register.PLAIN
+                else:
+                    node, words = self._register_basis(stats)
+                    stats.register = voice_register.for_episode(node, *words)
+                log.info("voice register %s for %r", stats.register, stats.query)
+            stats.register = voice_register.after(stats.register, text)
+            return voice_register.generation(stats.register)
+        except Exception:  # noqa: BLE001 - never a reason not to speak
+            log.exception("voice register could not be decided; today's")
+            stats.register = voice_register.PLAIN
+            return {}
+
+    def _register_basis(self, stats: "GenerationStats") -> tuple:
+        """`(category node, words)` an episode's register is decided from."""
+        notes, key = stats.register_notes, stats.audio_key or stats.episode_key
+        words = [stats.query]
+        node = ""
+        placed = getattr(notes, "category_placement", None)
+        node = getattr(placed, "node", "") or ""
+        brief = getattr(notes, "register_brief", None)
+        if brief is not None:
+            words += [getattr(brief, "subject", "") or "",
+                      getattr(brief, "category", "") or ""]
+            path = list(getattr(brief, "category_path", ()) or ())
+            if not node and path:
+                node = path[-1]
+            if not node and getattr(brief, "category", ""):
+                import stories
+
+                node = stories.resolve_category(brief.category) or ""
+        if self.cache and key and notes is None:
+            node = node or self.cache.category_node(key) or ""
+            words.append(getattr(self.cache, "title", lambda _k: "")(key) or "")
+        return node, tuple(w for w in words if w)
 
     async def _keep_pace(self, stats: "GenerationStats", pace: PaceController) -> None:
         """Voice just in time on a shared worker (§614): wait while this
@@ -1888,6 +1953,7 @@ class PodcastPipeline:
         # them, rather than leaving the panel waiting for the cache write at
         # the end of the episode. Same key as the captions beside them.
         notes.caption_key = key
+        stats.register_notes = notes
         # The same clock for the steps in front of the writing call - brief,
         # live lookup, retrieval - which `claude_ttft` used to swallow whole.
         notes.marks = stats.marks
