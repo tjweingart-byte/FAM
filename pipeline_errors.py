@@ -779,15 +779,27 @@ EXPLAIN = (
          "Check the voice worker if it repeats.")),
     ("voice", r"^no worker can speak",
      _ex("No voice worker can speak",
-         "The once-a-minute check found no voice worker it could reach. "
-         "Reported once an hour while it lasts.",
+         "The once-a-minute check found no voice worker it could reach: one "
+         "answered that it cannot speak, or none answered three checks in a "
+         "row. Reported once an hour while it lasts.",
          "Every new episode fails with the apology until it is fixed; kept "
          "audio still plays.",
          "The pod moved and nothing told the app its new address, the pod "
-         "or its worker stopped, or the address in REMOTE_VOICE_URL is stale.",
+         "or its worker stopped, the address in REMOTE_VOICE_URL is stale, or "
+         "RunPod's API has not answered for minutes.",
          "Read the detail: it names every address tried and why each failed. "
          "Then check the pod on RunPod (Connect tab for its direct address) "
          "and /api/health.")),
+    ("voice", r"^check unanswered",
+     _ex("A voice check got no answer",
+         "A once-a-minute check of the voice timed out or never connected. "
+         "Nothing was learned about the worker, so the address already "
+         "verified is kept. Reported once an hour at most.",
+         "Nothing, unless it lasts: three in a row is reported as \"No voice "
+         "worker can speak\".",
+         "RunPod's API or the network to it was slow for a moment.",
+         "Nothing for one. A run of them every day is worth a longer "
+         "VOICE_PROBE_TIMEOUT.")),
     ("voice", r"^registration lapsed",
      _ex("The voice worker stopped registering",
          "The worker used to tell the app where it is every minute and has "
