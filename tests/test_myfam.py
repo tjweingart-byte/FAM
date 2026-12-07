@@ -380,11 +380,14 @@ def test_the_personal_sections_are_not_starved_by_the_generic_ones(store):
 
 
 def test_the_bank_can_fill_every_section_without_repeating(store):
-    """Every section must fill from the shared bank without reusing a topic."""
-    # `world_trending` is not filled from the bank - it comes from
-    # `trending.py` - so the bank only has to cover the other four.
-    from_bank = [k for k, _ in T.SECTIONS if k != "world_trending"]
-    assert len(T.TOPIC_BANK) >= len(from_bank) * T.SECTION_SIZE
+    """Every rail the bank fills must fill without reusing a topic.
+
+    Since §134 only the rails in `RAIL_MINIMUM` are topped up from it - the
+    crowd rows and the friends row never invent a tile - and a guest's page
+    deals the bank evenly across every rail (`guest_rail_size`, §800)."""
+    assert len(T.TOPIC_BANK) >= sum(T.RAIL_MINIMUM.values()) + T.SECTION_SIZE
+    per = T.guest_rail_size()
+    assert per * len(T.SECTIONS) <= len(T.TOPIC_BANK) and per >= 4
 
 
 def test_no_section_offers_back_something_already_played(store):

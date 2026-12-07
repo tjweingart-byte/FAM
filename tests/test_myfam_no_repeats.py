@@ -207,7 +207,9 @@ FACETS = ("sports", "business", "tech", "politics", "world", "culture",
 @pytest.fixture
 def pool(monkeypatch):
     now = time.time()
-    tiles = [story(i, now, tags=(FACETS[i % len(FACETS)],)) for i in range(8)]
+    # One more than a rail (eight since §800), so a heard one has a successor.
+    tiles = [story(i, now, tags=(FACETS[i % len(FACETS)],))
+             for i in range(T.SECTION_SIZE + 2)]
 
     class Empty:
         def held(self, _now=None):

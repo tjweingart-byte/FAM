@@ -216,6 +216,19 @@ plays. The episode is still kept, so its own replay, captions and title work;
 the same question asked in the open is an ordinary episode. Search only:
 `private` on any other surface is ignored.
 
+<!-- rule:story-views -->
+**Your story says who has watched it** *(PROBLEMS.md §800, the owner 12.7:
+"Add a way to see who has viewed my story"; "This should be in the bottom left
+corner")*. Drawing an item of a friend's story sends `/api/story/view` (`kind`
+vibe or note, its id) once a session; the server counts each person once per
+item, never the poster, never a guest, and only somebody who may see it (the
+like's test for a vibe; reachable, followed, not apart for a note). On your own
+story the bottom left shows the latest three faces and "Seen by N"; a tap opens
+the list (`/api/story/viewers`, the poster's only - anyone else gets 404 - by
+name, handle and picture, never an id, without the people you are apart from).
+A view goes with the item and with either account (`social.forget`). Web only
+for now; iOS draws no button yet.
+
 <!-- rule:story-reply -->
 **A friend's vibe has Instagram's reply row** *(PROBLEMS.md §282, the owner's
 10.15 packet)*: **Send message...**, a heart and a paper plane under Play
@@ -1079,6 +1092,7 @@ to the writer is judged.
   (`rank_similar`, unchanged); clearing the box brings it back.
 
 <!-- rule:explore-live-rails -->
+> **Current (PROBLEMS.md §800, the owner 12.7: "Display final scores too. Not just upcoming games"):** after a listener's own games and the popular ones under way, the Sports rail shows how the major leagues' games ended in the last `FOLLOWED_FINAL_HOURS` (the scoreboard's final, never a model's), latest first, taken in turn across `LATER_LEAGUES`, at most `FINALS_PER_RAIL` (8) - then the games to come. `topics._later_today(..., final=True)`.
 > **Current (PROBLEMS.md §769, the owner's 12.3.26 II packet):** the team search answers with **every** team when nothing is typed (it was the first 200 by name, so the NBA ended at Brooklyn), and its top row is the server's: NFL, NBA, MLB, NHL, NCAAF, NCAAM, NCAAW, then the rest (`app.TEAM_SEARCH_LEAGUES`). A league opens on a row that **follows the whole league** (`topics.followed_leagues`, `LEAGUE_FOLLOWS`): every game on its card is then the listener's own, a college league's only with a side in a major conference or the week's Top 25 (`_league_game`). A college sport has a second row: **Top 25** (the AP poll as the sweep read it, in order, each team with its game on today's card; not drawn when no poll is held) and the SEC, Big Ten, Big 12 and ACC. `league` on a row is kept for installed clients; `groups` and `conference` are what the new screens read.
 > **Current (PROBLEMS.md §746):** soccer clubs, WNBA teams and every college side are followable - a star on their card, found by the team search with their league - and their games are the listener's own, a club matched by any of its names (`followable_teams.same_team`), a school by the name chosen.
 > **Current (PROBLEMS.md §739, the owner 12.2: "The Lakers (a team I follow) are playing today and it's not being displayed"):** a listener's own games are `topics.followed_games` - the pool's tiles, then the sweep's day cards in any league (live, final in the last `FOLLOWED_FINAL_HOURS`, or starting within `LATER_HOURS`), ahead of every cap; the sweep asks tomorrow's UTC date too, since a US evening game starts past UTC midnight. A card with no story held taps `game-<league>-<id>`, answered from their own games only. A card prints only the server's `why`: never "Popular" on a game no follower count put there.

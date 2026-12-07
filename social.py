@@ -586,6 +586,22 @@ class SocialStore:
             )
             conn.execute("CREATE INDEX IF NOT EXISTS vibe_likes_user"
                          " ON vibe_likes(user_id)")
+            # Who has watched one item of a story (§800, the owner 12.7:
+            # "Add a way to see who has viewed my story"): one row per
+            # person per item, the first time it was drawn for them. `kind`
+            # is "vibe" (an `echoes` row) or "note" (a `notes` row), since
+            # the two tables number their rows separately.
+            conn.execute(
+                """CREATE TABLE IF NOT EXISTS story_views (
+                       kind    TEXT NOT NULL,
+                       item_id INTEGER NOT NULL,
+                       viewer  TEXT NOT NULL,
+                       at      REAL NOT NULL,
+                       PRIMARY KEY (kind, item_id, viewer)
+                   )"""
+            )
+            conn.execute("CREATE INDEX IF NOT EXISTS story_views_viewer"
+                         " ON story_views(viewer)")
             # Who has already been announced to whom (§142). The "___ started
             # following you" popup used to remember this in page memory, so
             # every fresh open of the app showed the latest follower again.
@@ -965,7 +981,69 @@ class SocialStore:
         except Exception:
             log.exception("could not take a note down")
             return False
+        if cur.rowcount:
+            try:
+                self._conn().execute(
+                    "DELETE FROM story_views WHERE kind = 'note' AND item_id = ?",
+                    (int(note_id),))
+            except Exception:
+                log.exception("could not clear a note's views")
         return bool(cur.rowcount)
+
+    # --- who has watched your story (§800) -----------------------------------
+
+    STORY_KINDS = ("vibe", "note")
+
+    def story_owner(self, kind: str, item_id: int) -> str:
+        """Whose story item this is, or "" when there is none."""
+        if kind not in self.STORY_KINDS:
+            return ""
+        table = "echoes" if kind == "vibe" else "notes"
+        try:
+            row = self._conn().execute(
+                f"SELECT user_id FROM {table} WHERE id = ?", (int(item_id),)).fetchone()
+        except Exception:
+            log.exception("could not read a story item's owner")
+            return ""
+        return row[0] if row else ""
+
+    def view_story(self, viewer: str, kind: str, item_id: int,
+                   at: Optional[float] = None) -> bool:
+        """Count one person as having watched one story item. The first
+        time only; the poster watching their own is never counted. True when
+        a view was newly recorded."""
+        owner = self.story_owner(kind, item_id)
+        if not viewer or not owner or owner == viewer:
+            return False
+        cur = self._conn().execute(
+            "INSERT OR IGNORE INTO story_views (kind, item_id, viewer, at)"
+            " VALUES (?, ?, ?, ?)",
+            (kind, int(item_id), viewer, time.time() if at is None else float(at)))
+        return bool(cur.rowcount)
+
+    def story_viewers(self, owner: str, kind: str, item_id: int,
+                      exclude=()) -> Optional[list[dict]]:
+        """Who has watched one of `owner`'s story items, most recent first,
+        each as a name, handle and picture - never an id. None when the item
+        is not `owner`'s: nobody else is ever shown who watched it."""
+        if not owner or self.story_owner(kind, item_id) != owner:
+            return None
+        rows = self._conn().execute(
+            "SELECT viewer, at FROM story_views WHERE kind = ? AND item_id = ?"
+            " ORDER BY at DESC", (kind, int(item_id))).fetchall()
+        skip = set(exclude or ())
+        out = []
+        for viewer, at in rows:
+            if viewer in skip:
+                continue
+            person = self.person(viewer)
+            if not person.get("known"):
+                continue
+            out.append({"name": person.get("name") or "",
+                        "handle": person.get("handle") or "",
+                        "avatar": person.get("avatar") or "",
+                        "at": float(at)})
+        return out
 
     def notes_among(self, user_ids, since: float) -> dict:
         """user_id -> their notes since `since`, oldest first, as stories."""
@@ -1068,6 +1146,8 @@ class SocialStore:
                 conn.execute(f"DELETE FROM comment_likes WHERE comment_id IN ({marks})", ids)
                 conn.execute(f"DELETE FROM comments WHERE id IN ({marks})", ids)
             conn.execute("DELETE FROM vibe_likes WHERE echo_id = ?", (int(echo_id),))
+            conn.execute("DELETE FROM story_views WHERE kind = 'vibe' AND item_id = ?",
+                         (int(echo_id),))
         except Exception:
             log.exception("could not clear a deleted vibe's replies and likes")
 
@@ -2162,6 +2242,12 @@ class SocialStore:
             conn = self._conn()
             cur = conn.execute("DELETE FROM vibe_likes WHERE user_id = ?", (user_id,))
             removed += cur.rowcount or 0
+            # The stories they watched, and who watched their notes (§800);
+            # their vibes' viewers go with each post below.
+            cur = conn.execute("DELETE FROM story_views WHERE viewer = ?", (user_id,))
+            removed += cur.rowcount or 0
+            conn.execute("DELETE FROM story_views WHERE kind = 'note' AND item_id IN"
+                         " (SELECT id FROM notes WHERE user_id = ?)", (user_id,))
             for (eid,) in conn.execute(
                     "SELECT id FROM echoes WHERE user_id = ?", (user_id,)).fetchall():
                 self._drop_post(conn, int(eid))

@@ -86,7 +86,13 @@ A_BUSY_DAY = [("the chip export rules", ("tech", "chips"), 1.0),
               ("the playoff race", ("sports",), 0.85),
               ("the film festival", ("culture",), 0.8),
               ("the rover landing", ("science",), 0.75),
-              ("the ai lawsuit", ("tech", "ai"), 0.7)]
+              ("the ai lawsuit", ("tech", "ai"), 0.7),
+              # §800: a rail is eight, so a busy day has a story on every
+              # heading and one more on two of them.
+              ("the measles outbreak", ("health",), 0.65),
+              ("the merger talks", ("business",), 0.6),
+              ("the bond selloff", ("money",), 0.55),
+              ("the summit", ("world",), 0.5)]
 
 
 def seed_busy_day(countries=None):
@@ -125,6 +131,7 @@ def test_trending_drops_a_story_the_listener_has_heard(store):
                          at=time.time() - 50))
     after = ids(rail(T.build_feed(store, "techy"), "world_trending"))
     assert chip not in after and len(after) == len(before)
+    assert len(after) == T.SECTION_SIZE
     assert chip in ids(rail(T.build_feed(store, "sporty"), "world_trending"))
 
 
@@ -142,17 +149,20 @@ def test_trending_takes_the_loudest_stories_with_one_per_subject(store):
 
 def test_the_variety_cap_never_empties_a_one_subject_day():
     tiles = T.topics_from_stories(
-        [story(f"match {n}", ("sports",), 1.0 - n / 10) for n in range(6)])
+        [story(f"match {n}", ("sports",), 1.0 - n / 20)
+         for n in range(T.SECTION_SIZE + 2)])
     assert len(T.rank_world(tiles)) == T.SECTION_SIZE
 
 
 def test_the_listeners_country_lifts_a_story_running_there(store):
     """The one listener input the row may take, and it reorders - it never
     removes a story that is trending everywhere else."""
-    seed_busy_day({"the rover landing": (("united kingdom", 0.9),)})
+    # The summit is the quietest story on a heading already taken, so the
+    # variety cap passes it over until the listener's country lifts it.
+    seed_busy_day({"the summit": (("united kingdom", 0.9),)})
     plain = ids(rail(T.build_feed(store, "me"), "world_trending"))
     uk = ids(rail(T.build_feed(store, "me", country="UK"), "world_trending"))
-    rover = stories.story_id("the rover landing")
+    rover = stories.story_id("the summit")
     assert rover not in plain, "the quietest story made the row with no boost"
     assert rover in uk, "a story running in their country did not move up"
     # And a country with no coverage data changes nothing at all.
@@ -182,7 +192,10 @@ def test_view_more_on_trending_is_the_same_ranking_at_length(store):
     seed_busy_day()
     row = ids(rail(T.build_feed(store, "me"), "world_trending"))
     full = ids(T.build_section(store, "me", "world_trending"))
-    assert full[:len(row)] == row
+    # Every tile on the rail is in the full ranking, the loudest first. (Not
+    # a prefix since §800: eight places is one per heading, and at length
+    # the variety cap tops back in popularity order.)
+    assert set(row) <= set(full) and full[0] == row[0]
     assert len(full) == len(A_BUSY_DAY)
     assert not GENERIC & set(full)
 
@@ -193,7 +206,7 @@ def test_the_rail_fallback_for_trending_holds_live_stories_only():
 
 
 # --------------------------------------------------------------------------
-# 2. Exactly four on every rail
+# 2. Exactly `SECTION_SIZE` on every rail (four, then eight since §800)
 # --------------------------------------------------------------------------
 def test_every_rail_shows_at_most_four_and_the_choosing_ones_exactly_four(store):
     seed_busy_day()
@@ -201,14 +214,14 @@ def test_every_rail_shows_at_most_four_and_the_choosing_ones_exactly_four(store)
     for has_account in (False, True):
         feed = T.build_feed(store, "me", has_account=has_account)
         for section in feed["sections"]:
-            assert len(section["topics"]) <= 4, section["key"]
+            assert len(section["topics"]) <= T.SECTION_SIZE, section["key"]
         for key in ("from_history", "world_trending"):
-            assert len(rail(feed, key)["topics"]) == 4, key
+            assert len(rail(feed, key)["topics"]) == T.SECTION_SIZE, key
 
 
 def test_a_brand_new_listener_still_gets_four_on_the_rails_that_choose(store):
     feed = T.build_feed(store, "")
-    assert len(rail(feed, "from_history")["topics"]) == 4
+    assert len(rail(feed, "from_history")["topics"]) == T.SECTION_SIZE
     # "What you missed last week" holds cached episodes only and is never
     # topped up (the owner's rule), so a new listener's is honestly empty.
     assert rail(feed, "missed")["topics"] == []
@@ -229,11 +242,11 @@ def test_the_crowd_rows_never_invent_a_play_and_show_four_once_they_can(store):
     shown = ids(rail(T.build_feed(store, "me"), "most_played"))
     assert len(shown) == 2, "the row was padded with tiles nobody played"
 
-    for n, topic in enumerate(T.TOPIC_BANK[2:9]):
+    for n, topic in enumerate(T.TOPIC_BANK[2:T.SECTION_SIZE + 2]):
         store.record(T.Event(f"more{n}", "play", topic.id, topic.query,
                              topic.tags, at=time.time() - 60))
         store.mark_heard(f"more{n}", topic.query, time.time() - 30)  # §433
-    assert len(ids(rail(T.build_feed(store, "me"), "most_played"))) == 4
+    assert len(ids(rail(T.build_feed(store, "me"), "most_played"))) == T.SECTION_SIZE
 
 
 def test_view_more_holds_what_the_rail_does_not_show(store):
@@ -244,12 +257,12 @@ def test_view_more_holds_what_the_rail_does_not_show(store):
     # lawsuit - one who has asked about AI too is.
     finished(store, "me", "", "the ai copyright lawsuits", ("tech", "ai"))
     section = T.build_section(store, "me", "from_history")
-    assert len(section["topics"]) > 4
+    assert len(section["topics"]) > T.SECTION_SIZE
 
 
 def test_the_minimum_table_is_only_the_rails_that_choose():
     assert set(T.RAIL_MINIMUM) == {"from_history"}
-    assert all(v == T.SECTION_SIZE == 4 for v in T.RAIL_MINIMUM.values())
+    assert all(v == T.SECTION_SIZE == 8 for v in T.RAIL_MINIMUM.values())
 
 
 def test_explore_new_is_a_screen_and_keeps_its_own_size():
@@ -607,7 +620,7 @@ def test_every_two_letter_region_resolves_to_a_country_name():
 def test_a_held_story_never_outranks_a_live_one_on_trending():
     live = T.topics_from_stories([story(f"live {n}", (facet,), 0.3)
                                   for n, facet in enumerate(
-                                      ("world", "money", "culture", "science"))])
+                                      tuple(T.TAG_LABELS))])
     held = T.topics_from_stories([story("held loud", ("sports",), 1.0,
                                         (("united kingdom", 1.0),))])
     row = T.rank_world(live, "UK", held)

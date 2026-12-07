@@ -267,7 +267,9 @@ def test_trending_saves_places_for_where_the_listener_is():
     world = [story(f"world story {n}", coverage=50 - n, tags=(facet,),
                    countries=(("united states", 0.4), ("united kingdom", 0.3),
                               ("japan", 0.3)))
-             for n, facet in enumerate(("money", "tech", "science", "culture"))]
+             # Enough to fill the rail without them (eight since §800).
+             for n, facet in enumerate(("money", "tech", "science", "culture",
+                                        "sports", "business", "money", "tech"))]
     local = [story("the rail strike", coverage=4, tags=("world",),
                    countries=(("france", 1.0),)),
              story("the paris vote", coverage=3, tags=("health",),
@@ -276,13 +278,17 @@ def test_trending_saves_places_for_where_the_listener_is():
     row = T.rank_world(tiles, "FR")
     titles = [t.title for t in row]
     assert "The Rail Strike" in titles and "The Paris Vote" in titles
-    assert sum(t.geo_scope == "world" for t in row) == 2
+    assert sum(t.geo_scope == "world" for t in row) == T.SECTION_SIZE - T.WORLD_LOCAL_SLOTS
     # Shown in popularity order - the local places are a reservation, not a
     # position at the front (and the country boost is §134's, unchanged).
     scores = [T.trending_score(t, "FR", 50) for t in row]
     assert scores == sorted(scores, reverse=True)
     # With no country, it is the world's row exactly.
-    assert all(t.geo_scope == "world" for t in T.rank_world(tiles))
+    # (Eight places since §800 have room for every heading, the local
+    # stories' too, so it is the world's row in the world's order.)
+    plain = T.rank_world(tiles)
+    assert [T.trending_score(t, "", 50) for t in plain] == sorted(
+        (T.trending_score(t, "", 50) for t in plain), reverse=True)
 
 
 def test_a_trending_card_says_where_it_is_trending_and_carries_the_score():

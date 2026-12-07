@@ -106,7 +106,8 @@ ends in an ID; `grep -n 'rule:ID' docs/claude/*.md` jumps to the full text.
   posts a note, no episode; a vibe is deleted whole (story ⋯, My
   Vibe X); a friend's grid tap: posts. [vibe-caption] [vibe-posts]
 - **A friend's vibe** has a reply / heart / share-to-your-story row; a
-  reply or like is a message carrying the episode. [story-reply]
+  reply or like is a message carrying the episode. [story-reply] Your story
+  lists its viewers, bottom left. [story-views]
 - **Group chats**: one row per message to a `g:` thread; graph only. [group-chats]
 
 - **Names swapped for the listener**: rails *show* "DailyFAM", mixes
@@ -188,8 +189,7 @@ ends in an ID; `grep -n 'rule:ID' docs/claude/*.md` jumps to the full text.
   "what's new" follow-up after 6h). Trending is a twice-daily GNews edition
   (05:00/17:00 ET), ten stories written ahead, no fallback, never the live pool;
   it is ranked by `topics.rank_world` on popularity and country only - no
-  taste, fatigue, engagement or learned order. Its cards carry no place; its
-  View more is grouped by continent, Worldwide first, no Antarctica.
+  taste, fatigue, engagement or learned order. Its cards carry no place.
   Crowd rails hold cached episodes only; friends rail reads the follow
   graph and is empty rather than strangers, and ends in "Find new friends". `DOMAIN_WEIGHT`/`DOMAIN_SHELF_LIFE`,
   `first_seen` is the clock, variety caps are caps not quotas. [op-myfam]
@@ -399,7 +399,7 @@ Caching and prefetch
 Browse surfaces
 - **The evergreen bank is for a listener with no account**: `browse_inventory`
   gives a guest live + bank and an account live + the startup set - a swap,
-  never a subtraction. Every rail shows four (`SECTION_SIZE`); only Made for you
+  never a subtraction. Every rail shows eight, no View more (§800); only Made for you
   is topped up (`RAIL_MINIMUM`) - most-played, missed, Trending and friends
   never invent a tile. Trending is the GNews edition ranked by
   `rank_world` (outlet count and place: `trending_score`, `WORLD_LOCAL_SLOTS`);

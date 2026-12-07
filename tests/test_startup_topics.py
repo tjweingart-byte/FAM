@@ -433,17 +433,20 @@ def test_a_startup_tile_declined_often_enough_makes_way(store):
     means being sent a tile twice is not yet evidence of anything.
     """
     prior, _src = T.startup_profile(store)
-    fresh = [t.id for t in T.rank_startup(prior, set(), T.SECTION_SIZE)]
-    assert len(fresh) == T.SECTION_SIZE
+    # A rail shorter than the set: since §800 Made for you holds all eight,
+    # where fatigue only reorders - this is the case where it makes way.
+    size = len(T.STARTUP_TOPICS) - 2
+    fresh = [t.id for t in T.rank_startup(prior, set(), size)]
+    assert len(fresh) == size
     buried, spare = fresh[0], [t.id for t in T.STARTUP_TOPICS
                                if t.id not in fresh]
     assert spare, "the set is no longer larger than the rail"
 
     # Shown on many separate occasions and never played.
-    damped = T.rank_startup(prior, set(), T.SECTION_SIZE,
+    damped = T.rank_startup(prior, set(), size,
                             damp={buried: T.FATIGUE_FLOOR})
     ids = [t.id for t in damped]
-    assert len(ids) == T.SECTION_SIZE, "damping shortened the rail"
+    assert len(ids) == size, "damping shortened the rail"
     assert ids[0] != buried, "the declined tile is still leading"
     assert buried in ids or set(spare) & set(ids), \
         "nothing moved, so the bottom of the set is unreachable"

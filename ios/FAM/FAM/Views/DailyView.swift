@@ -541,8 +541,9 @@ struct RailRow: View {
                     .transition(.foldAway)
                     .arriving(tile.id, index: i, rail: order, book: model.arrivals)
             }
-            // A followed topic's own row is all there is of it (§713).
-            if !rail.isShelf { viewMore }
+            // No View more at the end (§800, the owner 12.7: "Take away
+            // the see more entirely. It should show all 8 episodes for each
+            // rail that they can scroll through").
         }
         .scrollTargetLayout()
         .fixedSize(horizontal: false, vertical: true)
@@ -558,33 +559,6 @@ struct RailRow: View {
         if end != atEnd { atEnd = end }
     }
 
-    /// `.feed-more`: a faint chevron while there is more to scroll, VIEW
-    /// MORE once there is not; either way it opens the whole section.
-    private var viewMore: some View {
-        NavigationLink(value: rail.key) {
-            ZStack {
-                if atEnd {
-                    Text("View\nmore")
-                        .monoLabel(8.5, color: FAMColor.copper, tracking: 0.51)
-                        .multilineTextAlignment(.center)
-                        .lineSpacing(1.5)
-                } else {
-                    WebIcon(path: Icons.chevron, size: 14, line: 2.2)
-                        .foregroundStyle(FAMColor.textMuted)
-                        .opacity(0.5)
-                }
-            }
-            .frame(width: 52)
-            .frame(maxHeight: .infinity)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.press)
-        .background(GeometryReader { geo in
-            Color.clear.preference(key: RailEndKey.self,
-                                   value: geo.frame(in: .named("rail-" + rail.key)).maxX)
-        })
-        .accessibilityLabel("View more of \(model.heading(for: rail))")
-    }
 }
 
 /// `.feed-playall` (§543): a copper pill, the catalogue row's filled play

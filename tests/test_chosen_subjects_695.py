@@ -106,7 +106,8 @@ def test_every_boston_game_is_on_the_rail(log):
     stories.seed(BOSTON + OTHERS)
     feed, titles = rail(log, ("Boston sports",))
     assert feed["taste_source"] == "taste"
-    assert set(titles) == {s.title for s in BOSTON}
+    # Every Boston game leads; the rest of the eight (§800) is the floor.
+    assert set(titles[:len(BOSTON)]) == {s.title for s in BOSTON}
 
 
 def test_with_no_game_on_the_first_open_is_still_theirs(log, monkeypatch):
@@ -114,7 +115,7 @@ def test_with_no_game_on_the_first_open_is_still_theirs(log, monkeypatch):
     monkeypatch.setattr(T, "INTEREST_TILES_ON_RAIL", True)
     feed, titles = rail(log, ("Boston sports",))
     assert feed["taste_source"] == "taste"
-    assert titles == [f"{team}: What's New This Week" for team in
+    assert titles[:4] == [f"{team}: What's New This Week" for team in
                       ("Boston Celtics", "Boston Red Sox", "Boston Bruins",
                        "New England Patriots")]
 
@@ -223,4 +224,5 @@ def test_no_whats_new_this_week_tile_reaches_made_for_you(log):
 def test_a_story_naming_the_subject_still_leads(log):
     stories.seed(BOSTON)
     _feed, titles = rail(log, ("Boston sports",))
-    assert set(titles) == {s.title for s in BOSTON}
+    # Every Boston game leads; the rest of the eight (§800) is the floor.
+    assert set(titles[:len(BOSTON)]) == {s.title for s in BOSTON}

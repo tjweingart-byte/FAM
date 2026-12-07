@@ -48496,3 +48496,80 @@ nothing. Under Postgres, the picture check now keeps a no for
 
 **Not verified** on Render: the page should fill on the next deploy of FAM
 (the web). fam-worker needs no change.
+
+## 800. The 12.7 packet: final scores on Explore, eight on every rail and no View more, who viewed your story (2026-12-07)
+
+The owner's 12.7 packet ("12.7.36 implementations", a PDF of four marked-up
+screenshots) asked for five things. Three are built here; two need the owner.
+
+**1. "Display final scores too. Not just upcoming games"** (Explore's Sports
+rail). The client drew a final already (`scoreCardHTML`: "Final", the loser
+dimmed); the server never sent one that was not a followed team's. After the
+popular games under way, `topics.score_rails` now adds how the major leagues'
+games ended in the last `FOLLOWED_FINAL_HOURS` (18 h, the window a followed
+team's final already kept), latest first, taken in turn across
+`LATER_LEAGUES`, at most `FINALS_PER_RAIL` (8), then the games to come.
+`_later_today` takes `final=True` rather than a copy of itself: same day
+cards, same held stories, same `major_game` test. A held final the cards did
+not list is placed by `_start_at`, which reads "HH:MM" as today's or
+tomorrow's, so one that started before yesterday's UTC midnight is missed;
+the cards list nearly all of them.
+
+**2. "Take away the see more entirely. It should show all 8 episodes for each
+rail that they can scroll through."** `SECTION_SIZE` 4 -> 8, and the
+`.feed-more` card is gone from the web (and its CSS) and from iOS's
+`DailyView`. Every ranker already took its size from `SECTION_SIZE`, so the
+server change is one line; 27 tests had fixtures sized for four (a busy day
+of seven stories, four world stories for Trending to take first, five
+candidates for a full rail) and were given enough for eight. Their points
+are unchanged except where a fact moved:
+
+* Trending with eight places has room for one story on every heading, so
+  "the quietest story is passed over without a boost" now needs a second
+  story on a heading already taken (`the summit`), and its full ranking is
+  no longer a prefix-extension of the rail (one per heading, then topped back
+  in popularity order) - the test asks for a subset and the same lead.
+* "No rail becomes one subject" was `<= MAX_PER_FACET` (two of four); for
+  rails other than Made for you it is now at most half the rail. Made for
+  you keeps its strict two per heading (`rule:mfy-field-variety`), so a
+  listener with one interest gets two of it and six from other headings.
+* **A guest's page would have repeated tiles**: five rails of eight is 40
+  and the bank is 28, and `guest_feed` wrapped round. `guest_rail_size`
+  deals it evenly instead (five a rail today; never under four), so a guest
+  is still shown nothing twice.
+* The startup set is eight, the size of the rail, so fatigue there can only
+  reorder; the test that it makes way now uses a rail shorter than the set.
+
+The section screens, `openSection` and `/api/myfam/section` stay for
+installed clients (`rule:old-clients`); nothing on a rail opens them.
+
+**3. "Do something about spacex with this thumbnail"** (the /admin/thumbnails
+card for `aerospace`, a rocket on a pad, flagged "identifiable product").
+Not built: the `aerospace` node exists only in the production tree, and
+"SpaceX" resolves to `reusable rockets` under `space technology` in the seed.
+Whether a SpaceX episode wears a node's picture depends on §282/§751's rules
+for a named subject against the episode's category, which cannot be checked
+without the live tree. Asked the owner which they meant.
+
+**4. "Add a way to see who has viewed my story ... in the bottom left
+corner."** Who had watched was kept only on the viewer's device
+(`famStoriesSeen`). Now `social.story_views` (kind, item, viewer, at) holds it:
+`/api/story/view` when an item of a friend's story is drawn (once a session
+per item; never the poster, never a guest, only somebody who may see it),
+`/api/story/viewers` for the poster alone. Your own story's bottom left shows
+the latest three faces and "Seen by N", and opens the list. Deleting the item
+or either account removes the rows. iOS has the API but no button yet.
+
+**5. "Update this with different episode and updated audio player
+interface"** (the homepage's "Tap any card and it plays"). Not built:
+`static/landing/player.jpg` is a still from the owner's phone
+(`tools/landing_shots.py` `STILLS`), because the preview build cannot show the
+player on an episode with a painted picture - tried again here, and it opens
+on an empty player. Needs a new phone screenshot.
+
+**Pinned:** `tests/test_implementations_800.py` (finals on the rail and their
+cap; eight a rail and no View more; story views counted once, refused to
+strangers and guests, readable by the poster only, gone with an account).
+
+**Not verified:** the finals rail against a live scoreboard (fixtures only);
+the iOS change, which was not compiled here; the story button on a phone.

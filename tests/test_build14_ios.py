@@ -56,11 +56,11 @@ def test_the_page_asks_for_the_followed_topics_rows_and_draws_them_as_the_web():
     assert "shelves=1" not in HTML
     assert "let shelf: Bool?" in api
     daily = _swift("Views/DailyView.swift")
-    # Empty: not a row (§716). Its own row: no View more behind it.
+    # Empty: not a row (§716). No rail has a View more since §800.
     assert "model.rails.filter { !($0.isShelf && $0.topics.isEmpty) }" in daily
-    assert "if !rail.isShelf { viewMore }" in daily
+    assert "viewMore" not in daily
     assert "if(sec.shelf && !sec.topics.length) return" in HTML
-    assert "(sec.shelf ? '' :" in HTML
+    assert "fm-more" not in HTML
 
 
 # --- "Follow X?" from listening (§713, §716) --------------------------------------

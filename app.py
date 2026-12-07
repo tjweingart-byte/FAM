@@ -15173,6 +15173,50 @@ async def post_note(req: NoteRequest, request: Request) -> dict:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
+class StoryViewRequest(BaseModel):
+    kind: str = Field(..., pattern="^(vibe|note)$")
+    id: int = Field(..., ge=1)
+
+
+@app.post("/api/story/view")
+async def story_view(req: StoryViewRequest, request: Request) -> dict:
+    """This listener has watched one item of somebody's story (§800, the
+    owner 12.7: "Add a way to see who has viewed my story"). Sent by the
+    story viewer as each item is drawn. Counted once per person per item,
+    and only for somebody who may see it - the same test as a like on a
+    vibe - so a view can never be claimed on a story the viewer was not
+    shown. A guest is never logged (`rule:account-gates-kept`)."""
+    _read_limit(request)
+    user = _require_account(request)
+    if req.kind == "vibe":
+        _visible_vibe(request, req.id)
+    else:
+        owner = SOCIAL.story_owner("note", req.id)
+        if owner and owner != user and (
+                not _reachable(user, owner) or MODERATION.is_apart(user, owner)
+                or MODERATION.is_suspended(owner) or not _follows(user, owner)):
+            owner = ""
+        if not owner:
+            raise HTTPException(status_code=404, detail="That story is not here any more.")
+    return {"counted": SOCIAL.view_story(user, req.kind, req.id)}
+
+
+@app.get("/api/story/viewers")
+async def story_viewers(request: Request,
+                        kind: str = Query(..., pattern="^(vibe|note)$"),
+                        id: int = Query(..., ge=1)) -> dict:
+    """Who has watched one item of your own story (§800), most recent
+    first, by name, handle and picture - never an id. Only the poster may
+    ask: anybody else gets the answer for a story that is not there. People
+    you have blocked or who blocked you are left out."""
+    _read_limit(request)
+    user = _require_account(request)
+    viewers = SOCIAL.story_viewers(user, kind, id, exclude=MODERATION.apart(user))
+    if viewers is None:
+        raise HTTPException(status_code=404, detail="That story is not here any more.")
+    return {"viewers": viewers, "count": len(viewers)}
+
+
 @app.delete("/api/story/note/{note_id}")
 async def delete_note(note_id: int, request: Request) -> dict:
     """Take one of your own notes off your story. A note is only a story, so

@@ -80,11 +80,14 @@ def test_trending_keeps_four_tiles_when_the_pool_can_fill_it(store):
                   story("the model weights leak", ("tech", "ai"), 0.9),
                   story("the fab subsidy fight", ("tech", "chips"), 0.85),
                   story("the fed decision", ("money", "macro"), 0.8),
-                  story("the port strike", ("world",), 0.75)])
+                  story("the port strike", ("world",), 0.75),
+                  # §800: Trending is eight, so the pool is too.
+                  story("the measles outbreak", ("health",), 0.7),
+                  story("the merger talks", ("business",), 0.65)])
 
     world = rail(T.build_feed(store, "me", floors={}), "world_trending")["topics"]
     assert len(world) >= T.WORLD_FLOOR, (
-        f"Trending showed {len(world)} tiles from a pool of six")
+        f"Trending showed {len(world)} tiles from a pool of eight")
 
 
 def test_a_pool_too_small_to_fill_trending_leaves_it_short_and_never_fakes_it(store):
@@ -202,8 +205,9 @@ def test_trending_is_the_last_source_for_what_you_missed(store):
     finished(store, "me", "chip-supply", "nvidia chip supply", ("tech", "chips"))
     # Four louder stories for Trending, which since §134 takes the loudest
     # four before any personal rail chooses, and one left over for this.
+    # (Eight since §800: one on every heading.)
     stories.seed([story(f"world story {n}", (facet,))
-                  for n, facet in enumerate(("world", "money", "culture", "science"))]
+                  for n, facet in enumerate(T.TAG_LABELS)]
                  + [story("the chip export rules", ("tech", "chips"), strength=0.5)])
 
     feed = T.build_feed(store, "me", floors={}, interests=("chips",))
@@ -232,7 +236,11 @@ def test_a_reserved_trending_tile_is_not_also_on_the_missed_rail(store):
                   story("the ai training lawsuit", ("tech", "ai"), 0.95, now),
                   story("the model weights leak", ("tech", "ai"), 0.9, now),
                   story("the fab subsidy fight", ("tech", "chips"), 0.85, now),
-                  story("the fed decision", ("money", "macro"), 0.8, now)])
+                  story("the fed decision", ("money", "macro"), 0.8, now),
+                  # §800: enough for a Trending of eight.
+                  story("the port strike", ("world",), 0.75, now),
+                  story("the measles outbreak", ("health",), 0.7, now),
+                  story("the merger talks", ("business",), 0.65, now)])
     # Every live tile was put in front of them, which is what gives the
     # missed rail a claim on a story Trending has reserved.
     for tile in T.live_topics(now):
