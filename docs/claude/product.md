@@ -226,8 +226,9 @@ like's test for a vibe; reachable, followed, not apart for a note). On your own
 story the bottom left shows the latest three faces and "Seen by N"; a tap opens
 the list (`/api/story/viewers`, the poster's only - anyone else gets 404 - by
 name, handle and picture, never an id, without the people you are apart from).
-A view goes with the item and with either account (`social.forget`). Web only
-for now; iOS draws no button yet.
+A view goes with the item and with either account (`social.forget`). iOS
+draws the same button under the card in `StoryViewer` and the same list
+(`StoryWatchersSheet`, §802).
 
 <!-- rule:story-reply -->
 **A friend's vibe has Instagram's reply row** *(PROBLEMS.md §282, the owner's

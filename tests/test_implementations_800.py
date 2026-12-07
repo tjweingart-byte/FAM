@@ -168,3 +168,18 @@ def test_every_rail_is_eight_and_none_ends_in_view_more():
     render = HTML.split("function renderMyFamFeed(", 1)[1].split("\n  }\n", 1)[0]
     assert "openSection(" not in render and "View<br>more" not in render
     assert ".feed-more{" not in HTML
+
+
+def test_the_ios_story_viewer_counts_views_and_shows_who_watched():
+    """§802: the iPhone draws the viewers button too, on the same API."""
+    from pathlib import Path
+    root = Path(__file__).resolve().parent.parent / "ios" / "FAM" / "FAM"
+    api = (root / "API.swift").read_text()
+    stories = (root / "Views" / "Stories.swift").read_text()
+    assert '"api/v1/story/view"' in api and '"api/v1/story/viewers"' in api
+    assert "struct StoryWatcher" in api
+    assert "if who.mine && viewRef != nil && signedIn { watchersButton }" in stories
+    assert "struct StoryWatchersSheet" in stories
+    assert "watchersOpen { return true }" in stories   # the list pauses the story
+    tick = stories.split("private func tick()", 1)[1].split("progress = 0", 1)[0]
+    assert "noteView()" in tick

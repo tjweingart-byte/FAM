@@ -48599,3 +48599,32 @@ four categories, tile and player; unapproved falls back; whole words).
 the owner's screenshot shows the red "identifiable product" chip, which may
 mean it is held for review; if so it needs an Approve on /admin/thumbnails
 before any SpaceX episode shows it.
+
+## 802. The iPhone shows who viewed your story too (2026-12-07)
+
+The owner, after §800: "add the viewers button to the iOS app too".
+
+What changed, in `ios/FAM/FAM`:
+
+- `API.swift`: `viewStory(kind:id:)` (`POST /api/v1/story/view`) and
+  `storyViewers(kind:id:)` (`GET /api/v1/story/viewers`), with
+  `StoryWatcher` (name, handle, avatar, at - the server sends no id). The
+  name `StoryViewer` was already the story screen, hence "watcher".
+- `Views/Stories.swift`, `StoryViewer`: when an item is drawn (`tick`), a
+  friend's item is reported once a session (`StoryViews.sent`), your own
+  item's viewers are read. On your own story, under the card, left
+  aligned: an eye, the latest three faces and "Seen by N" / "No views
+  yet", as on the web. A tap opens `StoryWatchersSheet` (Viewers, the
+  count, a row per person, rows open nothing); tapped before the list
+  arrived, it asks first rather than say nobody watched. The open list
+  pauses the story (`paused`). Guests send and draw nothing.
+- `docs/claude/product.md` rule:story-views no longer says web only.
+
+Test: `tests/test_implementations_800.py` reads the Swift for the two
+endpoints, the button's condition, the sheet and the pause.
+
+Not verified: Swift cannot be compiled here (no Xcode), so this has not
+been built or run on a phone. The symbols it uses (`Face`, `FAMFont.body`,
+`.press`, `SheetCancelButton`, `famSheet(isPresented:)`, `Color(hex:)`)
+were checked to exist with these signatures by reading the source.
+

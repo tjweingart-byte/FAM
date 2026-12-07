@@ -396,6 +396,10 @@ struct StoryViewer: View {
     @State private var sharing: ShareSubject?
     /// Where a composed story's episode card is, so a tap there plays.
     @State private var postFrame: CGRect = .zero
+    /// Who has watched each item of your own story (§800), by
+    /// `kind:id`, and whether their list is open.
+    @State private var watchers: [String: [StoryWatcher]] = [:]
+    @State private var watchersOpen = false
     @FocusState private var typing: Bool
 
     private static let seconds = 6.0
@@ -504,6 +508,10 @@ struct StoryViewer: View {
             }
         }
         .famSheet(item: $confirm) { spec in FAMActionSheet(spec: spec) }
+        .famSheet(isPresented: $watchersOpen) {
+            StoryWatchersSheet(watchers: watchers[viewMark] ?? [])
+                .environmentObject(model)
+        }
         .famSheet(isPresented: $addingTopic) {
             if ready {
                 AddToMixSheet(query: story.query ?? "", title: story.title ?? story.query ?? "")
@@ -700,6 +708,82 @@ struct StoryViewer: View {
                 .padding(.top, 8)
             }
             if !who.mine && !who.id.isEmpty { replyRow }
+            if who.mine && viewRef != nil && signedIn { watchersButton }
+        }
+    }
+
+    // MARK: Who has viewed your story (§800)
+
+    private var signedIn: Bool { model.listener?.authenticated == true }
+
+    /// The item's `kind:id` on the server, or nil for a story with no id.
+    private var viewRef: (kind: String, id: Int)? {
+        story.id > 0 ? (isNote ? "note" : "vibe", story.id) : nil
+    }
+
+    private var viewMark: String {
+        guard let ref = viewRef else { return "" }
+        return ref.kind + ":" + String(ref.id)
+    }
+
+    /// The web's `.story-views`: the bottom left, an eye, the latest three
+    /// faces and "Seen by N"; a tap opens the list.
+    private var watchersButton: some View {
+        let list = watchers[viewMark]
+        return Button { openWatchers() } label: {
+            HStack(spacing: 7) {
+                Image(systemName: "eye")
+                    .font(.system(size: 14, weight: .medium))
+                HStack(spacing: -7) {
+                    ForEach((list ?? []).prefix(3)) { w in
+                        Face(name: w.name ?? "", handle: w.handle ?? "", avatar: w.avatar ?? "", size: 22)
+                            .overlay(Circle().stroke(Color(hex: 0x14110D), lineWidth: 1.5))
+                    }
+                }
+                if let list {
+                    Text(list.isEmpty ? "No views yet" : "Seen by \(list.count)")
+                        .font(FAMFont.body(13))
+                        .lineLimit(1)
+                }
+            }
+            .foregroundStyle(Self.paper)
+            .frame(minHeight: 36)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.press)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityLabel(list.map { $0.isEmpty ? "No views yet" : "Seen by \($0.count)" }
+                            ?? "Who has viewed your story")
+    }
+
+    /// Your own item: read who watched it. A friend's: tell the server you
+    /// watched it, once a session per item, never as a guest.
+    private func noteView() {
+        guard let ref = viewRef, signedIn else { return }
+        let mark = viewMark
+        if who.mine {
+            Task {
+                if let list = try? await model.api.storyViewers(kind: ref.kind, id: ref.id) {
+                    watchers[mark] = list
+                }
+            }
+        } else if !who.id.isEmpty, !StoryViews.sent.contains(mark) {
+            StoryViews.sent.insert(mark)
+            Task { try? await model.api.viewStory(kind: ref.kind, id: ref.id) }
+        }
+    }
+
+    /// Opens on the list as read; tapped before it arrived, asks first -
+    /// never "nobody has watched" for a list not yet read.
+    private func openWatchers() {
+        guard let ref = viewRef else { return }
+        let mark = viewMark
+        if watchers[mark] != nil { watchersOpen = true; return }
+        Task {
+            if let list = try? await model.api.storyViewers(kind: ref.kind, id: ref.id) {
+                watchers[mark] = list
+                if viewMark == mark { watchersOpen = true }
+            }
         }
     }
 
@@ -866,7 +950,7 @@ struct StoryViewer: View {
     /// And while FAM is not in front (the web's `visibilitychange`), and
     /// while it turns to another friend or closes.
     private var paused: Bool {
-        if held || typing || storyMenu || addingTopic || reporting || pullingDown { return true }
+        if held || typing || storyMenu || addingTopic || reporting || pullingDown || watchersOpen { return true }
         if confirm != nil || resharing != nil || sharing != nil { return true }
         return scenePhase != .active || turning || closing
     }
@@ -1056,6 +1140,7 @@ struct StoryViewer: View {
     private func tick() async {
         guard ready else { return }
         markSeen(who.id, story.at)
+        noteView()
         progress = 0
         while progress < 1 {
             try? await Task.sleep(nanoseconds: 50_000_000)
@@ -1403,6 +1488,64 @@ struct StoryViewer: View {
 
 /// A still copy of what is on screen now (the web's `inertCopy`): drawn,
 /// never pressed or read aloud.
+/// The items of friends' stories this session has already told the
+/// server it watched (§800), so a story shown twice is sent once.
+enum StoryViews {
+    @MainActor static var sent = Set<String>()
+}
+
+/// `openStoryViewers`: "Viewers", how many, then each person - their face,
+/// name and handle. Rows open nothing (`rule:no-dead-controls`).
+struct StoryWatchersSheet: View {
+    let watchers: [StoryWatcher]
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Viewers").font(FAMFont.body(15, .semibold)).foregroundStyle(FAMColor.text)
+                Text(watchers.count == 1 ? "1 person" : "\(watchers.count) people")
+                    .font(FAMFont.body(12.5)).foregroundStyle(FAMColor.textMuted)
+            }
+            .padding(.horizontal, 18)
+            .padding(.bottom, 10)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    if watchers.isEmpty {
+                        Text("Nobody has watched this yet.")
+                            .font(FAMFont.body(13)).foregroundStyle(FAMColor.textMuted)
+                            .padding(.horizontal, 18).padding(.vertical, 14)
+                    }
+                    ForEach(watchers) { w in
+                        HStack(spacing: 12) {
+                            Face(name: w.name ?? "", handle: w.handle ?? "", avatar: w.avatar ?? "", size: 36)
+                            VStack(alignment: .leading, spacing: 1) {
+                                let name = w.name ?? ""
+                                Text(name.isEmpty ? "@" + (w.handle ?? "") : name)
+                                    .font(FAMFont.body(14)).foregroundStyle(FAMColor.text)
+                                if !name.isEmpty, let h = w.handle, !h.isEmpty {
+                                    Text("@" + h).font(FAMFont.body(12)).foregroundStyle(FAMColor.textMuted)
+                                }
+                            }
+                            Spacer(minLength: 0)
+                        }
+                        .padding(.horizontal, 18)
+                        .padding(.vertical, 8)
+                        .accessibilityElement(children: .combine)
+                    }
+                }
+            }
+            .scrollBounceBehavior(.basedOnSize)
+            SheetCancelButton { dismiss() }
+        }
+        .padding(.top, 14)
+        .padding(.bottom, 12)
+        .background(FAMColor.surface)
+        .frame(height: min(CGFloat(140 + max(1, watchers.count) * 54),
+                           UIScreen.main.bounds.height * 0.82))
+    }
+}
+
 struct StillCopy: Identifiable {
     let id = UUID()
     let view: UIView

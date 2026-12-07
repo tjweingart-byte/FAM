@@ -792,3 +792,4 @@ and `limit` = Lines.
 | 48463 | 37 | 799. /admin/thumbnails went empty after the worker split: four stores judged "made" by a file Postgres never writes (2026-12-07) |
 | 48500 | 77 | 800. The 12.7 packet: final scores on Explore, eight on every rail and no View more, who viewed your story (2026-12-07) |
 | 48577 | 26 | 801. SpaceX episodes wear the aerospace picture (2026-12-07) |
+| 48603 | 29 | 802. The iPhone shows who viewed your story too (2026-12-07) |
