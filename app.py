@@ -18506,6 +18506,8 @@ async def admin_incidents(request: Request) -> dict:
 
     out = await asyncio.to_thread(incidents.report)
     out["email"] = await asyncio.to_thread(incidents.email_ready)
+    # What the email guardrails held back, and why (§801).
+    out["email"].update(await asyncio.to_thread(incidents.email_report))
     # The fix report beside them (§490), as the pop-up's footer shows it.
     out["fix_report"] = await asyncio.to_thread(keith_fixes.report)
     return out

@@ -6,7 +6,7 @@ Read before making changes.
 
 The **core**: every rule in a line or two, loaded every session.
 The reasoning, history and exact wording behind each rule live in
-`docs/claude/*.md` (PROBLEMS.md §168); a sentence newer
+`docs/claude/*.md` (§168); a sentence newer
 rules supersede has a `> **Current:**` note at its rule. Every line below
 ends in an ID; `grep -n 'rule:ID' docs/claude/*.md` jumps to the full text.
 
@@ -74,7 +74,7 @@ ends in an ID; `grep -n 'rule:ID' docs/claude/*.md` jumps to the full text.
   restores old latency. No preamble to disguise a wait; no text before its
   material. [spec-amended-for-search]
 - Slow is a scheduling choice. [slow-is-scheduling]
-- Prefetch-on-typing-pause was removed on request; never re-add. [no-typing-prefetch]
+- Prefetch-on-typing-pause was removed; never re-add. [no-typing-prefetch]
 - **A rail tile is a title and a direction, written on tap** (§706;
   `RAILS_EDITION=1`: whole); draws warm briefs [myfam-warms-briefs] [rails-edition]
 - **9.30 interface packet**: sign-up rotates today's top three kept
@@ -244,7 +244,7 @@ ends in an ID; `grep -n 'rule:ID' docs/claude/*.md` jumps to the full text.
 - **Chosen interests never fade**: `INTEREST_WEIGHT` 2.0, never
   decayed or skip-lowered. [interests-constant]
 - **Anything chosen leads** §695; follow §696. [chosen-subjects] [follow-topics]
-- **"Not interested" only in a tile's ⋯** (§499, reversing §171 there):
+- **"Not interested" only in a tile's ⋯** (§499):
   `not_interested` (-1.5) keeps that tile off every rail, Trending and the
   post-episode grid; no card button; `hide` stays retired. [no-not-interested]
 - **Pick up where you left off**: episodes under **60% heard** (the real
@@ -488,6 +488,7 @@ Operations and honesty
   credentials and metering are never wiped. [wipe-derived]
 - **Failures must be visible** (/admin); announcing is not enough if the
   thing keeps a record; a feedback report names its APIs, never keys. [failures-visible]
+- Keith emails only what lasts. [keith-email]
 - `/api/health` reports `build` and `search_mode_source`; anything settable in
   two places belongs there. [server-says-build]
 - **Verify, do not inspect** - readiness checks perform the real action. [verify-not-inspect]
