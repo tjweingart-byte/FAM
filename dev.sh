@@ -39,7 +39,14 @@ if [ "$MODE" != "preview" ]; then
   fi
 
   step "Tests"
-  $PY -m pytest tests/ -q
+  # On every core when pytest-xdist is installed (§796): an hour became
+  # twenty minutes. A file's tests stay together on one worker, in order.
+  if $PY -c "import xdist" 2>/dev/null; then
+    $PY -m pytest tests/ -q -n auto --dist loadfile
+  else
+    printf '  (pytest-xdist is missing, so the tests run one at a time: %s -m pip install pytest-xdist)\n' "$PY"
+    $PY -m pytest tests/ -q
+  fi
 
   step "Interface parses"
   $PY tools/check_js.py

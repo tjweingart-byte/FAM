@@ -34,8 +34,11 @@ def reloaded(monkeypatch, value=None):
 @pytest.fixture(autouse=True)
 def _restore():
     yield
-    for name in ("STREAMING_PIPELINE", "FAM_IGNORE_DOTENV"):
-        os.environ.pop(name, None)
+    os.environ.pop("STREAMING_PIPELINE", None)
+    # Put back, not removed: conftest sets it for the whole run, and popping
+    # it here let every later test in this process read a developer's .env
+    # (§796).
+    os.environ["FAM_IGNORE_DOTENV"] = "1"
     importlib.reload(config)
 
 

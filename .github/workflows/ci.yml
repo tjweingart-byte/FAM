@@ -35,12 +35,14 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
-          pip install pytest
+          pip install pytest pytest-xdist
 
       # No API key and no speech engine: the suite is designed to run without
       # either, and a test that needs them is a test that cannot run here.
+      # On every core, a file's tests together on one worker (§796). The
+      # Postgres job below stays one at a time: its tests share one server.
       - name: Tests
-        run: python -m pytest tests/ -q
+        run: python -m pytest tests/ -q -n auto --dist loadfile
 
       - uses: actions/setup-node@v4
         with:
