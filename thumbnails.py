@@ -512,6 +512,17 @@ class ThumbnailStore:
             return None
         return bytes(data), r[1] or "image/png"
 
+    def approved_blob(self, node_id: str) -> Optional[tuple[bytes, str]]:
+        """(BLOB, mime) of an approved picture as its row holds it - the
+        bytes, or a pointer into the bucket (§330) - without reading the
+        bucket: `/api/thumb/` answers a pointer with a link (§800)."""
+        r = self._conn().execute(
+            "SELECT image, mime FROM thumbnails WHERE node_id = ? AND status = ?",
+            (node_id, STATUS_APPROVED)).fetchone()
+        if not r or r[0] is None:
+            return None
+        return bytes(r[0]), r[1] or "image/png"
+
     def _blobs(self, node_id: str) -> tuple:
         r = self._conn().execute(
             "SELECT image, pending_image FROM thumbnails WHERE node_id = ?",

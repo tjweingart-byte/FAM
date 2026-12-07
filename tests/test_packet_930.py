@@ -50,7 +50,7 @@ def test_the_lead_tile_is_what_go_deeper_would_offer():
     body = _fn("buildNextUpTiles")
     # The `<<NEXT:>>` line, or no lead tile: the title-built follow-up
     # ("What's the bigger story behind ...?") asked for the episode just
-    # heard and is gone (§800).
+    # heard and is gone (§801).
     assert "var text = episodeThread;" in body
     assert "nextUpFallback" not in INDEX and "goDeeperFallback" not in INDEX
     assert "What's the bigger story behind" not in INDEX.replace(

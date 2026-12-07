@@ -266,7 +266,7 @@ class Budget:
 
     def add_dollars(self, dollars: float, now: Optional[float] = None) -> None:
         """Dollars alone, for a call that is neither an episode nor a brief
-        (a Go Deeper fill, §800)."""
+        (a Go Deeper fill, §801)."""
         self._roll(now)
         self.dollars += max(0.0, float(dollars or 0.0))
 
@@ -897,7 +897,7 @@ class Prefetcher:
         return "script"
 
     def _charge_fill(self, dollars: float) -> None:
-        """A Go Deeper fill's cost (§800): dollars from this prefetcher's own
+        """A Go Deeper fill's cost (§801): dollars from this prefetcher's own
         budget and the day's ahead figure, no episode or brief counted."""
         self.budget.add_dollars(dollars)
         import ahead_budget

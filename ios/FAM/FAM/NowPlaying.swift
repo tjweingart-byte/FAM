@@ -596,7 +596,7 @@ final class NowPlayingModel: ObservableObject {
 
     /// One more look, when Go Deeper opens - and, while it stays open with
     /// no line, a few more (`askThreadWhileOpen`): a line filled in after the
-    /// store (§800) lands seconds after the episode is kept.
+    /// store (§801) lands seconds after the episode is kept.
     func lookAgain() {
         let mine = run
         Task {
@@ -985,7 +985,7 @@ final class NowPlayingModel: ObservableObject {
 
     /// Go Deeper's suggestion (`goDeeperSuggestionText`): the episode's
     /// `<<NEXT:>>` thread, or nothing - never a line built from its title,
-    /// which asked for the episode just heard (§800).
+    /// which asked for the episode just heard (§801).
     var goDeeperSuggestion: String { thread }
 
     /// A search's provisional title (`deriveTitleFromPrompt`, `SearchTitle`).

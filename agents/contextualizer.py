@@ -506,7 +506,7 @@ def _moment(query: str, minutes: int, context: str, now: str, covered: tuple,
             reading: str = "", heard: str = "") -> str:
     import episode_intelligence as ei
 
-    # A Go Deeper's parent script too (§800): the search he plans is the
+    # A Go Deeper's parent script too (§801): the search he plans is the
     # follow-up's search, and one planned from the title alone searched the
     # same ground (§693 left this half out).
     text = ei.build_ei_prompt(query, minutes, context, now, covered, (),

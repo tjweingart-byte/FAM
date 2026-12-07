@@ -2106,7 +2106,7 @@ class PodcastPipeline:
                            plan.minutes, bucket, sources, self.author,
                            stats.title, **extra)
             # Stored without a way down: one small call fills it in, after
-            # the store, never holding the stream's end (§800).
+            # the store, never holding the stream's end (§801).
             import go_deeper
 
             go_deeper.fill_after_store(self.cache, key, stats.script, stats.thread,

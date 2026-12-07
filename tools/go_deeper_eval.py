@@ -29,7 +29,7 @@ the episode's title as `context`, its script as `heard`, its articles as
   read. With `--no-seen` this shows what putting them last buys.
 * **narrower** - whether the NEXT line names something the parent's request
   and title did not (`circles_back` is False), and how many THREADS it wrote.
-* **filled** (§800) - an episode the writer left without a NEXT line has
+* **filled** (§801) - an episode the writer left without a NEXT line has
   one filled in by `go_deeper`'s small call, as production does after the
   store, and is marked `*` in the table; without it the pair is an error.
 
@@ -201,7 +201,7 @@ async def one(generator, question: str, minutes: float, seen: bool) -> dict:
     parent_urls = _urls(notes)
     thread, threads = notes.thread, tuple(notes.threads)
     # No way down from the writer: filled in as production now does after
-    # the store (§800), by the same call and the same checks.
+    # the store (§801), by the same call and the same checks.
     filled = False
     if not thread:
         thread, threads = await fill_missing(parent, question, title)
@@ -328,7 +328,7 @@ async def main(argv=None) -> int:
                   f"follow-up {record['child_ended']}")
     print("\n" + table(records))
     if any(r.get("filled") for r in records):
-        print("* the NEXT line was filled in after the writer left it out (§800)")
+        print("* the NEXT line was filled in after the writer left it out (§801)")
     out = pathlib.Path(args.out) if args.out else _default_out()
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps({"minutes": args.minutes, "seen": not args.no_seen,

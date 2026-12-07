@@ -222,12 +222,17 @@ class GdeltSignals(stories.StorySource):
             # the report says so, rather than a quiet day with no news.
             raise RuntimeError(f"all {asked} GDELT requests failed - the export "
                                f"copy is empty or stale")
-        groups = news_clusters.cluster(articles, scope_of=scope_of)
+        # Off the event loop (§798): clustering a sweep's articles and
+        # filing each story's tags is seconds of processor, and on the loop
+        # every listener's request waited for it.
+        groups = await asyncio.to_thread(news_clusters.cluster, articles,
+                                         scope_of=scope_of)
         if not groups:
             return []
 
         now = datetime.now(timezone.utc)
-        signals = [self._signal(g, now) for g in groups]
+        signals = await asyncio.to_thread(
+            lambda: [self._signal(g, now) for g in groups])
         # Popularity, log-scaled so the one story every outlet is running
         # does not flatten the rest of the row to nothing.
         peak = math.log1p(max(s.coverage for s in signals) or 1)

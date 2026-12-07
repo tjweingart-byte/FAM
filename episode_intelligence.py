@@ -1441,7 +1441,7 @@ def build_ei_prompt(query: str, minutes: int, context: str = "",
                 "Everything in it is known to them. Aim the search past it: "
                 "at the cause, the detail or the development it did not "
                 "reach.\n")
-            # §800, the owner: a Go Deeper "uses the same sources". The
+            # §801, the owner: a Go Deeper "uses the same sources". The
             # parent's articles are left out of this packet when enough new
             # ones are found (`research.put_seen_last`) - "may", because with
             # fewer new ones they stay, last - so a search for the same news

@@ -212,10 +212,13 @@ def test_inline_thumbnails_move(tmp_path, monkeypatch):
 
 # --- the endpoint -----------------------------------------------------------------
 
-def test_the_endpoint_serves_a_kept_picture_and_nothing_else(bucket):
+def test_the_endpoint_serves_a_kept_picture_and_nothing_else(bucket, monkeypatch):
     from fastapi.testclient import TestClient
     import app as appmod
 
+    # The bytes from the app (§800: by default the bucket sends them, by a
+    # redirect - tests/test_picture_links_800.py).
+    monkeypatch.setenv("PICTURE_LINKS", "0")
     path = image_store.keep("avatar", data_url())
     client = TestClient(appmod.app)
     got = client.get(path)

@@ -996,7 +996,7 @@ class Settings:
     topic_title_max_tokens: int = _env_int("TOPIC_TITLE_MAX_TOKENS", 400)
     # Somebody is waiting on the add; past this the rule names it.
     topic_title_timeout_seconds: float = _env_float("TOPIC_TITLE_TIMEOUT_SECONDS", 4.0)
-    # Go Deeper's lines filled in (§800, go_deeper.py): when a script was
+    # Go Deeper's lines filled in (§801, go_deeper.py): when a script was
     # stored without its <<NEXT:>> line - a third of them in §710's eval -
     # one small call reads the finished script and writes the way down and
     # the other threads. After the store, never on a listening path; with no
@@ -1177,6 +1177,11 @@ class Settings:
     # §782: megabytes of picture bytes kept in memory (`picture_cache`, which
     # reads the variable itself so a test can change it). 0 turns it off.
     picture_cache_mb: int = _env_int("PICTURE_CACHE_MB", 48)
+    # §800: a picture kept in the bucket is answered with a redirect to a
+    # signed link, so the bucket sends its bytes, not this process
+    # (`image_store.links_on`, which reads the variable itself). 0 sends the
+    # bytes from here, as before.
+    picture_links: bool = os.environ.get("PICTURE_LINKS", "1").strip().lower() not in ("0", "false", "no", "off")
     # §789: while a request is slow, count what every thread is running
     # (`slow_stacks`, which reads the variable itself). 0 turns it off.
     slow_stacks: bool = os.environ.get("SLOW_STACKS", "1") != "0"
