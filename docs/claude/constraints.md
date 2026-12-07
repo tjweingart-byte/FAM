@@ -2558,7 +2558,7 @@
   > counts them by hour, day and week and by kind, with a menu badge for
   > errors in the last hour. Recording never waits and never raises.
 <!-- rule:keith-email -->
-- **Keith emails only what is necessary** *(PROBLEMS.md §801, the owner
+- **Keith emails only what is necessary** *(PROBLEMS.md §802, the owner
   12.07: "when an email comes from keith it is necessary")*. An urgent
   incident is emailed once it has lasted `EMAIL_AFTER_OPEN_SECONDS` and was
   found in the latest round; a cause at most once in

@@ -5,7 +5,7 @@ Pinned: only an admin reads or answers the alerts; "I fixed it" is checked,
 never believed - a state closes only when a re-read no longer finds it, an
 error kind only after half an hour with none of it, and said when it comes
 back; an urgent incident that lasts is emailed once to IT_ALERT_EMAIL (the
-guardrails on when are §801's, tests/test_keith_email_801.py), never without the address or a working sender; every admin page
+guardrails on when are §802's, tests/test_keith_email_802.py), never without the address or a working sender; every admin page
 includes the script; and the pop-up, run in a browser, shows the alerts with
 their plans, re-checks on "I fixed it" and closes for the page view only.
 """
@@ -101,7 +101,7 @@ def test_an_error_after_you_said_fixed_is_said_and_keeps_it_open(stores):
 def test_an_urgent_incident_is_emailed_once_with_its_plan(stores, monkeypatch):
     sent = email_to(monkeypatch)
     disk(monkeypatch, "urgent")
-    assert INC.watch(T0)["emailed"] == []                      # lasting first (§801)
+    assert INC.watch(T0)["emailed"] == []                      # lasting first (§802)
     assert INC.watch(T0 + INC.EMAIL_AFTER_OPEN_SECONDS)["emailed"] == [
         "usage:render:fam-db storage"]
     INC.watch(T0 + INC.EMAIL_AFTER_OPEN_SECONDS + 300)
@@ -115,7 +115,7 @@ def test_an_urgent_incident_is_emailed_once_with_its_plan(stores, monkeypatch):
 
 
 def test_a_reopened_incident_is_emailed_again_a_day_on_and_a_warning_never(stores, monkeypatch):
-    # §489 emailed every reopening; §801: a cause once a day at most.
+    # §489 emailed every reopening; §802: a cause once a day at most.
     sent = email_to(monkeypatch)
     later = INC.EMAIL_AFTER_OPEN_SECONDS
     disk(monkeypatch, "urgent")

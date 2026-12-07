@@ -1,4 +1,4 @@
-"""Keith's email guardrails (§801). The owner, 2026-12-07: "Keith shouldn't
+"""Keith's email guardrails (§802). The owner, 2026-12-07: "Keith shouldn't
 be so reactive, emails are flooding the inbox of admin@familiarize.net from
 keith. Put up guardrails so that when an email comes from keith it is
 necessary."

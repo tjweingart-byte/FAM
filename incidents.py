@@ -63,7 +63,7 @@ KEEP_DAYS = 90
 #: After the owner says an error kind is fixed, this long with none of it,
 #: and Keith closes it - checked, not believed (keith.md "always" 11).
 CLAIM_QUIET_SECONDS = 30 * 60
-#: Keith's email guardrails (§801, the owner: "Keith shouldn't be so
+#: Keith's email guardrails (§802, the owner: "Keith shouldn't be so
 #: reactive ... when an email comes from keith it is necessary"). An email
 #: is for what is still wrong, not for what flickered: the pop-up on every
 #: admin page shows every alert the moment it opens, so a slower inbox hides
@@ -219,7 +219,7 @@ class IncidentStore:
             db.execute("UPDATE incidents SET emailed_at = ? WHERE cause = ?",
                        (now, cause))
 
-    # -- the send log (§801) --------------------------------------------
+    # -- the send log (§802) --------------------------------------------
     # Kept apart from `incidents` on purpose: a reopening rewrites the row
     # and `emailed_at` with it, and a guard whose clock lived there would
     # forget every flapping cause it was meant to hold back.
@@ -786,7 +786,7 @@ def email_ready() -> dict:
 
 def email_due(now: float, found: Optional[set] = None) -> dict:
     """Which open urgent incidents an email may name now, and which are held
-    and why (§801). `found` is the causes the latest round found; None (a
+    and why (§802). `found` is the causes the latest round found; None (a
     caller outside a round) does not check that."""
     window = now - max(EMAIL_SAME_CAUSE_SECONDS, 86400)
     sent = store().emails_since(window)
@@ -847,7 +847,7 @@ def _plan_lines(row: dict) -> list:
 
 def email_urgent(now: float, found: Optional[set] = None) -> list:
     """Email what is urgent and lasting - one email for all of it, at most
-    `EMAILS_PER_DAY` a day, a cause once a day (§801; first §489, decided
+    `EMAILS_PER_DAY` a day, a cause once a day (§802; first §489, decided
     items 10 and 23). A failed send is tried next round; the pop-up shows
     every alert either way. Returns the causes sent."""
     ready = email_ready()
