@@ -3655,6 +3655,9 @@
   .auth-field{ margin-bottom:13px; }
   .auth-sub{ font-size:13px; color:var(--text-muted); margin:2px 0 18px; }
   .auth-opt{ text-transform:none; letter-spacing:0; color:var(--text-faint); margin-left:4px; }
+  /* The consent line under a waitlist join's phone number (§790, §596). */
+  .sms-consent{ font-size:11.5px; line-height:1.45; color:var(--text-faint); margin:7px 2px 0; text-align:left; }
+  .sms-consent a{ color:inherit; text-decoration:underline; }
   .pw-row{ position:relative; }
   .pw-row .modal-input{ padding-right:48px; }
   /* The eye on every password field: tap to see what was typed, tap again
@@ -5452,6 +5455,10 @@
                          placeholder="(888) 888-8888" style="margin-bottom:0;"
                          oninput="formatPhoneInput(this)">
                 </div>
+                <!-- Joining the waitlist, the number is what the let-in
+                     text is sent to (§790): the consent carriers check
+                     (§596), drawn only then. -->
+                <p class="sms-consent" id="authSmsConsent" hidden>By adding your number, you agree FAM may text you once, when you&rsquo;re let off the waitlist, with a link to claim your free month. Msg &amp; data rates may apply. Reply STOP to opt out, HELP for help. See our <a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a>.</p>
               </div>
               <p class="entry-note" id="authLetInNote" hidden>Just off the waitlist? Leave the password empty &mdash; you&rsquo;ll set one next.</p>
               <p class="auth-error" id="authError" role="alert" hidden></p>
@@ -32639,7 +32646,7 @@
   var authReturn = "";
 
   // Signing up while the gate runs is the waitlist's join (§749): the
-  // email alone, through `/api/waitlist/join`.
+  // email and an optional phone number (§790), through `/api/waitlist/join`.
   function waitlistJoining(){ return !!(AUTH && AUTH.waitlist); }
 
   function openAuth(mode){
@@ -32654,11 +32661,11 @@
     // The door (§735) is the front door, not a gate to come back to: a log-in
     // from it goes on into the app (`afterAccount`).
     authReturn = (here && here !== "welcome" && here !== "auth" && here !== "ob") ? here : "";
-    // While the waitlist runs, signing up is joining it: the email alone
-    // (§749, the owner 12.3: "they should only have to put their email in,
-    // not agree to the terms and conditions in, and not put any other
-    // information in"). The password, the Terms and the profile come once
-    // they are let in, as the app's setup.
+    // While the waitlist runs, signing up is joining it: the email, and a
+    // phone number if they give one (§790, the owner 12.7: "an email and an
+    // optional phone number"; §749 before it: no password, no Terms box,
+    // no profile). The password, the Terms and the profile come once they
+    // are let in, as the app's setup.
     var joining = mode !== "login" && waitlistJoining();
     document.getElementById("authTitle").textContent =
       mode === "login" ? "Log in" : (joining ? "Join the waitlist" : "Sign up");
@@ -32668,7 +32675,8 @@
     // Logging in identifies an account that exists; a phone number is a
     // second way in rather than a second field to fill, so the form asks for
     // one identifier and the account carries both.
-    document.getElementById("authPhoneField").hidden = (mode === "login") || joining;
+    document.getElementById("authPhoneField").hidden = mode === "login";
+    document.getElementById("authSmsConsent").hidden = !joining;
     // The one place an address may be remembered: somebody coming back to an
     // account on a device they have already used. Signing up is a new
     // identity, so nothing about the last one is offered.
@@ -32678,7 +32686,7 @@
       "autocomplete", mode === "login" ? "current-password" : "new-password");
     togglePasswordShown("authPassword", document.getElementById("authPwEye"), false);
     document.getElementById("authSub").textContent = mode === "login"
-      ? "Welcome back." : joining ? "Just your email. You\u2019ll see your place in line."
+      ? "Welcome back." : joining ? "Your email, and a phone number if you like. You\u2019ll see your place in line."
       : "Takes ten seconds. Listening stays free either way.";
     document.getElementById("authNote").hidden = mode === "login" || joining;
     document.getElementById("authLetInNote").hidden = mode !== "login";
@@ -32710,7 +32718,9 @@
     document.getElementById("authForgotRow").hidden =
       !(RESET_READY && authMode === "login") || resetting;
     // The sign-up warning is true only while there is no reset to fall back on.
-    document.getElementById("authNote").hidden = authMode === "login" || RESET_READY;
+    // Nor on the waitlist's join, which sets no password to keep.
+    document.getElementById("authNote").hidden = authMode === "login" || RESET_READY
+      || waitlistJoining();
   }
   function showResetError(message){
     var el = document.getElementById("resetError");
@@ -33026,15 +33036,18 @@
     num.value = prettyPhone(raw.slice(best.length), best);
   }
 
-  // The waitlist's join from the app's Sign up (§749): the email and
-  // nothing else; the account is waitlisted and shown its place here.
-  function joinWaitlistFromAuth(email){
+  // The waitlist's join from the app's Sign up (§749, §790): the email,
+  // and a phone number if one was given; the account is waitlisted and
+  // shown its place here.
+  function joinWaitlistFromAuth(email, phone){
     clearAuthError();
     var btn = document.getElementById("authSubmit");
     var label = btn.textContent;
     btn.disabled = true;
     btn.textContent = "Joining\u2026";
-    postAuth("/api/waitlist/join", { email: email }, "", showAuthError)
+    var body = { email: email };
+    if(phone) body.phone = phone;
+    postAuth("/api/waitlist/join", body, "", showAuthError)
       .then(function(){
         btn.disabled = false;
         btn.textContent = label;
@@ -33055,7 +33068,7 @@
     if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){
       showAuthError("That email address doesn\u2019t look right."); return;
     }
-    if(authMode === "signup" && waitlistJoining()){ joinWaitlistFromAuth(email); return; }
+    if(authMode === "signup" && waitlistJoining()){ joinWaitlistFromAuth(email, phone); return; }
     // Logging in, an empty password is sent (§619): an account let in off
     // the waitlist has none yet, and the server signs it in by its email to
     // set one first. Any other account is told "do not match" by the server.
@@ -35209,11 +35222,12 @@
       page = page || current();
       if(!page || page.dataset.step !== "account") return;
       var login = emailMode === "login";
-      // While the waitlist runs, joining is the email alone (§749): no
-      // password, phone or Terms until they are let in.
+      // While the waitlist runs, joining is the email and an optional
+      // phone number (§749, §790): no password or Terms until they are
+      // let in.
       var joining = !login && waitlistDoor();
       page.querySelector("#obAccSub").textContent = login ? "Welcome back."
-        : joining ? "Just your email. You\u2019ll join the waitlist and see your place."
+        : joining ? "Your email, and a phone number if you like. You\u2019ll join the waitlist and see your place."
         : (flow === "invite" ? "Your email and a password, so your FAM is yours on any device."
                              : "So your topics and times are here tomorrow, on any device.");
       var typed = ($("obEmail") || {}).value || "";
@@ -35224,12 +35238,15 @@
         + '<input class="modal-input" id="obPassword" type="password" maxlength="1024" autocomplete="' + (login ? "current-password" : "new-password")
         + '" placeholder="' + (login ? "your password" : "at least 8 characters") + '" style="margin-bottom:0" oninput="Onboarding.clearError()"'
         + ' onkeydown="if(event.key===\'Enter\'){event.preventDefault();Onboarding.primary();}"><button class="pw-eye" type="button" data-pw="obPassword" aria-label="Show password" aria-pressed="false"><svg class="pw-eye-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><svg class="pw-eye-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.1A10.7 10.7 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.2M6.6 6.6C3.9 8.3 2 12 2 12s3.6 7 10 7a9.9 9.9 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg></button></div></div>')
-        + (login || joining ? "" : '<div class="auth-field"><div class="auth-label">Phone <span class="auth-opt">optional</span></div>'
+        + (login ? "" : '<div class="auth-field"><div class="auth-label">Phone <span class="auth-opt">optional</span></div>'
             + '<div class="phone-row"><select class="modal-input phone-cc" id="obCC" aria-label="Country code"></select>'
             + '<input class="modal-input phone-num" id="obPhone" type="tel" inputmode="tel" autocomplete="tel-national"'
-            + ' placeholder="(888) 888-8888" style="margin-bottom:0" oninput="formatPhoneInput(this);Onboarding.clearError()"></div></div>');
+            + ' placeholder="(888) 888-8888" style="margin-bottom:0" oninput="formatPhoneInput(this);Onboarding.clearError()"></div>'
+            // Joining, the number gets the let-in text (§790): the
+            // consent carriers check (§596).
+            + (joining ? '<p class="sms-consent">By adding your number, you agree FAM may text you once, when you&rsquo;re let off the waitlist, with a link to claim your free month. Msg &amp; data rates may apply. Reply STOP to opt out, HELP for help. See our <a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a>.</p>' : '') + '</div>');
       if(typed) $("obEmail").value = typed;
-      if(!login && !joining) fillCountryCodes("obCC");
+      if(!login) fillCountryCodes("obCC");
       page.querySelector("#obLinks").innerHTML = login
         ? '<button type="button" class="ob-link" onclick="Onboarding.emailMode(\'signup\')">New to FAM? Create an account</button>'
         : '<button type="button" class="ob-link" onclick="Onboarding.emailMode(\'login\')">Already have an account? Log in</button>';
@@ -35263,12 +35280,15 @@
       if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ error("That email address doesn\u2019t look right."); return; }
       // Logging in, an empty password is somebody just let in off the
       // waitlist (§619), as on the log-in screen.
-      // The waitlist's join (§749): the email alone, nothing else asked.
+      // The waitlist's join (§749, §790): the email, and a phone number
+      // if one was given; nothing else asked.
       var joining = !login && waitlistDoor();
       if(!login && !joining && password.length < 8){ error("Use at least 8 characters for your password."); return; }
       if(!login && !joining && !termsOK()) return;
       var body = joining ? { email: email } : { email: email, password: password };
       if(joining){
+        var joinPhone = phoneValue("obCC", "obPhone");
+        if(joinPhone) body.phone = joinPhone;
         if(invite) body.referral_code = invite.code;
         else if(referral) body.referral_code = referral;
       } else if(!login){

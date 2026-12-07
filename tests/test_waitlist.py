@@ -825,11 +825,12 @@ def test_the_profile_keeps_birth_date_phone_and_location(world):
     assert member.get("/api/waitlist/me").json()["details"]["birth_date"] == ""
 
 
-def test_the_waitlist_page_asks_for_the_email_alone_and_says_the_place():
+def test_the_waitlist_page_asks_for_the_email_and_says_the_place():
     """§749 (the owner 12.3: "They should only have to put their email in, not
     agree to the terms and conditions in, and not put any other information
     in"): the join form is the email - no password (§606), no Terms box - and
-    the join sends neither."""
+    the join sends neither. Since §790 it also has one optional box, the
+    phone number (`test_the_join_form_has_an_optional_phone_number`)."""
     page = (ROOT / "static" / "waitlist.html").read_text(encoding="utf-8")
     form = page.split('<form id="joinForm"', 1)[1].split("</form>", 1)[0]
     assert 'id="email"' in form
@@ -1502,21 +1503,31 @@ def test_the_activation_card_waits_behind_set_your_password():
     assert "listener?.passwordNeeded != true" in check
 
 
-def test_the_apps_sign_up_while_waiting_is_the_email_alone():
-    """§749: the app's own sign-ups (the door's account step and Sign up)
-    are the waitlist's join while the gate runs - the email, nothing else:
-    no password, phone or Terms box, sent to `/api/waitlist/join`."""
+def test_the_apps_sign_up_while_waiting_is_the_email_and_an_optional_phone():
+    """§749, §790: the app's own sign-ups (the door's account step and Sign
+    up) are the waitlist's join while the gate runs - the email, and a phone
+    number if one is given (the owner 12.7): no password or Terms box, sent
+    to `/api/waitlist/join`."""
     page = (ROOT / "static" / "index.html").read_text(encoding="utf-8")
-    joined = page.split("function joinWaitlistFromAuth(email){", 1)[1].split("\n  }\n", 1)[0]
-    assert 'postAuth("/api/waitlist/join", { email: email }' in joined
+    joined = page.split("function joinWaitlistFromAuth(email, phone){", 1)[1].split("\n  }\n", 1)[0]
+    assert "var body = { email: email };" in joined and "if(phone) body.phone = phone;" in joined
+    assert 'postAuth("/api/waitlist/join", body' in joined
     auth = page.split("function openAuth(mode){", 1)[1].split("\n  }\n", 1)[0]
     assert 'var joining = mode !== "login" && waitlistJoining();' in auth
-    for field in ("authPasswordField", "authPhoneField", "authTermsField"):
+    for field in ("authPasswordField", "authTermsField"):
         assert f'document.getElementById("{field}").hidden' in auth and "joining" in auth
+    # The phone box is hidden only for a log-in; joining, it carries the
+    # carriers' consent line (§596), which no other sign-up shows.
+    assert 'document.getElementById("authPhoneField").hidden = mode === "login";' in auth
+    assert 'document.getElementById("authSmsConsent").hidden = !joining;' in auth
+    consent = page.split('id="authSmsConsent"', 1)[1].split("</p>", 1)[0]
+    assert "text you once" in consent and "Reply STOP" in consent and 'href="/privacy"' in consent
     submit = page.split("function submitAuthForm(){", 1)[1].split("\n  }\n", 1)[0]
-    assert submit.index("joinWaitlistFromAuth(email)") < submit.index("password.length < 8")
+    assert submit.index("joinWaitlistFromAuth(email, phone)") < submit.index("password.length < 8")
     door = page.split("function submitAccount(){", 1)[1].split("\n    }\n", 1)[0]
     assert "var body = joining ? { email: email }" in door
+    assert 'var joinPhone = phoneValue("obCC", "obPhone");' in door
+    assert "if(joinPhone) body.phone = joinPhone;" in door
     assert '"/api/waitlist/join"' in door
     assert "!login && !joining && !termsOK()" in door
     paint = page.split("function paintAccount(page){", 1)[1].split("\n    }\n", 1)[0]
@@ -1533,6 +1544,62 @@ def test_the_join_needs_no_terms_and_they_are_asked_once_let_in(world):
     assert r.status_code == 200, r.text
     me = c.get("/api/waitlist/me").json()
     assert me["place"] >= 1
+
+
+def test_the_join_form_has_an_optional_phone_number():
+    """§790 (the owner 12.7: "Add a phone number to the waitlist signup. This
+    should have an email and an optional phone number"): one more box on
+    `/waitlist`'s join, never required, with the consent carriers check
+    before the let-in text (§596) under it."""
+    page = (ROOT / "static" / "waitlist.html").read_text(encoding="utf-8")
+    form = page.split('<form id="joinForm"', 1)[1].split("</form>", 1)[0]
+    box = form.split('id="joinPhone"', 1)[1].split(">", 1)[0]
+    assert 'type="tel"' in box and "required" not in box and "(optional)" in box
+    assert 'aria-describedby="smsConsent"' in box
+    consent = form.split('id="smsConsent"', 1)[1].split("</p>", 1)[0]
+    assert "text you once" in consent and "Reply STOP" in consent and 'href="/privacy"' in consent
+    assert form.index('id="email"') < form.index('id="joinPhone"') < form.index('id="joinBtn"')
+    join = page.split('api("/api/waitlist/join", ', 1)[1].split(")", 1)[0]
+    assert "phone: phone" in join
+    # A taken or refused number is said beside the form, and is not the
+    # "that email is already on FAM" turn to the sign-in.
+    caught = page.split('api("/api/waitlist/join"', 1)[1].split(".catch(", 1)[1].split("\n    });", 1)[0]
+    assert caught.index("/phone|number|country code/i") < caught.index("/already registered/")
+    privacy = (ROOT / "pages" / "privacy.html").read_text(encoding="utf-8")
+    assert "give a phone number when you join the waitlist" in privacy
+
+
+def test_a_join_keeps_an_optional_phone_number(world):
+    """§790: the number is stored on the account the join makes - what the
+    let-in text is sent to - and a join without one is exactly §749's."""
+    c = TestClient(appmod.app)
+    r = c.post("/api/waitlist/join", json={"email": "ring@fam.test", "phone": "+1 (415) 555-0134"})
+    assert r.status_code == 200, r.text
+    assert r.json()["phone"] == "+14155550134"
+    assert r.json()["status"] == "waitlisted"
+    assert c.get("/api/waitlist/me").json()["details"]["phone"] == "+14155550134"
+    assert appmod.ACCOUNTS.account(r.json()["user_id"])["phone"] == "+14155550134"
+
+    plain = TestClient(appmod.app)
+    r = plain.post("/api/waitlist/join", json={"email": "quiet@fam.test"})
+    assert r.status_code == 200, r.text
+    assert r.json()["phone"] == ""
+
+
+def test_a_number_that_will_not_do_refuses_the_join_and_makes_nothing(world):
+    """§790: a bad number, or one another account holds, is said in a
+    sentence about the number; no account is made, so correcting the box and
+    pressing again joins."""
+    first = TestClient(appmod.app)
+    assert first.post("/api/waitlist/join", json={"email": "one@fam.test",
+                                                  "phone": "+14155550134"}).status_code == 200
+    c = TestClient(appmod.app)
+    r = c.post("/api/waitlist/join", json={"email": "two@fam.test", "phone": "12"})
+    assert r.status_code == 400 and "country code" in r.text
+    r = c.post("/api/waitlist/join", json={"email": "two@fam.test", "phone": "+14155550134"})
+    assert r.status_code == 400 and "phone number is already registered" in r.text
+    r = c.post("/api/waitlist/join", json={"email": "two@fam.test", "phone": "+14155550135"})
+    assert r.status_code == 200, r.text
 
 
 def test_a_pasted_link_to_the_site_previews_as_fam_alone():

@@ -47867,3 +47867,48 @@ claimed fixed until that names the code.
 **Not verified:** on production. The cost of a look with production's
 thread count is not measured; it runs only while something is already
 slow.
+
+## 790. The waitlist's join takes an optional phone number (2026-12-07)
+
+**Asked:** "Add a phone number to the waitlist signup. This should have an
+email and an optional phone number". This narrows §749 ("only have to put
+their email in"), at the owner's word: the email is still all that is
+needed, and there is one more box that may be left empty.
+
+**Why it matters:** since §749 nobody waiting could give a number, so the
+let-in text (§587) reached nobody who had not added one inside the app -
+which a waiting account cannot open.
+
+**Changed:**
+- `app.py`: `WaitlistJoinRequest.phone` (optional), passed to
+  `ACCOUNTS.sign_up(phone=...)`, which already stored one for the app's
+  sign-up. It is in the INSERT, so a number that will not do
+  (`clean_phone`) or that another account holds refuses the join with a
+  sentence about the number and makes no account.
+- `static/waitlist.html`: `#joinPhone` under the email, "Phone number
+  (optional)", and §596's consent line (`#smsConsent`) under it, since this
+  number is texted. The page has no country picker: `typedPhone` sends ten
+  digits as a US number (the code the app's picker starts on), a number
+  typed with `+` or `00` as it is, and says "That doesn't look like a phone
+  number. Outside the US, start with + and your country code." otherwise,
+  before any request. A refusal about the number puts the cursor in that
+  box; only a taken *email* turns the form to the sign-in.
+- `static/index.html`: the app's Sign up and the door's account step no
+  longer hide their phone field for a join, send `phone` when one is typed,
+  and draw the same consent line then (`#authSmsConsent`; a sign-up with
+  the gate off shows none, as before - FAM texts those numbers nothing).
+  Their one line of words is "Your email, and a phone number if you like."
+- Found on the way: on a server with no mail, the app's join form said
+  "keep your password somewhere safe" under a form with no password
+  (`drawForgot` redrew the note without asking whether this was a join).
+  It no longer does.
+- `pages/privacy.html`: "when you joined the waitlist" where it said "on
+  your waitlist profile" (a page §749 deleted).
+
+**Not changed:** iOS. Its join still sends the email alone, which the
+server takes as before; the phone box there is a build of its own
+(`ios/FAM/PARITY.md`). The number is not verified, as on the app's sign-up.
+
+**Tests:** `tests/test_waitlist.py` - the page's box, its consent and its
+order; the app's two forms; the number kept on the account and shown in
+`/api/waitlist/me`; a bad or taken number refuses and makes nothing.

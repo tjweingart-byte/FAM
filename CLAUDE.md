@@ -437,7 +437,7 @@ Accounts, tiers, sharing
   `gateActions()` - one sign-up screen. [account-gates-kept]
 - **Waitlist** (`WAITLIST.md`): `WAITLIST=1` closes the app to all but
   `active` accounts, server-enforced; new accounts start `waitlisted`;
-  one account, granting flips `status`; join: email alone, Terms/profile once in (§749), then email signs in; place counted in FAM; Viral Loops via
+  one account, granting flips `status`; join: email, phone optional (§790), Terms/profile once in; email signs in; place counted in FAM; Viral Loops via
   the outbox, never loses a signup; waitlisted hidden from discovery except
   friends and the status page search; a shared episode (or playlist's) plays for anyone; the landing
   page plays three sign-up samples as replays, own pictures; a `/waitlist` join is

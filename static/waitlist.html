@@ -425,6 +425,8 @@
      before they deliver the let-in text. */
   .sms-consent{ font-size:11.5px; line-height:1.45; color:var(--faint); margin:7px 2px 0; }
   .sms-consent a{ color:inherit; text-decoration:underline; }
+  /* On the join it sits on the hero's dark wash (§790): light enough to read. */
+  #joinForm .sms-consent{ color:rgba(244,239,228,0.66); margin-bottom:2px; }
   .phone-row .phone-cc{ flex:none; width:100px; padding:0 10px; }
   .pfield span .req{ display:inline; font-style:normal; color:var(--gold); }
   .pinput.missing{ border-color:var(--coral); }
@@ -1024,6 +1026,13 @@
     <form id="joinForm" novalidate>
       <input class="field" id="email" type="email" inputmode="email" autocomplete="email"
              placeholder="Enter your email" aria-label="Email" required>
+      <!-- An optional phone number (§790, the owner 12.7: "an email and an
+           optional phone number"): what the let-in text is sent to. The
+           line under it is the consent carriers check (§596). -->
+      <input class="field" id="joinPhone" type="tel" inputmode="tel" autocomplete="tel"
+             maxlength="32" placeholder="Phone number (optional)"
+             aria-label="Phone number, optional" aria-describedby="smsConsent">
+      <p class="sms-consent" id="smsConsent">By adding your number, you agree FAM may text you once, when you&rsquo;re let off the waitlist, with a link to claim your free month. Msg &amp; data rates may apply. Reply STOP to opt out, HELP for help. See our <a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a>.</p>
       <!-- No password here (§606, the owner: "a user should only have to
            put their email in"). It is the first step once let in. -->
       <button class="cta label" id="joinBtn" type="submit">
@@ -1957,6 +1966,21 @@
     return { landing: landing, joined: joined, place: place, friends: friends, granted: granted };
   })();
 
+  // The optional number on the join (§790), as the server stores one
+  // (E.164): "" when the box is empty, null when it is not a number. This
+  // page has no country picker, so ten digits are a US number - the code
+  // the app's picker starts on - and any other country is typed with its +.
+  function typedPhone(typed){
+    var raw = String(typed || "").trim();
+    if(!raw) return "";
+    var digits = raw.replace(/\D/g, "");
+    if(/^\+/.test(raw)) return digits.length >= 8 && digits.length <= 15 ? "+" + digits : null;
+    if(/^00/.test(raw)) return digits.length >= 10 && digits.length <= 17 ? "+" + digits.slice(2) : null;
+    if(digits.length === 10) return "+1" + digits;
+    if(digits.length === 11 && digits.charAt(0) === "1") return "+" + digits;
+    return null;
+  }
+
   function showLanding(){
     $("landing").classList.remove("hidden");
     loadSamples();
@@ -1965,10 +1989,11 @@
     homeEpisodes();
     WaitMotion.landing();
     if(referral) $("invited").classList.remove("hidden");
-    // The email alone (§606, §749): the account the app opens with later,
-    // made here with no password, no Terms box and no profile, and put on
-    // the list. The password, the Terms and the profile are the app's
-    // setup once let in, never asked for while waiting.
+    // The email, and a phone number if they give one (§606, §749, §790):
+    // the account the app opens with later, made here with no password, no
+    // Terms box and no profile, and put on the list. The password, the
+    // Terms and the profile are the app's setup once let in, never asked
+    // for while waiting.
     $("joinForm").addEventListener("submit", function(ev){
       ev.preventDefault();
       var note = $("joinNote"); note.className = "form-note"; note.textContent = "";
@@ -1976,8 +2001,14 @@
       if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){
         note.className = "form-note err"; note.textContent = "That doesn’t look like an email address."; return;
       }
+      var phone = typedPhone($("joinPhone").value);
+      if(phone === null){
+        note.className = "form-note err";
+        note.textContent = "That doesn\u2019t look like a phone number. Outside the US, start with + and your country code.";
+        $("joinPhone").focus(); return;
+      }
       $("joinBtn").disabled = true;
-      api("/api/waitlist/join", { email: email, referral_code: referral,
+      api("/api/waitlist/join", { email: email, phone: phone, referral_code: referral,
                                   ambassador_code: $("ambassadorCode").value.trim() })
         .then(function(d){
           try { sessionStorage.removeItem("famReferral"); } catch(e){}
@@ -1996,6 +2027,7 @@
           note.className = "form-note err"; note.textContent = e.message;
           // Already on FAM (joined before, on another device, or an admin):
           // the sign-in, with the address carried over, is the way back.
+          if(/phone|number|country code/i.test(e.message || "")){ $("joinPhone").focus(); return; }
           if(/already registered/.test(e.message || "")){
             $("toggleLogin").click();
             $("loginNote").className = "form-note";
