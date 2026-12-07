@@ -788,5 +788,6 @@ and `limit` = Lines.
 | 48213 | 59 | 795. The background jobs move to a worker of their own (2026-12-07) |
 | 48272 | 68 | 796. A brief written ahead gave up on a dropped connection, and its error could not say which timeout it was (2026-12-07) |
 | 48340 | 75 | 797. The suite took over an hour; it now takes six minutes (2026-12-07) |
-| 48415 | 48 | 798. Twenty seconds to open the app: one listener's followed teams cost 1.9 s of the processor everyone waits on (2026-12-07) |
-| 48463 | 37 | 799. /admin/thumbnails went empty after the worker split: four stores judged "made" by a file Postgres never writes (2026-12-07) |
+| 48415 | 55 | 798. Twenty seconds to open the app: one listener's followed teams cost 1.9 s of the processor everyone waits on (2026-12-07) |
+| 48470 | 37 | 799. /admin/thumbnails went empty after the worker split: four stores judged "made" by a file Postgres never writes (2026-12-07) |
+| 48507 | 84 | 800. What one person opening the app costs, measured, kept, limited - and pictures sent by the bucket (2026-12-07) |

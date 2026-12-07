@@ -84,7 +84,8 @@ def test_a_pictures_bytes_are_read_once(monkeypatch):
     asked = []
 
     class Store:
-        def image(self, node_id):
+        # The row as it is held (§800: bytes or a bucket pointer).
+        def approved_blob(self, node_id):
             asked.append(node_id)
             return (b"webp-bytes", "image/webp") if node_id == "sports" else None
 

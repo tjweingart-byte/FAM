@@ -10,7 +10,12 @@ that is never answered has no line at all. This keeps, in the process:
   old ones;
 * the last `RECENT` slow requests, with the listener and the client build,
   for `/api/admin/requests` only (never `/api/health`, which is public);
-* what each app said its own launch took (`note_launch`), per listener.
+* what each app said its own launch took (`note_launch`), per listener;
+* the processor each route costs (§800): the process's CPU time between
+  any two requests starting or ending is shared equally among the requests
+  in flight then, and what passes with none in flight is the background's.
+  Approximate where requests overlap, and honest about it: a route's total
+  is what it was charged, and `outside_requests_ms` what nobody was.
 
 Nothing is stored; a restart forgets it. Never raises into a request.
 """
@@ -37,6 +42,25 @@ _ROUTES: dict = {}
 _RECENT: "collections.deque" = collections.deque(maxlen=RECENT)
 _LAUNCHES: "collections.deque" = collections.deque(maxlen=LAUNCHES)
 _BOOT = time.time()
+#: Processor charged to each request in flight, by token (§800).
+_CPU: dict = {}
+_CPU_AT = [time.process_time()]
+_CPU_OUTSIDE = [0.0]
+_CPU_BOOT = time.process_time()
+
+
+def _charge() -> None:
+    """Share the processor used since the last start or end among the
+    requests in flight. Called with `_LOCK` held."""
+    now = time.process_time()
+    spent = max(0.0, now - _CPU_AT[0])
+    _CPU_AT[0] = now
+    if _FLYING:
+        share = spent / len(_FLYING)
+        for token in _FLYING:
+            _CPU[token] = _CPU.get(token, 0.0) + share
+    else:
+        _CPU_OUTSIDE[0] += spent
 
 
 def oldest() -> float:
@@ -51,6 +75,7 @@ def begin(method: str, path: str, client: str = "") -> int:
     slow_stacks.start(oldest)
     token = next(_IDS)
     with _LOCK:
+        _charge()
         _FLYING[token] = (time.monotonic(), time.time(), method, path, client)
     return token
 
@@ -58,7 +83,9 @@ def begin(method: str, path: str, client: str = "") -> int:
 def end(token: int, status: int, route: str = "", listener: str = "") -> None:
     now = time.monotonic()
     with _LOCK:
+        _charge()
         flying = _FLYING.pop(token, None)
+        cpu = _CPU.pop(token, 0.0)
         if flying is None:
             return
         began, wall, method, path, client = flying
@@ -69,8 +96,12 @@ def end(token: int, status: int, route: str = "", listener: str = "") -> None:
             if len(_ROUTES) >= ROUTES_MAX:
                 return
             row = _ROUTES[name] = {"count": 0, "slow": 0, "failed": 0, "max": 0.0,
-                                   "last": collections.deque(maxlen=SAMPLES)}
+                                   "last": collections.deque(maxlen=SAMPLES),
+                                   "cpu": collections.deque(maxlen=SAMPLES),
+                                   "cpu_total": 0.0}
         row["count"] += 1
+        row["cpu"].append(cpu)
+        row["cpu_total"] += cpu
         row["last"].append(took)
         row["max"] = max(row["max"], took)
         if status >= 500 or status == 0:
@@ -100,9 +131,26 @@ def _routes(limit: int) -> list:
                      "failed": row["failed"],
                      "median_ms": round(_centile(last, 0.5) * 1000),
                      "p95_ms": round(_centile(last, 0.95) * 1000),
-                     "max_ms": round(row["max"] * 1000)})
+                     "max_ms": round(row["max"] * 1000),
+                     "cpu_median_ms": round(_centile(list(row["cpu"]), 0.5) * 1000, 1),
+                     "cpu_total_ms": round(row["cpu_total"] * 1000)})
     rows.sort(key=lambda r: (-r["slow"], -r["p95_ms"]))
     return rows[:limit]
+
+
+def _cpu_report(limit: int) -> dict:
+    """Where the processor went since boot (§800). Called with `_LOCK` held."""
+    _charge()
+    routes = sorted(((name, row["count"], row["cpu_total"], list(row["cpu"]))
+                     for name, row in _ROUTES.items()), key=lambda r: -r[2])
+    charged = sum(r[2] for r in routes)
+    return {"process_ms": round((time.process_time() - _CPU_BOOT) * 1000),
+            "requests_ms": round(charged * 1000),
+            "outside_requests_ms": round(_CPU_OUTSIDE[0] * 1000),
+            "heaviest_routes": [
+                {"route": name, "count": count, "cpu_total_ms": round(total * 1000),
+                 "cpu_median_ms": round(_centile(last, 0.5) * 1000, 1)}
+                for name, count, total, last in routes[:limit]]}
 
 
 def report(limit: int = 12) -> dict:
@@ -114,7 +162,8 @@ def report(limit: int = 12) -> dict:
                 "in_flight": len(ages),
                 "oldest_in_flight_seconds": round(ages[0], 1) if ages else 0.0,
                 "slow_total": sum(r["slow"] for r in _ROUTES.values()),
-                "slowest_routes": _routes(limit)}
+                "slowest_routes": _routes(limit),
+                "cpu": _cpu_report(limit)}
 
 
 def admin_report() -> dict:
@@ -126,6 +175,7 @@ def admin_report() -> dict:
         flying.sort(key=lambda r: -r["age_seconds"])
         return {"since": _BOOT, "slow_after_seconds": SLOW_SECONDS,
                 "in_flight": flying[:100], "routes": _routes(ROUTES_MAX),
+                "cpu": _cpu_report(ROUTES_MAX),
                 "recent_slow": list(_RECENT)[::-1], "launches": list(_LAUNCHES)[::-1]}
 
 
@@ -164,6 +214,9 @@ def launches_report() -> dict:
 def reset() -> None:
     with _LOCK:
         _FLYING.clear()
+        _CPU.clear()
+        _CPU_OUTSIDE[0] = 0.0
+        _CPU_AT[0] = time.process_time()
         _ROUTES.clear()
         _RECENT.clear()
         _LAUNCHES.clear()
