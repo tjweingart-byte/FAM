@@ -25970,7 +25970,23 @@
     var v = currentStory().v, ref = storyItemRef(v);
     if(!ref) return;
     pauseStory();
-    var list = storyViewers[ref.kind + ":" + ref.id] || [];
+    var mark = ref.kind + ":" + ref.id;
+    // Tapped before the count arrived: ask now, and open on the answer -
+    // never "nobody has watched" for a list that has not been read.
+    if(!storyViewers[mark]){
+      fetch("/api/story/viewers?kind=" + ref.kind + "&id=" + encodeURIComponent(ref.id))
+        .then(function(r){ if(!r.ok) throw new Error(); return r.json(); })
+        .then(function(d){
+          storyViewers[mark] = d.viewers || [];
+          paintStoryViews(storyViewers[mark]);
+          var now = storyItemRef(currentStory().v);
+          if(now && now.kind + ":" + now.id === mark
+             && !document.getElementById("storyOverlay").hidden) openStoryViewers();
+        })
+        .catch(function(){ toast("Could not load who has seen this"); resumeStory(); });
+      return;
+    }
+    var list = storyViewers[mark];
     var items = [{ head: menuHead("Viewers", list.length === 1 ? "1 person" : list.length + " people", "") }];
     if(!list.length){
       items.push({ head: '<div class="sv-empty">Nobody has watched this yet.</div>' });
