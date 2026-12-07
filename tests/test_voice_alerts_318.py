@@ -332,3 +332,98 @@ def test_both_faults_are_explained_in_words():
     assert pipeline_errors.explain(
         "voice", "registration lapsed")["title"] == "The voice worker stopped registering"
     assert "voice" in pipeline_errors.STAGES
+
+
+# --- a check nobody answered is not an outage (§793) -----------------------------
+
+def _serverless_only(monkeypatch, answers):
+    """One serverless candidate whose checks give `answers` in turn."""
+    endpoint = voice_control.Endpoint(
+        transport="runpod", url="https://api.runpod.ai/v2/abc",
+        rung="serverless", why="test", token="k")
+
+    async def found():
+        return [endpoint]
+
+    async def verify(_endpoint):
+        return answers.pop(0)
+
+    monkeypatch.setattr(voice_control, "candidates", found)
+    monkeypatch.setattr(voice_control, "verify", verify)
+    return endpoint
+
+
+def _timed_out():
+    return voice_control.Verdict(False, "ReadTimeout: ", unanswered=True)
+
+
+def test_a_check_that_raises_is_unanswered_not_a_no(monkeypatch):
+    configure(monkeypatch)
+    import httpx
+
+    class Hangs:
+        def __init__(self, *a, **k): pass
+        async def __aenter__(self): return self
+        async def __aexit__(self, *a): return False
+        async def get(self, *a, **k): raise httpx.ReadTimeout("")
+
+    monkeypatch.setattr(httpx, "AsyncClient", Hangs)
+    verdict = run(voice_control.verify(voice_control.Endpoint(
+        transport="runpod", url="https://api.runpod.ai/v2/abc",
+        rung="serverless", why="test", token="k")))
+    assert not verdict.ok and verdict.unanswered
+    assert "ReadTimeout" in verdict.detail
+
+
+def test_one_timed_out_check_is_a_notice_and_the_voice_is_kept(
+        monkeypatch, recorded, mailbox):
+    configure(monkeypatch, support_email="owner@example.com")
+    ok = voice_control.Verdict(True, "endpoint accepting jobs")
+    endpoint = _serverless_only(monkeypatch, [ok, _timed_out(), ok])
+    run(voice_control.supervise_once())
+    run(voice_control.supervise_once())
+    assert recorded == [("voice", "check unanswered", "notice")]
+    assert mailbox == []
+    assert voice_control.held() == endpoint and voice_control.fresh()
+    run(voice_control.supervise_once())
+    assert len(recorded) == 1 and mailbox == []
+
+
+def test_three_unanswered_checks_in_a_row_are_the_outage(
+        monkeypatch, recorded, mailbox):
+    configure(monkeypatch, support_email="owner@example.com")
+    _serverless_only(monkeypatch, [_timed_out() for _ in range(3)])
+    for _ in range(voice_control.UNANSWERED_BEATS):
+        run(voice_control.supervise_once())
+    assert recorded == [("voice", "check unanswered", "notice"),
+                        ("voice", "no worker can speak", "error")]
+    assert [subject for _, subject, _ in mailbox] == ["FAM: the voice is down"]
+
+
+def test_a_worker_that_answers_no_is_dropped_and_reported_at_once(
+        monkeypatch, recorded):
+    configure(monkeypatch)
+    ok = voice_control.Verdict(True, "endpoint accepting jobs")
+    no = voice_control.Verdict(False, "every worker on this endpoint is unhealthy")
+    _serverless_only(monkeypatch, [ok, no])
+    run(voice_control.supervise_once())
+    run(voice_control.supervise_once())
+    assert recorded == [("voice", "no worker can speak", "error")]
+    assert voice_control.held() is None
+
+
+def test_an_unanswered_check_does_not_outlive_the_verification(monkeypatch, recorded):
+    configure(monkeypatch)
+    clock = {"t": 1_000_000.0}
+    monkeypatch.setattr(voice_control.time, "time", lambda: clock["t"])
+    ok = voice_control.Verdict(True, "endpoint accepting jobs")
+    _serverless_only(monkeypatch, [ok, _timed_out()])
+    run(voice_control.supervise_once())
+    clock["t"] += float(voice_control.settings.voice_verify_ttl) + 1
+    run(voice_control.supervise_once())
+    assert voice_control.held() is None
+
+
+def test_the_unanswered_check_is_explained_in_words():
+    assert pipeline_errors.explain(
+        "voice", "check unanswered")["title"] == "A voice check got no answer"
