@@ -79,7 +79,17 @@ which is the go/no-go for all of it.
   reset**, which needs email delivery, and which the sign-up screen now says
   out loud rather than letting anyone find out the hard way.
 <!-- rule:dec-voices -->
-- **Local or hosted voices?** Changes the cost model more than the model choice
+> **Current (PROBLEMS.md §782, the owner's decision, 12.7):** **answered -
+> local.** ElevenLabs was priced against Chatterbox (`tools/voice_cost.py`,
+> §781): Flash costs about 7x the Chatterbox pods at 10K, 100K and 1M MAU
+> (~$3.4K / $21K / $141K a month against ~$0.5K / $3.0K / $21K), about 6x
+> the script per episode, and no saving measured (voicing on tap, stopping
+> when the listener stops, volume pricing) brings it level. It is cheaper
+> than the always-on pod only below ~7,750 episodes a month. The owner:
+> "we cannot go with eleven labs". Chatterbox stays the only voice
+> (`[op-voice]`); a hosted per-character voice is not reopened without new
+> prices run through `tools/voice_cost.py`.
+- ~~**Local or hosted voices?**~~ Changes the cost model more than the model choice
   does.
 <!-- rule:dec-prefetch -->
 > **Current (PROBLEMS.md §568, the owner's decision):** **answered - DailyFAM's other cards get whole scripts written ahead.** The owner sets `PREFETCH_LEVEL=script` in Render (the code's default stays `brief`), within prefetch's own ceilings (`PREFETCH_DAILY_EPISODES` 50, `PREFETCH_DAILY_DOLLARS` 2.0) and the one daily budget all three writers ahead now share (`AHEAD_DAILY_DOLLARS`, 0 = none; `AHEAD_DAILYFAM_SHARE` holds part of it for DailyFAM's writers). The hit rate is still measured and is on /admin's "Written ahead today" beside the cost per episode written ahead and a searchFAM one.

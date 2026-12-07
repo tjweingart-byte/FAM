@@ -47397,3 +47397,21 @@ The ElevenLabs plan credits are from the owner's screenshot, at one
 credit a character. Nobody has heard either voice on a FAM episode.
 
 Tests: `tests/test_voice_cost.py`.
+
+## 782. Local voices: ElevenLabs is not adopted (2026-12-07)
+
+The owner, after reading the cost analysis (§781 and its document):
+"we cannot go with eleven labs". `[dec-voices]` is answered **local**, and
+`[op-voice]` stands unchanged: Chatterbox is the only voice.
+
+The numbers it rests on, all modelled from stated assumptions rather than
+production data: ElevenLabs Flash at list price costs about 7x the
+Chatterbox pods at every scale modelled (~$3.4K, $21K and $141K a month at
+10K, 100K and 1M MAU, against ~$0.5K, $3.0K and $21K), about 6x the script
+per 1.5-minute episode. It is cheaper than the always-on pod only below
+~7,750 episodes a month. Voicing on tap saves almost nothing past 10K MAU
+(nearly every edition is played), stopping when the listener stops saves
+~21%, and even the lowest quoted volume price leaves it ~3x the pods.
+
+Reopening it needs new prices run through `tools/voice_cost.py` on
+production data, not a fresh argument. Nothing in the code changed.

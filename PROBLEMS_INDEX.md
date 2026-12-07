@@ -772,3 +772,4 @@ and `limit` = Lines.
 | 47240 | 66 | 779. A gate on new categories, and an audit of the tree that is there (2026-12-04) |
 | 47306 | 55 | 780. iOS build 17: the audit of Main since build 16 (2026-12-05) |
 | 47361 | 40 | 781. What the voice would cost: Chatterbox against ElevenLabs (2026-12-05) |
+| 47401 | 18 | 782. Local voices: ElevenLabs is not adopted (2026-12-07) |
