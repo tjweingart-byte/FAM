@@ -26,8 +26,12 @@ def test_a_screens_read_is_given_up_and_asked_once_more():
     wrapper = page[page.index("function patiently("):page.index("window.fetch = function(input, init){")]
     assert "new AbortController()" in wrapper and "stop.abort()" in wrapper
     assert "if(late && n < tries) return attempt(n + 1);" in wrapper
-    # Only a timeout is tried again - never a refusal or a dropped connection.
-    assert wrapper.count("attempt(n + 1)") == 1
+    # Only a timeout is tried again - never a refusal or a dropped connection
+    # - except the one refusal that asks to be: a busy server's "slow down"
+    # (§800, 429 with `X-FAM-Refused-By: pace`), after its Retry-After.
+    assert wrapper.count("attempt(n + 1)") == 2
+    pace = wrapper[wrapper.index("res.status === 429"):]
+    assert pace.index('=== "pace"') < pace.index("attempt(n + 1)")
     # The poll comes round again by itself: one try.
     assert '/^\\/api\\/notifications/.test(input) ? 1 : 2' in wrapper
     assert "return patiently(this, input, init).then(" in page
