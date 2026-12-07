@@ -30,8 +30,8 @@ Writes `static/landing/home/{dailyfam,explore,search,messages,profile}.jpg`
 (Explore since the 12.1.26 packet, with `CAMERA_LIVE`'s stocks and games).
 The rest of that folder is cut from the owner's own screenshots and is not
 retaken here: `mixes.jpg` (myFAM's Playlists tab, the status bar painted
-out), the three episode cards, the mix covers and the `art-`
-paintings. `static/landing/player.jpg` is `STILLS`, as before.
+out), `playlists.jpg` (the same screen with Locking in cut out, for the
+playlists band, §800) and the three episode cards. `static/landing/player.jpg` is `STILLS`, as before.
 """
 from __future__ import annotations
 
