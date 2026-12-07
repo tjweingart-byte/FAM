@@ -18454,11 +18454,24 @@ async def admin_thumbnail_image(node_id: str, request: Request,
     _require_admin(request)
     if not thumbnails_mod._exists():
         raise HTTPException(status_code=404, detail="Not found")
-    found = await asyncio.to_thread(thumbnails_mod.store().image, node_id,
+    found = await asyncio.to_thread(thumbnails_mod.store().blob, node_id,
                                     any_status=True, pending=pending)
     if not found:
         raise HTTPException(status_code=404, detail="Not found")
-    return Response(content=found[0], media_type=found[1],
+    data, mime = found
+    pointer = image_store.pointer_name(data)
+    if pointer:
+        # The bucket sends the bytes (§800). The link names the picture by
+        # its hash, so it never goes stale; the redirect is not stored,
+        # because a repaint changes what this address points at.
+        linked = image_store.link(pointer)
+        if linked:
+            return Response(status_code=302, headers={
+                "Location": linked[0], "Cache-Control": "no-store"})
+        data = await asyncio.to_thread(image_store.resolve_bytes, data)
+        if data is None:
+            raise HTTPException(status_code=404, detail="Not found")
+    return Response(content=data, media_type=mime,
                     headers={"Cache-Control": "no-store"})
 
 
