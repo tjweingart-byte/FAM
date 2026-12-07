@@ -550,7 +550,7 @@ def store_templates(tmp_path_factory):
 
     Every test opened fourteen brand-new SQLite files and ran each store's
     whole schema into them: about 200 statements and 90 ms before the test
-    began, a quarter of an hour over the suite (§794). The schema is the
+    began, a quarter of an hour over the suite (§796). The schema is the
     same every time, so it is written once here; a test then gets a copy of
     the empty files and its stores find their tables already there. Each
     test still has its own files and its own store objects, exactly as
