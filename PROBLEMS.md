@@ -48459,3 +48459,10 @@ processor for half a minute, and everyone else waited behind it. Now
 catalogue changes: 300 texts 2.1 s -> 0.19 s, and 0.0 s the second time.
 Under `-n 4`, `test_balldontlie_all_access_419` fails on `financials` with
 or without this change (a stub left in `sys.modules` by another test).
+
+**After the deploy (build a41ad73)**, the first loads: `/api/profile/stats`
+34 s -> 1.6 s, `/api/profile` 24 s -> 0.2 s (1.8 s the first), `/api/myfam`
+46 s -> 3.2 s, `/api/mixes` 46 s -> 3.1 s. The slow stacks then showed the
+story pool's GDELT sweep clustering its articles and filing their tags on
+the event loop (`news_clusters.core` < `stories.sweep`): every request
+waited for it. `GdeltStorySource.collect` now does both in a thread.
