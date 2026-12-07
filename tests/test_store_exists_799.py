@@ -54,3 +54,24 @@ def test_each_store_asks_for_its_tables(monkeypatch, tmp_path):
     assert local_news.exists()
     assert supervisor_training.exists()
     assert len(asked) == 4
+
+
+def test_a_missing_picture_store_is_asked_once_a_window(monkeypatch):
+    """Every tile asks; under Postgres a no is a round trip, so it is kept
+    for `REFRESH_SECONDS`. A yes is kept by `db.has_tables` itself."""
+    import thumbnails
+
+    calls = []
+    monkeypatch.setattr(store_db, "enabled", lambda: True)
+    monkeypatch.setattr(store_db, "has_tables",
+                        lambda path: calls.append(path) or False)
+    monkeypatch.setattr(thumbnails, "_STORE", None)
+    monkeypatch.setattr(thumbnails, "_ABSENT_AT", [None])
+    clock = [1000.0]
+    monkeypatch.setattr(thumbnails.time, "time", lambda: clock[0])
+
+    assert not any(thumbnails._exists() for _ in range(50))
+    assert len(calls) == 1
+    clock[0] += thumbnails.REFRESH_SECONDS + 1
+    assert not thumbnails._exists()
+    assert len(calls) == 2

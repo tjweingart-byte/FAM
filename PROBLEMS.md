@@ -48473,5 +48473,12 @@ SQLite. All four now use it.
 `tests/` judges a store by `os.path.exists(data_path(...))`, and checks that
 each of the four asks `has_tables`.
 
+**A no is kept for a window.** `has_tables` keeps a yes but asks again
+on every no, and every tile asks `thumbnails._exists()` before it picks a
+picture. On a Postgres deployment where no picture has been painted, that
+would be a database round trip per tile, where the file check had cost
+nothing. Under Postgres, the picture check now keeps a no for
+`REFRESH_SECONDS` (30 s). SQLite still checks the file every time.
+
 **Not verified** on Render: the page should fill on the next deploy of FAM
 (the web). fam-worker needs no change.
