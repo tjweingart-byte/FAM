@@ -1714,6 +1714,54 @@ def _note_usage(part: str, seconds: float, usage) -> None:
 _HEDGES: dict = {}
 
 
+#: Ahead-of-the-tap brief calls asked again after the connection or the
+#: service failed them (§793), per part: `asked_again` is every repeat,
+#: `answered_after` the calls a repeat saved from the raw query.
+_RETRIES: dict = {}
+
+#: How long a brief written ahead waits before each repeat (§793); the last
+#: is reused when `EI_AHEAD_RETRIES` asks for more. Sized on the outage that
+#: prompted it: four briefs failed across three minutes, 2026-12-07.
+AHEAD_RETRY_PAUSES = (15.0, 60.0, 180.0)
+
+_wait = asyncio.sleep
+
+
+def _transient(exc: BaseException) -> bool:
+    """Whether a failed call is worth asking again: the connection timed out
+    or dropped, or the service was busy - never a bad key or a bad request."""
+    try:
+        import anthropic
+    except Exception:  # noqa: BLE001
+        return False
+    if isinstance(exc, anthropic.APIConnectionError):      # timeouts included
+        return True
+    code = getattr(exc, "status_code", None)
+    return (isinstance(exc, anthropic.APIStatusError) and isinstance(code, int)
+            and (code in (408, 409, 429) or code >= 500))
+
+
+def _ahead_pause(exc: BaseException, path: str, tried: int) -> Optional[float]:
+    """Seconds to wait before asking again, or None to give up. Only ahead
+    of the tap: a listener's brief is never held for a pause."""
+    if path != "ahead" or tried >= int(settings.ei_ahead_retries or 0):
+        return None
+    if not _transient(exc):
+        return None
+    return AHEAD_RETRY_PAUSES[min(tried, len(AHEAD_RETRY_PAUSES) - 1)]
+
+
+def _failure_words(exc: BaseException, seconds: float) -> str:
+    """A failed call in words, with what the SDK's sentence leaves out
+    (§793): **which** timeout it was and how long the call ran. The SDK says
+    "Request timed out or interrupted" for a connection never made (5 s), a
+    read that hung (ten minutes) and a full pool alike; the cause underneath
+    names it, and comes first so a truncated detail still shows it."""
+    cause = exc.__cause__ or exc.__context__
+    kind = type(cause).__name__ if cause is not None else type(exc).__name__
+    return f"EI call failed: {kind} after {seconds:.0f}s: {exc}"
+
+
 #: Brief requests sent and then cancelled before they answered (§607), per
 #: part: their tokens never came back, so the spend cannot say what they
 #: cost - this says that they happened. A listener who leaves, or a request
@@ -1857,16 +1905,34 @@ async def _ask(client, part: str, query: str, minutes: int, context: str,
     # slow (§603): never on the outline, which has its own grace.
     hedge = (float(settings.ei_hedge_seconds or 0)
              if path == "search" and part != "outline" else 0.0)
-    try:
-        call = _hedged(make, hedge, part)
-        # No limit unless one is set (§602): a slow brief is waited for.
-        response = await (call if not timeout or timeout <= 0
-                          else asyncio.wait_for(call, timeout=timeout))
-    except asyncio.TimeoutError:
-        return "timeout", None, (f"EI did not answer within {timeout:g}s" if timeout
-                                 else "EI's call timed out at the client")
-    except Exception as exc:  # noqa: BLE001 - availability outranks diagnosis here
-        return "failed", None, f"EI call failed: {exc}"
+    tried = 0
+    while True:
+        sent = time.monotonic()
+        try:
+            call = _hedged(make, hedge, part)
+            # No limit unless one is set (§602): a slow brief is waited for.
+            response = await (call if not timeout or timeout <= 0
+                              else asyncio.wait_for(call, timeout=timeout))
+            break
+        except asyncio.TimeoutError:
+            return "timeout", None, (f"EI did not answer within {timeout:g}s" if timeout
+                                     else "EI's call timed out at the client")
+        except Exception as exc:  # noqa: BLE001 - availability outranks diagnosis here
+            why = _failure_words(exc, time.monotonic() - sent)
+            # Ahead of the tap nobody is waiting (§793): a call the network
+            # or the service dropped is asked again after a pause, because
+            # giving up here writes a plainer episode into the cache.
+            pause = _ahead_pause(exc, path, tried)
+            if pause is None:
+                if tried:
+                    why += f" (asked {tried + 1} times)"
+                return "failed", None, why
+            tried += 1
+            _RETRIES.setdefault(part, collections.Counter())["asked_again"] += 1
+            log.warning("brief (%s, ahead) asked again in %gs: %s", part, pause, why)
+            await _wait(pause)
+    if tried:
+        _RETRIES.setdefault(part, collections.Counter())["answered_after"] += 1
 
     _note_usage(part, time.monotonic() - began, getattr(response, "usage", None))
 
@@ -2540,6 +2606,9 @@ def report() -> dict:
         "frame_apart": bool(settings.ei_split and settings.ei_frame_apart),
         "hedge_seconds": settings.ei_hedge_seconds,
         "hedges": {p: dict(c) for p, c in _HEDGES.items()},
+        # Calls ahead of the tap asked again after a dropped connection (§793).
+        "ahead_retries": int(settings.ei_ahead_retries or 0),
+        "retries": {p: dict(c) for p, c in _RETRIES.items()},
         "unanswered": {p: dict(c) for p, c in _UNANSWERED.items()},
         "default_recency_days": settings.ei_default_recency_days,
         "intents": list(INTENTS),

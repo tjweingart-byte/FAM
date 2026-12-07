@@ -598,6 +598,13 @@ class Settings:
     # The same for a brief nobody is waiting on (§268: prefetch and the two
     # editions, 30 s until §602). `0` is no limit.
     ei_ahead_timeout_seconds: float = _env_float("EI_AHEAD_TIMEOUT_SECONDS", 0.0)
+    # **A brief written ahead is asked again when the connection fails it**
+    # (§793): how many more times, after `AHEAD_RETRY_PAUSES` (15 s, 1 min,
+    # 3 min), a call ahead of the tap is repeated when it timed out, the
+    # connection dropped or the service was busy. Nobody is waiting, and a
+    # brief given up on is a plainer episode kept in the cache. Never on
+    # searchFAM, where a listener is. `0` gives up at once, as before.
+    ei_ahead_retries: int = _env_int("EI_AHEAD_RETRIES", 3)
     # **The framing apart from the routing** (§603, at the owner's
     # direction): `why_now`, `structure` and `cautions` - read by the
     # writer alone - are their own call, so the search waits on a smaller

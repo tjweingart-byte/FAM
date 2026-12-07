@@ -48042,3 +48042,60 @@ slurring, and whether a one-way drop mid-episode is audible as a change of
 voice, are for the trial card and a real episode. That is why it is off.
 
 Tests: `tests/test_voice_register_792.py`.
+
+## 793. A brief written ahead gave up on a dropped connection, and its error could not say which timeout it was (2026-12-07)
+
+The owner, with two screenshots of /admin: **"The brief failed"**, 5 in 24 h
+and 8 in 7 days, every row `failed (ahead)` with "EI call failed: Request
+timed out or interrupted…", four of them between 10:03 and 10:06 on Dec 7;
+and, opened at 10:05 the same morning, "Keith cannot read runpod's usage: no
+answer: ConnectTimeout".
+
+**What it is.** The sentence is the Anthropic SDK's `APITimeoutError`. It is
+not the brief's own limit (none since §602, and that is recorded as
+`timeout`, not `failed`). The SDK says the same words for three different
+things: a connection that could not be made (5 s, tried three times, about
+15-20 s in all), a read that hung (ten minutes, three times) and a full
+connection pool. The detail kept only the sentence, so the page could not
+say which. Four in three minutes beside a `ConnectTimeout` to another
+service at the same minute reads as this server briefly unable to reach
+outside hosts - **an inference; the rows do not prove it**, which is the
+second half of the fix.
+
+**What it cost.** Every row is `ahead`: prefetch, the editions, write-ahead.
+Nobody was waiting, and the brief gave up after the SDK's ~20 s and searched
+the question as typed. Prefetch drops a degraded brief; an edition or a
+write-ahead writes the episode from it, so a three-minute blip became
+plainer episodes kept in the cache.
+
+**The change.**
+
+1. **Ahead of the tap, a dropped call is asked again** (`_ask`,
+   `_ahead_pause`): when the failure is the connection or the service - the
+   SDK's connection and timeout errors, or 408/409/429/5xx - and never a bad
+   key or a bad request, the call is repeated after 15 s, 1 min and 3 min
+   (`AHEAD_RETRY_PAUSES`, `EI_AHEAD_RETRIES=3`; 0 is the old behaviour).
+   About four minutes of patience, sized on this outage. **Never on
+   searchFAM**: a listener's brief is not held for a pause. A connection
+   that failed is not billed, so a repeat costs nothing but the wait.
+2. **The detail names the failure first and how long it ran**
+   (`_failure_words`): "EI call failed: ConnectTimeout after 17s: Request
+   timed out…", from the exception underneath the SDK's. First, because
+   /admin truncates the line. A brief that outlasted its repeats adds
+   "(asked 4 times)".
+3. **/admin** tells a connection failure from a slow answer: the hint for
+   `ConnectTimeout`/`PoolTimeout` is "this server could not reach the
+   service" (it used to match "Timeout" first and say "It ran out of time"),
+   and the card's what-to-do reads the new detail.
+4. `/api/health` -> `episode_intelligence.retries`: per part, calls asked
+   again and calls a repeat saved.
+
+**Not changed.** The search path; the SDK's own two quick retries; the
+client's ten-minute read timeout. If the new detail shows `ReadTimeout after
+600s` instead, the cure is different (a per-call read timeout ahead of the
+tap) and is not built on a guess.
+
+**Not verified here:** no key and no access to production, so the cause is
+read from the screenshots. The next failed row says which timeout it was.
+
+Tests: `tests/test_brief_asked_again_793.py`.
