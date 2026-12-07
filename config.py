@@ -2538,7 +2538,7 @@ class Settings:
     voice_shape: bool = field(
         default_factory=lambda: os.environ.get("VOICE_SHAPE", "0")
         not in ("0", "false", "False", ""))
-    # How much feeling an episode is read with (§791, `voice_register`):
+    # How much feeling an episode is read with (§792, `voice_register`):
     # sport and entertainment at a livelier setting, anything grave and
     # everything else at today's, chosen by a table in code. The value names
     # the listening trial's step used for "lively" - warmer, lively or most

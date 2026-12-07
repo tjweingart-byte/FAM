@@ -437,7 +437,7 @@ class ChatterboxEngine(TTSEngine):
       The parameter stays in the signature because `TTSEngine` defines it.
     """
 
-    #: An episode's register is passed to `synth` (§791).
+    #: An episode's register is passed to `synth` (§792).
     takes_generation = True
 
     name = "chatterbox"

@@ -234,7 +234,7 @@ class GenerationStats:
     voice: str = ""
     sample_rate: int = settings.sample_rate
     truncated: bool = False
-    #: The register this episode is read in (§791, `voice_register`): None
+    #: The register this episode is read in (§792, `voice_register`): None
     #: until its first chunk decides, then "plain" or "lively" - and "plain"
     #: for good after a grave sentence.
     register: Optional[str] = None
@@ -889,7 +889,7 @@ class PodcastPipeline:
                                               generation=generation)
                 if getattr(self.engine, "generation_ignored", False):
                     # A worker from before the field read it at today's
-                    # settings (§791): the rest is asked for the same way.
+                    # settings (§792): the rest is asked for the same way.
                     stats.register = voice_register.PLAIN
                 return pcm
             # Today's register is the call every episode has always made.
@@ -899,7 +899,7 @@ class PodcastPipeline:
             stats.voice_wait += turn.waited
 
     def _register(self, stats: "GenerationStats", text: str) -> dict:
-        """The voice's settings for this chunk (§791, `voice_register`): `{}`
+        """The voice's settings for this chunk (§792, `voice_register`): `{}`
         for today's. Decided once, at the episode's first chunk, from the
         category it already has - Nando's placement or the brief's while it
         is being written, the stored node on a replay - and lowered for good

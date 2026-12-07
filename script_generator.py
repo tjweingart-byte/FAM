@@ -1130,7 +1130,7 @@ class ScriptNotes:
     #: for an episode written ahead of the tap (§369). `netenyahu.OFF` while
     #: `AGENTS=0`. No agent reads it yet.
     agents: object = None
-    #: The brief `prepare` settled, for the voice's register (§791).
+    #: The brief `prepare` settled, for the voice's register (§792).
     register_brief: object = None
     #: The brief whose framing is still on its way (§603), so a listener
     #: who leaves before `prepare` finishes takes the call with them.
@@ -3710,7 +3710,7 @@ class ScriptGenerator:
                     log.info("live route: %s for %r (%s)", routed.live_route,
                              plan.query, routed.live_route_why)
                     plan = dataclasses.replace(plan, brief=routed)
-            # The brief the voice's register is decided from (§791): its
+            # The brief the voice's register is decided from (§792): its
             # subject and category, read by the pipeline at the first chunk.
             notes.register_brief = plan.brief
             # C3P0's plan, in code first (§370): what the brief and the code

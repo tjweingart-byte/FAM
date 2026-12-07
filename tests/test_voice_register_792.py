@@ -1,4 +1,4 @@
-"""An episode's register (§791): a table in code from its category, grave
+"""An episode's register (§792): a table in code from its category, grave
 wins and stays, off until a setting has been heard, and the same audio key."""
 import asyncio
 

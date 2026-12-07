@@ -77,7 +77,7 @@ re-voiced.
 
 ## Lever 3: more feeling for some episodes than others (built, off)
 
-`voice_register.py` (§791). A table in code maps an episode's category to a
+`voice_register.py` (§792). A table in code maps an episode's category to a
 **register**: sport (the whole branch) and entertainment (film, television,
 music industry, celebrity, video games, performing arts) are *lively*; every
 other category is today's. No model chooses it: the category is the one the

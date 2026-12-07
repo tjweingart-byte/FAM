@@ -394,7 +394,7 @@ class RemoteChatterboxEngine(TTSEngine):
     #: and some chunk came back from a worker that did not confirm it, so
     #: this episode's audio is not kept under that voice's name (§333).
     voice_unconfirmed: bool = False
-    #: An episode's register goes on the wire (§791).
+    #: An episode's register goes on the wire (§792).
     takes_generation = True
     #: When a worker last spoke without echoing the register it was sent: it
     #: predates the field, so the words were read at today's settings.
@@ -858,7 +858,7 @@ class RemoteChatterboxEngine(TTSEngine):
         by the budget and by trimming at a sentence boundary, not by speeding
         the voice up.
 
-        `generation` is an episode's register (§791, `voice_register`): the
+        `generation` is an episode's register (§792, `voice_register`): the
         two numbers the listening trial sends, on the same wire field. None
         sends nothing, which is every request before it. A worker built
         before the trial ignores the field and speaks today's settings: that
