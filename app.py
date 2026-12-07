@@ -8782,6 +8782,107 @@ def security_headers(app):
 app.add_middleware(security_headers)
 
 
+#: The reads an app asks at launch and asks again when they are slow (the
+#: iPhone's `timedReads`, less the two cheap questions asked of the server
+#: itself and the notifications poll). §793.
+COALESCED_READS = frozenset({
+    "messages", "mixes", "mixes/fresh", "topics", "profile", "profile/stats", "circle",
+    "friends", "friends/joined", "preferences", "categories", "categories/episodes",
+    "explore/live", "godeeper", "auth/me", "myfam", "saved", "voices", "consent",
+    "invite", "waitlist/me", "live/now", "explore", "searches/trending",
+})
+#: (session, path, query, clock, client) -> the future of the one build running.
+_READS_IN_FLIGHT: dict = {}
+
+
+def _read_name(path: str) -> str:
+    for prefix in (API_PREFIX + "/", "/api/"):
+        if path.startswith(prefix):
+            return path[len(prefix):].strip("/")
+    return ""
+
+
+def _scope_token(scope) -> str:
+    cookie = ""
+    for name, value in scope.get("headers") or ():
+        if name == b"authorization":
+            text = value.decode("latin-1")
+            if text[:7].lower() == "bearer ":
+                return text[7:].strip()
+        elif name == b"cookie":
+            cookie = value.decode("latin-1")
+    for part in cookie.split(";"):
+        key, _, val = part.strip().partition("=")
+        if key == accounts_mod.COOKIE_NAME:
+            return val.strip()
+    return ""
+
+
+def coalesce_reads(app):
+    """The same read from the same session, asked while it is being built,
+    is answered by the build already running (§793).
+
+    On 12.7 production's one processor ran at 100% and answered nobody: every
+    phone asks about ten reads at launch, gives each eight seconds and asks
+    again, and the server cannot stop work a phone has given up on - each
+    re-ask was a second build of the same page, which made the next re-ask
+    certain. Now a re-ask waits on the first build and gets its answer, so a
+    slow server is not made slower by being asked again. Only GETs on
+    `COALESCED_READS` with a session: no thread, no database, nothing kept
+    once the build is answered (a fresh ask after it builds afresh)."""
+    async def asgi(scope, receive, send):
+        if (scope.get("type") != "http" or scope.get("method") != "GET"
+                or _read_name(scope.get("path", "")) not in COALESCED_READS):
+            await app(scope, receive, send)
+            return
+        token = _scope_token(scope)
+        if not token:
+            await app(scope, receive, send)
+            return
+        extra = tuple(value for name, value in scope.get("headers") or ()
+                      if name in (b"x-fam-tz", b"x-fam-client", b"accept-encoding"))
+        key = (token, scope.get("path", ""), scope.get("query_string", b""), extra)
+        running = _READS_IN_FLIGHT.get(key)
+        if running is not None:
+            try:
+                messages = await asyncio.shield(running)
+            except Exception:  # noqa: BLE001 - the first failed: build our own
+                messages = None
+            if messages is not None:
+                for message in messages:
+                    await send(message)
+                return
+            await app(scope, receive, send)
+            return
+        future = asyncio.get_running_loop().create_future()
+        _READS_IN_FLIGHT[key] = future
+        messages: list = []
+
+        async def keeping(message):
+            messages.append(message)
+            try:
+                await send(message)
+            except Exception:  # noqa: BLE001 - this phone left; the re-ask has not
+                pass
+
+        try:
+            await app(scope, receive, keeping)
+        except BaseException:
+            if not future.done():
+                future.set_exception(RuntimeError("the first build failed"))
+                future.exception()  # read here, so an unwaited failure is not logged
+            raise
+        finally:
+            if _READS_IN_FLIGHT.get(key) is future:
+                del _READS_IN_FLIGHT[key]
+        if not future.done():
+            future.set_result(messages)
+    return asgi
+
+
+app.add_middleware(coalesce_reads)
+
+
 class LaunchReport(BaseModel):
     #: From the app's first frame to every tab holding a fresh answer.
     total_ms: float = 0

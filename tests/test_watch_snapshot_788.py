@@ -29,11 +29,11 @@ class _Counting(watch.WatchStore):
         self.reads = 0
         self.gate = None
 
-    def remembered(self, since):
+    def told(self, since):
         self.reads += 1
         if self.gate is not None:
             self.gate.wait(5)
-        return super().remembered(since)
+        return super().told(since)
 
 
 @pytest.fixture

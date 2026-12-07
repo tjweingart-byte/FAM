@@ -45,3 +45,78 @@ def test_alive_mints_no_session():
     assert "set-cookie" not in {k.lower() for k in res.headers}
     assert "/api/alive" in appmod.MACHINE_PATHS
     assert "/api/alive" in appmod.WAITLIST_OPEN_PATHS
+
+
+# -- a re-ask while the first is building shares its build ------------------
+
+def _scope(path="/api/v1/myfam", token="tok", query=b"minutes=1.5"):
+    return {"type": "http", "method": "GET", "path": path, "query_string": query,
+            "headers": [(b"authorization", f"Bearer {token}".encode())]}
+
+
+def _run_two(inner, first, second):
+    async def go():
+        wrapped = appmod.coalesce_reads(inner)
+        sent = ([], [])
+
+        async def receive():
+            return {"type": "http.request", "body": b""}
+
+        def sender(i):
+            async def send(m):
+                sent[i].append(m)
+            return send
+        await asyncio.gather(wrapped(first, receive, sender(0)),
+                             wrapped(second, receive, sender(1)))
+        return sent
+    return asyncio.run(go())
+
+
+def _slow_app(calls, fail_first=False):
+    async def inner(scope, receive, send):
+        calls.append(scope["path"])
+        await asyncio.sleep(0.05)
+        if fail_first and len(calls) == 1:
+            raise RuntimeError("boom")
+        await send({"type": "http.response.start", "status": 200, "headers": []})
+        await send({"type": "http.response.body", "body": b"page"})
+    return inner
+
+
+def test_a_reask_while_building_waits_on_the_same_build():
+    calls = []
+    a, b = _run_two(_slow_app(calls), _scope(), _scope())
+    assert len(calls) == 1
+    assert a == b and a[-1]["body"] == b"page"
+    assert appmod._READS_IN_FLIGHT == {}
+
+
+def test_other_sessions_and_other_reads_build_their_own():
+    calls = []
+    _run_two(_slow_app(calls), _scope(token="one"), _scope(token="two"))
+    assert len(calls) == 2
+    calls.clear()
+    _run_two(_slow_app(calls), _scope(), _scope(query=b"minutes=3"))
+    assert len(calls) == 2
+    calls.clear()
+    # Not a coalesced read: a search is never shared.
+    _run_two(_slow_app(calls), _scope("/api/v1/script"), _scope("/api/v1/script"))
+    assert len(calls) == 2
+
+
+def test_a_failed_first_build_lets_the_reask_build():
+    import pytest
+    calls = []
+    with pytest.raises(RuntimeError):
+        _run_two(_slow_app(calls, fail_first=True), _scope(), _scope())
+    assert len(calls) == 2
+    assert appmod._READS_IN_FLIGHT == {}
+
+
+def test_the_reads_the_iphone_reasks_are_coalesced():
+    import re
+    swift = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                              "ios/FAM/FAM/API.swift")).read()
+    block = swift.split("static let timedReads", 1)[1].split("]", 1)[0]
+    names = set(re.findall(r'"([^"]+)"', block))
+    assert names - {"health", "client-status", "notifications"} <= appmod.COALESCED_READS

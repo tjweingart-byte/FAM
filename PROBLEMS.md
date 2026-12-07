@@ -48098,15 +48098,65 @@ production - nothing from production was readable during the hang.
   answering". The remembered page and the kept episodes are drawn as
   before.
 
-**Not done, and the next step.** The cause of this hang is unknown and is
-not claimed. It needs production's own record: Render's log and Events
-for the hang, its CPU/memory graph, Postgres's connection count, and
-`/api/alive` read during the next one (after a deploy). Load shedding - a
-time limit on the session read, refusing quickly with 503 when the pools
-are full so the app can say "busy" - is the likely fix and is not built
-until the record names the pool.
+**Then the owner sent production's record** (Render log 18:57-19:05 UTC,
+Events, Metrics; "this has happened to everyone's phone who has tried to
+open the app, not just mine"):
+
+- *Metrics:* memory flat at ~25% of 2 GB. CPU at 80-100% of its one
+  processor without a break from ~10:55 PT, half an hour after deploying
+  21cb8a2 (§792). Before it, CPU hit 100% for 5-10 minutes every one and a
+  half to two hours.
+- *Log:* almost no app read is answered in eight minutes - images, the
+  website, /admin answer; no `/api/myfam`, `/api/auth/me`, `/api/mixes` or
+  `/api/profile` line, while `database wait` lines show those requests
+  running. Render's stamp on a line runs up to 3 s behind the app's own:
+  the process could not get its log lines out. The longest holders of a
+  connection in every warning are monitoring reads: `watch.remembered` 14-47
+  s, `provider_usage.readings_since` via `usage_monitors.report` (from
+  `/api/admin/tracker` and the incident round) up to 60 s,
+  `episode_quality.episodes_since` via `cost_watch` and `editor_trial` 46 s.
+- `SEARCH yes` fills the log: one line per `plan_episode`, a tile's key.
+  Measured at 0.002 ms a call, it is noise, not the cost - but it shows the
+  same pages being built over and over.
+
+**The cause, as far as the record shows.** A saturated processor and a
+feedback loop. Every phone asks ten reads at launch, gives each eight
+seconds and asks again (build 18, §782); the server cannot stop a read
+the phone has given up on, so each re-ask is a second build of the same
+page on the one processor, and none finishes inside eight seconds, which
+makes the next re-ask certain. A restart clears it until enough phones
+open the app at once. What made the first minutes slow enough to start it
+on 12.7 is not proven: the monitoring reads above are the named
+candidates.
+
+**Built, second part.**
+- `coalesce_reads`: a GET of a launch read (`COALESCED_READS`, the
+  iPhone's `timedReads` less health, client-status and notifications) from
+  the same session, same query and clock, asked while that read is being
+  built, waits on the build already running and gets its answer. A re-ask
+  no longer costs a second build. Nothing is kept after the answer, so no
+  page is served stale; a first build that fails lets the re-ask build. No
+  thread, no database.
+- `watch.told`: the snapshot reads only told stories, in SQL, behind a new
+  `(verdict, last_seen)` index - not every judged story of the week parsed
+  to keep the few told.
+- `provider_usage.latest_readings`: the newest reading per service and a
+  count, instead of 31 days of payloads to keep five; an index on `at`
+  alone, which the 90-day prune and the count go by.
+
+**Also in the log, not this hang.** The RunPod endpoint `g65qlmwz4sc02u`
+answers 404 and its API times out: "no voice worker can speak", so
+episodes have no voice. Twilio refuses every text: "Mismatch between the
+'From' number +18556851171 and the account". One email recipient refused.
+Anthropic asked for retries.
+
+**Not done.** The server still does not shed load (answer 503 quickly when
+both thread pools are full), the app's re-asks are not spaced, and the
+monitoring reads still run on the same processor as listeners. The
+periodic 100% spikes before the deploy are not identified.
 
 **Not verified:** on production (deployed by hand) or on a phone (no Swift
-compiler here; `ios.yml` builds it).
+compiler here; `ios.yml` builds it). That coalescing ends the loop is
+inferred from the record, not measured there.
 
 Tests: `tests/test_alive_793.py`.

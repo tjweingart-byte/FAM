@@ -786,11 +786,10 @@ def report(now: Optional[float] = None, days: int = 31) -> dict:
     count = 0
     try:
         if provider_usage.exists():
-            for at, service, level, payload in provider_usage.store().readings_since(
-                    now - days * 86400):
-                count += 1
-                if service not in latest:
-                    latest[service] = json.loads(payload)
+            # The newest per service and a count, not every reading (§793).
+            payloads, count = provider_usage.store().latest_readings(
+                list(MONITORS), now - days * 86400)
+            latest = {service: json.loads(payload) for service, payload in payloads.items()}
     except Exception as exc:  # noqa: BLE001 - a report is never load-bearing
         log.warning("could not read the usage monitors: %s", exc)
     return {"services": [latest.get(s) or {"service": s, "never_read": True}

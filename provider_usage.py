@@ -387,6 +387,10 @@ class UsageStore:
                               payload TEXT NOT NULL DEFAULT '{}')""")
             db.execute("CREATE INDEX IF NOT EXISTS monitor_readings_at "
                        "ON monitor_readings (service, at)")
+            # Pruning and counting go by age alone (§793): with only the
+            # (service, at) index each was a scan of 90 days of readings.
+            db.execute("CREATE INDEX IF NOT EXISTS monitor_readings_when "
+                       "ON monitor_readings (at)")
 
     def add_reading(self, service: str, level: str, payload: str,
                     at: float) -> None:
@@ -409,6 +413,24 @@ class UsageStore:
             return [tuple(r) for r in db.execute(
                 "SELECT at, service, level, payload FROM monitor_readings "
                 "WHERE at >= ? ORDER BY at DESC", (at,))]
+
+    def latest_readings(self, services, since: float) -> tuple:
+        """`({service: payload}, count)`: each service's newest reading since
+        `since` and how many there are, without reading them all (§793).
+        `/admin` and the incident round asked `readings_since` for 31 days of
+        payloads to keep five: production's log of 12.7 shows it holding a
+        connection for up to sixty seconds."""
+        latest: dict = {}
+        with closing(self._connect()) as db:
+            for service in services:
+                row = db.execute(
+                    "SELECT payload FROM monitor_readings WHERE service = ? "
+                    "AND at >= ? ORDER BY at DESC LIMIT 1", (service, since)).fetchone()
+                if row is not None:
+                    latest[service] = row[0]
+            count = db.execute("SELECT COUNT(*) FROM monitor_readings WHERE at >= ?",
+                               (since,)).fetchone()
+        return latest, int(count[0] if count else 0)
 
     def _connect(self) -> sqlite3.Connection:
         db = store_db.connect(self.path, timeout=5, isolation_level=None)
