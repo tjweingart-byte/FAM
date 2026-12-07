@@ -106,3 +106,25 @@ def test_the_web_reloads_the_tree_only_when_it_changed(monkeypatch):
     # boot (1), then 1, 1 (unchanged), 2 (changed: one reload), 2, then the
     # iterator is spent and each later check fails and is logged.
     assert tree.reloads == 1
+
+
+def test_a_profile_of_heard_texts_is_cheap(monkeypatch):
+    """`/api/profile/stats` took 34 s: `topics.taste` asked `_names_a_sport`
+    for every text heard, each a fold of every team in every catalogue."""
+    _catalogues(monkeypatch)
+    texts = [f"What happened with story {i} about the Fed today" for i in range(300)]
+    start = time.perf_counter()
+    for text in texts:
+        topics._names_a_sport(text)  # noqa: SLF001
+    assert time.perf_counter() - start < 1.0      # was 2.1 s here
+    start = time.perf_counter()
+    for text in texts:
+        topics._names_a_sport(text)  # noqa: SLF001
+    assert time.perf_counter() - start < 0.05     # the same texts again
+
+
+def test_a_new_catalogue_is_seen_at_once(monkeypatch):
+    monkeypatch.setattr(bs, "TEAMS", {})
+    assert not topics._names_a_sport("Zorblax Quasars beat the spread")  # noqa: SLF001
+    monkeypatch.setitem(bs.TEAMS, "nba", (time.time(), {1: {"id": 1, "full_name": "Zorblax Quasars"}}))
+    assert topics._names_a_sport("Zorblax Quasars beat the spread")  # noqa: SLF001

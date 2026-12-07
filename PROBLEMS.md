@@ -48446,6 +48446,20 @@ prepaid credit (§795), so no new pictures are made.
 
 **Not verified** on production. Tests: `tests/test_profile_speed_798.py`.
 
+**Then the profile (same day, build c1e194a).** Market data and the game
+took 12 s to show and yourFAM had not loaded after a minute. `/api/alive`:
+`/api/profile/stats` median 34 s, `/api/profile` 24 s, `/api/myfam` 46 s;
+the slow stacks were `topics.taste` -> `tags_for_text` ->
+`_names_a_sport` -> `balldontlie_scores.teams_named` -> `balldontlie._fold`.
+For every text a listener had heard, every team of every held catalogue
+was folded again - a scan that grew sevenfold when every college team
+became followable (§742, §768: 982 teams). One person's page held the
+processor for half a minute, and everyone else waited behind it. Now
+`_fold` is memoised and `_names_a_sport` keeps its answer per text until a
+catalogue changes: 300 texts 2.1 s -> 0.19 s, and 0.0 s the second time.
+Under `-n 4`, `test_balldontlie_all_access_419` fails on `financials` with
+or without this change (a stub left in `sys.modules` by another test).
+
 ## 799. /admin/thumbnails went empty after the worker split: four stores judged "made" by a file Postgres never writes (2026-12-07)
 
 **Seen:** /admin/thumbnails read Live 0, Failed 0, Spent $0, 1,192 nodes
