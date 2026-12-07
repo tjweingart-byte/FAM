@@ -168,16 +168,16 @@ ends in an ID; `grep -n 'rule:ID' docs/claude/*.md` jumps to the full text.
 
 ## Open problems (`open-problems.md`)
 
-- **Voice**: Chatterbox is the only voice. Two honest states -
-  Chatterbox speaks, or a placeholder **tone** and everything says so. No hosted
-  per-character voices. Nobody has heard an episode in it; that listening test
-  is the next move (`RUNPOD_PRODUCTION.md`, `verify_voice.py`). Hard names are
+- **Voice**: Chatterbox is the only voice: it speaks, or a
+  placeholder **tone** plays and everything says so. No hosted voices. Nobody has heard an episode in it; that listening test
+  is next (`RUNPOD_PRODUCTION.md`, `verify_voice.py`). Hard names are
   respelled for the voice: EI's brief, the writer's `<<SAY: Name =
   respelling>>` lines, Wikipedia (§289, over both) and a seed of famous names (Iran, §663) feed a lexicon (rulebook: the `pronunciation` skill); an
   admin fix is never overridden; only the voice's text changes -
   captions, cache and titles keep the spelling. Chunks are seeded from
   voice + words; workers are refused on `VOICE_REFERENCE_FINGERPRINT`;
   `verify_voice.py --fingerprint` measures drift. [op-voice]
+  Feeling: a trial, §790. [voice-expression]
 - **Voice bank**: searchFAM alone picks (length too), never the player (§693); others
   draw; search plays its kept voice unless picked; audio keyed on voice; no original §703. [op-voice-bank]
 - The cold open is deleted; the wait is shown honestly. [op-cold-open-gone]

@@ -341,6 +341,37 @@ CHATTERBOX_GENERATION = {
 }
 
 
+#: What a listening trial may ask for in place of the two settings that
+#: decide how much feeling a reading carries (/admin's "How much feeling",
+#: `expression_trial.py`). Chatterbox's own demo offers exaggeration from
+#: 0.25 to 2 and its guidance for expressive speech is about 0.7 with
+#: `cfg_weight` near 0.3; past 1.5 it stops being a reading. Nothing else
+#: in `CHATTERBOX_GENERATION` can be asked for, and an episode never asks.
+GENERATION_BOUNDS = {"exaggeration": (0.25, 1.5), "cfg_weight": (0.0, 1.0)}
+
+
+def generation_with(overrides) -> dict:
+    """`CHATTERBOX_GENERATION` with a trial's exaggeration and cfg_weight.
+
+    Raises `ValueError`, naming the field, for anything that is not one of
+    those two numbers inside `GENERATION_BOUNDS`: a setting quietly clamped
+    or ignored would be a take labelled as something it is not."""
+    out = dict(CHATTERBOX_GENERATION)
+    if not overrides:
+        return out
+    if not isinstance(overrides, dict):
+        raise ValueError("generation must be an object")
+    for name, value in overrides.items():
+        if name not in GENERATION_BOUNDS:
+            raise ValueError(f"{name!r} is not a setting a trial may change")
+        low, high = GENERATION_BOUNDS[name]
+        if isinstance(value, bool) or not isinstance(value, (int, float)) \
+                or not low <= float(value) <= high:
+            raise ValueError(f"{name} must be a number from {low} to {high}")
+        out[name] = round(float(value), 3)
+    return out
+
+
 def file_sha256(path) -> str:
     """The sha256 of a recording, the fingerprint `voice_bank` already uses."""
     digest = hashlib.sha256()
@@ -667,12 +698,18 @@ class ChatterboxEngine(TTSEngine):
         model = self._model()
         rate = int(getattr(model, "sr", self.SAMPLE_RATE))
         with torch.inference_mode():
-            self._condition(model, reference, sha)
+            self._condition(model, reference, sha,
+                            self._settings()["exaggeration"])
             salt = settings.chatterbox_seed_salt
             pcm = self._take(model, text, sha, salt)
             if settings.chatterbox_retake:
                 pcm = self._retake_if_said_twice(model, text, sha, salt, pcm, rate)
         return pcm, rate
+
+    def _settings(self) -> dict:
+        """The generation settings of this call: `CHATTERBOX_GENERATION`,
+        unless a listening trial asked for its own (`synth(generation=)`)."""
+        return getattr(self, "_generation", None) or CHATTERBOX_GENERATION
 
     def _take(self, model, text: str, sha: str, salt: str) -> bytes:
         """One reading of `text`, seeded from the voice, the words and `salt`."""
@@ -685,7 +722,7 @@ class ChatterboxEngine(TTSEngine):
         # otherwise exactly `model.generate`. The settings are the voice.
         import chatterbox_speed
 
-        wav = chatterbox_speed.speak(model, text, CHATTERBOX_GENERATION)
+        wav = chatterbox_speed.speak(model, text, self._settings())
         samples = wav.squeeze(0).detach().cpu().numpy()
         del wav
         return pcm_from_float(samples)
@@ -734,14 +771,16 @@ class ChatterboxEngine(TTSEngine):
             return pcm
 
     @classmethod
-    def _condition(cls, model, reference: pathlib.Path, sha: str) -> None:
+    def _condition(cls, model, reference: pathlib.Path, sha: str,
+                   exaggeration: float | None = None) -> None:
         """Point the model at `reference`'s conditionals, preparing them once.
 
         The same call `generate(audio_prompt_path=...)` made on every chunk,
         made once per recording instead; `generate` with no path then uses
         `model.conds`. Only ever called under the one-generation gate.
         """
-        exaggeration = CHATTERBOX_GENERATION["exaggeration"]
+        if exaggeration is None:
+            exaggeration = CHATTERBOX_GENERATION["exaggeration"]
         # Exaggeration is in the key because `generate` rewrites `conds.t3` in
         # place when asked for a different one - a shared cache entry must
         # never be one call's edit of another's.
@@ -754,11 +793,15 @@ class ChatterboxEngine(TTSEngine):
             model.conds = held
 
     async def synth(self, text: str, wpm: float, voice: str | None = None,
-                    voice_sha: str = "") -> bytes:
+                    voice_sha: str = "", generation: dict | None = None) -> bytes:
         """`wpm` is accepted and ignored - Chatterbox has no rate control.
 
         `voice` picks the recording to clone (§147): the default, or a voice
-        from the bank. `voice_sha` is the worker's fingerprint for it."""
+        from the bank. `voice_sha` is the worker's fingerprint for it.
+        `generation` is a listening trial's exaggeration and cfg_weight
+        (`generation_with`); an episode passes none and is spoken with
+        `CHATTERBOX_GENERATION`."""
+        self._generation = generation_with(generation) if generation else None
         self._reference = self.reference_for(voice, voice_sha)
         if type(self)._gate is None:
             type(self)._gate = asyncio.Semaphore(1)

@@ -146,10 +146,25 @@ async def synthesise(payload: dict) -> dict:
         except Exception as exc:  # noqa: BLE001 - phrased for the caller
             raise WorkerError(f"could not keep voice {voice!r}: {exc}") from exc
 
+    # A listening trial's own exaggeration and cfg_weight (/admin's "How much
+    # feeling"). Refused, never clamped, when out of bounds; echoed in the
+    # reply so the app can tell this worker from one built before the trial,
+    # which ignores the field and speaks today's settings.
+    generation = None
+    if payload.get("generation"):
+        from tts import generation_with
+
+        try:
+            generation = generation_with(payload["generation"])
+        except ValueError as exc:
+            raise WorkerError(f"generation: {exc}") from exc
+
     engine = ChatterboxEngine()
     started = time.monotonic()
     try:
         extra = {"voice_sha": voice_sha} if voice_sha else {}
+        if generation:
+            extra["generation"] = payload["generation"]
         pcm = await engine.synth(text, wpm=0.0, voice=voice, **extra)
     except TTSUnavailable as exc:
         raise WorkerError(str(exc)) from exc
@@ -185,6 +200,9 @@ async def synthesise(payload: dict) -> dict:
         # some other voice used to be indistinguishable from one that obeyed.
         "voice_sha": _cloned_sha(engine),
     }
+    if generation:
+        reply["generation"] = {name: generation[name]
+                               for name in payload["generation"]}
     if payload.get("hear"):
         reply.update(await hear(pcm, int(rate)))
     return reply

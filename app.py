@@ -6572,6 +6572,52 @@ async def admin_voices(request: Request) -> dict:
                        for v in voice_bank.catalogue()]}
 
 
+class ExpressionTrialRequest(BaseModel):
+    #: One of `expression_trial.PASSAGES`, in one of its two wordings...
+    passage: str = Field("", max_length=40)
+    wording: str = Field("written", max_length=12)
+    #: ...or the admin's own words.
+    text: str = Field("", max_length=4000)
+    voice: str = Field("", max_length=60)
+    #: One of `expression_trial.settings()`, or the two numbers themselves.
+    setting: str = Field("", max_length=20)
+    exaggeration: Optional[float] = None
+    cfg_weight: Optional[float] = None
+
+
+@app.get("/api/admin/voice/expression")
+async def admin_expression_trial(request: Request) -> dict:
+    """What /admin's "How much feeling" offers: the settings (today's
+    marked), the passages in both wordings, and the bank's voices."""
+    _require_admin(request)
+    import expression_trial
+
+    return expression_trial.describe()
+
+
+@app.post("/api/admin/voice/expression")
+async def admin_hear_expression(req: ExpressionTrialRequest, request: Request) -> dict:
+    """Say one passage in one voice at one setting, as an episode would be
+    said, and answer the audio. One take a call, so the page asks for each
+    in turn. Changes no setting and keeps nothing."""
+    _require_admin(request)
+    import expression_trial
+    import voice_check
+
+    try:
+        return await expression_trial.take(
+            passage=req.passage, wording=req.wording, text=req.text,
+            voice=req.voice, setting=req.setting,
+            exaggeration=req.exaggeration, cfg_weight=req.cfg_weight)
+    except expression_trial.TrialError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except voice_check.VoiceCheckUnavailable as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except Exception as exc:  # noqa: BLE001 - the voice's own words
+        raise HTTPException(status_code=502, detail=(
+            f"The voice could not be heard: {exc}")[:400]) from exc
+
+
 @app.post("/api/admin/voices")
 async def admin_add_voice(req: BankVoiceRequest, request: Request) -> dict:
     """Add a voice to the bank (§147). `tools/voice_bank.py add` calls this.

@@ -2527,6 +2527,17 @@ class Settings:
     teaching_pairs: bool = field(
         default_factory=lambda: os.environ.get("TEACHING_PAIRS", "1")
         not in ("0", "false", "False", ""))
+    # What the voice can perform, said to the writer (§790): one more
+    # bullet in its format rules (`script_generator.VOICE_SHAPE_NOTE`) - a
+    # dash, a colon and a semicolon reach the voice as commas, so a turn
+    # gets its own sentence; short sentences where the piece turns; a
+    # question in the middle and a rare exclamation mark allowed. **Off
+    # until measured** (`tools/editor_eval.py --arms none,none_voice_note`):
+    # the last change to the writer's instructions that looked obviously
+    # better was marked lower (§629). Off: the instructions byte for byte.
+    voice_shape: bool = field(
+        default_factory=lambda: os.environ.get("VOICE_SHAPE", "0")
+        not in ("0", "false", "False", ""))
     editor_tandem_opening_words: int = _env_int("EDITOR_TANDEM_OPENING_WORDS", 30)
     editor_tandem_wait_seconds: float = _env_float("EDITOR_TANDEM_WAIT_SECONDS", 7.0)
     # 2 s and 500 tokens, the owner's (§453): at 1 s and 300 most of his

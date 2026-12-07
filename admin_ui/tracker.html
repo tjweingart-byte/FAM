@@ -242,6 +242,12 @@
   .capsform input[type=text], #capsWord { width:130px; text-transform:uppercase; }
   .capssent { font-size:12.5px; color:var(--muted); display:flex; gap:4px; align-items:center; }
   .way.today { border-color:var(--amber); }
+  .feelform { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin:8px 0; }
+  .feelform label { font-size:12.5px; color:var(--muted); display:flex; gap:6px; align-items:center; }
+  .feelform textarea { flex-basis:100%; }
+  .feelform input[type=number] { width:70px; }
+  .feelsets { display:flex; gap:10px; flex-wrap:wrap; flex-basis:100%; }
+  .feelsaid { grid-column:1 / -1; font-size:12px; color:var(--muted); }
   .ways { grid-column:1 / -1; display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:8px; margin:6px 0; }
   .ways .way { border:1px solid var(--line); border-radius:8px; padding:6px 8px; font-size:12.5px; }
   .ways audio { width:100%; height:32px; margin-top:4px; }
@@ -853,6 +859,20 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
           <p class="sub" id="vNote" hidden></p>
         </form>
       </details>
+    </section>
+    <section class="card section" id="feelCard">
+      <h2>How much feeling</h2>
+      <p class="sub">Every sentence of every episode is read at the voice's neutral setting. Hear the same words at today's setting and at livelier ones, in any voice in the bank, and hear a passage as it is written beside the same facts rewritten for the voice (shorter sentences, a question in the middle). A take is made the way an episode is and kept nowhere. <b>Nothing here changes what listeners hear</b>: a setting you prefer is adopted on purpose afterwards. Listen for three things: the race should lift, the collapse should not sound cheerful, and no word should slur or repeat.</p>
+      <form id="feelForm" class="feelform">
+        <label>Voice <select id="feelVoice"></select></label>
+        <label>Words <select id="feelWords"></select></label>
+        <textarea id="feelText" rows="4" maxlength="1200" placeholder="Your own words, up to about a minute" hidden></textarea>
+        <div class="feelsets" id="feelSets"></div>
+        <label class="capssent">Your own: exaggeration <input id="feelEx" type="number" step="0.05" inputmode="decimal"> cfg weight <input id="feelCfg" type="number" step="0.05" inputmode="decimal"></label>
+        <button class="go" id="feelBtn" type="submit">Hear them</button>
+      </form>
+      <p class="sub" id="feelState"></p>
+      <div id="feelOut"></div>
     </section>
 
     </div>
@@ -2853,7 +2873,7 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
                         : ' <button class="ghost" type="button" data-rm="' + esc(x.slug) + '">Remove</button>') +
           '</div>';
       }).join("");
-    }).catch(function () {});
+    }).catch(function () {}).then(loadFeel);
   }
   $("voiceList").addEventListener("click", function (ev) {
     var slug = ev.target && ev.target.getAttribute("data-rm");
@@ -3223,6 +3243,85 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
       drawCaps();
     }).catch(function (e) { $("capsState").textContent = e.message; })
       .then(function () { $("capsBtn").disabled = false; $("capsBtn").textContent = "Hear 5 ways"; });
+  });
+  // How much feeling: the same words at several of the voice's settings,
+  // one take a request so each draws as it arrives. Changes nothing.
+  var feelInfo = null, feelRuns = [];
+  function loadFeel() {
+    return api("/api/admin/voice/expression").then(function (d) {
+      feelInfo = d;
+      $("feelVoice").innerHTML = (d.voices.length ? d.voices : [{ slug: "", label: "The built-in recording" }]).map(function (v) {
+        return '<option value="' + esc(v.slug) + '"' + (v.slug === d.house ? " selected" : "") + '>' + esc(v.label) + '</option>';
+      }).join("");
+      $("feelWords").innerHTML = d.passages.map(function (p) {
+        return '<option value="' + esc(p.id) + '|written">' + esc(p.label) + ' - as written</option>' +
+               '<option value="' + esc(p.id) + '|voiced">' + esc(p.label) + ' - for the voice</option>';
+      }).join("") + '<option value="|own">My own words</option>';
+      $("feelSets").innerHTML = d.settings.map(function (x) {
+        return '<label class="capssent"><input type="checkbox" data-feel-set="' + esc(x.id) + '" checked> ' + esc(x.label) +
+          ' <span class="faint">' + x.exaggeration + ' / ' + x.cfg_weight + '</span></label>';
+      }).join("");
+      ["exaggeration", "cfg_weight"].forEach(function (k, i) {
+        var box = $(i ? "feelCfg" : "feelEx");
+        box.min = d.bounds[k][0]; box.max = d.bounds[k][1];
+      });
+    }).catch(function (e) { $("feelState").textContent = e.message; });
+  }
+  function drawFeel() {
+    $("feelOut").innerHTML = feelRuns.map(function (r) {
+      return '<div class="vrow sayrow"><div class="sayname"><b>' + esc(r.words) + '</b> <span class="faint">' + esc(r.voice) + '</span></div><div class="ways">' +
+        r.takes.map(function (t) {
+          return '<div class="way' + (t.today ? ' today' : '') + '"><b>' + esc(t.label) + '</b>' + (t.today ? ' <span class="faint">(today)</span>' : '') +
+            '<br><span class="faint">exaggeration ' + esc(t.exaggeration) + ' · cfg ' + esc(t.cfg_weight) + '</span>' +
+            (t.error ? '<br><span class="err">' + esc(t.error) + '</span>'
+              : t.audio ? '<br><span class="faint">' + esc(t.seconds) + 's' + (t.wpm ? ' · ' + esc(t.wpm) + ' words a minute' : '') + '</span><audio controls src="' + esc(t.audio) + '"></audio>'
+              : '<br><span class="faint">' + (t.asked ? 'speaking…' : 'waiting') + '</span>') + '</div>';
+        }).join("") + '</div>' +
+        (r.sent ? '<details class="feelsaid"><summary>What the voice was handed</summary>' + r.sent.map(esc).join("<br>") + '</details>' : '') + '</div>';
+    }).join("");
+  }
+  $("feelWords").addEventListener("change", function () {
+    $("feelText").hidden = $("feelWords").value !== "|own";
+  });
+  $("feelForm").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    if (!feelInfo) return;
+    var pick = $("feelWords").value.split("|"), own = pick[1] === "own";
+    var text = own ? $("feelText").value.trim() : "";
+    if (own && !text) { $("feelState").textContent = "Type the words to say first."; return; }
+    var takes = feelInfo.settings.filter(function (x) {
+      var box = document.querySelector('[data-feel-set="' + x.id + '"]');
+      return box && box.checked;
+    }).map(function (x) {
+      return { label: x.label, setting: x.id, exaggeration: x.exaggeration, cfg_weight: x.cfg_weight, today: x.today };
+    });
+    var ex = $("feelEx").value, cfg = $("feelCfg").value;
+    if (ex !== "" || cfg !== "") {
+      var now = feelInfo.settings[0];
+      takes.push({ label: "Your own", exaggeration: ex === "" ? now.exaggeration : Number(ex),
+                   cfg_weight: cfg === "" ? now.cfg_weight : Number(cfg), own: true });
+    }
+    if (!takes.length) { $("feelState").textContent = "Tick at least one setting."; return; }
+    var chosen = $("feelWords").options[$("feelWords").selectedIndex].textContent;
+    var voice = $("feelVoice").value;
+    var run = { words: own ? "My own words" : chosen, takes: takes, sent: null,
+                voice: $("feelVoice").options[$("feelVoice").selectedIndex].textContent };
+    feelRuns.unshift(run); feelRuns = feelRuns.slice(0, 6);
+    $("feelBtn").disabled = true; $("feelState").textContent = "";
+    var chain = Promise.resolve();
+    takes.forEach(function (t, i) {
+      chain = chain.then(function () {
+        t.asked = true; drawFeel();
+        $("feelBtn").textContent = "Speaking " + (i + 1) + " of " + takes.length + "…";
+        var body = { voice: voice, passage: pick[0], wording: own ? "written" : pick[1], text: text };
+        if (t.own) { body.exaggeration = t.exaggeration; body.cfg_weight = t.cfg_weight; }
+        else body.setting = t.setting;
+        return api("/api/admin/voice/expression", body).then(function (r) {
+          t.audio = r.audio; t.seconds = r.seconds; t.wpm = r.wpm; t.today = r.today; run.sent = r.sent;
+        }).catch(function (e) { t.error = e.message; }).then(drawFeel);
+      });
+    });
+    chain.then(function () { $("feelBtn").disabled = false; $("feelBtn").textContent = "Hear them"; });
   });
   // Checked by another reader (§549): out as a CSV, back as proposals.
   var reviewRows = [], reviewDone = {}, reviewErr = {};

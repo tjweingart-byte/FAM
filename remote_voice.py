@@ -22,6 +22,11 @@ and moving between them is two environment variables. Nothing in `pipeline.py`,
     response  {"audio": "<base64 pcm_s16le>", "sample_rate": int,
                "samples": int, "engine": "chatterbox"}
 
+One optional field, for /admin's listening trial and nothing an episode
+sends (§790): `"generation": {"exaggeration": float, "cfg_weight": float}`.
+A worker that used it echoes it in the reply; one built before it ignores
+it, and `trial` says so.
+
 The transports differ only in the envelope: RunPod wraps the request in
 `{"input": ...}` and the reply in `{"output": ...}`, and may answer a slow call
 with a job id to poll. `voice_worker/` implements both entrypoints over one
@@ -975,6 +980,62 @@ class RemoteChatterboxEngine(TTSEngine):
                 f"the voice worker could not hear: {str(output['heard_error'])[:300]}")
         return {"pcm": pcm, "heard": str(output.get("heard") or ""),
                 "heard_by": str(output.get("heard_by") or "")}
+
+    async def trial(self, text: str, voice: str | None = None,
+                    generation: dict | None = None) -> bytes:
+        """Say `text` with a listening trial's settings: PCM, kept nowhere.
+
+        For /admin's "How much feeling" only (`expression_trial.py`) - one
+        request, no failover, outside the listeners' semaphore, never on an
+        episode's path, as `hear` is. A worker built before the trial ignores
+        `generation` and speaks today's settings; its reply does not echo the
+        field, and that is said rather than played as a different take.
+        """
+        config = self.config()
+        endpoint = await self._endpoint(config)
+        if not endpoint.url:
+            raise RemoteVoiceError(
+                f"remote voice is not configured: {config.problem()}")
+
+        def body(with_recording: bool = False) -> dict:
+            payload = self._payload(text, config, voice, with_recording)
+            if generation:
+                payload["generation"] = dict(generation)
+            return payload
+
+        async def ask(payload: dict) -> dict:
+            output = await self._speak(payload, config, endpoint)
+            # A serverless worker reports a failure inside a successful job.
+            if (isinstance(output, dict) and not output.get("audio")
+                    and output.get("error")):
+                raise RemoteVoiceError(
+                    f"the voice worker said: {str(output['error'])[:300]}")
+            self._refuse_other_voice(payload, output, endpoint)
+            return output
+
+        try:
+            try:
+                output = await ask(body())
+            except RemoteVoiceError as exc:
+                import voice_bank
+
+                if voice_bank.MISSING_MARKER not in str(exc):
+                    raise
+                # The worker has not been sent this voice yet (§147).
+                output = await ask(body(with_recording=True))
+        except RemoteVoiceError:
+            raise
+        except Exception as exc:
+            raise RemoteVoiceError(
+                f"remote voice ({config.transport}) failed: "
+                f"{type(exc).__name__}: {exc}") from exc
+        pcm = self._pcm_from(output, config)
+        if generation and not (isinstance(output, dict) and output.get("generation")):
+            raise RemoteVoiceError(
+                "the voice worker spoke, but with today's settings: its image "
+                "was built before the listening trial and ignores the ones "
+                "asked for. Rebuild and redeploy Dockerfile.voice.")
+        return pcm
 
     async def _speak(self, payload: dict, config: RemoteConfig, endpoint) -> dict:
         """One request to one worker, in that worker's envelope. Counted
