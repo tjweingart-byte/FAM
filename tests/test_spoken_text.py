@@ -74,7 +74,11 @@ def test_the_voice_is_handed_speakable_text():
     calls = [line for line in source.splitlines() if "self._synth(" in line]
     assert calls and all("speakable(" in line for line in calls)
     engine = [line for line in source.splitlines() if "self.engine.synth(" in line]
-    assert engine == ["            return await self.engine.synth(text, wpm, self.voice)"]
+    # Both inside `_synth`: today's call, and the same call carrying an
+    # episode's register (§792).
+    assert engine == [
+        "                pcm = await self.engine.synth(text, wpm, self.voice,",
+        "            return await self.engine.synth(text, wpm, self.voice)"]
 
 
 def test_a_device_is_told_whether_it_may_keep_the_audio():

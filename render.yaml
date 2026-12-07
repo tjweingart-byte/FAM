@@ -86,6 +86,11 @@ services:
     envVars:
       - key: FAM_ENV
         value: production
+      # Listeners only (§795): the jobs in worker_role.WORKER_LOOPS run on
+      # fam-worker below. Set together with creating fam-worker - with this
+      # and no worker, those jobs run nowhere (health -> worker_role says so).
+      - key: FAM_ROLE
+        value: web
       # Two ways to do this, and the second one scales past this service.
       #
       # `sync: false` means Render asks for the value once in the dashboard and
@@ -437,3 +442,397 @@ services:
     # (`db.connect`, POSTGRES.md), so changing them would orphan the data.
     # Without a disk, a deploy also starts the new instance before stopping
     # the old one: no downtime.
+
+  # The background jobs, off the processor listeners use (§795, worker_role.py).
+  # Same image and code as fam; FAM_ROLE=worker runs only the loops in
+  # worker_role.WORKER_LOOPS and serves nobody. Every other value is fam's own,
+  # read from it, so a key is set once. A key set on fam in the dashboard and
+  # not listed here is not seen by the worker: add it here the same way.
+  - type: worker
+    name: fam-worker
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    branch: Main
+    # 1 CPU, 2 GB, as fam: the editions' writers and the vocabulary sweep
+    # hold what fam does in memory (§339).
+    plan: standard
+    # Deployed by hand with fam (§762): the two must run the same build.
+    autoDeploy: false
+    envVars:
+      - key: FAM_ROLE
+        value: worker
+      - key: FAM_ENV
+        fromService:
+          type: web
+          name: fam
+          envVarKey: FAM_ENV
+      - key: ANTHROPIC_API_KEY
+        fromService:
+          type: web
+          name: fam
+          envVarKey: ANTHROPIC_API_KEY
+      - key: ENFORCE_QUOTAS
+        fromService:
+          type: web
+          name: fam
+          envVarKey: ENFORCE_QUOTAS
+      - key: ARCHIVE_BACKEND
+        fromService:
+          type: web
+          name: fam
+          envVarKey: ARCHIVE_BACKEND
+      - key: MONGODB_URI
+        fromService:
+          type: web
+          name: fam
+          envVarKey: MONGODB_URI
+      - key: MONGODB_READ_URI
+        fromService:
+          type: web
+          name: fam
+          envVarKey: MONGODB_READ_URI
+      - key: AUDIO_STORE
+        fromService:
+          type: web
+          name: fam
+          envVarKey: AUDIO_STORE
+      - key: AUDIO_BUCKET
+        fromService:
+          type: web
+          name: fam
+          envVarKey: AUDIO_BUCKET
+      - key: R2_ACCOUNT_ID
+        fromService:
+          type: web
+          name: fam
+          envVarKey: R2_ACCOUNT_ID
+      - key: R2_ACCESS_KEY_ID
+        fromService:
+          type: web
+          name: fam
+          envVarKey: R2_ACCESS_KEY_ID
+      - key: R2_SECRET_ACCESS_KEY
+        fromService:
+          type: web
+          name: fam
+          envVarKey: R2_SECRET_ACCESS_KEY
+      - key: WAITLIST
+        fromService:
+          type: web
+          name: fam
+          envVarKey: WAITLIST
+      - key: VIRAL_LOOPS_CAMPAIGN_ID
+        fromService:
+          type: web
+          name: fam
+          envVarKey: VIRAL_LOOPS_CAMPAIGN_ID
+      - key: VIRAL_LOOPS_API_TOKEN
+        fromService:
+          type: web
+          name: fam
+          envVarKey: VIRAL_LOOPS_API_TOKEN
+      - key: FAM_ADMIN_ACCOUNTS
+        fromService:
+          type: web
+          name: fam
+          envVarKey: FAM_ADMIN_ACCOUNTS
+      - key: SMTP_HOST
+        fromService:
+          type: web
+          name: fam
+          envVarKey: SMTP_HOST
+      - key: SMTP_PORT
+        fromService:
+          type: web
+          name: fam
+          envVarKey: SMTP_PORT
+      - key: SMTP_USERNAME
+        fromService:
+          type: web
+          name: fam
+          envVarKey: SMTP_USERNAME
+      - key: SMTP_PASSWORD
+        fromService:
+          type: web
+          name: fam
+          envVarKey: SMTP_PASSWORD
+      - key: MAIL_FROM
+        fromService:
+          type: web
+          name: fam
+          envVarKey: MAIL_FROM
+      - key: SUPPORT_EMAIL
+        fromService:
+          type: web
+          name: fam
+          envVarKey: SUPPORT_EMAIL
+      - key: MODERATION_EMAIL
+        fromService:
+          type: web
+          name: fam
+          envVarKey: MODERATION_EMAIL
+      - key: APPLE_CLIENT_IDS
+        fromService:
+          type: web
+          name: fam
+          envVarKey: APPLE_CLIENT_IDS
+      - key: APPLE_TEAM_ID
+        fromService:
+          type: web
+          name: fam
+          envVarKey: APPLE_TEAM_ID
+      - key: IOS_BUNDLE_ID
+        fromService:
+          type: web
+          name: fam
+          envVarKey: IOS_BUNDLE_ID
+      - key: APPLE_KEY_ID
+        fromService:
+          type: web
+          name: fam
+          envVarKey: APPLE_KEY_ID
+      - key: APPLE_PRIVATE_KEY
+        fromService:
+          type: web
+          name: fam
+          envVarKey: APPLE_PRIVATE_KEY
+      - key: GEMINI_API_KEY
+        fromService:
+          type: web
+          name: fam
+          envVarKey: GEMINI_API_KEY
+      - key: THUMBNAILS
+        fromService:
+          type: web
+          name: fam
+          envVarKey: THUMBNAILS
+      - key: MODEL
+        fromService:
+          type: web
+          name: fam
+          envVarKey: MODEL
+      - key: VOICE_BACKEND
+        fromService:
+          type: web
+          name: fam
+          envVarKey: VOICE_BACKEND
+      - key: REMOTE_VOICE_TRANSPORT
+        fromService:
+          type: web
+          name: fam
+          envVarKey: REMOTE_VOICE_TRANSPORT
+      - key: RUNPOD_ENDPOINT_ID
+        fromService:
+          type: web
+          name: fam
+          envVarKey: RUNPOD_ENDPOINT_ID
+      - key: RUNPOD_API_KEY
+        fromService:
+          type: web
+          name: fam
+          envVarKey: RUNPOD_API_KEY
+      - key: REMOTE_VOICE_SAMPLE_RATE
+        fromService:
+          type: web
+          name: fam
+          envVarKey: REMOTE_VOICE_SAMPLE_RATE
+      - key: REMOTE_VOICE_TIMEOUT
+        fromService:
+          type: web
+          name: fam
+          envVarKey: REMOTE_VOICE_TIMEOUT
+      - key: REMOTE_VOICE_ACTIVE_WORKERS
+        fromService:
+          type: web
+          name: fam
+          envVarKey: REMOTE_VOICE_ACTIVE_WORKERS
+      - key: REMOTE_VOICE_FLEX_WORKERS
+        fromService:
+          type: web
+          name: fam
+          envVarKey: REMOTE_VOICE_FLEX_WORKERS
+      - key: RUNPOD_POD
+        fromService:
+          type: web
+          name: fam
+          envVarKey: RUNPOD_POD
+      - key: VOICE_REGISTRY_TOKEN
+        fromService:
+          type: web
+          name: fam
+          envVarKey: VOICE_REGISTRY_TOKEN
+      - key: VOICE_WORKER_PORT
+        fromService:
+          type: web
+          name: fam
+          envVarKey: VOICE_WORKER_PORT
+      - key: VOICE_REGISTRY_DB
+        fromService:
+          type: web
+          name: fam
+          envVarKey: VOICE_REGISTRY_DB
+      - key: VOICE_BANK_DB
+        fromService:
+          type: web
+          name: fam
+          envVarKey: VOICE_BANK_DB
+      - key: VOICE_ALLOW_PLAIN_HTTP
+        fromService:
+          type: web
+          name: fam
+          envVarKey: VOICE_ALLOW_PLAIN_HTTP
+      - key: LIVE_ELECTIONS_PROVIDER
+        fromService:
+          type: web
+          name: fam
+          envVarKey: LIVE_ELECTIONS_PROVIDER
+      - key: STORIES_POLYMARKET
+        fromService:
+          type: web
+          name: fam
+          envVarKey: STORIES_POLYMARKET
+      - key: PARALLEL_API_KEY
+        fromService:
+          type: web
+          name: fam
+          envVarKey: PARALLEL_API_KEY
+      - key: PERPLEXITY_API_KEY
+        fromService:
+          type: web
+          name: fam
+          envVarKey: PERPLEXITY_API_KEY
+      - key: BALLDONTLIE_API_KEY
+        fromService:
+          type: web
+          name: fam
+          envVarKey: BALLDONTLIE_API_KEY
+      - key: BALLDONTLIE_TIER
+        fromService:
+          type: web
+          name: fam
+          envVarKey: BALLDONTLIE_TIER
+      - key: WIKIMEDIA_ENTERPRISE_USERNAME
+        fromService:
+          type: web
+          name: fam
+          envVarKey: WIKIMEDIA_ENTERPRISE_USERNAME
+      - key: WIKIMEDIA_ENTERPRISE_PASSWORD
+        fromService:
+          type: web
+          name: fam
+          envVarKey: WIKIMEDIA_ENTERPRISE_PASSWORD
+      - key: TIINGO_API_KEY
+        fromService:
+          type: web
+          name: fam
+          envVarKey: TIINGO_API_KEY
+      - key: TIINGO_PLAN
+        fromService:
+          type: web
+          name: fam
+          envVarKey: TIINGO_PLAN
+      - key: OPEN_METEO_API_KEY
+        fromService:
+          type: web
+          name: fam
+          envVarKey: OPEN_METEO_API_KEY
+      - key: GNEWS_KEY
+        fromService:
+          type: web
+          name: fam
+          envVarKey: GNEWS_KEY
+      - key: GNEWS_DAILY_REQUESTS
+        fromService:
+          type: web
+          name: fam
+          envVarKey: GNEWS_DAILY_REQUESTS
+      - key: GNEWS_MAX_ARTICLES
+        fromService:
+          type: web
+          name: fam
+          envVarKey: GNEWS_MAX_ARTICLES
+      - key: GNEWS_PLAN
+        fromService:
+          type: web
+          name: fam
+          envVarKey: GNEWS_PLAN
+      - key: GDELT
+        fromService:
+          type: web
+          name: fam
+          envVarKey: GDELT
+      - key: PREFETCH_LEVEL
+        fromService:
+          type: web
+          name: fam
+          envVarKey: PREFETCH_LEVEL
+      - key: AHEAD_DAILY_DOLLARS
+        fromService:
+          type: web
+          name: fam
+          envVarKey: AHEAD_DAILY_DOLLARS
+      - key: AHEAD_DAILYFAM_SHARE
+        fromService:
+          type: web
+          name: fam
+          envVarKey: AHEAD_DAILYFAM_SHARE
+      - key: INSTAGRAM_APP_ID
+        fromService:
+          type: web
+          name: fam
+          envVarKey: INSTAGRAM_APP_ID
+      - key: SNAPCHAT_CLIENT_ID
+        fromService:
+          type: web
+          name: fam
+          envVarKey: SNAPCHAT_CLIENT_ID
+      - key: DATABASE_URL
+        fromService:
+          type: web
+          name: fam
+          envVarKey: DATABASE_URL
+      - key: CONTEXTUALIZER
+        fromService:
+          type: web
+          name: fam
+          envVarKey: CONTEXTUALIZER
+      - key: DAILY_EDITION_MAX_DOLLARS
+        fromService:
+          type: web
+          name: fam
+          envVarKey: DAILY_EDITION_MAX_DOLLARS
+      - key: DAILY_EDITION_MAX_EPISODES
+        fromService:
+          type: web
+          name: fam
+          envVarKey: DAILY_EDITION_MAX_EPISODES
+      - key: EDITOR_AGENT
+        fromService:
+          type: web
+          name: fam
+          envVarKey: EDITOR_AGENT
+      - key: EDITOR_TANDEM
+        fromService:
+          type: web
+          name: fam
+          envVarKey: EDITOR_TANDEM
+      - key: EDITOR_TRIAL
+        fromService:
+          type: web
+          name: fam
+          envVarKey: EDITOR_TRIAL
+      - key: TWILIO_ACCOUNT_SID
+        fromService:
+          type: web
+          name: fam
+          envVarKey: TWILIO_ACCOUNT_SID
+      - key: TWILIO_AUTH_TOKEN
+        fromService:
+          type: web
+          name: fam
+          envVarKey: TWILIO_AUTH_TOKEN
+      - key: TWILIO_FROM
+        fromService:
+          type: web
+          name: fam
+          envVarKey: TWILIO_FROM

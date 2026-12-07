@@ -45,6 +45,8 @@ FAM_ENVIRONMENT = (
     # Found when the name pattern above learned digits (§237): read by
     # config.py all along, and never cleared.
     "ANTHROPIC_HTTP2",
+    # §795: which loops run here; a test runs everything (`all`).
+    "FAM_ROLE",
     "CACHE_BACKEND", "CACHE_ENABLED", "CACHE_SEMANTIC_KEY",
     "CACHE_LIFE_SECONDS", "CACHE_TTL_SECONDS", "CACHE_TTL_VOLATILE", "CACHE_MAX_AGE_SECONDS", "CACHE_VECTOR",
     "CACHE_VECTOR_OVERLAP", "CACHE_VECTOR_SCAN", "CACHE_VECTOR_THRESHOLD",

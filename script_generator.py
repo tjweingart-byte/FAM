@@ -3712,7 +3712,8 @@ class ScriptGenerator:
                     plan = dataclasses.replace(plan, brief=routed)
             # The brief the voice's register is decided from (§792): its
             # subject and category, read by the pipeline at the first chunk.
-            notes.register_brief = plan.brief
+            if notes is not None:
+                notes.register_brief = plan.brief
             # C3P0's plan, in code first (§370): what the brief and the code
             # routes above already decided, as one `ResearchPlan`. Only when the
             # contextualizer works on this episode; microseconds, no I/O.

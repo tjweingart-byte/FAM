@@ -47358,7 +47358,6 @@ who chose the light theme and then signed out (§776's cousin). The
 8-second limit is URLSession's idle timeout, which is close to but not the
 web's abort-at-eight-seconds.
 
-<<<<<<< HEAD
 ## 781. A refused let-in text says why, and the website names Apali LLC (2026-12-05)
 
 The owner, from /admin's waitlist page: "26 let-in email(s)/text(s)
@@ -47391,7 +47390,6 @@ texted twice. The 33 Viral Loops refusals on the same page (451, a
 disposable address) are that vendor's filter and were left alone.
 
 **Not verified here:** no text was sent; Twilio's review is theirs.
->>>>>>> origin/Main
 
 ## 782. The app opened on blank screens: the server had stopped answering (2026-12-05)
 
@@ -47514,7 +47512,6 @@ lock at 18:15 is unknown until `database.waits` catches the next one.
 The launch report is sent only for a launch that authenticated, not a
 later sign-in; a kept Explore card's "made" day is not aged by how long
 it was kept, unlike the web.
-=======
 
 ## 783. The voice scales from RunPod's console, /admin counts the GPU's hours, prefetch is voiced ahead, and the weights are in the image (2026-12-05)
 
@@ -48094,3 +48091,162 @@ minutes. If the notices arrive daily after this, the probe ceiling or
 RunPod's API is the next thing to look at.
 
 Tests: `tests/test_voice_alerts_318.py` (six added).
+
+## 794. "No internet connection" on a working phone: production had stopped answering, and nothing could say why (2026-12-07)
+
+**Asked.** The owner, with three iPhone screenshots at 10:57 (DailyFAM under
+"No internet connection", yourFAM and myFAM's Explore on "Loading…"): "The
+app refuses to load into someone's phone and it consistently says 'no
+internet connection' when the connection is not the problem at all... let
+me know what kind of information you need."
+
+**What was measured, from this container, 12.7.** Every request to
+`https://familiarize.net` - `/`, `/app`, `/api/health`, `/api/auth/me` -
+connected (TLS completed at Render's edge) and got **zero bytes in 60
+seconds**, five times over several minutes. Staging
+(`fam-staging.onrender.com/api/health`) answered 200 in 0.4 s through the
+same proxy. `Main` as it stands boots here and answers health in 8 s and
+the feed, profile and `/app` in under 0.1 s on an empty data directory.
+So the phone was right that it reached nothing and wrong about why: the
+production process was up and answering nobody.
+
+**Why the phone said "No internet connection".** The iPhone counts any
+`URLError` - a timeout included - as the network (`let network = error is
+URLError` in `loadRails`), and every launch read gives up at 8 s
+(`timedReads`). A server that holds the connection is, to the app, no
+internet. §788 named this and left it to build 19; it was not built.
+
+**Why this keeps happening, as far as the code shows.** Not proven on
+production - nothing from production was readable during the hang.
+
+- Every request that carries a session reads the accounts store first
+  (`carry_the_session`: `ACCOUNTS.listener_for` on anyio's 40 request
+  threads), and every `/api/` request without one writes a new session.
+  When the database or its 20-connection pool is slow, that first step
+  queues every request there is - sign-in, feed, pictures - behind it.
+- `/api/health` runs `_health_report` with `asyncio.to_thread`, in the
+  loop's default executor that 138 other `to_thread` calls share, and it
+  reads every store. So the jam takes health with it: Render's health check
+  fails and `slow_stacks` (§789), built to name the code, cannot be read.
+- Nothing sheds load. A request the app abandoned at 8 s keeps its thread
+  and connection; the app asks again (§782's re-asks), adding more.
+
+**Built.**
+- `/api/alive`: answered on the event loop from memory - no thread, no
+  database, no session minted, open under the waitlist. It reports the
+  build, requests in flight and the oldest one's age, both thread pools'
+  use and queue (`threads.request_threads`, `threads.worker_threads`), the
+  database pool's counts and `slow_stacks`. During the next hang it answers
+  if the process and loop are alive, and says which pool is full and what
+  the stuck threads are in. If `/api/alive` also hangs, the event loop
+  itself is blocked - a different cause, and that is worth knowing too.
+- The offline card says which it is (web `paintOfflineBar`, iPhone
+  `OfflineBar`): "No internet connection" only when the phone has no path
+  (`navigator.onLine === false`, `NWPathMonitor`); otherwise "FAM isn't
+  answering right now", and Try again's miss says "FAM still isn't
+  answering". The remembered page and the kept episodes are drawn as
+  before.
+
+**Then the owner sent production's record** (Render log 18:57-19:05 UTC,
+Events, Metrics; "this has happened to everyone's phone who has tried to
+open the app, not just mine"):
+
+- *Metrics:* memory flat at ~25% of 2 GB. CPU at 80-100% of its one
+  processor without a break from ~10:55 PT, half an hour after deploying
+  21cb8a2 (§792). Before it, CPU hit 100% for 5-10 minutes every one and a
+  half to two hours.
+- *Log:* almost no app read is answered in eight minutes - images, the
+  website, /admin answer; no `/api/myfam`, `/api/auth/me`, `/api/mixes` or
+  `/api/profile` line, while `database wait` lines show those requests
+  running. Render's stamp on a line runs up to 3 s behind the app's own:
+  the process could not get its log lines out. The longest holders of a
+  connection in every warning are monitoring reads: `watch.remembered` 14-47
+  s, `provider_usage.readings_since` via `usage_monitors.report` (from
+  `/api/admin/tracker` and the incident round) up to 60 s,
+  `episode_quality.episodes_since` via `cost_watch` and `editor_trial` 46 s.
+- `SEARCH yes` fills the log: one line per `plan_episode`, a tile's key.
+  Measured at 0.002 ms a call, it is noise, not the cost - but it shows the
+  same pages being built over and over.
+
+**The cause, as far as the record shows.** A saturated processor and a
+feedback loop. Every phone asks ten reads at launch, gives each eight
+seconds and asks again (build 18, §782); the server cannot stop a read
+the phone has given up on, so each re-ask is a second build of the same
+page on the one processor, and none finishes inside eight seconds, which
+makes the next re-ask certain. A restart clears it until enough phones
+open the app at once. What made the first minutes slow enough to start it
+on 12.7 is not proven: the monitoring reads above are the named
+candidates.
+
+**Built, second part.**
+- `coalesce_reads`: a GET of a launch read (`COALESCED_READS`, the
+  iPhone's `timedReads` less health, client-status and notifications) from
+  the same session, same query and clock, asked while that read is being
+  built, waits on the build already running and gets its answer. A re-ask
+  no longer costs a second build. Nothing is kept after the answer, so no
+  page is served stale; a first build that fails lets the re-ask build. No
+  thread, no database.
+- `watch.told`: the snapshot reads only told stories, in SQL, behind a new
+  `(verdict, last_seen)` index - not every judged story of the week parsed
+  to keep the few told.
+- `provider_usage.latest_readings`: the newest reading per service and a
+  count, instead of 31 days of payloads to keep five; an index on `at`
+  alone, which the 90-day prune and the count go by.
+
+**Also in the log, not this hang.** The RunPod endpoint `g65qlmwz4sc02u`
+answers 404 and its API times out: "no voice worker can speak", so
+episodes have no voice. Twilio refuses every text: "Mismatch between the
+'From' number +18556851171 and the account". One email recipient refused.
+Anthropic asked for retries.
+
+**Not done.** The server still does not shed load (answer 503 quickly when
+both thread pools are full), the app's re-asks are not spaced, and the
+monitoring reads still run on the same processor as listeners. The
+periodic 100% spikes before the deploy are not identified.
+
+**Not verified:** on production (deployed by hand) or on a phone (no Swift
+compiler here; `ios.yml` builds it). That coalescing ends the loop is
+inferred from the record, not measured there.
+
+Tests: `tests/test_alive_794.py`.
+
+## 795. The background jobs move to a worker of their own (2026-12-07)
+
+**Asked:** "move the background jobs to a separate worker", after §794:
+production's one processor ran at 80-100% from 10:55 and answered no
+listener; before the deploy it spiked to 100% every 1.5-2 hours.
+
+**Built.** `FAM_ROLE` (`config.py`, `worker_role.py`): `all` (default:
+local, staging, the tests - unchanged), `web` (serves listeners) and
+`worker` (serves nobody, runs `worker_role.WORKER_LOOPS`). `render.yaml`
+adds `fam-worker` (a Render background worker, same image, plan and
+branch, deployed by hand with `fam`) with `FAM_ROLE=worker`, and every
+key of fam's read from fam by `fromService`, plus `DATABASE_URL` and the
+Twilio keys set only in the dashboard. `fam` gets `FAM_ROLE=web`.
+
+Moved: Netenyahu's round (Keith's incidents and usage monitors - the
+monitoring reads that held connections 14-60 s in §794's log - Nando,
+Consuela, Mclovin), the hourly tidy, Trending's edition and Start here,
+local news, weather, kept audio's week, pictures to the bucket, the
+waitlist's two outboxes, the voice re-deal, house episodes and the
+vocabulary's growth sweep (the likeliest cause of the periodic spikes,
+unproven). The web reloads the grown vocabulary every 10 minutes.
+
+Stayed, because a request reads it from this process's memory: the story
+pool and the rails edition, the DailyFAM edition and the watcher
+(`daily_edition._IN_PROGRESS`), GDELT's download (research reads the
+local copy; one downloader, `rule:gdelt-exports`) and push, voice ahead
+and the supervisor (listener-first is known only here), prefetch.
+
+**Seen, not discovered.** The worker writes a heartbeat every 60 s
+(`WORKER_DB`, Postgres in production) with its build and stopped loops;
+`/api/health` -> `worker_role.worker` on the web says `alive`, how long
+ago, and why not. `/api/alive` says the role.
+
+**Limits.** Keith's restarts are per process: on the worker he cannot see
+or restart a web loop. With `FAM_ROLE=web` and no worker running, the
+moved jobs run nowhere - health says so. Costs one more standard
+instance.
+
+**Not verified** on Render: no blueprint sync from here. Tests:
+`tests/test_worker_role_795.py`.

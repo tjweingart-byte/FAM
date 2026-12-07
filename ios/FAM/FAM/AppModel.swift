@@ -387,7 +387,10 @@ final class AppModel: ObservableObject {
     @Published private(set) var keptKeys: Set<String> = []
     let shelf = OfflineShelf()
     private let pathMonitor = NWPathMonitor()
-    private var pathDown = false
+    /// The phone itself has no path (§794): only then does the card say
+    /// "No internet connection". A request that failed on a phone with a
+    /// path is FAM not answering, and the card says that instead.
+    @Published private(set) var pathDown = false
     private var requestFailed = false
     /// The stream to keep once it has all arrived, and the episode it is.
     private var keepWatch: (token: Int, episode: Episode)?
@@ -2863,7 +2866,7 @@ extension AppModel {
     /// says so, and the card stays.
     func retryOnline() async {
         guard await api.reaches() else {
-            nowPlaying.say("Still no connection")
+            nowPlaying.say(pathDown ? "Still no connection" : "FAM still isn\u{2019}t answering")
             return
         }
         setOffline(false)
