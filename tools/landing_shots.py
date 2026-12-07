@@ -31,7 +31,8 @@ Writes `static/landing/home/{dailyfam,explore,search,messages,profile}.jpg`
 The rest of that folder is cut from the owner's own screenshots and is not
 retaken here: `mixes.jpg` (myFAM's Playlists tab, the status bar painted
 out), `playlists.jpg` (the same screen with Locking in cut out, for the
-playlists band, §801) and the three episode cards. `static/landing/player.jpg` is `STILLS`, as before.
+playlists band, §801) and the three episode cards.
+`static/landing/player.jpg` is `STILLS`, as before.
 """
 from __future__ import annotations
 
