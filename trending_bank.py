@@ -937,7 +937,7 @@ def _finish(story, plan, key: str, notes, sentences: list, cache, minutes: int,
         extra["threads"] = tuple(notes.threads)
     cache.put(key, sentences, ttl, story.query, notes.thread, minutes,
               bucket_for(plan), sources, "", notes.title, **extra)
-    # Stored without a way down: filled in after the store (§801).
+    # Stored without a way down: filled in after the store (§802).
     import go_deeper
 
     go_deeper.fill_after_store(cache, key, sentences, notes.thread, story.query,

@@ -1,4 +1,4 @@
-"""Go Deeper's lines, filled in when the writer left them out (§801).
+"""Go Deeper's lines, filled in when the writer left them out (§802).
 
 The owner, 12.7: "Right now the recommended go deeper prompt is very similar
 to the first prompt, uses the same sources, and mostly just recycles old

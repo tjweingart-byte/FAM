@@ -2906,7 +2906,10 @@ def main() -> int:
             # Go Deeper: the line under the finger is the line sent.
             sent = page.evaluate("""() => { window.__fu = startFollowUp; var got = null;
                 startFollowUp = function(v){ got = v; };
-                TOPICS['__gd'] = { title: 'Tides' }; currentPlayingTopicKey = '__gd'; episodeThread = '';
+                // A real way down on the chip: with none there is no chip, and
+                // no line built from the title (§802).
+                TOPICS['__gd'] = { title: 'Tides' }; currentPlayingTopicKey = '__gd';
+                episodeThread = 'How the Moon pulls the spring tides';
                 goDeeperBaseOverride = null; goDeeperThreadOverride = ''; showGoDeeperModal(1.5);
                 var chip = document.getElementById('goDeeperSuggestion'), seen = chip.querySelector('.chip-line').textContent;
                 chip.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));

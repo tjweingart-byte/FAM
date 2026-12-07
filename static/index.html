@@ -13579,8 +13579,8 @@
   // Every Go Deeper offers a follow-up that picks up the thread, beside the
   // box for typing one: the episode's own `<<NEXT:>>` line, the way down
   // (§710), or the one filled in after the store when the writer left it out
-  // (§801). Until one lands there is no chip, only the box. The title-built
-  // stand-in ("What's the bigger story behind ...?") is gone (§801, the
+  // (§802). Until one lands there is no chip, only the box. The title-built
+  // stand-in ("What's the bigger story behind ...?") is gone (§802, the
   // owner): it asked for the episode just heard, so the follow-up told it
   // again.
   //: The thread of the episode a Go Deeper was opened *on*, when that is not
@@ -17015,7 +17015,7 @@
     askThreadWhileOpen(GO_DEEPER_ASKS);
     fetchEpisodeSources();  // and say what it was built on, once it exists
   }
-  // A line filled in after the store (§801) lands seconds after the episode
+  // A line filled in after the store (§802) lands seconds after the episode
   // is kept, so an open sheet with no chip asks a few more times.
   var GO_DEEPER_ASKS = 4;
   var GO_DEEPER_ASK_MS = 4000;
@@ -36229,7 +36229,7 @@
       .then(function(d){
         // Read after the round trip, so a `<<NEXT:>>` line fetched when the
         // episode ended has had the same time to land.
-        // The way down when there is one; no lead tile otherwise (§801).
+        // The way down when there is one; no lead tile otherwise (§802).
         var text = episodeThread;
         var lead = text ? { title: text, sub: "go deeper", deeper: true,
                             query: text, baseKey: baseKey,

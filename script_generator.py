@@ -1570,7 +1570,7 @@ def settle_ways_down(lines: str, written: str, query: str = "",
                      context: str = "") -> tuple:
     """`(thread, threads)`: Go Deeper's lines out of `lines` (the writer's
     trailing `<<NEXT:>>` and `<<THREADS:>>`, or the same lines filled in
-    afterwards, §801), each held to what the episode said.
+    afterwards, §802), each held to what the episode said.
 
     A line that only leads back to this request or the briefing it follows
     is not offered (§693): the tap would write the same ground again and

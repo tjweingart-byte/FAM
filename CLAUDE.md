@@ -129,7 +129,7 @@ ends in an ID; `grep -n 'rule:ID' docs/claude/*.md` jumps to the full text.
   derived title first, then swapped; `titleOverridden` never replaced; own column;
   a written live-story tile takes the episode's title, summary, category. [title-from-content]
 - `<<NEXT:>>` is the way down (a headline), `<<THREADS:>>` more, filled
-  after the store if missing (§801), never hinted at or circling back; a
+  after the store if missing (§802), never hinted at or circling back; a
   follow-up reads its parent's script, drops its articles (3+ new) and
   retold lines. Every Go Deeper: that line or none, a box, 1-5 min;
   opening never stops the episode, one ending under it starts none. [next-is-prediction]

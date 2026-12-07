@@ -14,7 +14,7 @@ import UIKit
 
 /// "Go deeper" (`#goDeeperOverlay`): the suggestion chip ("Pick up the
 /// thread" - the episode's `<<NEXT:>>`, or the line filled in after the store,
-/// §801; no chip until one lands, never a line built from the title), the box, the six lengths, Cancel / Continue. The
+/// §802; no chip until one lands, never a line built from the title), the box, the six lengths, Cancel / Continue. The
 /// episode keeps playing under it; one that ends under it starts nothing
 /// (`goDeeperIsOpen`). Over the player it is the centred modal (`close`);
 /// from a message it is a sheet.
@@ -63,7 +63,7 @@ struct GoDeeperSheet: View {
         return Array(list.filter { !$0.isEmpty && $0 != thread }.prefix(3))
     }
 
-    /// The way down, or nothing (§801): "What's the bigger story behind
+    /// The way down, or nothing (§802): "What's the bigger story behind
     /// <title>?" asked for the episode just heard, so it is gone.
     private var suggestion: String { thread }
 

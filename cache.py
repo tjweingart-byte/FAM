@@ -687,7 +687,7 @@ class ScriptCache(Protocol):
     #: The episode's other loose ends (`<<THREADS:>>`, §710), beside `thread`
     #: and for the same reason; () when it wrote none.
     def threads(self, key: str) -> tuple: ...
-    #: Go Deeper's lines filled in after the script was stored (§801,
+    #: Go Deeper's lines filled in after the script was stored (§802,
     #: `go_deeper.fill_after_store`): written only while the row still holds
     #: `sentences` and has no thread, so a re-write is never given another
     #: script's lines. Optional on a backend: callers use `getattr`.
