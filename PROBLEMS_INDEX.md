@@ -791,3 +791,4 @@ and `limit` = Lines.
 | 48415 | 55 | 798. Twenty seconds to open the app: one listener's followed teams cost 1.9 s of the processor everyone waits on (2026-12-07) |
 | 48470 | 37 | 799. /admin/thumbnails went empty after the worker split: four stores judged "made" by a file Postgres never writes (2026-12-07) |
 | 48507 | 84 | 800. What one person opening the app costs, measured, kept, limited - and pictures sent by the bucket (2026-12-07) |
+| 48591 | 26 | 801. The website's playlists band is Option 2: the real screen, with the promise beside it (2026-12-07) |

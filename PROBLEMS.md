@@ -48587,3 +48587,29 @@ link (`image_store.link`), and R2 sends the bytes:
 - A picture still draws on the phone.
 
 fam-worker needs no change.
+
+## 801. The website's playlists band is Option 2: the real screen, with the promise beside it (2026-12-07)
+
+The owner called playlists one of the best-value things FAM offers and asked
+for a layout on the website that says so: a real playlist instead of the
+Leg day and Morning commute covers, keeping "your playlist" and "+ Name a
+playlist" so a visitor imagines making their own. Five layouts were drawn
+as a deck; the owner picked Option 2, "Phone on stage", and asked for the
+Locking in playlist to come off the phone.
+
+`#hmMixes` in `static/waitlist.html` is now copy beside a phone. The copy is
+"Playlists, new every morning" as a gold label, the heading "Name a
+playlist. It's ready every morning.", three lines (pick anything; FAM writes
+a fresh story on each before you wake; one press plays them back to back)
+and a gold **+ Name a playlist** button. The button goes to the join form,
+as every other way in on the page does (`data-hm-join`), so it is not a dead
+control. The phone is `static/landing/home/playlists.jpg`: `mixes.jpg` with
+the Locking in card cut out and the two below moved up. `mixes.jpg` is
+unchanged because the six-tab stage's Playlists tab still shows it and
+places its marks on it. On a phone the copy comes first and the phone
+below it. The two covers and four `art-` paintings left the page, so they
+were deleted: `test_the_homepage_pictures_are_real_screens_that_ship`
+fails on any picture in `static/landing/` the page does not show.
+
+**Pinned:** `test_website_collage_is_the_four_screenshots_and_says_playlists`
+still asks for both phrases and no visible "mix".
