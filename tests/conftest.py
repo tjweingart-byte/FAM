@@ -75,7 +75,7 @@ FAM_ENVIRONMENT = (
     # how. A developer with EPISODE_INTELLIGENCE=0 set must not run a suite
     # that quietly skips every EI behaviour and still reports green.
     "EPISODE_INTELLIGENCE", "EI_MODEL", "EI_EFFORT", "EI_AHEAD_EFFORT", "EI_MAX_TOKENS",
-    "EI_TIMEOUT_SECONDS", "EI_DEFAULT_RECENCY_DAYS", "EI_AHEAD_TIMEOUT_SECONDS",
+    "EI_TIMEOUT_SECONDS", "EI_DEFAULT_RECENCY_DAYS", "EI_AHEAD_TIMEOUT_SECONDS", "EI_AHEAD_RETRIES",
     "EI_SPLIT", "EI_EXAMPLES", "EI_OUTLINE", "EI_OUTLINE_GRACE_SECONDS",
     "EI_FRAME_APART", "EI_HEDGE_SECONDS", "EI_PROMPT_CACHE_TTL",
     # §309: the quality grader. A developer with QUALITY_GRADE=all set must
@@ -421,7 +421,7 @@ def hermetic_environment():
         os.environ.pop(name, None)
     os.environ["FAM_EMBED_MODEL"] = NO_EMBED_MODEL
     # Set again for every test, as at import: a test that removed it left
-    # the rest of its process reading a developer's .env (§796).
+    # the rest of its process reading a developer's .env (§797).
     os.environ["FAM_IGNORE_DOTENV"] = "1"
     try:
         yield
@@ -550,7 +550,7 @@ def store_templates(tmp_path_factory):
 
     Every test opened fourteen brand-new SQLite files and ran each store's
     whole schema into them: about 200 statements and 90 ms before the test
-    began, a quarter of an hour over the suite (§796). The schema is the
+    began, a quarter of an hour over the suite (§797). The schema is the
     same every time, so it is written once here; a test then gets a copy of
     the empty files and its stores find their tables already there. Each
     test still has its own files and its own store objects, exactly as
@@ -706,7 +706,7 @@ def isolated_categories(tmp_path, monkeypatch):
         # Both are built from the tree and kept for the process, and a stale
         # one keeps answering while its replacement is built in the
         # background - so a test was read from the tree of whichever file
-        # ran before it on the same worker (§796).
+        # ran before it on the same worker (§797).
         category_vocabulary.reset()
         category_examples.reset()
 

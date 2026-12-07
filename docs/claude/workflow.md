@@ -258,7 +258,7 @@ browser build that is not there, and all six smoke runs failed on launch.
 `pip install 'playwright==<that version>'`; never `playwright install`.
 
 <!-- rule:baseline-check-counts -->
-> **Current (PROBLEMS.md §796):** the tests run on every core
+> **Current (PROBLEMS.md §797):** the tests run on every core
 > (`pytest-xdist`, `-n auto --dist loadfile`; about six minutes on four). A
 > test that fails only in parallel is state leaking between files - fix the
 > leak (usually a process-wide cache `conftest.py` should reset), never the

@@ -37,7 +37,7 @@ def _restore():
     os.environ.pop("STREAMING_PIPELINE", None)
     # Put back, not removed: conftest sets it for the whole run, and popping
     # it here let every later test in this process read a developer's .env
-    # (§796).
+    # (§797).
     os.environ["FAM_IGNORE_DOTENV"] = "1"
     importlib.reload(config)
 

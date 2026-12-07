@@ -1,5 +1,5 @@
 """The suite runs on every core, and three things that made it slow or
-order-dependent stay fixed (§796)."""
+order-dependent stay fixed (§797)."""
 from __future__ import annotations
 
 import os

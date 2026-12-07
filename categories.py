@@ -838,7 +838,7 @@ class CategoryStore:
         (`apply_seed`): a new node is put in `_nodes` so the next one can
         find its parent, and the caller reloads once at the end. Rebuilding
         the whole index after each of the seed's several hundred rows was
-        four seconds on an empty tree (§796).
+        four seconds on an empty tree (§797).
 
         Idempotent on the normalised phrase, which is what lets every source
         observe freely without anybody having to check first. Refreshing an
@@ -1446,7 +1446,7 @@ def apply_seed(store: "CategoryStore", at: float = 0.0) -> int:
     """
     import category_seed
 
-    # One reload for the whole seed rather than one a row (§796). Only the
+    # One reload for the whole seed rather than one a row (§797). Only the
     # real store takes `reload`; anything else is minted as before.
     batched = isinstance(store, CategoryStore)
     minted = []
