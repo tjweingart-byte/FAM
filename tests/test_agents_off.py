@@ -357,4 +357,7 @@ def test_a_failing_task_is_retried_once_then_held(monkeypatch):
 def test_the_loop_starts_only_when_the_agents_are_on():
     source = (ROOT / "app.py").read_text(encoding="utf-8")
     start = source.index("netenyahu.run_forever()")
-    assert "if settings.agents" in source[start - 300:start]
+    # §793/§794: inside that, the round runs only where the agents' loop
+    # lives (the worker, when there is one).
+    assert "if settings.agents" in source[start - 600:start]
+    assert 'worker_role.runs_here("agents")' in source[start - 200:start]
