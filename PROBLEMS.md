@@ -48459,3 +48459,40 @@ processor for half a minute, and everyone else waited behind it. Now
 catalogue changes: 300 texts 2.1 s -> 0.19 s, and 0.0 s the second time.
 Under `-n 4`, `test_balldontlie_all_access_419` fails on `financials` with
 or without this change (a stub left in `sys.modules` by another test).
+
+## 799. /admin/thumbnails went empty after the worker split: four stores judged "made" by a file Postgres never writes (2026-12-07)
+
+**Seen:** /admin/thumbnails read Live 0, Failed 0, Spent $0, 1,192 nodes
+with no picture - after §795 moved the background jobs to fam-worker.
+
+**Cause.** `thumbnails._exists()` answered "is there a store?" with
+`os.path.exists(data_path("THUMBNAILS_DB", ...))`. In production every store
+is in Postgres (`DATABASE_URL`) and that file is never written, so the check
+was always False. It went unnoticed because the web process used to paint
+pictures itself, which opened the store, and an open handle answers yes.
+Once painting moved to the worker, nothing on the web opened the store. The
+admin page then treated it as missing and listed every node as unpainted,
+and `picture_for` returned no picture, so tiles fell back to covers. **The
+pictures and the spend ledger were not lost**: they are still in their
+Postgres schema. The worker, which opens the store, can see them.
+
+The same file check was on three more stores: `trending_bank` (Trending's
+edition moved to the worker too, so `trending_bank.current()` on the web
+read no edition and the rail was empty), `local_news.exists()` and
+`agents/supervisor_training.exists()`. `communities` already asked
+`db.has_tables`, which checks for the schema on Postgres and the file on
+SQLite. All four now use it.
+
+**Pinned:** `tests/test_store_exists_799.py` fails if any module outside
+`tests/` judges a store by `os.path.exists(data_path(...))`, and checks that
+each of the four asks `has_tables`.
+
+**A no is kept for a window.** `has_tables` keeps a yes but asks again
+on every no, and every tile asks `thumbnails._exists()` before it picks a
+picture. On a Postgres deployment where no picture has been painted, that
+would be a database round trip per tile, where the file check had cost
+nothing. Under Postgres, the picture check now keeps a no for
+`REFRESH_SECONDS` (30 s). SQLite still checks the file every time.
+
+**Not verified** on Render: the page should fill on the next deploy of FAM
+(the web). fam-worker needs no change.
