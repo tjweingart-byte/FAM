@@ -40,6 +40,8 @@ struct PlayerView: View {
     @State private var queueFrame: CGRect = .zero
     /// "N friends listened", from the faces on the picture (§543).
     @State private var friendsOpen = false
+    /// Who watched your vibe of this episode (§803).
+    @State private var watchersOpen = false
     /// How the player comes and goes (`PlayerEntrance`): where its picture
     /// is, and whether a copy flying to or from it covers it now.
     @EnvironmentObject private var playerStage: PlayerStage
@@ -116,6 +118,10 @@ struct PlayerView: View {
         // The faces' own card (§394), as a DailyFAM card opens it.
         .famSheet(isPresented: $friendsOpen) {
             friendsSheet
+        }
+        .famSheet(isPresented: $watchersOpen) {
+            StoryWatchersSheet(watchers: now.storyWatchers ?? [])
+                .environmentObject(model)
         }
         .onChange(of: now.showQueue) { _, wanted in
             guard wanted else { return }
@@ -302,12 +308,20 @@ struct PlayerView: View {
                     .position(x: geo.size.width / 2, y: geo.size.height / 2)
                 // Who of your friends listened (§543): top left of the
                 // picture, under the captions.
-                if let friends = now.listenedFriends {
-                    PlayerFriendsPill(friends: friends) { openFriends() }
-                        .padding(.leading, 16)
-                        .padding(.top, friendsTop(stage: geo.size.height, picture: tall))
-                        .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
-                        .transition(.opacity)
+                // Under them, who watched your vibe of it (§803).
+                if now.listenedFriends != nil || now.storyWatchers != nil {
+                    VStack(alignment: .leading, spacing: 8) {
+                        if let friends = now.listenedFriends {
+                            PlayerFriendsPill(friends: friends) { openFriends() }
+                        }
+                        if let watchers = now.storyWatchers, !watchers.isEmpty {
+                            PlayerWatchersPill(watchers: watchers) { openWatchers() }
+                        }
+                    }
+                    .padding(.leading, 16)
+                    .padding(.top, friendsTop(stage: geo.size.height, picture: tall))
+                    .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
+                    .transition(.opacity)
                 }
                 // `.p-demo`: 6 pt from the stage's top, centred, on a server
                 // with no working key (`body.demo-mode`).
@@ -347,6 +361,20 @@ struct PlayerView: View {
         sheet = nil
         popup = nil
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { friendsOpen = true }
+    }
+
+    /// Who watched your vibe (§803): the story's own list, one
+    /// presentation at a time, as the friends' faces open theirs.
+    private func openWatchers() {
+        guard now.storyWatchers?.isEmpty == false else { return }
+        if sheet == nil && popup == nil && !friendsOpen {
+            watchersOpen = true
+            return
+        }
+        sheet = nil
+        popup = nil
+        friendsOpen = false
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { watchersOpen = true }
     }
 
     @ViewBuilder private var friendsSheet: some View {
@@ -686,6 +714,47 @@ struct PlayerExplicitBadge: View {
             .frame(minWidth: size, minHeight: size)
             .background(FAMColor.textMuted, in: RoundedRectangle(cornerRadius: 3))
             .accessibilityLabel("Explicit")
+    }
+}
+
+/// Who watched your vibe of the episode playing (§803): the friends
+/// pill's shape - an eye, up to three faces, "Seen by N" - under it. A
+/// tap lists them (`StoryWatchersSheet`, the story's own list).
+struct PlayerWatchersPill: View {
+    let watchers: [StoryWatcher]
+    let open: () -> Void
+
+    private static let ground = Color(red: 20 / 255, green: 18 / 255, blue: 28 / 255)
+    private static let rim = Color(red: 244 / 255, green: 239 / 255, blue: 228 / 255)
+
+    var body: some View {
+        Button(action: open) {
+            HStack(spacing: 6) {
+                Image(systemName: "eye")
+                    .font(.system(size: 12, weight: .medium))
+                    .padding(.leading, 5)
+                HStack(spacing: -6) {
+                    ForEach(watchers.prefix(3)) { w in
+                        Face(name: w.name ?? "", handle: w.handle ?? "", avatar: w.avatar ?? "", size: 22)
+                            .overlay(Circle().stroke(Self.ground, lineWidth: 1.5))
+                    }
+                }
+                Text("Seen by \(watchers.count)")
+                    .font(FAMFont.body(12))
+                    .lineLimit(1)
+            }
+            .foregroundStyle(Self.rim)
+            .padding(.leading, 3)
+            .padding(.trailing, 10)
+            .padding(.vertical, 3)
+            .background(Self.ground.opacity(0.62), in: Capsule())
+            .background(.ultraThinMaterial, in: Capsule())
+            .overlay(Capsule().stroke(Self.rim.opacity(0.45), lineWidth: 1))
+            .shadow(color: .black.opacity(0.35), radius: 3, x: 0, y: 1)
+        }
+        .buttonStyle(.press)
+        .fixedSize()
+        .accessibilityLabel("Your vibe was seen by \(watchers.count)")
     }
 }
 

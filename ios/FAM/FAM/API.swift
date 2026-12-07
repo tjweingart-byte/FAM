@@ -4368,6 +4368,15 @@ extension FAMAPI {
         let items = [URLQueryItem(name: "kind", value: kind), URLQueryItem(name: "id", value: String(id))]
         return try await get("api/v1/story/viewers", items, as: StoryViewersPage.self).viewers ?? []
     }
+
+    /// Who has watched your vibe of an episode (§803,
+    /// `GET /api/story/episode-viewers`): the player's "Seen by". Empty
+    /// when you have not vibed it, or nobody has watched it yet.
+    func episodeStoryViewers(_ ep: EpisodeKey) async throws -> [StoryWatcher] {
+        let items = [URLQueryItem(name: "q", value: Self.cut(ep.query, 300)),
+                     URLQueryItem(name: "minutes", value: Self.minutes(ep.minutes))]
+        return try await get("api/v1/story/episode-viewers", items, as: StoryViewersPage.self).viewers ?? []
+    }
 }
 
 /// `POST /api/story/view`'s answer.

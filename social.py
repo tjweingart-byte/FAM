@@ -1272,6 +1272,21 @@ class SocialStore:
             return []
         return [Echo(*r) for r in rows]
 
+    def vibe_id(self, user_id: str, query: str, minutes) -> int:
+        """The id of `user_id`'s vibe of one episode, 0 when they have none
+        (§803: the player's "Seen by")."""
+        if not user_id:
+            return 0
+        try:
+            row = self._conn().execute(
+                "SELECT id FROM echoes WHERE user_id = ? AND query = ? AND minutes = ?",
+                (user_id, " ".join(str(query).split())[:300], as_minutes(minutes)),
+            ).fetchone()
+        except Exception:
+            log.exception("could not read a vibe's id")
+            return 0
+        return int(row[0]) if row else 0
+
     def has_echoed(self, user_id: str, query: str, minutes: int) -> bool:
         try:
             return bool(self._conn().execute(

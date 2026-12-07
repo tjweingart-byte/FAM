@@ -183,3 +183,45 @@ def test_the_ios_story_viewer_counts_views_and_shows_who_watched():
     assert "watchersOpen { return true }" in stories   # the list pauses the story
     tick = stories.split("private func tick()", 1)[1].split("progress = 0", 1)[0]
     assert "noteView()" in tick
+
+
+def test_the_player_reads_who_watched_your_vibe_of_the_episode(_no_pacing):
+    """§803: the player's "Seen by", by the episode playing - your own vibe only."""
+    ann, ben = _listener("Ann", "ann3"), _listener("Ben", "ben3")
+    _friends(ann, ben)
+    ask = {"q": "how  crew 12 comes home", "minutes": 2}
+    none = {"vibe": 0, "viewers": [], "count": 0}
+    assert ann.get("/api/story/episode-viewers", params=ask).json() == none
+    eid = ann.post("/api/vibe", json={"query": "how crew 12 comes home",
+                                      "minutes": 2}).json()["id"]
+    got = ann.get("/api/story/episode-viewers", params=ask).json()
+    assert got == {"vibe": eid, "viewers": [], "count": 0}
+    ben.post("/api/story/view", json={"kind": "vibe", "id": eid})
+    got = ann.get("/api/story/episode-viewers", params=ask).json()
+    assert got["count"] == 1 and got["viewers"][0]["handle"] == "ben3"
+    assert "user_id" not in got["viewers"][0]
+    # Ben has not vibed it: he is never shown who watched Ann's.
+    assert ben.get("/api/story/episode-viewers", params=ask).json() == none
+    # Another length is another episode; a guest gets the empty answer.
+    assert ann.get("/api/story/episode-viewers",
+                   params={**ask, "minutes": 3}).json() == none
+    assert TestClient(appmod.app).get("/api/story/episode-viewers",
+                                      params=ask).json() == none
+
+
+def test_the_ios_player_shows_who_watched_your_vibe(_no_pacing):
+    """§803: the iPhone player asks by the episode and draws "Seen by" under
+    the friends' faces; the v1 path is the same handler."""
+    from pathlib import Path
+    root = Path(__file__).resolve().parent.parent / "ios" / "FAM" / "FAM"
+    api = (root / "API.swift").read_text()
+    now = (root / "NowPlaying.swift").read_text()
+    player = (root / "Views" / "PlayerView.swift").read_text()
+    assert '"api/v1/story/episode-viewers"' in api
+    assert "Task { await askWatchers(ep, mine) }" in now
+    assert "storyWatchers = list.isEmpty ? nil : list" in now
+    assert "PlayerWatchersPill(watchers: watchers) { openWatchers() }" in player
+    assert "StoryWatchersSheet(watchers: now.storyWatchers ?? [])" in player
+    ann = _listener("Ann", "ann4")
+    r = ann.get("/api/v1/story/episode-viewers", params={"q": "x", "minutes": 2})
+    assert r.status_code == 200 and r.json()["vibe"] == 0

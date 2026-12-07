@@ -15217,6 +15217,27 @@ async def story_viewers(request: Request,
     return {"viewers": viewers, "count": len(viewers)}
 
 
+@app.get("/api/story/episode-viewers")
+async def story_episode_viewers(request: Request,
+                                q: str = Query("", max_length=300),
+                                minutes: Minutes = Query(0, ge=0, le=10)) -> dict:
+    """Who has watched your vibe of the episode playing (§803): the
+    player's "Seen by". `vibe` is your vibe's id, 0 when you have not vibed
+    it - and then nobody is listed. Asked on every play, so a guest gets the
+    empty answer rather than a 401; like `/api/story/viewers`, only your
+    own vibe is ever read, and people you are apart from are left out."""
+    _read_limit(request)
+    empty = {"vibe": 0, "viewers": [], "count": 0}
+    if not _has_account(request) or not (q or "").strip():
+        return empty
+    user = _listener(request)
+    vid = SOCIAL.vibe_id(user, q, minutes)
+    if not vid:
+        return empty
+    viewers = SOCIAL.story_viewers(user, "vibe", vid, exclude=MODERATION.apart(user)) or []
+    return {"vibe": vid, "viewers": viewers, "count": len(viewers)}
+
+
 @app.delete("/api/story/note/{note_id}")
 async def delete_note(note_id: int, request: Request) -> dict:
     """Take one of your own notes off your story. A note is only a story, so

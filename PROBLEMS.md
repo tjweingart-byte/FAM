@@ -48628,3 +48628,33 @@ been built or run on a phone. The symbols it uses (`Face`, `FAMFont.body`,
 `.press`, `SheetCancelButton`, `famSheet(isPresented:)`, `Color(hex:)`)
 were checked to exist with these signatures by reading the source.
 
+## 803. The iPhone player shows who watched your vibe of the episode (2026-12-07)
+
+The owner, after §802: "add the viewers list to the iOS player too". The
+player already had a list of friends who listened (§543); asked which list
+was meant, the owner chose the story viewers: when the episode playing is
+one you vibed, the player says who watched that vibe.
+
+The player did not know from the server whether you had vibed what is
+playing (`vibed` is set only by vibing in this session), so:
+
+- `social.vibe_id(user, query, minutes)`: your vibe of one episode, or 0.
+- `GET /api/story/episode-viewers?q&minutes`: `{vibe, viewers, count}`.
+  Your own vibe only; people you are apart from left out (as
+  `/api/story/viewers`); a guest, a blank question or no vibe gets the
+  empty answer, not a 401, because the player asks on every play.
+- iOS: `NowPlayingModel.storyWatchers`, asked beside the friends' faces
+  (`askWatchers`, accounts only, never a private search or an attachment),
+  reset with every episode and on taking the vibe back. `PlayerWatchersPill`
+  sits under the friends pill, top left of the picture, in its shape: an
+  eye, three faces, "Seen by N". Drawn only once somebody has watched. A
+  tap opens `StoryWatchersSheet` (§802), one presentation at a time.
+
+The web player does not draw it yet; the endpoint is there for it.
+
+Tests: `tests/test_implementations_800.py` - the endpoint (own vibe only,
+the minutes are part of the episode, a guest gets the empty answer, no id
+in a row) and the Swift wiring.
+
+Not verified: the Swift has not been compiled or run (no Xcode here).
+
