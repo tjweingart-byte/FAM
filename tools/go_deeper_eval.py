@@ -29,6 +29,9 @@ the episode's title as `context`, its script as `heard`, its articles as
   read. With `--no-seen` this shows what putting them last buys.
 * **narrower** - whether the NEXT line names something the parent's request
   and title did not (`circles_back` is False), and how many THREADS it wrote.
+* **filled** (§800) - an episode the writer left without a NEXT line has
+  one filled in by `go_deeper`'s small call, as production does after the
+  store, and is marked `*` in the table; without it the pair is an error.
 
 It costs what two episodes cost per question: a brief, a search and a writer
 call each - no grader. Paid runs go through the "Writing run" workflow
@@ -171,6 +174,18 @@ def _watch_outcomes() -> None:
     reader.finish = finishing
 
 
+async def fill_missing(parent: str, question: str, title: str) -> tuple:
+    """`(thread, threads)` from `go_deeper`'s call when the writer wrote no
+    NEXT line, checked as the app checks it, or ("", ())."""
+    import go_deeper
+    from script_generator import settle_ways_down
+
+    answer = await go_deeper.ask(parent, title)
+    if not answer:
+        return "", ()
+    return settle_ways_down(go_deeper.as_lines(answer), parent, question, "")
+
+
 async def one(generator, question: str, minutes: float, seen: bool) -> dict:
     import script_generator
     from script_generator import ScriptNotes, circles_back, plan_episode
@@ -184,13 +199,19 @@ async def one(generator, question: str, minutes: float, seen: bool) -> dict:
     parent_markers = [m for batch in MARKERS for m in batch]
     title = notes.title or question
     parent_urls = _urls(notes)
-    thread = notes.thread
+    thread, threads = notes.thread, tuple(notes.threads)
+    # No way down from the writer: filled in as production now does after
+    # the store (§800), by the same call and the same checks.
+    filled = False
+    if not thread:
+        thread, threads = await fill_missing(parent, question, title)
+        filled = bool(thread)
     record = {"question": question, "title": title, "parent": parent,
-              "next": thread, "threads": list(notes.threads),
+              "next": thread, "threads": list(threads), "filled": filled,
               "narrower": bool(thread) and not circles_back(thread, question, title),
               "parent_ended": parent_ended, "parent_markers": parent_markers}
     if not thread:
-        record["error"] = "the episode wrote no NEXT line"
+        record["error"] = "the episode wrote no NEXT line, and none was filled"
         return record
 
     drops = []
@@ -235,7 +256,8 @@ def table(records: list) -> str:
                             if r.get("parent_ended") else ""))
             continue
         lines.append(
-            f"{r['question'][:42]:42} {'yes' if r['narrower'] else 'NO':>6} "
+            f"{r['question'][:42]:42} "
+            f"{('yes' if r['narrower'] else 'NO') + ('*' if r.get('filled') else ''):>6} "
             f"{len(r['threads']):>7} {pct(r['new_words']):>7} "
             f"{pct(r['near_retell']):>7} {len(r['retell_drops']):>5} "
             f"{pct(r['new_articles']):>7}")
@@ -305,6 +327,8 @@ async def main(argv=None) -> int:
             print(f"  writer ended: parent {record['parent_ended']}, "
                   f"follow-up {record['child_ended']}")
     print("\n" + table(records))
+    if any(r.get("filled") for r in records):
+        print("* the NEXT line was filled in after the writer left it out (§800)")
     out = pathlib.Path(args.out) if args.out else _default_out()
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps({"minutes": args.minutes, "seen": not args.no_seen,

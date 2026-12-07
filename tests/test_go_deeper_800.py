@@ -187,3 +187,15 @@ def test_the_line_is_a_headline():
     # A sentence-case headline names nothing the script did not say.
     assert sg.names_unsaid("The vaccine mandate that ended Rolovich at Washington State",
                            " ".join(SCRIPT)) == []
+
+
+def test_the_eval_fills_a_missing_line_as_production_does(monkeypatch):
+    from tools import go_deeper_eval
+
+    monkeypatch.setattr(go_deeper, "ask", _answer(
+        "The vaccine mandate that ended Rolovich at Washington State"))
+    thread, _ = asyncio.run(go_deeper_eval.fill_missing(
+        " ".join(SCRIPT), "rolovich cal", "Rolovich to Cal"))
+    assert thread.startswith("The vaccine mandate")
+    monkeypatch.setattr(go_deeper, "ask", _answer(""))
+    assert asyncio.run(go_deeper_eval.fill_missing("x", "q", "t")) == ("", ())
