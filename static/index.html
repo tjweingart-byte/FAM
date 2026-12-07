@@ -3655,7 +3655,7 @@
   .auth-field{ margin-bottom:13px; }
   .auth-sub{ font-size:13px; color:var(--text-muted); margin:2px 0 18px; }
   .auth-opt{ text-transform:none; letter-spacing:0; color:var(--text-faint); margin-left:4px; }
-  /* The consent line under a waitlist join's phone number (§790, §596). */
+  /* The consent line under a waitlist join's phone number (§791, §596). */
   .sms-consent{ font-size:11.5px; line-height:1.45; color:var(--text-faint); margin:7px 2px 0; text-align:left; }
   .sms-consent a{ color:inherit; text-decoration:underline; }
   .pw-row{ position:relative; }
@@ -5456,7 +5456,7 @@
                          oninput="formatPhoneInput(this)">
                 </div>
                 <!-- Joining the waitlist, the number is what the let-in
-                     text is sent to (§790): the consent carriers check
+                     text is sent to (§791): the consent carriers check
                      (§596), drawn only then. -->
                 <p class="sms-consent" id="authSmsConsent" hidden>By adding your number, you agree FAM may text you once, when you&rsquo;re let off the waitlist, with a link to claim your free month. Msg &amp; data rates may apply. Reply STOP to opt out, HELP for help. See our <a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a>.</p>
               </div>
@@ -32646,7 +32646,7 @@
   var authReturn = "";
 
   // Signing up while the gate runs is the waitlist's join (§749): the
-  // email and an optional phone number (§790), through `/api/waitlist/join`.
+  // email and an optional phone number (§791), through `/api/waitlist/join`.
   function waitlistJoining(){ return !!(AUTH && AUTH.waitlist); }
 
   function openAuth(mode){
@@ -32662,7 +32662,7 @@
     // from it goes on into the app (`afterAccount`).
     authReturn = (here && here !== "welcome" && here !== "auth" && here !== "ob") ? here : "";
     // While the waitlist runs, signing up is joining it: the email, and a
-    // phone number if they give one (§790, the owner 12.7: "an email and an
+    // phone number if they give one (§791, the owner 12.7: "an email and an
     // optional phone number"; §749 before it: no password, no Terms box,
     // no profile). The password, the Terms and the profile come once they
     // are let in, as the app's setup.
@@ -33036,7 +33036,7 @@
     num.value = prettyPhone(raw.slice(best.length), best);
   }
 
-  // The waitlist's join from the app's Sign up (§749, §790): the email,
+  // The waitlist's join from the app's Sign up (§749, §791): the email,
   // and a phone number if one was given; the account is waitlisted and
   // shown its place here.
   function joinWaitlistFromAuth(email, phone){
@@ -35223,7 +35223,7 @@
       if(!page || page.dataset.step !== "account") return;
       var login = emailMode === "login";
       // While the waitlist runs, joining is the email and an optional
-      // phone number (§749, §790): no password or Terms until they are
+      // phone number (§749, §791): no password or Terms until they are
       // let in.
       var joining = !login && waitlistDoor();
       page.querySelector("#obAccSub").textContent = login ? "Welcome back."
@@ -35242,7 +35242,7 @@
             + '<div class="phone-row"><select class="modal-input phone-cc" id="obCC" aria-label="Country code"></select>'
             + '<input class="modal-input phone-num" id="obPhone" type="tel" inputmode="tel" autocomplete="tel-national"'
             + ' placeholder="(888) 888-8888" style="margin-bottom:0" oninput="formatPhoneInput(this);Onboarding.clearError()"></div>'
-            // Joining, the number gets the let-in text (§790): the
+            // Joining, the number gets the let-in text (§791): the
             // consent carriers check (§596).
             + (joining ? '<p class="sms-consent">By adding your number, you agree FAM may text you once, when you&rsquo;re let off the waitlist, with a link to claim your free month. Msg &amp; data rates may apply. Reply STOP to opt out, HELP for help. See our <a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a>.</p>' : '') + '</div>');
       if(typed) $("obEmail").value = typed;
@@ -35280,7 +35280,7 @@
       if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ error("That email address doesn\u2019t look right."); return; }
       // Logging in, an empty password is somebody just let in off the
       // waitlist (§619), as on the log-in screen.
-      // The waitlist's join (§749, §790): the email, and a phone number
+      // The waitlist's join (§749, §791): the email, and a phone number
       // if one was given; nothing else asked.
       var joining = !login && waitlistDoor();
       if(!login && !joining && password.length < 8){ error("Use at least 8 characters for your password."); return; }

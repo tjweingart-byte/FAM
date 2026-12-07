@@ -47868,7 +47868,79 @@ claimed fixed until that names the code.
 thread count is not measured; it runs only while something is already
 slow.
 
-## 790. The waitlist's join takes an optional phone number (2026-12-07)
+## 790. The voice sounds flat: a listening trial on /admin, and the writer's half built and off (2026-12-07)
+
+The owner, 12.6: "a lot of the time it sounds pretty monotone and there's
+not enough excitement in the voices", asking for both what the scripts and
+what Chatterbox could do about it; then, on the findings: "build the
+listening trial in the admin page. do all four of these as well" (the four
+script levers, the fourth being that they are measured before adoption).
+
+**Found** (reading chatterbox-tts 0.1.7 and FAM's voice path; nothing heard):
+
+- Every sentence is read at `exaggeration` 0.5 and `cfg_weight` 0.5, the
+  model's neutral default. Resemble's own guidance for expressive speech is
+  about 0.7 with cfg near 0.3: more exaggeration speeds a reading up, less
+  cfg slows it back down.
+- Delivery comes from the first six seconds of a voice's recording
+  (`ENC_COND_LEN`, 150 prompt tokens), timbre from the first ten.
+- `punc_norm` turns a colon, a semicolon and an ellipsis into commas and
+  `spoken_text._dashes` turns a dash into one. Only `. , ? !` are performed.
+- The twelve house examples hold no `?` and no `!` in about 210 sentences;
+  eleven sentences run past forty words.
+- Turbo is no answer: it drops exaggeration and cfg.
+
+**Built.**
+
+- `tts.generation_with` / `GENERATION_BOUNDS`: a trial may ask for
+  exaggeration (0.25-1.5) and cfg_weight (0-1) and nothing else; out of
+  bounds is refused, never clamped. `ChatterboxEngine.synth(generation=)`;
+  the prepared recording was already cached per exaggeration. An episode
+  passes none and gets `CHATTERBOX_GENERATION`, unchanged.
+- The worker takes `"generation"` and echoes what it used.
+  `RemoteChatterboxEngine.trial` is one request outside the listeners'
+  gate, as `hear` is, and says so when a worker built before this ignored
+  the field.
+- `expression_trial.py`, `GET`/`POST /api/admin/voice/expression`, and
+  **How much feeling** on /admin's Voice bank page: a passage, a bank
+  voice, today's setting and three livelier ones (0.65/0.4, 0.75/0.3,
+  0.9/0.3) or two numbers of the admin's own, one take a request. Three
+  passages - a race, a collapse, an explanation - each as written (a house
+  example, pinned word for word by a test) and rewritten for the voice. A
+  take goes through the stream's sentence cut, `SpeechAssembler`, the
+  respelling, `speakable`, the seed and the pace leveller, and is kept
+  nowhere.
+- `VOICE_SHAPE` (off): one format rule for the writer,
+  `script_generator.VOICE_SHAPE_NOTE`. Off, `house_rules()` is
+  `SYSTEM_PROMPT` itself.
+- `examples/candidates/2-miracle-on-ice.txt`: a two-minute example written
+  that way. Facts checked against Wikipedia's box score, SI and ESPN (the
+  goal with one second left, 8:39 and 10:00 in the third, 36 of 39 saves,
+  Finland two days later); the exhibition's date and venue could not be
+  confirmed and are not in it.
+- `tools/editor_eval.py`: arms `none_voice_note` and `none_voice` (the
+  note; the note and that one example).
+- `docs/voice_expression.md`: each Chatterbox lever as a procedure.
+  `[voice-expression]`.
+
+**Measured here** (code only): the candidate scores 1.0 on
+`episode_quality.ear` (house examples 0.75-1.0), longest sentence 30 words
+(house 30-57), mean 11.4 words a sentence (house 17.6-24.6). The panel was
+driven in a browser against the app with a tone in place of the voice: five
+takes drew with their lengths, and the number boxes refuse a value out of
+bounds.
+
+**Not verified:** anything by ear - no setting, no passage and no voice has
+been heard, and whether a livelier setting slurs, repeats or shifts accent
+is exactly what the trial is for. The trial on a real worker: it needs one
+rebuilt from this commit. Whether the note or the example improves the
+writing: unmeasured, and the candidate's short sentences are the shape the
+§629 pairs had when storytelling was marked lower. The measurement is a
+paid run through the Writing run workflow and has not been asked for with
+an estimate yet. `none_candidates` now shows the new example as well as the
+old seven.
+
+## 791. The waitlist's join takes an optional phone number (2026-12-07)
 
 **Asked:** "Add a phone number to the waitlist signup. This should have an
 email and an optional phone number". This narrows §749 ("only have to put

@@ -829,7 +829,7 @@ def test_the_waitlist_page_asks_for_the_email_and_says_the_place():
     """§749 (the owner 12.3: "They should only have to put their email in, not
     agree to the terms and conditions in, and not put any other information
     in"): the join form is the email - no password (§606), no Terms box - and
-    the join sends neither. Since §790 it also has one optional box, the
+    the join sends neither. Since §791 it also has one optional box, the
     phone number (`test_the_join_form_has_an_optional_phone_number`)."""
     page = (ROOT / "static" / "waitlist.html").read_text(encoding="utf-8")
     form = page.split('<form id="joinForm"', 1)[1].split("</form>", 1)[0]
@@ -1504,7 +1504,7 @@ def test_the_activation_card_waits_behind_set_your_password():
 
 
 def test_the_apps_sign_up_while_waiting_is_the_email_and_an_optional_phone():
-    """§749, §790: the app's own sign-ups (the door's account step and Sign
+    """§749, §791: the app's own sign-ups (the door's account step and Sign
     up) are the waitlist's join while the gate runs - the email, and a phone
     number if one is given (the owner 12.7): no password or Terms box, sent
     to `/api/waitlist/join`."""
@@ -1547,7 +1547,7 @@ def test_the_join_needs_no_terms_and_they_are_asked_once_let_in(world):
 
 
 def test_the_join_form_has_an_optional_phone_number():
-    """§790 (the owner 12.7: "Add a phone number to the waitlist signup. This
+    """§791 (the owner 12.7: "Add a phone number to the waitlist signup. This
     should have an email and an optional phone number"): one more box on
     `/waitlist`'s join, never required, with the consent carriers check
     before the let-in text (§596) under it."""
@@ -1570,7 +1570,7 @@ def test_the_join_form_has_an_optional_phone_number():
 
 
 def test_a_join_keeps_an_optional_phone_number(world):
-    """§790: the number is stored on the account the join makes - what the
+    """§791: the number is stored on the account the join makes - what the
     let-in text is sent to - and a join without one is exactly §749's."""
     c = TestClient(appmod.app)
     r = c.post("/api/waitlist/join", json={"email": "ring@fam.test", "phone": "+1 (415) 555-0134"})
@@ -1587,7 +1587,7 @@ def test_a_join_keeps_an_optional_phone_number(world):
 
 
 def test_a_number_that_will_not_do_refuses_the_join_and_makes_nothing(world):
-    """§790: a bad number, or one another account holds, is said in a
+    """§791: a bad number, or one another account holds, is said in a
     sentence about the number; no account is made, so correcting the box and
     pressing again joins."""
     first = TestClient(appmod.app)

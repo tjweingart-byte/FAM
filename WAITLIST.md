@@ -62,7 +62,7 @@ section when a decision changes, including why.
    `WAITLIST=1` - see `docs/claude/constraints.md`, rule `waitlist-gate`.
    Guests are closed out too: a guest door would make the waitlist optional.
 3. **Sign-up is the email and an optional phone number** (the owner, 12.7,
-   PROBLEMS.md §790: "an email and an optional phone number"). The website's
+   PROBLEMS.md §791: "an email and an optional phone number"). The website's
    join and the app's door and Sign up show one optional phone box under
    the email, with the consent line carriers check (§596); the number is
    kept on the account and is what the let-in text is sent to. iOS's join
