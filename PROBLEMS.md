@@ -48600,3 +48600,18 @@ fam-worker needs no change.
 - That route now redirects too, through `ThumbnailStore.blob`: any status,
   or the held repaint. Its redirect is `no-store`, because a repaint
   changes what the address points at.
+
+**An intermittent test, explained.**
+`test_the_cache_plays_no_neighbour_for_a_daily_prompt` failed in two of
+four full runs and passed on its own. The cause:
+
+- Several tests reload `config`, which leaves `cache` holding the old
+  `settings` object.
+- This test switched `cache_vector` on with `from config import settings`,
+  which after a reload is the new object.
+- The suite's `CACHE_VECTOR=0` left the old object off, so the lookup never
+  ran and the test failed.
+
+The test now sets the object `cache` reads (`cache.settings`). Reproduced
+both ways: `CACHE_VECTOR=0` with a `config` reload fails the old test and
+passes the new one.
