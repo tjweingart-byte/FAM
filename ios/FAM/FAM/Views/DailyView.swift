@@ -278,13 +278,13 @@ struct OfflineBar: View {
         let kept = !model.keptKeys.isEmpty
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .top, spacing: 12) {
-                Image(systemName: "wifi.slash")
+                Image(systemName: model.pathDown ? "wifi.slash" : "exclamationmark.icloud")
                     .font(.system(size: 18, weight: .medium))
                     .foregroundStyle(FAMColor.copper)
                     .padding(.top, 2)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("No internet connection")
+                    Text(model.pathDown ? "No internet connection" : "FAM isn\u{2019}t answering right now")
                         .font(FAMFont.heading(18, .semibold))
                         .foregroundStyle(FAMColor.text)
                         .fixedSize(horizontal: false, vertical: true)
