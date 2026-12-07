@@ -55,7 +55,7 @@ already tell.
 script named without explaining, in the same headline form.
 
 Name only what the script itself named, as it named it: never a person, \
-place or fact it did not give."""
+place, date, year or figure it did not give."""
 
 SCHEMA = {
     "type": "object",
@@ -79,21 +79,70 @@ def will_call() -> bool:
     return bool(credentials.active("ANTHROPIC_API_KEY"))
 
 
+def _line(text) -> str:
+    """One line of the answer, safe inside a marker: no angle brackets (the
+    markers stop at one), no separator (`extract_threads` splits on | and ;),
+    at most `MAX_LINE` characters (the markers' own limit is wider)."""
+    text = " ".join(str(text or "").split())
+    for mark in "<>|;":
+        text = text.replace(mark, " ")
+    return " ".join(text.split())[:MAX_LINE].strip()
+
+
+#: The longest line kept, as `extract_thread` cuts the writer's.
+MAX_LINE = 160
+
+
 def as_lines(answer: dict) -> str:
     """The model's answer as the writer's trailing lines, so it is cleaned
     and checked by exactly the code that checks the writer's."""
     if not isinstance(answer, dict):
         return ""
-    lead = " ".join(str(answer.get("next") or "").split())
-    rest = [" ".join(str(t or "").split()) for t in (answer.get("threads") or [])
-            if isinstance(t, str)]
-    rest = [t.replace("|", " ") for t in rest if t]
+    lead = _line(answer.get("next"))
+    rest = [_line(t) for t in (answer.get("threads") or []) if isinstance(t, str)]
+    rest = [t for t in rest if t][:3]
     out = []
     if lead:
-        out.append(f"<<NEXT: {lead.replace('>', ' ')}>>")
+        out.append(f"<<NEXT: {lead}>>")
     if rest:
-        out.append("<<THREADS: " + " | ".join(t.replace(">", " ") for t in rest) + ">>")
+        out.append("<<THREADS: " + " | ".join(rest) + ">>")
     return "\n".join(out)
+
+
+#: At most this many fills at once (the 05:00 edition stores dozens of
+#: episodes together); one per event loop, as a semaphore belongs to one.
+CONCURRENCY = 4
+_GATES: dict = {}
+
+
+def _gate() -> asyncio.Semaphore:
+    loop = asyncio.get_running_loop()
+    gate = _GATES.get(id(loop))
+    if gate is None or getattr(gate, "_fam_loop", None) is not loop:
+        gate = asyncio.Semaphore(CONCURRENCY)
+        gate._fam_loop = loop
+        _GATES.clear()
+        _GATES[id(loop)] = gate
+    return gate
+
+
+def _usd(model: str, usage) -> float:
+    """What one answer cost, at the prices the day's figure uses; 0 when
+    unpriced or unreadable."""
+    try:
+        import metering
+
+        call = metering.Usage(
+            model=model,
+            input_tokens=metering._int_attr(usage, "input_tokens"),
+            output_tokens=metering._int_attr(usage, "output_tokens"),
+            cache_read_tokens=metering._int_attr(usage, "cache_read_input_tokens"),
+            cache_write_tokens=metering._int_attr(usage, "cache_creation_input_tokens"))
+        if metering._token_lines(call) is None:
+            return 0.0
+        return float(metering._claude_list_cost(call))
+    except Exception:  # noqa: BLE001 - a price is never worth an error
+        return 0.0
 
 
 def prompt(script: str, title: str = "") -> str:
@@ -101,8 +150,10 @@ def prompt(script: str, title: str = "") -> str:
     return f"{head}<script>\n{script}\n</script>"
 
 
-async def ask(script: str, title: str = "") -> Optional[dict]:
-    """The model's `{"next", "threads"}` for `script`, or None - never raises."""
+async def ask(script: str, title: str = "", charge=None) -> Optional[dict]:
+    """The model's `{"next", "threads"}` for `script`, or None - never raises.
+    `charge(usd)` is told what the answer cost, for a caller with its own
+    ceiling (prefetch)."""
     from config import settings
 
     if not will_call() or not (script or "").strip():
@@ -128,6 +179,11 @@ async def ask(script: str, title: str = "") -> Optional[dict]:
 
     metering.count_call("go deeper fill", settings.go_deeper_fill_model,
                         getattr(response, "usage", None))
+    if charge is not None:
+        try:
+            charge(_usd(settings.go_deeper_fill_model, getattr(response, "usage", None)))
+        except Exception:  # noqa: BLE001 - a ceiling's book is never worth the line
+            log.exception("go_deeper: could not charge the fill")
     try:
         text = next(b.text for b in response.content if b.type == "text")
         answer = json.loads(text) or {}
@@ -149,12 +205,13 @@ def _failed(detail: str) -> None:
 
 
 async def fill(cache, key: str, sentences: list, query: str = "",
-               context: str = "", title: str = "") -> tuple:
+               context: str = "", title: str = "", charge=None) -> tuple:
     """Ask, check and store. `(thread, threads)` stored, or ("", ())."""
     from script_generator import settle_ways_down
 
     script = " ".join(str(s) for s in (sentences or ()))
-    answer = await ask(script, title)
+    async with _gate():
+        answer = await ask(script, title, charge)
     if not answer:
         return "", ()
     thread, threads = settle_ways_down(as_lines(answer), script, query, context)
@@ -170,7 +227,8 @@ async def fill(cache, key: str, sentences: list, query: str = "",
 
 
 def fill_after_store(cache, key: str, sentences: list, thread: str,
-                     query: str = "", context: str = "", title: str = ""):
+                     query: str = "", context: str = "", title: str = "",
+                     charge=None):
     """Called beside every `cache.put` of a written script: when it was
     stored without a way down, fill one in a task. Returns the task, or
     None when nothing is needed or nothing can be asked. Never raises."""
@@ -180,7 +238,8 @@ def fill_after_store(cache, key: str, sentences: list, thread: str,
         loop = asyncio.get_running_loop()
     except Exception:  # noqa: BLE001 - no loop, no key: nothing to do
         return None
-    task = loop.create_task(fill(cache, key, list(sentences), query, context, title))
+    task = loop.create_task(fill(cache, key, list(sentences), query, context,
+                                 title, charge))
     _PENDING.add(task)
     task.add_done_callback(_PENDING.discard)
     return task

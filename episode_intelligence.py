@@ -1443,12 +1443,14 @@ def build_ei_prompt(query: str, minutes: int, context: str = "",
                 "reach.\n")
             # §800, the owner: a Go Deeper "uses the same sources". The
             # parent's articles are left out of this packet when enough new
-            # ones are found (`research.put_seen_last`), so a search for the
-            # same news comes back thin; the way down is usually background.
+            # ones are found (`research.put_seen_last`) - "may", because with
+            # fewer new ones they stay, last - so a search for the same news
+            # can come back thin; the way down is usually background.
             follow_up += (
                 "That briefing was written from the latest coverage of its "
-                "story, and those articles are left out here, so searching "
-                "for the same news finds nothing new. The narrower thing "
+                "story, and the articles it read may be left out here, so a "
+                "search for the same news can come back with little new. The "
+                "narrower thing "
                 "asked about usually lives elsewhere: a person's earlier "
                 "career, the history of a mechanism, the precedent, the first "
                 "time it happened - background, profiles and explainers, "

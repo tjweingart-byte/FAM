@@ -17007,14 +17007,17 @@
   // is kept, so an open sheet with no chip asks a few more times.
   var GO_DEEPER_ASKS = 4;
   var GO_DEEPER_ASK_MS = 4000;
-  function askThreadWhileOpen(tries){
-    if(tries <= 0) return;
+  //: One chain at a time: a sheet reopened replaces the earlier one.
+  var goDeeperAskRun = 0;
+  function askThreadWhileOpen(tries, run){
+    if(run === undefined) run = ++goDeeperAskRun;
+    if(tries <= 0 || run !== goDeeperAskRun) return;
     var stamp = episodeStamp;
     setTimeout(function(){
-      if(!goDeeperIsOpen() || goDeeperBaseOverride || episodeThread
-         || stamp !== episodeStamp) return;
+      if(run !== goDeeperAskRun || !goDeeperIsOpen() || goDeeperBaseOverride
+         || episodeThread || stamp !== episodeStamp) return;
       fetchEpisodeThread();
-      askThreadWhileOpen(tries - 1);
+      askThreadWhileOpen(tries - 1, run);
     }, GO_DEEPER_ASK_MS);
   }
   // Go Deeper on an episode that is not the player's - a shared one, or a

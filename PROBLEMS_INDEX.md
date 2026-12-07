@@ -790,4 +790,4 @@ and `limit` = Lines.
 | 48340 | 75 | 797. The suite took over an hour; it now takes six minutes (2026-12-07) |
 | 48415 | 48 | 798. Twenty seconds to open the app: one listener's followed teams cost 1.9 s of the processor everyone waits on (2026-12-07) |
 | 48463 | 37 | 799. /admin/thumbnails went empty after the worker split: four stores judged "made" by a file Postgres never writes (2026-12-07) |
-| 48500 | 78 | 800. Go Deeper offers a way down, never the episode just heard: missing lines filled, the title-built chip gone, the parent's articles left out, a headline (2026-12-07) |
+| 48500 | 134 | 800. Go Deeper offers a way down, never the episode just heard: missing lines filled, the title-built chip gone, the parent's articles left out, a headline (2026-12-07) |

@@ -31,7 +31,7 @@ SCRIPT = ["Jake Dickert hired Nick Rolovich to run Cal's offense.",
 # --- 1. the missing lines, filled in ------------------------------------------
 
 def _answer(next_line, threads=()):
-    async def fake(script, title=""):
+    async def fake(script, title="", charge=None):
         fake.seen = (script, title)
         return {"next": next_line, "threads": list(threads)}
     return fake
@@ -199,3 +199,37 @@ def test_the_eval_fills_a_missing_line_as_production_does(monkeypatch):
     assert thread.startswith("The vaccine mandate")
     monkeypatch.setattr(go_deeper, "ask", _answer(""))
     assert asyncio.run(go_deeper_eval.fill_missing("x", "q", "t")) == ("", ())
+
+
+def test_an_answer_with_brackets_or_separators_still_lands():
+    lines = go_deeper.as_lines({"next": "Why x<y matters; for " + "z " * 120,
+                                "threads": ["a <b> c; d", "one | two", "e", "f", "g"]})
+    thread = sg.extract_thread(lines)
+    assert thread.startswith("Why x y matters for") and len(thread) <= 160
+    assert sg.extract_threads(lines)[:2] == ("a b c d", "one two")
+
+
+def test_fills_are_limited_and_prefetch_pays_from_its_own_ceiling(monkeypatch):
+    import prefetch
+
+    assert go_deeper.CONCURRENCY == 4
+    budget = prefetch.Budget(max_episodes=5, max_dollars=1.0)
+    budget.add_dollars(0.25)
+    # Dollars only: no episode counted against the ceiling.
+    assert budget.remaining() == (5, 0.75)
+    charged = []
+    store = cache_mod.MemoryScriptCache()
+    store.put("k", SCRIPT, 3600, "q", "")
+    monkeypatch.setattr(go_deeper, "ask", lambda script, title="", charge=None: _charged(charge))
+
+    async def _charged(charge):
+        charge(0.001)
+        return {"next": "How the run-and-shoot offense set records at Hawaii",
+                "threads": []}
+    asyncio.run(go_deeper.fill(store, "k", SCRIPT, "q", charge=charged.append))
+    assert charged == [0.001] and store.thread("k")
+
+
+def test_house_episodes_are_filled_too():
+    assert "go_deeper.fill_after_store(" in (ROOT / "house_episodes.py").read_text()
+    assert "goDeeperAskRun" in PAGE

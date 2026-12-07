@@ -1050,8 +1050,10 @@ def put_seen_last(results, seen) -> list:
     so on a thin story the parent's articles still filled the places the new
     ones left, and a writer handed them told them again. With at least
     `SEEN_DROP_AT` new articles the parent's are not in the packet at all;
-    with fewer they stay last, so no follow-up is written from less than
-    the parent's own evidence.
+    with fewer they stay last. Traded, at the owner's direction: a packet of
+    `SEARCH_PACKET_SOURCES` (6) that held three new articles and three of the
+    parent's now holds the three new ones alone - fewer sources, none of
+    them the ones the listener already heard told.
     """
     results = list(results)
     wanted = {_address(u) for u in (seen or ()) if u}

@@ -48574,3 +48574,59 @@ was not compiled here (no Xcode); the iOS workflow builds it on push, and
 installed builds keep the stand-in until they update - the server half
 (fill, sources, headline) reaches them as they are. GDELT, the keyless last
 rung, still does not put the parent's articles last or out.
+
+**The first measured run, the same day** (the owner: "Run the go deeper
+eval through the writing workflow"; Writing run 47944778201, the eval's six
+questions plus the screenshot's "Rolovich named Cal offensive coordinator",
+2 min). The eval now fills a missing NEXT line as production does
+(`go_deeper_eval.fill_missing`, marked `*`). All seven pairs were written:
+narrower 7/7, 2.4 threads, 79% new words, 1% near retell, 0 retell drops,
+100% new articles. The fill was needed on 2 of 7 (Fed, Rolovich) and passed
+the checks both times. Four of fourteen writer calls ended `ok` with no
+closing lines at all (Fed parent and follow-up, Lehman follow-up, Rolovich
+parent), so the style-example note's "all five closing lines" did not stop
+the skipping. The fill covers it; the cause is still unknown. Read whole:
+Rolovich -> "The COVID vaccine requirement that cost Rolovich his
+Washington State job", whose follow-up the parent had given one sentence:
+it told the exemption, its denial, the suit and the Ninth Circuit's
+November ruling. One fault, found by reading: the Fed fill offered "The 2023
+Fed decision ..." when the script named no year. `names_unsaid` does not
+look at digits, by design. The fill's prompt now forbids a date, year or
+figure the script did not give; that is unmeasured. Cost: the tool prints
+none, so it is not known.
+
+**The review, the same day** (the owner: "double check all changes made in
+this branch"; an independent reviewer read the diff without these notes).
+It found no confirmed bug. It checked the `settle_ways_down` refactor
+against the old inline code, the JSON match between `put` and
+`set_ways_down`, Postgres, races, the four callers' loops, the Swift, and
+names that were removed. Fixed from its list:
+- The brief was told the parent's articles "are left out" when they are
+  only sometimes left out. It now says "may be left out".
+- `put_seen_last`'s docstring had claimed no follow-up loses evidence. It
+  now states the trade: with 3 new and 3 old, the packet holds 3.
+- `as_lines` lost an answer containing `<`, and split a thread containing
+  `;`. Both are now cleaned, and each line is cut to 160 characters.
+- Fills are limited to `go_deeper.CONCURRENCY` (4) at once, for the 05:00
+  edition.
+- A prefetch fill is charged to prefetch's own dollar ceiling
+  (`Budget.add_dollars`, no episode counted) and the day's ahead figure,
+  and runs only while that ceiling has dollars left.
+- `house_episodes` stored no thread and never filled one. It does now.
+- A reopened web sheet replaces its earlier ask chain (`goDeeperAskRun`).
+- The note in `ios/FAM/PARITY.md` is updated.
+
+Left as found:
+- A call that timed out after it was sent is not metered.
+- What's next's lead reads the thread once, so a fill that lands after
+  the grid is built gives it no Go Deeper tile.
+- Go Deeper opened on a shared or Explore card asks `/api/next` once.
+- Command-line runs (`write.py`, `trending_bank --build`) end before their
+  fills.
+- A same-words re-write with no NEXT line pays for a second fill.
+
+**The full check.** 9,324 passed, 2 failed. One failure was this branch's:
+the new settings were not cleared in `tests/conftest.py`; that is fixed.
+The other, `test_off_the_loop_761` (`list_mixes`), fails on the base commit
+fb8de4f0 too. The pytest failure stopped `dev.sh check` before its browser
+runs, so those were run by hand.

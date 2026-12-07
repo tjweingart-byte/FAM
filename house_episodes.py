@@ -289,6 +289,12 @@ async def ensure(cache, client=None, now: Optional[float] = None) -> dict:
                       bucket_for(plan), "", "", ep.title, summary=ep.summary,
                       sourced_at=now, origin="startup",
                       voice=voice_bank.random_slug(), category=ep.category)
+            # No writer wrote it, so no way down: filled in as any stored
+            # script without one is (§800).
+            import go_deeper
+
+            go_deeper.fill_after_store(cache, key, list(ep.sentences), "",
+                                       ep.query, "", ep.title)
             out[ep.query] = "written"
             log.info("house episode %r put under %s", ep.title, key)
         except Exception:  # noqa: BLE001 - a boot is never stopped for this
