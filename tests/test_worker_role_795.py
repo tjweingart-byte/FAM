@@ -81,7 +81,10 @@ def test_render_runs_a_worker_with_fams_keys():
     env = {e["key"]: e for e in worker["envVars"]}
     assert env["FAM_ROLE"]["value"] == "worker"
     assert {e["key"]: e.get("value") for e in fam["envVars"]}["FAM_ROLE"] == "web"
-    for e in fam["envVars"]:
-        if e["key"] != "FAM_ROLE":
-            assert env[e["key"]]["fromService"]["name"] == "fam", e["key"]
-    assert "DATABASE_URL" in env
+    # Every other value is read from fam - and only keys fam has, or the
+    # Blueprint does not sync.
+    assert all(e["fromService"] == {"type": "web", "name": "fam", "envVarKey": k}
+               for k, e in env.items() if k != "FAM_ROLE")
+    for needed in ("DATABASE_URL", "ANTHROPIC_API_KEY", "AGENTS", "FAM_ENV",
+                   "R2_SECRET_ACCESS_KEY", "SMTP_PASSWORD", "TWILIO_FROM"):
+        assert needed in env, needed
