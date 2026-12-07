@@ -6182,7 +6182,7 @@
             <div class="ob-top">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M8.5 16.4a5 5 0 0 1 7 0"/><path d="M5 12.9a10 10 0 0 1 5.2-2.7"/><path d="M13.8 10.2a10 10 0 0 1 5.2 2.7"/><path d="M2 8.8a15 15 0 0 1 4.2-2.6"/><path d="M10.7 5.1A15 15 0 0 1 22 8.8"/><circle cx="12" cy="20" r="0.6"/></svg>
               <div>
-                <div class="ob-title">No internet connection</div>
+                <div class="ob-title" id="offlineTitle">No internet connection</div>
                 <div class="ob-body" id="offlineBody">Episodes you&rsquo;ve finished on this device still play.</div>
               </div>
             </div>
@@ -15225,8 +15225,15 @@
   }
   // The card's second line and button say what is true of this device: a
   // button to an empty list would be a dead control.
+  // Which of the two it is (§793): the phone's own word, or FAM not
+  // answering a phone that is online. "No internet connection" on a working
+  // connection sent the owner to their Wi-Fi while the server was down.
+  function phoneSaysOffline(){ return typeof navigator !== "undefined" && navigator.onLine === false; }
   function paintOfflineBar(){
     var n = OfflineShelf.count();
+    var title = document.getElementById("offlineTitle");
+    if(title) title.textContent = phoneSaysOffline()
+      ? "No internet connection" : "FAM isn\u2019t answering right now";
     var body = document.getElementById("offlineBody");
     var shelf = document.getElementById("offlineShelfBtn");
     if(body) body.textContent = n
@@ -15252,7 +15259,7 @@
         clearTimeout(timer);
         retryingOnline = false;
         if(btn) btn.disabled = false;
-        if(!reached){ toast("Still no connection"); return; }
+        if(!reached){ toast(phoneSaysOffline() ? "Still no connection" : "FAM still isn\u2019t answering"); return; }
         setOffline(false);
         loadMyFamFeed();
       });

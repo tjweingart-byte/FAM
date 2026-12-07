@@ -2521,6 +2521,55 @@ def _usage_monitors_health() -> dict:
         return {"error": type(exc).__name__}
 
 
+#: `_build_report` once: it may ask git, and `/api/alive` never waits.
+_ALIVE_BUILD: dict = {}
+
+
+def _thread_pools_report() -> dict:
+    """How full the two pools of request threads are (§793). `to_thread`
+    work (health included) queues in the loop's default executor; plain
+    `def` routes and the session read every request makes borrow anyio's
+    tokens. Both full is a server that has stopped answering while alive."""
+    out: dict = {}
+    try:
+        import anyio.to_thread
+
+        lim = anyio.to_thread.current_default_thread_limiter()
+        out["request_threads"] = {"busy": int(lim.borrowed_tokens),
+                                  "max": int(lim.total_tokens),
+                                  "waiting": int(lim.statistics().tasks_waiting)}
+    except Exception as exc:  # noqa: BLE001 - never fails on a report
+        out["request_threads"] = {"error": type(exc).__name__}
+    try:
+        ex = getattr(asyncio.get_running_loop(), "_default_executor", None)
+        out["worker_threads"] = ({"started": len(ex._threads), "max": ex._max_workers,
+                                  "queued": ex._work_queue.qsize()}
+                                 if ex is not None else {"started": 0})
+    except Exception as exc:  # noqa: BLE001
+        out["worker_threads"] = {"error": type(exc).__name__}
+    return out
+
+
+@app.get("/api/alive")
+async def alive() -> dict:
+    """Answered on the event loop from memory alone (§793): no thread, no
+    database, no identity. `/api/health` reads every store on a worker
+    thread, so when the server jams it jams too, and the jam left nothing to
+    read from outside. This answers whenever the process and its loop do,
+    and says what the requests in flight are waiting on."""
+    if not _ALIVE_BUILD:
+        _ALIVE_BUILD.update(_build_report())
+    try:
+        pool = db_mod._POOL.stats()
+    except Exception as exc:  # noqa: BLE001
+        pool = {"error": type(exc).__name__}
+    return {"status": "alive", "build": _ALIVE_BUILD,
+            "requests": request_times.report(),
+            "threads": _thread_pools_report(),
+            "database_pool": pool,
+            "slow_stacks": slow_stacks_mod.report(limit=12)}
+
+
 @app.get("/api/health")
 async def health(request: Request) -> dict:
     """What this server is running and whether each part of it works.
@@ -8350,7 +8399,7 @@ app.add_middleware(_time_requests)
 WAITLIST_OPEN_PREFIXES = ("/api/auth/", "/api/waitlist/", "/api/admin/",
                           "/api/thumb/", "/api/image/")
 WAITLIST_OPEN_PATHS = frozenset({
-    "/api/health", "/api/voice/register", "/api/client-status",
+    "/api/health", "/api/alive", "/api/voice/register", "/api/client-status",
     "/api/me", "/api/preferences",
     # The sign-up samples the landing page rotates (§190); their audio is
     # `_welcome_sample_request`.
@@ -8609,7 +8658,7 @@ def _waitlist_refusal(request: Request, listener):
 #: is minted for them. `/api/health` is a monitor's poll; `/api/voice/register`
 #: is a GPU saying where it is. Both are called on a timer for ever, and a
 #: session row per call is a store full of listeners who are not people.
-MACHINE_PATHS = ("/api/health", "/api/voice/register")
+MACHINE_PATHS = ("/api/health", "/api/alive", "/api/voice/register")
 
 
 #: The public API's version. Every endpoint is reachable at `/api/v1/...` as

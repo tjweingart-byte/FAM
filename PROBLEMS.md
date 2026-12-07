@@ -48042,3 +48042,71 @@ slurring, and whether a one-way drop mid-episode is audible as a change of
 voice, are for the trial card and a real episode. That is why it is off.
 
 Tests: `tests/test_voice_register_792.py`.
+
+## 793. "No internet connection" on a working phone: production had stopped answering, and nothing could say why (2026-12-07)
+
+**Asked.** The owner, with three iPhone screenshots at 10:57 (DailyFAM under
+"No internet connection", yourFAM and myFAM's Explore on "Loading…"): "The
+app refuses to load into someone's phone and it consistently says 'no
+internet connection' when the connection is not the problem at all... let
+me know what kind of information you need."
+
+**What was measured, from this container, 12.7.** Every request to
+`https://familiarize.net` - `/`, `/app`, `/api/health`, `/api/auth/me` -
+connected (TLS completed at Render's edge) and got **zero bytes in 60
+seconds**, five times over several minutes. Staging
+(`fam-staging.onrender.com/api/health`) answered 200 in 0.4 s through the
+same proxy. `Main` as it stands boots here and answers health in 8 s and
+the feed, profile and `/app` in under 0.1 s on an empty data directory.
+So the phone was right that it reached nothing and wrong about why: the
+production process was up and answering nobody.
+
+**Why the phone said "No internet connection".** The iPhone counts any
+`URLError` - a timeout included - as the network (`let network = error is
+URLError` in `loadRails`), and every launch read gives up at 8 s
+(`timedReads`). A server that holds the connection is, to the app, no
+internet. §788 named this and left it to build 19; it was not built.
+
+**Why this keeps happening, as far as the code shows.** Not proven on
+production - nothing from production was readable during the hang.
+
+- Every request that carries a session reads the accounts store first
+  (`carry_the_session`: `ACCOUNTS.listener_for` on anyio's 40 request
+  threads), and every `/api/` request without one writes a new session.
+  When the database or its 20-connection pool is slow, that first step
+  queues every request there is - sign-in, feed, pictures - behind it.
+- `/api/health` runs `_health_report` with `asyncio.to_thread`, in the
+  loop's default executor that 138 other `to_thread` calls share, and it
+  reads every store. So the jam takes health with it: Render's health check
+  fails and `slow_stacks` (§789), built to name the code, cannot be read.
+- Nothing sheds load. A request the app abandoned at 8 s keeps its thread
+  and connection; the app asks again (§782's re-asks), adding more.
+
+**Built.**
+- `/api/alive`: answered on the event loop from memory - no thread, no
+  database, no session minted, open under the waitlist. It reports the
+  build, requests in flight and the oldest one's age, both thread pools'
+  use and queue (`threads.request_threads`, `threads.worker_threads`), the
+  database pool's counts and `slow_stacks`. During the next hang it answers
+  if the process and loop are alive, and says which pool is full and what
+  the stuck threads are in. If `/api/alive` also hangs, the event loop
+  itself is blocked - a different cause, and that is worth knowing too.
+- The offline card says which it is (web `paintOfflineBar`, iPhone
+  `OfflineBar`): "No internet connection" only when the phone has no path
+  (`navigator.onLine === false`, `NWPathMonitor`); otherwise "FAM isn't
+  answering right now", and Try again's miss says "FAM still isn't
+  answering". The remembered page and the kept episodes are drawn as
+  before.
+
+**Not done, and the next step.** The cause of this hang is unknown and is
+not claimed. It needs production's own record: Render's log and Events
+for the hang, its CPU/memory graph, Postgres's connection count, and
+`/api/alive` read during the next one (after a deploy). Load shedding - a
+time limit on the session read, refusing quickly with 503 when the pools
+are full so the app can say "busy" - is the likely fix and is not built
+until the record names the pool.
+
+**Not verified:** on production (deployed by hand) or on a phone (no Swift
+compiler here; `ios.yml` builds it).
+
+Tests: `tests/test_alive_793.py`.
