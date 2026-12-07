@@ -48259,3 +48259,12 @@ Blueprint naming only the worker, every value read from the existing fam
 by `fromService`. `FAM_ROLE=web` is set on fam by hand. Also seen in the
 deploy's log: Gemini answered 402, "prepayment credits are depleted" -
 thumbnails stop until the account is topped up.
+
+**Live, 12.7.** The Blueprint failed twice, saying only "a Blueprint file
+was found, but there was an issue": first because `render-worker.yaml`
+read five keys fam did not have (and missed 43 it had, `AGENTS` among
+them), then because the service is named `FAM`, not `fam`. With fam's own
+113 keys read from `FAM` it created `fam-worker`; `FAM_ROLE=web` was set on
+FAM by hand. `/api/health` then said `"role": "web"` and `"worker":
+{"alive": true, "build": "71752fb", "stopped_loops": {}}`. The CPU on
+both is not yet seen.
