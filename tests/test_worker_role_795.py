@@ -71,8 +71,11 @@ def test_heartbeat_round_trip_and_staleness(monkeypatch, tmp_path):
 
 def test_render_runs_a_worker_with_fams_keys():
     import yaml
-    services = {s["name"]: s for s in yaml.safe_load(open(os.path.join(ROOT, "render.yaml")))["services"]}
-    fam, worker = services["fam"], services["fam-worker"]
+    fam = {s["name"]: s for s in yaml.safe_load(open(os.path.join(ROOT, "render.yaml")))["services"]}["fam"]
+    # Its own Blueprint: fam was made by hand, so render.yaml is no instance.
+    services = yaml.safe_load(open(os.path.join(ROOT, "render-worker.yaml")))["services"]
+    assert [s["name"] for s in services] == ["fam-worker"]
+    worker = services[0]
     assert worker["type"] == "worker" and worker["branch"] == fam["branch"]
     assert worker["autoDeploy"] is False
     env = {e["key"]: e for e in worker["envVars"]}
