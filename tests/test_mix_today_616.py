@@ -259,4 +259,7 @@ def test_a_list_reads_each_storys_subject_once(client, monkeypatch):
     monkeypatch.setattr(S, "specific_subject", lambda t: calls.append(t) or real(t))
     monkeypatch.setattr(S, "item_signal", lambda *a, **k: None)   # §545's own scan aside
     assert len(client.get("/api/mixes").json()["mixes"]) == 2
-    assert len(calls) == len(held)
+    # Once per story, whichever stories the request read: the story pool
+    # may hold its own beside these two, filled in the background (§796).
+    assert len(calls) == len(set(calls)) >= len(held)
+    assert all(any(s.title in text for text in calls) for s in held)

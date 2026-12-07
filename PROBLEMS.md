@@ -48314,6 +48314,12 @@ alphabetical order had been hiding:
   whichever file ran before it. `isolated_categories` resets both, on both
   sides of every test.
 
+A fourth turned up once in four parallel runs:
+`test_a_list_reads_each_storys_subject_once` counted every subject read in
+the request and expected exactly its own two stories, but the story pool is
+filled in the background and sometimes held six of its own. It now asserts
+what its name says - each story read once - whichever stories were there.
+
 **Result.** 9,291 passed, 39 skipped in 6 min 4 s on four cores, from over
 an hour. With parallelism alone (before 1 and 2) the same run took 21 min
 18 s, so the two fixes are worth about as much again as the cores.
