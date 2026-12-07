@@ -31,6 +31,7 @@ import base64
 import hashlib
 import logging
 import re
+import time
 from typing import Callable, Optional
 
 import audio_store
@@ -185,6 +186,65 @@ def resolve_bytes(blob: Optional[bytes]) -> Optional[bytes]:
         return blob
     found = read(name)
     return found[0] if found else None
+
+
+# --- answering by link (§800) -------------------------------------------------
+#
+# A picture used to be answered with its bytes, through the app's one
+# processor, on every first view: a page of tiles was a page of 80 KB bodies
+# from the process the feed is drawn on. The bucket can answer them itself.
+# The app answers a picture's address with a redirect to a signed link, and
+# the bucket sends the bytes.
+#
+# A signed link's address changes with its signing time, and a client caches
+# by address. So a link is signed at the start of its window
+# (`LINK_WINDOW_SECONDS`): every request in a window gets the same address,
+# the client's copy of the bytes holds for the window, and the redirect
+# itself is cached until the window ends. The link is good for
+# `LINK_SECONDS` from the window's start - days past the redirect's cache -
+# so a cached redirect never points at an expired link.
+
+#: One address per picture per window.
+LINK_WINDOW_SECONDS = 3 * 86400
+#: How long a link signed at a window's start is good for: SigV4's most.
+LINK_SECONDS = 7 * 86400
+#: What the bucket's answer says about caching the bytes (`response-cache-
+#: control`, signed into the link): the bytes behind a name never change.
+LINK_CACHE_CONTROL = "public, max-age=31536000, immutable"
+
+
+def links_on() -> bool:
+    """`PICTURE_LINKS` (on): answer bucket pictures with a redirect. `=0`
+    sends the bytes from the app, as before."""
+    import os
+
+    return os.environ.get("PICTURE_LINKS", "1").strip().lower() not in ("0", "false", "no", "off")
+
+
+def link(name: str, now: Optional[float] = None) -> Optional[tuple[str, int]]:
+    """(signed link, seconds the redirect may be cached) for an object in the
+    bucket, or None: no bucket, links off, or a store that cannot sign. No
+    request is made to the bucket - a name that has gone answers 404 there."""
+    import datetime as _dt
+
+    if not links_on() or not _NAME.match(str(name or "")[len(PREFIX):]) \
+            or not str(name).startswith(PREFIX):
+        return None
+    store = _store()
+    if store is None or not hasattr(store, "link"):
+        return None
+    now = time.time() if now is None else now
+    start = now - (now % LINK_WINDOW_SECONDS)
+    try:
+        url = store.link(name, LINK_SECONDS,
+                         now=_dt.datetime.fromtimestamp(start, _dt.timezone.utc),
+                         extra={"response-cache-control": LINK_CACHE_CONTROL})
+    except Exception as exc:  # noqa: BLE001 - the bytes are still there to send
+        log.warning("image store: could not sign %s (%s)", name, exc)
+        return None
+    if not url:
+        return None
+    return url, max(60, int(start + LINK_WINDOW_SECONDS - now))
 
 
 # --- moving what is already inline -------------------------------------------
