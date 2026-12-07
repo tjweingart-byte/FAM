@@ -2198,6 +2198,24 @@ def restore(now: Optional[float] = None) -> int:
         return 0
 
 
+def saved_subjects(now: Optional[float] = None) -> list:
+    """The subjects of the pool as last saved, unexpired - for a process
+    that does not hold the pool (the worker's vocabulary sweep, §795).
+    Never raises."""
+    now = time.time() if now is None else now
+    try:
+        import story_store
+
+        if not story_store.exists():
+            return []
+        saved = story_store.store().get(story_store.POOL) or {}
+        held = [_story_from_row(row) for row in saved.get("stories") or []]
+        return [story.subject for story in held if not story.expired(now)]
+    except Exception:  # noqa: BLE001
+        log.exception("stories: could not read the saved pool's subjects")
+        return []
+
+
 def forget_saved() -> None:
     """Empty the saved copy, for a wipe (`demo_data`). Never raises."""
     try:

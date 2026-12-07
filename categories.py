@@ -605,6 +605,31 @@ class CategoryStore:
 
     # --- reading ----------------------------------------------------------
 
+    def fingerprint(self) -> tuple:
+        """What `reload` reads, summarised (§798): equal fingerprints, the
+        same tree. The web asks this every ten minutes and reloads only when
+        the worker changed something, because every reload restamps
+        `_loaded_at` and so empties every cache keyed on it - for every
+        listener at once. Never raises; `()` when it cannot tell."""
+        try:
+            conn = self._conn()
+            out = tuple(conn.execute(
+                "SELECT COUNT(*), COALESCE(MAX(last_seen), 0),"
+                " COALESCE(SUM(depth), 0), COALESCE(SUM(degraded), 0),"
+                " COALESCE(SUM(LENGTH(COALESCE(parent_id, ''))), 0),"
+                " COALESCE(SUM(LENGTH(label)), 0) FROM categories").fetchone())
+            for sql in ("SELECT COUNT(*) FROM category_owner",
+                        "SELECT COUNT(*) FROM category_declined",
+                        "SELECT COUNT(*), COALESCE(MAX(at), 0) FROM category_gate"):
+                try:
+                    out += tuple(conn.execute(sql).fetchone())
+                except Exception:  # noqa: BLE001 - a table not made yet
+                    out += (None,)
+            return out
+        except Exception:  # noqa: BLE001
+            log.exception("could not fingerprint the category tree")
+            return ()
+
     def reload(self) -> int:
         """Rebuild the in-process index from the table.
 
@@ -831,8 +856,14 @@ class CategoryStore:
 
     def mint(self, phrase: str, parent_id: str = "", source: str = "",
              listeners: int = 0, uses: int = 0, at: float = 0.0,
-             degraded: bool = False) -> Optional[Node]:
+             degraded: bool = False, reload: bool = True) -> Optional[Node]:
         """Add a node, or refresh one that exists. Returns it, or None.
+
+        `reload=False` is for a caller adding many nodes at once
+        (`apply_seed`): a new node is put in `_nodes` so the next one can
+        find its parent, and the caller reloads once at the end. Rebuilding
+        the whole index after each of the seed's several hundred rows was
+        four seconds on an empty tree (§797).
 
         Idempotent on the normalised phrase, which is what lets every source
         observe freely without anybody having to check first. Refreshing an
@@ -895,6 +926,12 @@ class CategoryStore:
         except Exception:
             log.exception("could not mint %r", phrase)
             return None
+        if not reload and not existing:
+            node = Node(phrase, phrase, parent_id, depth, source, now, now,
+                        int(uses), int(listeners), bool(degraded))
+            # A new dict, never a change in place: readers hold the old one.
+            self._nodes = {**self._nodes, phrase: node}
+            return node
         self.reload()
         return self._nodes.get(phrase)
 
@@ -1434,13 +1471,24 @@ def apply_seed(store: "CategoryStore", at: float = 0.0) -> int:
     """
     import category_seed
 
-    added = 0
+    # One reload for the whole seed rather than one a row (§797). Only the
+    # real store takes `reload`; anything else is minted as before.
+    batched = isinstance(store, CategoryStore)
+    minted = []
     for phrase, parent in category_seed.rows():
-        if normalise(phrase) in store.nodes():
+        phrase = normalise(phrase)
+        if store.get(phrase) is not None:
             continue
-        if store.mint(phrase, parent_id=parent, source=SOURCE_SEED, at=at):
-            added += 1
-    return added + apply_owner(store, at)
+        if batched:
+            if store.mint(phrase, parent_id=parent, source=SOURCE_SEED,
+                          at=at, reload=False):
+                minted.append(phrase)
+        elif store.mint(phrase, parent_id=parent, source=SOURCE_SEED, at=at):
+            minted.append(phrase)
+    if batched and minted:
+        store.reload()
+        minted = [phrase for phrase in minted if store.get(phrase) is not None]
+    return len(minted) + apply_owner(store, at)
 
 
 def apply_owner(store: "CategoryStore", at: float = 0.0) -> int:

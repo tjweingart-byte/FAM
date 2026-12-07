@@ -770,16 +770,22 @@ and `limit` = Lines.
 | 47154 | 42 | 777. Swiping out of a chat on the iPhone slid it off over black, then slid it out again (2026-12-04) |
 | 47196 | 44 | 778. Second pictures only for the most searched subjects (2026-12-04) |
 | 47240 | 66 | 779. A gate on new categories, and an audit of the tree that is there (2026-12-04) |
-| 47306 | 56 | 780. iOS build 17: the audit of Main since build 16 (2026-12-05) |
-| 47362 | 34 | 781. A refused let-in text says why, and the website names Apali LLC (2026-12-05) |
-| 47396 | 123 | 782. The app opened on blank screens: the server had stopped answering (2026-12-05) |
-| 47519 | 100 | 783. The voice scales from RunPod's console, /admin counts the GPU's hours, prefetch is voiced ahead, and the weights are in the image (2026-12-05) |
-| 47619 | 75 | 784. The hybrid: a pod for the steady voice, the endpoint for overflow - built, off (2026-12-05) |
-| 47694 | 28 | 785. CI's Postgres job outgrew its two hours, and Main's runs cancelled one another (2026-12-06) |
-| 47722 | 32 | 786. The website gets an Our team section (2026-12-06) |
-| 47754 | 16 | 787. Our team shows each person's email (2026-12-06) |
-| 47770 | 61 | 788. One slow request made every page read the watcher's whole table (2026-12-06) |
-| 47831 | 40 | 789. §788 was not the cause; the server now says what a slow request is running (2026-12-06) |
-| 47871 | 72 | 790. The voice sounds flat: a listening trial on /admin, and the writer's half built and off (2026-12-07) |
-| 47943 | 45 | 791. The waitlist's join takes an optional phone number (2026-12-07) |
-| 47988 | 58 | 792. An episode's register: sport and entertainment may be read livelier, by a table in code, off (2026-12-07) |
+| 47306 | 55 | 780. iOS build 17: the audit of Main since build 16 (2026-12-05) |
+| 47361 | 33 | 781. A refused let-in text says why, and the website names Apali LLC (2026-12-05) |
+| 47394 | 122 | 782. The app opened on blank screens: the server had stopped answering (2026-12-05) |
+| 47516 | 100 | 783. The voice scales from RunPod's console, /admin counts the GPU's hours, prefetch is voiced ahead, and the weights are in the image (2026-12-05) |
+| 47616 | 75 | 784. The hybrid: a pod for the steady voice, the endpoint for overflow - built, off (2026-12-05) |
+| 47691 | 28 | 785. CI's Postgres job outgrew its two hours, and Main's runs cancelled one another (2026-12-06) |
+| 47719 | 32 | 786. The website gets an Our team section (2026-12-06) |
+| 47751 | 16 | 787. Our team shows each person's email (2026-12-06) |
+| 47767 | 61 | 788. One slow request made every page read the watcher's whole table (2026-12-06) |
+| 47828 | 40 | 789. §788 was not the cause; the server now says what a slow request is running (2026-12-06) |
+| 47868 | 72 | 790. The voice sounds flat: a listening trial on /admin, and the writer's half built and off (2026-12-07) |
+| 47940 | 45 | 791. The waitlist's join takes an optional phone number (2026-12-07) |
+| 47985 | 58 | 792. An episode's register: sport and entertainment may be read livelier, by a table in code, off (2026-12-07) |
+| 48043 | 52 | 793. One timed-out health request was "the voice is down" (2026-12-07) |
+| 48095 | 118 | 794. "No internet connection" on a working phone: production had stopped answering, and nothing could say why (2026-12-07) |
+| 48213 | 59 | 795. The background jobs move to a worker of their own (2026-12-07) |
+| 48272 | 68 | 796. A brief written ahead gave up on a dropped connection, and its error could not say which timeout it was (2026-12-07) |
+| 48340 | 75 | 797. The suite took over an hour; it now takes six minutes (2026-12-07) |
+| 48415 | 34 | 798. Twenty seconds to open the app: one listener's followed teams cost 1.9 s of the processor everyone waits on (2026-12-07) |

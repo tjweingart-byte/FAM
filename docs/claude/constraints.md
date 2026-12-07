@@ -323,6 +323,11 @@
   > **Current (PROBLEMS.md §602):** slowness is no longer a failure: the
   > brief has no time limit by default, so a slow brief is waited for, and
   > only an error, refusal, unreadable answer or no room degrades it.
+  >
+  > **Current (PROBLEMS.md §796):** ahead of the tap, a call the connection
+  > or the service failed is asked again (`EI_AHEAD_RETRIES`, after 15 s,
+  > 1 min, 3 min) before it degrades; never on searchFAM, where a listener
+  > waits.
 <!-- rule:recency-credibility -->
 > **Current (PROBLEMS.md §320):** the window is checked in code as well as asked of the vendor: `research.within_window` drops a dated result older than the window (a day's grace; undated kept), and the thin-packet retry **widens** the window (`retry_window`: 3x, at least a week) instead of dropping it. A window longer than a week on a question about no particular moment is removed (`episode_intelligence.time_bound`, in the gate); a week or less is EI's own "a moment" and is never removed. Parallel's objective names EI's `source_kind`; Perplexity reads it as `search_mode`.
 > **Current (PROBLEMS.md §178):** before anything is graded, `research.screen_results` drops a simulated or video-game league's page (a Madden league's "result" for a game not yet played) unless the question is about one, and on a sports question (`live_domain == "sports"`) drops unknown outlets once two known ones answered. The writer never argues a factual disagreement aloud: it says the better-supported reading and nothing about the sources.
@@ -2570,6 +2575,12 @@
   and says so on every tab. Anything that reports readiness must perform the
   real action, not confirm that it was configured.
 <!-- rule:voice-address-discovered -->
+> **Current (PROBLEMS.md §793):** a check nobody answered (a timeout, no
+> connection) is not a worker saying no. It does not drop an endpoint whose
+> verification is inside `VOICE_VERIFY_TTL`, and it is a notice on /admin
+> until `UNANSWERED_BEATS` (3) in a row, which is the error and the owner's
+> email. A check answered "no" drops and reports at once, as before.
+
 > **Current (PROBLEMS.md §783):** the endpoint's **worker counts** are
 > discovered as well as its address: `runpod_endpoint` reads `workersMin`
 > and `workersMax` from RunPod each supervisor beat, and while that read is

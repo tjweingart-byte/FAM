@@ -122,6 +122,7 @@ import waitlist as waitlist_mod
 import website_episodes as website_episodes_mod
 import picture_cache
 import request_times
+import worker_role
 import slow_stacks as slow_stacks_mod
 from paths import PROJECT_ROOT
 import mixes as mixes_mod
@@ -426,6 +427,9 @@ async def _grow_categories() -> None:
     try:
         since = time.time() - settings.categories_window_days * 86400
         subjects = [s.subject for s in stories_mod.pool().held()]
+        if not subjects and not worker_role.serves_listeners():
+            # The worker holds no pool (§795): the one the web last saved.
+            subjects = await asyncio.to_thread(stories_mod.saved_subjects)
         tree = topics_mod.category_tree()
         # §235: what the writer filed two or more episodes under that the
         # tree could not place. Re-read by the exact reader only - a near
@@ -460,6 +464,45 @@ async def _grow_categories() -> None:
     except Exception:  # noqa: BLE001 - a vocabulary is never worth a failed boot
         log.exception("categories: the growth sweep failed; ranking continues "
                       "on the vocabulary already in the tree")
+
+
+async def _grow_categories_forever(every: float = 600.0) -> None:
+    """The worker's vocabulary sweep (§795): looks every ten minutes, grows
+    when `categories.is_stale` says it is due - the same two hours a
+    listener's look used to start it on. Never raises."""
+    while True:
+        try:
+            if categories_mod.is_stale():
+                await _grow_categories()
+        except Exception:  # noqa: BLE001
+            log.exception("categories: the worker's sweep failed")
+        await asyncio.sleep(every)
+
+
+async def _reload_categories_forever(every: float = 600.0) -> None:
+    """On the web while the worker grows the tree (§795): re-read it every
+    ten minutes, so what the worker added reaches the rails. Never raises."""
+    # Only when the worker changed it (§798): a reload restamps the tree,
+    # and every cache keyed on that stamp - each listener's subjects, the
+    # rails' matches - then rebuilds at once, on the processor listeners use.
+    async def read() -> tuple:
+        fingerprint = getattr(topics_mod.category_tree(), "fingerprint", None)
+        return await asyncio.to_thread(fingerprint) if fingerprint else ()
+
+    try:
+        last = await read()         # what the boot's own load read
+    except Exception:  # noqa: BLE001
+        last = ()
+    while True:
+        await asyncio.sleep(every)
+        try:
+            reload = getattr(topics_mod.category_tree(), "reload", None)
+            now = await read()
+            if reload is not None and (not now or now != last):
+                await asyncio.to_thread(reload)
+            last = now
+        except Exception:  # noqa: BLE001
+            log.exception("categories: could not re-read the tree")
 
 
 def _seed_categories() -> None:
@@ -745,7 +788,8 @@ async def lifespan(_: FastAPI):
     asyncio.get_running_loop().run_in_executor(None, _hard_words.warm)
     # FAM's own episodes (12.1.26: "What Is FAM", the website's): put in
     # the cache under their questions' keys, never awaited, never a model.
-    _BACKGROUND.add(asyncio.create_task(_put_house_episodes()))
+    if worker_role.runs_here("house_episodes"):
+        _BACKGROUND.add(asyncio.create_task(_put_house_episodes()))
     # Before a listener finds out the hard way.
     await _verify_credentials()
     await _verify_small_models()
@@ -768,7 +812,10 @@ async def lifespan(_: FastAPI):
         # The holds and the rule books' disk check read once here, so the
         # first episode decides from copies, never the database (§369).
         await asyncio.to_thread(netenyahu.prime)
-        _BACKGROUND.add(asyncio.create_task(netenyahu.run_forever()))
+        # The round itself where the agents run (§795); everything below
+        # only registers what a round reads, so both processes hold it.
+        if worker_role.runs_here("agents"):
+            _BACKGROUND.add(asyncio.create_task(netenyahu.run_forever()))
         # Nando's answer key (§381), reading the scripts it grades from the
         # script cache. Queued nightly only while CATEGORIZER is on; the
         # loop's first round runs after this, at the next await.
@@ -818,7 +865,8 @@ async def lifespan(_: FastAPI):
     # runs a minute after boot, off the loop, and then every hour, so an
     # expired row no longer waits for the next deploy and boot no longer
     # waits for a DELETE.
-    _BACKGROUND.add(asyncio.create_task(_tidy_stores_forever()))
+    if worker_role.runs_here("tidy_stores"):
+        _BACKGROUND.add(asyncio.create_task(_tidy_stores_forever()))
     # Which surfaces this server can predict for. Installed whatever
     # PREFETCH says, because the *registry* is what /api/health reports and a
     # deploy with no sources installed looks identical to one with prefetch
@@ -832,11 +880,11 @@ async def lifespan(_: FastAPI):
     # The local news collector (§194): polls only the outlets of places
     # somebody has asked about, so on a fresh deployment it does nothing
     # until the first local question. Never awaited.
-    if settings.local_news:
+    if settings.local_news and worker_role.runs_here("local_news"):
         _BACKGROUND.add(asyncio.create_task(local_news_mod.run_forever()))
     # Weather's twice-daily sweep (§194): only places somebody asked about,
     # each at 05:00 and 17:00 in its own time. Nothing until the first ask.
-    if settings.weather:
+    if settings.weather and worker_role.runs_here("weather"):
         _BACKGROUND.add(asyncio.create_task(weather_mod.run_forever()))
     # The world-trending row's source. Same shape as the others: whatever
     # configuration asked for, with problems reported rather than raised, so a
@@ -853,15 +901,17 @@ async def lifespan(_: FastAPI):
     # once every fifteen minutes whatever the traffic. Everything else reads
     # its copy on disk. Started before the warming sweep, which reports the
     # GDELT source idle until the first file has landed.
-    if settings.gdelt:
+    if settings.gdelt and worker_role.runs_here("gdelt"):
         import gdelt as gdelt_mod
 
         _BACKGROUND.add(asyncio.create_task(gdelt_mod.run_forever()))
         # The copy Postgres held before it moved to a file (§763): dropped
         # once, off the loop. Nothing reads it.
         _BACKGROUND.add(asyncio.create_task(asyncio.to_thread(gdelt_mod.drop_database_copy)))
-    asyncio.create_task(_warm_stories())
-    if settings.stories and settings.stories_background_seconds > 0:
+    if worker_role.runs_here("stories"):
+        asyncio.create_task(_warm_stories())
+    if (settings.stories and settings.stories_background_seconds > 0
+            and worker_role.runs_here("stories")):
         _BACKGROUND.add(asyncio.create_task(_refresh_stories_forever()))
     # The starter vocabulary, before the first growth sweep and before the
     # first listener. Awaited rather than scheduled, unlike the two beside it,
@@ -872,7 +922,17 @@ async def lifespan(_: FastAPI):
     # supposed to have had before it started. It is idempotent, so every boot
     # after the first adds nothing.
     _seed_categories()
-    asyncio.create_task(_grow_categories())
+    if worker_role.role() == "worker":
+        # No listener asks on a worker, so its own clock does (§795).
+        _BACKGROUND.add(asyncio.create_task(_grow_categories_forever()))
+    elif worker_role.runs_here("grow_categories"):
+        asyncio.create_task(_grow_categories())
+    else:
+        # The worker grows the tree; this process re-reads it (§795).
+        _BACKGROUND.add(asyncio.create_task(_reload_categories_forever()))
+    if worker_role.role() == "worker":
+        _BACKGROUND.add(asyncio.create_task(
+            worker_role.beat_forever(_build_report().get("short", ""))))
     # The ranker's tile vectors, embedded in a background thread before the
     # first listener arrives (§131). A no-op with no model installed, and
     # never awaited: ~10 ms a tile is a second on a cold process, which is a
@@ -895,7 +955,8 @@ async def lifespan(_: FastAPI):
     # awaited; until the first edition lands the row is empty and says so.
     # The same loop writes the eight "Start here" questions at each slot, so
     # their cards name what they are about before anybody taps (9.29 packet).
-    if settings.trending_bank or settings.startup_write_ahead:
+    if ((settings.trending_bank or settings.startup_write_ahead)
+            and worker_role.runs_here("trending_bank")):
         _BACKGROUND.add(asyncio.create_task(trending_bank.run_forever(
             generator=None if DEMO_MODE else ScriptGenerator(),
             cache=SCRIPT_CACHE,
@@ -906,14 +967,14 @@ async def lifespan(_: FastAPI):
     # awaited; until it lands a tap writes its own episode as it always did.
     global _EDITION_WRITER
     _EDITION_WRITER = None if DEMO_MODE else ScriptGenerator()
-    if settings.daily_edition:
+    if settings.daily_edition and worker_role.runs_here("daily_edition"):
         _BACKGROUND.add(asyncio.create_task(daily_edition.run_forever(
             MIXES, generator=_EDITION_WRITER, cache=SCRIPT_CACHE,
             initial_delay=2 * settings.boot_stagger_seconds)))
     # The rails edition (§359): every story the pool holds, written whole at
     # 05:00 and 17:00 Eastern, so a rail tap is a cache hit. Started after
     # the story sweep and the mixes' edition, so boot writes a full pool.
-    if settings.rails_edition:
+    if settings.rails_edition and worker_role.runs_here("rails_edition"):
         _BACKGROUND.add(asyncio.create_task(rails_edition.run_forever(
             generator=_EDITION_WRITER, cache=SCRIPT_CACHE,
             initial_delay=3 * settings.boot_stagger_seconds)))
@@ -921,7 +982,8 @@ async def lifespan(_: FastAPI):
     # emerges. It reads the GDELT copy, asks GNews, Tiingo and the web search
     # (§712) and one small model call, so it runs only where there is a key,
     # and never on staging; with nothing to read or ask a pass says so.
-    if settings.watch and not DEMO_MODE and not spend_guard.enabled():
+    if (settings.watch and not DEMO_MODE and not spend_guard.enabled()
+            and worker_role.runs_here("watch")):
         _BACKGROUND.add(asyncio.create_task(watch_mod.run_forever(
             _watch_subjects, initial_delay=4 * settings.boot_stagger_seconds,
             after=_watch_made)))
@@ -929,48 +991,54 @@ async def lifespan(_: FastAPI):
     # written (`push.py`). Started only where it can deliver; a server
     # without keys logs why once and keeps every choice for later.
     push_ready = push_mod.status()
-    if push_ready["available"]:
+    if push_ready["available"] and worker_role.runs_here("push"):
         # §562: one daily reminder per person, and big stories and followed
         # finals (`push_stories.py`), each written before it is told.
         _BACKGROUND.add(asyncio.create_task(push_mod.run_forever(
             MIXES, PUSH, allowed=_may_be_notified, plays=_push_plays,
             followed=_followed_labels, stories=_push_stories_pass)))
-    else:
+    elif not push_ready["available"]:
         log.info("notifications: off - %s", push_ready["reason"])
     # How the voice is found, and a loop that keeps that answer fresh. Both
     # are no-ops unless VOICE_BACKEND=remote: an in-process card is not
     # somewhere that can move.
     _announce_voice_control()
-    if settings.voice_backend == "remote" and settings.voice_supervise_seconds > 0:
+    if (settings.voice_backend == "remote" and settings.voice_supervise_seconds > 0
+            and worker_role.runs_here("voice_supervise")):
         _BACKGROUND.add(asyncio.create_task(_supervise_voice()))
     # The Viral Loops outbox (WAITLIST.md): whatever failed or waited for keys
     # is retried here. A no-op with no token, which is every staging deploy.
-    if VIRAL_LOOPS.configured:
+    if VIRAL_LOOPS.configured and worker_role.runs_here("drain_viral_loops"):
         _BACKGROUND.add(asyncio.create_task(_drain_viral_loops_forever()))
     # "You're off the waitlist" notices (§587): email and text, retried here.
-    _BACKGROUND.add(asyncio.create_task(_drain_notices_forever()))
+    if worker_role.runs_here("drain_notices"):
+        _BACKGROUND.add(asyncio.create_task(_drain_notices_forever()))
     # Kept audio's week (§237): keep what is saved, shared or vibed, delete
     # the rest, and say whether the bucket really answers - with a write, a
     # read and a delete, never by looking at the settings.
-    if hasattr(SCRIPT_CACHE, "sweep_audio"):
+    if hasattr(SCRIPT_CACHE, "sweep_audio") and worker_role.runs_here("sweep_audio"):
         _BACKGROUND.add(asyncio.create_task(_sweep_audio_forever()))
     # Voice ahead (§610): an always-on worker with nobody to voice voices the
     # episodes the editions wrote, so a tap replays kept audio. Never on
     # staging (it spends nothing) nor in demo mode (it keeps nothing); on a
     # pay-per-second endpoint the loop runs and voices nothing, and says so.
-    if settings.voice_ahead and not DEMO_MODE and not spend_guard.enabled():
+    if (settings.voice_ahead and not DEMO_MODE and not spend_guard.enabled()
+            and worker_role.runs_here("voice_ahead")):
         _BACKGROUND.add(asyncio.create_task(voice_ahead_mod.run_forever(
             SCRIPT_CACHE, _ahead_voice, _make_pipeline,
             lambda: engine_for_voice(None))))
     # Unheard episodes drawn from an older bank draw again (§333).
-    _BACKGROUND.add(asyncio.create_task(asyncio.to_thread(_redeal_voices)))
+    if worker_role.runs_here("redeal_voices"):
+        _BACKGROUND.add(asyncio.create_task(asyncio.to_thread(_redeal_voices)))
     # What the first /api/health and the first myFAM would otherwise pay
     # (§548): the agents' modules, the house style's pictures and the
     # ranker's semantic model, loaded in a thread while nobody waits.
-    _BACKGROUND.add(asyncio.create_task(asyncio.to_thread(_warm_first_calls)))
+    if worker_role.serves_listeners():
+        _BACKGROUND.add(asyncio.create_task(asyncio.to_thread(_warm_first_calls)))
     # Explore's filing (§740), so the first Explore after a deploy does not
     # wait for it - and the kept rows' Es judged once, before it.
-    _BACKGROUND.add(asyncio.create_task(asyncio.to_thread(_warm_filing)))
+    if worker_role.serves_listeners():
+        _BACKGROUND.add(asyncio.create_task(asyncio.to_thread(_warm_filing)))
     # The server's own size once a minute, and a full report in the log the
     # first time each boot it crosses each watch line (§334).
     _BACKGROUND.add(asyncio.create_task(_watch_memory_forever()))
@@ -978,7 +1046,8 @@ async def lifespan(_: FastAPI):
         # Not awaited: a bucket that is slow to answer must not hold up boot.
         _BACKGROUND.add(asyncio.create_task(_check_audio_store()))
         # Pictures still inside the databases move to the bucket (§330).
-        _BACKGROUND.add(asyncio.create_task(_move_images_to_bucket()))
+        if worker_role.runs_here("move_images"):
+            _BACKGROUND.add(asyncio.create_task(_move_images_to_bucket()))
     elif audio_store_mod.status().get("error"):
         log.error("audio store: %s", audio_store_mod.status()["error"])
     # Every loop started above is watched (§488): one that stops with an
@@ -2521,6 +2590,55 @@ def _usage_monitors_health() -> dict:
         return {"error": type(exc).__name__}
 
 
+#: `_build_report` once: it may ask git, and `/api/alive` never waits.
+_ALIVE_BUILD: dict = {}
+
+
+def _thread_pools_report() -> dict:
+    """How full the two pools of request threads are (§794). `to_thread`
+    work (health included) queues in the loop's default executor; plain
+    `def` routes and the session read every request makes borrow anyio's
+    tokens. Both full is a server that has stopped answering while alive."""
+    out: dict = {}
+    try:
+        import anyio.to_thread
+
+        lim = anyio.to_thread.current_default_thread_limiter()
+        out["request_threads"] = {"busy": int(lim.borrowed_tokens),
+                                  "max": int(lim.total_tokens),
+                                  "waiting": int(lim.statistics().tasks_waiting)}
+    except Exception as exc:  # noqa: BLE001 - never fails on a report
+        out["request_threads"] = {"error": type(exc).__name__}
+    try:
+        ex = getattr(asyncio.get_running_loop(), "_default_executor", None)
+        out["worker_threads"] = ({"started": len(ex._threads), "max": ex._max_workers,
+                                  "queued": ex._work_queue.qsize()}
+                                 if ex is not None else {"started": 0})
+    except Exception as exc:  # noqa: BLE001
+        out["worker_threads"] = {"error": type(exc).__name__}
+    return out
+
+
+@app.get("/api/alive")
+async def alive() -> dict:
+    """Answered on the event loop from memory alone (§794): no thread, no
+    database, no identity. `/api/health` reads every store on a worker
+    thread, so when the server jams it jams too, and the jam left nothing to
+    read from outside. This answers whenever the process and its loop do,
+    and says what the requests in flight are waiting on."""
+    if not _ALIVE_BUILD:
+        _ALIVE_BUILD.update(_build_report())
+    try:
+        pool = db_mod._POOL.stats()
+    except Exception as exc:  # noqa: BLE001
+        pool = {"error": type(exc).__name__}
+    return {"status": "alive", "build": _ALIVE_BUILD, "role": worker_role.role(),
+            "requests": request_times.report(),
+            "threads": _thread_pools_report(),
+            "database_pool": pool,
+            "slow_stacks": slow_stacks_mod.report(limit=12)}
+
+
 @app.get("/api/health")
 async def health(request: Request) -> dict:
     """What this server is running and whether each part of it works.
@@ -2561,6 +2679,9 @@ def _health_report(request: Request) -> dict:
         "requests": request_times.report(),
         # §789: what the server was doing while a request was slow.
         "slow_stacks": slow_stacks_mod.report(),
+        # §795: which loops this process runs, and on the web whether the
+        # worker that runs the rest is alive.
+        "worker_role": worker_role.report(),
         "launches": request_times.launches_report(),
         "pictures": picture_cache.report(),
         "api_key_configured": bool(credentials.active("ANTHROPIC_API_KEY")
@@ -8350,7 +8471,7 @@ app.add_middleware(_time_requests)
 WAITLIST_OPEN_PREFIXES = ("/api/auth/", "/api/waitlist/", "/api/admin/",
                           "/api/thumb/", "/api/image/")
 WAITLIST_OPEN_PATHS = frozenset({
-    "/api/health", "/api/voice/register", "/api/client-status",
+    "/api/health", "/api/alive", "/api/voice/register", "/api/client-status",
     "/api/me", "/api/preferences",
     # The sign-up samples the landing page rotates (§190); their audio is
     # `_welcome_sample_request`.
@@ -8609,7 +8730,7 @@ def _waitlist_refusal(request: Request, listener):
 #: is minted for them. `/api/health` is a monitor's poll; `/api/voice/register`
 #: is a GPU saying where it is. Both are called on a timer for ever, and a
 #: session row per call is a store full of listeners who are not people.
-MACHINE_PATHS = ("/api/health", "/api/voice/register")
+MACHINE_PATHS = ("/api/health", "/api/alive", "/api/voice/register")
 
 
 #: The public API's version. Every endpoint is reachable at `/api/v1/...` as
@@ -8731,6 +8852,107 @@ def security_headers(app):
 
 
 app.add_middleware(security_headers)
+
+
+#: The reads an app asks at launch and asks again when they are slow (the
+#: iPhone's `timedReads`, less the two cheap questions asked of the server
+#: itself and the notifications poll). §794.
+COALESCED_READS = frozenset({
+    "messages", "mixes", "mixes/fresh", "topics", "profile", "profile/stats", "circle",
+    "friends", "friends/joined", "preferences", "categories", "categories/episodes",
+    "explore/live", "godeeper", "auth/me", "myfam", "saved", "voices", "consent",
+    "invite", "waitlist/me", "live/now", "explore", "searches/trending",
+})
+#: (session, path, query, clock, client) -> the future of the one build running.
+_READS_IN_FLIGHT: dict = {}
+
+
+def _read_name(path: str) -> str:
+    for prefix in (API_PREFIX + "/", "/api/"):
+        if path.startswith(prefix):
+            return path[len(prefix):].strip("/")
+    return ""
+
+
+def _scope_token(scope) -> str:
+    cookie = ""
+    for name, value in scope.get("headers") or ():
+        if name == b"authorization":
+            text = value.decode("latin-1")
+            if text[:7].lower() == "bearer ":
+                return text[7:].strip()
+        elif name == b"cookie":
+            cookie = value.decode("latin-1")
+    for part in cookie.split(";"):
+        key, _, val = part.strip().partition("=")
+        if key == accounts_mod.COOKIE_NAME:
+            return val.strip()
+    return ""
+
+
+def coalesce_reads(app):
+    """The same read from the same session, asked while it is being built,
+    is answered by the build already running (§794).
+
+    On 12.7 production's one processor ran at 100% and answered nobody: every
+    phone asks about ten reads at launch, gives each eight seconds and asks
+    again, and the server cannot stop work a phone has given up on - each
+    re-ask was a second build of the same page, which made the next re-ask
+    certain. Now a re-ask waits on the first build and gets its answer, so a
+    slow server is not made slower by being asked again. Only GETs on
+    `COALESCED_READS` with a session: no thread, no database, nothing kept
+    once the build is answered (a fresh ask after it builds afresh)."""
+    async def asgi(scope, receive, send):
+        if (scope.get("type") != "http" or scope.get("method") != "GET"
+                or _read_name(scope.get("path", "")) not in COALESCED_READS):
+            await app(scope, receive, send)
+            return
+        token = _scope_token(scope)
+        if not token:
+            await app(scope, receive, send)
+            return
+        extra = tuple(value for name, value in scope.get("headers") or ()
+                      if name in (b"x-fam-tz", b"x-fam-client", b"accept-encoding"))
+        key = (token, scope.get("path", ""), scope.get("query_string", b""), extra)
+        running = _READS_IN_FLIGHT.get(key)
+        if running is not None:
+            try:
+                messages = await asyncio.shield(running)
+            except Exception:  # noqa: BLE001 - the first failed: build our own
+                messages = None
+            if messages is not None:
+                for message in messages:
+                    await send(message)
+                return
+            await app(scope, receive, send)
+            return
+        future = asyncio.get_running_loop().create_future()
+        _READS_IN_FLIGHT[key] = future
+        messages: list = []
+
+        async def keeping(message):
+            messages.append(message)
+            try:
+                await send(message)
+            except Exception:  # noqa: BLE001 - this phone left; the re-ask has not
+                pass
+
+        try:
+            await app(scope, receive, keeping)
+        except BaseException:
+            if not future.done():
+                future.set_exception(RuntimeError("the first build failed"))
+                future.exception()  # read here, so an unwaited failure is not logged
+            raise
+        finally:
+            if _READS_IN_FLIGHT.get(key) is future:
+                del _READS_IN_FLIGHT[key]
+        if not future.done():
+            future.set_result(messages)
+    return asgi
+
+
+app.add_middleware(coalesce_reads)
 
 
 class LaunchReport(BaseModel):
@@ -14655,7 +14877,7 @@ async def myfam(request: Request, interests: str = Query("", max_length=200),
     # was at boot, and a process that has been up for a week would be
     # ranking on a week-old vocabulary while the log filled with subjects it
     # cannot name.
-    if categories_mod.is_stale():
+    if categories_mod.is_stale() and worker_role.runs_here("grow_categories"):
         asyncio.create_task(_grow_categories())
     # Somebody is looking (§191): the sports sweep spends only on demand,
     # and the first look after a quiet spell starts a sweep now rather than

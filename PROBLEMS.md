@@ -47358,7 +47358,6 @@ who chose the light theme and then signed out (§776's cousin). The
 8-second limit is URLSession's idle timeout, which is close to but not the
 web's abort-at-eight-seconds.
 
-<<<<<<< HEAD
 ## 781. A refused let-in text says why, and the website names Apali LLC (2026-12-05)
 
 The owner, from /admin's waitlist page: "26 let-in email(s)/text(s)
@@ -47391,7 +47390,6 @@ texted twice. The 33 Viral Loops refusals on the same page (451, a
 disposable address) are that vendor's filter and were left alone.
 
 **Not verified here:** no text was sent; Twilio's review is theirs.
->>>>>>> origin/Main
 
 ## 782. The app opened on blank screens: the server had stopped answering (2026-12-05)
 
@@ -47514,7 +47512,6 @@ lock at 18:15 is unknown until `database.waits` catches the next one.
 The launch report is sent only for a launch that authenticated, not a
 later sign-in; a kept Explore card's "made" day is not aged by how long
 it was kept, unlike the web.
-=======
 
 ## 783. The voice scales from RunPod's console, /admin counts the GPU's hours, prefetch is voiced ahead, and the weights are in the image (2026-12-05)
 
@@ -48042,3 +48039,409 @@ slurring, and whether a one-way drop mid-episode is audible as a change of
 voice, are for the trial card and a real episode. That is why it is off.
 
 Tests: `tests/test_voice_register_792.py`.
+
+## 793. One timed-out health request was "the voice is down" (2026-12-07)
+
+**Seen.** /admin's Pipeline errors showed "No voice worker can speak" 35
+times in seven days, 4 in the last 24 hours, spread over every hour of the
+day. The newest rows were fifteen minutes apart (Dec 6 5:24 PM, 5:39 PM), so
+each was its own incident that had cleared in between, not one outage. Every
+detail was the same: the only rung tried was `serverless`, and it "ran out of
+time". The owner was emailed "FAM: the voice is down" and then "resolved"
+for each.
+
+**Cause.** The supervisor (§112, §318) asks RunPod's API for the endpoint's
+health once a minute with an 8 second ceiling (`VOICE_PROBE_TIMEOUT`).
+`verify` turned any exception into the same `Verdict(False, ...)` a worker
+gives when it answers that it cannot speak. So one slow answer from
+`api.runpod.ai` - which says nothing about the workers - did three things:
+`_resolve` dropped the endpoint it had verified a minute earlier, the
+supervisor recorded an error row, and the owner got the email. The listener
+path was mostly spared (the configured transport is used without a probe),
+but for `VOICE_RETRY_SECONDS` after it an episode paid a probe in front of
+its first word, and failed if that one timed out too.
+
+It is §52's rule read backwards: a check that answered nothing was being
+reported as a check that answered "no".
+
+**Changed.**
+- `Verdict.unanswered`: set when the check raised (timeout, no connection).
+  A 401, a 404, an unhealthy endpoint, a wrong sample rate are answers and
+  are not marked.
+- `_resolve` keeps the held endpoint when every candidate was unanswered and
+  its verification is still inside `VOICE_VERIFY_TTL`. The verification runs
+  out on its own clock (two missed beats at the defaults), and a real call
+  that fails still demotes it. An answered "no" drops it at once, as before.
+- The supervisor counts unanswered beats. Fewer than `UNANSWERED_BEATS` (3,
+  about two minutes) in a row is a **notice** on /admin, "A voice check got
+  no answer", at most once an hour, with no email. The third in a row is the
+  error and the email, as before. A worker that answers "no" is reported on
+  the first beat.
+- The error's explanation says which of the two it is, and names RunPod's
+  API as a cause.
+
+**Not changed.** Nothing is retried in front of a listener, no timeout is
+longer, and a real outage is still on /admin and in the inbox - at most two
+minutes later when the symptom is silence, at once when a worker says no.
+
+**Not verified.** The screenshot truncates the detail after "serverless
+(http", so "timed out" is read from the hint line the page derived from it
+("It ran out of time."), and nobody has looked at RunPod's side for those
+minutes. If the notices arrive daily after this, the probe ceiling or
+RunPod's API is the next thing to look at.
+
+Tests: `tests/test_voice_alerts_318.py` (six added).
+
+## 794. "No internet connection" on a working phone: production had stopped answering, and nothing could say why (2026-12-07)
+
+**Asked.** The owner, with three iPhone screenshots at 10:57 (DailyFAM under
+"No internet connection", yourFAM and myFAM's Explore on "Loading…"): "The
+app refuses to load into someone's phone and it consistently says 'no
+internet connection' when the connection is not the problem at all... let
+me know what kind of information you need."
+
+**What was measured, from this container, 12.7.** Every request to
+`https://familiarize.net` - `/`, `/app`, `/api/health`, `/api/auth/me` -
+connected (TLS completed at Render's edge) and got **zero bytes in 60
+seconds**, five times over several minutes. Staging
+(`fam-staging.onrender.com/api/health`) answered 200 in 0.4 s through the
+same proxy. `Main` as it stands boots here and answers health in 8 s and
+the feed, profile and `/app` in under 0.1 s on an empty data directory.
+So the phone was right that it reached nothing and wrong about why: the
+production process was up and answering nobody.
+
+**Why the phone said "No internet connection".** The iPhone counts any
+`URLError` - a timeout included - as the network (`let network = error is
+URLError` in `loadRails`), and every launch read gives up at 8 s
+(`timedReads`). A server that holds the connection is, to the app, no
+internet. §788 named this and left it to build 19; it was not built.
+
+**Why this keeps happening, as far as the code shows.** Not proven on
+production - nothing from production was readable during the hang.
+
+- Every request that carries a session reads the accounts store first
+  (`carry_the_session`: `ACCOUNTS.listener_for` on anyio's 40 request
+  threads), and every `/api/` request without one writes a new session.
+  When the database or its 20-connection pool is slow, that first step
+  queues every request there is - sign-in, feed, pictures - behind it.
+- `/api/health` runs `_health_report` with `asyncio.to_thread`, in the
+  loop's default executor that 138 other `to_thread` calls share, and it
+  reads every store. So the jam takes health with it: Render's health check
+  fails and `slow_stacks` (§789), built to name the code, cannot be read.
+- Nothing sheds load. A request the app abandoned at 8 s keeps its thread
+  and connection; the app asks again (§782's re-asks), adding more.
+
+**Built.**
+- `/api/alive`: answered on the event loop from memory - no thread, no
+  database, no session minted, open under the waitlist. It reports the
+  build, requests in flight and the oldest one's age, both thread pools'
+  use and queue (`threads.request_threads`, `threads.worker_threads`), the
+  database pool's counts and `slow_stacks`. During the next hang it answers
+  if the process and loop are alive, and says which pool is full and what
+  the stuck threads are in. If `/api/alive` also hangs, the event loop
+  itself is blocked - a different cause, and that is worth knowing too.
+- The offline card says which it is (web `paintOfflineBar`, iPhone
+  `OfflineBar`): "No internet connection" only when the phone has no path
+  (`navigator.onLine === false`, `NWPathMonitor`); otherwise "FAM isn't
+  answering right now", and Try again's miss says "FAM still isn't
+  answering". The remembered page and the kept episodes are drawn as
+  before.
+
+**Then the owner sent production's record** (Render log 18:57-19:05 UTC,
+Events, Metrics; "this has happened to everyone's phone who has tried to
+open the app, not just mine"):
+
+- *Metrics:* memory flat at ~25% of 2 GB. CPU at 80-100% of its one
+  processor without a break from ~10:55 PT, half an hour after deploying
+  21cb8a2 (§792). Before it, CPU hit 100% for 5-10 minutes every one and a
+  half to two hours.
+- *Log:* almost no app read is answered in eight minutes - images, the
+  website, /admin answer; no `/api/myfam`, `/api/auth/me`, `/api/mixes` or
+  `/api/profile` line, while `database wait` lines show those requests
+  running. Render's stamp on a line runs up to 3 s behind the app's own:
+  the process could not get its log lines out. The longest holders of a
+  connection in every warning are monitoring reads: `watch.remembered` 14-47
+  s, `provider_usage.readings_since` via `usage_monitors.report` (from
+  `/api/admin/tracker` and the incident round) up to 60 s,
+  `episode_quality.episodes_since` via `cost_watch` and `editor_trial` 46 s.
+- `SEARCH yes` fills the log: one line per `plan_episode`, a tile's key.
+  Measured at 0.002 ms a call, it is noise, not the cost - but it shows the
+  same pages being built over and over.
+
+**The cause, as far as the record shows.** A saturated processor and a
+feedback loop. Every phone asks ten reads at launch, gives each eight
+seconds and asks again (build 18, §782); the server cannot stop a read
+the phone has given up on, so each re-ask is a second build of the same
+page on the one processor, and none finishes inside eight seconds, which
+makes the next re-ask certain. A restart clears it until enough phones
+open the app at once. What made the first minutes slow enough to start it
+on 12.7 is not proven: the monitoring reads above are the named
+candidates.
+
+**Built, second part.**
+- `coalesce_reads`: a GET of a launch read (`COALESCED_READS`, the
+  iPhone's `timedReads` less health, client-status and notifications) from
+  the same session, same query and clock, asked while that read is being
+  built, waits on the build already running and gets its answer. A re-ask
+  no longer costs a second build. Nothing is kept after the answer, so no
+  page is served stale; a first build that fails lets the re-ask build. No
+  thread, no database.
+- `watch.told`: the snapshot reads only told stories, in SQL, behind a new
+  `(verdict, last_seen)` index - not every judged story of the week parsed
+  to keep the few told.
+- `provider_usage.latest_readings`: the newest reading per service and a
+  count, instead of 31 days of payloads to keep five; an index on `at`
+  alone, which the 90-day prune and the count go by.
+
+**Also in the log, not this hang.** The RunPod endpoint `g65qlmwz4sc02u`
+answers 404 and its API times out: "no voice worker can speak", so
+episodes have no voice. Twilio refuses every text: "Mismatch between the
+'From' number +18556851171 and the account". One email recipient refused.
+Anthropic asked for retries.
+
+**Not done.** The server still does not shed load (answer 503 quickly when
+both thread pools are full), the app's re-asks are not spaced, and the
+monitoring reads still run on the same processor as listeners. The
+periodic 100% spikes before the deploy are not identified.
+
+**Not verified:** on production (deployed by hand) or on a phone (no Swift
+compiler here; `ios.yml` builds it). That coalescing ends the loop is
+inferred from the record, not measured there.
+
+Tests: `tests/test_alive_794.py`.
+
+## 795. The background jobs move to a worker of their own (2026-12-07)
+
+**Asked:** "move the background jobs to a separate worker", after §794:
+production's one processor ran at 80-100% from 10:55 and answered no
+listener; before the deploy it spiked to 100% every 1.5-2 hours.
+
+**Built.** `FAM_ROLE` (`config.py`, `worker_role.py`): `all` (default:
+local, staging, the tests - unchanged), `web` (serves listeners) and
+`worker` (serves nobody, runs `worker_role.WORKER_LOOPS`). `render.yaml`
+adds `fam-worker` (a Render background worker, same image, plan and
+branch, deployed by hand with `fam`) with `FAM_ROLE=worker`, and every
+key of fam's read from fam by `fromService`, plus `DATABASE_URL` and the
+Twilio keys set only in the dashboard. `fam` gets `FAM_ROLE=web`.
+
+Moved: Netenyahu's round (Keith's incidents and usage monitors - the
+monitoring reads that held connections 14-60 s in §794's log - Nando,
+Consuela, Mclovin), the hourly tidy, Trending's edition and Start here,
+local news, weather, kept audio's week, pictures to the bucket, the
+waitlist's two outboxes, the voice re-deal, house episodes and the
+vocabulary's growth sweep (the likeliest cause of the periodic spikes,
+unproven). The web reloads the grown vocabulary every 10 minutes.
+
+Stayed, because a request reads it from this process's memory: the story
+pool and the rails edition, the DailyFAM edition and the watcher
+(`daily_edition._IN_PROGRESS`), GDELT's download (research reads the
+local copy; one downloader, `rule:gdelt-exports`) and push, voice ahead
+and the supervisor (listener-first is known only here), prefetch.
+
+**Seen, not discovered.** The worker writes a heartbeat every 60 s
+(`WORKER_DB`, Postgres in production) with its build and stopped loops;
+`/api/health` -> `worker_role.worker` on the web says `alive`, how long
+ago, and why not. `/api/alive` says the role.
+
+**Limits.** Keith's restarts are per process: on the worker he cannot see
+or restart a web loop. With `FAM_ROLE=web` and no worker running, the
+moved jobs run nowhere - health says so. Costs one more standard
+instance.
+
+**Not verified** on Render: no blueprint sync from here. Tests:
+`tests/test_worker_role_795.py`.
+
+**Later the same day: fam is no Blueprint.** The owner's Render has no
+Blueprint instance - fam and fam-staging were made by hand, so
+`render.yaml` was never applied, and a Blueprint made from it would create
+second copies of both. `fam-worker` moved to `render-worker.yaml`, a
+Blueprint naming only the worker, every value read from the existing fam
+by `fromService`. `FAM_ROLE=web` is set on fam by hand. Also seen in the
+deploy's log: Gemini answered 402, "prepayment credits are depleted" -
+thumbnails stop until the account is topped up.
+
+**Live, 12.7.** The Blueprint failed twice, saying only "a Blueprint file
+was found, but there was an issue": first because `render-worker.yaml`
+read five keys fam did not have (and missed 43 it had, `AGENTS` among
+them), then because the service is named `FAM`, not `fam`. With fam's own
+113 keys read from `FAM` it created `fam-worker`; `FAM_ROLE=web` was set on
+FAM by hand. `/api/health` then said `"role": "web"` and `"worker":
+{"alive": true, "build": "71752fb", "stopped_loops": {}}`. The CPU on
+both is not yet seen.
+
+## 796. A brief written ahead gave up on a dropped connection, and its error could not say which timeout it was (2026-12-07)
+
+The owner, with two screenshots of /admin: **"The brief failed"**, 5 in 24 h
+and 8 in 7 days, every row `failed (ahead)` with "EI call failed: Request
+timed out or interrupted…", four of them between 10:03 and 10:06 on Dec 7;
+and, opened at 10:05 the same morning, "Keith cannot read runpod's usage: no
+answer: ConnectTimeout".
+
+**What it is.** The sentence is the Anthropic SDK's `APITimeoutError`. It is
+not the brief's own limit (none since §602, and that is recorded as
+`timeout`, not `failed`). The SDK says the same words for three different
+things: a connection that could not be made (5 s, tried three times, about
+15-20 s in all), a read that hung (ten minutes, three times) and a full
+connection pool. The detail kept only the sentence, so the page could not
+say which. Four in three minutes beside a `ConnectTimeout` to another
+service at the same minute reads as this server briefly unable to reach
+outside hosts - **an inference; the rows do not prove it**, which is the
+second half of the fix.
+
+**What it cost.** Every row is `ahead`: prefetch, the editions, write-ahead.
+Nobody was waiting, and the brief gave up after the SDK's ~20 s and searched
+the question as typed. Prefetch drops a degraded brief; an edition or a
+write-ahead writes the episode from it, so a three-minute blip became
+plainer episodes kept in the cache.
+
+**The change.**
+
+1. **Ahead of the tap, a dropped call is asked again** (`_ask`,
+   `_ahead_pause`): when the failure is the connection or the service - the
+   SDK's connection and timeout errors, or 408/409/429/5xx - and never a bad
+   key or a bad request, the call is repeated after 15 s, 1 min and 3 min
+   (`AHEAD_RETRY_PAUSES`, `EI_AHEAD_RETRIES=3`; 0 is the old behaviour).
+   About four minutes of patience, sized on this outage. **Never on
+   searchFAM**: a listener's brief is not held for a pause. A connection
+   that failed is not billed, so a repeat costs nothing but the wait.
+2. **The detail names the failure first and how long it ran**
+   (`_failure_words`): "EI call failed: ConnectTimeout after 17s: Request
+   timed out…", from the exception underneath the SDK's. First, because
+   /admin truncates the line. A brief that outlasted its repeats adds
+   "(asked 4 times)".
+3. **/admin** tells a connection failure from a slow answer: the hint for
+   `ConnectTimeout`/`PoolTimeout` is "this server could not reach the
+   service" (it used to match "Timeout" first and say "It ran out of time"),
+   and the card's what-to-do reads the new detail.
+4. `/api/health` -> `episode_intelligence.retries`: per part, calls asked
+   again and calls a repeat saved.
+
+A ceiling set by hand (`EI_AHEAD_TIMEOUT_SECONDS`) is never paused past,
+and a part's measured speed (`parts_usage`) counts the call that answered,
+not the pauses before it. The whole brief's `seconds_by_path` for `ahead`
+does include them: that is how long the brief took.
+
+**Not changed.** The search path; the SDK's own two quick retries; the
+client's ten-minute read timeout. If the new detail shows `ReadTimeout after
+600s` instead, the cure is different (a per-call read timeout ahead of the
+tap) and is not built on a guess.
+
+**Not verified here:** no key and no access to production, so the cause is
+read from the screenshots. The next failed row says which timeout it was.
+
+Tests: `tests/test_brief_asked_again_793.py`.
+
+**Found on the way, from §792 and red on `Main` when this was written:**
+`prepare` setting `notes.register_brief` with no notes, `VOICE_REGISTER` /
+`VOICE_SHAPE` missing from the hermetic list, and `test_spoken_text` pinning
+one engine call. `Main` fixed all three itself before this merged; its fixes
+were kept.
+
+## 797. The suite took over an hour; it now takes six minutes (2026-12-07)
+
+**Seen.** `./dev.sh check` could not finish inside an hour in a cloud
+session (twice stopped by the time limit, at 11% and at 86% of the tests),
+and CI's successful runs on GitHub took 60 to 85 minutes. The owner asked
+whether the 9,300 tests should be consolidated.
+
+**Measured, before changing anything.**
+- The count was not the cost. Every test paid about 90 ms of setup before it
+  ran: `conftest.py`'s autouse fixtures opened fourteen brand-new SQLite
+  files and ran each store's whole schema into them, about 200 statements.
+  Over 9,315 tests that is roughly a quarter of an hour.
+- The timed run's slowest entries were not test bodies but **setups of about
+  four seconds each**, by the dozen: any test that seeds the category tree.
+  `apply_seed` mints 681 nodes and `mint` rebuilt the whole in-memory index
+  after every one, so the seed was quadratic: 4.07 s on an empty tree.
+  Sixty test files call it, most of them once per test.
+- Everything ran in one process on a four-core machine, here and in CI.
+
+**Changed.**
+1. **The seed reloads once** (`categories.apply_seed`, `mint(reload=False)`).
+   A new node is put in `_nodes` as it is minted (a new dict, never a change
+   in place) so the next row finds its parent's depth, and the index is
+   rebuilt once at the end. 4.07 s became 0.46 s. Checked against the old
+   code on an empty and a lived-in tree: the same rows, the same in-memory
+   nodes, index, ancestry and aliases, the same count returned, and a second
+   run adds nothing. This is the one change to production code: a first boot
+   on an empty tree is four seconds shorter, and every later boot is as
+   before (nothing to mint, nothing reloaded).
+2. **Empty stores are copied, not rebuilt** (`store_templates` in
+   `conftest.py`). The fourteen stores' empty databases are made once per
+   run and each test gets its own copy; its stores are still constructed
+   per test, on its own files, and find their tables already there. On
+   Postgres (CI's second job) nothing changes.
+3. **The suite runs on every core**: `pytest-xdist` in `requirements.txt`,
+   `-n auto --dist loadfile` in `dev.sh` and in CI's SQLite job. A file's
+   tests stay together on one worker in their own order. `dev.sh` falls
+   back to one at a time, and says so, when xdist is not installed. The
+   Postgres job is left serial: its tests share one server and it is already
+   split in three.
+
+**What running in parallel found.** Three tests failed only when their file
+shared a process with different neighbours. All three were leaks that the
+alphabetical order had been hiding:
+- `tests/test_streaming_pipeline_flag.py` removed `FAM_IGNORE_DOTENV` after
+  each of its tests, so every test after it in the process could read a
+  developer's `.env` (§51's failure, one file wide). It puts it back now,
+  and `hermetic_environment` sets it before every test.
+- `category_vocabulary`'s index and `category_examples`' learned rows are
+  kept for the process and answer from a stale copy while a replacement is
+  built in the background, so a test could be read from the tree of
+  whichever file ran before it. `isolated_categories` resets both, on both
+  sides of every test.
+
+A fourth turned up once in four parallel runs:
+`test_a_list_reads_each_storys_subject_once` counted every subject read in
+the request and expected exactly its own two stories, but the story pool is
+filled in the background and sometimes held six of its own. It now asserts
+what its name says - each story read once - whichever stories were there.
+A fifth the same way, once: `test_a_page_embeds_only_a_few_texts_itself`
+expected exactly three vectors back, and the background thread it starts
+had sometimes finished the other thirty-seven first. What it pins is the
+first call's size, which is unchanged.
+
+**Result.** 9,291 passed, 39 skipped in 6 min 4 s on four cores, from over
+an hour. With parallelism alone (before 1 and 2) the same run took 21 min
+18 s, so the two fixes are worth about as much again as the cores.
+
+**Not done.** No test was merged, removed or skipped. The Postgres job was
+not measured or changed. The run was not repeated enough times to say no
+other order-dependence is left; a test that fails only in parallel is the
+next leak of this kind, not a reason to go back to one process.
+
+Tests: `tests/test_fast_suite_797.py`.
+
+## 798. Twenty seconds to open the app: one listener's followed teams cost 1.9 s of the processor everyone waits on (2026-12-07)
+
+**Asked:** after §795 went live, "App partially loaded and it took a long
+time still. The DailyFAM landing page showed that I had no wifi even
+though my wifi is great... Thumbnails didn't load in either."
+
+**What health said.** `launches.median_ms` 19,991: a launch took twenty
+seconds. `slow_stacks` named, on the event loop, `topics.chosen_subjects`
+-> `_teams_named` -> `followable_teams.follow_nicknames` -> `_school_of`
+-> `key_of`. The worker split took the background jobs away; this is a
+request's own work, so it stayed.
+
+**Measured here**, with college catalogues the size of BALLDONTLIE's
+(982 teams): `chosen_subjects` for six interests took 1.86 s - 1.6 million
+`key_of` calls. `follow_nicknames` rebuilt its whole table on every call,
+for every followed team, and `_school_of` compared each college team
+against 94 school aliases, normalising each again. Now `key_of` is
+memoised, `_school_of` reads one table built once, and
+`follow_nicknames` is kept until `known` changes (at most every 300 s):
+0.013 s for the same profile.
+
+**And §795 made it worse.** The web re-read the category tree every ten
+minutes, and a reload restamps `_loaded_at` - emptying every cache keyed
+on it (each listener's subjects, the rails' matches) at once. It now
+reloads only when `CategoryStore.fingerprint()` (counts and sums over the
+tables `reload` reads) has changed.
+
+**"No wifi" is still on the phones.** The wording fix (§794) is in the
+Swift app; the installed build predates it, and says offline on any slow
+answer until the next TestFlight build. Thumbnails: Gemini is out of
+prepaid credit (§795), so no new pictures are made.
+
+**Not verified** on production. Tests: `tests/test_profile_speed_798.py`.
