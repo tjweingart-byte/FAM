@@ -1430,20 +1430,47 @@ def _names_a_sport(text: str) -> bool:
     try:
         import balldontlie_scores
 
-        words = _WORD.findall(text.lower())
-        single, phrases = _sport_vocabulary()
-        if single.intersection(words):
-            return True
-        if phrases:
-            padded = " " + " ".join(words) + " "
-            if any(phrase in padded for phrase in phrases):
-                return True
-        for held in list(balldontlie_scores.TEAMS.values()):
-            if held and balldontlie_scores.teams_named(
-                    list(held[1].values()), text, "", nicknames=True):
-                return True
+        # The answer for these words until a catalogue changes (§798): a
+        # profile asked it for every text it had heard, each a scan of every
+        # team in every league - 34 s for /api/profile/stats.
+        stamp = tuple(sorted((k, v[0] if v else 0.0)
+                             for k, v in list(balldontlie_scores.TEAMS.items())))
+        if _SPORT_MEMO.get("stamp") != stamp:
+            _SPORT_MEMO.clear()
+            _SPORT_MEMO["stamp"] = stamp
+        kept = _SPORT_MEMO.get(text)
+        if kept is not None:
+            return kept
+        answer = _names_a_sport_now(text, balldontlie_scores)
+        if len(_SPORT_MEMO) > MAX_SPORT_MEMO:
+            _SPORT_MEMO.clear()
+            _SPORT_MEMO["stamp"] = stamp
+        _SPORT_MEMO[text] = answer
+        return answer
     except Exception:  # noqa: BLE001 - a vocabulary never takes the page away
         log.exception("could not read the sports vocabulary")
+    return False
+
+
+#: `_names_a_sport`'s answers, by text, for one generation of the catalogues.
+_SPORT_MEMO: dict = {}
+MAX_SPORT_MEMO = 20000
+
+
+def _names_a_sport_now(text: str, balldontlie_scores) -> bool:
+    """`_names_a_sport` without its memo."""
+    words = _WORD.findall(text.lower())
+    single, phrases = _sport_vocabulary()
+    if single.intersection(words):
+        return True
+    if phrases:
+        padded = " " + " ".join(words) + " "
+        if any(phrase in padded for phrase in phrases):
+            return True
+    for held in list(balldontlie_scores.TEAMS.values()):
+        if held and balldontlie_scores.teams_named(
+                list(held[1].values()), text, "", nicknames=True):
+            return True
     return False
 
 
