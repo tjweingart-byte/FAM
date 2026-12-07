@@ -48641,3 +48641,51 @@ fails on any picture in `static/landing/` the page does not show.
 
 **Pinned:** `test_website_collage_is_the_four_screenshots_and_says_playlists`
 still asks for both phrases and no visible "mix".
+
+## 802. Keith's emails: only what lasts, once a day a cause, four a day at most (2026-12-07)
+
+**Asked.** The owner: "Keith shouldn't be so reactive, emails are flooding
+the inbox of admin@familiarize.net from keith. Put up guardrails so that
+when an email comes from keith it is necessary."
+
+**Cause.** §489 emailed each open urgent incident once, **and again every
+time it reopened**, up to five separate emails a round (every
+`IT_WATCH_SECONDS`, 5 minutes). A state incident (a usage figure, a store,
+an agent check) closes the first round it is not found and reopens the next
+round it is, so a figure hovering at its urgent line, or a check that
+flickers, was an email per flap - and a reopening cleared `emailed_at`, so
+nothing remembered the last one. A test pinned exactly that: urgent, ok,
+urgent inside ten minutes was two emails.
+
+**Changed** (`incidents.email_due`, `email_urgent`):
+- **Lasting.** An urgent incident is emailed only once it has been open
+  `EMAIL_AFTER_OPEN_SECONDS` (10 minutes, two rounds) and was found in the
+  latest round. A blip that clears sends nothing.
+- **Once a day a cause.** A cause emailed in the last
+  `EMAIL_SAME_CAUSE_SECONDS` (24 h) is not emailed on reopening. Its clock
+  is a send log, `incident_emails`, kept apart from the `incidents` row that
+  a reopening rewrites - a guard whose clock lived in the row would forget
+  every flapping cause it exists for (rule:tile-title-angle's "an eviction
+  that forgets is a creation").
+- **One email a round.** Everything due is one message ("N problems: ..."),
+  each with its plan.
+- **Four a day.** At most `EMAILS_PER_DAY` (4) Keith emails in any 24 hours.
+  What that holds back waits and goes in the first email the window allows,
+  if still open and still found.
+- Every email says these rules in one line, so the owner knows a quiet inbox
+  is not a quiet app.
+
+**Not changed.** Every alert still opens on every admin page's pop-up the
+moment it is found (keith.md "always" 9, "never" 6 - an alert is never
+silenced, only its email is paced), with its count of reopenings. A warning
+was never emailed and still is not. `/api/admin/incidents`'s `email` now
+also carries `held` (each urgent alert not emailed and why), `sent_today`
+and `per_day`; the pop-up does not draw them yet - an admin page changes
+only on the owner's yes (keith.md "always" 8).
+
+**Not Keith's.** "FAM: the voice is down" is the voice supervisor's own
+email (`voice_control._alert`, §318, §793), paced separately: once when it
+starts, once a day while it lasts, a flap inside an hour not again.
+
+Tests: `tests/test_keith_email_801.py` (eight); `tests/test_keith_alerts_489.py`'s
+reopening test now pins once a day, not once a reopening.

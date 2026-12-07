@@ -792,3 +792,4 @@ and `limit` = Lines.
 | 48470 | 37 | 799. /admin/thumbnails went empty after the worker split: four stores judged "made" by a file Postgres never writes (2026-12-07) |
 | 48507 | 112 | 800. What one person opening the app costs, measured, kept, limited - and pictures sent by the bucket (2026-12-07) |
 | 48619 | 26 | 801. The website's playlists band is Option 2: the real screen, with the promise beside it (2026-12-07) |
+| 48645 | 48 | 802. Keith's emails: only what lasts, once a day a cause, four a day at most (2026-12-07) |

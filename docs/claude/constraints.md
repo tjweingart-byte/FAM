@@ -2557,6 +2557,17 @@
   > record a row - error or notice - and `/admin`'s **Pipeline errors** page
   > counts them by hour, day and week and by kind, with a menu badge for
   > errors in the last hour. Recording never waits and never raises.
+<!-- rule:keith-email -->
+- **Keith emails only what is necessary** *(PROBLEMS.md §802, the owner
+  12.07: "when an email comes from keith it is necessary")*. An urgent
+  incident is emailed once it has lasted `EMAIL_AFTER_OPEN_SECONDS` and was
+  found in the latest round; a cause at most once in
+  `EMAIL_SAME_CAUSE_SECONDS`, clocked by the `incident_emails` send log,
+  never the row a reopening rewrites; one email per round for everything
+  due; at most `EMAILS_PER_DAY` a day, the rest waiting for the window. The
+  pop-up still shows every alert at once: the email is paced, the alert is
+  never silenced (keith.md never 6).
+
 <!-- rule:server-says-build -->
 - **A running server says which code it is running.** *(PROBLEMS.md §77.)*
   `/api/health` reports `build` (the commit, from `RENDER_GIT_COMMIT`,
