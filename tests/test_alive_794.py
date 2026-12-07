@@ -1,4 +1,4 @@
-"""§793: `/api/alive` answers when the server is jammed.
+"""§794: `/api/alive` answers when the server is jammed.
 
 On 12.7 production (familiarize.net) took every connection and answered
 nothing for minutes, `/api/health` included: health reads every store on a

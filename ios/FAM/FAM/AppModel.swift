@@ -387,7 +387,7 @@ final class AppModel: ObservableObject {
     @Published private(set) var keptKeys: Set<String> = []
     let shelf = OfflineShelf()
     private let pathMonitor = NWPathMonitor()
-    /// The phone itself has no path (§793): only then does the card say
+    /// The phone itself has no path (§794): only then does the card say
     /// "No internet connection". A request that failed on a phone with a
     /// path is FAM not answering, and the card says that instead.
     @Published private(set) var pathDown = false

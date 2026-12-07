@@ -428,7 +428,7 @@ async def _grow_categories() -> None:
         since = time.time() - settings.categories_window_days * 86400
         subjects = [s.subject for s in stories_mod.pool().held()]
         if not subjects and not worker_role.serves_listeners():
-            # The worker holds no pool (§793): the one the web last saved.
+            # The worker holds no pool (§795): the one the web last saved.
             subjects = await asyncio.to_thread(stories_mod.saved_subjects)
         tree = topics_mod.category_tree()
         # §235: what the writer filed two or more episodes under that the
@@ -467,7 +467,7 @@ async def _grow_categories() -> None:
 
 
 async def _grow_categories_forever(every: float = 600.0) -> None:
-    """The worker's vocabulary sweep (§793): looks every ten minutes, grows
+    """The worker's vocabulary sweep (§795): looks every ten minutes, grows
     when `categories.is_stale` says it is due - the same two hours a
     listener's look used to start it on. Never raises."""
     while True:
@@ -480,7 +480,7 @@ async def _grow_categories_forever(every: float = 600.0) -> None:
 
 
 async def _reload_categories_forever(every: float = 600.0) -> None:
-    """On the web while the worker grows the tree (§793): re-read it every
+    """On the web while the worker grows the tree (§795): re-read it every
     ten minutes, so what the worker added reaches the rails. Never raises."""
     while True:
         await asyncio.sleep(every)
@@ -799,7 +799,7 @@ async def lifespan(_: FastAPI):
         # The holds and the rule books' disk check read once here, so the
         # first episode decides from copies, never the database (§369).
         await asyncio.to_thread(netenyahu.prime)
-        # The round itself where the agents run (§793); everything below
+        # The round itself where the agents run (§795); everything below
         # only registers what a round reads, so both processes hold it.
         if worker_role.runs_here("agents"):
             _BACKGROUND.add(asyncio.create_task(netenyahu.run_forever()))
@@ -910,12 +910,12 @@ async def lifespan(_: FastAPI):
     # after the first adds nothing.
     _seed_categories()
     if worker_role.role() == "worker":
-        # No listener asks on a worker, so its own clock does (§793).
+        # No listener asks on a worker, so its own clock does (§795).
         _BACKGROUND.add(asyncio.create_task(_grow_categories_forever()))
     elif worker_role.runs_here("grow_categories"):
         asyncio.create_task(_grow_categories())
     else:
-        # The worker grows the tree; this process re-reads it (§793).
+        # The worker grows the tree; this process re-reads it (§795).
         _BACKGROUND.add(asyncio.create_task(_reload_categories_forever()))
     if worker_role.role() == "worker":
         _BACKGROUND.add(asyncio.create_task(
@@ -2582,7 +2582,7 @@ _ALIVE_BUILD: dict = {}
 
 
 def _thread_pools_report() -> dict:
-    """How full the two pools of request threads are (§793). `to_thread`
+    """How full the two pools of request threads are (§794). `to_thread`
     work (health included) queues in the loop's default executor; plain
     `def` routes and the session read every request makes borrow anyio's
     tokens. Both full is a server that has stopped answering while alive."""
@@ -2608,7 +2608,7 @@ def _thread_pools_report() -> dict:
 
 @app.get("/api/alive")
 async def alive() -> dict:
-    """Answered on the event loop from memory alone (§793): no thread, no
+    """Answered on the event loop from memory alone (§794): no thread, no
     database, no identity. `/api/health` reads every store on a worker
     thread, so when the server jams it jams too, and the jam left nothing to
     read from outside. This answers whenever the process and its loop do,
@@ -2666,7 +2666,7 @@ def _health_report(request: Request) -> dict:
         "requests": request_times.report(),
         # §789: what the server was doing while a request was slow.
         "slow_stacks": slow_stacks_mod.report(),
-        # §793: which loops this process runs, and on the web whether the
+        # §795: which loops this process runs, and on the web whether the
         # worker that runs the rest is alive.
         "worker_role": worker_role.report(),
         "launches": request_times.launches_report(),
@@ -8843,7 +8843,7 @@ app.add_middleware(security_headers)
 
 #: The reads an app asks at launch and asks again when they are slow (the
 #: iPhone's `timedReads`, less the two cheap questions asked of the server
-#: itself and the notifications poll). §793.
+#: itself and the notifications poll). §794.
 COALESCED_READS = frozenset({
     "messages", "mixes", "mixes/fresh", "topics", "profile", "profile/stats", "circle",
     "friends", "friends/joined", "preferences", "categories", "categories/episodes",
@@ -8879,7 +8879,7 @@ def _scope_token(scope) -> str:
 
 def coalesce_reads(app):
     """The same read from the same session, asked while it is being built,
-    is answered by the build already running (§793).
+    is answered by the build already running (§794).
 
     On 12.7 production's one processor ran at 100% and answered nobody: every
     phone asks about ten reads at launch, gives each eight seconds and asks

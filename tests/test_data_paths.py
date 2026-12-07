@@ -161,7 +161,7 @@ ALL_VARS = sorted(DECLARED)
 #: `EPISODE_QUALITY_DB` (§309) is created by the first written episode - the
 #: routing rows' case. `COMMUNITIES_DB` (§579) is created by the first
 #: search on `/admin/groups`, and reported once it exists.
-#: `WORKER_DB` (§793) is created by the worker's first heartbeat.
+#: `WORKER_DB` (§795) is created by the worker's first heartbeat.
 #: `AGENTS_DB` (§349) is created by the first agent task, and reported once
 #: it exists - the trending bank's case. `HOUSEKEEPER_DB` (§399) is created
 #: by Consuela's first run, and reported once it exists - the same case.

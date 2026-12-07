@@ -786,7 +786,7 @@ def report(now: Optional[float] = None, days: int = 31) -> dict:
     count = 0
     try:
         if provider_usage.exists():
-            # The newest per service and a count, not every reading (§793).
+            # The newest per service and a count, not every reading (§794).
             payloads, count = provider_usage.store().latest_readings(
                 list(MONITORS), now - days * 86400)
             latest = {service: json.loads(payload) for service, payload in payloads.items()}

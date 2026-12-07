@@ -1,4 +1,4 @@
-"""The background jobs on a worker of their own (§793).
+"""The background jobs on a worker of their own (§795).
 
 On 12.7 production's one processor ran at 100% and answered no listener.
 Every loop FAM runs - editions, sweeps, the agents, tidying - shared that

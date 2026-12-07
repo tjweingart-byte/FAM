@@ -2640,7 +2640,7 @@ class Settings:
     # pace will pass it. Read hourly, only while IT_AGENT is on.
     it_budgets: str = field(
         default_factory=lambda: os.environ.get("IT_BUDGETS", "").strip())
-    # Which loops this process runs (§793): "all" (one process, as before),
+    # Which loops this process runs (§795): "all" (one process, as before),
     # "web" (serves listeners; the jobs in `worker_role.WORKER_LOOPS` run
     # elsewhere) or "worker" (runs those jobs; serves no listener).
     fam_role: str = field(

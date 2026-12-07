@@ -86,7 +86,7 @@ services:
     envVars:
       - key: FAM_ENV
         value: production
-      # Listeners only (§793): the jobs in worker_role.WORKER_LOOPS run on
+      # Listeners only (§795): the jobs in worker_role.WORKER_LOOPS run on
       # fam-worker below. Set together with creating fam-worker - with this
       # and no worker, those jobs run nowhere (health -> worker_role says so).
       - key: FAM_ROLE
@@ -443,7 +443,7 @@ services:
     # Without a disk, a deploy also starts the new instance before stopping
     # the old one: no downtime.
 
-  # The background jobs, off the processor listeners use (§793, worker_role.py).
+  # The background jobs, off the processor listeners use (§795, worker_role.py).
   # Same image and code as fam; FAM_ROLE=worker runs only the loops in
   # worker_role.WORKER_LOOPS and serves nobody. Every other value is fam's own,
   # read from it, so a key is set once. A key set on fam in the dashboard and

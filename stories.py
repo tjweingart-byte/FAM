@@ -2200,7 +2200,7 @@ def restore(now: Optional[float] = None) -> int:
 
 def saved_subjects(now: Optional[float] = None) -> list:
     """The subjects of the pool as last saved, unexpired - for a process
-    that does not hold the pool (the worker's vocabulary sweep, §793).
+    that does not hold the pool (the worker's vocabulary sweep, §795).
     Never raises."""
     now = time.time() if now is None else now
     try:

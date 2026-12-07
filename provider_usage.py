@@ -387,7 +387,7 @@ class UsageStore:
                               payload TEXT NOT NULL DEFAULT '{}')""")
             db.execute("CREATE INDEX IF NOT EXISTS monitor_readings_at "
                        "ON monitor_readings (service, at)")
-            # Pruning and counting go by age alone (§793): with only the
+            # Pruning and counting go by age alone (§794): with only the
             # (service, at) index each was a scan of 90 days of readings.
             db.execute("CREATE INDEX IF NOT EXISTS monitor_readings_when "
                        "ON monitor_readings (at)")
@@ -416,7 +416,7 @@ class UsageStore:
 
     def latest_readings(self, services, since: float) -> tuple:
         """`({service: payload}, count)`: each service's newest reading since
-        `since` and how many there are, without reading them all (§793).
+        `since` and how many there are, without reading them all (§794).
         `/admin` and the incident round asked `readings_since` for 31 days of
         payloads to keep five: production's log of 12.7 shows it holding a
         connection for up to sixty seconds."""

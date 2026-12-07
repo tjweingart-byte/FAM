@@ -319,7 +319,7 @@ class WatchStore:
                 urls TEXT NOT NULL DEFAULT '[]',
                 verdict TEXT NOT NULL DEFAULT 'no',
                 judged_at REAL NOT NULL DEFAULT 0)""")
-            # The snapshot's read, told stories by age (§793).
+            # The snapshot's read, told stories by age (§794).
             db.execute("CREATE INDEX IF NOT EXISTS watch_events_told"
                        " ON watch_events (verdict, last_seen)")
             db.execute("CREATE INDEX IF NOT EXISTS watch_events_key"
@@ -409,7 +409,7 @@ class WatchStore:
 
     def told(self, since: float) -> list:
         """Only the stories told (verdict "yes") since `since` - all the
-        snapshot uses (§793). `remembered` read every judged story of the
+        snapshot uses (§794). `remembered` read every judged story of the
         week, turned-down ones included, and parsed each row's JSON, to keep
         the few told: in production's log of 12.7 that held a connection for
         14 to 47 seconds, every twenty seconds."""

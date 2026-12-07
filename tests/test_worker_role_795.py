@@ -1,4 +1,4 @@
-"""§793: the background jobs on a worker of their own (`worker_role.py`).
+"""§795: the background jobs on a worker of their own (`worker_role.py`).
 
 Production's one processor served listeners and every loop FAM runs; at 100%
 it answered nobody. `FAM_ROLE=web` leaves `WORKER_LOOPS` to a `fam-worker`
