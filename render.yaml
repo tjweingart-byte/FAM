@@ -86,6 +86,11 @@ services:
     envVars:
       - key: FAM_ENV
         value: production
+      # Listeners only (§795): the jobs in worker_role.WORKER_LOOPS run on
+      # fam-worker below. Set together with creating fam-worker - with this
+      # and no worker, those jobs run nowhere (health -> worker_role says so).
+      - key: FAM_ROLE
+        value: web
       # Two ways to do this, and the second one scales past this service.
       #
       # `sync: false` means Render asks for the value once in the dashboard and

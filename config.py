@@ -599,7 +599,7 @@ class Settings:
     # editions, 30 s until §602). `0` is no limit.
     ei_ahead_timeout_seconds: float = _env_float("EI_AHEAD_TIMEOUT_SECONDS", 0.0)
     # **A brief written ahead is asked again when the connection fails it**
-    # (§793): how many more times, after `AHEAD_RETRY_PAUSES` (15 s, 1 min,
+    # (§796): how many more times, after `AHEAD_RETRY_PAUSES` (15 s, 1 min,
     # 3 min), a call ahead of the tap is repeated when it timed out, the
     # connection dropped or the service was busy. Nobody is waiting, and a
     # brief given up on is a plainer episode kept in the cache. Never on
@@ -2647,6 +2647,11 @@ class Settings:
     # pace will pass it. Read hourly, only while IT_AGENT is on.
     it_budgets: str = field(
         default_factory=lambda: os.environ.get("IT_BUDGETS", "").strip())
+    # Which loops this process runs (§795): "all" (one process, as before),
+    # "web" (serves listeners; the jobs in `worker_role.WORKER_LOOPS` run
+    # elsewhere) or "worker" (runs those jobs; serves no listener).
+    fam_role: str = field(
+        default_factory=lambda: os.environ.get("FAM_ROLE", "all").strip().lower() or "all")
     # Keith's incidents (§488): how often a round reads FAM's records (never
     # faster than Netenyahu's own tick), and how many of one kind of error in
     # an hour open an incident.

@@ -319,6 +319,9 @@ class WatchStore:
                 urls TEXT NOT NULL DEFAULT '[]',
                 verdict TEXT NOT NULL DEFAULT 'no',
                 judged_at REAL NOT NULL DEFAULT 0)""")
+            # The snapshot's read, told stories by age (§794).
+            db.execute("CREATE INDEX IF NOT EXISTS watch_events_told"
+                       " ON watch_events (verdict, last_seen)")
             db.execute("CREATE INDEX IF NOT EXISTS watch_events_key"
                        " ON watch_events (key, last_seen)")
             db.execute("""CREATE TABLE IF NOT EXISTS watch_looks (
@@ -401,6 +404,19 @@ class WatchStore:
             rows = db.execute(
                 f"SELECT {self._EVENT_COLS} FROM watch_events"
                 " WHERE last_seen >= ? ORDER BY last_seen DESC",
+                (since,)).fetchall()
+        return [self._event(r) for r in rows]
+
+    def told(self, since: float) -> list:
+        """Only the stories told (verdict "yes") since `since` - all the
+        snapshot uses (§794). `remembered` read every judged story of the
+        week, turned-down ones included, and parsed each row's JSON, to keep
+        the few told: in production's log of 12.7 that held a connection for
+        14 to 47 seconds, every twenty seconds."""
+        with self._connect() as db:
+            rows = db.execute(
+                f"SELECT {self._EVENT_COLS} FROM watch_events"
+                " WHERE last_seen >= ? AND verdict = 'yes' ORDER BY last_seen DESC",
                 (since,)).fetchall()
         return [self._event(r) for r in rows]
 
@@ -1371,9 +1387,7 @@ def _build_snapshot(now: float) -> dict:
             window = 2.5 * max(60.0, float(s.watch_seconds))
             model_ok = (float(state.get("model_ok_at") or 0)
                         > float(state.get("model_failed_at") or 0))
-            for event in store().remembered(now - MEMORY_SECONDS):
-                if event.verdict != "yes":
-                    continue
+            for event in store().told(now - MEMORY_SECONDS):
                 last.setdefault(event.key, event.last_seen)
                 if event.current(now):
                     events.setdefault(event.key, []).append(event)

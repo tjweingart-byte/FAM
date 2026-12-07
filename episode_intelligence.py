@@ -1715,11 +1715,11 @@ _HEDGES: dict = {}
 
 
 #: Ahead-of-the-tap brief calls asked again after the connection or the
-#: service failed them (§793), per part: `asked_again` is every repeat,
+#: service failed them (§796), per part: `asked_again` is every repeat,
 #: `answered_after` the calls a repeat saved from the raw query.
 _RETRIES: dict = {}
 
-#: How long a brief written ahead waits before each repeat (§793); the last
+#: How long a brief written ahead waits before each repeat (§796); the last
 #: is reused when `EI_AHEAD_RETRIES` asks for more. Sized on the outage that
 #: prompted it: four briefs failed across three minutes, 2026-12-07.
 AHEAD_RETRY_PAUSES = (15.0, 60.0, 180.0)
@@ -1753,7 +1753,7 @@ def _ahead_pause(exc: BaseException, path: str, tried: int) -> Optional[float]:
 
 def _failure_words(exc: BaseException, seconds: float) -> str:
     """A failed call in words, with what the SDK's sentence leaves out
-    (§793): **which** timeout it was and how long the call ran. The SDK says
+    (§796): **which** timeout it was and how long the call ran. The SDK says
     "Request timed out or interrupted" for a connection never made (5 s), a
     read that hung (ten minutes) and a full pool alike; the cause underneath
     names it, and comes first so a truncated detail still shows it."""
@@ -1919,10 +1919,15 @@ async def _ask(client, part: str, query: str, minutes: int, context: str,
                                      else "EI's call timed out at the client")
         except Exception as exc:  # noqa: BLE001 - availability outranks diagnosis here
             why = _failure_words(exc, time.monotonic() - sent)
-            # Ahead of the tap nobody is waiting (§793): a call the network
+            # Ahead of the tap nobody is waiting (§796): a call the network
             # or the service dropped is asked again after a pause, because
             # giving up here writes a plainer episode into the cache.
             pause = _ahead_pause(exc, path, tried)
+            # A ceiling set by hand (`EI_AHEAD_TIMEOUT_SECONDS`) still ends
+            # the brief: no pause that would carry it past that.
+            if (pause is not None and timeout and timeout > 0
+                    and time.monotonic() - began + pause >= timeout):
+                pause = None
             if pause is None:
                 if tried:
                     why += f" (asked {tried + 1} times)"
@@ -1934,7 +1939,8 @@ async def _ask(client, part: str, query: str, minutes: int, context: str,
     if tried:
         _RETRIES.setdefault(part, collections.Counter())["answered_after"] += 1
 
-    _note_usage(part, time.monotonic() - began, getattr(response, "usage", None))
+    # From when the call that answered was sent: a pause is not its speed.
+    _note_usage(part, time.monotonic() - sent, getattr(response, "usage", None))
 
     # `output_config.format` guarantees valid JSON in the first text block -
     # but a refusal stops before any of that, and a refusal parsed as a brief
@@ -2606,7 +2612,7 @@ def report() -> dict:
         "frame_apart": bool(settings.ei_split and settings.ei_frame_apart),
         "hedge_seconds": settings.ei_hedge_seconds,
         "hedges": {p: dict(c) for p, c in _HEDGES.items()},
-        # Calls ahead of the tap asked again after a dropped connection (§793).
+        # Calls ahead of the tap asked again after a dropped connection (§796).
         "ahead_retries": int(settings.ei_ahead_retries or 0),
         "retries": {p: dict(c) for p, c in _RETRIES.items()},
         "unanswered": {p: dict(c) for p, c in _UNANSWERED.items()},

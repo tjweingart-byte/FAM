@@ -101,6 +101,7 @@ ENV FAM_STATE=/state \
     LOCAL_NEWS_DB=/state/data/local_news.db \
     GDELT_EXPORT_DB=/state/data/gdelt_export.db \
     STORY_POOL_DB=/state/data/story_pool.db \
+    WORKER_DB=/state/data/worker.db \
     WIKIMEDIA_DB=/state/data/wikimedia.db \
     ARCHIVE_DB=/state/data/archive.db \
     PORT=8000

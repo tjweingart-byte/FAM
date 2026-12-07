@@ -1,4 +1,4 @@
-"""§793: a brief written ahead of the tap is asked again when the connection
+"""§796: a brief written ahead of the tap is asked again when the connection
 fails it, and a failed call says which failure it was.
 
 /admin, 2026-12-07: four briefs ahead of the tap failed in three minutes with
@@ -102,6 +102,25 @@ def test_what_is_not_the_connection_is_not_asked_again(model, pauses):
     busy = anthropic.InternalServerError(
         "busy", response=httpx.Response(529, request=REQUEST), body=None)
     assert not ei._transient(bad_key) and ei._transient(busy)
+
+
+def test_a_ceiling_set_by_hand_is_not_paused_past(model, monkeypatch, pauses):
+    _with(monkeypatch, ei_ahead_timeout_seconds=10.0)
+    model["understand"] = _timed_out()
+    brief = asyncio.run(ei.understand("did the eagles win", 2, ahead=True))
+    assert brief.degraded and pauses == [], "15 s of pause is past a 10 s ceiling"
+
+
+def test_a_pause_is_not_counted_as_the_calls_speed(model, monkeypatch):
+    async def wait(seconds):
+        await asyncio.sleep(0.3)
+
+    monkeypatch.setattr(ei, "_wait", wait)
+    ei._PART_USAGE.clear()
+    client = _failing_then_ok(model, 1, _timed_out())
+    monkeypatch.setattr(ei, "build_async_client", lambda *a, **k: client)
+    asyncio.run(ei.understand("did the eagles win", 2, ahead=True))
+    assert ei._PART_USAGE["understand"][-1]["seconds"] < 0.25
 
 
 def test_zero_gives_up_at_once(model, monkeypatch, pauses):

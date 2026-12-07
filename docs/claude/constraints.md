@@ -324,7 +324,7 @@
   > brief has no time limit by default, so a slow brief is waited for, and
   > only an error, refusal, unreadable answer or no room degrades it.
   >
-  > **Current (PROBLEMS.md §793):** ahead of the tap, a call the connection
+  > **Current (PROBLEMS.md §796):** ahead of the tap, a call the connection
   > or the service failed is asked again (`EI_AHEAD_RETRIES`, after 15 s,
   > 1 min, 3 min) before it degrades; never on searchFAM, where a listener
   > waits.
@@ -2575,6 +2575,12 @@
   and says so on every tab. Anything that reports readiness must perform the
   real action, not confirm that it was configured.
 <!-- rule:voice-address-discovered -->
+> **Current (PROBLEMS.md §793):** a check nobody answered (a timeout, no
+> connection) is not a worker saying no. It does not drop an endpoint whose
+> verification is inside `VOICE_VERIFY_TTL`, and it is a notice on /admin
+> until `UNANSWERED_BEATS` (3) in a row, which is the error and the owner's
+> email. A check answered "no" drops and reports at once, as before.
+
 > **Current (PROBLEMS.md §783):** the endpoint's **worker counts** are
 > discovered as well as its address: `runpod_endpoint` reads `workersMin`
 > and `workersMax` from RunPod each supervisor beat, and while that read is
