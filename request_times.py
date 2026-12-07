@@ -21,6 +21,8 @@ import itertools
 import threading
 import time
 
+import slow_stacks
+
 #: A request slower than this is counted slow and kept in `recent`.
 SLOW_SECONDS = 1.0
 SAMPLES = 200
@@ -37,7 +39,16 @@ _LAUNCHES: "collections.deque" = collections.deque(maxlen=LAUNCHES)
 _BOOT = time.time()
 
 
+def oldest() -> float:
+    """Seconds the oldest request being answered has been in flight."""
+    with _LOCK:
+        if not _FLYING:
+            return 0.0
+        return time.monotonic() - min(f[0] for f in _FLYING.values())
+
+
 def begin(method: str, path: str, client: str = "") -> int:
+    slow_stacks.start(oldest)
     token = next(_IDS)
     with _LOCK:
         _FLYING[token] = (time.monotonic(), time.time(), method, path, client)
