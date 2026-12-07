@@ -201,7 +201,9 @@ def test_a_page_embeds_only_a_few_texts_itself(monkeypatch):
     texts = [f"text number {i}" for i in range(40)]
     got = TV.vectors(texts, inline=3)
     assert calls[0] == 3
-    assert len(got) == 3
+    # At least the three: on a busy machine the background thread can
+    # finish the rest before this call reads back what is held (§797).
+    assert len(got) >= 3
     assert done.wait(5), "the rest is embedded in the background"
     TV.reset()
 

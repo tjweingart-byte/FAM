@@ -48327,3 +48327,78 @@ Tests: `tests/test_brief_asked_again_793.py`.
 `VOICE_SHAPE` missing from the hermetic list, and `test_spoken_text` pinning
 one engine call. `Main` fixed all three itself before this merged; its fixes
 were kept.
+
+## 797. The suite took over an hour; it now takes six minutes (2026-12-07)
+
+**Seen.** `./dev.sh check` could not finish inside an hour in a cloud
+session (twice stopped by the time limit, at 11% and at 86% of the tests),
+and CI's successful runs on GitHub took 60 to 85 minutes. The owner asked
+whether the 9,300 tests should be consolidated.
+
+**Measured, before changing anything.**
+- The count was not the cost. Every test paid about 90 ms of setup before it
+  ran: `conftest.py`'s autouse fixtures opened fourteen brand-new SQLite
+  files and ran each store's whole schema into them, about 200 statements.
+  Over 9,315 tests that is roughly a quarter of an hour.
+- The timed run's slowest entries were not test bodies but **setups of about
+  four seconds each**, by the dozen: any test that seeds the category tree.
+  `apply_seed` mints 681 nodes and `mint` rebuilt the whole in-memory index
+  after every one, so the seed was quadratic: 4.07 s on an empty tree.
+  Sixty test files call it, most of them once per test.
+- Everything ran in one process on a four-core machine, here and in CI.
+
+**Changed.**
+1. **The seed reloads once** (`categories.apply_seed`, `mint(reload=False)`).
+   A new node is put in `_nodes` as it is minted (a new dict, never a change
+   in place) so the next row finds its parent's depth, and the index is
+   rebuilt once at the end. 4.07 s became 0.46 s. Checked against the old
+   code on an empty and a lived-in tree: the same rows, the same in-memory
+   nodes, index, ancestry and aliases, the same count returned, and a second
+   run adds nothing. This is the one change to production code: a first boot
+   on an empty tree is four seconds shorter, and every later boot is as
+   before (nothing to mint, nothing reloaded).
+2. **Empty stores are copied, not rebuilt** (`store_templates` in
+   `conftest.py`). The fourteen stores' empty databases are made once per
+   run and each test gets its own copy; its stores are still constructed
+   per test, on its own files, and find their tables already there. On
+   Postgres (CI's second job) nothing changes.
+3. **The suite runs on every core**: `pytest-xdist` in `requirements.txt`,
+   `-n auto --dist loadfile` in `dev.sh` and in CI's SQLite job. A file's
+   tests stay together on one worker in their own order. `dev.sh` falls
+   back to one at a time, and says so, when xdist is not installed. The
+   Postgres job is left serial: its tests share one server and it is already
+   split in three.
+
+**What running in parallel found.** Three tests failed only when their file
+shared a process with different neighbours. All three were leaks that the
+alphabetical order had been hiding:
+- `tests/test_streaming_pipeline_flag.py` removed `FAM_IGNORE_DOTENV` after
+  each of its tests, so every test after it in the process could read a
+  developer's `.env` (§51's failure, one file wide). It puts it back now,
+  and `hermetic_environment` sets it before every test.
+- `category_vocabulary`'s index and `category_examples`' learned rows are
+  kept for the process and answer from a stale copy while a replacement is
+  built in the background, so a test could be read from the tree of
+  whichever file ran before it. `isolated_categories` resets both, on both
+  sides of every test.
+
+A fourth turned up once in four parallel runs:
+`test_a_list_reads_each_storys_subject_once` counted every subject read in
+the request and expected exactly its own two stories, but the story pool is
+filled in the background and sometimes held six of its own. It now asserts
+what its name says - each story read once - whichever stories were there.
+A fifth the same way, once: `test_a_page_embeds_only_a_few_texts_itself`
+expected exactly three vectors back, and the background thread it starts
+had sometimes finished the other thirty-seven first. What it pins is the
+first call's size, which is unchanged.
+
+**Result.** 9,291 passed, 39 skipped in 6 min 4 s on four cores, from over
+an hour. With parallelism alone (before 1 and 2) the same run took 21 min
+18 s, so the two fixes are worth about as much again as the cores.
+
+**Not done.** No test was merged, removed or skipped. The Postgres job was
+not measured or changed. The run was not repeated enough times to say no
+other order-dependence is left; a test that fails only in parallel is the
+next leak of this kind, not a reason to go back to one process.
+
+Tests: `tests/test_fast_suite_797.py`.

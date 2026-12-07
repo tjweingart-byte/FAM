@@ -420,6 +420,9 @@ def hermetic_environment():
     for name in names:
         os.environ.pop(name, None)
     os.environ["FAM_EMBED_MODEL"] = NO_EMBED_MODEL
+    # Set again for every test, as at import: a test that removed it left
+    # the rest of its process reading a developer's .env (§797).
+    os.environ["FAM_IGNORE_DOTENV"] = "1"
     try:
         yield
     finally:
@@ -505,8 +508,90 @@ def config_environment_names() -> set:
                           r'_env_bool)\(\s*"([A-Z0-9_]+)"', source))
 
 
+def _store_table():
+    """Every store the two fixtures below give each test: the attribute on
+    `app`, its class, and its file under the test's own directory."""
+    import accounts
+    import attachments
+    import consent
+    import feedback
+    import messages
+    import metering
+    import mixes
+    import moderation
+    import preferences
+    import push
+    import saved
+    import sharing
+    import social
+    import topics
+
+    return (
+        ("ACCOUNTS", accounts.AccountStore, "auth/accounts.db"),
+        ("PREFS", preferences.PreferenceStore, "auth/preferences.db"),
+        ("EVENTS", topics.EventStore, "stores/myfam.db"),
+        ("MIXES", mixes.MixStore, "stores/mixes.db"),
+        ("PUSH", push.PushStore, "stores/mixes.db"),
+        ("SOCIAL", social.SocialStore, "stores/social.db"),
+        ("ATTACHMENTS", attachments.AttachmentStore, "stores/attachments.db"),
+        ("METER", metering.MeterStore, "stores/metering.db"),
+        ("MESSAGES", messages.MessageStore, "stores/messages.db"),
+        ("SAVED", saved.SavedStore, "stores/saved.db"),
+        ("SHARES", sharing.ShareStore, "stores/shares.db"),
+        ("FEEDBACK", feedback.FeedbackStore, "stores/feedback.db"),
+        ("CONSENT", consent.ConsentStore, "stores/consent.db"),
+        ("MODERATION", moderation.ModerationStore, "stores/moderation.db"),
+    )
+
+
+@pytest.fixture(scope="session")
+def store_templates(tmp_path_factory):
+    """Each store's empty database, made once a run and copied per test.
+
+    Every test opened fourteen brand-new SQLite files and ran each store's
+    whole schema into them: about 200 statements and 90 ms before the test
+    began, a quarter of an hour over the suite (§797). The schema is the
+    same every time, so it is written once here; a test then gets a copy of
+    the empty files and its stores find their tables already there. Each
+    test still has its own files and its own store objects, exactly as
+    before. `None` on Postgres, where a store is a schema, not a file.
+    """
+    import gc
+    import sqlite3
+
+    import db
+
+    if db.url():
+        return None
+    root = tmp_path_factory.mktemp("store-templates")
+    made = [cls(str(root / rel)) for _attr, cls, rel in _store_table()]
+    del made
+    gc.collect()
+    for path in root.rglob("*.db"):
+        # Everything into the main file, so the copy is one file per store.
+        conn = sqlite3.connect(str(path))
+        try:
+            conn.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+        finally:
+            conn.close()
+    return root
+
+
+def _fresh_stores(templates, tmp_path, folder):
+    """The stores under `folder` for one test: attribute -> store."""
+    import shutil
+
+    if templates is not None:
+        (tmp_path / folder).mkdir(parents=True, exist_ok=True)
+        for path in (templates / folder).glob("*.db"):
+            shutil.copyfile(path, tmp_path / folder / path.name)
+    return {attr: cls(str(tmp_path / rel))
+            for attr, cls, rel in _store_table()
+            if rel.startswith(folder + "/")}
+
+
 @pytest.fixture(autouse=True)
-def isolated_accounts(tmp_path, monkeypatch):
+def isolated_accounts(tmp_path, monkeypatch, store_templates):
     """Every test gets its own sessions, credentials and stored preferences.
 
     Without this the suite would mint session rows into the real accounts.db in
@@ -516,23 +601,13 @@ def isolated_accounts(tmp_path, monkeypatch):
     leaked row here would give the next test somebody else's interests, and a
     ranked feed is exactly the kind of thing that fails quietly when it does.
     """
-    import accounts as accounts_mod
     import app as appmod
-    import preferences as prefs_mod
 
     # In a subdirectory, not tmp_path itself: a test that asserts no store
     # followed the working directory looks for these filenames in the cwd, and
     # this fixture's own file would otherwise look like the very stray it hunts.
-    monkeypatch.setattr(
-        appmod,
-        "ACCOUNTS",
-        accounts_mod.AccountStore(str(tmp_path / "auth" / "accounts.db")),
-    )
-    monkeypatch.setattr(
-        appmod,
-        "PREFS",
-        prefs_mod.PreferenceStore(str(tmp_path / "auth" / "preferences.db")),
-    )
+    for attr, store in _fresh_stores(store_templates, tmp_path, "auth").items():
+        monkeypatch.setattr(appmod, attr, store)
     # The sign-up samples' brief memo (§190) is per process; a test's
     # ranking must not be answered from the one before it.
     monkeypatch.setattr(appmod, "_WELCOME_MEMO", {"at": 0.0, "episodes": []})
@@ -573,7 +648,7 @@ def isolated_trending_bank(tmp_path, monkeypatch):
 
 
 @pytest.fixture(autouse=True)
-def isolated_stores(tmp_path, monkeypatch):
+def isolated_stores(tmp_path, monkeypatch, store_templates):
     """The other five per-listener stores, for the same reason as the first two.
 
     Accounts and preferences were isolated when they arrived; events, mixes,
@@ -587,50 +662,9 @@ def isolated_stores(tmp_path, monkeypatch):
     removed while every previous test's rows are still in the same table.
     """
     import app as appmod
-    import attachments as attachments_mod
-    import metering as metering_mod
-    import mixes as mixes_mod
-    import social as social_mod
-    import topics as topics_mod
 
-    here = tmp_path / "stores"
-    monkeypatch.setattr(appmod, "EVENTS",
-                        topics_mod.EventStore(str(here / "myfam.db")))
-    monkeypatch.setattr(appmod, "MIXES",
-                        mixes_mod.MixStore(str(here / "mixes.db")))
-    import push as push_mod
-    monkeypatch.setattr(appmod, "PUSH",
-                        push_mod.PushStore(str(here / "mixes.db")))
-    monkeypatch.setattr(appmod, "SOCIAL",
-                        social_mod.SocialStore(str(here / "social.db")))
-    monkeypatch.setattr(appmod, "ATTACHMENTS",
-                        attachments_mod.AttachmentStore(str(here / "attachments.db")))
-    monkeypatch.setattr(appmod, "METER",
-                        metering_mod.MeterStore(str(here / "metering.db")))
-
-    import messages as messages_mod
-    import saved as saved_mod
-    import sharing as sharing_mod
-
-    monkeypatch.setattr(appmod, "MESSAGES",
-                        messages_mod.MessageStore(str(here / "messages.db")))
-    monkeypatch.setattr(appmod, "SAVED",
-                        saved_mod.SavedStore(str(here / "saved.db")))
-    monkeypatch.setattr(appmod, "SHARES",
-                        sharing_mod.ShareStore(str(here / "shares.db")))
-
-    import feedback as feedback_mod
-
-    monkeypatch.setattr(appmod, "FEEDBACK",
-                        feedback_mod.FeedbackStore(str(here / "feedback.db")))
-
-    import consent as consent_mod
-    import moderation as moderation_mod
-
-    monkeypatch.setattr(appmod, "CONSENT",
-                        consent_mod.ConsentStore(str(here / "consent.db")))
-    monkeypatch.setattr(appmod, "MODERATION",
-                        moderation_mod.ModerationStore(str(here / "moderation.db")))
+    for attr, store in _fresh_stores(store_templates, tmp_path, "stores").items():
+        monkeypatch.setattr(appmod, attr, store)
     # A written story's category, memoised for the ranker (§209), is a read
     # of the script cache a test replaces - one test's must not be the next's.
     appmod._WRITTEN_CATEGORY_MEMO.clear()
@@ -661,15 +695,24 @@ def isolated_categories(tmp_path, monkeypatch):
 
     monkeypatch.setenv("CATEGORIES_DB",
                        str(tmp_path / "stores" / "categories.db"))
+    import category_examples
     import category_near
+    import category_vocabulary
 
-    topics_mod.reset_category_tree()
-    categories_mod.reset_sweep()
-    category_near.reset()
+    def forget():
+        topics_mod.reset_category_tree()
+        categories_mod.reset_sweep()
+        category_near.reset()
+        # Both are built from the tree and kept for the process, and a stale
+        # one keeps answering while its replacement is built in the
+        # background - so a test was read from the tree of whichever file
+        # ran before it on the same worker (§797).
+        category_vocabulary.reset()
+        category_examples.reset()
+
+    forget()
     yield
-    topics_mod.reset_category_tree()
-    categories_mod.reset_sweep()
-    category_near.reset()
+    forget()
 
 
 @pytest.fixture(autouse=True)
