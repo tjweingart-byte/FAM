@@ -982,9 +982,39 @@ Two or three more such loose ends, each a request, " | " between. Nothing after.
 """
 
 
+#: What the voice can perform, said to the writer (§790, `VOICE_SHAPE`).
+#: Chatterbox turns a colon, a semicolon and an ellipsis into commas
+#: (`punc_norm`) and FAM turns a dash into one (`spoken_text._dashes`), so
+#: the only marks the voice acts on are the four named here - and the house
+#: examples hold no question and no exclamation mark in some two hundred
+#: sentences. Fixed text, so the cached block is the same from call to call.
+VOICE_SHAPE_NOTE = """\
+- One voice reads this aloud, and it performs four marks only: the full \
+stop, the comma, the question mark and the exclamation mark. A dash, a \
+colon, a semicolon and brackets all reach it as a comma, so a turn that \
+hangs on one is lost. Give the turn its own sentence. Where the piece turns \
+or lands, make the sentence short; a long one is read flat. A question you \
+answer in the very next sentence is welcome once or twice in the middle of \
+a piece, never at its end. An exclamation mark only where a person telling \
+it would raise their voice, and seldom.
+"""
+
+#: The format rule the note is put after: the one about sentence lengths.
+_VOICE_SHAPE_AFTER = 'Numbers in words, as said: "six hundred twelve yards".\n'
+
+
+def house_rules() -> str:
+    """`SYSTEM_PROMPT`, with `VOICE_SHAPE_NOTE` among its format rules when
+    `VOICE_SHAPE` is on. Off, the text is `SYSTEM_PROMPT` itself."""
+    if not getattr(settings, "voice_shape", False):
+        return SYSTEM_PROMPT
+    head, found, tail = SYSTEM_PROMPT.partition(_VOICE_SHAPE_AFTER)
+    return head + found + VOICE_SHAPE_NOTE + tail if found else SYSTEM_PROMPT
+
+
 def system_prompt() -> str:
     """The house rules, plus any examples of the voice they describe."""
-    return SYSTEM_PROMPT + style_example_block() + teaching_pair_block()
+    return house_rules() + style_example_block() + teaching_pair_block()
 
 
 #: The writer's one rewrite of a sentence Mclovin failed (§435). Its own
@@ -1100,6 +1130,8 @@ class ScriptNotes:
     #: for an episode written ahead of the tap (§369). `netenyahu.OFF` while
     #: `AGENTS=0`. No agent reads it yet.
     agents: object = None
+    #: The brief `prepare` settled, for the voice's register (§792).
+    register_brief: object = None
     #: The brief whose framing is still on its way (§603), so a listener
     #: who leaves before `prepare` finishes takes the call with them.
     pending_brief: object = None
@@ -3678,6 +3710,9 @@ class ScriptGenerator:
                     log.info("live route: %s for %r (%s)", routed.live_route,
                              plan.query, routed.live_route_why)
                     plan = dataclasses.replace(plan, brief=routed)
+            # The brief the voice's register is decided from (§792): its
+            # subject and category, read by the pipeline at the first chunk.
+            notes.register_brief = plan.brief
             # C3P0's plan, in code first (§370): what the brief and the code
             # routes above already decided, as one `ResearchPlan`. Only when the
             # contextualizer works on this episode; microseconds, no I/O.

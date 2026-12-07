@@ -122,6 +122,7 @@ import waitlist as waitlist_mod
 import website_episodes as website_episodes_mod
 import picture_cache
 import request_times
+import slow_stacks as slow_stacks_mod
 from paths import PROJECT_ROOT
 import mixes as mixes_mod
 import topic_title
@@ -2558,6 +2559,8 @@ def _health_report(request: Request) -> dict:
         # §782: how long requests take, by route, and what is in flight now;
         # what the apps say their own launches took; pictures kept in memory.
         "requests": request_times.report(),
+        # §789: what the server was doing while a request was slow.
+        "slow_stacks": slow_stacks_mod.report(),
         "launches": request_times.launches_report(),
         "pictures": picture_cache.report(),
         "api_key_configured": bool(credentials.active("ANTHROPIC_API_KEY")
@@ -6567,6 +6570,52 @@ async def admin_voices(request: Request) -> dict:
     _require_admin(request)
     return {"voices": [v.as_dict() | {"sha256": v.sha256, "added": v.added}
                        for v in voice_bank.catalogue()]}
+
+
+class ExpressionTrialRequest(BaseModel):
+    #: One of `expression_trial.PASSAGES`, in one of its two wordings...
+    passage: str = Field("", max_length=40)
+    wording: str = Field("written", max_length=12)
+    #: ...or the admin's own words.
+    text: str = Field("", max_length=4000)
+    voice: str = Field("", max_length=60)
+    #: One of `expression_trial.settings()`, or the two numbers themselves.
+    setting: str = Field("", max_length=20)
+    exaggeration: Optional[float] = None
+    cfg_weight: Optional[float] = None
+
+
+@app.get("/api/admin/voice/expression")
+async def admin_expression_trial(request: Request) -> dict:
+    """What /admin's "How much feeling" offers: the settings (today's
+    marked), the passages in both wordings, and the bank's voices."""
+    _require_admin(request)
+    import expression_trial
+
+    return expression_trial.describe()
+
+
+@app.post("/api/admin/voice/expression")
+async def admin_hear_expression(req: ExpressionTrialRequest, request: Request) -> dict:
+    """Say one passage in one voice at one setting, as an episode would be
+    said, and answer the audio. One take a call, so the page asks for each
+    in turn. Changes no setting and keeps nothing."""
+    _require_admin(request)
+    import expression_trial
+    import voice_check
+
+    try:
+        return await expression_trial.take(
+            passage=req.passage, wording=req.wording, text=req.text,
+            voice=req.voice, setting=req.setting,
+            exaggeration=req.exaggeration, cfg_weight=req.cfg_weight)
+    except expression_trial.TrialError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except voice_check.VoiceCheckUnavailable as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except Exception as exc:  # noqa: BLE001 - the voice's own words
+        raise HTTPException(status_code=502, detail=(
+            f"The voice could not be heard: {exc}")[:400]) from exc
 
 
 @app.post("/api/admin/voices")
@@ -19233,6 +19282,10 @@ class WaitlistJoinRequest(BaseModel):
     #: An optional FAM Ambassador code (§648): a right one makes the
     #: account an ambassador and lets it in at once.
     ambassador_code: str = Field("", max_length=40)
+    #: Optional (§791, the owner 12.7: "an email and an optional phone
+    #: number"): kept on the account as the app's sign-up keeps one, and
+    #: what the let-in text is sent to. Empty is every join before §791.
+    phone: str = Field("", max_length=accounts_mod.MAX_PHONE * 2)
 
 
 def _admin_previewing_join(req, request: Request):
@@ -19293,7 +19346,11 @@ def _admin_previewing_join(req, request: Request):
 async def waitlist_join(req: WaitlistJoinRequest, request: Request) -> dict:
     """Join: the app's own sign-up, then the waitlist half.
 
-    **The email alone** - no Terms box and no profile either since §749;
+    **The email, and a phone number if they give one** (§791, the owner
+    12.7): the number is optional, stored on the account in the INSERT as
+    the app's sign-up stores one, and a number that will not do refuses the
+    join with a sentence about the number, making nothing. No Terms box and
+    no profile either since §749;
     both are the app's setup once let in (the owner, PROBLEMS.md §606,
     reversing §571, for the password): the
     account is made with no password (`passwordless`), as a Google-or-Apple
@@ -19325,7 +19382,9 @@ async def waitlist_join(req: WaitlistJoinRequest, request: Request) -> dict:
     user, fresh = _signup_listener(request)
     try:
         listener = await asyncio.to_thread(ACCOUNTS.sign_up, user, req.email,
-                                           req.password, waitlisted=True,
+                                           req.password,
+                                           phone=req.phone.strip(),
+                                           waitlisted=True,
                                            passwordless=not req.password)
     except accounts_mod.AuthError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc

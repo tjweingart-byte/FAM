@@ -61,7 +61,13 @@ section when a decision changes, including why.
    "an account gates what is kept, never what is heard" for as long as
    `WAITLIST=1` - see `docs/claude/constraints.md`, rule `waitlist-gate`.
    Guests are closed out too: a guest door would make the waitlist optional.
-3. **Sign-up is the email alone - no Terms box, no profile, no password**
+3. **Sign-up is the email and an optional phone number** (the owner, 12.7,
+   PROBLEMS.md §791: "an email and an optional phone number"). The website's
+   join and the app's door and Sign up show one optional phone box under
+   the email, with the consent line carriers check (§596); the number is
+   kept on the account and is what the let-in text is sent to. iOS's join
+   still sends the email alone. Everything else is §749's:
+   *§749:* **Sign-up is the email alone - no Terms box, no profile, no password**
    (the owner, 12.3, PROBLEMS.md §749): "They should only have to put their
    email in, not agree to the terms and conditions in, and not put any other
    information in. This should all come once they are off of the waitlist."

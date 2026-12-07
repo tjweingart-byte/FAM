@@ -47766,3 +47766,279 @@ under LinkedIn, in the muted grey so the gold LinkedIn link still leads.
 (angelo@familiarize.net) fits its card at every width; no page errors.
 **Not verified:** that the five mailboxes exist and receive mail. Printed
 addresses also draw spam.
+
+## 788. One slow request made every page read the watcher's whole table (2026-12-06)
+
+**Asked.** The owner, on build 18 minutes after a deploy, with the
+dailyFAM page under "No internet connection": "Every time we try to fix
+this it keeps getting worse... I have perfectly good internet
+connection. Why does this take so long to load."
+
+**What production said.** §782's reporting was live on this boot. Twelve
+minutes after it (`/api/health`, 01:21 UTC):
+
+| Route | Asked | Median | Slowest |
+|---|---|---|---|
+| `/api/mixes` | 14 | 192 s | 222 s |
+| `/api/myfam` | 7 | 75 s | 195 s |
+| `/api/profile` | 11 | 56 s | 78 s |
+| `/api/thumb/…` | 100 | 2.8 s | 9 s |
+| `/api/client-status` | 13 | 1.7 s | 7.6 s |
+
+No lock was waited for longer than 1.6 seconds, and the database
+answered its ping in 124 ms. So §782's cause - writes queueing behind a
+lock - was not this. What `database.waits` did show, in every sample, was
+up to twelve request threads at once inside
+`watch.py:remembered < _snapshot < events_for`, each holding its
+connection for 14 to 17 seconds. Fifteen minutes after boot, with nobody
+asking, every request answered in under half a second.
+
+**The cause.** `watch._snapshot` reused what it held for a caller within
+twenty seconds of the clock that built it, on either side
+(`abs(now - at)`). The feed and the playlists pass the time their request
+began. Once one request has been running for more than twenty seconds -
+a boot does that - it rebuilds the snapshot stamped with its own old
+time; the next request finds that stale and rebuilds it; and they take
+turns, every `events_for` a read of the whole table (2,544 rows) and a
+parse of each row, once per followed name per playlist item. The server
+has one processor, so that work starves every other request, which makes
+more requests older than twenty seconds. Reproduced: with two callers 30
+seconds apart alternating, every call was a read; a rebuild costs 49 ms
+on SQLite with nothing else running.
+
+**Why build 18 made it worse.** It asks every tab at once, gives each
+read eight seconds and a re-ask, and retries first loads three more
+times. The server does not stop working on a request the app has given
+up on. Each retry was another request of a different age.
+
+**Changed** (`watch.py`). A caller behind the clock that built the
+snapshot reads it, however far behind; only one a full
+`SNAPSHOT_SECONDS` ahead builds; one builder at a time, and with an
+older snapshot in hand nobody waits for it.
+
+**Not changed, and the owner's to decide.** The app says "No internet
+connection" when FAM itself did not answer in time, on a phone that is
+online; and its retries are not spaced for a server that is struggling.
+Both are build 19. The server keeps working on abandoned requests. What
+makes the first minutes after a boot slow enough to start this is not
+identified.
+
+**Not verified:** on production - this is deployed by hand. That this is
+the cause of the 10:15 recording (§782) is an inference: that log shows
+the same repeated playlist reads with gaps of 15 to 30 seconds, but
+nothing then recorded who was doing what.
+
+## 789. §788 was not the cause; the server now says what a slow request is running (2026-12-06)
+
+**What production said after §788 was deployed** (build 96bd58a, twenty
+minutes into the boot, `/api/health`):
+
+| Route | Asked | Median | Slowest |
+|---|---|---|---|
+| `/api/mixes` | 4 | 135 s | 136 s |
+| `/api/myfam` | 3 | 35 s | 42 s |
+| `/api/notifications` | 7 | 1.4 s | 1.8 s |
+| `/api/thumb/…` | 12 | 2 ms | 135 ms |
+
+Nothing was inside `watch.remembered`, so §788's loop is gone - and the
+playlists still take over two minutes with four requests in flight, no
+lock waited for and the database answering in 3 ms. §788 fixed a real
+loop that made a slow server slower. It was not why the playlists are
+slow. That is the second cause I have named and been wrong about (§782
+was the first).
+
+**It does not reproduce here.** A test account with three playlists on
+the local Postgres: 15 statements, 0.08 seconds. Whatever costs 135
+seconds depends on the owner's own playlists, written episodes and
+stories, which this checkout does not hold. Reading `_mix_out` cannot
+say which branch.
+
+**Built** (`slow_stacks.py`). While any request has been in flight over
+two seconds, one thread looks at every other thread twice a second and
+counts where it is: the innermost frame (waiting on a socket, or
+computing) and the FAM functions above it, the event loop marked apart.
+`/api/health` reports the commonest stacks as `slow_stacks`. Code only -
+never a listener, a question or a value. It sleeps while requests are
+quick; `SLOW_STACKS=0` turns it off.
+
+**Next:** deploy, open the app once, read `slow_stacks`. Nothing more is
+claimed fixed until that names the code.
+
+**Not verified:** on production. The cost of a look with production's
+thread count is not measured; it runs only while something is already
+slow.
+
+## 790. The voice sounds flat: a listening trial on /admin, and the writer's half built and off (2026-12-07)
+
+The owner, 12.6: "a lot of the time it sounds pretty monotone and there's
+not enough excitement in the voices", asking for both what the scripts and
+what Chatterbox could do about it; then, on the findings: "build the
+listening trial in the admin page. do all four of these as well" (the four
+script levers, the fourth being that they are measured before adoption).
+
+**Found** (reading chatterbox-tts 0.1.7 and FAM's voice path; nothing heard):
+
+- Every sentence is read at `exaggeration` 0.5 and `cfg_weight` 0.5, the
+  model's neutral default. Resemble's own guidance for expressive speech is
+  about 0.7 with cfg near 0.3: more exaggeration speeds a reading up, less
+  cfg slows it back down.
+- Delivery comes from the first six seconds of a voice's recording
+  (`ENC_COND_LEN`, 150 prompt tokens), timbre from the first ten.
+- `punc_norm` turns a colon, a semicolon and an ellipsis into commas and
+  `spoken_text._dashes` turns a dash into one. Only `. , ? !` are performed.
+- The twelve house examples hold no `?` and no `!` in about 210 sentences;
+  eleven sentences run past forty words.
+- Turbo is no answer: it drops exaggeration and cfg.
+
+**Built.**
+
+- `tts.generation_with` / `GENERATION_BOUNDS`: a trial may ask for
+  exaggeration (0.25-1.5) and cfg_weight (0-1) and nothing else; out of
+  bounds is refused, never clamped. `ChatterboxEngine.synth(generation=)`;
+  the prepared recording was already cached per exaggeration. An episode
+  passes none and gets `CHATTERBOX_GENERATION`, unchanged.
+- The worker takes `"generation"` and echoes what it used.
+  `RemoteChatterboxEngine.trial` is one request outside the listeners'
+  gate, as `hear` is, and says so when a worker built before this ignored
+  the field.
+- `expression_trial.py`, `GET`/`POST /api/admin/voice/expression`, and
+  **How much feeling** on /admin's Voice bank page: a passage, a bank
+  voice, today's setting and three livelier ones (0.65/0.4, 0.75/0.3,
+  0.9/0.3) or two numbers of the admin's own, one take a request. Three
+  passages - a race, a collapse, an explanation - each as written (a house
+  example, pinned word for word by a test) and rewritten for the voice. A
+  take goes through the stream's sentence cut, `SpeechAssembler`, the
+  respelling, `speakable`, the seed and the pace leveller, and is kept
+  nowhere.
+- `VOICE_SHAPE` (off): one format rule for the writer,
+  `script_generator.VOICE_SHAPE_NOTE`. Off, `house_rules()` is
+  `SYSTEM_PROMPT` itself.
+- `examples/candidates/2-miracle-on-ice.txt`: a two-minute example written
+  that way. Facts checked against Wikipedia's box score, SI and ESPN (the
+  goal with one second left, 8:39 and 10:00 in the third, 36 of 39 saves,
+  Finland two days later); the exhibition's date and venue could not be
+  confirmed and are not in it.
+- `tools/editor_eval.py`: arms `none_voice_note` and `none_voice` (the
+  note; the note and that one example).
+- `docs/voice_expression.md`: each Chatterbox lever as a procedure.
+  `[voice-expression]`.
+
+**Measured here** (code only): the candidate scores 1.0 on
+`episode_quality.ear` (house examples 0.75-1.0), longest sentence 30 words
+(house 30-57), mean 11.4 words a sentence (house 17.6-24.6). The panel was
+driven in a browser against the app with a tone in place of the voice: five
+takes drew with their lengths, and the number boxes refuse a value out of
+bounds.
+
+**Not verified:** anything by ear - no setting, no passage and no voice has
+been heard, and whether a livelier setting slurs, repeats or shifts accent
+is exactly what the trial is for. The trial on a real worker: it needs one
+rebuilt from this commit. Whether the note or the example improves the
+writing: unmeasured, and the candidate's short sentences are the shape the
+§629 pairs had when storytelling was marked lower. The measurement is a
+paid run through the Writing run workflow and has not been asked for with
+an estimate yet. `none_candidates` now shows the new example as well as the
+old seven.
+
+## 791. The waitlist's join takes an optional phone number (2026-12-07)
+
+**Asked:** "Add a phone number to the waitlist signup. This should have an
+email and an optional phone number". This narrows §749 ("only have to put
+their email in"), at the owner's word: the email is still all that is
+needed, and there is one more box that may be left empty.
+
+**Why it matters:** since §749 nobody waiting could give a number, so the
+let-in text (§587) reached nobody who had not added one inside the app -
+which a waiting account cannot open.
+
+**Changed:**
+- `app.py`: `WaitlistJoinRequest.phone` (optional), passed to
+  `ACCOUNTS.sign_up(phone=...)`, which already stored one for the app's
+  sign-up. It is in the INSERT, so a number that will not do
+  (`clean_phone`) or that another account holds refuses the join with a
+  sentence about the number and makes no account.
+- `static/waitlist.html`: `#joinPhone` under the email, "Phone number
+  (optional)", and §596's consent line (`#smsConsent`) under it, since this
+  number is texted. The page has no country picker: `typedPhone` sends ten
+  digits as a US number (the code the app's picker starts on), a number
+  typed with `+` or `00` as it is, and says "That doesn't look like a phone
+  number. Outside the US, start with + and your country code." otherwise,
+  before any request. A refusal about the number puts the cursor in that
+  box; only a taken *email* turns the form to the sign-in.
+- `static/index.html`: the app's Sign up and the door's account step no
+  longer hide their phone field for a join, send `phone` when one is typed,
+  and draw the same consent line then (`#authSmsConsent`; a sign-up with
+  the gate off shows none, as before - FAM texts those numbers nothing).
+  Their one line of words is "Your email, and a phone number if you like."
+- Found on the way: on a server with no mail, the app's join form said
+  "keep your password somewhere safe" under a form with no password
+  (`drawForgot` redrew the note without asking whether this was a join).
+  It no longer does.
+- `pages/privacy.html`: "when you joined the waitlist" where it said "on
+  your waitlist profile" (a page §749 deleted).
+
+**Not changed:** iOS. Its join still sends the email alone, which the
+server takes as before; the phone box there is a build of its own
+(`ios/FAM/PARITY.md`). The number is not verified, as on the app's sign-up.
+
+**Tests:** `tests/test_waitlist.py` - the page's box, its consent and its
+order; the app's two forms; the number kept on the account and shown in
+`/api/waitlist/me`; a bad or taken number refuses and makes nothing.
+
+## 792. An episode's register: sport and entertainment may be read livelier, by a table in code, off (2026-12-07)
+
+The owner, 12.7, on the third Chatterbox lever of §790 ("vary exaggeration
+per episode"): "build this". The lever as written: a short table in code
+mapping an episode's category to a register, lively for sport and
+entertainment, today's for anything grave, no model choosing it; the
+register passed through the pipeline to the voice; and the register added
+to the kept audio's key so a replay never mixes two.
+
+**Built** (`voice_register.py`):
+
+- `BRANCH_REGISTER`: `sports` (the whole branch) and six entertainment nodes
+  - film, television, music industry, celebrity, video games, performing
+  arts - are lively. Entertainment has no branch: it sits under culture
+  beside religion, history and true crime, so the nodes are named one by
+  one and culture itself stays plain. The nearest named node above a
+  category wins; a category named nowhere is today's.
+- **Grave wins and stays.** `GRAVE_WORDS` (whole words) in the question, the
+  brief's subject, the title or any sentence makes the episode today's from
+  that sentence on, one way. `NOT_GRAVE` takes out "sudden death", "dead
+  heat", "group of death" and the like first. The list is deliberately
+  broad: a false match costs one episode its lift, a miss reads a death
+  brightly.
+- **The category is the one the episode already has** (`one-category`):
+  Nando's placement (`notes.category_placement`), else the brief's path or
+  its words resolved as phrases, while it is written; the stored node on a
+  replay of a kept script or one voiced ahead. Local reads, no model, no
+  network, decided once at the first chunk (`PodcastPipeline._register`).
+- **Through to the voice**: `_synth` passes `generation=` only when the
+  register is lively and the engine says it takes one (`takes_generation`
+  on the in-process and the remote Chatterbox engines; the placeholder tone
+  and every other engine are called as before). The remote engine sends the
+  trial's wire field. A worker from before §790 ignores it and does not echo
+  it: the engine notes that for ten minutes and every episode reads on in
+  today's, rather than fail an episode over its tone.
+- **Off** (`VOICE_REGISTER` empty). The value names the trial step used for
+  lively - warmer, lively or most - so the numbers adopted are ones that
+  were heard on the card. An unknown name is off and logged. Off, `_synth`
+  makes the call it always made; a test pins the arguments.
+- /admin's "How much feeling" card says whether it is on, at which numbers,
+  and which categories are lively.
+
+**Not built, and why: the audio key.** Kept audio is one voicing of a whole
+episode, kept whole (`_keep_audio`), and a replay plays that row; there is
+no path that voices half an episode now and half later. So a replay cannot
+mix two registers, and the key did not need the register. Adding it would
+also have meant every reader of kept audio deriving the register before the
+script is known, and the grave rule makes that depend on the script's own
+sentences. What follows from leaving it: turning the setting on or changing
+its step does not re-voice audio already kept; those episodes play as they
+were for their week.
+
+**Not heard.** No GPU here. Whether 0.65 lifts a race report without
+slurring, and whether a one-way drop mid-episode is audible as a change of
+voice, are for the trial card and a real episode. That is why it is off.
+
+Tests: `tests/test_voice_register_792.py`.

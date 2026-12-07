@@ -778,3 +778,8 @@ and `limit` = Lines.
 | 47694 | 28 | 785. CI's Postgres job outgrew its two hours, and Main's runs cancelled one another (2026-12-06) |
 | 47722 | 32 | 786. The website gets an Our team section (2026-12-06) |
 | 47754 | 16 | 787. Our team shows each person's email (2026-12-06) |
+| 47770 | 61 | 788. One slow request made every page read the watcher's whole table (2026-12-06) |
+| 47831 | 40 | 789. §788 was not the cause; the server now says what a slow request is running (2026-12-06) |
+| 47871 | 72 | 790. The voice sounds flat: a listening trial on /admin, and the writer's half built and off (2026-12-07) |
+| 47943 | 45 | 791. The waitlist's join takes an optional phone number (2026-12-07) |
+| 47988 | 58 | 792. An episode's register: sport and entertainment may be read livelier, by a table in code, off (2026-12-07) |
