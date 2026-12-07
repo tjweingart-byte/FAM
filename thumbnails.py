@@ -734,19 +734,33 @@ def reset(thumb_store: Optional[ThumbnailStore] = None) -> None:
     """Forget the handle (tests), or install one."""
     global _STORE
     _STORE = thumb_store
+    _ABSENT_AT[0] = None
     _ASKED.clear()
     _PRINTS.clear()
     _bump_generation()
 
 
+#: When Postgres last said the store had no tables (§799). A yes is kept by
+#: `db.has_tables`; a no is asked again only after `REFRESH_SECONDS`, because
+#: every tile asks and a no in Postgres is a round trip, not a file check.
+_ABSENT_AT: list = [None]
+
+
 def _exists() -> bool:
-    """Whether there is a store to read, without creating one."""
+    """Whether there is a store to read, without creating one: its tables,
+    not a file - under Postgres no file is ever written (§799)."""
     if _STORE is not None:
         return True
-    try:
-        return os.path.exists(data_path("THUMBNAILS_DB", "thumbnails.db"))
-    except Exception:  # noqa: BLE001
+    pg = store_db.enabled()
+    if pg and _ABSENT_AT[0] is not None \
+            and time.time() - _ABSENT_AT[0] < REFRESH_SECONDS:
         return False
+    try:
+        found = store_db.has_tables(data_path("THUMBNAILS_DB", "thumbnails.db"))
+    except Exception:  # noqa: BLE001
+        found = False
+    _ABSENT_AT[0] = None if found or not pg else time.time()
+    return found
 
 
 #: What joins a node to the number of one of its extra pictures: the row

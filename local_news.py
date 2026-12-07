@@ -500,9 +500,9 @@ def store() -> LocalNewsStore:
 
 def exists() -> bool:
     """Whether the store has been created - read without creating it."""
-    import os
+    import db as store_db
 
-    return os.path.exists(data_path("LOCAL_NEWS_DB", "local_news.db"))
+    return store_db.has_tables(data_path("LOCAL_NEWS_DB", "local_news.db"))
 
 
 def reset_store() -> None:

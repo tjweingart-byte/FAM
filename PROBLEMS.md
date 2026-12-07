@@ -48466,3 +48466,124 @@ or without this change (a stub left in `sys.modules` by another test).
 story pool's GDELT sweep clustering its articles and filing their tags on
 the event loop (`news_clusters.core` < `stories.sweep`): every request
 waited for it. `GdeltStorySource.collect` now does both in a thread.
+
+## 799. /admin/thumbnails went empty after the worker split: four stores judged "made" by a file Postgres never writes (2026-12-07)
+
+**Seen:** /admin/thumbnails read Live 0, Failed 0, Spent $0, 1,192 nodes
+with no picture - after §795 moved the background jobs to fam-worker.
+
+**Cause.** `thumbnails._exists()` answered "is there a store?" with
+`os.path.exists(data_path("THUMBNAILS_DB", ...))`. In production every store
+is in Postgres (`DATABASE_URL`) and that file is never written, so the check
+was always False. It went unnoticed because the web process used to paint
+pictures itself, which opened the store, and an open handle answers yes.
+Once painting moved to the worker, nothing on the web opened the store. The
+admin page then treated it as missing and listed every node as unpainted,
+and `picture_for` returned no picture, so tiles fell back to covers. **The
+pictures and the spend ledger were not lost**: they are still in their
+Postgres schema. The worker, which opens the store, can see them.
+
+The same file check was on three more stores: `trending_bank` (Trending's
+edition moved to the worker too, so `trending_bank.current()` on the web
+read no edition and the rail was empty), `local_news.exists()` and
+`agents/supervisor_training.exists()`. `communities` already asked
+`db.has_tables`, which checks for the schema on Postgres and the file on
+SQLite. All four now use it.
+
+**Pinned:** `tests/test_store_exists_799.py` fails if any module outside
+`tests/` judges a store by `os.path.exists(data_path(...))`, and checks that
+each of the four asks `has_tables`.
+
+**A no is kept for a window.** `has_tables` keeps a yes but asks again
+on every no, and every tile asks `thumbnails._exists()` before it picks a
+picture. On a Postgres deployment where no picture has been painted, that
+would be a database round trip per tile, where the file check had cost
+nothing. Under Postgres, the picture check now keeps a no for
+`REFRESH_SECONDS` (30 s). SQLite still checks the file every time.
+
+**Not verified** on Render: the page should fill on the next deploy of FAM
+(the web). fam-worker needs no change.
+
+## 800. What one person opening the app costs, measured, kept, limited - and pictures sent by the bucket (2026-12-07)
+
+**Asked:** "Why is one person opening the app maxing out the CPU?" then
+"brainstorm ways to limit the amount of CPU used by each person opening
+the app", and of the eight ideas: "start with 1, 2, 3, 6, and 5".
+
+**1. Measured.** Nothing said what a launch cost until a phone waited for
+it. `request_times` now charges each route the processor it used: process
+CPU between one request event and the next is split equally among the
+requests in flight, and what ran outside any request is counted apart.
+`/api/alive` and `/admin` show `requests.cpu`: the process total, the share
+inside requests, and the heaviest routes by `cpu_total_ms` and
+`cpu_median_ms`. `tools/launch_cost.py` opens the app as a realistic
+listener (every league's catalogue at production's size, 400 listens, a
+dozen follows) and makes the iPhone's launch reads.
+`tests/test_launch_budget.py` holds a launch to 3,000 ms cold and 1,500 ms
+warm in CI. Measured here: 276 ms cold, 134 ms warm. With §798 taken out,
+the same launch costs 12,854 ms and 8,922 ms, so the budget catches a
+change of that size.
+
+**2. A listener's reads are kept until they do something.**
+`EventStore.for_user`, `heard`, `not_interested` and `listen_days` are
+wrapped by `topics._per_listener`. Each answer is kept per listener
+against a generation number, and anything that listener writes bumps it:
+`record`, `mark_heard`, `note_progress`, `note_listen_time` and `forget`.
+`retag` and `clear` bump every listener. Someone else's listening leaves a
+kept read alone. A kept read lasts `LISTENER_READ_SECONDS` (60 s) at most,
+so a write made by another process is seen within a minute. Callers get a
+copy, never the kept object.
+
+**3. Tags remembered, not recomputed** - without reversing `taste-tree`.
+The idea was to file tags once, when a listen is recorded. The rule says
+`taste` re-reads each event's text so that a node minted today applies to
+old listens, so the re-read stays. It is now memoised (`topics._reread`,
+50,000 texts), keyed on the tree's identity and `_loaded_at` and on the
+team catalogues' stamps. A new node or catalogue therefore re-reads
+everything, exactly as before. `_names_a_sport` keeps its answers the same
+way.
+
+**6. Turned away at once, not queued.** `coalesce_reads` asks
+`_saturated()` before it starts a new shared read: 120 reads building, the
+request-thread limiter full with 8 waiting, or 32 jobs queued for the
+worker threads. When saturated, it answers 429 with
+`X-FAM-Refused-By: pace`, `Retry-After: 2` and "Slow down a moment, then
+try again." The iPhone (build 18's `paceWait`) already waits that long and
+asks once more. The web app's `patiently` now does the same. Only the
+coalesced GET reads are ever shed; script, audio, health and `/api/alive`
+never are. `/api/alive` reports `shed` (count, last time, why).
+
+**5. Pictures sent by the bucket.** `/api/image/...` and `/api/thumb/...`
+used to send every first view's bytes (80 KB a tile) from the one process
+the feed is drawn on. Render's Cloudflare answered `DYNAMIC` for them and
+cached nothing. A picture kept in R2 is now answered with a 302 to a signed
+link (`image_store.link`), and R2 sends the bytes:
+
+- The link is signed at the start of a three-day window, so one picture has
+  one address for three days and a client's copy holds.
+- The link is good for seven days, SigV4's most. The redirect is cached
+  only until its window ends, so a cached redirect never points at an
+  expired link.
+- The link signs `response-cache-control: public, max-age=31536000,
+  immutable` into its query, which R2 returns on the bytes.
+  `audio_store.presign` takes the extra parameter (`extra=`).
+  `R2AudioStore.link` takes the signing time.
+- No request goes to the bucket to answer a picture. A thumbnail's row is
+  read for its pointer (`ThumbnailStore.approved_blob`) and kept by
+  `picture_cache`, as its bytes were.
+- Pictures held inline, house pictures, and every picture with
+  `PICTURE_LINKS=0` are sent as bytes, as before.
+- A name that is not in the bucket is now a 404 from R2, not from the app.
+- Only `<img>` tags and the iPhone's URLSession load these addresses. Both
+  follow redirects. No canvas draws one, so a cross-origin answer taints
+  nothing.
+
+**Not verified** on Render. After the deploy of FAM, check:
+
+- `/api/alive` → `requests.cpu.heaviest_routes` shows where the processor
+  goes.
+- `curl -sI .../api/thumb/<node>?v=<n>` returns 302 with a Location on
+  `r2.cloudflarestorage.com`.
+- A picture still draws on the phone.
+
+fam-worker needs no change.

@@ -191,9 +191,9 @@ def reset(training_store: Optional[SupervisorTrainingStore] = None) -> None:
 
 
 def exists() -> bool:
-    import os
+    import db as store_db
 
-    return _STORE[0] is not None or os.path.exists(data_path("AGENTS_DB", "agents.db"))
+    return _STORE[0] is not None or store_db.has_tables(data_path("AGENTS_DB", "agents.db"))
 
 
 # ------------------------------------------------------------------ kept
