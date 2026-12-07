@@ -606,7 +606,7 @@ class CategoryStore:
     # --- reading ----------------------------------------------------------
 
     def fingerprint(self) -> tuple:
-        """What `reload` reads, summarised (§796): equal fingerprints, the
+        """What `reload` reads, summarised (§797): equal fingerprints, the
         same tree. The web asks this every ten minutes and reloads only when
         the worker changed something, because every reload restamps
         `_loaded_at` and so empties every cache keyed on it - for every
