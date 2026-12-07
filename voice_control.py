@@ -106,6 +106,10 @@ PROXIED_HOSTS = ("proxy.runpod.net",)
 class VoiceControlError(RuntimeError):
     """No worker on the ladder can speak, and this says what was tried."""
 
+    #: True when no candidate said no: every check timed out or never
+    #: connected. Nothing was learned about the workers (§793).
+    unanswered = False
+
 
 @dataclass(frozen=True)
 class Endpoint:
@@ -147,9 +151,14 @@ class Verdict:
     latency: float = 0.0
     #: The recording the worker clones, when it says (§176).
     reference_sha256: str = ""
+    #: The check itself got no answer - a timeout, a dropped connection. That
+    #: is not the worker saying it cannot speak (§793).
+    unanswered: bool = False
 
     def as_dict(self) -> dict:
         out: dict = {"ok": self.ok, "detail": self.detail}
+        if self.unanswered:
+            out["unanswered"] = True
         for name, value in (("contract", self.contract),
                             ("sample_rate", self.sample_rate),
                             ("image", self.image), ("commit", self.commit),
@@ -199,6 +208,8 @@ class _State:
     notified: set = field(default_factory=set)
     # Kinds that are failing right now (reported, not yet cleared).
     active: set = field(default_factory=set)
+    # Supervisor beats in a row whose checks nobody answered (§793).
+    unanswered_beats: int = 0
 
 
 _state = _State()
@@ -821,7 +832,7 @@ async def verify(endpoint: Endpoint) -> Verdict:
                 verdict = await _verify_http(client, endpoint)
     except Exception as exc:
         return Verdict(False, f"{type(exc).__name__}: {exc}",
-                       latency=time.monotonic() - started)
+                       latency=time.monotonic() - started, unanswered=True)
     if not verdict.ok:
         return verdict
     wanted = int(settings.remote_voice_sample_rate)
@@ -1092,19 +1103,28 @@ async def _resolve() -> Endpoint:
             return 0
         return 1 if (now - failed[0]) < float(settings.voice_retry_seconds) else 0
 
+    unanswered = True
     for endpoint in sorted(found, key=recency):
         verdict = await verify(endpoint)
         if verdict.ok:
             _promote(endpoint, verdict)
             return endpoint
+        unanswered = unanswered and verdict.unanswered
         tried.append(f"{endpoint.rung} ({endpoint.url}): {verdict.detail}")
         _state.failures[endpoint.key()] = (time.time(), verdict.detail)
 
-    _state.held = None
-    _state.verdict = None
+    # A check nobody answered proved nothing, so it does not take away an
+    # endpoint a real call verified inside VOICE_VERIFY_TTL: that verification
+    # runs out on its own clock, and a real call that fails still demotes it.
+    # A check that was answered "no" drops it at once, as before (§793).
+    if not (unanswered and _fresh()):
+        _state.held = None
+        _state.verdict = None
     _state.last_error = ("no voice worker can speak. Tried, in order: "
                          + "; ".join(tried))
-    raise VoiceControlError(_state.last_error)
+    error = VoiceControlError(_state.last_error)
+    error.unanswered = unanswered
+    raise error
 
 
 def _promote(endpoint: Endpoint, verdict: Verdict) -> None:
@@ -1193,6 +1213,11 @@ EMAIL_AGAIN_AFTER_SECONDS = 3600.0
 #: The same for /admin's rows: a fault back inside ten minutes of clearing
 #: is the same incident, not a new one.
 ALERT_AGAIN_AFTER_SECONDS = 600.0
+#: Beats in a row with no answer to any check before it is called an outage.
+#: One timed-out health request to RunPod's API was a red row and "the voice
+#: is down" in the owner's inbox, 35 times in a week, while the endpoint was
+#: speaking (§793). A worker that answers "no" is still reported at once.
+UNANSWERED_BEATS = 3
 #: A registration older than this is history, not a lapse worth reporting.
 LAPSE_WINDOW_SECONDS = 7 * 86400.0
 
@@ -1222,10 +1247,16 @@ async def supervise_once() -> None:
     """
     try:
         await current(force=True)
+        _state.unanswered_beats = 0
         _cleared("no worker can speak")
     except VoiceControlError as exc:
         log.warning("voice supervisor: %s", exc)
-        _alert("no worker can speak", str(exc), "error")
+        _state.unanswered_beats = (_state.unanswered_beats + 1
+                                   if exc.unanswered else 0)
+        if exc.unanswered and _state.unanswered_beats < UNANSWERED_BEATS:
+            _unanswered(str(exc))
+        else:
+            _alert("no worker can speak", str(exc), "error")
     except asyncio.CancelledError:  # pragma: no cover - shutdown
         raise
     except Exception:  # pragma: no cover - must never end the loop
@@ -1272,6 +1303,25 @@ def _alert(kind: str, detail: str, severity: str) -> None:
                            "/api/health (tts.remote)."):
             _state.emailed[kind] = now
             _state.notified.add(kind)
+
+
+def _unanswered(detail: str) -> None:
+    """A check nobody answered: a notice on /admin, at most once an hour.
+
+    Not an error and no email - nothing has been learned about the worker
+    yet. `UNANSWERED_BEATS` of these in a row is the outage (§793).
+    """
+    kind = "check unanswered"
+    now = time.time()
+    if now - _state.alerted.get(kind, 0.0) < ALERT_EVERY_SECONDS:
+        return
+    _state.alerted[kind] = now
+    try:
+        import pipeline_errors
+
+        pipeline_errors.record("voice", kind, detail, severity="notice")
+    except Exception as exc:  # pragma: no cover - never costs the loop
+        log.warning("could not record a voice notice: %s", exc)
 
 
 def _cleared(kind: str) -> None:

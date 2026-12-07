@@ -48042,3 +48042,55 @@ slurring, and whether a one-way drop mid-episode is audible as a change of
 voice, are for the trial card and a real episode. That is why it is off.
 
 Tests: `tests/test_voice_register_792.py`.
+
+## 793. One timed-out health request was "the voice is down" (2026-12-07)
+
+**Seen.** /admin's Pipeline errors showed "No voice worker can speak" 35
+times in seven days, 4 in the last 24 hours, spread over every hour of the
+day. The newest rows were fifteen minutes apart (Dec 6 5:24 PM, 5:39 PM), so
+each was its own incident that had cleared in between, not one outage. Every
+detail was the same: the only rung tried was `serverless`, and it "ran out of
+time". The owner was emailed "FAM: the voice is down" and then "resolved"
+for each.
+
+**Cause.** The supervisor (§112, §318) asks RunPod's API for the endpoint's
+health once a minute with an 8 second ceiling (`VOICE_PROBE_TIMEOUT`).
+`verify` turned any exception into the same `Verdict(False, ...)` a worker
+gives when it answers that it cannot speak. So one slow answer from
+`api.runpod.ai` - which says nothing about the workers - did three things:
+`_resolve` dropped the endpoint it had verified a minute earlier, the
+supervisor recorded an error row, and the owner got the email. The listener
+path was mostly spared (the configured transport is used without a probe),
+but for `VOICE_RETRY_SECONDS` after it an episode paid a probe in front of
+its first word, and failed if that one timed out too.
+
+It is §52's rule read backwards: a check that answered nothing was being
+reported as a check that answered "no".
+
+**Changed.**
+- `Verdict.unanswered`: set when the check raised (timeout, no connection).
+  A 401, a 404, an unhealthy endpoint, a wrong sample rate are answers and
+  are not marked.
+- `_resolve` keeps the held endpoint when every candidate was unanswered and
+  its verification is still inside `VOICE_VERIFY_TTL`. The verification runs
+  out on its own clock (two missed beats at the defaults), and a real call
+  that fails still demotes it. An answered "no" drops it at once, as before.
+- The supervisor counts unanswered beats. Fewer than `UNANSWERED_BEATS` (3,
+  about two minutes) in a row is a **notice** on /admin, "A voice check got
+  no answer", at most once an hour, with no email. The third in a row is the
+  error and the email, as before. A worker that answers "no" is reported on
+  the first beat.
+- The error's explanation says which of the two it is, and names RunPod's
+  API as a cause.
+
+**Not changed.** Nothing is retried in front of a listener, no timeout is
+longer, and a real outage is still on /admin and in the inbox - at most two
+minutes later when the symptom is silence, at once when a worker says no.
+
+**Not verified.** The screenshot truncates the detail after "serverless
+(http", so "timed out" is read from the hint line the page derived from it
+("It ran out of time."), and nobody has looked at RunPod's side for those
+minutes. If the notices arrive daily after this, the probe ceiling or
+RunPod's API is the next thing to look at.
+
+Tests: `tests/test_voice_alerts_318.py` (six added).
