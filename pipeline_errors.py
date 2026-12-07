@@ -627,7 +627,11 @@ EXPLAIN = (
          "raised an error.",
          "A plainer episode: searched with the question as typed.",
          "An API error, a network drop or a bad key.",
-         "Read the detail; repeated failures mean the Anthropic key or network.")),
+         "Read the detail: it names the failure and how long the call ran. "
+         "ConnectTimeout after ~15s is this server failing to reach "
+         "Anthropic; ReadTimeout after minutes is a call that hung. Ahead "
+         "of the tap a dropped call is asked again first (§796), so a row "
+         "here outlasted every repeat; a bad key says 401.")),
     ("live", r":\s*provider_failed",
      _ex("A live data provider broke",
          "A provider asked for a live fact (a score, a price, the weather) "
@@ -900,10 +904,10 @@ HINTS = (
      "Refused (403): the plan does not include this."),
     (r"\b401\b|refused the key",
      "The key was refused (401): wrong key, or a plan the account does not have."),
+    (r"ConnectError|ConnectTimeout|PoolTimeout|RemoteProtocolError|ReadError",
+     "The connection failed or dropped: this server could not reach the service."),
     (r"Timeout|timed out",
      "It ran out of time."),
-    (r"ConnectError|ConnectTimeout|RemoteProtocolError|ReadError",
-     "The connection failed or dropped."),
     (r"\b5\d\d\b|Overloaded|overloaded",
      "The service itself had an error or was overloaded."),
 )

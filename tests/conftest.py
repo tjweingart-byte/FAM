@@ -75,7 +75,7 @@ FAM_ENVIRONMENT = (
     # how. A developer with EPISODE_INTELLIGENCE=0 set must not run a suite
     # that quietly skips every EI behaviour and still reports green.
     "EPISODE_INTELLIGENCE", "EI_MODEL", "EI_EFFORT", "EI_AHEAD_EFFORT", "EI_MAX_TOKENS",
-    "EI_TIMEOUT_SECONDS", "EI_DEFAULT_RECENCY_DAYS", "EI_AHEAD_TIMEOUT_SECONDS",
+    "EI_TIMEOUT_SECONDS", "EI_DEFAULT_RECENCY_DAYS", "EI_AHEAD_TIMEOUT_SECONDS", "EI_AHEAD_RETRIES",
     "EI_SPLIT", "EI_EXAMPLES", "EI_OUTLINE", "EI_OUTLINE_GRACE_SECONDS",
     "EI_FRAME_APART", "EI_HEDGE_SECONDS", "EI_PROMPT_CACHE_TTL",
     # §309: the quality grader. A developer with QUALITY_GRADE=all set must
