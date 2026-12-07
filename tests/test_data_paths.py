@@ -55,6 +55,7 @@ import communities as CM  # noqa: E402
 from agents import tasks as AT  # noqa: E402
 from agents import housekeeper as HK  # noqa: E402
 import demographic_totals as DT  # noqa: E402
+import worker_role as WR  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 
@@ -89,6 +90,7 @@ STORES = [
     ("LOCAL_NEWS_DB", "local_news.db", LN.LocalNewsStore),
     ("GDELT_EXPORT_DB", "gdelt_export.db", GD.ExportStore),
     ("STORY_POOL_DB", "story_pool.db", SS.StoryStore),
+    ("WORKER_DB", "worker.db", WR.BeatStore),
     ("WIKIMEDIA_DB", "wikimedia.db", WM.ReferenceStore),
     ("ARCHIVE_DB", "archive.db", HA.SQLiteBackend),
     ("EPISODE_QUALITY_DB", "episode_quality.db", EQ.QualityStore),
@@ -159,10 +161,11 @@ ALL_VARS = sorted(DECLARED)
 #: `EPISODE_QUALITY_DB` (§309) is created by the first written episode - the
 #: routing rows' case. `COMMUNITIES_DB` (§579) is created by the first
 #: search on `/admin/groups`, and reported once it exists.
+#: `WORKER_DB` (§793) is created by the worker's first heartbeat.
 #: `AGENTS_DB` (§349) is created by the first agent task, and reported once
 #: it exists - the trending bank's case. `HOUSEKEEPER_DB` (§399) is created
 #: by Consuela's first run, and reported once it exists - the same case.
-LAZY_STORES = {"DEMOGRAPHICS_DB", "HOUSEKEEPER_DB", "AGENTS_DB", "COMMUNITIES_DB", "ARCHIVE_DB", "VOICE_REGISTRY_DB", "TRENDING_BANK_DB", "VOICE_BANK_DB",
+LAZY_STORES = {"WORKER_DB", "DEMOGRAPHICS_DB", "HOUSEKEEPER_DB", "AGENTS_DB", "COMMUNITIES_DB", "ARCHIVE_DB", "VOICE_REGISTRY_DB", "TRENDING_BANK_DB", "VOICE_BANK_DB",
                "THUMBNAILS_DB", "PROVIDER_USAGE_DB", "LOCAL_NEWS_DB",
                "GDELT_EXPORT_DB", "LIVE_ROUTING_DB", "STORY_POOL_DB",
                "PIPELINE_ERRORS_DB", "WIKIMEDIA_DB", "EPISODE_QUALITY_DB"}

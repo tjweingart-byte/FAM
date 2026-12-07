@@ -48160,3 +48160,44 @@ compiler here; `ios.yml` builds it). That coalescing ends the loop is
 inferred from the record, not measured there.
 
 Tests: `tests/test_alive_793.py`.
+
+## 794. The background jobs move to a worker of their own (2026-12-07)
+
+**Asked:** "move the background jobs to a separate worker", after §793:
+production's one processor ran at 80-100% from 10:55 and answered no
+listener; before the deploy it spiked to 100% every 1.5-2 hours.
+
+**Built.** `FAM_ROLE` (`config.py`, `worker_role.py`): `all` (default:
+local, staging, the tests - unchanged), `web` (serves listeners) and
+`worker` (serves nobody, runs `worker_role.WORKER_LOOPS`). `render.yaml`
+adds `fam-worker` (a Render background worker, same image, plan and
+branch, deployed by hand with `fam`) with `FAM_ROLE=worker`, and every
+key of fam's read from fam by `fromService`, plus `DATABASE_URL` and the
+Twilio keys set only in the dashboard. `fam` gets `FAM_ROLE=web`.
+
+Moved: Netenyahu's round (Keith's incidents and usage monitors - the
+monitoring reads that held connections 14-60 s in §793's log - Nando,
+Consuela, Mclovin), the hourly tidy, Trending's edition and Start here,
+local news, weather, kept audio's week, pictures to the bucket, the
+waitlist's two outboxes, the voice re-deal, house episodes and the
+vocabulary's growth sweep (the likeliest cause of the periodic spikes,
+unproven). The web reloads the grown vocabulary every 10 minutes.
+
+Stayed, because a request reads it from this process's memory: the story
+pool and the rails edition, the DailyFAM edition and the watcher
+(`daily_edition._IN_PROGRESS`), GDELT's download (research reads the
+local copy; one downloader, `rule:gdelt-exports`) and push, voice ahead
+and the supervisor (listener-first is known only here), prefetch.
+
+**Seen, not discovered.** The worker writes a heartbeat every 60 s
+(`WORKER_DB`, Postgres in production) with its build and stopped loops;
+`/api/health` -> `worker_role.worker` on the web says `alive`, how long
+ago, and why not. `/api/alive` says the role.
+
+**Limits.** Keith's restarts are per process: on the worker he cannot see
+or restart a web loop. With `FAM_ROLE=web` and no worker running, the
+moved jobs run nowhere - health says so. Costs one more standard
+instance.
+
+**Not verified** on Render: no blueprint sync from here. Tests:
+`tests/test_worker_role_793.py`.

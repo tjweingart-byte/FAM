@@ -784,3 +784,4 @@ and `limit` = Lines.
 | 47943 | 45 | 791. The waitlist's join takes an optional phone number (2026-12-07) |
 | 47988 | 58 | 792. An episode's register: sport and entertainment may be read livelier, by a table in code, off (2026-12-07) |
 | 48046 | 118 | 793. "No internet connection" on a working phone: production had stopped answering, and nothing could say why (2026-12-07) |
+| 48164 | 41 | 794. The background jobs move to a worker of their own (2026-12-07) |
