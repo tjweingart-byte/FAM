@@ -48387,6 +48387,10 @@ A fourth turned up once in four parallel runs:
 the request and expected exactly its own two stories, but the story pool is
 filled in the background and sometimes held six of its own. It now asserts
 what its name says - each story read once - whichever stories were there.
+A fifth the same way, once: `test_a_page_embeds_only_a_few_texts_itself`
+expected exactly three vectors back, and the background thread it starts
+had sometimes finished the other thirty-seven first. What it pins is the
+first call's size, which is unchanged.
 
 **Result.** 9,291 passed, 39 skipped in 6 min 4 s on four cores, from over
 an hour. With parallelism alone (before 1 and 2) the same run took 21 min
