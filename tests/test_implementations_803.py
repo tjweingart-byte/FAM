@@ -180,7 +180,7 @@ def test_the_ios_story_viewer_counts_views_and_shows_who_watched():
     assert "struct StoryWatcher" in api
     assert "if who.mine && viewRef != nil && signedIn { watchersButton }" in stories
     assert "struct StoryWatchersSheet" in stories
-    assert "watchersOpen { return true }" in stories   # the list pauses the story
+    assert "pullingDown || watchersOpen" in stories   # the list pauses the story
     tick = stories.split("private func tick()", 1)[1].split("progress = 0", 1)[0]
     assert "noteView()" in tick
 
@@ -225,3 +225,27 @@ def test_the_ios_player_shows_who_watched_your_vibe(_no_pacing):
     ann = _listener("Ann", "ann4")
     r = ann.get("/api/v1/story/episode-viewers", params={"q": "x", "minutes": 2})
     assert r.status_code == 200 and r.json()["vibe"] == 0
+
+
+def test_the_web_player_shows_who_watched_your_vibe():
+    """§808: the web player's "Seen by" pill, under the friends' faces."""
+    assert 'id="playerSeen"' in HTML and 'onclick="openPlayerSeen()"' in HTML
+    assert HTML.index('id="playerFriends"') < HTML.index('id="playerSeen"')
+    # Asked by the minutes the episode plays at (and is vibed under), set by
+    # `speakText` before this line: a DailyFAM tile's are not the bubble's.
+    call = "loadPlayerSeen(query, currentPlayMinutes || selectedLengthMinutes, t, myToken);"
+    assert call in HTML
+    play = HTML[:HTML.index(call)]
+    assert play.rindex("speakText(query, t.caption") > play.rindex("function ")
+    load = HTML.split("function loadPlayerSeen(", 1)[1].split("\n  }\n", 1)[0]
+    assert "/api/story/episode-viewers" in load
+    assert "t.private" in load and "t.attach" in load and "AUTH.authenticated" in load
+    assert "token !== playerSpeechToken" in load
+    # Nothing at all until somebody has watched; taking the vibe back hides it.
+    draw = HTML.split("function drawPlayerSeen(", 1)[1].split("\n  }\n", 1)[0]
+    assert "list && list.length ? list : null" in draw and "box.hidden = true" in draw
+    assert "setEchoed(false); drawPlayerSeen(null);" in HTML
+    # One viewers list for the story and the player.
+    assert HTML.count("function showViewersSheet(") == 1
+    assert "showViewersSheet(playerSeen)" in HTML
+    assert ".p-friends[hidden] + .p-seen{" in HTML

@@ -118,7 +118,8 @@ def test_no_profile_while_waiting():
     app = _swift("FAMApp.swift")
     assert "IdentityView(mode: .firstRun)" not in _between(app, "case .waiting:\n", "case .ready:")
     model = _swift("AppModel.swift")
-    join = _between(model, "func joinWaitlist(email: String, password: String) async throws {", "\n    }\n")
+    join = _between(model, "func joinWaitlist(email: String, password: String, phone: String = \"\") async throws {",
+                    "\n    }\n")  # §809: the optional phone
     assert "entry = .identity" not in join
     page = _between(_swift("Views/FrontDoor.swift"), "struct WaitlistStatusPage", "private var top")
     top = _between(_swift("Views/FrontDoor.swift"), "private var top: some View", "label: {")
@@ -130,9 +131,10 @@ def test_the_doors_account_step_joins_with_the_email_alone():
     step = _between(_swift("Views/Door.swift"), "struct DoorAccountStep", "struct DoorSignedIn")
     assert "private var joining: Bool { !logIn && model.waitlistRuns }" in step
     assert '"Join the Waitlist"' in step and '["Join the", "waitlist"]' in step
-    assert "Just your email. You\\u{2019}ll join the waitlist and see your place." in step
+    # §809 (the owner 12.7, §791): the email, and a phone number if they like.
+    assert "Your email, and a phone number if you like. You\\u{2019}ll join the waitlist and see your place." in step
     assert "if !logIn && !joining && !agreed {" in step
-    assert 'try await model.joinWaitlist(email: mail, password: "")' in step
+    assert 'try await model.joinWaitlist(email: mail, password: "",' in step
 
 
 # --- §747: the dark door, the member's stored ids --------------------------

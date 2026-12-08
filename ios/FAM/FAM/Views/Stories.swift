@@ -400,6 +400,9 @@ struct StoryViewer: View {
     /// `kind:id`, and whether their list is open.
     @State private var watchers: [String: [StoryWatcher]] = [:]
     @State private var watchersOpen = false
+    /// Reading the list for a tap that came before it arrived: the story
+    /// waits meanwhile, as the web's `pauseStory()` makes it.
+    @State private var askingWatchers = false
     @FocusState private var typing: Bool
 
     private static let seconds = 6.0
@@ -779,11 +782,18 @@ struct StoryViewer: View {
         guard let ref = viewRef else { return }
         let mark = viewMark
         if watchers[mark] != nil { watchersOpen = true; return }
+        guard !askingWatchers else { return }
+        askingWatchers = true
         Task {
-            if let list = try? await model.api.storyViewers(kind: ref.kind, id: ref.id) {
+            do {
+                let list = try await model.api.storyViewers(kind: ref.kind, id: ref.id)
                 watchers[mark] = list
                 if viewMark == mark { watchersOpen = true }
+            } catch {
+                // The web's toast; the story goes on (`resumeStory`).
+                model.nowPlaying.say("Could not load who has seen this")
             }
+            askingWatchers = false
         }
     }
 
@@ -950,7 +960,7 @@ struct StoryViewer: View {
     /// And while FAM is not in front (the web's `visibilitychange`), and
     /// while it turns to another friend or closes.
     private var paused: Bool {
-        if held || typing || storyMenu || addingTopic || reporting || pullingDown || watchersOpen { return true }
+        if held || typing || storyMenu || addingTopic || reporting || pullingDown || watchersOpen || askingWatchers { return true }
         if confirm != nil || resharing != nil || sharing != nil { return true }
         return scenePhase != .active || turning || closing
     }
@@ -1486,8 +1496,6 @@ struct StoryViewer: View {
     }
 }
 
-/// A still copy of what is on screen now (the web's `inertCopy`): drawn,
-/// never pressed or read aloud.
 /// The items of friends' stories this session has already told the
 /// server it watched (§803), so a story shown twice is sent once.
 enum StoryViews {
@@ -1546,6 +1554,8 @@ struct StoryWatchersSheet: View {
     }
 }
 
+/// A still copy of what is on screen now (the web's `inertCopy`): drawn,
+/// never pressed or read aloud.
 struct StillCopy: Identifiable {
     let id = UUID()
     let view: UIView

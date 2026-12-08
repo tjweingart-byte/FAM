@@ -1978,6 +1978,26 @@
   .p-friends .friend-face{ width:26px; height:26px; font-size:10px; }
   .p-friends .src-marks .src-mark{ border-color:rgba(20,18,28,0.9); }
   .p-friends .src-mark img{ opacity:0; }
+  /* Who watched your vibe of this episode (§808): the friends pill's
+     shape, under it - or in its place when no friend has listened. */
+  .p-seen{ position:absolute; left:16px; top:50px;
+    top:max(50px, calc(50% - (100cqw + 80px) * 0.375 + 52px)); z-index:1;
+    display:flex; align-items:center; gap:6px; cursor:pointer;
+    background:rgba(20,18,28,0.62); color:#F4EFE4;
+    border:1px solid rgba(244,239,228,0.45); border-radius:999px;
+    padding:3px 10px 3px 8px; font-size:12px; white-space:nowrap;
+    box-shadow:0 1px 6px rgba(0,0,0,0.35);
+    -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px); }
+  .p-seen[hidden]{ display:none; }
+  .p-friends[hidden] + .p-seen{ top:10px;
+    top:max(10px, calc(50% - (100cqw + 80px) * 0.375 + 12px)); }
+  .p-seen .ps-faces{ display:flex; }
+  .p-seen .ps-faces .av{ display:flex; align-items:center; justify-content:center;
+    overflow:hidden; border-radius:50%; font-weight:600; color:#14110D;
+    width:22px; height:22px; font-size:8.5px;
+    border:1.5px solid rgba(20,18,28,0.9); margin-left:-6px; }
+  .p-seen .ps-faces .av:first-child{ margin-left:0; }
+  .p-seen .ps-faces .av img{ width:100%; height:100%; object-fit:cover; }
   /* Share, vibe and save, one above another on the right, above the
      transport (10.2 packet). The captions hang under each circle. */
   /* Lifted clear of the title row (11.9 packet, §519): at 10px the SAVE
@@ -6458,6 +6478,11 @@
           <div class="p-friends" id="playerFriends" hidden role="button" tabindex="0"
                onclick="openFriendsListened('_player')"
                onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault(); openFriendsListened('_player');}"></div>
+          <!-- Who watched your vibe of this episode (§808): under the
+               friends' faces; hidden until somebody has. -->
+          <div class="p-seen" id="playerSeen" hidden role="button" tabindex="0"
+               onclick="openPlayerSeen()"
+               onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault(); openPlayerSeen();}"></div>
           <!-- Share, vibe and save, stacked on the right above the transport
                (10.2 packet). The three dots' menu offers vibe and save too. -->
           <div class="p-side" id="playerSide">
@@ -13851,7 +13876,7 @@
     if(echoedNow){
       fetch("/api/vibe?q=" + encodeURIComponent(ep.query) + "&minutes=" + ep.minutes,
             { method: "DELETE" })
-        .then(function(){ setEchoed(false); snack("Vibe taken back"); })
+        .then(function(){ setEchoed(false); drawPlayerSeen(null); snack("Vibe taken back"); })
         .catch(function(){ toast("Could not take that back"); });
       return;
     }
@@ -15797,6 +15822,9 @@
     document.getElementById("cc-text").innerHTML = "Displayed here when captions are turned on.";
     clearSources();
     loadPlayerFriends(query, t, myToken);
+    // The minutes `speakText` settled on, which the vibe is kept under
+    // (`showNowBar`) - a tile's are not the length bubble's.
+    loadPlayerSeen(query, currentPlayMinutes || selectedLengthMinutes, t, myToken);
     panel.dataset.key = key;
     document.getElementById("ccIcon").classList.remove("on");
     document.getElementById("ccIcon").setAttribute("aria-pressed", "false");
@@ -26014,7 +26042,12 @@
         .catch(function(){ toast("Could not load who has seen this"); resumeStory(); });
       return;
     }
-    var list = storyViewers[mark];
+    document.getElementById("sheetOverlay").classList.add("over-story");
+    showViewersSheet(storyViewers[mark]);
+  }
+  // The viewers list (§803), for your story and for the player's "Seen
+  // by" (§808): who, newest first; rows open nothing.
+  function showViewersSheet(list){
     var items = [{ head: menuHead("Viewers", list.length === 1 ? "1 person" : list.length + " people", "") }];
     if(!list.length){
       items.push({ head: '<div class="sv-empty">Nobody has watched this yet.</div>' });
@@ -26025,8 +26058,40 @@
         + (p.handle && p.name ? '<div class="sv-row-sub">@' + escapeHtml(p.handle) + '</div>' : '')
         + '</span></div>' });
     });
-    document.getElementById("sheetOverlay").classList.add("over-story");
     showActionSheet(items);
+  }
+  // **Seen by, on the player** (§808, the owner: "add the seen by pill to
+  // the web player too"): who watched your vibe of the episode playing,
+  // asked by the episode (`/api/story/episode-viewers`). Accounts only,
+  // never a private search or an attachment, and nothing at all until
+  // somebody has watched it.
+  var playerSeen = null;
+  function drawPlayerSeen(list){
+    playerSeen = list && list.length ? list : null;
+    var box = document.getElementById("playerSeen");
+    if(!box) return;
+    if(!playerSeen){ box.hidden = true; box.innerHTML = ""; return; }
+    box.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor"'
+      + ' stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+      + '<path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3"/></svg>'
+      + '<span class="ps-faces">' + playerSeen.slice(0, 3).map(personAvHTML).join("") + '</span>'
+      + '<span>Seen by ' + playerSeen.length + '</span>';
+    box.setAttribute("aria-label", "Your vibe was seen by " + playerSeen.length);
+    box.hidden = false;
+  }
+  function loadPlayerSeen(query, minutes, t, token){
+    drawPlayerSeen(null);
+    if(!t || t.private || t.attach || !AUTH.authenticated || !query) return;
+    fetch("/api/story/episode-viewers?q=" + encodeURIComponent(query)
+          + "&minutes=" + encodeURIComponent(minutes || 0))
+      .then(function(r){ return r.ok ? r.json() : null; })
+      .then(function(data){
+        if(!data || token !== playerSpeechToken) return;
+        drawPlayerSeen(data.viewers || []);
+      }).catch(function(){});
+  }
+  function openPlayerSeen(){
+    if(playerSeen) showViewersSheet(playerSeen);
   }
   function storyReplyBlur(){
     // Leaving the box without sending lets the story run on, unless its

@@ -228,8 +228,8 @@ the list (`/api/story/viewers`, the poster's only - anyone else gets 404 - by
 name, handle and picture, never an id, without the people you are apart from).
 A view goes with the item and with either account (`social.forget`). iOS
 draws the same button under the card in `StoryViewer` and the same list
-(`StoryWatchersSheet`, §805). The iOS player shows the same for the
-episode playing when you have vibed it: an eye, faces and "Seen by N" under
+(`StoryWatchersSheet`, §805). The player shows the same, on iOS (§806)
+and the web (§808), for the episode playing when you have vibed it: an eye, faces and "Seen by N" under
 the friends who listened, opening that list (`/api/story/episode-viewers`,
 your own vibe only, nothing drawn until somebody has watched it, §806).
 

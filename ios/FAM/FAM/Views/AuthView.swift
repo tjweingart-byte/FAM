@@ -24,6 +24,8 @@ struct AuthView: View {
 
     @State private var email = ""
     @State private var password = ""
+    /// The join's optional phone number (§791), as typed.
+    @State private var phone = ""
     @State private var showPassword = false
     @State private var working = false
     @State private var problem = ""
@@ -35,7 +37,7 @@ struct AuthView: View {
     @State private var resetting = false
     @FocusState private var field: Field?
 
-    enum Field { case email, password }
+    enum Field { case email, password, phone }
 
     init(making: Bool, back: @escaping () -> Void) {
         _making = State(initialValue: making)
@@ -133,6 +135,23 @@ struct AuthView: View {
             // The email alone (§606, reversing §571): the password is the
             // first step once let in (`PasswordFirstView`).
             emailField(prompt: "Enter your email").padding(.top, 18)
+            // `#joinPhone` and `#smsConsent` (§791, the owner 12.7: "an
+            // email and an optional phone number").
+            TextField("", text: $phone,
+                      prompt: Text("Phone number (optional)").foregroundColor(FAMColor.textFaint))
+                .keyboardType(.phonePad)
+                .textContentType(.telephoneNumber)
+                .focused($field, equals: .phone)
+                .onChange(of: phone) { _, now in if now.count > 32 { phone = String(now.prefix(32)) } }
+                .accessibilityLabel("Phone number, optional")
+                .modifier(FieldBox())
+                .padding(.top, 10)
+            Text("By adding your number, you agree FAM may text you once, when you\u{2019}re let off the waitlist, with a link to claim your free month. Msg & data rates may apply. Reply STOP to opt out, HELP for help. See our [Privacy Policy](https://familiarize.net/privacy).")
+                .font(FAMFont.body(11.5))
+                .foregroundStyle(FAMColor.textFaint)
+                .tint(FAMColor.copper)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 8)
             Button {
                 Task { await join() }
             } label: {
@@ -213,7 +232,7 @@ struct AuthView: View {
             .autocorrectionDisabled()
             .focused($field, equals: .email)
             .submitLabel(.next)
-            .onSubmit { field = .password }
+            .onSubmit { field = making ? .phone : .password }
             .accessibilityLabel("Email")
             .modifier(FieldBox())
     }
@@ -302,6 +321,20 @@ struct AuthView: View {
         return host.count >= 2 && host.allSatisfy { !$0.isEmpty }
     }
 
+    /// The web's `typedPhone` (§791): "" for nothing typed, `+digits` for a
+    /// number it can read, nil for one it cannot. `+` and 8-15 digits; `00`
+    /// and a country code; ten digits are a US number, eleven starting 1 too.
+    static func typedPhone(_ typed: String) -> String? {
+        let raw = typed.trimmingCharacters(in: .whitespacesAndNewlines)
+        if raw.isEmpty { return "" }
+        let digits = raw.filter { $0.isASCII && $0.isNumber }
+        if raw.hasPrefix("+") { return (8...15).contains(digits.count) ? "+" + digits : nil }
+        if raw.hasPrefix("00") { return (10...17).contains(digits.count) ? "+" + digits.dropFirst(2) : nil }
+        if digits.count == 10 { return "+1" + digits }
+        if digits.count == 11 && digits.hasPrefix("1") { return "+" + digits }
+        return nil
+    }
+
     /// The join (`#joinForm`): checked here, said under the field.
     private func join() async {
         problem = ""
@@ -310,14 +343,26 @@ struct AuthView: View {
             problem = "That doesn\u{2019}t look like an email address."
             return
         }
+        guard let number = Self.typedPhone(phone) else {
+            problem = "That doesn\u{2019}t look like a phone number. Outside the US, start with + and your country code."
+            field = .phone
+            return
+        }
         working = true
         defer { working = false }
         do {
             // No password (§606): the server makes the account with none.
-            try await model.joinWaitlist(email: address, password: "")
+            try await model.joinWaitlist(email: address, password: "", phone: number)
         } catch {
             let words = error.localizedDescription
             problem = words
+            // The number refused (taken, or not a number the server can
+            // text): stay on the join with the box focused, as the web does -
+            // never the sign-in, which is for a taken email.
+            if words.range(of: "phone|number|country code", options: [.regularExpression, .caseInsensitive]) != nil {
+                field = .phone
+                return
+            }
             // Already on FAM (joined before, on another device): the
             // sign-in, with the address carried over, is the way back.
             if words.contains("already registered") {

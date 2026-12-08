@@ -48984,3 +48984,101 @@ the new settings were not cleared in `tests/conftest.py`; that is fixed.
 The other, `test_off_the_loop_761` (`list_mixes`), fails on the base commit
 fb8de4f0 too. The pytest failure stopped `dev.sh check` before its browser
 runs, so those were run by hand.
+
+## 808. The web player shows who watched your vibe too (2026-12-08)
+
+The owner: "add the seen by pill to the web player too" - §806's iPhone
+pill, on the web.
+
+`static/index.html`:
+
+- `#playerSeen` (`.p-seen`), the friends pill's shape: an eye, the latest
+  three faces, "Seen by N". It sits under the friends pill, or in its place
+  when no friend has listened (`.p-friends[hidden] + .p-seen`).
+- `loadPlayerSeen`, called beside `loadPlayerFriends` when an episode
+  starts, asks `/api/story/episode-viewers` (§806) by the question and the
+  minutes `speakText` settled on (`currentPlayMinutes`), which the vibe is
+  kept under. (First written with the length bubble's minutes; the review
+  before the pull request caught that a DailyFAM tile plays at 1.5 whatever
+  the bubble says, so its pill would never have found the vibe.) Accounts only; never a private search or an
+  attachment; an answer for an episode no longer playing is dropped
+  (`playerSpeechToken`). Hidden until somebody has watched; taking the vibe
+  back hides it.
+- A tap opens the viewers list. That list is now one function,
+  `showViewersSheet`, shared with the story's own button (§803).
+
+Tests: `tests/test_implementations_803.py` pins the markup, the order
+under the friends pill, the loader's guards and the shared sheet.
+
+Not verified: no screenshot of the pill on a vibed episode. The preview
+holds no vibe with views, so the pill stays hidden there.
+
+## 809. iOS build 19: the audit of Main since build 18 (2026-12-08)
+
+**Asked.** The owner, with the list of sessions merged since: "I want to
+make a new iOS build. Get this branch up to date with main, then run a full
+audit to make sure no differences are left out between the iOS app and the
+code."
+
+**Since build 18** (5e4e7fd2, #422): #423-#451 (§783-§807), and this
+branch's §808. Every recent session branch is merged into Main except two
+with nothing for the app: eager-mccarthy's voice-cost tool and its answer
+(§781/§782 on that branch, `tools/voice_cost.py`, never opened as a pull
+request) and compassionate-franklin's stale preview rebuild.
+
+**The audit** - three readers, each given a slice of the merges, told to
+open the Swift and not to trust a log entry's or PARITY.md's claim:
+
+| Change | On the iPhone |
+|---|---|
+| #423, #425, #426, #431, #437, #438, #440, #446, #447, #448, #450 | Nothing: previews, CI, deploy, the website, emails, admin |
+| #424, #427, #428, #429, #432-#435, #439, #441-#444 | Nothing: server-side, and no response shape the app decodes changed (`/api/health` gains `slow_stacks` and `worker_role`; `ServerHealth` reads three optional keys) |
+| #436 §794-§795 | Already in the Swift: the offline card's two causes (`pathDown`); the bearer requests are coalesced like the cookie's. `/api/alive` is used by neither client |
+| #445 §800 | Already: a pace 429 is waited and asked again (`readPaced`); pictures follow the 302 to R2 without the token |
+| #449 §803-§806, #451 §807, §808 | Already, with the gaps below |
+| #430 §791 the join's optional phone number | **Missing, built** |
+| #449 §805 a tap on Seen by before the list arrived | **Different, built** |
+
+**Built.**
+
+- **The join's phone number** (§791, the owner 12.7: "an email and an
+  optional phone number"). `AuthView`'s join: "Phone number (optional)"
+  under the email, the phone pad, 32 characters, the consent line word for
+  word with its Privacy Policy link, and the web's `typedPhone`
+  (`AuthView.typedPhone`) with its sentence for a number it cannot read. A
+  refusal naming the number stays on the join with the box focused; only a
+  taken email opens the sign-in, as on `/waitlist`. The keyboard's Next on
+  the email goes to the number. The door's account step shows its country
+  code and number on the join too, with the consent line, and says "Your
+  email, and a phone number if you like. You'll join the waitlist and see
+  your place." `FAMAPI.joinWaitlist(phone:)` sends `phone` only when given.
+  PARITY.md: the §791 row is done; gap 12 (no number on sign-up, the
+  owner's iOS 1.0 decision) is unchanged and now says the join is not it.
+- **Seen by, tapped early.** The story waited for nothing and a failed read
+  said nothing. Now the story pauses while the list is read
+  (`askingWatchers` in `paused`) and a failure says the web's "Could not
+  load who has seen this".
+- **Clean-ups found by the readers**: the rail-end tracking that drove View
+  more (`RailEndKey`, `markEnd`, `atEnd`, its named space) is gone with it;
+  `StillCopy`'s doc comment is back on `StillCopy`. This branch's §808 had
+  also relabelled four of Main's §807 comments in `static/index.html`;
+  they read §807 again.
+
+**The build.** `CURRENT_PROJECT_VERSION` 19. **The contract is recut**
+(`tools/cut_release.py --platform ios --version 1.0.0 --build 19 --source
+ios/FAM/FAM --force`): 132 routes - the app now names `/api/story/view`,
+`/api/story/viewers` and `/api/story/episode-viewers`; nothing removed.
+The registry's notes were put back and build 19's sentence added. **Build
+18 on phones** (`old-clients`): nothing it decodes was removed; the join
+without `phone` is still taken.
+
+Tests: `tests/test_build19_ios.py`; build 16's two join tests now pin
+"your email, and a phone number if you like" in place of "just your email"
+(§749 narrowed by §791, at the owner's word).
+
+**Not verified here:** nothing ran on a phone. The Swift is compiled by the
+iOS workflow on a Mac (`.github/workflows/ios.yml`); Main's run at #451,
+which holds §805/§806, passed. The readers' optional notes left as they
+are: `StoryWatchersSheet` reads `UIScreen.main` (deprecated since iOS 16, a
+warning), and `/api/alive` is unused by both clients.
+
