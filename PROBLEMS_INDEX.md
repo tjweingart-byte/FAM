@@ -804,3 +804,4 @@ and `limit` = Lines.
 | 49189 | 25 | 811. "Because you follow" only beside what you follow; Go Deeper's suggestions drawn as sentences (2026-12-08) |
 | 49214 | 28 | 812. Every voice reads at "Lively": exaggeration 0.75, cfg_weight 0.3 (2026-12-08) |
 | 49242 | 37 | 813. Your own picture on a tile: Replace and Add on every card of /admin/thumbnails (2026-12-08) |
+| 49279 | 37 | 814. Main's CI green again: three failures that were the tests' or a race, not the product (2026-12-08) |

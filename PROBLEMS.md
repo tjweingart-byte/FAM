@@ -49275,3 +49275,40 @@ and keeps `golf`, an upload has no scene, a rotated phone photo is turned
 upright, a transparent one gets a white ground, a non-image is refused.
 **Not verified here:** the upload in a real browser against the bucket
 (`image_store`); the tests run on the local store.
+
+## 814. Main's CI green again: three failures that were the tests' or a race, not the product (2026-12-08)
+
+Main's CI had been red for three reasons, none of them in what the
+listener hears. The owner asked for all three to be fixed.
+
+1. **`database is locked` while collecting `test_account_management.py`**
+   (the eight-core test job). `import app` builds the script cache, and
+   `SqliteScriptCache._conn` ran `PRAGMA journal_mode=WAL` on the default
+   `scripts.db`, which every xdist worker opens at the same moment. On a
+   fresh file that switch needs an exclusive lock, and SQLite refuses it at
+   once rather than waiting out the timeout. §721 built `db.use_wal` (read
+   the mode first; switch under a lock; retry when refused), but only
+   accounts and the agents' task store used it. The other 32 stores still
+   issued the bare pragma. Production has the same race whenever the
+   uvicorn workers that share a file boot together.
+   **Fix:** every store now calls `store_db.use_wal(conn)`. Measured with
+   8 processes opening one fresh file, 15 times: the bare pragma failed
+   9 of 120 times, `use_wal` 0 of 120.
+   `tests/test_wal_everywhere_814.py` reads every module and fails on a
+   bare pragma outside `db.py`, so the guard is derived, not a list. It
+   also repeats the race across processes, as xdist runs it; §721's test
+   used threads.
+2. **`test_the_sports_rail_shows_how_todays_games_ended`** failed from
+   04:00 to 21:00 UTC. The test built its day cards as a dict literal
+   keyed by UTC date. When the final (4 hours ago) and the game to come
+   (in 3 hours) fell on the same date, the second key replaced the
+   first, and the final was gone. The rail itself was right. **Fix:**
+   the rows are grouped per day, as the next test already does. Run at
+   every hour of the day with both clocks faked (`time.time` and
+   `balldontlie_scores.datetime`): before the fix it failed from 04:00;
+   after it, it passes at all 24 hours.
+3. **`test_each_test_has_its_own_empty_stores`** failed in the Postgres
+   job. It asserted that `saved.db` exists as a file, but on Postgres a
+   store is a schema and no file is written. **Fix:** that one assertion
+   moved to its own test, marked `sqlite_file` (§243). The path checks
+   still run on Postgres.

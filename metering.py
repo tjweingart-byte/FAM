@@ -610,7 +610,7 @@ class MeterStore:
             # WAL so a reader running a report does not block the writer
             # recording an episode. The report is the long query here, and it
             # is exactly the one that must not stall a listener.
-            conn.execute("PRAGMA journal_mode=WAL")
+            store_db.use_wal(conn)
             self._local.conn = conn
         return conn
 

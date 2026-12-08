@@ -1692,7 +1692,7 @@ class SqliteScriptCache:
             conn = store_db.connect(self.path, timeout=5.0, isolation_level=None)
             # WAL lets readers proceed while another worker is writing, which
             # matters when several episodes are being generated at once.
-            conn.execute("PRAGMA journal_mode=WAL")
+            store_db.use_wal(conn)
             self._local.conn = conn
         return conn
 
