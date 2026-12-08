@@ -2920,3 +2920,5 @@
   never generated, held or asked for by a session or a server; tests make
   throwaway keys of their own.
 
+> **Current (PROBLEMS.md §810, the owner 12.8: "It feels to me like they are not working" / "build both"):** **a hold ends only by the owner's Release on /admin** (`netenyahu.release`, `POST /api/admin/agents/{role}/release`), which also forgets the failure count in every process; the panel stays read-only for switches. **The vendor's passing state never holds an agent**: a lost connection, 408, 409, 429 or any 5xx is `unavailable` (the adapter's `transient`), a fallback and a ledger row outside `netenyahu.FAILING`; a 400/401/403/404 is still `failed`. A hold keeps the failure's own reason. A held agent that is switched on is an urgent incident (`held:<role>`), and so are the agents per episode under `IT_COST_WELL_BELOW` x their plan with `AGENTS` on (`cost:agents_below`).
+
