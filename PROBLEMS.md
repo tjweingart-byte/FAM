@@ -49238,3 +49238,40 @@ names are said -> **Hear every name** (about 1,800 respellings were tuned by
 ear at 0.5), and `python verify_voice.py --fingerprint` on the card for
 drift. Audio kept before the rebuild plays as it was for its week; nothing is
 re-voiced. Unheard by this session: no GPU in a build container.
+
+## 813. Your own picture on a tile: Replace and Add on every card of /admin/thumbnails (2026-12-08)
+
+The owner, 12.8: "add an option in the thumbnail section of the admin page
+on each one to either add or replace manually (with an external image
+upload)". Every card on `/admin/thumbnails` now has a second row of
+buttons: **Replace…** swaps that card's picture for an uploaded file, and
+**Add…** makes the file the subject's next extra picture (`node#N`, the
+rows 11.9 introduced), leaving the others live. A card with no picture
+(failed, rejected) shows **Add picture…**, which fills its own row.
+
+- One endpoint, `POST /api/admin/thumbnails/upload` (`node`, `mode`
+  `replace|add`, `image` as a `data:image/...;base64,` URL), admin-only and
+  checked before the body is read (§495). `thumbnails.upload` does the work.
+- An upload goes **live at once**: a person chose it, so a person is the
+  review. A repaint waiting beside the row is dropped. It is cut to 4:3 and
+  stored at `STORED_WIDTH`x`STORED_HEIGHT` WebP like a painted picture, but
+  its pale edges are not trimmed (`_resize(trim=False)`) - that cut is for a
+  watercolour model's paper margin, not a person's photo.
+- It is **free**: no model is asked, so no `spend` row and nothing against
+  `THUMBNAILS_DAILY_IMAGES`. Its version is new, so its `/api/thumb/` URL
+  changes and no cache shows the old one.
+- **No scene.** A picture's scene words choose among a node's pictures by
+  the question (`choose_picture`, §751); an uploaded one has none, so it is
+  worn by the even hash spread and never chosen by a stray word. The page
+  marks it with an "uploaded by you" chip (`check.uploaded`).
+- A phone photo is turned upright (EXIF orientation) and a transparent
+  background is drawn white, not black.
+- Refused with a sentence: not an image Pillow decodes (JPEG, PNG, WebP,
+  GIF), over 12 MB (`MAX_UPLOAD_BYTES`), or a node with no row (404).
+
+Tests: `test_thumbnails.py` - admin-only, replace goes live at the stored
+size and spends nothing, replace drops a held repaint, add makes `golf#3`
+and keeps `golf`, an upload has no scene, a rotated phone photo is turned
+upright, a transparent one gets a white ground, a non-image is refused.
+**Not verified here:** the upload in a real browser against the bucket
+(`image_store`); the tests run on the local store.

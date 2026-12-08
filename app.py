@@ -15,6 +15,7 @@ import contextvars
 import functools
 import gzip
 import base64
+import binascii
 import dataclasses
 import hashlib
 import hmac
@@ -18769,6 +18770,48 @@ async def admin_thumbnail_decide(req: ThumbnailDecision, request: Request) -> di
     held.set_status(req.node, status,
                     "" if req.action == "approve" else "rejected by a person")
     return {"node": req.node, "status": status}
+
+
+class ThumbnailUpload(BaseModel):
+    node: str = Field(..., min_length=1, max_length=200)
+    mode: str = Field("replace", pattern="^(replace|add)$")
+    #: A `data:image/...;base64,` URL, as the page's file picker reads it.
+    image: str = Field(..., min_length=1,
+                       max_length=thumbnails_mod.MAX_UPLOAD_BYTES * 4 // 3 + 200)
+
+
+@app.post("/api/admin/thumbnails/upload")
+async def admin_thumbnail_upload(request: Request) -> dict:
+    """A person's own picture for one card (§813): `replace` puts it in
+    place of that row's picture, `add` makes it the node's next extra
+    picture. Live at once - a person is the review - and free: no model is
+    asked. Who is asking is checked before the body is read (§495)."""
+    _require_admin(request)
+    try:
+        req = ThumbnailUpload.model_validate(await request.json())
+    except (ValueError, ValidationError) as exc:
+        raise HTTPException(status_code=422, detail=(
+            "Send node, mode (replace or add) and the image as a data URL; "
+            f"images up to {thumbnails_mod.MAX_UPLOAD_BYTES // (1024 * 1024)} MB."
+        )) from exc
+    head, _, body = req.image.partition(",")
+    if not head.startswith("data:image/") or ";base64" not in head:
+        raise HTTPException(status_code=422, detail="That file is not an image.")
+    try:
+        image = base64.b64decode(body, validate=True)
+    except (ValueError, binascii.Error) as exc:
+        raise HTTPException(status_code=422, detail="That image did not arrive whole.") from exc
+    if not thumbnails_mod._exists():
+        raise HTTPException(status_code=404, detail="No pictures yet")
+    try:
+        thumb = await asyncio.to_thread(thumbnails_mod.upload, thumbnails_mod.store(),
+                                        req.node, image, req.mode)
+    except thumbnails_mod.UploadError as exc:
+        status = 404 if "No picture row" in str(exc) else 422
+        raise HTTPException(status_code=status, detail=str(exc)) from exc
+    log.info("thumbnails: %s uploaded by an admin (%s)", thumb.node_id, req.mode)
+    return {"node": thumb.node_id, "status": thumb.status, "mode": req.mode,
+            "thumbnail": thumb.as_dict()}
 
 
 class ThumbnailRun(BaseModel):
