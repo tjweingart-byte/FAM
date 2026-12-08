@@ -43,7 +43,8 @@ def test_a_guest_sees_the_bank_on_every_rail_and_nothing_twice(client):
     shown = [t["id"] for s in body["sections"] for t in s["topics"]]
     assert [s["key"] for s in body["sections"]] == [k for k, _ in T.SECTIONS]
     for section in body["sections"]:
-        assert len(section["topics"]) == T.SECTION_SIZE, section["key"]
+        # The bank dealt evenly (§803): eight would put a tile on two rails.
+        assert len(section["topics"]) == T.guest_rail_size(), section["key"]
     assert set(shown) <= set(T.BANK_BY_ID), "a guest was shown something off the bank"
     assert len(shown) == len(set(shown))
     assert all("playable" in t for s in body["sections"] for t in s["topics"])
@@ -76,7 +77,7 @@ def test_a_guest_view_more_is_the_bank(client):
     ids = [t["id"] for t in body["topics"]]
     assert set(ids) == set(T.BANK_BY_ID) and len(ids) == len(set(ids))
     rail = next(s for s in T.guest_feed()["sections"] if s["key"] == "followers")
-    assert ids[:T.SECTION_SIZE] == [t["id"] for t in rail["topics"]]
+    assert ids[:len(rail["topics"])] == [t["id"] for t in rail["topics"]]
 
 
 # --- a guest's tap never writes an episode or wakes the voice -------------

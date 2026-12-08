@@ -4354,6 +4354,43 @@ extension FAMAPI {
     func deleteVibeReply(_ id: Int) async throws -> Bool {
         try await send("DELETE", "api/v1/vibe/replies/\(id)", as: OK.self).ok
     }
+
+    /// This listener watched one item of a friend's story (§803,
+    /// `POST /api/story/view`): `kind` is "vibe" or "note".
+    func viewStory(kind: String, id: Int) async throws {
+        _ = try await send("POST", "api/v1/story/view", body: ["kind": kind, "id": id],
+                           as: StoryViewCounted.self)
+    }
+
+    /// Who has watched one item of your own story (§803,
+    /// `GET /api/story/viewers`), most recent first.
+    func storyViewers(kind: String, id: Int) async throws -> [StoryWatcher] {
+        let items = [URLQueryItem(name: "kind", value: kind), URLQueryItem(name: "id", value: String(id))]
+        return try await get("api/v1/story/viewers", items, as: StoryViewersPage.self).viewers ?? []
+    }
+
+    /// Who has watched your vibe of an episode (§806,
+    /// `GET /api/story/episode-viewers`): the player's "Seen by". Empty
+    /// when you have not vibed it, or nobody has watched it yet.
+    func episodeStoryViewers(_ ep: EpisodeKey) async throws -> [StoryWatcher] {
+        let items = [URLQueryItem(name: "q", value: Self.cut(ep.query, 300)),
+                     URLQueryItem(name: "minutes", value: Self.minutes(ep.minutes))]
+        return try await get("api/v1/story/episode-viewers", items, as: StoryViewersPage.self).viewers ?? []
+    }
+}
+
+/// `POST /api/story/view`'s answer.
+struct StoryViewCounted: Decodable { let counted: Bool? }
+
+/// `GET /api/story/viewers`: name, handle and picture - never an id.
+struct StoryViewersPage: Decodable { let viewers: [StoryWatcher]? }
+
+struct StoryWatcher: Decodable, Hashable, Identifiable {
+    let name: String?
+    let handle: String?
+    let avatar: String?
+    let at: Double?
+    var id: String { (handle ?? "") + "|" + (name ?? "") + "|" + String(at ?? 0) }
 }
 
 /// `GET /api/vibe/posts`: whose vibes, whether they are yours, the posts

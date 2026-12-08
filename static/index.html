@@ -823,19 +823,6 @@
   .sec-caught-up-again{ background:none; border:1px solid var(--border-strong); border-radius:999px;
     padding:9px 16px; font:inherit; font-size:13px; color:var(--text); cursor:pointer; }
 
-  /* A rail gives no hint that it moves until you touch it. This does - and
-     once there is nothing left to scroll it stops pretending there is, and
-     becomes the way into the whole section instead. */
-  .feed-more{ flex:0 0 52px; align-self:stretch; display:flex; align-items:center;
-    justify-content:center; color:var(--text-muted); cursor:pointer;
-    scroll-snap-align:end; }
-  .feed-more .fm-arrow{ display:flex; opacity:0.5; }
-  .feed-more .fm-more{ display:none; font-family:'Geist Mono', monospace;
-    font-size:8.5px; line-height:1.35; letter-spacing:0.06em; text-transform:uppercase;
-    text-align:center; color:var(--copper); }
-  .feed-rail.at-end .feed-more .fm-arrow{ display:none; }
-  .feed-rail.at-end .feed-more .fm-more{ display:block; }
-  .feed-more:active{ opacity:0.7; }
 
   /* Explore: a vertical feed of episodes that already exist. */
   .sheet-close{ width:30px; height:30px; border-radius:50%; border:1px solid var(--border-strong);
@@ -4451,6 +4438,24 @@
   .story-tap{ position:absolute; top:100px; bottom:150px; width:50%; z-index:1; cursor:pointer; }
   .story-tap.left{ left:0; } .story-tap.right{ right:0; }
   .story-card{ position:relative; z-index:2; display:flex; flex-direction:column; gap:10px; }
+  /* Who has viewed your story (§803): the bottom left, as on Instagram. */
+  .story-views{ align-self:flex-start; display:flex; align-items:center; gap:7px;
+    min-height:36px; padding:6px 10px 6px 4px; border:none; background:none;
+    color:#F4EFE4; font:inherit; font-size:13px; cursor:pointer; }
+  .story-views[hidden]{ display:none; }
+  .story-views .sv-faces{ display:flex; }
+  .story-views .sv-count{ white-space:nowrap; }
+  .story-views .sv-faces .av, .sv-row .av{ display:flex; align-items:center; justify-content:center;
+    overflow:hidden; border-radius:50%; font-weight:600; color:#14110D; }
+  .story-views .sv-faces .av img, .sv-row .av img{ width:100%; height:100%; object-fit:cover; }
+  .story-views .sv-faces .av{ width:22px; height:22px; font-size:8.5px;
+    border:1.5px solid #14110D; margin-left:-7px; }
+  .story-views .sv-faces .av:first-child{ margin-left:0; }
+  .sv-row{ display:flex; align-items:center; gap:12px; padding:10px 18px; }
+  .sv-row .av{ width:36px; height:36px; flex:0 0 36px; font-size:13px; }
+  .sv-row-name{ font-size:14px; color:var(--text); }
+  .sv-row-sub{ font-size:12px; color:var(--text-muted); }
+  .sv-empty{ padding:14px 18px 18px; font-size:13px; color:var(--text-muted); }
   .story-kicker{ font-family:'Geist Mono', monospace; font-size:10px; letter-spacing:0.18em; color:var(--copper); }
   .story-title{ font-family:'Bricolage Grotesque', sans-serif; font-size:30px; line-height:1.15; font-weight:500; }
   .story-caption{ margin-top:16px; align-self:flex-start; max-width:100%;
@@ -7064,6 +7069,15 @@
             <button type="button" class="story-act" id="storyLike" aria-pressed="false" onclick="likeStory()" aria-label="Like"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.5s-7.5-4.6-9.2-9.3C1.6 7.8 3.9 4.5 7.3 4.5c2 0 3.6 1.1 4.7 2.8 1.1-1.7 2.7-2.8 4.7-2.8 3.4 0 5.7 3.3 4.5 6.7-1.7 4.7-9.2 9.3-9.2 9.3z"/></svg></button>
             <button type="button" class="story-act" id="storyReshare" onclick="shareStoryToMine()" aria-label="VIBE! to your story"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10.4A4.4 4.4 0 0 1 8.4 6H18"/><path d="m15 3 3 3-3 3"/><path d="M20 13.6A4.4 4.4 0 0 1 15.6 18H6"/><path d="m9 21-3-3 3-3"/></svg></button>
           </form>
+          <!-- Who has watched it (§803, the owner 12.7: "Add a way to see
+               who has viewed my story ... in the bottom left corner"). Your
+               own story only. -->
+          <button type="button" class="story-views" id="storyViews" hidden
+                  onclick="openStoryViewers()" aria-label="Who has viewed your story">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3"/></svg>
+            <span class="sv-faces" id="storyViewFaces"></span>
+            <span class="sv-count" id="storyViewCount"></span>
+          </button>
         </div>
       </div>
       <!-- VIBE! opens a story editor (10.6 packet #2), Instagram's shape: the
@@ -22377,20 +22391,10 @@
           + '<div class="seed-why">' + seedHook(sec.key, t) + '</div>'
           + '</div></div>';
       }).join("")
-        // The end of the rail. While there is more to scroll it is the
-        // chevron it always was - a hint that the row moves. Once there is
-        // not, the hint is a lie, so it becomes the way through to the whole
-        // section instead. One element, two states, because two elements
-        // would mean a rail that ends in an arrow *and* a button.
-        // A followed topic's own row (§713) is all there is of it: no
-        // screen behind it, so no way through to one.
-        + (sec.shelf ? '' : '<div class="feed-more" role="button" tabindex="0"'
-        + ' onclick="openSection(\'' + sec.key + '\')">'
-        + '<span class="fm-arrow" aria-hidden="true">'
-        + '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 6l6 6-6 6"/></svg>'
-        + '</span>'
-        + '<span class="fm-more">View<br>more</span>'
-        + '</div>') + '</div>';
+        // **No "View more"** (§803, the owner 12.7: "Take away the see more
+        // entirely. It should show all 8 episodes for each rail that they
+        // can scroll through"). The rail is the whole of it.
+        + '</div>';
 
       return '<div class="feed-section">' + heading + rail + findFriends + '</div>';
     }).join("");
@@ -25534,6 +25538,7 @@
       cap.textContent = v.caption || "";
     }
     drawStoryReply(person, v);
+    drawStoryViews(person, v);
     // A story laid out in the editor (10.6 #2) is drawn from its layout;
     // one vibed before the editor keeps the title-and-caption page.
     // A note (§297) is always drawn from its layout: it is only its canvas.
@@ -25932,6 +25937,80 @@
     input.placeholder = "Send message...";
     var like = document.getElementById("storyLike");
     like.setAttribute("aria-pressed", storyLikes[storyMark(person, v)] ? "true" : "false");
+  }
+  // **Who has viewed your story** (§803, the owner 12.7). On your own
+  // story the bottom-left button says how many and shows the latest faces;
+  // on a friend's, drawing the item tells the server you watched it - once
+  // a session per item, and never for a guest.
+  var storyViewers = {}, storyViewSent = {};
+  function storyItemRef(v){
+    return v && v.id && !v.local ? { kind: isNote(v) ? "note" : "vibe", id: v.id } : null;
+  }
+  function drawStoryViews(person, v){
+    var btn = document.getElementById("storyViews");
+    if(!btn) return;
+    var ref = storyItemRef(v);
+    btn.hidden = !(person && person.mine && ref && AUTH.authenticated);
+    if(!ref || !AUTH.authenticated) return;
+    var mark = ref.kind + ":" + ref.id;
+    if(!person.mine){
+      if(storyViewSent[mark] || !person.user_id) return;
+      storyViewSent[mark] = true;
+      fetch("/api/story/view", { method: "POST", headers: {"Content-Type": "application/json"},
+                                 body: JSON.stringify(ref) }).catch(function(){});
+      return;
+    }
+    paintStoryViews(storyViewers[mark]);
+    fetch("/api/story/viewers?kind=" + ref.kind + "&id=" + encodeURIComponent(ref.id))
+      .then(function(r){ if(!r.ok) throw new Error(); return r.json(); })
+      .then(function(d){
+        storyViewers[mark] = d.viewers || [];
+        var now = currentStory(), at = storyItemRef(now.v);
+        if(at && at.kind + ":" + at.id === mark) paintStoryViews(storyViewers[mark]);
+      })
+      .catch(function(){});
+  }
+  function paintStoryViews(list){
+    var faces = document.getElementById("storyViewFaces");
+    var count = document.getElementById("storyViewCount");
+    if(!faces || !count) return;
+    if(!list){ faces.innerHTML = ""; count.textContent = ""; return; }
+    faces.innerHTML = list.slice(0, 3).map(personAvHTML).join("");
+    count.textContent = list.length ? "Seen by " + list.length : "No views yet";
+  }
+  function openStoryViewers(){
+    var v = currentStory().v, ref = storyItemRef(v);
+    if(!ref) return;
+    pauseStory();
+    var mark = ref.kind + ":" + ref.id;
+    // Tapped before the count arrived: ask now, and open on the answer -
+    // never "nobody has watched" for a list that has not been read.
+    if(!storyViewers[mark]){
+      fetch("/api/story/viewers?kind=" + ref.kind + "&id=" + encodeURIComponent(ref.id))
+        .then(function(r){ if(!r.ok) throw new Error(); return r.json(); })
+        .then(function(d){
+          storyViewers[mark] = d.viewers || [];
+          paintStoryViews(storyViewers[mark]);
+          var now = storyItemRef(currentStory().v);
+          if(now && now.kind + ":" + now.id === mark
+             && !document.getElementById("storyOverlay").hidden) openStoryViewers();
+        })
+        .catch(function(){ toast("Could not load who has seen this"); resumeStory(); });
+      return;
+    }
+    var list = storyViewers[mark];
+    var items = [{ head: menuHead("Viewers", list.length === 1 ? "1 person" : list.length + " people", "") }];
+    if(!list.length){
+      items.push({ head: '<div class="sv-empty">Nobody has watched this yet.</div>' });
+    }
+    list.forEach(function(p){
+      items.push({ head: '<div class="sv-row">' + personAvHTML(p)
+        + '<span><div class="sv-row-name">' + escapeHtml(p.name || ("@" + p.handle)) + '</div>'
+        + (p.handle && p.name ? '<div class="sv-row-sub">@' + escapeHtml(p.handle) + '</div>' : '')
+        + '</span></div>' });
+    });
+    document.getElementById("sheetOverlay").classList.add("over-story");
+    showActionSheet(items);
   }
   function storyReplyBlur(){
     // Leaving the box without sending lets the story run on, unless its

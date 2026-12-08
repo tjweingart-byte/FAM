@@ -63,8 +63,21 @@ KEEP_DAYS = 90
 #: After the owner says an error kind is fixed, this long with none of it,
 #: and Keith closes it - checked, not believed (keith.md "always" 11).
 CLAIM_QUIET_SECONDS = 30 * 60
-#: At most this many urgent emails in one round.
-EMAILS_PER_ROUND = 5
+#: Keith's email guardrails (§802, the owner: "Keith shouldn't be so
+#: reactive ... when an email comes from keith it is necessary"). An email
+#: is for what is still wrong, not for what flickered: the pop-up on every
+#: admin page shows every alert the moment it opens, so a slower inbox hides
+#: nothing (keith.md never 6). An urgent incident is emailed only once it has
+#: been open this long and was found again in the latest round ...
+EMAIL_AFTER_OPEN_SECONDS = 10 * 60
+#: ... a cause emailed inside this is not emailed again on reopening (the
+#: send log keeps its clock, outside the row a reopening rewrites) ...
+EMAIL_SAME_CAUSE_SECONDS = 24 * 3600
+#: ... everything due in one round is one email, never one each ...
+#: ... and Keith sends at most this many emails in any 24 hours. Past it,
+#: what is due waits on the pop-up and goes in the first email the window
+#: allows, if it is still open and still found then.
+EMAILS_PER_DAY = 4
 
 #: Causes that are states, not events: closed as soon as a round no longer
 #: finds them (a level back to ok, a store writing again).
@@ -205,6 +218,31 @@ class IncidentStore:
         with self._lock, closing(self._connect()) as db:
             db.execute("UPDATE incidents SET emailed_at = ? WHERE cause = ?",
                        (now, cause))
+
+    # -- the send log (§802) --------------------------------------------
+    # Kept apart from `incidents` on purpose: a reopening rewrites the row
+    # and `emailed_at` with it, and a guard whose clock lived there would
+    # forget every flapping cause it was meant to hold back.
+    def _mail_table(self, db) -> None:
+        db.execute("""CREATE TABLE IF NOT EXISTS incident_emails (
+                          at     REAL NOT NULL,
+                          causes TEXT NOT NULL DEFAULT '[]')""")
+
+    def log_email(self, causes: list, at: float) -> None:
+        with self._lock, closing(self._connect()) as db:
+            self._mail_table(db)
+            db.execute("INSERT INTO incident_emails (at, causes) VALUES (?, ?)",
+                       (at, json.dumps(list(causes))))
+            db.execute("DELETE FROM incident_emails WHERE at < ?",
+                       (at - KEEP_DAYS * 86400,))
+
+    def emails_since(self, at: float) -> list:
+        """Each email Keith sent since `at`: when, and the causes it named."""
+        with closing(self._connect()) as db:
+            self._mail_table(db)
+            return [{"at": r[0], "causes": json.loads(r[1] or "[]")}
+                    for r in db.execute("SELECT at, causes FROM incident_emails "
+                                        "WHERE at >= ? ORDER BY at", (at,))]
 
     # -- the fix report (§490) ------------------------------------------
     def _fix_table(self, db) -> None:
@@ -679,7 +717,7 @@ def watch(now: Optional[float] = None) -> dict:
             elif now - row["last_seen"] >= CLOSE_AFTER_SECONDS:
                 target.close(row["cause"], "quiet for two hours", now)
                 done["closed"].append(row["cause"])
-        done["emailed"] = email_urgent(now)
+        done["emailed"] = email_urgent(now, found=causes)
         _count(target.open_incidents(), now)
     except Exception as exc:  # noqa: BLE001 - the round never raises
         log.warning("incidents: the round failed: %s", exc)
@@ -746,36 +784,102 @@ def email_ready() -> dict:
     return {"ready": True, "to": to, "why": ""}
 
 
-def email_urgent(now: float) -> list:
-    """Email each open urgent incident not emailed yet - once, and again only
-    if it reopens (decided items 10 and 23). A failed send is tried next
-    round; the pop-up shows it either way. Returns the causes sent."""
+def email_due(now: float, found: Optional[set] = None) -> dict:
+    """Which open urgent incidents an email may name now, and which are held
+    and why (§802). `found` is the causes the latest round found; None (a
+    caller outside a round) does not check that."""
+    window = now - max(EMAIL_SAME_CAUSE_SECONDS, 86400)
+    sent = store().emails_since(window)
+    last: dict = {}
+    for e in sent:
+        for cause in e["causes"]:
+            last[cause] = max(last.get(cause, 0.0), e["at"])
+    today = sum(1 for e in sent if e["at"] >= now - 86400)
+    due, held = [], {}
+    for row in sorted(store().open_incidents(), key=lambda r: r["opened_at"]):
+        if row["severity"] != URGENT or row["emailed_at"]:
+            continue
+        cause = row["cause"]
+        if found is not None and cause not in found:
+            held[cause] = "not found in the latest round"
+        elif now - row["opened_at"] < EMAIL_AFTER_OPEN_SECONDS:
+            held[cause] = (f"open under {EMAIL_AFTER_OPEN_SECONDS // 60} "
+                           "minutes; emailed if it lasts")
+        elif now - last.get(cause, -1e18) < EMAIL_SAME_CAUSE_SECONDS:
+            held[cause] = "already emailed in the last 24 hours"
+        else:
+            due.append(row)
+    if due and today >= EMAILS_PER_DAY:
+        for row in due:
+            held[row["cause"]] = (f"Keith's {EMAILS_PER_DAY} emails for the "
+                                  "last 24 hours are used")
+        due = []
+    return {"due": due, "held": held, "sent_today": today}
+
+
+def email_report(now: Optional[float] = None) -> dict:
+    """For /api/admin/incidents: the urgent alerts not emailed and why, and
+    how many emails the last 24 hours used. Never raises or creates the store."""
+    now = time.time() if now is None else now
+    try:
+        if not exists():
+            return {"held": {}, "sent_today": 0, "per_day": EMAILS_PER_DAY}
+        due = email_due(now)
+        return {"held": due["held"], "sent_today": due["sent_today"],
+                "per_day": EMAILS_PER_DAY}
+    except Exception as exc:  # noqa: BLE001 - a report is never load-bearing
+        log.warning("could not read Keith's email log: %s", exc)
+        return {"held": {}, "sent_today": None, "per_day": EMAILS_PER_DAY,
+                "error": type(exc).__name__}
+
+
+def _plan_lines(row: dict) -> list:
+    plan = row["plan"] or {}
+    return [
+        row["title"], "",
+        f"Problem: {plan.get('problem', '')}",
+        f"What a listener notices: {plan.get('listener_notices', '')}",
+        f"Tried: {plan.get('tried', '')}",
+        f"Recommended: {plan.get('recommended', '')}",
+        f"Cost and risk: {plan.get('cost_and_risk', '')}",
+        f"Needed from you: {plan.get('needs_from_owner', '')}"]
+
+
+def email_urgent(now: float, found: Optional[set] = None) -> list:
+    """Email what is urgent and lasting - one email for all of it, at most
+    `EMAILS_PER_DAY` a day, a cause once a day (§802; first §489, decided
+    items 10 and 23). A failed send is tried next round; the pop-up shows
+    every alert either way. Returns the causes sent."""
     ready = email_ready()
     if not ready["ready"]:
         return []
     import mail
 
-    sent = []
-    for row in store().open_incidents():
-        if len(sent) >= EMAILS_PER_ROUND:
-            break
-        if row["severity"] != URGENT or row["emailed_at"]:
-            continue
-        plan = row["plan"] or {}
-        body = "\n".join([
-            row["title"], "",
-            f"Problem: {plan.get('problem', '')}",
-            f"What a listener notices: {plan.get('listener_notices', '')}",
-            f"Tried: {plan.get('tried', '')}",
-            f"Recommended: {plan.get('recommended', '')}",
-            f"Cost and risk: {plan.get('cost_and_risk', '')}",
-            f"Needed from you: {plan.get('needs_from_owner', '')}", "",
-            "Every open alert is on any /admin page until it is resolved.",
-            "- Keith (FAM)"])
-        if mail.send(ready["to"], f"[FAM urgent] {row['title']}"[:200], body):
-            store().mark_emailed(row["cause"], now)
-            sent.append(row["cause"])
-    return sent
+    rows = email_due(now, found)["due"]
+    if not rows:
+        return []
+    if len(rows) == 1:
+        subject = f"[FAM urgent] {rows[0]['title']}"
+        lines = _plan_lines(rows[0])
+    else:
+        subject = (f"[FAM urgent] {len(rows)} problems: "
+                   + "; ".join(r["title"] for r in rows))
+        lines = []
+        for i, row in enumerate(rows, 1):
+            lines += [f"{i}. " + _plan_lines(row)[0]] + _plan_lines(row)[1:] + [""]
+    lines += ["",
+              "Keith emails a problem only once it has lasted "
+              f"{EMAIL_AFTER_OPEN_SECONDS // 60} minutes, once a day at most, "
+              f"and sends no more than {EMAILS_PER_DAY} emails a day.",
+              "Every open alert is on any /admin page until it is resolved.",
+              "- Keith (FAM)"]
+    if not mail.send(ready["to"], subject[:200], "\n".join(lines)):
+        return []
+    causes = [r["cause"] for r in rows]
+    for cause in causes:
+        store().mark_emailed(cause, now)
+    store().log_email(causes, now)
+    return causes
 
 
 async def handler(_task: str) -> None:
