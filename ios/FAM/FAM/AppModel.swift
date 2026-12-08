@@ -762,8 +762,9 @@ final class AppModel: ObservableObject {
     /// and the invite code a link carried, nothing else (§749: no Terms, no
     /// profile) - then straight to the status page. The Terms and the
     /// profile come once let in. With the waitlist off the account goes in.
-    func joinWaitlist(email: String, password: String) async throws {
-        let who = try await api.joinWaitlist(email: email, password: password, referral: pendingReferral)
+    func joinWaitlist(email: String, password: String, phone: String = "") async throws {
+        let who = try await api.joinWaitlist(email: email, password: password, referral: pendingReferral,
+                                             phone: phone)
         UserDefaults.standard.removeObject(forKey: Self.referralKey)
         arrive(who)
         await refreshWho()
