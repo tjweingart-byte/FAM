@@ -247,7 +247,8 @@ class TaskStore:
                 "SELECT agent, reason, at FROM holds WHERE released_at = 0 ORDER BY at")}
 
     def release(self, agent: str, now: float = 0.0) -> int:
-        """The owner's act, from /admin when that exists - never an agent's."""
+        """The owner's act, from /admin's Release (`netenyahu.release`, §810) -
+        never an agent's."""
         with self._lock, self._connect() as db:
             cur = db.execute("UPDATE holds SET released_at = ? WHERE agent = ?"
                              " AND released_at = 0", (now or time.time(), agent))

@@ -49083,8 +49083,112 @@ are: `StoryWatchersSheet` reads `UIScreen.main` (deprecated since iOS 16, a
 warning), and `/api/alive` is unused by both clients.
 
 
+<<<<<<< HEAD
 
-## 810. "Because you follow" only beside what you follow; Go Deeper's suggestions drawn as sentences (2026-12-08)
+## 810. Held agents: the owner releases them, the vendor's bad hour never holds one, and a silent stop is an alert (2026-12-08)
+
+**Asked** (the owner 12.8, looking at /admin's Agents table): "What happened
+to drop these agent costs down so low. It feels to me like they are not
+working." Agents per episode read **0.02¢ against the 0.45¢ plan**. C3P0
+("held: 3 failures in a row (last: failed)") and Shakespeare ("... (last:
+timeout)") showed 0 requests and "never" over 7 days; Sonic
+(`RETRIEVER=0`) and Hermione (`PRONUNCIATION_AGENT=0`) were off. Then:
+"build both [the release and the alert]. Also, what is making these agents
+fail and how can we limit that. Run a full audit."
+
+**What happened.** The per-episode figure counts only the `search` and
+`ahead` surfaces (`cost_watch`): with C3P0 and Shakespeare held and Sonic
+and Hermione off, Nando's calls on the path were all that was left. Both
+holds are older than the 7-day window (no ledger row, no fallback in it).
+**Nothing could ever release them**: `netenyahu.hold` writes the `holds`
+table, `TaskStore.release` existed ("the owner's act, from /admin when
+that exists"), and nothing called it - not /admin, not a tool. Nothing
+said a hold was there but one `pipeline_errors` line, and the cost check
+alerts only *above* the plan.
+
+**The audit - what makes an agent fail, cause by cause** (production's
+ledger is not readable from a session; these are the code's paths):
+
+1. **The vendor's passing state counted as the agent's failure.** Every
+   agent call turns the SDK's retries off (`anthropic_adapter.send`,
+   `max_retries=0`: Netenyahu owns retries), while the brief's own call
+   keeps them. So one 429 (rate limit), 529 (overloaded), 5xx or dropped
+   connection was `failed`, and three running held the agent for good.
+   The 05:00/17:00 editions write many episodes at once, each with C3P0
+   and Shakespeare ahead of the tap, all on one key: the likeliest way
+   C3P0 met three in a row. **Fixed**: `models.UNAVAILABLE`, set when the
+   adapter's `transient(exc)` says so (connection errors, 408, 409, 429,
+   any 5xx). A fallback and a ledger row as before, never in
+   `netenyahu.FAILING`, and it neither counts nor clears a run. A 400,
+   401, 403 or 404 - a request, key or model that will not do - is still
+   `failed` and still holds.
+2. **Timeouts under load.** Shakespeare has 8 s on searchFAM
+   (`EDITOR_TIMEOUT_SECONDS`, the tandem; §455's p90 was 6.4 s) and 60 s
+   ahead. A server at 80-100% CPU (§794, until fam-worker took the
+   background loops) runs `asyncio.wait_for`'s clock while the answer
+   waits to be read, so a slow hour reads as his timeouts. One count per
+   agent: three search timeouts hold his ahead work too. **Not changed**:
+   a timeout still holds (a ceiling that keeps missing costs listeners
+   time). The panel now says which surface each failure was on; if
+   Shakespeare's are on `search`, raise `EDITOR_TIMEOUT_SECONDS` or turn
+   `EDITOR_TANDEM` off rather than release him again and again.
+3. **What broke it was thrown away.** The hold said "last: failed" and
+   nothing more, and the Agents panel's recent calls (25, all agents) had
+   long since rolled past C3P0's. **Fixed**: `netenyahu.report(role,
+   status, why)` keeps the result's own reason in the hold ("3 failures in
+   a row (last: timeout): no answer within 8s"); the four callers pass it.
+4. **Nando's 70 fallbacks of 265** are most likely `cancelled` tie calls:
+   the designed end of a tie call the brief no longer needs (§391), counted
+   as a fallback because the column counts everything but `ok`. The panel
+   now breaks the column down by status, so this is read rather than
+   guessed.
+5. **C3P0's "failed" itself is unknown from here** - it is the SDK's
+   exception text. His schema was checked: `wire_schema(SearchPlan)` holds
+   no keyword the structured-output API refuses. Released, his next
+   failure will say what it was, and a 429 no longer holds him.
+
+**Built.**
+- **Release** (`netenyahu.release`, `POST /api/admin/agents/{role}/release`,
+  admin only; a button under each held agent on /admin's Agents table,
+  with a confirm). Ends the hold in the store, drops it from this
+  process's copy and forgets the failure count; another process (the
+  worker) forgets its count on its next read of the holds
+  (`refresh_held`), so a release is not undone by a stale count. Recorded
+  in `pipeline_errors` as "<role>: released". It does not switch anything:
+  the agent's switch and rule book still decide. §346's "read-only" panel
+  stays read-only for switches; `test_admin_agents` now pins exactly one
+  write, the release.
+- **The panel** shows when each hold began (`held_since`, from
+  `models.health`), each agent's fallbacks by status this week
+  (`MeterStore.agent_fallbacks`) and its last holding failure within 30
+  days with its surface and reason (`agent_last_failures`): a held agent
+  has no week to show.
+- **A held agent that is switched on is an urgent incident**
+  (`agent_checks.held_agents`, `held:<role>`; never `breach:`, so Keith's
+  `hold_agent` never applies to it). It closes when the owner releases.
+- **The agents far below their plan is an urgent incident**
+  (`cost_watch`, `cost:agents_below`): agents per episode under
+  `IT_COST_WELL_BELOW` (0.25) times `IT_COST_PLAN_AGENTS_CENTS`, with
+  `AGENTS` on and the usual `MIN_EPISODES`. Agents that spend nothing are
+  not working. 0 turns it off. The KPI tile says "or under 0.25×".
+
+**For the owner, now:** release C3P0 and Shakespeare on /admin. If they are
+held again, the hold now says why. To turn Sonic and Hermione on, set
+`RETRIEVER=1` and `PRONUNCIATION_AGENT=1` on the **fam** service (the
+panel reads the settings of the server that draws it; fam-worker reads its
+own).
+
+Tests: `tests/test_agent_holds_810.py` (22); `test_admin_agents.py`'s
+read-only test narrowed to the release; `test_agents_c3p0_call.py`'s fake
+`report` takes the reason.
+
+Also found: CI on Main was red when this began, from neither change - the
+`test` job's collection hit `sqlite3.OperationalError: database is locked`
+(`tests/test_account_management.py`) and `postgres (1)` failed
+`test_fast_suite_797.py::test_each_test_has_its_own_empty_stores`.
+>>>>>>> origin/Main
+
+## 811. "Because you follow" only beside what you follow; Go Deeper's suggestions drawn as sentences (2026-12-08)
 
 The owner, 12.8, two notes:
 
@@ -49108,3 +49212,4 @@ Tests: `test_follow_ios_700`, `test_build14_ios` pin the new wording;
 `smoke_preview.py` checks a followed card has no line, a related one says
 "Because you follow X", and the Go Deeper lines are capitalised.
 **Not verified here:** the Swift was not compiled (the iOS workflow does).
+=======

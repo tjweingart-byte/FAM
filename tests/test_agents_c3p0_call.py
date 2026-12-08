@@ -152,7 +152,7 @@ def test_a_sent_call_that_failed_is_the_search_half_failing(model, c3p0):
 
 def test_every_result_is_reported_to_netenyahu(model, c3p0, monkeypatch):
     seen = []
-    monkeypatch.setattr(netenyahu, "report", lambda role, status: seen.append((role, status)))
+    monkeypatch.setattr(netenyahu, "report", lambda role, status, why="": seen.append((role, status)))
     understand(notes_with("contextualizer"))
     assert seen == [("contextualizer", "ok")]
 

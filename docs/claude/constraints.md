@@ -972,7 +972,7 @@
 
 <!-- rule:card-hook-startup -->
 > **Current (PROBLEMS.md §747, the owner: "All of these thumbnails on dailyFAM are WAYYYY too wordy"):** every browse card's line is held to `MAX_HOOK` and its title to `MAX_CARD_TITLE_WORDS` (8) in code (`app._short_cards`, `startup.short_hook` / `short_title`): a line is cut at a clause, else at a word with an ellipsis; a title only at a clause, never mid-thought. The writer is asked for a title of three to six words and a summary of six to ten; the watcher's title six words and direction eight; the composer's title 3-6 and angle eight. The player still shows the whole title.
-> **Current (PROBLEMS.md §810):** the §696 line below is no longer drawn on a followed topic's own card - only on one from the subject next door (`related`), see `mfy-topics`.
+> **Current (PROBLEMS.md §811):** the §696 line below is no longer drawn on a followed topic's own card - only on one from the subject next door (`related`), see `mfy-topics`.
 > **Current (PROBLEMS.md §696, the owner 11.26):** a Made-for-you card that is there for a followed topic also says so - "Because you follow X", a second line above the hook (`seedBecauseHTML`, the tile's `why`). The hook itself is unchanged and is still the episode's - see `follow-topics`.
 > **Current (PROBLEMS.md §174):** the eight startup questions are written ahead at every Trending edition slot (`trending_bank.write_startup`, `STARTUP_WRITE_AHEAD`, needs no GNews key), rewritten each slot because they ask about *this week*, so a card carries the episode's own title (§161's `_name_written_tiles`) before anybody taps. The ninth, local question is never written ahead: it is personal. An outcome-dependent brief is still left for the tap.
 
@@ -2920,4 +2920,6 @@
   owner to sign, never over the signed one. The private key is
   never generated, held or asked for by a session or a server; tests make
   throwaway keys of their own.
+
+> **Current (PROBLEMS.md §810, the owner 12.8: "It feels to me like they are not working" / "build both"):** **a hold ends only by the owner's Release on /admin** (`netenyahu.release`, `POST /api/admin/agents/{role}/release`), which also forgets the failure count in every process; the panel stays read-only for switches. **The vendor's passing state never holds an agent**: a lost connection, 408, 409, 429 or any 5xx is `unavailable` (the adapter's `transient`), a fallback and a ledger row outside `netenyahu.FAILING`; a 400/401/403/404 is still `failed`. A hold keeps the failure's own reason. A held agent that is switched on is an urgent incident (`held:<role>`), and so are the agents per episode under `IT_COST_WELL_BELOW` x their plan with `AGENTS` on (`cost:agents_below`).
 

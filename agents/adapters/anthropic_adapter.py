@@ -70,6 +70,23 @@ class AnthropicAdapter:
                       usage=getattr(response, "usage", None),
                       raw=response)
 
+    @staticmethod
+    def transient(exc: BaseException) -> bool:
+        """Whether `exc` is Anthropic being unable to answer just then (§810):
+        a lost or timed-out connection, 408, 409, 429, or any 5xx (529 is
+        "overloaded"). Not a 400/401/403/404: those are a request or key
+        that will not do, and stay `failed`."""
+        try:
+            import anthropic
+        except ImportError:  # pragma: no cover - the SDK is a requirement
+            return False
+        if isinstance(exc, anthropic.APIConnectionError):
+            return True
+        code = getattr(exc, "status_code", None)
+        if isinstance(exc, anthropic.APIStatusError) and isinstance(code, int):
+            return code in (408, 409, 429) or code >= 500
+        return False
+
     async def send(self, *, model: str, system: str, user: str, schema: dict,
                    max_tokens: int, effort: str, client: Optional[object] = None
                    ) -> Answer:
