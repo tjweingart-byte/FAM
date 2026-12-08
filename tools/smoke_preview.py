@@ -2918,6 +2918,15 @@ def main() -> int:
                 return { seen: seen, under: under, got: got }; }""")
             assert sent["under"] == sent["seen"], f"the line swapped under the finger: {sent}"
             assert sent["got"] == sent["seen"], f"Go Deeper sent a line nobody read: {sent}"
+            # A suggestion is drawn as a sentence (the owner, 12.8); the line
+            # sent is the one as written.
+            drawn = page.evaluate("""() => { episodeThread = 'how the tides turn';
+                episodeThreads = ['how the tides turn', 'why neap tides are weak'];
+                showThreadSuggestion();
+                var r = [document.querySelector('#goDeeperSuggestion .chip-line').textContent,
+                         document.querySelector('#goDeeperThreads .deeper-thread').textContent];
+                episodeThread = ''; episodeThreads = []; return r; }""")
+            assert drawn == ["How the tides turn", "Why neap tides are weak"], drawn
             page.evaluate("closeGoDeeper(); delete TOPICS['__gd']; currentPlayingTopicKey = null;")
             page.wait_for_timeout(400)
             # The lock swaps on the icon spring, on the tap (one already
@@ -5348,9 +5357,21 @@ def main() -> int:
                                 tags: ['sports'] }];
                 renderMyFamFeed([{ key: 'from_history', title: 'Made for you', topics: [first] }]);
             """)
+            # A followed topic's own card says nothing (the owner, 12.8)...
+            assert not page.query_selector("#myfamFeed .seed-because"), \
+                "a followed topic's own card says 'Because you follow'"
+            # ...and one from the subject next door says which brought it.
+            page.evaluate("""
+                var next = Object.assign({}, railTiles.from_history[0] || railTiles.world_trending[0],
+                                         { why: '', related: 'Boston Celtics' });
+                renderMyFamFeed([{ key: 'from_history', title: 'Made for you', topics: [next] }]);
+            """)
             assert "Because you follow Boston Celtics" in (
                 page.text_content("#myfamFeed .seed-because") or ""), \
-                "a followed topic's card does not say why it is there"
+                "a related card does not say which followed topic brought it"
+            page.evaluate("""
+                renderMyFamFeed([{ key: 'from_history', title: 'Made for you', topics: [first] }]);
+            """)
             strip = page.text_content("#myfamFeed .team-strip") or ""
             assert "Boston Celtics vs New York Knicks" in strip and "102" in strip, strip
             # §720: a game as a score card, and a followed company's price.

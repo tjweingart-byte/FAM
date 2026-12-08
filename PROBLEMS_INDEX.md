@@ -799,4 +799,5 @@ and `limit` = Lines.
 | 48824 | 30 | 806. The iPhone player shows who watched your vibe of the episode (2026-12-07) |
 | 48854 | 134 | 807. Go Deeper offers a way down, never the episode just heard: missing lines filled, the title-built chip gone, the parent's articles left out, a headline (2026-12-07) |
 | 48988 | 28 | 808. The web player shows who watched your vibe too (2026-12-08) |
-| 49016 | 70 | 809. iOS build 19: the audit of Main since build 18 (2026-12-08) |
+| 49016 | 71 | 809. iOS build 19: the audit of Main since build 18 (2026-12-08) |
+| 49087 | 25 | 810. "Because you follow" only beside what you follow; Go Deeper's suggestions drawn as sentences (2026-12-08) |

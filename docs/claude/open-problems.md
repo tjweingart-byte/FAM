@@ -575,6 +575,7 @@
   quiet item's daily words on the tap.
 
 <!-- rule:mfy-topics -->
+> **Current (PROBLEMS.md §810, the owner 12.8: "Don't have it say 'Because you follow...' on each tile. Only have it display that when it recommends a topic/episode you don't follow"):** item 3's labels are redrawn by both clients: a tile of a topic they follow (`why`) shows no line - `why` is still sent, never drawn; a tile from the subject next door (`related`) reads "Because you follow X" in place of "Related to X"; the filler's words are unchanged.
 > **Current (PROBLEMS.md §747, the owner: "If I go on the app more than once and don't click this stop recommending it"):** the "Follow X?" card is drawn on at most two visits (a page load, or coming back after half an hour away: `FOLLOW_ASK_VISITS`, `followAskVisits`); on the third it is put away as a "Not now", on the device, and never asked again.
 > **Current (PROBLEMS.md §734, the owner 12.1.26, over a "More Netflix" row: "Do not add new rails at all ever. The rails are already established"):** the "More X" rows below are off whatever a client asks (`topics.SUBJECT_SHELVES`, False); neither client asks for them. The page's rails are fixed - a change that would add one is the owner's to make.
 - **Made for you stays inside the topics somebody chose, and says so**
