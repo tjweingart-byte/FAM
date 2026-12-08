@@ -568,7 +568,7 @@ async def search_half(query: str, minutes: int, context: str, now: str, covered:
         return await fallback()
     result = await models.ask(request, notes=notes)     # never raises
     try:
-        netenyahu.report("contextualizer", result.status)
+        netenyahu.report("contextualizer", result.status, result.reason)
         _count(f"call_{result.status}")
         if not result.ok:
             # Only a request that never left (`sent` is set the moment it

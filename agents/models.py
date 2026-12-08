@@ -79,9 +79,17 @@ INVALID = "invalid"
 #: listener who left (§391). Recorded, because a sent request may be billed,
 #: but never a failure: it is the designed end of most tie calls.
 CANCELLED = "cancelled"
+#: The vendor could not answer just then (§810): rate limited (429),
+#: overloaded or down (5xx, 529), or the connection failed. A fallback and
+#: a ledger row like any other, but the vendor's state rather than the
+#: agent's, so it never counts towards a hold (`netenyahu.FAILING`): an
+#: edition's burst of 429s held C3P0 for good while the SDK's retries are
+#: off for every agent call. A 400, 401, 403 or 404 - a request or a key
+#: that will not do - is still `failed`, and still holds.
+UNAVAILABLE = "unavailable"
 STATUSES = (OK, OFF, MALFORMED, HELD, NO_MODEL, MISCONFIGURED, CONSENT,
             UNPRICED, STAGING, TIMEOUT, FAILED, WRONG_MODEL, REFUSED,
-            OUT_OF_ROOM, UNREADABLE, INVALID, CANCELLED)
+            OUT_OF_ROOM, UNREADABLE, INVALID, CANCELLED, UNAVAILABLE)
 
 #: The tags material may arrive in (Guardrails and prompting). Anything a
 #: model reads that is not the owner's rule books arrives inside one.
@@ -496,6 +504,11 @@ async def _ask(request, notes, client, started, sent=None) -> AgentResult:
         return _result(request, started, TIMEOUT, f"no answer within {request.timeout:g}s",
                        sent=True, **kw)
     except Exception as exc:  # noqa: BLE001 - availability outranks diagnosis
+        transient = getattr(adapter, "transient", None)
+        if callable(transient) and transient(exc):
+            return _result(request, started, UNAVAILABLE,
+                           f"{spec.vendor} could not answer: {type(exc).__name__}: {exc}"[:300],
+                           sent=True, **kw)
         return _result(request, started, FAILED,
                        f"{spec.vendor} call failed: {type(exc).__name__}: {exc}"[:300],
                        sent=True, **kw)
@@ -767,10 +780,13 @@ def health() -> dict:
         from agents import tasks
 
         out["tasks"] = tasks.store().counts() if tasks.exists() else None
-        out["held"] = ({role: reason for role, (reason, _at) in tasks.store().held().items()}
-                       if tasks.exists() else {})
+        holds = tasks.store().held() if tasks.exists() else {}
+        out["held"] = {role: reason for role, (reason, _at) in holds.items()}
+        # Since when (§810): a hold is never released by itself, so its
+        # age is what says how long the agent has been missing.
+        out["held_since"] = {role: at for role, (_reason, at) in holds.items()}
     except Exception:  # noqa: BLE001
-        out["tasks"], out["held"] = None, {}
+        out["tasks"], out["held"], out["held_since"] = None, {}, {}
     try:
         from agents import contextualizer
 

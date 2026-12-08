@@ -800,3 +800,4 @@ and `limit` = Lines.
 | 48854 | 134 | 807. Go Deeper offers a way down, never the episode just heard: missing lines filled, the title-built chip gone, the parent's articles left out, a headline (2026-12-07) |
 | 48988 | 28 | 808. The web player shows who watched your vibe too (2026-12-08) |
 | 49016 | 70 | 809. iOS build 19: the audit of Main since build 18 (2026-12-08) |
+| 49086 | 102 | 810. Held agents: the owner releases them, the vendor's bad hour never holds one, and a silent stop is an alert (2026-12-08) |

@@ -18009,11 +18009,19 @@ async def admin_agents(request: Request) -> dict:
 
 
 def _agents_panel(now: float = 0.0) -> dict:
-    from agents import roster
+    from agents import netenyahu, roster
 
     now = now or time.time()
     health = agent_models.health()
     week = METER.agent_summary(now - 7 * 86400)
+    # Why each fell back this week, and what last broke it within 30 days
+    # (§810): a held agent makes no request, so its week is empty.
+    try:
+        kinds = METER.agent_fallbacks(now - 7 * 86400)
+        broke = METER.agent_last_failures(sorted(netenyahu.FAILING), now - 30 * 86400)
+    except Exception:  # noqa: BLE001 - a report is never load-bearing
+        log.exception("could not read the agents' fallbacks")
+        kinds, broke = {}, {}
     rows = []
     for role, agent in roster.ROSTER.items():
         state = roster.status(role)
@@ -18025,14 +18033,33 @@ def _agents_panel(now: float = 0.0) -> dict:
             "held_file": state["held_file"], "rulebook_version": state["rulebook_version"],
             "models": entry.get("models", {}), "ceilings": entry.get("ceilings", {}),
             "held": (health.get("held") or {}).get(role, ""),
+            "held_since": (health.get("held_since") or {}).get(role),
             "week": week.get(role, {"requests": 0, "sent": 0, "cost_usd": None,
                                     "fallbacks": 0, "last_at": None, "last_status": "",
                                     "last_reason": ""}),
+            "fallback_kinds": kinds.get(role, {}),
+            "last_failure": broke.get(role),
         })
     return {"at": now, "enabled": health["enabled"], "lock": health["lock"],
             "adapters": health["adapters"], "consent_covers": health["consent_covers"],
             "overlord": health["overlord"], "tasks": health.get("tasks"),
             "agents": rows, "recent": METER.agent_calls(limit=25)}
+
+
+@app.post("/api/admin/agents/{role}/release")
+async def admin_agent_release(role: str, request: Request) -> dict:
+    """**Release a held agent** (§810): the owner's act from /admin, the only
+    way a hold ends. The agent runs again on the next episode, with its
+    failures forgotten; if it fails `HOLD_AFTER` times running it is held
+    again. Its switch and rule book still decide whether it may run."""
+    _require_admin(request)
+    from agents import netenyahu
+
+    try:
+        done = await asyncio.to_thread(netenyahu.release, role)
+    except KeyError:
+        raise HTTPException(404, f"No agent called {role}.")
+    return dict(done, agents=await asyncio.to_thread(_agents_panel))
 
 
 # --------------------------------------------------------------- categories (§503)

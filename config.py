@@ -2692,6 +2692,10 @@ class Settings:
     it_cost_plan_claude_cents: float = _env_float("IT_COST_PLAN_CLAUDE_CENTS", 1.0)
     it_cost_days: float = _env_float("IT_COST_DAYS", 7.0)
     it_cost_well_above: float = _env_float("IT_COST_WELL_ABOVE", 1.5)
+    # The other way (§810): the agents per episode under IT_COST_WELL_BELOW
+    # times their plan, with AGENTS on, is urgent - agents that spend
+    # nothing are agents that are not working. 0 turns it off.
+    it_cost_well_below: float = _env_float("IT_COST_WELL_BELOW", 0.25)
     it_warn_share: float = _env_float("IT_WARN_SHARE", 0.80)
     it_urgent_share: float = _env_float("IT_URGENT_SHARE", 0.95)
     # Atlas's monitor (§484): which project and cluster the Admin API is asked

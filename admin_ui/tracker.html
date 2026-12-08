@@ -772,7 +772,7 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
     <div class="page" data-page="agents" data-title="Agents" hidden>
     <section class="card section" id="agentsCard">
       <h2>Agents</h2>
-      <p class="sub">FAM's agents (docs/FAM_AGENTS.md): whether each is on, the model it is set to, whether its rule book is signed, and what it did and spent over the last 7 days. Read-only: an agent is switched in the deployment's settings (<b>AGENTS</b>, then its own switch), and runs only under rule books the owner signed (<b>python tools/rulebook_manifest.py --commands</b>). A fallback is any request that did not come back as an answer - the episode ran as it did before the agent.</p>
+      <p class="sub">FAM's agents (docs/FAM_AGENTS.md): whether each is on, the model it is set to, whether its rule book is signed, and what it did and spent over the last 7 days. An agent is switched in the deployment's settings (<b>AGENTS</b>, then its own switch), and runs only under rule books the owner signed (<b>python tools/rulebook_manifest.py --commands</b>). A fallback is any request that did not come back as an answer - the episode ran as it did before the agent; <b>unavailable</b> is Anthropic's rate limit or outage and never holds an agent. An agent that fails three times running is <b>held</b> until you press <b>Release</b>: nothing else ends a hold.</p>
       <div id="agentsLock"></div>
       <div id="agents"></div>
     </section>
@@ -1118,6 +1118,19 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
       $("agents").innerHTML = '<p class="sub">The agents could not be read.</p>';
     });
   }
+  // The owner's release of a held agent (§810): the only way a hold ends.
+  function releaseAgent(btn) {
+    var role = btn.getAttribute("data-role");
+    if (!confirm("Release " + role + "? It runs again on the next episode. Three more failures in a row hold it again.")) return;
+    btn.disabled = true;
+    btn.textContent = "Releasing…";
+    api("/api/admin/agents/" + encodeURIComponent(role) + "/release", {}).then(function (res) {
+      agentsData = res.agents; drawAgents(res.agents); drawEganState();
+    }).catch(function (e) {
+      btn.disabled = false;
+      btn.textContent = "Could not release: " + e.message;
+    });
+  }
   function drawAgents(a) {
     var lock = a.lock || {};
     $("agentsLock").innerHTML = '<p class="sub"><b>AGENTS</b> is ' + (a.enabled ? 'on' : 'off') +
@@ -1134,13 +1147,25 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
       }).join('<br>');
       var w = r.week || {};
       var state = r.may_run ? 'runs' : (r.on ? 'held' : 'off');
+      // §810: since when it is held, what last broke it, and the owner's release.
+      var held = r.held ? '<br><small style="color:var(--bad, #c0392b)">held' +
+        (r.held_since ? ' since ' + esc(new Date(r.held_since * 1000).toLocaleString()) : '') + ': ' +
+        esc(r.held) + '</small><br><button type="button" class="ghost agentRelease" data-role="' +
+        esc(r.role) + '">Release ' + esc(r.name) + '</button>' : '';
+      var lf = r.last_failure;
+      var broke = lf ? '<br><small style="color:var(--muted)">last failure ' +
+        esc(new Date(lf.at * 1000).toLocaleString()) + (lf.surface ? ' (' + esc(lf.surface) + ')' : '') +
+        ': ' + esc(lf.status) + (lf.reason ? ' - ' + esc(lf.reason) : '') + '</small>' : '';
+      var kinds = Object.keys(r.fallback_kinds || {}).sort(function (x, y) {
+        return r.fallback_kinds[y] - r.fallback_kinds[x]; }).map(function (k) {
+        return esc(k) + ' ' + Number(r.fallback_kinds[k]).toLocaleString(); }).join('<br>');
       return '<tr><td><b>' + esc(r.name) + '</b><br><small style="color:var(--muted)">' + esc(r.role) +
         '</small></td><td>' + esc(state) + (r.why_not ? '<br><small style="color:var(--muted)">' +
-        esc(r.why_not) + '</small>' : '') + (r.held ? '<br><small style="color:var(--bad, #c0392b)">held: ' +
-        esc(r.held) + '</small>' : '') + '</td><td>' + models + '</td><td class="n">' +
+        esc(r.why_not) + '</small>' : '') + held + broke + '</td><td>' + models + '</td><td class="n">' +
         Number(w.requests || 0).toLocaleString() + '</td><td class="n">' +
         (w.cost_usd === null || w.cost_usd === undefined ? '-' : '$' + Number(w.cost_usd).toFixed(4)) +
-        '</td><td class="n">' + Number(w.fallbacks || 0).toLocaleString() + '</td><td>' +
+        '</td><td class="n">' + Number(w.fallbacks || 0).toLocaleString() +
+        (kinds ? '<br><small style="color:var(--muted)">' + kinds + '</small>' : '') + '</td><td>' +
         (w.last_at ? esc(new Date(w.last_at * 1000).toLocaleString()) + '<br><small>' + esc(w.last_status) +
           '</small>' : '<small style="color:var(--muted)">never</small>') + '</td></tr>';
     }).join("");
@@ -1148,6 +1173,9 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
       '<th>Model</th><th class="n">Requests (7d)</th><th class="n">Spend (7d)</th>' +
       '<th class="n">Fallbacks (7d)</th><th>Last run</th></tr></thead><tbody>' + rows +
       '</tbody></table></div>';
+    Array.prototype.forEach.call($("agents").querySelectorAll(".agentRelease"), function (b) {
+      b.addEventListener("click", function () { releaseAgent(b); });
+    });
     var calls = a.recent || [];
     $("agentCalls").innerHTML = calls.length ? '<div class="tbl"><table><thead><tr><th>When</th>' +
       '<th>Agent</th><th>Task</th><th>Status</th><th>Model / answered by</th><th>Rule book</th>' +
@@ -1397,11 +1425,14 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
     if (!c) return;
     function tile(label, f) {
       var v = f.cents_per_episode;
-      var cls = v == null ? "" : (f.well_above ? "lvl-urgent" : (f.ratio > 1 ? "lvl-warn" : "lvl-ok"));
+      // §810: the agents' figure also alerts far below the plan - agents not working.
+      var cls = v == null ? "" : ((f.well_above || f.well_below) ? "lvl-urgent" : (f.ratio > 1 ? "lvl-warn" : "lvl-ok"));
+      var below = (f.well_below !== undefined && c.well_below_at) ? ' or under ' + c.well_below_at + '×' : '';
       return '<div class="kpi cost"><span>' + esc(label) + '</span><b class="' + cls + '">' +
         (v == null ? "—" : v.toFixed(2) + "¢") + '</b><em>plan ' + f.plan_cents + '¢' +
-        (f.ratio != null ? ' · ' + f.ratio.toFixed(1) + '×' : ' · under ' + c.min_episodes + ' episodes') +
-        ' · alert at ' + c.well_above_at + '×</em></div>';
+        (f.ratio != null ? ' · ' + (f.ratio < 0.1 ? f.ratio.toFixed(2) : f.ratio.toFixed(1)) + '×' : ' · under ' + c.min_episodes + ' episodes') +
+        ' · alert at ' + c.well_above_at + '×' + below +
+        (f.well_below ? ' · <b>agents not working? see Agents</b>' : '') + '</em></div>';
     }
     var html = tile("Agents per episode · " + c.days + " days", c.agents || {}) +
       tile("Claude per episode · " + c.days + " days", c.claude || {}) +
