@@ -1988,8 +1988,10 @@ def _trim_pale_edges(im):
 def _resize(image: bytes, width: int, height: Optional[int], fmt: str,
             inset: float = 0.0, trim: bool = True) -> tuple[bytes, str]:
     """Crop to 4:3 and scale. Without Pillow the original is returned as it
-    came, which is larger and still correct. `trim=False` keeps pale edges:
-    a picture a person uploaded is cut to shape, never second-guessed."""
+    came, which is larger and still correct. `trim=False` is a picture a
+    person uploaded: its pale edges are kept (cut to shape, never
+    second-guessed), a phone's rotation is applied and a transparent
+    background is drawn white rather than black."""
     try:
         from PIL import Image
     except ImportError:
@@ -1997,9 +1999,18 @@ def _resize(image: bytes, width: int, height: Optional[int], fmt: str,
                     "stored uncropped at full size (pip install Pillow)")
         return image, "image/png"
     with Image.open(io.BytesIO(image)) as im:
-        im = im.convert("RGB")
         if trim:
-            im = _trim_pale_edges(im)
+            im = _trim_pale_edges(im.convert("RGB"))
+        else:
+            from PIL import ImageOps
+
+            im = ImageOps.exif_transpose(im)
+            if im.mode in ("RGBA", "LA", "P"):
+                im = im.convert("RGBA")
+                ground = Image.new("RGB", im.size, (255, 255, 255))
+                ground.paste(im, mask=im.getchannel("A"))
+                im = ground
+            im = im.convert("RGB")
         if inset > 0:
             w, h = im.size
             dx, dy = int(w * inset), int(h * inset)
@@ -2335,18 +2346,22 @@ def upload(thumb_store: ThumbnailStore, node_id: str, image: bytes,
 
         with Image.open(io.BytesIO(image)) as im:
             im.verify()
+        # A picture that passes the quick check can still fail to decode.
+        stored, mime = _resize(image, STORED_WIDTH, STORED_HEIGHT, "webp",
+                               trim=False)
     except ImportError as exc:
         raise UploadError("Pillow is not installed on the server "
                           "(pip install Pillow).") from exc
     except Exception as exc:  # noqa: BLE001 - not a picture Pillow can read
         raise UploadError("That file is not an image the server can read "
-                          "(use JPEG, PNG or WebP).") from exc
-    stored, mime = _resize(image, STORED_WIDTH, STORED_HEIGHT, "webp",
-                           trim=False)
+                          "(use JPEG, PNG, WebP or GIF).") from exc
     target = node_id if mode == "replace" else next_picture_id(thumb_store,
                                                                node_id)
+    # No scene: its words choose among a node's pictures by the question
+    # (`choose_picture`, §751), and nobody has described this one - so it
+    # is chosen by the even hash spread, never by a stray word.
     thumb = Thumb(target, STATUS_APPROVED, facet=row.facet, mime=mime,
-                  scene="uploaded by an admin", check={"uploaded": True},
+                  scene="", check={"uploaded": True},
                   flagged=row.flagged, updated_at=time.time())
     thumb_store.put(thumb, stored)
     return thumb_store.get(target) or thumb

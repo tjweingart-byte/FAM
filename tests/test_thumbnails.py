@@ -591,6 +591,58 @@ def test_add_makes_the_next_extra_picture_and_keeps_the_first(tree, client):
     assert [p[0] for p in th.store().pictures("golf")] == ["golf", "golf#2", "golf#3"]
 
 
+def _stored(node):
+    import io
+
+    from PIL import Image
+
+    return Image.open(io.BytesIO(th.store().image(node)[0])).convert("RGB")
+
+
+def test_an_upload_has_no_scene_so_no_stray_word_chooses_it(tree, client):
+    # Scene words pick among a node's pictures (`choose_picture`, §751).
+    _put("golf")
+    assert _upload(client, "golf", mode="add").status_code == 200
+    assert th.store().scene_of("golf#2") == frozenset()
+    assert th.store().get("golf#2").check == {"uploaded": True}
+
+
+def test_a_phone_photo_is_turned_upright(tree, client):
+    import base64
+    import io
+
+    from PIL import Image
+
+    # Stored landscape-on-its-side (300 wide, 400 tall) with EXIF saying
+    # "rotate 90": upright it is 400x300, red on the left half.
+    im = Image.new("RGB", (300, 400), (0, 0, 255))
+    im.paste((255, 0, 0), (0, 0, 300, 200))
+    exif = Image.Exif()
+    exif[0x0112] = 6
+    out = io.BytesIO()
+    im.save(out, "JPEG", exif=exif)
+    _put("golf")
+    url = "data:image/jpeg;base64," + base64.b64encode(out.getvalue()).decode()
+    assert _upload(client, "golf", image=url).status_code == 200
+    got = _stored("golf")
+    left, right = got.getpixel((40, 180)), got.getpixel((440, 180))
+    assert left[2] > 150 and right[0] > 150, (left, right)
+
+
+def test_a_transparent_picture_gets_a_white_ground(tree, client):
+    import base64
+    import io
+
+    from PIL import Image
+
+    out = io.BytesIO()
+    Image.new("RGBA", (400, 300), (0, 0, 0, 0)).save(out, "PNG")
+    _put("golf")
+    url = "data:image/png;base64," + base64.b64encode(out.getvalue()).decode()
+    assert _upload(client, "golf", image=url).status_code == 200
+    assert min(_stored("golf").getpixel((240, 180))) > 240
+
+
 def test_an_upload_that_is_not_a_picture_is_refused(tree, client):
     _put("golf")
     bad = "data:image/png;base64,bm90IGFuIGltYWdl"

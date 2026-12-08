@@ -49235,11 +49235,18 @@ rows 11.9 introduced), leaving the others live. A card with no picture
 - It is **free**: no model is asked, so no `spend` row and nothing against
   `THUMBNAILS_DAILY_IMAGES`. Its version is new, so its `/api/thumb/` URL
   changes and no cache shows the old one.
-- Refused with a sentence: not an image Pillow reads (JPEG, PNG, WebP,
+- **No scene.** A picture's scene words choose among a node's pictures by
+  the question (`choose_picture`, §751); an uploaded one has none, so it is
+  worn by the even hash spread and never chosen by a stray word. The page
+  marks it with an "uploaded by you" chip (`check.uploaded`).
+- A phone photo is turned upright (EXIF orientation) and a transparent
+  background is drawn white, not black.
+- Refused with a sentence: not an image Pillow decodes (JPEG, PNG, WebP,
   GIF), over 12 MB (`MAX_UPLOAD_BYTES`), or a node with no row (404).
 
 Tests: `test_thumbnails.py` - admin-only, replace goes live at the stored
 size and spends nothing, replace drops a held repaint, add makes `golf#3`
-and keeps `golf`, a non-image is refused.
+and keeps `golf`, an upload has no scene, a rotated phone photo is turned
+upright, a transparent one gets a white ground, a non-image is refused.
 **Not verified here:** the upload in a real browser against the bucket
 (`image_store`); the tests run on the local store.
