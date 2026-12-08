@@ -106,7 +106,7 @@ def test_every_boston_game_is_on_the_rail(log):
     stories.seed(BOSTON + OTHERS)
     feed, titles = rail(log, ("Boston sports",))
     assert feed["taste_source"] == "taste"
-    # Every Boston game leads; the rest of the eight (§800) is the floor.
+    # Every Boston game leads; the rest of the eight (§803) is the floor.
     assert set(titles[:len(BOSTON)]) == {s.title for s in BOSTON}
 
 
@@ -224,5 +224,5 @@ def test_no_whats_new_this_week_tile_reaches_made_for_you(log):
 def test_a_story_naming_the_subject_still_leads(log):
     stories.seed(BOSTON)
     _feed, titles = rail(log, ("Boston sports",))
-    # Every Boston game leads; the rest of the eight (§800) is the floor.
+    # Every Boston game leads; the rest of the eight (§803) is the floor.
     assert set(titles[:len(BOSTON)]) == {s.title for s in BOSTON}

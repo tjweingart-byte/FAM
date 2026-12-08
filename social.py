@@ -586,7 +586,7 @@ class SocialStore:
             )
             conn.execute("CREATE INDEX IF NOT EXISTS vibe_likes_user"
                          " ON vibe_likes(user_id)")
-            # Who has watched one item of a story (§800, the owner 12.7:
+            # Who has watched one item of a story (§803, the owner 12.7:
             # "Add a way to see who has viewed my story"): one row per
             # person per item, the first time it was drawn for them. `kind`
             # is "vibe" (an `echoes` row) or "note" (a `notes` row), since
@@ -990,7 +990,7 @@ class SocialStore:
                 log.exception("could not clear a note's views")
         return bool(cur.rowcount)
 
-    # --- who has watched your story (§800) -----------------------------------
+    # --- who has watched your story (§803) -----------------------------------
 
     STORY_KINDS = ("vibe", "note")
 
@@ -1274,7 +1274,7 @@ class SocialStore:
 
     def vibe_id(self, user_id: str, query: str, minutes) -> int:
         """The id of `user_id`'s vibe of one episode, 0 when they have none
-        (§803: the player's "Seen by")."""
+        (§806: the player's "Seen by")."""
         if not user_id:
             return 0
         try:
@@ -2257,7 +2257,7 @@ class SocialStore:
             conn = self._conn()
             cur = conn.execute("DELETE FROM vibe_likes WHERE user_id = ?", (user_id,))
             removed += cur.rowcount or 0
-            # The stories they watched, and who watched their notes (§800);
+            # The stories they watched, and who watched their notes (§803);
             # their vibes' viewers go with each post below.
             cur = conn.execute("DELETE FROM story_views WHERE viewer = ?", (user_id,))
             removed += cur.rowcount or 0

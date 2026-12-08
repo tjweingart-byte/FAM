@@ -87,7 +87,7 @@ A_BUSY_DAY = [("the chip export rules", ("tech", "chips"), 1.0),
               ("the film festival", ("culture",), 0.8),
               ("the rover landing", ("science",), 0.75),
               ("the ai lawsuit", ("tech", "ai"), 0.7),
-              # §800: a rail is eight, so a busy day has a story on every
+              # §803: a rail is eight, so a busy day has a story on every
               # heading and one more on two of them.
               ("the measles outbreak", ("health",), 0.65),
               ("the merger talks", ("business",), 0.6),
@@ -193,7 +193,7 @@ def test_view_more_on_trending_is_the_same_ranking_at_length(store):
     row = ids(rail(T.build_feed(store, "me"), "world_trending"))
     full = ids(T.build_section(store, "me", "world_trending"))
     # Every tile on the rail is in the full ranking, the loudest first. (Not
-    # a prefix since §800: eight places is one per heading, and at length
+    # a prefix since §803: eight places is one per heading, and at length
     # the variety cap tops back in popularity order.)
     assert set(row) <= set(full) and full[0] == row[0]
     assert len(full) == len(A_BUSY_DAY)
@@ -206,7 +206,7 @@ def test_the_rail_fallback_for_trending_holds_live_stories_only():
 
 
 # --------------------------------------------------------------------------
-# 2. Exactly `SECTION_SIZE` on every rail (four, then eight since §800)
+# 2. Exactly `SECTION_SIZE` on every rail (four, then eight since §803)
 # --------------------------------------------------------------------------
 def test_every_rail_shows_at_most_four_and_the_choosing_ones_exactly_four(store):
     seed_busy_day()

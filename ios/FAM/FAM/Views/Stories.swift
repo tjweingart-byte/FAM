@@ -396,7 +396,7 @@ struct StoryViewer: View {
     @State private var sharing: ShareSubject?
     /// Where a composed story's episode card is, so a tap there plays.
     @State private var postFrame: CGRect = .zero
-    /// Who has watched each item of your own story (§800), by
+    /// Who has watched each item of your own story (§803), by
     /// `kind:id`, and whether their list is open.
     @State private var watchers: [String: [StoryWatcher]] = [:]
     @State private var watchersOpen = false
@@ -712,7 +712,7 @@ struct StoryViewer: View {
         }
     }
 
-    // MARK: Who has viewed your story (§800)
+    // MARK: Who has viewed your story (§803)
 
     private var signedIn: Bool { model.listener?.authenticated == true }
 
@@ -1489,7 +1489,7 @@ struct StoryViewer: View {
 /// A still copy of what is on screen now (the web's `inertCopy`): drawn,
 /// never pressed or read aloud.
 /// The items of friends' stories this session has already told the
-/// server it watched (§800), so a story shown twice is sent once.
+/// server it watched (§803), so a story shown twice is sent once.
 enum StoryViews {
     @MainActor static var sent = Set<String>()
 }

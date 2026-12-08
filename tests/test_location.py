@@ -139,7 +139,7 @@ def test_the_boost_never_becomes_a_filter():
     ranked = T.rank_from_history({"money": 1.0}, set(), candidates=away,
                                  familiar=frozenset({"acme", "cincinnati"}),
                                  local=frozenset({"cincinnati"}))
-    # A full rail is `SECTION_SIZE` (eight since §800), from one more.
+    # A full rail is `SECTION_SIZE` (eight since §803), from one more.
     assert len(ranked) == T.SECTION_SIZE
 
 

@@ -433,7 +433,7 @@ def test_a_startup_tile_declined_often_enough_makes_way(store):
     means being sent a tile twice is not yet evidence of anything.
     """
     prior, _src = T.startup_profile(store)
-    # A rail shorter than the set: since §800 Made for you holds all eight,
+    # A rail shorter than the set: since §803 Made for you holds all eight,
     # where fatigue only reorders - this is the case where it makes way.
     size = len(T.STARTUP_TOPICS) - 2
     fresh = [t.id for t in T.rank_startup(prior, set(), size)]

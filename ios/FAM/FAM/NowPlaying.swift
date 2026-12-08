@@ -128,7 +128,7 @@ final class NowPlayingModel: ObservableObject {
     /// The friends who listened to the episode playing (§543), drawn top
     /// left of the picture; nil draws nothing (`playerFriends`).
     @Published private(set) var listenedFriends: PlayerFriends?
-    /// Who has watched your vibe of the episode playing (§803), drawn
+    /// Who has watched your vibe of the episode playing (§806), drawn
     /// under the friends' faces; nil or empty draws nothing.
     @Published private(set) var storyWatchers: [StoryWatcher]?
     /// A DailyFAM tile's own friends, noted at the tap by its id, so a tile
@@ -600,7 +600,7 @@ final class NowPlayingModel: ObservableObject {
         listenedFriends = PlayerFriends(count: count, faces: faces)
     }
 
-    /// Who watched your vibe of this episode (§803): accounts only, never a
+    /// Who watched your vibe of this episode (§806): accounts only, never a
     /// private search or an attached episode (neither can be vibed). Nothing
     /// at all rather than an empty pill.
     private func askWatchers(_ ep: Episode, _ mine: Int) async {

@@ -267,7 +267,7 @@ def test_trending_saves_places_for_where_the_listener_is():
     world = [story(f"world story {n}", coverage=50 - n, tags=(facet,),
                    countries=(("united states", 0.4), ("united kingdom", 0.3),
                               ("japan", 0.3)))
-             # Enough to fill the rail without them (eight since §800).
+             # Enough to fill the rail without them (eight since §803).
              for n, facet in enumerate(("money", "tech", "science", "culture",
                                         "sports", "business", "money", "tech"))]
     local = [story("the rail strike", coverage=4, tags=("world",),
@@ -284,7 +284,7 @@ def test_trending_saves_places_for_where_the_listener_is():
     scores = [T.trending_score(t, "FR", 50) for t in row]
     assert scores == sorted(scores, reverse=True)
     # With no country, it is the world's row exactly.
-    # (Eight places since §800 have room for every heading, the local
+    # (Eight places since §803 have room for every heading, the local
     # stories' too, so it is the world's row in the world's order.)
     plain = T.rank_world(tiles)
     assert [T.trending_score(t, "", 50) for t in plain] == sorted(

@@ -43,7 +43,7 @@ def test_a_guest_sees_the_bank_on_every_rail_and_nothing_twice(client):
     shown = [t["id"] for s in body["sections"] for t in s["topics"]]
     assert [s["key"] for s in body["sections"]] == [k for k, _ in T.SECTIONS]
     for section in body["sections"]:
-        # The bank dealt evenly (§800): eight would put a tile on two rails.
+        # The bank dealt evenly (§803): eight would put a tile on two rails.
         assert len(section["topics"]) == T.guest_rail_size(), section["key"]
     assert set(shown) <= set(T.BANK_BY_ID), "a guest was shown something off the bank"
     assert len(shown) == len(set(shown))

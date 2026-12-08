@@ -93,7 +93,7 @@ TRENDING_WINDOW = 3 * 86400
 #: Never show the same tile in two sections; the feed should look wider than
 #: the bank actually is.
 #:
-#: **Eight on the page, scrolled sideways, and nothing behind them** (§800,
+#: **Eight on the page, scrolled sideways, and nothing behind them** (§803,
 #: the owner 12.7: "Take away the see more entirely. It should show all 8
 #: episodes for each rail that they can scroll through. There are other
 #: places within the app to get other kinds of information"). Four plus a
@@ -138,7 +138,7 @@ MAX_PER_FACET = 2
 #: is enough and is honestly short when there is not. Padding it out to eight
 #: from things the listener was never offered would make the heading a lie.
 MISSED_WINDOW = 7 * 86400
-#: The same as every rail (§800: eight, scrolled sideways).
+#: The same as every rail (§803: eight, scrolled sideways).
 MISSED_SECTION_SIZE = SECTION_SIZE
 #: The quiet period in front of "What you missed last week" (the owner's
 #: rule: missed "in the last week (more than 3 days ago)"). A story other
@@ -2645,6 +2645,42 @@ def heard_day(at: float) -> int:
     return int(float(at) // 86400)
 
 
+
+#: How long a listener's kept reads stand at most (§800) - a backstop for a
+#: write this process did not see (another instance's). A write it did see
+#: drops them at once.
+LISTENER_READ_SECONDS = 60.0
+MAX_LISTENER_READS = 4000
+
+
+def _per_listener(read):
+    """Keep one listener's read of this store until they do something new.
+
+    Each page of a launch read the same history again - `for_user`,
+    `heard`, `listen_days` - one Postgres round trip each, for every tab.
+    Kept per store, per listener, per arguments; dropped by any write for
+    that listener (`_listener_wrote`) and after `LISTENER_READ_SECONDS`.
+    Returns a copy, so a caller that edits its list edits nothing kept.
+    """
+    def kept(self, user_id, *args, **kwargs):
+        memo = self.__dict__.setdefault("_listener_reads", {})
+        gens = self.__dict__.setdefault("_listener_gens", {})
+        key = (read.__name__, user_id, args, tuple(sorted(kwargs.items())))
+        gen = (gens.get(user_id, 0), gens.get("", 0))
+        hit = memo.get(key)
+        now = time.monotonic()
+        if hit is not None and hit[0] == gen and now - hit[1] < LISTENER_READ_SECONDS:
+            return list(hit[2])
+        value = read(self, user_id, *args, **kwargs)
+        if len(memo) >= MAX_LISTENER_READS:
+            memo.clear()
+        memo[key] = (gen, now, tuple(value))
+        return list(value)
+    kept.__name__ = read.__name__
+    kept.__doc__ = read.__doc__
+    kept.__wrapped__ = read
+    return kept
+
 class EventStore:
     """Append-only interaction log. SQLite for the same reasons as the cache:
     no new dependency, survives restarts, shared by every worker."""
@@ -2802,9 +2838,17 @@ class EventStore:
             self._local.conn = conn
         return conn
 
+    def _listener_wrote(self, user_id: str = "") -> None:
+        """Drop what `_per_listener` kept for this listener; "" for everyone."""
+        gens = self.__dict__.setdefault("_listener_gens", {})
+        gens[user_id] = gens.get(user_id, 0) + 1
+
     def record(self, event: Event) -> Optional[int]:
         """Log one interaction. Returns its row id, or None when it was not
         logged - which is never an error a caller has to handle."""
+        self._listener_wrote(event.user_id[:64])
+        if event.user_id[:64] != event.user_id:
+            self._listener_wrote(event.user_id)
         if event.kind not in EVENT_KINDS:
             log.warning("ignoring unknown event kind %r", event.kind)
             return None
@@ -2834,6 +2878,7 @@ class EventStore:
         is about, the server files that same play under its category. The
         play stays where it was in the log - its time, its order before any
         skip or complete - and only its label changes. Never raises."""
+        self._listener_wrote()
         if not row_id:
             return False
         try:
@@ -3032,6 +3077,7 @@ class EventStore:
             return set()
         return {r[0] for r in rows}
 
+    @_per_listener
     def for_user(self, user_id: str, limit: int = 400) -> list[Event]:
         """The behavioural log for one listener. **Impressions are excluded.**
 
@@ -3099,6 +3145,7 @@ class EventStore:
                 break
         return out
 
+    @_per_listener
     def heard(self, user_id: str, limit: int = 5000) -> list[tuple[str, str, float]]:
         """(topic_id, question, at) for everything this listener has played.
 
@@ -3121,6 +3168,7 @@ class EventStore:
             return []
         return [(r[0] or "", r[1] or "", float(r[2])) for r in rows]
 
+    @_per_listener
     def not_interested(self, user_id: str, limit: int = 2000
                        ) -> list[tuple[str, str]]:
         """(topic_id, question) for every tile this listener said "not
@@ -3260,6 +3308,7 @@ class EventStore:
         """A position the player reported, kept as a heard listen when it is
         one (`counts_as_heard`, §433) against the play the server served.
         True when it was. Never raises: a position is never worth playback."""
+        self._listener_wrote(user_id)
         now = time.time() if now is None else now
         norm = _norm_question(query)
         if not user_id or not norm:
@@ -3283,6 +3332,7 @@ class EventStore:
         long pause credits only the gap a player could have played. A step
         back or a new episode starts the count again. Returns the seconds
         credited; never raises."""
+        self._listener_wrote(user_id)
         norm = _norm_question(question)
         seconds = max(0.0, float(seconds or 0))
         if not user_id or not norm:
@@ -3340,6 +3390,7 @@ class EventStore:
             return None
         return float(row[0]) * 86400.0 if row and row[0] is not None else None
 
+    @_per_listener
     def listen_days(self, user_id: str) -> list[int]:
         """Every UTC day this listener heard something or listened at all,
         oldest first: `heard_days` (§639) and `listen_time` (§727)."""
@@ -3417,6 +3468,7 @@ class EventStore:
         request path; a seed (`tools/seed_demo.py`) and tests call it to say
         a listen they invented was heard. A bare tile id takes its tile's
         question, as `_tally_listens` reads a play without one."""
+        self._listener_wrote(user_id)
         if not query and topic_id:
             known = known_topics(at)
             query = known[topic_id].query if topic_id in known else ""
@@ -3705,6 +3757,7 @@ class EventStore:
         nothing they could point at is lost - but the taste model does start
         from nothing, and that is a real cost rather than a formality.
         """
+        self._listener_wrote()
         try:
             cur = self._conn().execute("DELETE FROM events")
             removed = cur.rowcount or 0
@@ -3750,6 +3803,7 @@ class EventStore:
         Returns rows removed, so the endpoint can report what it did rather
         than that it tried.
         """
+        self._listener_wrote(user_id)
         removed = 0
         for table in ('events', 'heard_listens', 'heard_days',
                       'listen_time', 'listen_clock'):
@@ -3805,8 +3859,7 @@ def taste(events: Iterable[Event], now: Optional[float] = None,
             # the stored tags stay exactly what the ranker believed at the
             # time, which is what makes an old feed reproducible. What is
             # re-read is the listener's own words, which have not changed.
-            tags |= set(tree.match(event.text) if tags
-                        else tags_for_text(event.text))
+            tags |= _reread(event.text, bool(tags))
         key = frozenset(tags)
         shares = shares_for.get(key)
         if shares is None:
@@ -3818,6 +3871,40 @@ def taste(events: Iterable[Event], now: Optional[float] = None,
     for tag, share in interest_shares(interests).items():
         profile[tag] = INTEREST_WEIGHT * share + max(0.0, profile.get(tag, 0.0))
     return profile
+
+
+#: What `taste` re-reads in a heard text, for one tree and one set of team
+#: catalogues (§800). The re-read stays - a node minted today still files
+#: last month's listens (`rule:taste-tree`'s re-read, above) - but it is
+#: done once per text per vocabulary, not on every page for every listen.
+_REREAD_MEMO: dict = {}
+_REREAD_KEY: list = [None]
+MAX_REREAD_MEMO = 50000
+
+
+def _reread(text: str, has_tags: bool) -> frozenset:
+    """`tree.match(text)` for an event that stored tags, `tags_for_text`
+    for one that did not - remembered until the vocabulary changes."""
+    tree = category_tree()
+    try:
+        import balldontlie_scores
+
+        teams = tuple(sorted((k, v[0]) for k, v in
+                             list(balldontlie_scores.TEAMS.items()) if v))
+    except Exception:  # noqa: BLE001
+        teams = ()
+    generation = (id(tree), getattr(tree, "_loaded_at", 0.0), teams)
+    if _REREAD_KEY[0] != generation:
+        _REREAD_MEMO.clear()
+        _REREAD_KEY[0] = generation
+    key = (text, has_tags)
+    found = _REREAD_MEMO.get(key)
+    if found is None:
+        found = frozenset(tree.match(text) if has_tags else tags_for_text(text))
+        if len(_REREAD_MEMO) >= MAX_REREAD_MEMO:
+            _REREAD_MEMO.clear()
+        _REREAD_MEMO[key] = found
+    return found
 
 
 def chosen_taste(interests: Iterable[str],
@@ -5075,7 +5162,7 @@ def score_rails(interests: Iterable[str], now: Optional[float] = None,
     # happening later in the day"). The held pool's games to come first -
     # they play their story - then the sweep's own cards for the day.
     shown = {_game_key(d.get("card") or {}) for d in sports}
-    # Sports: how today's games ended (§800, the owner 12.7: "Display
+    # Sports: how today's games ended (§803, the owner 12.7: "Display
     # final scores too. Not just upcoming games"), after what is live and
     # before what is to come - the order a followed team's games take.
     sports.extend(_later_today(held, now, shown, teams, counts, final=True))
@@ -5232,7 +5319,7 @@ def major_game(card: dict, league: str) -> bool:
 #: looks - a starting number, not a measured one.
 LATER_PER_RAIL = 12
 LATER_HOURS = 16.0
-#: How many other games' final scores Explore's Sports rail shows (§800):
+#: How many other games' final scores Explore's Sports rail shows (§803):
 #: enough that each major league's last results are there, few enough
 #: that the games still to come are not pushed off the end of the rail.
 FINALS_PER_RAIL = 8
@@ -5251,7 +5338,7 @@ def _later_today(held: list, now: float, shown: set, teams: set,
     game nobody asked about has no story held. Taken in turn across the
     leagues, the soonest first in each. Memory only.
 
-    `final` asks for the other end of the day instead (§800, the owner
+    `final` asks for the other end of the day instead (§803, the owner
     12.7: "Display final scores too. Not just upcoming games"): games in
     the same leagues that finished in the last `FOLLOWED_FINAL_HOURS` -
     the window a followed team's final already keeps - the latest first,
@@ -5715,6 +5802,9 @@ def reset_topic_tags() -> None:
     _TAG_MEMO_GEN = -1.0
     _FIELD_MEMO = {}
     _FIELD_MEMO_KEY = ()
+    _REREAD_MEMO.clear()
+    _REREAD_KEY[0] = None
+    _SPORT_MEMO.clear()
 
 
 def _affinity(topic: Topic, profile: dict[str, float]) -> float:
@@ -7427,7 +7517,7 @@ def build_feed(store: EventStore, user_id: str, now: Optional[float] = None,
     # **Exactly `SECTION_SIZE` on the page, never more** (§134). Every ranker
     # is asked for this many already; this is the line that makes it a fact
     # about the page rather than a habit of each ranker, so a rail added
-    # later cannot show more. (No "View more" since §800.)
+    # later cannot show more. (No "View more" since §803.)
     for key in picked:
         picked[key] = picked[key][:SECTION_SIZE]
     world_reason = ("" if picked["world_trending"]
@@ -7576,15 +7666,16 @@ def guest_feed() -> dict:
 def guest_rail_size(bank: Optional[int] = None) -> int:
     """How many tiles each rail of a guest's page holds: `SECTION_SIZE`,
     unless the bank cannot give every rail that many without a tile on two
-    rails (§800: eight a rail is forty, and the bank is ~28). Then the bank
+    rails (§803: eight a rail is forty, and the bank is ~28). Then the bank
     dealt evenly - a guest is shown nothing twice - and never under four."""
     bank = len(_guest_order()) if bank is None else bank
     return max(4, min(SECTION_SIZE, bank // max(1, len(SECTIONS))))
 
 
 def guest_section(key: str) -> dict:
-    """One rail of `guest_feed` at full length, for its "View more": the
-    rail's own four first, then the rest of the bank in the same deal."""
+    """One rail of `guest_feed` at full length, for an installed client's
+    "View more" (`rule:old-clients`; the page has none since §803): the
+    rail's own tiles first, then the rest of the bank in the same deal."""
     if key not in dict(SECTIONS):
         raise KeyError(key)
     feed = {s["key"]: s for s in guest_feed()["sections"]}

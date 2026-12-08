@@ -1,4 +1,4 @@
-"""The 12.7 packet (§800): Explore's Sports rail shows final scores, not
+"""The 12.7 packet (§803): Explore's Sports rail shows final scores, not
 only games to come; every DailyFAM rail shows eight and no "View more";
 SpaceX gets the launch-pad picture; your story shows who viewed it."""
 from __future__ import annotations
@@ -171,7 +171,7 @@ def test_every_rail_is_eight_and_none_ends_in_view_more():
 
 
 def test_the_ios_story_viewer_counts_views_and_shows_who_watched():
-    """§802: the iPhone draws the viewers button too, on the same API."""
+    """§805: the iPhone draws the viewers button too, on the same API."""
     from pathlib import Path
     root = Path(__file__).resolve().parent.parent / "ios" / "FAM" / "FAM"
     api = (root / "API.swift").read_text()
@@ -186,7 +186,7 @@ def test_the_ios_story_viewer_counts_views_and_shows_who_watched():
 
 
 def test_the_player_reads_who_watched_your_vibe_of_the_episode(_no_pacing):
-    """§803: the player's "Seen by", by the episode playing - your own vibe only."""
+    """§806: the player's "Seen by", by the episode playing - your own vibe only."""
     ann, ben = _listener("Ann", "ann3"), _listener("Ben", "ben3")
     _friends(ann, ben)
     ask = {"q": "how  crew 12 comes home", "minutes": 2}
@@ -210,7 +210,7 @@ def test_the_player_reads_who_watched_your_vibe_of_the_episode(_no_pacing):
 
 
 def test_the_ios_player_shows_who_watched_your_vibe(_no_pacing):
-    """§803: the iPhone player asks by the episode and draws "Seen by" under
+    """§806: the iPhone player asks by the episode and draws "Seen by" under
     the friends' faces; the v1 path is the same handler."""
     from pathlib import Path
     root = Path(__file__).resolve().parent.parent / "ios" / "FAM" / "FAM"

@@ -4355,21 +4355,21 @@ extension FAMAPI {
         try await send("DELETE", "api/v1/vibe/replies/\(id)", as: OK.self).ok
     }
 
-    /// This listener watched one item of a friend's story (§800,
+    /// This listener watched one item of a friend's story (§803,
     /// `POST /api/story/view`): `kind` is "vibe" or "note".
     func viewStory(kind: String, id: Int) async throws {
         _ = try await send("POST", "api/v1/story/view", body: ["kind": kind, "id": id],
                            as: StoryViewCounted.self)
     }
 
-    /// Who has watched one item of your own story (§800,
+    /// Who has watched one item of your own story (§803,
     /// `GET /api/story/viewers`), most recent first.
     func storyViewers(kind: String, id: Int) async throws -> [StoryWatcher] {
         let items = [URLQueryItem(name: "kind", value: kind), URLQueryItem(name: "id", value: String(id))]
         return try await get("api/v1/story/viewers", items, as: StoryViewersPage.self).viewers ?? []
     }
 
-    /// Who has watched your vibe of an episode (§803,
+    /// Who has watched your vibe of an episode (§806,
     /// `GET /api/story/episode-viewers`): the player's "Seen by". Empty
     /// when you have not vibed it, or nobody has watched it yet.
     func episodeStoryViewers(_ ep: EpisodeKey) async throws -> [StoryWatcher] {

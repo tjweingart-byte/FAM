@@ -541,7 +541,7 @@ struct RailRow: View {
                     .transition(.foldAway)
                     .arriving(tile.id, index: i, rail: order, book: model.arrivals)
             }
-            // No View more at the end (§800, the owner 12.7: "Take away
+            // No View more at the end (§803, the owner 12.7: "Take away
             // the see more entirely. It should show all 8 episodes for each
             // rail that they can scroll through").
         }

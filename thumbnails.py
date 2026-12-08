@@ -512,6 +512,31 @@ class ThumbnailStore:
             return None
         return bytes(data), r[1] or "image/png"
 
+    def approved_blob(self, node_id: str) -> Optional[tuple[bytes, str]]:
+        """(BLOB, mime) of an approved picture as its row holds it - the
+        bytes, or a pointer into the bucket (§330) - without reading the
+        bucket: `/api/thumb/` answers a pointer with a link (§800)."""
+        return self.blob(node_id)
+
+    def blob(self, node_id: str, *, any_status: bool = False,
+             pending: bool = False) -> Optional[tuple[bytes, str]]:
+        """`image`'s row as held, unread from the bucket: approved only by
+        default; any status, or the repaint waiting beside it, for the
+        review page (§800)."""
+        if pending:
+            sql = "SELECT pending_image, pending_mime FROM thumbnails WHERE node_id = ?"
+            args: tuple = (node_id,)
+        else:
+            sql = "SELECT image, mime FROM thumbnails WHERE node_id = ?"
+            args = (node_id,)
+            if not any_status:
+                sql += " AND status = ?"
+                args += (STATUS_APPROVED,)
+        r = self._conn().execute(sql, args).fetchone()
+        if not r or r[0] is None:
+            return None
+        return bytes(r[0]), r[1] or "image/png"
+
     def _blobs(self, node_id: str) -> tuple:
         r = self._conn().execute(
             "SELECT image, pending_image FROM thumbnails WHERE node_id = ?",
@@ -882,7 +907,7 @@ def _facet_of_node(tree, node_id: str, facets: frozenset) -> str:
 
 
 #: A name that always wears one node's picture, whatever the episode's
-#: category or the tree makes of its words (§801, the owner 12.7: "use the
+#: category or the tree makes of its words (§804, the owner 12.7: "use the
 #: aerospace picture for SpaceX episodes"). Matched as whole words in the
 #: episode's text; used only while that node's picture is approved, so a
 #: picture taken down falls back to the ordinary choice. The owner's list:

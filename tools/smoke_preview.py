@@ -324,7 +324,7 @@ def main() -> int:
                 "Most played episodes today",
                 "What your friends are listening to",
             ], f"the rails are not the ones the packet asks for: {titles}"
-            # No rail ends in "View more" (§800): the eight tiles scroll
+            # No rail ends in "View more" (§803): the eight tiles scroll
             # sideways and that is the whole rail.
             assert page.eval_on_selector_all(".feed-more", "e => e.length") == 0, \
                 "a rail still ends in View more"

@@ -4438,7 +4438,7 @@
   .story-tap{ position:absolute; top:100px; bottom:150px; width:50%; z-index:1; cursor:pointer; }
   .story-tap.left{ left:0; } .story-tap.right{ right:0; }
   .story-card{ position:relative; z-index:2; display:flex; flex-direction:column; gap:10px; }
-  /* Who has viewed your story (§800): the bottom left, as on Instagram. */
+  /* Who has viewed your story (§803): the bottom left, as on Instagram. */
   .story-views{ align-self:flex-start; display:flex; align-items:center; gap:7px;
     min-height:36px; padding:6px 10px 6px 4px; border:none; background:none;
     color:#F4EFE4; font:inherit; font-size:13px; cursor:pointer; }
@@ -7069,7 +7069,7 @@
             <button type="button" class="story-act" id="storyLike" aria-pressed="false" onclick="likeStory()" aria-label="Like"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.5s-7.5-4.6-9.2-9.3C1.6 7.8 3.9 4.5 7.3 4.5c2 0 3.6 1.1 4.7 2.8 1.1-1.7 2.7-2.8 4.7-2.8 3.4 0 5.7 3.3 4.5 6.7-1.7 4.7-9.2 9.3-9.2 9.3z"/></svg></button>
             <button type="button" class="story-act" id="storyReshare" onclick="shareStoryToMine()" aria-label="VIBE! to your story"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10.4A4.4 4.4 0 0 1 8.4 6H18"/><path d="m15 3 3 3-3 3"/><path d="M20 13.6A4.4 4.4 0 0 1 15.6 18H6"/><path d="m9 21-3-3 3-3"/></svg></button>
           </form>
-          <!-- Who has watched it (§800, the owner 12.7: "Add a way to see
+          <!-- Who has watched it (§803, the owner 12.7: "Add a way to see
                who has viewed my story ... in the bottom left corner"). Your
                own story only. -->
           <button type="button" class="story-views" id="storyViews" hidden
@@ -7411,7 +7411,19 @@
         var stop = new AbortController(), late = false;
         var timer = setTimeout(function(){ late = true; stop.abort(); }, READ_TIMEOUT_MS);
         return raw.call(self, input, Object.assign({}, init, { signal: stop.signal }))
-          .then(function(res){ clearTimeout(timer); return res; },
+          .then(function(res){
+                  clearTimeout(timer);
+                  // A busy server's "slow down" (§800: 429 with
+                  // `X-FAM-Refused-By: pace`): wait what it asks, five
+                  // seconds at most, and ask once more - as the iPhone does.
+                  if(res && res.status === 429 && n < tries
+                     && res.headers.get("X-FAM-Refused-By") === "pace"){
+                    var wait = Math.min(5, Math.max(0.5, parseFloat(res.headers.get("Retry-After")) || 1));
+                    return new Promise(function(done){ setTimeout(done, wait * 1000); })
+                      .then(function(){ return attempt(n + 1); });
+                  }
+                  return res;
+                },
                 function(err){
                   clearTimeout(timer);
                   if(late && n < tries) return attempt(n + 1);
@@ -22379,7 +22391,7 @@
           + '<div class="seed-why">' + seedHook(sec.key, t) + '</div>'
           + '</div></div>';
       }).join("")
-        // **No "View more"** (§800, the owner 12.7: "Take away the see more
+        // **No "View more"** (§803, the owner 12.7: "Take away the see more
         // entirely. It should show all 8 episodes for each rail that they
         // can scroll through"). The rail is the whole of it.
         + '</div>';
@@ -25926,7 +25938,7 @@
     var like = document.getElementById("storyLike");
     like.setAttribute("aria-pressed", storyLikes[storyMark(person, v)] ? "true" : "false");
   }
-  // **Who has viewed your story** (§800, the owner 12.7). On your own
+  // **Who has viewed your story** (§803, the owner 12.7). On your own
   // story the bottom-left button says how many and shows the latest faces;
   // on a friend's, drawing the item tells the server you watched it - once
   // a session per item, and never for a guest.

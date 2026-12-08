@@ -820,7 +820,7 @@
   outcome-dependent. `tools/verify_weather.py` makes the real calls.
 
 <!-- rule:bank-for-guests -->
-> **Current (PROBLEMS.md §800, the owner 12.7: "Take away the see more entirely. It should show all 8 episodes for each rail that they can scroll through. There are other places within the app to get other kinds of information"):** every rail shows **eight** (`SECTION_SIZE`), scrolled sideways, and no rail ends in "View more" - web and iOS. Made for you's floor (`RAIL_MINIMUM`) is eight; the crowd rows and friends still never invent a tile. A guest's page deals the bank evenly (`topics.guest_rail_size`: eight, or fewer when five rails of eight would put a tile on two rails - never under four). The section screens and `/api/myfam/section` stay for installed clients. "Every rail shows four" below is history.
+> **Current (PROBLEMS.md §803, the owner 12.7: "Take away the see more entirely. It should show all 8 episodes for each rail that they can scroll through. There are other places within the app to get other kinds of information"):** every rail shows **eight** (`SECTION_SIZE`), scrolled sideways, and no rail ends in "View more" - web and iOS. Made for you's floor (`RAIL_MINIMUM`) is eight; the crowd rows and friends still never invent a tile. A guest's page deals the bank evenly (`topics.guest_rail_size`: eight, or fewer when five rails of eight would put a tile on two rails - never under four). The section screens and `/api/myfam/section` stay for installed clients. "Every rail shows four" below is history.
 > **Current (PROBLEMS.md §191):** sports are no longer asked every fifteen minutes with nobody looking: only followed leagues, only while one of their games is on, and only when somebody drew myFAM recently; Finnhub is every two hours (rule:sweep-on-demand). "Only sports and markets are asked that often" below is history.
 > **Current (PROBLEMS.md §174):** Trending cards no longer say the place (the card shows its subject like every rail), and View more is grouped by **continent** - Worldwide, the listener's own, then the rest busiest first; no Antarctica (`geography.continent_for`). "Each card says the place" below is history.
 
@@ -2558,6 +2558,17 @@
   > record a row - error or notice - and `/admin`'s **Pipeline errors** page
   > counts them by hour, day and week and by kind, with a menu badge for
   > errors in the last hour. Recording never waits and never raises.
+<!-- rule:keith-email -->
+- **Keith emails only what is necessary** *(PROBLEMS.md §802, the owner
+  12.07: "when an email comes from keith it is necessary")*. An urgent
+  incident is emailed once it has lasted `EMAIL_AFTER_OPEN_SECONDS` and was
+  found in the latest round; a cause at most once in
+  `EMAIL_SAME_CAUSE_SECONDS`, clocked by the `incident_emails` send log,
+  never the row a reopening rewrites; one email per round for everything
+  due; at most `EMAILS_PER_DAY` a day, the rest waiting for the window. The
+  pop-up still shows every alert at once: the email is paced, the alert is
+  never silenced (keith.md never 6).
+
 <!-- rule:server-says-build -->
 - **A running server says which code it is running.** *(PROBLEMS.md §77.)*
   `/api/health` reports `build` (the commit, from `RENDER_GIT_COMMIT`,

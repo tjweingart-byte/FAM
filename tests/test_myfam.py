@@ -384,7 +384,7 @@ def test_the_bank_can_fill_every_section_without_repeating(store):
 
     Since §134 only the rails in `RAIL_MINIMUM` are topped up from it - the
     crowd rows and the friends row never invent a tile - and a guest's page
-    deals the bank evenly across every rail (`guest_rail_size`, §800)."""
+    deals the bank evenly across every rail (`guest_rail_size`, §803)."""
     assert len(T.TOPIC_BANK) >= sum(T.RAIL_MINIMUM.values()) + T.SECTION_SIZE
     per = T.guest_rail_size()
     assert per * len(T.SECTIONS) <= len(T.TOPIC_BANK) and per >= 4

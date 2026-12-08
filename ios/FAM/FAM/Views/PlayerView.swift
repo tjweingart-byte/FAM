@@ -40,7 +40,7 @@ struct PlayerView: View {
     @State private var queueFrame: CGRect = .zero
     /// "N friends listened", from the faces on the picture (§543).
     @State private var friendsOpen = false
-    /// Who watched your vibe of this episode (§803).
+    /// Who watched your vibe of this episode (§806).
     @State private var watchersOpen = false
     /// How the player comes and goes (`PlayerEntrance`): where its picture
     /// is, and whether a copy flying to or from it covers it now.
@@ -308,7 +308,7 @@ struct PlayerView: View {
                     .position(x: geo.size.width / 2, y: geo.size.height / 2)
                 // Who of your friends listened (§543): top left of the
                 // picture, under the captions.
-                // Under them, who watched your vibe of it (§803).
+                // Under them, who watched your vibe of it (§806).
                 if now.listenedFriends != nil || now.storyWatchers != nil {
                     VStack(alignment: .leading, spacing: 8) {
                         if let friends = now.listenedFriends {
@@ -363,7 +363,7 @@ struct PlayerView: View {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { friendsOpen = true }
     }
 
-    /// Who watched your vibe (§803): the story's own list, one
+    /// Who watched your vibe (§806): the story's own list, one
     /// presentation at a time, as the friends' faces open theirs.
     private func openWatchers() {
         guard now.storyWatchers?.isEmpty == false else { return }
@@ -717,7 +717,7 @@ struct PlayerExplicitBadge: View {
     }
 }
 
-/// Who watched your vibe of the episode playing (§803): the friends
+/// Who watched your vibe of the episode playing (§806): the friends
 /// pill's shape - an eye, up to three faces, "Seen by N" - under it. A
 /// tap lists them (`StoryWatchersSheet`, the story's own list).
 struct PlayerWatchersPill: View {

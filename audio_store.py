@@ -116,10 +116,12 @@ def sign(method: str, host: str, path: str, headers: dict, payload: bytes,
 
 def presign(method: str, host: str, path: str, access_key: str,
             secret_key: str, now: _dt.datetime, expires: int,
-            region: str = "auto", service: str = "s3") -> str:
+            region: str = "auto", service: str = "s3",
+            extra: Optional[dict] = None) -> str:
     """A SigV4 query-signed URL (§252): the request needs no headers, so a
     browser can make it. Pinned against botocore's `generate_presigned_url`
-    in tests/test_audio_links_252.py."""
+    in tests/test_audio_links_252.py. `extra` adds signed query parameters,
+    such as `response-cache-control` (§800, a picture's link)."""
     amz_date = now.strftime("%Y%m%dT%H%M%SZ")
     day = now.strftime("%Y%m%d")
     scope = f"{day}/{region}/{service}/aws4_request"
@@ -130,6 +132,7 @@ def presign(method: str, host: str, path: str, access_key: str,
         "X-Amz-Expires": str(int(expires)),
         "X-Amz-SignedHeaders": "host",
     }
+    params.update({str(k): str(v) for k, v in (extra or {}).items()})
     query = "&".join(f"{urllib.parse.quote(k, safe='-_.~')}="
                      f"{urllib.parse.quote(v, safe='-_.~')}"
                      for k, v in sorted(params.items()))
@@ -203,10 +206,14 @@ class MemoryAudioStore:
         self.calls.append(("delete", name))
         self.objects.pop(name, None)
 
-    def link(self, name: str, expires: int) -> Optional[str]:
+    def link(self, name: str, expires: int, now: Optional[_dt.datetime] = None,
+             extra: Optional[dict] = None) -> Optional[str]:
         """A stand-in for a signed link: tests read the object back by it."""
         self.calls.append(("link", name))
-        return f"memory://{name}?expires={int(expires)}" if name in self.objects else None
+        if name not in self.objects:
+            return None
+        signed = f"&at={int(now.timestamp())}" if now else ""
+        return f"memory://{name}?expires={int(expires)}{signed}"
 
     def describe(self) -> dict:
         return {"store": self.kind, "objects": len(self.objects)}
@@ -348,12 +355,16 @@ class R2AudioStore:
         if resp.status_code not in (200, 204, 404):
             self._check(resp, f"DELETE {name}")
 
-    def link(self, name: str, expires: int) -> Optional[str]:
+    def link(self, name: str, expires: int, now: Optional[_dt.datetime] = None,
+             extra: Optional[dict] = None) -> Optional[str]:
         """A link a client may GET `name` by for `expires` seconds (§252).
         Signed here, with no request to the bucket: an object that has gone
-        answers the client 404, and the player falls back to the stream."""
+        answers the client 404, and the player falls back to the stream.
+        `now` is the signing time - a picture's link signs at the start of
+        its window, so one picture has one address for days (§800)."""
         return presign("GET", self.host, f"/{self.bucket}/{name}", self._keys[0],
-                       self._keys[1], _dt.datetime.now(_dt.timezone.utc), expires)
+                       self._keys[1], now or _dt.datetime.now(_dt.timezone.utc),
+                       expires, extra=extra)
 
     def describe(self) -> dict:
         return {"store": self.kind, "bucket": self.bucket}

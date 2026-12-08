@@ -48460,6 +48460,13 @@ catalogue changes: 300 texts 2.1 s -> 0.19 s, and 0.0 s the second time.
 Under `-n 4`, `test_balldontlie_all_access_419` fails on `financials` with
 or without this change (a stub left in `sys.modules` by another test).
 
+**After the deploy (build a41ad73)**, the first loads: `/api/profile/stats`
+34 s -> 1.6 s, `/api/profile` 24 s -> 0.2 s (1.8 s the first), `/api/myfam`
+46 s -> 3.2 s, `/api/mixes` 46 s -> 3.1 s. The slow stacks then showed the
+story pool's GDELT sweep clustering its articles and filing their tags on
+the event loop (`news_clusters.core` < `stories.sweep`): every request
+waited for it. `GdeltStorySource.collect` now does both in a thread.
+
 ## 799. /admin/thumbnails went empty after the worker split: four stores judged "made" by a file Postgres never writes (2026-12-07)
 
 **Seen:** /admin/thumbnails read Live 0, Failed 0, Spent $0, 1,192 nodes
@@ -48497,7 +48504,193 @@ nothing. Under Postgres, the picture check now keeps a no for
 **Not verified** on Render: the page should fill on the next deploy of FAM
 (the web). fam-worker needs no change.
 
-## 800. The 12.7 packet: final scores on Explore, eight on every rail and no View more, who viewed your story (2026-12-07)
+## 800. What one person opening the app costs, measured, kept, limited - and pictures sent by the bucket (2026-12-07)
+
+**Asked:** "Why is one person opening the app maxing out the CPU?" then
+"brainstorm ways to limit the amount of CPU used by each person opening
+the app", and of the eight ideas: "start with 1, 2, 3, 6, and 5".
+
+**1. Measured.** Nothing said what a launch cost until a phone waited for
+it. `request_times` now charges each route the processor it used: process
+CPU between one request event and the next is split equally among the
+requests in flight, and what ran outside any request is counted apart.
+`/api/alive` and `/admin` show `requests.cpu`: the process total, the share
+inside requests, and the heaviest routes by `cpu_total_ms` and
+`cpu_median_ms`. `tools/launch_cost.py` opens the app as a realistic
+listener (every league's catalogue at production's size, 400 listens, a
+dozen follows) and makes the iPhone's launch reads.
+`tests/test_launch_budget.py` holds a launch to 3,000 ms cold and 1,500 ms
+warm in CI. Measured here: 276 ms cold, 134 ms warm. With §798 taken out,
+the same launch costs 12,854 ms and 8,922 ms, so the budget catches a
+change of that size.
+
+**2. A listener's reads are kept until they do something.**
+`EventStore.for_user`, `heard`, `not_interested` and `listen_days` are
+wrapped by `topics._per_listener`. Each answer is kept per listener
+against a generation number, and anything that listener writes bumps it:
+`record`, `mark_heard`, `note_progress`, `note_listen_time` and `forget`.
+`retag` and `clear` bump every listener. Someone else's listening leaves a
+kept read alone. A kept read lasts `LISTENER_READ_SECONDS` (60 s) at most,
+so a write made by another process is seen within a minute. Callers get a
+copy, never the kept object.
+
+**3. Tags remembered, not recomputed** - without reversing `taste-tree`.
+The idea was to file tags once, when a listen is recorded. The rule says
+`taste` re-reads each event's text so that a node minted today applies to
+old listens, so the re-read stays. It is now memoised (`topics._reread`,
+50,000 texts), keyed on the tree's identity and `_loaded_at` and on the
+team catalogues' stamps. A new node or catalogue therefore re-reads
+everything, exactly as before. `_names_a_sport` keeps its answers the same
+way.
+
+**6. Turned away at once, not queued.** `coalesce_reads` asks
+`_saturated()` before it starts a new shared read: 120 reads building, the
+request-thread limiter full with 8 waiting, or 32 jobs queued for the
+worker threads. When saturated, it answers 429 with
+`X-FAM-Refused-By: pace`, `Retry-After: 2` and "Slow down a moment, then
+try again." The iPhone (build 18's `paceWait`) already waits that long and
+asks once more. The web app's `patiently` now does the same. Only the
+coalesced GET reads are ever shed; script, audio, health and `/api/alive`
+never are. `/api/alive` reports `shed` (count, last time, why).
+
+**5. Pictures sent by the bucket.** `/api/image/...` and `/api/thumb/...`
+used to send every first view's bytes (80 KB a tile) from the one process
+the feed is drawn on. Render's Cloudflare answered `DYNAMIC` for them and
+cached nothing. A picture kept in R2 is now answered with a 302 to a signed
+link (`image_store.link`), and R2 sends the bytes:
+
+- The link is signed at the start of a three-day window, so one picture has
+  one address for three days and a client's copy holds.
+- The link is good for seven days, SigV4's most. The redirect is cached
+  only until its window ends, so a cached redirect never points at an
+  expired link.
+- The link signs `response-cache-control: public, max-age=31536000,
+  immutable` into its query, which R2 returns on the bytes.
+  `audio_store.presign` takes the extra parameter (`extra=`).
+  `R2AudioStore.link` takes the signing time.
+- No request goes to the bucket to answer a picture. A thumbnail's row is
+  read for its pointer (`ThumbnailStore.approved_blob`) and kept by
+  `picture_cache`, as its bytes were.
+- Pictures held inline, house pictures, and every picture with
+  `PICTURE_LINKS=0` are sent as bytes, as before.
+- A name that is not in the bucket is now a 404 from R2, not from the app.
+- Only `<img>` tags and the iPhone's URLSession load these addresses. Both
+  follow redirects. No canvas draws one, so a cross-origin answer taints
+  nothing.
+
+**Not verified** on Render. After the deploy of FAM, check:
+
+- `/api/alive` → `requests.cpu.heaviest_routes` shows where the processor
+  goes.
+- `curl -sI .../api/thumb/<node>?v=<n>` returns 302 with a Location on
+  `r2.cloudflarestorage.com`.
+- A picture still draws on the phone.
+
+fam-worker needs no change.
+
+**After the deploy (build 667e1fe).**
+
+- Tiles redirect to R2, and R2 sends the picture (`sports`: 32 KB webp)
+  with the year-long cache header.
+- The processor was busy about 5% of a minute: 2.0 s on requests, 1.1 s
+  outside them. The 30 s outside requests since boot was the boot itself.
+- The heaviest route was the review page:
+  `/api/admin/thumbnails/{node}/image`, 382 pictures for 3.5 s of
+  processor, still sending bytes.
+- That route now redirects too, through `ThumbnailStore.blob`: any status,
+  or the held repaint. Its redirect is `no-store`, because a repaint
+  changes what the address points at.
+
+**An intermittent test, explained.**
+`test_the_cache_plays_no_neighbour_for_a_daily_prompt` failed in two of
+four full runs and passed on its own. The cause:
+
+- Several tests reload `config`, which leaves `cache` holding the old
+  `settings` object.
+- This test switched `cache_vector` on with `from config import settings`,
+  which after a reload is the new object.
+- The suite's `CACHE_VECTOR=0` left the old object off, so the lookup never
+  ran and the test failed.
+
+The test now sets the object `cache` reads (`cache.settings`). Reproduced
+both ways: `CACHE_VECTOR=0` with a `config` reload fails the old test and
+passes the new one.
+
+## 801. The website's playlists band is Option 2: the real screen, with the promise beside it (2026-12-07)
+
+The owner called playlists one of the best-value things FAM offers and asked
+for a layout on the website that says so: a real playlist instead of the
+Leg day and Morning commute covers, keeping "your playlist" and "+ Name a
+playlist" so a visitor imagines making their own. Five layouts were drawn
+as a deck; the owner picked Option 2, "Phone on stage", and asked for the
+Locking in playlist to come off the phone.
+
+`#hmMixes` in `static/waitlist.html` is now copy beside a phone. The copy is
+"Playlists, new every morning" as a gold label, the heading "Name a
+playlist. It's ready every morning.", three lines (pick anything; FAM writes
+a fresh story on each before you wake; one press plays them back to back)
+and a gold **+ Name a playlist** button. The button goes to the join form,
+as every other way in on the page does (`data-hm-join`), so it is not a dead
+control. The phone is `static/landing/home/playlists.jpg`: `mixes.jpg` with
+the Locking in card cut out and the two below moved up. `mixes.jpg` is
+unchanged because the six-tab stage's Playlists tab still shows it and
+places its marks on it. On a phone the copy comes first and the phone
+below it. The two covers and four `art-` paintings left the page, so they
+were deleted: `test_the_homepage_pictures_are_real_screens_that_ship`
+fails on any picture in `static/landing/` the page does not show.
+
+**Pinned:** `test_website_collage_is_the_four_screenshots_and_says_playlists`
+still asks for both phrases and no visible "mix".
+
+## 802. Keith's emails: only what lasts, once a day a cause, four a day at most (2026-12-07)
+
+**Asked.** The owner: "Keith shouldn't be so reactive, emails are flooding
+the inbox of admin@familiarize.net from keith. Put up guardrails so that
+when an email comes from keith it is necessary."
+
+**Cause.** §489 emailed each open urgent incident once, **and again every
+time it reopened**, up to five separate emails a round (every
+`IT_WATCH_SECONDS`, 5 minutes). A state incident (a usage figure, a store,
+an agent check) closes the first round it is not found and reopens the next
+round it is, so a figure hovering at its urgent line, or a check that
+flickers, was an email per flap - and a reopening cleared `emailed_at`, so
+nothing remembered the last one. A test pinned exactly that: urgent, ok,
+urgent inside ten minutes was two emails.
+
+**Changed** (`incidents.email_due`, `email_urgent`):
+- **Lasting.** An urgent incident is emailed only once it has been open
+  `EMAIL_AFTER_OPEN_SECONDS` (10 minutes, two rounds) and was found in the
+  latest round. A blip that clears sends nothing.
+- **Once a day a cause.** A cause emailed in the last
+  `EMAIL_SAME_CAUSE_SECONDS` (24 h) is not emailed on reopening. Its clock
+  is a send log, `incident_emails`, kept apart from the `incidents` row that
+  a reopening rewrites - a guard whose clock lived in the row would forget
+  every flapping cause it exists for (rule:tile-title-angle's "an eviction
+  that forgets is a creation").
+- **One email a round.** Everything due is one message ("N problems: ..."),
+  each with its plan.
+- **Four a day.** At most `EMAILS_PER_DAY` (4) Keith emails in any 24 hours.
+  What that holds back waits and goes in the first email the window allows,
+  if still open and still found.
+- Every email says these rules in one line, so the owner knows a quiet inbox
+  is not a quiet app.
+
+**Not changed.** Every alert still opens on every admin page's pop-up the
+moment it is found (keith.md "always" 9, "never" 6 - an alert is never
+silenced, only its email is paced), with its count of reopenings. A warning
+was never emailed and still is not. `/api/admin/incidents`'s `email` now
+also carries `held` (each urgent alert not emailed and why), `sent_today`
+and `per_day`; the pop-up does not draw them yet - an admin page changes
+only on the owner's yes (keith.md "always" 8).
+
+**Not Keith's.** "FAM: the voice is down" is the voice supervisor's own
+email (`voice_control._alert`, §318, §793), paced separately: once when it
+starts, once a day while it lasts, a flap inside an hour not again.
+
+Tests: `tests/test_keith_email_801.py` (eight); `tests/test_keith_alerts_489.py`'s
+reopening test now pins once a day, not once a reopening.
+
+## 803. The 12.7 packet: final scores on Explore, eight on every rail and no View more, who viewed your story (2026-12-07)
 
 The owner's 12.7 packet ("12.7.36 implementations", a PDF of four marked-up
 screenshots) asked for five things. Three are built here; two need the owner.
@@ -48567,16 +48760,16 @@ interface"** (the homepage's "Tap any card and it plays"). Not built:
 player on an episode with a painted picture - tried again here, and it opens
 on an empty player. Needs a new phone screenshot.
 
-**Pinned:** `tests/test_implementations_800.py` (finals on the rail and their
+**Pinned:** `tests/test_implementations_803.py` (finals on the rail and their
 cap; eight a rail and no View more; story views counted once, refused to
 strangers and guests, readable by the poster only, gone with an account).
 
 **Not verified:** the finals rail against a live scoreboard (fixtures only);
 the iOS change, which was not compiled here; the story button on a phone.
 
-## 801. SpaceX episodes wear the aerospace picture (2026-12-07)
+## 804. SpaceX episodes wear the aerospace picture (2026-12-07)
 
-The owner, answering §800's open question: "use the aerospace picture for
+The owner, answering §803's open question: "use the aerospace picture for
 SpaceX episodes". The `aerospace` node (grown in production, not in the
 seed) holds a rocket on a pad that the checker flagged "identifiable
 product". The tree files SpaceX under `reusable rockets`, and §282/§751 keep
@@ -48592,7 +48785,7 @@ through `pick`, so they agree. Whole words only ("SpaceX's" yes,
 review or rejected leaves the ordinary choice, so taking it down in
 /admin/thumbnails undoes this without a deploy.
 
-**Pinned:** `tests/test_spacex_picture_801.py` (four SpaceX episodes under
+**Pinned:** `tests/test_spacex_picture_804.py` (four SpaceX episodes under
 four categories, tile and player; unapproved falls back; whole words).
 
 **Not verified:** whether `aerospace` is approved in production. The card in
@@ -48600,9 +48793,9 @@ the owner's screenshot shows the red "identifiable product" chip, which may
 mean it is held for review; if so it needs an Approve on /admin/thumbnails
 before any SpaceX episode shows it.
 
-## 802. The iPhone shows who viewed your story too (2026-12-07)
+## 805. The iPhone shows who viewed your story too (2026-12-07)
 
-The owner, after §800: "add the viewers button to the iOS app too".
+The owner, after §803: "add the viewers button to the iOS app too".
 
 What changed, in `ios/FAM/FAM`:
 
@@ -48620,7 +48813,7 @@ What changed, in `ios/FAM/FAM`:
   pauses the story (`paused`). Guests send and draw nothing.
 - `docs/claude/product.md` rule:story-views no longer says web only.
 
-Test: `tests/test_implementations_800.py` reads the Swift for the two
+Test: `tests/test_implementations_803.py` reads the Swift for the two
 endpoints, the button's condition, the sheet and the pause.
 
 Not verified: Swift cannot be compiled here (no Xcode), so this has not
@@ -48628,9 +48821,9 @@ been built or run on a phone. The symbols it uses (`Face`, `FAMFont.body`,
 `.press`, `SheetCancelButton`, `famSheet(isPresented:)`, `Color(hex:)`)
 were checked to exist with these signatures by reading the source.
 
-## 803. The iPhone player shows who watched your vibe of the episode (2026-12-07)
+## 806. The iPhone player shows who watched your vibe of the episode (2026-12-07)
 
-The owner, after §802: "add the viewers list to the iOS player too". The
+The owner, after §805: "add the viewers list to the iOS player too". The
 player already had a list of friends who listened (§543); asked which list
 was meant, the owner chose the story viewers: when the episode playing is
 one you vibed, the player says who watched that vibe.
@@ -48648,11 +48841,11 @@ playing (`vibed` is set only by vibing in this session), so:
   reset with every episode and on taking the vibe back. `PlayerWatchersPill`
   sits under the friends pill, top left of the picture, in its shape: an
   eye, three faces, "Seen by N". Drawn only once somebody has watched. A
-  tap opens `StoryWatchersSheet` (§802), one presentation at a time.
+  tap opens `StoryWatchersSheet` (§805), one presentation at a time.
 
 The web player does not draw it yet; the endpoint is there for it.
 
-Tests: `tests/test_implementations_800.py` - the endpoint (own vibe only,
+Tests: `tests/test_implementations_803.py` - the endpoint (own vibe only,
 the minutes are part of the episode, a guest gets the empty answer, no id
 in a row) and the Swift wiring.
 

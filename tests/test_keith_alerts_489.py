@@ -4,8 +4,8 @@ and urgent email (§489; the design the owner approved 2026-11-06).
 Pinned: only an admin reads or answers the alerts; "I fixed it" is checked,
 never believed - a state closes only when a re-read no longer finds it, an
 error kind only after half an hour with none of it, and said when it comes
-back; an urgent incident is emailed once to IT_ALERT_EMAIL (again only if it
-reopens), never without the address or a working sender; every admin page
+back; an urgent incident that lasts is emailed once to IT_ALERT_EMAIL (the
+guardrails on when are §802's, tests/test_keith_email_802.py), never without the address or a working sender; every admin page
 includes the script; and the pop-up, run in a browser, shows the alerts with
 their plans, re-checks on "I fixed it" and closes for the page view only.
 """
@@ -101,28 +101,39 @@ def test_an_error_after_you_said_fixed_is_said_and_keeps_it_open(stores):
 def test_an_urgent_incident_is_emailed_once_with_its_plan(stores, monkeypatch):
     sent = email_to(monkeypatch)
     disk(monkeypatch, "urgent")
-    assert INC.watch(T0)["emailed"] == ["usage:render:fam-db storage"]
-    INC.watch(T0 + 300)
+    assert INC.watch(T0)["emailed"] == []                      # lasting first (§802)
+    assert INC.watch(T0 + INC.EMAIL_AFTER_OPEN_SECONDS)["emailed"] == [
+        "usage:render:fam-db storage"]
+    INC.watch(T0 + INC.EMAIL_AFTER_OPEN_SECONDS + 300)
     assert len(sent) == 1
     to, subject, body = sent[0]
     assert to == "admin@familiarize.net" and subject.startswith("[FAM urgent]")
     assert "Recommended: Move up before the limit: grow the disk" in body
     assert "Needed from you:" in body
-    assert INC.store().get("usage:render:fam-db storage")["emailed_at"] == T0
+    assert INC.store().get("usage:render:fam-db storage")["emailed_at"] == (
+        T0 + INC.EMAIL_AFTER_OPEN_SECONDS)
 
 
-def test_a_reopened_incident_is_emailed_again_and_a_warning_never(stores, monkeypatch):
+def test_a_reopened_incident_is_emailed_again_a_day_on_and_a_warning_never(stores, monkeypatch):
+    # §489 emailed every reopening; §802: a cause once a day at most.
     sent = email_to(monkeypatch)
+    later = INC.EMAIL_AFTER_OPEN_SECONDS
     disk(monkeypatch, "urgent")
     INC.watch(T0)
+    INC.watch(T0 + later)
     disk(monkeypatch, "ok")
-    INC.watch(T0 + 300)
+    INC.watch(T0 + later + 300)
     disk(monkeypatch, "urgent")
-    INC.watch(T0 + 600)
-    assert len(sent) == 2
+    INC.watch(T0 + 2 * later)
+    INC.watch(T0 + 3 * later)
+    assert len(sent) == 1                                      # inside the day
+    day = T0 + later + INC.EMAIL_SAME_CAUSE_SECONDS
+    INC.watch(day)
+    assert len(sent) == 2                                      # still open a day on
     disk(monkeypatch, "warn")
     INC.store().clear()
-    INC.watch(T0 + 900)
+    INC.watch(day + 900)
+    INC.watch(day + 900 + later)
     assert len(sent) == 2
 
 
@@ -134,7 +145,8 @@ def test_no_address_or_no_sender_sends_nothing_and_a_failed_send_tries_again(sto
     INC.store().clear()
     sent = email_to(monkeypatch, sends=False)
     INC.watch(T0)
-    INC.watch(T0 + 300)
+    INC.watch(T0 + INC.EMAIL_AFTER_OPEN_SECONDS)
+    INC.watch(T0 + INC.EMAIL_AFTER_OPEN_SECONDS + 300)
     assert len(sent) == 2                                      # failed, tried again
     assert INC.store().get("usage:render:fam-db storage")["emailed_at"] is None
     monkeypatch.setattr(mail, "status", lambda: {"available": False,

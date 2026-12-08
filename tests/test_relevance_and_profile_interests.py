@@ -81,7 +81,7 @@ def test_trending_keeps_four_tiles_when_the_pool_can_fill_it(store):
                   story("the fab subsidy fight", ("tech", "chips"), 0.85),
                   story("the fed decision", ("money", "macro"), 0.8),
                   story("the port strike", ("world",), 0.75),
-                  # §800: Trending is eight, so the pool is too.
+                  # §803: Trending is eight, so the pool is too.
                   story("the measles outbreak", ("health",), 0.7),
                   story("the merger talks", ("business",), 0.65)])
 
@@ -205,7 +205,7 @@ def test_trending_is_the_last_source_for_what_you_missed(store):
     finished(store, "me", "chip-supply", "nvidia chip supply", ("tech", "chips"))
     # Four louder stories for Trending, which since §134 takes the loudest
     # four before any personal rail chooses, and one left over for this.
-    # (Eight since §800: one on every heading.)
+    # (Eight since §803: one on every heading.)
     stories.seed([story(f"world story {n}", (facet,))
                   for n, facet in enumerate(T.TAG_LABELS)]
                  + [story("the chip export rules", ("tech", "chips"), strength=0.5)])
@@ -237,7 +237,7 @@ def test_a_reserved_trending_tile_is_not_also_on_the_missed_rail(store):
                   story("the model weights leak", ("tech", "ai"), 0.9, now),
                   story("the fab subsidy fight", ("tech", "chips"), 0.85, now),
                   story("the fed decision", ("money", "macro"), 0.8, now),
-                  # §800: enough for a Trending of eight.
+                  # §803: enough for a Trending of eight.
                   story("the port strike", ("world",), 0.75, now),
                   story("the measles outbreak", ("health",), 0.7, now),
                   story("the merger talks", ("business",), 0.65, now)])

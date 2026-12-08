@@ -1,4 +1,4 @@
-"""§801, the owner 12.7: "use the aerospace picture for SpaceX episodes".
+"""§804, the owner 12.7: "use the aerospace picture for SpaceX episodes".
 An episode whose words name SpaceX or Starship wears the approved
 `aerospace` picture - on its tile and in the player, whatever its category -
 and falls back to the ordinary choice while that picture is not approved."""
