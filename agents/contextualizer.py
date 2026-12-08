@@ -503,10 +503,14 @@ def instructions() -> str:
 
 
 def _moment(query: str, minutes: int, context: str, now: str, covered: tuple,
-            reading: str = "") -> str:
+            reading: str = "", heard: str = "") -> str:
     import episode_intelligence as ei
 
-    text = ei.build_ei_prompt(query, minutes, context, now, covered, (), reading=reading)
+    # A Go Deeper's parent script too (§807): the search he plans is the
+    # follow-up's search, and one planned from the title alone searched the
+    # same ground (§693 left this half out).
+    text = ei.build_ei_prompt(query, minutes, context, now, covered, (),
+                              reading=reading, heard=heard)
     # The request goes in its own tag; what remains is the moment, the
     # length and any follow-up - the brief's own wording of them. What to
     # work out is in the instructions, so the empty heading goes.
@@ -516,7 +520,7 @@ def _moment(query: str, minutes: int, context: str, now: str, covered: tuple,
 
 async def search_half(query: str, minutes: int, context: str, now: str, covered: tuple,
                       ahead: bool, notes, candidates: tuple, fallback,
-                      reading: str = "") -> tuple:
+                      reading: str = "", heard: str = "") -> tuple:
     """The brief's search half as C3P0's call: `(kind, data, reason)` in the
     shape `episode_intelligence._ask` returns, `data` carrying the search
     fields and `_c3p0` beside them. A request that was never sent (held,
@@ -528,7 +532,7 @@ async def search_half(query: str, minutes: int, context: str, now: str, covered:
 
     try:
         material = [("request", query), ("evidence", _moment(query, minutes, context, now,
-                                                             covered, reading))]
+                                                             covered, reading, heard))]
         if candidates:
             from agents import categorizer
 

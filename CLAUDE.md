@@ -129,11 +129,11 @@ ends in an ID; `grep -n 'rule:ID' docs/claude/*.md` jumps to the full text.
  , else the writer's stripped `<<TITLE:>>`; no extra call, never a result;
   derived title first, then swapped; `titleOverridden` never replaced; own column;
   a written live-story tile takes the episode's title, summary, category. [title-from-content]
-- `<<NEXT:>>` is the way down, `<<THREADS:>>` more, beside the
-  script, free from `/api/next`, never hinted at or circling back; a
-  follow-up reads its parent's script, puts its articles last, drops a retold
-  line. Every Go Deeper: that line, else one from the title, a box,
-  1-5 min; opening never stops the episode, one ending under it starts none. [next-is-prediction]
+- `<<NEXT:>>` is the way down (a headline), `<<THREADS:>>` more, filled
+  after the store if missing (§807), never hinted at or circling back; a
+  follow-up reads its parent's script, drops its articles (3+ new) and
+  retold lines. Every Go Deeper: that line or none, a box, 1-5 min;
+  opening never stops the episode, one ending under it starts none. [next-is-prediction]
 - After an episode: four recommendations, **none starts itself** - a tap
   only (§686); the lead is Go Deeper's own suggestion, played as its follow-up,
   then album next, then `topics.rank_next_up` over both inventories; a search

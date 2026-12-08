@@ -653,6 +653,11 @@ def _finish(pending: "_Pending", sentences: list, cache, length: int,
         extra["threads"] = tuple(notes.threads)
     cache.put(key, sentences, ttl, query, notes.thread, length,
               bucket_for(pending.plan), sources, "", notes.title, **extra)
+    # Stored without a way down: filled in after the store (§807).
+    import go_deeper
+
+    go_deeper.fill_after_store(cache, key, sentences, notes.thread, query,
+                               getattr(pending.plan, "context", ""), notes.title)
     # What each categoriser said about it (§209), for the audit.
     import category_audit
 

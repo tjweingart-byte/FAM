@@ -796,4 +796,5 @@ and `limit` = Lines.
 | 48693 | 77 | 803. The 12.7 packet: final scores on Explore, eight on every rail and no View more, who viewed your story (2026-12-07) |
 | 48770 | 26 | 804. SpaceX episodes wear the aerospace picture (2026-12-07) |
 | 48796 | 28 | 805. The iPhone shows who viewed your story too (2026-12-07) |
-| 48824 | 31 | 806. The iPhone player shows who watched your vibe of the episode (2026-12-07) |
+| 48824 | 30 | 806. The iPhone player shows who watched your vibe of the episode (2026-12-07) |
+| 48854 | 134 | 807. Go Deeper offers a way down, never the episode just heard: missing lines filled, the title-built chip gone, the parent's articles left out, a headline (2026-12-07) |

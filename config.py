@@ -996,6 +996,19 @@ class Settings:
     topic_title_max_tokens: int = _env_int("TOPIC_TITLE_MAX_TOKENS", 400)
     # Somebody is waiting on the add; past this the rule names it.
     topic_title_timeout_seconds: float = _env_float("TOPIC_TITLE_TIMEOUT_SECONDS", 4.0)
+    # Go Deeper's lines filled in (§807, go_deeper.py): when a script was
+    # stored without its <<NEXT:>> line - a third of them in §710's eval -
+    # one small call reads the finished script and writes the way down and
+    # the other threads. After the store, never on a listening path; with no
+    # key or 0 here the chip is simply not offered.
+    go_deeper_fill: bool = field(
+        default_factory=lambda: os.environ.get("GO_DEEPER_FILL", "1")
+        not in ("0", "false", "False", ""))
+    go_deeper_fill_model: str = field(
+        default_factory=lambda: os.environ.get("GO_DEEPER_FILL_MODEL") or SMALL_MODEL)
+    go_deeper_fill_max_tokens: int = _env_int("GO_DEEPER_FILL_MAX_TOKENS", 600)
+    go_deeper_fill_timeout_seconds: float = _env_float(
+        "GO_DEEPER_FILL_TIMEOUT_SECONDS", 30.0)
     # How far back the promotion sweep reads. Long enough that a subject
     # somebody was interested in last month still counts toward the listener
     # threshold, short enough that the vocabulary tracks what people are
