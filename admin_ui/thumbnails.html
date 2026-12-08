@@ -97,7 +97,7 @@
     <span class="note" id="runNote"></span>
   </div>
 
-  <!-- One picker for every card's Replace / Add (§812): the card's node and
+  <!-- One picker for every card's Replace / Add (§813): the card's node and
        mode are remembered when it opens. -->
   <input type="file" id="uploadFile" accept="image/jpeg,image/png,image/webp,image/gif" hidden>
 
@@ -208,7 +208,7 @@
       if (t.pending || (t.bytes && t.status !== "approved")) acts.push('<button class="go" data-act="approve" data-node="' + esc(t.node) + '">Approve</button>');
       if (t.pending || t.status !== "rejected") acts.push('<button class="ghost" data-act="reject" data-node="' + esc(t.node) + '">Reject</button>');
       acts.push('<button class="ghost" data-act="repaint" data-node="' + esc(t.node) + '">Repaint</button>');
-      // Your own picture (§812): Replace swaps this card's picture, Add makes
+      // Your own picture (§813): Replace swaps this card's picture, Add makes
       // another picture of the same subject. Live at once, nothing spent.
       var own = (t.bytes || t.pending)
         ? '<button class="ghost" data-act="upload" data-mode="replace" data-node="' + esc(t.node) + '" title="Upload an image to use instead of this one">Replace…</button>'

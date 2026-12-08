@@ -529,7 +529,7 @@ def test_a_person_approves_a_held_picture(tree, client):
     assert client.get("/api/thumb/golf").status_code == 200
 
 
-# --- a person's own picture (§812) -------------------------------------------
+# --- a person's own picture (§813) -------------------------------------------
 
 
 def _png_data_url(colour=(200, 40, 40), size=(800, 400)):

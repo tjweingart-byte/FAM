@@ -18782,7 +18782,7 @@ class ThumbnailUpload(BaseModel):
 
 @app.post("/api/admin/thumbnails/upload")
 async def admin_thumbnail_upload(request: Request) -> dict:
-    """A person's own picture for one card (§812): `replace` puts it in
+    """A person's own picture for one card (§813): `replace` puts it in
     place of that row's picture, `add` makes it the node's next extra
     picture. Live at once - a person is the review - and free: no model is
     asked. Who is asking is checked before the body is read (§495)."""

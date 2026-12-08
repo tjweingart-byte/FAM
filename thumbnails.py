@@ -2320,7 +2320,7 @@ def next_picture_id(thumb_store: ThumbnailStore, node_id: str) -> str:
 
 def upload(thumb_store: ThumbnailStore, node_id: str, image: bytes,
            mode: str = "replace") -> Thumb:
-    """Put a person's own picture on a node, live at once (§812, the owner
+    """Put a person's own picture on a node, live at once (§813, the owner
     12.8: "add or replace manually, with an external image upload").
 
     `replace` swaps the picture of the row `node_id` - live, held, failed
