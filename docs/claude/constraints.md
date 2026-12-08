@@ -2011,9 +2011,15 @@
   teams, two sports, a player alone). Names longest first, never
   overlapping; an everyday nickname counts only capitalised under its own
   league; a pair is both approved logos or neither.
+  **(5) An API field before a screen** (§814): `logos` (`[{team, league,
+  url}]`, `[]` for none) beside the picture on every tile, every screen of
+  tiles (`thumbnails.spread` -> `team_logos.attach`, which gives a game card
+  its two sides), the player's card and the profile and post rows; the file
+  at `/api/logo/<league>/<key>.png?v=<crc>`, approved only, a picture
+  anybody shown it may fetch (`PICTURE_PREFIXES`).
   **The owner's exception:** a logo may repeat on one screen - §742's "no
   picture twice" binds the paintings, not the logos. How it is drawn (tiles,
-  the player, share cards) is the plan's step 3 on; until it lands no surface
+  the player, share cards) is the plan's step 4 on; until it lands no screen
   draws a logo.
 
 <!-- rule:link-picture -->

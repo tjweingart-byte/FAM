@@ -363,6 +363,17 @@ class LogoStore:
         data = image_store.resolve_bytes(bytes(r[0]))
         return (data, r[1] or "image/png") if data else None
 
+    def live_blob(self, league: str, key: str):
+        """(bytes, mime) of an approved logo, or None: what `/api/logo/`
+        serves. Anything not live is never served."""
+        r = self._conn().execute(
+            "SELECT image, mime FROM team_logos WHERE league = ? AND team_key = ?"
+            " AND status = ?", (league, key, STATUS_LIVE)).fetchone()
+        if not r or r[0] is None:
+            return None
+        data = image_store.resolve_bytes(bytes(r[0]))
+        return (data, r[1] or "image/png") if data else None
+
     def counts(self) -> dict:
         out: dict = {}
         for league, status, n in self._conn().execute(
@@ -561,22 +572,71 @@ def reset(logo_store: Optional[LogoStore] = None) -> None:
     """Forget the handle (tests), or install one."""
     global _STORE
     _STORE = logo_store
+    _ABSENT_AT[0] = None
+
+
+#: When Postgres last said there is no store (§799's case for the tile
+#: pictures): every tile asks, and a no in Postgres is a round trip.
+_ABSENT_AT: list = [None]
 
 
 def _exists() -> bool:
-    """Whether there is a store to read, without creating one."""
+    """Whether there is a store to read, without creating one: its tables,
+    not a file. A no is asked again only after `RELOAD_SECONDS`."""
     if _STORE is not None:
         return True
-    try:
-        return store_db.has_tables(data_path("TEAM_LOGOS_DB", "team_logos.db"))
-    except Exception:  # noqa: BLE001
+    if _ABSENT_AT[0] is not None and time.time() - _ABSENT_AT[0] < RELOAD_SECONDS:
         return False
+    try:
+        found = store_db.has_tables(data_path("TEAM_LOGOS_DB", "team_logos.db"))
+    except Exception:  # noqa: BLE001
+        found = False
+    _ABSENT_AT[0] = None if found else time.time()
+    return found
 
 
 # -------------------------------------------------------------- the read --
 
 def enabled() -> bool:
     return bool(getattr(settings, "team_logos", True))
+
+
+URL_PREFIX = "/api/logo/"
+#: The badge size a tile asks for (`?size=small`).
+SMALL_SIDE = 200
+
+
+def small(found: tuple) -> tuple:
+    """A logo scaled to `SMALL_SIDE` on its longest side, as PNG, keeping
+    its transparency and proportions - never recoloured or cropped."""
+    from PIL import Image
+
+    data, mime = found
+    try:
+        with Image.open(io.BytesIO(data)) as im:
+            im = im.convert("RGBA")
+            im.thumbnail((SMALL_SIDE, SMALL_SIDE), Image.LANCZOS)
+            out = io.BytesIO()
+            im.save(out, "PNG", optimize=True)
+            return out.getvalue(), "image/png"
+    except Exception:  # noqa: BLE001 - the stored file will do
+        return data, mime
+
+
+def url_for(league: str, key: str, crc: str) -> str:
+    """`/api/logo/<league>/<team-key-with-dashes>.png?v=<crc>`: the crc in
+    the address, so a re-approved logo is a new address and the old one can
+    be cached for a year. A key holds only letters, digits and spaces."""
+    return f"{URL_PREFIX}{league}/{key.replace(' ', '-')}.png?v={crc}"
+
+
+def key_from_slug(slug: str) -> str:
+    """The team key an address names: `philadelphia-eagles.png` ->
+    `philadelphia eagles`, "" for anything a key cannot be."""
+    import re
+
+    name = slug[:-4] if slug.endswith(".png") else slug
+    return name.replace("-", " ") if re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", name) else ""
 
 
 def logo_for(league: str, key: str) -> Optional[dict]:
@@ -1069,7 +1129,7 @@ def for_episode(text: str, category: str = "", game: Optional[dict] = None) -> l
     no approved logo draws neither, so one team never looks like the
     subject. Only approved logos (`logo_for`); never the network.
     """
-    if not enabled():
+    if not enabled() or not _exists():
         return []
     try:
         teams = subjects(text, category, game)
@@ -1085,11 +1145,62 @@ def for_episode(text: str, category: str = "", game: Optional[dict] = None) -> l
             pair = [(lg, team[[l for l, _ in team].index(lg)][1]) for team in teams]
             found = [logo_for(*t) for t in pair]
             if all(found):
-                return [dict(f, team=ours.get((f["league"], f["key"]), ("",))[0])
-                        for f in found]
+                return [_shown(f, ours) for f in found]
         return []
     for lg, key in teams[0]:
         found = logo_for(lg, key)
         if found:
-            return [dict(found, team=ours.get((lg, key), ("",))[0])]
+            return [_shown(found, ours)]
     return []
+
+
+def _shown(found: dict, ours: dict) -> dict:
+    """A logo as a response carries it (`logos`): the team's name, its
+    league and the address of the file."""
+    return {"team": ours.get((found["league"], found["key"]), ("",))[0],
+            "league": found["league"], "key": found["key"],
+            "crc": found["crc"],
+            "url": url_for(found["league"], found["key"], found["crc"])}
+
+
+def for_response(found: list) -> list:
+    """`for_episode`'s answer as an API field: `[{team, league, url}]`."""
+    return [{"team": f["team"], "league": f["league"], "url": f["url"]}
+            for f in found or ()]
+
+
+def attach(tiles: list) -> list:
+    """Give every tile of a screen its `logos` (TEAM_LOGOS.md step 3, §814):
+    a game card's two sides, else the tile's own when it has none yet (rows
+    built without a `Topic`), from its question and title. In place; never
+    raises. A card's league is its label ("NFL"), read back through
+    `topics.LEAGUE_KEYS`."""
+    if not tiles or not enabled():
+        for tile in tiles or ():
+            if isinstance(tile, dict):
+                tile.setdefault("logos", [])
+        return tiles
+    try:
+        import topics
+
+        keys = topics.LEAGUE_KEYS
+    except Exception:  # noqa: BLE001
+        keys = {}
+    for tile in tiles:
+        if not isinstance(tile, dict):
+            continue
+        try:
+            card = tile.get("card") or {}
+            league = keys.get(str(tile.get("league") or ""), "")
+            if card.get("home") and card.get("away") and league:
+                tile["logos"] = for_response(for_episode(
+                    "", game={"league": league, "home": card["home"],
+                              "away": card["away"]}))
+            elif "logos" not in tile:
+                words = f"{tile.get('query') or ''} {tile.get('title') or ''}"
+                tile["logos"] = for_response(
+                    for_episode(words, str(tile.get("category") or "")))
+        except Exception:  # noqa: BLE001 - a logo is never worth a screen
+            log.exception("team logos: could not attach to a tile")
+            tile.setdefault("logos", [])
+    return tiles

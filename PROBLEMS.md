@@ -49353,3 +49353,60 @@ from now" fall on one date and the test's second card overwrites the first.
 **Not verified:** the decision has only been read against hand-written
 titles, not a day of real episodes; titles written in Title Case would read
 every everyday nickname as capitalised.
+
+## 814. Team logos, step 3: the API field (2026-12-08)
+
+**Asked** (the owner 12.8): "start building step 3, the API field". No
+screen draws a logo yet (step 4); the API now says which logos each
+episode wears and serves the files.
+
+**The field.** `logos`: `[{"team", "league", "url"}]`, always present where
+a picture is, `[]` for none (`team_logos.for_response` over `for_episode`).
+- Rail tiles: `topics.Topic.as_dict` (`_thumb` -> `_logos`), from the words
+  the picture reads and the tile's own category.
+- Every screen of tiles: `thumbnails.spread` now runs `team_logos.attach`
+  after spreading the paintings. A game card (`card.home`/`card.away` and
+  its league label, read back through `topics.LEAGUE_KEYS`) wears its two
+  sides instead of whatever its words named; a row with no `logos` (the A-Z
+  catalogue, Search DailyFAM's rows) is read from its question and title.
+  The spread itself is unchanged (`_spread`): logos may repeat on a screen,
+  the owner's exception.
+- A written tile's redraw (`_categorise_written_tile`) re-reads its logos
+  with its new category.
+- The player: `/api/episode/card` reads the question and the title under the
+  episode's own category - the same reading as its picture.
+- Rows built with `_picture_url`: a person's vibes, a profile's playlists'
+  episodes, posts (`_episode_logos`).
+
+**The file.** `/api/logo/<league>/<key-with-dashes>.png?v=<crc>`
+(`team_logos.url_for`/`key_from_slug`; a slug that is not a team key is a
+404): approved rows only (`LogoStore.live_blob`); a version that is not the
+live one, a pending, rejected or blocked logo all answer 404, and the live
+map is re-read (`refresh_if_changed`) on every request so a takedown on
+/admin, or by another process, stops serving at once. `&size=small` scales
+to 200 px keeping transparency (`team_logos.small`). Answered from
+`picture_cache` by version, cached by clients for a year. `/api/logo/` is in
+`PICTURE_PREFIXES` (no session for a picture) and `WAITLIST_OPEN_PREFIXES`
+(the landing page's samples may wear one).
+
+**Cost.** Every tile asks, so with no store a no is remembered for 30 s
+(`team_logos._ABSENT_AT`, §799's case: under Postgres a no is a round trip),
+and `for_episode` returns before reading any name when there is no store.
+
+**From §813's not-verified line:** a typed question is often lower case, and
+an everyday nickname counts only with a capital, so "eagles cowboys score"
+reads as a Cowboys story until the writer's title (sentence case, capitals
+on names, `script_generator.py`) arrives. Every surface above reads the
+question and the title together, as the player's picture does, so the title
+corrects it once there.
+
+No release contract was added: contracts are cut when a client ships
+(`tools/cut_release.py`) and replayed as a superset check, so an added field
+keeps every installed client's contract passing; the next release that reads
+`logos` records it then.
+
+Tests: `tests/test_team_logos_api_814.py` (7). The tests that cover the
+touched code (102 files, 2,435 tests) pass.
+
+**Not verified:** no client reads `logos` yet; nothing is in the bucket on
+production. The preview was not republished: nothing on screen changed.

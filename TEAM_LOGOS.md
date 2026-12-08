@@ -1,9 +1,10 @@
 # Team logos on episode pictures - the plan
 
-Status: **steps 1 and 2 built** - the data layer (PROBLEMS.md §812:
-`team_logos.py`, `/admin/team-logos`, the key wiring) and the decision
-(§813: `team_logos.for_episode`). No surface draws a logo yet; steps 3-6
-below are not built. PROBLEMS.md §811 is the plan's log entry.
+Status: **steps 1-3 built** - the data layer (PROBLEMS.md §812:
+`team_logos.py`, `/admin/team-logos`, the key wiring), the decision (§813:
+`team_logos.for_episode`) and the API (§814: `logos` on every picture-bearing
+response, `/api/logo/`). No screen draws a logo yet; steps 4-6 below are not
+built. PROBLEMS.md §811 is the plan's log entry.
 
 ## What the owner decided (2026-12-08)
 
@@ -158,6 +159,18 @@ surface, so the tile, the player and the share card can never disagree (the
 same reason `pick_for_player` is shared today).
 
 ## 4. The API before the screen
+
+**Built (§814).** Where `logos` is: every rail tile (`topics.Topic.as_dict`,
+from the tile's words and category), every screen of tiles
+(`thumbnails.spread` calls `team_logos.attach`, which gives a game card its
+two sides and a row without logos its own - the rails page, View more,
+Explore New, the A-Z catalogue), a written tile's redraw, the player's
+`/api/episode/card`, and the rows built with `_picture_url` (a profile's
+vibes and playlists' episodes, posts). Always a list, `[]` when none. The
+endpoint is `/api/logo/<league>/<key-with-dashes>.png?v=<crc>`, approved
+logos only (a takedown is a 404 at once), `&size=small` for a 200 px badge.
+No contract was added: contracts are cut when a client ships, and an added
+field keeps every installed client's contract passing.
 
 One new field, added beside the picture everywhere a picture is returned -
 rail tiles, View more, Explore, catalogue rows, `/api/episode/card`, vibes,

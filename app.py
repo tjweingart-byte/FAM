@@ -4414,7 +4414,8 @@ async def person_profile(request: Request,
         # how long it stays on their profile.
         "vibes": [dict(e.as_dict(person["name"], person["handle"]),
                        topic=_topic_label(e.query, e.title),
-                       thumb=_picture_url(e.query, e.title, e.minutes))
+                       thumb=_picture_url(e.query, e.title, e.minutes),
+                       logos=_episode_logos(e.query, e.title, e.minutes))
                   for e in ([] if locked else
                             SOCIAL.echoes_by(target, limit=12, viewer=me))],
         "vibe_count": len(SOCIAL.echoes_by(target, limit=200, viewer=me)),
@@ -8304,7 +8305,7 @@ def _rewrite_path(scope: dict, path: str) -> None:
 #: Pictures: an approved tile picture and a stored photo, each named by its
 #: own version or hash. Served to anybody who was shown the address, with no
 #: session read or minted for the request (§782).
-PICTURE_PREFIXES = ("/api/thumb/", "/api/image/")
+PICTURE_PREFIXES = ("/api/thumb/", "/api/image/", "/api/logo/")
 
 
 def carry_the_session(app):
@@ -8483,10 +8484,11 @@ app.add_middleware(_time_requests)
 #: topics). Everything else - listening included - answers 403. The admin
 #: endpoints check their own credential and are passed through for it.
 #: `/api/thumb/` is a category's picture - nobody's data - which the landing
-#: page's samples draw (§190). `/api/image/` is a photo the status page shows
+#: page's samples draw (§190), and `/api/logo/` a team's approved logo over
+#: one (§814). `/api/image/` is a photo the status page shows
 #: its owner, named by its own hash (§330).
 WAITLIST_OPEN_PREFIXES = ("/api/auth/", "/api/waitlist/", "/api/admin/",
-                          "/api/thumb/", "/api/image/")
+                          "/api/thumb/", "/api/image/", "/api/logo/")
 WAITLIST_OPEN_PATHS = frozenset({
     "/api/health", "/api/alive", "/api/voice/register", "/api/client-status",
     "/api/me", "/api/preferences",
@@ -12587,6 +12589,10 @@ def _categorise_written_tile(tile: dict, words: str) -> None:
     tile["thumb_borrowed"] = bool(found and found.get("fallback"))
     tile["thumb_facet"] = (found["facet"] if found
                            else stories_mod.facet_for(node))
+    import team_logos
+
+    tile["logos"] = team_logos.for_response(team_logos.for_episode(
+        f"{tile.get('query', '')} {tile.get('title', '')}", node))
 
 
 def _episode_category(key: str) -> str:
@@ -13425,8 +13431,18 @@ async def episode_card(request: Request,
                 handle = SOCIAL.person(author).get("handle") or ""
                 searcher = "@" + handle if handle else ""
             break
+    # The team logos over the picture (§814): the question and the title
+    # under the episode's own category, as the picture was read.
+    import team_logos
+
+    try:
+        logos = team_logos.for_response(team_logos.for_episode(
+            f"{asked} {words}".strip(), node))
+    except Exception:  # noqa: BLE001 - a logo is never worth the player
+        log.exception("could not read the player's team logos")
+        logos = []
     out = {"thumb": thumb, "fallback": borrowed, "placed": placed,
-           "searcher": searcher}
+           "searcher": searcher, "logos": logos}
     if keeps is not None:
         out["keeps"] = keeps
     return out
@@ -13440,6 +13456,21 @@ def _picture_url(asked: str, title: str = "", minutes: int = 0) -> str:
     except Exception:  # noqa: BLE001
         log.exception("could not pick a picture for a profile tile")
         return ""
+
+
+def _episode_logos(asked: str, title: str = "", minutes: int = 0) -> list:
+    """The team logos an episode wears (§814, `team_logos.for_episode`),
+    read as the player's picture is: the question and the title, under the
+    episode's own category. [] when there are none or it fails."""
+    import team_logos
+
+    try:
+        node = _playing_category(asked or "", minutes or 0)
+        return team_logos.for_response(team_logos.for_episode(
+            f"{asked or ''} {title or ''}".strip(), node))
+    except Exception:  # noqa: BLE001 - a logo is never worth a page
+        log.exception("could not read an episode's team logos")
+        return []
 
 
 def _mix_picture(mix) -> str:
@@ -15472,6 +15503,7 @@ async def vibe_posts(request: Request,
     posts = posts[:limit]
     for post in posts:
         post["thumb"] = _picture_url(post["query"], post["title"], post["minutes"])
+        post["logos"] = _episode_logos(post["query"], post["title"], post["minutes"])
         post["topic"] = _topic_label(post["query"], post["title"])
     faces: list[dict] = []
     if me and _has_account(request) and posts:
@@ -15722,7 +15754,8 @@ def profile(request: Request, notes: int = Query(0, ge=0, le=1)):
     # Each vibe wears the picture the player would draw behind it, so the
     # profile's Vibes grid is a wall of episodes rather than a count (§341).
     body["echoes"] = [dict(e.as_dict(person["name"], person["handle"]),
-                           thumb=_picture_url(e.query, e.title, e.minutes))
+                           thumb=_picture_url(e.query, e.title, e.minutes),
+                           logos=_episode_logos(e.query, e.title, e.minutes))
                       for e in SOCIAL.echoes_by(user, limit=12)]
     body["echo_count"] = len(SOCIAL.echoes_by(user, limit=200))
     # The picture, and the follow graph the page has been describing without
@@ -18474,6 +18507,43 @@ async def stored_image(name: str) -> Response:
         raise HTTPException(status_code=404, detail="Not found")
     data, mime = found
     return Response(content=data, media_type=mime, headers={
+        "Cache-Control": "public, max-age=31536000, immutable"})
+
+
+@app.get("/api/logo/{league}/{slug}", include_in_schema=False)
+async def team_logo_image(league: str, slug: str,
+                          v: str = Query("", max_length=24),
+                          size: str = Query("", pattern="^(|small)$")) -> Response:
+    """A team's approved logo (§814, TEAM_LOGOS.md step 3): 404 for any
+    other status - a blocked or rejected logo is gone at once. `size=small`
+    is 200 px for a badge; without it the stored file (512 px from
+    TheSportsDB) for a share card. Cached for a year: the address carries
+    the file's crc (`?v=`), so a new approved file is a new address."""
+    import team_logos
+
+    key = team_logos.key_from_slug(slug)
+    if not key or league not in team_logos.LEAGUES or not team_logos._exists():
+        raise HTTPException(status_code=404, detail="Not found")
+    held = team_logos.store()
+
+    def read():
+        found = held.live_blob(league, key)
+        if found and size == "small":
+            found = team_logos.small(found)
+        return found
+
+    # Answered from memory once read, by its version: a logo is a few KB
+    # and every tile naming the team asks for it. Without a version the
+    # store is asked each time, so a takedown is never served from memory.
+    held.refresh_if_changed()
+    current = held.live().get((league, key))
+    if not current or (v and v != current):
+        raise HTTPException(status_code=404, detail="Not found")
+    found = await asyncio.to_thread(
+        picture_cache.get, ("logo", league, key, current, size), read)
+    if not found:
+        raise HTTPException(status_code=404, detail="Not found")
+    return Response(content=found[0], media_type=found[1], headers={
         "Cache-Control": "public, max-age=31536000, immutable"})
 
 

@@ -804,3 +804,4 @@ and `limit` = Lines.
 | 49188 | 38 | 811. Team logos on episode pictures: the plan, nothing built (2026-12-08) |
 | 49226 | 76 | 812. Team logos, step 1: the data layer (2026-12-08) |
 | 49302 | 55 | 813. Team logos, step 2: which episodes wear one (2026-12-08) |
+| 49357 | 57 | 814. Team logos, step 3: the API field (2026-12-08) |
