@@ -6,7 +6,7 @@ Read before making changes.
 
 The **core**: every rule in a line or two, loaded every session.
 The reasoning, history and exact wording behind each rule live in
-`docs/claude/*.md` (PROBLEMS.md §168); a sentence newer
+`docs/claude/*.md` (§168); a sentence newer
 rules supersede has a `> **Current:**` note at its rule. Every line below
 ends in an ID; `grep -n 'rule:ID' docs/claude/*.md` jumps to the full text.
 
@@ -74,7 +74,7 @@ ends in an ID; `grep -n 'rule:ID' docs/claude/*.md` jumps to the full text.
   restores old latency. No preamble to disguise a wait; no text before its
   material. [spec-amended-for-search]
 - Slow is a scheduling choice. [slow-is-scheduling]
-- Prefetch-on-typing-pause was removed on request; never re-add. [no-typing-prefetch]
+- Prefetch-on-typing-pause was removed; never re-add. [no-typing-prefetch]
 - **A rail tile is a title and a direction, written on tap** (§706;
   `RAILS_EDITION=1`: whole); draws warm briefs [myfam-warms-briefs] [rails-edition]
 - **9.30 interface packet**: sign-up rotates today's top three kept
@@ -106,7 +106,8 @@ ends in an ID; `grep -n 'rule:ID' docs/claude/*.md` jumps to the full text.
   posts a note, no episode; a vibe is deleted whole (story ⋯, My
   Vibe X); a friend's grid tap: posts. [vibe-caption] [vibe-posts]
 - **A friend's vibe** has a reply / heart / share-to-your-story row; a
-  reply or like is a message carrying the episode. [story-reply]
+  reply or like is a message carrying the episode. [story-reply] Your story
+  lists its viewers, bottom left. [story-views]
 - **Group chats**: one row per message to a `g:` thread; graph only. [group-chats]
 
 - **Names swapped for the listener**: rails *show* "DailyFAM", mixes
@@ -128,11 +129,11 @@ ends in an ID; `grep -n 'rule:ID' docs/claude/*.md` jumps to the full text.
  , else the writer's stripped `<<TITLE:>>`; no extra call, never a result;
   derived title first, then swapped; `titleOverridden` never replaced; own column;
   a written live-story tile takes the episode's title, summary, category. [title-from-content]
-- `<<NEXT:>>` is the way down, `<<THREADS:>>` more, beside the
-  script, free from `/api/next`, never hinted at or circling back; a
-  follow-up reads its parent's script, puts its articles last, drops a retold
-  line. Every Go Deeper: that line, else one from the title, a box,
-  1-5 min; opening never stops the episode, one ending under it starts none. [next-is-prediction]
+- `<<NEXT:>>` is the way down (a headline), `<<THREADS:>>` more, filled
+  after the store if missing (§807), never hinted at or circling back; a
+  follow-up reads its parent's script, drops its articles (3+ new) and
+  retold lines. Every Go Deeper: that line or none, a box, 1-5 min;
+  opening never stops the episode, one ending under it starts none. [next-is-prediction]
 - After an episode: four recommendations, **none starts itself** - a tap
   only (§686); the lead is Go Deeper's own suggestion, played as its follow-up,
   then album next, then `topics.rank_next_up` over both inventories; a search
@@ -188,8 +189,7 @@ ends in an ID; `grep -n 'rule:ID' docs/claude/*.md` jumps to the full text.
   "what's new" follow-up after 6h). Trending is a twice-daily GNews edition
   (05:00/17:00 ET), ten stories written ahead, no fallback, never the live pool;
   it is ranked by `topics.rank_world` on popularity and country only - no
-  taste, fatigue, engagement or learned order. Its cards carry no place; its
-  View more is grouped by continent, Worldwide first, no Antarctica.
+  taste, fatigue, engagement or learned order. Its cards carry no place.
   Crowd rails hold cached episodes only; friends rail reads the follow
   graph and is empty rather than strangers, and ends in "Find new friends". `DOMAIN_WEIGHT`/`DOMAIN_SHELF_LIFE`,
   `first_seen` is the clock, variety caps are caps not quotas. [op-myfam]
@@ -244,7 +244,7 @@ ends in an ID; `grep -n 'rule:ID' docs/claude/*.md` jumps to the full text.
 - **Chosen interests never fade**: `INTEREST_WEIGHT` 2.0, never
   decayed or skip-lowered. [interests-constant]
 - **Anything chosen leads** §695; follow §696. [chosen-subjects] [follow-topics]
-- **"Not interested" only in a tile's ⋯** (§499, reversing §171 there):
+- **"Not interested" only in a tile's ⋯** (§499):
   `not_interested` (-1.5) keeps that tile off every rail, Trending and the
   post-episode grid; no card button; `hide` stays retired. [no-not-interested]
 - **Pick up where you left off**: episodes under **60% heard** (the real
@@ -399,7 +399,7 @@ Caching and prefetch
 Browse surfaces
 - **The evergreen bank is for a listener with no account**: `browse_inventory`
   gives a guest live + bank and an account live + the startup set - a swap,
-  never a subtraction. Every rail shows four (`SECTION_SIZE`); only Made for you
+  never a subtraction. Every rail shows eight, no View more (§803); only Made for you
   is topped up (`RAIL_MINIMUM`) - most-played, missed, Trending and friends
   never invent a tile. Trending is the GNews edition ranked by
   `rank_world` (outlet count and place: `trending_score`, `WORLD_LOCAL_SLOTS`);
@@ -488,6 +488,7 @@ Operations and honesty
   credentials and metering are never wiped. [wipe-derived]
 - **Failures must be visible** (/admin); announcing is not enough if the
   thing keeps a record; a feedback report names its APIs, never keys. [failures-visible]
+- Keith emails only what lasts. [keith-email]
 - `/api/health` reports `build` and `search_mode_source`; anything settable in
   two places belongs there. [server-says-build]
 - **Verify, do not inspect** - readiness checks perform the real action. [verify-not-inspect]

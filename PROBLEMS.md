@@ -48445,3 +48445,542 @@ answer until the next TestFlight build. Thumbnails: Gemini is out of
 prepaid credit (§795), so no new pictures are made.
 
 **Not verified** on production. Tests: `tests/test_profile_speed_798.py`.
+
+**Then the profile (same day, build c1e194a).** Market data and the game
+took 12 s to show and yourFAM had not loaded after a minute. `/api/alive`:
+`/api/profile/stats` median 34 s, `/api/profile` 24 s, `/api/myfam` 46 s;
+the slow stacks were `topics.taste` -> `tags_for_text` ->
+`_names_a_sport` -> `balldontlie_scores.teams_named` -> `balldontlie._fold`.
+For every text a listener had heard, every team of every held catalogue
+was folded again - a scan that grew sevenfold when every college team
+became followable (§742, §768: 982 teams). One person's page held the
+processor for half a minute, and everyone else waited behind it. Now
+`_fold` is memoised and `_names_a_sport` keeps its answer per text until a
+catalogue changes: 300 texts 2.1 s -> 0.19 s, and 0.0 s the second time.
+Under `-n 4`, `test_balldontlie_all_access_419` fails on `financials` with
+or without this change (a stub left in `sys.modules` by another test).
+
+**After the deploy (build a41ad73)**, the first loads: `/api/profile/stats`
+34 s -> 1.6 s, `/api/profile` 24 s -> 0.2 s (1.8 s the first), `/api/myfam`
+46 s -> 3.2 s, `/api/mixes` 46 s -> 3.1 s. The slow stacks then showed the
+story pool's GDELT sweep clustering its articles and filing their tags on
+the event loop (`news_clusters.core` < `stories.sweep`): every request
+waited for it. `GdeltStorySource.collect` now does both in a thread.
+
+## 799. /admin/thumbnails went empty after the worker split: four stores judged "made" by a file Postgres never writes (2026-12-07)
+
+**Seen:** /admin/thumbnails read Live 0, Failed 0, Spent $0, 1,192 nodes
+with no picture - after §795 moved the background jobs to fam-worker.
+
+**Cause.** `thumbnails._exists()` answered "is there a store?" with
+`os.path.exists(data_path("THUMBNAILS_DB", ...))`. In production every store
+is in Postgres (`DATABASE_URL`) and that file is never written, so the check
+was always False. It went unnoticed because the web process used to paint
+pictures itself, which opened the store, and an open handle answers yes.
+Once painting moved to the worker, nothing on the web opened the store. The
+admin page then treated it as missing and listed every node as unpainted,
+and `picture_for` returned no picture, so tiles fell back to covers. **The
+pictures and the spend ledger were not lost**: they are still in their
+Postgres schema. The worker, which opens the store, can see them.
+
+The same file check was on three more stores: `trending_bank` (Trending's
+edition moved to the worker too, so `trending_bank.current()` on the web
+read no edition and the rail was empty), `local_news.exists()` and
+`agents/supervisor_training.exists()`. `communities` already asked
+`db.has_tables`, which checks for the schema on Postgres and the file on
+SQLite. All four now use it.
+
+**Pinned:** `tests/test_store_exists_799.py` fails if any module outside
+`tests/` judges a store by `os.path.exists(data_path(...))`, and checks that
+each of the four asks `has_tables`.
+
+**A no is kept for a window.** `has_tables` keeps a yes but asks again
+on every no, and every tile asks `thumbnails._exists()` before it picks a
+picture. On a Postgres deployment where no picture has been painted, that
+would be a database round trip per tile, where the file check had cost
+nothing. Under Postgres, the picture check now keeps a no for
+`REFRESH_SECONDS` (30 s). SQLite still checks the file every time.
+
+**Not verified** on Render: the page should fill on the next deploy of FAM
+(the web). fam-worker needs no change.
+
+## 800. What one person opening the app costs, measured, kept, limited - and pictures sent by the bucket (2026-12-07)
+
+**Asked:** "Why is one person opening the app maxing out the CPU?" then
+"brainstorm ways to limit the amount of CPU used by each person opening
+the app", and of the eight ideas: "start with 1, 2, 3, 6, and 5".
+
+**1. Measured.** Nothing said what a launch cost until a phone waited for
+it. `request_times` now charges each route the processor it used: process
+CPU between one request event and the next is split equally among the
+requests in flight, and what ran outside any request is counted apart.
+`/api/alive` and `/admin` show `requests.cpu`: the process total, the share
+inside requests, and the heaviest routes by `cpu_total_ms` and
+`cpu_median_ms`. `tools/launch_cost.py` opens the app as a realistic
+listener (every league's catalogue at production's size, 400 listens, a
+dozen follows) and makes the iPhone's launch reads.
+`tests/test_launch_budget.py` holds a launch to 3,000 ms cold and 1,500 ms
+warm in CI. Measured here: 276 ms cold, 134 ms warm. With §798 taken out,
+the same launch costs 12,854 ms and 8,922 ms, so the budget catches a
+change of that size.
+
+**2. A listener's reads are kept until they do something.**
+`EventStore.for_user`, `heard`, `not_interested` and `listen_days` are
+wrapped by `topics._per_listener`. Each answer is kept per listener
+against a generation number, and anything that listener writes bumps it:
+`record`, `mark_heard`, `note_progress`, `note_listen_time` and `forget`.
+`retag` and `clear` bump every listener. Someone else's listening leaves a
+kept read alone. A kept read lasts `LISTENER_READ_SECONDS` (60 s) at most,
+so a write made by another process is seen within a minute. Callers get a
+copy, never the kept object.
+
+**3. Tags remembered, not recomputed** - without reversing `taste-tree`.
+The idea was to file tags once, when a listen is recorded. The rule says
+`taste` re-reads each event's text so that a node minted today applies to
+old listens, so the re-read stays. It is now memoised (`topics._reread`,
+50,000 texts), keyed on the tree's identity and `_loaded_at` and on the
+team catalogues' stamps. A new node or catalogue therefore re-reads
+everything, exactly as before. `_names_a_sport` keeps its answers the same
+way.
+
+**6. Turned away at once, not queued.** `coalesce_reads` asks
+`_saturated()` before it starts a new shared read: 120 reads building, the
+request-thread limiter full with 8 waiting, or 32 jobs queued for the
+worker threads. When saturated, it answers 429 with
+`X-FAM-Refused-By: pace`, `Retry-After: 2` and "Slow down a moment, then
+try again." The iPhone (build 18's `paceWait`) already waits that long and
+asks once more. The web app's `patiently` now does the same. Only the
+coalesced GET reads are ever shed; script, audio, health and `/api/alive`
+never are. `/api/alive` reports `shed` (count, last time, why).
+
+**5. Pictures sent by the bucket.** `/api/image/...` and `/api/thumb/...`
+used to send every first view's bytes (80 KB a tile) from the one process
+the feed is drawn on. Render's Cloudflare answered `DYNAMIC` for them and
+cached nothing. A picture kept in R2 is now answered with a 302 to a signed
+link (`image_store.link`), and R2 sends the bytes:
+
+- The link is signed at the start of a three-day window, so one picture has
+  one address for three days and a client's copy holds.
+- The link is good for seven days, SigV4's most. The redirect is cached
+  only until its window ends, so a cached redirect never points at an
+  expired link.
+- The link signs `response-cache-control: public, max-age=31536000,
+  immutable` into its query, which R2 returns on the bytes.
+  `audio_store.presign` takes the extra parameter (`extra=`).
+  `R2AudioStore.link` takes the signing time.
+- No request goes to the bucket to answer a picture. A thumbnail's row is
+  read for its pointer (`ThumbnailStore.approved_blob`) and kept by
+  `picture_cache`, as its bytes were.
+- Pictures held inline, house pictures, and every picture with
+  `PICTURE_LINKS=0` are sent as bytes, as before.
+- A name that is not in the bucket is now a 404 from R2, not from the app.
+- Only `<img>` tags and the iPhone's URLSession load these addresses. Both
+  follow redirects. No canvas draws one, so a cross-origin answer taints
+  nothing.
+
+**Not verified** on Render. After the deploy of FAM, check:
+
+- `/api/alive` → `requests.cpu.heaviest_routes` shows where the processor
+  goes.
+- `curl -sI .../api/thumb/<node>?v=<n>` returns 302 with a Location on
+  `r2.cloudflarestorage.com`.
+- A picture still draws on the phone.
+
+fam-worker needs no change.
+
+**After the deploy (build 667e1fe).**
+
+- Tiles redirect to R2, and R2 sends the picture (`sports`: 32 KB webp)
+  with the year-long cache header.
+- The processor was busy about 5% of a minute: 2.0 s on requests, 1.1 s
+  outside them. The 30 s outside requests since boot was the boot itself.
+- The heaviest route was the review page:
+  `/api/admin/thumbnails/{node}/image`, 382 pictures for 3.5 s of
+  processor, still sending bytes.
+- That route now redirects too, through `ThumbnailStore.blob`: any status,
+  or the held repaint. Its redirect is `no-store`, because a repaint
+  changes what the address points at.
+
+**An intermittent test, explained.**
+`test_the_cache_plays_no_neighbour_for_a_daily_prompt` failed in two of
+four full runs and passed on its own. The cause:
+
+- Several tests reload `config`, which leaves `cache` holding the old
+  `settings` object.
+- This test switched `cache_vector` on with `from config import settings`,
+  which after a reload is the new object.
+- The suite's `CACHE_VECTOR=0` left the old object off, so the lookup never
+  ran and the test failed.
+
+The test now sets the object `cache` reads (`cache.settings`). Reproduced
+both ways: `CACHE_VECTOR=0` with a `config` reload fails the old test and
+passes the new one.
+
+## 801. The website's playlists band is Option 2: the real screen, with the promise beside it (2026-12-07)
+
+The owner called playlists one of the best-value things FAM offers and asked
+for a layout on the website that says so: a real playlist instead of the
+Leg day and Morning commute covers, keeping "your playlist" and "+ Name a
+playlist" so a visitor imagines making their own. Five layouts were drawn
+as a deck; the owner picked Option 2, "Phone on stage", and asked for the
+Locking in playlist to come off the phone.
+
+`#hmMixes` in `static/waitlist.html` is now copy beside a phone. The copy is
+"Playlists, new every morning" as a gold label, the heading "Name a
+playlist. It's ready every morning.", three lines (pick anything; FAM writes
+a fresh story on each before you wake; one press plays them back to back)
+and a gold **+ Name a playlist** button. The button goes to the join form,
+as every other way in on the page does (`data-hm-join`), so it is not a dead
+control. The phone is `static/landing/home/playlists.jpg`: `mixes.jpg` with
+the Locking in card cut out and the two below moved up. `mixes.jpg` is
+unchanged because the six-tab stage's Playlists tab still shows it and
+places its marks on it. On a phone the copy comes first and the phone
+below it. The two covers and four `art-` paintings left the page, so they
+were deleted: `test_the_homepage_pictures_are_real_screens_that_ship`
+fails on any picture in `static/landing/` the page does not show.
+
+**Pinned:** `test_website_collage_is_the_four_screenshots_and_says_playlists`
+still asks for both phrases and no visible "mix".
+
+## 802. Keith's emails: only what lasts, once a day a cause, four a day at most (2026-12-07)
+
+**Asked.** The owner: "Keith shouldn't be so reactive, emails are flooding
+the inbox of admin@familiarize.net from keith. Put up guardrails so that
+when an email comes from keith it is necessary."
+
+**Cause.** §489 emailed each open urgent incident once, **and again every
+time it reopened**, up to five separate emails a round (every
+`IT_WATCH_SECONDS`, 5 minutes). A state incident (a usage figure, a store,
+an agent check) closes the first round it is not found and reopens the next
+round it is, so a figure hovering at its urgent line, or a check that
+flickers, was an email per flap - and a reopening cleared `emailed_at`, so
+nothing remembered the last one. A test pinned exactly that: urgent, ok,
+urgent inside ten minutes was two emails.
+
+**Changed** (`incidents.email_due`, `email_urgent`):
+- **Lasting.** An urgent incident is emailed only once it has been open
+  `EMAIL_AFTER_OPEN_SECONDS` (10 minutes, two rounds) and was found in the
+  latest round. A blip that clears sends nothing.
+- **Once a day a cause.** A cause emailed in the last
+  `EMAIL_SAME_CAUSE_SECONDS` (24 h) is not emailed on reopening. Its clock
+  is a send log, `incident_emails`, kept apart from the `incidents` row that
+  a reopening rewrites - a guard whose clock lived in the row would forget
+  every flapping cause it exists for (rule:tile-title-angle's "an eviction
+  that forgets is a creation").
+- **One email a round.** Everything due is one message ("N problems: ..."),
+  each with its plan.
+- **Four a day.** At most `EMAILS_PER_DAY` (4) Keith emails in any 24 hours.
+  What that holds back waits and goes in the first email the window allows,
+  if still open and still found.
+- Every email says these rules in one line, so the owner knows a quiet inbox
+  is not a quiet app.
+
+**Not changed.** Every alert still opens on every admin page's pop-up the
+moment it is found (keith.md "always" 9, "never" 6 - an alert is never
+silenced, only its email is paced), with its count of reopenings. A warning
+was never emailed and still is not. `/api/admin/incidents`'s `email` now
+also carries `held` (each urgent alert not emailed and why), `sent_today`
+and `per_day`; the pop-up does not draw them yet - an admin page changes
+only on the owner's yes (keith.md "always" 8).
+
+**Not Keith's.** "FAM: the voice is down" is the voice supervisor's own
+email (`voice_control._alert`, §318, §793), paced separately: once when it
+starts, once a day while it lasts, a flap inside an hour not again.
+
+Tests: `tests/test_keith_email_801.py` (eight); `tests/test_keith_alerts_489.py`'s
+reopening test now pins once a day, not once a reopening.
+
+## 803. The 12.7 packet: final scores on Explore, eight on every rail and no View more, who viewed your story (2026-12-07)
+
+The owner's 12.7 packet ("12.7.36 implementations", a PDF of four marked-up
+screenshots) asked for five things. Three are built here; two need the owner.
+
+**1. "Display final scores too. Not just upcoming games"** (Explore's Sports
+rail). The client drew a final already (`scoreCardHTML`: "Final", the loser
+dimmed); the server never sent one that was not a followed team's. After the
+popular games under way, `topics.score_rails` now adds how the major leagues'
+games ended in the last `FOLLOWED_FINAL_HOURS` (18 h, the window a followed
+team's final already kept), latest first, taken in turn across
+`LATER_LEAGUES`, at most `FINALS_PER_RAIL` (8), then the games to come.
+`_later_today` takes `final=True` rather than a copy of itself: same day
+cards, same held stories, same `major_game` test. A held final the cards did
+not list is placed by `_start_at`, which reads "HH:MM" as today's or
+tomorrow's, so one that started before yesterday's UTC midnight is missed;
+the cards list nearly all of them.
+
+**2. "Take away the see more entirely. It should show all 8 episodes for each
+rail that they can scroll through."** `SECTION_SIZE` 4 -> 8, and the
+`.feed-more` card is gone from the web (and its CSS) and from iOS's
+`DailyView`. Every ranker already took its size from `SECTION_SIZE`, so the
+server change is one line; 27 tests had fixtures sized for four (a busy day
+of seven stories, four world stories for Trending to take first, five
+candidates for a full rail) and were given enough for eight. Their points
+are unchanged except where a fact moved:
+
+* Trending with eight places has room for one story on every heading, so
+  "the quietest story is passed over without a boost" now needs a second
+  story on a heading already taken (`the summit`), and its full ranking is
+  no longer a prefix-extension of the rail (one per heading, then topped back
+  in popularity order) - the test asks for a subset and the same lead.
+* "No rail becomes one subject" was `<= MAX_PER_FACET` (two of four); for
+  rails other than Made for you it is now at most half the rail. Made for
+  you keeps its strict two per heading (`rule:mfy-field-variety`), so a
+  listener with one interest gets two of it and six from other headings.
+* **A guest's page would have repeated tiles**: five rails of eight is 40
+  and the bank is 28, and `guest_feed` wrapped round. `guest_rail_size`
+  deals it evenly instead (five a rail today; never under four), so a guest
+  is still shown nothing twice.
+* The startup set is eight, the size of the rail, so fatigue there can only
+  reorder; the test that it makes way now uses a rail shorter than the set.
+
+The section screens, `openSection` and `/api/myfam/section` stay for
+installed clients (`rule:old-clients`); nothing on a rail opens them.
+
+**3. "Do something about spacex with this thumbnail"** (the /admin/thumbnails
+card for `aerospace`, a rocket on a pad, flagged "identifiable product").
+Not built: the `aerospace` node exists only in the production tree, and
+"SpaceX" resolves to `reusable rockets` under `space technology` in the seed.
+Whether a SpaceX episode wears a node's picture depends on §282/§751's rules
+for a named subject against the episode's category, which cannot be checked
+without the live tree. Asked the owner which they meant.
+
+**4. "Add a way to see who has viewed my story ... in the bottom left
+corner."** Who had watched was kept only on the viewer's device
+(`famStoriesSeen`). Now `social.story_views` (kind, item, viewer, at) holds it:
+`/api/story/view` when an item of a friend's story is drawn (once a session
+per item; never the poster, never a guest, only somebody who may see it),
+`/api/story/viewers` for the poster alone. Your own story's bottom left shows
+the latest three faces and "Seen by N", and opens the list. Deleting the item
+or either account removes the rows. iOS has the API but no button yet.
+
+**5. "Update this with different episode and updated audio player
+interface"** (the homepage's "Tap any card and it plays"). Not built:
+`static/landing/player.jpg` is a still from the owner's phone
+(`tools/landing_shots.py` `STILLS`), because the preview build cannot show the
+player on an episode with a painted picture - tried again here, and it opens
+on an empty player. Needs a new phone screenshot.
+
+**Pinned:** `tests/test_implementations_803.py` (finals on the rail and their
+cap; eight a rail and no View more; story views counted once, refused to
+strangers and guests, readable by the poster only, gone with an account).
+
+**Not verified:** the finals rail against a live scoreboard (fixtures only);
+the iOS change, which was not compiled here; the story button on a phone.
+
+## 804. SpaceX episodes wear the aerospace picture (2026-12-07)
+
+The owner, answering §803's open question: "use the aerospace picture for
+SpaceX episodes". The `aerospace` node (grown in production, not in the
+seed) holds a rocket on a pad that the checker flagged "identifiable
+product". The tree files SpaceX under `reusable rockets`, and §282/§751 keep
+an episode's category picture unless its words name something more specific
+on another branch, so no reading of the tree would reliably put that picture
+on a SpaceX episode.
+
+So it is said outright: `thumbnails.NAMED_PICTURES` maps a name to the node
+whose picture it wears - `spacex` and `starship` to `aerospace` - and `pick`
+asks it before the category and the words. Tiles and the player both go
+through `pick`, so they agree. Whole words only ("SpaceX's" yes,
+"spacexplorer" no). Only while `aerospace` is **approved**: a picture in
+review or rejected leaves the ordinary choice, so taking it down in
+/admin/thumbnails undoes this without a deploy.
+
+**Pinned:** `tests/test_spacex_picture_804.py` (four SpaceX episodes under
+four categories, tile and player; unapproved falls back; whole words).
+
+**Not verified:** whether `aerospace` is approved in production. The card in
+the owner's screenshot shows the red "identifiable product" chip, which may
+mean it is held for review; if so it needs an Approve on /admin/thumbnails
+before any SpaceX episode shows it.
+
+## 805. The iPhone shows who viewed your story too (2026-12-07)
+
+The owner, after §803: "add the viewers button to the iOS app too".
+
+What changed, in `ios/FAM/FAM`:
+
+- `API.swift`: `viewStory(kind:id:)` (`POST /api/v1/story/view`) and
+  `storyViewers(kind:id:)` (`GET /api/v1/story/viewers`), with
+  `StoryWatcher` (name, handle, avatar, at - the server sends no id). The
+  name `StoryViewer` was already the story screen, hence "watcher".
+- `Views/Stories.swift`, `StoryViewer`: when an item is drawn (`tick`), a
+  friend's item is reported once a session (`StoryViews.sent`), your own
+  item's viewers are read. On your own story, under the card, left
+  aligned: an eye, the latest three faces and "Seen by N" / "No views
+  yet", as on the web. A tap opens `StoryWatchersSheet` (Viewers, the
+  count, a row per person, rows open nothing); tapped before the list
+  arrived, it asks first rather than say nobody watched. The open list
+  pauses the story (`paused`). Guests send and draw nothing.
+- `docs/claude/product.md` rule:story-views no longer says web only.
+
+Test: `tests/test_implementations_803.py` reads the Swift for the two
+endpoints, the button's condition, the sheet and the pause.
+
+Not verified: Swift cannot be compiled here (no Xcode), so this has not
+been built or run on a phone. The symbols it uses (`Face`, `FAMFont.body`,
+`.press`, `SheetCancelButton`, `famSheet(isPresented:)`, `Color(hex:)`)
+were checked to exist with these signatures by reading the source.
+
+## 806. The iPhone player shows who watched your vibe of the episode (2026-12-07)
+
+The owner, after §805: "add the viewers list to the iOS player too". The
+player already had a list of friends who listened (§543); asked which list
+was meant, the owner chose the story viewers: when the episode playing is
+one you vibed, the player says who watched that vibe.
+
+The player did not know from the server whether you had vibed what is
+playing (`vibed` is set only by vibing in this session), so:
+
+- `social.vibe_id(user, query, minutes)`: your vibe of one episode, or 0.
+- `GET /api/story/episode-viewers?q&minutes`: `{vibe, viewers, count}`.
+  Your own vibe only; people you are apart from left out (as
+  `/api/story/viewers`); a guest, a blank question or no vibe gets the
+  empty answer, not a 401, because the player asks on every play.
+- iOS: `NowPlayingModel.storyWatchers`, asked beside the friends' faces
+  (`askWatchers`, accounts only, never a private search or an attachment),
+  reset with every episode and on taking the vibe back. `PlayerWatchersPill`
+  sits under the friends pill, top left of the picture, in its shape: an
+  eye, three faces, "Seen by N". Drawn only once somebody has watched. A
+  tap opens `StoryWatchersSheet` (§805), one presentation at a time.
+
+The web player does not draw it yet; the endpoint is there for it.
+
+Tests: `tests/test_implementations_803.py` - the endpoint (own vibe only,
+the minutes are part of the episode, a guest gets the empty answer, no id
+in a row) and the Swift wiring.
+
+Not verified: the Swift has not been compiled or run (no Xcode here).
+
+## 807. Go Deeper offers a way down, never the episode just heard: missing lines filled, the title-built chip gone, the parent's articles left out, a headline (2026-12-07)
+
+**Asked** (the owner, with a screenshot of the Go Deeper sheet over "Rolovich
+named Cal offensive coordinator", whose chip read "FOLLOW THE THREAD: What's
+the bigger story behind Rolovich named Cal offensive coordinator?"): "Right
+now the recommended go deeper prompt is very similar to the first prompt,
+uses the same sources, and mostly just recycles old information. We want it
+to bring up an interesting title that is actually going deeper on the story
+... unique and interesting, but also directly related to the previous
+episode." Five ideas were proposed; the owner chose 1-4 ("Do 1, 2, 3 and 4");
+the paid before-and-after eval (5) was not asked for.
+
+**Diagnosis.** The chip in the screenshot was not the writer's. "What's the
+bigger story behind <title>?" is the clients' stand-in for an episode with no
+`<<NEXT:>>` line (web `goDeeperFallback`/`nextUpFallback`, iPhone
+`goDeeperSuggestion` and the sheet's `suggestion`), and it asks for the
+episode just heard - so the follow-up told it again, from the same articles.
+§710's eval had found 8 of 18 scripts ending with no closing lines on calls
+that ended `ok`, and `circles_back`/`names_unsaid` drop more. When the line
+exists, §710 measured it working (narrower 5/5, 76% new words).
+
+1. **Missing lines filled after the store** (`go_deeper.py`,
+   `GO_DEEPER_FILL`, Haiku, low effort). Beside every `cache.put` of a
+   written script - live (`pipeline`), prefetch, Trending and the edition -
+   `go_deeper.fill_after_store` starts a task when the script was stored
+   with no thread: one small call is shown the script and the title (never
+   the listener's words), answers `{"next", "threads"}`, and the answer is
+   turned into the writer's own lines and held to the writer's own checks
+   (`script_generator.settle_ways_down`, factored out of `_ScriptReader`
+   so both share it). Stored by `ScriptCache.set_ways_down` only while the
+   row still holds that script and has no thread, so a re-write or a
+   writer's own line is never overwritten. Nothing waits on it - the
+   stream's end is not held. Metered (`go deeper fill`); a failed call is a
+   notice on /admin. No key (staging) or `GO_DEEPER_FILL=0`: no call. The
+   title is untouched ([title-from-content] still has no extra call).
+   This changes [next-is-prediction]'s "free from `/api/next`": reading is
+   still free; writing a missing line costs one small call.
+   The writer's style-example note asked only for "the NEXT and THREADS
+   lines"; it now asks for all five closing lines - a guess at one cause of
+   the skipped lines, unmeasured.
+2. **The title-built stand-in is gone**, on the web (chip and the What's
+   next lead tile) and the iPhone (sheet, model and What's next). With no
+   line the sheet shows the box alone; the What's next
+   grid has no Go Deeper lead tile. The chip's label is always "Pick up the
+   thread" ("Follow the thread" was the stand-in's). Because a filled line
+   lands seconds after the store, an open sheet with no chip asks
+   `/api/next` again four times, 4 s apart (web `askThreadWhileOpen`,
+   iPhone `lookAgain`).
+3. **Sources.** `research.put_seen_last` now leaves the parent's articles
+   out entirely when `SEEN_DROP_AT` (3) new ones were found; with fewer they
+   stay last, so no follow-up has less than its parent's evidence
+   ([ei-before-search]). The brief of a follow-up with the parent's script is
+   told those articles are left out and that the way down usually lives in
+   background, profiles and older coverage: search it by its own names and
+   leave the window wide unless the request is about something new. And
+   C3P0's search half is now shown the parent's script (`heard`), which
+   §693 noted it never was.
+4. **A headline.** The NEXT and THREADS lines are written as sentence-case
+   headlines, capitals only on names ("The vaccine mandate that ended
+   Rolovich at Washington State"), in the system prompt, the user prompt and
+   the fill's prompt. Sentence case keeps `names_unsaid` working: a Title
+   Case line would capitalise every word. The system prompt is 7,791
+   characters, under `test_the_prompt_stays_lean`'s 7,800.
+
+Tests: `tests/test_go_deeper_807.py` (15); `test_packet_930`'s lead-tile
+check now asserts the stand-in is gone; §710's put-last test renamed.
+
+**Not verified.** No paid run (no key here). Unmeasured: how often the fill
+is needed and how often its line passes the checks (the /admin notice and
+the `go deeper fill` spend line will say); whether the headline form reads
+better or changes what follow-ups search for; whether leaving the parent's
+articles out makes thin stories' follow-ups thinner. `tools/go_deeper_eval.py`
+through the Writing run workflow answers the writing questions. The Swift
+was not compiled here (no Xcode); the iOS workflow builds it on push, and
+installed builds keep the stand-in until they update - the server half
+(fill, sources, headline) reaches them as they are. GDELT, the keyless last
+rung, still does not put the parent's articles last or out.
+
+**The first measured run, the same day** (the owner: "Run the go deeper
+eval through the writing workflow"; Writing run 47944778201, the eval's six
+questions plus the screenshot's "Rolovich named Cal offensive coordinator",
+2 min). The eval now fills a missing NEXT line as production does
+(`go_deeper_eval.fill_missing`, marked `*`). All seven pairs were written:
+narrower 7/7, 2.4 threads, 79% new words, 1% near retell, 0 retell drops,
+100% new articles. The fill was needed on 2 of 7 (Fed, Rolovich) and passed
+the checks both times. Four of fourteen writer calls ended `ok` with no
+closing lines at all (Fed parent and follow-up, Lehman follow-up, Rolovich
+parent), so the style-example note's "all five closing lines" did not stop
+the skipping. The fill covers it; the cause is still unknown. Read whole:
+Rolovich -> "The COVID vaccine requirement that cost Rolovich his
+Washington State job", whose follow-up the parent had given one sentence:
+it told the exemption, its denial, the suit and the Ninth Circuit's
+November ruling. One fault, found by reading: the Fed fill offered "The 2023
+Fed decision ..." when the script named no year. `names_unsaid` does not
+look at digits, by design. The fill's prompt now forbids a date, year or
+figure the script did not give; that is unmeasured. Cost: the tool prints
+none, so it is not known.
+
+**The review, the same day** (the owner: "double check all changes made in
+this branch"; an independent reviewer read the diff without these notes).
+It found no confirmed bug. It checked the `settle_ways_down` refactor
+against the old inline code, the JSON match between `put` and
+`set_ways_down`, Postgres, races, the four callers' loops, the Swift, and
+names that were removed. Fixed from its list:
+- The brief was told the parent's articles "are left out" when they are
+  only sometimes left out. It now says "may be left out".
+- `put_seen_last`'s docstring had claimed no follow-up loses evidence. It
+  now states the trade: with 3 new and 3 old, the packet holds 3.
+- `as_lines` lost an answer containing `<`, and split a thread containing
+  `;`. Both are now cleaned, and each line is cut to 160 characters.
+- Fills are limited to `go_deeper.CONCURRENCY` (4) at once, for the 05:00
+  edition.
+- A prefetch fill is charged to prefetch's own dollar ceiling
+  (`Budget.add_dollars`, no episode counted) and the day's ahead figure,
+  and runs only while that ceiling has dollars left.
+- `house_episodes` stored no thread and never filled one. It does now.
+- A reopened web sheet replaces its earlier ask chain (`goDeeperAskRun`).
+- The note in `ios/FAM/PARITY.md` is updated.
+
+Left as found:
+- A call that timed out after it was sent is not metered.
+- What's next's lead reads the thread once, so a fill that lands after
+  the grid is built gives it no Go Deeper tile.
+- Go Deeper opened on a shared or Explore card asks `/api/next` once.
+- Command-line runs (`write.py`, `trending_bank --build`) end before their
+  fills.
+- A same-words re-write with no NEXT line pays for a second fill.
+
+**The full check.** 9,324 passed, 2 failed. One failure was this branch's:
+the new settings were not cleared in `tests/conftest.py`; that is fixed.
+The other, `test_off_the_loop_761` (`list_mixes`), fails on the base commit
+fb8de4f0 too. The pytest failure stopped `dev.sh check` before its browser
+runs, so those were run by hand.

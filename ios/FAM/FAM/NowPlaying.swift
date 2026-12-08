@@ -128,6 +128,9 @@ final class NowPlayingModel: ObservableObject {
     /// The friends who listened to the episode playing (§543), drawn top
     /// left of the picture; nil draws nothing (`playerFriends`).
     @Published private(set) var listenedFriends: PlayerFriends?
+    /// Who has watched your vibe of the episode playing (§806), drawn
+    /// under the friends' faces; nil or empty draws nothing.
+    @Published private(set) var storyWatchers: [StoryWatcher]?
     /// A DailyFAM tile's own friends, noted at the tap by its id, so a tile
     /// played from DailyFAM draws them at once (`myFamTopics[bankTopicId]`).
     var tileFriends: [String: PlayerFriends] = [:]
@@ -304,6 +307,7 @@ final class NowPlayingModel: ObservableObject {
         saved = false
         vibed = false
         listenedFriends = nil
+        storyWatchers = nil
         stopCaptions()
         captionsOn = false
         sentences = []
@@ -330,6 +334,7 @@ final class NowPlayingModel: ObservableObject {
         Task { await askThread(mine) }
         Task { await askSources(mine) }
         Task { await askFriends(ep, mine) }
+        Task { await askWatchers(ep, mine) }
         Task { await watch(mine) }
         // Off at the start of every episode, however the last one was heard
         // (11.16 notes, reversing §519's remembered setting); the key §519
@@ -398,6 +403,7 @@ final class NowPlayingModel: ObservableObject {
         stopCaptions()
         captionsOn = false
         listenedFriends = nil
+        storyWatchers = nil
         stopNextUp()
         run += 1
         episode = nil
@@ -594,12 +600,28 @@ final class NowPlayingModel: ObservableObject {
         listenedFriends = PlayerFriends(count: count, faces: faces)
     }
 
-    /// One more look, when Go Deeper opens.
+    /// Who watched your vibe of this episode (§806): accounts only, never a
+    /// private search or an attached episode (neither can be vibed). Nothing
+    /// at all rather than an empty pill.
+    private func askWatchers(_ ep: Episode, _ mine: Int) async {
+        guard ep.keepsRecord, signedIn(), !ep.key.query.isEmpty else { return }
+        guard let list = try? await api.episodeStoryViewers(ep.key), mine == run else { return }
+        storyWatchers = list.isEmpty ? nil : list
+    }
+
+    /// One more look, when Go Deeper opens - and, while it stays open with
+    /// no line, a few more (`askThreadWhileOpen`): a line filled in after the
+    /// store (§807) lands seconds after the episode is kept.
     func lookAgain() {
         let mine = run
         Task {
             await refreshThreadOnce(mine)
             await refreshSourcesOnce(mine)
+            for _ in 0..<4 {
+                try? await Task.sleep(nanoseconds: 4_000_000_000)
+                guard mine == run, goDeeperOpen, thread.isEmpty else { return }
+                await refreshThreadOnce(mine)
+            }
         }
     }
 
@@ -716,6 +738,7 @@ final class NowPlayingModel: ObservableObject {
             do {
                 try await api.unvibe(ep.key)
                 vibed = false
+                storyWatchers = nil
                 snack("Vibe taken back")
             } catch {
                 say("Could not take that back")
@@ -977,11 +1000,9 @@ final class NowPlayingModel: ObservableObject {
     }
 
     /// Go Deeper's suggestion (`goDeeperSuggestionText`): the episode's
-    /// `<<NEXT:>>` thread, else a line built from its title.
-    var goDeeperSuggestion: String {
-        if !thread.isEmpty { return thread }
-        return title.isEmpty ? "" : "What's the bigger story behind \(title)?"
-    }
+    /// `<<NEXT:>>` thread, or nothing - never a line built from its title,
+    /// which asked for the episode just heard (§807).
+    var goDeeperSuggestion: String { thread }
 
     /// A search's provisional title (`deriveTitleFromPrompt`, `SearchTitle`).
     static func titleFromPrompt(_ text: String) -> String {

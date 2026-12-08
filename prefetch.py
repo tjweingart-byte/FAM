@@ -264,6 +264,12 @@ class Budget:
             return "own_dollars"
         return "own_briefs" if level == "brief" else "own_episodes"
 
+    def add_dollars(self, dollars: float, now: Optional[float] = None) -> None:
+        """Dollars alone, for a call that is neither an episode nor a brief
+        (a Go Deeper fill, §807)."""
+        self._roll(now)
+        self.dollars += max(0.0, float(dollars or 0.0))
+
     def spend(self, dollars: float, now: Optional[float] = None,
               level: str = "") -> None:
         self._roll(now)
@@ -859,6 +865,15 @@ class Prefetcher:
             self.cache.put(key, sentences, ttl,
                            candidate.query, notes.thread, candidate.minutes,
                            self._bucket(plan), **stamp)
+            import go_deeper
+
+            # Written ahead, so its fill is spent from the same ceiling, and
+            # only while that ceiling has dollars left ([prefetch-same-key]).
+            if self.budget.remaining()[1] > 0:
+                go_deeper.fill_after_store(self.cache, key, sentences, notes.thread,
+                                           candidate.query, getattr(plan, "context", ""),
+                                           getattr(notes, "title", ""),
+                                           charge=self._charge_fill)
             # What each categoriser said about it (§209), for the audit.
             import category_audit
 
@@ -880,6 +895,15 @@ class Prefetcher:
                      len(sentences), candidate.query, candidate.source,
                      candidate.reason, spent)
         return "script"
+
+    def _charge_fill(self, dollars: float) -> None:
+        """A Go Deeper fill's cost (§807): dollars from this prefetcher's own
+        budget and the day's ahead figure, no episode or brief counted."""
+        self.budget.add_dollars(dollars)
+        import ahead_budget
+
+        ahead_budget.record("prefetch", episodes=0, briefs=0,
+                            usd=float(dollars or 0.0))
 
     def _charge(self, dollars: float, level: str = "") -> None:
         """Spend from this prefetcher's own budget and, in the same breath,

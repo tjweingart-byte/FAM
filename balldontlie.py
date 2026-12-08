@@ -45,6 +45,7 @@ the live API from this repository** - `verify()` is the first real request.
 """
 from __future__ import annotations
 
+import functools
 import asyncio
 import logging
 import re
@@ -234,6 +235,13 @@ class RateLimited(RuntimeError):
 # --------------------------------------------------------------------------
 def _fold(text: str) -> str:
     """Lower case, accents off, words joined by single spaces, padded."""
+    return _fold_cached(str(text or ""))
+
+
+@functools.lru_cache(maxsize=65536)
+def _fold_cached(text: str) -> str:
+    """`_fold`, memoised (§798): every team's name was folded again for
+    every text a profile ranked - 30 s of the processor for one page."""
     plain = unicodedata.normalize("NFKD", str(text or ""))
     plain = "".join(c for c in plain if not unicodedata.combining(c))
     return " " + " ".join(re.findall(r"[a-z0-9]+", plain.lower())) + " "

@@ -788,4 +788,13 @@ and `limit` = Lines.
 | 48213 | 59 | 795. The background jobs move to a worker of their own (2026-12-07) |
 | 48272 | 68 | 796. A brief written ahead gave up on a dropped connection, and its error could not say which timeout it was (2026-12-07) |
 | 48340 | 75 | 797. The suite took over an hour; it now takes six minutes (2026-12-07) |
-| 48415 | 34 | 798. Twenty seconds to open the app: one listener's followed teams cost 1.9 s of the processor everyone waits on (2026-12-07) |
+| 48415 | 55 | 798. Twenty seconds to open the app: one listener's followed teams cost 1.9 s of the processor everyone waits on (2026-12-07) |
+| 48470 | 37 | 799. /admin/thumbnails went empty after the worker split: four stores judged "made" by a file Postgres never writes (2026-12-07) |
+| 48507 | 112 | 800. What one person opening the app costs, measured, kept, limited - and pictures sent by the bucket (2026-12-07) |
+| 48619 | 26 | 801. The website's playlists band is Option 2: the real screen, with the promise beside it (2026-12-07) |
+| 48645 | 48 | 802. Keith's emails: only what lasts, once a day a cause, four a day at most (2026-12-07) |
+| 48693 | 77 | 803. The 12.7 packet: final scores on Explore, eight on every rail and no View more, who viewed your story (2026-12-07) |
+| 48770 | 26 | 804. SpaceX episodes wear the aerospace picture (2026-12-07) |
+| 48796 | 28 | 805. The iPhone shows who viewed your story too (2026-12-07) |
+| 48824 | 30 | 806. The iPhone player shows who watched your vibe of the episode (2026-12-07) |
+| 48854 | 134 | 807. Go Deeper offers a way down, never the episode just heard: missing lines filled, the title-built chip gone, the parent's articles left out, a headline (2026-12-07) |

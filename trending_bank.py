@@ -457,7 +457,7 @@ def _exists() -> bool:
     if _STORE is not None:
         return True
     try:
-        return os.path.exists(data_path("TRENDING_BANK_DB", "trending_bank.db"))
+        return store_db.has_tables(data_path("TRENDING_BANK_DB", "trending_bank.db"))
     except Exception:  # noqa: BLE001
         return False
 
@@ -937,6 +937,11 @@ def _finish(story, plan, key: str, notes, sentences: list, cache, minutes: int,
         extra["threads"] = tuple(notes.threads)
     cache.put(key, sentences, ttl, story.query, notes.thread, minutes,
               bucket_for(plan), sources, "", notes.title, **extra)
+    # Stored without a way down: filled in after the store (§807).
+    import go_deeper
+
+    go_deeper.fill_after_store(cache, key, sentences, notes.thread, story.query,
+                               getattr(plan, "context", ""), notes.title)
     # What each categoriser said about it (§209): the composer's category is
     # the story's own, so it is not looked up.
     import category_audit

@@ -124,7 +124,10 @@ class _R:
         self.url = url
 
 
-def test_the_parents_articles_go_last_and_are_never_dropped():
+def test_the_parents_articles_go_last_when_little_is_new():
+    # With fewer than `SEEN_DROP_AT` new ones they stay, last (§807 leaves
+    # them out only when there is enough without them).
+    assert research.SEEN_DROP_AT == 3
     results = [_R("https://www.a.com/x?utm=1"), _R("https://b.com/y"), _R("https://c.com/z/")]
     got = research.put_seen_last(results, ("http://a.com/x", "https://c.com/z"))
     assert [r.url for r in got] == ["https://b.com/y", "https://www.a.com/x?utm=1",

@@ -2105,6 +2105,12 @@ class PodcastPipeline:
             self.cache.put(key, stats.script, ttl, plan.query, stats.thread,
                            plan.minutes, bucket, sources, self.author,
                            stats.title, **extra)
+            # Stored without a way down: one small call fills it in, after
+            # the store, never holding the stream's end (§807).
+            import go_deeper
+
+            go_deeper.fill_after_store(self.cache, key, stats.script, stats.thread,
+                                       plan.query, plan.context, stats.title)
             # What each categoriser said about it (§209), for the audit.
             import category_audit
 

@@ -485,19 +485,19 @@ async def _reload_categories_forever(every: float = 600.0) -> None:
     # Only when the worker changed it (§798): a reload restamps the tree,
     # and every cache keyed on that stamp - each listener's subjects, the
     # rails' matches - then rebuilds at once, on the processor listeners use.
-    async def stamp() -> tuple:
+    async def tree_fingerprint() -> tuple:
         fingerprint = getattr(topics_mod.category_tree(), "fingerprint", None)
         return await asyncio.to_thread(fingerprint) if fingerprint else ()
 
     try:
-        last = await stamp()         # what the boot's own load read
+        last = await tree_fingerprint()   # what the boot's own load read
     except Exception:  # noqa: BLE001
         last = ()
     while True:
         await asyncio.sleep(every)
         try:
             reload = getattr(topics_mod.category_tree(), "reload", None)
-            now = await stamp()
+            now = await tree_fingerprint()
             if reload is not None and (not now or now != last):
                 await asyncio.to_thread(reload)
             last = now
@@ -2636,6 +2636,8 @@ async def alive() -> dict:
             "requests": request_times.report(),
             "threads": _thread_pools_report(),
             "database_pool": pool,
+            # Reads turned away while saturated (§800), and the last reason.
+            "shed": dict(_SHED),
             "slow_stacks": slow_stacks_mod.report(limit=12)}
 
 
@@ -8890,6 +8892,37 @@ def _scope_token(scope) -> str:
     return ""
 
 
+#: When a server is saturated (§800): every request thread busy with this
+#: many more waiting, this many jobs queued for the background threads, or
+#: this many reads building at once (a launch is about twenty).
+SHED_THREAD_WAITERS = 8
+SHED_QUEUED_JOBS = 32
+SHED_READS_BUILDING = 120
+SHED_RETRY_SECONDS = 2
+#: How many reads were turned away, the last time, and why - for /api/alive.
+_SHED: dict = {"count": 0, "last": 0.0, "why": ""}
+
+
+def _saturated() -> str:
+    """Why this server should turn a new read away, or "" (§800). Reads
+    only memory; never raises."""
+    try:
+        if len(_READS_IN_FLIGHT) >= SHED_READS_BUILDING:
+            return "reads"
+        import anyio.to_thread
+
+        lim = anyio.to_thread.current_default_thread_limiter()
+        if (lim.borrowed_tokens >= lim.total_tokens
+                and lim.statistics().tasks_waiting >= SHED_THREAD_WAITERS):
+            return "request-threads"
+        ex = getattr(asyncio.get_running_loop(), "_default_executor", None)
+        if ex is not None and ex._work_queue.qsize() >= SHED_QUEUED_JOBS:
+            return "worker-threads"
+    except Exception:  # noqa: BLE001 - when unsure, serve
+        return ""
+    return ""
+
+
 def coalesce_reads(app):
     """The same read from the same session, asked while it is being built,
     is answered by the build already running (§794).
@@ -8925,6 +8958,26 @@ def coalesce_reads(app):
                     await send(message)
                 return
             await app(scope, receive, send)
+            return
+        busy = _saturated()
+        if busy:
+            # §800: too much waiting already. A quick "slow down" the apps
+            # already honour (429, `X-FAM-Refused-By: pace`: the iPhone
+            # waits `Retry-After` and asks once more, and so does the web)
+            # costs nothing; queuing this build behind the others costs
+            # everyone - it is how one launch held the processor for 30 s.
+            _SHED["count"] += 1
+            _SHED["last"] = time.time()
+            _SHED["why"] = busy
+            body = json.dumps({"detail": "Slow down a moment, then try again."}).encode()
+            await send({"type": "http.response.start", "status": 429, "headers": [
+                (b"content-type", b"application/json"),
+                (b"content-length", str(len(body)).encode()),
+                (b"retry-after", str(SHED_RETRY_SECONDS).encode()),
+                (b"x-fam-refused-by", b"pace"),
+                (b"x-fam-shed", busy.encode()[:60]),
+                (b"cache-control", b"no-store")]})
+            await send({"type": "http.response.body", "body": body})
             return
         future = asyncio.get_running_loop().create_future()
         _READS_IN_FLIGHT[key] = future
@@ -15173,6 +15226,71 @@ async def post_note(req: NoteRequest, request: Request) -> dict:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
+class StoryViewRequest(BaseModel):
+    kind: str = Field(..., pattern="^(vibe|note)$")
+    id: int = Field(..., ge=1)
+
+
+@app.post("/api/story/view")
+async def story_view(req: StoryViewRequest, request: Request) -> dict:
+    """This listener has watched one item of somebody's story (§803, the
+    owner 12.7: "Add a way to see who has viewed my story"). Sent by the
+    story viewer as each item is drawn. Counted once per person per item,
+    and only for somebody who may see it - the same test as a like on a
+    vibe - so a view can never be claimed on a story the viewer was not
+    shown. A guest is never logged (`rule:account-gates-kept`)."""
+    _read_limit(request)
+    user = _require_account(request)
+    if req.kind == "vibe":
+        _visible_vibe(request, req.id)
+    else:
+        owner = SOCIAL.story_owner("note", req.id)
+        if owner and owner != user and (
+                not _reachable(user, owner) or MODERATION.is_apart(user, owner)
+                or MODERATION.is_suspended(owner) or not _follows(user, owner)):
+            owner = ""
+        if not owner:
+            raise HTTPException(status_code=404, detail="That story is not here any more.")
+    return {"counted": SOCIAL.view_story(user, req.kind, req.id)}
+
+
+@app.get("/api/story/viewers")
+async def story_viewers(request: Request,
+                        kind: str = Query(..., pattern="^(vibe|note)$"),
+                        id: int = Query(..., ge=1)) -> dict:
+    """Who has watched one item of your own story (§803), most recent
+    first, by name, handle and picture - never an id. Only the poster may
+    ask: anybody else gets the answer for a story that is not there. People
+    you have blocked or who blocked you are left out."""
+    _read_limit(request)
+    user = _require_account(request)
+    viewers = SOCIAL.story_viewers(user, kind, id, exclude=MODERATION.apart(user))
+    if viewers is None:
+        raise HTTPException(status_code=404, detail="That story is not here any more.")
+    return {"viewers": viewers, "count": len(viewers)}
+
+
+@app.get("/api/story/episode-viewers")
+async def story_episode_viewers(request: Request,
+                                q: str = Query("", max_length=300),
+                                minutes: Minutes = Query(0, ge=0, le=10)) -> dict:
+    """Who has watched your vibe of the episode playing (§806): the
+    player's "Seen by". `vibe` is your vibe's id, 0 when you have not vibed
+    it - and then nobody is listed. Asked on every play, so a guest gets the
+    empty answer rather than a 401; like `/api/story/viewers`, only your
+    own vibe is ever read, and people you are apart from are left out."""
+    _read_limit(request)
+    empty = {"vibe": 0, "viewers": [], "count": 0}
+    if not _has_account(request) or not (q or "").strip():
+        return empty
+    user = _listener(request)
+    vid = SOCIAL.vibe_id(user, q, minutes)
+    if not vid:
+        return empty
+    viewers = SOCIAL.story_viewers(user, "vibe", vid, exclude=MODERATION.apart(user)) or []
+    return {"vibe": vid, "viewers": viewers, "count": len(viewers)}
+
+
 @app.delete("/api/story/note/{note_id}")
 async def delete_note(note_id: int, request: Request) -> dict:
     """Take one of your own notes off your story. A note is only a story, so
@@ -18284,6 +18402,14 @@ async def admin_wipe(req: WipeRequest, request: Request) -> dict:
 # judges a picture is behind `_require_admin`.
 
 
+def _picture_redirect(url: str, max_age: int) -> Response:
+    """A picture's address answered with the bucket's signed link (§800).
+    Cached until the link's window ends - never past the link's own life
+    (`image_store.link`) - so a client asks this process once a window."""
+    return Response(status_code=302, headers={
+        "Location": url, "Cache-Control": f"public, max-age={int(max_age)}"})
+
+
 @app.get("/api/image/{name:path}", include_in_schema=False)
 async def stored_image(name: str) -> Response:
     """A profile photo, group photo or mix cover kept in the bucket (§330),
@@ -18293,6 +18419,10 @@ async def stored_image(name: str) -> Response:
     picture is a different name."""
     found = None
     object_name = image_store.name_from_url(image_store.URL_PREFIX + name)
+    linked = image_store.link(object_name) if object_name else None
+    if linked:
+        # The bucket sends the bytes, not this process (§800).
+        return _picture_redirect(*linked)
     if object_name:
         # Its name is its hash: read once, then from memory (§782).
         found = await asyncio.to_thread(
@@ -18321,10 +18451,12 @@ async def thumb_image(node_id: str, v: str = Query("", max_length=24)) -> Respon
             "Cache-Control": "public, max-age=31536000, immutable"})
     if not thumbnails_mod._exists():
         raise HTTPException(status_code=404, detail="Not found")
-    # The address carries the picture's version, so its bytes are read once
+    # The address carries the picture's version, so its row is read once
     # and then answered from memory (§782): no row and no bucket fetch per
-    # tile. Without a version the store is asked, as before.
-    read = functools.partial(thumbnails_mod.store().image, node_id)
+    # tile. Without a version the store is asked, as before. The row holds
+    # the bytes or a pointer into the bucket; a pointer is answered with a
+    # link, and the bucket sends the bytes (§800).
+    read = functools.partial(thumbnails_mod.store().approved_blob, node_id)
     if v:
         found = await asyncio.to_thread(picture_cache.get, ("thumb", node_id, v), read)
     else:
@@ -18332,6 +18464,17 @@ async def thumb_image(node_id: str, v: str = Query("", max_length=24)) -> Respon
     if not found:
         raise HTTPException(status_code=404, detail="Not found")
     data, mime = found
+    pointer = image_store.pointer_name(data)
+    if pointer:
+        linked = image_store.link(pointer)
+        if linked:
+            return _picture_redirect(*linked)
+        # No link to give: the bytes, from the bucket and then memory.
+        found = await asyncio.to_thread(
+            picture_cache.get, ("image", pointer), lambda: image_store.read(pointer))
+        if not found:
+            raise HTTPException(status_code=404, detail="Not found")
+        data = found[0]
     return Response(content=data, media_type=mime, headers={
         "Cache-Control": "public, max-age=31536000, immutable"})
 
@@ -18376,11 +18519,24 @@ async def admin_thumbnail_image(node_id: str, request: Request,
     _require_admin(request)
     if not thumbnails_mod._exists():
         raise HTTPException(status_code=404, detail="Not found")
-    found = await asyncio.to_thread(thumbnails_mod.store().image, node_id,
+    found = await asyncio.to_thread(thumbnails_mod.store().blob, node_id,
                                     any_status=True, pending=pending)
     if not found:
         raise HTTPException(status_code=404, detail="Not found")
-    return Response(content=found[0], media_type=found[1],
+    data, mime = found
+    pointer = image_store.pointer_name(data)
+    if pointer:
+        # The bucket sends the bytes (§800). The link names the picture by
+        # its hash, so it never goes stale; the redirect is not stored,
+        # because a repaint changes what this address points at.
+        linked = image_store.link(pointer)
+        if linked:
+            return Response(status_code=302, headers={
+                "Location": linked[0], "Cache-Control": "no-store"})
+        data = await asyncio.to_thread(image_store.resolve_bytes, data)
+        if data is None:
+            raise HTTPException(status_code=404, detail="Not found")
+    return Response(content=data, media_type=mime,
                     headers={"Cache-Control": "no-store"})
 
 
@@ -18428,6 +18584,8 @@ async def admin_incidents(request: Request) -> dict:
 
     out = await asyncio.to_thread(incidents.report)
     out["email"] = await asyncio.to_thread(incidents.email_ready)
+    # What the email guardrails held back, and why (§802).
+    out["email"].update(await asyncio.to_thread(incidents.email_report))
     # The fix report beside them (§490), as the pop-up's footer shows it.
     out["fix_report"] = await asyncio.to_thread(keith_fixes.report)
     return out
