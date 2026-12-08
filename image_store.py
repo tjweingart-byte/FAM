@@ -43,11 +43,11 @@ URL_PREFIX = "/api/image/"
 #: What a thumbnail's BLOB starts with when the bytes are in the bucket.
 POINTER = b"r2:"
 
-KINDS = ("avatar", "group", "cover", "thumb")
+KINDS = ("avatar", "group", "cover", "thumb", "logo")
 _TYPES = {"image/jpeg": "jpg", "image/png": "png", "image/webp": "webp",
           "image/gif": "gif"}
 _MIMES = {ext: mime for mime, ext in _TYPES.items()}
-_NAME = re.compile(r"^(avatar|group|cover|thumb)/[0-9a-f]{64}\.(jpg|png|webp|gif)$")
+_NAME = re.compile(r"^(avatar|group|cover|thumb|logo)/[0-9a-f]{64}\.(jpg|png|webp|gif)$")
 
 
 def _store():

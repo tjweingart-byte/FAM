@@ -49222,3 +49222,75 @@ in football and men's, all but TCU in women's. A visual check found names
 that differ by sport (Miami, UConn, UCF), a separate file per sport, and one
 outdated mark (Utah football) - recorded in the plan as matcher and review
 requirements.
+
+## 812. Team logos, step 1: the data layer (2026-12-08)
+
+**Asked** (the owner 12.8): "start building the logo data layer" - step 1 of
+`TEAM_LOGOS.md` (§811). Nothing a listener sees changes: no surface reads a
+logo yet.
+
+**What there is now.**
+- `team_logos.py`. `our_teams()` is every team FAM can follow with every
+  name it goes by: the four major leagues from the tree's seed, the 68
+  power-conference schools in all three college leagues (each alias with and
+  without the nickname), the WNBA and soccer seeds with `CLUB_NAMES`, and
+  whatever the provider's catalogue holds in memory. `match()` pairs them
+  with TheSportsDB's list by name only - exact keys (`followable_teams.key_of`,
+  "and" read as "&", "X Women" read as X in the women's league), never by
+  similarity; two rows for one team, or one row two teams claim, is
+  `ambiguous`; none is `missing`. `ALSO_CALLED` holds the two spellings no
+  rule reaches (Philadelphia 76ers, the Athletics).
+- `LogoStore` (`TEAM_LOGOS_DB`, `team_logos.db`; pinned in both Dockerfiles,
+  documented in `.env.example`, registered in `test_data_paths`): one row
+  per (league, team) with the file in the bucket as kind `logo`
+  (`image_store.KINDS`), its source address, crc, status and reason. Statuses:
+  pending, live, rejected, blocked, missing, ambiguous. A new file for a live
+  team waits beside it (`pending_*`); a refresh never touches a blocked row
+  or replaces a held logo because a list briefly lost a team.
+- `refresh()`: one `list/teams/<id>` request per league (`LEAGUES`, 12), then
+  a download only where a badge's address changed, `TEAM_LOGOS_PAUSE_SECONDS`
+  (0.7) apart for TheSportsDB's 100 a minute; a badge must be a PNG/WebP of
+  at least 100 px. One league failing costs that league. `run_forever()`
+  refreshes when the last run is a week old (`worker_role` loop
+  `team_logos`), started only with the key. `assign()` takes a person's id
+  for a missing or ambiguous team and the refresh keeps it.
+- `logo_for(league, key)`: the only read - a live row's crc from memory,
+  never the network, never creates the database, nothing with `TEAM_LOGOS=0`.
+- `/admin/team-logos` (linked from /admin): every row by status and league,
+  each school's sports side by side, a rebrand shown old and new; Approve,
+  Reject, Block, Unblock, Assign by id, Refresh. Endpoints under
+  `/api/admin/team-logos`, admin only.
+- Settings `SPORTSDB_API_KEY`, `TEAM_LOGOS`, `TEAM_LOGOS_PAUSE_SECONDS`
+  (`config.py`, `.env.example`, `render.yaml` under `fam`); the key is in
+  `spend_guard.PAID_CREDENTIALS`; TheSportsDB is a counted provider
+  (`provider_usage`, both its hosts).
+- The rule `team-logos` (constraints.md), cited on the core's player-layout
+  line: the core is at 39,999 of its 40,000 bytes, so the next rule needs a
+  line taken out first.
+
+**Measured against the live lists** (the recorded 12.8 responses, our
+catalogue as seeded):
+
+| League | Ours | Matched | Left for a person |
+|---|---:|---:|---|
+| NFL, NHL | 32, 32 | all | - |
+| NBA, MLB | 30, 30 | all | - (after `ALSO_CALLED`) |
+| NCAAF, NCAAM | 68, 68 | all | - |
+| NCAAW | 68 | 67 | TCU (not in their list) |
+| WNBA | 15 | 14 | Connecticut Sun (not in their list) |
+| Premier League | 20 | 17 | Burnley, West Ham, Wolves - relegated; their list is this season's |
+| La Liga | 20 | 16 | Alaves ("Deportivo Alavés"), Girona, Mallorca, Real Oviedo |
+| Bundesliga | 18 | 15 | Heidenheim, St Pauli, Wolfsburg |
+
+The risky college names were checked by eye: both Miamis, Ole Miss
+("Mississippi" in men's basketball), NC State ("North Carolina State"),
+Texas A&M, UCF ("UCF Knights") all land on the right row.
+
+Tests: `tests/test_team_logos_812.py` (24); `test_provider_usage_179`'s
+order gains TheSportsDB.
+
+**Not verified:** no refresh has run against the real API end to end (the
+key is on the production service, not deployed); nothing is in the bucket
+yet; the admin page was opened in a browser only with sample rows (its
+layout, a rebrand side by side, an ambiguous row's candidates). First thing after deploy:
+press Refresh on /admin/team-logos and review the pro leagues.

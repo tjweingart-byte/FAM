@@ -1984,6 +1984,31 @@
   > answer as `story_image` / `story_sticker` like an episode's; the
   > words-only `card` stays for a client installed before them.
 
+<!-- rule:team-logos -->
+- **A team's logo is its real file, laid over the painting, never painted**
+  (§811, §812, TEAM_LOGOS.md; the owner 12.8: "We want to use the logos of
+  professional and NCAA sports teams in their thumbnails ... the logos
+  immediately provide context to the user on what the episode is about").
+  The paintings keep their rule: names are taken out of every scene and the
+  checker still rejects a logo the image model draws (THUMBNAILS.md), so a
+  painted near-miss never sits beside the real mark. The files:
+  **(1) fetched in the background, stored by FAM** - `team_logos.refresh`
+  reads TheSportsDB's list per league weekly (`SPORTSDB_API_KEY`, production
+  only; staging scrubs it) and downloads a badge only when its address
+  changed, into the bucket as kind `logo`; nothing a listener does reaches
+  TheSportsDB and nothing hotlinks it. **(2) Matched in code, never guessed** -
+  a TheSportsDB row is one of ours only when its name is one of our team's
+  names in the same league (`team_logos.match`); two candidates, or one row
+  two teams claim, is `ambiguous`, none is `missing`, and a person assigns
+  the id by hand; a school is matched per sport, never across. **(3) Approved
+  by a person once** on `/admin/team-logos`; only `live` rows are ever read
+  (`team_logos.logo_for`), a rebrand waits beside the live file, and `blocked`
+  is a takedown the refresh never touches. `TEAM_LOGOS=0` reads none.
+  **The owner's exception:** a logo may repeat on one screen - §742's "no
+  picture twice" binds the paintings, not the logos. Which episodes wear one
+  and how it is drawn (tiles, the player, share cards) are the plan's later
+  steps; until they land no surface draws a logo.
+
 <!-- rule:link-picture -->
 - **A link's picture is the episode's own or the title cover, and Facebook
   is named a wide one with the title on it** (§621, the owner's pick of two

@@ -42,6 +42,7 @@ import voice_bank as VB  # noqa: E402
 import voice_registry as VR  # noqa: E402
 import trending_bank as TB  # noqa: E402
 import thumbnails as TH  # noqa: E402
+import team_logos as TL  # noqa: E402
 import provider_usage as PU  # noqa: E402
 import live_routing as LR  # noqa: E402
 import pipeline_errors as PE  # noqa: E402
@@ -84,6 +85,7 @@ STORES = [
     ("CATEGORIES_DB", "categories.db", CAT.CategoryStore),
     ("TRENDING_BANK_DB", "trending_bank.db", TB.BankStore),
     ("THUMBNAILS_DB", "thumbnails.db", TH.ThumbnailStore),
+    ("TEAM_LOGOS_DB", "team_logos.db", TL.LogoStore),
     ("PROVIDER_USAGE_DB", "provider_usage.db", PU.UsageStore),
     ("LIVE_ROUTING_DB", "live_routing.db", LR.RoutingStore),
     ("PIPELINE_ERRORS_DB", "pipeline_errors.db", PE.ErrorStore),
@@ -166,7 +168,7 @@ ALL_VARS = sorted(DECLARED)
 #: it exists - the trending bank's case. `HOUSEKEEPER_DB` (§399) is created
 #: by Consuela's first run, and reported once it exists - the same case.
 LAZY_STORES = {"WORKER_DB", "DEMOGRAPHICS_DB", "HOUSEKEEPER_DB", "AGENTS_DB", "COMMUNITIES_DB", "ARCHIVE_DB", "VOICE_REGISTRY_DB", "TRENDING_BANK_DB", "VOICE_BANK_DB",
-               "THUMBNAILS_DB", "PROVIDER_USAGE_DB", "LOCAL_NEWS_DB",
+               "THUMBNAILS_DB", "TEAM_LOGOS_DB", "PROVIDER_USAGE_DB", "LOCAL_NEWS_DB",
                "GDELT_EXPORT_DB", "LIVE_ROUTING_DB", "STORY_POOL_DB",
                "PIPELINE_ERRORS_DB", "WIKIMEDIA_DB", "EPISODE_QUALITY_DB"}
 

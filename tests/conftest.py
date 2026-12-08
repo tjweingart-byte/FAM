@@ -950,6 +950,18 @@ def isolated_thumbnails(tmp_path, monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def isolated_team_logos(tmp_path, monkeypatch):
+    """Team logos (§812) per test: `team_logos._STORE` is a process-global,
+    and a logo one test approved must not be read by the next."""
+    import team_logos
+
+    monkeypatch.setenv("TEAM_LOGOS_DB", str(tmp_path / "stores" / "team_logos.db"))
+    team_logos.reset()
+    yield
+    team_logos.reset()
+
+
+@pytest.fixture(autouse=True)
 def isolated_communities(tmp_path, monkeypatch):
     """`/admin/groups`' leads (§579) per test: `communities._STORE` is a
     process-global, like the tile pictures above."""

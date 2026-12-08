@@ -1,7 +1,8 @@
 # Team logos on episode pictures - the plan
 
-Status: **planned, not built.** Thumbnails do not change until this plan is
-approved and built in the order below. PROBLEMS.md §811 is the log entry.
+Status: **step 1 (the data layer) built** (PROBLEMS.md §812): `team_logos.py`,
+`/admin/team-logos`, the key wiring. No surface draws a logo yet; steps 2-6
+below are not built. PROBLEMS.md §811 is the plan's log entry.
 
 ## What the owner decided (2026-12-08)
 

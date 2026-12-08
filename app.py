@@ -1050,6 +1050,13 @@ async def lifespan(_: FastAPI):
             _BACKGROUND.add(asyncio.create_task(_move_images_to_bucket()))
     elif audio_store_mod.status().get("error"):
         log.error("audio store: %s", audio_store_mod.status()["error"])
+    # Team logos (§812): TheSportsDB's badges, re-read weekly in the
+    # background and stored for a person to approve. Only with the key, so
+    # staging (which scrubs it) and tests start nothing.
+    import team_logos as team_logos_mod
+
+    if team_logos_mod.configured()[0] and worker_role.runs_here("team_logos"):
+        _BACKGROUND.add(asyncio.create_task(team_logos_mod.run_forever()))
     # Every loop started above is watched (§488): one that stops with an
     # error is an incident, where before it was gone in silence.
     import incidents
@@ -1477,6 +1484,14 @@ def _database_report() -> list[dict]:
         try:
             stores.append(("thumbnails", "THUMBNAILS_DB",
                            thumbnails_mod.store().path))
+        except Exception:  # pragma: no cover - a report is never load-bearing
+            pass
+    # Team logos (§812): created by the first refresh, reported once it exists.
+    import team_logos as team_logos_mod
+
+    if team_logos_mod._exists():
+        try:
+            stores.append(("team_logos", "TEAM_LOGOS_DB", team_logos_mod.store().path))
         except Exception:  # pragma: no cover - a report is never load-bearing
             pass
     # Communities to reach (§579): created by the first search on /admin/groups.
@@ -18504,6 +18519,121 @@ async def thumb_image(node_id: str, v: str = Query("", max_length=24)) -> Respon
         data = found[0]
     return Response(content=data, media_type=mime, headers={
         "Cache-Control": "public, max-age=31536000, immutable"})
+
+
+@app.get("/admin/team-logos", include_in_schema=False)
+async def admin_team_logos_page(request: Request):
+    """Team logos' review page (§812): every badge TheSportsDB gave us,
+    matched to our teams, for a person to approve, reject or block. A
+    shell; the endpoints below check who is asking."""
+    if not _admin_configured():
+        raise HTTPException(status_code=404, detail="Not found")
+    page = PROJECT_ROOT / "admin_ui" / "team_logos.html"
+    return HTMLResponse(page.read_text(encoding="utf-8"),
+                        headers={"Cache-Control": "no-store",
+                                 "X-Robots-Tag": "noindex"})
+
+
+@app.get("/api/admin/team-logos")
+async def admin_team_logos(request: Request, status: str = "",
+                           league: str = "") -> dict:
+    """Every logo row (without the bytes), the counts per league and
+    status, and the last refresh."""
+    import team_logos as team_logos_mod
+
+    _require_admin(request)
+    rows = []
+    if team_logos_mod._exists():
+        rows = [r.as_dict() for r in await asyncio.to_thread(
+            team_logos_mod.store().all, status, league)]
+    return {"health": team_logos_mod.health(), "logos": rows,
+            "leagues": list(team_logos_mod.LEAGUES)}
+
+
+@app.get("/api/admin/team-logos/image", include_in_schema=False)
+async def admin_team_logo_image(request: Request, league: str, key: str,
+                                pending: bool = False) -> Response:
+    """Any stored badge, whatever its status, for the review page - or,
+    with `?pending=1`, a new file held beside the live one."""
+    import team_logos as team_logos_mod
+
+    _require_admin(request)
+    if not team_logos_mod._exists():
+        raise HTTPException(status_code=404, detail="Not found")
+    found = await asyncio.to_thread(team_logos_mod.store().blob, league, key,
+                                    pending)
+    if not found:
+        raise HTTPException(status_code=404, detail="Not found")
+    return Response(content=found[0], media_type=found[1],
+                    headers={"Cache-Control": "no-store"})
+
+
+class TeamLogoDecision(BaseModel):
+    league: str = Field(..., min_length=1, max_length=20)
+    key: str = Field(..., min_length=1, max_length=120)
+    action: str = Field(..., pattern="^(approve|reject|block|unblock)$")
+
+
+@app.post("/api/admin/team-logos/decide")
+async def admin_team_logo_decide(req: TeamLogoDecision, request: Request) -> dict:
+    """A person's verdict on one team's logo. Approving is the only way a
+    logo becomes readable; blocking takes it off at once and keeps the
+    refresh away from it (a takedown)."""
+    import team_logos as team_logos_mod
+
+    _require_admin(request)
+    if not team_logos_mod._exists():
+        raise HTTPException(status_code=404, detail="No logos yet")
+    status = await asyncio.to_thread(team_logos_mod.store().decide,
+                                     req.league, req.key, req.action)
+    if status is None:
+        raise HTTPException(status_code=409,
+                            detail=f"Cannot {req.action} that team's logo as it stands.")
+    return {"league": req.league, "key": req.key, "status": status}
+
+
+class TeamLogoAssign(BaseModel):
+    league: str = Field(..., min_length=1, max_length=20)
+    key: str = Field(..., min_length=1, max_length=120)
+    sportsdb_id: str = Field(..., pattern="^[0-9]{1,12}$")
+
+
+@app.post("/api/admin/team-logos/assign")
+async def admin_team_logo_assign(req: TeamLogoAssign, request: Request) -> dict:
+    """A person names TheSportsDB's team for one of ours that the matcher
+    left missing or ambiguous. The badge is fetched now and waits for
+    approval like any other."""
+    import team_logos as team_logos_mod
+
+    _require_admin(request)
+    found = await team_logos_mod.assign(req.league, req.key, req.sportsdb_id)
+    if not found.get("ok"):
+        raise HTTPException(status_code=409,
+                            detail=f"Not assigned: {found.get('why') or 'unknown'}.")
+    return found
+
+
+class TeamLogoRun(BaseModel):
+    leagues: list[str] = Field(default_factory=list, max_length=20)
+
+
+@app.post("/api/admin/team-logos/run")
+async def admin_team_logo_run(req: TeamLogoRun, request: Request) -> dict:
+    """Refresh now, in the background: the review page polls the list to
+    watch the logos arrive."""
+    import team_logos as team_logos_mod
+
+    _require_admin(request)
+    ok, why = team_logos_mod.configured()
+    if not ok:
+        raise HTTPException(status_code=409, detail=f"Cannot refresh: {why}.")
+    unknown = [lg for lg in req.leagues if lg not in team_logos_mod.LEAGUES]
+    if unknown:
+        raise HTTPException(status_code=422,
+                            detail=f"Unknown league: {', '.join(unknown)}.")
+    _BACKGROUND.add(asyncio.create_task(
+        team_logos_mod.refresh(req.leagues or None)))
+    return {"started": True, "leagues": req.leagues or list(team_logos_mod.LEAGUES)}
 
 
 @app.get("/admin/thumbnails", include_in_schema=False)

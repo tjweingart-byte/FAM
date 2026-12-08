@@ -63,6 +63,7 @@ WORKER_LOOPS = frozenset({
     "redeal_voices",     # unheard episodes drawn from an older bank
     "house_episodes",    # FAM's own episodes into the cache
     "grow_categories",   # the vocabulary's growth sweep
+    "team_logos",        # TheSportsDB's badges, weekly (§812)
 })
 
 BEAT_SECONDS = 60.0

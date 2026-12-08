@@ -106,6 +106,7 @@ ENV CACHE_PATH=/data/scripts.db \
     CATEGORIES_DB=/data/categories.db \
     TRENDING_BANK_DB=/data/trending_bank.db \
     THUMBNAILS_DB=/data/thumbnails.db \
+    TEAM_LOGOS_DB=/data/team_logos.db \
     PROVIDER_USAGE_DB=/data/provider_usage.db \
     LIVE_ROUTING_DB=/data/live_routing.db \
     PIPELINE_ERRORS_DB=/data/pipeline_errors.db \
