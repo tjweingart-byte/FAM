@@ -803,3 +803,4 @@ and `limit` = Lines.
 | 49086 | 102 | 810. Held agents: the owner releases them, the vendor's bad hour never holds one, and a silent stop is an alert (2026-12-08) |
 | 49188 | 38 | 811. Team logos on episode pictures: the plan, nothing built (2026-12-08) |
 | 49226 | 76 | 812. Team logos, step 1: the data layer (2026-12-08) |
+| 49302 | 55 | 813. Team logos, step 2: which episodes wear one (2026-12-08) |

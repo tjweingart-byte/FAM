@@ -799,3 +799,297 @@ def health() -> dict:
         except Exception:  # noqa: BLE001
             log.exception("team logos: could not report")
     return out
+
+
+# -------------------------------------------- which episodes wear a logo --
+#
+# Step 2 of TEAM_LOGOS.md (§813). One function decides, for every surface,
+# so a tile, the player and a share card can never disagree: at most two
+# logos, from what the episode is *about*, decided in code from its words
+# and its category, never a model.
+
+#: Our league -> the tree's league node(s) and sport node. A category at or
+#: under a league node keeps only that league's teams; one at or under a
+#: sport keeps that sport's ("Miami" in an NBA episode is never the school).
+LEAGUE_NODES = {
+    "nfl": ("nfl",), "ncaaf": ("college football",),
+    "nba": ("nba",), "wnba": ("wnba",),
+    "ncaab": ("college basketball", "march madness"),
+    "ncaaw": ("college basketball", "march madness"),
+    "mlb": ("mlb",), "nhl": ("nhl",),
+    "epl": ("premier league",), "laliga": ("la liga",),
+    "bundesliga": ("bundesliga",), "ucl": ("champions league",),
+}
+SPORT_NODE = {
+    "nfl": "american football", "ncaaf": "american football",
+    "nba": "basketball", "wnba": "basketball",
+    "ncaab": "college sports", "ncaaw": "college sports",
+    "mlb": "baseball", "nhl": "ice hockey",
+    "epl": "football", "laliga": "football", "bundesliga": "football",
+    "ucl": "football",
+}
+COLLEGE = ("ncaaf", "ncaab", "ncaaw")
+#: Words that say which college sport an episode is, when its category does
+#: not. A school's mark is nearly always the same in every sport, so with no
+#: word either, the first sport holding a live logo is drawn.
+_FOOTBALL_WORDS = frozenset(
+    "football bowl quarterback touchdown playoff cfp heisman".split())
+_BASKETBALL_WORDS = frozenset(
+    "basketball hoops madness tournament bracket dunk".split())
+_WOMEN_WORDS = frozenset("women womens wbb".split())
+#: The leagues whose games are said home team first; every other is said
+#: away team first ("Eagles at Cowboys").
+HOME_FIRST = frozenset({"epl", "laliga", "bundesliga", "ucl"})
+#: The longest team name read, in words ("brighton hove albion" is 3).
+_LONGEST = 6
+_INDEX: dict = {"at": 0.0, "names": {}, "nodes": {}}
+INDEX_SECONDS = 300.0
+
+
+def _index(now: Optional[float] = None) -> tuple:
+    """(`{name key: {(league, team key)}}`, `{tree node: (league, key)}`),
+    rebuilt at most every `INDEX_SECONDS`. Every name `our_teams` knows a
+    team by, plus each major-league team's nickname where it names one team
+    and is no everyday word (`followable_teams.follow_nicknames`): "Lakers",
+    never "Heat" or "Eagles" alone."""
+    now = time.time() if now is None else now
+    if _INDEX["names"] and now - _INDEX["at"] < INDEX_SECONDS:
+        return _INDEX["names"], _INDEX["nodes"]
+    import category_seed
+    import followable_teams
+
+    ours = our_teams()
+    names: dict = {}
+    for (league, key), (_said, aliases) in ours.items():
+        for alias in aliases:
+            names.setdefault(alias, set()).add((league, key))
+    pro = {}
+    for (league, key) in ours:
+        if league in ("nfl", "nba", "mlb", "nhl"):
+            pro.setdefault(key, set()).add((league, key))
+    try:
+        for short, full in followable_teams.follow_nicknames().items():
+            if full in pro:
+                names.setdefault(_key(short), set()).update(pro[full])
+    except Exception:  # noqa: BLE001 - the full names still answer
+        log.exception("team logos: could not read the nicknames")
+    nodes = {}
+    for full, node in category_seed.all_teams().items():
+        if node and _key(full) in pro:
+            nodes[node] = next(iter(pro[_key(full)]))
+            nodes[full] = nodes[node]
+    names.pop("", None)
+    # A nickname that is also an everyday word ("Eagles", "Heat") names a
+    # team only where the category says the league (`subjects`).
+    everyday: dict = {}
+    for key, teams in pro.items():
+        last = key.split()[-1]
+        if last in followable_teams.EVERYDAY:
+            everyday.setdefault(last, set()).update(teams)
+    said = {team: name for team, (name, _aliases) in ours.items()}
+    _INDEX.update(at=now, names=names, nodes=nodes, everyday=everyday, said=said)
+    return names, nodes
+
+
+def _everyday() -> dict:
+    _index()
+    return _INDEX.get("everyday") or {}
+
+
+def _capitalised(text: str) -> set:
+    """The words written with a capital in `text`, lower-cased: "the Heat"
+    is a team, "heat up" is not."""
+    import re
+
+    return {w.lower() for w in re.findall(r"\b[A-Z][a-zA-Z]+", text or "")}
+
+
+def named_teams(text: str) -> list:
+    """Each team mention in `text`, in order: a set of `(league, key)` - one
+    name can be a school in three college leagues. Longest name first and
+    never overlapping, so "Miami Heat" is the Heat and never Miami."""
+    return [found for _at, found in _mentions(text)]
+
+
+def _mentions(text: str) -> list:
+    """`[(word position, {(league, key)})]` for `named_teams`."""
+    names, _nodes = _index()
+    words = _key(text).split()
+    out, i = [], 0
+    while i < len(words):
+        for n in range(min(_LONGEST, len(words) - i), 0, -1):
+            found = names.get(" ".join(words[i:i + n]))
+            if found:
+                out.append((i, set(found)))
+                i += n
+                break
+        else:
+            i += 1
+    return out
+
+
+def _chain(category: str) -> set:
+    """The category and every node above it, or an empty set."""
+    if not category:
+        return set()
+    try:
+        import topics
+
+        tree = topics.category_tree()
+        return {category, *tree.ancestors(category)}
+    except Exception:  # noqa: BLE001 - no narrowing
+        return {category}
+
+
+def _sports(category: str, chain: set, text: str) -> bool:
+    """Whether the episode is a sports episode: its category under sports,
+    or, with no category, its words read as sports."""
+    if category:
+        return "sports" in chain
+    try:
+        import topics
+
+        return "sports" in topics.picture_facets(text or "")
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def _fits(league: str, chain: set) -> bool:
+    """Whether a team of `league` can be this episode's: a category under a
+    league node keeps that league; under a sport, that sport."""
+    leagues = {lg for lg, nodes in LEAGUE_NODES.items() if chain & set(nodes)}
+    if leagues:
+        return league in leagues
+    sports = {s for s in SPORT_NODE.values() if s in chain}
+    if sports:
+        return SPORT_NODE[league] in sports
+    return True
+
+
+def _college_order(text: str, leagues: set) -> list:
+    """The college leagues to try for a school, the one its words name
+    first: women's, then football or basketball, then football, men's and
+    women's basketball."""
+    words = set(_key(text).split())
+    order = []
+    if words & _WOMEN_WORDS:
+        order.append("ncaaw")
+    if words & _FOOTBALL_WORDS:
+        order.append("ncaaf")
+    if words & _BASKETBALL_WORDS:
+        order.append("ncaab")
+    order += [lg for lg in COLLEGE if lg not in order]
+    return [lg for lg in order if lg in leagues]
+
+
+def subjects(text: str, category: str = "", game: Optional[dict] = None) -> list:
+    """The teams an episode is about, as `[[(league, key), ...] per team]` -
+    each team's possible leagues, best first - or [] (the rules of
+    `for_episode`, without asking which logos are live)."""
+    _names, nodes = _index()
+    if game:
+        league = str(game.get("league") or "")
+        sides = [game.get("home"), game.get("away")]
+        if league not in HOME_FIRST:
+            sides.reverse()
+        out = []
+        for side in sides:
+            hit = [t for t in (named_teams(str(side or "")) or [set()])[0]
+                   if t[0] == league]
+            if not hit:
+                return []
+            out.append(hit[:1])
+        return out
+    chain = _chain(category)
+    if not _sports(category, chain, text):
+        return []
+    teams: list = []
+    if category in nodes:
+        teams.append((-1, {nodes[category]}))
+    teams += _mentions(text)
+    # An everyday nickname written with a capital: a team where the
+    # category names its league ("Eagles beat the Cowboys" under the NFL);
+    # anywhere else in sports, a team we cannot place, so no logo at all -
+    # "Lakers and Chiefs both win" must not wear the Lakers alone.
+    covered = {k for _at, options in teams for _lg, k in options}
+    words = _key(text).split()
+    for word in _capitalised(text) & set(_everyday()):
+        options = {t for t in _everyday()[word] if t[1] not in covered}
+        if not options:
+            continue
+        placed = {t for t in options
+                  if chain & set(LEAGUE_NODES.get(t[0], ()))}
+        if placed:
+            teams.append((words.index(word) if word in words else len(words), placed))
+        elif any(_fits(t[0], chain) for t in options):
+            return []
+    kept: dict = {}
+    for _at, options in sorted(teams, key=lambda t: t[0]):
+        fitting = {t for t in options if _fits(t[0], chain)}
+        if not fitting:
+            continue
+        # One team is one school or club, whatever its sports.
+        ident = sorted(k for _lg, k in fitting)[0]
+        kept.setdefault(ident, set()).update(fitting)
+    if not 1 <= len(kept) <= 2:
+        return []
+    out = []
+    for options in kept.values():
+        leagues = {lg for lg, _k in options}
+        key = next(iter(options))[1]
+        order = (_college_order(text, leagues) if leagues <= set(COLLEGE)
+                 else sorted(leagues))
+        out.append([(lg, key) for lg in order])
+    if len(out) == 2:
+        # Two teams are a game: one sport, so the logos are a pair.
+        shared = [lg for lg, _k in out[0] if lg in {l2 for l2, _ in out[1]}]
+        if not shared:
+            return []
+        out = [[(lg, team[0][1]) for lg in shared] for team in out]
+    return out
+
+
+def for_episode(text: str, category: str = "", game: Optional[dict] = None) -> list:
+    """The logos an episode wears: `[{"team", "league", "key", "crc"}]`, at
+    most two, or [] (TEAM_LOGOS.md step 2, §813).
+
+    1. **A game** (`game`: `{"league", "home", "away"}` from a sweep card):
+       both teams, away first (home first in soccer).
+    2. **One team the episode is about**: the episode's category is that
+       team's node, or the words name exactly one team.
+    3. **Two teams named in one sport** read as a game: both, in the order
+       named.
+    4. **Otherwise none**: no sports category, three or more teams (a
+       league-wide story), two teams in different sports, a player story
+       naming no team.
+
+    Names are whole and the longest wins ("Miami Heat"); an everyday
+    nickname alone ("Heat", "Eagles") names nobody; the category keeps only
+    teams of its league or sport. **A pair is both or none**: one side with
+    no approved logo draws neither, so one team never looks like the
+    subject. Only approved logos (`logo_for`); never the network.
+    """
+    if not enabled():
+        return []
+    try:
+        teams = subjects(text, category, game)
+    except Exception:  # noqa: BLE001 - a logo is never worth a page
+        log.exception("team logos: could not decide for an episode")
+        return []
+    if not teams:
+        return []
+    _index()
+    ours = {t: (name,) for t, name in (_INDEX.get("said") or {}).items()}
+    if len(teams) == 2:
+        for lg in [lg for lg, _k in teams[0]]:
+            pair = [(lg, team[[l for l, _ in team].index(lg)][1]) for team in teams]
+            found = [logo_for(*t) for t in pair]
+            if all(found):
+                return [dict(f, team=ours.get((f["league"], f["key"]), ("",))[0])
+                        for f in found]
+        return []
+    for lg, key in teams[0]:
+        found = logo_for(lg, key)
+        if found:
+            return [dict(found, team=ours.get((lg, key), ("",))[0])]
+    return []

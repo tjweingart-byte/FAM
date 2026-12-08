@@ -49298,3 +49298,58 @@ second run downloaded nothing (32 unchanged).
 deployed); nothing is in the bucket yet; the admin page was opened in a browser only with sample rows (its
 layout, a rebrand side by side, an ambiguous row's candidates). First thing after deploy:
 press Refresh on /admin/team-logos and review the pro leagues.
+
+## 813. Team logos, step 2: which episodes wear one (2026-12-08)
+
+**Asked** (the owner 12.8): "start building step 2, the decision function".
+Still nothing a listener sees: no surface asks yet (step 3).
+
+**What there is now.** `team_logos.for_episode(text, category, game=None)`
+returns at most two approved logos (`{team, league, key, crc}`), and
+`team_logos.subjects` is the same rules without asking which are approved.
+Every surface will ask the one function, so a tile, the player and a share
+card cannot disagree.
+
+- **A game** from a sweep card (`game={"league", "home", "away"}`): both
+  sides, away first in US leagues and home first in soccer. A side we do not
+  know is no pair.
+- **One team**: the category is that team's tree node, or the words name
+  exactly one team. **Two teams in one sport** are a game, in the order named.
+- **None** without a sports category (or, with none, words that read as
+  sports), with three or more teams, with two sports, or for a player alone.
+- **Reading names**: an index of every name `our_teams` knows plus the
+  tree's non-everyday pro nicknames ("Lakers"), scanned longest first without
+  overlap. The category's chain keeps only its league's teams (a league node)
+  or its sport's (a sport node): "Miami beat Boston" under the NBA names no
+  school.
+- **Everyday nicknames** (`followable_teams.EVERYDAY`: Eagles, Heat,
+  Giants...): the first trial read "Eagles beat the Cowboys" as a Cowboys
+  story, because the tree ignores "Eagles" alone. Now such a word names its
+  team when written with a capital and the category is its league; written
+  with a capital anywhere else in sports it means a team we cannot place, so
+  the episode draws nothing - "Lakers and Chiefs both win" must not wear the
+  Lakers alone. "heat up" in lower case names nobody.
+- **College sport**: from the category (college football / college
+  basketball), else the words (women's, football words, basketball words),
+  else the first sport with an approved logo. A pair must share one sport.
+- **Both or none**: a pair with one side unapproved draws neither, so one
+  team never looks like the subject.
+- Cost: 0.02 ms per decision; the index (names, nodes, everyday nicknames,
+  display names) is rebuilt at most every 5 minutes.
+
+Two of the plan's open questions are answered by default and recorded in
+TEAM_LOGOS.md for the owner: a player story draws its team only when its
+category is that team; the pair order above. The rule `team-logos` gains (4).
+
+Tests: `tests/test_team_logos_decision_813.py` (27, on the real tree and
+catalogue).
+
+Also: §812's full check failed `test_hermetic` - the three new settings were
+not cleared by `tests/conftest.py`; fixed. The other failure,
+`test_implementations_803::test_the_sports_rail_shows_how_todays_games_ended`,
+fails on the unchanged branch too, at hours when "4 hours ago" and "3 hours
+from now" fall on one date and the test's second card overwrites the first.
+
+**Not verified:** the decision has only been read against hand-written
+titles, not a day of real episodes; titles written in Title Case would read
+every everyday nickname as capitalised.

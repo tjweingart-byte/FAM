@@ -2004,10 +2004,17 @@
   by a person once** on `/admin/team-logos`; only `live` rows are ever read
   (`team_logos.logo_for`), a rebrand waits beside the live file, and `blocked`
   is a takedown the refresh never touches. `TEAM_LOGOS=0` reads none.
+  **(4) At most two, from what the episode is about** (§813,
+  `team_logos.for_episode`, the one function every surface asks): a game's
+  two sides, the one team its category is or its words name, two teams named
+  in one sport as a game - else none (no sports category, three or more
+  teams, two sports, a player alone). Names longest first, never
+  overlapping; an everyday nickname counts only capitalised under its own
+  league; a pair is both approved logos or neither.
   **The owner's exception:** a logo may repeat on one screen - §742's "no
-  picture twice" binds the paintings, not the logos. Which episodes wear one
-  and how it is drawn (tiles, the player, share cards) are the plan's later
-  steps; until they land no surface draws a logo.
+  picture twice" binds the paintings, not the logos. How it is drawn (tiles,
+  the player, share cards) is the plan's step 3 on; until it lands no surface
+  draws a logo.
 
 <!-- rule:link-picture -->
 - **A link's picture is the episode's own or the title cover, and Facebook

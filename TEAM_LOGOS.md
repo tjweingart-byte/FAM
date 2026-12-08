@@ -1,7 +1,8 @@
 # Team logos on episode pictures - the plan
 
-Status: **step 1 (the data layer) built** (PROBLEMS.md §812): `team_logos.py`,
-`/admin/team-logos`, the key wiring. No surface draws a logo yet; steps 2-6
+Status: **steps 1 and 2 built** - the data layer (PROBLEMS.md §812:
+`team_logos.py`, `/admin/team-logos`, the key wiring) and the decision
+(§813: `team_logos.for_episode`). No surface draws a logo yet; steps 3-6
 below are not built. PROBLEMS.md §811 is the plan's log entry.
 
 ## What the owner decided (2026-12-08)
@@ -127,6 +128,17 @@ clean marks, with three things the matcher and the review page must handle:
 
 ## 3. Which episodes wear a logo - decided in code
 
+**Built (§813)** as `team_logos.subjects` (the rules) and
+`team_logos.for_episode` (the rules plus which logos are approved). As built,
+beyond what is below: names are read longest first and never overlap ("Miami
+Heat" is never also Miami the school); an everyday nickname ("Eagles",
+"Heat") names a team only when written with a capital *and* the category is
+its league, and anywhere else in sports it makes the episode too uncertain to
+draw at all; the category keeps only teams of its league or sport; a school
+with no sport in its category or words wears the first sport with an approved
+logo (football, then men's, then women's basketball); a pair is drawn only
+when both sides have an approved logo in one sport.
+
 At most two, never guessed, from what the episode is **about**:
 
 1. **A game** (a sweep card, a `game-<league>-<id>` tap, a recap/preview whose
@@ -233,7 +245,8 @@ and §742 rules get a `> **Current:**` note naming the logo exception.
 ## Open questions
 
 - Do soccer clubs (Premier League, MLS) come in the first wave or after NCAA?
-- A player story whose subject is one player on one team: logo or not? The
-  plan says not unless the team is the subject; the owner may prefer yes.
-- For a game, is the order away-home (US convention) everywhere, including
-  soccer (home-away)?
+- **Answered by default in step 2, the owner may change either:** a player
+  story wears its team's logo only when its category is that team (the words
+  naming only the player draw none); a game is drawn away team first in US
+  leagues and home team first in soccer, each league's own convention, and in
+  the order named when it comes from an episode's words.
