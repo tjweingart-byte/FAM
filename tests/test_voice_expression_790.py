@@ -50,9 +50,10 @@ def bank(tmp_path):
 
 # --- the settings ------------------------------------------------------------
 
-def test_todays_settings_are_still_the_ones_every_judgement_was_made_on():
+def test_todays_settings_are_the_lively_step_the_owner_adopted():
+    # §812, the owner 12.8: every voice at "Lively", 0.75 / 0.3.
     assert tts.CHATTERBOX_GENERATION == {
-        "exaggeration": 0.5, "cfg_weight": 0.5, "temperature": 0.8,
+        "exaggeration": 0.75, "cfg_weight": 0.3, "temperature": 0.8,
         "repetition_penalty": 1.2, "min_p": 0.05, "top_p": 1.0}
     assert tts.generation_with(None) == tts.CHATTERBOX_GENERATION
     assert tts.generation_with(None) is not tts.CHATTERBOX_GENERATION
@@ -68,13 +69,16 @@ def test_a_trial_changes_two_numbers_and_only_inside_bounds():
             tts.generation_with(bad)
     # Every step the page offers is one the engine takes.
     rows = expression_trial.settings()
-    assert rows[0]["today"] and [r["id"] for r in rows] == ["today", "warmer", "lively", "most"]
+    # Today's is "Lively" since §812, so that step is not drawn twice; the old
+    # neutral stays to be heard beside it.
+    assert rows[0]["today"] and [r["id"] for r in rows] == ["today", "neutral", "warmer", "most"]
     assert rows[0]["exaggeration"] == tts.CHATTERBOX_GENERATION["exaggeration"]
     for row in rows:
         tts.generation_with({k: row[k] for k in ("exaggeration", "cfg_weight")})
     # More feeling each step, never more cfg: exaggeration speeds a reading up.
-    assert [r["exaggeration"] for r in rows] == sorted(r["exaggeration"] for r in rows)
-    assert [r["cfg_weight"] for r in rows] == sorted((r["cfg_weight"] for r in rows), reverse=True)
+    steps = expression_trial.STEPS
+    assert [s[2] for s in steps] == sorted(s[2] for s in steps)
+    assert [s[3] for s in steps] == sorted((s[3] for s in steps), reverse=True)
 
 
 def test_the_engine_speaks_a_trial_with_its_settings_and_an_episode_with_todays(
@@ -84,15 +88,16 @@ def test_the_engine_speaks_a_trial_with_its_settings_and_an_episode_with_todays(
                         classmethod(lambda cls, voice, sha="": reference))
     monkeypatch.setattr(ChatterboxEngine, "_gate", None)
     run(ChatterboxEngine().synth("The same words.", 0.0,
-                                 generation={"exaggeration": 0.75, "cfg_weight": 0.3}))
+                                 generation={"exaggeration": 0.9, "cfg_weight": 0.3}))
     run(ChatterboxEngine().synth("The same words.", 0.0))
 
     trial, episode = calls.generated
-    assert trial[2] == dict(tts.CHATTERBOX_GENERATION, exaggeration=0.75, cfg_weight=0.3)
+    assert trial[2] == dict(tts.CHATTERBOX_GENERATION, exaggeration=0.9, cfg_weight=0.3)
     assert episode[2] == tts.CHATTERBOX_GENERATION
     # The recording is prepared once per exaggeration, so neither call's
     # conditionals are the other's edited in place.
-    assert calls.prepared == [(str(reference), 0.75), (str(reference), 0.5)]
+    assert calls.prepared == [(str(reference), 0.9),
+                              (str(reference), tts.CHATTERBOX_GENERATION["exaggeration"])]
     # The same seed: the two takes differ by their settings alone.
     assert calls.seeds[0] == calls.seeds[1]
     with pytest.raises(ValueError):
@@ -273,11 +278,11 @@ def test_admin_hears_a_take_and_nothing_is_kept(monkeypatch, bank):
     assert info["settings"][0]["today"] and info["bounds"]["exaggeration"] == [0.25, 1.5]
 
     r = client.post("/api/admin/voice/expression", headers=admin,
-                    json={"passage": "collapse", "wording": "voiced", "setting": "lively"}).json()
-    assert r["generation"] == {"exaggeration": 0.75, "cfg_weight": 0.3} and not r["today"]
+                    json={"passage": "collapse", "wording": "voiced", "setting": "most"}).json()
+    assert r["generation"] == {"exaggeration": 0.9, "cfg_weight": 0.3} and not r["today"]
     assert r["audio"].startswith("data:audio/wav;base64,")
     assert r["chunks"] == len(said) == len(r["sent"]) and r["seconds"] > 0
-    assert all(g == {"exaggeration": 0.75, "cfg_weight": 0.3} for _, _, g in said)
+    assert all(g == {"exaggeration": 0.9, "cfg_weight": 0.3} for _, _, g in said)
 
     today = client.post("/api/admin/voice/expression", headers=admin,
                         json={"text": "My own words."}).json()

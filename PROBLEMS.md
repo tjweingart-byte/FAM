@@ -49083,7 +49083,6 @@ are: `StoryWatchersSheet` reads `UIScreen.main` (deprecated since iOS 16, a
 warning), and `/api/alive` is unused by both clients.
 
 
-<<<<<<< HEAD
 
 ## 810. Held agents: the owner releases them, the vendor's bad hour never holds one, and a silent stop is an alert (2026-12-08)
 
@@ -49186,7 +49185,6 @@ Also found: CI on Main was red when this began, from neither change - the
 `test` job's collection hit `sqlite3.OperationalError: database is locked`
 (`tests/test_account_management.py`) and `postgres (1)` failed
 `test_fast_suite_797.py::test_each_test_has_its_own_empty_stores`.
->>>>>>> origin/Main
 
 ## 811. "Because you follow" only beside what you follow; Go Deeper's suggestions drawn as sentences (2026-12-08)
 
@@ -49212,4 +49210,31 @@ Tests: `test_follow_ios_700`, `test_build14_ios` pin the new wording;
 `smoke_preview.py` checks a followed card has no line, a related one says
 "Because you follow X", and the Go Deeper lines are capitalised.
 **Not verified here:** the Swift was not compiled (the iOS workflow does).
-=======
+
+## 812. Every voice reads at "Lively": exaggeration 0.75, cfg_weight 0.3 (2026-12-08)
+
+The owner, 12.8, with a screenshot of /admin's **How much feeling** card on
+the race passage: "We want to change all voices in the app to the lively
+settings on chatterbox (exaggeration=0.75 and cfg =0.3)". That is lever 2 of
+`docs/voice_expression.md`: two numbers changed on purpose after listening.
+
+- `tts.CHATTERBOX_GENERATION` is 0.75 / 0.3 (was Chatterbox's neutral
+  0.5 / 0.5). Every episode in every voice and every category is read at it,
+  grave ones included - "all voices" was the ask. The other four numbers are
+  untouched.
+- The trial card's steps: today's is now Lively, so that step is not drawn
+  twice; **The old neutral** (0.5 / 0.5) joins the steps so the change can be
+  heard again beside today's. `generation_for("lively")` still resolves by
+  name, so a saved `VOICE_REGISTER=lively` keeps meaning 0.75 / 0.3.
+- `VOICE_REGISTER` (§792) stays off and is now moot for "lively": its only
+  effect would be to ask for today's numbers.
+- Tests that pinned 0.5 / 0.5 pin 0.75 / 0.3; the engine and admin tests
+  that needed a setting other than today's use "most" (0.9 / 0.3).
+
+**Not done here, and why.** The worker holds the numbers - an episode's
+request carries none - so nothing changes for a listener until the change
+reaches `Main` and RunPod rebuilds the voice worker. Then: /admin -> How
+names are said -> **Hear every name** (about 1,800 respellings were tuned by
+ear at 0.5), and `python verify_voice.py --fingerprint` on the card for
+drift. Audio kept before the rebuild plays as it was for its week; nothing is
+re-voiced. Unheard by this session: no GPU in a build container.

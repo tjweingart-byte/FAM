@@ -799,6 +799,7 @@ and `limit` = Lines.
 | 48824 | 30 | 806. The iPhone player shows who watched your vibe of the episode (2026-12-07) |
 | 48854 | 134 | 807. Go Deeper offers a way down, never the episode just heard: missing lines filled, the title-built chip gone, the parent's articles left out, a headline (2026-12-07) |
 | 48988 | 28 | 808. The web player shows who watched your vibe too (2026-12-08) |
-| 49016 | 72 | 809. iOS build 19: the audit of Main since build 18 (2026-12-08) |
-| 49088 | 103 | 810. Held agents: the owner releases them, the vendor's bad hour never holds one, and a silent stop is an alert (2026-12-08) |
-| 49191 | 26 | 811. "Because you follow" only beside what you follow; Go Deeper's suggestions drawn as sentences (2026-12-08) |
+| 49016 | 71 | 809. iOS build 19: the audit of Main since build 18 (2026-12-08) |
+| 49087 | 102 | 810. Held agents: the owner releases them, the vendor's bad hour never holds one, and a silent stop is an alert (2026-12-08) |
+| 49189 | 25 | 811. "Because you follow" only beside what you follow; Go Deeper's suggestions drawn as sentences (2026-12-08) |
+| 49214 | 28 | 812. Every voice reads at "Lively": exaggeration 0.75, cfg_weight 0.3 (2026-12-08) |
