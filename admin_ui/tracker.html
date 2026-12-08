@@ -3297,7 +3297,7 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
       if (reg) {
         $("feelRegister").innerHTML = reg.on
           ? '<b>Episodes by category: on.</b> Sport and entertainment (' + esc(reg.lively.join(", ")) + ') are read at "' + esc(reg.step) + '" (' + esc(reg.generation.exaggeration) + ' / ' + esc(reg.generation.cfg_weight) + '); anything grave and every other category at today\'s. Set by VOICE_REGISTER.'
-          : '<b>Episodes by category: off.</b> Once you have a setting you like for sport and entertainment (' + esc(reg.lively.join(", ")) + '), name it in VOICE_REGISTER (warmer, lively or most). Anything grave and every other category stays at today\'s.';
+          : '<b>Episodes by category: off.</b> Once you have a setting you like for sport and entertainment (' + esc(reg.lively.join(", ")) + '), name it in VOICE_REGISTER (most is the only step past today\'s Lively). Anything grave and every other category stays at today\'s.';
       }
       ["exaggeration", "cfg_weight"].forEach(function (k, i) {
         var box = $(i ? "feelCfg" : "feelEx");

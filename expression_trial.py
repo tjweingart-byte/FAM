@@ -8,11 +8,11 @@ without changing anything a listener gets:
 * **The voice's settings.** Chatterbox read every sentence of every episode
   at `exaggeration` 0.5 and `cfg_weight` 0.5, its neutral default, until the
   owner heard this card and adopted "Lively", 0.75 / 0.3 (§811,
-  `tts.CHATTERBOX_GENERATION`). Its own guidance for expressive speech is a higher
-  exaggeration with a lower cfg_weight, because more exaggeration speeds the
-  reading up and less cfg slows it back down. `SETTINGS` is today's and
-  three steps past it; the page also takes any two numbers inside
-  `tts.GENERATION_BOUNDS`.
+  `tts.CHATTERBOX_GENERATION`). Its own guidance for expressive speech is a
+  higher exaggeration with a lower cfg_weight, because more exaggeration
+  speeds the reading up and less cfg slows it back down. `settings()` is
+  today's and the `STEPS` that differ from it, the old neutral among them;
+  the page also takes any two numbers inside `tts.GENERATION_BOUNDS`.
 * **The words.** Chatterbox turns a colon, a semicolon and an ellipsis into
   commas and FAM turns a dash into one (`spoken_text._dashes`), so a long
   sentence built on dashes reaches the voice as one even run of commas. Each
