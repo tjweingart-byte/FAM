@@ -48984,3 +48984,29 @@ the new settings were not cleared in `tests/conftest.py`; that is fixed.
 The other, `test_off_the_loop_761` (`list_mixes`), fails on the base commit
 fb8de4f0 too. The pytest failure stopped `dev.sh check` before its browser
 runs, so those were run by hand.
+
+## 808. The web player shows who watched your vibe too (2026-12-08)
+
+The owner: "add the seen by pill to the web player too" - §806's iPhone
+pill, on the web.
+
+`static/index.html`:
+
+- `#playerSeen` (`.p-seen`), the friends pill's shape: an eye, the latest
+  three faces, "Seen by N". It sits under the friends pill, or in its place
+  when no friend has listened (`.p-friends[hidden] + .p-seen`).
+- `loadPlayerSeen`, called beside `loadPlayerFriends` when an episode
+  starts, asks `/api/story/episode-viewers` (§806) by the question and the
+  minutes the history records. Accounts only; never a private search or an
+  attachment; an answer for an episode no longer playing is dropped
+  (`playerSpeechToken`). Hidden until somebody has watched; taking the vibe
+  back hides it.
+- A tap opens the viewers list. That list is now one function,
+  `showViewersSheet`, shared with the story's own button (§803).
+
+Tests: `tests/test_implementations_803.py` pins the markup, the order
+under the friends pill, the loader's guards and the shared sheet.
+
+Not verified: no screenshot of the pill on a vibed episode. The preview
+holds no vibe with views, so the pill stays hidden there.
+

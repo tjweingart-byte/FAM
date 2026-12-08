@@ -798,3 +798,4 @@ and `limit` = Lines.
 | 48796 | 28 | 805. The iPhone shows who viewed your story too (2026-12-07) |
 | 48824 | 30 | 806. The iPhone player shows who watched your vibe of the episode (2026-12-07) |
 | 48854 | 134 | 807. Go Deeper offers a way down, never the episode just heard: missing lines filled, the title-built chip gone, the parent's articles left out, a headline (2026-12-07) |
+| 48988 | 26 | 808. The web player shows who watched your vibe too (2026-12-08) |

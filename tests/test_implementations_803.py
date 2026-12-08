@@ -225,3 +225,22 @@ def test_the_ios_player_shows_who_watched_your_vibe(_no_pacing):
     ann = _listener("Ann", "ann4")
     r = ann.get("/api/v1/story/episode-viewers", params={"q": "x", "minutes": 2})
     assert r.status_code == 200 and r.json()["vibe"] == 0
+
+
+def test_the_web_player_shows_who_watched_your_vibe():
+    """§808: the web player's "Seen by" pill, under the friends' faces."""
+    assert 'id="playerSeen"' in HTML and 'onclick="openPlayerSeen()"' in HTML
+    assert HTML.index('id="playerFriends"') < HTML.index('id="playerSeen"')
+    assert "loadPlayerSeen(query, playOpts.minutes || selectedLengthMinutes, t, myToken);" in HTML
+    load = HTML.split("function loadPlayerSeen(", 1)[1].split("\n  }\n", 1)[0]
+    assert "/api/story/episode-viewers" in load
+    assert "t.private" in load and "t.attach" in load and "AUTH.authenticated" in load
+    assert "token !== playerSpeechToken" in load
+    # Nothing at all until somebody has watched; taking the vibe back hides it.
+    draw = HTML.split("function drawPlayerSeen(", 1)[1].split("\n  }\n", 1)[0]
+    assert "list && list.length ? list : null" in draw and "box.hidden = true" in draw
+    assert "setEchoed(false); drawPlayerSeen(null);" in HTML
+    # One viewers list for the story and the player.
+    assert HTML.count("function showViewersSheet(") == 1
+    assert "showViewersSheet(playerSeen)" in HTML
+    assert ".p-friends[hidden] + .p-seen{" in HTML
