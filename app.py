@@ -18009,9 +18009,7 @@ async def admin_agents(request: Request) -> dict:
 
 
 def _agents_panel(now: float = 0.0) -> dict:
-    from agents import roster
-
-    from agents import netenyahu
+    from agents import netenyahu, roster
 
     now = now or time.time()
     health = agent_models.health()
