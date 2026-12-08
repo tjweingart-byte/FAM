@@ -727,6 +727,34 @@ class MeterStore:
             entry["last_status"], entry["last_reason"] = (row[0], row[1]) if row else ("", "")
         return out
 
+    def agent_fallbacks(self, since: float = 0.0) -> dict:
+        """Why each agent fell back since `since` (§810): `{agent: {status:
+        count}}`, every status but `ok`. A held agent's week says nothing
+        (it made no request); `agent_last_failures` keeps what broke it."""
+        out: dict = {}
+        for agent, status, n in self._conn().execute(
+                """SELECT agent, status, COUNT(*) FROM agent_calls
+                   WHERE at >= ? AND status <> 'ok' GROUP BY agent, status""", (since,)):
+            out.setdefault(agent, {})[status] = int(n or 0)
+        return out
+
+    def agent_last_failures(self, statuses, since: float = 0.0) -> dict:
+        """Each agent's latest result among `statuses` since `since`:
+        `{agent: {"at", "status", "reason", "surface"}}` (§810) - what
+        held it, read from the ledger rather than the hold's one line."""
+        statuses = tuple(statuses)
+        if not statuses:
+            return {}
+        marks = ", ".join("?" for _ in statuses)
+        out: dict = {}
+        for agent, at, status, reason, surface in self._conn().execute(
+                f"""SELECT agent, at, status, reason, surface FROM agent_calls
+                    WHERE at >= ? AND status IN ({marks}) ORDER BY at DESC""",
+                (since, *statuses)):
+            out.setdefault(agent, {"at": at, "status": status, "reason": reason or "",
+                                   "surface": surface or ""})
+        return out
+
     def agent_calls(self, since: float = 0.0, limit: int = 500) -> list:
         """The latest agent calls, newest first (the /admin Agents panel)."""
         return [dict(r) for r in self._conn().execute(

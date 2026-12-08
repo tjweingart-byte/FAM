@@ -49083,7 +49083,200 @@ are: `StoryWatchersSheet` reads `UIScreen.main` (deprecated since iOS 16, a
 warning), and `/api/alive` is unused by both clients.
 
 
-## 810. The 12.8.26 packet: the Mercyhurst Lakers, whole team names, a stacked clock, a search on /admin/thumbnails (2026-12-08)
+
+## 810. Held agents: the owner releases them, the vendor's bad hour never holds one, and a silent stop is an alert (2026-12-08)
+
+**Asked** (the owner 12.8, looking at /admin's Agents table): "What happened
+to drop these agent costs down so low. It feels to me like they are not
+working." Agents per episode read **0.02¢ against the 0.45¢ plan**. C3P0
+("held: 3 failures in a row (last: failed)") and Shakespeare ("... (last:
+timeout)") showed 0 requests and "never" over 7 days; Sonic
+(`RETRIEVER=0`) and Hermione (`PRONUNCIATION_AGENT=0`) were off. Then:
+"build both [the release and the alert]. Also, what is making these agents
+fail and how can we limit that. Run a full audit."
+
+**What happened.** The per-episode figure counts only the `search` and
+`ahead` surfaces (`cost_watch`): with C3P0 and Shakespeare held and Sonic
+and Hermione off, Nando's calls on the path were all that was left. Both
+holds are older than the 7-day window (no ledger row, no fallback in it).
+**Nothing could ever release them**: `netenyahu.hold` writes the `holds`
+table, `TaskStore.release` existed ("the owner's act, from /admin when
+that exists"), and nothing called it - not /admin, not a tool. Nothing
+said a hold was there but one `pipeline_errors` line, and the cost check
+alerts only *above* the plan.
+
+**The audit - what makes an agent fail, cause by cause** (production's
+ledger is not readable from a session; these are the code's paths):
+
+1. **The vendor's passing state counted as the agent's failure.** Every
+   agent call turns the SDK's retries off (`anthropic_adapter.send`,
+   `max_retries=0`: Netenyahu owns retries), while the brief's own call
+   keeps them. So one 429 (rate limit), 529 (overloaded), 5xx or dropped
+   connection was `failed`, and three running held the agent for good.
+   The 05:00/17:00 editions write many episodes at once, each with C3P0
+   and Shakespeare ahead of the tap, all on one key: the likeliest way
+   C3P0 met three in a row. **Fixed**: `models.UNAVAILABLE`, set when the
+   adapter's `transient(exc)` says so (connection errors, 408, 409, 429,
+   any 5xx). A fallback and a ledger row as before, never in
+   `netenyahu.FAILING`, and it neither counts nor clears a run. A 400,
+   401, 403 or 404 - a request, key or model that will not do - is still
+   `failed` and still holds.
+2. **Timeouts under load.** Shakespeare has 8 s on searchFAM
+   (`EDITOR_TIMEOUT_SECONDS`, the tandem; §455's p90 was 6.4 s) and 60 s
+   ahead. A server at 80-100% CPU (§794, until fam-worker took the
+   background loops) runs `asyncio.wait_for`'s clock while the answer
+   waits to be read, so a slow hour reads as his timeouts. One count per
+   agent: three search timeouts hold his ahead work too. **Not changed**:
+   a timeout still holds (a ceiling that keeps missing costs listeners
+   time). The panel now says which surface each failure was on; if
+   Shakespeare's are on `search`, raise `EDITOR_TIMEOUT_SECONDS` or turn
+   `EDITOR_TANDEM` off rather than release him again and again.
+3. **What broke it was thrown away.** The hold said "last: failed" and
+   nothing more, and the Agents panel's recent calls (25, all agents) had
+   long since rolled past C3P0's. **Fixed**: `netenyahu.report(role,
+   status, why)` keeps the result's own reason in the hold ("3 failures in
+   a row (last: timeout): no answer within 8s"); the four callers pass it.
+4. **Nando's 70 fallbacks of 265** are most likely `cancelled` tie calls:
+   the designed end of a tie call the brief no longer needs (§391), counted
+   as a fallback because the column counts everything but `ok`. The panel
+   now breaks the column down by status, so this is read rather than
+   guessed.
+5. **C3P0's "failed" itself is unknown from here** - it is the SDK's
+   exception text. His schema was checked: `wire_schema(SearchPlan)` holds
+   no keyword the structured-output API refuses. Released, his next
+   failure will say what it was, and a 429 no longer holds him.
+
+**Built.**
+- **Release** (`netenyahu.release`, `POST /api/admin/agents/{role}/release`,
+  admin only; a button under each held agent on /admin's Agents table,
+  with a confirm). Ends the hold in the store, drops it from this
+  process's copy and forgets the failure count; another process (the
+  worker) forgets its count on its next read of the holds
+  (`refresh_held`), so a release is not undone by a stale count. Recorded
+  in `pipeline_errors` as "<role>: released". It does not switch anything:
+  the agent's switch and rule book still decide. §346's "read-only" panel
+  stays read-only for switches; `test_admin_agents` now pins exactly one
+  write, the release.
+- **The panel** shows when each hold began (`held_since`, from
+  `models.health`), each agent's fallbacks by status this week
+  (`MeterStore.agent_fallbacks`) and its last holding failure within 30
+  days with its surface and reason (`agent_last_failures`): a held agent
+  has no week to show.
+- **A held agent that is switched on is an urgent incident**
+  (`agent_checks.held_agents`, `held:<role>`; never `breach:`, so Keith's
+  `hold_agent` never applies to it). It closes when the owner releases.
+- **The agents far below their plan is an urgent incident**
+  (`cost_watch`, `cost:agents_below`): agents per episode under
+  `IT_COST_WELL_BELOW` (0.25) times `IT_COST_PLAN_AGENTS_CENTS`, with
+  `AGENTS` on and the usual `MIN_EPISODES`. Agents that spend nothing are
+  not working. 0 turns it off. The KPI tile says "or under 0.25×".
+
+**For the owner, now:** release C3P0 and Shakespeare on /admin. If they are
+held again, the hold now says why. To turn Sonic and Hermione on, set
+`RETRIEVER=1` and `PRONUNCIATION_AGENT=1` on the **fam** service (the
+panel reads the settings of the server that draws it; fam-worker reads its
+own).
+
+Tests: `tests/test_agent_holds_810.py` (22); `test_admin_agents.py`'s
+read-only test narrowed to the release; `test_agents_c3p0_call.py`'s fake
+`report` takes the reason.
+
+Also found: CI on Main was red when this began, from neither change - the
+`test` job's collection hit `sqlite3.OperationalError: database is locked`
+(`tests/test_account_management.py`) and `postgres (1)` failed
+`test_fast_suite_797.py::test_each_test_has_its_own_empty_stores`.
+
+## 811. "Because you follow" only beside what you follow; Go Deeper's suggestions drawn as sentences (2026-12-08)
+
+The owner, 12.8, two notes:
+
+1. "Don't have it say 'Because you follow...' on each tile. Only have it
+   display that when it recommends a topic/episode you don't follow" - and
+   "If an episode is recommended from a directly adjacent, similar topic,
+   it should say the 'Because you follow ___'". Every Made for you card
+   carried the line, because almost every card is one of a followed topic
+   (`why`, §696). Now `seedBecauseHTML` and iOS `TileCard.becauseText` draw
+   nothing for `why`; `related` (the subject next door, `chosen_kin`,
+   §713) reads "Because you follow X" in place of "Related to X"; the
+   filler's "More to explore" is unchanged. The server is unchanged - it
+   still sends `why`, so an installed client keeps its old line
+   (`old-clients`) until it updates.
+2. "Capitalize the first letter of each sentence here", over the Go Deeper
+   box: the lead chip and the other ways down are drawn with a capital
+   first letter (`sentenceStart`, web and iOS). Only the drawing changes -
+   the line sent is the one as written, so no key moves.
+
+Tests: `test_follow_ios_700`, `test_build14_ios` pin the new wording;
+`smoke_preview.py` checks a followed card has no line, a related one says
+"Because you follow X", and the Go Deeper lines are capitalised.
+**Not verified here:** the Swift was not compiled (the iOS workflow does).
+
+## 812. Every voice reads at "Lively": exaggeration 0.75, cfg_weight 0.3 (2026-12-08)
+
+The owner, 12.8, with a screenshot of /admin's **How much feeling** card on
+the race passage: "We want to change all voices in the app to the lively
+settings on chatterbox (exaggeration=0.75 and cfg =0.3)". That is lever 2 of
+`docs/voice_expression.md`: two numbers changed on purpose after listening.
+
+- `tts.CHATTERBOX_GENERATION` is 0.75 / 0.3 (was Chatterbox's neutral
+  0.5 / 0.5). Every episode in every voice and every category is read at it,
+  grave ones included - "all voices" was the ask. The other four numbers are
+  untouched.
+- The trial card's steps: today's is now Lively, so that step is not drawn
+  twice; **The old neutral** (0.5 / 0.5) joins the steps so the change can be
+  heard again beside today's. `generation_for("lively")` still resolves by
+  name, so a saved `VOICE_REGISTER=lively` keeps meaning 0.75 / 0.3.
+- `VOICE_REGISTER` (§792) stays off and is now moot for "lively": its only
+  effect would be to ask for today's numbers.
+- Tests that pinned 0.5 / 0.5 pin 0.75 / 0.3; the engine and admin tests
+  that needed a setting other than today's use "most" (0.9 / 0.3).
+
+**Not done here, and why.** The worker holds the numbers - an episode's
+request carries none - so nothing changes for a listener until the change
+reaches `Main` and RunPod rebuilds the voice worker. Then: /admin -> How
+names are said -> **Hear every name** (about 1,800 respellings were tuned by
+ear at 0.5), and `python verify_voice.py --fingerprint` on the card for
+drift. Audio kept before the rebuild plays as it was for its week; nothing is
+re-voiced. Unheard by this session: no GPU in a build container.
+
+## 813. Your own picture on a tile: Replace and Add on every card of /admin/thumbnails (2026-12-08)
+
+The owner, 12.8: "add an option in the thumbnail section of the admin page
+on each one to either add or replace manually (with an external image
+upload)". Every card on `/admin/thumbnails` now has a second row of
+buttons: **Replace…** swaps that card's picture for an uploaded file, and
+**Add…** makes the file the subject's next extra picture (`node#N`, the
+rows 11.9 introduced), leaving the others live. A card with no picture
+(failed, rejected) shows **Add picture…**, which fills its own row.
+
+- One endpoint, `POST /api/admin/thumbnails/upload` (`node`, `mode`
+  `replace|add`, `image` as a `data:image/...;base64,` URL), admin-only and
+  checked before the body is read (§495). `thumbnails.upload` does the work.
+- An upload goes **live at once**: a person chose it, so a person is the
+  review. A repaint waiting beside the row is dropped. It is cut to 4:3 and
+  stored at `STORED_WIDTH`x`STORED_HEIGHT` WebP like a painted picture, but
+  its pale edges are not trimmed (`_resize(trim=False)`) - that cut is for a
+  watercolour model's paper margin, not a person's photo.
+- It is **free**: no model is asked, so no `spend` row and nothing against
+  `THUMBNAILS_DAILY_IMAGES`. Its version is new, so its `/api/thumb/` URL
+  changes and no cache shows the old one.
+- **No scene.** A picture's scene words choose among a node's pictures by
+  the question (`choose_picture`, §751); an uploaded one has none, so it is
+  worn by the even hash spread and never chosen by a stray word. The page
+  marks it with an "uploaded by you" chip (`check.uploaded`).
+- A phone photo is turned upright (EXIF orientation) and a transparent
+  background is drawn white, not black.
+- Refused with a sentence: not an image Pillow decodes (JPEG, PNG, WebP,
+  GIF), over 12 MB (`MAX_UPLOAD_BYTES`), or a node with no row (404).
+
+Tests: `test_thumbnails.py` - admin-only, replace goes live at the stored
+size and spends nothing, replace drops a held repaint, add makes `golf#3`
+and keeps `golf`, an upload has no scene, a rotated phone photo is turned
+upright, a transparent one gets a white ground, a non-image is refused.
+**Not verified here:** the upload in a real browser against the bucket
+(`image_store`); the tests run on the local store.
+
+## 814. The 12.8.26 packet: the Mercyhurst Lakers, whole team names, a stacked clock, a search on /admin/thumbnails (2026-12-08)
 
 The owner sent four asks over screenshots of the score strip.
 
@@ -49131,7 +49324,7 @@ first and the test failed - for most of the day. It files them as the sweep
 does now. The Swift was not compiled here (no toolchain on Linux); the iOS
 workflow on a Mac compiles it.
 
-## 811. Team logos on the score cards, from TheSportsDB (2026-12-08)
+## 815. Team logos on the score cards, from TheSportsDB (2026-12-08)
 
 The owner, 12.8.26: "Add logos to the scorecards on the app. Each team should
 have a logo attached to it", over Google's card ("DAL vs SEA", the star and
@@ -49180,4 +49373,4 @@ sweep's cards, the refresh dropped it. Both call `followed_games` now.
 Settings: `SPORTSDB_API_KEY` (in `spend_guard.PAID_CREDENTIALS`: staging
 never holds it), `SPORTSDB_DAILY_LOOKUPS`. Production needs
 `SPORTSDB_API_KEY` set on the `fam` service on Render; until it is, every
-card keeps its initials. Tests: `tests/test_team_logos_811.py`.
+card keeps its initials. Tests: `tests/test_team_logos_815.py`.

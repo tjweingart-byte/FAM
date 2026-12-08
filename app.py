@@ -15,6 +15,7 @@ import contextvars
 import functools
 import gzip
 import base64
+import binascii
 import dataclasses
 import hashlib
 import hmac
@@ -18010,11 +18011,19 @@ async def admin_agents(request: Request) -> dict:
 
 
 def _agents_panel(now: float = 0.0) -> dict:
-    from agents import roster
+    from agents import netenyahu, roster
 
     now = now or time.time()
     health = agent_models.health()
     week = METER.agent_summary(now - 7 * 86400)
+    # Why each fell back this week, and what last broke it within 30 days
+    # (§810): a held agent makes no request, so its week is empty.
+    try:
+        kinds = METER.agent_fallbacks(now - 7 * 86400)
+        broke = METER.agent_last_failures(sorted(netenyahu.FAILING), now - 30 * 86400)
+    except Exception:  # noqa: BLE001 - a report is never load-bearing
+        log.exception("could not read the agents' fallbacks")
+        kinds, broke = {}, {}
     rows = []
     for role, agent in roster.ROSTER.items():
         state = roster.status(role)
@@ -18026,14 +18035,33 @@ def _agents_panel(now: float = 0.0) -> dict:
             "held_file": state["held_file"], "rulebook_version": state["rulebook_version"],
             "models": entry.get("models", {}), "ceilings": entry.get("ceilings", {}),
             "held": (health.get("held") or {}).get(role, ""),
+            "held_since": (health.get("held_since") or {}).get(role),
             "week": week.get(role, {"requests": 0, "sent": 0, "cost_usd": None,
                                     "fallbacks": 0, "last_at": None, "last_status": "",
                                     "last_reason": ""}),
+            "fallback_kinds": kinds.get(role, {}),
+            "last_failure": broke.get(role),
         })
     return {"at": now, "enabled": health["enabled"], "lock": health["lock"],
             "adapters": health["adapters"], "consent_covers": health["consent_covers"],
             "overlord": health["overlord"], "tasks": health.get("tasks"),
             "agents": rows, "recent": METER.agent_calls(limit=25)}
+
+
+@app.post("/api/admin/agents/{role}/release")
+async def admin_agent_release(role: str, request: Request) -> dict:
+    """**Release a held agent** (§810): the owner's act from /admin, the only
+    way a hold ends. The agent runs again on the next episode, with its
+    failures forgotten; if it fails `HOLD_AFTER` times running it is held
+    again. Its switch and rule book still decide whether it may run."""
+    _require_admin(request)
+    from agents import netenyahu
+
+    try:
+        done = await asyncio.to_thread(netenyahu.release, role)
+    except KeyError:
+        raise HTTPException(404, f"No agent called {role}.")
+    return dict(done, agents=await asyncio.to_thread(_agents_panel))
 
 
 # --------------------------------------------------------------- categories (§503)
@@ -18447,7 +18475,7 @@ def _team_logos_health() -> dict:
 
 @app.get("/api/team-logo/{team_id}.png", include_in_schema=False)
 async def team_logo(team_id: str, v: str = Query("", max_length=24)) -> Response:
-    """A team's kept logo (§811), from FAM's own store: a score card's badge
+    """A team's kept logo (§815), from FAM's own store: a score card's badge
     never loads from TheSportsDB. 404 for a team with none kept, and the
     card keeps its initials. Cached for a year: `?v=` is the logo's version."""
     import team_logos
@@ -18773,6 +18801,48 @@ async def admin_thumbnail_decide(req: ThumbnailDecision, request: Request) -> di
     held.set_status(req.node, status,
                     "" if req.action == "approve" else "rejected by a person")
     return {"node": req.node, "status": status}
+
+
+class ThumbnailUpload(BaseModel):
+    node: str = Field(..., min_length=1, max_length=200)
+    mode: str = Field("replace", pattern="^(replace|add)$")
+    #: A `data:image/...;base64,` URL, as the page's file picker reads it.
+    image: str = Field(..., min_length=1,
+                       max_length=thumbnails_mod.MAX_UPLOAD_BYTES * 4 // 3 + 200)
+
+
+@app.post("/api/admin/thumbnails/upload")
+async def admin_thumbnail_upload(request: Request) -> dict:
+    """A person's own picture for one card (§813): `replace` puts it in
+    place of that row's picture, `add` makes it the node's next extra
+    picture. Live at once - a person is the review - and free: no model is
+    asked. Who is asking is checked before the body is read (§495)."""
+    _require_admin(request)
+    try:
+        req = ThumbnailUpload.model_validate(await request.json())
+    except (ValueError, ValidationError) as exc:
+        raise HTTPException(status_code=422, detail=(
+            "Send node, mode (replace or add) and the image as a data URL; "
+            f"images up to {thumbnails_mod.MAX_UPLOAD_BYTES // (1024 * 1024)} MB."
+        )) from exc
+    head, _, body = req.image.partition(",")
+    if not head.startswith("data:image/") or ";base64" not in head:
+        raise HTTPException(status_code=422, detail="That file is not an image.")
+    try:
+        image = base64.b64decode(body, validate=True)
+    except (ValueError, binascii.Error) as exc:
+        raise HTTPException(status_code=422, detail="That image did not arrive whole.") from exc
+    if not thumbnails_mod._exists():
+        raise HTTPException(status_code=404, detail="No pictures yet")
+    try:
+        thumb = await asyncio.to_thread(thumbnails_mod.upload, thumbnails_mod.store(),
+                                        req.node, image, req.mode)
+    except thumbnails_mod.UploadError as exc:
+        status = 404 if "No picture row" in str(exc) else 422
+        raise HTTPException(status_code=status, detail=str(exc)) from exc
+    log.info("thumbnails: %s uploaded by an admin (%s)", thumb.node_id, req.mode)
+    return {"node": thumb.node_id, "status": thumb.status, "mode": req.mode,
+            "thumbnail": thumb.as_dict()}
 
 
 class ThumbnailRun(BaseModel):

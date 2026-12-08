@@ -1,4 +1,4 @@
-"""§811: each team on a score card wears its logo (the owner, 12.8.26:
+"""§815: each team on a score card wears its logo (the owner, 12.8.26:
 "Add logos to the scorecards on the app. Each team should have a logo
 attached to it"), looked up once on TheSportsDB and served from FAM.
 

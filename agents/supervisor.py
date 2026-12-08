@@ -436,7 +436,7 @@ async def judge_unsettled(screen: Screen, notes=None) -> list:
                 max_tokens=int(settings.supervisor_screen_max_tokens), effort="low",
                 surface="ahead")
             result = await models.ask(request, notes=notes)
-            netenyahu.report("supervisor", result.status)
+            netenyahu.report("supervisor", result.status, result.reason)
             _count(f"screen_model_{result.status}")
             if result.ok:
                 for item in result.value.pages:

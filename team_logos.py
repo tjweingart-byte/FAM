@@ -1,4 +1,4 @@
-"""Team logos on the score cards (§811).
+"""Team logos on the score cards (§815).
 
 The owner, 12.8.26: "Add logos to the scorecards on the app. Each team
 should have a logo attached to it", over Google's card beside FAM's.
@@ -281,7 +281,7 @@ def logo_url(name: str, league: str, now: Optional[float] = None) -> str:
 
 
 def dress(items: Iterable[dict], league_keys: dict) -> list:
-    """Each game's card with `home_logo` and `away_logo` (§811), "" where no
+    """Each game's card with `home_logo` and `away_logo` (§815), "" where no
     logo is kept. `league_keys` reads a card's league label ("NBA",
     "NCAAB") as the sweep's key. A copy: the caller's dicts are shared."""
     out = []

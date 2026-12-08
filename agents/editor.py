@@ -489,7 +489,7 @@ async def outline(plan, notes=None, *, ahead: bool = True, client=None,
             effort=str(settings.editor_effort or "high") if ahead else "low",
             surface="ahead" if ahead else "search")
         result = await models.ask(request, notes=notes, client=client)
-        netenyahu.report("editor", result.status)
+        netenyahu.report("editor", result.status, result.reason)
         _count(f"call_{result.status}")
         if not result.ok:
             return ""

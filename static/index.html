@@ -3864,7 +3864,7 @@
     color:#fff; background:#b3261e; border-radius:6px; padding:1px 6px; }
   .sc-side{ display:flex; align-items:center; gap:6px; font-size:12.5px; line-height:1.2; }
   .sc-side .sc-badge{ width:18px; height:18px; font-size:7px; }
-  /* A kept logo (§811) lies over the initials, unseen until it loads; then
+  /* A kept logo (§815) lies over the initials, unseen until it loads; then
      the circle goes and the logo stands on the card as Google's do. */
   .sc-badge.has-logo{ position:relative; overflow:visible; }
   .sc-badge.has-logo img{ position:absolute; inset:-2px; width:calc(100% + 4px); height:calc(100% + 4px);
@@ -13645,12 +13645,19 @@
     var list = goDeeperBaseOverride ? goDeeperThreadsOverride : episodeThreads;
     return (list || []).filter(function(t){ return t && t !== lead; }).slice(0, 3);
   }
+  // A suggestion is drawn as a sentence: its first letter capital (the
+  // owner, 12.8, over a Go Deeper box of lower-case lines). Only the drawing
+  // changes - what is sent is the line as written, so its key is unchanged.
+  function sentenceStart(text){
+    text = String(text || "");
+    return text.charAt(0).toUpperCase() + text.slice(1);
+  }
   function showOtherThreads(){
     var box = document.getElementById("goDeeperThreads");
     if(!box) return;
     var list = goDeeperThread() ? goDeeperThreads() : [];
     box.innerHTML = list.map(function(t, i){
-      return '<button class="deeper-thread" data-thread="' + i + '">' + escapeHtml(t) + '</button>';
+      return '<button class="deeper-thread" data-thread="' + i + '">' + escapeHtml(sentenceStart(t)) + '</button>';
     }).join("");
     Array.prototype.forEach.call(box.querySelectorAll(".deeper-thread"), function(b){
       b.onclick = function(){ useOtherThread(list[+b.getAttribute("data-thread")]); };
@@ -13704,7 +13711,7 @@
     var open = goDeeperIsOpen() && chip.style.display !== "none" && was && was !== text && line;
     chip.innerHTML = '<span class="chip-label">'
                    + "Pick up the thread"
-                   + '</span><span class="chip-line">' + escapeHtml(text) + '</span>';
+                   + '</span><span class="chip-line">' + escapeHtml(sentenceStart(text)) + '</span>';
     chip.style.display = "block";
     if(open) Motion.wipeIn(chip.querySelector(".chip-line"));
   }
@@ -21379,8 +21386,12 @@
   // under "Made for you" passes as chosen for them when it was not.
   function seedBecauseHTML(topic){
     if(!topic) return "";
-    if(topic.why) return '<div class="seed-because">Because you follow ' + escapeHtml(topic.why) + '</div>';
-    if(topic.related) return '<div class="seed-because">Related to ' + escapeHtml(topic.related) + '</div>';
+    // A tile of a topic they follow says nothing: they know why it is there
+    // (the owner, 12.8: "Only have it display that when it recommends a
+    // topic/episode you don't follow"). `why` is still sent; it is not drawn.
+    // The subject next door says which followed topic brought it.
+    if(topic.why) return "";
+    if(topic.related) return '<div class="seed-because">Because you follow ' + escapeHtml(topic.related) + '</div>';
     if(topic.filler) return '<div class="seed-because filler">' + escapeHtml(topic.filler) + '</div>';
     return "";
   }
@@ -21596,7 +21607,7 @@
     var words = String(name || "").split(/\s+/).filter(Boolean);
     return escapeHtml(words.slice(0, 2).map(function(w){ return w.charAt(0); }).join("").toUpperCase());
   }
-  // **A team's logo over its initials** (§811, the owner 12.8.26: "Each
+  // **A team's logo over its initials** (§815, the owner 12.8.26: "Each
   // team should have a logo attached to it"). The logo is FAM's own copy
   // (`/api/team-logo/`), drawn once it has loaded; one that fails to load
   // is removed and the initials stay, as they do for a team with none.

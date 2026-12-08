@@ -295,7 +295,7 @@ FAM_ENVIRONMENT = (
     "IT_WATCH_SECONDS", "IT_INCIDENT_ERRORS", "IT_ALERT_EMAIL", "IT_FIXES",
     # §492: cost per episode against the plan.
     "IT_COST_PLAN_AGENTS_CENTS", "IT_COST_PLAN_CLAUDE_CENTS", "IT_COST_DAYS",
-    "IT_COST_WELL_ABOVE",
+    "IT_COST_WELL_ABOVE", "IT_COST_WELL_BELOW",
     # §484: Atlas's monitor.
     "ATLAS_PROJECT_ID", "ATLAS_CLUSTER", "ATLAS_API_URL",
     # §485: R2's monitor.

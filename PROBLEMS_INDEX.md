@@ -799,6 +799,10 @@ and `limit` = Lines.
 | 48824 | 30 | 806. The iPhone player shows who watched your vibe of the episode (2026-12-07) |
 | 48854 | 134 | 807. Go Deeper offers a way down, never the episode just heard: missing lines filled, the title-built chip gone, the parent's articles left out, a headline (2026-12-07) |
 | 48988 | 28 | 808. The web player shows who watched your vibe too (2026-12-08) |
-| 49016 | 70 | 809. iOS build 19: the audit of Main since build 18 (2026-12-08) |
-| 49086 | 48 | 810. The 12.8.26 packet: the Mercyhurst Lakers, whole team names, a stacked clock, a search on /admin/thumbnails (2026-12-08) |
-| 49134 | 51 | 811. Team logos on the score cards, from TheSportsDB (2026-12-08) |
+| 49016 | 71 | 809. iOS build 19: the audit of Main since build 18 (2026-12-08) |
+| 49087 | 102 | 810. Held agents: the owner releases them, the vendor's bad hour never holds one, and a silent stop is an alert (2026-12-08) |
+| 49189 | 25 | 811. "Because you follow" only beside what you follow; Go Deeper's suggestions drawn as sentences (2026-12-08) |
+| 49214 | 28 | 812. Every voice reads at "Lively": exaggeration 0.75, cfg_weight 0.3 (2026-12-08) |
+| 49242 | 37 | 813. Your own picture on a tile: Replace and Add on every card of /admin/thumbnails (2026-12-08) |
+| 49279 | 48 | 814. The 12.8.26 packet: the Mercyhurst Lakers, whole team names, a stacked clock, a search on /admin/thumbnails (2026-12-08) |
+| 49327 | 51 | 815. Team logos on the score cards, from TheSportsDB (2026-12-08) |

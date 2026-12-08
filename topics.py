@@ -4968,7 +4968,7 @@ def followed_games(interests: Iterable[str], now: Optional[float] = None,
 
 
 def with_logos(games: list) -> list:
-    """Each game card with its teams' logos (§811, `team_logos.dress`):
+    """Each game card with its teams' logos (§815, `team_logos.dress`):
     an address where a logo is kept, "" where the card keeps its initials.
     Never waits: a team with no logo yet is looked up in the background."""
     try:

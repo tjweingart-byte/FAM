@@ -411,7 +411,10 @@ def test_nothing_on_the_listener_path_imports_the_model_layer():
         "keith_fixes.py": {"netenyahu"},
         # And his rule-book checks (§491): reads what Mclovin kept and
         # C3P0's own result test; no model.
-        "agent_checks.py": {"supervisor_checks", "supervisor_training", "contextualizer"},
+        # §810: and the holds - a held agent that is on is an incident -
+        # read from Netenyahu's store, the roster and the task table.
+        "agent_checks.py": {"supervisor_checks", "supervisor_training", "contextualizer",
+                            "netenyahu", "roster", "tasks"},
         # The re-file of episodes written before Nando (§428): his code
         # steps and his check against the writer's words, no model.
         "refile_old.py": {"categorizer"},
@@ -455,7 +458,10 @@ def test_nothing_on_the_listener_path_imports_the_model_layer():
     uses = re.findall(r"agent_models\.(\w+)", source)
     assert set(uses) <= {"health"}, uses
     assert set(re.findall(r"agent_rulebooks\.(\w+)", source)) <= {"load"}
-    assert set(re.findall(r"netenyahu\.(\w+)", source)) <= {"run_forever", "prime"}
+    # §810: /admin's Agents panel reads which statuses hold, and its
+    # Release button ends a hold - admins only, never a listener's path.
+    assert set(re.findall(r"netenyahu\.(\w+)", source)) <= {"run_forever", "prime",
+                                                             "FAILING", "release"}
     # The health page's store list reads the task table's path, once it exists.
     assert set(re.findall(r"agent_tasks\.(\w+)", source)) <= {"exists", "store"}
     wipe = (ROOT / "demo_data.py").read_text(encoding="utf-8")
