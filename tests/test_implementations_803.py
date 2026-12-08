@@ -231,7 +231,12 @@ def test_the_web_player_shows_who_watched_your_vibe():
     """§808: the web player's "Seen by" pill, under the friends' faces."""
     assert 'id="playerSeen"' in HTML and 'onclick="openPlayerSeen()"' in HTML
     assert HTML.index('id="playerFriends"') < HTML.index('id="playerSeen"')
-    assert "loadPlayerSeen(query, playOpts.minutes || selectedLengthMinutes, t, myToken);" in HTML
+    # Asked by the minutes the episode plays at (and is vibed under), set by
+    # `speakText` before this line: a DailyFAM tile's are not the bubble's.
+    call = "loadPlayerSeen(query, currentPlayMinutes || selectedLengthMinutes, t, myToken);"
+    assert call in HTML
+    play = HTML[:HTML.index(call)]
+    assert play.rindex("speakText(query, t.caption") > play.rindex("function ")
     load = HTML.split("function loadPlayerSeen(", 1)[1].split("\n  }\n", 1)[0]
     assert "/api/story/episode-viewers" in load
     assert "t.private" in load and "t.attach" in load and "AUTH.authenticated" in load

@@ -48997,7 +48997,10 @@ pill, on the web.
   when no friend has listened (`.p-friends[hidden] + .p-seen`).
 - `loadPlayerSeen`, called beside `loadPlayerFriends` when an episode
   starts, asks `/api/story/episode-viewers` (§806) by the question and the
-  minutes the history records. Accounts only; never a private search or an
+  minutes `speakText` settled on (`currentPlayMinutes`), which the vibe is
+  kept under. (First written with the length bubble's minutes; the review
+  before the pull request caught that a DailyFAM tile plays at 1.5 whatever
+  the bubble says, so its pill would never have found the vibe.) Accounts only; never a private search or an
   attachment; an answer for an episode no longer playing is dropped
   (`playerSpeechToken`). Hidden until somebody has watched; taking the vibe
   back hides it.
