@@ -49,9 +49,10 @@ def voice_with_rights(tmp_path, **overrides):
 # --------------------------------------------------------------------------
 def test_the_generation_settings_are_the_ones_that_were_judged():
     """Phase 2 chose this voice by listening. Changing a number here changes
-    the voice and invalidates that judgement."""
+    the voice and invalidates that judgement. §811: the owner heard the
+    "Lively" step on /admin and adopted it for every episode."""
     assert tts.CHATTERBOX_GENERATION == {
-        "exaggeration": 0.5, "cfg_weight": 0.5, "temperature": 0.8,
+        "exaggeration": 0.75, "cfg_weight": 0.3, "temperature": 0.8,
         "repetition_penalty": 1.2, "min_p": 0.05, "top_p": 1.0,
     }
 

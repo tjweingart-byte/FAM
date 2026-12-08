@@ -5,9 +5,10 @@ pretty monotone and there's not enough excitement in the voices"). Two
 things decide how flat a reading is, and this lets an admin hear both
 without changing anything a listener gets:
 
-* **The voice's settings.** Chatterbox reads every sentence of every episode
-  at `exaggeration` 0.5 and `cfg_weight` 0.5 (`tts.CHATTERBOX_GENERATION`),
-  its neutral default. Its own guidance for expressive speech is a higher
+* **The voice's settings.** Chatterbox read every sentence of every episode
+  at `exaggeration` 0.5 and `cfg_weight` 0.5, its neutral default, until the
+  owner heard this card and adopted "Lively", 0.75 / 0.3 (§811,
+  `tts.CHATTERBOX_GENERATION`). Its own guidance for expressive speech is a higher
   exaggeration with a lower cfg_weight, because more exaggeration speeds the
   reading up and less cfg slows it back down. `SETTINGS` is today's and
   three steps past it; the page also takes any two numbers inside
@@ -36,10 +37,13 @@ from __future__ import annotations
 import base64
 from typing import Optional
 
-#: Three steps past today's settings, mildest first, as (id, label,
+#: Steps to hear beside today's, least feeling first, as (id, label,
 #: exaggeration, cfg_weight). Today's is read from `tts.CHATTERBOX_GENERATION`
-#: by `settings()`, so the row marked "today" is always what episodes get.
+#: by `settings()`, so the row marked "today" is always what episodes get;
+#: a step equal to today's is not listed twice. "neutral" is what every
+#: episode was read at before §811, kept so the change can be heard again.
 STEPS = (
+    ("neutral", "The old neutral", 0.5, 0.5),
     ("warmer", "A little more", 0.65, 0.4),
     ("lively", "Lively", 0.75, 0.3),
     ("most", "As far as it goes", 0.9, 0.3),
@@ -139,7 +143,8 @@ def settings() -> list[dict]:
              "exaggeration": now["exaggeration"], "cfg_weight": now["cfg_weight"],
              "today": True}]
     rows += [{"id": sid, "label": label, "exaggeration": e, "cfg_weight": c,
-              "today": False} for sid, label, e, c in STEPS]
+              "today": False} for sid, label, e, c in STEPS
+             if (e, c) != (now["exaggeration"], now["cfg_weight"])]
     return rows
 
 
@@ -150,7 +155,11 @@ def generation_for(setting: str = "", exaggeration: Optional[float] = None,
     from tts import generation_with
 
     if exaggeration is None and cfg_weight is None:
-        row = next((r for r in settings() if r["id"] == (setting or "today")), None)
+        # A step equal to today's is not drawn twice, but is still asked by
+        # name (`VOICE_REGISTER`, a saved trial).
+        rows = settings() + [{"id": sid, "exaggeration": e, "cfg_weight": c}
+                             for sid, _, e, c in STEPS]
+        row = next((r for r in rows if r["id"] == (setting or "today")), None)
         if row is None:
             raise TrialError(f"{setting!r} is not one of the trial's settings.")
         asked = {"exaggeration": row["exaggeration"], "cfg_weight": row["cfg_weight"]}
