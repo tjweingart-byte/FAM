@@ -49083,6 +49083,7 @@ are: `StoryWatchersSheet` reads `UIScreen.main` (deprecated since iOS 16, a
 warning), and `/api/alive` is unused by both clients.
 
 
+
 ## 810. Held agents: the owner releases them, the vendor's bad hour never holds one, and a silent stop is an alert (2026-12-08)
 
 **Asked** (the owner 12.8, looking at /admin's Agents table): "What happened
@@ -49185,7 +49186,32 @@ Also found: CI on Main was red when this began, from neither change - the
 (`tests/test_account_management.py`) and `postgres (1)` failed
 `test_fast_suite_797.py::test_each_test_has_its_own_empty_stores`.
 
-## 811. Every voice reads at "Lively": exaggeration 0.75, cfg_weight 0.3 (2026-12-08)
+## 811. "Because you follow" only beside what you follow; Go Deeper's suggestions drawn as sentences (2026-12-08)
+
+The owner, 12.8, two notes:
+
+1. "Don't have it say 'Because you follow...' on each tile. Only have it
+   display that when it recommends a topic/episode you don't follow" - and
+   "If an episode is recommended from a directly adjacent, similar topic,
+   it should say the 'Because you follow ___'". Every Made for you card
+   carried the line, because almost every card is one of a followed topic
+   (`why`, §696). Now `seedBecauseHTML` and iOS `TileCard.becauseText` draw
+   nothing for `why`; `related` (the subject next door, `chosen_kin`,
+   §713) reads "Because you follow X" in place of "Related to X"; the
+   filler's "More to explore" is unchanged. The server is unchanged - it
+   still sends `why`, so an installed client keeps its old line
+   (`old-clients`) until it updates.
+2. "Capitalize the first letter of each sentence here", over the Go Deeper
+   box: the lead chip and the other ways down are drawn with a capital
+   first letter (`sentenceStart`, web and iOS). Only the drawing changes -
+   the line sent is the one as written, so no key moves.
+
+Tests: `test_follow_ios_700`, `test_build14_ios` pin the new wording;
+`smoke_preview.py` checks a followed card has no line, a related one says
+"Because you follow X", and the Go Deeper lines are capitalised.
+**Not verified here:** the Swift was not compiled (the iOS workflow does).
+
+## 812. Every voice reads at "Lively": exaggeration 0.75, cfg_weight 0.3 (2026-12-08)
 
 The owner, 12.8, with a screenshot of /admin's **How much feeling** card on
 the race passage: "We want to change all voices in the app to the lively

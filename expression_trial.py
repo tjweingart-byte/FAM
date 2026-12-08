@@ -7,7 +7,7 @@ without changing anything a listener gets:
 
 * **The voice's settings.** Chatterbox read every sentence of every episode
   at `exaggeration` 0.5 and `cfg_weight` 0.5, its neutral default, until the
-  owner heard this card and adopted "Lively", 0.75 / 0.3 (§811,
+  owner heard this card and adopted "Lively", 0.75 / 0.3 (§812,
   `tts.CHATTERBOX_GENERATION`). Its own guidance for expressive speech is a
   higher exaggeration with a lower cfg_weight, because more exaggeration
   speeds the reading up and less cfg slows it back down. `settings()` is
@@ -41,7 +41,7 @@ from typing import Optional
 #: exaggeration, cfg_weight). Today's is read from `tts.CHATTERBOX_GENERATION`
 #: by `settings()`, so the row marked "today" is always what episodes get;
 #: a step equal to today's is not listed twice. "neutral" is what every
-#: episode was read at before §811, kept so the change can be heard again.
+#: episode was read at before §812, kept so the change can be heard again.
 STEPS = (
     ("neutral", "The old neutral", 0.5, 0.5),
     ("warmer", "A little more", 0.65, 0.4),

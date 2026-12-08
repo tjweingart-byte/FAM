@@ -286,11 +286,15 @@ def test_a_cards_reason_is_its_own_line_and_the_hook_is_untouched():
     assert "let why: String" in _struct(api, "Tile")
     card = _struct(_swift("Views/DailyView.swift"), "TileCard")
     body = _func(card, "private func card(faded: Bool)", 1200)
-    # Since §713 the line is the reason, "Related to X" or the filler's words.
+    # Since §713 the line is the reason; since §811 "Because you follow X" (related) or the filler's words.
     assert "if !becauseText.isEmpty { because.padding(.top, 5) }" in body
     assert body.index("because.padding") < body.index("hook.padding(.top, 6)")
-    assert 'return "Because you follow " + tile.why' in card
-    assert "Because you follow ' + escapeHtml(topic.why)" in HTML
+    # Since 12.8 (the owner) a followed topic's own tile says nothing; the
+    # subject next door says "Because you follow X".
+    assert 'if !tile.why.isEmpty { return "" }' in card
+    assert 'if(topic.why) return "";' in HTML
+    assert 'return "Because you follow " + tile.related' in card
+    assert "Because you follow ' + escapeHtml(topic.related)" in HTML
     # The hook reads what it always read.
     hook = _func(card, "private var hook: some View", 900)
     assert "tile.why" not in hook and "Text(tile.hook)" in hook

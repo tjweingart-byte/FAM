@@ -332,7 +332,7 @@ class DebugEngine(TTSEngine):
 #: the experiment layer is not a production dependency. Changing a number here
 #: changes the voice, and invalidates every listening judgement made on it.
 #:
-#: §811, the owner 12.8, after hearing /admin's "How much feeling" card:
+#: §812, the owner 12.8, after hearing /admin's "How much feeling" card:
 #: "change all voices in the app to the lively settings" - exaggeration 0.75
 #: and cfg_weight 0.3 for every episode in every voice, from Chatterbox's
 #: neutral 0.5 / 0.5. Every category, the grave ones included.

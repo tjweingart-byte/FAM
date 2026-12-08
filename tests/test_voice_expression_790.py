@@ -51,7 +51,7 @@ def bank(tmp_path):
 # --- the settings ------------------------------------------------------------
 
 def test_todays_settings_are_the_lively_step_the_owner_adopted():
-    # §811, the owner 12.8: every voice at "Lively", 0.75 / 0.3.
+    # §812, the owner 12.8: every voice at "Lively", 0.75 / 0.3.
     assert tts.CHATTERBOX_GENERATION == {
         "exaggeration": 0.75, "cfg_weight": 0.3, "temperature": 0.8,
         "repetition_penalty": 1.2, "min_p": 0.05, "top_p": 1.0}
@@ -69,7 +69,7 @@ def test_a_trial_changes_two_numbers_and_only_inside_bounds():
             tts.generation_with(bad)
     # Every step the page offers is one the engine takes.
     rows = expression_trial.settings()
-    # Today's is "Lively" since §811, so that step is not drawn twice; the old
+    # Today's is "Lively" since §812, so that step is not drawn twice; the old
     # neutral stays to be heard beside it.
     assert rows[0]["today"] and [r["id"] for r in rows] == ["today", "neutral", "warmer", "most"]
     assert rows[0]["exaggeration"] == tts.CHATTERBOX_GENERATION["exaggeration"]
