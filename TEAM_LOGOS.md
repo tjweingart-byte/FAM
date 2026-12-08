@@ -34,8 +34,21 @@ says whose story it is. So:
 ## 1. Getting the files: once, in the background, onto our storage
 
 - **One job reads TheSportsDB's team lists per league** and stores each team's
-  badge (`strBadge` in v1; check the v2 field name against a live response
-  before writing the parser). It runs in the background on a schedule
+  badge. Confirmed against the live v2 API on 2026-12-08:
+  - `GET https://www.thesportsdb.com/api/v2/json/list/teams/<idLeague>` lists
+    a league's teams (`{"list": [...]}`, each with `idTeam`, `strTeam`,
+    `strTeamShort`, `strBadge`, `strLogo`, `strColour1-3`);
+    `.../lookup/team/<idTeam>` gives one (`{"lookup": [...]}`). The key goes
+    in the `X-API-KEY` header.
+  - League ids: NFL `4391` (32 teams), NBA `4387` (30), MLB `4424` (30), NHL
+    `4380` (32) - **every pro team has a `strBadge`**.
+  - **`strBadge` is the crest - use it.** `strLogo` is a wide wordmark,
+    `strEquipment` a helmet or jersey; neither is the badge.
+  - Images live on `r2.thesportsdb.com` as transparent PNGs, 512x512, with
+    size suffixes on the same URL: `/tiny` 100, `/small` and `/preview` 200,
+    `/medium` 350.
+
+  It runs in the background on a schedule
   (weekly, plus an admin "refresh now") - **never on a tap, a page load or a
   share** (`sweep-on-demand`, `tile-title-angle`: nothing on the page-load
   path awaits).
@@ -43,8 +56,8 @@ says whose story it is. So:
   TheSportsDB's image URL: a share card opened a thousand times must not hit
   their server, a changed URL must not blank our cards, and a takedown needs
   a list of exactly what we publish. Stored like the paintings
-  (`image_store` / R2), PNG with transparency, at two sizes (badge ~96 px,
-  share card ~256 px).
+  (`image_store` / R2): their `/small` (200 px) for badges and the 512 px
+  original for share cards.
 - **The key**: `config.py` reads `SPORTSDB_API_KEY`; `spend_guard.py` lists
   it so staging never holds it (`zero-spend-staging`); `render.yaml` lists it
   under `fam` with `sync: false`; `.env.example` has it commented

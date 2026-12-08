@@ -49210,6 +49210,9 @@ client draws the badge on tiles and the player, Pillow composites it on
 share cards; editorial surfaces only, no league marks at first, `TEAM_LOGOS`
 turns it all off.
 
-No code changed. TheSportsDB's documentation could not be read from this
-session (its host is not on the network allowlist), so the v2 image field
-names are marked in the plan to be checked against a live response.
+No code changed. The v2 API was then checked live with the owner's key (saved
+on the session's environment for `www.thesportsdb.com`): `list/teams/<league>`
+returns every NFL, NBA, MLB and NHL team with a `strBadge` (the crest - not
+`strLogo`, a wordmark), 512 px PNGs with `/tiny` `/small` `/medium` suffixes.
+The plan records the endpoints and league ids. NCAA coverage is not measured
+yet.
