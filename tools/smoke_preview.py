@@ -2920,7 +2920,7 @@ def main() -> int:
             assert sent["got"] == sent["seen"], f"Go Deeper sent a line nobody read: {sent}"
             # A suggestion is drawn as a sentence (the owner, 12.8); the line
             # sent is the one as written.
-            drawn = page.evaluate("""() => { episodeThread = 'how the tides turn';
+            drawn = page.evaluate("""() => { goDeeperHold.until = 0; episodeThread = 'how the tides turn';
                 episodeThreads = ['how the tides turn', 'why neap tides are weak'];
                 showThreadSuggestion();
                 var r = [document.querySelector('#goDeeperSuggestion .chip-line').textContent,
