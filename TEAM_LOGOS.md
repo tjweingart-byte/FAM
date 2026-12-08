@@ -1,0 +1,198 @@
+# Team logos on episode pictures - the plan
+
+Status: **planned, not built.** Thumbnails do not change until this plan is
+approved and built in the order below. PROBLEMS.md §811 is the log entry.
+
+## What the owner decided (2026-12-08)
+
+- Professional and NCAA team logos go on the pictures of episodes about those
+  teams. The owner's research: this is lawful editorial (nominative) use in a
+  news app.
+- Source: **TheSportsDB**, premium key, as `SPORTSDB_API_KEY` on the `fam`
+  service in Render.
+- **A logo is an exception to "no picture twice on one screen" (§742)**: two
+  Eagles episodes on one rail both wear the Eagles logo. "The logos
+  immediately provide context to the user on what the episode is about."
+- Logos appear on tiles, **the player and share cards**.
+
+## The principle: a logo is a layer, never a painting
+
+The painted picture stays exactly as it is - one per branch of the tree,
+painted with every name removed, and the checker still **rejects** any logo
+the image model draws (THUMBNAILS.md). An image model asked for a logo draws
+a near-miss, and a distorted mark is worse, legally and visually, than none.
+
+The real file is drawn **over** the painting as a badge. The painting carries
+the mood and keeps a screen varied (§742 still holds for paintings); the logo
+says whose story it is. So:
+
+| Layer | Source | Varies across a screen | Rule |
+|---|---|---|---|
+| Painting | Gemini, approved per node | yes (§742 `spread`) | no logos, ever |
+| Logo badge | TheSportsDB file, stored by FAM | no - same team, same logo | real mark, unaltered |
+
+## 1. Getting the files: once, in the background, onto our storage
+
+- **One job reads TheSportsDB's team lists per league** and stores each team's
+  badge (`strBadge` in v1; check the v2 field name against a live response
+  before writing the parser). It runs in the background on a schedule
+  (weekly, plus an admin "refresh now") - **never on a tap, a page load or a
+  share** (`sweep-on-demand`, `tile-title-angle`: nothing on the page-load
+  path awaits).
+- **We download the file and serve it ourselves**, never hotlink
+  TheSportsDB's image URL: a share card opened a thousand times must not hit
+  their server, a changed URL must not blank our cards, and a takedown needs
+  a list of exactly what we publish. Stored like the paintings
+  (`image_store` / R2), PNG with transparency, at two sizes (badge ~96 px,
+  share card ~256 px).
+- **The key**: `config.py` reads `SPORTSDB_API_KEY`; `spend_guard.py` lists
+  it so staging never holds it (`zero-spend-staging`); `render.yaml` lists it
+  under `fam` with `sync: false`; `.env.example` has it commented
+  (`settings-copied`). v2 sends it as the `X-API-KEY` header; never logged
+  (`log_redaction.py`), never in a feedback report.
+- Ceilings: premium is about 100 requests a minute. A full refresh of every
+  league is a few hundred requests - spread it, record it in
+  `provider_usage`, and a refused endpoint is not re-asked that day.
+- **No key, no logos**: every surface draws exactly what it draws today. A
+  test pins that.
+
+## 2. Matching their teams to ours - code, a table, a person
+
+TheSportsDB's team is not our team until it is matched. A wrong logo is
+worse than none (`live-facts`: resolution from the provider's catalogue,
+never a model).
+
+- A table `team_logos` keyed by **our** team key
+  (`followable_teams.key_of` + league, the same keys the follow stars and
+  `balldontlie` games use): `sportsdb_id`, `file`, `crc`, `fetched_at`,
+  `status` (`live` / `held` / `blocked`), `approved_by`.
+- Matching is by league first, then name through
+  `followable_teams.same_team` (which already handles clubs' several names
+  and schools' mascots). Anything that matches two of ours, or none, is
+  **held** for /admin, not guessed.
+- **Every logo is approved by a person once** on an /admin page beside
+  `/admin/thumbnails`: TheSportsDB's artwork is contributed by its users, so
+  an old crest, an alternate mark or a wrong school can arrive. Pro leagues
+  are ~124 files - one sitting. A new file for an approved team (a rebrand)
+  goes back to `held` and the old one stays until approved.
+- **Blocked** is a per-team switch on the same page: one takedown request is
+  one click, no redeploy.
+
+Rollout order, each measured before the next: NFL, NBA, MLB, NHL ->
+WNBA, MLS, Premier League -> NCAA football and men's/women's basketball,
+Power 4 and the week's Top 25 first. **Measure NCAA coverage before
+promising it**: TheSportsDB's college sides are thinner than its pro leagues,
+and schools enforce their marks more actively than most pro teams.
+
+## 3. Which episodes wear a logo - decided in code
+
+At most two, never guessed, from what the episode is **about**:
+
+1. **A game** (a sweep card, a `game-<league>-<id>` tap, a recap/preview whose
+   live plan names both sides): both teams, from the provider's team ids.
+2. **One team**: the episode's category is a team node, or
+   `thumbnails._named_subject` finds a team at `SUBJECT_DEPTH` - the same
+   reading that already gives a Seahawks odds episode the Seahawks' painting
+   (§282). For a watcher tile, `watch._subject_node`.
+3. **Otherwise none**: a league-wide story, "five teams chasing a wildcard",
+   a team named in passing, a player story with no team in its subject.
+
+Names that are also everyday words (Heat, Magic, Thunder) are already
+handled by `followable_teams.EVERYDAY` / `LEFT_TO_GROW`; ambiguous schools
+(Miami FL / Miami OH) need their league. One function decides it,
+`team_logos.for_episode(text, category, game=None) -> list`, used by every
+surface, so the tile, the player and the share card can never disagree (the
+same reason `pick_for_player` is shared today).
+
+## 4. The API before the screen
+
+One new field, added beside the picture everywhere a picture is returned -
+rail tiles, View more, Explore, catalogue rows, `/api/episode/card`, vibes,
+the share page's JSON:
+
+```json
+"logos": [{"team": "Philadelphia Eagles", "league": "nfl",
+           "url": "/api/logo/nfl/philadelphia-eagles.png?v=3f2a91c0"}]
+```
+
+- Additive, so every installed client keeps working (`old-clients`); a
+  contract for the new release pins it.
+- Served at `/api/logo/<league>/<team>.png?v=<crc>`, cacheable for a year
+  (the crc changes the URL). Add `/api/logo/` to `PICTURE_PREFIXES` so
+  vibes, feedback reports, share pages and the iPhone accept it like
+  `/api/thumb/`.
+- `logos` is empty for a blocked team, with `TEAM_LOGOS=0`, or with no key.
+
+## 5. Drawing it
+
+**Tiles and the player (client-drawn)** - `static/index.html` and the iOS app:
+
+- A badge in the picture's bottom-left on a soft light disc (logos are built
+  for light backgrounds; the app is dark and the paintings are busy). Two
+  for a game, overlapping slightly, away team first.
+- **Never recoloured, cropped, outlined or tinted**: the mark is shown as
+  published. Scale only.
+- Placed clear of what already sits on the picture: the facet word, the
+  player's captions (on the picture, §player-layout), and the mini player's
+  side crop (§193). Check with `tools/shots.py` at large phone text
+  (`large-text`).
+- An image that fails to load draws nothing - the painting alone, as today
+  (`no-dead-controls`).
+
+**Share cards and anything that must be one image (server-composited)** -
+`link_preview.draw` / `wide` / `post`, and later push images and the iOS
+lock-screen artwork, which take a single picture:
+
+- Composited in Pillow from our stored file, at the share-card size, in the
+  same corner. The card's FAM wordmark and play button stay where they are;
+  the logo never sits next to FAM's mark as if one brand.
+- The share page's preview cache keys on the logo's crc too, so a
+  re-approved logo redraws the card.
+
+## 6. Guardrails that keep it news use
+
+- **Editorial only**: logos appear on episode pictures and nowhere else - not
+  in FAM's branding, the website's marketing, ads, App Store screenshots or
+  the waitlist landing page's art. A test asserts `/api/logo/` is not
+  referenced by `pages/` or the website's static marketing.
+- **No league or NCAA marks** (the NFL shield, the NCAA disc) in the first
+  version: their owners enforce hardest and they add little - the facet
+  word already says SPORTS.
+- **Kill switch**: `TEAM_LOGOS` (default `1` once built, `0` turns every
+  surface back to today's pictures), in `/api/health` alongside the other
+  settings (`server-says-build`).
+- **App Store**: guideline 5.2 lets review ask for authority to use
+  third-party marks. Keep the written reasoning and TheSportsDB's terms
+  with `APP_STORE.md` before the build that shows logos is submitted.
+- The paintings' checker keeps rejecting logos - a real logo on top of a
+  painted fake one is the failure this layering exists to prevent.
+
+## 7. Build order
+
+1. **Data** (no screen changes): `team_logos.py`, the store, the fetch job,
+   the matcher, the /admin approval and block page, the key wiring. Tests
+   with recorded TheSportsDB responses - no key, no network
+   (`tests-no-key`).
+2. **Decision**: `team_logos.for_episode` and its tests - games, single
+   teams, everyday-word teams, ambiguous schools, league-wide stories with
+   none.
+3. **API**: the `logos` field on every picture-bearing response,
+   `/api/logo/`, `PICTURE_PREFIXES`, a release contract.
+4. **Player and share cards** (asked for): the badge in the player and mini
+   player; Pillow compositing in `link_preview`.
+5. **Tiles**: rails, View more, Explore, catalogue - switched on together,
+   after the owner has seen 1-4 in the preview.
+6. **Later**: push images, iOS lock-screen artwork.
+
+Each step ends with `./dev.sh check` and the preview republished
+(`ship-loop`). When step 1 lands, a `team-logos` rule goes into
+`docs/claude/constraints.md` with one line in CLAUDE.md, and the player-layout
+and §742 rules get a `> **Current:**` note naming the logo exception.
+
+## Open questions
+
+- Do soccer clubs (Premier League, MLS) come in the first wave or after NCAA?
+- A player story whose subject is one player on one team: logo or not? The
+  plan says not unless the team is the subject; the owner may prefer yes.
+- For a game, is the order away-home (US convention) everywhere, including
+  soccer (home-away)?

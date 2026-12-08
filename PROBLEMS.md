@@ -49184,3 +49184,32 @@ Also found: CI on Main was red when this began, from neither change - the
 `test` job's collection hit `sqlite3.OperationalError: database is locked`
 (`tests/test_account_management.py`) and `postgres (1)` failed
 `test_fast_suite_797.py::test_each_test_has_its_own_empty_stores`.
+
+## 811. Team logos on episode pictures: the plan, nothing built (2026-12-08)
+
+**Asked** (the owner 12.8): "We want to use the logos of professional and NCAA
+sports teams in their thumbnails ... think of the best ways to implement
+that." Then: "we don't want to change the thumbnails yet, but we want to
+build a plan on how to change them and do them right."
+
+**Decided by the owner:** TheSportsDB is the source (premium key,
+`SPORTSDB_API_KEY` on `fam` in Render, wired in another branch); a logo is an
+exception to §742's "no picture twice on one screen" ("the logos immediately
+provide context to the user on what the episode is about"); the player and
+share cards wear them as well as tiles.
+
+**The plan** is `TEAM_LOGOS.md`. Its core: the logo is a layer drawn over the
+painting, never painted - the thumbnail checker keeps rejecting logos, so a
+painted near-miss never appears beside the real mark. Files are fetched in
+the background and served by FAM (`/api/logo/`), never hotlinked; matched to
+our team keys in code, held for /admin when ambiguous, approved once by a
+person, blockable per team; at most two per episode (a game's sides, or the
+one team the episode is about), decided by one function every surface
+shares; an additive `logos` field on every picture-bearing response; the
+client draws the badge on tiles and the player, Pillow composites it on
+share cards; editorial surfaces only, no league marks at first, `TEAM_LOGOS`
+turns it all off.
+
+No code changed. TheSportsDB's documentation could not be read from this
+session (its host is not on the network allowlist), so the v2 image field
+names are marked in the plan to be checked against a live response.
