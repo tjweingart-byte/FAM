@@ -1,4 +1,4 @@
-"""§802: Go Deeper offers a way down, never the episode just heard.
+"""§807: Go Deeper offers a way down, never the episode just heard.
 
 The owner, 12.7: "the recommended go deeper prompt is very similar to the
 first prompt, uses the same sources, and mostly just recycles old

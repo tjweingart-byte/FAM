@@ -147,7 +147,9 @@ def test_a_followed_topic_gets_a_row_only_when_asked_for(log, monkeypatch):
     # The mechanism, with the switch §734 turned off turned back on.
     monkeypatch.setattr(T, "SUBJECT_SHELVES", True)
     games = [story(f"Football story number {n}", ("sports", "football"),
-                   strength=0.9 - n / 20) for n in range(7)]
+                   strength=0.9 - n / 40)
+             # Enough for an eight-tile rail (§803) and a row after it.
+             for n in range(T.SECTION_SIZE + T.SHELF_MINIMUM + 3)]
     stories.seed(games)
     feed, _tiles = made(log, ["Cal Football"])
     assert not any(s.get("shelf") for s in feed["sections"])

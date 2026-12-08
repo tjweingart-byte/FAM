@@ -996,7 +996,7 @@ class Settings:
     topic_title_max_tokens: int = _env_int("TOPIC_TITLE_MAX_TOKENS", 400)
     # Somebody is waiting on the add; past this the rule names it.
     topic_title_timeout_seconds: float = _env_float("TOPIC_TITLE_TIMEOUT_SECONDS", 4.0)
-    # Go Deeper's lines filled in (§802, go_deeper.py): when a script was
+    # Go Deeper's lines filled in (§807, go_deeper.py): when a script was
     # stored without its <<NEXT:>> line - a third of them in §710's eval -
     # one small call reads the finished script and writes the way down and
     # the other threads. After the store, never on a listening path; with no

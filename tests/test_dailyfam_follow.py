@@ -308,7 +308,11 @@ def test_one_subjects_edition_never_stands_in_for_anothers():
 def test_the_cache_plays_no_neighbour_for_a_daily_prompt():
     """The serving path's own lookup: baseball's episode is current, the
     tapped basketball one is not held, and nothing is found."""
-    from config import settings
+    # The settings `cache` reads: another test may have reloaded `config`,
+    # and `from config import settings` would then switch on a copy `cache`
+    # never sees - the lookup stays off and finds nothing (failed one full
+    # run in two, §800).
+    settings = cache.settings
 
     day = date(2026, 11, 23)
     basketball = M.prompt_for(M.followed_item("f:basketball"), day)

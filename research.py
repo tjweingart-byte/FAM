@@ -1029,7 +1029,7 @@ def _address(url: str) -> str:
 
 
 #: How many new articles a Go Deeper's search must find before its parent's
-#: own are left out of the packet rather than put last (§802).
+#: own are left out of the packet rather than put last (§807).
 SEEN_DROP_AT = 3
 
 
@@ -1044,7 +1044,7 @@ def put_seen_last(results, seen) -> list:
     that adds quality never subtracts availability ([ei-before-search]).
     Order is otherwise kept.
 
-    **Left out, when there is enough without them** (§802, the owner: Go
+    **Left out, when there is enough without them** (§807, the owner: Go
     Deeper "uses the same sources, and mostly just recycles old
     information"). Last was not far enough: a packet holds several sources,
     so on a thin story the parent's articles still filled the places the new
@@ -1251,7 +1251,7 @@ def _retrieve_blocking(query: str, num_results: int, packet_sources: int,
     if must_name:
         results = names_place(results, must_name)
     # A Go Deeper's parent's own articles last, or out when enough are
-    # new (§710, §802).
+    # new (§710, §807).
     results = put_seen_last(results, seen)
     import provenance as provenance_mod
 

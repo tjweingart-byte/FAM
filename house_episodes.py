@@ -290,7 +290,7 @@ async def ensure(cache, client=None, now: Optional[float] = None) -> dict:
                       sourced_at=now, origin="startup",
                       voice=voice_bank.random_slug(), category=ep.category)
             # No writer wrote it, so no way down: filled in as any stored
-            # script without one is (§802).
+            # script without one is (§807).
             import go_deeper
 
             go_deeper.fill_after_store(cache, key, list(ep.sentences), "",

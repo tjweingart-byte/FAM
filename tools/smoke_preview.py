@@ -324,12 +324,10 @@ def main() -> int:
                 "Most played episodes today",
                 "What your friends are listening to",
             ], f"the rails are not the ones the packet asks for: {titles}"
-            # Every rail now opens its own full-length view from the card at
-            # the end of it. Without a visible way through nobody finds those
-            # screens, which is how Explore New became unreachable the first
-            # time it came off this page.
-            assert page.eval_on_selector_all(".feed-more", "e => e.length") >= 1, \
-                "no rail offers a way through to its full surface"
+            # No rail ends in "View more" (§803): the eight tiles scroll
+            # sideways and that is the whole rail.
+            assert page.eval_on_selector_all(".feed-more", "e => e.length") == 0, \
+                "a rail still ends in View more"
 
         def live_story_tiles_show_their_angle():
             """A live tile says what it is about, and now so does a bank one.
@@ -2907,7 +2905,7 @@ def main() -> int:
             sent = page.evaluate("""() => { window.__fu = startFollowUp; var got = null;
                 startFollowUp = function(v){ got = v; };
                 // A real way down on the chip: with none there is no chip, and
-                // no line built from the title (§802).
+                // no line built from the title (§807).
                 TOPICS['__gd'] = { title: 'Tides' }; currentPlayingTopicKey = '__gd';
                 episodeThread = 'How the Moon pulls the spring tides';
                 goDeeperBaseOverride = null; goDeeperThreadOverride = ''; showGoDeeperModal(1.5);
