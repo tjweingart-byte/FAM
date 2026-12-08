@@ -57,3 +57,23 @@ def test_the_door_asks_for_the_number_on_the_join_too():
     assert "if !logIn {\n                    field(\"Phone \\u{00B7} optional\")" in door
     assert 'phone: digits.isEmpty ? "" : country + digits)' in door.split("} else if joining {", 1)[1]
     assert "By adding your number, you agree FAM may text you once" in door
+
+
+def test_the_story_waits_while_the_viewers_list_is_read():
+    """A tap before the list arrived (the web's `openStoryViewers`): the story
+    pauses, and a failed read says so rather than leaving a dead button."""
+    stories = _swift("Views/Stories.swift")
+    assert "watchersOpen || askingWatchers { return true }" in stories
+    opened = stories.split("private func openWatchers() {", 1)[1].split("\n    }\n", 1)[0]
+    assert "askingWatchers = true" in opened and "askingWatchers = false" in opened
+    assert 'model.nowPlaying.say("Could not load who has seen this")' in opened
+    assert "try?" not in opened
+    # The web's toast, word for word.
+    web = (ROOT / "static" / "index.html").read_text()
+    assert 'toast("Could not load who has seen this")' in web
+
+
+def test_no_rail_end_is_watched_once_view_more_is_gone():
+    daily = _swift("Views/DailyView.swift")
+    for gone in ("RailEndKey", "markEnd(", "atEnd", "VIEW MORE"):
+        assert gone not in daily, gone

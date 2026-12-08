@@ -180,7 +180,7 @@ def test_the_ios_story_viewer_counts_views_and_shows_who_watched():
     assert "struct StoryWatcher" in api
     assert "if who.mine && viewRef != nil && signedIn { watchersButton }" in stories
     assert "struct StoryWatchersSheet" in stories
-    assert "watchersOpen { return true }" in stories   # the list pauses the story
+    assert "pullingDown || watchersOpen" in stories   # the list pauses the story
     tick = stories.split("private func tick()", 1)[1].split("progress = 0", 1)[0]
     assert "noteView()" in tick
 
