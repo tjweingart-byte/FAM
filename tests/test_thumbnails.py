@@ -529,6 +529,77 @@ def test_a_person_approves_a_held_picture(tree, client):
     assert client.get("/api/thumb/golf").status_code == 200
 
 
+# --- a person's own picture (§812) -------------------------------------------
+
+
+def _png_data_url(colour=(200, 40, 40), size=(800, 400)):
+    import base64
+    import io
+
+    from PIL import Image
+
+    out = io.BytesIO()
+    Image.new("RGB", size, colour).save(out, "PNG")
+    return "data:image/png;base64," + base64.b64encode(out.getvalue()).decode()
+
+
+def _upload(client, node, mode="replace", image=None, admin=True):
+    return client.post("/api/admin/thumbnails/upload",
+                       json={"node": node, "mode": mode,
+                             "image": image or _png_data_url()},
+                       headers={"X-Admin-Token": "secret"} if admin else {})
+
+
+def test_an_upload_is_admin_only(tree, client):
+    _put("golf")
+    assert _upload(client, "golf", admin=False).status_code == 404
+    assert th.store().image("golf")[0] == b"img-golf"
+
+
+def test_replace_puts_a_persons_picture_live_at_once(tree, client):
+    _put("golf", status=th.STATUS_FAILED)
+    before = th.store().images_since(0)
+    r = _upload(client, "golf")
+    assert r.status_code == 200, r.text
+    assert r.json()["node"] == "golf" and r.json()["status"] == th.STATUS_APPROVED
+    served = client.get("/api/thumb/golf")
+    assert served.status_code == 200
+    # Cut to the stored 4:3 size, like a painted one.
+    from PIL import Image
+    import io
+    with Image.open(io.BytesIO(served.content)) as im:
+        assert im.size == (th.STORED_WIDTH, th.STORED_HEIGHT)
+    # No model was asked: nothing spent, nothing against the ceiling.
+    assert th.store().images_since(0) == before
+
+
+def test_replace_drops_a_repaint_waiting_beside_it(tree, client):
+    _put("golf")
+    th.store().put_pending("golf", b"new", "image/png", "s", {}, 1, 0.0, "r")
+    assert _upload(client, "golf").status_code == 200
+    row = th.store().get("golf")
+    assert not row.pending and row.status == th.STATUS_APPROVED
+
+
+def test_add_makes_the_next_extra_picture_and_keeps_the_first(tree, client):
+    _put("golf")
+    _put("golf#2")
+    r = _upload(client, "golf", mode="add")
+    assert r.status_code == 200, r.text
+    assert r.json()["node"] == "golf#3"
+    assert th.store().image("golf")[0] == b"img-golf"
+    assert [p[0] for p in th.store().pictures("golf")] == ["golf", "golf#2", "golf#3"]
+
+
+def test_an_upload_that_is_not_a_picture_is_refused(tree, client):
+    _put("golf")
+    bad = "data:image/png;base64,bm90IGFuIGltYWdl"
+    r = _upload(client, "golf", image=bad)
+    assert r.status_code == 422 and "image" in r.json()["error"]
+    assert th.store().image("golf")[0] == b"img-golf"
+    assert _upload(client, "nowhere").status_code == 404
+
+
 def test_health_reports_pictures_without_creating_a_store(client):
     body = client.get("/api/health").json()
     assert body["thumbnails"]["counts"]["approved"] == 0

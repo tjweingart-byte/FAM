@@ -802,3 +802,4 @@ and `limit` = Lines.
 | 49016 | 72 | 809. iOS build 19: the audit of Main since build 18 (2026-12-08) |
 | 49088 | 103 | 810. Held agents: the owner releases them, the vendor's bad hour never holds one, and a silent stop is an alert (2026-12-08) |
 | 49191 | 26 | 811. "Because you follow" only beside what you follow; Go Deeper's suggestions drawn as sentences (2026-12-08) |
+| 49217 | 30 | 812. Your own picture on a tile: Replace and Add on every card of /admin/thumbnails (2026-12-08) |

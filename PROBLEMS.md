@@ -49213,3 +49213,33 @@ Tests: `test_follow_ios_700`, `test_build14_ios` pin the new wording;
 "Because you follow X", and the Go Deeper lines are capitalised.
 **Not verified here:** the Swift was not compiled (the iOS workflow does).
 =======
+
+## 812. Your own picture on a tile: Replace and Add on every card of /admin/thumbnails (2026-12-08)
+
+The owner, 12.8: "add an option in the thumbnail section of the admin page
+on each one to either add or replace manually (with an external image
+upload)". Every card on `/admin/thumbnails` now has a second row of
+buttons: **Replace…** swaps that card's picture for an uploaded file, and
+**Add…** makes the file the subject's next extra picture (`node#N`, the
+rows 11.9 introduced), leaving the others live. A card with no picture
+(failed, rejected) shows **Add picture…**, which fills its own row.
+
+- One endpoint, `POST /api/admin/thumbnails/upload` (`node`, `mode`
+  `replace|add`, `image` as a `data:image/...;base64,` URL), admin-only and
+  checked before the body is read (§495). `thumbnails.upload` does the work.
+- An upload goes **live at once**: a person chose it, so a person is the
+  review. A repaint waiting beside the row is dropped. It is cut to 4:3 and
+  stored at `STORED_WIDTH`x`STORED_HEIGHT` WebP like a painted picture, but
+  its pale edges are not trimmed (`_resize(trim=False)`) - that cut is for a
+  watercolour model's paper margin, not a person's photo.
+- It is **free**: no model is asked, so no `spend` row and nothing against
+  `THUMBNAILS_DAILY_IMAGES`. Its version is new, so its `/api/thumb/` URL
+  changes and no cache shows the old one.
+- Refused with a sentence: not an image Pillow reads (JPEG, PNG, WebP,
+  GIF), over 12 MB (`MAX_UPLOAD_BYTES`), or a node with no row (404).
+
+Tests: `test_thumbnails.py` - admin-only, replace goes live at the stored
+size and spends nothing, replace drops a held repaint, add makes `golf#3`
+and keeps `golf`, a non-image is refused.
+**Not verified here:** the upload in a real browser against the bucket
+(`image_store`); the tests run on the local store.
