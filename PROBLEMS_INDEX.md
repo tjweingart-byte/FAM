@@ -793,3 +793,7 @@ and `limit` = Lines.
 | 48507 | 112 | 800. What one person opening the app costs, measured, kept, limited - and pictures sent by the bucket (2026-12-07) |
 | 48619 | 26 | 801. The website's playlists band is Option 2: the real screen, with the promise beside it (2026-12-07) |
 | 48645 | 48 | 802. Keith's emails: only what lasts, once a day a cause, four a day at most (2026-12-07) |
+| 48693 | 77 | 803. The 12.7 packet: final scores on Explore, eight on every rail and no View more, who viewed your story (2026-12-07) |
+| 48770 | 26 | 804. SpaceX episodes wear the aerospace picture (2026-12-07) |
+| 48796 | 28 | 805. The iPhone shows who viewed your story too (2026-12-07) |
+| 48824 | 31 | 806. The iPhone player shows who watched your vibe of the episode (2026-12-07) |

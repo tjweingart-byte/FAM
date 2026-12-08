@@ -64,9 +64,9 @@ Exclusions, applied before or instead of a score.
 
 After scoring, the rail is arranged, not re-ranked.
 
-- Already-written episodes go first, 24 deep.
+- Already-written episodes go first, 48 deep.
 - At most 2 tiles per heading - strictly.
-- Topped up to 4 from evergreen tiles by affinity to the chosen topics - never from the live pool.
+- Topped up to 8 from evergreen tiles by affinity to the chosen topics - never from the live pool.
 - First, news the watcher found about a chosen topic, titled by what happened. Then stories that name a chosen topic, then a tile composed for each chosen topic with no news of its own.
 
 ## 6. A brand-new listener
@@ -175,10 +175,10 @@ How six tiles score (affinity, before the multipliers):
 | `ENGAGEMENT_PRIOR` | 20 | Showings before a tile's own tap rate counts |
 | `ENGAGEMENT_FLOOR` | 0.6 | Lowest engagement multiplier |
 | `ENGAGEMENT_CEILING` | 1.5 | Highest engagement multiplier |
-| `SECTION_SIZE` | 4 | Tiles on a rail |
+| `SECTION_SIZE` | 8 | Tiles on a rail |
 | `MAX_PER_FACET` | 2 | Most tiles from one heading on Made for you |
 | `CANDIDATE_FACTOR` | 3 | Candidates per shown tile handed to the variety pass |
-| `READY_REACH` | 24 | How deep the rail looks for already-written episodes |
+| `READY_REACH` | 48 | How deep the rail looks for already-written episodes |
 | `STARTUP_PRIOR_STEP` | 0.08 | Cold start: drop per rank of a heading's popularity |
 
-Fingerprint `8fc7eae6e9d379b8`.
+Fingerprint `d79d9754efe258fb`.

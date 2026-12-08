@@ -48689,3 +48689,165 @@ starts, once a day while it lasts, a flap inside an hour not again.
 
 Tests: `tests/test_keith_email_801.py` (eight); `tests/test_keith_alerts_489.py`'s
 reopening test now pins once a day, not once a reopening.
+
+## 803. The 12.7 packet: final scores on Explore, eight on every rail and no View more, who viewed your story (2026-12-07)
+
+The owner's 12.7 packet ("12.7.36 implementations", a PDF of four marked-up
+screenshots) asked for five things. Three are built here; two need the owner.
+
+**1. "Display final scores too. Not just upcoming games"** (Explore's Sports
+rail). The client drew a final already (`scoreCardHTML`: "Final", the loser
+dimmed); the server never sent one that was not a followed team's. After the
+popular games under way, `topics.score_rails` now adds how the major leagues'
+games ended in the last `FOLLOWED_FINAL_HOURS` (18 h, the window a followed
+team's final already kept), latest first, taken in turn across
+`LATER_LEAGUES`, at most `FINALS_PER_RAIL` (8), then the games to come.
+`_later_today` takes `final=True` rather than a copy of itself: same day
+cards, same held stories, same `major_game` test. A held final the cards did
+not list is placed by `_start_at`, which reads "HH:MM" as today's or
+tomorrow's, so one that started before yesterday's UTC midnight is missed;
+the cards list nearly all of them.
+
+**2. "Take away the see more entirely. It should show all 8 episodes for each
+rail that they can scroll through."** `SECTION_SIZE` 4 -> 8, and the
+`.feed-more` card is gone from the web (and its CSS) and from iOS's
+`DailyView`. Every ranker already took its size from `SECTION_SIZE`, so the
+server change is one line; 27 tests had fixtures sized for four (a busy day
+of seven stories, four world stories for Trending to take first, five
+candidates for a full rail) and were given enough for eight. Their points
+are unchanged except where a fact moved:
+
+* Trending with eight places has room for one story on every heading, so
+  "the quietest story is passed over without a boost" now needs a second
+  story on a heading already taken (`the summit`), and its full ranking is
+  no longer a prefix-extension of the rail (one per heading, then topped back
+  in popularity order) - the test asks for a subset and the same lead.
+* "No rail becomes one subject" was `<= MAX_PER_FACET` (two of four); for
+  rails other than Made for you it is now at most half the rail. Made for
+  you keeps its strict two per heading (`rule:mfy-field-variety`), so a
+  listener with one interest gets two of it and six from other headings.
+* **A guest's page would have repeated tiles**: five rails of eight is 40
+  and the bank is 28, and `guest_feed` wrapped round. `guest_rail_size`
+  deals it evenly instead (five a rail today; never under four), so a guest
+  is still shown nothing twice.
+* The startup set is eight, the size of the rail, so fatigue there can only
+  reorder; the test that it makes way now uses a rail shorter than the set.
+
+The section screens, `openSection` and `/api/myfam/section` stay for
+installed clients (`rule:old-clients`); nothing on a rail opens them.
+
+**3. "Do something about spacex with this thumbnail"** (the /admin/thumbnails
+card for `aerospace`, a rocket on a pad, flagged "identifiable product").
+Not built: the `aerospace` node exists only in the production tree, and
+"SpaceX" resolves to `reusable rockets` under `space technology` in the seed.
+Whether a SpaceX episode wears a node's picture depends on §282/§751's rules
+for a named subject against the episode's category, which cannot be checked
+without the live tree. Asked the owner which they meant.
+
+**4. "Add a way to see who has viewed my story ... in the bottom left
+corner."** Who had watched was kept only on the viewer's device
+(`famStoriesSeen`). Now `social.story_views` (kind, item, viewer, at) holds it:
+`/api/story/view` when an item of a friend's story is drawn (once a session
+per item; never the poster, never a guest, only somebody who may see it),
+`/api/story/viewers` for the poster alone. Your own story's bottom left shows
+the latest three faces and "Seen by N", and opens the list. Deleting the item
+or either account removes the rows. iOS has the API but no button yet.
+
+**5. "Update this with different episode and updated audio player
+interface"** (the homepage's "Tap any card and it plays"). Not built:
+`static/landing/player.jpg` is a still from the owner's phone
+(`tools/landing_shots.py` `STILLS`), because the preview build cannot show the
+player on an episode with a painted picture - tried again here, and it opens
+on an empty player. Needs a new phone screenshot.
+
+**Pinned:** `tests/test_implementations_803.py` (finals on the rail and their
+cap; eight a rail and no View more; story views counted once, refused to
+strangers and guests, readable by the poster only, gone with an account).
+
+**Not verified:** the finals rail against a live scoreboard (fixtures only);
+the iOS change, which was not compiled here; the story button on a phone.
+
+## 804. SpaceX episodes wear the aerospace picture (2026-12-07)
+
+The owner, answering §803's open question: "use the aerospace picture for
+SpaceX episodes". The `aerospace` node (grown in production, not in the
+seed) holds a rocket on a pad that the checker flagged "identifiable
+product". The tree files SpaceX under `reusable rockets`, and §282/§751 keep
+an episode's category picture unless its words name something more specific
+on another branch, so no reading of the tree would reliably put that picture
+on a SpaceX episode.
+
+So it is said outright: `thumbnails.NAMED_PICTURES` maps a name to the node
+whose picture it wears - `spacex` and `starship` to `aerospace` - and `pick`
+asks it before the category and the words. Tiles and the player both go
+through `pick`, so they agree. Whole words only ("SpaceX's" yes,
+"spacexplorer" no). Only while `aerospace` is **approved**: a picture in
+review or rejected leaves the ordinary choice, so taking it down in
+/admin/thumbnails undoes this without a deploy.
+
+**Pinned:** `tests/test_spacex_picture_804.py` (four SpaceX episodes under
+four categories, tile and player; unapproved falls back; whole words).
+
+**Not verified:** whether `aerospace` is approved in production. The card in
+the owner's screenshot shows the red "identifiable product" chip, which may
+mean it is held for review; if so it needs an Approve on /admin/thumbnails
+before any SpaceX episode shows it.
+
+## 805. The iPhone shows who viewed your story too (2026-12-07)
+
+The owner, after §803: "add the viewers button to the iOS app too".
+
+What changed, in `ios/FAM/FAM`:
+
+- `API.swift`: `viewStory(kind:id:)` (`POST /api/v1/story/view`) and
+  `storyViewers(kind:id:)` (`GET /api/v1/story/viewers`), with
+  `StoryWatcher` (name, handle, avatar, at - the server sends no id). The
+  name `StoryViewer` was already the story screen, hence "watcher".
+- `Views/Stories.swift`, `StoryViewer`: when an item is drawn (`tick`), a
+  friend's item is reported once a session (`StoryViews.sent`), your own
+  item's viewers are read. On your own story, under the card, left
+  aligned: an eye, the latest three faces and "Seen by N" / "No views
+  yet", as on the web. A tap opens `StoryWatchersSheet` (Viewers, the
+  count, a row per person, rows open nothing); tapped before the list
+  arrived, it asks first rather than say nobody watched. The open list
+  pauses the story (`paused`). Guests send and draw nothing.
+- `docs/claude/product.md` rule:story-views no longer says web only.
+
+Test: `tests/test_implementations_803.py` reads the Swift for the two
+endpoints, the button's condition, the sheet and the pause.
+
+Not verified: Swift cannot be compiled here (no Xcode), so this has not
+been built or run on a phone. The symbols it uses (`Face`, `FAMFont.body`,
+`.press`, `SheetCancelButton`, `famSheet(isPresented:)`, `Color(hex:)`)
+were checked to exist with these signatures by reading the source.
+
+## 806. The iPhone player shows who watched your vibe of the episode (2026-12-07)
+
+The owner, after §805: "add the viewers list to the iOS player too". The
+player already had a list of friends who listened (§543); asked which list
+was meant, the owner chose the story viewers: when the episode playing is
+one you vibed, the player says who watched that vibe.
+
+The player did not know from the server whether you had vibed what is
+playing (`vibed` is set only by vibing in this session), so:
+
+- `social.vibe_id(user, query, minutes)`: your vibe of one episode, or 0.
+- `GET /api/story/episode-viewers?q&minutes`: `{vibe, viewers, count}`.
+  Your own vibe only; people you are apart from left out (as
+  `/api/story/viewers`); a guest, a blank question or no vibe gets the
+  empty answer, not a 401, because the player asks on every play.
+- iOS: `NowPlayingModel.storyWatchers`, asked beside the friends' faces
+  (`askWatchers`, accounts only, never a private search or an attachment),
+  reset with every episode and on taking the vibe back. `PlayerWatchersPill`
+  sits under the friends pill, top left of the picture, in its shape: an
+  eye, three faces, "Seen by N". Drawn only once somebody has watched. A
+  tap opens `StoryWatchersSheet` (§805), one presentation at a time.
+
+The web player does not draw it yet; the endpoint is there for it.
+
+Tests: `tests/test_implementations_803.py` - the endpoint (own vibe only,
+the minutes are part of the episode, a guest gets the empty answer, no id
+in a row) and the Swift wiring.
+
+Not verified: the Swift has not been compiled or run (no Xcode here).
+

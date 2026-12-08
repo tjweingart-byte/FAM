@@ -135,11 +135,11 @@ def test_a_local_story_outranks_a_comparable_one_elsewhere():
 def test_the_boost_never_becomes_a_filter():
     """A listener in a small town must still get a full rail."""
     away = [_story(f"st-{i}", f"Acme story {i}", f"acme story {i} about markets",
-                   ("money",)) for i in range(5)]
+                   ("money",)) for i in range(T.SECTION_SIZE + 1)]
     ranked = T.rank_from_history({"money": 1.0}, set(), candidates=away,
                                  familiar=frozenset({"acme", "cincinnati"}),
                                  local=frozenset({"cincinnati"}))
-    # A full rail is `SECTION_SIZE` (four since §134), from five candidates.
+    # A full rail is `SECTION_SIZE` (eight since §803), from one more.
     assert len(ranked) == T.SECTION_SIZE
 
 

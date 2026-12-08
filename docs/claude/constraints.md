@@ -820,6 +820,7 @@
   outcome-dependent. `tools/verify_weather.py` makes the real calls.
 
 <!-- rule:bank-for-guests -->
+> **Current (PROBLEMS.md §803, the owner 12.7: "Take away the see more entirely. It should show all 8 episodes for each rail that they can scroll through. There are other places within the app to get other kinds of information"):** every rail shows **eight** (`SECTION_SIZE`), scrolled sideways, and no rail ends in "View more" - web and iOS. Made for you's floor (`RAIL_MINIMUM`) is eight; the crowd rows and friends still never invent a tile. A guest's page deals the bank evenly (`topics.guest_rail_size`: eight, or fewer when five rails of eight would put a tile on two rails - never under four). The section screens and `/api/myfam/section` stay for installed clients. "Every rail shows four" below is history.
 > **Current (PROBLEMS.md §191):** sports are no longer asked every fifteen minutes with nobody looking: only followed leagues, only while one of their games is on, and only when somebody drew myFAM recently; Finnhub is every two hours (rule:sweep-on-demand). "Only sports and markets are asked that often" below is history.
 > **Current (PROBLEMS.md §174):** Trending cards no longer say the place (the card shows its subject like every rail), and View more is grouped by **continent** - Worldwide, the listener's own, then the rest busiest first; no Antarctica (`geography.continent_for`). "Each card says the place" below is history.
 

@@ -129,8 +129,9 @@ def _world_takes_four_louder_ones():
     loudest stories whoever is looking, so a test about what Made for you does
     with a live story has to leave one over for it.
     """
+    # One on every heading since §803 (Trending takes eight).
     return [story(f"world story {n}", (facet,), strength=1.0)
-            for n, facet in enumerate(("world", "money", "culture", "science"))]
+            for n, facet in enumerate(T.TAG_LABELS)]
 
 
 def test_made_for_you_mixes_live_stories_with_the_evergreen_bank(store):
@@ -272,7 +273,10 @@ def test_no_rail_becomes_one_subject(store):
         # of any one subject - `MAX_PER_FACET` - and therefore at least two.
         assert len(set(facets)) >= 2, (
             f"{section['key']} is really one subject: {facets}")
-        assert max(facets.count(f) for f in set(facets)) <= T.MAX_PER_FACET, (
+        #
+        # Eight since §803: no row is more than half one subject (Made for
+        # you's own cap stays `MAX_PER_FACET`, tested below).
+        assert max(facets.count(f) for f in set(facets)) <= T.SECTION_SIZE // 2, (
             f"{section['key']} is dominated by one subject: {facets}")
 
 
