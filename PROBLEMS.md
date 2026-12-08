@@ -49082,3 +49082,51 @@ which holds §805/§806, passed. The readers' optional notes left as they
 are: `StoryWatchersSheet` reads `UIScreen.main` (deprecated since iOS 16, a
 warning), and `/api/alive` is unused by both clients.
 
+
+## 810. The 12.8.26 packet: the Mercyhurst Lakers, whole team names, a stacked clock, a search on /admin/thumbnails (2026-12-08)
+
+The owner sent four asks over screenshots of the score strip.
+
+**1. Following the Los Angeles Lakers drew the Mercyhurst Lakers.** The
+strip's held games come from `team_scores`, which matched a story to the
+listener's teams by `names_followed` - and a followed team is matched by its
+short name too (§739: "Lakers rally past the Suns"). "Lakers" is in
+"Mercyhurst Lakers vs Coppin State Eagles", so a Division II college game sat
+on the strip as the listener's own. `followed_games`' own sweep path was
+never wrong: it asks each fixture side by its whole name (`_side_followed`).
+Now `team_scores` asks a held game's card the same way
+(`_card_is_followed`): a side is the listener's when `_side_followed` says
+so, a soccer club by any of its names when the tile names no league, or
+when `category_seed.team_named` reads the side as a followed major-league
+team ("LA Lakers"). The short-name match still files stories for the
+ranker; only the score strip, which shows a card with two sides, asks the
+sides. Tests: `tests/test_followed_games_739.py` (fails without the fix).
+
+**2. Team names were cut off** ("C... 76", "Coppin State Eagl..."). A game's
+card is now as wide as its names: web `.team-game.is-game` and
+`.lr-card.is-game` are `width:auto`, 240 at least, 340 at most (384 with a
+star), and `.sc-name` lost its ellipsis - a name past the cap wraps. iOS:
+`LiveCardWidth` takes `grows` (a game's 100) and frames minWidth/maxWidth
+(capped at `LiveCardText.mostGame`, 360); the name is two lines at most,
+never truncated.
+
+**3. "3:10 - 4th Quarter" took the card's width.** On iOS each meta line is
+`.fixedSize()`, so the detail on one line squeezed the names. Both clients
+now split the detail at " - " (or an en/em dash or middle dot):
+`scoreDetailHTML` and `LiveCardText.detailLines`, the clock over the period.
+`.sc-meta` 74 -> 84 wide on the web.
+
+**4. /admin/thumbnails has a search**: every typed word, anywhere in the
+subject, its scene or its facet; it narrows every tab and each tab counts
+what it would show.
+
+**Not done: team logos.** BALLDONTLIE sends no logos; a source and the
+owner's decision on licensing are needed first (put to the owner with this
+change). The initials badge stays until then.
+
+Also: `tests/test_implementations_803.py::test_the_sports_rail_shows_how_todays_games_ended`
+built its day cards as a dict literal keyed by date, so whenever the final
+and the game to come fell on the same UTC day the second overwrote the
+first and the test failed - for most of the day. It files them as the sweep
+does now. The Swift was not compiled here (no toolchain on Linux); the iOS
+workflow on a Mac compiles it.

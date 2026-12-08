@@ -13,6 +13,21 @@ enum LiveCardText {
     /// A card grows with the text, never past this (`large-text`): at the
     /// largest sizes 188 x the scale is wider than the phone.
     static let most: CGFloat = 300
+    /// A game's card grows to its teams' whole names (12.8.26, the owner:
+    /// "The team names should not be cutoff"), never past this; a name
+    /// longer still wraps to a second line (`.sc-name`, max-width 340).
+    static let mostGame: CGFloat = 360
+
+    /// `scoreDetailHTML`: "3:10 - 4th Quarter" as two lines, the clock
+    /// over the period (12.8.26: "can be stacked rather than taking up so
+    /// much space horizontally").
+    static func detailLines(_ detail: String) -> [String] {
+        var parts = [detail]
+        for mark in [" - ", " \u{2013} ", " \u{2014} ", " \u{00B7} "] {
+            parts = parts.flatMap { $0.components(separatedBy: mark) }
+        }
+        return parts.map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+    }
 
     /// `teamBadge`: the first letters of a team's first two words
     /// ("Los Angeles Lakers" -> "LA", §757), never its last two.
@@ -178,7 +193,7 @@ struct ScoreCardFace: View {
                 .padding(.vertical, 1)
                 .background(LiveCardColor.live, in: RoundedRectangle(cornerRadius: 6))
                 .fixedSize()
-            if !card.detail.isEmpty { line(card.detail) }
+            ForEach(LiveCardText.detailLines(card.detail), id: \.self) { part in line(part) }
         case "final":
             line("Final")
         default:
@@ -208,11 +223,13 @@ struct ScoreCardFace: View {
                 .frame(width: 18, height: 18)
                 .background(FAMColor.text.opacity(0.08), in: Circle())
                 .accessibilityHidden(true)
+            // The whole name (12.8.26): the card grows for it, and past
+            // `mostGame` it takes a second line rather than an ellipsis.
             Text(shown)
                 .font(FAMFont.body(12.5))
                 .foregroundStyle(ink)
-                .lineLimit(1)
-                .truncationMode(.tail)
+                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
             if card.scored, let score = mine {
                 Text(String(score))
@@ -295,6 +312,9 @@ enum LiveCardKind {
     case game, quote
 
     var width: CGFloat { self == .game ? 240 : 172 }
+    /// How far past `width` a card may grow for its text: a game's for its
+    /// teams' whole names (12.8.26, `.team-game.is-game` max-width 340).
+    var grows: CGFloat { self == .game ? 100 : 0 }
     static let star: CGFloat = 44
 }
 
@@ -313,7 +333,7 @@ struct LiveCardBox<Content: View>: View {
             .padding(.leading, 12)
             .padding(.trailing, 10)
             .padding(.vertical, 7)
-            .frame(width: bare ? nil : min(kind.width * scale, LiveCardText.most), alignment: .leading)
+            .modifier(LiveCardWidth(width: kind.width, grows: kind.grows, on: !bare))
             // 52: smaller again with nothing taken off (12.4.26; 68
             // since the 12.1.26 packet, 86 before).
             .frame(minHeight: 52, alignment: .leading)
@@ -555,7 +575,7 @@ struct ExploreLiveRails: View {
             }
             if asking { which(follow) }
         }
-        .modifier(LiveCardWidth(width: kind.width + (follow.isEmpty ? 0 : LiveCardKind.star)))
+        .modifier(LiveCardWidth(width: kind.width + (follow.isEmpty ? 0 : LiveCardKind.star), grows: kind.grows))
         .background {
             if !popular { shape.fill(FAMColor.surface) }
         }
@@ -1129,11 +1149,27 @@ struct LiveSearchSheet: View {
 
 /// `.lr-card`'s width: its kind's, and its star's column where it has
 /// one, grown with the phone's text size.
-private struct LiveCardWidth: ViewModifier {
+struct LiveCardWidth: ViewModifier {
     let width: CGFloat
+    /// How much wider it may grow for its text (`LiveCardKind.grows`); 0
+    /// is a fixed width.
+    var grows: CGFloat = 0
+    var on = true
     @ScaledMetric(relativeTo: .body) private var scale: CGFloat = 1
 
+    @ViewBuilder
     func body(content: Content) -> some View {
-        content.frame(width: min(width * scale, LiveCardText.most))
+        let least = min(width * scale, LiveCardText.most)
+        if !on {
+            content
+        } else if grows > 0 {
+            // At least `least`, as wide as its text wants up to the cap: a
+            // sideways row proposes no width, so this is the text's own.
+            content.frame(minWidth: least,
+                          maxWidth: max(least, min((width + grows) * scale, LiveCardText.mostGame)),
+                          alignment: .leading)
+        } else {
+            content.frame(width: least, alignment: .leading)
+        }
     }
 }

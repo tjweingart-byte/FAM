@@ -3839,7 +3839,10 @@
     background:var(--surface); border:1px solid var(--border); color:var(--text); cursor:pointer;
     text-align:left; font-family:'Geist', sans-serif; display:flex; flex-direction:column;
     justify-content:center; gap:3px; }
-  .team-game.is-game{ width:240px; }
+  /* A game's card is as wide as its teams' whole names (12.8.26, the
+     owner: "The team names should not be cutoff"): 240 at least, and a
+     name past 340 wraps to a second line rather than losing its end. */
+  .team-game.is-game{ width:auto; min-width:240px; max-width:340px; }
   .team-game.is-quote{ width:172px; gap:2px; }
   .team-game:active{ background:rgba(var(--fg-rgb),0.06); }
   .team-game > b{ font-size:12.5px; font-weight:600; line-height:1.25; }
@@ -3847,7 +3850,7 @@
   .sc-grid{ display:flex; align-items:stretch; gap:9px; }
   .sc-main{ flex:1 1 auto; min-width:0; display:flex; flex-direction:column; justify-content:center; gap:3px; }
   /* Where the game stands, the league under it: the card's right. */
-  .sc-meta{ flex:0 0 auto; max-width:74px; display:flex; flex-direction:column; align-items:flex-end;
+  .sc-meta{ flex:0 0 auto; max-width:84px; display:flex; flex-direction:column; align-items:flex-end;
     justify-content:center; gap:2px; padding-left:9px; border-left:1px solid var(--border);
     font-family:'Geist Mono', monospace; font-size:10px; line-height:1.25; color:var(--text-muted);
     text-align:right; }
@@ -3864,7 +3867,7 @@
   .sc-badge{ flex:0 0 auto; width:22px; height:22px; border-radius:50%; display:grid; place-items:center;
     font-family:'Geist Mono', monospace; font-size:8.5px; font-weight:600;
     background:rgba(var(--fg-rgb),0.08); color:var(--text-muted); }
-  .sc-name{ flex:1 1 auto; min-width:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+  .sc-name{ flex:1 1 auto; min-width:0; overflow-wrap:anywhere; }
   .sc-score{ flex:0 0 auto; font-family:'Geist Mono', monospace; font-size:14px; font-weight:600; }
   .sc-side.is-behind .sc-name, .sc-side.is-behind .sc-score{ color:var(--text-muted); }
   .qt-top{ display:flex; align-items:baseline; gap:6px; min-width:0; }
@@ -3896,10 +3899,10 @@
      the question is up. */
   .lr-card{ flex:0 0 auto; width:188px; display:flex; flex-wrap:wrap; position:relative; border-radius:14px;
     background:var(--surface); border:1px solid var(--border); }
-  .lr-card.is-game{ width:240px; } .lr-card.is-quote{ width:172px; }
-  .lr-card.is-game.has-star{ width:284px; } .lr-card.is-quote.has-star{ width:216px; }
+  .lr-card.is-game{ width:auto; min-width:240px; max-width:340px; } .lr-card.is-quote{ width:172px; }
+  .lr-card.is-game.has-star{ min-width:284px; max-width:384px; } .lr-card.is-quote.has-star{ width:216px; }
   .lr-card.lr-pop{ background:transparent; border-color:var(--border-strong); }
-  .lr-card > .team-game{ width:auto; flex:1 1 0; min-width:0; background:none; border:0; border-radius:14px; }
+  .lr-card > .team-game{ width:auto; max-width:none; flex:1 1 auto; min-width:0; background:none; border:0; border-radius:14px; }
   .lr-card > .lr-still{ cursor:default; }
   .lr-card > .lr-still:active{ background:none; }
   .lr-foot{ flex:0 0 auto; display:flex; align-items:center; gap:6px; }
@@ -21608,7 +21611,10 @@
     var lg = t.league ? '<span class="sc-lg">' + escapeHtml(t.league) + '</span>' : '';
     // "Today 7:30 PM" on two lines, the day over the time.
     var start = scoreStart(c.starts_utc), cut = start.indexOf(" ");
-    var when = c.state === "live" ? '<span class="sc-live">Live</span>' + (c.detail ? '<span>' + escapeHtml(c.detail) + '</span>' : '')
+    // "3:10 - 4th Quarter" stacked, the clock over the period (12.8.26,
+    // the owner: "can be stacked rather than taking up so much space
+    // horizontally").
+    var when = c.state === "live" ? '<span class="sc-live">Live</span>' + scoreDetailHTML(c.detail)
       : c.state === "final" ? '<span>Final</span>'
       : cut < 0 ? '<span>' + escapeHtml(start) + '</span>'
       : '<span>' + escapeHtml(start.slice(0, cut)) + '</span><span>' + escapeHtml(start.slice(cut + 1)) + '</span>';
@@ -21622,6 +21628,11 @@
       + side(c.away, c.away_score, c.home_score) + side(c.home, c.home_score, c.away_score)
       + '</div><div class="sc-meta">' + when + lg + '</div></div>'
       + (c.state === "scheduled" ? scoreOddsHTML(c.odds) : "");
+  }
+  function scoreDetailHTML(detail){
+    return String(detail || "").split(/\s+[-\u2013\u2014\u00b7]\s+/).filter(Boolean).map(function(part){
+      return '<span>' + escapeHtml(part) + '</span>';
+    }).join("");
   }
   // **Before kickoff, what Polymarket prices it at** (§747, the owner: "add
   // the spread and betting data on those sports previews"): the spread,

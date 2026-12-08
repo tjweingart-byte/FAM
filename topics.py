@@ -4705,7 +4705,42 @@ def team_scores(interests: Iterable[str], now: Optional[float] = None,
         return []
     return [t for t in held
             if getattr(t, "domain", "") == stories.SPORTS
-            and names_followed(t, watch)]
+            and names_followed(t, watch)
+            and _card_is_followed(t, interests, names)]
+
+
+def _card_is_followed(tile, interests: Iterable[str], names: tuple) -> bool:
+    """Whether a held game's card has one of the listener's own teams on it
+    (12.8.26, the owner: "following the los angeles lakers somehow adds the
+    Mercyhurst lakers to my liked teams"). `names_followed` matches a team's
+    short name too, so "Lakers" in "Mercyhurst Lakers vs Coppin State
+    Eagles" read as the Los Angeles Lakers. A card's sides are the
+    provider's whole names, so each is asked as `followed_games` asks one
+    (`_side_followed`), or as the one major-league team it names
+    (`category_seed.team_named`: "LA Clippers" is the Los Angeles Clippers,
+    "Mercyhurst Lakers" is nobody). A tile with no card is not drawn on the
+    strip at all (`score_cards`), so it is left as it was."""
+    import category_seed
+    import followable_teams as ft
+
+    card = game_card(tile)
+    sides = [s for s in (card.get("home"), card.get("away")) if s]
+    if not sides:
+        return True
+    own = {ft.key_of(n) for n in names}
+    schools = frozenset(ft.key_of(s.name) for s in chosen_subjects(interests)
+                        if ft.key_of(s.name) not in own)
+    league = _league_of(tile)
+    for side in sides:
+        if _side_followed(side, own, league, schools):
+            return True
+        # A soccer card whose tile names no league: a club by any name.
+        if not league and any(ft.same_team(side, o) for o in own):
+            return True
+        major = category_seed.team_named(side)
+        if major and ft.key_of(major) in own:
+            return True
+    return False
 
 
 #: How old a live game's score may be and still be drawn on its card
