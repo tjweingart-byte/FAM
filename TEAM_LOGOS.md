@@ -93,9 +93,36 @@ never a model).
 
 Rollout order, each measured before the next: NFL, NBA, MLB, NHL ->
 WNBA, MLS, Premier League -> NCAA football and men's/women's basketball,
-Power 4 and the week's Top 25 first. **Measure NCAA coverage before
-promising it**: TheSportsDB's college sides are thinner than its pro leagues,
-and schools enforce their marks more actively than most pro teams.
+Power 4 and the week's Top 25 first. Schools enforce their marks more
+actively than most pro teams.
+
+**NCAA coverage, measured live 2026-12-08:**
+
+| League | id | Teams | With a badge |
+|---|---|---:|---:|
+| NCAA Division 1 Football | `4479` | 322 | 310 (the 12 without are small programmes) |
+| NCAA Division I Basketball Mens | `4607` | 390 | 390 |
+| NCAA Division I Basketball Women | `5789` | 360 | 360 |
+| WNBA | `4516` | 15 | 15 |
+
+All 68 Power 4 schools (`power_conferences.CONFERENCES`) have a badge in
+football and men's basketball, and 67 in women's (TCU women is not listed).
+A contact sheet of 24 big programmes across the three sports showed current,
+clean marks, with three things the matcher and the review page must handle:
+
+- **Names differ by sport** for one school: "Miami (FL)" in football and
+  women's, plain "Miami" in men's; "UConn" / "Connecticut" / "UConn Women";
+  "UCF Knights". Match per league, hold what is unsure - never carry a match
+  across sports by name.
+- **Each sport is its own upload**, never the same file: usually the same mark
+  (Alabama, Ohio State), sometimes a real sport variant (Duke basketball's D),
+  sometimes an **outdated mark** (Utah football's is the retired
+  drum-and-feather). One school can therefore wear different logos by sport
+  unless review picks one; the review page shows a school's sports side by
+  side.
+- **Stale rows exist**: men's basketball lists both "Houston Baptist" and its
+  2022 name "Houston Christian". Only teams we can match to our own catalogue
+  are ever fetched, so stale rows are ignored, not cleaned.
 
 ## 3. Which episodes wear a logo - decided in code
 

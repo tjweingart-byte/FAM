@@ -49214,5 +49214,11 @@ No code changed. The v2 API was then checked live with the owner's key (saved
 on the session's environment for `www.thesportsdb.com`): `list/teams/<league>`
 returns every NFL, NBA, MLB and NHL team with a `strBadge` (the crest - not
 `strLogo`, a wordmark), 512 px PNGs with `/tiny` `/small` `/medium` suffixes.
-The plan records the endpoints and league ids. NCAA coverage is not measured
-yet.
+The plan records the endpoints and league ids.
+
+NCAA coverage, measured the same day: football 310 of 322 teams with a badge,
+men's basketball 390/390, women's 360/360, WNBA 15/15; every Power 4 school
+in football and men's, all but TCU in women's. A visual check found names
+that differ by sport (Miami, UConn, UCF), a separate file per sport, and one
+outdated mark (Utah football) - recorded in the plan as matcher and review
+requirements.
