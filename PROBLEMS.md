@@ -49289,8 +49289,12 @@ Texas A&M, UCF ("UCF Knights") all land on the right row.
 Tests: `tests/test_team_logos_812.py` (24); `test_provider_usage_179`'s
 order gains TheSportsDB.
 
-**Not verified:** no refresh has run against the real API end to end (the
-key is on the production service, not deployed); nothing is in the bucket
-yet; the admin page was opened in a browser only with sample rows (its
+**One real refresh** (the owner's key through this session's proxy, a
+throwaway store, no bucket): NFL 32 of 32 stored as pending, women's college
+67 of 68 (TCU missing), no errors; approving one made `logo_for` answer; a
+second run downloaded nothing (32 unchanged).
+
+**Not verified:** production has not refreshed (the key is set, not
+deployed); nothing is in the bucket yet; the admin page was opened in a browser only with sample rows (its
 layout, a rebrand side by side, an ambiguous row's candidates). First thing after deploy:
 press Refresh on /admin/team-logos and review the pro leagues.
