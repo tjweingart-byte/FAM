@@ -49130,3 +49130,54 @@ and the game to come fell on the same UTC day the second overwrote the
 first and the test failed - for most of the day. It files them as the sweep
 does now. The Swift was not compiled here (no toolchain on Linux); the iOS
 workflow on a Mac compiles it.
+
+## 811. Team logos on the score cards, from TheSportsDB (2026-12-08)
+
+The owner, 12.8.26: "Add logos to the scorecards on the app. Each team should
+have a logo attached to it", over Google's card ("DAL vs SEA", the star and
+the Seahawk) beside FAM's initials. BALLDONTLIE sends no logos. Asked what a
+logo source needed, the owner chose TheSportsDB and bought its premium key
+($9 a month: a dedicated production key and the V2 API). The free key is one
+public test key shared by everybody, and V1 puts the key in the URL, where
+neither the environment's network secrets nor `rule:credentials-fetched` can
+hold it; V2 takes it in the `X-API-KEY` header.
+
+**`team_logos.py`.** `dress` (via `topics.with_logos`, at the three places a
+card leaves the server: `build_feed`'s strip, `live_now`, `score_rails`)
+gives each card `home_logo`/`away_logo`: FAM's own address where a logo is
+kept, else "". A side with none, and due, is queued; one daemon thread asks
+`/search/team/<name>` and keeps the badge's `/tiny` copy (100 px, ~9 KB) in
+the picture store (`image_store` kind `logo`: the bucket, else the row),
+in `team_logos` in the thumbnails database. `/api/team-logo/<id>.png?v=`
+serves it, cached a year. Nothing on the page's path asks the network.
+
+**Exact or nothing.** The search is loose ("Arsenal" is also Arsenal Tula and
+Arsenal U21) and names a college side by its school ("Mercyhurst" for
+BALLDONTLIE's "Mercyhurst Lakers"; "Gonzaga Women"). `pick` takes a row only
+in the card's own league (`LEAGUES`: TheSportsDB's sport and league names per
+sweep league; the Champions League any first team), and only when its name is
+the side's, a club's other name (`followable_teams.same_team`), or for college
+the school (`_MASCOT_SCHOOLS`, else the name less its mascot; `SCHOOL_NAMES`
+for UConn, which TheSportsDB calls Connecticut). "and" and "&" are one
+("Brighton and Hove Albion", "Alabama A and M"). Against the live API, 18 of
+18 sides tried resolved to the right team: the four major leagues, the WNBA,
+Premier League, La Liga (Atlético), Bundesliga ("FC Bayern München"), the
+Champions League, and men's, women's and football college sides. A miss is
+remembered 30 days, a failure 6 hours; `SPORTSDB_DAILY_LOOKUPS` (400) stops
+a day's new lookups. `describe()` is `team_logos` on `/api/health`.
+
+**Clients.** Web `teamLogoHTML`: the logo lies over the initials, unseen until
+it loads, then the circle goes; a logo that fails is removed and the initials
+stay. iOS `ScoreCardFace.mark`: `AsyncImage` over the same, `ScoreCard`
+decodes `homeLogo`/`awayLogo` ("" for an older server).
+
+**Also: `live_now` drew the strip from the pool alone.** Its docstring said
+"the DailyFAM strip's cards exactly as `build_feed` draws them", but it
+called `score_cards(team_scores(...))` where `build_feed` calls
+`followed_games`: a minute after the page drew a followed game from the
+sweep's cards, the refresh dropped it. Both call `followed_games` now.
+
+Settings: `SPORTSDB_API_KEY` (in `spend_guard.PAID_CREDENTIALS`: staging
+never holds it), `SPORTSDB_DAILY_LOOKUPS`. Production needs
+`SPORTSDB_API_KEY` set on the `fam` service on Render; until it is, every
+card keeps its initials. Tests: `tests/test_team_logos_811.py`.

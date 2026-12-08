@@ -3864,6 +3864,13 @@
     color:#fff; background:#b3261e; border-radius:6px; padding:1px 6px; }
   .sc-side{ display:flex; align-items:center; gap:6px; font-size:12.5px; line-height:1.2; }
   .sc-side .sc-badge{ width:18px; height:18px; font-size:7px; }
+  /* A kept logo (§811) lies over the initials, unseen until it loads; then
+     the circle goes and the logo stands on the card as Google's do. */
+  .sc-badge.has-logo{ position:relative; overflow:visible; }
+  .sc-badge.has-logo img{ position:absolute; inset:-2px; width:calc(100% + 4px); height:calc(100% + 4px);
+    object-fit:contain; opacity:0; }
+  .sc-badge.logo-on{ background:none; color:transparent; }
+  .sc-badge.logo-on img{ opacity:1; }
   .sc-badge{ flex:0 0 auto; width:22px; height:22px; border-radius:50%; display:grid; place-items:center;
     font-family:'Geist Mono', monospace; font-size:8.5px; font-weight:600;
     background:rgba(var(--fg-rgb),0.08); color:var(--text-muted); }
@@ -21589,6 +21596,16 @@
     var words = String(name || "").split(/\s+/).filter(Boolean);
     return escapeHtml(words.slice(0, 2).map(function(w){ return w.charAt(0); }).join("").toUpperCase());
   }
+  // **A team's logo over its initials** (§811, the owner 12.8.26: "Each
+  // team should have a logo attached to it"). The logo is FAM's own copy
+  // (`/api/team-logo/`), drawn once it has loaded; one that fails to load
+  // is removed and the initials stay, as they do for a team with none.
+  function teamLogoHTML(name, logo){
+    if(!logo) return '<span class="sc-badge">' + teamBadge(name) + '</span>';
+    return '<span class="sc-badge has-logo">' + teamBadge(name)
+      + '<img src="' + escapeHtml(logo) + '" alt="" loading="lazy" decoding="async"'
+      + ' onload="this.parentNode.classList.add(\'logo-on\')" onerror="this.remove()"></span>';
+  }
   // "20:15" UTC today, on this device's clock: "Today 3:15 PM".
   function scoreStart(utc){
     var m = /^(\d{2}):(\d{2})$/.exec(utc || "");
@@ -21618,14 +21635,14 @@
       : c.state === "final" ? '<span>Final</span>'
       : cut < 0 ? '<span>' + escapeHtml(start) + '</span>'
       : '<span>' + escapeHtml(start.slice(0, cut)) + '</span><span>' + escapeHtml(start.slice(cut + 1)) + '</span>';
-    var side = function(name, mine, theirs){
+    var side = function(name, mine, theirs, logo){
       var behind = scored && c.state === "final" && mine < theirs;
-      return '<div class="sc-side' + (behind ? ' is-behind' : '') + '"><span class="sc-badge">' + teamBadge(name) + '</span>'
+      return '<div class="sc-side' + (behind ? ' is-behind' : '') + '">' + teamLogoHTML(name, logo)
         + '<span class="sc-name">' + escapeHtml(name || t.title) + '</span>'
         + (scored ? '<span class="sc-score">' + mine + '</span>' : '') + '</div>';
     };
     return '<div class="sc-grid"><div class="sc-main">'
-      + side(c.away, c.away_score, c.home_score) + side(c.home, c.home_score, c.away_score)
+      + side(c.away, c.away_score, c.home_score, c.away_logo) + side(c.home, c.home_score, c.away_score, c.home_logo)
       + '</div><div class="sc-meta">' + when + lg + '</div></div>'
       + (c.state === "scheduled" ? scoreOddsHTML(c.odds) : "");
   }

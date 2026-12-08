@@ -2746,6 +2746,7 @@ def _health_report(request: Request) -> dict:
         # Tile pictures (§160): whether the sweep paints, whether it could,
         # and how many pictures are live, waiting for a person, or failed.
         "thumbnails": thumbnails_mod.health(),
+        "team_logos": _team_logos_health(),
         "daily_edition": _daily_edition_report(),
         "rails_edition": _rails_edition_report(),
         "watch": watch_mod.report(),
@@ -18432,6 +18433,36 @@ async def stored_image(name: str) -> Response:
         raise HTTPException(status_code=404, detail="Not found")
     data, mime = found
     return Response(content=data, media_type=mime, headers={
+        "Cache-Control": "public, max-age=31536000, immutable"})
+
+
+def _team_logos_health() -> dict:
+    import team_logos
+
+    try:
+        return team_logos.describe()
+    except Exception as exc:  # noqa: BLE001 - health never fails for it
+        return {"enabled": False, "error": type(exc).__name__}
+
+
+@app.get("/api/team-logo/{team_id}.png", include_in_schema=False)
+async def team_logo(team_id: str, v: str = Query("", max_length=24)) -> Response:
+    """A team's kept logo (§811), from FAM's own store: a score card's badge
+    never loads from TheSportsDB. 404 for a team with none kept, and the
+    card keeps its initials. Cached for a year: `?v=` is the logo's version."""
+    import team_logos
+
+    if not re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)+", team_id):
+        raise HTTPException(status_code=404, detail="Not found")
+
+    def read():
+        data = team_logos.image(team_id)
+        return (data, "image/png") if data else None
+
+    found = await asyncio.to_thread(picture_cache.get, ("logo", team_id, v), read)
+    if not found:
+        raise HTTPException(status_code=404, detail="Not found")
+    return Response(content=found[0], media_type=found[1], headers={
         "Cache-Control": "public, max-age=31536000, immutable"})
 
 

@@ -105,6 +105,7 @@ enum LiveCardColor {
 /// clock, with the league under it. A tile with no card draws its title
 /// and line (the strip before §720).
 struct ScoreCardFace: View {
+    @EnvironmentObject private var model: AppModel
     let game: Tile
 
     var body: some View {
@@ -112,8 +113,8 @@ struct ScoreCardFace: View {
             if let card = game.card {
                 HStack(alignment: .center, spacing: 9) {
                     VStack(alignment: .leading, spacing: 3) {
-                        side(card.away, mine: card.awayScore, theirs: card.homeScore, card: card)
-                        side(card.home, mine: card.homeScore, theirs: card.awayScore, card: card)
+                        side(card.away, mine: card.awayScore, theirs: card.homeScore, card: card, logo: card.awayLogo)
+                        side(card.home, mine: card.homeScore, theirs: card.awayScore, card: card, logo: card.homeLogo)
                     }
                     VStack(alignment: .trailing, spacing: 2) {
                         standing(card)
@@ -210,19 +211,12 @@ struct ScoreCardFace: View {
 
     /// `.sc-side`: badge 18, the name on one line, the score in Geist Mono
     /// 14 semibold; `is-behind` in the muted ink.
-    private func side(_ name: String, mine: Int?, theirs: Int?, card: ScoreCard) -> some View {
+    private func side(_ name: String, mine: Int?, theirs: Int?, card: ScoreCard, logo: String) -> some View {
         let behind = card.scored && card.state == "final" && (mine ?? 0) < (theirs ?? 0)
         let ink = behind ? FAMColor.textMuted : FAMColor.text
         let shown = name.isEmpty ? game.title : name
         return HStack(spacing: 6) {
-            Text(LiveCardText.badge(shown))
-                .font(FAMFont.mono(7, bold: true))
-                .foregroundStyle(FAMColor.textMuted)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-                .frame(width: 18, height: 18)
-                .background(FAMColor.text.opacity(0.08), in: Circle())
-                .accessibilityHidden(true)
+            mark(shown, logo: logo)
             // The whole name (12.8.26): the card grows for it, and past
             // `mostGame` it takes a second line rather than an ellipsis.
             Text(shown)
@@ -238,6 +232,40 @@ struct ScoreCardFace: View {
                     .fixedSize()
             }
         }
+    }
+}
+
+extension ScoreCardFace {
+    /// `teamLogoHTML` (§811): the team's logo, FAM's own copy, once it has
+    /// loaded - a little larger than the circle, with no circle behind it,
+    /// as Google's cards draw them - else the initials on their circle.
+    @ViewBuilder
+    func mark(_ name: String, logo: String) -> some View {
+        if let url = model.api.picture(logo) {
+            AsyncImage(url: url) { phase in
+                if case .success(let image) = phase {
+                    image.resizable().scaledToFit()
+                        .frame(width: 22, height: 22)
+                        .frame(width: 18, height: 18)
+                        .accessibilityHidden(true)
+                } else {
+                    initials(name)
+                }
+            }
+        } else {
+            initials(name)
+        }
+    }
+
+    private func initials(_ name: String) -> some View {
+        Text(LiveCardText.badge(name))
+            .font(FAMFont.mono(7, bold: true))
+            .foregroundStyle(FAMColor.textMuted)
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+            .frame(width: 18, height: 18)
+            .background(FAMColor.text.opacity(0.08), in: Circle())
+            .accessibilityHidden(true)
     }
 }
 

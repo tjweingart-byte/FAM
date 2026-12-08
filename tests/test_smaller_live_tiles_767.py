@@ -31,12 +31,12 @@ def test_a_game_is_two_rows_with_where_it_stands_on_the_right():
 def test_nothing_was_taken_off_a_game_card():
     card = _fn("scoreCardHTML")
     for piece in ('class="sc-live">Live', "c.detail", "Final", "scoreStart(c.starts_utc)",
-                  'class="sc-lg"', 'class="sc-badge"', 'class="sc-name"', 'class="sc-score"',
+                  'class="sc-lg"', "teamLogoHTML(name, logo)", 'class="sc-name"', 'class="sc-score"',
                   "scoreOddsHTML(c.odds)"):
         assert piece in card, piece
     face = SWIFT.split("struct ScoreCardFace", 1)[1].split("struct QuoteCardFace", 1)[0]
     for piece in ('Text("Live")', "card.detail", 'line("Final")', "LiveCardText.start(card.startsUtc)",
-                  "game.league", "LiveCardText.badge(shown)", "String(score)", "odds.line"):
+                  "game.league", "LiveCardText.badge(name)", "mark(shown, logo: logo)", "String(score)", "odds.line"):
         assert piece in face, piece
 
 

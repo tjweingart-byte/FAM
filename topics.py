@@ -4967,6 +4967,19 @@ def followed_games(interests: Iterable[str], now: Optional[float] = None,
     return out
 
 
+def with_logos(games: list) -> list:
+    """Each game card with its teams' logos (§811, `team_logos.dress`):
+    an address where a logo is kept, "" where the card keeps its initials.
+    Never waits: a team with no logo yet is looked up in the background."""
+    try:
+        import team_logos
+
+        return team_logos.dress(games, LEAGUE_KEYS)
+    except Exception:  # noqa: BLE001 - a card without logos is the old card
+        log.exception("could not dress the cards with logos")
+        return games
+
+
 #: The id a followed company's price card carries when no story about it is
 #: held (§720); `app._served_tile_query` answers it from the listener's own
 #: chosen subjects, so a made-up id buys nothing.
@@ -5115,7 +5128,11 @@ def live_now(interests: Iterable[str], ids: Iterable[str] = (),
             lines.append({"id": t.id, "live_line": t.live_line,
                           "live_status": getattr(t, "live_status", "") or "",
                           "live_as_of": round(float(getattr(t, "live_as_of", 0.0) or 0.0), 1)})
-    return {"teams": score_cards(team_scores(interests, now, held_all), now),
+    # The strip exactly as `build_feed` draws it (12.8.26): every followed
+    # game on the scoreboard, not only the held pool's - the minute's
+    # refresh used to redraw the strip from the pool alone, so a game the
+    # page had drawn from the sweep's cards was gone a minute later.
+    return {"teams": with_logos(followed_games(interests, now, held_all)),
             "quotes": followed_quotes(interests, now, held_all),
             "lines": lines}
 
@@ -5297,7 +5314,8 @@ def score_rails(interests: Iterable[str], now: Optional[float] = None,
     # A stable sort, so each group keeps its order.
     markets.sort(key=lambda q: 0 if q.get("following") else 1)
     sports.sort(key=lambda d: 0 if (not d.get("popular") or d.get("following")) else 1)
-    return {"sports": sports, "markets": markets[:max(MARKETS_RAIL_SIZE, len(own))]}
+    return {"sports": with_logos(sports),
+            "markets": markets[:max(MARKETS_RAIL_SIZE, len(own))]}
 
 
 #: The leagues Explore's Sports rail offers to anybody (12.01 packet:
@@ -7628,7 +7646,7 @@ def build_feed(store: EventStore, user_id: str, now: Optional[float] = None,
                            if user_id else {}),
             # The followed teams' held games, for the strip above the rails.
             # Every one on the scoreboard, not only the pool's (§739).
-            "teams": followed_games(interests, now, held_all),
+            "teams": with_logos(followed_games(interests, now, held_all)),
             # The followed companies' prices beside them (§720).
             "quotes": followed_quotes(interests, now, held_all),
             "live_stories": len(live),

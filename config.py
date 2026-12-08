@@ -1584,6 +1584,14 @@ class Settings:
     balldontlie_base: str = field(
         default_factory=lambda: os.environ.get(
             "BALLDONTLIE_BASE", "https://api.balldontlie.io").strip().rstrip("/"))
+    # --- TheSportsDB: team logos for the score cards (§811) ---------------
+    # The premium key (12.8.26, the owner: "Go with TheSportsDB"); its V2 API
+    # takes it in the X-API-KEY header. Unset, every card keeps its initials.
+    sportsdb_api_key: str = field(
+        default_factory=lambda: os.environ.get("SPORTSDB_API_KEY", "").strip())
+    # The most new teams looked up in a day (a day's new cards are a few
+    # dozen; this is a stop, not a pace).
+    sportsdb_daily_lookups: int = _env_int("SPORTSDB_DAILY_LOOKUPS", 400)
     # --- Tiingo: market prices (§290, §418) -------------------------------
     # Markets: a quote from IEX and a ticker search; the only markets
     # provider. With the key set it is the markets provider. TIINGO_PLAN is

@@ -801,3 +801,4 @@ and `limit` = Lines.
 | 48988 | 28 | 808. The web player shows who watched your vibe too (2026-12-08) |
 | 49016 | 70 | 809. iOS build 19: the audit of Main since build 18 (2026-12-08) |
 | 49086 | 48 | 810. The 12.8.26 packet: the Mercyhurst Lakers, whole team names, a stacked clock, a search on /admin/thumbnails (2026-12-08) |
+| 49134 | 51 | 811. Team logos on the score cards, from TheSportsDB (2026-12-08) |
