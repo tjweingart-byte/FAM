@@ -1,4 +1,4 @@
-"""Add a batch of new category nodes, add-only (PROBLEMS.md §830).
+"""Add a batch of new category nodes, add-only (PROBLEMS.md §833).
 
     python tools/add_category_nodes.py                 # dry run: what it would do
     python tools/add_category_nodes.py --apply         # add them
