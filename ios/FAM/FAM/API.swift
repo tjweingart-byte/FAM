@@ -1741,8 +1741,17 @@ struct Tile: Decodable, Identifiable, Hashable {
     var logos: [EpisodeLogo] = []
 
     /// The card's one line under the title: its short line, else the angle,
-    /// else the subtitle (`seedHook` on the web).
-    var hook: String { !cardAngle.isEmpty ? cardAngle : angle.isEmpty ? subtitle : angle }
+    /// else the subtitle (`seedHook` on the web). A short line the server
+    /// could only cut with an ellipsis gives way to the whole angle, and the
+    /// first letter is a capital (§831, the owner 12.9: "the whole
+    /// descriptive sentence should be visible ... capitalize the first
+    /// letter of those sentences").
+    var hook: String {
+        var line = !cardAngle.isEmpty ? cardAngle : angle.isEmpty ? subtitle : angle
+        if line.hasSuffix("\u{2026}") && !angle.isEmpty { line = angle }
+        guard let first = line.first else { return line }
+        return first.uppercased() + line.dropFirst()
+    }
     /// The title a card draws: its short one, else the whole one.
     var cardHeading: String { cardTitle.isEmpty ? title : cardTitle }
 

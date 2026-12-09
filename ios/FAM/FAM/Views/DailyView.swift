@@ -513,8 +513,10 @@ struct RailRow: View {
             // New tiles arrive one after another (§292); tiles
             // already drawn on this phone do not arrive again.
             ForEach(Array(rail.topics.enumerated()), id: \.element.id) { i, tile in
-                TileCard(tile: tile, railKey: rail.key, faces: model.friendFaces, width: 150)
-                    .frame(maxHeight: .infinity, alignment: .top)
+                // 176 wide (§831, the owner 12.9: "they can be a little
+                // wider so the thumbnail looks bigger"); each card as tall as
+                // its own words, never stretched to its tallest neighbour.
+                TileCard(tile: tile, railKey: rail.key, faces: model.friendFaces, width: 176)
                     // Not interested folds it away (round three).
                     .transition(.foldAway)
                     .arriving(tile.id, index: i, rail: order, book: model.arrivals)
@@ -617,17 +619,18 @@ struct RailHeadLayout: Layout {
 
 // MARK: - A card
 
-/// `.seed-card`: picture (or, with none, the web's drawing) with its
-/// subject chip, the save bookmark and ⋯ top right, the
-/// friends pill bottom right; then the whole title (stepped down when
-/// long), the live line and the hook. `faces` is the face book of the page
+/// `.seed-card` on DailyFAM (§831): a dark card; the picture (or, with
+/// none, the web's drawing) at its own 4:3, fading lightly into the card,
+/// with the save bookmark and ⋯ top right, team logos bottom left and the
+/// friends pill bottom right; then the subject as a gold mono line, the
+/// whole title (stepped down when long), the live line and the whole hook. `faces` is the face book of the page
 /// the card came from - the rails' or this View more's (`friend_faces`).
 struct TileCard: View {
     @EnvironmentObject private var model: AppModel
     let tile: Tile
     let railKey: String
     var faces: [FriendFace] = []
-    var width: CGFloat? = 150
+    var width: CGFloat? = 176
 
     @State private var menu = false
     @State private var menuShare: ShareSubject?
@@ -639,6 +642,11 @@ struct TileCard: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private static let pillInk = Color(red: 42 / 255, green: 37 / 255, blue: 48 / 255)
+    /// The card's own colour and its words', the same in both themes
+    /// (`.feed-rail .seed-card`, §831).
+    private static let cardInk = Color(hex: 0x1E1A24)
+    private static let cardText = Color(hex: 0xF6F1E7)
+    private static let cardGold = Color(hex: 0xE0B563)
 
     var body: some View {
         // The card is one Button (the press squeeze is `CardPress`); the
@@ -713,9 +721,19 @@ struct TileCard: View {
                 .opacity(faded ? 0.35 : 1)
                 .grayscale(faded ? 0.7 : 0)
             VStack(alignment: .leading, spacing: 0) {
+                // The subject, under the picture and never on it (§831, the
+                // owner: "the topic should be in the format of the
+                // screenshot, not in the top left or covering the thumbnail
+                // at all"): `.seed-topic`, Geist Mono 8.5, gold, upper case.
+                if !tile.tagText.isEmpty {
+                    Text(tile.tagText)
+                        .monoLabel(8.5, color: Self.cardGold, tracking: 0.85)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.bottom, 3)
+                }
                 Text(tile.cardHeading)
                     .font(FAMFont.heading(titleSize, .semibold))
-                    .foregroundStyle(FAMColor.text)
+                    .foregroundStyle(Self.cardText)
                     .lineSpacing(titleSpacing)
                     .fixedSize(horizontal: false, vertical: true)
                     .multilineTextAlignment(.leading)
@@ -726,19 +744,18 @@ struct TileCard: View {
                 // Else what it sits next to, else the filler's honest
                 // words (§713).
                 if !becauseText.isEmpty { because.padding(.top, 5) }
-                hook.padding(.top, 6)
+                // Right under the title (the owner: "and right under the title").
+                hook.padding(.top, 2)
             }
-            .padding(.horizontal, 11)
-            .padding(.top, 10)
-            .padding(.bottom, 12)
+            .padding(.horizontal, 10)
+            .padding(.top, 7)
+            .padding(.bottom, 10)
             .opacity(faded ? 0.5 : 1)
-            Spacer(minLength: 0)
         }
         .frame(width: width, alignment: .leading)
         .frame(maxWidth: width == nil ? .infinity : nil, alignment: .leading)
-        .background(FAMColor.surface)
+        .background(Self.cardInk)
         .clipShape(RoundedRectangle(cornerRadius: 13))
-        .overlay(RoundedRectangle(cornerRadius: 13).stroke(FAMColor.border))
         .contentShape(Rectangle())
     }
 
@@ -783,7 +800,8 @@ struct TileCard: View {
     }
 
     private var titleSize: CGFloat {
-        tile.cardHeading.count > 72 ? 10.5 : tile.cardHeading.count > 48 ? 11.5 : 12.5
+        // A little smaller than before (§831, the owner: "Text is too big").
+        tile.cardHeading.count > 72 ? 10.5 : tile.cardHeading.count > 48 ? 11 : 12
     }
 
     /// Line heights 1.28, 1.25, 1.24 over the face's own (about 1.2).
@@ -810,10 +828,19 @@ struct TileCard: View {
             if let url {
                 Picture(url: url, clearGround: true, blurUp: true)
             }
-            // The subject chip bottom left and the friends who listened
-            // bottom right, on one line and centred on each other (the
-            // owner's call for iOS: the web lifts the faces above the chip).
-            // A tappable pill is drawn by `thumbControls` over this one.
+            // A light fade into the card (§831, the owner: "fade out a
+            // little less"): the picture's lowest 38%, never to solid.
+            GeometryReader { g in
+                LinearGradient(colors: [Self.cardInk.opacity(0), Self.cardInk.opacity(0.7)],
+                               startPoint: .top, endPoint: .bottom)
+                    .frame(height: g.size.height * 0.38)
+                    .frame(maxHeight: .infinity, alignment: .bottom)
+            }
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+            // The team logos bottom left and the friends who listened
+            // bottom right, on one line. A tappable pill is drawn by
+            // `thumbControls` over this one.
             bottomRow(onPicture: url != nil, controls: false)
             // No "ready" marker (§731, the 12.01 packet: "Remove 'ready'
             // from tiles" - a listener found one that still made them wait).
@@ -822,25 +849,6 @@ struct TileCard: View {
         // which cropped the top and bottom off every one (the owner, on iOS).
         .aspectRatio(4 / 3, contentMode: .fit)
         .clipped()
-    }
-
-    /// `.seed-tag`: plain words on the drawing; on a picture, a cream chip.
-    @ViewBuilder private func chip(onPicture: Bool) -> some View {
-        if onPicture {
-            // Wraps, never cut (`white-space: normal`, `overflow-wrap`).
-            Text(tile.tagText)
-                .monoLabel(8, color: Color(hex: 0x2A2530), tracking: 0.8)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.horizontal, 6)
-                .padding(.top, 3)
-                .padding(.bottom, 2)
-                .background(Color(red: 237 / 255, green: 230 / 255, blue: 214 / 255).opacity(0.92),
-                            in: RoundedRectangle(cornerRadius: 4))
-        } else {
-            Text(tile.tagText)
-                .monoLabel(8, color: Color(hex: 0x5A5347), tracking: 0.8)
-                .fixedSize(horizontal: false, vertical: true)
-        }
     }
 
     private func actButton<Icon: View>(on: Bool, label: String, @ViewBuilder icon: () -> Icon,
@@ -856,48 +864,36 @@ struct TileCard: View {
         .accessibilityLabel(label)
     }
 
-    /// The chip bottom left and the friends who listened bottom right
-    /// (`seedFriendsHtml`), drawn twice in one layout: in the picture
-    /// (`controls: false`) everything that is not a button, and over it
-    /// (`controls: true`) only the tappable pill - each place keeps the
-    /// other's room with a hidden copy, so both rows line up exactly.
+    /// The team logos bottom left and the friends who listened bottom right
+    /// (`seedCornerHTML(t, "")`, `seedFriendsHtml`), drawn twice in one
+    /// layout: in the picture (`controls: false`) everything that is not a
+    /// button, and over it (`controls: true`) only the tappable pill - each
+    /// place keeps the other's room with a hidden copy, so both rows line up
+    /// exactly. The subject is no longer here: it is a line under the
+    /// picture (§831).
     @ViewBuilder private func bottomRow(onPicture: Bool, controls: Bool) -> some View {
-        if !tile.tagText.isEmpty || tile.friendsListened > 0 || !tile.logos.isEmpty {
+        if tile.friendsListened > 0 || !tile.logos.isEmpty {
             let shown = shownFaces(limit: 3)
             let tappable = !shown.isEmpty
-            // The episode's team logos over the chip, one stack (§823,
-            // `seedCornerHTML`): a chip that wraps at large text pushes them
-            // up rather than under them. A badge on the picture only - the
-            // row stays on the chip's line, so the controls' pass, which
-            // draws only the pill, needs no copy of them.
-            VStack(alignment: .leading, spacing: 4) {
+            HStack(alignment: .center, spacing: 6) {
+                // The episode's team logos (§823): a badge on the picture
+                // only, so the controls' pass draws none.
                 if !controls && !tile.logos.isEmpty {
                     TeamLogoRow(logos: tile.logos, side: 28)
                 }
-                if !tile.tagText.isEmpty || tile.friendsListened > 0 {
-                    HStack(alignment: .center, spacing: 6) {
-                        if !tile.tagText.isEmpty {
-                            if controls {
-                                chip(onPicture: onPicture).hidden()
-                            } else {
-                                chip(onPicture: onPicture)
-                            }
-                        }
-                        Spacer(minLength: 0)
-                        if tile.friendsListened > 0 {
-                            if controls && tappable {
-                                friendsButton(shown)
-                            } else if !controls && !tappable {
-                                friendsLook(shown).fixedSize()
-                            } else {
-                                friendsLook(shown).fixedSize().hidden()
-                            }
-                        }
+                Spacer(minLength: 0)
+                if tile.friendsListened > 0 {
+                    if controls && tappable {
+                        friendsButton(shown)
+                    } else if !controls && !tappable {
+                        friendsLook(shown).fixedSize()
+                    } else {
+                        friendsLook(shown).fixedSize().hidden()
                     }
                 }
             }
-            // The chip at left 9 / bottom 8 on a picture, 12 / 9 on the
-            // drawing; the friends pill at right 8 (`.seed-tag`, `.seed-friends`).
+            // Logos at left 9 / bottom 8 on a picture, 12 / 9 on the
+            // drawing; the friends pill at right 8 (`.seed-friends`).
             .padding(.leading, onPicture ? 9 : 12)
             .padding(.trailing, 8)
             .padding(.bottom, onPicture ? 8 : 9)
@@ -968,10 +964,10 @@ struct TileCard: View {
             }
         }
         return HStack(spacing: 5) {
-            if live { Circle().fill(FAMColor.copper).frame(width: 6, height: 6) }
+            if live { Circle().fill(Self.cardGold).frame(width: 6, height: 6) }
             // A score or clock that moved rolls and warms (round three).
             RollingText(text: text, font: FAMFont.mono(8.5, bold: live),
-                        color: live ? FAMColor.copper : FAMColor.textMuted, tracking: 0.17)
+                        color: live ? Self.cardGold : Self.cardText.opacity(0.8), tracking: 0.17)
                 .lineLimit(1)
                 .truncationMode(.tail)
         }
@@ -991,7 +987,7 @@ struct TileCard: View {
         // `.seed-because.filler` is faint: filler, said as filler.
         let filler = tile.why.isEmpty && tile.related.isEmpty
         return Text(becauseText)
-            .monoLabel(8.5, color: filler ? FAMColor.textFaint : FAMColor.copper, tracking: 0.68)
+            .monoLabel(8.5, color: filler ? Self.cardText.opacity(0.62) : Self.cardGold, tracking: 0.68)
             .lineSpacing(1)
             .multilineTextAlignment(.leading)
             .fixedSize(horizontal: false, vertical: true)
@@ -1015,7 +1011,7 @@ struct TileCard: View {
         // The whole line, never clamped to two with "…" (the owner, on iOS).
         return text
             .font(FAMFont.body(10))
-            .foregroundStyle(FAMColor.textMuted)
+            .foregroundStyle(Self.cardText.opacity(0.86))
             .lineSpacing(2)
             .fixedSize(horizontal: false, vertical: true)
     }
