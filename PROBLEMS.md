@@ -49405,3 +49405,21 @@ Settings: `SPORTSDB_API_KEY` (in `spend_guard.PAID_CREDENTIALS`: staging
 never holds it), `SPORTSDB_DAILY_LOOKUPS`. Production needs
 `SPORTSDB_API_KEY` set on the `fam` service on Render; until it is, every
 card keeps its initials. Tests: `tests/test_team_logos_816.py`.
+
+## 817. Two openers of an old metering database at once: `duplicate column name: live_usd` (2026-12-09)
+
+PR #457's CI `test` job failed on `app` import with
+`sqlite3.OperationalError: duplicate column name: live_usd` at
+`metering.py`'s migration - nothing in that PR touched it. `MeterStore`
+reads `PRAGMA table_info(usage)` and adds each missing `live_*` column; CI
+runs `pytest -n auto`, so several workers import `app` (and open the same
+old database) together. Both read the column as missing, one adds it, the
+other's `ALTER TABLE ... ADD COLUMN` raises. Production can meet the same
+with two processes starting on an old file.
+
+The fix: an `ADD COLUMN` that fails because the column is already there
+(`_already_there`: "duplicate column" from SQLite, "already exists" from
+Postgres) is what the migration wanted, so it is passed over; any other
+error still raises. Tests: `tests/test_meter_migration_race_817.py` - four
+threads opening a database without the live columns, a stale view of the
+columns, and the helper's two wordings.
