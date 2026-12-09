@@ -50301,3 +50301,60 @@ smoke run failed to launch until it was pinned back.
 
 Checked: photographed at 1x and 1.4x text with pictures injected into the
 fixture. `tests/test_dailyfam_tile_831.py` pins the shape.
+
+## 832. The 12.9.26 implementations packet: the strip's heading, Pick up as a row, ask before a game or price plays, Copy link, a playlist's pictures (2026-12-09)
+
+The owner's PDF, five changes.
+
+**1. DailyFAM's top.** The strip's heading is "Your teams and stocks"
+whatever it holds (it said "Your stocks" for someone following only
+companies); web `teamStripHTML` and iOS `TeamStrip.heading`. 22px more
+room above the strip when Pick up is drawn
+(`#goDeeperBlock:not(:empty) + #myfamFeed > .team-strip:first-child`; iOS
+pads Pick up's bottom by 12 when the strip has anything). **Pick up is one
+row that scrolls sideways** (`.gd-grid` flex, each card
+`(100% - 20px) / 2.25` wide, so a third shows its edge; two sit side by side
+without scrolling). Still at most four cards (`[pick-up-rail]`, unchanged).
+iOS: `PickUpBlock` is a horizontal `ScrollView` with `containerRelativeFrame`.
+
+**2. A game or a price asks first.** A tap on a score card or price card -
+DailyFAM's strip and Explore's Sports and Markets rails - opens the action
+sheet with one button, "Hear an episode about Spurs vs Grizzlies" (sides by
+nickname, `shortTeam`) or "... about Nvidia", and Cancel (`askLiveCard`; iOS
+`AskBeforePlaying`, a `confirmationDialog`). **Every card can now make an
+episode.** A day-card game with no story held used to carry `id: ""` and
+play nothing (`lr-still`); it now carries `game-<league>-<gid>` and
+`game_query`, and `app._served_tile_query` answers that id for anybody from
+the scoreboard's day cards (`topics.sweep_game_query`) - §739 answered it
+only for a follower. A sweep price with no story held carries
+`quote-<SYMBOL>` and `topics.market_query` ("what is moving Nvidia stock
+today"; an index without "stock"), answered by `sweep_quote_query` while
+the sweep holds that symbol. A made-up id still buys nothing. Memory only;
+nothing asks an outside service (`[sweep-on-demand]`).
+
+**3. Copy link is the link.** `sharing.TARGETS["copy"]` and
+`MIX_TEMPLATES["copy"]` are `{url}`; every other destination keeps its
+words. Server-side, so the app gets it with no release.
+
+**4. A playlist's pictures.** The screenshot: four rows ("Today's trending
+pop culture / political / stock / sports story") all one picture, while
+each episode in the player had its own. `_mix_pictures` pictured a row by
+its topic's words, and those four are worded alike. Now (a) it runs after
+`_mix_episode_titles`, and a row whose episode is written today is pictured
+as the player draws that episode (question, title, length - as the cover's
+tiles already were); (b) the rows pass through `thumbnails.spread` (§742),
+so no picture is worn twice in one playlist: a repeat takes another of its
+node's pictures, else one above it, else none.
+
+Tests: `tests/test_implementations_832.py`, plus the three tests that pinned
+"plays nothing" / "theirs only" (`test_explore_731.py`,
+`test_explore_live_726.py`, `test_followed_games_739.py`) rewritten to the
+new behaviour, the heading tests in `test_follow_ios_700.py` and
+`test_build14_live_cards_ios.py`, and `test_sharing.py`.
+
+Not verified: the Swift is not compiled here (no toolchain) - the
+`confirmationDialog(presenting:)` and `containerRelativeFrame` forms are
+iOS 17 API and the target is 17.0; whether a real deployment's trending
+rows now differ depends on their episodes' pictures, which only production
+data shows. Also: `pip install -r requirements.txt playwright` upgraded
+Playwright to 1.65 again here (§831's trap); pinned back to 1.63.0.

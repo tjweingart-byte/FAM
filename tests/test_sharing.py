@@ -520,3 +520,18 @@ def test_the_link_pictures_never_cut_a_long_title(monkeypatch):
     assert link_preview.card(None, title, 3)
     assert not any(line.endswith("…") for line in drawn)
     assert any("Winter" in line for line in drawn)
+
+
+def test_copy_link_is_the_link_and_nothing_else():
+    """12.9 packet (§832): "Copy link" copies only the address, for an
+    episode and for a playlist; the other destinations keep their words."""
+    import sharing
+    url = "https://familiarize.net/s/abc123"
+    ep = sharing.render("copy", title="Nvidia's Board Sued", question="nvidia",
+                        minutes=1.5, url=url)
+    assert ep["text"] == url
+    mix = sharing.render_mix("copy", name="Morning", topics=["NBA", "AI"],
+                             url="https://familiarize.net/m/e7f6?d=2026-12-08")
+    assert mix["text"] == "https://familiarize.net/m/e7f6?d=2026-12-08"
+    assert url != sharing.render("whatsapp", title="Nvidia's Board Sued",
+                                 question="nvidia", minutes=1.5, url=url)["text"]

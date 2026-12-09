@@ -323,9 +323,10 @@ def test_your_teams_is_above_the_rails_with_each_score_line_and_nothing_when_emp
     assert "if !game.liveLine.isEmpty {" in face and "Text(game.liveLine)" in face
     # The heading says stocks too when it holds prices (§720), as the web's.
     assert '<div class="team-strip-h">\' + head + \'</div>' in HTML
-    assert 'games.length ? "Your teams" : "Your stocks"' in HTML
-    for head in ('"Your teams and stocks"', '"Your stocks"', '"Your teams"'):
-        assert head in strip, head
+    # One heading whatever it holds (12.9.26 packet, §832).
+    assert 'var head = "Your teams and stocks";' in HTML
+    assert 'private var heading: String { "Your teams and stocks" }' in strip
+    assert '"Your stocks"' not in strip
 
 
 # --- 7. the first mix ------------------------------------------------------------

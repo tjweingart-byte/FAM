@@ -204,7 +204,12 @@ def test_games_later_today_fill_the_sports_rail_with_nothing_live(monkeypatch):
     assert len(sports) <= T.POPULAR_PER_RAIL + T.LATER_PER_RAIL
 
 
-def test_a_day_card_game_nobody_asked_about_plays_nothing(monkeypatch):
+def test_a_day_card_game_nobody_asked_about_asks_about_the_game(monkeypatch):
+    """It played nothing until the 12.9.26 packet (§832, the owner: "some of
+    the sports buttons don't generate an episode so make sure they all
+    can"): it asks about the game, by an id the server answers for anybody."""
+    import app as app_mod
+
     now = time.time()
     at = datetime.fromtimestamp(now + 3 * 3600, tz=timezone.utc)
     row = {"id": 8, "status_state": "scheduled", "datetime": at.isoformat(),
@@ -214,7 +219,32 @@ def test_a_day_card_game_nobody_asked_about_plays_nothing(monkeypatch):
     monkeypatch.setitem(balldontlie_scores.CARDS, "nba", {at.date().isoformat(): (now, [row])})
     sports = T.score_rails((), now, held=[], quotes={})["sports"]
     game = next(d for d in sports if d["title"] == "Denver Nuggets vs Utah Jazz")
-    assert game["id"] == "" and game["why"] == "" and game["league"] == "NBA"
+    assert game["id"] == "game-nba-8" and game["why"] == "" and game["league"] == "NBA"
+    assert game["query"] == "the NBA game between the Utah Jazz and the Denver Nuggets"
+    # The server serves that question for that id, to a listener who follows
+    # neither side, so the tap is a browse episode; a made-up id buys nothing.
+    assert app_mod._served_tile_query("game-nba-8", "") == game["query"]  # noqa: SLF001
+    assert app_mod._served_tile_query("game-nba-9", "") == ""  # noqa: SLF001
+
+
+def test_a_price_nobody_follows_asks_what_is_moving_it(monkeypatch):
+    """12.9.26 packet (§832): a sweep price with no story held plays too."""
+    import app as app_mod
+    import live_sources
+
+    now = time.time()
+    quotes = {"NVDA": {"data": {"c": 132.88, "dp": 2.33}, "is_open": True, "at": now},
+              "SPY": {"data": {"c": 600.0, "dp": 0.4}, "is_open": True, "at": now}}
+    monkeypatch.setattr(live_sources, "QUOTES", quotes)
+    monkeypatch.setattr(live_sources, "usable_sweep", lambda q, n: True)
+    import story_sources
+    monkeypatch.setattr(story_sources, "WATCHLIST", {"NVDA": "Nvidia", "SPY": "the S&P 500"})
+    markets = {q["symbol"]: q for q in T.score_rails((), now, held=[], quotes=quotes)["markets"]}
+    assert markets["NVDA"]["id"] == "quote-NVDA"
+    assert markets["NVDA"]["query"] == "what is moving Nvidia stock today"
+    assert markets["SPY"]["query"] == "what is moving the S&P 500 today"
+    assert app_mod._served_tile_query("quote-NVDA", "") == markets["NVDA"]["query"]  # noqa: SLF001
+    assert app_mod._served_tile_query("quote-ZZZZ", "") == ""  # noqa: SLF001
 
 
 def test_the_team_search_is_the_trees_own_list(client):

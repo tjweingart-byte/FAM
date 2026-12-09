@@ -155,7 +155,10 @@ def test_followed_games_reads_the_card_whatever_the_pool_holds(monkeypatch):
     assert T.followed_games(("Kings",), t, held=[]) == []
 
 
-def test_a_game_card_tap_is_answered_only_from_their_own_games(monkeypatch):
+def test_a_game_card_tap_is_answered_for_a_game_on_the_card(monkeypatch):
+    """Theirs first; since the 12.9.26 packet (§832) any game on the
+    scoreboard's card is answered too, as Explore offers it to anybody. A
+    game the card does not hold still buys nothing."""
     now = datetime.now(timezone.utc)
     t = now.timestamp()
     _card(monkeypatch, "nba", [_row(55, LAKERS, SUNS, now + timedelta(hours=3))], t)
@@ -164,7 +167,8 @@ def test_a_game_card_tap_is_answered_only_from_their_own_games(monkeypatch):
     query = appmod._served_tile_query(f"{T.GAME_TILE_PREFIX}nba-55", "u1")  # noqa: SLF001
     assert "Los Angeles Lakers" in query and "Phoenix Suns" in query
     assert appmod._served_tile_query(f"{T.GAME_TILE_PREFIX}nba-99", "u1") == ""  # noqa: SLF001
-    assert appmod._served_tile_query(f"{T.GAME_TILE_PREFIX}nba-55", "") == ""  # noqa: SLF001
+    assert appmod._served_tile_query(f"{T.GAME_TILE_PREFIX}nba-55", "") == query  # noqa: SLF001
+    assert appmod._served_tile_query(f"{T.GAME_TILE_PREFIX}nba-99", "") == ""  # noqa: SLF001
 
 
 def test_a_series_game_is_not_hidden_by_last_nights_final(monkeypatch):
