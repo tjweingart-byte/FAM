@@ -238,7 +238,7 @@ _QUEUE: "queue.Queue[tuple[str, str, str]]" = queue.Queue()
 _QUEUED: set = set()
 _WORKER: list = [None]
 _COUNTS = {"found": 0, "none": 0, "failed": 0, "asked": 0}
-#: What §830 fetched here before league marks were approved (§839): rows a
+#: What §830 fetched here before league marks were approved (§842): rows a
 #: store may still hold, never served or counted as a team's.
 _OLD_MARK = "league-"
 _DAY = ["", 0]
@@ -412,7 +412,7 @@ def _record(team_id: str, league: str, name: str, status: str, now: float,
 
 def image(team_id: str) -> Optional[bytes]:
     """A kept logo's bytes, for `/api/team-logo/`. Never a league mark §830
-    kept here: those are served only once approved (§839, `/api/logo/`)."""
+    kept here: those are served only once approved (§842, `/api/logo/`)."""
     if team_id.startswith(_OLD_MARK):
         return None
     state = _states().get(team_id)
@@ -421,13 +421,13 @@ def image(team_id: str) -> Optional[bytes]:
     return store().image(team_id)
 
 
-# --- league marks (§830, §839) ------------------------------------------------
+# --- league marks (§830, §842) ------------------------------------------------
 #
 # The owner, 12.9.26, over ESPN's Browse page: "the logos of leagues should
 # be used in this part of the app for NFL, NBA, etc" - the topic picker and
 # the interests on a profile. A league is not matched by name: its
 # TheSportsDB id is written here. §830 fetched the marks here with nobody
-# approving them; the owner, the same day (§839): "The new logos for leagues
+# approving them; the owner, the same day (§842): "The new logos for leagues
 # haven't been showing up in the database. I go into team logos to approve
 # them." So a league's mark is now a row of the Team logos review
 # (`episode_logos.MARKS`), fetched by that job and shown only once a person

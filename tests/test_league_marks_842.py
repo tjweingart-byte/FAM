@@ -1,4 +1,4 @@
-"""§839: a league's mark waits on the Team logos page like a team's badge.
+"""§842: a league's mark waits on the Team logos page like a team's badge.
 
 The owner, 12.9.26: "The new logos for leagues haven't been showing up in
 the database. I go into team logos to approve them. Make sure they are

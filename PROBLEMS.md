@@ -50714,7 +50714,123 @@ offers an episode a listener only tapped, because it reads the same
 and has not run on a phone; nobody has listened past half on a deployed
 server to watch the tile go.
 
-## 838. A sport opens to what is under it; it is never followed whole (2026-12-09)
+## 838. VIBE!'s text, typed the way Instagram's story editor types it (2026-12-09)
+
+**Asked.** The owner sent a screen recording of Instagram's story editor and a
+screenshot of ours: "Prompted by tapping on the screen or clicking the text
+(Aa) button on the side. We already have the button on the right. Just add
+the tap on screen and remove the box on the bottom."
+
+**What the recording shows.** A tap anywhere on the story (or Aa) dims it,
+raises the keyboard and puts a cursor in the middle; the words appear there as
+they are typed, in the chosen face; a vertical size slider on the left, faces
+above the keyboard, Done top right; the other tools leave. Done puts the words
+on the story, where they drag ("Drag to delete" while dragging); a tap on them
+opens them again.
+
+**Done.** The caption `<input>` at the bottom is gone from sight: it is a
+`<textarea>` (`#vcsCaption`, same id, `vcsCaptionInput` unchanged) that is
+invisible until typing, then centred over a shade (`#vcsShade`) in the words'
+own face (`.vcs-caption.f-*`) and size (`vcsFitEditor`, the canvas's
+`size * width / 360`). `vcsTyping(on)` sets `.vcs.typing`, which hides the
+tools, X, Your story and the canvas's own copy of the words and shows Done.
+The canvas's pointer handler tells a tap (under 8 px, one finger) from a drag:
+a tap on the empty canvas, the picture or the words calls `vcsTool("text",
+true)`; a tap that is closing a tool panel or deselecting a sticker does only
+that. The focus is repeated inside the tap's `click`, so iOS raises the
+keyboard. Return (not Shift, not while composing), Done, or a tap on the shade
+ends typing; a face chip keeps the focus (`preventDefault` on press); the size
+slider refocuses on change. The faces sit above the keyboard by
+`visualViewport` (`--vcs-kb`), watched only while typing. Line breaks are
+folded to spaces - a caption is one line the story wraps. "Tap to type" stands
+at the top until there are words (not on a note, whose empty text says it).
+
+**The iPhone app too** (`StoryEditor.swift`, parity): the same flow in
+SwiftUI. `tappedCanvas()` on the empty story and `finish()` on a tap of the
+words or picture call `startTyping()` unless the touch was putting away a
+panel or a selection (`tapDismiss`); typing draws a shade, the words in a
+vertical `TextField` at 30% in their face and size, Done, and the slider from
+7% down; the X, tools and Your story step aside; the faces ride the keyboard;
+the box is gone. Return (a single trailing line break) ends typing, a pasted
+break is a space, and the keyboard put away by any other way ends it too.
+Not compiled here: the Mac build (`ios.yml`) on the PR is the first compile.
+
+**Not taken from the recording:** text colour, the background pill, effects
+and Location (no colour on a vibe, §213); "Drag to delete" (a caption is
+removed by emptying it).
+
+Checked: `tests/test_vibe_tap_to_type.py`; a Playwright run - tap -> typing
+with focus, a face kept focus, Return -> words on the story, a tap on them
+reopens with the text, a tap on the shade closes, a tap with Stickers open only
+closes it, a drag moves without typing; no page errors.
+
+## 839. Explore's Sports rail picks a sport, then a league (2026-12-09)
+
+**The owner, 12.9, over a screenshot of Explore's Sports heading:** "I want
+to add an option here where you can pick a sport and league to show for
+sports. For example American Football-->NCAA should then just show all of
+the college football games that day and nothing else. It should default to
+all every time someone opens the app, but they should be able to select a
+league or sport to show."
+
+- **Web.** A pill beside the Sports heading says what is shown ("All", a
+  sport, or a league such as "NCAAF"), filled copper once something is
+  picked. It opens a sheet: All sports, then American football, Basketball,
+  Baseball, Hockey, Soccer. A sport with more than one league opens a
+  second sheet: "All basketball", then each league (NBA, Men's college
+  NCAAM, Women's college NCAAW, WNBA). Baseball and Hockey pick MLB and NHL
+  at once. The pick lives in the page (`sportsFilter`) and is never stored,
+  so every open starts at All. A pick narrows the cards already drawn at
+  once, then asks the server for the league's whole day; the minute's
+  refresh keeps asking with it.
+- **Server.** `/api/explore/live?leagues=ncaaf` (comma-separated keys of
+  `topics.SPORT_FILTER_LEAGUES`; anything else ignored). Given, the Sports
+  rail is `followed_games(..., every_game_in=leagues)` kept to those
+  leagues: every game on the sweep's card - live, finished in the last
+  `FOLLOWED_FINAL_HOURS`, starting in the next `LATER_HOURS` - with no
+  `major_game` gate (a Saturday's non-power college games too: the owner
+  asked for "all of the college football games"), no popularity rank and no
+  cap; their own teams' games first. Memory only, as before. Markets is
+  untouched. Empty `leagues` is the old rail, byte for byte.
+- An installed client sends no `leagues` and sees no change ([old-clients]).
+  The iPhone app does not draw the pill yet; the API is there first
+  ([api-before-screen]).
+
+## 840. The nightly jobs are taken out of Claude's day from the table that counted them (2026-12-09)
+
+**The owner, 12.9, from /admin's "Claude per episode, by day":** "The cost
+per episode rose a ton today, and I am wondering what caused that." 12-09
+read 2.29¢ against 1.2-1.9¢ the week before, and its "less nightly agents"
+cell was blank: $1.56 ÷ 68 episodes with nothing taken out. With a usual
+night's ~$0.60 out it is ~1.4¢, inside the week's range. The owner: "fix
+the bug".
+
+**Why it could happen.** "Claude, all" is the spend table
+(`provider_usage`, §481), counted the moment an agent's answer is priced,
+under the source `agent:<name>`. "Less nightly agents" was read from a
+second ledger - `metering.agent_calls` rows with `surface='background'` -
+written afterwards on its own thread (`models._write`), and its write
+failing is logged and swallowed by design ("a record never costs an
+episode"). The subtraction was right only while both ledgers agreed; on a
+day the second lost its rows, every nightly dollar stayed in the cents.
+Nothing in the code read here shows which of the two happened on 12-09
+(rows lost, or the jobs not run at all): production's tables were not
+reachable from the session.
+
+**The fix.** A `background` request's answer is now spent as
+`agent:<name>:nightly` (`metering.NIGHTLY_SOURCE_SUFFIX`), and
+`cost_watch.by_day` takes out, per UTC day, the larger of those sources and
+the agents' ledger (`_nightly`) - the larger so days before the source
+existed keep their figure and a job both saw is taken out once. `report`'s
+7-day figure and its dollars-a-month take out the same per-day sums. The
+day table now shows the nightly sources as their own rows, so a blank
+"less nightly agents" beside no `:nightly` rows means the jobs did not run.
+
+**Not verified:** on production. 12-09 itself stays as recorded (its
+nightly calls were counted as `agent:<name>`, indistinguishable from an
+episode's); the fix holds from the first night after a deploy.
+
+## 841. A sport opens to what is under it; it is never followed whole (2026-12-09)
 
 **The owner, 12.9, over the picker's Sports tab:** "When you click on a
 sport, display the subcategories. I don't want the entire sport to be
@@ -50745,7 +50861,7 @@ which is what the owner did not want.
 - Pinned in `tests/test_logos_picker_830.py` and a smoke check that opens
   Baseball and finds MLB under it, no Baseball row, no check on its circle.
 
-## 839. A league's mark waits on the Team logos page, and is drawn only once approved (2026-12-09)
+## 842. A league's mark waits on the Team logos page, and is drawn only once approved (2026-12-09)
 
 **The owner, 12.9:** "The new logos for leagues haven't been showing up in
 the database. I go into team logos to approve them. Make sure they are
@@ -50783,5 +50899,5 @@ leagues the tree does not name were never asked for at all.
 - **What the owner sees after deploying:** the marks that drew before are
   off the picker until approved - every one is waiting on Team logos under
   LEAGUES.
-- Pinned in `tests/test_league_marks_839.py`; §830's tests now approve a
+- Pinned in `tests/test_league_marks_842.py`; §830's tests now approve a
   mark rather than fake a fetched one.

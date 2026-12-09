@@ -85,7 +85,7 @@ def test_every_league_has_an_id_and_its_labels_are_its_own():
 
 
 def _approved(monkeypatch, marks):
-    """League marks a person approved (§839): `{key: crc}`."""
+    """League marks a person approved (§842): `{key: crc}`."""
     import episode_logos as E
 
     monkeypatch.setattr(E, "logo_for", lambda league, key: (
@@ -229,14 +229,14 @@ def test_a_pale_mark_keeps_the_dark_circle_and_a_dark_one_the_light_disc():
     assert T.ground_for(b"not a png") == "light"
 
 
-# --- §838: a sport opens, it is never followed whole ---------------------------
+# --- §841: a sport opens, it is never followed whole ---------------------------
 
 def test_a_circle_that_opens_has_no_check_and_a_sport_no_row_of_its_own():
     cell_html = _fn("cellHTML")
     assert '(opens ? "" : checkHTML())' in cell_html
     assert ".ob-check" not in _fn("cell")
     opened = _fn("openedHTML")
-    # A sport followed before §838 keeps its row, so it can be let go.
+    # A sport followed before §841 keeps its row, so it can be let go.
     assert '(isLeague(w, label) || picked(label) ? rowHTML(label, w.label, w.id) : "")' in opened
     assert "if isLeague(w, league) || door.picked(league) { row(league, w.label, w.id) }" in DOOR
     assert "if !opens {" in DOOR.split("private func sportCell(", 1)[1].split("private var forYou", 1)[0]

@@ -272,7 +272,7 @@ and §742 rules get a `> **Current:**` note naming the logo exception.
   leagues and home team first in soccer, each league's own convention, and in
   the order named when it comes from an episode's words.
 
-## League marks (§839)
+## League marks (§842)
 
 A league's own mark (NFL, Premier League, Formula One - `team_logos.LEAGUE_MARKS`)
 is a row of this same review, under the group `leagues` (`episode_logos.MARKS`),

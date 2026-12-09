@@ -4086,6 +4086,17 @@
     border:1px solid var(--border-strong); background:none; color:var(--text); padding:0; cursor:pointer; }
   .lr-search:active{ background:rgba(var(--fg-rgb),0.08); }
   .lr-empty{ margin:0 2px 4px; font-size:13px; color:var(--text-muted); }
+  /* The sport filter (§839): a pill beside the Sports heading, All on
+     every open; the sheet picks a sport, then a league. */
+  .sf-spacer{ flex:1 1 auto; min-width:0; display:flex; }
+  .sf-pill{ display:inline-flex; align-items:center; gap:6px; min-height:32px; max-width:100%; padding:0 10px 0 12px;
+    border-radius:10px; border:1px solid var(--border-strong); background:none; color:var(--text);
+    font:500 13px 'Geist', sans-serif; cursor:pointer; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .sf-pill.on{ background:var(--copper); border-color:var(--copper); color:var(--sig-ink); }
+  .sf-pill:active{ transform:scale(.96); }
+  .sf-pill > span{ overflow:hidden; text-overflow:ellipsis; }
+  .sf-pill > svg{ flex:0 0 auto; }
+  .sf-short{ margin-left:6px; font-family:'Geist Mono', monospace; font-size:11px; color:var(--text-muted); }
   .ls-row{ display:flex; align-items:center; gap:12px; min-height:56px; padding:8px 18px;
     border-bottom:1px solid var(--border); }
   .ls-row .sc-badge{ flex:0 0 auto; }
@@ -4713,11 +4724,11 @@
   .sc-cap{ width:max-content; max-width:86%; text-align:center; color:#F4EFE4; line-height:1.2;
     overflow-wrap:break-word; word-break:normal; hyphens:none;
     text-shadow:0 1px 8px rgba(0,0,0,.55); white-space:pre-wrap; }
-  .sc-cap.f-classic{ font-family:'Geist', sans-serif; font-weight:600; }
-  .sc-cap.f-strong{ font-family:'Bricolage Grotesque', sans-serif; font-weight:700; }
-  .sc-cap.f-type{ font-family:'Geist Mono', monospace; }
-  .sc-cap.f-serif{ font-family:Georgia, 'Times New Roman', serif; font-style:italic; }
-  .sc-cap.f-script{ font-family:'Snell Roundhand', 'Segoe Script', 'Brush Script MT', cursive; }
+  .sc-cap.f-classic, .vcs-caption.f-classic{ font-family:'Geist', sans-serif; font-weight:600; }
+  .sc-cap.f-strong, .vcs-caption.f-strong{ font-family:'Bricolage Grotesque', sans-serif; font-weight:700; }
+  .sc-cap.f-type, .vcs-caption.f-type{ font-family:'Geist Mono', monospace; }
+  .sc-cap.f-serif, .vcs-caption.f-serif{ font-family:Georgia, 'Times New Roman', serif; font-style:italic; }
+  .sc-cap.f-script, .vcs-caption.f-script{ font-family:'Snell Roundhand', 'Segoe Script', 'Brush Script MT', cursive; }
   .sc-stk{ font-size:calc(46 * 100cqw / 360); line-height:1; }
   .sc-stk.word{ font-family:'Geist Mono', monospace; font-weight:700; letter-spacing:.06em;
     font-size:calc(13 * 100cqw / 360); background:var(--copper); color:var(--ink);
@@ -4753,16 +4764,36 @@
     display:flex; align-items:center; }
   .vcs-size[hidden]{ display:none; }
   .vcs-size input{ writing-mode:vertical-lr; direction:rtl; height:100%; width:22px; accent-color:var(--copper); }
-  .vcs-fonts{ position:absolute; left:0; right:0; bottom:52px; z-index:3; display:flex; gap:6px;
-    justify-content:center; flex-wrap:wrap; padding:0 8px; }
+  .vcs-fonts{ position:absolute; left:0; right:0; bottom:calc(var(--vcs-kb, 0px) + 12px); z-index:6;
+    display:flex; gap:6px; justify-content:center; flex-wrap:wrap; padding:0 8px; }
   .vcs-fonts[hidden]{ display:none; }
   .vcs-font{ border:1px solid rgba(244,239,228,.4); background:rgba(14,12,18,.6); color:#F4EFE4;
     border-radius:999px; padding:6px 11px; font-size:12px; cursor:pointer; }
   .vcs-font.on{ background:#F4EFE4; color:#1A1620; }
-  .vcs-caption{ position:absolute; left:10px; right:10px; bottom:10px; z-index:3; border:none; outline:none;
-    background:rgba(14,12,18,.55); color:#F4EFE4; border-radius:12px; padding:10px 12px;
-    font:500 13px 'Geist', sans-serif; }
-  .vcs-caption::placeholder{ color:rgba(244,239,228,.7); }
+  /* Typing (the 12.9 recording): no box at the bottom. The words are
+     written in the middle of the dimmed story, in their own face and size;
+     the tools and Your story step aside, Done takes their corner, the size
+     slider and the faces stay, the faces just above the keyboard. */
+  .vcs-caption{ position:absolute; left:50%; top:30%; z-index:6; width:84%; transform:translate(-50%,-50%);
+    border:none; outline:none; resize:none; overflow:hidden; background:none; color:#F4EFE4;
+    text-align:center; line-height:1.2; padding:0; caret-color:var(--copper);
+    text-shadow:0 1px 10px rgba(0,0,0,.45); opacity:0; pointer-events:none; }
+  .vcs-caption::placeholder{ color:rgba(244,239,228,.55); }
+  .vcs.typing .vcs-caption{ opacity:1; pointer-events:auto; }
+  .vcs-shade{ position:absolute; inset:0; z-index:5; background:rgba(8,7,11,.62); opacity:0;
+    pointer-events:none; transition:opacity 160ms ease-out; }
+  .vcs.typing .vcs-shade{ opacity:1; pointer-events:auto; }
+  .vcs.typing .vcs-size{ z-index:6; top:7%; height:38%; transform:none; }
+  .vcs-done{ position:absolute; top:12px; right:12px; z-index:6; display:none; border:none; background:none;
+    color:#F4EFE4; font:700 15px 'Geist', sans-serif; padding:8px 6px; cursor:pointer; }
+  .vcs.typing .vcs-done{ display:block; }
+  .vcs.typing .vcs-tools, .vcs.typing .vcs-x, .vcs.typing .vcs-hint-tap{ visibility:hidden; }
+  .vcs.typing .vcs-foot{ visibility:hidden; }
+  .vcs.typing #vcsCanvas .sc-cap{ visibility:hidden; }
+  .vcs-hint-tap{ position:absolute; top:20px; left:50%; transform:translateX(-50%); z-index:2;
+    font:600 12px 'Geist', sans-serif; color:#F4EFE4; text-shadow:0 1px 6px rgba(0,0,0,.6);
+    pointer-events:none; transition:opacity 200ms ease-out; }
+  .vcs-hint-tap.gone{ opacity:0; }
   .vcs-panel{ position:absolute; left:0; right:0; bottom:0; z-index:4; max-height:62%; overflow:auto;
     background:rgba(20,17,26,.97); border-radius:18px 18px 0 0; padding:12px 14px 16px; }
   .vcs-panel[hidden]{ display:none; }
@@ -7304,12 +7335,20 @@
           </div>
           <div class="vcs-size" id="vcsSize" hidden>
             <input type="range" id="vcsSizeInput" min="14" max="48" step="1" value="24" aria-label="Text size"
-                   oninput="vcsSetSize(this.value)">
+                   oninput="vcsSetSize(this.value)" onchange="if(vcs.tool === 'text') vcsTyping(true)">
           </div>
+          <div class="vcs-hint-tap" id="vcsTapHint" aria-hidden="true">Tap to type</div>
+          <!-- Typing is Instagram's (the owner's 12.9 recording): a tap on
+               the canvas, or Aa, dims the story and the words are written
+               in the middle of it, live, in the chosen face and size; Done,
+               Return or a tap on the dimmed story puts them on it. No caption
+               box at the bottom. -->
+          <div class="vcs-shade" id="vcsShade" onclick="vcsTextDone()"></div>
+          <textarea class="vcs-caption" id="vcsCaption" rows="1" maxlength="150"
+                    placeholder="Add a caption&hellip;" aria-label="Caption" enterkeyhint="done"
+                    oninput="vcsCaptionInput(this.value)" onkeydown="vcsCaptionKey(event)"></textarea>
+          <button class="vcs-done" id="vcsDone" onclick="vcsTextDone()">Done</button>
           <div class="vcs-fonts" id="vcsFonts" hidden></div>
-          <input class="vcs-caption" id="vcsCaption" data-enter="blur" type="text" maxlength="150"
-                 placeholder="Add a caption&hellip;" aria-label="Caption" oninput="vcsCaptionInput(this.value)"
-                 onfocus="vcsTool('text', true)">
           <div class="vcs-panel" id="vcsPanel" hidden></div>
         </div>
         <div class="vcs-foot">
@@ -14278,7 +14317,7 @@
         + ' style="left:' + st.cx * 100 + '%;top:' + st.cy * 100 + '%;max-width:' + room
         + '%;font-size:calc(' + st.size + ' * 100cqw / 360);'
         + (light ? 'color:#1A1620;text-shadow:none;' : '') + '">'
-        + escapeHtml(text || "Tap Text, or Speak") + '</div>';
+        + escapeHtml(text || "Tap to type, or Speak") + '</div>';
     }
     st.stickers.forEach(function(k, i){
       var word = /[A-Z]/.test(k.k);
@@ -14379,6 +14418,7 @@
   // otherwise - the X - a copy shrinks back into what opened it (240 ms
   // `in`) while the editor is already gone.
   function closeVibeComposer(posted){
+    vcsTyping(false);
     vcs.ep = null;
     vcs.note = false;
     vcsStopDictation();
@@ -14405,8 +14445,15 @@
     if(dot && vcs.note) dot.style.background = noteBackground(vcs.model.style.bg);
   }
   function vcsCaptionInput(val){
+    // One line of words, wrapped by the story: a pasted line break is a space.
+    if(/[\r\n]/.test(val)){
+      val = val.replace(/[\r\n]+/g, " ");
+      document.getElementById("vcsCaption").value = val;
+    }
     if(vcs.note) vcs.model.text = val;
     else vcs.model.caption = val;
+    vcsFitEditor();
+    vcsPaintTapHint();
     drawVibeComposer();
   }
   function vcsPaintBackgrounds(){
@@ -14463,23 +14510,100 @@
   }
   function vcsSetSize(val){
     vcs.model.style.size = Math.max(14, Math.min(48, +val || 24));
+    vcsFitEditor();
     drawVibeComposer();
   }
   function vcsSetFont(font){
     vcs.model.style.font = font;
     vcsPaintFonts();
+    vcsFitEditor();
     drawVibeComposer();
+  }
+  // Typing, Instagram's way (the owner's 12.9 recording): the story dims and
+  // the words are written in the middle of it as they are typed, in their
+  // face and size; the tools and Your story step aside for Done. Done,
+  // Return or a tap on the dimmed story puts the words on the story, where
+  // they are dragged and pinched as before. No box at the bottom.
+  function vcsTyping(on){
+    var ov = document.getElementById("vibeComposer");
+    var box = document.getElementById("vcsCaption");
+    var was = ov.classList.contains("typing");
+    ov.classList.toggle("typing", on);
+    if(on){
+      vcsPaintFonts();
+      vcsFitEditor();
+      if(!was) vcsWatchKeyboard(true);
+      try { box.focus({ preventScroll: true }); } catch(e){ try { box.focus(); } catch(e2){} }
+    } else if(was){
+      vcsWatchKeyboard(false);
+      try { box.blur(); } catch(e){}
+    }
+    vcsPaintTapHint();
+  }
+  function vcsTextDone(){
+    if(vcs.tool === "text") vcsTool("");
+    else vcsTyping(false);
+  }
+  function vcsCaptionKey(e){
+    // Return puts the words on the story; Shift+Return and a word being
+    // composed by an input method are left alone.
+    if(e.key !== "Enter" || e.shiftKey || e.isComposing) return;
+    e.preventDefault();
+    vcsTextDone();
+  }
+  // The editor wears the words' face and size, and grows a line at a time.
+  function vcsFitEditor(){
+    var box = document.getElementById("vcsCaption");
+    if(!box || !vcs.model) return;
+    var st = vcs.model.style;
+    box.className = "vcs-caption f-" + st.font;
+    var w = document.getElementById("vcsStage").clientWidth || 360;
+    box.style.fontSize = Math.round(st.size * w / 360) + "px";
+    box.style.height = "auto";
+    box.style.height = box.scrollHeight + "px";
+  }
+  // "Tap to type" while the story has no words of its own.
+  function vcsPaintTapHint(){
+    var hint = document.getElementById("vcsTapHint");
+    if(!hint || !vcs.model) return;
+    var words = vcs.note ? vcs.model.text : vcs.model.caption;
+    // A note's canvas already says it in its own empty words.
+    hint.classList.toggle("gone", !!words || !!vcs.tool || !!vcs.note);
+  }
+  // The faces sit just above the keyboard: how much of the composer the
+  // keyboard covers, from the visual viewport where the browser has one.
+  function vcsKeyboardFit(){
+    var ov = document.getElementById("vibeComposer");
+    var vv = window.visualViewport;
+    if(!ov || !vv) return;
+    var cover = ov.getBoundingClientRect().bottom - (vv.offsetTop + vv.height);
+    // The faces stay inside the story, above the foot below it.
+    var foot = ov.querySelector(".vcs-foot");
+    var under = foot ? foot.offsetHeight + 24 : 0;
+    ov.style.setProperty("--vcs-kb", Math.max(0, Math.round(cover - under)) + "px");
+  }
+  function vcsWatchKeyboard(on){
+    var vv = window.visualViewport;
+    var ov = document.getElementById("vibeComposer");
+    if(!on) ov.style.removeProperty("--vcs-kb");
+    if(!vv) return;
+    vv[on ? "addEventListener" : "removeEventListener"]("resize", vcsKeyboardFit);
+    vv[on ? "addEventListener" : "removeEventListener"]("scroll", vcsKeyboardFit);
+    if(on) vcsKeyboardFit();
   }
   function vcsPaintFonts(){
     document.getElementById("vcsFonts").innerHTML = STORY_FONTS.map(function(f){
       var cls = "f-" + f[0];
       return '<button class="vcs-font sc-cap ' + cls + (vcs.model.style.font === f[0] ? " on" : "")
-        + '" style="position:static;transform:none;text-shadow:none;" onclick="vcsSetFont(\'' + f[0] + '\')">'
+        + '" style="position:static;transform:none;text-shadow:none;"'
+        // Pressing a face keeps the keyboard up (the words keep focus).
+        + ' onpointerdown="event.preventDefault()" onmousedown="event.preventDefault()"'
+        + ' onclick="vcsSetFont(\'' + f[0] + '\')">'
         + f[1] + '</button>';
     }).join("");
   }
-  // One tool at a time, a second tap on it closes it. `keep` is the caption
-  // box taking focus, which opens Text without toggling it shut.
+  // One tool at a time, a second tap on it closes it. `keep` opens Text
+  // without toggling it shut (a tap on the canvas, or on the words).
   function vcsTool(tool, keep){
     if(!keep && vcs.tool === tool) tool = "";
     vcs.tool = tool;
@@ -14497,10 +14621,7 @@
     // A tool's panel slides up from the bottom edge (story-editor: B's
     // drawer), and down as a copy; switching tools keeps it up.
     if(!wasOpen && !panel.hidden) Motion.drawerIn(panel);
-    if(tool === "text"){
-      vcsPaintFonts();
-      if(!keep){ try { document.getElementById("vcsCaption").focus(); } catch(e){} }
-    }
+    vcsTyping(tool === "text");
     if(tool === "stickers") vcsPaintStickers();
     if(tool === "mention") vcsPaintPeople();
     if(tool === "picture") vcsPaintPicture();
@@ -14723,12 +14844,21 @@
         set: function(x, y, sc){ obj.x = Math.max(0, Math.min(1, x)); obj.y = Math.max(0, Math.min(1, y));
                                  if(m[1] === "stk") obj.s = Math.max(0.4, Math.min(3, sc)); } };
     }
+    // A tap on the story (the 12.9 recording): on the canvas or the picture
+    // it starts typing, as Instagram's does - unless it is putting away an
+    // open tool or a selected sticker, which is all that tap does.
+    var tap = null, typeOnClick = false;
     canvas.addEventListener("pointerdown", function(e){
       if(!vcs.model) return;
       var del = e.target.closest("[data-del]");
       if(del){ vcsRemove(del.getAttribute("data-del")); e.preventDefault(); return; }
       pts[e.pointerId] = { x: e.clientX, y: e.clientY };
       try { canvas.setPointerCapture(e.pointerId); } catch(err){}
+      if(count() === 1){
+        typeOnClick = false;
+        tap = { x: e.clientX, y: e.clientY,
+                dismiss: !!vcs.sel || !!(vcs.tool && vcs.tool !== "text") };
+      } else tap = null;
       if(count() === 1){
         var hit = e.target.closest("[data-drag]");
         var drag = hit ? hit.getAttribute("data-drag") : "";
@@ -14740,6 +14870,7 @@
       }
     });
     canvas.addEventListener("pointermove", function(e){
+      if(tap && pts[e.pointerId] && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) > 8) tap = null;
       if(!pts[e.pointerId] || !g) return;
       pts[e.pointerId] = { x: e.clientX, y: e.clientY };
       var r = canvas.getBoundingClientRect();
@@ -14753,15 +14884,34 @@
       }
       drawVibeComposer();
     });
+    function tapToType(){
+      typeOnClick = true;
+      vcs.sel = "";
+      vcsTool("text", true);
+    }
+    // The keyboard comes up for a focus made inside the tap's own click.
+    canvas.addEventListener("click", function(){
+      if(!typeOnClick) return;
+      typeOnClick = false;
+      if(vcs.tool === "text") vcsTyping(true);
+    });
     function end(e){
+      var wasTap = (tap && count() === 1 && pts[e.pointerId] && e.type === "pointerup") ? tap : null;
       delete pts[e.pointerId];
-      if(!g) return;
+      if(count() === 0) tap = null;
+      if(!g){
+        // The empty story: a tap starts typing.
+        if(wasTap && !wasTap.dismiss){ tapToType(); drawVibeComposer(); }
+        else if(wasTap){ vcs.sel = ""; drawVibeComposer(); }
+        return;
+      }
       if(count() === 0){
         // A tap, not a drag: a sticker or tag is selected (its x takes it
-        // off), the caption opens Text, the picture its options.
+        // off); the words, the picture or the story start typing.
         if(!g.moved){
           if(/^(stk|tag)/.test(g.drag)) vcs.sel = vcs.sel === g.drag ? "" : g.drag;
-          else { vcs.sel = ""; if(g.drag === "cap") vcsTool("text"); }
+          else if(wasTap && !wasTap.dismiss) tapToType();
+          else vcs.sel = "";
         }
         g = null;
         drawVibeComposer();
@@ -22134,12 +22284,73 @@
   var LR_STAR = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg>';
   var LR_CHECK = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
   var LR_SEARCH = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>';
+  // **Pick a sport, then a league** (§839, the owner: "American
+  // Football-->NCAA should then just show all of the college football
+  // games that day and nothing else. It should default to all every time
+  // someone opens the app"). Held in this page alone, never stored, so
+  // every open starts at All. The keys are the server's
+  // (`topics.SPORT_FILTER_LEAGUES`); a sport with one league picks it.
+  var SPORT_FILTERS = [
+    { name: "American football", leagues: [["nfl", "NFL"], ["ncaaf", "College football", "NCAAF"]] },
+    { name: "Basketball", leagues: [["nba", "NBA"], ["ncaab", "Men\u2019s college", "NCAAM"],
+      ["ncaaw", "Women\u2019s college", "NCAAW"], ["wnba", "WNBA"]] },
+    { name: "Baseball", leagues: [["mlb", "MLB"]] },
+    { name: "Hockey", leagues: [["nhl", "NHL"]] },
+    { name: "Soccer", leagues: [["epl", "Premier League"], ["laliga", "La Liga"],
+      ["bundesliga", "Bundesliga"], ["ucl", "Champions League"]] }
+  ];
+  var sportsFilter = { label: "", keys: [] };
+  function setSportsFilter(label, keys){
+    sportsFilter = { label: label, keys: keys };
+    // The rail empties to what it held of the pick at once; the server's
+    // full day for the league follows.
+    var lg = {};
+    keys.forEach(function(k){ lg[k] = true; });
+    if(keys.length) liveRails.sports = (liveRails.sports || []).filter(function(t){
+      return lg[SPORT_LABEL_KEYS[t && t.league] || ""];
+    });
+    drawLiveRails();
+    loadLiveRails();
+  }
+  // A card's league as it says it (`topics.LEAGUE_LABELS`) -> its key.
+  var SPORT_LABEL_KEYS = { NFL: "nfl", CFB: "ncaaf", NBA: "nba", NCAAB: "ncaab", NCAAW: "ncaaw",
+    WNBA: "wnba", MLB: "mlb", NHL: "nhl", EPL: "epl", "Premier League": "epl", "La Liga": "laliga",
+    Bundesliga: "bundesliga", UCL: "ucl", "Champions League": "ucl" };
+  function openSportsFilter(){
+    var items = [{ label: (sportsFilter.keys.length ? "" : "\u2713 ") + "All sports",
+      action: function(){ setSportsFilter("", []); } }];
+    SPORT_FILTERS.forEach(function(sp){
+      var keys = sp.leagues.map(function(l){ return l[0]; });
+      var on = sportsFilter.label === sp.name || (sp.leagues.length === 1 && sportsFilter.keys.join() === keys.join());
+      items.push({ label: (on ? "\u2713 " : "") + escapeHtml(sp.name) + (sp.leagues.length > 1 ? " \u203a" : ""),
+        action: function(){
+          if(sp.leagues.length === 1) setSportsFilter(sp.leagues[0][2] || sp.leagues[0][1], keys);
+          else openSportLeagues(sp);
+        } });
+    });
+    showActionSheet(items);
+  }
+  function openSportLeagues(sp){
+    var keys = sp.leagues.map(function(l){ return l[0]; });
+    var items = [{ group: escapeHtml(sp.name) },
+      { label: (sportsFilter.label === sp.name ? "\u2713 " : "") + "All " + escapeHtml(sp.name.toLowerCase()),
+        action: function(){ setSportsFilter(sp.name, keys); } }];
+    sp.leagues.forEach(function(l){
+      var short = l[2] || l[1];
+      items.push({ label: (sportsFilter.keys.length === 1 && sportsFilter.keys[0] === l[0] ? "\u2713 " : "")
+        + escapeHtml(l[1]) + (l[2] ? ' <span class="sf-short">' + escapeHtml(l[2]) + '</span>' : ""),
+        action: function(){ setSportsFilter(short, [l[0]]); } });
+    });
+    showActionSheet(items);
+  }
   // `quiet` is the minute's refresh (§747): it never closes a team pick the
   // listener has open, draws nothing when nothing changed, and keeps each
   // rail where it was scrolled to (review).
   function loadLiveRails(quiet){
     var req = ++liveRailsReq;
-    fetch(withInterests("/api/explore/live"))
+    var url = "/api/explore/live" + (sportsFilter.keys.length
+      ? "?leagues=" + encodeURIComponent(sportsFilter.keys.join(",")) : "");
+    fetch(withInterests(url))
       .then(function(r){ if(!r.ok) throw new Error(); return r.json(); })
       .then(function(d){
         if(req !== liveRailsReq) return;
@@ -22167,16 +22378,23 @@
     // Both headings are always drawn, each with its search on the right
     // (§731): a team or a stock can be found and favourited from here
     // whatever the rail holds.
+    var picked = sportsFilter.label;
     var html = liveRailHTML("Sports", "s", sports, scoreCardHTML,
-      function(t){ return "Play " + t.title; }, "teams", "No games on today’s card yet.")
+      function(t){ return "Play " + t.title; }, "teams",
+      picked ? "No " + picked + " games today." : "No games on today’s card yet.",
+      '<button type="button" class="sf-pill' + (picked ? ' on' : '') + '" onclick="openSportsFilter()"'
+      + ' aria-label="Show games from: ' + escapeHtml(picked || "All sports") + '">'
+      + '<span>' + escapeHtml(picked || "All") + '</span>' + SF_CARET + '</button>')
       + liveRailHTML("Markets", "m", markets, quoteCardHTML,
       function(q){ return "Play " + q.name + " stock"; }, "stocks", "No prices right now.")
       + (markets.length ? '<div class="lr-credit">Market data powered by Tiingo</div>' : '');
     el.innerHTML = html;
     el.hidden = playfamTab !== "categories";
   }
-  function liveRailHTML(title, prefix, items, inner, label, search, empty){
+  var SF_CARET = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+  function liveRailHTML(title, prefix, items, inner, label, search, empty, filter){
     return '<section class="lr-rail" aria-label="' + title + '"><div class="lr-head"><h3 class="lr-h">' + title + '</h3>'
+      + (filter ? '<span class="sf-spacer">' + filter + '</span>' : '')
       + '<button type="button" class="lr-search" onclick="openLiveSearch(\'' + search + '\')"'
       + ' aria-label="Search ' + (search === "teams" ? "teams" : "stock prices") + '">' + LR_SEARCH + '</button></div>'
       + (items.length ? '<div class="team-rail lr-row">'
@@ -35770,7 +35988,7 @@
     // One subject opened: back to the circles, a league's own row (to
     // follow every game of it), then what is under it - a grid of logos
     // when its teams have them (§822), else rows, each with its own way
-    // down. A sport is never followed whole (§838): it has no row here.
+    // down. A sport is never followed whole (§841): it has no row here.
     function openedHTML(w, label){
       var kids = kidsOf(w, label);
       var back = '<button type="button" class="ob-back" data-world="' + escapeHtml(w.id) + '"'
@@ -35784,7 +36002,7 @@
               + (expanded[k.label] ? '<div class="ob-sub-rows">' + more.map(function(m){
                   return rowHTML(m.label, k.label, w.id); }).join("") + '</div>' : "");
           }).join("");
-      // A sport followed before §838 keeps its row, only so it can be let go.
+      // A sport followed before §841 keeps its row, only so it can be let go.
       return back + (isLeague(w, label) || picked(label) ? rowHTML(label, w.label, w.id) : "") + under;
     }
     function isLeague(w, label){
@@ -35796,7 +36014,7 @@
       return found;
     }
     // A circle with something under it opens it - any tap, and it has no
-    // check: a sport is never followed whole (§838), only what is under
+    // check: a sport is never followed whole (§841), only what is under
     // it. A subject with nothing under it is followed by any tap.
     function cell(el){
       if(!el.dataset.opens){ toggle(el); return; }

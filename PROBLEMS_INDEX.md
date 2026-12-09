@@ -828,5 +828,8 @@ and `limit` = Lines.
 | 50499 | 48 | 835. A played tile files itself to yourFAM: the finished episode leaves dailyFAM's rail as you come back (2026-12-09) |
 | 50547 | 107 | 836. Content-driven episode length for browse episodes (2026-12-09) |
 | 50654 | 63 | 837. A tile leaves the rails once half of it is heard, not when it is tapped (2026-12-09) |
-| 50717 | 31 | 838. A sport opens to what is under it; it is never followed whole (2026-12-09) |
-| 50748 | 41 | 839. A league's mark waits on the Team logos page, and is drawn only once approved (2026-12-09) |
+| 50717 | 50 | 838. VIBE!'s text, typed the way Instagram's story editor types it (2026-12-09) |
+| 50767 | 32 | 839. Explore's Sports rail picks a sport, then a league (2026-12-09) |
+| 50799 | 34 | 840. The nightly jobs are taken out of Claude's day from the table that counted them (2026-12-09) |
+| 50833 | 31 | 841. A sport opens to what is under it; it is never followed whole (2026-12-09) |
+| 50864 | 41 | 842. A league's mark waits on the Team logos page, and is drawn only once approved (2026-12-09) |

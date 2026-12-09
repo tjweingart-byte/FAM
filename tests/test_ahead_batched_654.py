@@ -112,6 +112,42 @@ def test_the_nightly_agents_are_taken_out_of_their_own_day(ledgers):
     assert today["cents_per_episode"] == pytest.approx(1.0)
 
 
+def test_nightly_spend_is_taken_out_when_the_agents_ledger_lost_its_row(ledgers):
+    """§840: 12-09 read 2.29¢ with "less nightly agents" blank - the day's
+    Claude dollars held the nightly jobs and nothing was taken out. The
+    spend table now names them itself, so no second ledger has to agree."""
+    import metering
+
+    ledger, rows = ledgers
+    now = time.time()
+    rows += [{"at": now, "origin": "search"}] * 10
+    _spend_on(now, "episodes", 0.10)
+    _spend_on(now, "agent:housekeeper" + metering.NIGHTLY_SOURCE_SUFFIX, 0.60)
+    _spend_on(now, "agent:editor", 0.02)          # an episode's agent call stays in
+    today = CW.by_day(now)["days"][-1]
+    assert today["nightly_usd"] == pytest.approx(0.60)
+    assert today["cents_per_episode"] == pytest.approx(1.2)
+    r = CW.report(now)
+    assert r["by_day"]["days"][-1]["nightly_usd"] == pytest.approx(0.60)
+
+
+def test_a_nightly_job_both_ledgers_saw_is_taken_out_once(ledgers):
+    import metering
+
+    ledger, rows = ledgers
+    now = time.time()
+    rows += [{"at": now, "origin": "search"}] * 10
+    _spend_on(now, "episodes", 0.10)
+    _spend_on(now, "agent:supervisor" + metering.NIGHTLY_SOURCE_SUFFIX, 0.04)
+    ledger.record_agent_call(agent="supervisor", task="t", surface="background",
+                             status="ok", vendor="anthropic", model="claude-haiku-5-5",
+                             served_model="claude-haiku-5-5", usage={}, cost_usd=0.04,
+                             priced=True, sent=True, seconds=1.0, reason="")
+    today = CW.by_day(now)["days"][-1]
+    assert today["nightly_usd"] == pytest.approx(0.04)
+    assert today["cents_per_episode"] == pytest.approx(1.0)
+
+
 def test_the_report_carries_the_days_and_a_day_with_no_episodes_has_no_cents(ledgers):
     r = CW.report(time.time())
     assert len(r["by_day"]["days"]) in (8, 9)

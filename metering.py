@@ -295,6 +295,12 @@ _SOURCE: contextvars.ContextVar = contextvars.ContextVar("fam_spend_source",
                                                          default="")
 
 
+#: Appended to an agent's spend source when the call is one of the nightly
+#: jobs (`surface="background"`, §840): `cost_watch` takes these out of
+#: Claude's day from the spend table itself, never from a second ledger.
+NIGHTLY_SOURCE_SUFFIX = ":nightly"
+
+
 def current_source() -> str:
     return _SOURCE.get() or "episodes"
 

@@ -2076,7 +2076,7 @@
   NFL, NBA, etc"): `team_logos.LEAGUE_MARKS`, one TheSportsDB id per league
   written in code - nothing matched, nothing to approve - fetched in the
   background like a score card's logo and served from `/api/team-logo/`.
-  > **Current:** a league's mark is approved like a team's (§839, the owner
+  > **Current:** a league's mark is approved like a team's (§842, the owner
   > 12.9: "The new logos for leagues haven't been showing up in the
   > database. I go into team logos to approve them. Make sure they are
   > popping up if we don't have them"). Every league in `LEAGUE_MARKS` is a
@@ -2089,7 +2089,7 @@
   The picker's Sports tab is ESPN's page: Leagues then Sports, a circle
   each (a league's mark, else the sport's own drawing), a tap opens what is
   under it, the corner check follows.
-  > **Current:** a sport is never followed whole (§838, the owner 12.9:
+  > **Current:** a sport is never followed whole (§841, the owner 12.9:
   > "When you click on a sport, display the subcategories. I don't want the
   > entire sport to be selected as a topic to follow"). A circle with
   > anything under it has no check and any tap opens it; opened, a sport

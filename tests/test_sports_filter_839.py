@@ -1,0 +1,59 @@
+"""Explore's sport filter (§839): a picked league is every game in it
+today and nothing else; no pick is the old rail."""
+from __future__ import annotations
+
+import time
+from pathlib import Path
+
+import topics as T
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def _fake(monkeypatch, games):
+    calls = {}
+
+    def fake_followed(interests, now=None, held=None, every_game_in=()):
+        calls["every"] = frozenset(every_game_in)
+        return [dict(g) for g in games]
+
+    monkeypatch.setattr(T, "followed_games", fake_followed)
+    return calls
+
+
+def test_a_picked_league_is_its_whole_day_and_nothing_else(monkeypatch):
+    games = [
+        {"id": "a", "title": "Utah State vs BYU", "league": "NCAAB", "card": {"state": "scheduled"}},
+        {"id": "b", "title": "Navy vs Army", "league": "CFB", "card": {"state": "live"}},
+        {"id": "c", "title": "Tiny vs Small", "league": "CFB", "card": {"state": "scheduled"}},
+        {"id": "d", "title": "Chiefs vs Bills", "league": "NFL", "card": {"state": "live"}},
+    ]
+    calls = _fake(monkeypatch, games)
+    rails = T.score_rails((), time.time(), held=[], quotes={}, leagues=("ncaaf",))
+    assert calls["every"] == {"ncaaf"}
+    # Every college football game, whatever its conference; nothing else.
+    assert [d["id"] for d in rails["sports"]] == ["b", "c"]
+    assert "markets" in rails
+
+
+def test_unknown_keys_are_ignored_and_no_pick_is_the_old_rail(monkeypatch):
+    calls = _fake(monkeypatch, [])
+    T.score_rails((), time.time(), held=[], quotes={}, leagues=("cricket",))
+    # An unknown key is no pick: the old rail asks for no league's whole day.
+    assert calls.get("every", frozenset()) == frozenset()
+    assert {"nfl", "ncaaf", "nba", "ncaab", "nhl", "mlb"} <= T.SPORT_FILTER_LEAGUES
+
+
+def test_the_page_draws_the_pill_and_never_stores_the_pick():
+    html = (ROOT / "static" / "index.html").read_text()
+    assert 'onclick="openSportsFilter()"' in html
+    assert '"?leagues=" + encodeURIComponent' in html
+    assert "var sportsFilter = { label: \"\", keys: [] };" in html
+    # Never stored: All on every open.
+    start = html.index("function setSportsFilter")
+    body = html[start:html.index("function openSportLeagues")]
+    assert "localStorage" not in body and "localPrefs" not in body
+    # Every client key is one the server accepts.
+    import re
+    keys = set(re.findall(r'\["([a-z]+)", "', html[html.index("var SPORT_FILTERS"):start]))
+    assert keys == set(T.SPORT_FILTER_LEAGUES)

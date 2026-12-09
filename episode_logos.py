@@ -63,7 +63,7 @@ LEAGUES = {
     "epl": "4328", "laliga": "4335", "bundesliga": "4331", "ucl": "4480",
 }
 
-#: League marks (§839, the owner 12.9: "The new logos for leagues haven't
+#: League marks (§842, the owner 12.9: "The new logos for leagues haven't
 #: been showing up ... I go into team logos to approve them"): one row per
 #: league (`team_logos.LEAGUE_MARKS`) under this group, its key our league
 #: key, fetched by the league's own id and approved like any team's badge.
