@@ -785,36 +785,36 @@ and `limit` = Lines.
 | 47985 | 58 | 792. An episode's register: sport and entertainment may be read livelier, by a table in code, off (2026-12-07) |
 | 48043 | 52 | 793. One timed-out health request was "the voice is down" (2026-12-07) |
 | 48095 | 118 | 794. "No internet connection" on a working phone: production had stopped answering, and nothing could say why (2026-12-07) |
-| 48213 | 59 | 795. The background jobs move to a worker of their own (2026-12-07) |
-| 48272 | 68 | 796. A brief written ahead gave up on a dropped connection, and its error could not say which timeout it was (2026-12-07) |
-| 48340 | 75 | 797. The suite took over an hour; it now takes six minutes (2026-12-07) |
-| 48415 | 55 | 798. Twenty seconds to open the app: one listener's followed teams cost 1.9 s of the processor everyone waits on (2026-12-07) |
-| 48470 | 37 | 799. /admin/thumbnails went empty after the worker split: four stores judged "made" by a file Postgres never writes (2026-12-07) |
-| 48507 | 112 | 800. What one person opening the app costs, measured, kept, limited - and pictures sent by the bucket (2026-12-07) |
-| 48619 | 26 | 801. The website's playlists band is Option 2: the real screen, with the promise beside it (2026-12-07) |
-| 48645 | 48 | 802. Keith's emails: only what lasts, once a day a cause, four a day at most (2026-12-07) |
-| 48693 | 77 | 803. The 12.7 packet: final scores on Explore, eight on every rail and no View more, who viewed your story (2026-12-07) |
-| 48770 | 26 | 804. SpaceX episodes wear the aerospace picture (2026-12-07) |
-| 48796 | 28 | 805. The iPhone shows who viewed your story too (2026-12-07) |
-| 48824 | 30 | 806. The iPhone player shows who watched your vibe of the episode (2026-12-07) |
-| 48854 | 134 | 807. Go Deeper offers a way down, never the episode just heard: missing lines filled, the title-built chip gone, the parent's articles left out, a headline (2026-12-07) |
-| 48988 | 28 | 808. The web player shows who watched your vibe too (2026-12-08) |
-| 49016 | 71 | 809. iOS build 19: the audit of Main since build 18 (2026-12-08) |
-| 49087 | 102 | 810. Held agents: the owner releases them, the vendor's bad hour never holds one, and a silent stop is an alert (2026-12-08) |
-| 49189 | 25 | 811. "Because you follow" only beside what you follow; Go Deeper's suggestions drawn as sentences (2026-12-08) |
-| 49214 | 28 | 812. Every voice reads at "Lively": exaggeration 0.75, cfg_weight 0.3 (2026-12-08) |
-| 49242 | 37 | 813. Your own picture on a tile: Replace and Add on every card of /admin/thumbnails (2026-12-08) |
-| 49279 | 37 | 814. Main's CI green again: three failures that were the tests' or a race, not the product (2026-12-08) |
-| 49316 | 42 | 815. The 12.8.26 packet: the Mercyhurst Lakers, whole team names, a stacked clock, a search on /admin/thumbnails (2026-12-08) |
-| 49358 | 51 | 816. Team logos on the score cards, from TheSportsDB (2026-12-08) |
-| 49409 | 18 | 817. Two openers of an old metering database at once: `duplicate column name: live_usd` (2026-12-09) |
-| 49427 | 38 | 818. Team logos on episode pictures: the plan, nothing built (2026-12-08) |
-| 49465 | 76 | 819. Team logos, step 1: the data layer (2026-12-08) |
-| 49541 | 55 | 820. Team logos, step 2: which episodes wear one (2026-12-08) |
-| 49596 | 57 | 821. Team logos, step 3: the API field (2026-12-08) |
-| 49653 | 63 | 822. Team logos, step 4: the player, the share cards and the picker (2026-12-09) |
-| 49716 | 70 | 823. Team logos, step 5: a badge on each tile's own picture (2026-12-09) |
-| 49786 | 73 | 824. The second 12.8.26 packet: soccer was "next door" to Cal Football, Pick up's summary line, Google's score card (2026-12-09) |
-| 49859 | 13 | 825. Main red after three merges in an hour: one byte, stale docs, a SQLite test on Postgres (2026-12-09) |
-| 49872 | 72 | 826. Nothing grows the category tree on its own: one resolver, candidates, an agent screens, the owner decides (2026-12-09) |
-| 49944 | 69 | 827. Stage 3: the move to the reviewed category tree, run by the owner from /admin (2026-12-09) |
+| 48213 | 67 | 795. The background jobs move to a worker of their own (2026-12-07) |
+| 48280 | 68 | 796. A brief written ahead gave up on a dropped connection, and its error could not say which timeout it was (2026-12-07) |
+| 48348 | 75 | 797. The suite took over an hour; it now takes six minutes (2026-12-07) |
+| 48423 | 55 | 798. Twenty seconds to open the app: one listener's followed teams cost 1.9 s of the processor everyone waits on (2026-12-07) |
+| 48478 | 37 | 799. /admin/thumbnails went empty after the worker split: four stores judged "made" by a file Postgres never writes (2026-12-07) |
+| 48515 | 112 | 800. What one person opening the app costs, measured, kept, limited - and pictures sent by the bucket (2026-12-07) |
+| 48627 | 26 | 801. The website's playlists band is Option 2: the real screen, with the promise beside it (2026-12-07) |
+| 48653 | 48 | 802. Keith's emails: only what lasts, once a day a cause, four a day at most (2026-12-07) |
+| 48701 | 77 | 803. The 12.7 packet: final scores on Explore, eight on every rail and no View more, who viewed your story (2026-12-07) |
+| 48778 | 26 | 804. SpaceX episodes wear the aerospace picture (2026-12-07) |
+| 48804 | 28 | 805. The iPhone shows who viewed your story too (2026-12-07) |
+| 48832 | 30 | 806. The iPhone player shows who watched your vibe of the episode (2026-12-07) |
+| 48862 | 134 | 807. Go Deeper offers a way down, never the episode just heard: missing lines filled, the title-built chip gone, the parent's articles left out, a headline (2026-12-07) |
+| 48996 | 28 | 808. The web player shows who watched your vibe too (2026-12-08) |
+| 49024 | 71 | 809. iOS build 19: the audit of Main since build 18 (2026-12-08) |
+| 49095 | 102 | 810. Held agents: the owner releases them, the vendor's bad hour never holds one, and a silent stop is an alert (2026-12-08) |
+| 49197 | 25 | 811. "Because you follow" only beside what you follow; Go Deeper's suggestions drawn as sentences (2026-12-08) |
+| 49222 | 28 | 812. Every voice reads at "Lively": exaggeration 0.75, cfg_weight 0.3 (2026-12-08) |
+| 49250 | 37 | 813. Your own picture on a tile: Replace and Add on every card of /admin/thumbnails (2026-12-08) |
+| 49287 | 37 | 814. Main's CI green again: three failures that were the tests' or a race, not the product (2026-12-08) |
+| 49324 | 42 | 815. The 12.8.26 packet: the Mercyhurst Lakers, whole team names, a stacked clock, a search on /admin/thumbnails (2026-12-08) |
+| 49366 | 51 | 816. Team logos on the score cards, from TheSportsDB (2026-12-08) |
+| 49417 | 18 | 817. Two openers of an old metering database at once: `duplicate column name: live_usd` (2026-12-09) |
+| 49435 | 38 | 818. Team logos on episode pictures: the plan, nothing built (2026-12-08) |
+| 49473 | 76 | 819. Team logos, step 1: the data layer (2026-12-08) |
+| 49549 | 55 | 820. Team logos, step 2: which episodes wear one (2026-12-08) |
+| 49604 | 57 | 821. Team logos, step 3: the API field (2026-12-08) |
+| 49661 | 63 | 822. Team logos, step 4: the player, the share cards and the picker (2026-12-09) |
+| 49724 | 70 | 823. Team logos, step 5: a badge on each tile's own picture (2026-12-09) |
+| 49794 | 73 | 824. The second 12.8.26 packet: soccer was "next door" to Cal Football, Pick up's summary line, Google's score card (2026-12-09) |
+| 49867 | 13 | 825. Main red after three merges in an hour: one byte, stale docs, a SQLite test on Postgres (2026-12-09) |
+| 49880 | 72 | 826. Nothing grows the category tree on its own: one resolver, candidates, an agent screens, the owner decides (2026-12-09) |
+| 49952 | 69 | 827. Stage 3: the move to the reviewed category tree, run by the owner from /admin (2026-12-09) |

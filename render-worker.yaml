@@ -389,11 +389,11 @@ services:
           type: web
           name: FAM
           envVarKey: REMOTE_VOICE_TRANSPORT
-      - key: RETREIVER
+      - key: RETRIEVER
         fromService:
           type: web
           name: FAM
-          envVarKey: RETREIVER
+          envVarKey: RETRIEVER
       - key: RUNPOD_API_KEY
         fromService:
           type: web
