@@ -1,0 +1,337 @@
+node,path,parent,depth,display_name
+earnings reports,business > corporate news > earnings reports,corporate news,2,Earnings Reports
+dentsu,business > industries > advertising marketing > dentsu,advertising marketing,3,Dentsu
+havas,business > industries > advertising marketing > havas,advertising marketing,3,Havas
+omnicom,business > industries > advertising marketing > omnicom,advertising marketing,3,Omnicom
+publicis,business > industries > advertising marketing > publicis,advertising marketing,3,Publicis
+wpp,business > industries > advertising marketing > wpp,advertising marketing,3,WPP
+adm,business > industries > agriculture food supply > adm,agriculture food supply,3,ADM
+bunge,business > industries > agriculture food supply > bunge,agriculture food supply,3,Bunge
+cargill,business > industries > agriculture food supply > cargill,agriculture food supply,3,Cargill
+john deere,business > industries > agriculture food supply > john deere,agriculture food supply,3,John Deere
+tyson foods,business > industries > agriculture food supply > tyson foods,agriculture food supply,3,Tyson Foods
+airbus,business > industries > airlines aviation > airbus,airlines aviation,3,Airbus
+american airlines,business > industries > airlines aviation > american airlines,airlines aviation,3,American Airlines
+boeing,business > industries > airlines aviation > boeing,airlines aviation,3,Boeing
+delta air lines,business > industries > airlines aviation > delta air lines,airlines aviation,3,Delta Air Lines
+united airlines,business > industries > airlines aviation > united airlines,airlines aviation,3,United Airlines
+byd,business > industries > autos > electric vehicles > byd,electric vehicles,4,BYD
+geely,business > industries > autos > electric vehicles > geely,electric vehicles,4,Geely
+lucid,business > industries > autos > electric vehicles > lucid,electric vehicles,4,Lucid
+rivian,business > industries > autos > electric vehicles > rivian,electric vehicles,4,Rivian
+xiaomi,business > industries > autos > electric vehicles > xiaomi,electric vehicles,4,Xiaomi
+ford,business > industries > autos > ford,autos,3,Ford
+general motors,business > industries > autos > general motors,autos,3,General Motors
+hyundai,business > industries > autos > hyundai,autos,3,Hyundai
+baidu apollo go,business > industries > autos > self driving cars > baidu apollo go,self driving cars,4,Baidu Apollo Go
+pony ai,business > industries > autos > self driving cars > pony ai,self driving cars,4,Pony.ai
+waymo,business > industries > autos > self driving cars > waymo,self driving cars,4,Waymo
+weride,business > industries > autos > self driving cars > weride,self driving cars,4,WeRide
+zoox,business > industries > autos > self driving cars > zoox,self driving cars,4,Zoox
+toyota,business > industries > autos > toyota,autos,3,Toyota
+volkswagen,business > industries > autos > volkswagen,autos,3,Volkswagen
+anduril,business > industries > defense industry > anduril,defense industry,3,Anduril
+bae systems,business > industries > defense industry > bae systems,defense industry,3,BAE Systems
+general dynamics,business > industries > defense industry > general dynamics,defense industry,3,General Dynamics
+lockheed martin,business > industries > defense industry > lockheed martin,defense industry,3,Lockheed Martin
+northrop grumman,business > industries > defense industry > northrop grumman,defense industry,3,Northrop Grumman
+rtx,business > industries > defense industry > rtx,defense industry,3,RTX
+cameco,business > industries > energy > nuclear energy > cameco,nuclear energy,4,Cameco
+constellation energy,business > industries > energy > nuclear energy > constellation energy,nuclear energy,4,Constellation Energy
+nuscale,business > industries > energy > nuclear energy > nuscale,nuclear energy,4,NuScale
+oklo,business > industries > energy > nuclear energy > oklo,nuclear energy,4,Oklo
+westinghouse,business > industries > energy > nuclear energy > westinghouse,nuclear energy,4,Westinghouse
+bp,business > industries > energy > oil gas > bp,oil gas,4,BP
+chevron,business > industries > energy > oil gas > chevron,oil gas,4,Chevron
+exxonmobil,business > industries > energy > oil gas > exxonmobil,oil gas,4,ExxonMobil
+saudi aramco,business > industries > energy > oil gas > saudi aramco,oil gas,4,Saudi Aramco
+shell,business > industries > energy > oil gas > shell,oil gas,4,Shell
+dominion energy,business > industries > energy > power grid utilities > dominion energy,power grid utilities,4,Dominion Energy
+duke energy,business > industries > energy > power grid utilities > duke energy,power grid utilities,4,Duke Energy
+nextera energy,business > industries > energy > power grid utilities > nextera energy,power grid utilities,4,NextEra Energy
+pg e,business > industries > energy > power grid utilities > pg e,power grid utilities,4,PG&E
+southern company,business > industries > energy > power grid utilities > southern company,power grid utilities,4,Southern Company
+enphase,business > industries > energy > renewable energy > enphase,renewable energy,4,Enphase
+first solar,business > industries > energy > renewable energy > first solar,renewable energy,4,First Solar
+rsted,business > industries > energy > renewable energy > rsted,renewable energy,4,Ørsted
+sunrun,business > industries > energy > renewable energy > sunrun,renewable energy,4,Sunrun
+vestas,business > industries > energy > renewable energy > vestas,renewable energy,4,Vestas
+chipotle,business > industries > food restaurant industry > chipotle,food restaurant industry,3,Chipotle
+mcdonalds,business > industries > food restaurant industry > mcdonalds,food restaurant industry,3,McDonald's
+restaurant brands international,business > industries > food restaurant industry > restaurant brands international,food restaurant industry,3,Restaurant Brands International
+starbucks,business > industries > food restaurant industry > starbucks,food restaurant industry,3,Starbucks
+yum brands,business > industries > food restaurant industry > yum brands,food restaurant industry,3,Yum! Brands
+allstate,business > industries > insurance > allstate,insurance,3,Allstate
+geico,business > industries > insurance > geico,insurance,3,GEICO
+liberty mutual,business > industries > insurance > liberty mutual,insurance,3,Liberty Mutual
+progressive insurance,business > industries > insurance > progressive insurance,insurance,3,Progressive Insurance
+state farm,business > industries > insurance > state farm,insurance,3,State Farm
+3m,business > industries > manufacturing > 3m,manufacturing,3,3M
+caterpillar,business > industries > manufacturing > caterpillar,manufacturing,3,Caterpillar
+ge aerospace,business > industries > manufacturing > ge aerospace,manufacturing,3,GE Aerospace
+honeywell,business > industries > manufacturing > honeywell,manufacturing,3,Honeywell
+siemens,business > industries > manufacturing > siemens,manufacturing,3,Siemens
+comcast,business > industries > media journalism > comcast,media journalism,3,Comcast
+disney,business > industries > media journalism > disney,media journalism,3,Disney
+paramount skydance,business > industries > media journalism > paramount skydance,media journalism,3,Paramount Skydance
+the new york times,business > industries > media journalism > the new york times,media journalism,3,The New York Times
+warner bros discovery,business > industries > media journalism > warner bros discovery,media journalism,3,Warner Bros Discovery
+bhp,business > industries > mining critical minerals > bhp,mining critical minerals,3,BHP
+freeport mcmoran,business > industries > mining critical minerals > freeport mcmoran,mining critical minerals,3,Freeport-McMoRan
+glencore,business > industries > mining critical minerals > glencore,mining critical minerals,3,Glencore
+mp materials,business > industries > mining critical minerals > mp materials,mining critical minerals,3,MP Materials
+rio tinto,business > industries > mining critical minerals > rio tinto,mining critical minerals,3,Rio Tinto
+eli lilly,business > industries > pharma biotech > eli lilly,pharma biotech,3,Eli Lilly
+johnson johnson,business > industries > pharma biotech > johnson johnson,pharma biotech,3,Johnson & Johnson
+merck,business > industries > pharma biotech > merck,pharma biotech,3,Merck
+novo nordisk,business > industries > pharma biotech > novo nordisk,pharma biotech,3,Novo Nordisk
+pfizer,business > industries > pharma biotech > pfizer,pharma biotech,3,Pfizer
+costco,business > industries > retail e commerce > costco,retail e commerce,3,Costco
+home depot,business > industries > retail e commerce > home depot,retail e commerce,3,Home Depot
+shein,business > industries > retail e commerce > shein,retail e commerce,3,Shein
+target,business > industries > retail e commerce > target,retail e commerce,3,Target
+walmart,business > industries > retail e commerce > walmart,retail e commerce,3,Walmart
+dhl,business > industries > shipping supply chains > dhl,shipping supply chains,3,DHL
+fedex,business > industries > shipping supply chains > fedex,shipping supply chains,3,FedEx
+maersk,business > industries > shipping supply chains > maersk,shipping supply chains,3,Maersk
+msc,business > industries > shipping supply chains > msc,shipping supply chains,3,MSC
+ups,business > industries > shipping supply chains > ups,shipping supply chains,3,UPS
+space industry,business > industries > space industry,industries,2,Space Industry
+axiom space,business > industries > space industry > axiom space,space industry,3,Axiom Space
+blue origin,business > industries > space industry > blue origin,space industry,3,Blue Origin
+firefly aerospace,business > industries > space industry > firefly aerospace,space industry,3,Firefly Aerospace
+rocket lab,business > industries > space industry > rocket lab,space industry,3,Rocket Lab
+spacex,business > industries > space industry > spacex,space industry,3,SpaceX
+ipos,business > startups venture capital > ipos,startups venture capital,2,IPOs
+architecture,culture > arts culture > art design > architecture,art design,3,Architecture
+african history,culture > arts culture > history > african history,history,3,African History
+civil rights movement,culture > arts culture > history > american history > civil rights movement,american history,4,Civil Rights Movement
+civil war,culture > arts culture > history > american history > civil war,american history,4,Civil War
+founding revolution,culture > arts culture > history > american history > founding revolution,american history,4,Founding Revolution
+presidents,culture > arts culture > history > american history > presidents,american history,4,Presidents
+asian history,culture > arts culture > history > asian history,history,3,Asian History
+european history,culture > arts culture > history > european history,history,3,European History
+exploration explorers,culture > arts culture > history > exploration explorers,history,3,Exploration Explorers
+history of science technology,culture > arts culture > history > history of science technology,history,3,History of Science Technology
+latin american history,culture > arts culture > history > latin american history,history,3,Latin American History
+medieval history,culture > arts culture > history > medieval history,history,3,Medieval History
+renaissance early modern,culture > arts culture > history > renaissance early modern,history,3,Renaissance Early Modern
+cold war,culture > arts culture > history > world wars military history > cold war,world wars military history,4,Cold War
+vietnam war,culture > arts culture > history > world wars military history > vietnam war,world wars military history,4,Vietnam War
+world war i,culture > arts culture > history > world wars military history > world war i,world wars military history,4,World War I
+world war ii,culture > arts culture > history > world wars military history > world war ii,world wars military history,4,World War II
+museums exhibitions,culture > arts culture > museums exhibitions,arts culture,2,Museums Exhibitions
+jenna ortega,culture > entertainment > celebrities > jenna ortega,celebrities,3,Jenna Ortega
+kim kardashian,culture > entertainment > celebrities > kim kardashian,celebrities,3,Kim Kardashian
+sydney sweeney,culture > entertainment > celebrities > sydney sweeney,celebrities,3,Sydney Sweeney
+timothee chalamet,culture > entertainment > celebrities > timothee chalamet,celebrities,3,Timothée Chalamet
+zendaya,culture > entertainment > celebrities > zendaya,celebrities,3,Zendaya
+kevin hart,culture > entertainment > comedy > kevin hart,comedy,3,Kevin Hart
+matt rife,culture > entertainment > comedy > matt rife,comedy,3,Matt Rife
+nate bargatze,culture > entertainment > comedy > nate bargatze,comedy,3,Nate Bargatze
+sebastian maniscalco,culture > entertainment > comedy > sebastian maniscalco,comedy,3,Sebastian Maniscalco
+shane gillis,culture > entertainment > comedy > shane gillis,comedy,3,Shane Gillis
+chris stapleton,culture > entertainment > music > country > chris stapleton,country,4,Chris Stapleton
+ella langley,culture > entertainment > music > country > ella langley,country,4,Ella Langley
+luke combs,culture > entertainment > music > country > luke combs,country,4,Luke Combs
+morgan wallen,culture > entertainment > music > country > morgan wallen,country,4,Morgan Wallen
+zach bryan,culture > entertainment > music > country > zach bryan,country,4,Zach Bryan
+drake,culture > entertainment > music > hip hop > drake,hip hop,4,Drake
+future rapper,culture > entertainment > music > hip hop > future rapper,hip hop,4,Future (rapper)
+kendrick lamar,culture > entertainment > music > hip hop > kendrick lamar,hip hop,4,Kendrick Lamar
+travis scott,culture > entertainment > music > hip hop > travis scott,hip hop,4,Travis Scott
+tyler the creator,culture > entertainment > music > hip hop > tyler the creator,hip hop,4,Tyler the Creator
+latin,culture > entertainment > music > latin,music,3,Latin
+bad bunny,culture > entertainment > music > latin > bad bunny,latin,4,Bad Bunny
+feid,culture > entertainment > music > latin > feid,latin,4,Feid
+karol g,culture > entertainment > music > latin > karol g,latin,4,Karol G
+peso pluma,culture > entertainment > music > latin > peso pluma,latin,4,Peso Pluma
+shakira,culture > entertainment > music > latin > shakira,latin,4,Shakira
+ariana grande,culture > entertainment > music > pop k pop > ariana grande,pop k pop,4,Ariana Grande
+bruno mars,culture > entertainment > music > pop k pop > bruno mars,pop k pop,4,Bruno Mars
+justin bieber,culture > entertainment > music > pop k pop > justin bieber,pop k pop,4,Justin Bieber
+taylor swift,culture > entertainment > music > pop k pop > taylor swift,pop k pop,4,Taylor Swift
+the weeknd,culture > entertainment > music > pop k pop > the weeknd,pop k pop,4,The Weeknd
+foo fighters,culture > entertainment > music > rock metal > foo fighters,rock metal,4,Foo Fighters
+linkin park,culture > entertainment > music > rock metal > linkin park,rock metal,4,Linkin Park
+metallica,culture > entertainment > music > rock metal > metallica,rock metal,4,Metallica
+disney plus,culture > entertainment > tv streaming > disney plus,tv streaming,3,Disney+
+hbo max,culture > entertainment > tv streaming > hbo max,tv streaming,3,HBO Max
+netflix,culture > entertainment > tv streaming > netflix,tv streaming,3,Netflix
+prime video,culture > entertainment > tv streaming > prime video,tv streaming,3,Prime Video
+youtube,culture > entertainment > tv streaming > youtube,tv streaming,3,YouTube
+epic games,culture > entertainment > video games > epic games,video games,3,Epic Games
+nintendo,culture > entertainment > video games > nintendo,video games,3,Nintendo
+playstation,culture > entertainment > video games > playstation,video games,3,PlayStation
+roblox,culture > entertainment > video games > roblox,video games,3,Roblox
+xbox,culture > entertainment > video games > xbox,video games,3,Xbox
+dating weddings,culture > lifestyle > relationships > dating weddings,relationships,3,Dating Weddings
+theme parks,culture > lifestyle > travel > theme parks,travel,3,Theme Parks
+health industry,health > health industry,health,1,Health Industry
+digital health,health > health industry > digital health,health industry,2,Digital Health
+headspace,health > health industry > digital health > headspace,digital health,3,Headspace
+hims hers,health > health industry > digital health > hims hers,digital health,3,Hims & Hers
+oura,health > health industry > digital health > oura,digital health,3,Oura
+teladoc,health > health industry > digital health > teladoc,digital health,3,Teladoc
+whoop,health > health industry > digital health > whoop,digital health,3,Whoop
+health insurers,health > health industry > health insurers,health industry,2,Health Insurers
+aetna,health > health industry > health insurers > aetna,health insurers,3,Aetna
+centene,health > health industry > health insurers > centene,health insurers,3,Centene
+cigna,health > health industry > health insurers > cigna,health insurers,3,Cigna
+elevance health,health > health industry > health insurers > elevance health,health insurers,3,Elevance Health
+unitedhealthcare,health > health industry > health insurers > unitedhealthcare,health insurers,3,UnitedHealthcare
+hospitals health systems,health > health industry > hospitals health systems,health industry,2,Hospitals Health Systems
+advocate health,health > health industry > hospitals health systems > advocate health,hospitals health systems,3,Advocate Health
+ascension,health > health industry > hospitals health systems > ascension,hospitals health systems,3,Ascension
+commonspirit health,health > health industry > hospitals health systems > commonspirit health,hospitals health systems,3,CommonSpirit Health
+hca healthcare,health > health industry > hospitals health systems > hca healthcare,hospitals health systems,3,HCA Healthcare
+kaiser permanente,health > health industry > hospitals health systems > kaiser permanente,hospitals health systems,3,Kaiser Permanente
+medical devices,health > health industry > medical devices,health industry,2,Medical Devices
+abbott,health > health industry > medical devices > abbott,medical devices,3,Abbott
+boston scientific,health > health industry > medical devices > boston scientific,medical devices,3,Boston Scientific
+intuitive surgical,health > health industry > medical devices > intuitive surgical,medical devices,3,Intuitive Surgical
+medtronic,health > health industry > medical devices > medtronic,medical devices,3,Medtronic
+stryker,health > health industry > medical devices > stryker,medical devices,3,Stryker
+pharmacies pbms,health > health industry > pharmacies pbms,health industry,2,Pharmacies PBMs
+cvs pharmacy,health > health industry > pharmacies pbms > cvs pharmacy,pharmacies pbms,3,CVS Pharmacy
+express scripts,health > health industry > pharmacies pbms > express scripts,pharmacies pbms,3,Express Scripts
+goodrx,health > health industry > pharmacies pbms > goodrx,pharmacies pbms,3,GoodRx
+optum rx,health > health industry > pharmacies pbms > optum rx,pharmacies pbms,3,Optum Rx
+walgreens,health > health industry > pharmacies pbms > walgreens,pharmacies pbms,3,Walgreens
+equinox,health > wellness > fitness exercise > equinox,fitness exercise,3,Equinox
+garmin,health > wellness > fitness exercise > garmin,fitness exercise,3,Garmin
+peloton,health > wellness > fitness exercise > peloton,fitness exercise,3,Peloton
+planet fitness,health > wellness > fitness exercise > planet fitness,fitness exercise,3,Planet Fitness
+strava,health > wellness > fitness exercise > strava,fitness exercise,3,Strava
+bank of america,money > banking fintech > bank of america,banking fintech,2,Bank of America
+citigroup,money > banking fintech > citigroup,banking fintech,2,Citigroup
+goldman sachs,money > banking fintech > goldman sachs,banking fintech,2,Goldman Sachs
+jpmorgan chase,money > banking fintech > jpmorgan chase,banking fintech,2,JPMorgan Chase
+wells fargo,money > banking fintech > wells fargo,banking fintech,2,Wells Fargo
+blackrock,money > investing > blackrock,investing,2,BlackRock
+charles schwab,money > investing > charles schwab,investing,2,Charles Schwab
+fidelity investments,money > investing > fidelity investments,investing,2,Fidelity Investments
+state street,money > investing > state street,investing,2,State Street
+vanguard,money > investing > vanguard,investing,2,Vanguard
+dow jones,money > markets > stock market > dow jones,stock market,3,Dow Jones
+nasdaq,money > markets > stock market > nasdaq,stock market,3,Nasdaq
+russell 2000,money > markets > stock market > russell 2000,stock market,3,Russell 2000
+s p 500,money > markets > stock market > s p 500,stock market,3,S&P 500
+vix,money > markets > stock market > vix,stock market,3,VIX
+research labs,science > research labs,science,1,Research Labs
+broad institute,science > research labs > broad institute,research labs,2,Broad Institute
+cern,science > research labs > cern,research labs,2,CERN
+fermilab,science > research labs > fermilab,research labs,2,Fermilab
+lawrence livermore national laboratory,science > research labs > lawrence livermore national laboratory,research labs,2,Lawrence Livermore National Laboratory
+max planck society,science > research labs > max planck society,research labs,2,Max Planck Society
+major missions,science > space > missions launches > major missions,missions launches,3,Major Missions
+artemis,science > space > missions launches > major missions > artemis,major missions,4,Artemis
+international space station,science > space > missions launches > major missions > international space station,major missions,4,International Space Station
+james webb space telescope,science > space > missions launches > major missions > james webb space telescope,major missions,4,James Webb Space Telescope
+mars exploration,science > space > missions launches > major missions > mars exploration,major missions,4,Mars Exploration
+roman space telescope,science > space > missions launches > major missions > roman space telescope,major missions,4,Roman Space Telescope
+space agencies,science > space > space agencies,space,2,Space Agencies
+cnsa,science > space > space agencies > cnsa,space agencies,3,CNSA
+esa,science > space > space agencies > esa,space agencies,3,ESA
+isro,science > space > space agencies > isro,space agencies,3,ISRO
+jaxa,science > space > space agencies > jaxa,space agencies,3,JAXA
+nasa,science > space > space agencies > nasa,space agencies,3,NASA
+conferences,sports > college sports > conferences,college sports,2,Conferences
+acc,sports > college sports > conferences > acc,conferences,3,ACC
+big 12,sports > college sports > conferences > big 12,conferences,3,Big 12
+big east,sports > college sports > conferences > big east,conferences,3,Big East
+big ten,sports > college sports > conferences > big ten,conferences,3,Big Ten
+sec,sports > college sports > conferences > sec,conferences,3,SEC
+pga tour,sports > golf > pga tour,golf,2,PGA Tour
+alpine,sports > motorsport > formula 1 > alpine,formula 1,3,Alpine
+aston martin,sports > motorsport > formula 1 > aston martin,formula 1,3,Aston Martin
+audi,sports > motorsport > formula 1 > audi,formula 1,3,Audi
+cadillac,sports > motorsport > formula 1 > cadillac,formula 1,3,Cadillac
+ferrari,sports > motorsport > formula 1 > ferrari,formula 1,3,Ferrari
+haas,sports > motorsport > formula 1 > haas,formula 1,3,Haas
+mclaren,sports > motorsport > formula 1 > mclaren,formula 1,3,McLaren
+mercedes,sports > motorsport > formula 1 > mercedes,formula 1,3,Mercedes
+racing bulls,sports > motorsport > formula 1 > racing bulls,formula 1,3,Racing Bulls
+red bull racing,sports > motorsport > formula 1 > red bull racing,formula 1,3,Red Bull Racing
+williams,sports > motorsport > formula 1 > williams,formula 1,3,Williams
+bundesliga,sports > soccer > european leagues > bundesliga,european leagues,3,Bundesliga
+bayer leverkusen,sports > soccer > european leagues > bundesliga > bayer leverkusen,bundesliga,4,Bayer Leverkusen
+bayern munich,sports > soccer > european leagues > bundesliga > bayern munich,bundesliga,4,Bayern Munich
+borussia dortmund,sports > soccer > european leagues > bundesliga > borussia dortmund,bundesliga,4,Borussia Dortmund
+rb leipzig,sports > soccer > european leagues > bundesliga > rb leipzig,bundesliga,4,RB Leipzig
+vfb stuttgart,sports > soccer > european leagues > bundesliga > vfb stuttgart,bundesliga,4,VfB Stuttgart
+la liga,sports > soccer > european leagues > la liga,european leagues,3,La Liga
+athletic club,sports > soccer > european leagues > la liga > athletic club,la liga,4,Athletic Club
+atletico madrid,sports > soccer > european leagues > la liga > atletico madrid,la liga,4,Atlético Madrid
+barcelona,sports > soccer > european leagues > la liga > barcelona,la liga,4,Barcelona
+real betis,sports > soccer > european leagues > la liga > real betis,la liga,4,Real Betis
+real madrid,sports > soccer > european leagues > la liga > real madrid,la liga,4,Real Madrid
+arsenal,sports > soccer > premier league > arsenal,premier league,3,Arsenal
+chelsea,sports > soccer > premier league > chelsea,premier league,3,Chelsea
+liverpool,sports > soccer > premier league > liverpool,premier league,3,Liverpool
+manchester city,sports > soccer > premier league > manchester city,premier league,3,Manchester City
+manchester united,sports > soccer > premier league > manchester united,premier league,3,Manchester United
+tottenham hotspur,sports > soccer > premier league > tottenham hotspur,premier league,3,Tottenham Hotspur
+atlanta dream,sports > wnba > atlanta dream,wnba,2,Atlanta Dream
+chicago sky,sports > wnba > chicago sky,wnba,2,Chicago Sky
+connecticut sun,sports > wnba > connecticut sun,wnba,2,Connecticut Sun
+dallas wings,sports > wnba > dallas wings,wnba,2,Dallas Wings
+golden state valkyries,sports > wnba > golden state valkyries,wnba,2,Golden State Valkyries
+indiana fever,sports > wnba > indiana fever,wnba,2,Indiana Fever
+las vegas aces,sports > wnba > las vegas aces,wnba,2,Las Vegas Aces
+los angeles sparks,sports > wnba > los angeles sparks,wnba,2,Los Angeles Sparks
+minnesota lynx,sports > wnba > minnesota lynx,wnba,2,Minnesota Lynx
+new york liberty,sports > wnba > new york liberty,wnba,2,New York Liberty
+phoenix mercury,sports > wnba > phoenix mercury,wnba,2,Phoenix Mercury
+portland fire,sports > wnba > portland fire,wnba,2,Portland Fire
+seattle storm,sports > wnba > seattle storm,wnba,2,Seattle Storm
+toronto tempo,sports > wnba > toronto tempo,wnba,2,Toronto Tempo
+washington mystics,sports > wnba > washington mystics,wnba,2,Washington Mystics
+ai companies,tech > artificial intelligence > ai companies,artificial intelligence,2,AI Companies
+anthropic,tech > artificial intelligence > ai companies > anthropic,ai companies,3,Anthropic
+deepseek,tech > artificial intelligence > ai companies > deepseek,ai companies,3,DeepSeek
+google deepmind,tech > artificial intelligence > ai companies > google deepmind,ai companies,3,Google DeepMind
+mistral ai,tech > artificial intelligence > ai companies > mistral ai,ai companies,3,Mistral AI
+openai,tech > artificial intelligence > ai companies > openai,ai companies,3,OpenAI
+cloudflare,tech > cybersecurity > cloudflare,cybersecurity,2,Cloudflare
+crowdstrike,tech > cybersecurity > crowdstrike,cybersecurity,2,CrowdStrike
+fortinet,tech > cybersecurity > fortinet,cybersecurity,2,Fortinet
+palo alto networks,tech > cybersecurity > palo alto networks,cybersecurity,2,Palo Alto Networks
+zscaler,tech > cybersecurity > zscaler,cybersecurity,2,Zscaler
+d wave,tech > quantum computing > d wave,quantum computing,2,D-Wave
+ibm,tech > quantum computing > ibm,quantum computing,2,IBM
+ionq,tech > quantum computing > ionq,quantum computing,2,IonQ
+quantinuum,tech > quantum computing > quantinuum,quantum computing,2,Quantinuum
+rigetti,tech > quantum computing > rigetti,quantum computing,2,Rigetti
+amd,tech > semiconductors > amd,semiconductors,2,AMD
+asml,tech > semiconductors > asml,semiconductors,2,ASML
+broadcom,tech > semiconductors > broadcom,semiconductors,2,Broadcom
+intel,tech > semiconductors > intel,semiconductors,2,Intel
+tsmc,tech > semiconductors > tsmc,semiconductors,2,TSMC
+discord,tech > social media > discord,social media,2,Discord
+reddit,tech > social media > reddit,social media,2,Reddit
+snapchat,tech > social media > snapchat,social media,2,Snapchat
+tiktok,tech > social media > tiktok,social media,2,TikTok
+x twitter,tech > social media > x twitter,social media,2,X (Twitter)
+at t,tech > telecom internet > at t,telecom internet,2,AT&T
+charter spectrum,tech > telecom internet > charter spectrum,telecom internet,2,Charter Spectrum
+starlink,tech > telecom internet > starlink,telecom internet,2,Starlink
+t mobile,tech > telecom internet > t mobile,telecom internet,2,T-Mobile
+verizon,tech > telecom internet > verizon,telecom internet,2,Verizon
+brazil,world > americas > brazil,americas,2,Brazil
+mexico,world > americas > mexico,americas,2,Mexico
+japan,world > asia > japan,asia,2,Japan
+south korea,world > asia > south korea,asia,2,South Korea
+germany,world > europe > germany,europe,2,Germany
+italy,world > europe > italy,europe,2,Italy
+international organizations,world > international organizations,world,1,International Organizations
+european union,world > international organizations > european union,international organizations,2,European Union
+g7,world > international organizations > g7,international organizations,2,G7
+imf,world > international organizations > imf,international organizations,2,IMF
+nato,world > international organizations > nato,international organizations,2,NATO
+united nations,world > international organizations > united nations,international organizations,2,United Nations
+florida,world > news politics > local news > florida,local news,3,Florida
+illinois,world > news politics > local news > illinois,local news,3,Illinois
+new york,world > news politics > local news > new york,local news,3,New York
+texas,world > news politics > local news > texas,local news,3,Texas
+washington state,world > news politics > local news > washington state,local news,3,Washington State

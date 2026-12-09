@@ -50144,3 +50144,60 @@ episodes, 10 people in 30 days) the owner's queue will likely be empty
 until something has real listening behind it - that is the point, but the
 bar is the lever if it stays empty for weeks. The panel was checked in a
 browser against a fixture, not production data.
+
+## 830. 336 new nodes added by the owner, add-only; three guardrails loosened for the owner's names (2026-12-09)
+
+**Asked.** The owner supplied 336 new nodes (`node,path,parent,depth,
+display_name`; rows sorted by path, parents first) to add to the reviewed
+tree: companies under their industries, teams under their leagues, people
+under their fields, and a few new levels (`health > health industry`,
+`science > research labs`, `sports > college sports > conferences`). Add
+only - nothing existing edited, moved or removed; no episodes or stats
+touched; safe to run twice; display names kept as given.
+
+**What the check found** against the tree rebuilt from the seed plus stage
+3 (396 nodes): every parent present and every path consistent; no name a
+node already. Three things in the code refused rows, and the owner's answer
+was to remove the guardrails:
+
+- **18 names were aliases of other nodes** - 15 folded by stage 3
+  (`merged`: netflix, nasa, spacex, bundesliga, la liga, nato...) and 3 in
+  `category_seed.ALIASES` (manchester city/united, tottenham hotspur).
+  `owner_add` already drops a fold when the owner adds the phrase back, and
+  `reload` already ignores a seed alias that is a node; the health check
+  did not, so it now skips a seed alias shadowed by an **owner's** node
+  (`category_health.check`). The 15 folds become nodes again.
+- **6 names had no word `words_of` keeps** (`bp`, `3m`, `g7`, `pg e`,
+  `at t`, `s p 500`). `mint` now asks the owner's names only for a letter;
+  a bare number is still refused. Such a node is indexed under its own
+  words and is found by name (`get`, the resolver, Nando) - `match` on a
+  text never finds it, because a text's words never include a two-letter
+  word. Nothing grown gains this.
+- **3 display names** (`Timothée Chalamet`, `Atlético Madrid`, `Disney+`)
+  were refused by `set_label`. `categories.label_spellings` also accepts
+  the accent-folded spelling and "+" as "plus". Matching is unchanged.
+
+**What changed.** `category_additions.py` (plan / run, the stage-3 shape:
+`owner_add` + `set_label`, so each is source `owner`, `added <parent>`, and
+a wipe re-adds it), the batch in
+`docs/fam-categories-handoff/data/additions-2026-12-09.csv`, and
+`tools/add_category_nodes.py` (dry run by default, `--apply` to write, then
+the tree-health report). Tests: `tests/test_category_additions_830.py`.
+
+**Run here** on the rebuilt tree: 396 -> 732 nodes (336 added, 336
+labelled, 15 folds turned back into nodes); a second run added 0; tree
+health's only blocking finding, `elections = state politics`, was there
+before.
+
+**Not done / open.** Staging and production are not reachable from here;
+the owner runs the tool on each (Render shell). The worker never re-reads
+the tree (`_reload_categories_forever` runs on the web only), so it needs a
+restart after the run; the web picks it up within ten minutes. Text matching
+still drops accents ("Atlético Madrid" in a title does not match
+`atletico madrid`), "Disney+" reads as `disney`, and two-letter names never
+match a text. Some single words are ambiguous in a title (`sec` the
+conference / the regulator, `target`, `shell`, `intel`, `drake`, `alpine`,
+`ford`) - candidates for `LEFT_TO_GROW`-style care if they misfile. The
+writer's vocabulary (`category_vocabulary.json`) and Nando's trained model
+know none of the new nodes until reviewed vocabulary is drafted and the
+nightly training sees episodes filed there.

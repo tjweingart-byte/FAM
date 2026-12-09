@@ -985,6 +985,8 @@ actually make sense to add to the tree.")*
   or one story inside a category that exists is an alias of it.
 
 <!-- rule:tree-reviewed -->
+> **Current (PROBLEMS.md §830, the owner 2026-12-09):** the owner's names need only a letter, not a word `words_of` keeps (`bp`, `3m`, `s p 500`; never matched in a text, found by name); a display name may carry accents and "+" (`label_spellings`); a seed alias shadowed by an owner's node is not a health failure. New nodes come in add-only batches (`category_additions.py`, `tools/add_category_nodes.py`).
+
 **The reviewed tree is the owner's, moved in by one run they start**
 *(PROBLEMS.md §827, the owner 2026-12-09: "Once 1 and 2 are done build
 stage three"; on the 18 reviewed names the old rules refused - "US

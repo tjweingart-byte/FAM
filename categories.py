@@ -326,6 +326,24 @@ def normalise(phrase: str) -> str:
     return " ".join(_WORD.findall(str(phrase or "").lower()))
 
 
+def label_spellings(label: str) -> frozenset[str]:
+    """The node phrases a display name is a spelling of (§827, §830).
+
+    The plain one first - apostrophes dropped, then `normalise` ("McDonald's"
+    is `mcdonalds`, "S&P 500" is `s p 500`). §830 adds two more, so a label
+    may carry what `normalise` cannot read: accents folded ("Timothée
+    Chalamet" is `timothee chalamet`, "Atlético Madrid" `atletico madrid`)
+    and "+" read as "plus" ("Disney+" is `disney plus`). Only `set_label`
+    asks; nothing here changes how a text is matched."""
+    import unicodedata
+
+    plain = str(label or "").replace("'", "").replace("\u2019", "")
+    folded = "".join(c for c in unicodedata.normalize("NFKD", plain)
+                     if not unicodedata.combining(c))
+    return frozenset(normalise(text) for text in (
+        plain, folded, folded.replace("+", " plus ")))
+
+
 def words_of(text: str) -> frozenset[str]:
     """The words of a text that can take part in a phrase."""
     return frozenset(w for w in _WORD.findall(str(text or "").lower())
@@ -1005,9 +1023,13 @@ class CategoryStore:
             return None
         if source == SOURCE_OWNER:
             # §827: a reviewed name may hold a short word or a number ("US
-            # politics", "Formula 1", "K-12 schools"); it still needs one
-            # word `words_of` keeps, which is what indexes it for `match`.
-            if not words_of(phrase):
+            # politics", "Formula 1", "K-12 schools"). §830: the owner's
+            # names need no word `words_of` keeps ("BP", "3M", "G7", "S&P
+            # 500" are `bp`, `3m`, `g7`, `s p 500`) - only a letter, so a
+            # bare number is still refused. Such a node is indexed under its
+            # own words (`reload`) and is found by name (`get`, the resolver,
+            # Nando's filing), never by `match` on a text.
+            if not any(c.isalpha() for c in phrase):
                 return None
         elif any(len(w) < MIN_WORD or w.isdigit() for w in phrase.split()):
             # A phrase that is partly a number is nearly always a fragment of
@@ -1475,8 +1497,7 @@ class CategoryStore:
         """A node's display name (§827), kept across a wipe. False when the
         node is not in the tree or the label is not a spelling of it."""
         node_id, label = normalise(node_id), " ".join(str(label or "").split())
-        spelled = normalise(label.replace("'", "").replace("\u2019", ""))
-        if node_id not in self._nodes or not label or spelled != node_id:
+        if node_id not in self._nodes or not label or node_id not in label_spellings(label):
             return False
         self._conn().execute(
             "INSERT INTO category_labels (id, label) VALUES (?, ?)"
@@ -1512,7 +1533,7 @@ class CategoryStore:
         if node is None:
             raise ValueError(
                 f"'{phrase}' cannot be a category: 1-{MAX_PHRASE_WORDS} words, "
-                f"at least one of {MIN_WORD} letters or more")
+                "at least one letter")
         self._record(phrase, "added", parent_id, reason)
         self.reload()
         return node
