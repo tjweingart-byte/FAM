@@ -1,7 +1,7 @@
 import SwiftUI
 import UIKit
 
-// A played tile files itself to yourFAM (§831, the owner's pick of six,
+// A played tile files itself to yourFAM (§835, the owner's pick of six,
 // 12.9: option 2 "Files itself to yourFAM", "without the numbering next to
 // yourFAM"). Coming back to DailyFAM after an episode, the tile's picture
 // lifts a little and arcs into the yourFAM tab - the queue's curve
@@ -115,7 +115,7 @@ struct HeardFlightPath: ViewModifier, Animatable {
 }
 
 extension AnyTransition {
-    /// A played tile's card as its picture flies off (§831): it recedes -
+    /// A played tile's card as its picture flies off (§835): it recedes -
     /// fading to .95 over 150 ms on `--ease-in`, the web's `relist` leave -
     /// while the others close in. Reduce Motion: at once.
     static var heardAway: AnyTransition {

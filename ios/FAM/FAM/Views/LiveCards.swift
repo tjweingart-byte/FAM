@@ -79,6 +79,14 @@ enum LiveCardText {
         return words.last ?? ""
     }
 
+    /// `liveCardSubject`: what the ask before a card plays names (§833) -
+    /// a game by its sides' nicknames ("Spurs vs Grizzlies"), else its title.
+    static func subject(game: Tile) -> String {
+        guard let card = game.card, !card.away.isEmpty, !card.home.isEmpty else { return game.title }
+        let away = shortTeam(card.away), home = shortTeam(card.home)
+        return (away.isEmpty ? card.away : away) + " vs " + (home.isEmpty ? card.home : home)
+    }
+
     /// A price as the web prints it (`Number(q.price).toFixed(2)`).
     static func twoPlaces(_ value: Double) -> String {
         String(format: "%.2f", value)
@@ -407,6 +415,8 @@ struct ExploreLiveRails: View {
     @State private var picking = ""
     /// The search open over the rails (§731), if any.
     @State private var searching: LiveSearchKind?
+    /// The card whose "Hear an episode about…" is open (§833).
+    @State private var asking: LiveAsk?
 
     private var sports: [ExploreLiveItem<Tile>] {
         (page?.sports ?? []).filter { !$0.body.title.isEmpty }
@@ -425,7 +435,8 @@ struct ExploreLiveRails: View {
                                                     lost: "Couldn\u{2019}t load games right now.")) {
                 ForEach(Array(sports.enumerated()), id: \.offset) { i, item in
                     card(item.body.id, popular: item.popular, why: item.why,
-                         follow: item.follow, key: "s\(i)", kind: .game, play: { model.play(item.body) }) {
+                         follow: item.follow, key: "s\(i)", kind: .game,
+                         play: { asking = LiveAsk(tile: item.body, subject: LiveCardText.subject(game: item.body)) }) {
                         ScoreCardFace(game: item.body)
                     }
                 }
@@ -434,7 +445,8 @@ struct ExploreLiveRails: View {
                                                       lost: "Couldn\u{2019}t load prices right now.")) {
                 ForEach(Array(markets.enumerated()), id: \.offset) { i, item in
                     card(item.body.id, popular: item.popular, why: item.why,
-                         follow: item.follow, key: "m\(i)", kind: .quote, play: { model.play(item.body.tile) }) {
+                         follow: item.follow, key: "m\(i)", kind: .quote,
+                         play: { asking = LiveAsk(tile: item.body.tile, subject: item.body.name) }) {
                         QuoteCardFace(quote: item.body)
                     }
                 }
@@ -451,6 +463,7 @@ struct ExploreLiveRails: View {
         }
         .padding(.top, 4)
         .padding(.bottom, 14)
+        .modifier(AskBeforePlaying(asking: $asking) { model.play($0) })
         .task(id: mixes.exploreAsk) { await load() }
         // Kept current while on screen and the app in front (§747), as the
         // web's `livePollTick` does; a search sheet open over it waits.
@@ -1199,6 +1212,34 @@ struct LiveCardWidth: ViewModifier {
                           alignment: .leading)
         } else {
             content.frame(width: least, alignment: .leading)
+        }
+    }
+}
+
+
+/// A tap on a game or a price, waiting on its answer (§833).
+struct LiveAsk {
+    let tile: Tile
+    let subject: String
+}
+
+/// **A game or a price asks before it makes anything** (12.9.26 packet,
+/// §833, the owner: "it should not automatically generate an episode, but
+/// a popup that says 'hear an episode about spurs vs grizzlies'"), as the
+/// web's `askLiveCard`: one button naming it, and Cancel.
+struct AskBeforePlaying: ViewModifier {
+    @Binding var asking: LiveAsk?
+    let play: (Tile) -> Void
+
+    func body(content: Content) -> some View {
+        content.confirmationDialog(
+            "",
+            isPresented: Binding(get: { asking != nil }, set: { if !$0 { asking = nil } }),
+            titleVisibility: .hidden,
+            presenting: asking
+        ) { ask in
+            Button("Hear an episode about \(ask.subject)") { play(ask.tile) }
+            Button("Cancel", role: .cancel) {}
         }
     }
 }

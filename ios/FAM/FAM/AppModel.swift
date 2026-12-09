@@ -147,7 +147,7 @@ final class AppModel: ObservableObject {
         return Set(heardTiles.filter { now.timeIntervalSince($0.value) < Self.heardTileLife }.keys)
     }
     private var heardTiles: [String: Date] = [:]
-    /// A played tile's picture flying to the yourFAM tab (§831).
+    /// A played tile's picture flying to the yourFAM tab (§835).
     @Published var heardFlight: HeardFlight?
     /// Tiles leaving because they were played: they recede rather than
     /// fold (`.heardAway`), their picture already in flight.
@@ -182,7 +182,7 @@ final class AppModel: ObservableObject {
         UserDefaults.standard.set(kept, forKey: Self.heardTilesKey)
     }
 
-    /// **A played tile leaves while you watch** (§831, the owner 12.9:
+    /// **A played tile leaves while you watch** (§835, the owner 12.9:
     /// "When I finish an episode and go back to the main daily fam page, I
     /// don't want the episode I finished listening to to still be displayed
     /// on the rail"). The rails under the player are the ones drawn before

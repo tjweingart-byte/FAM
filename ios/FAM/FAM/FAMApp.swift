@@ -602,7 +602,7 @@ struct MainTabs: View {
         }
         // New message: the web's centred card over every tab and the bar.
         .overlay { NewMessageLayer() }
-        // A played tile's picture on its way to the yourFAM tab (§831).
+        // A played tile's picture on its way to the yourFAM tab (§835).
         .overlay { HeardFlightLayer() }
         .overlay(alignment: .bottom) {
             // Just above whatever is lowest that it must not cover: the mini
@@ -740,7 +740,7 @@ struct MainTabs: View {
                 guard !model.showPlayer, mine == playerRun else { return }
                 withTransaction(still) { playerCover = false }
                 // Back on DailyFAM: a tile played from it files itself to
-                // yourFAM (§831, `leaveHeardTiles`).
+                // yourFAM (§835, `leaveHeardTiles`).
                 if tab == .daily && !sectionOpen { model.leaveHeardTiles() }
             }
         }

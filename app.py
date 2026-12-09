@@ -9279,6 +9279,17 @@ def _served_tile_query(topic_id: str, user: str = "") -> str:
                     tuple(prefs.interests) + tuple(prefs.topics), now):
                 if game.get("id") == topic_id:
                     return game.get("query") or ""
+        # Any game or price on Explore's rails with no story held (12.9.26
+        # packet, §833): off the scoreboard's day cards and the markets
+        # sweep, for anybody - each "" for an id they do not hold.
+        if topic_id.startswith(topics_mod.GAME_TILE_PREFIX):
+            asked = topics_mod.sweep_game_query(topic_id)
+            if asked:
+                return asked
+        if topic_id.startswith(topics_mod.QUOTE_TILE_PREFIX):
+            asked = topics_mod.sweep_quote_query(topic_id[len(topics_mod.QUOTE_TILE_PREFIX):])
+            if asked:
+                return asked
         for tile in topics_mod.live_topics(now):
             if tile.id == topic_id:
                 return tile.query
@@ -10087,8 +10098,9 @@ def _mix_out(mix, viewer: str, people: dict, joint: bool, history=None,
     read it (the list reads it once for every mix); None reads it here.
     `profile` likewise their taste profile, for today's order (§616)."""
     body = _mix_body(mix, viewer, people, joint)
-    _mix_pictures(mix, body)
+    # Titles first: a row with today's episode written wears its picture (§833).
     _mix_episode_titles(body)
+    _mix_pictures(mix, body)
     # Quiet first, so nothing below counts, orders or headlines a topic
     # with no episode today; an event's title last, so an episode nobody
     # has written is never read as written (§716).
@@ -10420,11 +10432,40 @@ def _mix_pictures(mix, body: dict) -> None:
     """Each topic row's picture (§545): the player's own picker over the
     item's words, so a row, its episode in the player and the card that
     leads with it never disagree. "" when nothing is approved; the client
-    draws the subject's icon. Never fails the mix."""
+    draws the subject's icon. Never fails the mix.
+
+    **Today's episode's own picture once it is written** (12.9.26 packet,
+    §833): read after `_mix_episode_titles`, a row with `episode_title`
+    is pictured as the player draws that episode - its question, its title,
+    its length - as the cover's tiles already were. A playlist of topics
+    worded alike ("Today's trending pop culture story", "... sports story")
+    wore one picture on every row while each episode had its own.
+
+    **And never one picture twice in a playlist** (the guardrail the owner
+    asked for): the rows pass through `thumbnails.spread`, as every screen
+    of tiles does (§742) - a row whose picture another already wears takes
+    another of its node's, else one above it, else none."""
+    rows = []
     for item, out in zip(mix.items, body.get("items") or ()):
-        words = item.title if item.title.lower() in (item.query or "").lower() else \
-            f"{item.query} {item.title}".strip()
-        out["picture"] = _picture_url(words, item.title)
+        written = (out.get("episode_title") or "").strip()
+        picture = ""
+        if written:
+            picture = _picture_url(out.get("prompt") or item.query or "", written,
+                                   as_minutes(out.get("minutes") or BROWSE_MINUTES))
+        if not picture:
+            words = item.title if item.title.lower() in (item.query or "").lower() else \
+                f"{item.query} {item.title}".strip()
+            picture = _picture_url(words, item.title)
+        out["picture"] = picture
+        rows.append({"thumb": picture, "query": out.get("prompt") or item.query or "",
+                     "out": out})
+    try:
+        thumbnails_mod.spread(rows)
+    except Exception:  # noqa: BLE001 - a repeat is never worth the mix
+        log.exception("could not spread a playlist's pictures")
+        return
+    for row in rows:
+        row["out"]["picture"] = row["thumb"]
 
 
 def _mix_body(mix, viewer: str, people: dict, joint: bool) -> dict:
@@ -18539,6 +18580,86 @@ async def admin_category_migration_run(req: CategoryMigrationRun,
             _MIGRATION["running"] = False
 
     _MIGRATION.update(running=True, error="")
+    asyncio.get_running_loop().run_in_executor(None, work)
+    return {"running": True}
+
+
+#: §834: the owner's batches of new categories, one run at a time, in the
+#: background - three hundred owner adds each reload the tree.
+_ADDITIONS: dict = {"running": False, "report": None, "error": ""}
+
+
+class CategoryAdditionsRun(BaseModel):
+    #: The owner types "add": a button alone is too easy to press.
+    confirm: str = Field("", max_length=20)
+
+
+def _additions_rows() -> list:
+    import category_additions
+
+    return [row for batch in category_additions.BATCHES
+            for row in category_additions.load(
+                os.path.join(category_additions.DATA, batch))]
+
+
+@app.get("/api/admin/categories/additions")
+async def admin_category_additions(request: Request) -> dict:
+    """§834: what adding the new categories would do - a dry run that
+    writes nothing - and the last run's report."""
+    _require_admin(request)
+    import category_additions
+
+    try:
+        plan = await asyncio.to_thread(
+            category_additions.plan, topics_mod.category_tree(), _additions_rows())
+        plan.pop("_add", None)
+        plan["batches"] = list(category_additions.BATCHES)
+    except Exception as exc:  # noqa: BLE001 - the page says why
+        log.exception("could not plan the category additions")
+        plan = {"ready": False, "error": str(exc)}
+    return {"plan": plan, "running": _ADDITIONS["running"],
+            "report": _ADDITIONS["report"], "error": _ADDITIONS["error"]}
+
+
+@app.post("/api/admin/categories/additions")
+async def admin_category_additions_run(req: CategoryAdditionsRun,
+                                       request: Request) -> dict:
+    """§834: add the new categories - the owner's own adds, add-only and
+    idempotent; refuses while a row's parent is missing."""
+    _require_admin(request)
+    if req.confirm.strip().lower() != "add":
+        raise HTTPException(status_code=422, detail="Type add to confirm.")
+    if _ADDITIONS["running"]:
+        raise HTTPException(status_code=409, detail="The additions are already running.")
+    import category_additions
+    import category_health
+
+    def work() -> None:
+        def blocking(tree) -> dict:
+            return {c["name"]: c["found"] for c in category_health.check(tree)["checks"]
+                    if c["blocking"] and not c["ok"]}
+
+        try:
+            tree = topics_mod.category_tree()
+            before = blocking(tree)
+            report = category_additions.run(tree, _additions_rows())
+            after = blocking(tree)
+            # What the run caused, apart from what was there before it.
+            report["health_blocking"] = {
+                name: [f for f in found if f not in before.get(name, ())][:20]
+                for name, found in after.items()
+                if any(f not in before.get(name, ()) for f in found)}
+            report["health_blocking_before"] = {
+                name: found[:20] for name, found in before.items()}
+            _ADDITIONS["report"] = report
+            _ADDITIONS["error"] = ""
+        except Exception as exc:  # noqa: BLE001 - shown on /admin
+            log.exception("the category additions failed")
+            _ADDITIONS["error"] = str(exc)
+        finally:
+            _ADDITIONS["running"] = False
+
+    _ADDITIONS.update(running=True, error="")
     asyncio.get_running_loop().run_in_executor(None, work)
     return {"running": True}
 

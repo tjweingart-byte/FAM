@@ -50241,7 +50241,262 @@ and on pills still need approving on `/admin/episode-logos` (§822); league
 marks need only `SPORTSDB_API_KEY`, already set. A tree whose leagues use
 labels not in `LEAGUE_MARKS` draws them as sports.
 
-## 831. A played tile files itself to yourFAM: the finished episode leaves dailyFAM's rail as you come back (2026-12-09)
+## 831. DailyFAM's tile: a set-size picture, then the subject, title and hook on a dark card (2026-12-09)
+
+**Asked.** The owner, 12.9, on a photo of the tile ("Is this the best way to
+display episodes/information on DailyFAM? IMPROVE THIS!!! - Image, Title,
+short description"): a deck of six options, then three rounds -
+1. "Build option 1, have it fade out a little less, and keep the three dots
+   and the save in the top right. Also, make sure theres not empty space at
+   the bottom."
+2. "The thumbnail shouldn't go all the way to the bottom. It should still
+   stop before the words start ... so its not so zoomed in."
+3. "Make sure the thumbnails aren't so zoomed in. The thumbnail pictures
+   should have a set size ... The accounts of people that listened should be
+   in the bottom right, and the topic should be in the format of the
+   screenshot [a gold mono line above the title], not in the top left or
+   covering the thumbnail at all."
+
+4. "Text is too big and there is too much empty space, they can be a
+   little wider so the thumbnail looks bigger, and the whole descriptive
+   sentence should be visible (and right under the title). Also, capitalize
+   the first letter of those sentences."
+
+**What it does now** (`static/index.html`): on `.feed-rail` and `.sec-grid`
+the card is dark (`#1E1A24`, both themes, light text). The picture is a set
+4:3 (`flex:none`), its lowest 38% fading lightly (0 -> 0.7, never solid)
+into the card. Under it `seedTopicHTML(tag)` draws the subject as a gold
+Geist Mono line, then the title, the reason and the hook. The subject chip
+is off the picture (`seedCornerHTML(t, "")`: the corner keeps the team
+logos, bottom left, `rule:logos`). Friends' faces sit bottom right. Save and
+the three dots are untouched, top right.
+
+**Round four.** Rail cards are 176px (were 150), so the picture is
+176 x 132 - exactly 4:3, the shape `thumbnails.py` makes them in, so none
+is cropped (the old 150 x 96 frame cut the top and bottom off, which is
+what looked zoomed in); the title is 12px (was 12.5) with steps of 11 and 10.5; the hook
+is unclamped and sits right under the title. `seedHook` draws `card_angle`
+unless the server could only cut it with an ellipsis (`startup.short_hook`'s
+last resort) - then the whole `angle`, never a sentence that stops
+mid-thought; a clause cut stays. `capFirst` capitalises the line's first
+letter. `MAX_HOOK` and `card_angle` are unchanged on the server (iOS reads
+them); the iOS DailyView is not changed by this entry.
+
+**No empty space.** Rounds one and two tried to fill a stretched card -
+the picture over the whole card, then a picture that grew; round three's
+fixed picture left the slack as a band inside the card. So the rail no
+longer stretches cards to the tallest (`.feed-rail:has(.seed-card)
+{align-items:flex-start}`, `.sec-grid{align-items:start}`): a card is as
+tall as its picture and words. Bottoms differ by a title line - titles are
+held to eight words (`MAX_CARD_TITLE_WORDS`) and hooks to two lines.
+
+**Kept.** Taps, the picture growing into the loader (`smoke_preview` clicks
+the thumb at 12,34), the hook clamp and `MAX_HOOK`. The welcome card
+(`.ws-card`) keeps its chip on the picture.
+
+**A trap met on the way.** `./dev.sh check`'s browser runs need the
+preinstalled Playwright (1.63.0, matching `/opt/pw-browsers`):
+`pip install -r requirements.txt playwright` upgraded it here and every
+smoke run failed to launch until it was pinned back.
+
+Checked: photographed at 1x and 1.4x text with pictures injected into the
+fixture. `tests/test_dailyfam_tile_831.py` pins the shape.
+
+## 832. DailyFAM's tile on the iPhone, as §831 drew it on the web (2026-12-09)
+
+**Asked.** The owner, after #469 merged: "Make a new PR for things that were
+not included in the last merge." Two things were left out: `c0c8185`, a
+rebuild of the live preview whose only difference was build timestamps
+(nothing to ship), and the iPhone's DailyFAM card, which #469 named as not
+included - it still drew the subject chip on the picture, a light card,
+150 pt, and the server's shortened line.
+
+**What changed** (`ios/FAM/FAM/Views/DailyView.swift`, `API.swift`): the
+§831 card. `TileCard` is dark (`cardInk` #1E1A24, words #F6F1E7, gold
+#E0B563, the same in both themes), 176 pt on the rail; the picture keeps its
+4:3 and fades lightly into the card (a gradient over its lowest 38%, to
+0.7); the subject is a gold mono line above the title instead of a chip
+(`chip(onPicture:)` is gone); `bottomRow` holds the team logos bottom left
+and the friends pill bottom right; titles 12 / 11 / 10.5; the hook sits 2 pt
+under the title; the card's `Spacer` and the rail's `maxHeight: .infinity`
+are gone, so a card ends at its words. `Tile.hook` follows `seedHook`: a
+`card_angle` ending in "…" gives way to the whole `angle`, and the first
+letter is a capital (FrontDoor's sample cards read the same property).
+
+Tests: `test_build14_ios`, `test_build20_ios` and `test_follow_ios_700` read
+the old card's code and are moved to the new one (gold and faint on the
+dark card, no chip, the hook 2 pt under the title, a longer slice of
+`card(faded:)`). **Not compiled here** (no Xcode on Linux): the iOS build in
+CI is the first compile, and nobody has seen it on a phone.
+
+## 833. The 12.9.26 implementations packet: the strip's heading, Pick up as a row, ask before a game or price plays, Copy link, a playlist's pictures (2026-12-09)
+
+The owner's PDF, five changes.
+
+**1. DailyFAM's top.** The strip's heading is "Your teams and stocks"
+whatever it holds (it said "Your stocks" for someone following only
+companies); web `teamStripHTML` and iOS `TeamStrip.heading`. 22px more
+room above the strip when Pick up is drawn
+(`#goDeeperBlock:not(:empty) + #myfamFeed > .team-strip:first-child`; iOS
+pads Pick up's bottom by 12 when the strip has anything). **Pick up is one
+row that scrolls sideways** (`.gd-grid` flex, each card
+`(100% - 20px) / 2.25` wide, so a third shows its edge; two sit side by side
+without scrolling). Still at most four cards (`[pick-up-rail]`, unchanged).
+iOS: `PickUpBlock` is a horizontal `ScrollView` with `containerRelativeFrame`.
+
+**2. A game or a price asks first.** A tap on a score card or price card -
+DailyFAM's strip and Explore's Sports and Markets rails - opens the action
+sheet with one button, "Hear an episode about Spurs vs Grizzlies" (sides by
+nickname, `shortTeam`) or "... about Nvidia", and Cancel (`askLiveCard`; iOS
+`AskBeforePlaying`, a `confirmationDialog`). **Every card can now make an
+episode.** A day-card game with no story held used to carry `id: ""` and
+play nothing (`lr-still`); it now carries `game-<league>-<gid>` and
+`game_query`, and `app._served_tile_query` answers that id for anybody from
+the scoreboard's day cards (`topics.sweep_game_query`) - §739 answered it
+only for a follower. A sweep price with no story held carries
+`quote-<SYMBOL>` and `topics.market_query` ("what is moving Nvidia stock
+today"; an index without "stock"), answered by `sweep_quote_query` while
+the sweep holds that symbol. A made-up id still buys nothing. Memory only;
+nothing asks an outside service (`[sweep-on-demand]`).
+
+**3. Copy link is the link.** `sharing.TARGETS["copy"]` and
+`MIX_TEMPLATES["copy"]` are `{url}`; every other destination keeps its
+words. Server-side, so the app gets it with no release.
+
+**4. A playlist's pictures.** The screenshot: four rows ("Today's trending
+pop culture / political / stock / sports story") all one picture, while
+each episode in the player had its own. `_mix_pictures` pictured a row by
+its topic's words, and those four are worded alike. Now (a) it runs after
+`_mix_episode_titles`, and a row whose episode is written today is pictured
+as the player draws that episode (question, title, length - as the cover's
+tiles already were); (b) the rows pass through `thumbnails.spread` (§742),
+so no picture is worn twice in one playlist: a repeat takes another of its
+node's pictures, else one above it, else none.
+
+Tests: `tests/test_implementations_833.py`, plus the three tests that pinned
+"plays nothing" / "theirs only" (`test_explore_731.py`,
+`test_explore_live_726.py`, `test_followed_games_739.py`) rewritten to the
+new behaviour, the heading tests in `test_follow_ios_700.py` and
+`test_build14_live_cards_ios.py`, and `test_sharing.py`.
+
+Not verified: the Swift is not compiled here (no toolchain) - the
+`confirmationDialog(presenting:)` and `containerRelativeFrame` forms are
+iOS 17 API and the target is 17.0; whether a real deployment's trending
+rows now differ depends on their episodes' pictures, which only production
+data shows. Also: `pip install -r requirements.txt playwright` upgraded
+Playwright to 1.65 again here (§831's trap); pinned back to 1.63.0.
+
+## 834. 336 new nodes added by the owner, add-only; three guardrails loosened for the owner's names (2026-12-09)
+
+**Asked.** The owner supplied 336 new nodes (`node,path,parent,depth,
+display_name`; rows sorted by path, parents first) to add to the reviewed
+tree: companies under their industries, teams under their leagues, people
+under their fields, and a few new levels (`health > health industry`,
+`science > research labs`, `sports > college sports > conferences`). Add
+only - nothing existing edited, moved or removed; no episodes or stats
+touched; safe to run twice; display names kept as given.
+
+**What the check found** against the tree rebuilt from the seed plus stage
+3 (396 nodes): every parent present and every path consistent; no name a
+node already. Three things in the code refused rows, and the owner's answer
+was to remove the guardrails:
+
+- **18 names were aliases of other nodes** - 15 folded by stage 3
+  (`merged`: netflix, nasa, spacex, bundesliga, la liga, nato...) and 3 in
+  `category_seed.ALIASES` (manchester city/united, tottenham hotspur).
+  `owner_add` already drops a fold when the owner adds the phrase back, and
+  `reload` already ignores a seed alias that is a node; the health check
+  did not, so it now skips a seed alias shadowed by an **owner's** node
+  (`category_health.check`). The 15 folds become nodes again.
+- **6 names had no word `words_of` keeps** (`bp`, `3m`, `g7`, `pg e`,
+  `at t`, `s p 500`). `mint` now asks the owner's names only for a letter;
+  a bare number is still refused. Such a node is indexed under its own
+  words and is found by name (`get`, the resolver, Nando) - `match` on a
+  text never finds it, because a text's words never include a two-letter
+  word. Nothing grown gains this.
+- **3 display names** (`Timothée Chalamet`, `Atlético Madrid`, `Disney+`)
+  were refused by `set_label`. `categories.label_spellings` also accepts
+  the accent-folded spelling and "+" as "plus". Matching is unchanged.
+
+**What changed.** `category_additions.py` (plan / run, the stage-3 shape:
+`owner_add` + `set_label`, so each is source `owner`, `added <parent>`, and
+a wipe re-adds it), the batch in
+`docs/fam-categories-handoff/data/additions-2026-12-09.csv`, and
+`tools/add_category_nodes.py` (dry run by default, `--apply` to write, then
+the tree-health report). Tests: `tests/test_category_additions_830.py`.
+
+**Run here** on the rebuilt tree: 396 -> 732 nodes (336 added, 336
+labelled, 15 folds turned back into nodes); a second run added 0; tree
+health's only blocking finding, `elections = state politics`, was there
+before.
+
+**Text matching, fixed the same day** (the owner: "fix the things that will
+match poorly in text in a smart way"). Every case below is pinned in
+`tests/test_category_additions_830.py` against a real headline and one that
+must *not* match.
+
+- **Accents and "+".** `categories.fold` takes accents off (NFKD, plus a
+  table for letters NFKD keeps whole: ø, æ, ß, ł...) and reads a "+" closing
+  a word as "plus". `normalise`, `words_of` and `_sequences` all fold, so a
+  text, a node and a writer's words agree: "Atlético Madrid" and "Timothée
+  Chalamet" match, "Disney+" is `disney plus` (and still `disney`). The
+  batch's `rsted` - "Ørsted" as the old normaliser read it - is `orsted`.
+  The seed holds no non-ASCII name, so no seeded id changes; a grown node
+  minted from accented words before this (`atl tico`) would no longer be
+  reached by the same words.
+- **A display name the tree spells differently** is another name for its
+  node (in `reload`, like an alias): "McDonald's" in a headline is the words
+  `mcdonald s`, the node `mcdonalds`. Only where the spelling is not a node
+  or a name already. This reaches the stage-3 labels too ("Women's health").
+- **Names of short words only** (`bp`, `3m`, `g7`, `at t`, `pg e`,
+  `s p 500`): found by the display name **as written, case and all**, as a
+  whole token - one compiled pattern for all of them. "BP profits" and
+  "AT&T outage" match; "high bp", "$3m seed round" and "fans at T-Mobile
+  Park" do not. A node with no display name of its own is never found.
+- **Names with an everyday second reading** (`category_context.json`: the
+  F1 teams, Arsenal/Chelsea/Liverpool/Barcelona, SEC/ACC/conferences,
+  Target, Shell, Ford, Drake, Intel, Latin, Presidents, Equinox, Whoop,
+  Discord, Vanguard, Ascension, Artemis, Abbott, UPS, MSC, ESA) file a text
+  only beside one of their cue words or their parent's name: "SEC football
+  media days" and "Shell profits jump on gas prices" do, "SEC sues crypto
+  exchange", "inflation target", "Serena Williams", "Liverpool city council"
+  do not. Only `match` is gated - a name the writer or Nando gives
+  (`category_resolve`) is taken as said. The file is data: a cue is added
+  there, never in code.
+- **Short forms** (`category_additions.ALIASES`: Twitter, NYT, JPMorgan,
+  DeepMind, Man City, Barca, JWST...) become the owner's other names when
+  the batch runs - only where the phrase is free or names something above
+  the node (a seed alias like `man city` -> premier league is narrowed).
+  Two-letter forms (GM, VW) are left out: a text's words never hold them.
+
+`match` went from 4.7 to 6.5 microseconds a call on the 732-node tree, most
+of it the larger tree.
+
+**From /admin, and safe beside stage 3.** /admin -> Categories has an **Add
+new categories** card under "Move to the reviewed tree": Preview (a dry run:
+categories now, in the batch, to add, already there, folds undone, short
+forms), then Run with the word `add`, in the background
+(`/api/admin/categories/additions`). Its report gives before and after
+counts, sample paths at each depth and tree health. The review found that
+stage 3's run, pressed again after the batch, would have folded the 15
+un-folded names (netflix, nasa, bundesliga...) straight back - its map still
+lists them - and moved their follows. `category_migration` now leaves every
+node the owner added outside the reviewed tree alone in `plan`, `run` and
+`verify` (`_added_since`); a test runs stage 3, the batch, then stage 3
+again and finds nothing to do.
+
+**Not done / open.** Staging and production are not reachable from here;
+the owner runs it on each from /admin (or `tools/add_category_nodes.py`). The worker
+never re-reads the tree (`_reload_categories_forever` runs on the web only),
+so it needs a restart after the run; the web picks it up within ten minutes.
+The cue lists are a first cut - a misfile or a miss is fixed by a word in
+`category_context.json`. Places under local news (`texas`, `florida`...)
+are not gated: a place is a place. The writer's vocabulary
+(`category_vocabulary.json`) and Nando's trained model know none of the new
+nodes until reviewed vocabulary is drafted and the nightly training sees
+episodes filed there.
+
+## 835. A played tile files itself to yourFAM: the finished episode leaves dailyFAM's rail as you come back (2026-12-09)
 
 The owner, 12.9.26, with an iPhone screenshot of dailyFAM: "When I finish
 an episode and go back to the main daily fam page, I don't want the
@@ -50279,7 +50534,7 @@ Review fixes: a tile on two rails sends one copy, on the web as on the
 iPhone; the iPhone drops a flight its tab bar could not take rather than
 flying it late, and forgets which tiles left once they have gone.
 
-Tests: `tests/test_heard_tile_leaves_831.py` (3). Looked at: the preview
+Tests: `tests/test_heard_tile_leaves_835.py` (3). Looked at: the preview
 build at 390x844, a tile marked played and the player opened and closed -
 frames at 100-1100 ms show the card going, the rail closing up and the
 copy arcing to yourFAM.

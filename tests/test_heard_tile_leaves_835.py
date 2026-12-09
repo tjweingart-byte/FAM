@@ -1,4 +1,4 @@
-"""A played tile files itself to yourFAM (§831): the owner's pick of six
+"""A played tile files itself to yourFAM (§835): the owner's pick of six
 (12.9, option 2), without a count on the tab. Coming back to dailyFAM, a
 played tile still drawn leaves - its picture arcs into the yourFAM tab, the
 card recedes, the rail closes up - on the web and on the iPhone."""
