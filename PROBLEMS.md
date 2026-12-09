@@ -50103,3 +50103,51 @@ logos (§816) show already. The reader's cosmetic notes on the score card
 left as they are: the dash between the scores is the text colour, not
 muted; the badge's initials are about 10 pt, not 9; the card's padding is
 7/12/10, the web's 9/12.
+
+## 829. DailyFAM's tile: a dark card, the picture fading lightly into the words under it (2026-12-09)
+
+**Asked.** The owner, 12.9, on a photo of the tile ("Is this the best way to
+display episodes/information on DailyFAM? IMPROVE THIS!!! - Image, Title,
+short description"): a deck of six options, then "Build option 1, have it
+fade out a little less, and keep the three dots and the save in the top
+right. Also, make sure theres not empty space at the bottom."
+
+**What the tile did.** A 4:3 picture over a block of words: the subject chip
+sat on the picture, and the rail stretched every card to its tallest
+neighbour, so a card with a short title had a band of empty surface under
+its hook.
+
+**First cut, then the owner's correction.** The first build laid the
+picture over the whole card with the words on a fade over its bottom. The
+owner, the same day: "The thumbnail shouldn't go all the way to the bottom.
+It should still stop before the words start. The size of the thumbnails fit
+better that way so its not so zoomed in."
+
+**What it does now** (CSS only, `static/index.html`, after `.seed-because`):
+on `.feed-rail` and `.sec-grid` the card is a dark column (`#1E1A24`, both
+themes, light text). `.seed-thumb` sits on top at 4:3 and is
+`flex:1 0 auto`: the rail stretches every card to its tallest neighbour, and
+that extra height goes to the picture (it grows, never shrinks below 4:3),
+so there is never space under the words. A light fade (`::after`, the
+lowest 38%, 0 -> 0.7, never solid) melts the picture's bottom edge into the
+card; the words sit under it on the card's colour. Save and the three dots
+are untouched, top right. The subject chip and its team logos move to the
+top left (the bottom edge is the fade; `rule:logos` has a Current note), and
+a friend's faces sit under save and the dots.
+
+**Kept.** The markup is unchanged, so taps, the picture growing into the
+loader (`smoke_preview` clicks the thumb at 12,34 - still picture there), the
+two-line hook clamp and `MAX_HOOK` hold. The welcome card (`.ws-card`) is not
+a rail tile and keeps its layout.
+
+**A trap met on the way.** `.seed-thumb.has-img .seed-tag` caps the chip at
+`calc(100% - 18px)` of its container; with the corner sized to its content
+that is circular and the chip collapsed to one letter a line. The poster
+sets the chip's `max-width:100%` inside its own corner.
+`./dev.sh check`'s browser runs need the preinstalled Playwright (1.63.0,
+matching `/opt/pw-browsers`): `pip install -r requirements.txt playwright`
+upgraded it here and every smoke run failed to launch until it was pinned
+back.
+
+Checked: photographed at 1x and 1.4x text with pictures injected into the
+fixture. `tests/test_poster_tile_829.py` pins the shape.
