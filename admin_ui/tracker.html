@@ -594,6 +594,21 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
     </section>
 
     <section class="card section">
+      <h2>Move to the reviewed tree <small id="migDone"></small></h2>
+      <p class="sub">The reviewed tree (PROBLEMS.md §816): the eight top-level categories, about 400 categories and teams
+        under them, every old category folded into the one it belongs to. Episodes and follows move with them; old
+        names keep working as other names; nothing is deleted outright; no new pictures. Names marked for review move
+        but are listed here for you. Preview first: it changes nothing.</p>
+      <div class="kpis" id="migKpis"></div>
+      <div id="migHeld"></div>
+      <p><button type="button" id="migPreview" style="padding:8px 16px">Preview</button>
+        <input id="migConfirm" placeholder="type migrate" style="width:120px">
+        <button class="go" type="button" id="migRun" style="padding:8px 16px">Run</button>
+        <span class="sub" id="migMsg"></span></p>
+      <div id="migReport"></div>
+    </section>
+
+    <section class="card section">
       <h2>New categories waiting for you <small id="gateCount"></small></h2>
       <p class="sub">Every category the app grows is checked before it gets a picture (PROBLEMS.md §779): code catches
         duplicates, then an auditor says keep, merge, reject or unsure. What it keeps goes live on its own. What it
@@ -2699,6 +2714,47 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
       })
       .catch(function (e) { $("candMsg").textContent = e.message; })
       .then(function () { b.disabled = false; });
+  });
+
+  // §816: the move to the reviewed tree - a preview, then the owner's run.
+  function drawMigration(d) {
+    var p = d.plan || {};
+    if (p.error) { $("migKpis").innerHTML = '<p class="sub">Could not preview: ' + esc(p.error) + '</p>'; return d; }
+    $("migDone").textContent = p.done ? "· done " + new Date(p.done * 1000).toLocaleString() : "";
+    $("migKpis").innerHTML = [
+      ["Categories now", p.live_nodes], ["Reviewed tree", p.target_nodes], ["To add", p.create],
+      ["To move", p.move], ["To fold", p.fold], ["To remove", p.remove],
+      ["Episodes moving", (p.episodes || {}).moved], ["Follows changing", (p.follows || {}).changed]
+    ].map(function (k) { return '<div class="kpi"><span>' + esc(k[0]) + '</span><b>' + fmt(k[1]) + '</b></div>'; }).join("");
+    var held = p.held_for_review || [], un = p.unmapped || [];
+    $("migHeld").innerHTML = (un.length ? '<p><b>Cannot run yet:</b> ' + un.length + ' categories have no row in the map: '
+        + un.slice(0, 30).map(esc).join(", ") + '</p>' : '')
+      + (held.length ? '<p class="sub">For you to check after the run (moved, not made other names): '
+        + held.map(esc).join(", ") + '</p>' : '');
+    $("migRun").disabled = !p.ready || d.running;
+    $("migMsg").textContent = d.running ? "Running..." : (d.error ? "Failed: " + d.error : "");
+    var r = d.report;
+    if (r) {
+      var checks = r.checks || {}, bad = Object.keys(checks).filter(function (k) { return checks[k].length; });
+      $("migReport").innerHTML = '<p class="sub">Last run: ' + r.created + ' added, ' + r.folded + ' folded, '
+        + r.held + ' held for you, ' + r.removed + ' removed, ' + r.episodes_moved + ' episodes moved, '
+        + r.aliases + ' other names, ' + r.pictures_moved + ' pictures moved. '
+        + (bad.length ? '<b>Checks failed:</b> ' + bad.map(esc).join("; ") : 'Every check passed.') + '</p>';
+    }
+    if (d.running) setTimeout(loadMigration, 3000);
+    return d;
+  }
+  function loadMigration() {
+    $("migMsg").textContent = "Reading...";
+    return api("/api/admin/categories/migration").then(drawMigration)
+      .catch(function (e) { $("migMsg").textContent = e.message; });
+  }
+  $("migPreview").addEventListener("click", loadMigration);
+  $("migRun").addEventListener("click", function () {
+    var b = this; b.disabled = true;
+    api("/api/admin/categories/migration", { confirm: ($("migConfirm").value || "").trim() })
+      .then(function () { $("migMsg").textContent = "Running..."; setTimeout(loadMigration, 3000); })
+      .catch(function (e) { b.disabled = false; $("migMsg").textContent = e.message; });
   });
 
   function loadCategories() {

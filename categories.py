@@ -503,6 +503,15 @@ class CategoryStore:
             )
             conn.execute("CREATE INDEX IF NOT EXISTS categories_parent"
                          " ON categories(parent_id)")
+            # §816: the reviewed tree's display names ("US politics",
+            # "K-12 schools"), the owner's like `category_owner`, so a wipe
+            # that re-mints a node from the owner's edits gives it its name
+            # back (`apply_owner`). Never cleared.
+            conn.execute(
+                """CREATE TABLE IF NOT EXISTS category_labels (
+                       id    TEXT PRIMARY KEY,
+                       label TEXT NOT NULL
+                   )""")
             conn.execute("CREATE INDEX IF NOT EXISTS categories_seen"
                          " ON categories(last_seen)")
             # §209: what each categoriser said about each written episode,
@@ -735,7 +744,11 @@ class CategoryStore:
         # `Node.words` re-splitting a phrase a million times per call for
         # 134ms of a page load. A property that looks free is not free when
         # something calls it in a loop over the whole index.
-        words = {node_id: frozenset(node_id.split()) for node_id in nodes}
+        # A node's words for the set test and the index are the ones
+        # `words_of` keeps from a text (§816: "US politics" is indexed under
+        # `politics`; its "us" is checked by the in-order run in `match`).
+        words = {node_id: (words_of(node_id) or frozenset(node_id.split()))
+                 for node_id in nodes}
         for node_id, node_words in words.items():
             # **Each node is indexed once, under its alphabetically smallest
             # word**, and that is complete rather than a heuristic: a node
@@ -781,9 +794,9 @@ class CategoryStore:
                   if action == "merged" and target}
         for phrase, target in list(_seed_aliases().items()) + list(merged.items()):
             phrase, target = normalise(phrase), normalise(target)
-            alias_words = frozenset(phrase.split())
+            alias_words = words_of(phrase)
             if (not phrase or phrase in nodes or target not in nodes
-                    or alias_words != words_of(phrase)):
+                    or not alias_words):
                 continue
             aliases[phrase] = target
             words[phrase] = alias_words
@@ -969,7 +982,11 @@ class CategoryStore:
         # are the roots of this tree and are not rows in it, and a subtag's
         # slug is a name `tags_for_text` already scores - see
         # `_reserved_slugs` for what minting either would do to `taste`.
-        if phrase in _reserved_slugs():
+        # §816: the owner's reviewed names are theirs. Seven of them are the
+        # subtag slugs themselves (`elections`, `energy`, `music`...): the
+        # category *is* the tag, one key in `taste`, so nothing is counted
+        # twice - `tags_for_text` returns a set.
+        if phrase in _reserved_slugs() and source != SOURCE_OWNER:
             return None
         if (source != SOURCE_OWNER and phrase not in self._nodes
                 and self._owner.get(phrase, ("",))[0] in ("removed", "merged")):
@@ -987,7 +1004,13 @@ class CategoryStore:
             # and "world record" is not a subject worth a node. The seed's
             # own phrases are minted as written.
             return None
-        if any(len(w) < MIN_WORD or w.isdigit() for w in phrase.split()):
+        if source == SOURCE_OWNER:
+            # §816: a reviewed name may hold a short word or a number ("US
+            # politics", "Formula 1", "K-12 schools"); it still needs one
+            # word `words_of` keeps, which is what indexes it for `match`.
+            if not words_of(phrase):
+                return None
+        elif any(len(w) < MIN_WORD or w.isdigit() for w in phrase.split()):
             # A phrase that is partly a number is nearly always a fragment of
             # a question - "week 5", "2026 draft" - and it ages badly in a
             # way a subject does not: next season the node is still there and
@@ -1431,6 +1454,30 @@ class CategoryStore:
     def _is_place(self, parent_id: str) -> bool:
         return parent_id in _facet_slugs() or parent_id in self._nodes
 
+    def set_label(self, node_id: str, label: str) -> bool:
+        """A node's display name (§816), kept across a wipe. False when the
+        node is not in the tree or the label is not a spelling of it."""
+        node_id, label = normalise(node_id), " ".join(str(label or "").split())
+        spelled = normalise(label.replace("'", "").replace("\u2019", ""))
+        if node_id not in self._nodes or not label or spelled != node_id:
+            return False
+        self._conn().execute(
+            "INSERT INTO category_labels (id, label) VALUES (?, ?)"
+            " ON CONFLICT(id) DO UPDATE SET label = excluded.label",
+            (node_id, label[:80]))
+        self._conn().execute("UPDATE categories SET label = ? WHERE id = ?",
+                             (label[:80], node_id))
+        return True
+
+    def labels(self) -> dict[str, str]:
+        """{node: display name} the owner set (§816)."""
+        try:
+            return dict(self._conn().execute(
+                "SELECT id, label FROM category_labels").fetchall())
+        except Exception:  # noqa: BLE001
+            log.exception("could not read the category labels")
+            return {}
+
     def owner_add(self, phrase: str, parent_id: str, reason: str = "") -> Node:
         """Add a node by hand under a facet or another node. Raises ValueError
         with a sentence an admin can act on."""
@@ -1439,8 +1486,8 @@ class CategoryStore:
             raise ValueError(f"'{parent_id}' is not a facet or a category in the tree")
         if phrase in self._nodes:
             raise ValueError(f"'{phrase}' is already in the tree - move it instead")
-        if phrase in _facet_slugs() or phrase in _reserved_slugs():
-            raise ValueError(f"'{phrase}' is a name the fixed vocabulary already uses")
+        if phrase in _facet_slugs():
+            raise ValueError(f"'{phrase}' is one of the eight top-level categories")
         if self._owner.get(phrase, ("",))[0] in ("removed", "merged"):
             self._conn().execute("DELETE FROM category_owner WHERE id = ?", (phrase,))
             self.reload()
@@ -1448,7 +1495,7 @@ class CategoryStore:
         if node is None:
             raise ValueError(
                 f"'{phrase}' cannot be a category: 1-{MAX_PHRASE_WORDS} words, "
-                f"each at least {MIN_WORD} letters, no numbers")
+                f"at least one of {MIN_WORD} letters or more")
         self._record(phrase, "added", parent_id, reason)
         self.reload()
         return node
@@ -1737,6 +1784,14 @@ def apply_owner(store: "CategoryStore", at: float = 0.0) -> int:
             progress = True
         if not progress:
             break
+    # The owner's display names (§816) on whatever was just re-minted.
+    labels = getattr(store, "labels", None)
+    if added and labels is not None:
+        for node_id, label in labels().items():
+            node = store.get(node_id)
+            if node is not None and node.label != label:
+                store.set_label(node_id, label)
+        store.reload()
     return added
 
 

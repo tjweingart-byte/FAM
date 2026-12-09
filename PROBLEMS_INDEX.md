@@ -806,3 +806,4 @@ and `limit` = Lines.
 | 49242 | 37 | 813. Your own picture on a tile: Replace and Add on every card of /admin/thumbnails (2026-12-08) |
 | 49279 | 37 | 814. Main's CI green again: three failures that were the tests' or a race, not the product (2026-12-08) |
 | 49316 | 72 | 815. Nothing grows the category tree on its own: one resolver, candidates, an agent screens, the owner decides (2026-12-09) |
+| 49388 | 45 | 816. Stage 3: the move to the reviewed category tree, run by the owner from /admin (2026-12-09) |

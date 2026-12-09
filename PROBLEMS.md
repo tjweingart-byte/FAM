@@ -49384,3 +49384,48 @@ validator lists them). Personal topics for unmatched follows
 export's `listeners` always was. The agent's screening has not been run
 against a real key here (no key in this environment); the tests use a
 stand-in.
+
+## 816. Stage 3: the move to the reviewed category tree, run by the owner from /admin (2026-12-09)
+
+The owner: "Once 1 and 2 are done build stage three." Building it found 18
+of the reviewed tree's names refused by the rules every node had been held
+to: eleven with a short word or a number (`us politics`, `k 12 schools`,
+`formula 1`, `st louis cardinals`, `pop k pop` ...) and seven that are the
+fixed tags' own slugs (`elections`, `energy`, `commodities`, `space`,
+`sleep`, `sports business`, `music`). Asked whether to change the app's
+rules or the names, the owner chose the rules.
+
+**What changed** (rule `tree-reviewed`):
+
+1. `CategoryStore.mint` lets the owner's names (`SOURCE_OWNER`) hold short
+   words and numbers (one kept word still required) and a tag's slug;
+   nothing grown may. `reload` indexes a node under the words `words_of`
+   keeps and `match` checks the whole phrase in order, so "Formula 1" and
+   "K-12 schools" match what is typed. Aliases with a short word now load
+   for the same reason.
+2. `set_label` and `category_labels`: display names, re-applied after a
+   wipe.
+3. `category_migration.py`: `load` (the eleven folded to eight), `plan`
+   (dry run), `run`, `verify`; `PreferenceStore.all_categories` /
+   `set_categories_raw`; `ThumbnailStore.rename`.
+4. /admin "Move to the reviewed tree": Preview; Run behind the typed word
+   `migrate`, in the background (`/api/admin/categories/migration`).
+
+**Measured on a copy of the owner's 12-09 export** (a scratch database,
+nothing live): 1,081 nodes become 396 (392 reviewed + the four folded
+categories as topics): 198 added, 856 folded, 16 held for review, 11
+removed, 128 aliases loaded beyond the folds, 396 display names. Every
+acceptance check passes; a second run changes nothing; about 18 seconds.
+Health afterwards: no blocking problem; four filler-word likenesses
+(`news politics ~ us politics`, `local news ~ small business` ...) and two
+lone children (`local news > california > los angeles`) to look at.
+
+**For the owner:** the 38 map rows for the 12-09 nodes
+(`migration-map-2026-12-09.csv`) were drafted here and need a yes; the 16
+held names (`america`, `buffalo`, `cal`, `drama`, `football`, `ticketing`
+...) move but are not other names until decided. `news` is an alias of
+`top stories` as the bundle says, so any text with "news" files there.
+
+**Not done:** the run itself - the owner starts it. The 12-08 bundle's
+followers data are searchers, not follows (§815), so follows are remapped
+from `preferences.categories` as they stand.

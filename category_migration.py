@@ -145,9 +145,6 @@ def load(path: str = BUNDLE) -> Bundle:
                 if row.get("id_donor", "").strip() == "yes" and action != "remove":
                     out.donors[out.where[old]] = old
     with open(os.path.join(path, "aliases.csv"), encoding="utf-8") as f:
-        by_id = {}
-        for key in out.nodes:
-            pass
         ids = _ids(path)
         for row in csv.DictReader(f):
             phrase = categories.normalise(row["alias"])
@@ -227,8 +224,11 @@ def plan(store, cache=None, prefs=None, path: str = BUNDLE) -> dict:
         follows["after"] += len(after)
         follows["changed"] += int(after != tuple(followed))
     owner = getattr(store, "owner_decisions", dict)()
+    # Phrases still to load as aliases: an old node folding into its target
+    # becomes one by the fold itself.
     aliases = sum(1 for p, k in b.aliases.items()
-                  if p not in b.nodes and owner.get(p, ("",))[0] != "merged")
+                  if p not in b.nodes and p not in live and k in b.nodes
+                  and owner.get(p, ("",))[0] not in ("merged", "removed", "added"))
     return {
         "version": VERSION, "top_level": sorted(facets),
         "target_nodes": len(b.nodes), "live_nodes": len(live),
@@ -282,7 +282,7 @@ def run(store, cache=None, prefs=None, thumbs=None, path: str = BUNDLE) -> dict:
     facets = _facets()
     report = {"created": 0, "placed": 0, "folded": 0, "held": 0, "removed": 0,
               "episodes_moved": 0, "episodes_unfiled": 0, "aliases": 0,
-              "pictures_moved": 0, "follows_deduplicated": 0}
+              "pictures_moved": 0, "follows_deduplicated": 0, "labels": 0}
 
     # 1. Every reviewed node exists and stands where the reviewed tree puts
     #    it, parents first. Nothing may still be reparented after this.
@@ -336,7 +336,9 @@ def run(store, cache=None, prefs=None, thumbs=None, path: str = BUNDLE) -> dict:
 
     # 4. Display names.
     for key, t in b.nodes.items():
-        store.set_label(key, t.name)
+        node = store.get(key)
+        if node is not None and node.label != t.name and store.set_label(key, t.name):
+            report["labels"] += 1
     store.reload()
 
     # 5. Follows: each to its target, one follow kept where two met.

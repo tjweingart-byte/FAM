@@ -18361,6 +18361,61 @@ async def admin_category_health(request: Request) -> dict:
                                    topics_mod.category_tree(), counts)
 
 
+#: §816: the reviewed tree's migration, one at a time, in the background -
+#: a thousand owner edits each reload the tree, longer than a request.
+_MIGRATION: dict = {"running": False, "report": None, "error": ""}
+
+
+class CategoryMigrationRun(BaseModel):
+    #: The owner types "migrate": a button alone is too easy to press.
+    confirm: str = Field("", max_length=20)
+
+
+@app.get("/api/admin/categories/migration")
+async def admin_category_migration(request: Request) -> dict:
+    """§816: what moving to the reviewed tree would do - a dry run that
+    writes nothing - and the last run's report."""
+    _require_admin(request)
+    import category_migration
+
+    try:
+        plan = await asyncio.to_thread(
+            category_migration.plan, topics_mod.category_tree(), SCRIPT_CACHE, PREFS)
+    except Exception as exc:  # noqa: BLE001 - the page says why
+        log.exception("could not plan the category migration")
+        plan = {"ready": False, "error": str(exc)}
+    return {"plan": plan, "running": _MIGRATION["running"],
+            "report": _MIGRATION["report"], "error": _MIGRATION["error"]}
+
+
+@app.post("/api/admin/categories/migration")
+async def admin_category_migration_run(req: CategoryMigrationRun,
+                                       request: Request) -> dict:
+    """§816: move the live tree to the reviewed one. The owner's own edits,
+    idempotent; refuses while a category has no row in the map."""
+    _require_admin(request)
+    if req.confirm.strip().lower() != "migrate":
+        raise HTTPException(status_code=422, detail="Type migrate to confirm.")
+    if _MIGRATION["running"]:
+        raise HTTPException(status_code=409, detail="The migration is already running.")
+    import category_migration
+
+    def work() -> None:
+        try:
+            _MIGRATION["report"] = category_migration.run(
+                topics_mod.category_tree(), SCRIPT_CACHE, PREFS, thumbnails_mod.store())
+            _MIGRATION["error"] = ""
+        except Exception as exc:  # noqa: BLE001 - shown on /admin
+            log.exception("the category migration failed")
+            _MIGRATION["error"] = str(exc)
+        finally:
+            _MIGRATION["running"] = False
+
+    _MIGRATION.update(running=True, error="")
+    asyncio.get_running_loop().run_in_executor(None, work)
+    return {"running": True}
+
+
 @app.get("/api/admin/categories/edits")
 async def admin_category_edits(request: Request) -> dict:
     """The owner's edits to the tree (§585), newest first."""

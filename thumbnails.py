@@ -617,6 +617,22 @@ class ThumbnailStore:
         self._release(*before)
         self.reload()
 
+    def rename(self, old: str, new: str) -> bool:
+        """Move a picture to a category's new name (§816): the reviewed tree
+        renames nodes, and no picture is painted for a new one (§815). Only
+        when `new` has none of its own; False when nothing moved."""
+        if not old or not new or old == new or self.get(new) is not None:
+            return False
+        try:
+            cur = self._conn().execute(
+                "UPDATE thumbnails SET node_id = ?, updated_at = ?"
+                " WHERE node_id = ?", (new, time.time(), old))
+        except Exception:  # noqa: BLE001
+            log.exception("could not move the picture of %r to %r", old, new)
+            return False
+        self.reload()
+        return cur.rowcount > 0
+
     def set_status(self, node_id: str, status: str, reason: str = "") -> bool:
         if status not in STATUSES:
             raise ValueError(f"unknown status {status!r}")

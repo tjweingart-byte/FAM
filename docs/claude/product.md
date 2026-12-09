@@ -958,6 +958,39 @@ the data to the reviewed tree - waits on the owner.
   named by hand is still painted. Broad nodes' extra pictures (§778) are
   unchanged.
 
+> **Current (PROBLEMS.md §816, the owner 2026-12-09):** stage 3 is built - see `tree-reviewed`. The owner runs it from /admin.
+
+<!-- rule:tree-reviewed -->
+**The reviewed tree is the owner's, moved in by one run they start**
+*(PROBLEMS.md §816, the owner 2026-12-09: "Once 1 and 2 are done build
+stage three"; on the 18 reviewed names the old rules refused - "US
+politics", "Formula 1", "Elections", "Music" - the app's rules change, not
+the names).*
+
+* **The owner's names** (`SOURCE_OWNER`) may hold a short word or a number
+  and may be one of the fixed tags' slugs (`elections`, `energy`,
+  `commodities`, `space`, `sleep`, `sports business`, `music`): the
+  category *is* the tag, one key in `taste`. They still need one word
+  `words_of` keeps, which indexes them; `match` checks the rest in order
+  ("tell us about politics" is not `us politics`). **Nothing grown may**:
+  the sweep, the writer and stories keep the old rules. A top-level
+  category is never a node. `energy` is the one whose places differ - the
+  tag's heading is science, the tree's business - and both stand.
+* **Display names** (`set_label`, `category_labels`) are the owner's and
+  survive a wipe (`apply_owner`).
+* **`category_migration.py`**: the handoff's eleven categories folded to
+  the eight (World's topics under `world`, News & Politics a topic under
+  it; Entertainment, Lifestyle, Arts & Culture topics under `culture`);
+  every step an owner edit (§585) - add, place, fold (`merged`: an alias
+  and a soft delete), remove; episodes moved before their node folds; a
+  guessed name (`needs_review`) moves but is `removed`, not an alias,
+  listed for the owner; the alias table loaded as merged phrases; follows
+  remapped, one kept where two met; a donor's picture renamed, none
+  painted; then SPEC 9's checks. `plan` writes nothing; a second run
+  changes nothing; it refuses while a category has no map row.
+* **/admin "Move to the reviewed tree"**: Preview, then Run with the word
+  `migrate`, in the background. Never run from code or a deploy.
+
 <!-- rule:no-inverted-pyramid -->
 Note this **replaced an earlier rule** that said to open with the answer
 immediately. That was news-writing — the inverted pyramid — and it is the

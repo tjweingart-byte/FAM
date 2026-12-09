@@ -147,8 +147,8 @@ ends in an ID; `grep -n 'rule:ID' docs/claude/*.md` jumps to the full text.
   §585 [tree-review]; §779 [category-gate]
 - **Nothing grows the tree alone** (§815): one resolver (plural, spelling,
   order, filler); candidates, an agent screens, the owner decides; no
-  new pictures. [tree-candidates]
-- Openings are concrete and open a question - not inverted-pyramid news style. [no-inverted-pyramid]
+  new pictures. [tree-candidates] [tree-reviewed]
+- Openings are concrete and open a question, never inverted-pyramid. [no-inverted-pyramid]
 
 ## The writing problem (`product.md`)
 
@@ -551,7 +551,7 @@ Every change ends the same way, without being asked [ship-loop]:
   and flow, never writing quality or latency. [preview-fixtures]
 - **The algorithm documents itself**: `tools/algorithm_docs.py` writes the
   PDF, deck and `ALGORITHM.md` in `docs/algorithm/` from the code; a test fails
-  when they are stale; `dev.sh check` rebuilds them. Never hand-edit. [algorithm-docs]
+  if stale; `dev.sh check` rebuilds them. Never hand-edit. [algorithm-docs]
 - `./demo.sh` to show or judge the product; `tools/seed_demo.py` fills browse history. [demo-sh]
 - Feature branches -> `staging` (`fam-staging`, zero spend) -> batched PR into
   `Main` (`fam`, deployed by hand §762); both from `render.yaml`, sharing nothing. [staging-flow]

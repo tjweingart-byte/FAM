@@ -123,7 +123,9 @@ def test_an_edit_that_cannot_apply_says_why(store):
     with pytest.raises(ValueError, match="loop"):
         R.apply(store, "move", "american football", "bengals")
     with pytest.raises(ValueError, match="cannot be a category"):
-        R.apply(store, "add", "week 5", "nfl")
+        # §816: the owner's names may hold a number ("Formula 1"), but
+        # need one real word.
+        R.apply(store, "add", "5 12", "nfl")
 
 
 @pytest.fixture
