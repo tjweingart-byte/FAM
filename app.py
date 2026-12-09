@@ -1232,15 +1232,18 @@ def _searched_nodes() -> list:
 thumbnails_mod.set_search_source(_searched_nodes)
 
 
-def _candidate_titles(tree) -> dict:
+def _candidate_titles(tree, proposal: str = "") -> dict:
     """The writer's titles of the episodes behind each open candidate
     (§826), by the cache keys the audit kept - never a listener's
-    question."""
+    question. `proposal` limits it to candidates the screen proposed that
+    way (the owner's page needs titles only for its cards, §829)."""
     out: dict = {}
     reader = getattr(SCRIPT_CACHE, "title_for_key", None)
     if reader is None or not hasattr(tree, "candidates"):
         return out
     for c in tree.candidates(open_only=True):
+        if proposal and c.get("proposal") != proposal:
+            continue
         titles = []
         for key in filter(None, (c.get("keys") or "").split(",")):
             try:
@@ -18405,8 +18408,12 @@ async def admin_category_candidates(request: Request) -> dict:
     """§826: what would have grown the tree, each with the screen's proposal
     - code's or the agent's - waiting for the owner's final say."""
     _require_admin(request)
-    return await asyncio.to_thread(category_screen_mod.queue,
-                                   topics_mod.category_tree())
+    tree = topics_mod.category_tree()
+
+    def _queue() -> dict:
+        return category_screen_mod.queue(
+            tree, titles=_candidate_titles(tree, category_screen_mod.ADD))
+    return await asyncio.to_thread(_queue)
 
 
 @app.post("/api/admin/categories/candidates")
