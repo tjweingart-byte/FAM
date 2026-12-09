@@ -823,3 +823,4 @@ and `limit` = Lines.
 | 50148 | 96 | 830. Logos on the score cards (iPhone), league marks, and the picker's Sports tab as ESPN's (2026-12-09) |
 | 50244 | 61 | 831. DailyFAM's tile: a set-size picture, then the subject, title and hook on a dark card (2026-12-09) |
 | 50305 | 27 | 832. DailyFAM's tile on the iPhone, as §831 drew it on the web (2026-12-09) |
+| 50332 | 57 | 833. The 12.9.26 implementations packet: the strip's heading, Pick up as a row, ask before a game or price plays, Copy link, a playlist's pictures (2026-12-09) |

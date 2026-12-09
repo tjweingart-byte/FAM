@@ -298,7 +298,7 @@ def test_a_share_sent_with_the_players_stand_in_title_shows_the_whole_one(client
     body = client.post("/api/share", json={
         "query": q, "minutes": 1.5, "title": "Can You Tell Me How to Make…"}).json()
     assert body["share"]["title"].endswith("from Scratch at Home")
-    assert "Make…" not in body["targets"]["copy"]["text"]
+    assert "Make…" not in body["targets"]["whatsapp"]["text"]
     page = client.get("/s/" + body["share"]["id"]).text
     assert "from Scratch at Home" in page
     assert "Make…" not in page

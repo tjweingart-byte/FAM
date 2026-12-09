@@ -269,22 +269,22 @@ struct FollowAskCard: View {
 /// "Your teams" (`.team-strip`, §696; `teamStripHTML`, §720): the
 /// followed teams' games the live pool is holding (`/api/myfam`'s `teams`)
 /// as score cards, then the followed companies' prices (`quotes`) as price
-/// cards, above the rails. The heading says "Your teams", "Your stocks" or
-/// "Your teams and stocks". A card plays as a DailyFAM tile does - a price
+/// cards, above the rails. The heading is "Your teams and stocks" whatever
+/// it holds (12.9.26 packet, §833), as the web's. A card plays as a DailyFAM tile does - a price
 /// through its tile (`StockQuote.tile`). Nothing is drawn when neither is
 /// held - never a made-up line. The cards are Views/LiveCards.swift's,
 /// shared with Explore's live rails (§726).
 struct TeamStrip: View {
     @EnvironmentObject private var model: AppModel
 
+    /// The card whose "Hear an episode about…" is open (§833).
+    @State private var asking: LiveAsk?
+
     private var games: [Tile] { model.teams.filter { !$0.title.isEmpty } }
     /// `q && q.id && q.symbol`: a price with nothing to play is not drawn.
     private var prices: [StockQuote] { model.quotes.filter { !$0.id.isEmpty && !$0.symbol.isEmpty } }
 
-    private var heading: String {
-        if !games.isEmpty && !prices.isEmpty { return "Your teams and stocks" }
-        return games.isEmpty ? "Your stocks" : "Your teams"
-    }
+    private var heading: String { "Your teams and stocks" }
 
     var body: some View {
         if !games.isEmpty || !prices.isEmpty {
@@ -297,10 +297,10 @@ struct TeamStrip: View {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(alignment: .top, spacing: 9) {
                         ForEach(games) { game in
-                            card(game, kind: .game) { ScoreCardFace(game: game) }
+                            card(game, subject: LiveCardText.subject(game: game), kind: .game) { ScoreCardFace(game: game) }
                         }
                         ForEach(prices, id: \.symbol) { quote in
-                            card(quote.tile, kind: .quote) { QuoteCardFace(quote: quote) }
+                            card(quote.tile, subject: quote.name, kind: .quote) { QuoteCardFace(quote: quote) }
                         }
                     }
                     // Every card as tall as the tallest (`.team-rail`'s
@@ -313,19 +313,21 @@ struct TeamStrip: View {
                 .padding(.trailing, -18)
             }
             .padding(.bottom, 16)
+            .modifier(AskBeforePlaying(asking: $asking) { model.play($0) })
         }
     }
 
-    /// `.team-game`: the card's box, and a tap that plays it
-    /// (`startBankTopic`).
-    private func card<Face: View>(_ tile: Tile, kind: LiveCardKind, @ViewBuilder face: () -> Face) -> some View {
+    /// `.team-game`: the card's box, and a tap that asks before it plays
+    /// (`askLiveCard`, §833).
+    private func card<Face: View>(_ tile: Tile, subject: String, kind: LiveCardKind,
+                                  @ViewBuilder face: () -> Face) -> some View {
         let inner = face()
-        return Button { model.play(tile) } label: {
+        return Button { asking = LiveAsk(tile: tile, subject: subject) } label: {
             LiveCardBox(kind: kind) { inner }
                 .frame(maxHeight: .infinity, alignment: .top)
         }
         .buttonStyle(.press)
         .accessibilityElement(children: .combine)
-        .accessibilityHint("Plays the episode")
+        .accessibilityHint("Asks whether to make an episode about it")
     }
 }

@@ -1337,15 +1337,24 @@ struct PickUpBlock: View {
                 Text("Pick up where you left off")
                     .monoLabel(9.5, color: FAMColor.copper, bold: true)
                     .padding(.top, 18)
-                LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible())], spacing: 10) {
-                    // Keyed by what it is, so time left rolls in place and
-                    // an X folds the card away (round three).
-                    ForEach(shown, id: \.key) { card in
-                        cardView(card)
-                            .transition(.foldAway)
+                // One row that scrolls sideways (12.9.26 packet, §833), as
+                // the web's `.gd-grid`: each card a little under half the
+                // row, so a third shows its edge when there is one.
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(alignment: .top, spacing: 10) {
+                        // Keyed by what it is, so time left rolls in place and
+                        // an X folds the card away (round three).
+                        ForEach(shown, id: \.key) { card in
+                            cardView(card)
+                                .containerRelativeFrame(.horizontal) { width, _ in (width - 20) / 2.25 }
+                                .transition(.foldAway)
+                        }
                     }
+                    .fixedSize(horizontal: false, vertical: true)
                 }
             }
+            // Room before "Your teams and stocks" under it (§833).
+            .padding(.bottom, model.teams.isEmpty && model.quotes.isEmpty ? 0 : 12)
         }
     }
 
