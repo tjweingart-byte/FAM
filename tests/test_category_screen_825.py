@@ -296,8 +296,38 @@ def test_with_no_agent_code_lists_it_for_the_owner(tree):
     _note(tree, "rock tumbling")
     asyncio.run(S.run(tree))  # no key in the suite
     c = tree.candidate("rock tumbling")
-    assert c["proposal"] == S.WAIT and c["judge"] == S.BY_CODE
+    assert c["proposal"] == S.WAIT and c["judge"] == S.BY_NONE
     assert [r["id"] for r in S.queue(tree)["candidates"]] == ["rock tumbling"]
+
+
+def test_once_there_is_an_agent_it_screens_what_code_listed(tree):
+    _note(tree, "rock tumbling")
+    asyncio.run(S.run(tree))  # no agent
+    screener = _screener(_row("rock tumbling", S.WAIT))
+    _run(tree, screener)
+    assert screener.asked and tree.candidate("rock tumbling")["judge"] == S.BY_AGENT
+
+
+def test_a_candidate_that_is_now_in_the_tree_leaves_the_queue(tree):
+    _note(tree, "rock tumbling")
+    asyncio.run(S.run(tree))
+    tree.owner_add("rock tumbling", "culture")
+    assert S.queue(tree)["candidates"] == [] and S.report(tree)["open"] == 0
+    asyncio.run(S.run(tree))
+    assert tree.candidate("rock tumbling") is None
+
+
+def test_the_queue_answers_with_no_tree():
+    stub = C.EmptyTree()
+    assert S.queue(stub)["candidates"] == []
+    with pytest.raises(ValueError):
+        S.decide(stub, "rock tumbling", "reject")
+
+
+def test_with_growth_off_the_sweep_prunes_nothing(tree, monkeypatch):
+    tree.mint("rock tumbling", parent_id="culture", source=C.SOURCE_WRITER, at=1.0)
+    result = asyncio.run(C.sweep(tree, TEXTS, now=10 ** 10))
+    assert result["pruned"] == 0 and tree.get("rock tumbling") is not None
 
 
 # --- the owner's final say ------------------------------------------------------

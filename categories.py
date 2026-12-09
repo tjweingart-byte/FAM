@@ -828,9 +828,8 @@ class CategoryStore:
         except Exception:  # noqa: BLE001 - exact matching still works
             log.exception("could not index the tree's name variants")
 
-        self._nodes, self._index, self._words, self._ancestry, self._aliases = (
-            nodes, index, words, ancestry, aliases)
-        self._variants = variants
+        (self._nodes, self._index, self._words, self._ancestry, self._aliases,
+         self._variants) = (nodes, index, words, ancestry, aliases, variants)
         self._silenced = silenced
         self._owner = owner
         self._declined = declined
@@ -1028,10 +1027,17 @@ class CategoryStore:
                 if len(self._nodes) >= MAX_NODES:
                     log.warning("category tree is full at %d nodes", MAX_NODES)
                     return None
+                # §826: an owner's node takes over a row a reload hides (a
+                # grown phrase holding a never-alone word stays on disk)
+                # rather than failing on its key.
+                adopt = (" ON CONFLICT(id) DO UPDATE SET parent_id ="
+                         " excluded.parent_id, depth = excluded.depth,"
+                         " source = excluded.source, last_seen = excluded.last_seen"
+                         if source == SOURCE_OWNER else "")
                 self._conn().execute(
                     "INSERT INTO categories (id, label, parent_id, depth,"
                     " source, first_seen, last_seen, uses, listeners, degraded)"
-                    " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)" + adopt,
                     (phrase, phrase, parent_id, depth, source, now, now,
                      int(uses), int(listeners), int(degraded)))
         except Exception:
@@ -1268,6 +1274,17 @@ class CategoryStore:
             return True
         except Exception:
             log.exception("could not store a screening of %r", phrase)
+            return False
+
+    def candidate_drop(self, phrase: str) -> bool:
+        """Forget a candidate with nothing left to decide - its phrase is now
+        a category or another name for one (§825)."""
+        try:
+            self._conn().execute("DELETE FROM category_candidates WHERE id = ?",
+                                 (normalise(phrase),))
+            return True
+        except Exception:
+            log.exception("could not drop the candidate %r", phrase)
             return False
 
     def candidate_decided(self, phrase: str, decision: str,
@@ -2694,9 +2711,11 @@ async def sweep(store: "CategoryStore", texts: Iterable[tuple[str, str]],
             grow=grow, evidence=evidence)
         if not grow:
             # §825: nothing grew; the candidates wait for the screen and the
-            # owner. Pruning still only drops grown leaves gone quiet.
-            pruned = await asyncio.to_thread(store.prune, now)
-            return {"minted": 0, "placed": 0, "pruned": pruned,
+            # owner. Nothing is pruned either: a quiet leaf was dropped
+            # because the sweep would mint it again, and with growth off
+            # nothing would - its episodes and follows would point nowhere.
+            # The owner removes categories (or the migration folds them).
+            return {"minted": 0, "placed": 0, "pruned": 0,
                     "candidates": len(store.candidates(open_only=True)) - before,
                     "nodes": len(store.nodes())}
         placed = await place(store, [n.id for n in minted], now)

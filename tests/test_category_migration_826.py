@@ -72,6 +72,18 @@ def test_a_top_level_category_is_still_refused(store):
         store.owner_add("12", "sports")
 
 
+def test_an_owner_name_takes_over_a_hidden_row(store):
+    # A grown phrase holding a never-alone word stays on disk but hidden;
+    # the reviewed tree's own node of that name must not fail on its key.
+    import category_seed
+    word = sorted(category_seed.NEVER_ALONE)[0]
+    phrase = f"{word} policy"
+    store.mint(phrase, parent_id="world", source="writer")
+    assert store.get(phrase) is None
+    assert store.owner_add(phrase, "world").id == phrase
+    assert store.get(phrase).source == C.SOURCE_OWNER
+
+
 def test_a_display_name_survives_a_wipe(store):
     store.owner_add("womens health", "health")
     assert store.set_label("womens health", "Women's health")

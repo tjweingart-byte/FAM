@@ -49955,7 +49955,7 @@ rules or the names, the owner chose the rules.
 
 **Measured on a copy of the owner's 12-09 export** (a scratch database,
 nothing live): 1,081 nodes become 396 (392 reviewed + the four folded
-categories as topics): 198 added, 856 folded, 16 held for review, 11
+categories as topics): 198 added, 856 folded, 14 held for review, 13
 removed, 128 aliases loaded beyond the folds, 396 display names. Every
 acceptance check passes; a second run changes nothing; about 18 seconds.
 Health afterwards: no blocking problem; four filler-word likenesses
@@ -49963,11 +49963,35 @@ Health afterwards: no blocking problem; four filler-word likenesses
 lone children (`local news > california > los angeles`) to look at.
 
 **For the owner:** the 38 map rows for the 12-09 nodes
-(`migration-map-2026-12-09.csv`) were drafted here and need a yes; the 16
-held names (`america`, `buffalo`, `cal`, `drama`, `football`, `ticketing`
-...) move but are not other names until decided. `news` is an alias of
+(`migration-map-2026-12-09.csv`) were screened by §825's rules at the
+owner's request: none has an episode, so none is a category of its own;
+33 fit an existing category as another name and 5 are discarded
+(`business business company`, `business business move`, `business
+police`, `business money finance` - not subjects; `ticketing` - names more
+than one thing). Four were moved to a closer fit than first drafted
+(`vehicle safety regulation` and `ticket resale regulation` -> Consumer
+protection & recalls, where "ticket resale law" already was; `bank job
+cuts` -> Layoffs & restructuring; `federal seniors policy` -> Retirement &
+Social Security). The 14 held names from the 12-08 bundle (`america`,
+`buffalo`, `cal`, `drama`, `football` ...) move but are not other names
+until decided. `news` is an alias of
 `top stories` as the bundle says, so any text with "news" files there.
 
 **Not done:** the run itself - the owner starts it. The 12-08 bundle's
 followers data are searchers, not follows (§825), so follows are remapped
 from `preferences.categories` as they stand.
+
+**Review before the PR into Main** (an independent read of §825-§826),
+five bugs fixed, each with a test:
+
+* a candidate whose phrase has since become a category (the owner added
+  it, the migration did) could be answered no way at all - every action
+  refused it. It now leaves the queue and is dropped at the next screen;
+* a candidate screened while there was no agent (`judge` "none") is now
+  screened by the agent once there is one; it stayed `wait` for good;
+* the reviewed tree's node could not be added where a hidden grown row of
+  the same name (a never-alone word) was still on disk - the migration
+  would stop partway, every time. An owner's node now takes the row over;
+* the candidates page and the owner's answer said 500 with no tree;
+* with growth off the sweep no longer prunes: a quiet leaf was dropped
+  because the sweep would mint it again, and nothing would.

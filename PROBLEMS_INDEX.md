@@ -816,4 +816,4 @@ and `limit` = Lines.
 | 49716 | 70 | 823. Team logos, step 5: a badge on each tile's own picture (2026-12-09) |
 | 49786 | 72 | 824. The second 12.8.26 packet: soccer was "next door" to Cal Football, Pick up's summary line, Google's score card (2026-12-09) |
 | 49858 | 72 | 825. Nothing grows the category tree on its own: one resolver, candidates, an agent screens, the owner decides (2026-12-09) |
-| 49930 | 45 | 826. Stage 3: the move to the reviewed category tree, run by the owner from /admin (2026-12-09) |
+| 49930 | 69 | 826. Stage 3: the move to the reviewed category tree, run by the owner from /admin (2026-12-09) |

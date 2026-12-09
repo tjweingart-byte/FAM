@@ -65,6 +65,9 @@ ALIAS, ADD, NOT_TOPIC, WAIT = "alias", "add", "not_topic", "wait"
 PROPOSALS = (ALIAS, ADD, NOT_TOPIC, WAIT)
 
 BY_CODE, BY_AGENT = "code", "agent"
+#: Screened with no agent to ask (no key, or `CATEGORIES_SCREEN=0`): code's
+#: notes only, so the agent screens it once there is one.
+BY_NONE = "none"
 
 KINDS = ("topic", "team", "company", "place", "person", "other")
 
@@ -168,14 +171,26 @@ def _signature(c: dict) -> str:
     return f"{int(c.get('episodes') or 0)}/{int(c.get('people') or 0)}"
 
 
-def pending(store, limit: int, now: Optional[float] = None) -> list[dict]:
+def moot(store, c: dict) -> bool:
+    """Whether a candidate's phrase has since become a category or another
+    name for one (the owner added it, the migration did): nothing is left to
+    decide."""
+    phrase = c["id"]
+    return store.get(phrase) is not None or bool(store.alias_of(phrase))
+
+
+def pending(store, limit: int, now: Optional[float] = None,
+            ask: bool = False) -> list[dict]:
     """Open candidates to screen: never screened first, then those whose
-    evidence changed since a screening older than a day. Most evidence
-    first."""
+    evidence changed since a screening older than a day, and - once there is
+    an agent (`ask`) - those screened without one. Most evidence first. A
+    candidate that is now in the tree is dropped."""
     now = time.time() if now is None else now
     fresh, again = [], []
     for c in store.candidates(open_only=True):
-        if not c["screened_at"]:
+        if moot(store, c):
+            store.candidate_drop(c["id"])
+        elif not c["screened_at"] or (ask and c["judge"] == BY_NONE):
             fresh.append(c)
         elif (c["screened_on"] != _signature(c) and c["judge"] != BY_CODE
               and now - float(c["screened_at"]) >= RESCREEN_SECONDS):
@@ -465,7 +480,7 @@ async def run(store, titles: Optional[dict] = None,
         ask = screener is not None or ready()
 
         def _code_pass() -> tuple:
-            batch = pending(store, size, now)
+            batch = pending(store, size, now, ask=ask)
             to_ask, notes, near = [], {}, {}
             for c in batch:
                 verdict, noted = code_screen(store, c)
@@ -486,7 +501,7 @@ async def run(store, titles: Optional[dict] = None,
                     store.candidate_screen(
                         c["id"], proposal=WAIT, reason="not screened by the "
                         "agent (no key or CATEGORIES_SCREEN=0)",
-                        findings="; ".join(noted), judge=BY_CODE,
+                        findings="; ".join(noted), judge=BY_NONE,
                         on="", at=now or 0.0)
             prompt = (build_prompt(store, to_ask, notes, titles, near)
                       if to_ask else "")
@@ -530,7 +545,7 @@ async def run(store, titles: Optional[dict] = None,
 def report(store) -> dict:
     """Counts, and how often the owner agreed with the screen."""
     rows = store.candidates() if hasattr(store, "candidates") else []
-    open_rows = [r for r in rows if not r["owner"]]
+    open_rows = [r for r in rows if not r["owner"] and not moot(store, r)]
     by = {p: 0 for p in PROPOSALS}
     for r in open_rows:
         if r["proposal"] in by:
@@ -556,9 +571,11 @@ def queue(store, limit: int = 200) -> dict:
     """What waits for the owner: every open candidate the screen has looked
     at, proposals to act on first (alias, add, not a topic), then those
     waiting for evidence."""
+    if not hasattr(store, "candidates"):
+        return {"report": report(store), "candidates": []}
     rows = []
     for c in store.candidates(open_only=True):
-        if not c["screened_at"]:
+        if not c["screened_at"] or moot(store, c):
             continue
         rows.append({**c, "target_path": _path(store, c["target"])
                      if store.get(c["target"]) else c["target"]})
@@ -578,6 +595,8 @@ def decide(store, phrase: str, action: str, target: str = "", name: str = "",
     `reject` says it is not a category and never proposes it again. Both
     writes are the owner's own edits. Raises ValueError with a sentence an
     admin can act on."""
+    if not hasattr(store, "candidate"):
+        raise ValueError("the category tree is not available")
     phrase = categories.normalise(phrase)
     action = str(action or "").strip().lower()
     c = store.candidate(phrase)
