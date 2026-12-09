@@ -1,4 +1,4 @@
-"""Explore's sport filter (§838): a picked league is every game in it
+"""Explore's sport filter (§839): a picked league is every game in it
 today and nothing else; no pick is the old rail."""
 from __future__ import annotations
 

@@ -5057,7 +5057,7 @@ def followed_games(interests: Iterable[str], now: Optional[float] = None,
     # A followed league (§769): every game on its card is theirs. College
     # leagues by their major games only (`_league_game`).
     leagues = frozenset(followed_leagues(interests))
-    # Explore's sport filter (§838): every game on these leagues' cards,
+    # Explore's sport filter (§839): every game on these leagues' cards,
     # whatever `_league_game` says - the listener asked for the league.
     every = frozenset(every_game_in or ())
     if not own and not schools and not leagues and not every:
@@ -5404,7 +5404,7 @@ def score_rails(interests: Iterable[str], now: Optional[float] = None,
     one whose score is too old to show (`SCORE_CARD_MAX_AGE`).
 
     **A sport or league picked** (`leagues`, keys of `SPORT_FILTER_LEAGUES`,
-    §838, the owner: "American Football-->NCAA should then just show all of
+    §839, the owner: "American Football-->NCAA should then just show all of
     the college football games that day and nothing else"): the rail is
     every game on those leagues' cards today - live, finished in the last
     `FOLLOWED_FINAL_HOURS`, starting in the next `LATER_HOURS` - with no
@@ -5609,7 +5609,7 @@ LEAGUE_LABELS = dict(LATER_LEAGUES)
 # offered to everybody (`LATER_LEAGUES`), labelled when it is theirs.
 LEAGUE_LABELS["ncaaw"] = "NCAAW"
 LEAGUE_KEYS = {label: key for key, label in LEAGUE_LABELS.items()}
-#: The leagues Explore's sport filter can pick (§838), by the sweep's key.
+#: The leagues Explore's sport filter can pick (§839), by the sweep's key.
 #: The client groups them by sport; a key not here is ignored.
 SPORT_FILTER_LEAGUES = frozenset({"nfl", "ncaaf", "nba", "ncaab", "ncaaw", "wnba",
                                   "mlb", "nhl", "epl", "laliga", "bundesliga", "ucl"})

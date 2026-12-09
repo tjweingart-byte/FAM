@@ -12150,7 +12150,7 @@ async def explore_live(
     markets sweep's quotes - so the page never waits on an outside
     service, and nothing here asks one (`rule:sweep-on-demand`).
 
-    `leagues` is Explore's sport filter (§838): comma-separated league keys
+    `leagues` is Explore's sport filter (§839): comma-separated league keys
     (`topics.SPORT_FILTER_LEAGUES`); given, the Sports rail is every game
     in them today and nothing else. Empty is All, the default."""
     _read_limit(request)
@@ -18597,7 +18597,7 @@ async def admin_category_migration_run(req: CategoryMigrationRun,
     return {"running": True}
 
 
-#: §838: the owner's batches of new categories, one run at a time, in the
+#: §834: the owner's batches of new categories, one run at a time, in the
 #: background - three hundred owner adds each reload the tree.
 _ADDITIONS: dict = {"running": False, "report": None, "error": ""}
 
@@ -18617,7 +18617,7 @@ def _additions_rows() -> list:
 
 @app.get("/api/admin/categories/additions")
 async def admin_category_additions(request: Request) -> dict:
-    """§838: what adding the new categories would do - a dry run that
+    """§834: what adding the new categories would do - a dry run that
     writes nothing - and the last run's report."""
     _require_admin(request)
     import category_additions
@@ -18637,7 +18637,7 @@ async def admin_category_additions(request: Request) -> dict:
 @app.post("/api/admin/categories/additions")
 async def admin_category_additions_run(req: CategoryAdditionsRun,
                                        request: Request) -> dict:
-    """§838: add the new categories - the owner's own adds, add-only and
+    """§834: add the new categories - the owner's own adds, add-only and
     idempotent; refuses while a row's parent is missing."""
     _require_admin(request)
     if req.confirm.strip().lower() != "add":
