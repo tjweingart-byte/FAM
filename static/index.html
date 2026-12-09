@@ -4089,11 +4089,13 @@
   /* The sport filter (§838): a pill beside the Sports heading, All on
      every open; the sheet picks a sport, then a league. */
   .sf-spacer{ flex:1 1 auto; min-width:0; display:flex; }
-  .sf-pill{ display:inline-flex; align-items:center; gap:5px; min-height:32px; max-width:100%; padding:0 12px;
-    border-radius:999px; border:1px solid var(--border-strong); background:none; color:var(--text);
+  .sf-pill{ display:inline-flex; align-items:center; gap:6px; min-height:32px; max-width:100%; padding:0 10px 0 12px;
+    border-radius:10px; border:1px solid var(--border-strong); background:none; color:var(--text);
     font:500 13px 'Geist', sans-serif; cursor:pointer; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .sf-pill.on{ background:var(--copper); border-color:var(--copper); color:var(--sig-ink); }
   .sf-pill:active{ transform:scale(.96); }
+  .sf-pill > span{ overflow:hidden; text-overflow:ellipsis; }
+  .sf-pill > svg{ flex:0 0 auto; }
   .sf-short{ margin-left:6px; font-family:'Geist Mono', monospace; font-size:11px; color:var(--text-muted); }
   .ls-row{ display:flex; align-items:center; gap:12px; min-height:56px; padding:8px 18px;
     border-bottom:1px solid var(--border); }
@@ -22243,14 +22245,14 @@
       picked ? "No " + picked + " games today." : "No games on today’s card yet.",
       '<button type="button" class="sf-pill' + (picked ? ' on' : '') + '" onclick="openSportsFilter()"'
       + ' aria-label="Show games from: ' + escapeHtml(picked || "All sports") + '">'
-      + escapeHtml(picked || "All") + SF_CARET + '</button>')
+      + '<span>' + escapeHtml(picked || "All") + '</span>' + SF_CARET + '</button>')
       + liveRailHTML("Markets", "m", markets, quoteCardHTML,
       function(q){ return "Play " + q.name + " stock"; }, "stocks", "No prices right now.")
       + (markets.length ? '<div class="lr-credit">Market data powered by Tiingo</div>' : '');
     el.innerHTML = html;
     el.hidden = playfamTab !== "categories";
   }
-  var SF_CARET = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+  var SF_CARET = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
   function liveRailHTML(title, prefix, items, inner, label, search, empty, filter){
     return '<section class="lr-rail" aria-label="' + title + '"><div class="lr-head"><h3 class="lr-h">' + title + '</h3>'
       + (filter ? '<span class="sf-spacer">' + filter + '</span>' : '')
