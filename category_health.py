@@ -1,4 +1,4 @@
-"""The tree's health checks, against the live tree (§815; the handoff's
+"""The tree's health checks, against the live tree (§825; the handoff's
 OPERATING-RULES section 9, `scripts/validate.py` ported).
 
 Two kinds. **Blocking** checks say the tree is wrong - two names for one

@@ -106,7 +106,7 @@ def test_the_sweep_mints_it_and_older_episodes_are_placed_by_it(tree):
 
 
 def test_the_sweep_takes_what_the_writer_gave(tree, monkeypatch):
-    # Growth on its own is behind CATEGORIES_GROW=1 since §815.
+    # Growth on its own is behind CATEGORIES_GROW=1 since §825.
     import dataclasses
 
     import config
@@ -120,7 +120,7 @@ def test_the_sweep_takes_what_the_writer_gave(tree, monkeypatch):
 def test_a_story_subject_is_not_relabelled_as_the_writers(tree):
     minted = C.promote(tree, [], always=["strait hormuz"],
                        written=[("strait hormuz", "world")])
-    # §815: a story's subject is recorded as a story's (it was "search").
+    # §825: a story's subject is recorded as a story's (it was "search").
     assert [n.source for n in minted] == [C.SOURCE_STORY]
 
 

@@ -436,7 +436,7 @@ async def _grow_categories() -> None:
         # §235: what the writer filed two or more episodes under that the
         # tree could not place. Re-read by the exact reader only - a near
         # placement (`near`) is a stand-in until the tree holds the words.
-        # §815: with growth off, every unplaced phrase the writer gave in
+        # §825: with growth off, every unplaced phrase the writer gave in
         # the candidate window is noted, with how many episodes named it.
         grow = bool(settings.categories_grow)
         evidence: dict = {}
@@ -455,7 +455,7 @@ async def _grow_categories() -> None:
         )
         if result.get("minted") or result.get("pruned") or result.get("candidates"):
             log.info("categories: %s", result)
-        # §815: the screening agent's pass over the candidates - code first,
+        # §825: the screening agent's pass over the candidates - code first,
         # then one batched call. It proposes; the owner decides on /admin.
         if not grow:
             screened = await category_screen_mod.run(
@@ -1227,7 +1227,7 @@ thumbnails_mod.set_search_source(_searched_nodes)
 
 def _candidate_titles(tree) -> dict:
     """The writer's titles of the episodes behind each open candidate
-    (§815), by the cache keys the audit kept - never a listener's
+    (§825), by the cache keys the audit kept - never a listener's
     question."""
     out: dict = {}
     reader = getattr(SCRIPT_CACHE, "title_for_key", None)
@@ -18318,7 +18318,7 @@ class CategoryCandidateDecision(BaseModel):
 
 @app.get("/api/admin/categories/candidates")
 async def admin_category_candidates(request: Request) -> dict:
-    """§815: what would have grown the tree, each with the screen's proposal
+    """§825: what would have grown the tree, each with the screen's proposal
     - code's or the agent's - waiting for the owner's final say."""
     _require_admin(request)
     return await asyncio.to_thread(category_screen_mod.queue,
@@ -18351,7 +18351,7 @@ async def admin_category_candidates_run(request: Request) -> dict:
 
 @app.get("/api/admin/categories/health")
 async def admin_category_health(request: Request) -> dict:
-    """§815: the tree's health checks against the live tree - blocking
+    """§825: the tree's health checks against the live tree - blocking
     problems and reports for the owner."""
     _require_admin(request)
     import category_health
@@ -18361,7 +18361,7 @@ async def admin_category_health(request: Request) -> dict:
                                    topics_mod.category_tree(), counts)
 
 
-#: §816: the reviewed tree's migration, one at a time, in the background -
+#: §826: the reviewed tree's migration, one at a time, in the background -
 #: a thousand owner edits each reload the tree, longer than a request.
 _MIGRATION: dict = {"running": False, "report": None, "error": ""}
 
@@ -18373,7 +18373,7 @@ class CategoryMigrationRun(BaseModel):
 
 @app.get("/api/admin/categories/migration")
 async def admin_category_migration(request: Request) -> dict:
-    """§816: what moving to the reviewed tree would do - a dry run that
+    """§826: what moving to the reviewed tree would do - a dry run that
     writes nothing - and the last run's report."""
     _require_admin(request)
     import category_migration
@@ -18391,7 +18391,7 @@ async def admin_category_migration(request: Request) -> dict:
 @app.post("/api/admin/categories/migration")
 async def admin_category_migration_run(req: CategoryMigrationRun,
                                        request: Request) -> dict:
-    """§816: move the live tree to the reviewed one. The owner's own edits,
+    """§826: move the live tree to the reviewed one. The owner's own edits,
     idempotent; refuses while a category has no row in the map."""
     _require_admin(request)
     if req.confirm.strip().lower() != "migrate":

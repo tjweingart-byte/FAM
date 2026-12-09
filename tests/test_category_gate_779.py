@@ -196,7 +196,7 @@ def test_the_owner_can_remove_what_the_auditor_kept(tree):
 
 
 def test_a_held_node_is_not_painted(tree, monkeypatch):
-    # First pictures are behind THUMBNAILS_NEW_NODES=1 since §815.
+    # First pictures are behind THUMBNAILS_NEW_NODES=1 since §825.
     monkeypatch.setattr(config, "settings", dataclasses.replace(
         config.settings, thumbnails_new_nodes=True))
     _grow(tree, "curling leagues")

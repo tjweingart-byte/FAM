@@ -1,4 +1,4 @@
-"""The move to the reviewed category tree (§816).
+"""The move to the reviewed category tree (§826).
 
 The owner, 2026-12-09: "Once 1 and 2 are done build stage three", and on the
 names the reviewed tree uses that the old rules refused ("US politics",

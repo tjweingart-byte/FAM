@@ -618,8 +618,8 @@ class ThumbnailStore:
         self.reload()
 
     def rename(self, old: str, new: str) -> bool:
-        """Move a picture to a category's new name (§816): the reviewed tree
-        renames nodes, and no picture is painted for a new one (§815). Only
+        """Move a picture to a category's new name (§826): the reviewed tree
+        renames nodes, and no picture is painted for a new one (§825). Only
         when `new` has none of its own; False when nothing moved."""
         if not old or not new or old == new or self.get(new) is not None:
             return False
@@ -2411,7 +2411,7 @@ def wanted(tree, thumb_store: ThumbnailStore, *, regenerate: bool = False,
         import category_gate
 
         on_hold = category_gate.held(tree)
-    # §815, the owner 2026-12-09: "I don't want new thumbnails made for every
+    # §825, the owner 2026-12-09: "I don't want new thumbnails made for every
     # new node, so don't make them yet and we can use some that are already
     # made." A node with no picture is not given a first one
     # (`THUMBNAILS_NEW_NODES=0`); it borrows the nearest painted one above

@@ -1346,7 +1346,7 @@ class MemoryScriptCache:
         return out
 
     def title_for_key(self, key: str) -> str:
-        """The writer's title of one kept episode (§815), never a private
+        """The writer's title of one kept episode (§825), never a private
         search's; "" when none."""
         if self._origins.get(key, "") == PRIVATE_ORIGIN:
             return ""
@@ -2787,7 +2787,7 @@ class SqliteScriptCache:
         return out
 
     def title_for_key(self, key: str) -> str:
-        """The writer's title of one kept episode (§815), never a private
+        """The writer's title of one kept episode (§825), never a private
         search's; "" when none or unreadable."""
         try:
             row = self._conn().execute(

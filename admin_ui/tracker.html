@@ -580,7 +580,7 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
     </section>
     <section class="card section">
       <h2>Proposed categories <small id="candCount"></small></h2>
-      <p class="sub">Nothing adds a category on its own any more (PROBLEMS.md §815). What the app would have added is
+      <p class="sub">Nothing adds a category on its own any more (PROBLEMS.md §825). What the app would have added is
         listed here. Code checks first whether it is already in the tree under another wording (a plural, another
         spelling or order, a filler word like "industry"); then an agent, shown the real tree, says whether it is
         another name for a category, a new category and under which existing parent, or not a topic. A new category
@@ -595,7 +595,7 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
 
     <section class="card section">
       <h2>Move to the reviewed tree <small id="migDone"></small></h2>
-      <p class="sub">The reviewed tree (PROBLEMS.md §816): the eight top-level categories, about 400 categories and teams
+      <p class="sub">The reviewed tree (PROBLEMS.md §826): the eight top-level categories, about 400 categories and teams
         under them, every old category folded into the one it belongs to. Episodes and follows move with them; old
         names keep working as other names; nothing is deleted outright; no new pictures. Names marked for review move
         but are listed here for you. Preview first: it changes nothing.</p>
@@ -2644,7 +2644,7 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
       .then(function () { b.disabled = false; });
   });
 
-  // §815: proposed categories, screened by code and the agent; the owner decides.
+  // §825: proposed categories, screened by code and the agent; the owner decides.
   var CAND_SAID = { alias: "another name for", add: "new category under", not_topic: "not a topic", wait: "wait" };
   function candRow(r) {
     var said = CAND_SAID[r.proposal] || r.proposal;
@@ -2716,7 +2716,7 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
       .then(function () { b.disabled = false; });
   });
 
-  // §816: the move to the reviewed tree - a preview, then the owner's run.
+  // §826: the move to the reviewed tree - a preview, then the owner's run.
   function drawMigration(d) {
     var p = d.plan || {};
     if (p.error) { $("migKpis").innerHTML = '<p class="sub">Could not preview: ' + esc(p.error) + '</p>'; return d; }

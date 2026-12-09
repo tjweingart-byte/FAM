@@ -176,7 +176,7 @@ def neighbours(text: str, k: int = 8, floor: float = 0.3,
                inline: int = 1) -> list[str]:
     """The `k` nodes closest to `text` by meaning, above a lower `floor` than
     `nearest`'s - not an answer, the part of the tree worth showing the
-    screening agent (§815). [] with no model, while vectors are still being
+    screening agent (§825). [] with no model, while vectors are still being
     built, or on any failure."""
     text = (text or "").strip()
     if not text:

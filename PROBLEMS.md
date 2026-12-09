@@ -49313,7 +49313,7 @@ listener hears. The owner asked for all three to be fixed.
    moved to its own test, marked `sqlite_file` (§243). The path checks
    still run on Postgres.
 
-## 815. Nothing grows the category tree on its own: one resolver, candidates, an agent screens, the owner decides (2026-12-09)
+## 825. Nothing grows the category tree on its own: one resolver, candidates, an agent screens, the owner decides (2026-12-09)
 
 The owner brought a categories audit (`docs/fam-categories-handoff/`, done
 in Claude on 2026-12-08: 1,043 nodes, 69% with no episodes and no
@@ -49385,7 +49385,7 @@ export's `listeners` always was. The agent's screening has not been run
 against a real key here (no key in this environment); the tests use a
 stand-in.
 
-## 816. Stage 3: the move to the reviewed category tree, run by the owner from /admin (2026-12-09)
+## 826. Stage 3: the move to the reviewed category tree, run by the owner from /admin (2026-12-09)
 
 The owner: "Once 1 and 2 are done build stage three." Building it found 18
 of the reviewed tree's names refused by the rules every node had been held
@@ -49427,5 +49427,5 @@ held names (`america`, `buffalo`, `cal`, `drama`, `football`, `ticketing`
 `top stories` as the bundle says, so any text with "news" files there.
 
 **Not done:** the run itself - the owner starts it. The 12-08 bundle's
-followers data are searchers, not follows (§815), so follows are remapped
+followers data are searchers, not follows (§825), so follows are remapped
 from `preferences.categories` as they stand.

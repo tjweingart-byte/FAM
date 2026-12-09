@@ -1,4 +1,4 @@
-"""One resolver: text -> a node of the category tree (§815).
+"""One resolver: text -> a node of the category tree (§825).
 
 The handoff's audit (docs/fam-categories-handoff/, OPERATING-RULES section 4)
 found six readers that each turned words into a node their own way, and the
