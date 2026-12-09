@@ -1584,7 +1584,7 @@ class Settings:
     balldontlie_base: str = field(
         default_factory=lambda: os.environ.get(
             "BALLDONTLIE_BASE", "https://api.balldontlie.io").strip().rstrip("/"))
-    # --- TheSportsDB: team logos for the score cards (§815) ---------------
+    # --- TheSportsDB: team logos for the score cards (§816) ---------------
     # The premium key (12.8.26, the owner: "Go with TheSportsDB"); its V2 API
     # takes it in the X-API-KEY header. Unset, every card keeps its initials.
     sportsdb_api_key: str = field(

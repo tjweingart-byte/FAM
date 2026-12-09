@@ -62,7 +62,7 @@ def test_a_score_card_decodes_what_the_server_writes():
     # Plus `odds` (§747), which `topics.score_cards` adds to a scheduled
     # card when Polymarket priced the game.
     written = written | {"odds"}
-    # And each team's logo (§815), which `topics.with_logos` adds.
+    # And each team's logo (§816), which `topics.with_logos` adds.
     written = written | {"home_logo", "away_logo"}
     assert _lets(card) == written
     # Lenient: every field defaults, so an older server still decodes.

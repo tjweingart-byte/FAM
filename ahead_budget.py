@@ -121,7 +121,7 @@ class AheadStore:
 
     def _connect(self) -> sqlite3.Connection:
         conn = store_db.connect(self.path, timeout=5, isolation_level=None)
-        conn.execute("PRAGMA journal_mode=WAL")
+        store_db.use_wal(conn)
         return conn
 
     def add(self, on: str, writer: str, episodes: int = 0, briefs: int = 0,

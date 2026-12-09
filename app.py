@@ -18475,7 +18475,7 @@ def _team_logos_health() -> dict:
 
 @app.get("/api/team-logo/{team_id}.png", include_in_schema=False)
 async def team_logo(team_id: str, v: str = Query("", max_length=24)) -> Response:
-    """A team's kept logo (§815), from FAM's own store: a score card's badge
+    """A team's kept logo (§816), from FAM's own store: a score card's badge
     never loads from TheSportsDB. 404 for a team with none kept, and the
     card keeps its initials. Cached for a year: `?v=` is the logo's version."""
     import team_logos

@@ -236,7 +236,7 @@ struct ScoreCardFace: View {
 }
 
 extension ScoreCardFace {
-    /// `teamLogoHTML` (§815): the team's logo, FAM's own copy, once it has
+    /// `teamLogoHTML` (§816): the team's logo, FAM's own copy, once it has
     /// loaded - a little larger than the circle, with no circle behind it,
     /// as Google's cards draw them - else the initials on their circle.
     @ViewBuilder

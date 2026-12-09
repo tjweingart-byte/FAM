@@ -442,7 +442,7 @@ class AttachmentStore:
             # store's lock until the process dies, so no new server could
             # start (PROBLEMS.md §518).
             conn = store_db.connect(self.path, check_same_thread=False, isolation_level=None)
-            conn.execute("PRAGMA journal_mode=WAL")
+            store_db.use_wal(conn)
             self._local.conn = conn
         return conn
 

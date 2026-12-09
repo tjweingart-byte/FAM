@@ -3864,7 +3864,7 @@
     color:#fff; background:#b3261e; border-radius:6px; padding:1px 6px; }
   .sc-side{ display:flex; align-items:center; gap:6px; font-size:12.5px; line-height:1.2; }
   .sc-side .sc-badge{ width:18px; height:18px; font-size:7px; }
-  /* A kept logo (§815) lies over the initials, unseen until it loads; then
+  /* A kept logo (§816) lies over the initials, unseen until it loads; then
      the circle goes and the logo stands on the card as Google's do. */
   .sc-badge.has-logo{ position:relative; overflow:visible; }
   .sc-badge.has-logo img{ position:absolute; inset:-2px; width:calc(100% + 4px); height:calc(100% + 4px);
@@ -21607,7 +21607,7 @@
     var words = String(name || "").split(/\s+/).filter(Boolean);
     return escapeHtml(words.slice(0, 2).map(function(w){ return w.charAt(0); }).join("").toUpperCase());
   }
-  // **A team's logo over its initials** (§815, the owner 12.8.26: "Each
+  // **A team's logo over its initials** (§816, the owner 12.8.26: "Each
   // team should have a logo attached to it"). The logo is FAM's own copy
   // (`/api/team-logo/`), drawn once it has loaded; one that fails to load
   // is removed and the initials stay, as they do for a team with none.

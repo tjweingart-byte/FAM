@@ -30,13 +30,13 @@ def test_the_sports_rail_shows_how_todays_games_ended(monkeypatch):
     ended = datetime.fromtimestamp(now - 4 * 3600, tz=timezone.utc)
     later = datetime.fromtimestamp(now + 3 * 3600, tz=timezone.utc)
     old = datetime.fromtimestamp(now - 30 * 3600, tz=timezone.utc)
-    # Filed by day as the sweep files them; two games on one day share its
-    # card (a dict literal let the later one overwrite the earlier one
-    # whenever both fell on the same UTC day).
+    # Grouped by UTC day: from 04:00 to 21:00 UTC the final and the game to
+    # come share a day, and a dict literal keyed by day kept only the last.
     cards: dict = {}
-    for at, row in ((ended, _row(1, "Detroit Red Wings", "Boston Bruins", ended, "final", 4, 2)),
-                    (later, _row(2, "Buffalo Sabres", "Toronto Maple Leafs", later, "scheduled")),
-                    (old, _row(3, "Chicago Blackhawks", "Dallas Stars", old, "final", 1, 3))):
+    for at, row in (
+            (ended, _row(1, "Detroit Red Wings", "Boston Bruins", ended, "final", 4, 2)),
+            (later, _row(2, "Buffalo Sabres", "Toronto Maple Leafs", later, "scheduled")),
+            (old, _row(3, "Chicago Blackhawks", "Dallas Stars", old, "final", 1, 3))):
         cards.setdefault(at.date().isoformat(), (now, []))[1].append(row)
     monkeypatch.setitem(balldontlie_scores.CARDS, "nhl", cards)
     sports = T.score_rails((), now, held=[], quotes={})["sports"]

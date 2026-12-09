@@ -1037,7 +1037,7 @@ struct ScoreCard: Decodable, Hashable {
     /// Polymarket's prices before kickoff (§747, `game_odds.for_game`);
     /// nil once the game starts or when no market was found.
     let odds: GameOdds?
-    /// Each team's logo, FAM's own copy (§815, `/api/team-logo/...`); ""
+    /// Each team's logo, FAM's own copy (§816, `/api/team-logo/...`); ""
     /// where none is kept, and the badge keeps its initials.
     let homeLogo: String
     let awayLogo: String
