@@ -3894,9 +3894,22 @@
     background:linear-gradient(to bottom, rgba(30,26,36,0) 0%, rgba(30,26,36,0.7) 100%);
     pointer-events:none; }
   .feed-rail .seed-card-body, .sec-grid .seed-card-body{ position:relative;
-    padding:8px 10px 11px; background:#1E1A24; }
+    padding:7px 10px 10px; background:#1E1A24; }
+  /* A little wider (the owner: "they can be a little wider so the
+     thumbnail looks bigger"), and a little smaller type ("Text is too
+     big"): the picture is 176 x 132 rather than 150 x 112. */
+  .feed-rail .seed-card{ flex:0 0 176px; width:176px; }
+  .feed-rail .seed-card-title, .sec-grid .seed-card-title{ font-size:12px; margin-bottom:2px; }
+  .feed-rail .seed-card-title.long, .sec-grid .seed-card-title.long{ font-size:11px; }
+  .feed-rail .seed-card-title.longer, .sec-grid .seed-card-title.longer{ font-size:10.5px; }
+  /* The whole sentence, right under the title: no two-line clamp here.
+     The words are short by construction (the writer's summary is six to ten
+     words, `seedHook` never draws one cut with an ellipsis), and the card
+     ends at them. */
+  .feed-rail .seed-why, .sec-grid .seed-why{ display:block; -webkit-line-clamp:unset;
+    overflow:visible; margin-top:2px; font-size:10px; line-height:1.38; }
   .seed-topic{ font-family:'Geist Mono', monospace; font-size:8.5px; letter-spacing:0.1em;
-    text-transform:uppercase; color:#E0B563; line-height:1.35; margin-bottom:4px;
+    text-transform:uppercase; color:#E0B563; line-height:1.35; margin-bottom:3px;
     overflow-wrap:anywhere; }
   /* The theme's copper is dark on the web's light theme; the card is dark
      in both, so its gold lines keep the dark theme's. */
@@ -21577,10 +21590,26 @@
     return "";
   }
 
+  // A sentence starts with a capital (§829, the owner 12.9: "capitalize the
+  // first letter of those sentences") - the composer's angles and the
+  // bank's hooks were written as fragments, lower case.
+  function capFirst(text){
+    text = String(text || "");
+    return text ? text.charAt(0).toUpperCase() + text.slice(1) : text;
+  }
+
   function seedHook(sectionKey, topic){
-    // The card's own short line (§747), else the whole one.
-    if(topic && (topic.card_angle || topic.angle)) return escapeHtml(topic.card_angle || topic.angle);
-    if(topic && topic.subtitle) return escapeHtml(topic.subtitle);
+    // The card's own short line (§747), else the whole one. A short line the
+    // server could only cut with an ellipsis is not drawn (§829, the owner:
+    // "the whole descriptive sentence should be visible"): the whole angle
+    // is, rather than a sentence that stops mid-thought. One cut at a clause
+    // is a whole clause and stays.
+    if(topic && (topic.card_angle || topic.angle)){
+      var line = topic.card_angle || topic.angle;
+      if(topic.angle && /\u2026$/.test(line)) line = topic.angle;
+      return escapeHtml(capFirst(line));
+    }
+    if(topic && topic.subtitle) return escapeHtml(capFirst(topic.subtitle));
     if(sectionKey === "missed")       return "<b>Went past you</b> this week";
     if(sectionKey === "followers")    return "<b>Your friends</b> played this";
     if(sectionKey === "might_like")   return "<b>Next to</b> your taste, not more of it";

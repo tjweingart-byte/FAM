@@ -50120,6 +50120,11 @@ short description"): a deck of six options, then three rounds -
    screenshot [a gold mono line above the title], not in the top left or
    covering the thumbnail at all."
 
+4. "Text is too big and there is too much empty space, they can be a
+   little wider so the thumbnail looks bigger, and the whole descriptive
+   sentence should be visible (and right under the title). Also, capitalize
+   the first letter of those sentences."
+
 **What it does now** (`static/index.html`): on `.feed-rail` and `.sec-grid`
 the card is dark (`#1E1A24`, both themes, light text). The picture is a set
 4:3 (`flex:none`), its lowest 38% fading lightly (0 -> 0.7, never solid)
@@ -50128,6 +50133,15 @@ Geist Mono line, then the title, the reason and the hook. The subject chip
 is off the picture (`seedCornerHTML(t, "")`: the corner keeps the team
 logos, bottom left, `rule:logos`). Friends' faces sit bottom right. Save and
 the three dots are untouched, top right.
+
+**Round four.** Rail cards are 176px (were 150), so the picture is
+176 x 132; the title is 12px (was 12.5) with steps of 11 and 10.5; the hook
+is unclamped and sits right under the title. `seedHook` draws `card_angle`
+unless the server could only cut it with an ellipsis (`startup.short_hook`'s
+last resort) - then the whole `angle`, never a sentence that stops
+mid-thought; a clause cut stays. `capFirst` capitalises the line's first
+letter. `MAX_HOOK` and `card_angle` are unchanged on the server (iOS reads
+them); the iOS DailyView is not changed by this entry.
 
 **No empty space.** Rounds one and two tried to fill a stretched card -
 the picture over the whole card, then a picture that grew; round three's
