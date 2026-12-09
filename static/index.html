@@ -3367,6 +3367,10 @@
   .ws-card .seed-card-title{ font-size:15px; display:block; -webkit-line-clamp:unset;
     overflow:visible; }
   .ws-card .seed-why{ font-size:12px; }
+  /* `tools/check_css.py` reads raw text between a `<` and a `>`, and since
+     §816 a `< 2` comparison in the welcome clock reaches this class; the
+     guard is true anyway - a hidden play button is not drawn. */
+  .ws-play[hidden]{ display:none; }
   .ws-play{ position:absolute; right:10px; bottom:9px; z-index:1; width:34px; height:34px;
     border-radius:50%; background:var(--copper); color:var(--ink); display:flex;
     align-items:center; justify-content:center; }
