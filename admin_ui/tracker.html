@@ -74,6 +74,22 @@
   .chips { display:flex; flex-wrap:wrap; gap:6px; margin:10px 0 4px; }
   .chip { background:var(--raised); border:1px solid var(--line); border-radius:999px; padding:4px 10px; font-size:12px; color:var(--muted); }
   .chip:hover { color:var(--ink); border-color:var(--amber-dk); }
+  /* §829: proposed categories as cards, one decision each. */
+  .candlist { display:grid; gap:10px; }
+  .cand { background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:14px 16px; }
+  .cand h3 { margin:0; font:600 17px var(--sans); color:var(--ink); }
+  .cand .path { font:12px var(--mono); color:var(--muted); margin:4px 0 8px; }
+  .cand .path b { color:var(--ink); font-weight:600; }
+  .cand p { margin:0 0 6px; font-size:13.5px; line-height:1.45; color:var(--ink); }
+  .cand ul { margin:2px 0 8px; padding-left:18px; font-size:12.5px; color:var(--muted); }
+  .cand .facts { font:11.5px var(--mono); color:var(--faint); margin-bottom:10px; }
+  .cand .acts { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  .cand .acts .go { padding:7px 14px; }
+  .cand .other { display:none; gap:6px; align-items:center; flex-wrap:wrap; margin-top:8px; }
+  .cand.open .other { display:flex; }
+  .candempty { padding:18px; text-align:center; color:var(--muted); border:1px dashed var(--line); border-radius:12px; }
+  .candout { width:100%; border-collapse:collapse; font-size:12.5px; }
+  .candout td { padding:6px 8px; border-top:1px solid var(--line); vertical-align:top; white-space:normal; max-width:none; overflow:visible; font-family:var(--sans); }
   /* tables */
   .tbl { overflow:auto; max-height:420px; border:1px solid var(--line); border-radius:10px; margin-top:8px; }
   .costday td:first-child, .costday th:first-child { position:sticky; left:0; background:var(--panel); white-space:nowrap; }
@@ -581,15 +597,16 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
     </section>
     <section class="card section">
       <h2>Proposed categories <small id="candCount"></small></h2>
-      <p class="sub">Nothing adds a category on its own any more (PROBLEMS.md §826). What the app would have added is
-        listed here. Code checks first whether it is already in the tree under another wording (a plural, another
-        spelling or order, a filler word like "industry"); then an agent, shown the real tree, says whether it is
-        another name for a category, a new category and under which existing parent, or not a topic. A new category
-        also has to clear the evidence bar. You have the final say: nothing changes until you answer.</p>
+      <p class="sub">Only categories worth adding reach you (PROBLEMS.md §829). Each one was placed by the agent under a
+        category that already exists and cleared every check: not another wording of something in the tree, not a
+        person or company, not too deep, not a lone child, and enough episodes and listeners behind it. Everything
+        else the screen looked at is folded away below. Nothing changes until you answer.</p>
       <div class="kpis" id="candKpis"></div>
-      <p><button class="go" type="button" id="candRun" style="padding:8px 16px">Screen the next batch now</button>
+      <div id="candQueue" class="candlist"></div>
+      <details id="candOut" style="margin-top:12px"><summary class="sub">Screened out <span id="candOutSum"></span></summary>
+        <div id="candOutList"></div></details>
+      <p style="margin-top:12px"><button type="button" class="ghost" id="candRun">Screen the next batch now</button>
         <span class="sub" id="candMsg"></span></p>
-      <div class="tbl"><table id="candQueue"></table></div>
       <details style="margin-top:12px"><summary class="sub">Tree health <span id="healthSum"></span></summary>
         <div id="healthList"></div></details>
     </section>
@@ -2645,39 +2662,56 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
       .then(function () { b.disabled = false; });
   });
 
-  // §826: proposed categories, screened by code and the agent; the owner decides.
-  var CAND_SAID = { alias: "another name for", add: "new category under", not_topic: "not a topic", wait: "wait" };
-  function candRow(r) {
-    var said = CAND_SAID[r.proposal] || r.proposal;
-    var where = r.target ? ' <b>' + esc(r.target) + '</b>' + (r.target_path && r.target_path !== r.target ? '<br><span class="sub">' + esc(r.target_path) + '</span>' : '') : '';
-    var name = r.proposal === "add" && r.name ? '<br><span class="sub">named &ldquo;' + esc(r.name) + '&rdquo;</span>' : '';
-    var runner = r.runner_up ? '<br><span class="sub">rejected: ' + esc(r.runner_up) + '</span>' : '';
-    var attrs = ' data-phrase="' + esc(r.id) + '" data-target="' + esc(r.target || "") + '" data-name="' + esc(r.name || "") + '"';
-    var acts = '<input list="catNodes" placeholder="category" value="' + esc(r.target || "") + '" style="width:150px"> '
-      + '<button' + (r.proposal === "alias" ? ' class="go"' : '') + ' type="button" data-cand="alias">Another name for it</button> '
-      + '<button' + (r.proposal === "add" ? ' class="go"' : '') + ' type="button" data-cand="add">Add under it</button> '
-      + '<button' + (r.proposal === "not_topic" ? ' class="go"' : '') + ' type="button" data-cand="reject">Not a category</button>';
-    return '<tr><td style="border-bottom:0"><b>' + esc(r.id) + '</b><br><span class="sub">' + esc(r.sources || "") + '</span></td>'
-      + '<td style="border-bottom:0">' + esc(said) + where + name + runner
-      + '<br><span class="sub">' + esc(r.judge) + ': ' + esc(r.reason || "") + '</span>'
-      + (r.findings ? '<br><span class="sub">' + esc(r.findings) + '</span>' : '') + '</td>'
-      + '<td style="border-bottom:0">' + fmt(r.episodes) + ' episodes<br>' + fmt(r.people) + ' people</td></tr>'
-      + '<tr' + attrs + '><td colspan="3" style="padding-top:0;white-space:normal;max-width:none">' + acts
-      + ' <span class="sub" data-said></span></td></tr>';
+  // §826/§829: proposed categories. Only what makes sense to add is shown, as a
+  // card with one decision; the rest of what the screen saw is folded away.
+  function candCard(r) {
+    var name = r.name || r.id;
+    var path = (r.target_path || r.target || "").split(" > ").map(esc).join(" &rsaquo; ");
+    var attrs = ' data-phrase="' + esc(r.id) + '" data-target="' + esc(r.target || "") + '" data-name="' + esc(name) + '"';
+    var titles = (r.titles || []).length ? '<ul>' + r.titles.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join("") + '</ul>' : '';
+    var facts = [fmt(r.episodes) + " episodes", fmt(r.people) + " people searched"];
+    if (r.name && r.name.toLowerCase() !== r.id) facts.push("seen as \u201c" + esc(r.id) + "\u201d");
+    if (r.kind) facts.push(esc(r.kind));
+    if (r.runner_up) facts.push("not under " + esc(r.runner_up));
+    return '<div class="cand"' + attrs + '><h3>' + esc(name) + '</h3>'
+      + '<div class="path">' + path + ' &rsaquo; <b>' + esc(name) + '</b></div>'
+      + (r.reason ? '<p>' + esc(r.reason) + '</p>' : '') + titles
+      + '<div class="facts">' + facts.join(" · ") + '</div>'
+      + '<div class="acts"><button class="go" type="button" data-cand="add">Add it</button>'
+      + '<button class="ghost" type="button" data-cand="reject">Not a category</button>'
+      + '<button class="ghost" type="button" data-cand-other>Somewhere else&hellip;</button>'
+      + '<span class="sub" data-said style="margin:0"></span></div>'
+      + '<div class="other"><input list="catNodes" placeholder="category" value="' + esc(r.target || "") + '" style="width:200px">'
+      + '<button class="ghost" type="button" data-cand="add" data-use-input>Add under this</button>'
+      + '<button class="ghost" type="button" data-cand="alias" data-use-input>Another name for this</button></div></div>';
   }
   function drawCandidates(d) {
-    var rep = d.report || {}, p = rep.proposals || {};
+    var rep = d.report || {}, out = d.screened_out || {}, rows = d.candidates || [];
     var agree = rep.agreement == null ? "—" : Math.round(rep.agreement * 100) + "% of " + rep.owner_decided;
+    var screenedOut = (out.alias_count || 0) + (out.not_topic || 0) + (out.waiting || 0) + (out.no_agent || 0);
     $("candKpis").innerHTML = [
-      ["Waiting for you", rep.open], ["Not screened yet", rep.unscreened], ["New categories", p.add],
-      ["Other names", p.alias], ["Not topics", p.not_topic], ["Waiting for evidence", p.wait],
-      ["You agreed with it", agree], ["Agent", rep.ready ? "on" : "off (no key or CATEGORIES_SCREEN=0)"]
-    ].map(function (k) { return '<div class="kpi"><span>' + esc(k[0]) + '</span><b>' + fmt(k[1]) + '</b></div>'; }).join("");
-    $("candCount").textContent = rep.open ? "· " + rep.open : "";
-    var rows = d.candidates || [];
-    $("candQueue").innerHTML = rows.length
-      ? '<tr><th>Phrase</th><th>Screen says</th><th>Evidence</th></tr>' + rows.map(candRow).join("")
-      : '<tr><td class="sub">Nothing proposed.</td></tr>';
+      ["Worth adding", rows.length], ["Screened out", screenedOut], ["Not screened yet", rep.unscreened],
+      ["You agreed with it", agree]
+    ].map(function (k) { return '<div class="kpi"><span>' + esc(k[0]) + '</span><b>' + fmt(k[1]) + '</b></div>'; }).join("")
+      + (rep.ready ? "" : '<div class="kpi"><span>Agent</span><b>off</b><em>no key or CATEGORIES_SCREEN=0: nothing is proposed</em></div>');
+    $("candCount").textContent = rows.length ? "· " + rows.length : "";
+    $("candQueue").innerHTML = rows.length ? rows.map(candCard).join("")
+      : '<div class="candempty">Nothing worth adding right now.</div>';
+    var parts = [];
+    if (out.alias_count) parts.push(out.alias_count + " other names");
+    if (out.not_topic) parts.push(out.not_topic + " not topics");
+    if (out.waiting) parts.push(out.waiting + " waiting for evidence");
+    if (out.no_agent) parts.push(out.no_agent + " waiting for the agent");
+    $("candOutSum").textContent = parts.length ? "· " + parts.join(", ") : "· none";
+    var al = out.aliases || [];
+    $("candOutList").innerHTML = '<p class="sub" style="margin-top:8px">Not topics and thin evidence are kept out of your way; '
+      + 'a waiting one comes back if its evidence grows. The agent\u2019s other names change nothing unless you accept one.</p>'
+      + (al.length ? '<table class="candout">' + al.map(function (r) {
+          return '<tr data-phrase="' + esc(r.id) + '" data-target="' + esc(r.target) + '"><td><b>' + esc(r.id) + '</b></td>'
+            + '<td>reads as <b>' + esc(r.target) + '</b><br><span class="sub">' + esc(r.reason || "") + '</span></td>'
+            + '<td style="white-space:nowrap"><button class="ghost" type="button" data-cand="alias">Accept</button> '
+            + '<button class="ghost" type="button" data-cand="reject">Never</button> <span class="sub" data-said></span></td></tr>';
+        }).join("") + '</table>' : '');
   }
   function drawHealth(d) {
     var bad = (d.checks || []).filter(function (c) { return !c.ok; });
@@ -2694,17 +2728,23 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
     return api("/api/admin/categories/candidates").then(drawCandidates)
       .catch(function (e) { $("candKpis").innerHTML = '<p class="sub">Could not load: ' + esc(e.message) + '</p>'; });
   }
-  $("candQueue").addEventListener("click", function (ev) {
+  function candClick(ev) {
+    var other = ev.target.closest("[data-cand-other]");
+    if (other) { other.closest(".cand").classList.toggle("open"); return; }
     var b = ev.target.closest("button[data-cand]"); if (!b) return;
-    var tr = b.closest("tr"), out = tr.querySelector("[data-said]");
-    var body = { phrase: tr.getAttribute("data-phrase"), action: b.getAttribute("data-cand"),
-                 target: (tr.querySelector("input").value || "").trim(), name: tr.getAttribute("data-name") || "" };
+    var box = b.closest("[data-phrase]"), out = box.querySelector("[data-said]");
+    var input = box.querySelector("input");
+    var target = b.hasAttribute("data-use-input") && input ? (input.value || "").trim() : (box.getAttribute("data-target") || "");
+    var body = { phrase: box.getAttribute("data-phrase"), action: b.getAttribute("data-cand"),
+                 target: target, name: box.getAttribute("data-name") || "" };
     if (body.action !== "reject" && !body.target) { out.textContent = "Type the category first."; return; }
     b.disabled = true;
     api("/api/admin/categories/candidates", body)
       .then(function (r) { out.textContent = r.said || "done"; setTimeout(loadCandidates, 700); })
       .catch(function (e) { b.disabled = false; out.textContent = e.message; });
-  });
+  }
+  $("candQueue").addEventListener("click", candClick);
+  $("candOutList").addEventListener("click", candClick);
   $("candRun").addEventListener("click", function () {
     var b = this; b.disabled = true; $("candMsg").textContent = "Screening...";
     api("/api/admin/categories/candidates/run", {})

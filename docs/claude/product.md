@@ -960,6 +960,29 @@ the data to the reviewed tree - waits on the owner.
 
 > **Current (PROBLEMS.md §827, the owner 2026-12-09):** stage 3 is built - see `tree-reviewed`. The owner runs it from /admin.
 
+<!-- rule:candidate-queue -->
+**Only what makes sense to add reaches the owner** *(PROBLEMS.md §829, the
+owner 2026-12-09, on /admin's Proposed categories at 363 waiting: "This
+proposed categories is in a terrible format and lets in way to many
+categories. These should be screened and should only show up if they
+actually make sense to add to the tree.")*
+
+* `category_screen.queue` returns as `candidates` only a **new category the
+  agent placed** that `settle` left as `add` - an existing parent, not too
+  deep, no lone child, no person or company, no twin - and that still
+  clears the evidence bar. Each is a card: its name, where it would sit,
+  the agent's reason in full, up to three of the writer's titles, the
+  evidence; one decision (Add it / Not a category / Somewhere else).
+* Everything else is **screened out** and folded: counts of not-topics,
+  thin evidence and those the agent has not seen, and a list of the
+  **agent's** other names (Accept / Never). Code's variants are not listed:
+  the resolver already reads them as their node. A waiting candidate comes
+  back when its evidence grows (`pending` rescreens it).
+* Nothing is applied by the agent: the screened-out stay proposals; the
+  owner's answer is still their own edit (`tree-candidates`).
+* The agent is told the bar for `add` is high: a narrower slice, an angle
+  or one story inside a category that exists is an alias of it.
+
 <!-- rule:tree-reviewed -->
 **The reviewed tree is the owner's, moved in by one run they start**
 *(PROBLEMS.md §827, the owner 2026-12-09: "Once 1 and 2 are done build

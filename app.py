@@ -18405,8 +18405,11 @@ async def admin_category_candidates(request: Request) -> dict:
     """§826: what would have grown the tree, each with the screen's proposal
     - code's or the agent's - waiting for the owner's final say."""
     _require_admin(request)
-    return await asyncio.to_thread(category_screen_mod.queue,
-                                   topics_mod.category_tree())
+    tree = topics_mod.category_tree()
+
+    def _queue() -> dict:
+        return category_screen_mod.queue(tree, titles=_candidate_titles(tree))
+    return await asyncio.to_thread(_queue)
 
 
 @app.post("/api/admin/categories/candidates")

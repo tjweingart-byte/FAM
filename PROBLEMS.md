@@ -50103,3 +50103,41 @@ logos (§816) show already. The reader's cosmetic notes on the score card
 left as they are: the dash between the scores is the text colour, not
 muted; the badge's initials are about 10 pt, not 9; the card's padding is
 7/12/10, the web's 9/12.
+
+## 829. Proposed categories: only what makes sense to add reaches the owner (2026-12-09)
+
+**Asked.** The owner, on /admin's Proposed categories (363 waiting, 0 new
+categories, 83 other names, 32 not topics, 5 waiting): "This proposed
+categories is in a terrible format and lets in way to many categories.
+These should be screened and should only show up if they actually make
+sense to add to the tree."
+
+**Why it let so much in.** §826's `category_screen.queue` returned every
+open candidate the screen had looked at - code's variants (which the
+resolver already reads as their node), the agent's other names, not-topics
+and thin evidence - sorted, in one table of monospace rows whose reasons the
+table cut off. Not one of the 120 rows shown was a proposal to add.
+
+**What changed.**
+
+- `queue` returns as `candidates` only a new category the agent placed that
+  `settle` left as `add` and that still clears the evidence bar. The rest is
+  `screened_out`: counts of not-topics, waiting and agent-less, and the
+  agent's other names as a short list (code's variants are not listed). The
+  endpoint adds up to three of the writer's titles to each (`_candidate_titles`).
+- /admin draws each as a card: name, path to where it would sit, the agent's
+  reason in full, titles, evidence; Add it / Not a category / Somewhere
+  else (a category box with add-under and another-name). KPIs are four:
+  worth adding, screened out, not screened yet, agreement. The screened-out
+  list is folded, with Accept / Never on the agent's other names. "Screen
+  the next batch now" is a quiet button below.
+- The agent's instructions say the bar for `add` is high: a narrower slice,
+  an angle or one story inside a category that exists is an alias.
+- Rule `candidate-queue` (docs/claude/product.md), its line in CLAUDE.md.
+
+**Not verified here:** no key here, so the stricter instruction was not run
+against the 243 unscreened candidates; with today's evidence bar (12
+episodes, 10 people in 30 days) the owner's queue will likely be empty
+until something has real listening behind it - that is the point, but the
+bar is the lever if it stays empty for weeks. The panel was checked in a
+browser against a fixture, not production data.
