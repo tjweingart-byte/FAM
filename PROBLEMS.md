@@ -48269,6 +48269,14 @@ FAM by hand. `/api/health` then said `"role": "web"` and `"worker":
 {"alive": true, "build": "71752fb", "stopped_loops": {}}`. The CPU on
 both is not yet seen.
 
+**12.8: the sync failed on `RETREIVER`.** Merging PR #464 into Main ran
+a Blueprint sync that stopped at "environment variable not found:
+\"RETREIVER\" for FAM". FAM's setting had been spelt `RETREIVER`, which
+no code reads (`config.py` reads `RETRIEVER`); it was corrected on FAM in
+the dashboard, and the file still asked for the old spelling. The file now
+reads `RETRIEVER`. The same failure follows any key renamed or removed on
+FAM until this file is changed with it.
+
 ## 796. A brief written ahead gave up on a dropped connection, and its error could not say which timeout it was (2026-12-07)
 
 The owner, with two screenshots of /admin: **"The brief failed"**, 5 in 24 h
