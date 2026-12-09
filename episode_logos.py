@@ -1,4 +1,4 @@
-"""Team logos: the data layer (TEAM_LOGOS.md, PROBLEMS.md §818).
+"""Team logos: the data layer (TEAM_LOGOS.md, PROBLEMS.md §819).
 
 The owner, 12.8: "We want to use the logos of professional and NCAA sports
 teams in their thumbnails." The plan is `TEAM_LOGOS.md`; this module is its
@@ -401,7 +401,7 @@ class LogoStore:
         self._checked_at = now
         # Read again whatever wrote it. `PRAGMA data_version` was compared
         # here once, but its counter is per connection and this store's are
-        # per thread, so another process's block could go unseen (§822's
+        # per thread, so another process's block could go unseen (§823's
         # review). The read is one small query without the files.
         self.reload()
 
@@ -500,7 +500,7 @@ class LogoStore:
         if row is None:
             return None
         # A takedown is lifted only by Unblock: approving or rejecting a
-        # blocked team does nothing, whatever file waits beside it (§822's
+        # blocked team does nothing, whatever file waits beside it (§823's
         # review: approving a blocked row's waiting file made it live).
         if action in ("approve", "reject") and row.status == STATUS_BLOCKED:
             return None
@@ -865,7 +865,7 @@ def health() -> dict:
 
 # -------------------------------------------- which episodes wear a logo --
 #
-# Step 2 of TEAM_LOGOS.md (§819). One function decides, for every surface,
+# Step 2 of TEAM_LOGOS.md (§820). One function decides, for every surface,
 # so a tile, the player and a share card can never disagree: at most two
 # logos, from what the episode is *about*, decided in code from its words
 # and its category, never a model.
@@ -1113,7 +1113,7 @@ def subjects(text: str, category: str = "", game: Optional[dict] = None) -> list
 
 def for_episode(text: str, category: str = "", game: Optional[dict] = None) -> list:
     """The logos an episode wears: `[{"team", "league", "key", "crc"}]`, at
-    most two, or [] (TEAM_LOGOS.md step 2, §819).
+    most two, or [] (TEAM_LOGOS.md step 2, §820).
 
     1. **A game** (`game`: `{"league", "home", "away"}` from a sweep card):
        both teams, away first (home first in soccer).
@@ -1172,7 +1172,7 @@ def for_response(found: list) -> list:
 
 
 def attach(tiles: list) -> list:
-    """Give every tile of a screen its `logos` (TEAM_LOGOS.md step 3, §820):
+    """Give every tile of a screen its `logos` (TEAM_LOGOS.md step 3, §821):
     a game card's two sides, else the tile's own when it has none yet (rows
     built without a `Topic`), from its question and title. In place; never
     raises. A card's league is its label ("NFL"), read back through
@@ -1210,7 +1210,7 @@ def attach(tiles: list) -> list:
 
 # ------------------------------------------- the picker and the share cards --
 #
-# Step 4 of TEAM_LOGOS.md (§821). The follow screen's teams wear their
+# Step 4 of TEAM_LOGOS.md (§822). The follow screen's teams wear their
 # logos (the owner: "If people are selecting sports teams, it should show
 # the logo, and the name of the team below the logo"), and a shared
 # episode's drawn pictures carry the same logos the player shows.

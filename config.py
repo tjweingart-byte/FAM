@@ -1592,7 +1592,7 @@ class Settings:
     # The most new teams looked up in a day (a day's new cards are a few
     # dozen; this is a stop, not a pace).
     sportsdb_daily_lookups: int = _env_int("SPORTSDB_DAILY_LOOKUPS", 400)
-    # --- Episode logos (§818, TEAM_LOGOS.md) ------------------------------
+    # --- Episode logos (§819, TEAM_LOGOS.md) ------------------------------
     # The same key, read by a second background job (`episode_logos.refresh`)
     # for the logos episodes wear; nothing a listener does reaches TheSportsDB.
     # 0 turns every logo off: nothing is fetched and none is read.

@@ -62,7 +62,7 @@ LABELS = {
     "reddit": "Reddit",
     "x": "X",
     "tiingo": "Tiingo",
-    # §818: team logos, read by a weekly background refresh.
+    # §819: team logos, read by a weekly background refresh.
     "thesportsdb": "TheSportsDB",
     # §278: the reference look.
     "wikidata": "Wikidata",
@@ -128,7 +128,7 @@ def _plans() -> dict:
         "tiingo": (
             f"{_tiingo_plan()} plan: {_tiingo_stops()}",
             "redistribution licence, quote-based (sales@tiingo.com)"),
-        # §818: team logos. One list per league and one download per new
+        # §819: team logos. One list per league and one download per new
         # badge, once a week; FAM waits EPISODE_LOGOS_PAUSE_SECONDS between.
         "thesportsdb": (
             "premium: 100 requests/min; FAM asks ~12 lists a week plus new badges",
@@ -334,7 +334,7 @@ _HOSTS = (
     ("polymarket.com", "polymarket"),
     ("balldontlie.io", "balldontlie"),
     ("tiingo.com", "tiingo"),
-    # §818: the v2 API and its image host, r2.thesportsdb.com.
+    # §819: the v2 API and its image host, r2.thesportsdb.com.
     ("thesportsdb.com", "thesportsdb"),
     # §278: the reference look (`wikimedia._send`).
     ("wikidata.org", "wikidata"),

@@ -168,6 +168,14 @@ GPU_HOURS_PER_DAY = float(os.environ.get("GPU_HOURS_PER_DAY", "24"))
 PLANS = entitlements.TIERS
 
 
+
+def _already_there(exc: BaseException) -> bool:
+    """Whether an ADD COLUMN failed only because the column exists: SQLite
+    says "duplicate column name", Postgres "already exists"."""
+    said = str(exc).lower()
+    return "duplicate column" in said or "already exists" in said
+
+
 @dataclass
 class Usage:
     """What one episode consumed. Accumulated during generation, written once.
@@ -558,7 +566,15 @@ class MeterStore:
                  "ALTER TABLE usage ADD COLUMN live_usd REAL NOT NULL DEFAULT 0"),
             ):
                 if column not in existing:
-                    conn.execute(ddl)
+                    try:
+                        conn.execute(ddl)
+                    except Exception as exc:  # noqa: BLE001
+                        # Another process opening the same file added it
+                        # between our PRAGMA and this ALTER (§817: two
+                        # test workers importing `app` at once failed
+                        # Main's CI). The column is there; that is the goal.
+                        if not _already_there(exc):
+                            raise
             conn.execute("CREATE INDEX IF NOT EXISTS usage_at ON usage(at)")
             conn.execute("CREATE INDEX IF NOT EXISTS usage_user ON usage(user_id, at)")
             # **Every agent call** (§347), one row each, append-only like the

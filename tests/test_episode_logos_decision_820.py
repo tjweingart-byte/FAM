@@ -1,4 +1,4 @@
-"""Which episodes wear a team logo (§819, TEAM_LOGOS.md step 2).
+"""Which episodes wear a team logo (§820, TEAM_LOGOS.md step 2).
 
 One function decides for every surface: at most two logos, from what the
 episode is about, in code - never a model. These run on the real category
@@ -172,7 +172,7 @@ def test_a_blocked_team_is_never_drawn():
 
 
 def test_a_blocked_team_cannot_be_approved_or_rejected_whatever_waits():
-    # §822's review: approving a blocked row's waiting file made it live.
+    # §823's review: approving a blocked row's waiting file made it live.
     _approve("nfl", "philadelphia eagles")
     held = TL.store()
     held.decide("nfl", "philadelphia eagles", "block")

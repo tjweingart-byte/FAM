@@ -372,7 +372,7 @@ services:
         sync: false
       - key: TIINGO_PLAN
         sync: false
-      # Team logos (§818, TEAM_LOGOS.md): TheSportsDB's premium key, read
+      # Team logos (§819, TEAM_LOGOS.md): TheSportsDB's premium key, read
       # only by the weekly background refresh. Never on staging, which
       # scrubs it.
       - key: SPORTSDB_API_KEY

@@ -1988,7 +1988,7 @@
 
 <!-- rule:logos -->
 - **A team's logo is its real file, laid over the painting, never painted**
-  (§817, §818, TEAM_LOGOS.md; the owner 12.8: "We want to use the logos of
+  (§818, §819, TEAM_LOGOS.md; the owner 12.8: "We want to use the logos of
   professional and NCAA sports teams in their thumbnails ... the logos
   immediately provide context to the user on what the episode is about").
   The paintings keep their rule: names are taken out of every scene and the
@@ -2006,20 +2006,20 @@
   by a person once** on `/admin/episode-logos`; only `live` rows are ever read
   (`episode_logos.logo_for`), a rebrand waits beside the live file, and `blocked`
   is a takedown the refresh never touches. `EPISODE_LOGOS=0` reads none.
-  **(4) At most two, from what the episode is about** (§819,
+  **(4) At most two, from what the episode is about** (§820,
   `episode_logos.for_episode`, the one function every surface asks): a game's
   two sides, the one team its category is or its words name, two teams named
   in one sport as a game - else none (no sports category, three or more
   teams, two sports, a player alone). Names longest first, never
   overlapping; an everyday nickname counts only capitalised under its own
   league; a pair is both approved logos or neither.
-  **(5) An API field before a screen** (§820): `logos` (`[{team, league,
+  **(5) An API field before a screen** (§821): `logos` (`[{team, league,
   url}]`, `[]` for none) beside the picture on every tile, every screen of
   tiles (`thumbnails.spread` -> `episode_logos.attach`, which gives a game card
   its two sides), the player's card and the profile and post rows; the file
   at `/api/logo/<league>/<key>.png?v=<crc>`, approved only, a picture
   anybody shown it may fetch (`PICTURE_PREFIXES`).
-  **(6) Drawn over the picture, never into it** (§821): each crest whole on
+  **(6) Drawn over the picture, never into it** (§822): each crest whole on
   a soft light disc with a dark ring, two overlapping for a game. The player
   draws `/api/episode/card`'s `logos` bottom left of its picture (hidden
   while captions are read there), the mini player in its picture's corner;
@@ -2029,7 +2029,7 @@
   topic picker gives a team its logo (`/api/follow/tree`'s `logo`) and a
   league's teams are a grid, the name under each logo (the owner, 12.9). A
   file that fails draws nothing: a pair is both or neither.
-  **(7) On a tile, a badge, never the picture** (§822; the owner 12.9: "The
+  **(7) On a tile, a badge, never the picture** (§823; the owner 12.9: "The
   logos shouldn't populate the rails or replace the episode thumbnails"):
   the tile keeps its own picture and the logos sit bottom left over its
   subject chip, one stack (`seedCornerHTML`), on every rail, View more, the
@@ -2039,7 +2039,7 @@
   picture twice" binds the paintings, not the logos.
   **Not the score cards' logos** (§816, `team_logos.py`, `/api/team-logo/`):
   those are a separate, automatic lookup for the team strip; this rule's
-  logos are `episode_logos.py`'s, approved, worn by episodes (§822).
+  logos are `episode_logos.py`'s, approved, worn by episodes (§823).
 
 <!-- rule:link-picture -->
 - **A link's picture is the episode's own or the title cover, and Facebook

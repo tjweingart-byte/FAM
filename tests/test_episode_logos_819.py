@@ -1,4 +1,4 @@
-"""Team logos, the data layer (§818, TEAM_LOGOS.md).
+"""Team logos, the data layer (§819, TEAM_LOGOS.md).
 
 The files are fetched in the background from TheSportsDB, matched to our
 teams by name in code, stored by FAM and read only once a person approved

@@ -1,4 +1,4 @@
-"""Team logos on the player, the share cards and the picker (§821,
+"""Team logos on the player, the share cards and the picker (§822,
 TEAM_LOGOS.md step 4).
 
 The player and the mini player draw the logos `/api/episode/card` names;
@@ -246,7 +246,7 @@ def test_the_picker_shows_a_leagues_teams_as_logos_with_names_under():
 
 
 def test_the_player_reads_its_league_from_the_episodes_category(client, monkeypatch):
-    # §822's review: the card keyed the logos on a node it never set, so an
+    # §823's review: the card keyed the logos on a node it never set, so an
     # everyday nickname ("Giants") never found its league on the player.
     import app as appmod
 

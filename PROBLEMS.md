@@ -49406,7 +49406,25 @@ never holds it), `SPORTSDB_DAILY_LOOKUPS`. Production needs
 `SPORTSDB_API_KEY` set on the `fam` service on Render; until it is, every
 card keeps its initials. Tests: `tests/test_team_logos_816.py`.
 
-## 817. Team logos on episode pictures: the plan, nothing built (2026-12-08)
+## 817. Two openers of an old metering database at once: `duplicate column name: live_usd` (2026-12-09)
+
+PR #457's CI `test` job failed on `app` import with
+`sqlite3.OperationalError: duplicate column name: live_usd` at
+`metering.py`'s migration - nothing in that PR touched it. `MeterStore`
+reads `PRAGMA table_info(usage)` and adds each missing `live_*` column; CI
+runs `pytest -n auto`, so several workers import `app` (and open the same
+old database) together. Both read the column as missing, one adds it, the
+other's `ALTER TABLE ... ADD COLUMN` raises. Production can meet the same
+with two processes starting on an old file.
+
+The fix: an `ADD COLUMN` that fails because the column is already there
+(`_already_there`: "duplicate column" from SQLite, "already exists" from
+Postgres) is what the migration wanted, so it is passed over; any other
+error still raises. Tests: `tests/test_meter_migration_race_817.py` - four
+threads opening a database without the live columns, a stale view of the
+columns, and the helper's two wordings.
+
+## 818. Team logos on episode pictures: the plan, nothing built (2026-12-08)
 
 **Asked** (the owner 12.8): "We want to use the logos of professional and NCAA
 sports teams in their thumbnails ... think of the best ways to implement
@@ -49444,10 +49462,10 @@ that differ by sport (Miami, UConn, UCF), a separate file per sport, and one
 outdated mark (Utah football) - recorded in the plan as matcher and review
 requirements.
 
-## 818. Team logos, step 1: the data layer (2026-12-08)
+## 819. Team logos, step 1: the data layer (2026-12-08)
 
 **Asked** (the owner 12.8): "start building the logo data layer" - step 1 of
-`TEAM_LOGOS.md` (§817). Nothing a listener sees changes: no surface reads a
+`TEAM_LOGOS.md` (§818). Nothing a listener sees changes: no surface reads a
 logo yet.
 
 **What there is now.**
@@ -49507,7 +49525,7 @@ The risky college names were checked by eye: both Miamis, Ole Miss
 ("Mississippi" in men's basketball), NC State ("North Carolina State"),
 Texas A&M, UCF ("UCF Knights") all land on the right row.
 
-Tests: `tests/test_episode_logos_818.py` (24); `test_provider_usage_179`'s
+Tests: `tests/test_episode_logos_819.py` (24); `test_provider_usage_179`'s
 order gains TheSportsDB.
 
 **One real refresh** (the owner's key through this session's proxy, a
@@ -49520,7 +49538,7 @@ deployed); nothing is in the bucket yet; the admin page was opened in a browser 
 layout, a rebrand side by side, an ambiguous row's candidates). First thing after deploy:
 press Refresh on /admin/episode-logos and review the pro leagues.
 
-## 819. Team logos, step 2: which episodes wear one (2026-12-08)
+## 820. Team logos, step 2: which episodes wear one (2026-12-08)
 
 **Asked** (the owner 12.8): "start building step 2, the decision function".
 Still nothing a listener sees: no surface asks yet (step 3).
@@ -49562,10 +49580,10 @@ Two of the plan's open questions are answered by default and recorded in
 TEAM_LOGOS.md for the owner: a player story draws its team only when its
 category is that team; the pair order above. The rule `logos` gains (4).
 
-Tests: `tests/test_episode_logos_decision_819.py` (27, on the real tree and
+Tests: `tests/test_episode_logos_decision_820.py` (27, on the real tree and
 catalogue).
 
-Also: §818's full check failed `test_hermetic` - the three new settings were
+Also: §819's full check failed `test_hermetic` - the three new settings were
 not cleared by `tests/conftest.py`; fixed. The other failure,
 `test_implementations_803::test_the_sports_rail_shows_how_todays_games_ended`,
 fails on the unchanged branch too, at hours when "4 hours ago" and "3 hours
@@ -49575,7 +49593,7 @@ from now" fall on one date and the test's second card overwrites the first.
 titles, not a day of real episodes; titles written in Title Case would read
 every everyday nickname as capitalised.
 
-## 820. Team logos, step 3: the API field (2026-12-08)
+## 821. Team logos, step 3: the API field (2026-12-08)
 
 **Asked** (the owner 12.8): "start building step 3, the API field". No
 screen draws a logo yet (step 4); the API now says which logos each
@@ -49614,7 +49632,7 @@ to 200 px keeping transparency (`episode_logos.small`). Answered from
 (`episode_logos._ABSENT_AT`, §799's case: under Postgres a no is a round trip),
 and `for_episode` returns before reading any name when there is no store.
 
-**From §819's not-verified line:** a typed question is often lower case, and
+**From §820's not-verified line:** a typed question is often lower case, and
 an everyday nickname counts only with a capital, so "eagles cowboys score"
 reads as a Cowboys story until the writer's title (sentence case, capitals
 on names, `script_generator.py`) arrives. Every surface above reads the
@@ -49626,13 +49644,13 @@ No release contract was added: contracts are cut when a client ships
 keeps every installed client's contract passing; the next release that reads
 `logos` records it then.
 
-Tests: `tests/test_episode_logos_api_820.py` (7). The tests that cover the
+Tests: `tests/test_episode_logos_api_821.py` (7). The tests that cover the
 touched code (102 files, 2,435 tests) pass.
 
 **Not verified:** no client reads `logos` yet; nothing is in the bucket on
 production. The preview was not republished: nothing on screen changed.
 
-## 821. Team logos, step 4: the player, the share cards and the picker (2026-12-09)
+## 822. Team logos, step 4: the player, the share cards and the picker (2026-12-09)
 
 The owner asked for step 4 ("the player and share cards") and, while it
 was being built, added the topic picker: "These logos should be used in the
@@ -49683,7 +49701,7 @@ the folder from TheSportsDB with the server's own matcher (124 teams, NFL
 NBA MLB NHL, 96 px palette PNGs, ~600 KB). With no folder - CI - the
 preview builds as before. The page grew from 2.6 to 3.6 MB.
 
-Tests: `tests/test_episode_logos_player_821.py` (14): placement and presence on
+Tests: `tests/test_episode_logos_player_822.py` (14): placement and presence on
 every drawing, a wide crest drawn whole, a broken file drawing nothing, the
 crc-keyed redraw after a block, the unchanged picture with no team, the
 tree's `logo` per league, `EPISODE_LOGOS=0`, and the client's wiring. Looked
@@ -49695,7 +49713,7 @@ there until the owner approves files on `/admin/episode-logos`. The share
 landing page (`/s/<id>`) does not draw logos yet. The iOS client draws none
 (it reads `logos` when it is built for it).
 
-## 822. Team logos, step 5: a badge on each tile's own picture (2026-12-09)
+## 823. Team logos, step 5: a badge on each tile's own picture (2026-12-09)
 
 Asked what step 5's tiles are, the owner set its limit: "The logos
 shouldn't populate the rails or replace the episode thumbnails", and asked
@@ -49713,10 +49731,10 @@ chip's own look is unchanged - only the stack is positioned
 drew a tile's chip: the rails, View more's grid and the welcome samples.
 Explore cards and catalogue rows, whose pictures are 34-56 px squares, get
 a 16 px pair in the corner (`corner-logos`). Every one of these responses
-already carried `logos` (§820: `thumbnails.spread` -> `episode_logos.attach`),
+already carried `logos` (§821: `thumbnails.spread` -> `episode_logos.attach`),
 so nothing changed on the server. `seedThumbOpen` - the picture - is
 untouched, and no code makes a tile, rail or picture of a logo
-(`tests/test_episode_logos_tiles_822.py` pins both).
+(`tests/test_episode_logos_tiles_823.py` pins both).
 
 **The preview.** Both shims now give every episode-shaped row `logos` when
 the preview has logos (`previewDressLogos`). The first version matched a
@@ -49726,7 +49744,7 @@ in a sports episode - and the fixture's "Chiefs vs Bills" tile wears both
 crests over its SPORTS chip. The live preview's own database holds no team
 episode, so there a badge shows only after a search names one.
 
-Tests: `tests/test_episode_logos_tiles_822.py` (5).
+Tests: `tests/test_episode_logos_tiles_823.py` (5).
 
 **Not verified:** production has no approved logos, so no tile changes there
 until files are approved on `/admin/episode-logos`. iOS draws none.
@@ -49739,7 +49757,7 @@ cards' logos are taken automatically when a match is exact; the episodes'
 wait for a person's approval and are decided per episode. So this branch's
 module is `episode_logos.py` (store `EPISODE_LOGOS_DB`, switch
 `EPISODE_LOGOS`, admin page `/admin/episode-logos`, files at `/api/logo/`),
-its entries §817-§822, its rule `logos`. Both read the one
+its entries §818-§823, its rule `logos`. Both read the one
 `SPORTSDB_API_KEY`; both keep files in the picture store as kind `logo`,
 whose names are the bytes' hash, so the same badge kept twice is one object
 and neither ever deletes one. A score card (`scoreCardHTML`, the team strip)
@@ -49762,5 +49780,5 @@ event loop. (4) `refresh_if_changed` trusted SQLite's `PRAGMA
 data_version`, which says nothing under Postgres; it now reloads every
 `RELOAD_SECONDS` whatever the database. Left as is: `assign()` answers a
 failed download with a 500 rather than a named refusal (admin only).
-Tests: two in `test_episode_logos_decision_819.py`, one in
-`test_episode_logos_player_821.py`, the cache header in `_api_820.py`.
+Tests: two in `test_episode_logos_decision_820.py`, one in
+`test_episode_logos_player_822.py`, the cache header in `_api_821.py`.

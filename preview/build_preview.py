@@ -1038,7 +1038,7 @@ def mix_items_js() -> str:
         "typed_endings": list(mixes_mod.TYPED_ENDINGS)}))
 
 
-# --- Team logos in a preview (§821) ------------------------------------------
+# --- Team logos in a preview (§822) ------------------------------------------
 #
 # A published preview cannot reach `/api/logo/`, so the logos it draws are
 # embedded, read from a folder on the machine that builds it:
@@ -1121,7 +1121,7 @@ PREVIEW_LOGOS_JS = r"""
     return out.map(function (l) { return { team: l.team, league: l.league, url: l.url }; });
   }
   // Every episode-shaped row a response carries (a `query`) gets `logos`, as
-  // the server's `episode_logos.attach` gives every tile its own (§820). Only
+  // the server's `episode_logos.attach` gives every tile its own (§821). Only
   // when this preview has logos: without them every response is untouched.
   function previewDressLogos(body) {
     if (!PREVIEW_LOGOS.length) return body;

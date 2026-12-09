@@ -1268,10 +1268,10 @@ def _alternatives(tree, approved: dict, row_id: str):
 
 
 def spread(tiles: list, window: int = 0, taken: Iterable[str] = ()) -> list:
-    """`_spread`, then each tile's team logos (§820, `episode_logos.attach`):
+    """`_spread`, then each tile's team logos (§821, `episode_logos.attach`):
     every screen of tiles passes through here (§742), so every screen
     carries `logos`. A logo may repeat on one screen - the owner's exception
-    (§817); only the paintings are spread."""
+    (§818); only the paintings are spread."""
     out = _spread(tiles, window=window, taken=taken)
     try:
         import episode_logos

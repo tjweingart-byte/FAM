@@ -1051,7 +1051,7 @@ async def lifespan(_: FastAPI):
             _BACKGROUND.add(asyncio.create_task(_move_images_to_bucket()))
     elif audio_store_mod.status().get("error"):
         log.error("audio store: %s", audio_store_mod.status()["error"])
-    # Team logos (§818): TheSportsDB's badges, re-read weekly in the
+    # Team logos (§819): TheSportsDB's badges, re-read weekly in the
     # background and stored for a person to approve. Only with the key, so
     # staging (which scrubs it) and tests start nothing.
     import episode_logos as episode_logos_mod
@@ -1487,7 +1487,7 @@ def _database_report() -> list[dict]:
                            thumbnails_mod.store().path))
         except Exception:  # pragma: no cover - a report is never load-bearing
             pass
-    # Team logos (§818): created by the first refresh, reported once it exists.
+    # Team logos (§819): created by the first refresh, reported once it exists.
     import episode_logos as episode_logos_mod
 
     if episode_logos_mod._exists():
@@ -5986,7 +5986,7 @@ def _preview_picture(record: dict) -> tuple[str, Optional[bytes]]:
 
 
 def _share_logos(record: dict) -> list:
-    """The team logos a shared episode's drawn pictures carry (§821): the
+    """The team logos a shared episode's drawn pictures carry (§822): the
     player's own (`episode_logos.for_episode` over the question and title,
     under the episode's category), as `{league, key, crc}`. Never raises."""
     import episode_logos
@@ -6024,7 +6024,7 @@ async def _share_drawing(share_id: str, kind: str, request: Request) -> bytes:
         raise HTTPException(status_code=404, detail="No such share.")
     host = _share_host(request) if kind in ("sticker", "story", "post") else ""
     # The logos' crcs in the key: an approved, replaced or blocked logo is
-    # a new drawing at once (§821).
+    # a new drawing at once (§822).
     shown = await asyncio.to_thread(_share_logos, record)
     key = (share_id, record.get("title") or "", kind, host,
            tuple(f.get("crc", "") for f in shown))
@@ -8514,7 +8514,7 @@ app.add_middleware(_time_requests)
 #: endpoints check their own credential and are passed through for it.
 #: `/api/thumb/` is a category's picture - nobody's data - which the landing
 #: page's samples draw (§190), and `/api/logo/` a team's approved logo over
-#: one (§820). `/api/image/` is a photo the status page shows
+#: one (§821). `/api/image/` is a photo the status page shows
 #: its owner, named by its own hash (§330).
 WAITLIST_OPEN_PREFIXES = ("/api/auth/", "/api/waitlist/", "/api/admin/",
                           "/api/thumb/", "/api/image/", "/api/logo/")
@@ -11886,7 +11886,7 @@ async def follow_tree(request: Request) -> dict:
     """What the follow screen offers (§696): the general topics, the larger
     subjects under each, and what is under those. The shared vocabulary -
     nothing of the listener in it, no model, no network. A team with an
-    approved logo carries its address (`logo`, §821): the picker draws the
+    approved logo carries its address (`logo`, §822): the picker draws the
     logo with the name under it."""
     _read_limit(request)
     import episode_logos
@@ -13464,9 +13464,9 @@ async def episode_card(request: Request,
                 handle = SOCIAL.person(author).get("handle") or ""
                 searcher = "@" + handle if handle else ""
             break
-    # The team logos over the picture (§820): the question and the title
+    # The team logos over the picture (§821): the question and the title
     # under the episode's own category - never `node`, the branch the picture
-    # was taken from, which is often the league above the team (§822's
+    # was taken from, which is often the league above the team (§823's
     # review: an Eagles story then wore no logo on the player while its share
     # card wore the Eagles'). The same reading as every other surface.
     import episode_logos
@@ -13496,7 +13496,7 @@ def _picture_url(asked: str, title: str = "", minutes: int = 0) -> str:
 
 
 def _episode_logos(asked: str, title: str = "", minutes: int = 0) -> list:
-    """The team logos an episode wears (§820, `episode_logos.for_episode`),
+    """The team logos an episode wears (§821, `episode_logos.for_episode`),
     read as the player's picture is: the question and the title, under the
     episode's own category. [] when there are none or it fails."""
     import episode_logos
@@ -18551,13 +18551,13 @@ async def stored_image(name: str) -> Response:
 async def team_logo_image(league: str, slug: str,
                           v: str = Query("", max_length=24),
                           size: str = Query("", pattern="^(|small)$")) -> Response:
-    """A team's approved logo (§820, TEAM_LOGOS.md step 3): 404 for any
+    """A team's approved logo (§821, TEAM_LOGOS.md step 3): 404 for any
     other status - a blocked or rejected logo is gone at once. `size=small`
     is 200 px for a badge; without it the stored file (512 px from
     TheSportsDB) for a share card. The address carries the file's crc
     (`?v=`), so a new approved file is a new address; a browser keeps it
     `LOGO_CACHE_SECONDS`, not a year, so a takedown reaches one that already
-    has it within that (§822's review)."""
+    has it within that (§823's review)."""
     import episode_logos
 
     key = episode_logos.key_from_slug(slug)
@@ -18593,7 +18593,7 @@ async def team_logo_image(league: str, slug: str,
         "Cache-Control": f"public, max-age={LOGO_CACHE_SECONDS}"})
 
 
-#: How long a browser may keep an episode logo's file (§822): an hour, so an
+#: How long a browser may keep an episode logo's file (§823): an hour, so an
 #: approved logo is fetched about once a session and a takedown on
 #: /admin/episode-logos reaches every screen within the hour.
 LOGO_CACHE_SECONDS = 3600
@@ -18675,7 +18675,7 @@ async def thumb_image(node_id: str, v: str = Query("", max_length=24)) -> Respon
 
 @app.get("/admin/episode-logos", include_in_schema=False)
 async def admin_episode_logos_page(request: Request):
-    """Team logos' review page (§818): every badge TheSportsDB gave us,
+    """Team logos' review page (§819): every badge TheSportsDB gave us,
     matched to our teams, for a person to approve, reject or block. A
     shell; the endpoints below check who is asking."""
     if not _admin_configured():

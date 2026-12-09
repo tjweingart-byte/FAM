@@ -78,7 +78,7 @@ PAID_CREDENTIALS = (
     # §290, §418: market prices - an hourly and daily allowance a staging
     # sweep must not spend.
     "TIINGO_API_KEY",
-    # §816, §818: team logos - the score cards' and the episodes'. A paid
+    # §816, §819: team logos - the score cards' and the episodes'. A paid
     # key whose lookups a staging page must not ask; staging draws none.
     "SPORTSDB_API_KEY",
     # §656: Stripe can take a listener's money; staging can never sell.

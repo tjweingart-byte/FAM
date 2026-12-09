@@ -647,7 +647,7 @@ class Topic:
                 "logos": self._logos(words)}
 
     def _logos(self, words: str) -> list:
-        """The team logos this tile wears (§820, `episode_logos.for_episode`):
+        """The team logos this tile wears (§821, `episode_logos.for_episode`):
         from the same words the picture read and the tile's own category.
         A game card's two sides replace them when its screen is spread."""
         try:

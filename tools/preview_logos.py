@@ -1,4 +1,4 @@
-"""Fill the folder a preview build embeds team logos from (§821).
+"""Fill the folder a preview build embeds team logos from (§822).
 
 A published preview cannot reach `/api/logo/`, so `preview/build_preview.py`
 embeds the logos it draws from `PREVIEW_LOGOS_DIR` (default

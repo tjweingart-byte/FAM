@@ -1,11 +1,11 @@
 # Team logos on episode pictures - the plan
 
-Status: **steps 1-5 built** - the data layer (PROBLEMS.md §818:
-`episode_logos.py`, `/admin/episode-logos`, the key wiring), the decision (§819:
-`episode_logos.for_episode`), the API (§820: `logos` on every picture-bearing
+Status: **steps 1-5 built** - the data layer (PROBLEMS.md §819:
+`episode_logos.py`, `/admin/episode-logos`, the key wiring), the decision (§820:
+`episode_logos.for_episode`), the API (§821: `logos` on every picture-bearing
 response, `/api/logo/`) and the player, the share cards and the topic picker
-(§821), and tiles (§822: a badge on each tile's own picture). Push and
-lock-screen artwork (step 6) are not built. PROBLEMS.md §817 is the plan's log entry.
+(§822), and tiles (§823: a badge on each tile's own picture). Push and
+lock-screen artwork (step 6) are not built. PROBLEMS.md §818 is the plan's log entry.
 
 ## What the owner decided (2026-12-08)
 
@@ -130,7 +130,7 @@ clean marks, with three things the matcher and the review page must handle:
 
 ## 3. Which episodes wear a logo - decided in code
 
-**Built (§819)** as `episode_logos.subjects` (the rules) and
+**Built (§820)** as `episode_logos.subjects` (the rules) and
 `episode_logos.for_episode` (the rules plus which logos are approved). As built,
 beyond what is below: names are read longest first and never overlap ("Miami
 Heat" is never also Miami the school); an everyday nickname ("Eagles",
@@ -161,7 +161,7 @@ same reason `pick_for_player` is shared today).
 
 ## 4. The API before the screen
 
-**Built (§820).** Where `logos` is: every rail tile (`topics.Topic.as_dict`,
+**Built (§821).** Where `logos` is: every rail tile (`topics.Topic.as_dict`,
 from the tile's words and category), every screen of tiles
 (`thumbnails.spread` calls `episode_logos.attach`, which gives a game card its
 two sides and a row without logos its own - the rails page, View more,
@@ -245,13 +245,13 @@ lock-screen artwork, which take a single picture:
    none.
 3. **API**: the `logos` field on every picture-bearing response,
    `/api/logo/`, `PICTURE_PREFIXES`, a release contract.
-4. **Player, share cards and the picker** (asked for; built, §821): the
+4. **Player, share cards and the picker** (asked for; built, §822): the
    badge in the player and mini player; Pillow compositing in
    `link_preview`; the topic picker's teams wear their logos, a league's
    teams a grid of logos with each name under it (the owner, 12.9: "If
    people are selecting sports teams, it should show the logo, and the name
    of the team below the logo").
-5. **Tiles** (built, §822): rails, View more, the welcome samples, Explore,
+5. **Tiles** (built, §823): rails, View more, the welcome samples, Explore,
    the catalogue - switched on together. A badge on the tile's own picture,
    bottom left over its subject chip; never the picture, never a tile of its
    own (the owner, 12.9: "The logos shouldn't populate the rails or replace

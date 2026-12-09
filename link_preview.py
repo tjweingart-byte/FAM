@@ -147,7 +147,7 @@ def _badge(im) -> None:
               BADGE_CAP)
 
 
-# --- Team logos (TEAM_LOGOS.md step 4, §821) ---------------------------------
+# --- Team logos (TEAM_LOGOS.md step 4, §822) ---------------------------------
 #
 # A sports episode's picture carries the same logos the player draws over
 # it: each crest on a soft light disc, two overlapping a little for a game,
@@ -304,7 +304,7 @@ def _preview(picture: Optional[bytes], title: str, minutes: float, label: str = 
              logos=()):
     """The square preview as an image: the picture with the badge, else the
     cover; the play button on either, and a sports episode's team logos
-    bottom left, level with it (§821)."""
+    bottom left, level with it (§822)."""
     from PIL import ImageDraw
 
     im = None
