@@ -1987,7 +1987,7 @@
   > words-only `card` stays for a client installed before them.
 
 <!-- rule:logos -->
-> **Current (PROBLEMS.md §829, the owner 12.9: "Build option 1"):** on DailyFAM's rail and its full view a tile is a dark card - the picture on top at 4:3, its bottom edge fading lightly into the words under it - so the logos and subject chip, one stack as before, sit **top left** of the picture, clear of the save and the three dots top right. Elsewhere (player, mini player, share pictures) "bottom left" below stands.
+> **Current (PROBLEMS.md §829, the owner 12.9):** on DailyFAM's rail and its full view the subject is no longer a chip on the picture - it is a gold mono line under it, above the title (`seedTopicHTML`) - so a tile's corner holds the team logos alone, still bottom left; friends' faces bottom right.
 - **A team's logo is its real file, laid over the painting, never painted**
   (§818, §819, TEAM_LOGOS.md; the owner 12.8: "We want to use the logos of
   professional and NCAA sports teams in their thumbnails ... the logos

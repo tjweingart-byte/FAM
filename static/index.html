@@ -3867,45 +3867,48 @@
     text-transform:uppercase; color:var(--copper); margin-top:5px; line-height:1.35;
     overflow-wrap:anywhere; }
   .seed-because.filler{ color:var(--text-faint); }
-  /* **The poster tile** (§829, the owner 12.9: "Build option 1, have it fade
+  /* **DailyFAM's tile** (§829, the owner 12.9: "Build option 1, have it fade
      out a little less, and keep the three dots and the save in the top
-     right. Also, make sure theres not empty space at the bottom"; then,
-     the same day: "The thumbnail shouldn't go all the way to the bottom. It
-     should still stop before the words start ... so its not so zoomed in").
-     DailyFAM's rail and its full view only: a dark card, the picture at its
-     own 4:3 on top fading lightly into the card, and the title, the reason
-     and the hook under it on the card's colour. Same markup as before, so
-     every tap, the save, the three dots and the picture growing into the
-     loader are the same elements they were.
-     No empty space at the bottom: the rail stretches every card to its
-     tallest neighbour, and that extra height goes to the picture (it grows
-     from 4:3, never shrinks below it), never to a gap under the words.
-     A light fade (the owner: "fade out a little less"): only the picture's
-     lowest stretch, and never to solid, so its bottom edge melts into the
-     card without hiding the picture. */
+     right. Also, make sure theres not empty space at the bottom"; then "The
+     thumbnail shouldn't go all the way to the bottom. It should still stop
+     before the words start"; then "make sure the thumbnails aren't so zoomed
+     in. The thumbnail pictures should have a set size ... The accounts of
+     people that listened should be in the bottom right, and the topic should
+     be in the format of the screenshot, not in the top left or covering the
+     thumbnail at all"). DailyFAM's rail and its full view only: a dark card,
+     the picture at a set 4:3 on top fading lightly into it, then the subject
+     as a gold mono line, the title and the hook. Save and the three dots
+     stay top right; friends' faces bottom right; team logos bottom left.
+     No empty space anywhere: a card is as tall as its picture and its
+     words, and no taller - the rail no longer stretches it to its tallest
+     neighbour (that put a band of nothing under, or inside, a card with a
+     short title), and the picture is never grown to fill. */
+  .feed-rail:has(.seed-card){ align-items:flex-start; }
+  .sec-grid{ align-items:start; }
   .feed-rail .seed-card, .sec-grid .seed-card{ position:relative; display:flex;
     flex-direction:column; background:#1E1A24; border-color:transparent; }
   .feed-rail .seed-card .seed-thumb, .sec-grid .seed-card .seed-thumb{ position:relative;
-    flex:1 0 auto; width:100%; height:auto; aspect-ratio:4/3; }
+    flex:none; width:100%; height:auto; aspect-ratio:4/3; }
   .feed-rail .seed-card .seed-thumb::after, .sec-grid .seed-card .seed-thumb::after{
     content:""; position:absolute; left:0; right:0; bottom:0; height:38%;
     background:linear-gradient(to bottom, rgba(30,26,36,0) 0%, rgba(30,26,36,0.7) 100%);
     pointer-events:none; }
   .feed-rail .seed-card-body, .sec-grid .seed-card-body{ position:relative;
-    padding:7px 10px 11px; background:#1E1A24; }
+    padding:8px 10px 11px; background:#1E1A24; }
+  .seed-topic{ font-family:'Geist Mono', monospace; font-size:8.5px; letter-spacing:0.1em;
+    text-transform:uppercase; color:#E0B563; line-height:1.35; margin-bottom:4px;
+    overflow-wrap:anywhere; }
+  /* The theme's copper is dark on the web's light theme; the card is dark
+     in both, so its gold lines keep the dark theme's. */
+  .feed-rail .seed-because, .sec-grid .seed-because{ color:#E0B563; }
   .feed-rail .seed-card-title, .sec-grid .seed-card-title{ color:#F6F1E7; }
   .feed-rail .seed-why, .sec-grid .seed-why{ color:rgba(246,241,231,0.86); }
   .feed-rail .seed-live, .sec-grid .seed-live{ color:rgba(246,241,231,0.8); }
   .feed-rail .seed-because.filler, .sec-grid .seed-because.filler{ color:rgba(246,241,231,0.62); }
-  /* The picture's bottom is its fade into the words, so the subject chip
-     and its logos move to the top left, clear of the save and the three
-     dots on the right; a friend's faces sit under those two. */
-  .feed-rail .seed-thumb .seed-corner, .sec-grid .seed-thumb .seed-corner{ top:8px; bottom:auto;
-    left:8px; right:auto; width:max-content; max-width:calc(100% - 76px); }
-  .feed-rail .seed-thumb .seed-corner .seed-tag, .sec-grid .seed-thumb .seed-corner .seed-tag{
-    max-width:100%; }
-  .feed-rail .seed-thumb .seed-friends, .sec-grid .seed-thumb .seed-friends{ top:36px;
-    bottom:auto; right:6px; }
+  /* No subject chip on the picture any more, so a friend's faces go back
+     to the bottom right corner rather than stepping up over it. */
+  .feed-rail .seed-thumb.has-friends .seed-friends, .sec-grid .seed-thumb.has-friends .seed-friends{
+    bottom:8px; }
   /* The followed teams' games and companies' prices, above the rails
      (§696; score cards and prices §720, after Google's: where the game
      stands and a Live mark on top, the two sides with their scores below). */
@@ -21273,6 +21276,13 @@
     return '<span class="seed-corner">' + logos
       + (tag ? '<span class="seed-tag">' + escapeHtml(tag) + '</span>' : '') + '</span>';
   }
+  // **A tile's subject, under its picture** (§829, the owner 12.9: "the
+  // topic should be in the format of the screenshot, not in the top left or
+  // covering the thumbnail at all"): a gold mono line above the title, so
+  // the picture is never covered by a word. "" for no subject.
+  function seedTopicHTML(tag){
+    return tag ? '<div class="seed-topic">' + escapeHtml(tag) + '</div>' : "";
+  }
   // A tile's `logos` as a badge row (`teamLogosHTML`), "" for none.
   function tileLogosHTML(t, cls){
     var list = ((t && t.logos) || []).filter(function(l){ return l && l.url; });
@@ -22646,12 +22656,15 @@
         return '<div class="seed-card" data-topic="' + escapeHtml(t.id) + '" onclick="startBankTopic(\'' + t.id + '\')">'
           + seedThumbOpen(t)
           + seedActsHtml(t)
-          + seedCornerHTML(t, tag)
+          // The subject is a line under the picture now (§829), never on
+          // it; the corner keeps only the team logos.
+          + seedCornerHTML(t, "")
           + seedFriendsHtml(t)
           // No "ready" marker (§731, the 12.01 packet: "Remove 'ready' from
           // tiles" - a listener found one that still made them wait).
           + '</div>'
           + '<div class="seed-card-body">'
+          + seedTopicHTML(tag)
           + seedTitleHTML(t.card_title || t.title)
           + seedLiveHtml(t)
           + seedBecauseHTML(t)
@@ -22964,10 +22977,11 @@
       var tag = seedTagText(d.key, t);
       return '<div class="seed-card" data-topic="' + escapeHtml(t.id) + '" onclick="startSectionTopic(\'' + t.id + '\')">'
         + seedThumbOpen(t) + seedActsHtml(t)
-        + seedCornerHTML(t, tag)
+        + seedCornerHTML(t, "")
         + seedFriendsHtml(t)
         + '</div>'
         + '<div class="seed-card-body">'
+        + seedTopicHTML(tag)
         + seedTitleHTML(t.card_title || t.title)
         + seedLiveHtml(t)
         // Through `seedHook`, like the rail's own cards. This screen already

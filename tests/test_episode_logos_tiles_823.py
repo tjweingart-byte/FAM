@@ -31,7 +31,9 @@ def test_every_tile_draws_its_corner_once_with_logos_over_the_chip():
     assert corner.index("logos") < corner.index("seed-tag")
     # The rail, View more and the welcome samples all draw it; no tile
     # draws its chip on its own any more.
-    assert INDEX.count("+ seedCornerHTML(t, tag)") == 2
+    # DailyFAM's rail and its full view draw the logos only: their subject
+    # is a line under the picture (§829, `seedTopicHTML`).
+    assert INDEX.count('+ seedCornerHTML(t, "")') == 2
     assert INDEX.count("+ seedCornerHTML(ep, tag)") == 1
     assert INDEX.count('<span class="seed-tag">') == 1
     css = INDEX.split(".seed-corner{", 1)[1].split("}", 1)[0]

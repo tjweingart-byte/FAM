@@ -20,20 +20,33 @@ def _rule(selector: str) -> str:
     return m.group(1)
 
 
-def test_the_picture_stops_where_the_words_start():
+def test_the_picture_is_a_set_size_above_the_words():
     """The owner, 12.9: "The thumbnail shouldn't go all the way to the
-    bottom. It should still stop before the words start." The picture is a
-    block above the words at 4:3, never laid over the whole card."""
+    bottom" and "The thumbnail pictures should have a set size". 4:3, never
+    grown by the rail's stretch, never laid over the card."""
     card = _rule(".feed-rail .seed-card, .sec-grid .seed-card")
-    assert "flex-direction:column" in card and "justify-content" not in card
+    assert "flex-direction:column" in card
     thumb = _rule(".feed-rail .seed-card .seed-thumb, .sec-grid .seed-card .seed-thumb")
-    assert "position:relative" in thumb and "inset:0" not in thumb
-    assert "aspect-ratio:4/3" in thumb
-    # No empty space at the bottom: a card the rail stretches gives the
-    # extra height to its picture, which grows but never shrinks.
-    assert "flex:1 0 auto" in thumb
+    assert "aspect-ratio:4/3" in thumb and "flex:none" in thumb and "inset:0" not in thumb
+    # No empty space: a card ends at its words, never stretched to its
+    # tallest neighbour.
+    assert "align-items:flex-start" in _rule(".feed-rail:has(.seed-card)")
     body = _rule(".feed-rail .seed-card-body, .sec-grid .seed-card-body")
-    assert "gradient" not in body
+    assert "gradient" not in body and "flex:1" not in body
+
+
+def test_the_subject_is_a_line_under_the_picture_and_faces_bottom_right():
+    """"The topic should be in the format of the screenshot, not in the top
+    left or covering the thumbnail at all"; "The accounts of people that
+    listened should be in the bottom right"."""
+    assert INDEX.count("+ seedTopicHTML(tag)") == 2
+    assert INDEX.count('+ seedCornerHTML(t, "")') == 2
+    topic = _rule(".seed-topic")
+    assert "Geist Mono" in topic and "uppercase" in topic
+    faces = _rule(".feed-rail .seed-thumb.has-friends .seed-friends, "
+                  ".sec-grid .seed-thumb.has-friends .seed-friends")
+    assert "bottom:8px" in faces
+    assert "right:8px" in _rule(".seed-card .seed-friends")
 
 
 def test_the_fade_is_light_and_never_solid():
@@ -46,17 +59,15 @@ def test_the_fade_is_light_and_never_solid():
 def test_save_and_the_three_dots_stay_top_right():
     acts = _rule(".seed-acts")
     assert "top:6px" in acts and "right:6px" in acts
-    # Nothing of the poster moves them, and the chip keeps clear of them.
+    # Nothing of the new tile moves them.
     assert ".feed-rail .seed-acts" not in INDEX
-    corner = _rule(".feed-rail .seed-thumb .seed-corner, .sec-grid .seed-thumb .seed-corner")
-    assert "top:8px" in corner and "max-width:calc(100% - 76px)" in corner
 
 
 def test_same_markup_so_every_tap_still_lands():
-    """The poster is CSS only: the rail still draws picture, save, dots and
-    corner inside `.seed-thumb`, then the words in `.seed-card-body`."""
+    """The rail still draws picture, save, dots and logos inside
+    `.seed-thumb`, then the subject and the words in `.seed-card-body`."""
     rail = INDEX.split("+ sec.topics.map(function(t){", 1)[1].split("}).join(", 1)[0]
-    order = ["seedThumbOpen(t)", "seedActsHtml(t)", "seedCornerHTML(t, tag)",
-             "seed-card-body", "seedTitleHTML(", "seedBecauseHTML(t)", "seedHook("]
+    order = ["seedThumbOpen(t)", "seedActsHtml(t)", 'seedCornerHTML(t, "")',
+             "seed-card-body", "seedTopicHTML(tag)", "seedTitleHTML(", "seedBecauseHTML(t)", "seedHook("]
     at = [rail.index(s) for s in order]
     assert at == sorted(at)
