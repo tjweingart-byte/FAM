@@ -3926,7 +3926,10 @@
     padding:7px 10px 10px; background:#1E1A24; }
   /* A little wider (the owner: "they can be a little wider so the
      thumbnail looks bigger"), and a little smaller type ("Text is too
-     big"): the picture is 176 x 132 rather than 150 x 112. */
+     big"): the picture is 176 x 132 rather than 150 x 96. That old frame
+     was wider than the picture, so it cropped it and looked zoomed in;
+     pictures are made at 4:3 (`thumbnails.py`), so a 4:3 frame shows the
+     whole of one. */
   .feed-rail .seed-card{ flex:0 0 176px; width:176px; }
   .feed-rail .seed-card-title, .sec-grid .seed-card-title{ font-size:12px; margin-bottom:2px; }
   .feed-rail .seed-card-title.long, .sec-grid .seed-card-title.long{ font-size:11px; }

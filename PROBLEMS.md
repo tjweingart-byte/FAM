@@ -50272,7 +50272,9 @@ logos, bottom left, `rule:logos`). Friends' faces sit bottom right. Save and
 the three dots are untouched, top right.
 
 **Round four.** Rail cards are 176px (were 150), so the picture is
-176 x 132; the title is 12px (was 12.5) with steps of 11 and 10.5; the hook
+176 x 132 - exactly 4:3, the shape `thumbnails.py` makes them in, so none
+is cropped (the old 150 x 96 frame cut the top and bottom off, which is
+what looked zoomed in); the title is 12px (was 12.5) with steps of 11 and 10.5; the hook
 is unclamped and sits right under the title. `seedHook` draws `card_angle`
 unless the server could only cut it with an ellipsis (`startup.short_hook`'s
 last resort) - then the whole `angle`, never a sentence that stops
