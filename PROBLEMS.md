@@ -49746,3 +49746,21 @@ and neither ever deletes one. A score card (`scoreCardHTML`, the team strip)
 has no episode picture and never wears the episode badge; an episode tile
 never draws the score card's logos. Folding the two into one store is
 possible later and would let a score card use an approved file.
+
+**Reviewed before the PR into Main.** A second read of the whole branch
+found four things, all fixed here: (1) approving a blocked team whose row
+still held a waiting file made that file live - a takedown undone by one
+click; `decide` now refuses approve and reject on a blocked row, `block`
+drops any waiting file, and the admin page no longer lists a blocked row
+as waiting. (2) The player's card keyed the logos on a category variable
+it never set, so a nickname shared with everyday words ("Giants") never
+found its league there; it now asks `_playing_category`, the same node the
+picture uses. (3) `/api/logo/` was sent `immutable` for a year, so a
+takedown never reached a browser that already had the file; it is now
+`LOGO_CACHE_SECONDS` (an hour), and the route's database reads run off the
+event loop. (4) `refresh_if_changed` trusted SQLite's `PRAGMA
+data_version`, which says nothing under Postgres; it now reloads every
+`RELOAD_SECONDS` whatever the database. Left as is: `assign()` answers a
+failed download with a 500 rather than a named refusal (admin only).
+Tests: two in `test_episode_logos_decision_819.py`, one in
+`test_episode_logos_player_821.py`, the cache header in `_api_820.py`.

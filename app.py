@@ -13465,12 +13465,16 @@ async def episode_card(request: Request,
                 searcher = "@" + handle if handle else ""
             break
     # The team logos over the picture (§820): the question and the title
-    # under the episode's own category, as the picture was read.
+    # under the episode's own category - never `node`, the branch the picture
+    # was taken from, which is often the league above the team (§822's
+    # review: an Eagles story then wore no logo on the player while its share
+    # card wore the Eagles'). The same reading as every other surface.
     import episode_logos
 
     try:
         logos = episode_logos.for_response(episode_logos.for_episode(
-            f"{asked} {words}".strip(), node))
+            f"{asked} {words}".strip(),
+            _playing_category(asked, minutes or 0, episode or "", context or "")))
     except Exception:  # noqa: BLE001 - a logo is never worth the player
         log.exception("could not read the player's team logos")
         logos = []
@@ -18550,14 +18554,25 @@ async def team_logo_image(league: str, slug: str,
     """A team's approved logo (§820, TEAM_LOGOS.md step 3): 404 for any
     other status - a blocked or rejected logo is gone at once. `size=small`
     is 200 px for a badge; without it the stored file (512 px from
-    TheSportsDB) for a share card. Cached for a year: the address carries
-    the file's crc (`?v=`), so a new approved file is a new address."""
+    TheSportsDB) for a share card. The address carries the file's crc
+    (`?v=`), so a new approved file is a new address; a browser keeps it
+    `LOGO_CACHE_SECONDS`, not a year, so a takedown reaches one that already
+    has it within that (§822's review)."""
     import episode_logos
 
     key = episode_logos.key_from_slug(slug)
-    if not key or league not in episode_logos.LEAGUES or not episode_logos._exists():
+    if not key or league not in episode_logos.LEAGUES:
         raise HTTPException(status_code=404, detail="Not found")
-    held = episode_logos.store()
+
+    def current_crc():
+        # Off the event loop: under Postgres each is a round trip.
+        if not episode_logos._exists():
+            return None, ""
+        held = episode_logos.store()
+        held.refresh_if_changed()
+        return held, held.live().get((league, key)) or ""
+
+    held, current = await asyncio.to_thread(current_crc)
 
     def read():
         found = held.live_blob(league, key)
@@ -18568,8 +18583,6 @@ async def team_logo_image(league: str, slug: str,
     # Answered from memory once read, by its version: a logo is a few KB
     # and every tile naming the team asks for it. Without a version the
     # store is asked each time, so a takedown is never served from memory.
-    held.refresh_if_changed()
-    current = held.live().get((league, key))
     if not current or (v and v != current):
         raise HTTPException(status_code=404, detail="Not found")
     found = await asyncio.to_thread(
@@ -18577,7 +18590,13 @@ async def team_logo_image(league: str, slug: str,
     if not found:
         raise HTTPException(status_code=404, detail="Not found")
     return Response(content=found[0], media_type=found[1], headers={
-        "Cache-Control": "public, max-age=31536000, immutable"})
+        "Cache-Control": f"public, max-age={LOGO_CACHE_SECONDS}"})
+
+
+#: How long a browser may keep an episode logo's file (§822): an hour, so an
+#: approved logo is fetched about once a session and a takedown on
+#: /admin/episode-logos reaches every screen within the hour.
+LOGO_CACHE_SECONDS = 3600
 
 
 def _team_logos_health() -> dict:

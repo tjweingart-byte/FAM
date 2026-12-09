@@ -243,3 +243,16 @@ def test_the_picker_shows_a_leagues_teams_as_logos_with_names_under():
     # A failed file leaves the glyph.
     ico = INDEX.split("function icoHTML", 1)[1].split("\n    }\n", 1)[0]
     assert "classList.remove(\\'ob-logo\\')" in ico
+
+
+def test_the_player_reads_its_league_from_the_episodes_category(client, monkeypatch):
+    # §822's review: the card keyed the logos on a node it never set, so an
+    # everyday nickname ("Giants") never found its league on the player.
+    import app as appmod
+
+    _approve("nfl", "new york giants")
+    monkeypatch.setattr(appmod, "_playing_category",
+                        lambda *a, **k: "nfl")
+    got = client.get("/api/episode/card", params={
+        "q": "Giants sign a new kicker", "minutes": 1.5}).json()
+    assert [l["league"] for l in got["logos"]] == ["nfl"]

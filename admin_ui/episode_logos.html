@@ -134,7 +134,7 @@
     return '<div class="kpi"><span>' + esc(label) + '</span><b>' + esc(value) + '</b>'
       + (note ? '<em>' + esc(note) + '</em>' : '') + '</div>';
   }
-  function waiting(t) { return t.status === "pending" || t.pending; }
+  function waiting(t) { return t.status !== "blocked" && (t.status === "pending" || !!t.pending); }
   function img(t, pending) {
     return '<img alt="" loading="lazy" src="/api/admin/episode-logos/image?league=' + encodeURIComponent(t.league)
       + '&key=' + encodeURIComponent(t.key) + (pending ? '&pending=1' : '') + '&v=' + Math.round(t.updated_at) + '">';

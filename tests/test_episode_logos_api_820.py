@@ -44,13 +44,14 @@ def _approve(league, key, side=512):
     return TL.logo_for(league, key)["crc"]
 
 
-def test_an_approved_logo_is_served_and_cached_for_a_year(client):
+def test_an_approved_logo_is_served_and_cached_for_an_hour(client):
     crc = _approve("nfl", "philadelphia eagles")
     url = TL.url_for("nfl", "philadelphia eagles", crc)
     assert url == f"/api/logo/nfl/philadelphia-eagles.png?v={crc}"
     r = client.get(url)
     assert r.status_code == 200 and r.headers["content-type"] == "image/png"
-    assert "immutable" in r.headers["cache-control"]
+    # An hour, not a year: a takedown must reach a browser that has it (§822).
+    assert r.headers["cache-control"] == "public, max-age=3600"
     assert Image.open(io.BytesIO(r.content)).size == (512, 512)
     small = client.get(url + "&size=small")
     assert Image.open(io.BytesIO(small.content)).size == (200, 200)

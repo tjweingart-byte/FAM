@@ -169,3 +169,30 @@ def test_a_blocked_team_is_never_drawn():
     _approve("nfl", "philadelphia eagles")
     TL.store().decide("nfl", "philadelphia eagles", "block")
     assert TL.for_episode("Philadelphia Eagles sign a new kicker", "nfl") == []
+
+
+def test_a_blocked_team_cannot_be_approved_or_rejected_whatever_waits():
+    # §822's review: approving a blocked row's waiting file made it live.
+    _approve("nfl", "philadelphia eagles")
+    held = TL.store()
+    held.decide("nfl", "philadelphia eagles", "block")
+    held._upsert("nfl", "philadelphia eagles", pending_image=b"x",
+                 pending_mime="image/png", pending_crc="abc")
+    held.reload()
+    assert held.decide("nfl", "philadelphia eagles", "approve") is None
+    assert held.decide("nfl", "philadelphia eagles", "reject") is None
+    assert held.get("nfl", "philadelphia eagles").status == TL.STATUS_BLOCKED
+    assert TL.for_episode("Philadelphia Eagles sign a new kicker", "nfl") == []
+
+
+def test_blocking_drops_a_waiting_file():
+    _approve("nfl", "philadelphia eagles")
+    held = TL.store()
+    out = io.BytesIO()
+    Image.new("RGBA", (300, 300), (1, 2, 3, 255)).save(out, "PNG")
+    held.put_file("nfl", "philadelphia eagles", "philadelphia eagles",
+                  {"idTeam": "1"}, "https://r2.thesportsdb.com/x.png",
+                  out.getvalue(), "image/png")
+    assert held.get("nfl", "philadelphia eagles").pending
+    held.decide("nfl", "philadelphia eagles", "block")
+    assert not held.get("nfl", "philadelphia eagles").pending

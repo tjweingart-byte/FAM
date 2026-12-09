@@ -268,7 +268,6 @@ class LogoStore:
         self.path = data_path("EPISODE_LOGOS_DB", "episode_logos.db", path)
         self._local = threading.local()
         self._live: dict = {}
-        self._data_version = -1
         self._checked_at = 0.0
         conn = self._conn()
         conn.execute(
@@ -400,16 +399,11 @@ class LogoStore:
         if now - self._checked_at < RELOAD_SECONDS:
             return
         self._checked_at = now
-        if store_db.enabled():
-            self.reload()
-            return
-        try:
-            version = self._conn().execute("PRAGMA data_version").fetchone()[0]
-        except Exception:  # noqa: BLE001
-            return
-        if version != self._data_version:
-            self._data_version = version
-            self.reload()
+        # Read again whatever wrote it. `PRAGMA data_version` was compared
+        # here once, but its counter is per connection and this store's are
+        # per thread, so another process's block could go unseen (§822's
+        # review). The read is one small query without the files.
+        self.reload()
 
     def live(self) -> dict:
         return dict(self._live)
@@ -505,6 +499,11 @@ class LogoStore:
         row = self.get(league, key)
         if row is None:
             return None
+        # A takedown is lifted only by Unblock: approving or rejecting a
+        # blocked team does nothing, whatever file waits beside it (§822's
+        # review: approving a blocked row's waiting file made it live).
+        if action in ("approve", "reject") and row.status == STATUS_BLOCKED:
+            return None
         if action == "approve":
             if row.pending:
                 self._conn().execute(
@@ -528,7 +527,10 @@ class LogoStore:
             else:
                 return None
         elif action == "block":
+            # Whatever waited beside it goes too: nothing of a blocked team
+            # is offered for approval.
             self._upsert(league, key, status=STATUS_BLOCKED,
+                         pending_image=None, pending_mime="", pending_crc="",
                          reason="blocked by a person")
         elif action == "unblock":
             if row.status != STATUS_BLOCKED:
