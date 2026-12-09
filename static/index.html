@@ -8725,6 +8725,41 @@
       run(g, frames, DUR.flight, { easing: EASE_IO }).finished.then(gone(g), gone(g));
     }
 
+    // ---- a played tile files itself to yourFAM (§835) ----
+    // The owner's pick of six (12.9, option 2 "Files itself to yourFAM"):
+    // coming back to dailyFAM after an episode, its tile's picture lifts
+    // and arcs into the yourFAM tab - the queue's curve, from the picture's
+    // own size down to the tab's icon, fading over its last fifth, 360 ms
+    // `in-out` - while the card itself recedes and the rail closes the gap.
+    // No count on the tab (the owner: "without the numbering"). The tile is
+    // out of the rail before the copy moves; Reduce Motion: it is just gone.
+    function toYourFam(from){
+      if(!on() || !from || !seen(from)) return;
+      var scr = from.closest(".screen");
+      var tab = scr && scr.querySelector('.tabbar .tab[data-tab="profile"] .dot');
+      if(!tab || !seen(tab)) return;
+      var s = box(from), e = box(tab);
+      var g = ghost(pictureOf(from), s);
+      g.style.borderRadius = getComputedStyle(from).borderRadius;
+      g.style.transformOrigin = "50% 50%";
+      var sx = s.x + s.w / 2, sy = s.y + s.h / 2, ex = e.x + e.w / 2, ey = e.y + e.h / 2;
+      var dx = ex - sx, dy = ey - sy, d = Math.hypot(dx, dy) || 1;
+      var nx = -dy / d, ny = dx / d;
+      if(ny > 0){ nx = -nx; ny = -ny; }
+      var cx = dx / 2 + nx * 0.3 * d, cy = dy / 2 + ny * 0.3 * d;
+      var end = Math.min(1, 20 / Math.max(s.w, 1));
+      var frames = [];
+      for(var i = 0; i <= 10; i++){
+        var t = i / 10, u = 1 - t;
+        var x = 2 * u * t * cx + t * t * dx, y = 2 * u * t * cy + t * t * dy;
+        var lift = 1 + 0.04 * Math.sin(Math.PI * Math.min(1, t * 2.5));
+        var size = 1 - (1 - end) * Math.min(1, t * 1.25);
+        frames.push({ offset: t, transform: "translate(" + x + "px, " + y + "px) scale(" + (lift * size) + ")",
+                      opacity: t < 0.8 ? 1 : (1 - t) / 0.2 });
+      }
+      run(g, frames, DUR.flight, { easing: EASE_IO }).finished.then(gone(g), gone(g));
+    }
+
     // ---- round two (§298): the owner's twelve picks of 10.21 ----
     // The same terms as the first ten: what moves is already true when it
     // starts moving - the icon is the new one, the bar is gone, the row is
@@ -10807,7 +10842,7 @@
              swapIcon: swapIcon, riseBar: riseBar, dropBar: dropBar, retitle: retitle, picture: picture,
              growStory: growStory, shrinkStory: shrinkStory, turnStory: turnStory,
              ringFade: ringFade, storyHome: storyHome, cubeDrag: cubeDrag, cubeSet: cubeSet, cubeLetGo: cubeLetGo, cubeEnd: cubeEnd,
-             sendWords: sendWords, intoLoader: intoLoader, handOff: handOff, layout: layout, relist: relist,
+             sendWords: sendWords, intoLoader: intoLoader, handOff: handOff, layout: layout, relist: relist, toYourFam: toYourFam,
              changed: changed, fillBar: fillBar, deal: deal, turnIcon: turnIcon, moving: moving,
              badge: badge, follow: follow, removeRow: removeRow, steps: steps,
              column: column, columnCarry: columnCarry, dotsToMessage: dotsToMessage, copyAt: copyAt,
@@ -11044,6 +11079,8 @@
     stopWelcomeSampleLeaving(id);
     if(id === "welcome") loadWelcomeSamples();
     if(id === "home") loadTrendSearches();
+    // A tile played from here leaves as the page comes back (§835).
+    if(id === "myfam") setTimeout(leaveHeardTiles, how === "tab" || !Motion.on() ? 0 : Motion.DUR.flight);
     // The activation step held through sign-up's steps opens after them.
     releaseActivation(id);
   }
@@ -22705,6 +22742,54 @@
     var ids = heardTiles();
     ids[id] = Date.now();
     try { localStorage.setItem(HEARD_TILES_KEY, JSON.stringify({ who: heardTilesWho, ids: ids })); } catch(e){}
+  }
+  // **And it leaves while you watch** (§835, the owner 12.9: "When I finish
+  // an episode and go back to the main daily fam page, I don't want the
+  // episode I finished listening to to still be displayed on the rail" -
+  // the page under the player is the one drawn before the tap, so the
+  // filter above never saw it). Coming back to dailyFAM, every played tile
+  // still drawn leaves: its picture files itself to yourFAM (option 2 of
+  // the six, `Motion.toYourFam`), the card recedes and the rail closes up.
+  // After the screen's own move, so the two flights never cross.
+  function leaveHeardTiles(){
+    var scr = document.getElementById("screen-myfam");
+    if(!scr || !scr.classList.contains("active")) return;
+    var heard = heardTiles();
+    var cards = Array.prototype.filter.call(scr.querySelectorAll(".feed-rail > [data-topic]"), function(el){
+      return !!heard[el.getAttribute("data-topic")] && !el.classList.contains("motion-leave");
+    });
+    if(!cards.length) return;
+    var ids = {};
+    cards.forEach(function(el){ ids[el.getAttribute("data-topic")] = true; });
+    // Out of the rails' memory too, as "Not interested" does.
+    Object.keys(railTiles).forEach(function(k){
+      railTiles[k] = (railTiles[k] || []).filter(function(t){ return !(t && ids[t.id]); });
+    });
+    var keyOf = function(c){
+      return c.getAttribute("data-topic") || c.getAttribute("data-geo")
+        || (c.classList.contains("feed-more") ? "_more" : null);
+    };
+    // One copy flies, from the first of them on screen (a tile on two
+    // rails sends one picture, as on the iPhone); the rest just go.
+    var view = { w: window.innerWidth, h: window.innerHeight }, flown = false;
+    var lists = [];
+    cards.forEach(function(el){ if(lists.indexOf(el.parentNode) < 0) lists.push(el.parentNode); });
+    lists.forEach(function(list){
+      var before = Motion.layout(list, ":scope > *", keyOf);
+      cards.forEach(function(el){
+        if(el.parentNode !== list) return;
+        var pic = el.querySelector(".seed-img") || el.querySelector(".seed-thumb");
+        var r = pic && pic.getBoundingClientRect();
+        if(!flown && r && r.right > 0 && r.left < view.w && r.bottom > 0 && r.top < view.h){
+          flown = true;
+          Motion.toYourFam(pic);
+        }
+        el.remove();
+      });
+      Motion.relist(before, list, ":scope > *", keyOf, {
+        followThrough: true, moveMs: Motion.DUR.gap, host: function(){ return list; }
+      });
+    });
   }
 
   function renderMyFamFeed(sections){

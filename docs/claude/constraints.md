@@ -124,7 +124,7 @@
   (`OfflineShelf`, bounded, emptied on log-out), so it plays offline, and
   `static/sw.js` keeps the app shell. Still no audio file and no MP3.
 <!-- rule:duration-ceiling -->
-> **Current (PROBLEMS.md §835):** browse episodes no longer have a fixed length to be a ceiling of - their length is what the planned beats need, between 45 and 135 s (`rule:content-driven-length`); nothing is padded and the voice is not cut at the old minute and a half. Search and Go Deeper are unchanged.
+> **Current (PROBLEMS.md §836):** browse episodes no longer have a fixed length to be a ceiling of - their length is what the planned beats need, between 45 and 135 s (`rule:content-driven-length`); nothing is padded and the voice is not cut at the old minute and a half. Search and Go Deeper are unchanged.
 > **Current (PROBLEMS.md §286):** still a ceiling, and nothing is padded or topped up. On a Haiku writer episodes ran a minute short, so the prompt now says resolving early is rare and to look again at the evidence before stopping well under the budget; the two-minute `DEPTH_BANDS` line no longer counts facts; a dropped beat's time goes to the others; and a finished script under 70% of its budget is a notice on /admin's errors (`SHORT_SCRIPT_SHARE`), report only.
 - **Duration is a ceiling, not a quota.** *(Revised.)* The selected length still
   caps the episode and over-runs are trimmed, but a script that runs out of
@@ -133,7 +133,7 @@
   restores the old behaviour.
 <!-- rule:content-driven-length -->
 - **A browse episode's length is an output of what is worth telling, never an
-  input to the writer** *(PROBLEMS.md §835, the owner, 2026-12-09)*. myFAM,
+  input to the writer** *(PROBLEMS.md §836, the owner, 2026-12-09)*. myFAM,
   DailyFAM, Trending, Start here and push episodes are planned before they are
   written: one Haiku call (`length_planner.py`) reads the retrieved material and
   lists the beats worth telling, with a priority, a size and why each matters;

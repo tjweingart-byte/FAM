@@ -646,7 +646,7 @@ failure modes seen so far:
   atmosphere. This is what makes a listener think *get to the point*.
 
 <!-- rule:speak-from-inside -->
-> **Current (PROBLEMS.md §835, the owner):** a browse episode (myFAM, DailyFAM, Trending, Start here, push) opens with one sentence saying what it is about today and closes with two saying what it adds up to - never a retelling of the beats (`rule:content-driven-length`). Search and Go Deeper keep this rule unchanged.
+> **Current (PROBLEMS.md §836, the owner):** a browse episode (myFAM, DailyFAM, Trending, Start here, push) opens with one sentence saying what it is about today and closes with two saying what it adds up to - never a retelling of the beats (`rule:content-driven-length`). Search and Go Deeper keep this rule unchanged.
 The aim is **annexation**: not inviting the listener in, but absorbing them
 before they decide to come, so that leaving takes a deliberate act. Two
 mechanics carry it:
@@ -658,7 +658,7 @@ mechanics carry it:
   hands the listener their coat.
 
 <!-- rule:endings-do-not-tease -->
-> **Current (PROBLEMS.md §835, the owner):** a browse episode (myFAM, DailyFAM, Trending, Start here, push) opens with one sentence saying what it is about today and closes with two saying what it adds up to - never a retelling of the beats (`rule:content-driven-length`). Search and Go Deeper keep this rule unchanged.
+> **Current (PROBLEMS.md §836, the owner):** a browse episode (myFAM, DailyFAM, Trending, Start here, push) opens with one sentence saying what it is about today and closes with two saying what it adds up to - never a retelling of the beats (`rule:content-driven-length`). Search and Go Deeper keep this rule unchanged.
 **Endings do not tease. (Reversed — this used to say the opposite.)** The rule
 was once "endings widen, they do not conclude": leave one named thread standing
 and end pointed at it. On paper that is momentum. Heard back to back it is a

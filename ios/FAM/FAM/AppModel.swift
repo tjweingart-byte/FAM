@@ -2,6 +2,7 @@ import FAMSafety
 import Foundation
 import Network
 import SwiftUI
+import UIKit
 
 /// What the app knows: who is listening, today's rails, and what is playing.
 /// The server decides everything that matters (the rails' order, what an
@@ -146,6 +147,11 @@ final class AppModel: ObservableObject {
         return Set(heardTiles.filter { now.timeIntervalSince($0.value) < Self.heardTileLife }.keys)
     }
     private var heardTiles: [String: Date] = [:]
+    /// A played tile's picture flying to the yourFAM tab (§835).
+    @Published var heardFlight: HeardFlight?
+    /// Tiles leaving because they were played: they recede rather than
+    /// fold (`.heardAway`), their picture already in flight.
+    @Published private(set) var leavingHeard: Set<String> = []
     static let heardTileLife: TimeInterval = 20 * 3600
     static let heardTilesKey = "fam.heardTiles"
     /// Stars turned off this session (`liveTurnedOff`): not re-lit by a search.
@@ -174,6 +180,53 @@ final class AppModel: ObservableObject {
         heardTiles = heardTiles.filter { now.timeIntervalSince($0.value) < Self.heardTileLife }
         let kept: [String: Any] = ["who": who, "ids": heardTiles.mapValues { $0.timeIntervalSince1970 }]
         UserDefaults.standard.set(kept, forKey: Self.heardTilesKey)
+    }
+
+    /// **A played tile leaves while you watch** (§835, the owner 12.9:
+    /// "When I finish an episode and go back to the main daily fam page, I
+    /// don't want the episode I finished listening to to still be displayed
+    /// on the rail"). The rails under the player are the ones drawn before
+    /// the tap, so `heardTileIDs` only kept a played tile off the next
+    /// read. Called when the player has closed over DailyFAM: every played
+    /// tile still drawn leaves - the one on screen sends its picture arcing
+    /// into the yourFAM tab with no count on it (option 2 of the six,
+    /// `Motion.toYourFam`), the card recedes, the rail closes the gap.
+    /// Reduce Motion: they are simply gone.
+    func leaveHeardTiles() {
+        let off = heardTileIDs
+        let here = rails.flatMap { $0.topics }.filter { off.contains($0.id) }
+        guard !here.isEmpty else { return }
+        let screen = UIScreen.main.bounds
+        if !Motion.reduced,
+           let tile = here.first(where: { PlayerMotion.shared.tiles[$0.id].map { $0.intersects(screen) } ?? false }),
+           let card = PlayerMotion.shared.tiles[tile.id] {
+            // The picture is the card's top, at its own 4:3.
+            let picture = CGRect(x: card.minX, y: card.minY, width: card.width, height: card.width * 3 / 4)
+            let flight = HeardFlight(picture: tile.thumb.isEmpty ? nil : api.picture(tile.thumb), from: picture)
+            heardFlight = flight
+            // Never flown late: a flight the tab bar could not take (no
+            // frame for yourFAM yet) is dropped once its time is up.
+            DispatchQueue.main.asyncAfter(deadline: .now() + Motion.Dur.flight + 0.1) { [weak self] in
+                if self?.heardFlight?.id == flight.id { self?.heardFlight = nil }
+            }
+        }
+        leavingHeard = Set(here.map(\.id))
+        // A frame later, so each card is drawn with `.heardAway` first.
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            withAnimation(Animation.tileGap) {
+                for i in self.rails.indices {
+                    let had = !self.rails[i].topics.isEmpty
+                    self.rails[i].topics.removeAll { off.contains($0.id) }
+                    if had && self.rails[i].topics.isEmpty { self.emptiedRails.insert(self.rails[i].key) }
+                }
+            }
+            // Gone now: a tile of the same id drawn again later (a day on)
+            // folds away like any other.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
+                self?.leavingHeard.subtract(here.map(\.id))
+            }
+        }
     }
     /// When the app last went to the background (`myfamHiddenAt`).
     private var wentAwayAt: Date?

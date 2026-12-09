@@ -517,8 +517,9 @@ struct RailRow: View {
                 // wider so the thumbnail looks bigger"); each card as tall as
                 // its own words, never stretched to its tallest neighbour.
                 TileCard(tile: tile, railKey: rail.key, faces: model.friendFaces, width: 176)
-                    // Not interested folds it away (round three).
-                    .transition(.foldAway)
+                    // Not interested folds it away (round three); a played
+                    // tile recedes as its picture flies to yourFAM (§835).
+                    .transition(model.leavingHeard.contains(tile.id) ? .heardAway : .foldAway)
                     .arriving(tile.id, index: i, rail: order, book: model.arrivals)
             }
             // No View more at the end (§803, the owner 12.7: "Take away
