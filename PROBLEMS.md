@@ -49486,7 +49486,7 @@ it was, kept clear of the category word.
 `seedCornerHTML`: the logos (`tileLogosHTML`, 28 px discs, the player's
 `teamLogosHTML`) over the subject chip. A fixed offset above the chip would
 have collided when the chip wraps at large text (its `white-space:normal`
-is pinned by §1031's test); in a column the chip pushes the logos up. The
+is pinned by `tests/test_notebook_1031.py`); in a column the chip pushes the logos up. The
 chip's own look is unchanged - only the stack is positioned
 (`.seed-corner`), the chip static inside it. Used by the three places that
 drew a tile's chip: the rails, View more's grid and the welcome samples.
