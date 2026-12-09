@@ -50124,7 +50124,10 @@ table cut off. Not one of the 120 rows shown was a proposal to add.
   `settle` left as `add` and that still clears the evidence bar. The rest is
   `screened_out`: counts of not-topics, waiting and agent-less, and the
   agent's other names as a short list (code's variants are not listed). The
-  endpoint adds up to three of the writer's titles to each (`_candidate_titles`).
+  endpoint adds up to three of the writer's titles to each card, looked up
+  only for the agent's adds (`_candidate_titles(tree, proposal)`). Code's
+  variants are counted ("already read as a category"); an agent's add whose
+  evidence has aged below the bar counts as waiting.
 - /admin draws each as a card: name, path to where it would sit, the agent's
   reason in full, titles, evidence; Add it / Not a category / Somewhere
   else (a category box with add-under and another-name). KPIs are four:

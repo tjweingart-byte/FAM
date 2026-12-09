@@ -2688,7 +2688,7 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
   function drawCandidates(d) {
     var rep = d.report || {}, out = d.screened_out || {}, rows = d.candidates || [];
     var agree = rep.agreement == null ? "—" : Math.round(rep.agreement * 100) + "% of " + rep.owner_decided;
-    var screenedOut = (out.alias_count || 0) + (out.not_topic || 0) + (out.waiting || 0) + (out.no_agent || 0);
+    var screenedOut = (out.alias_count || 0) + (out.already_named || 0) + (out.not_topic || 0) + (out.waiting || 0) + (out.no_agent || 0);
     $("candKpis").innerHTML = [
       ["Worth adding", rows.length], ["Screened out", screenedOut], ["Not screened yet", rep.unscreened],
       ["You agreed with it", agree]
@@ -2699,6 +2699,7 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
       : '<div class="candempty">Nothing worth adding right now.</div>';
     var parts = [];
     if (out.alias_count) parts.push(out.alias_count + " other names");
+    if (out.already_named) parts.push(out.already_named + " already read as a category");
     if (out.not_topic) parts.push(out.not_topic + " not topics");
     if (out.waiting) parts.push(out.waiting + " waiting for evidence");
     if (out.no_agent) parts.push(out.no_agent + " waiting for the agent");

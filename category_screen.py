@@ -587,7 +587,8 @@ def queue(store, limit: int = 200, titles: Optional[dict] = None) -> dict:
     if not hasattr(store, "candidates"):
         return {"report": report(store), "candidates": [], "screened_out": {}}
     titles = titles or {}
-    adds, aliases, others = [], [], {NOT_TOPIC: 0, WAIT: 0, BY_NONE: 0}
+    adds, aliases = [], []
+    others = {NOT_TOPIC: 0, WAIT: 0, BY_NONE: 0, BY_CODE: 0}
     for c in store.candidates(open_only=True):
         if not c["screened_at"] or moot(store, c):
             continue
@@ -602,8 +603,14 @@ def queue(store, limit: int = 200, titles: Optional[dict] = None) -> dict:
             aliases.append(row)
         elif c["judge"] == BY_NONE:
             others[BY_NONE] += 1
-        elif c["proposal"] in (NOT_TOPIC, WAIT):
-            others[c["proposal"]] += 1
+        elif c["proposal"] == ALIAS:
+            others[BY_CODE] += 1
+        elif c["proposal"] == NOT_TOPIC:
+            others[NOT_TOPIC] += 1
+        else:
+            # WAIT, or an agent's add whose evidence has since fallen below
+            # the bar (the window moved on): waiting, either way.
+            others[WAIT] += 1
     adds.sort(key=lambda r: (-int(r["people"]), -int(r["episodes"]), r["id"]))
     aliases.sort(key=lambda r: (r["target"], r["id"]))
     return {"report": report(store), "candidates": adds[:limit],
@@ -613,7 +620,8 @@ def queue(store, limit: int = 200, titles: Optional[dict] = None) -> dict:
                             for r in aliases[:limit]],
                 "alias_count": len(aliases),
                 "not_topic": others[NOT_TOPIC], "waiting": others[WAIT],
-                "no_agent": others[BY_NONE]}}
+                "no_agent": others[BY_NONE],
+                "already_named": others[BY_CODE]}}
 
 
 def decide(store, phrase: str, action: str, target: str = "", name: str = "",

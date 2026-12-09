@@ -500,6 +500,17 @@ def test_only_what_makes_sense_to_add_reaches_the_owner(tree, monkeypatch):
     # already reads as its node and is not listed.
     assert [r["id"] for r in out["aliases"]] == ["steel mills"]
     assert out["not_topic"] == 1 and out["waiting"] == 1
+    assert out["already_named"] == 1  # code's variant: counted, not listed
+
+
+def test_an_add_whose_evidence_aged_out_waits(tree, monkeypatch):
+    _settings(monkeypatch, candidate_min_episodes=2, candidate_min_people=1)
+    _note(tree, "curling leagues", episodes=3, people=2)
+    _run(tree, _screener(_row("curling leagues", S.ADD, "sports", "Curling")))
+    assert [r["id"] for r in S.queue(tree)["candidates"]] == ["curling leagues"]
+    _settings(monkeypatch, candidate_min_episodes=50, candidate_min_people=1)
+    q = S.queue(tree)
+    assert q["candidates"] == [] and q["screened_out"]["waiting"] == 1
 
 
 def test_the_page_shows_only_cards_worth_adding():

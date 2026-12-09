@@ -975,9 +975,10 @@ actually make sense to add to the tree.")*
   evidence; one decision (Add it / Not a category / Somewhere else).
 * Everything else is **screened out** and folded: counts of not-topics,
   thin evidence and those the agent has not seen, and a list of the
-  **agent's** other names (Accept / Never). Code's variants are not listed:
-  the resolver already reads them as their node. A waiting candidate comes
-  back when its evidence grows (`pending` rescreens it).
+  **agent's** other names (Accept / Never). Code's variants are counted,
+  not listed: the resolver already reads them as their node. An agent's add
+  whose evidence has aged below the bar counts as waiting. A waiting
+  candidate comes back when its evidence grows (`pending` rescreens it).
 * Nothing is applied by the agent: the screened-out stay proposals; the
   owner's answer is still their own edit (`tree-candidates`).
 * The agent is told the bar for `add` is high: a narrower slice, an angle

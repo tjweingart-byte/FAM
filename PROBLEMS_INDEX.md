@@ -819,4 +819,4 @@ and `limit` = Lines.
 | 49880 | 72 | 826. Nothing grows the category tree on its own: one resolver, candidates, an agent screens, the owner decides (2026-12-09) |
 | 49952 | 71 | 827. Stage 3: the move to the reviewed category tree, run by the owner from /admin (2026-12-09) |
 | 50023 | 84 | 828. iOS build 20: the audit of Main since build 19 (2026-12-09) |
-| 50107 | 38 | 829. Proposed categories: only what makes sense to add reaches the owner (2026-12-09) |
+| 50107 | 41 | 829. Proposed categories: only what makes sense to add reaches the owner (2026-12-09) |
