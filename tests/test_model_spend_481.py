@@ -141,13 +141,13 @@ def test_an_agent_call_with_notes_is_counted_once(monkeypatch, tmp_path):
     assert notes.usage.model_calls == 1
     spent = provider_usage.spend_report()
     assert spent["claude"]["calls_today"] == 1
-    # A nightly job's request (`surface="background"`) is its own source (§838).
+    # A nightly job's request (`surface="background"`) is its own source (§840).
     assert spent["by_source"][0]["source"] == "agent:housekeeper:nightly"
 
 
 
 def test_an_episode_agent_call_keeps_the_plain_source(monkeypatch, tmp_path):
-    """§838: only a `background` request is spent as `agent:<name>:nightly`;
+    """§840: only a `background` request is spent as `agent:<name>:nightly`;
     an agent call made for an episode stays `agent:<name>`, in the cents."""
     import dataclasses
 

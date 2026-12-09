@@ -113,7 +113,7 @@ def test_the_nightly_agents_are_taken_out_of_their_own_day(ledgers):
 
 
 def test_nightly_spend_is_taken_out_when_the_agents_ledger_lost_its_row(ledgers):
-    """§838: 12-09 read 2.29¢ with "less nightly agents" blank - the day's
+    """§840: 12-09 read 2.29¢ with "less nightly agents" blank - the day's
     Claude dollars held the nightly jobs and nothing was taken out. The
     spend table now names them itself, so no second ledger has to agree."""
     import metering

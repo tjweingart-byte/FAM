@@ -527,7 +527,7 @@ def _answered(request, answer, spec, kw, started, notes=None,
     call = metering.Usage()
     # Counted once in the day's spend, under the agent (§481); folded into
     # the episode's notes without counting it again. A nightly job's call is
-    # its own source (§838), so the cost figures take it out of the same
+    # its own source (§840), so the cost figures take it out of the same
     # ledger that counted it.
     source = f"agent:{request.agent}"
     if (getattr(request, "surface", "") or "") == "background":

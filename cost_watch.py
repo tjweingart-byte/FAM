@@ -138,7 +138,7 @@ def _is_nightly_source(source: str) -> bool:
 
 
 def _nightly(ledger_usd: float, spend_usd: float) -> float:
-    """A day's nightly jobs, to take out of Claude's (§838). The spend table
+    """A day's nightly jobs, to take out of Claude's (§840). The spend table
     counts them under their own source as it counts every other Claude
     answer, so the figure taken out comes from the same ledger as the figure
     it is taken out of. The agents' ledger is the other witness - a separate
@@ -244,7 +244,7 @@ def report(now: Optional[float] = None) -> dict:
     agents = _agent_spend(since)
     claude = _claude_spend(since)
     daily = by_day(now, days, rows=rows)
-    # The nightly jobs as the day table takes them out (§838): per day, the
+    # The nightly jobs as the day table takes them out (§840): per day, the
     # larger of the spend table's nightly sources and the agents' ledger.
     nightly = round(sum(d["nightly_usd"] for d in daily["days"]), 6)
     if agents is not None:
