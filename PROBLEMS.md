@@ -49437,6 +49437,12 @@ Now:
   the top-up's `kin_spare` holds only what the cap leaves room for, so the
   floor's filler ("More to explore") takes the rest. This narrows §713's
   "more of what they follow beats a tile chosen for nobody" to two.
+- Only the subject *next door* is capped: a story filed under a followed
+  subject itself (`own_subject_tags`: "nfl" for an NFL follower, the team's
+  node for a Cowboys fan) is theirs, whatever names it says. The first cut
+  capped every story `chosen_kin` matched, and `chosen_kin` holds the
+  subject's own tag, so an NFL follower got two NFL games of six; review
+  caught it and a test pins it.
 - `subject_shelves` reads the same kin (`_subject_kin`), though its rows stay
   off (§734).
 

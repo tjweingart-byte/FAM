@@ -4517,12 +4517,20 @@ def _kin_tag(topic: Topic, kin: dict) -> str:
 RELATED_MAX = 2
 
 
-def related_last(picks: list, kin_ids: set) -> list:
-    """`picks` with every tile of their own ahead of the subject next door,
-    and at most `RELATED_MAX` of those, in the ranking's order."""
-    own = [t for t in picks if t.id not in kin_ids]
-    near = [t for t in picks if t.id in kin_ids][:RELATED_MAX]
+def related_last(picks: list, near_ids: set) -> list:
+    """`picks` with every tile of their own ahead of the subject next door
+    (`near_ids`), and at most `RELATED_MAX` of those, in the ranking's
+    order."""
+    own = [t for t in picks if t.id not in near_ids]
+    near = [t for t in picks if t.id in near_ids][:RELATED_MAX]
     return own + near
+
+
+def own_subject_tags(interests: Iterable[str]) -> set:
+    """The tree subjects the chosen interests are themselves, short of a
+    whole heading: a story filed under one is theirs, never next door."""
+    return {tag for subject in chosen_subjects(interests)
+            for tag in subject.tags if tag and tag not in TAG_LABELS}
 
 
 #: Rows under Made for you named for one chosen subject, "More Cal
@@ -7600,10 +7608,19 @@ def build_feed(store: EventStore, user_id: str, now: Optional[float] = None,
                               strict=key == "from_history",
                               keep=(chosen if key == "from_history" else None))
         if key == "from_history" and kin_ids:
-            picks = related_last(picks, kin_ids)
-            on_rail = sum(1 for t in picks if t.id in kin_ids)
-            kin_spare = [t for t in kin_spare if t.id not in
-                         {p.id for p in picks}][:max(0, RELATED_MAX - on_rail)]
+            # Only the subject *next door* is capped and put last: a story
+            # filed under a followed subject itself ("nfl" for an NFL
+            # follower) is theirs, whatever names it says.
+            own_tags = own_subject_tags(interests)
+            near_ids = {t.id for t in picks + kin_spare if t.id in kin_ids
+                        and _kin_tag(t, kin) not in own_tags}
+            picks = related_last(picks, near_ids)
+            on_rail = sum(1 for t in picks if t.id in near_ids)
+            shown = {p.id for p in picks}
+            spare_near = [t for t in kin_spare if t.id in near_ids
+                          and t.id not in shown][:max(0, RELATED_MAX - on_rail)]
+            kin_spare = [t for t in kin_spare if t.id not in near_ids
+                         or t in spare_near]
         picked[key] = picks
         if key in UNSHELVED:
             unshelved_held |= {t.id for t in picks}

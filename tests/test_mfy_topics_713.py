@@ -249,3 +249,18 @@ def test_the_subject_next_door_is_capped_and_comes_after_their_own(log):
     assert len(related) == T.RELATED_MAX
     titles = [t["title"] for t in tiles]
     assert titles.index(own.title) < min(related)
+
+
+def test_the_cap_never_touches_a_followed_subjects_own_stories(log):
+    # Review of the cap above: an NFL follower's NFL games are theirs, not
+    # next door, even when they never say "NFL" - all of them stay.
+    games = [story(f"Cowboys and Eagles game {n}",
+                   ("sports", "american football", "nfl")) for n in range(6)]
+    stories.seed(games)
+    _feed, tiles = made(log, ["NFL"])
+    shown = [t for t in tiles if t["title"].startswith("Cowboys and Eagles")]
+    assert len(shown) == 6
+    # And one step up from a followed subject is still capped.
+    stories.seed(games)
+    _feed, tiles = made(log, ["college football"])
+    assert sum(t["title"].startswith("Cowboys and Eagles") for t in tiles) == T.RELATED_MAX
