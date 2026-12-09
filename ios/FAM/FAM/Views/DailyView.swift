@@ -515,8 +515,9 @@ struct RailRow: View {
             ForEach(Array(rail.topics.enumerated()), id: \.element.id) { i, tile in
                 TileCard(tile: tile, railKey: rail.key, faces: model.friendFaces, width: 150)
                     .frame(maxHeight: .infinity, alignment: .top)
-                    // Not interested folds it away (round three).
-                    .transition(.foldAway)
+                    // Not interested folds it away (round three); a played
+                    // tile recedes as its picture flies to yourFAM (§831).
+                    .transition(model.leavingHeard.contains(tile.id) ? .heardAway : .foldAway)
                     .arriving(tile.id, index: i, rail: order, book: model.arrivals)
             }
             // No View more at the end (§803, the owner 12.7: "Take away
