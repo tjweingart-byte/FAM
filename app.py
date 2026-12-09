@@ -15,6 +15,7 @@ import contextvars
 import functools
 import gzip
 import base64
+import binascii
 import dataclasses
 import hashlib
 import hmac
@@ -2761,6 +2762,7 @@ def _health_report(request: Request) -> dict:
         # Tile pictures (§160): whether the sweep paints, whether it could,
         # and how many pictures are live, waiting for a person, or failed.
         "thumbnails": thumbnails_mod.health(),
+        "team_logos": _team_logos_health(),
         "daily_edition": _daily_edition_report(),
         "rails_edition": _rails_edition_report(),
         "watch": watch_mod.report(),
@@ -18571,7 +18573,37 @@ async def team_logo_image(league: str, slug: str,
     if not current or (v and v != current):
         raise HTTPException(status_code=404, detail="Not found")
     found = await asyncio.to_thread(
-        picture_cache.get, ("logo", league, key, current, size), read)
+        picture_cache.get, ("episode_logo", league, key, current, size), read)
+    if not found:
+        raise HTTPException(status_code=404, detail="Not found")
+    return Response(content=found[0], media_type=found[1], headers={
+        "Cache-Control": "public, max-age=31536000, immutable"})
+
+
+def _team_logos_health() -> dict:
+    import team_logos
+
+    try:
+        return team_logos.describe()
+    except Exception as exc:  # noqa: BLE001 - health never fails for it
+        return {"enabled": False, "error": type(exc).__name__}
+
+
+@app.get("/api/team-logo/{team_id}.png", include_in_schema=False)
+async def team_logo(team_id: str, v: str = Query("", max_length=24)) -> Response:
+    """A team's kept logo (§816), from FAM's own store: a score card's badge
+    never loads from TheSportsDB. 404 for a team with none kept, and the
+    card keeps its initials. Cached for a year: `?v=` is the logo's version."""
+    import team_logos
+
+    if not re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)+", team_id):
+        raise HTTPException(status_code=404, detail="Not found")
+
+    def read():
+        data = team_logos.image(team_id)
+        return (data, "image/png") if data else None
+
+    found = await asyncio.to_thread(picture_cache.get, ("logo", team_id, v), read)
     if not found:
         raise HTTPException(status_code=404, detail="Not found")
     return Response(content=found[0], media_type=found[1], headers={
@@ -19000,6 +19032,48 @@ async def admin_thumbnail_decide(req: ThumbnailDecision, request: Request) -> di
     held.set_status(req.node, status,
                     "" if req.action == "approve" else "rejected by a person")
     return {"node": req.node, "status": status}
+
+
+class ThumbnailUpload(BaseModel):
+    node: str = Field(..., min_length=1, max_length=200)
+    mode: str = Field("replace", pattern="^(replace|add)$")
+    #: A `data:image/...;base64,` URL, as the page's file picker reads it.
+    image: str = Field(..., min_length=1,
+                       max_length=thumbnails_mod.MAX_UPLOAD_BYTES * 4 // 3 + 200)
+
+
+@app.post("/api/admin/thumbnails/upload")
+async def admin_thumbnail_upload(request: Request) -> dict:
+    """A person's own picture for one card (§813): `replace` puts it in
+    place of that row's picture, `add` makes it the node's next extra
+    picture. Live at once - a person is the review - and free: no model is
+    asked. Who is asking is checked before the body is read (§495)."""
+    _require_admin(request)
+    try:
+        req = ThumbnailUpload.model_validate(await request.json())
+    except (ValueError, ValidationError) as exc:
+        raise HTTPException(status_code=422, detail=(
+            "Send node, mode (replace or add) and the image as a data URL; "
+            f"images up to {thumbnails_mod.MAX_UPLOAD_BYTES // (1024 * 1024)} MB."
+        )) from exc
+    head, _, body = req.image.partition(",")
+    if not head.startswith("data:image/") or ";base64" not in head:
+        raise HTTPException(status_code=422, detail="That file is not an image.")
+    try:
+        image = base64.b64decode(body, validate=True)
+    except (ValueError, binascii.Error) as exc:
+        raise HTTPException(status_code=422, detail="That image did not arrive whole.") from exc
+    if not thumbnails_mod._exists():
+        raise HTTPException(status_code=404, detail="No pictures yet")
+    try:
+        thumb = await asyncio.to_thread(thumbnails_mod.upload, thumbnails_mod.store(),
+                                        req.node, image, req.mode)
+    except thumbnails_mod.UploadError as exc:
+        status = 404 if "No picture row" in str(exc) else 422
+        raise HTTPException(status_code=status, detail=str(exc)) from exc
+    log.info("thumbnails: %s uploaded by an admin (%s)", thumb.node_id, req.mode)
+    return {"node": thumb.node_id, "status": thumb.status, "mode": req.mode,
+            "thumbnail": thumb.as_dict()}
 
 
 class ThumbnailRun(BaseModel):

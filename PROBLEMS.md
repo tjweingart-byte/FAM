@@ -49083,6 +49083,7 @@ are: `StoryWatchersSheet` reads `UIScreen.main` (deprecated since iOS 16, a
 warning), and `/api/alive` is unused by both clients.
 
 
+
 ## 810. Held agents: the owner releases them, the vendor's bad hour never holds one, and a silent stop is an alert (2026-12-08)
 
 **Asked** (the owner 12.8, looking at /admin's Agents table): "What happened
@@ -49185,6 +49186,226 @@ Also found: CI on Main was red when this began, from neither change - the
 (`tests/test_account_management.py`) and `postgres (1)` failed
 `test_fast_suite_797.py::test_each_test_has_its_own_empty_stores`.
 
+## 811. "Because you follow" only beside what you follow; Go Deeper's suggestions drawn as sentences (2026-12-08)
+
+The owner, 12.8, two notes:
+
+1. "Don't have it say 'Because you follow...' on each tile. Only have it
+   display that when it recommends a topic/episode you don't follow" - and
+   "If an episode is recommended from a directly adjacent, similar topic,
+   it should say the 'Because you follow ___'". Every Made for you card
+   carried the line, because almost every card is one of a followed topic
+   (`why`, §696). Now `seedBecauseHTML` and iOS `TileCard.becauseText` draw
+   nothing for `why`; `related` (the subject next door, `chosen_kin`,
+   §713) reads "Because you follow X" in place of "Related to X"; the
+   filler's "More to explore" is unchanged. The server is unchanged - it
+   still sends `why`, so an installed client keeps its old line
+   (`old-clients`) until it updates.
+2. "Capitalize the first letter of each sentence here", over the Go Deeper
+   box: the lead chip and the other ways down are drawn with a capital
+   first letter (`sentenceStart`, web and iOS). Only the drawing changes -
+   the line sent is the one as written, so no key moves.
+
+Tests: `test_follow_ios_700`, `test_build14_ios` pin the new wording;
+`smoke_preview.py` checks a followed card has no line, a related one says
+"Because you follow X", and the Go Deeper lines are capitalised.
+**Not verified here:** the Swift was not compiled (the iOS workflow does).
+
+## 812. Every voice reads at "Lively": exaggeration 0.75, cfg_weight 0.3 (2026-12-08)
+
+The owner, 12.8, with a screenshot of /admin's **How much feeling** card on
+the race passage: "We want to change all voices in the app to the lively
+settings on chatterbox (exaggeration=0.75 and cfg =0.3)". That is lever 2 of
+`docs/voice_expression.md`: two numbers changed on purpose after listening.
+
+- `tts.CHATTERBOX_GENERATION` is 0.75 / 0.3 (was Chatterbox's neutral
+  0.5 / 0.5). Every episode in every voice and every category is read at it,
+  grave ones included - "all voices" was the ask. The other four numbers are
+  untouched.
+- The trial card's steps: today's is now Lively, so that step is not drawn
+  twice; **The old neutral** (0.5 / 0.5) joins the steps so the change can be
+  heard again beside today's. `generation_for("lively")` still resolves by
+  name, so a saved `VOICE_REGISTER=lively` keeps meaning 0.75 / 0.3.
+- `VOICE_REGISTER` (§792) stays off and is now moot for "lively": its only
+  effect would be to ask for today's numbers.
+- Tests that pinned 0.5 / 0.5 pin 0.75 / 0.3; the engine and admin tests
+  that needed a setting other than today's use "most" (0.9 / 0.3).
+
+**Not done here, and why.** The worker holds the numbers - an episode's
+request carries none - so nothing changes for a listener until the change
+reaches `Main` and RunPod rebuilds the voice worker. Then: /admin -> How
+names are said -> **Hear every name** (about 1,800 respellings were tuned by
+ear at 0.5), and `python verify_voice.py --fingerprint` on the card for
+drift. Audio kept before the rebuild plays as it was for its week; nothing is
+re-voiced. Unheard by this session: no GPU in a build container.
+
+## 813. Your own picture on a tile: Replace and Add on every card of /admin/thumbnails (2026-12-08)
+
+The owner, 12.8: "add an option in the thumbnail section of the admin page
+on each one to either add or replace manually (with an external image
+upload)". Every card on `/admin/thumbnails` now has a second row of
+buttons: **Replace…** swaps that card's picture for an uploaded file, and
+**Add…** makes the file the subject's next extra picture (`node#N`, the
+rows 11.9 introduced), leaving the others live. A card with no picture
+(failed, rejected) shows **Add picture…**, which fills its own row.
+
+- One endpoint, `POST /api/admin/thumbnails/upload` (`node`, `mode`
+  `replace|add`, `image` as a `data:image/...;base64,` URL), admin-only and
+  checked before the body is read (§495). `thumbnails.upload` does the work.
+- An upload goes **live at once**: a person chose it, so a person is the
+  review. A repaint waiting beside the row is dropped. It is cut to 4:3 and
+  stored at `STORED_WIDTH`x`STORED_HEIGHT` WebP like a painted picture, but
+  its pale edges are not trimmed (`_resize(trim=False)`) - that cut is for a
+  watercolour model's paper margin, not a person's photo.
+- It is **free**: no model is asked, so no `spend` row and nothing against
+  `THUMBNAILS_DAILY_IMAGES`. Its version is new, so its `/api/thumb/` URL
+  changes and no cache shows the old one.
+- **No scene.** A picture's scene words choose among a node's pictures by
+  the question (`choose_picture`, §751); an uploaded one has none, so it is
+  worn by the even hash spread and never chosen by a stray word. The page
+  marks it with an "uploaded by you" chip (`check.uploaded`).
+- A phone photo is turned upright (EXIF orientation) and a transparent
+  background is drawn white, not black.
+- Refused with a sentence: not an image Pillow decodes (JPEG, PNG, WebP,
+  GIF), over 12 MB (`MAX_UPLOAD_BYTES`), or a node with no row (404).
+
+Tests: `test_thumbnails.py` - admin-only, replace goes live at the stored
+size and spends nothing, replace drops a held repaint, add makes `golf#3`
+and keeps `golf`, an upload has no scene, a rotated phone photo is turned
+upright, a transparent one gets a white ground, a non-image is refused.
+**Not verified here:** the upload in a real browser against the bucket
+(`image_store`); the tests run on the local store.
+
+## 814. Main's CI green again: three failures that were the tests' or a race, not the product (2026-12-08)
+
+Main's CI had been red for three reasons, none of them in what the
+listener hears. The owner asked for all three to be fixed.
+
+1. **`database is locked` while collecting `test_account_management.py`**
+   (the eight-core test job). `import app` builds the script cache, and
+   `SqliteScriptCache._conn` ran `PRAGMA journal_mode=WAL` on the default
+   `scripts.db`, which every xdist worker opens at the same moment. On a
+   fresh file that switch needs an exclusive lock, and SQLite refuses it at
+   once rather than waiting out the timeout. §721 built `db.use_wal` (read
+   the mode first; switch under a lock; retry when refused), but only
+   accounts and the agents' task store used it. The other 32 stores still
+   issued the bare pragma. Production has the same race whenever the
+   uvicorn workers that share a file boot together.
+   **Fix:** every store now calls `store_db.use_wal(conn)`. Measured with
+   8 processes opening one fresh file, 15 times: the bare pragma failed
+   9 of 120 times, `use_wal` 0 of 120.
+   `tests/test_wal_everywhere_814.py` reads every module and fails on a
+   bare pragma outside `db.py`, so the guard is derived, not a list. It
+   also repeats the race across processes, as xdist runs it; §721's test
+   used threads.
+2. **`test_the_sports_rail_shows_how_todays_games_ended`** failed from
+   04:00 to 21:00 UTC. The test built its day cards as a dict literal
+   keyed by UTC date. When the final (4 hours ago) and the game to come
+   (in 3 hours) fell on the same date, the second key replaced the
+   first, and the final was gone. The rail itself was right. **Fix:**
+   the rows are grouped per day, as the next test already does. Run at
+   every hour of the day with both clocks faked (`time.time` and
+   `balldontlie_scores.datetime`): before the fix it failed from 04:00;
+   after it, it passes at all 24 hours.
+3. **`test_each_test_has_its_own_empty_stores`** failed in the Postgres
+   job. It asserted that `saved.db` exists as a file, but on Postgres a
+   store is a schema and no file is written. **Fix:** that one assertion
+   moved to its own test, marked `sqlite_file` (§243). The path checks
+   still run on Postgres.
+
+## 815. The 12.8.26 packet: the Mercyhurst Lakers, whole team names, a stacked clock, a search on /admin/thumbnails (2026-12-08)
+
+The owner sent four asks over screenshots of the score strip.
+
+**1. Following the Los Angeles Lakers drew the Mercyhurst Lakers.** The
+strip's held games come from `team_scores`, which matched a story to the
+listener's teams by `names_followed` - and a followed team is matched by its
+short name too (§739: "Lakers rally past the Suns"). "Lakers" is in
+"Mercyhurst Lakers vs Coppin State Eagles", so a Division II college game sat
+on the strip as the listener's own. `followed_games`' own sweep path was
+never wrong: it asks each fixture side by its whole name (`_side_followed`).
+Now `team_scores` asks a held game's card the same way
+(`_card_is_followed`): a side is the listener's when `_side_followed` says
+so, a soccer club by any of its names when the tile names no league, or
+when `category_seed.team_named` reads the side as a followed major-league
+team ("LA Lakers"). The short-name match still files stories for the
+ranker; only the score strip, which shows a card with two sides, asks the
+sides. Tests: `tests/test_followed_games_739.py` (fails without the fix).
+
+**2. Team names were cut off** ("C... 76", "Coppin State Eagl..."). A game's
+card is now as wide as its names: web `.team-game.is-game` and
+`.lr-card.is-game` are `width:auto`, 240 at least, 340 at most (384 with a
+star), and `.sc-name` lost its ellipsis - a name past the cap wraps. iOS:
+`LiveCardWidth` takes `grows` (a game's 100) and frames minWidth/maxWidth
+(capped at `LiveCardText.mostGame`, 360); the name is two lines at most,
+never truncated.
+
+**3. "3:10 - 4th Quarter" took the card's width.** On iOS each meta line is
+`.fixedSize()`, so the detail on one line squeezed the names. Both clients
+now split the detail at " - " (or an en/em dash or middle dot):
+`scoreDetailHTML` and `LiveCardText.detailLines`, the clock over the period.
+`.sc-meta` 74 -> 84 wide on the web.
+
+**4. /admin/thumbnails has a search**: every typed word, anywhere in the
+subject, its scene or its facet; it narrows every tab and each tab counts
+what it would show.
+
+**Team logos** came next, once the owner chose a source: §816.
+
+The Swift was not compiled here (no toolchain on Linux); the iOS
+workflow on a Mac compiles it.
+
+## 816. Team logos on the score cards, from TheSportsDB (2026-12-08)
+
+The owner, 12.8.26: "Add logos to the scorecards on the app. Each team should
+have a logo attached to it", over Google's card ("DAL vs SEA", the star and
+the Seahawk) beside FAM's initials. BALLDONTLIE sends no logos. Asked what a
+logo source needed, the owner chose TheSportsDB and bought its premium key
+($9 a month: a dedicated production key and the V2 API). The free key is one
+public test key shared by everybody, and V1 puts the key in the URL, where
+neither the environment's network secrets nor `rule:credentials-fetched` can
+hold it; V2 takes it in the `X-API-KEY` header.
+
+**`team_logos.py`.** `dress` (via `topics.with_logos`, at the three places a
+card leaves the server: `build_feed`'s strip, `live_now`, `score_rails`)
+gives each card `home_logo`/`away_logo`: FAM's own address where a logo is
+kept, else "". A side with none, and due, is queued; one daemon thread asks
+`/search/team/<name>` and keeps the badge's `/tiny` copy (100 px, ~9 KB) in
+the picture store (`image_store` kind `logo`: the bucket, else the row),
+in `team_logos` in the thumbnails database. `/api/team-logo/<id>.png?v=`
+serves it, cached a year. Nothing on the page's path asks the network.
+
+**Exact or nothing.** The search is loose ("Arsenal" is also Arsenal Tula and
+Arsenal U21) and names a college side by its school ("Mercyhurst" for
+BALLDONTLIE's "Mercyhurst Lakers"; "Gonzaga Women"). `pick` takes a row only
+in the card's own league (`LEAGUES`: TheSportsDB's sport and league names per
+sweep league; the Champions League any first team), and only when its name is
+the side's, a club's other name (`followable_teams.same_team`), or for college
+the school (`_MASCOT_SCHOOLS`, else the name less its mascot; `SCHOOL_NAMES`
+for UConn, which TheSportsDB calls Connecticut). "and" and "&" are one
+("Brighton and Hove Albion", "Alabama A and M"). Against the live API, 18 of
+18 sides tried resolved to the right team: the four major leagues, the WNBA,
+Premier League, La Liga (Atlético), Bundesliga ("FC Bayern München"), the
+Champions League, and men's, women's and football college sides. A miss is
+remembered 30 days, a failure 6 hours; `SPORTSDB_DAILY_LOOKUPS` (400) stops
+a day's new lookups. `describe()` is `team_logos` on `/api/health`.
+
+**Clients.** Web `teamLogoHTML`: the logo lies over the initials, unseen until
+it loads, then the circle goes; a logo that fails is removed and the initials
+stay. iOS `ScoreCardFace.mark`: `AsyncImage` over the same, `ScoreCard`
+decodes `homeLogo`/`awayLogo` ("" for an older server).
+
+**Also: `live_now` drew the strip from the pool alone.** Its docstring said
+"the DailyFAM strip's cards exactly as `build_feed` draws them", but it
+called `score_cards(team_scores(...))` where `build_feed` calls
+`followed_games`: a minute after the page drew a followed game from the
+sweep's cards, the refresh dropped it. Both call `followed_games` now.
+
+Settings: `SPORTSDB_API_KEY` (in `spend_guard.PAID_CREDENTIALS`: staging
+never holds it), `SPORTSDB_DAILY_LOOKUPS`. Production needs
+`SPORTSDB_API_KEY` set on the `fam` service on Render; until it is, every
+card keeps its initials. Tests: `tests/test_team_logos_816.py`.
+
 ## 817. Team logos on episode pictures: the plan, nothing built (2026-12-08)
 
 **Asked** (the owner 12.8): "We want to use the logos of professional and NCAA
@@ -49264,7 +49485,7 @@ logo yet.
   (`config.py`, `.env.example`, `render.yaml` under `fam`); the key is in
   `spend_guard.PAID_CREDENTIALS`; TheSportsDB is a counted provider
   (`provider_usage`, both its hosts).
-- The rule `episode-logos` (constraints.md), cited on the core's player-layout
+- The rule `logos` (constraints.md), cited on the core's player-layout
   line: the core is at 39,999 of its 40,000 bytes, so the next rule needs a
   line taken out first.
 
@@ -49339,7 +49560,7 @@ card cannot disagree.
 
 Two of the plan's open questions are answered by default and recorded in
 TEAM_LOGOS.md for the owner: a player story draws its team only when its
-category is that team; the pair order above. The rule `episode-logos` gains (4).
+category is that team; the pair order above. The rule `logos` gains (4).
 
 Tests: `tests/test_episode_logos_decision_819.py` (27, on the real tree and
 catalogue).
@@ -49509,3 +49730,19 @@ Tests: `tests/test_episode_logos_tiles_822.py` (5).
 
 **Not verified:** production has no approved logos, so no tile changes there
 until files are approved on `/admin/episode-logos`. iOS draws none.
+
+**Merged with Main (2026-12-09).** While this branch was open, Main gained
+its own `team_logos.py` (§816: logos on the score cards, looked up per card
+side, served at `/api/team-logo/`) and used §811-§816. This branch's work was
+renamed rather than folded in, because the two differ in kind: the score
+cards' logos are taken automatically when a match is exact; the episodes'
+wait for a person's approval and are decided per episode. So this branch's
+module is `episode_logos.py` (store `EPISODE_LOGOS_DB`, switch
+`EPISODE_LOGOS`, admin page `/admin/episode-logos`, files at `/api/logo/`),
+its entries §817-§822, its rule `logos`. Both read the one
+`SPORTSDB_API_KEY`; both keep files in the picture store as kind `logo`,
+whose names are the bytes' hash, so the same badge kept twice is one object
+and neither ever deletes one. A score card (`scoreCardHTML`, the team strip)
+has no episode picture and never wears the episode badge; an episode tile
+never draws the score card's logos. Folding the two into one store is
+possible later and would let a score card use an approved file.

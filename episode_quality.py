@@ -532,7 +532,7 @@ class QualityStore:
 
     def _connect(self):
         db = store_db.connect(self.path, timeout=5, isolation_level=None)
-        db.execute("PRAGMA journal_mode=WAL")
+        store_db.use_wal(db)
         return db
 
     def _rows(self, sql: str, args: tuple = ()) -> list:

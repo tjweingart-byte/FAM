@@ -117,7 +117,7 @@ class IncidentStore:
 
     def _connect(self):
         db = store_db.connect(self.path, timeout=5, isolation_level=None)
-        db.execute("PRAGMA journal_mode=WAL")
+        store_db.use_wal(db)
         return db
 
     _COLUMNS = ("cause, source, severity, title, opened_at, last_seen, closed_at, "

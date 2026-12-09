@@ -1584,12 +1584,17 @@ class Settings:
     balldontlie_base: str = field(
         default_factory=lambda: os.environ.get(
             "BALLDONTLIE_BASE", "https://api.balldontlie.io").strip().rstrip("/"))
-    # --- Team logos (§818, TEAM_LOGOS.md) ---------------------------------
-    # TheSportsDB's premium key, sent as the X-API-KEY header to its v2 API.
-    # Read only by the background refresh (`episode_logos.refresh`); nothing a
-    # listener does reaches TheSportsDB. Unset: no logos are fetched.
+    # --- TheSportsDB: team logos for the score cards (§816) ---------------
+    # The premium key (12.8.26, the owner: "Go with TheSportsDB"); its V2 API
+    # takes it in the X-API-KEY header. Unset, every card keeps its initials.
     sportsdb_api_key: str = field(
         default_factory=lambda: os.environ.get("SPORTSDB_API_KEY", "").strip())
+    # The most new teams looked up in a day (a day's new cards are a few
+    # dozen; this is a stop, not a pace).
+    sportsdb_daily_lookups: int = _env_int("SPORTSDB_DAILY_LOOKUPS", 400)
+    # --- Episode logos (§818, TEAM_LOGOS.md) ------------------------------
+    # The same key, read by a second background job (`episode_logos.refresh`)
+    # for the logos episodes wear; nothing a listener does reaches TheSportsDB.
     # 0 turns every logo off: nothing is fetched and none is read.
     episode_logos: bool = field(
         default_factory=lambda: os.environ.get("EPISODE_LOGOS", "1")

@@ -137,7 +137,7 @@ class TrainingStore:
 
     def _connect(self) -> sqlite3.Connection:
         conn = store_db.connect(self.path, timeout=10, isolation_level=None)
-        conn.execute("PRAGMA journal_mode=WAL")
+        store_db.use_wal(conn)
         return conn
 
     def put_owner(self, key: str, query: str, node: str, key_node: str,

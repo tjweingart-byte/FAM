@@ -259,7 +259,7 @@ lock-screen artwork, which take a single picture:
 6. **Later**: push images, iOS lock-screen artwork.
 
 Each step ends with `./dev.sh check` and the preview republished
-(`ship-loop`). When step 1 lands, a `episode-logos` rule goes into
+(`ship-loop`). When step 1 lands, a `logos` rule goes into
 `docs/claude/constraints.md` with one line in CLAUDE.md, and the player-layout
 and §742 rules get a `> **Current:**` note naming the logo exception.
 

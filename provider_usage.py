@@ -443,7 +443,7 @@ class UsageStore:
 
     def _connect(self) -> sqlite3.Connection:
         db = store_db.connect(self.path, timeout=5, isolation_level=None)
-        db.execute("PRAGMA journal_mode=WAL")
+        store_db.use_wal(db)
         return db
 
     def record(self, provider: str, ok: bool = True,

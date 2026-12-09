@@ -968,8 +968,10 @@ struct TileCard: View {
     /// `.seed-because`: Geist Mono 8.5, spaced 0.08em, upper case, copper;
     /// it wraps, never cut.
     private var becauseText: String {
-        if !tile.why.isEmpty { return "Because you follow " + tile.why }
-        if !tile.related.isEmpty { return "Related to " + tile.related }
+        // A followed topic's own tile says nothing (the owner, 12.8); the
+        // subject next door says which followed topic brought it.
+        if !tile.why.isEmpty { return "" }
+        if !tile.related.isEmpty { return "Because you follow " + tile.related }
         return tile.filler
     }
 

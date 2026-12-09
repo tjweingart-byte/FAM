@@ -31,12 +31,12 @@ def test_a_game_is_two_rows_with_where_it_stands_on_the_right():
 def test_nothing_was_taken_off_a_game_card():
     card = _fn("scoreCardHTML")
     for piece in ('class="sc-live">Live', "c.detail", "Final", "scoreStart(c.starts_utc)",
-                  'class="sc-lg"', 'class="sc-badge"', 'class="sc-name"', 'class="sc-score"',
+                  'class="sc-lg"', "teamLogoHTML(name, logo)", 'class="sc-name"', 'class="sc-score"',
                   "scoreOddsHTML(c.odds)"):
         assert piece in card, piece
     face = SWIFT.split("struct ScoreCardFace", 1)[1].split("struct QuoteCardFace", 1)[0]
     for piece in ('Text("Live")', "card.detail", 'line("Final")', "LiveCardText.start(card.startsUtc)",
-                  "game.league", "LiveCardText.badge(shown)", "String(score)", "odds.line"):
+                  "game.league", "LiveCardText.badge(name)", "mark(shown, logo: logo)", "String(score)", "odds.line"):
         assert piece in face, piece
 
 
@@ -50,7 +50,8 @@ def test_a_price_keeps_symbol_name_time_price_and_move():
 
 
 def test_widths_are_per_kind_and_heights_are_floors():
-    assert ".team-game.is-game{ width:240px; }" in HTML
+    # A game grows from 240 for its teams' whole names (12.8.26).
+    assert ".team-game.is-game{ width:auto; min-width:240px; max-width:340px; }" in HTML
     assert ".team-game.is-quote{ width:172px; gap:2px; }" in HTML
     assert "self == .game ? 240 : 172" in SWIFT
     # `large-text`: a height is a floor, on both clients.

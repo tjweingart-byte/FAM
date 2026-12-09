@@ -87,9 +87,9 @@ ends in an ID; `grep -n 'rule:ID' docs/claude/*.md` jumps to the full text.
   between GO DEEPER and title; `pick_for_player` borrows (tiles §214),
   by category §247, named team first §282, never hashed, extras by
   searches §778, never twice on a screen §742; mini player cropped §193),
-  sources by it, GO DEEPER pill on top, share/vibe/save right, CC pill,
-  captions on picture, off per episode, ⋯ menu; no "exclude from taste";
-  searcher if `searches_public`. [player-layout] [episode-logos]
+  sources by it, GO DEEPER pill atop, share/vibe/save right, CC pill,
+  captions on it, off per episode, ⋯ menu; no "exclude from taste";
+  searcher if `searches_public`. [player-layout] [logos]
 - **Search DailyFAM opens on an A-Z catalogue** of others' cached episodes,
   lettered (`/api/myfam/catalog`); typing shows the closest; rows
   say the day made, a date past six days. [dailyfam-catalogue]
@@ -178,7 +178,7 @@ ends in an ID; `grep -n 'rule:ID' docs/claude/*.md` jumps to the full text.
   captions, cache and titles keep the spelling. Chunks are seeded from
   voice + words; workers are refused on `VOICE_REFERENCE_FINGERPRINT`;
   `verify_voice.py --fingerprint` measures drift. [op-voice]
-  Feeling: a trial, §792. [voice-expression]
+  Feeling: all Lively, 0.75/0.3 §812. [voice-expression]
 - **Voice bank**: searchFAM alone picks (length too), never the player (§693); others
   draw; search plays its kept voice unless picked; audio keyed on voice; no original §703. [op-voice-bank]
 - The cold open is deleted; the wait is shown honestly. [op-cold-open-gone]

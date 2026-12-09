@@ -331,9 +331,14 @@ class DebugEngine(TTSEngine):
 #: `experiments/voice_identity.GENERATION` deliberately rather than imported:
 #: the experiment layer is not a production dependency. Changing a number here
 #: changes the voice, and invalidates every listening judgement made on it.
+#:
+#: §812, the owner 12.8, after hearing /admin's "How much feeling" card:
+#: "change all voices in the app to the lively settings" - exaggeration 0.75
+#: and cfg_weight 0.3 for every episode in every voice, from Chatterbox's
+#: neutral 0.5 / 0.5. Every category, the grave ones included.
 CHATTERBOX_GENERATION = {
-    "exaggeration": 0.5,
-    "cfg_weight": 0.5,
+    "exaggeration": 0.75,
+    "cfg_weight": 0.3,
     "temperature": 0.8,
     "repetition_penalty": 1.2,
     "min_p": 0.05,

@@ -39,6 +39,9 @@
   .ghost.on { color:var(--ink); border-color:var(--amber); }
   .note { font-size:12.5px; color:var(--muted); }
   .note.err { color:var(--rose); }
+  /* 12.8.26, the owner: "Add a search bar to /admin/thumbnails". */
+  .find { width:100%; box-sizing:border-box; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:9px 12px; margin-bottom:10px; font-size:14px; color:var(--ink); }
+  .find:focus { outline:none; border-color:var(--amber); }
   .tabs { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px; }
   .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:12px; }
   .card { background:var(--panel); border:1px solid var(--line); border-radius:12px; overflow:hidden; display:flex; flex-direction:column; }
@@ -57,6 +60,7 @@
   .reason { font-size:12px; color:var(--rose); }
   .acts { display:flex; gap:6px; margin-top:auto; padding-top:4px; }
   .acts button { flex:1; }
+  .acts.own { padding-top:0; margin-top:0; }
   .gate { max-width:360px; margin:12vh auto; background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:20px; }
   .gate form { display:flex; flex-direction:column; gap:8px; margin-top:12px; }
   .gate input { background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:10px 12px; }
@@ -96,6 +100,11 @@
     <span class="note" id="runNote"></span>
   </div>
 
+  <!-- One picker for every card's Replace / Add (§813): the card's node and
+       mode are remembered when it opens. -->
+  <input type="file" id="uploadFile" accept="image/jpeg,image/png,image/webp,image/gif" hidden>
+
+  <input class="find" id="find" type="search" placeholder="Search subjects, scenes and facets" aria-label="Search the pictures" autocomplete="off">
   <div class="tabs" id="tabs"></div>
   <div class="grid" id="grid"></div>
 </div>
@@ -144,6 +153,15 @@
       + ", $" + (r.spend_usd || 0) + ".", false];
   }
 
+  // Every word typed, anywhere in the subject, its scene or its facet.
+  function query() { return ($("find").value || "").toLowerCase().split(/\s+/).filter(Boolean); }
+  function matches(t) {
+    var words = query();
+    if (!words.length) return true;
+    var said = [t.node, t.scene, t.facet].join(" ").toLowerCase();
+    return words.every(function (w) { return said.indexOf(w) >= 0; });
+  }
+
   function render() {
     var h = data.health || {}, c = h.counts || {}, est = data.estimate || {};
     $("kpis").innerHTML =
@@ -159,18 +177,20 @@
     if (why) { $("runNote").textContent = "Cannot paint: " + why + "."; $("runNote").className = "note err"; }
     else if (h.last_run) { var lr = lastRun(h.last_run); $("runNote").textContent = lr[0]; $("runNote").className = lr[1] ? "note err" : "note"; }
 
+    // A search narrows every tab, and each tab counts what it would show.
+    var found = (data.thumbnails || []).filter(matches);
+    var inTab = function (t, key) { return !key || t.status === key || (key === "review" && t.pending); };
     $("tabs").innerHTML = TABS.map(function (t) {
-      var n = !t[0] ? (data.thumbnails || []).length
+      var n = query() ? found.filter(function (r) { return inTab(r, t[0]); }).length
+        : !t[0] ? (data.thumbnails || []).length
         : (c[t[0]] || 0) + (t[0] === "review" ? (c.pending || 0) : 0);
       return '<button class="ghost' + (t[0] === tab ? " on" : "") + '" data-tab="' + t[0] + '">'
         + esc(t[1]) + " · " + n + '</button>';
     }).join("");
 
-    var rows = (data.thumbnails || []).filter(function (t) {
-      return !tab || t.status === tab || (tab === "review" && t.pending);
-    });
+    var rows = found.filter(function (t) { return inTab(t, tab); });
     if (!rows.length) {
-      $("grid").innerHTML = '<p class="note">Nothing here.</p>';
+      $("grid").innerHTML = '<p class="note">' + (query() ? "Nothing matches \u201c" + esc($("find").value.trim()) + "\u201d here." : "Nothing here.") + '</p>';
       return;
     }
     $("grid").innerHTML = rows.map(function (t) {
@@ -188,6 +208,7 @@
       // 9.30 #7: no two subjects wear the same picture.
       if (ck.duplicate_of) chips.push('<span class="chip bad">same picture as ' + esc(ck.duplicate_of) + '</span>');
       if (t.flagged) chips.push('<span class="chip flag">names a real thing</span>');
+      if (ck.uploaded) chips.push('<span class="chip ok">uploaded by you</span>');
       // Every painting this subject has ever had, across runs and Repaints.
       chips.push('<span class="chip" title="Pictures painted for this subject across every run and Repaint">' + t.attempts + (t.attempts === 1 ? ' painting' : ' paintings') + ' in all · $' + t.cost_usd + '</span>');
       // A repaint held beside a live picture shows the new one; Approve puts
@@ -202,13 +223,20 @@
       if (t.pending || (t.bytes && t.status !== "approved")) acts.push('<button class="go" data-act="approve" data-node="' + esc(t.node) + '">Approve</button>');
       if (t.pending || t.status !== "rejected") acts.push('<button class="ghost" data-act="reject" data-node="' + esc(t.node) + '">Reject</button>');
       acts.push('<button class="ghost" data-act="repaint" data-node="' + esc(t.node) + '">Repaint</button>');
+      // Your own picture (§813): Replace swaps this card's picture, Add makes
+      // another picture of the same subject. Live at once, nothing spent.
+      var own = (t.bytes || t.pending)
+        ? '<button class="ghost" data-act="upload" data-mode="replace" data-node="' + esc(t.node) + '" title="Upload an image to use instead of this one">Replace…</button>'
+          + '<button class="ghost" data-act="upload" data-mode="add" data-node="' + esc(t.node) + '" title="Upload another picture of this subject">Add…</button>'
+        : '<button class="ghost" data-act="upload" data-mode="replace" data-node="' + esc(t.node) + '" title="Upload an image for this subject">Add picture…</button>';
       return '<div class="card"><div class="pic">' + pic
         + (t.facet ? '<span class="facet">' + esc(t.facet) + '</span>' : '') + '</div>'
         + '<div class="body"><div class="node">' + esc(t.node) + '</div>'
         + '<div class="scene">' + esc(t.scene) + '</div>'
         + '<div class="chips">' + chips.join("") + '</div>'
         + (t.reason ? '<div class="reason">' + esc(t.reason) + '</div>' : '')
-        + '<div class="acts">' + acts.join("") + '</div></div></div>';
+        + '<div class="acts">' + acts.join("") + '</div>'
+        + '<div class="acts own">' + own + '</div></div></div>';
     }).join("");
   }
 
@@ -222,17 +250,50 @@
     });
   }
 
+  $("find").addEventListener("input", function () { if (data) render(); });
+
   document.addEventListener("click", function (ev) {
     var b = ev.target.closest("button");
     if (!b) return;
     if (b.dataset.tab != null) { tab = b.dataset.tab; render(); return; }
     var node = b.dataset.node, act = b.dataset.act;
     if (!node) return;
+    if (act === "upload") {
+      uploading = { node: node, mode: b.dataset.mode || "replace" };
+      $("uploadFile").value = "";
+      $("uploadFile").click();
+      return;
+    }
     b.disabled = true;
     var done = act === "repaint"
       ? api("/api/admin/thumbnails/run", { limit: 1, nodes: [node], regenerate: true })
       : api("/api/admin/thumbnails/decide", { node: node, action: act });
     done.then(load).catch(function (e) { alert(e.message); b.disabled = false; });
+  });
+
+  var uploading = null;
+  $("uploadFile").addEventListener("change", function () {
+    var file = this.files && this.files[0], job = uploading;
+    uploading = null;
+    if (!file || !job) return;
+    if (file.size > 12 * 1024 * 1024) { alert("That image is over 12 MB."); return; }
+    var reader = new FileReader();
+    reader.onload = function () {
+      $("runNote").className = "note";
+      $("runNote").textContent = "Uploading a picture for " + job.node + "…";
+      api("/api/admin/thumbnails/upload", { node: job.node, mode: job.mode, image: reader.result })
+        .then(function (r) {
+          // Said after the reload, which redraws this note from the last run.
+          return load().then(function () {
+            $("runNote").className = "note";
+            $("runNote").textContent = (job.mode === "add" ? "Added " + r.node : "Replaced " + r.node)
+              + " - live now.";
+          });
+        })
+        .catch(function (e) { $("runNote").className = "note err"; $("runNote").textContent = e.message; });
+    };
+    reader.onerror = function () { alert("Could not read that file."); };
+    reader.readAsDataURL(file);
   });
 
   $("runBtn").addEventListener("click", function () {

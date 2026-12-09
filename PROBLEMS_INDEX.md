@@ -799,11 +799,17 @@ and `limit` = Lines.
 | 48824 | 30 | 806. The iPhone player shows who watched your vibe of the episode (2026-12-07) |
 | 48854 | 134 | 807. Go Deeper offers a way down, never the episode just heard: missing lines filled, the title-built chip gone, the parent's articles left out, a headline (2026-12-07) |
 | 48988 | 28 | 808. The web player shows who watched your vibe too (2026-12-08) |
-| 49016 | 70 | 809. iOS build 19: the audit of Main since build 18 (2026-12-08) |
-| 49086 | 102 | 810. Held agents: the owner releases them, the vendor's bad hour never holds one, and a silent stop is an alert (2026-12-08) |
-| 49188 | 38 | 817. Team logos on episode pictures: the plan, nothing built (2026-12-08) |
-| 49226 | 76 | 818. Team logos, step 1: the data layer (2026-12-08) |
-| 49302 | 55 | 819. Team logos, step 2: which episodes wear one (2026-12-08) |
-| 49357 | 57 | 820. Team logos, step 3: the API field (2026-12-08) |
-| 49414 | 63 | 821. Team logos, step 4: the player, the share cards and the picker (2026-12-09) |
-| 49477 | 36 | 822. Team logos, step 5: a badge on each tile's own picture (2026-12-09) |
+| 49016 | 71 | 809. iOS build 19: the audit of Main since build 18 (2026-12-08) |
+| 49087 | 102 | 810. Held agents: the owner releases them, the vendor's bad hour never holds one, and a silent stop is an alert (2026-12-08) |
+| 49189 | 25 | 811. "Because you follow" only beside what you follow; Go Deeper's suggestions drawn as sentences (2026-12-08) |
+| 49214 | 28 | 812. Every voice reads at "Lively": exaggeration 0.75, cfg_weight 0.3 (2026-12-08) |
+| 49242 | 37 | 813. Your own picture on a tile: Replace and Add on every card of /admin/thumbnails (2026-12-08) |
+| 49279 | 37 | 814. Main's CI green again: three failures that were the tests' or a race, not the product (2026-12-08) |
+| 49316 | 42 | 815. The 12.8.26 packet: the Mercyhurst Lakers, whole team names, a stacked clock, a search on /admin/thumbnails (2026-12-08) |
+| 49358 | 51 | 816. Team logos on the score cards, from TheSportsDB (2026-12-08) |
+| 49409 | 38 | 817. Team logos on episode pictures: the plan, nothing built (2026-12-08) |
+| 49447 | 76 | 818. Team logos, step 1: the data layer (2026-12-08) |
+| 49523 | 55 | 819. Team logos, step 2: which episodes wear one (2026-12-08) |
+| 49578 | 57 | 820. Team logos, step 3: the API field (2026-12-08) |
+| 49635 | 63 | 821. Team logos, step 4: the player, the share cards and the picker (2026-12-09) |
+| 49698 | 52 | 822. Team logos, step 5: a badge on each tile's own picture (2026-12-09) |
