@@ -21653,9 +21653,12 @@
       : '<span class="sc-pill">' + escapeHtml(cut < 0 ? start : start.slice(0, cut)) + '</span>';
     // Between the logos: the score, else the start time; a live game's
     // clock and period under it, stacked (12.8.26: "can be stacked").
+    // A live score too old to stand comes without one: nothing, never the
+    // start time.
     var mid = scored
-      ? '<span class="sc-nums">' + c.away_score + '<i>-</i>' + c.home_score + '</span>'
-      : '<span class="sc-nums sc-at">' + escapeHtml(cut < 0 ? "" : start.slice(cut + 1)) + '</span>';
+      ? '<span class="sc-nums">' + Number(c.away_score) + '<i>-</i>' + Number(c.home_score) + '</span>'
+      : c.state === "scheduled" && cut >= 0
+        ? '<span class="sc-nums sc-at">' + escapeHtml(start.slice(cut + 1)) + '</span>' : '';
     var detail = c.state === "live" && c.detail
       ? '<span class="sc-detail">' + scoreDetailHTML(c.detail) + '</span>' : '';
     var away = teamShort(c.away, c.away_abbr), home = teamShort(c.home, c.home_abbr);

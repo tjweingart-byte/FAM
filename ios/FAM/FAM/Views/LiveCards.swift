@@ -107,13 +107,12 @@ enum LiveCardColor {
     static let down = Color(hex: 0xD0453B)
 }
 
-/// A game's card (`scoreCardHTML`): the away side above the home side,
-/// each a badge, a name and, once there is one, a score - the side behind
-/// at the final whistle dimmed - and, in a column on their right
-/// (`.sc-meta`, 12.4.26: two rows where there were three), where it
-/// stands: a red Live over the clock, Final, or the start on this phone's
-/// clock, with the league under it. A tile with no card draws its title
-/// and line (the strip before §720).
+/// A game's card (`scoreCardHTML`), Google's since the second 12.8.26
+/// packet (§818): "DAL vs SEA" with the league and a pill on the right -
+/// a red Live, Final, or the day it starts on this phone's clock - then
+/// the away logo, the score (or a scheduled game's start time, a live
+/// game's clock and period under it) and the home logo. A tile with no
+/// card draws its title and line (the strip before §720).
 struct ScoreCardFace: View {
     @EnvironmentObject private var model: AppModel
     let game: Tile
@@ -147,7 +146,7 @@ struct ScoreCardFace: View {
                                 .foregroundStyle(FAMColor.text)
                                 .lineLimit(1)
                                 .fixedSize()
-                        } else if card.state != "live" && card.state != "final" {
+                        } else if card.state == "scheduled" {
                             let start = LiveCardText.start(card.startsUtc)
                             if let space = start.firstIndex(of: " ") {
                                 Text(String(start[start.index(after: space)...]))
