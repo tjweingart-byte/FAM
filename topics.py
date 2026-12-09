@@ -5090,6 +5090,68 @@ def quote_query(label: str) -> str:
     return f"what is moving {label} stock today"
 
 
+def market_query(label: str) -> str:
+    """What a tap on any price card on Explore's Markets rail asks when no
+    story is held (12.9.26 packet, §833): a company's is `quote_query`; an
+    index or a fund ("the S&P 500") is asked about without "stock"."""
+    label = (label or "").strip()
+    if label.lower().startswith("the "):
+        return f"what is moving {label} today"
+    return quote_query(label)
+
+
+def sweep_quote_query(symbol: str) -> str:
+    """The question a `QUOTE_TILE_PREFIX` card off the markets sweep asks,
+    for anybody (12.9.26 packet, §833: every card on the rails can make an
+    episode): "" unless the sweep holds a price for that symbol, so a
+    made-up id still buys nothing. Memory only."""
+    try:
+        import live_sources
+        import story_sources
+
+        if not symbol or symbol not in (live_sources.QUOTES or {}):
+            return ""
+        names = dict(story_sources.WATCHLIST)
+        try:
+            import watch
+
+            names.update(watch.listings())
+        except Exception:  # noqa: BLE001
+            pass
+        return market_query(names.get(symbol, symbol))
+    except Exception:  # noqa: BLE001 - unknown is "", never a raise
+        log.exception("could not read the sweep for %r", symbol)
+        return ""
+
+
+def sweep_game_query(topic_id: str) -> str:
+    """The question a `GAME_TILE_PREFIX` card off the scoreboard's day
+    cards asks, for anybody - not only a followed team's (12.9.26 packet,
+    §833, the owner: "some of the sports buttons don't generate an episode
+    so make sure they all can"). Found by league and the provider's game
+    id on the cards the sweep already read; "" for an id it does not hold,
+    so a made-up one buys nothing. Memory only: no network, no model."""
+    if not topic_id.startswith(GAME_TILE_PREFIX):
+        return ""
+    key, _, gid = topic_id[len(GAME_TILE_PREFIX):].partition("-")
+    if not key or not gid:
+        return ""
+    try:
+        import balldontlie_scores
+
+        for _day, (_at, rows) in sorted((balldontlie_scores.CARDS.get(key) or {}).items()):
+            for row in rows or ():
+                if str(row.get("id")) != gid:
+                    continue
+                home_t, away_t = balldontlie_scores.sides(row)
+                card = {"home": balldontlie_scores.team_said(home_t),
+                        "away": balldontlie_scores.team_said(away_t)}
+                return game_query(card, league_label(key))
+    except Exception:  # noqa: BLE001 - unknown is "", never a raise
+        log.exception("could not read the scoreboard for %r", topic_id)
+    return ""
+
+
 def followed_quotes(interests: Iterable[str], now: Optional[float] = None,
                     held: Optional[list] = None) -> list:
     """The followed companies' prices, for the strip beside the scores
@@ -5392,12 +5454,15 @@ def score_rails(interests: Iterable[str], now: Optional[float] = None,
             tile = next((t for t in market_tiles
                          if words is not None and names_followed(t, words)), None)
             markets.append({
-                "id": tile.id if tile else "", "symbol": symbol, "name": label,
+                # No story held: it asks what is moving the price (12.9.26
+                # packet, §833: every card can make an episode).
+                "id": tile.id if tile else QUOTE_TILE_PREFIX + symbol,
+                "symbol": symbol, "name": label,
                 "price": round(price, 2), "change": round(change, 2),
                 "open": bool(quote.get("is_open")),
                 "as_of": round(float(quote.get("at") or 0.0), 1),
                 "title": tile.title if tile else f"{label} stock today",
-                "query": tile.query if tile else "",
+                "query": tile.query if tile else market_query(label),
                 "tags": list(tile.tags) if tile else ["money", "markets"],
                 "popular": True,
                 "why": "Big mover" if n < len(big) else "Watchlist",
@@ -5547,9 +5612,16 @@ def _later_today(held: list, now: float, shown: set, teams: set,
                     continue
                 shown.add(_game_key(card))
                 kept = stories_for.pop(_game_key(card), None)
+                # No story held: it asks about the game itself, as a
+                # followed team's card does (12.9.26 packet, §833: every
+                # sports card can make an episode). It used to play nothing.
+                gid = row.get("id")
                 by_league[key].append((at, kept[1] if kept else {
-                    "id": "", "title": title, "live_line": line,
-                    "tags": ["sports"], "card": card}, key))
+                    "id": f"{GAME_TILE_PREFIX}{key}-{gid}" if gid is not None else "",
+                    "title": title, "live_line": line,
+                    "query": game_query(card, league_label(key)),
+                    "tags": ["sports"], "domain": stories.SPORTS,
+                    "card": card}, key))
     # Held games to come the day cards did not list, in those leagues only
     # (a held WNBA or Serie A game is not one).
     for game, (t, d) in stories_for.items():

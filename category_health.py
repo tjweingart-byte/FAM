@@ -51,7 +51,7 @@ def check(store, counts: Optional[dict] = None,
     # Blocking.
     add("two names for one subject (plural, spelling, word order)", True,
         [" = ".join(g) for g in store.duplicates()])
-    # §833: a seed alias whose phrase the owner has since made a node of is
+    # §834: a seed alias whose phrase the owner has since made a node of is
     # shadowed, not a second name - `reload` already reads the node, the
     # seed is a floor and the owner's tree is above it.
     aliases = {p: t for p, t in categories._seed_aliases().items()

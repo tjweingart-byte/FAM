@@ -1,4 +1,4 @@
-"""New nodes for the reviewed tree, added by the owner (PROBLEMS.md §833).
+"""New nodes for the reviewed tree, added by the owner (PROBLEMS.md §834).
 
 After stage 3 (`category_migration.py`, §827) the tree is the owner's, and a
 batch of new nodes is the owner's edit like any other (§585): each row is
@@ -30,7 +30,7 @@ DATA = os.path.join(_HERE, "docs", "fam-categories-handoff", "data")
 BATCHES = ("additions-2026-12-09.csv",)
 COLUMNS = ("node", "path", "parent", "depth", "display_name")
 
-#: The short forms a headline uses for a new node (§833), added as the
+#: The short forms a headline uses for a new node (§834), added as the
 #: owner's other names (`owner_alias`) once the node is in the tree. One is
 #: skipped when the phrase is a node, or another name for something that is
 #: not above its node - so a seed alias like "man city" -> premier league
@@ -155,7 +155,7 @@ def add_aliases(store, reason: str) -> list[str]:
     return done
 
 
-def run(store, rows: list[Row], reason: str = "added by the owner, §833") -> dict:
+def run(store, rows: list[Row], reason: str = "added by the owner, §834") -> dict:
     """Add every row the tree lacks, parents first, and its display name.
     Idempotent. Raises ValueError with the reasons when a row cannot apply."""
     before = plan(store, rows)
