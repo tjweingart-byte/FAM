@@ -805,3 +805,5 @@ and `limit` = Lines.
 | 49214 | 28 | 812. Every voice reads at "Lively": exaggeration 0.75, cfg_weight 0.3 (2026-12-08) |
 | 49242 | 37 | 813. Your own picture on a tile: Replace and Add on every card of /admin/thumbnails (2026-12-08) |
 | 49279 | 37 | 814. Main's CI green again: three failures that were the tests' or a race, not the product (2026-12-08) |
+| 49316 | 42 | 815. The 12.8.26 packet: the Mercyhurst Lakers, whole team names, a stacked clock, a search on /admin/thumbnails (2026-12-08) |
+| 49358 | 51 | 816. Team logos on the score cards, from TheSportsDB (2026-12-08) |

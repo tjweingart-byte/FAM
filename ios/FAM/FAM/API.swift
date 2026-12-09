@@ -1037,9 +1037,13 @@ struct ScoreCard: Decodable, Hashable {
     /// Polymarket's prices before kickoff (§747, `game_odds.for_game`);
     /// nil once the game starts or when no market was found.
     let odds: GameOdds?
+    /// Each team's logo, FAM's own copy (§816, `/api/team-logo/...`); ""
+    /// where none is kept, and the badge keeps its initials.
+    let homeLogo: String
+    let awayLogo: String
 
     enum CodingKeys: String, CodingKey {
-        case state, home, away, homeScore, awayScore, detail, startsUtc, odds
+        case state, home, away, homeScore, awayScore, detail, startsUtc, odds, homeLogo, awayLogo
     }
 
     init(from decoder: Decoder) throws {
@@ -1052,6 +1056,8 @@ struct ScoreCard: Decodable, Hashable {
         detail = (try? c.decodeIfPresent(String.self, forKey: .detail)) ?? ""
         startsUtc = (try? c.decodeIfPresent(String.self, forKey: .startsUtc)) ?? ""
         odds = (try? c.decodeIfPresent(GameOdds.self, forKey: .odds)) ?? nil
+        homeLogo = (try? c.decodeIfPresent(String.self, forKey: .homeLogo)) ?? ""
+        awayLogo = (try? c.decodeIfPresent(String.self, forKey: .awayLogo)) ?? ""
     }
 
     /// Both scores are there (`c.home_score !== null`): a live score too

@@ -1,0 +1,47 @@
+"""The 12.8.26 packet: score cards keep their teams' whole names and stack
+the clock over the period, and /admin/thumbnails has a search.
+
+The owner: "The team names should not be cutoff. And the 3:10 - 4th quarter
+can be stacked rather than taking up so much space horizontally." and "Add a
+search bar to familiarize.net/admin/thumbnails". The Lakers half of the
+packet is in `tests/test_followed_games_739.py`.
+"""
+from __future__ import annotations
+
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+HTML = (ROOT / "static" / "index.html").read_text(encoding="utf-8")
+SWIFT = (ROOT / "ios" / "FAM" / "FAM" / "Views" / "LiveCards.swift").read_text(encoding="utf-8")
+ADMIN = (ROOT / "admin_ui" / "thumbnails.html").read_text(encoding="utf-8")
+
+
+def test_a_team_name_is_never_cut_off_on_the_web():
+    name = HTML.split(".sc-name{", 1)[1].split("}", 1)[0]
+    assert "ellipsis" not in name and "nowrap" not in name
+    assert ".lr-card.is-game{ width:auto; min-width:240px; max-width:340px; }" in HTML
+
+
+def test_a_team_name_is_never_cut_off_on_the_phone():
+    face = SWIFT.split("struct ScoreCardFace", 1)[1].split("struct QuoteCardFace", 1)[0]
+    side = face.split("private func side", 1)[1]
+    assert ".truncationMode(.tail)" not in side and ".lineLimit(2)" in side
+    assert "var grows: CGFloat { self == .game ? 100 : 0 }" in SWIFT
+    assert "content.frame(minWidth: least," in SWIFT
+
+
+def test_the_clock_is_stacked_over_the_period_on_both_clients():
+    card = HTML.split("function scoreCardHTML", 1)[1][:2400]
+    assert "scoreDetailHTML(c.detail)" in card
+    split = HTML.split("function scoreDetailHTML", 1)[1][:300]
+    assert "split(" in split and "<span>" in split
+    assert "LiveCardText.detailLines(card.detail)" in SWIFT
+    assert 'for mark in [" - ",' in SWIFT
+
+
+def test_admin_thumbnails_has_a_search_over_subject_scene_and_facet():
+    assert 'id="find" type="search"' in ADMIN
+    assert "[t.node, t.scene, t.facet]" in ADMIN
+    assert '$("find").addEventListener("input"' in ADMIN
+    # It narrows every tab, and each tab counts what it would show.
+    assert "found.filter(function (r) { return inTab(r, t[0]); }).length" in ADMIN
