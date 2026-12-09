@@ -2320,7 +2320,17 @@
     text-transform:uppercase; color:var(--text-muted); cursor:pointer; }
   .gd-len b{ color:var(--text); font-weight:700; }
   .gd-len:active{ border-color:var(--copper); }
-  .gd-grid{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  /* **One row that scrolls sideways** (12.9.26 packet, §833, the owner:
+     "Make go deeper one row that scrolls horizontally (if there are enough
+     episodes) like the rest of the DailyFAM interface"). It was a two by
+     two grid; it runs to the screen's edge as `.feed-rail` does. Each card is a little under half the row, so a third shows
+     its edge when there is one to scroll to, and two sit side by side
+     without scrolling when two are all there is. */
+  .gd-grid{ display:flex; gap:10px; overflow-x:auto; overflow-y:hidden;
+    scrollbar-width:none; scroll-snap-type:x proximity;
+    padding:0 14px 2px 0; margin-right:-14px; }
+  .gd-grid::-webkit-scrollbar{ display:none; }
+  .gd-grid > .gd-card{ flex:0 0 calc((100% - 20px) / 2.25); scroll-snap-align:start; }
   /* Well short of the 96px these were, but tall enough that a title is not
      cut mid-word: at two lines the longest titles in the bank clipped on a
      real phone, where they had fitted in the preview. A fixed height rather
@@ -3958,6 +3968,10 @@
      (§696; score cards and prices §720, after Google's: where the game
      stands and a Live mark on top, the two sides with their scores below). */
   .team-strip{ margin:0 0 16px; }
+  /* Room between "Pick up where you left off" and the strip under it
+     (12.9.26 packet, §833): the strip's heading sat directly on the cards'
+     bottom edges and read as part of them. */
+  #goDeeperBlock:not(:empty) + #myfamFeed > .team-strip:first-child{ margin-top:22px; }
   .team-strip-h{ font-family:'Geist Mono', monospace; font-size:9.5px; letter-spacing:0.14em;
     text-transform:uppercase; color:var(--text-muted); margin:0 2px 8px; }
   .team-rail{ display:flex; gap:9px; overflow-x:auto; scrollbar-width:none; padding-bottom:2px; }
@@ -21967,11 +21981,13 @@
     var games = (myFamTeams || []).filter(function(t){ return t && t.title; });
     var quotes = (myFamQuotes || []).filter(function(q){ return q && q.id && q.symbol; });
     if(!games.length && !quotes.length) return "";
-    var head = games.length && quotes.length ? "Your teams and stocks" : games.length ? "Your teams" : "Your stocks";
+    // One heading whatever the strip holds (12.9.26 packet, §833, the
+    // owner: change "YOUR STOCKS" to "YOUR TEAMS AND STOCKS").
+    var head = "Your teams and stocks";
     var card = function(t, inner, label, kind){
       myFamTopics[t.id] = t;
       return '<button type="button" class="team-game ' + kind + '" data-topic="' + escapeHtml(t.id) + '"'
-        + ' aria-label="' + escapeHtml(label) + '" onclick="startBankTopic(this.dataset.topic)">' + inner + '</button>';
+        + ' aria-label="' + escapeHtml(label) + '" onclick="askLiveCard(this.dataset.topic)">' + inner + '</button>';
     };
     return '<div class="team-strip"><div class="team-strip-h">' + head + '</div><div class="team-rail">'
       + games.map(function(t){ return card(t, scoreCardHTML(t), "Play " + t.title, "is-game"); }).join("")
@@ -22124,16 +22140,38 @@
     if(t.id){
       myFamTopics[t.id] = t;
       body = '<button type="button" class="team-game ' + kind + '" data-topic="' + escapeHtml(t.id) + '"'
-        + ' aria-label="' + escapeHtml(label) + '" onclick="startBankTopic(this.dataset.topic)">' + inner + '</button>';
+        + ' aria-label="' + escapeHtml(label) + '" onclick="askLiveCard(this.dataset.topic)">' + inner + '</button>';
     } else {
-      // A company nobody follows, or a game nobody asked about, has no
-      // story held: its card reports and plays nothing.
+      // A game the scoreboard gave no id has nothing to ask by: its card
+      // reports and plays nothing. Every other card asks (§833).
       body = '<div class="team-game ' + kind + ' lr-still">' + inner + '</div>';
     }
     var foot = t.popular || (t.follow || []).length;
     return '<div class="lr-card ' + kind + (t.popular ? ' lr-pop' : '') + ((t.follow || []).length ? ' has-star' : '')
       + '" data-lr="' + key + '">' + body
       + (foot ? '<div class="lr-foot">' + liveFootHTML(key) + '</div>' : '') + '</div>';
+  }
+  // **A game or a price asks before it makes anything** (12.9.26 packet,
+  // §833, the owner: "When you click on an episode about a stock or sports
+  // game it should not automatically generate an episode, but a popup that
+  // says 'hear an episode about spurs vs grizzlies' or 'Hear an episode
+  // about Nvidia'"). The card is a scoreboard first: a tap to read it closer
+  // was costing a script and a voice. The sheet names the game as its card
+  // is said ("Spurs vs Grizzlies", by nickname) and the company by its
+  // name; Cancel is a no.
+  function liveCardSubject(t){
+    if(t.symbol) return t.name || t.symbol;
+    var c = t.card || {};
+    if(c.away && c.home) return (shortTeam(c.away) || c.away) + " vs " + (shortTeam(c.home) || c.home);
+    return t.title || "this";
+  }
+  function askLiveCard(topicId){
+    var t = myFamTopics[topicId];
+    if(!t) return;
+    showActionSheet([
+      { label: "Hear an episode about " + escapeHtml(liveCardSubject(t)),
+        action: function(){ startBankTopic(topicId); } }
+    ]);
   }
   // "Kansas City Chiefs" -> "Chiefs"; "Boston Red Sox" -> "Red Sox".
   function shortTeam(name){

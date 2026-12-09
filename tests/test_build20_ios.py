@@ -91,8 +91,11 @@ def test_the_player_and_the_mini_player_draw_them():
 def test_tiles_wear_them_over_the_chip_never_as_a_picture():
     daily = _swift("Views/DailyView.swift")
     row = _between(daily, "@ViewBuilder private func bottomRow(onPicture: Bool, controls: Bool) -> some View {")
-    assert row.index("TeamLogoRow(logos: tile.logos, side: 28)") < row.index("chip(onPicture: onPicture)")
+    # Logos bottom left of the picture; the subject is no longer a chip on
+    # it but a line under it (§831), so the row holds logos and faces only.
+    assert row.index("TeamLogoRow(logos: tile.logos, side: 28)") < row.index("friendsButton(shown)")
     assert "if !controls && !tile.logos.isEmpty {" in row
+    assert "chip(" not in daily
     door = _swift("Views/FrontDoor.swift")
     assert door.index("TeamLogoRow(logos: tile.logos, side: 28)") < door.index("Text(tile.tagText)")
     for name in ("Views/Playlists.swift", "Views/CatalogView.swift"):

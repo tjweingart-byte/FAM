@@ -746,7 +746,7 @@
   listening outvotes" (§121 and before).
 
 <!-- rule:op-taste-scoring -->
-> **Current (PROBLEMS.md §832):** non-search episodes are still *keyed* at `BROWSE_MINUTES` (1.5), but their length is decided by their material, 45-135 s (`rule:content-driven-length`).
+> **Current (PROBLEMS.md §835):** non-search episodes are still *keyed* at `BROWSE_MINUTES` (1.5), but their length is decided by their material, 45-135 s (`rule:content-driven-length`).
 > **Current (PROBLEMS.md §764):** impressions are kept 14 days
 > (`IMPRESSION_KEEP_DAYS`; it was 30), so fatigue, the engagement table and
 > the learned order read 14 days, and a tile shown twice in one
