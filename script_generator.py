@@ -1263,6 +1263,20 @@ class ScriptNotes:
     written_from: str = ""
     structure: str = ""
     word_budget: int = 0
+    #: Content-driven length (rule:content-driven-length): the log fields,
+    #: the selected and held beats, the checks that fired and the repair -
+    #: kept with the episode's quality row (`episode_quality.note`).
+    length: dict | None = None
+    #: The `episode_length.LengthPlan` the writer wrote from, for the checks
+    #: after it (`settle_length`). In memory only.
+    length_plan: object = None
+    #: The prepared plan the writer wrote from - its evidence and live data -
+    #: so a repaired script is guarded exactly as the first one was. In
+    #: memory only.
+    length_source_plan: object = None
+    #: How the planner beside a tap's writer went: handed_over, late,
+    #: no_plan, short, over_budget, second_failed. "" ahead of the tap.
+    length_tandem: str = ""
     writer_model: str = ""
     #: The effort the writer was asked for, beside its model (§711).
     writer_effort: str = ""
@@ -1821,6 +1835,20 @@ class EpisodePlan:
     #: searched (`ReadingNeeded`). An older client never sends it and gets
     #: the likeliest reading instead ([old-clients]). Never in the key.
     ask_reading: bool = False
+    #: Content-driven length (rule:content-driven-length): "" or "legacy" -
+    #: the plan is exactly what it was - for searchFAM, Go Deeper and every
+    #: caller that does not set it; "content_driven" for a browse episode
+    #: (`episode_length.mode_for`). Never in the cache key: a browse episode
+    #: keeps its `BROWSE_MINUTES` key, so a tile, an edition and a tap still
+    #: find each other.
+    length_mode: str = ""
+    #: Which kind of browse episode ("myfam", "dailyfam", "trending",
+    #: "startup", "push"): its floor and ceiling, and its log line.
+    length_kind: str = ""
+    #: The editor's decision and its word budget (`episode_length.LengthPlan`),
+    #: once `length_planner` has made it. None: the writer gets the legacy
+    #: length lines. Never in the cache key.
+    length_plan: object = None
 
     @property
     def images(self) -> list:
@@ -1998,6 +2026,127 @@ def stories_vocabulary(text: str, town: str = "") -> list:
         return stories.writer_vocabulary(text, town=town)
     except Exception:  # noqa: BLE001 - a hint, never a reason to fail a script
         return []
+
+
+def length_blocks(plan: EpisodePlan, budget: int) -> tuple:
+    """`(length, finish, time)`: the writer's three length passages.
+
+    For every legacy plan - searchFAM, Go Deeper, and a browse episode whose
+    planner failed - these are the passages the prompt always held, word for
+    word (`tests/fixtures/legacy_prompts.json`). A content-driven plan gets
+    the editor's beats and a budget the material produced instead
+    (rule:content-driven-length), and no fixed duration anywhere."""
+    mode = getattr(plan, "length_mode", "") or ""
+    if getattr(plan, "length_plan", None) is not None or mode == "content_driven_open":
+        return content_length_blocks(plan)
+    length = (f"You have about {plan.minutes} minute"
+              f"{'s' if plan.minutes != 1 else ''} - roughly\n"
+              f"{budget} words. That is room for {plan.sections[0]}.")
+    finish = ("Finish when the answer is finished. Land on the most concrete thing you have\n"
+              "and stop. Do not tease what you are not covering, do not end on a question, and\n"
+              "do not summarise what they just heard.")
+    time_ = ("The time is the listener's, not a quota. If the story resolves early, stop\n"
+             "there; a short piece that lands beats a long one padded out. If you catch\n"
+             "yourself saying a topic is complex, or restating something, the story is over -\n"
+             "end it. But resolving early is rare: a question worth asking usually fills most\n"
+             "of its time with substance - the answer, what explains it, the particulars and\n"
+             f"what it changes. If you are heading for well under {budget} words, look again\n"
+             "at the evidence for the mechanism or the detail you skipped before you stop.\n\n")
+    return length, finish, time_
+
+
+#: The shape of a content-driven episode (the owner, 2026-12-09): one
+#: sentence in, the beats, two sentences out. Never a duration.
+CONTENT_OPENING = """\
+How this episode is built:
+
+Open with one sentence that tells the listener what this is about today - the
+subject and what has happened, in particulars. No greeting, no show name, no
+"today we look at". Then the beats. Then two closing sentences: what it all
+adds up to for this listener, said once - never a retelling of the beats. For
+this episode those two sentences replace the usual rule about the ending: they
+are the landing, and nothing comes after them."""
+
+CONTENT_HOW = """\
+How to spend the words:
+- Give every beat its room: what happened, the one concrete detail that makes
+  it real, and why it matters to this listener.
+- Write for the ear. One idea per sentence. Short sentences.
+- At most one or two numbers per sentence. Round them ("about four percent")
+  unless the precision is the point.
+- Attribute naturally ("according to Reuters", "the company said").
+- Transitions should connect beats, not announce them.
+- When the last beat has landed, close in the two sentences and stop.
+
+Never:
+- Repeat something already said. The close says what it adds up to; it never
+  lists the beats again.
+- Add generic significance: "this could have major implications", "only time
+  will tell", "it remains to be seen", "stay tuned", "in today's fast-paced
+  world", "this is a developing story" (unless that fact changes what the
+  listener should do).
+- Speculate beyond what the sources say.
+- Add beats or facts that aren't in the material.
+- Squeeze. If a beat feels tight, say less about the lower-priority beats.
+  Never rush the lead."""
+
+
+def content_length_blocks(plan: EpisodePlan) -> tuple:
+    """The length passages of a content-driven episode. With the editor's
+    plan: its beats in order, its through-line and the budget the beats
+    produced. Without one yet (`content_driven_open`, the opening of a tap
+    whose planner is still working): the same bar to choose beats by, and
+    what each costs. Never a fixed duration."""
+    import episode_length as L
+
+    cfg = L.config()
+    kind = getattr(plan, "length_kind", "") or ""
+    limits = L.limits_for(kind, cfg)
+    band = int(round(float(cfg["thresholds"]["writer_band"]) * 100))
+    lp = getattr(plan, "length_plan", None)
+    if lp is not None:
+        lines = []
+        for n, beat in enumerate(lp.selected_beats, 1):
+            lead = " (the lead)" if n == 1 else ""
+            lines.append(f"{n}. {beat.summary}{lead}\n"
+                         f"   Why it matters: {beat.why_it_matters}\n"
+                         f"   Room: {beat.size}")
+        beats = "\n".join(lines)
+        if lp.status == L.STATUS_INSUFFICIENT:
+            length = (f"Length: about {lp.budget_words} words. The material is thin "
+                      "today, and this is what it supports. Say what there is, "
+                      "fully, and stop: do not stretch it toward any length, and "
+                      "add nothing that is not in the material.")
+        else:
+            length = (f"Length: about {lp.budget_words} words. This number comes "
+                      "from the material: it's what these beats need in order to "
+                      f"land when heard. Stay within roughly {band}% of it; don't "
+                      "chase it exactly. Never go below "
+                      f"{lp.floor_words} or above {lp.ceiling_words} words.")
+        body = (f"{CONTENT_OPENING}\n\nThe editor has decided what is worth "
+                "telling. Cover these beats, in this order (where the brief or "
+                "an outline above suggests a different shape, these beats "
+                f"come first):\n{beats}\n\nThrough-line: {lp.angle}\n\n{length}"
+                f"\n\n{CONTENT_HOW}")
+    else:
+        costs = cfg["beat_word_costs"]
+        body = (f"{CONTENT_OPENING}\n\nDecide first what is worth telling. A "
+                "beat is a development, a result, a decision, a number that means "
+                "something, or a concrete upcoming event, from the material above - "
+                "one a smart friend who follows this would be annoyed not to hear. "
+                "Lead with the most important; one beat is a valid answer on a "
+                "quiet day. A beat needs about "
+                f"{costs['short']} words when it is one clean fact and why it "
+                f"matters, {costs['standard']} for what happened, the concrete "
+                f"detail and why it matters, {costs['complex']} when it needs a "
+                "line of setup. Your length is what your beats need, with the "
+                "opening sentence and the close: never below "
+                f"{limits.floor_words} or above {limits.ceiling_words} words. If "
+                "there is more than fits, leave out the least important beats "
+                f"whole.\n\n{CONTENT_HOW}")
+    finish = ("Do not tease what you are not covering and do not end on a "
+              "question.")
+    return body, finish, ""
 
 
 def build_prompt(plan: EpisodePlan) -> str:
@@ -2307,6 +2456,7 @@ never spoken.
                       "if none is specific enough, use your own:\n"
                       + "\n".join(vocabulary) + "\n")
 
+    length_block, finish_block, time_block = length_blocks(plan, budget)
     return f"""Someone just asked FAM this:
 
 <request>{plan.query}</request>
@@ -2316,8 +2466,7 @@ Anything that moves - a price, a score, a count - is said with its own time, \
 as a fact about the world: "it closed Friday at ninety-five", never "the latest \
 price we have".
 {attached}{local}{live}{evidence}{temporal}{brief_block}{follow_up}{example_hint(plan)}
-You have about {plan.minutes} minute{"s" if plan.minutes != 1 else ""} - roughly
-{budget} words. That is room for {plan.sections[0]}.
+{length_block}
 
 Answer them. They asked because they wanted to know something, and by the end
 they must know it well enough to say it back in their own words. That is the
@@ -2335,9 +2484,7 @@ moving: each thing you tell them should make the next thing matter more. By the
 end they should understand it, and should have felt taken somewhere rather than
 briefed.
 
-Finish when the answer is finished. Land on the most concrete thing you have
-and stop. Do not tease what you are not covering, do not end on a question, and
-do not summarise what they just heard.
+{finish_block}
 
 {pronounce}Then five lines after the script. Name the episode by what it turned out to be
 about, never by the question you were asked - three to six words, no colon and
@@ -2382,15 +2529,7 @@ Read all five off what you actually said. All five lines are stripped before
 anything is spoken and the script must not hint at any of them. Nothing goes
 after them.
 
-The time is the listener's, not a quota. If the story resolves early, stop
-there; a short piece that lands beats a long one padded out. If you catch
-yourself saying a topic is complex, or restating something, the story is over -
-end it. But resolving early is rare: a question worth asking usually fills most
-of its time with substance - the answer, what explains it, the particulars and
-what it changes. If you are heading for well under {budget} words, look again
-at the evidence for the mechanism or the detail you skipped before you stop.
-
-One last thing, and it is the thing this episode is most likely to get wrong.
+{time_block}One last thing, and it is the thing this episode is most likely to get wrong.
 **Decide the whole piece before you write the first word of it.** What the
 answer actually is, which angle carries it, what the evidence above does and
 does not establish, and the last line you are heading for. Then open.
@@ -2591,6 +2730,20 @@ def editor_trial_arm(plan: "EpisodePlan") -> str:
     return "with" if zlib.crc32(seed) % 2 == 0 else "without"
 
 
+async def settle_length(generator, plan, notes, sentences: list) -> list:
+    """A browse script written ahead of the tap, checked - and repaired
+    once when a check asks - before it is kept (rule:content-driven-length).
+    The same list for every legacy episode, and the generator untouched.
+    Never raises."""
+    if getattr(notes, "length_plan", None) is None or not hasattr(generator, "settle_length"):
+        return sentences
+    try:
+        return await generator.settle_length(plan, notes, sentences)
+    except Exception:  # noqa: BLE001
+        log.warning("length settle failed", exc_info=True)
+        return sentences
+
+
 async def settle_repairs(generator, plan, notes, sentences: list) -> list:
     """A batched script's sentences with Mclovin's failures rewritten once or
     left out, in order (§435). A list with none - always, while Mclovin is
@@ -2694,6 +2847,9 @@ class _ScriptReader:
 
     @property
     def over_budget(self) -> bool:
+        valve = _length_valve(self.plan)
+        if valve:
+            return self.emitted_words > valve
         return self.emitted_words > self.plan.max_words * 1.35
 
     def opening(self) -> list[str]:
@@ -2958,7 +3114,11 @@ def clean_for_speech(text: str) -> str:
 
 
 def count_words(text: str) -> int:
-    return len(text.split())
+    """Words as spoken: `episode_length.count_words`, the one counter FAM
+    uses for budgets, validation, pacing and WPM calibration alike."""
+    import episode_length
+
+    return episode_length.count_words(text)
 
 
 def writer_for(notes: "ScriptNotes | None" = None) -> tuple:
@@ -3083,6 +3243,58 @@ def writer_report() -> dict:
 #: (`app._verify_small_models`). An edition writer set to one of them writes
 #: on `MODEL` instead of failing every episode of the edition.
 UNAVAILABLE_MODELS: set = set()
+
+
+def _length_valve(plan) -> int:
+    """The safety valve's word count for a content-driven episode - past its
+    ceiling by the repair margin and a fifth again, so the valve never does
+    the ceiling's job (the checks and the one repair do) - or 0 for every
+    other plan, whose valve is unchanged. Never raises."""
+    mode = getattr(plan, "length_mode", "") or ""
+    if mode not in ("content_driven", "content_driven_open"):
+        return 0
+    try:
+        import episode_length as L
+
+        return L.valve_words(getattr(plan, "length_kind", "") or "")
+    except Exception:  # noqa: BLE001
+        return 0
+
+
+def _length_ahead(notes) -> bool:
+    """Whether nobody is waiting on this episode: an edition, the
+    write-ahead or a prefetch warm. A content-driven tap plans beside its
+    writer instead (`ScriptGenerator._stream_length_tandem`)."""
+    return notes is not None and bool(getattr(notes, "ahead", False)
+                                      or getattr(notes, "prefetch", False))
+
+
+def _apply_length(plan: "EpisodePlan", lp, notes, path: str) -> "EpisodePlan":
+    """The plan the writer writes from, given the editor's decision `lp`, or
+    None - the planner failed, so the legacy length lines, and a record of
+    it. Never raises."""
+    import length_planner
+
+    if lp is None:
+        if notes is not None:
+            notes.length = {"length_mode": "content_driven",
+                            "episode_type": getattr(plan, "length_kind", ""),
+                            "status": "legacy_fallback", "path": path}
+        return dataclasses.replace(plan, length_mode="legacy_fallback")
+    length_planner.note(notes, lp, path=path)
+    if notes is not None:
+        notes.length_plan = lp
+    changes: dict = {"length_plan": lp, "word_budget": int(lp.budget_words),
+                     "length_mode": "content_driven"}
+    if lp.evidence:
+        added = lp.evidence[len(plan.evidence or ""):]
+        changes["evidence"] = lp.evidence
+        if plan.evidence_digest:
+            changes["evidence_digest"] = plan.evidence_digest + added
+    planned = dataclasses.replace(plan, **changes)
+    if notes is not None:
+        notes.length_source_plan = planned
+    return planned
 
 
 class ScriptGenerator:
@@ -3985,8 +4197,175 @@ class ScriptGenerator:
             _mark(notes, "framing_ready")
         if notes is not None:
             notes.pending_brief = None
-        # Shakespeare's plan (§437), last: once both packets are in.
-        return await _with_editor(plan, notes)
+        # Shakespeare's plan (§437), once both packets are in.
+        plan = await _with_editor(plan, notes)
+        # The length a browse episode needs (rule:content-driven-length),
+        # decided from the material, ahead of the tap. A legacy plan - every
+        # search and Go Deeper - is returned as it came.
+        return await self._with_length(plan, notes)
+
+    # -- content-driven length (rule:content-driven-length) ---------------
+    async def _with_length(self, plan: EpisodePlan,
+                           notes: ScriptNotes | None = None) -> EpisodePlan:
+        """The plan with the editor's beats and the budget they produce, for
+        a content-driven episode written ahead of the tap. Unchanged for
+        every other plan - searchFAM and Go Deeper are never content-driven -
+        and for a tap, whose planner runs beside its writer (`_written`).
+        Never raises."""
+        if (getattr(plan, "length_mode", "") != "content_driven"
+                or plan.length_plan is not None or not _length_ahead(notes)):
+            return plan
+        import length_planner
+
+        lp = await length_planner.plan_length(self, plan, notes,
+                                              plan.length_kind or "", tap=False)
+        return _apply_length(plan, lp, notes, path="ahead")
+
+    async def widen_for_length(self, plan: EpisodePlan,
+                               notes: ScriptNotes | None, thin_reason: str = ""):
+        """Phase 3B: one widened retrieval pass for a thin browse episode -
+        EI's broader question over a wider window, for *real* information
+        (what is scheduled next, the data point and how it compares, a
+        reaction, the line of background the lead needs). The plan with the
+        new material after the old, or None when it found nothing. One
+        search, never a model call; metered; never raises."""
+        try:
+            brief = plan.brief
+            subject = str(getattr(brief, "subject", "") or "").strip()
+            wider = (str(getattr(brief, "broader", "") or "").strip()
+                     or subject or plan.query)
+            days = int(getattr(brief, "recency_days", 0) or 0)
+            if brief is not None and days:
+                brief = dataclasses.replace(
+                    brief, recency_days=max(research_mod.retry_window(days) * 2, 14))
+            backend = settings.research_backend
+            packet = await self._retrieve(wider, brief, backend, plan.minutes)
+            if notes is not None and packet is not None:
+                if packet.backend in research_mod.WEB_BACKENDS:
+                    notes.usage.add_research(packet.searches, packet.cost)
+                if packet.provenance is not None:
+                    if notes.provenance is None:
+                        import provenance as provenance_mod
+
+                        notes.provenance = provenance_mod.Provenance()
+                    for item in packet.provenance.items:
+                        notes.provenance.add(item)
+            if not packet:
+                log.info("LENGTH widened retrieval found nothing for %r (%s)",
+                         plan.query, thin_reason)
+                return None
+            added = ("\n\nMore material, from a wider search"
+                     + (f" (the first was thin: {thin_reason})" if thin_reason else "")
+                     + f":\n{packet.context.strip()}")
+            return dataclasses.replace(
+                plan, evidence=(plan.evidence or "") + added,
+                evidence_digest=((plan.evidence_digest + added)
+                                 if plan.evidence_digest else ""))
+        except Exception:  # noqa: BLE001 - a wider look never costs an episode
+            log.warning("widened retrieval failed for %r", plan.query, exc_info=True)
+            return None
+
+    async def settle_length(self, plan: EpisodePlan, notes: ScriptNotes | None,
+                            sentences: list) -> list:
+        """Phase 5 for a script written ahead of the tap, before it is kept:
+        the deterministic checks and, when one asks for it, the one combined
+        repair - a whole rewrite by the episode's own writer, kept only when
+        it is better. Sentences unchanged for a legacy plan. Never raises."""
+        lp = getattr(notes, "length_plan", None) if notes is not None else None
+        if lp is None or not sentences:
+            return sentences
+        import episode_length as L
+
+        try:
+            text = " ".join(str(x) for x in sentences)
+            checks = L.validate(text, lp)
+            record = notes.length if isinstance(notes.length, dict) else {}
+            record["checks"] = [c.name for c in checks]
+            record["repairs"] = []
+            ask = L.repair_instruction(checks, lp)
+            budget_left = (int(L.config().get("max_llm_calls_per_episode", 4))
+                           - int(lp.llm_calls) - 1)
+            if ask and budget_left >= 1 and getattr(self, "client", None) is not None:
+                repaired = await self._length_repair(plan, notes, sentences, ask, lp)
+                if repaired:
+                    after = L.validate(" ".join(repaired), lp)
+                    asked = {c.name for c in checks if c.repair}
+                    still = {c.name for c in after if c.repair}
+                    if len(still & asked) < len(asked) and not (still - asked):
+                        record["repairs"] = sorted(asked)
+                        record["fixed"] = sorted(asked - still)
+                        if "over_ceiling" in asked and "over_ceiling" not in still:
+                            lp = L.apply_repair_outcome(lp, checks)
+                            notes.length_plan = lp
+                            record["held_beats"] = lp.held_record()
+                            record["held"] = len(lp.held)
+                        sentences, checks = repaired, after
+                        record["checks_after"] = [c.name for c in after]
+                    else:
+                        record["repairs"] = sorted(asked)
+                        record["repair_rejected"] = sorted(still)
+            final = L.count_words(" ".join(str(x) for x in sentences))
+            record["final_words"] = final
+            record["estimated_sec"] = L.estimated_seconds(final)
+            if any(c.name == "over_ceiling" for c in checks):
+                # Plain text, streamed: no beat is dropped in code. Accepted
+                # and logged (the spec's streaming exception).
+                record["accepted_over_ceiling"] = True
+            notes.length = record
+            log.info("LENGTH checked %r: %s", plan.query,
+                     {k: record.get(k) for k in ("status", "budget_words", "final_words",
+                                                 "checks", "repairs")})
+        except Exception:  # noqa: BLE001 - a check never costs an episode
+            log.warning("length checks failed for %r", plan.query, exc_info=True)
+        return sentences
+
+    async def _length_repair(self, plan: EpisodePlan, notes, sentences: list,
+                             ask: str, lp) -> list:
+        """The one repair call: the script and every failed check together.
+        Spoken sentences back, or [] (keep the original). Never raises."""
+        model, _effort = writer_for(notes)
+        source = getattr(notes, "length_source_plan", None) or plan
+        # Tiingo's credit is code's, said last (§566): never handed to the
+        # writer to keep or lose, put back after.
+        credit = ""
+        if sentences and "powered by Tiingo" in str(sentences[-1]):
+            credit, sentences = str(sentences[-1]), list(sentences[:-1])
+        content = (
+            "You wrote this spoken FAM script:\n<script>\n"
+            + "\n".join(str(x) for x in sentences)
+            + "\n</script>\n\nThe material it was written from:\n<material>\n"
+            + (source.evidence_digest or source.evidence
+               or getattr(notes, "written_from", "") or "")[:24000]
+            + "\n</material>\n\nRevise it once:\n" + ask
+            + "\n\nKeep its voice, its opening sentence, its two closing sentences, "
+            "and every sentence the fixes do not touch, word for word. Never add "
+            "anything that is not in the material, never compress what remains, "
+            "and never cut a sentence in half. Reply with the revised script "
+            "alone: no notes, no markers.")
+        try:
+            message = await asyncio.wait_for(self.client.messages.create(
+                model=model, max_tokens=4000, system=writer_system(),
+                messages=[{"role": "user", "content": content}]), timeout=60)
+        except Exception as exc:  # noqa: BLE001
+            log.warning("length repair failed for %r: %s", plan.query, exc)
+            return []
+        if notes is not None:
+            notes.usage.add_model_call(model, getattr(message, "usage", None))
+        text = "".join(
+            getattr(b, "text", "") or "" for b in (getattr(message, "content", None) or [])
+            if getattr(b, "type", "") == "text")
+        # Read by a fresh reader, so the rewrite passes every guard the first
+        # script passed - the opening, the score and figure checks, repeats.
+        # No notes: the title, summary and ways down stay the first script's.
+        reader = _ScriptReader(source, None)
+        out: list = []
+        for start in range(0, len(text), _BATCH_SLICE):
+            out.extend(reader.feed(text[start:start + _BATCH_SLICE]))
+        out.extend(reader.finish())
+        out = [x for x in out if isinstance(x, str) and x.strip()]
+        if out and credit:
+            out.append(credit)
+        return out
 
     async def stream_sentences(
         self, plan: EpisodePlan, notes: ScriptNotes | None = None
@@ -4032,6 +4411,21 @@ class ScriptGenerator:
         self, plan: EpisodePlan, notes: ScriptNotes | None = None
     ) -> AsyncIterator[str]:
         """`stream_prepared`'s sentences before the closing credit."""
+        # A content-driven tap that found nothing written
+        # (rule:content-driven-length): the editor plans beside the writer,
+        # never in front of the first word. The writer opens choosing its own
+        # beats by the same bar, and writes the rest from the editor's plan
+        # once it is in.
+        length_tandem = None
+        planned_from = plan
+        if (getattr(plan, "length_mode", "") == "content_driven"
+                and plan.length_plan is None and not _length_ahead(notes)
+                and getattr(self, "client", None) is not None):
+            import length_planner
+
+            length_tandem = asyncio.ensure_future(length_planner.plan_length(
+                self, planned_from, notes, plan.length_kind or "", tap=True))
+            plan = dataclasses.replace(plan, length_mode="content_driven_open")
         reader = _ScriptReader(plan, notes)
         opened = reader.opening()
         for sentence in opened:
@@ -4047,6 +4441,18 @@ class ScriptGenerator:
             notes.writer_model = model   # for the quality record (§309)
             notes.writer_effort = str(
                 (request.get("output_config") or {}).get("effort") or "")
+        if length_tandem is not None:
+            def handover(lp):
+                return _apply_length(planned_from, lp, notes, path="tap")
+
+            inner = self._stream_tandem(plan, notes, reader, request, length_tandem,
+                                        opened, handover=handover, label="length")
+            try:
+                async for sentence in inner:
+                    yield sentence
+            finally:
+                await inner.aclose()
+            return
         # Shakespeare on searchFAM, in tandem (§456): his plan starts once
         # the writer's request is built, beside it, never in front of the
         # first word. None when he does not work on this episode or
@@ -4136,7 +4542,8 @@ class ScriptGenerator:
     # -- Shakespeare in tandem on searchFAM (§456) --------------------------
     async def _stream_tandem(self, plan: EpisodePlan, notes: ScriptNotes | None,
                              reader: "_ScriptReader", request: dict,
-                             tandem: "asyncio.Future", opened: list = ()
+                             tandem: "asyncio.Future", opened: list = (),
+                             handover=None, label: str = "editor"
                              ) -> AsyncIterator[str]:
         """`stream_prepared`'s writing with Shakespeare planning beside it.
 
@@ -4150,13 +4557,22 @@ class ScriptGenerator:
         budget carry on. Late, empty or failed - or a second call that fails
         before it has said anything - the first call carries on as today.
         Each call is metered from its own final message; reading the first
-        to its end for that never costs the episode (§459)."""
+        to its end for that never costs the episode (§459).
+
+        The same hand-over serves content-driven length on a tap
+        (`label="length"`, rule:content-driven-length): `tandem` is the
+        length planner, `handover` turns its plan into the plan the second
+        call writes from, and the length settings time it."""
         model = request["model"]
         path = _writer_path(notes)
         started = time.monotonic()
         spoken: list = list(opened)
-        opening_words = max(1, int(settings.editor_tandem_opening_words))
-        wait = float(settings.editor_tandem_wait_seconds)
+        if label == "length":
+            opening_words = max(1, int(settings.length_tap_opening_words))
+            wait = float(settings.length_tap_wait_seconds)
+        else:
+            opening_words = max(1, int(settings.editor_tandem_opening_words))
+            wait = float(settings.editor_tandem_wait_seconds)
         ctx = {"first_word": None, "over": False, "spoke": False, "final": None}
         state = "short"         # the episode ended before the hand-over point
 
@@ -4216,6 +4632,10 @@ class ScriptGenerator:
                     if not tandem.done() and left > 0:
                         await asyncio.wait({tandem}, timeout=left)
                     block = _plan_of(tandem)
+                    if block and handover is not None:
+                        block = handover(block)
+                        if getattr(block, "length_plan", None) is None:
+                            block = ""
                     if block:
                         handed = True
                     else:
@@ -4225,8 +4645,12 @@ class ScriptGenerator:
                     reader.buffer = ""          # the first call's unfinished sentence
                     # It was told what was spoken; said again, it is dropped.
                     reader.repeats.new_call()
+                    if handover is not None:
+                        reader.plan = block     # its budget and its valve
                     second = self._continuation_kwargs(
-                        dataclasses.replace(plan, editor_outline=block), notes, spoken, reader)
+                        block if handover is not None
+                        else dataclasses.replace(plan, editor_outline=block),
+                        notes, spoken, reader)
                     second["model"] = model     # the same writer, billed as sent
                     ctx["spoke"] = False
                     try:
@@ -4268,7 +4692,10 @@ class ScriptGenerator:
                                    f"{type(exc).__name__}: {exc}", plan.query)
             pipeline_errors.mark_recorded(exc)
             _writer_ended(path, "failed", ctx["first_word"], time.monotonic() - started)
-            _tandem_count("failed")
+            if label == "length":
+                pipeline_errors.step("length tandem", "tap", "failed")
+            else:
+                _tandem_count("failed")
             raise
         finally:
             if not tandem.done():
@@ -4276,12 +4703,27 @@ class ScriptGenerator:
                 tandem.cancel()
         final = ctx["final"]
         if notes is not None:
-            notes.editor_tandem = state
-            if state != "handed_over":
-                # A plan that did not shape the episode is not on its record.
-                notes.editor = None
+            if label == "length":
+                notes.length_tandem = state
+                if state != "handed_over":
+                    # The writer chose its own beats: on the record as such.
+                    notes.length = {"length_mode": "content_driven",
+                                    "episode_type": getattr(plan, "length_kind", ""),
+                                    "status": "self_planned", "path": "tap",
+                                    "tandem": state}
+                    notes.length_plan = None
+                else:
+                    (notes.length or {})["tandem"] = state
+            else:
+                notes.editor_tandem = state
+                if state != "handed_over":
+                    # A plan that did not shape the episode is not on its record.
+                    notes.editor = None
             notes.usage.add_model_call(model, getattr(final, "usage", None))
-        _tandem_count(state)
+        if label == "length":
+            pipeline_errors.step("length tandem", "tap", state)
+        else:
+            _tandem_count(state)
         writer_warm.note_used(model, request["output_config"]["effort"])
         refused = _refusal_line(final)
         outcome = _writer_outcome(final, plan, notes, model, over_budget=reader.over_budget)
@@ -4299,7 +4741,9 @@ class ScriptGenerator:
         Shakespeare's outline in it - with what was already spoken and how
         many words are left, under the same system block."""
         kwargs = self._request_kwargs(plan, notes)
-        left = max(0, int(plan.max_words) - int(reader.emitted_words))
+        lp = getattr(plan, "length_plan", None)
+        cap = int(lp.budget_words) if lp is not None else int(plan.max_words)
+        left = max(0, cap - int(reader.emitted_words))
         block = kwargs["messages"][0]["content"][-1]
         block["text"] = block["text"] + TANDEM_CONTINUE.format(
             spoken=" ".join(spoken), words=left)

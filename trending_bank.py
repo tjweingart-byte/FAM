@@ -862,13 +862,17 @@ async def collect(now: float, size: int, client=None) -> tuple:
 # --------------------------------------------------------------------------
 # Writing the episodes
 # --------------------------------------------------------------------------
-async def _start(story, generator, cache, minutes: int, rewrite: bool = False):
+async def _start(story, generator, cache, minutes: int, rewrite: bool = False,
+                 origin: str = "trending"):
     """Everything before the writer: `(plan, key, notes)`, or a result dict."""
+    import episode_length
     import prefetch
     from pipeline import key_for
     from script_generator import ScriptNotes, plan_episode
 
-    plan = plan_episode(story.query, minutes)
+    # Content-driven length for Trending and Start here
+    # (rule:content-driven-length); the key is unchanged by it.
+    plan = episode_length.apply_mode(plan_episode(story.query, minutes), origin)
     key = await key_for(plan, getattr(generator, "client", None))
     if not key:
         return {"status": "failed", "key": "", "detail": "no cache key"}
@@ -991,11 +995,15 @@ async def write_episode(story, generator, cache, minutes: int,
     rather than keeping the answer the last slot found."""
     notes = None
     try:
-        started = await _start(story, generator, cache, minutes, rewrite)
+        started = await _start(story, generator, cache, minutes, rewrite, origin)
         if isinstance(started, dict):
             return started
         plan, key, notes = started
         sentences = [s async for s in generator.stream_sentences(plan, notes)]
+        import script_generator
+
+        sentences = await script_generator.settle_length(generator, plan, notes,
+                                                         sentences)
         return _finish(story, plan, key, notes, sentences, cache, minutes,
                        expires_at, origin)
     except Exception as exc:  # noqa: BLE001 - one episode is not the edition
@@ -1058,7 +1066,7 @@ async def write_batched(stories: list, generator, cache, minutes: int,
             alive()
         notes = None
         try:
-            started = await _start(story, generator, cache, minutes, rewrite)
+            started = await _start(story, generator, cache, minutes, rewrite, origin)
             if isinstance(started, dict):
                 results[story.id] = started
                 continue
@@ -1101,6 +1109,10 @@ async def write_batched(stories: list, generator, cache, minutes: int,
                     alive()
                 sentences = [s async for s in generator.stream_prepared(
                     prepared, notes)]
+            import script_generator
+
+            sentences = await script_generator.settle_length(
+                generator, prepared, notes, sentences)
             result = _finish(story, plan, key, notes, sentences, cache,
                              minutes, expires_at, origin)
         except Exception as exc:  # noqa: BLE001

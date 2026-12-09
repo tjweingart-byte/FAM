@@ -32,6 +32,7 @@ TOOLS = (
     "tools/editor_eval.py",
     "tools/nando_eval.py",
     "tools/go_deeper_eval.py",
+    "tools/length_eval.py",
     "tools/summary_eval.py",
     "tools/compare_search.py",
     "compare_models.py",

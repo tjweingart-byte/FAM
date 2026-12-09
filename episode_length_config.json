@@ -1,0 +1,53 @@
+{
+ "_doc": "Content-driven episode length (docs/claude/product.md, rule:content-driven-length). Read by episode_length.py; nothing length-related for covered types lives in a prompt or a function. Seconds are converted to words at voice_wpm, counted by episode_length.count_words. The target is a calibration point for estimates and monitoring, never shown to the writer.",
+ "voice_wpm": 150,
+ "_voice_wpm_doc": "Provisional: TARGET_WPM. Replace with tools/length_calibrate.py's measurement from production episode_audio once the production voice has been heard.",
+ "length_mode_by_type": {
+  "myfam": "content_driven",
+  "dailyfam": "content_driven",
+  "trending": "content_driven",
+  "startup": "content_driven",
+  "push": "content_driven",
+  "search": "legacy",
+  "go_deeper": "legacy"
+ },
+ "defaults": {
+  "floor_sec": 45,
+  "target_sec": 90,
+  "ceiling_sec": 135
+ },
+ "per_type_overrides": {},
+ "beat_word_costs": {
+  "short": 30,
+  "standard": 50,
+  "complex": 70
+ },
+ "hook_words": 20,
+ "_hook_doc": "The one-sentence intro the owner asked for (2026-12-09).",
+ "close_words": 30,
+ "_close_doc": "The two-sentence close the owner asked for (2026-12-09): what it adds up to, never a retelling of the beats.",
+ "thresholds": {
+  "thin_trigger": 0.9,
+  "writer_band": 0.15,
+  "repair_below_floor": 0.9,
+  "repair_above_ceiling": 1.1,
+  "starved_beat": 0.6,
+  "max_numbers_per_sentence": 2
+ },
+ "max_llm_calls_per_episode": 4,
+ "padding_phrases": [
+  "this could have major implications",
+  "could have (?:major|significant|far-reaching) implications",
+  "only time will tell",
+  "it remains to be seen",
+  "remains to be seen",
+  "stay tuned",
+  "in today's fast-paced world",
+  "this is a developing story",
+  "to sum up",
+  "in conclusion",
+  "the bottom line is",
+  "all eyes (?:are|will be) on",
+  "watch this space"
+ ]
+}

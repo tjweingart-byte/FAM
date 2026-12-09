@@ -799,6 +799,12 @@ def note(key: str, sourced, query: str, minutes: int, origin: str,
         followed = _plan_measure(notes, sentences, query)
         if followed is not None:
             measures["plan"] = followed
+        # Content-driven length (rule:content-driven-length): the plan's log
+        # fields, the checks and the repair, and the held beats - the
+        # episode's record of what was left out and why.
+        length = _length_record(notes, sentences)
+        if length:
+            measures["length"] = length
         store().record({
             "key": key, "sourced": sourced, "at": time.time(),
             "query": " ".join(str(query or "").split())[:300],
@@ -831,6 +837,21 @@ def note(key: str, sourced, query: str, minutes: int, origin: str,
                                    pipeline_errors.NOTICE)
         except Exception:  # noqa: BLE001
             pass
+
+
+def _length_record(notes, sentences: list) -> dict:
+    """`notes.length` with the final word count filled in, or {}."""
+    record = getattr(notes, "length", None)
+    if not isinstance(record, dict) or not record:
+        return {}
+    import episode_length
+
+    out = dict(record)
+    if "final_words" not in out:
+        words = episode_length.count_words(" ".join(str(s) for s in sentences))
+        out["final_words"] = words
+        out["estimated_sec"] = episode_length.estimated_seconds(words)
+    return out
 
 
 def note_starts(key: str, sourced, sentences: list, starts: list,

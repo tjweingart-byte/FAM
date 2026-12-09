@@ -13164,7 +13164,11 @@
     var tot  = document.getElementById("totalTime");
     // Once the episode has fully arrived its real length is authoritative;
     // until then fall back to the requested length.
-    var total = FamAudio.isComplete() ? FamAudio.duration() : progressTotal;
+    // A browse episode's length is decided by its material
+    // (rule:content-driven-length), so the audio already arrived can outrun
+    // the requested length: the bar never claims less than has arrived.
+    var total = FamAudio.isComplete() ? FamAudio.duration()
+      : Math.max(progressTotal, FamAudio.duration() || 0);
     var seconds = Math.min(FamAudio.position(), total);
     var pct = total ? (seconds / total) * 100 : 0;
     if(fill) fill.style.width = pct + "%";
@@ -13667,8 +13671,10 @@
 
   function captionTotalSeconds(){
     var parts = (episodeStamp || "").split("|");
-    var minutes = parseInt(parts[1], 10);
+    // parseFloat: a minute and a half is 90 seconds, not 60.
+    var minutes = parseFloat(parts[1]);
     if(!(minutes > 0)) minutes = selectedLengthMinutes;
+    if(FamAudio.isComplete() && FamAudio.duration() > 0) return FamAudio.duration();
     return minutes * 60;
   }
 
@@ -14012,7 +14018,10 @@
     stopNowBarTicker();
     nowBarTimer = setInterval(function(){
       if(!nowBarState) return;
-      var total = nowBarState.minutes * 60;
+      // The real length once it is known (rule:content-driven-length): a
+      // browse episode runs as long as its material, not its minutes.
+      var total = FamAudio.isComplete() ? FamAudio.duration()
+        : Math.max(nowBarState.minutes * 60, FamAudio.duration() || 0);
       var at = FamAudio.position();
       var left = Math.max(0, total - at);
       document.getElementById("nowMeta").textContent = nowBarMixLine()

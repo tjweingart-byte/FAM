@@ -50301,3 +50301,96 @@ smoke run failed to launch until it was pinned back.
 
 Checked: photographed at 1x and 1.4x text with pictures injected into the
 fixture. `tests/test_dailyfam_tile_831.py` pins the shape.
+
+## 832. Content-driven episode length for browse episodes (2026-12-09)
+
+**Asked.** The owner's spec ("FAM: Content-Driven Episode Length"): one fixed
+~90 s crams a big news day and stretches a quiet one. Make the length an
+*output* of the editorial decision about what is worth telling. Floor 45 s,
+target 90 s, ceiling 135 s; a one-sentence intro and a two-sentence close;
+"driven by the episode content and quality rather than the length". Search
+and Go Deeper untouched. Asked during the work: could the planner run
+beside EI or the writer to save latency? Beside the writer, yes (below);
+beside EI, no - EI decides what is searched, and the planner judges the
+material that search returns.
+
+**Phase 0 (read-only) found** what the spec assumed and the code did not: no
+Exa (retired §279: Perplexity -> Parallel -> GDELT); no episode-type field
+(the kind is the origin/surface; every non-search episode is
+`BROWSE_MINUTES`); no intro or outro (the house rules forbid both); scripts
+stream to the voice sentence by sentence; all covered kinds but stray taps are
+written ahead (05:00/17:00, batched); `fit_to_budget` cuts the tail at
+`target_seconds` (Chatterbox ignores WPM, so speed was never the lever); a
+thin-packet second look already exists inside `research.retrieve`; and the
+card is made to match the script (TITLE/SUMMARY), not the other way round.
+Production WPM could not be measured here (no production database, and the
+voice has not been heard).
+
+**What it does now** (`rule:content-driven-length`):
+- `episode_length_config.json` holds every number: `voice_wpm` 150
+  (provisional, `TARGET_WPM`), 45/90/135 s, beat costs 30/50/70 words,
+  `hook_words` 20 and `close_words` 30 (the owner's one sentence in, two out),
+  the thresholds and the padding phrases. `length_mode_by_type` switches
+  myfam, dailyfam, trending, startup, push to `content_driven`;
+  `LENGTH_MODE=legacy` turns every type back at once.
+- `episode_length.py`: `count_words` (markers stripped; also what
+  `script_generator.count_words` now calls, so pacing, budgets, checks and
+  calibration count alike), `parse_plan`, `decide` (hold back over the
+  ceiling, lowest priority and latest first, never the lead; thin -> widen;
+  still thin -> `insufficient_material`, unclamped, never padded; otherwise
+  clamp), `validate` and `repair_instruction`, `apply_mode`.
+- `length_planner.py`: the planner prompt (the spec's, verbatim in its
+  rules), JSON schema output, validated in code, one retry, then legacy
+  length recorded as `legacy_fallback`.
+- **Where it runs.** Ahead of the tap: at the end of `prepare`, after
+  Shakespeare, so editions, Trending, Start here, push and the write-ahead
+  plan before the writer is asked (batched writers included). On a tap that
+  found nothing written: **beside the writer** (`_stream_tandem`, which now
+  also serves this with `label="length"`): the writer opens choosing its own
+  beats by the same bar, and after `LENGTH_TAP_OPENING_WORDS` waits for the
+  plan until `LENGTH_TAP_WAIT_SECONDS`, then writes the rest from it. Late or
+  failed: the first call finishes on its own (`self_planned`). Nothing is
+  added in front of the first word. A tap never widens retrieval.
+- The writer's three length passages are `length_blocks`: byte for byte
+  the old text for every legacy plan; for a planned one, the beats in order
+  with why each matters, the through-line, "about N words ... within roughly
+  15% ... never below F or above C", the spec's how-to-spend and never lists,
+  and the intro/close shape. No fixed duration.
+- `settle_length`: after a script written ahead, the checks (ceiling x1.1,
+  floor x0.9 when the material allowed more, padding phrases, numbers per
+  sentence as a warning) and at most one combined repair, kept only when it
+  fixes something and breaks nothing. Plain text, because the voice is fed
+  sentence by sentence: no beat is dropped in code (the spec's streaming
+  exception); still over after the repair is accepted and logged.
+- The voice is never cut at the old 90 s: a content-driven plan's
+  `target_seconds` and the writer's valve sit past the ceiling
+  (`valve_seconds`), and a kept browse script voiced from its words (a cache
+  hit, the write-ahead) gets a clock that fits it (`pipeline._kept_length`,
+  only for rows a covered kind wrote).
+- Recorded: `ScriptNotes.length` -> `measures["length"]` on the quality row
+  (status, assessment, candidates/selected/held, widened, budget, final words,
+  estimated seconds, checks, repairs, the held beats); a `LENGTH heard` log
+  line with the real audio seconds and first-audio time.
+- Interface: the progress bar and the mini bar's "left" use the real length
+  once audio has outrun the requested one; captions' fallback length read
+  "1.5" as 1 minute (`parseInt`), now `parseFloat`. Card labels, "Play all",
+  share and push text keep the target (1.5 min) before a tap - the spec's
+  fallback when no estimate exists.
+- `tools/length_calibrate.py` measures WPM from kept audio (words before the
+  last sentence over its start, so the tail pad is left out) and can write it
+  into the config. `tools/length_eval.py` writes legacy and content-driven
+  from the same retrieval for 15 topics (thin and rich), with the report and
+  the regression check; it is in the "Writing run" workflow.
+
+**Left as decisions.** (1) The cache key is unchanged, so a search asked at
+exactly 1.5 minutes in the same words can still be served an edition's
+episode, as before - now a content-driven one. Splitting the key would keep
+search's output strictly as it was, at the cost of every tile, probe and
+edition key site. (2) WPM is provisional until `length_calibrate.py` runs on
+production. (3) Held beats are stored, not given to Go Deeper.
+
+Checked: `tests/test_episode_length.py` (budget logic, counter, checks, and
+search/Go Deeper prompts byte for byte against
+`tests/fixtures/legacy_prompts.json`) and `tests/test_length_planner.py`
+(planner, fallback, widening, tandem hand-over/late/failed, repair, clock).
+No paid run: `tools/length_eval.py` waits for the owner's yes.
