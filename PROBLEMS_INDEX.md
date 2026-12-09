@@ -801,9 +801,9 @@ and `limit` = Lines.
 | 48988 | 28 | 808. The web player shows who watched your vibe too (2026-12-08) |
 | 49016 | 70 | 809. iOS build 19: the audit of Main since build 18 (2026-12-08) |
 | 49086 | 102 | 810. Held agents: the owner releases them, the vendor's bad hour never holds one, and a silent stop is an alert (2026-12-08) |
-| 49188 | 38 | 811. Team logos on episode pictures: the plan, nothing built (2026-12-08) |
-| 49226 | 76 | 812. Team logos, step 1: the data layer (2026-12-08) |
-| 49302 | 55 | 813. Team logos, step 2: which episodes wear one (2026-12-08) |
-| 49357 | 57 | 814. Team logos, step 3: the API field (2026-12-08) |
-| 49414 | 63 | 815. Team logos, step 4: the player, the share cards and the picker (2026-12-09) |
-| 49477 | 36 | 816. Team logos, step 5: a badge on each tile's own picture (2026-12-09) |
+| 49188 | 38 | 817. Team logos on episode pictures: the plan, nothing built (2026-12-08) |
+| 49226 | 76 | 818. Team logos, step 1: the data layer (2026-12-08) |
+| 49302 | 55 | 819. Team logos, step 2: which episodes wear one (2026-12-08) |
+| 49357 | 57 | 820. Team logos, step 3: the API field (2026-12-08) |
+| 49414 | 63 | 821. Team logos, step 4: the player, the share cards and the picker (2026-12-09) |
+| 49477 | 36 | 822. Team logos, step 5: a badge on each tile's own picture (2026-12-09) |

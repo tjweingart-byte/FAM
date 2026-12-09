@@ -1,4 +1,4 @@
-"""Team logos, the data layer (§812, TEAM_LOGOS.md).
+"""Team logos, the data layer (§818, TEAM_LOGOS.md).
 
 The files are fetched in the background from TheSportsDB, matched to our
 teams by name in code, stored by FAM and read only once a person approved
@@ -16,7 +16,7 @@ from PIL import Image
 
 import dataclasses
 
-import team_logos as TL
+import episode_logos as TL
 
 def _set(monkeypatch, **values):
     """Settings are frozen: the module reads a replaced copy."""
@@ -125,11 +125,11 @@ def test_a_stored_logo_is_read_only_after_a_person_approves_it():
     assert held.blob("nfl", "new england patriots")[1] == "image/png"
 
 
-def test_team_logos_off_reads_nothing(monkeypatch):
+def test_episode_logos_off_reads_nothing(monkeypatch):
     held = TL.store()
     _put(held)
     held.decide("nfl", "new england patriots", "approve")
-    _set(monkeypatch, team_logos=False)
+    _set(monkeypatch, episode_logos=False)
     assert TL.logo_for("nfl", "new england patriots") is None
 
 
@@ -174,7 +174,7 @@ def test_nothing_to_approve_is_refused():
 
 def test_reading_a_logo_never_creates_the_store(tmp_path):
     assert TL.logo_for("nfl", "new england patriots") is None
-    assert not os.path.exists(os.environ["TEAM_LOGOS_DB"])
+    assert not os.path.exists(os.environ["EPISODE_LOGOS_DB"])
 
 
 def test_the_image_check_takes_transparent_pngs_of_a_usable_size():
@@ -225,7 +225,7 @@ def _run(**kw):
 def test_no_key_fetches_nothing(monkeypatch):
     _set(monkeypatch, sportsdb_api_key="")
     assert _run() == {"ran": False, "why": "no SPORTSDB_API_KEY"}
-    assert not os.path.exists(os.environ["TEAM_LOGOS_DB"])
+    assert not os.path.exists(os.environ["EPISODE_LOGOS_DB"])
 
 
 def test_a_refresh_stores_matches_and_downloads_only_what_changed(sportsdb):
@@ -345,39 +345,39 @@ ADMIN = {"X-Admin-Token": "secret"}
 
 
 def test_the_admin_endpoints_are_admin_only(client):
-    assert client.get("/api/admin/team-logos").status_code in (401, 404)
-    assert client.post("/api/admin/team-logos/decide",
+    assert client.get("/api/admin/episode-logos").status_code in (401, 404)
+    assert client.post("/api/admin/episode-logos/decide",
                        json={"league": "nfl", "key": "x", "action": "approve"}
                        ).status_code in (401, 404)
-    ok = client.get("/api/admin/team-logos", headers=ADMIN)
+    ok = client.get("/api/admin/episode-logos", headers=ADMIN)
     assert ok.status_code == 200
     assert ok.json()["health"]["configured"] is False
-    assert client.post("/api/admin/team-logos/run", json={},
+    assert client.post("/api/admin/episode-logos/run", json={},
                        headers=ADMIN).status_code == 409
 
 
 def test_a_person_reviews_a_logo_through_the_admin_api(client):
     held = TL.store()
     _put(held)
-    rows = client.get("/api/admin/team-logos", headers=ADMIN).json()["logos"]
+    rows = client.get("/api/admin/episode-logos", headers=ADMIN).json()["logos"]
     assert rows[0]["status"] == TL.STATUS_PENDING and "image" not in rows[0]
-    img = client.get("/api/admin/team-logos/image",
+    img = client.get("/api/admin/episode-logos/image",
                      params={"league": "nfl", "key": "new england patriots"},
                      headers=ADMIN)
     assert img.status_code == 200 and img.content.startswith(b"\x89PNG")
-    r = client.post("/api/admin/team-logos/decide", headers=ADMIN,
+    r = client.post("/api/admin/episode-logos/decide", headers=ADMIN,
                     json={"league": "nfl", "key": "new england patriots",
                           "action": "approve"})
     assert r.json()["status"] == TL.STATUS_LIVE
     assert TL.logo_for("nfl", "new england patriots")
-    r = client.post("/api/admin/team-logos/decide", headers=ADMIN,
+    r = client.post("/api/admin/episode-logos/decide", headers=ADMIN,
                     json={"league": "nfl", "key": "nobody", "action": "approve"})
     assert r.status_code == 409
 
 
 def test_the_review_page_is_served_and_linked_from_admin():
     root = os.path.dirname(TL.__file__)
-    page = open(os.path.join(root, "admin_ui", "team_logos.html")).read()
-    assert "/api/admin/team-logos" in page
+    page = open(os.path.join(root, "admin_ui", "episode_logos.html")).read()
+    assert "/api/admin/episode-logos" in page
     tracker = open(os.path.join(root, "admin_ui", "tracker.html")).read()
-    assert 'href="/admin/team-logos"' in tracker
+    assert 'href="/admin/episode-logos"' in tracker

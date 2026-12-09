@@ -1,10 +1,10 @@
-"""Fill the folder a preview build embeds team logos from (§815).
+"""Fill the folder a preview build embeds team logos from (§821).
 
 A published preview cannot reach `/api/logo/`, so `preview/build_preview.py`
 embeds the logos it draws from `PREVIEW_LOGOS_DIR` (default
 `~/.fam/preview-logos`). This fills that folder from TheSportsDB with the
 owner's key (`SPORTSDB_API_KEY`; in a cloud session the proxy supplies it):
-each league's list, matched to our teams by `team_logos.match` - the
+each league's list, matched to our teams by `episode_logos.match` - the
 server's own matcher, so a preview never shows a logo the server would not
 match - and each crest at TheSportsDB's `/tiny` size, kept at 96 px in a palette, which
 keeps a page with every pro team to a few hundred kilobytes of logos.
@@ -13,7 +13,7 @@ keeps a page with every pro team to a few hundred kilobytes of logos.
     python tools/preview_logos.py nfl ncaaf    # just these
 
 Nothing is approved by this: a preview is not the app, and the server's
-logos stay behind the admin's review (`/admin/team-logos`).
+logos stay behind the admin's review (`/admin/episode-logos`).
 """
 from __future__ import annotations
 
@@ -27,7 +27,7 @@ import urllib.request
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-import team_logos  # noqa: E402
+import episode_logos  # noqa: E402
 
 DEFAULT = ("nfl", "nba", "mlb", "nhl")
 
@@ -61,13 +61,13 @@ def main(leagues) -> int:
                           or pathlib.Path.home() / ".fam" / "preview-logos")
     folder.mkdir(parents=True, exist_ok=True)
     key = os.environ.get("SPORTSDB_API_KEY", "")
-    ours = team_logos.our_teams()
+    ours = episode_logos.our_teams()
     manifest = []
     for league in leagues:
-        rows = json.loads(_get(f"{team_logos.BASE}/list/teams/{team_logos.LEAGUES[league]}",
+        rows = json.loads(_get(f"{episode_logos.BASE}/list/teams/{episode_logos.LEAGUES[league]}",
                                key)).get("list") or []
         got = 0
-        for m in team_logos.match(league, ours, rows):
+        for m in episode_logos.match(league, ours, rows):
             badge = (m.row or {}).get("strBadge") if not m.status else ""
             if not badge:
                 continue

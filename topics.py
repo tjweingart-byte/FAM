@@ -647,14 +647,14 @@ class Topic:
                 "logos": self._logos(words)}
 
     def _logos(self, words: str) -> list:
-        """The team logos this tile wears (§814, `team_logos.for_episode`):
+        """The team logos this tile wears (§820, `episode_logos.for_episode`):
         from the same words the picture read and the tile's own category.
         A game card's two sides replace them when its screen is spread."""
         try:
-            import team_logos
+            import episode_logos
 
-            return team_logos.for_response(
-                team_logos.for_episode(words, self.category or ""))
+            return episode_logos.for_response(
+                episode_logos.for_episode(words, self.category or ""))
         except Exception:  # noqa: BLE001 - a logo is never worth a tile
             log.exception("could not read a tile's team logos")
             return []

@@ -80,7 +80,7 @@
     <button class="go" id="loginBtn" type="submit">Sign in</button>
     <p class="note err" id="loginErr" hidden></p>
       <!-- Forgot password (§297): the reset page every log-in links to, drawn only when the server can email a code (§244). -->
-      <p id="forgotLink" hidden style="margin:10px 0 0;font-size:13px;"><a href="/reset?next=/admin/team-logos" style="color:inherit;opacity:.75">Forgot password?</a></p>
+      <p id="forgotLink" hidden style="margin:10px 0 0;font-size:13px;"><a href="/reset?next=/admin/episode-logos" style="color:inherit;opacity:.75">Forgot password?</a></p>
   </form>
 </div>
 
@@ -136,7 +136,7 @@
   }
   function waiting(t) { return t.status === "pending" || t.pending; }
   function img(t, pending) {
-    return '<img alt="" loading="lazy" src="/api/admin/team-logos/image?league=' + encodeURIComponent(t.league)
+    return '<img alt="" loading="lazy" src="/api/admin/episode-logos/image?league=' + encodeURIComponent(t.league)
       + '&key=' + encodeURIComponent(t.key) + (pending ? '&pending=1' : '') + '&v=' + Math.round(t.updated_at) + '">';
   }
 
@@ -200,7 +200,7 @@
 
   function load() {
     var lg = $("league").value;
-    return api("/api/admin/team-logos" + (lg ? "?league=" + encodeURIComponent(lg) : "")).then(function (d) {
+    return api("/api/admin/episode-logos" + (lg ? "?league=" + encodeURIComponent(lg) : "")).then(function (d) {
       data = d; $("gate").hidden = true; $("app").hidden = false; render();
     }).catch(function (e) {
       if (e.status === 404 || e.status === 401) { $("app").hidden = true; $("gate").hidden = false; }
@@ -214,7 +214,7 @@
     if (b.dataset.tab != null) { tab = b.dataset.tab; render(); return; }
     if (!b.dataset.act) return;
     b.disabled = true;
-    api("/api/admin/team-logos/decide", { league: b.dataset.league, key: b.dataset.key, action: b.dataset.act })
+    api("/api/admin/episode-logos/decide", { league: b.dataset.league, key: b.dataset.key, action: b.dataset.act })
       .then(load).catch(function (e) { alert(e.message); b.disabled = false; });
   });
   document.addEventListener("submit", function (ev) {
@@ -223,13 +223,13 @@
     ev.preventDefault();
     var id = f.querySelector("input").value.trim();
     if (!id) return;
-    api("/api/admin/team-logos/assign", { league: f.dataset.league, key: f.dataset.key, sportsdb_id: id })
+    api("/api/admin/episode-logos/assign", { league: f.dataset.league, key: f.dataset.key, sportsdb_id: id })
       .then(load).catch(function (e) { alert(e.message); });
   });
   $("runBtn").addEventListener("click", function () {
     var lg = $("league").value;
     $("runBtn").disabled = true;
-    api("/api/admin/team-logos/run", { leagues: lg ? [lg] : [] })
+    api("/api/admin/episode-logos/run", { leagues: lg ? [lg] : [] })
       .then(function () { $("runNote").className = "note"; $("runNote").textContent = "Refreshing in the background; this page updates as logos arrive."; })
       .catch(function (e) { $("runNote").className = "note err"; $("runNote").textContent = e.message; })
       .then(function () { $("runBtn").disabled = false; });

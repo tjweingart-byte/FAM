@@ -1584,19 +1584,19 @@ class Settings:
     balldontlie_base: str = field(
         default_factory=lambda: os.environ.get(
             "BALLDONTLIE_BASE", "https://api.balldontlie.io").strip().rstrip("/"))
-    # --- Team logos (§812, TEAM_LOGOS.md) ---------------------------------
+    # --- Team logos (§818, TEAM_LOGOS.md) ---------------------------------
     # TheSportsDB's premium key, sent as the X-API-KEY header to its v2 API.
-    # Read only by the background refresh (`team_logos.refresh`); nothing a
+    # Read only by the background refresh (`episode_logos.refresh`); nothing a
     # listener does reaches TheSportsDB. Unset: no logos are fetched.
     sportsdb_api_key: str = field(
         default_factory=lambda: os.environ.get("SPORTSDB_API_KEY", "").strip())
     # 0 turns every logo off: nothing is fetched and none is read.
-    team_logos: bool = field(
-        default_factory=lambda: os.environ.get("TEAM_LOGOS", "1")
+    episode_logos: bool = field(
+        default_factory=lambda: os.environ.get("EPISODE_LOGOS", "1")
         not in ("0", "false", "False", ""))
     # Seconds between the refresh's requests: 0.7 stays inside TheSportsDB's
     # 100 a minute on the premium plan.
-    team_logos_pause_seconds: float = _env_float("TEAM_LOGOS_PAUSE_SECONDS", 0.7)
+    episode_logos_pause_seconds: float = _env_float("EPISODE_LOGOS_PAUSE_SECONDS", 0.7)
     # --- Tiingo: market prices (§290, §418) -------------------------------
     # Markets: a quote from IEX and a ticker search; the only markets
     # provider. With the key set it is the markets provider. TIINGO_PLAN is

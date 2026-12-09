@@ -1268,15 +1268,15 @@ def _alternatives(tree, approved: dict, row_id: str):
 
 
 def spread(tiles: list, window: int = 0, taken: Iterable[str] = ()) -> list:
-    """`_spread`, then each tile's team logos (§814, `team_logos.attach`):
+    """`_spread`, then each tile's team logos (§820, `episode_logos.attach`):
     every screen of tiles passes through here (§742), so every screen
     carries `logos`. A logo may repeat on one screen - the owner's exception
-    (§811); only the paintings are spread."""
+    (§817); only the paintings are spread."""
     out = _spread(tiles, window=window, taken=taken)
     try:
-        import team_logos
+        import episode_logos
 
-        team_logos.attach(tiles)
+        episode_logos.attach(tiles)
     except Exception:  # noqa: BLE001 - a logo is never worth a screen
         log.exception("thumbnails: could not attach team logos")
     return out

@@ -1,4 +1,4 @@
-"""Team logos on the player, the share cards and the picker (§815,
+"""Team logos on the player, the share cards and the picker (§821,
 TEAM_LOGOS.md step 4).
 
 The player and the mini player draw the logos `/api/episode/card` names;
@@ -19,7 +19,7 @@ from PIL import Image
 import categories as C
 import link_preview as LP
 import sharing
-import team_logos as TL
+import episode_logos as TL
 import topics as T
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -203,11 +203,11 @@ def test_with_nothing_live_the_tree_is_returned_as_it_is():
     assert TL.dress_follow_tree(tree) is tree
 
 
-def test_team_logos_off_draws_none_anywhere(monkeypatch):
+def test_episode_logos_off_draws_none_anywhere(monkeypatch):
     import dataclasses
 
     _approve("nfl", "philadelphia eagles")
-    monkeypatch.setattr(TL, "settings", dataclasses.replace(TL.settings, team_logos=False))
+    monkeypatch.setattr(TL, "settings", dataclasses.replace(TL.settings, episode_logos=False))
     tree = T.follow_tree()
     assert TL.dress_follow_tree(tree) is tree
     assert TL.for_team("Philadelphia Eagles", "NFL") == ""

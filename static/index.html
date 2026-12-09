@@ -1980,14 +1980,14 @@
   .p-friends .src-mark img{ opacity:0; }
   /* Who watched your vibe of this episode (§808): the friends pill's
      shape, under it - or in its place when no friend has listened. */
-  /* Team logos (TEAM_LOGOS.md step 4, §815): laid over the picture, never
+  /* Team logos (TEAM_LOGOS.md step 4, §821): laid over the picture, never
      painted into it. Each crest whole on a soft light disc with a dark
      ring, so it reads on a light picture as on a dark one; two overlap a
      little for a game, away first. Bottom left of the picture (worked out
      as the friends pill's top is), clear of the share/vibe/save column on
      the right, and gone while captions are read over the picture. */
-  .team-logos{ display:flex; align-items:center; pointer-events:none; }
-  .team-logos[hidden]{ display:none; }
+  .episode-logos{ display:flex; align-items:center; pointer-events:none; }
+  .episode-logos[hidden]{ display:none; }
   .tl-disc{ flex:none; width:var(--tl-side, 44px); height:var(--tl-side, 44px); border-radius:50%;
     background:#F4EFE4; box-shadow:0 0 0 1.5px rgba(20,18,28,0.85), 0 1px 6px rgba(0,0,0,0.35);
     display:flex; align-items:center; justify-content:center; overflow:hidden; }
@@ -1998,7 +1998,7 @@
   #playerStage:has(#ccPanel:not(.off)) .p-logos{ display:none; }
   /* The mini player's: smaller, over the picture's bottom left corner. */
   .nowbar-thumb{ position:relative; }
-  .nowbar-thumb .team-logos{ position:absolute; left:-3px; bottom:-3px; --tl-side:17px; }
+  .nowbar-thumb .episode-logos{ position:absolute; left:-3px; bottom:-3px; --tl-side:17px; }
   .nowbar-thumb .tl-disc{ box-shadow:0 0 0 1px rgba(20,18,28,0.85); }
   .p-seen{ position:absolute; left:16px; top:50px;
     top:max(50px, calc(50% - (100cqw + 80px) * 0.375 + 52px)); z-index:1;
@@ -2415,7 +2415,7 @@
   /* Cards carry their reason. A recommendation that cannot say why it is
      there reads as arbitrary, and the tag doubles as the picture's caption. */
   .feed-rail .seed-thumb{ position:relative; }
-  /* The bottom left corner (§816): team logos over the subject chip, one
+  /* The bottom left corner (§822): team logos over the subject chip, one
      stack. The chip keeps its look; only the stack is placed. */
   .seed-corner{ position:absolute; left:12px; bottom:9px; z-index:1; display:flex;
     flex-direction:column; align-items:flex-start; gap:4px; max-width:calc(100% - 18px);
@@ -3368,7 +3368,7 @@
     overflow:visible; }
   .ws-card .seed-why{ font-size:12px; }
   /* `tools/check_css.py` reads raw text between a `<` and a `>`, and since
-     §816 a `< 2` comparison in the welcome clock reaches this class; the
+     §822 a `< 2` comparison in the welcome clock reaches this class; the
      guard is true anyway - a hidden play button is not drawn. */
   .ws-play[hidden]{ display:none; }
   .ws-play{ position:absolute; right:10px; bottom:9px; z-index:1; width:34px; height:34px;
@@ -3609,7 +3609,7 @@
   [aria-pressed="true"] > .ob-check{ background:var(--copper); border-color:var(--copper); }
   [aria-pressed="true"] > .ob-check .plus{ opacity:0; }
   [aria-pressed="true"] > .ob-check .tick path{ stroke-dashoffset:0; }
-  /* A team's logo in the picker (§815): the crest whole on a light disc,
+  /* A team's logo in the picker (§821): the crest whole on a light disc,
      over the glyph that stands in if the file fails. */
   .ob-ico.ob-logo, .ob-slot.ob-logo{ position:relative; border-radius:50%; background:#F4EFE4; }
   .ob-logo > svg{ visibility:hidden; }
@@ -6533,10 +6533,10 @@
                onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault(); openFriendsListened('_player');}"></div>
           <!-- Who watched your vibe of this episode (§808): under the
                friends' faces; hidden until somebody has. -->
-          <!-- A sports episode's team logos (TEAM_LOGOS.md step 4, §815):
+          <!-- A sports episode's team logos (TEAM_LOGOS.md step 4, §821):
                bottom left of the picture, on light discs, two overlapping
                for a game. Hidden while captions are read over the picture. -->
-          <div class="p-logos team-logos" id="playerLogos" hidden role="img"></div>
+          <div class="p-logos episode-logos" id="playerLogos" hidden role="img"></div>
           <div class="p-seen" id="playerSeen" hidden role="button" tabindex="0"
                onclick="openPlayerSeen()"
                onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault(); openPlayerSeen();}"></div>
@@ -13820,10 +13820,10 @@
     box.innerHTML = (url ? "" :
       '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M4 12a8 8 0 0116 0v5a2 2 0 01-2 2h-2v-6h4"/><path d="M4 12v5a2 2 0 002 2h2v-6H4"/></svg>')
       + (PLAYER_CARD.logos && PLAYER_CARD.logos.length
-         ? '<span class="team-logos" aria-hidden="true">' + teamLogosHTML(PLAYER_CARD.logos) + '</span>' : "");
+         ? '<span class="episode-logos" aria-hidden="true">' + teamLogosHTML(PLAYER_CARD.logos) + '</span>' : "");
   }
 
-  // **Team logos** (TEAM_LOGOS.md step 4, §815): what `logos` carries on a
+  // **Team logos** (TEAM_LOGOS.md step 4, §821): what `logos` carries on a
   // tile or `/api/episode/card` - `[{team, league, url}]`, at most two, the
   // server's decision - drawn as discs. Asked at the small size. A file that
   // fails hides its whole row: a game is a pair or nothing.
@@ -13842,7 +13842,7 @@
     }).join("");
   }
   function teamLogoFailed(img){
-    var row = img.closest(".team-logos");
+    var row = img.closest(".episode-logos");
     if(row) row.hidden = true;
   }
   function teamLogosLabel(list){
@@ -21205,7 +21205,7 @@
       + (t && t.friends_listened > 0 ? ' has-friends' : '') + '">'
       + seedThumbSVG(t && t.icon) + img;
   }
-  // **A tile's bottom left corner** (TEAM_LOGOS.md step 5, §816): the
+  // **A tile's bottom left corner** (TEAM_LOGOS.md step 5, §822): the
   // episode's team logos over its subject chip, stacked, so a chip that
   // wraps at large text pushes the logos up rather than under them. The
   // logos are a badge on the episode's own picture - never a picture, never
@@ -21221,7 +21221,7 @@
   function tileLogosHTML(t, cls){
     var list = ((t && t.logos) || []).filter(function(l){ return l && l.url; });
     if(!list.length) return "";
-    return '<span class="team-logos ' + cls + '" role="img" aria-label="' + escapeHtml(teamLogosLabel(list)) + '">'
+    return '<span class="episode-logos ' + cls + '" role="img" aria-label="' + escapeHtml(teamLogosLabel(list)) + '">'
       + teamLogosHTML(list) + '</span>';
   }
   // **Who of your friends listened** (the owner's 10.31 notebook; faces in
@@ -23547,7 +23547,7 @@
       bankTopicId: topicId,
       exploreMinutes: myfamLengthMinutes,
       titleOverridden: true,
-      // Its team logos, drawn at once rather than after the card (§815).
+      // Its team logos, drawn at once rather than after the card (§821).
       logos: t.logos || [],
       // Its loading screen: the picture developing, or friends gathering (§592).
       loader: "daily", loaderTopic: topicId
@@ -34463,7 +34463,7 @@
       return { label: label, kicker: kicker || p.kicker || "Topic", icon: iconFor(label, world || p.world),
                logo: logoOf(label) };
     }
-    // **A team wears its logo** (§815, the owner: "If people are selecting
+    // **A team wears its logo** (§821, the owner: "If people are selecting
     // sports teams, it should show the logo, and the name of the team below
     // the logo"). The tree carries an approved logo's address on the team
     // (`logo`); a team without one keeps its glyph. Read once per tree.
@@ -35342,7 +35342,7 @@
         });
         teams.sort(function(a, b){ return a.toLowerCase().localeCompare(b.toLowerCase()); });
         // A league whose teams have logos is a grid of them, each name
-        // under its logo (§815); one with none stays a list.
+        // under its logo (§821); one with none stays a list.
         var grid = teams.some(function(t){ return !!logoOf(t); });
         return chips + rowHTML(on, home ? home.label : w.label, w.id)
           + (grid ? '<div class="ob-teams">' + teams.map(function(t){ return teamHTML(t, on, w.id); }).join("") + '</div>'

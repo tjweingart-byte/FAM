@@ -1,11 +1,11 @@
 # Team logos on episode pictures - the plan
 
-Status: **steps 1-5 built** - the data layer (PROBLEMS.md §812:
-`team_logos.py`, `/admin/team-logos`, the key wiring), the decision (§813:
-`team_logos.for_episode`), the API (§814: `logos` on every picture-bearing
+Status: **steps 1-5 built** - the data layer (PROBLEMS.md §818:
+`episode_logos.py`, `/admin/episode-logos`, the key wiring), the decision (§819:
+`episode_logos.for_episode`), the API (§820: `logos` on every picture-bearing
 response, `/api/logo/`) and the player, the share cards and the topic picker
-(§815), and tiles (§816: a badge on each tile's own picture). Push and
-lock-screen artwork (step 6) are not built. PROBLEMS.md §811 is the plan's log entry.
+(§821), and tiles (§822: a badge on each tile's own picture). Push and
+lock-screen artwork (step 6) are not built. PROBLEMS.md §817 is the plan's log entry.
 
 ## What the owner decided (2026-12-08)
 
@@ -79,7 +79,7 @@ TheSportsDB's team is not our team until it is matched. A wrong logo is
 worse than none (`live-facts`: resolution from the provider's catalogue,
 never a model).
 
-- A table `team_logos` keyed by **our** team key
+- A table `episode_logos` keyed by **our** team key
   (`followable_teams.key_of` + league, the same keys the follow stars and
   `balldontlie` games use): `sportsdb_id`, `file`, `crc`, `fetched_at`,
   `status` (`live` / `held` / `blocked`), `approved_by`.
@@ -130,8 +130,8 @@ clean marks, with three things the matcher and the review page must handle:
 
 ## 3. Which episodes wear a logo - decided in code
 
-**Built (§813)** as `team_logos.subjects` (the rules) and
-`team_logos.for_episode` (the rules plus which logos are approved). As built,
+**Built (§819)** as `episode_logos.subjects` (the rules) and
+`episode_logos.for_episode` (the rules plus which logos are approved). As built,
 beyond what is below: names are read longest first and never overlap ("Miami
 Heat" is never also Miami the school); an everyday nickname ("Eagles",
 "Heat") names a team only when written with a capital *and* the category is
@@ -155,15 +155,15 @@ At most two, never guessed, from what the episode is **about**:
 Names that are also everyday words (Heat, Magic, Thunder) are already
 handled by `followable_teams.EVERYDAY` / `LEFT_TO_GROW`; ambiguous schools
 (Miami FL / Miami OH) need their league. One function decides it,
-`team_logos.for_episode(text, category, game=None) -> list`, used by every
+`episode_logos.for_episode(text, category, game=None) -> list`, used by every
 surface, so the tile, the player and the share card can never disagree (the
 same reason `pick_for_player` is shared today).
 
 ## 4. The API before the screen
 
-**Built (§814).** Where `logos` is: every rail tile (`topics.Topic.as_dict`,
+**Built (§820).** Where `logos` is: every rail tile (`topics.Topic.as_dict`,
 from the tile's words and category), every screen of tiles
-(`thumbnails.spread` calls `team_logos.attach`, which gives a game card its
+(`thumbnails.spread` calls `episode_logos.attach`, which gives a game card its
 two sides and a row without logos its own - the rails page, View more,
 Explore New, the A-Z catalogue), a written tile's redraw, the player's
 `/api/episode/card`, and the rows built with `_picture_url` (a profile's
@@ -188,7 +188,7 @@ the share page's JSON:
   (the crc changes the URL). Add `/api/logo/` to `PICTURE_PREFIXES` so
   vibes, feedback reports, share pages and the iPhone accept it like
   `/api/thumb/`.
-- `logos` is empty for a blocked team, with `TEAM_LOGOS=0`, or with no key.
+- `logos` is empty for a blocked team, with `EPISODE_LOGOS=0`, or with no key.
 
 ## 5. Drawing it
 
@@ -225,7 +225,7 @@ lock-screen artwork, which take a single picture:
 - **No league or NCAA marks** (the NFL shield, the NCAA disc) in the first
   version: their owners enforce hardest and they add little - the facet
   word already says SPORTS.
-- **Kill switch**: `TEAM_LOGOS` (default `1` once built, `0` turns every
+- **Kill switch**: `EPISODE_LOGOS` (default `1` once built, `0` turns every
   surface back to today's pictures), in `/api/health` alongside the other
   settings (`server-says-build`).
 - **App Store**: guideline 5.2 lets review ask for authority to use
@@ -236,22 +236,22 @@ lock-screen artwork, which take a single picture:
 
 ## 7. Build order
 
-1. **Data** (no screen changes): `team_logos.py`, the store, the fetch job,
+1. **Data** (no screen changes): `episode_logos.py`, the store, the fetch job,
    the matcher, the /admin approval and block page, the key wiring. Tests
    with recorded TheSportsDB responses - no key, no network
    (`tests-no-key`).
-2. **Decision**: `team_logos.for_episode` and its tests - games, single
+2. **Decision**: `episode_logos.for_episode` and its tests - games, single
    teams, everyday-word teams, ambiguous schools, league-wide stories with
    none.
 3. **API**: the `logos` field on every picture-bearing response,
    `/api/logo/`, `PICTURE_PREFIXES`, a release contract.
-4. **Player, share cards and the picker** (asked for; built, §815): the
+4. **Player, share cards and the picker** (asked for; built, §821): the
    badge in the player and mini player; Pillow compositing in
    `link_preview`; the topic picker's teams wear their logos, a league's
    teams a grid of logos with each name under it (the owner, 12.9: "If
    people are selecting sports teams, it should show the logo, and the name
    of the team below the logo").
-5. **Tiles** (built, §816): rails, View more, the welcome samples, Explore,
+5. **Tiles** (built, §822): rails, View more, the welcome samples, Explore,
    the catalogue - switched on together. A badge on the tile's own picture,
    bottom left over its subject chip; never the picture, never a tile of its
    own (the owner, 12.9: "The logos shouldn't populate the rails or replace
@@ -259,7 +259,7 @@ lock-screen artwork, which take a single picture:
 6. **Later**: push images, iOS lock-screen artwork.
 
 Each step ends with `./dev.sh check` and the preview republished
-(`ship-loop`). When step 1 lands, a `team-logos` rule goes into
+(`ship-loop`). When step 1 lands, a `episode-logos` rule goes into
 `docs/claude/constraints.md` with one line in CLAUDE.md, and the player-layout
 and §742 rules get a `> **Current:**` note naming the logo exception.
 

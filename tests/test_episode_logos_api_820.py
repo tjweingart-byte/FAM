@@ -1,4 +1,4 @@
-"""Team logos in the API (§814, TEAM_LOGOS.md step 3).
+"""Team logos in the API (§820, TEAM_LOGOS.md step 3).
 
 Every picture-bearing response carries `logos` beside its picture; the
 files are served at `/api/logo/`, approved ones only, cached by version.
@@ -11,7 +11,7 @@ import pytest
 from PIL import Image
 
 import categories as C
-import team_logos as TL
+import episode_logos as TL
 import thumbnails as TH
 import topics as T
 

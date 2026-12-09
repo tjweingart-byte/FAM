@@ -1,4 +1,4 @@
-"""Team logos on tiles (§816, TEAM_LOGOS.md step 5).
+"""Team logos on tiles (§822, TEAM_LOGOS.md step 5).
 
 The owner, 12.9: "The logos shouldn't populate the rails or replace the
 episode thumbnails" - a tile's logos are a badge on its own picture, bottom

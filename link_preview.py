@@ -147,7 +147,7 @@ def _badge(im) -> None:
               BADGE_CAP)
 
 
-# --- Team logos (TEAM_LOGOS.md step 4, §815) ---------------------------------
+# --- Team logos (TEAM_LOGOS.md step 4, §821) ---------------------------------
 #
 # A sports episode's picture carries the same logos the player draws over
 # it: each crest on a soft light disc, two overlapping a little for a game,
@@ -304,7 +304,7 @@ def _preview(picture: Optional[bytes], title: str, minutes: float, label: str = 
              logos=()):
     """The square preview as an image: the picture with the badge, else the
     cover; the play button on either, and a sports episode's team logos
-    bottom left, level with it (§815)."""
+    bottom left, level with it (§821)."""
     from PIL import ImageDraw
 
     im = None
@@ -349,7 +349,7 @@ def draw(picture: Optional[bytes], title: str, minutes: float,
          label: str = "", logos=()) -> Optional[bytes]:
     """The preview as JPEG bytes; `None` only if Pillow itself fails.
     `label` replaces the length's words where they are drawn; `logos` are
-    the team logos' image bytes (`team_logos.picture_bytes`)."""
+    the team logos' image bytes (`episode_logos.picture_bytes`)."""
     try:
         return _jpeg(_preview(picture, title, minutes, label, logos))
     except Exception:  # noqa: BLE001 - a preview is never worth a 500

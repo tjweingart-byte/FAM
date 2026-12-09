@@ -1,4 +1,4 @@
-"""Which episodes wear a team logo (§813, TEAM_LOGOS.md step 2).
+"""Which episodes wear a team logo (§819, TEAM_LOGOS.md step 2).
 
 One function decides for every surface: at most two logos, from what the
 episode is about, in code - never a model. These run on the real category
@@ -14,7 +14,7 @@ import pytest
 from PIL import Image
 
 import categories as C
-import team_logos as TL
+import episode_logos as TL
 import topics as T
 
 
@@ -158,10 +158,10 @@ def test_a_college_pair_shares_one_sport():
     assert {g["league"] for g in got} == {"ncaab"}
 
 
-def test_team_logos_off_draws_nothing(monkeypatch):
+def test_episode_logos_off_draws_nothing(monkeypatch):
     _approve("nfl", "philadelphia eagles")
     monkeypatch.setattr(TL, "settings",
-                        dataclasses.replace(TL.settings, team_logos=False))
+                        dataclasses.replace(TL.settings, episode_logos=False))
     assert TL.for_episode("Philadelphia Eagles sign a new kicker", "nfl") == []
 
 

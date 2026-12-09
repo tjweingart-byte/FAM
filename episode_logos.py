@@ -1,4 +1,4 @@
-"""Team logos: the data layer (TEAM_LOGOS.md, PROBLEMS.md §812).
+"""Team logos: the data layer (TEAM_LOGOS.md, PROBLEMS.md §818).
 
 The owner, 12.8: "We want to use the logos of professional and NCAA sports
 teams in their thumbnails." The plan is `TEAM_LOGOS.md`; this module is its
@@ -265,14 +265,14 @@ class LogoStore:
     and what a person decided. Beside it, `runs`: each refresh's result."""
 
     def __init__(self, path: Optional[str] = None) -> None:
-        self.path = data_path("TEAM_LOGOS_DB", "team_logos.db", path)
+        self.path = data_path("EPISODE_LOGOS_DB", "episode_logos.db", path)
         self._local = threading.local()
         self._live: dict = {}
         self._data_version = -1
         self._checked_at = 0.0
         conn = self._conn()
         conn.execute(
-            """CREATE TABLE IF NOT EXISTS team_logos (
+            """CREATE TABLE IF NOT EXISTS episode_logos (
                    league         TEXT NOT NULL,
                    team_key       TEXT NOT NULL,
                    name           TEXT NOT NULL DEFAULT '',
@@ -332,7 +332,7 @@ class LogoStore:
 
     def get(self, league: str, key: str) -> Optional[Logo]:
         r = self._conn().execute(
-            f"SELECT {self._COLUMNS} FROM team_logos"
+            f"SELECT {self._COLUMNS} FROM episode_logos"
             " WHERE league = ? AND team_key = ?", (league, key)).fetchone()
         return self._row(r) if r else None
 
@@ -344,7 +344,7 @@ class LogoStore:
         if league:
             where.append("league = ?")
             args.append(league)
-        sql = f"SELECT {self._COLUMNS} FROM team_logos"
+        sql = f"SELECT {self._COLUMNS} FROM episode_logos"
         if where:
             sql += " WHERE " + " AND ".join(where)
         sql += " ORDER BY team_key, league"
@@ -356,7 +356,7 @@ class LogoStore:
         column, mime = (("pending_image", "pending_mime") if pending
                         else ("image", "mime"))
         r = self._conn().execute(
-            f"SELECT {column}, {mime} FROM team_logos"
+            f"SELECT {column}, {mime} FROM episode_logos"
             " WHERE league = ? AND team_key = ?", (league, key)).fetchone()
         if not r or r[0] is None:
             return None
@@ -367,7 +367,7 @@ class LogoStore:
         """(bytes, mime) of an approved logo, or None: what `/api/logo/`
         serves. Anything not live is never served."""
         r = self._conn().execute(
-            "SELECT image, mime FROM team_logos WHERE league = ? AND team_key = ?"
+            "SELECT image, mime FROM episode_logos WHERE league = ? AND team_key = ?"
             " AND status = ?", (league, key, STATUS_LIVE)).fetchone()
         if not r or r[0] is None:
             return None
@@ -377,7 +377,7 @@ class LogoStore:
     def counts(self) -> dict:
         out: dict = {}
         for league, status, n in self._conn().execute(
-                "SELECT league, status, COUNT(*) FROM team_logos"
+                "SELECT league, status, COUNT(*) FROM episode_logos"
                 " GROUP BY league, status").fetchall():
             out.setdefault(league, {})[status] = int(n)
         return out
@@ -387,7 +387,7 @@ class LogoStore:
         and when another process wrote (`refresh_if_changed`)."""
         try:
             rows = self._conn().execute(
-                "SELECT league, team_key, crc FROM team_logos"
+                "SELECT league, team_key, crc FROM episode_logos"
                 " WHERE status = ? AND image IS NOT NULL",
                 (STATUS_LIVE,)).fetchall()
             self._live = {(r[0], r[1]): r[2] for r in rows}
@@ -420,18 +420,18 @@ class LogoStore:
         now = time.time()
         values.setdefault("updated_at", now)
         existing = self._conn().execute(
-            "SELECT 1 FROM team_logos WHERE league = ? AND team_key = ?",
+            "SELECT 1 FROM episode_logos WHERE league = ? AND team_key = ?",
             (league, key)).fetchone()
         if existing:
             sets = ", ".join(f"{k} = ?" for k in values)
             self._conn().execute(
-                f"UPDATE team_logos SET {sets} WHERE league = ? AND team_key = ?",
+                f"UPDATE episode_logos SET {sets} WHERE league = ? AND team_key = ?",
                 (*values.values(), league, key))
         else:
             values.setdefault("status", STATUS_MISSING)
             cols = ["league", "team_key", *values]
             self._conn().execute(
-                f"INSERT INTO team_logos ({', '.join(cols)})"
+                f"INSERT INTO episode_logos ({', '.join(cols)})"
                 f" VALUES ({', '.join('?' for _ in cols)})",
                 (league, key, *values.values()))
 
@@ -508,7 +508,7 @@ class LogoStore:
         if action == "approve":
             if row.pending:
                 self._conn().execute(
-                    "UPDATE team_logos SET image = pending_image, mime = pending_mime,"
+                    "UPDATE episode_logos SET image = pending_image, mime = pending_mime,"
                     " crc = pending_crc, source_url = pending_source,"
                     " pending_image = NULL, pending_mime = '', pending_crc = '',"
                     " pending_source = '', status = ?, reason = '', updated_at = ?"
@@ -588,7 +588,7 @@ def _exists() -> bool:
     if _ABSENT_AT[0] is not None and time.time() - _ABSENT_AT[0] < RELOAD_SECONDS:
         return False
     try:
-        found = store_db.has_tables(data_path("TEAM_LOGOS_DB", "team_logos.db"))
+        found = store_db.has_tables(data_path("EPISODE_LOGOS_DB", "episode_logos.db"))
     except Exception:  # noqa: BLE001
         found = False
     _ABSENT_AT[0] = None if found else time.time()
@@ -598,7 +598,7 @@ def _exists() -> bool:
 # -------------------------------------------------------------- the read --
 
 def enabled() -> bool:
-    return bool(getattr(settings, "team_logos", True))
+    return bool(getattr(settings, "episode_logos", True))
 
 
 URL_PREFIX = "/api/logo/"
@@ -641,7 +641,7 @@ def key_from_slug(slug: str) -> str:
 
 def logo_for(league: str, key: str) -> Optional[dict]:
     """The approved logo of one team, or None: `{league, key, crc}`. Only a
-    `live` row is ever returned, and nothing with `TEAM_LOGOS=0`. Memory
+    `live` row is ever returned, and nothing with `EPISODE_LOGOS=0`. Memory
     after the first call; never the network, never creates a database."""
     if not enabled() or not _exists():
         return None
@@ -660,7 +660,7 @@ def logo_for(league: str, key: str) -> Optional[dict]:
 def configured() -> tuple:
     """(ok, why): whether a refresh can run here."""
     if not enabled():
-        return False, "TEAM_LOGOS=0"
+        return False, "EPISODE_LOGOS=0"
     if not (getattr(settings, "sportsdb_api_key", "") or "").strip():
         return False, "no SPORTSDB_API_KEY"
     return True, ""
@@ -757,7 +757,7 @@ async def refresh(leagues: Optional[Iterable[str]] = None, *,
     if not ok:
         return {"ran": False, "why": why}
     held = held or store()
-    pause = settings.team_logos_pause_seconds if pause is None else pause
+    pause = settings.episode_logos_pause_seconds if pause is None else pause
     timeout = TIMEOUT_SECONDS
     ours = our_teams()
     summary: dict = {"ran": True, "leagues": {}, "errors": []}
@@ -863,7 +863,7 @@ def health() -> dict:
 
 # -------------------------------------------- which episodes wear a logo --
 #
-# Step 2 of TEAM_LOGOS.md (§813). One function decides, for every surface,
+# Step 2 of TEAM_LOGOS.md (§819). One function decides, for every surface,
 # so a tile, the player and a share card can never disagree: at most two
 # logos, from what the episode is *about*, decided in code from its words
 # and its category, never a model.
@@ -1111,7 +1111,7 @@ def subjects(text: str, category: str = "", game: Optional[dict] = None) -> list
 
 def for_episode(text: str, category: str = "", game: Optional[dict] = None) -> list:
     """The logos an episode wears: `[{"team", "league", "key", "crc"}]`, at
-    most two, or [] (TEAM_LOGOS.md step 2, §813).
+    most two, or [] (TEAM_LOGOS.md step 2, §819).
 
     1. **A game** (`game`: `{"league", "home", "away"}` from a sweep card):
        both teams, away first (home first in soccer).
@@ -1170,7 +1170,7 @@ def for_response(found: list) -> list:
 
 
 def attach(tiles: list) -> list:
-    """Give every tile of a screen its `logos` (TEAM_LOGOS.md step 3, §814):
+    """Give every tile of a screen its `logos` (TEAM_LOGOS.md step 3, §820):
     a game card's two sides, else the tile's own when it has none yet (rows
     built without a `Topic`), from its question and title. In place; never
     raises. A card's league is its label ("NFL"), read back through
@@ -1208,7 +1208,7 @@ def attach(tiles: list) -> list:
 
 # ------------------------------------------- the picker and the share cards --
 #
-# Step 4 of TEAM_LOGOS.md (§815). The follow screen's teams wear their
+# Step 4 of TEAM_LOGOS.md (§821). The follow screen's teams wear their
 # logos (the owner: "If people are selecting sports teams, it should show
 # the logo, and the name of the team below the logo"), and a shared
 # episode's drawn pictures carry the same logos the player shows.

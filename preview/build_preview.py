@@ -1038,7 +1038,7 @@ def mix_items_js() -> str:
         "typed_endings": list(mixes_mod.TYPED_ENDINGS)}))
 
 
-# --- Team logos in a preview (§815) ------------------------------------------
+# --- Team logos in a preview (§821) ------------------------------------------
 #
 # A published preview cannot reach `/api/logo/`, so the logos it draws are
 # embedded, read from a folder on the machine that builds it:
@@ -1072,12 +1072,12 @@ def preview_logos() -> list:
 
 def dress_follow_tree(tree: dict) -> dict:
     """The tree with each team's embedded logo, as the server's
-    `team_logos.dress_follow_tree` gives it the address of its own."""
+    `episode_logos.dress_follow_tree` gives it the address of its own."""
     logos = preview_logos()
     if not logos:
         return tree
     sys.path.insert(0, str(ROOT))
-    import team_logos
+    import episode_logos
     import topics as topics_mod
 
     by = {(l["league"], l["key"]): l["url"] for l in logos}
@@ -1085,7 +1085,7 @@ def dress_follow_tree(tree: dict) -> dict:
         for sub in world.get("subtopics") or ():
             for m in sub.get("more") or ():
                 league = topics_mod.LEAGUE_KEYS.get(m.get("under") or "", "")
-                url = by.get((league, team_logos._key(m.get("label", ""))))
+                url = by.get((league, episode_logos._key(m.get("label", ""))))
                 if url:
                     m["logo"] = url
     return tree
@@ -1093,7 +1093,7 @@ def dress_follow_tree(tree: dict) -> dict:
 
 #: Which logos an episode wears in a preview: the full team names its words
 #: say, in the order said, at most two, both of one league - the shape of
-#: `team_logos.for_episode`'s answer, by a much simpler reading.
+#: `episode_logos.for_episode`'s answer, by a much simpler reading.
 PREVIEW_LOGOS_JS = r"""
   var PREVIEW_LOGOS = __PREVIEW_LOGOS__;
   var PREVIEW_NICK = {};
@@ -1121,7 +1121,7 @@ PREVIEW_LOGOS_JS = r"""
     return out.map(function (l) { return { team: l.team, league: l.league, url: l.url }; });
   }
   // Every episode-shaped row a response carries (a `query`) gets `logos`, as
-  // the server's `team_logos.attach` gives every tile its own (§814). Only
+  // the server's `episode_logos.attach` gives every tile its own (§820). Only
   // when this preview has logos: without them every response is untouched.
   function previewDressLogos(body) {
     if (!PREVIEW_LOGOS.length) return body;

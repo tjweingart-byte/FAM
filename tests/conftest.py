@@ -196,8 +196,8 @@ FAM_ENVIRONMENT = (
     "BALLDONTLIE_CACHE_SECONDS", "BALLDONTLIE_BASE",
     # §290, §418: market prices.
     "TIINGO_API_KEY", "TIINGO_HOURLY_REQUESTS", "TIINGO_DAILY_REQUESTS",
-    # §812: team logos.
-    "SPORTSDB_API_KEY", "TEAM_LOGOS", "TEAM_LOGOS_PAUSE_SECONDS",
+    # §818: team logos.
+    "SPORTSDB_API_KEY", "EPISODE_LOGOS", "EPISODE_LOGOS_PAUSE_SECONDS",
     "TIINGO_PLAN",
     "AP_ELECTIONS_KEY", "DDHQ_KEY", "POLYMARKET_BASE",
     # §278: the reference look. Keyless, so a shell with WIKIPEDIA=1 (the
@@ -952,15 +952,15 @@ def isolated_thumbnails(tmp_path, monkeypatch):
 
 
 @pytest.fixture(autouse=True)
-def isolated_team_logos(tmp_path, monkeypatch):
-    """Team logos (§812) per test: `team_logos._STORE` is a process-global,
+def isolated_episode_logos(tmp_path, monkeypatch):
+    """Team logos (§818) per test: `episode_logos._STORE` is a process-global,
     and a logo one test approved must not be read by the next."""
-    import team_logos
+    import episode_logos
 
-    monkeypatch.setenv("TEAM_LOGOS_DB", str(tmp_path / "stores" / "team_logos.db"))
-    team_logos.reset()
+    monkeypatch.setenv("EPISODE_LOGOS_DB", str(tmp_path / "stores" / "episode_logos.db"))
+    episode_logos.reset()
     yield
-    team_logos.reset()
+    episode_logos.reset()
 
 
 @pytest.fixture(autouse=True)
