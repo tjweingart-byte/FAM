@@ -119,7 +119,9 @@ def test_the_strip_draws_games_and_prices_under_the_webs_heading():
     assert "model.quotes.filter { !$0.id.isEmpty && !$0.symbol.isEmpty }" in strip
     assert "ScoreCardFace(game: game)" in strip and "QuoteCardFace(quote: quote)" in strip
     # A price plays through the same path a game does.
-    assert "card(quote.tile, kind: .quote)" in strip and "model.play(tile)" in strip
+    # Through the same ask a game takes, then the same play (§832).
+    assert "card(quote.tile, subject: quote.name, kind: .quote)" in strip
+    assert "{ model.play($0) }" in strip
 
 
 def test_a_game_card_is_the_webs():

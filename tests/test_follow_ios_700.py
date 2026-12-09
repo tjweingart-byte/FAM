@@ -318,7 +318,8 @@ def test_your_teams_is_above_the_rails_with_each_score_line_and_nothing_when_emp
     assert "model.teams.filter { !$0.title.isEmpty }" in strip
     # A game is a score card since §720 (Views/LiveCards.swift), which
     # still draws the title and score line when the card could not be read.
-    assert "ScoreCardFace(game: game)" in strip and "model.play(tile)" in strip
+    # A tap asks first, then plays (§832).
+    assert "ScoreCardFace(game: game)" in strip and "{ model.play($0) }" in strip
     face = _struct(_swift("Views/LiveCards.swift"), "ScoreCardFace")
     assert "if !game.liveLine.isEmpty {" in face and "Text(game.liveLine)" in face
     # The heading says stocks too when it holds prices (§720), as the web's.
