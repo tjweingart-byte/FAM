@@ -50385,3 +50385,113 @@ iOS 17 API and the target is 17.0; whether a real deployment's trending
 rows now differ depends on their episodes' pictures, which only production
 data shows. Also: `pip install -r requirements.txt playwright` upgraded
 Playwright to 1.65 again here (§831's trap); pinned back to 1.63.0.
+
+## 834. 336 new nodes added by the owner, add-only; three guardrails loosened for the owner's names (2026-12-09)
+
+**Asked.** The owner supplied 336 new nodes (`node,path,parent,depth,
+display_name`; rows sorted by path, parents first) to add to the reviewed
+tree: companies under their industries, teams under their leagues, people
+under their fields, and a few new levels (`health > health industry`,
+`science > research labs`, `sports > college sports > conferences`). Add
+only - nothing existing edited, moved or removed; no episodes or stats
+touched; safe to run twice; display names kept as given.
+
+**What the check found** against the tree rebuilt from the seed plus stage
+3 (396 nodes): every parent present and every path consistent; no name a
+node already. Three things in the code refused rows, and the owner's answer
+was to remove the guardrails:
+
+- **18 names were aliases of other nodes** - 15 folded by stage 3
+  (`merged`: netflix, nasa, spacex, bundesliga, la liga, nato...) and 3 in
+  `category_seed.ALIASES` (manchester city/united, tottenham hotspur).
+  `owner_add` already drops a fold when the owner adds the phrase back, and
+  `reload` already ignores a seed alias that is a node; the health check
+  did not, so it now skips a seed alias shadowed by an **owner's** node
+  (`category_health.check`). The 15 folds become nodes again.
+- **6 names had no word `words_of` keeps** (`bp`, `3m`, `g7`, `pg e`,
+  `at t`, `s p 500`). `mint` now asks the owner's names only for a letter;
+  a bare number is still refused. Such a node is indexed under its own
+  words and is found by name (`get`, the resolver, Nando) - `match` on a
+  text never finds it, because a text's words never include a two-letter
+  word. Nothing grown gains this.
+- **3 display names** (`Timothée Chalamet`, `Atlético Madrid`, `Disney+`)
+  were refused by `set_label`. `categories.label_spellings` also accepts
+  the accent-folded spelling and "+" as "plus". Matching is unchanged.
+
+**What changed.** `category_additions.py` (plan / run, the stage-3 shape:
+`owner_add` + `set_label`, so each is source `owner`, `added <parent>`, and
+a wipe re-adds it), the batch in
+`docs/fam-categories-handoff/data/additions-2026-12-09.csv`, and
+`tools/add_category_nodes.py` (dry run by default, `--apply` to write, then
+the tree-health report). Tests: `tests/test_category_additions_830.py`.
+
+**Run here** on the rebuilt tree: 396 -> 732 nodes (336 added, 336
+labelled, 15 folds turned back into nodes); a second run added 0; tree
+health's only blocking finding, `elections = state politics`, was there
+before.
+
+**Text matching, fixed the same day** (the owner: "fix the things that will
+match poorly in text in a smart way"). Every case below is pinned in
+`tests/test_category_additions_830.py` against a real headline and one that
+must *not* match.
+
+- **Accents and "+".** `categories.fold` takes accents off (NFKD, plus a
+  table for letters NFKD keeps whole: ø, æ, ß, ł...) and reads a "+" closing
+  a word as "plus". `normalise`, `words_of` and `_sequences` all fold, so a
+  text, a node and a writer's words agree: "Atlético Madrid" and "Timothée
+  Chalamet" match, "Disney+" is `disney plus` (and still `disney`). The
+  batch's `rsted` - "Ørsted" as the old normaliser read it - is `orsted`.
+  The seed holds no non-ASCII name, so no seeded id changes; a grown node
+  minted from accented words before this (`atl tico`) would no longer be
+  reached by the same words.
+- **A display name the tree spells differently** is another name for its
+  node (in `reload`, like an alias): "McDonald's" in a headline is the words
+  `mcdonald s`, the node `mcdonalds`. Only where the spelling is not a node
+  or a name already. This reaches the stage-3 labels too ("Women's health").
+- **Names of short words only** (`bp`, `3m`, `g7`, `at t`, `pg e`,
+  `s p 500`): found by the display name **as written, case and all**, as a
+  whole token - one compiled pattern for all of them. "BP profits" and
+  "AT&T outage" match; "high bp", "$3m seed round" and "fans at T-Mobile
+  Park" do not. A node with no display name of its own is never found.
+- **Names with an everyday second reading** (`category_context.json`: the
+  F1 teams, Arsenal/Chelsea/Liverpool/Barcelona, SEC/ACC/conferences,
+  Target, Shell, Ford, Drake, Intel, Latin, Presidents, Equinox, Whoop,
+  Discord, Vanguard, Ascension, Artemis, Abbott, UPS, MSC, ESA) file a text
+  only beside one of their cue words or their parent's name: "SEC football
+  media days" and "Shell profits jump on gas prices" do, "SEC sues crypto
+  exchange", "inflation target", "Serena Williams", "Liverpool city council"
+  do not. Only `match` is gated - a name the writer or Nando gives
+  (`category_resolve`) is taken as said. The file is data: a cue is added
+  there, never in code.
+- **Short forms** (`category_additions.ALIASES`: Twitter, NYT, JPMorgan,
+  DeepMind, Man City, Barca, JWST...) become the owner's other names when
+  the batch runs - only where the phrase is free or names something above
+  the node (a seed alias like `man city` -> premier league is narrowed).
+  Two-letter forms (GM, VW) are left out: a text's words never hold them.
+
+`match` went from 4.7 to 6.5 microseconds a call on the 732-node tree, most
+of it the larger tree.
+
+**From /admin, and safe beside stage 3.** /admin -> Categories has an **Add
+new categories** card under "Move to the reviewed tree": Preview (a dry run:
+categories now, in the batch, to add, already there, folds undone, short
+forms), then Run with the word `add`, in the background
+(`/api/admin/categories/additions`). Its report gives before and after
+counts, sample paths at each depth and tree health. The review found that
+stage 3's run, pressed again after the batch, would have folded the 15
+un-folded names (netflix, nasa, bundesliga...) straight back - its map still
+lists them - and moved their follows. `category_migration` now leaves every
+node the owner added outside the reviewed tree alone in `plan`, `run` and
+`verify` (`_added_since`); a test runs stage 3, the batch, then stage 3
+again and finds nothing to do.
+
+**Not done / open.** Staging and production are not reachable from here;
+the owner runs it on each from /admin (or `tools/add_category_nodes.py`). The worker
+never re-reads the tree (`_reload_categories_forever` runs on the web only),
+so it needs a restart after the run; the web picks it up within ten minutes.
+The cue lists are a first cut - a misfile or a miss is fixed by a word in
+`category_context.json`. Places under local news (`texas`, `florida`...)
+are not gated: a place is a place. The writer's vocabulary
+(`category_vocabulary.json`) and Nando's trained model know none of the new
+nodes until reviewed vocabulary is drafted and the nightly training sees
+episodes filed there.

@@ -627,6 +627,22 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
     </section>
 
     <section class="card section">
+      <h2>Add new categories <small id="addBatch"></small></h2>
+      <p class="sub">Your batch of new categories (PROBLEMS.md §834): companies, teams, people and a few new levels, each
+        added under the parent it names with its display name. Add only - nothing in the tree moves, is renamed or is
+        removed, no episodes are refiled and no pictures are painted. A name the reviewed tree had folded into another
+        category (Netflix, NASA) becomes its own category again. Running it twice adds nothing. Preview first: it
+        changes nothing.</p>
+      <div class="kpis" id="addKpis"></div>
+      <div id="addNotes"></div>
+      <p><button type="button" id="addPreview" style="padding:8px 16px">Preview</button>
+        <input id="addConfirm" placeholder="type add" style="width:120px">
+        <button class="go" type="button" id="addRun" style="padding:8px 16px">Run</button>
+        <span class="sub" id="addMsg"></span></p>
+      <div id="addReport"></div>
+    </section>
+
+    <section class="card section">
       <h2>New categories waiting for you <small id="gateCount"></small></h2>
       <p class="sub">Every category the app grows is checked before it gets a picture (PROBLEMS.md §779): code catches
         duplicates, then an auditor says keep, merge, reject or unsure. What it keeps goes live on its own. What it
@@ -2797,6 +2813,56 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
     api("/api/admin/categories/migration", { confirm: ($("migConfirm").value || "").trim() })
       .then(function () { $("migMsg").textContent = "Running..."; setTimeout(loadMigration, 3000); })
       .catch(function (e) { b.disabled = false; $("migMsg").textContent = e.message; });
+  });
+
+  // §834: the owner's batch of new categories - a preview, then the run.
+  function drawAdditions(d) {
+    var p = d.plan || {};
+    if (p.error) { $("addKpis").innerHTML = '<p class="sub">Could not preview: ' + esc(p.error) + '</p>'; return d; }
+    $("addBatch").textContent = (p.batches || []).length ? "· " + p.batches.join(", ") : "";
+    $("addKpis").innerHTML = [
+      ["Categories now", p.nodes_before], ["In the batch", p.rows], ["To add", p.add],
+      ["Already there", (p.already_there || []).length], ["Folds undone", (p.unfolds || []).length],
+      ["Short forms", p.aliases]
+    ].map(function (k) { return '<div class="kpi"><span>' + esc(k[0]) + '</span><b>' + fmt(k[1]) + '</b></div>'; }).join("");
+    var stops = p.stops || [], away = p.exists_elsewhere || [], un = p.unfolds || [];
+    $("addNotes").innerHTML = (stops.length ? '<p><b>Cannot run yet:</b> ' + stops.slice(0, 20).map(esc).join("; ") + '</p>' : '')
+      + (away.length ? '<p class="sub">Already in the tree somewhere else (left where it is): ' + away.map(esc).join(", ") + '</p>' : '')
+      + (un.length ? '<p class="sub">Folded by the reviewed tree, becoming categories again: ' + un.map(esc).join(", ") + '</p>' : '');
+    $("addRun").disabled = !p.ready || d.running || !p.add;
+    $("addMsg").textContent = d.running ? "Running..." : (d.error ? "Failed: " + d.error
+      : (p.ready && !p.add ? "Nothing to add - the batch is in the tree." : ""));
+    var r = d.report;
+    if (r) {
+      var bad = Object.keys(r.health_blocking || {});
+      $("addReport").innerHTML = '<p class="sub">Last run: ' + fmt(r.nodes_before) + ' categories before, '
+        + fmt(r.nodes_after) + ' after; ' + r.added + ' added, ' + r.labelled + ' named, '
+        + (r.aliases_added || []).length + ' short forms. '
+        + ((r.labels_refused || []).length ? '<b>Names refused:</b> ' + r.labels_refused.map(esc).join(", ") + '. ' : '')
+        + (bad.length ? '<b>Tree health, blocking since the run:</b> ' + bad.map(function (k) {
+            return esc(k) + ' (' + r.health_blocking[k].map(esc).join(", ") + ')'; }).join("; ")
+          : 'Tree health: the run added nothing blocking'
+            + (Object.keys(r.health_blocking_before || {}).length ? ' (already there: '
+              + Object.keys(r.health_blocking_before).map(function (k) {
+                  return esc(k) + ' - ' + r.health_blocking_before[k].map(esc).join(", "); }).join("; ") + ')' : '')
+            + '.')
+        + ' Restart the worker so it reads the new tree.</p>'
+        + '<p class="sub">' + (r.samples || []).map(esc).join("<br>") + '</p>';
+    }
+    if (d.running) setTimeout(loadAdditions, 3000);
+    return d;
+  }
+  function loadAdditions() {
+    $("addMsg").textContent = "Reading...";
+    return api("/api/admin/categories/additions").then(drawAdditions)
+      .catch(function (e) { $("addMsg").textContent = e.message; });
+  }
+  $("addPreview").addEventListener("click", loadAdditions);
+  $("addRun").addEventListener("click", function () {
+    var b = this; b.disabled = true;
+    api("/api/admin/categories/additions", { confirm: ($("addConfirm").value || "").trim() })
+      .then(function () { $("addMsg").textContent = "Running..."; setTimeout(loadAdditions, 3000); })
+      .catch(function (e) { b.disabled = false; $("addMsg").textContent = e.message; });
   });
 
   function loadCategories() {

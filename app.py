@@ -18584,6 +18584,86 @@ async def admin_category_migration_run(req: CategoryMigrationRun,
     return {"running": True}
 
 
+#: §834: the owner's batches of new categories, one run at a time, in the
+#: background - three hundred owner adds each reload the tree.
+_ADDITIONS: dict = {"running": False, "report": None, "error": ""}
+
+
+class CategoryAdditionsRun(BaseModel):
+    #: The owner types "add": a button alone is too easy to press.
+    confirm: str = Field("", max_length=20)
+
+
+def _additions_rows() -> list:
+    import category_additions
+
+    return [row for batch in category_additions.BATCHES
+            for row in category_additions.load(
+                os.path.join(category_additions.DATA, batch))]
+
+
+@app.get("/api/admin/categories/additions")
+async def admin_category_additions(request: Request) -> dict:
+    """§834: what adding the new categories would do - a dry run that
+    writes nothing - and the last run's report."""
+    _require_admin(request)
+    import category_additions
+
+    try:
+        plan = await asyncio.to_thread(
+            category_additions.plan, topics_mod.category_tree(), _additions_rows())
+        plan.pop("_add", None)
+        plan["batches"] = list(category_additions.BATCHES)
+    except Exception as exc:  # noqa: BLE001 - the page says why
+        log.exception("could not plan the category additions")
+        plan = {"ready": False, "error": str(exc)}
+    return {"plan": plan, "running": _ADDITIONS["running"],
+            "report": _ADDITIONS["report"], "error": _ADDITIONS["error"]}
+
+
+@app.post("/api/admin/categories/additions")
+async def admin_category_additions_run(req: CategoryAdditionsRun,
+                                       request: Request) -> dict:
+    """§834: add the new categories - the owner's own adds, add-only and
+    idempotent; refuses while a row's parent is missing."""
+    _require_admin(request)
+    if req.confirm.strip().lower() != "add":
+        raise HTTPException(status_code=422, detail="Type add to confirm.")
+    if _ADDITIONS["running"]:
+        raise HTTPException(status_code=409, detail="The additions are already running.")
+    import category_additions
+    import category_health
+
+    def work() -> None:
+        def blocking(tree) -> dict:
+            return {c["name"]: c["found"] for c in category_health.check(tree)["checks"]
+                    if c["blocking"] and not c["ok"]}
+
+        try:
+            tree = topics_mod.category_tree()
+            before = blocking(tree)
+            report = category_additions.run(tree, _additions_rows())
+            after = blocking(tree)
+            # What the run caused, apart from what was there before it.
+            report["health_blocking"] = {
+                name: [f for f in found if f not in before.get(name, ())][:20]
+                for name, found in after.items()
+                if any(f not in before.get(name, ()) for f in found)}
+            report["health_blocking_before"] = {
+                name: found[:20] for name, found in before.items()}
+            _ADDITIONS["report"] = report
+            _ADDITIONS["error"] = ""
+        except Exception as exc:  # noqa: BLE001 - shown on /admin
+            log.exception("the category additions failed")
+            _ADDITIONS["error"] = str(exc)
+        finally:
+            _ADDITIONS["running"] = False
+
+    _ADDITIONS.update(running=True, error="")
+    asyncio.get_running_loop().run_in_executor(None, work)
+    return {"running": True}
+
+
 @app.get("/api/admin/categories/edits")
 async def admin_category_edits(request: Request) -> dict:
     """The owner's edits to the tree (§585), newest first."""
