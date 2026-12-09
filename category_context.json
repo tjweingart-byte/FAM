@@ -1,5 +1,5 @@
 {
-  "about": "Nodes whose name has a second, everyday reading in a headline (PROBLEMS.md §830). categories.CategoryStore.match files a text under one of these only when the text also holds one of its cue words or phrases, or its parent's name. Its ancestors, found by other words, are untouched, and a name the writer or Nando gives (category_resolve) is never gated. Cues are written as words; they are compared after the tree's folding (lower case, accents off, punctuation as spaces), so 'f 150' is 'F-150' and short words like 'ev' count.",
+  "about": "Nodes whose name has a second, everyday reading in a headline (PROBLEMS.md §833). categories.CategoryStore.match files a text under one of these only when the text also holds one of its cue words or phrases, or its parent's name. Its ancestors, found by other words, are untouched, and a name the writer or Nando gives (category_resolve) is never gated. Cues are written as words; they are compared after the tree's folding (lower case, accents off, punctuation as spaces), so 'f 150' is 'F-150' and short words like 'ev' count.",
   "groups": {
     "formula 1 teams": {
       "nodes": ["alpine", "aston martin", "audi", "cadillac", "ferrari", "haas", "mclaren", "mercedes", "williams"],

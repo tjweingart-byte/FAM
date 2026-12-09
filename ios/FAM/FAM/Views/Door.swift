@@ -76,7 +76,24 @@ final class DoorModel: ObservableObject {
     var storedIDs: [String: String] = [:]
     /// The follow tree and FAM's popular list, read once.
     @Published var tree: [FollowWorld] = [] {
-        didSet { teamLogos = Self.logos(in: tree) }
+        didSet {
+            teamLogos = Self.logos(in: tree)
+            darkGrounds = Self.darkGrounds(in: tree)
+        }
+    }
+    /// The labels whose league mark is pale and keeps the dark circle
+    /// (§830, `logo_ground`); every other mark sits on the light disc.
+    private(set) var darkGrounds: Set<String> = []
+
+    private static func darkGrounds(in tree: [FollowWorld]) -> Set<String> {
+        var out = Set<String>()
+        for w in tree {
+            for sub in w.subtopics ?? [] {
+                if sub.logoGround == "dark" { out.insert(sub.label.lowercased()) }
+                for m in sub.more ?? [] where m.logoGround == "dark" { out.insert(m.label.lowercased()) }
+            }
+        }
+        return out
     }
     /// Each team's approved logo by its lowercased label (§822, the web's
     /// `logoOf`): read once per tree, the first a label is listed with.
@@ -86,6 +103,10 @@ final class DoorModel: ObservableObject {
         var map: [String: String] = [:]
         for w in tree {
             for sub in w.subtopics ?? [] {
+                // A league's own mark sits on the subject itself (§830).
+                if let logo = sub.logo, !logo.isEmpty, map[sub.label.lowercased()] == nil {
+                    map[sub.label.lowercased()] = logo
+                }
                 for m in sub.more ?? [] {
                     guard let logo = m.logo, !logo.isEmpty else { continue }
                     let key = m.label.lowercased()
@@ -186,15 +207,30 @@ final class DoorModel: ObservableObject {
     static let worldTabs = ["sports": "Sports", "world": "News", "tech": "Tech", "money": "Markets",
                             "culture": "Culture", "business": "Business", "health": "Health",
                             "science": "Science"]
+    /// The web's `WORD_ICONS`, in its order (§830: each sport its own
+    /// drawing, the most particular first).
     private static let wordIcons: [(String, String)] = [
-        ("baseball|mlb|padres|yankees|dodgers", "baseball"), ("basketball|nba|wnba", "basketball"),
-        ("hockey|nhl", "hockey"), ("golf|pga", "golf"), ("tennis", "tennis"), ("cricket", "cricket"),
-        ("rugby", "rugby"), ("football|nfl|soccer|premier", "ball"), ("film|movie|cinema", "film"),
+        ("baseball|\\bmlb\\b|world series|padres|yankees|dodgers", "baseball"),
+        ("basketball|\\bnba\\b|wnba|euroleague|march madness|draft prospect", "basketball"),
+        ("hockey|\\bnhl\\b|stanley cup", "hockey"), ("golf|\\bpga\\b|masters|major championship", "golf"),
+        ("tennis|australian open|french open|roland garros|wimbledon|\\batp\\b|\\bwta\\b", "tennis"), ("cricket|indian premier", "cricket"),
+        ("rugby|six nations", "rugby"), ("fantasy", "trophy"),
+        ("american football|\\bnfl\\b|super bowl|quarterback|college football", "football"),
+        ("soccer|football|premier league|la liga|bundesliga|serie a|ligue 1|champions league|\\bmls\\b|major league soccer|world cup|uefa|transfer window", "ball"),
+        ("boxing|combat|martial|\\bufc\\b|\\bmma\\b|wrestl", "boxing"), ("cycl|tour de france", "bike"),
+        ("horse|derby|equestrian", "horse"), ("olympi|paralympi", "rings"), ("swim|diving", "swim"),
+        ("track and field|athletics|marathon|running", "shoe"), ("volleyball", "volleyball"),
+        ("pickleball|paddle", "paddle"), ("\\bski(ing)?\\b|snowboard|winter sport|skating", "snow"),
+        ("motorsport|formula|nascar|indycar|\\bf1\\b|racing", "car"), ("college|ncaa|high school", "cap"),
+        ("world record|trophy|championship", "trophy"), ("betting|odds|salary", "coin"),
+        ("athletic training|injur", "pulse"), ("sports media|broadcast", "mic"),
+        ("ownership|franchise|stadium|contract|trade deadline", "briefcase"),
+        ("film|movie|cinema", "film"),
         ("music|song|album", "note"), ("book|novel", "doc"), ("food|cook|chef|wine|restaurant", "chef"),
         ("space|rocket|nasa", "rocket"), ("artificial|\\bai\\b|software|tech", "chip"), ("game|gaming", "gamepad"),
         ("market|stock|econom|finance|bank|rate|money", "chart"), ("weather", "sparkle"),
         ("elect|politic|vote", "ballot"), ("health|medic|mental", "pulse"), ("travel|airline", "plane"),
-        ("real estate|housing|home", "home"), ("car|motor|formula", "car"), ("pet|dog|cat|wildlife|animal", "paw"),
+        ("real estate|housing|home", "home"), ("\\bcars?\\b|motor|automo", "car"), ("pet|dog|cat|wildlife|animal", "paw"),
         ("climate|environment", "tree"),
     ]
     static func icon(_ label: String, world: String) -> String {
@@ -909,6 +945,8 @@ struct DoorTopicsStep: View {
                 ForEach(Array(found), id: \.self) { m in row(m.label, m.under, door.placeOf(m.label).world) }
             } else if tab == "foryou" {
                 forYou
+            } else if let w = door.tree.first(where: { $0.id == tab }), w.id == "sports" {
+                sportsView(w)
             } else if let w = door.tree.first(where: { $0.id == tab }) {
                 let all = leagues(w)
                 if !all.isEmpty { leagueChips(w, all) }
@@ -950,6 +988,154 @@ struct DoorTopicsStep: View {
                 }
             }
         }
+    }
+
+    // MARK: the Sports tab as ESPN's Browse page (§830)
+
+    /// What is under a subject (the web's `kidsOf`): its own children
+    /// (`more` without `under`) and whatever is listed under it by name.
+    private func kids(_ w: FollowWorld, _ label: String) -> [FollowLeaf] {
+        let want = label.lowercased()
+        var seen = Set<String>()
+        var out: [FollowLeaf] = []
+        for sub in w.subtopics ?? [] {
+            for m in sub.more ?? [] {
+                let under = (m.under ?? "").lowercased()
+                let direct = sub.label.lowercased() == want && under.isEmpty
+                let k = m.label.lowercased()
+                if (direct || under == want) && k != want && !seen.contains(k) {
+                    seen.insert(k)
+                    out.append(m)
+                }
+            }
+        }
+        return out.sorted { $0.label.lowercased() < $1.label.lowercased() }
+    }
+
+    /// The leagues (marked by the server) wherever the tree has them, then
+    /// every other sport, each A to Z (the web's `sportsCircles`).
+    private func circles(_ w: FollowWorld) -> (leagues: [String], sports: [String]) {
+        var leagues: [String] = [], sports: [String] = []
+        var seen = Set<String>()
+        for sub in w.subtopics ?? [] {
+            let k = sub.label.lowercased()
+            if !seen.contains(k) {
+                seen.insert(k)
+                if (sub.league ?? "").isEmpty { sports.append(sub.label) } else { leagues.append(sub.label) }
+            }
+            for m in sub.more ?? [] where !(m.league ?? "").isEmpty && !seen.contains(m.label.lowercased()) {
+                seen.insert(m.label.lowercased())
+                leagues.append(m.label)
+            }
+        }
+        return (leagues.sorted { $0.lowercased() < $1.lowercased() },
+                sports.sorted { $0.lowercased() < $1.lowercased() })
+    }
+
+    /// Leagues, then Sports, a circle each; or one subject opened: back to
+    /// the circles, its own row, then what is under it (a grid of logos
+    /// when its teams have them, §822).
+    @ViewBuilder private func sportsView(_ w: FollowWorld) -> some View {
+        if !league.isEmpty {
+            Button {
+                withAnimation(.easeOut(duration: 0.2)) { league = "" }
+            } label: {
+                Text("\u{2039} All sports")
+                    .font(FAMFont.body(12.5, .semibold))
+                    .foregroundStyle(FAMColor.textMuted)
+                    .frame(minHeight: 40)
+            }
+            .buttonStyle(.plain)
+            row(league, w.label, w.id)
+            let under = kids(w, league)
+            if under.contains(where: { !door.logoOf($0.label).isEmpty }) {
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3),
+                          spacing: 10) {
+                    ForEach(under, id: \.label) { t in teamCell(t.label, league, w.id) }
+                }
+                .padding(.top, 12)
+                .padding(.bottom, 6)
+            } else {
+                ForEach(under, id: \.label) { k in
+                    let more = kids(w, k.label)
+                    HStack(spacing: 0) {
+                        row(k.label, league, w.id)
+                        if !more.isEmpty {
+                            Button { toggleOpen(k.label) } label: {
+                                Image(systemName: open.contains(k.label) ? "minus" : "chevron.right")
+                                    .foregroundStyle(FAMColor.textMuted).frame(width: 40, height: 44)
+                            }
+                            .accessibilityLabel("What is under \(k.label)")
+                        }
+                    }
+                    if open.contains(k.label) {
+                        ForEach(more, id: \.label) { m in
+                            row(m.label, k.label, w.id).padding(.leading, 22)
+                        }
+                    }
+                }
+            }
+        } else {
+            let c = circles(w)
+            if !c.leagues.isEmpty {
+                section("Leagues")
+                circleGrid(c.leagues, w)
+            }
+            if !c.sports.isEmpty {
+                section("Sports")
+                circleGrid(c.sports, w)
+            }
+        }
+    }
+
+    private func circleGrid(_ labels: [String], _ w: FollowWorld) -> some View {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 16) {
+            ForEach(labels, id: \.self) { l in sportCell(l, w) }
+        }
+        .padding(.top, 12)
+        .padding(.bottom, 8)
+    }
+
+    /// One circle: a tap opens what is under it (a subject with nothing
+    /// under it is followed by the tap); the check in the corner follows.
+    private func sportCell(_ label: String, _ w: FollowWorld) -> some View {
+        let on = door.picked(label)
+        let opens = !kids(w, label).isEmpty
+        return VStack(spacing: 9) {
+            Button {
+                if opens {
+                    withAnimation(.easeOut(duration: 0.2)) { league = label }
+                } else {
+                    withAnimation(.easeOut(duration: 0.15)) { door.toggle(label, kicker: w.label, world: w.id) }
+                }
+            } label: {
+                SportCircle(logo: door.logoOf(label), icon: DoorModel.icon(label, world: w.id), on: on,
+                            lightDisc: !door.darkGrounds.contains(label.lowercased()))
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(opens ? "\(label), opens what is under it" : label)
+            .accessibilityAddTraits(on ? .isSelected : [])
+            .overlay(alignment: .topTrailing) {
+                Button {
+                    withAnimation(.easeOut(duration: 0.15)) { door.toggle(label, kicker: w.label, world: w.id) }
+                } label: {
+                    DoorCheck(on: on)
+                        .background(Circle().fill(FAMColor.background))
+                        .scaleEffect(24.0 / 26.0)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .offset(x: 14, y: -12)
+                .accessibilityLabel(on ? "Unfollow \(label)" : "Follow \(label)")
+            }
+            Text(label)
+                .font(FAMFont.body(12.5, .medium))
+                .foregroundStyle(FAMColor.textMuted)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .top)
     }
 
     @ViewBuilder private var forYou: some View {
@@ -1059,6 +1245,49 @@ struct DoorTopicsStep: View {
         guard !term.isEmpty, !door.picked(term) else { return }
         let listed = door.allLabels.first { $0.label.lowercased() == term.lowercased() }
         door.toggle(listed?.label ?? term, kicker: listed?.under ?? "Topic")
+    }
+}
+
+/// A circle on the Sports tab (§830, ESPN's Browse page): the league's
+/// mark, else the sport's drawing, on a dark disc; ringed copper when
+/// followed. A mark that fails to load leaves the drawing.
+struct SportCircle: View {
+    @EnvironmentObject private var model: AppModel
+    let logo: String
+    let icon: String
+    let on: Bool
+    /// The light disc under a dark mark; off for a pale one (`logo_ground`).
+    var lightDisc = true
+    var side: CGFloat = 84
+    @State private var failed = ""
+
+    var body: some View {
+        ZStack {
+            Circle().fill(RadialGradient(colors: [Color(hex: 0x4A4757), Color(hex: 0x2F2C3A)],
+                                         center: UnitPoint(x: 0.34, y: 0.28),
+                                         startRadius: 0, endRadius: side * 0.72))
+            if !logo.isEmpty, failed != logo, let url = model.api.picture(EpisodeLogo.small(logo)) {
+                // The light disc every logo sits on, so a dark mark reads.
+                if lightDisc { Circle().fill(Color(hex: 0xF4EFE4)).padding(side * 0.09) }
+                AsyncImage(url: url) { phase in
+                    switch phase {
+                    case .success(let image):
+                        image.resizable().scaledToFit()
+                            .frame(width: side * 0.56, height: side * 0.56)
+                    case .failure(let error):
+                        Color.clear.onAppear { if !EpisodeLogo.cancelled(error) { failed = logo } }
+                    default:
+                        Color.clear
+                    }
+                }
+            } else {
+                SubjectIcon(name: icon, size: side * 0.45)
+                    .foregroundStyle(Color(hex: 0xF4EFE4))
+            }
+        }
+        .frame(width: side, height: side)
+        .overlay(Circle().stroke(on ? FAMColor.copper : .clear, lineWidth: 2))
+        .accessibilityHidden(true)
     }
 }
 

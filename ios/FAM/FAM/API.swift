@@ -1741,8 +1741,17 @@ struct Tile: Decodable, Identifiable, Hashable {
     var logos: [EpisodeLogo] = []
 
     /// The card's one line under the title: its short line, else the angle,
-    /// else the subtitle (`seedHook` on the web).
-    var hook: String { !cardAngle.isEmpty ? cardAngle : angle.isEmpty ? subtitle : angle }
+    /// else the subtitle (`seedHook` on the web). A short line the server
+    /// could only cut with an ellipsis gives way to the whole angle, and the
+    /// first letter is a capital (§831, the owner 12.9: "the whole
+    /// descriptive sentence should be visible ... capitalize the first
+    /// letter of those sentences").
+    var hook: String {
+        var line = !cardAngle.isEmpty ? cardAngle : angle.isEmpty ? subtitle : angle
+        if line.hasSuffix("\u{2026}") && !angle.isEmpty { line = angle }
+        guard let first = line.first else { return line }
+        return first.uppercased() + line.dropFirst()
+    }
     /// The title a card draws: its short one, else the whole one.
     var cardHeading: String { cardTitle.isEmpty ? title : cardTitle }
 
@@ -2629,6 +2638,8 @@ struct ProfileInterest: Decodable {
     let id: String
     let label: String?
     let kind: String?
+    /// A league's mark or a team's approved logo (§830); absent otherwise.
+    var logo: String? = nil
 }
 
 /// A mix as its owner, a member or a stranger sees it (`_mix_out`,
@@ -3612,6 +3623,9 @@ struct PersonPage: Decodable {
     let vibeCount: Int?
     let interests: [String]?
     let interestLabels: [String]?
+    /// Beside each label, its league's mark or team's logo ("" for neither,
+    /// §830); absent from an older server.
+    let interestLogos: [String]?
     let friendCount: Int?
     /// Their friends - only for a friend of theirs; nil otherwise.
     let friends: [PersonFriend]?
@@ -4708,6 +4722,13 @@ struct FollowWorld: Decodable, Identifiable, Hashable {
 struct FollowSubject: Decodable, Hashable {
     let label: String
     let more: [FollowLeaf]?
+    /// Our key when the subject is a league ("nfl", §830,
+    /// `team_logos.dress_follow_tree`); absent otherwise.
+    var league: String? = nil
+    /// The league's own mark, where one is kept.
+    var logo: String? = nil
+    /// "dark" when the mark is pale and keeps the dark circle, else "light".
+    var logoGround: String? = nil
 }
 
 /// Something under a subject: a league, a team. Its label is what is followed.
@@ -4719,6 +4740,10 @@ struct FollowLeaf: Decodable, Hashable {
     /// A team's approved logo, read in its league (§822,
     /// `episode_logos.dress_follow_tree`); absent where there is none.
     var logo: String? = nil
+    /// Our key when this entry is itself a league (§830).
+    var league: String? = nil
+    /// "dark" when its mark is pale and keeps the dark circle (§830).
+    var logoGround: String? = nil
 }
 
 /// `POST /api/follow/preview`.

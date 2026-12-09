@@ -305,7 +305,7 @@ _CONTEXT: Optional[dict] = None
 
 def _context_cues() -> dict[str, tuple[tuple[str, ...], ...]]:
     """`category_context.json` read once: node -> its cue phrases, each as
-    the folded words a text must hold in order (§830). {} if unreadable -
+    the folded words a text must hold in order (§833). {} if unreadable -
     a missing file gates nothing, the answer before it existed."""
     global _CONTEXT
     if _CONTEXT is None:
@@ -344,17 +344,17 @@ def _silenced(phrase: str, source: str) -> bool:
     return source not in (SOURCE_SEED, SOURCE_OWNER) and phrase not in _seed_phrases()
 
 
-#: Letters NFKD does not take apart (§830): "Ørsted" is `orsted`, never `rsted`.
+#: Letters NFKD does not take apart (§833): "Ørsted" is `orsted`, never `rsted`.
 _FOLD_LETTERS = str.maketrans({
     "\u00f8": "o", "\u00d8": "O", "\u00e6": "ae", "\u00c6": "AE", "\u0153": "oe",
     "\u0152": "OE", "\u00df": "ss", "\u0142": "l", "\u0141": "L", "\u0111": "d",
     "\u0110": "D", "\u00f0": "d", "\u00fe": "th", "\u0131": "i"})
-#: A "+" closing a word is said "plus" (§830): "Disney+", "Apple TV+".
+#: A "+" closing a word is said "plus" (§833): "Disney+", "Apple TV+".
 _PLUS = re.compile(r"(?<=[A-Za-z0-9])\+")
 
 
 def fold(text: str) -> str:
-    """A text as the tree reads it before splitting it into words (§830):
+    """A text as the tree reads it before splitting it into words (§833):
     accents taken off ("Atlético" is "Atletico", "Ørsted" "Orsted") and a
     "+" closing a word read as "plus" ("Disney+" is "Disney plus"). Case
     and punctuation are kept - `match` reads a short name's case. An ASCII
@@ -379,10 +379,10 @@ def normalise(phrase: str) -> str:
 
 
 def label_spellings(label: str) -> frozenset[str]:
-    """The node phrases a display name is a spelling of (§827, §830).
+    """The node phrases a display name is a spelling of (§827, §833).
 
     The plain one first - apostrophes dropped, then `normalise` ("McDonald's"
-    is `mcdonalds`, "S&P 500" is `s p 500`). §830 adds two more, so a label
+    is `mcdonalds`, "S&P 500" is `s p 500`). §833 adds two more, so a label
     may carry what `normalise` cannot read: accents folded ("Timothée
     Chalamet" is `timothee chalamet`, "Atlético Madrid" `atletico madrid`)
     and "+" read as "plus" ("Disney+" is `disney plus`) - both now in
@@ -870,7 +870,7 @@ class CategoryStore:
             index.setdefault(min(alias_words), set()).add(phrase)
             ancestry[phrase] = (target,) + ancestry.get(target, ())
 
-        # §830: a display name reads as its node where the tree's own
+        # §833: a display name reads as its node where the tree's own
         # spelling of it does not - "McDonald's" in a headline is the words
         # `mcdonald s`, the node `mcdonalds`. Another name, like an alias,
         # added only where it is not a node or a name already.
@@ -883,7 +883,7 @@ class CategoryStore:
                 words[spelled] = spelled_words
                 index.setdefault(min(spelled_words), set()).add(spelled)
                 ancestry[spelled] = (node_id,) + ancestry.get(node_id, ())
-        # §830: a name of short words and digits only ("BP", "3M", "G7",
+        # §833: a name of short words and digits only ("BP", "3M", "G7",
         # "AT&T", "S&P 500") has no word a text's words can find. It is read
         # as its display name as written - case and all, as a whole token -
         # so "BP" is the oil company and "bp" in "high bp" is not. A node
@@ -902,7 +902,7 @@ class CategoryStore:
         surface = ((re.compile(r"(?<![A-Za-z0-9])(?:" + "|".join(parts)
                                + r")(?![A-Za-z0-9])"), surface_ids)
                    if parts else None)
-        # §830: a name with an everyday second reading files a text only
+        # §833: a name with an everyday second reading files a text only
         # beside a cue word (`category_context.json`) or its parent's name.
         context: dict[str, tuple[tuple[str, ...], ...]] = {}
         for node_id, cues in _context_cues().items():
@@ -1037,7 +1037,7 @@ class CategoryStore:
             self._surface, self._context)
         hit: set[str] = set()
         if surface is not None:
-            # §830: names of short words only, read as written ("BP", "AT&T").
+            # §833: names of short words only, read as written ("BP", "AT&T").
             pattern, surface_ids = surface
             for found in pattern.finditer(fold(text)):
                 node_id = surface_ids[found.lastgroup]
@@ -1063,7 +1063,7 @@ class CategoryStore:
                     continue
             cues = context.get(aliases.get(node_id, node_id))
             if cues:
-                # §830: "Target" files under the retailer only beside a cue
+                # §833: "Target" files under the retailer only beside a cue
                 # ("Target stores", "Target earnings"), never "the target".
                 if sequences is None:
                     sequences = _sequences(text)
@@ -1131,7 +1131,7 @@ class CategoryStore:
             return None
         if source == SOURCE_OWNER:
             # §827: a reviewed name may hold a short word or a number ("US
-            # politics", "Formula 1", "K-12 schools"). §830: the owner's
+            # politics", "Formula 1", "K-12 schools"). §833: the owner's
             # names need no word `words_of` keeps ("BP", "3M", "G7", "S&P
             # 500" are `bp`, `3m`, `g7`, `s p 500`) - only a letter, so a
             # bare number is still refused. `match` finds such a node by its

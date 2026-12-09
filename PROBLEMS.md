@@ -50145,7 +50145,191 @@ until something has real listening behind it - that is the point, but the
 bar is the lever if it stays empty for weeks. The panel was checked in a
 browser against a fixture, not production data.
 
-## 830. 336 new nodes added by the owner, add-only; three guardrails loosened for the owner's names (2026-12-09)
+## 830. Logos on the score cards (iPhone), league marks, and the picker's Sports tab as ESPN's (2026-12-09)
+
+The owner, 12.9.26, with screenshots of the iPhone and of ESPN's Watch >
+Browse page: "For the sports logos, there are two places that they should
+be and haven't been included yet. The first is in the score bugs on the
+explore page of myFAM (and dailyFAM), and the second is in someone's
+category selection on their yourFAM page. For the sports in the selections
+page, some of pictures don't match the sport ... Also, the logos of leagues
+should be used in this part of the app for NFL, NBA, etc."
+
+**The score cards: the gate, not the lookup.** Production's `/api/health`
+said `team_logos` had found 37 teams and failed none, and TheSportsDB
+answers the Spurs, Grizzlies, Kraken and Sharks exactly - yet the iPhone
+drew "SA" and "MG". `/api/team-logo/` was missing from `PICTURE_PREFIXES`
+and `WAITLIST_OPEN_PREFIXES` (§822 added `/api/logo/` to both; §816's path
+never was). The iPhone's `AsyncImage` sends no bearer token, so with the
+waitlist on a score-card logo it asked for without a session cookie was a
+403 and the card kept its initials (reproduced as a guest: 403; not
+reproduced on the owner's phone, whose cookie jar this session cannot see);
+the web, whose `<img>` carries the cookie, drew them. Both lists hold it
+now: a logo is a picture anybody shown it may fetch. Nothing else changed
+on the cards; the next iPhone build is not needed for this - it is server
+only.
+
+**League marks** (`team_logos.LEAGUE_MARKS`): 23 leagues, each by its
+TheSportsDB id (NFL 4391, NBA 4387, MLB 4424, NHL 4380, WNBA, NCAA football
+and men's and women's basketball, Premier League, MLS, La Liga, Bundesliga,
+Serie A, Ligue 1, Champions League, FIFA World Cup (by that name only: a
+bare "World Cup" may be rugby's), EuroLeague, F1, NASCAR,
+IndyCar, UFC, PGA Tour, IPL), and the picker labels that are that league
+("Super Bowl" and "Basketball" are not). Nothing to match, so nothing to
+approve, unlike a team's logo on an episode (`rule:logos` (3)). Queued the
+first time asked for, fetched by the score cards' worker (`lookup/league/<id>`,
+the badge's `/small`), kept as kind `logo`, served at
+`/api/team-logo/league-<key>.png`. `team_logos.dress_follow_tree` marks each
+league in `/api/follow/tree` (`league`) and gives it its `logo` - a copy.
+Checked by eye: the NFL, NBA, MLB, NHL and both NCAA marks are the current
+ones.
+
+**The Sports tab is ESPN's Browse page.** Leagues, then Sports, a circle
+each, the name under it: a league's mark, else the sport's own drawing on a
+dark disc, ringed copper when followed. A tap opens what is under it ("‹ All
+sports", the subject's own row to follow it, then its teams' logo grid
+(§822) or rows); the check in the corner follows; a subject with nothing
+under it is followed by any tap. It replaces the league chips on that tab
+only. Web `sportsHTML` / `kidsOf` / `cell`; iOS `sportsView` / `SportCircle`.
+
+**Each sport its own drawing.** `WORD_ICONS` sent "football|nfl|soccer" to
+one soccer ball and missed most sports, which fell back to the Sports
+ball: College Sports, Combat Sports, Cycling, Fantasy, Horse Racing and the
+NFL all drew a soccer ball. Now the most particular first: American
+football's ball for the NFL, college football and the Super Bowl; soccer's
+for soccer and its leagues; a boxing glove, a bike, a horse, the rings, a
+swimmer, a running shoe, a volleyball, a paddle, a mortarboard for college,
+a trophy for fantasy. Nine new glyphs in `CAT_ICONS`, regenerated into
+`SubjectIcons.swift` by `tools/ios_icons.py`. Also "car" no longer matches
+"skincare".
+
+**Profile pills.** `interests_shown[].logo` on `/api/profile` and
+`interest_logos` on `/api/person`: a league's mark, else a team's approved
+logo when exactly one team has the name, else "". Drawn as a small light
+disc before the label on YourFAM, a friend's page and a chat's header, web
+and iPhone.
+
+**Fixed after a review of the branch.** (1) A team straight under a
+league subject - production files the NFL as a subtopic whose teams are its
+own children, with no `under` - never got its approved logo, since §822's
+`episode_logos.dress_follow_tree` asked only entries with `under`; it now
+reads them in the subject's league when the subject is one
+(`topics.LEAGUE_KEYS`), and under any other subject still asks nothing.
+(2) "World Cup" alone no longer takes FIFA's mark. (3) A dark mark sits on the
+light disc inside the dark circle, so the IPL's navy and the NHL's black
+read; a pale one (the Champions League's white star ball) keeps the dark
+circle - `team_logos.ground_for`, the mean lightness of the mark's opaque
+pixels, read once per version and sent as `logo_ground`. (4) "Open" alone no longer draws a tennis ball ("US Open" may be
+golf's); tennis names its majors. (5) `/api/health`'s `team_logos` counts
+the marks apart (`league_marks`), so `kept` stays the score cards'
+coverage. (6) The preview marks leagues by `league_of` alone and never opens
+the logo store.
+
+**Preview.** `tools/preview_logos.py` also fetches the 23 marks;
+`build_preview` marks leagues and embeds them, and shows an NFL pill on
+YourFAM when the marks are there.
+
+Tests: `tests/test_logos_picker_830.py` (21). Looked at: the web Sports
+tab, an opened NFL and the YourFAM pill (Playwright, 390x844).
+
+**Not verified:** that the gate was the iPhone's only cause - if a card
+still shows initials after this deploys, `/api/explore/live`'s
+`away_logo`/`home_logo` for that card say whether the server sent one. The
+Swift is written without a compiler (the iOS workflow
+compiles it on push) and has not run on a phone. Team logos in the picker
+and on pills still need approving on `/admin/episode-logos` (§822); league
+marks need only `SPORTSDB_API_KEY`, already set. A tree whose leagues use
+labels not in `LEAGUE_MARKS` draws them as sports.
+
+## 831. DailyFAM's tile: a set-size picture, then the subject, title and hook on a dark card (2026-12-09)
+
+**Asked.** The owner, 12.9, on a photo of the tile ("Is this the best way to
+display episodes/information on DailyFAM? IMPROVE THIS!!! - Image, Title,
+short description"): a deck of six options, then three rounds -
+1. "Build option 1, have it fade out a little less, and keep the three dots
+   and the save in the top right. Also, make sure theres not empty space at
+   the bottom."
+2. "The thumbnail shouldn't go all the way to the bottom. It should still
+   stop before the words start ... so its not so zoomed in."
+3. "Make sure the thumbnails aren't so zoomed in. The thumbnail pictures
+   should have a set size ... The accounts of people that listened should be
+   in the bottom right, and the topic should be in the format of the
+   screenshot [a gold mono line above the title], not in the top left or
+   covering the thumbnail at all."
+
+4. "Text is too big and there is too much empty space, they can be a
+   little wider so the thumbnail looks bigger, and the whole descriptive
+   sentence should be visible (and right under the title). Also, capitalize
+   the first letter of those sentences."
+
+**What it does now** (`static/index.html`): on `.feed-rail` and `.sec-grid`
+the card is dark (`#1E1A24`, both themes, light text). The picture is a set
+4:3 (`flex:none`), its lowest 38% fading lightly (0 -> 0.7, never solid)
+into the card. Under it `seedTopicHTML(tag)` draws the subject as a gold
+Geist Mono line, then the title, the reason and the hook. The subject chip
+is off the picture (`seedCornerHTML(t, "")`: the corner keeps the team
+logos, bottom left, `rule:logos`). Friends' faces sit bottom right. Save and
+the three dots are untouched, top right.
+
+**Round four.** Rail cards are 176px (were 150), so the picture is
+176 x 132 - exactly 4:3, the shape `thumbnails.py` makes them in, so none
+is cropped (the old 150 x 96 frame cut the top and bottom off, which is
+what looked zoomed in); the title is 12px (was 12.5) with steps of 11 and 10.5; the hook
+is unclamped and sits right under the title. `seedHook` draws `card_angle`
+unless the server could only cut it with an ellipsis (`startup.short_hook`'s
+last resort) - then the whole `angle`, never a sentence that stops
+mid-thought; a clause cut stays. `capFirst` capitalises the line's first
+letter. `MAX_HOOK` and `card_angle` are unchanged on the server (iOS reads
+them); the iOS DailyView is not changed by this entry.
+
+**No empty space.** Rounds one and two tried to fill a stretched card -
+the picture over the whole card, then a picture that grew; round three's
+fixed picture left the slack as a band inside the card. So the rail no
+longer stretches cards to the tallest (`.feed-rail:has(.seed-card)
+{align-items:flex-start}`, `.sec-grid{align-items:start}`): a card is as
+tall as its picture and words. Bottoms differ by a title line - titles are
+held to eight words (`MAX_CARD_TITLE_WORDS`) and hooks to two lines.
+
+**Kept.** Taps, the picture growing into the loader (`smoke_preview` clicks
+the thumb at 12,34), the hook clamp and `MAX_HOOK`. The welcome card
+(`.ws-card`) keeps its chip on the picture.
+
+**A trap met on the way.** `./dev.sh check`'s browser runs need the
+preinstalled Playwright (1.63.0, matching `/opt/pw-browsers`):
+`pip install -r requirements.txt playwright` upgraded it here and every
+smoke run failed to launch until it was pinned back.
+
+Checked: photographed at 1x and 1.4x text with pictures injected into the
+fixture. `tests/test_dailyfam_tile_831.py` pins the shape.
+
+## 832. DailyFAM's tile on the iPhone, as §831 drew it on the web (2026-12-09)
+
+**Asked.** The owner, after #469 merged: "Make a new PR for things that were
+not included in the last merge." Two things were left out: `c0c8185`, a
+rebuild of the live preview whose only difference was build timestamps
+(nothing to ship), and the iPhone's DailyFAM card, which #469 named as not
+included - it still drew the subject chip on the picture, a light card,
+150 pt, and the server's shortened line.
+
+**What changed** (`ios/FAM/FAM/Views/DailyView.swift`, `API.swift`): the
+§831 card. `TileCard` is dark (`cardInk` #1E1A24, words #F6F1E7, gold
+#E0B563, the same in both themes), 176 pt on the rail; the picture keeps its
+4:3 and fades lightly into the card (a gradient over its lowest 38%, to
+0.7); the subject is a gold mono line above the title instead of a chip
+(`chip(onPicture:)` is gone); `bottomRow` holds the team logos bottom left
+and the friends pill bottom right; titles 12 / 11 / 10.5; the hook sits 2 pt
+under the title; the card's `Spacer` and the rail's `maxHeight: .infinity`
+are gone, so a card ends at its words. `Tile.hook` follows `seedHook`: a
+`card_angle` ending in "…" gives way to the whole `angle`, and the first
+letter is a capital (FrontDoor's sample cards read the same property).
+
+Tests: `test_build14_ios`, `test_build20_ios` and `test_follow_ios_700` read
+the old card's code and are moved to the new one (gold and faint on the
+dark card, no chip, the hook 2 pt under the title, a longer slice of
+`card(faded:)`). **Not compiled here** (no Xcode on Linux): the iOS build in
+CI is the first compile, and nobody has seen it on a phone.
+
+## 833. 336 new nodes added by the owner, add-only; three guardrails loosened for the owner's names (2026-12-09)
 
 **Asked.** The owner supplied 336 new nodes (`node,path,parent,depth,
 display_name`; rows sorted by path, parents first) to add to the reviewed

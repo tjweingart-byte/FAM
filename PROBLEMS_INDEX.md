@@ -820,4 +820,7 @@ and `limit` = Lines.
 | 49952 | 71 | 827. Stage 3: the move to the reviewed category tree, run by the owner from /admin (2026-12-09) |
 | 50023 | 84 | 828. iOS build 20: the audit of Main since build 19 (2026-12-09) |
 | 50107 | 41 | 829. Proposed categories: only what makes sense to add reaches the owner (2026-12-09) |
-| 50148 | 110 | 830. 336 new nodes added by the owner, add-only; three guardrails loosened for the owner's names (2026-12-09) |
+| 50148 | 96 | 830. Logos on the score cards (iPhone), league marks, and the picker's Sports tab as ESPN's (2026-12-09) |
+| 50244 | 61 | 831. DailyFAM's tile: a set-size picture, then the subject, title and hook on a dark card (2026-12-09) |
+| 50305 | 27 | 832. DailyFAM's tile on the iPhone, as §831 drew it on the web (2026-12-09) |
+| 50332 | 110 | 833. 336 new nodes added by the owner, add-only; three guardrails loosened for the owner's names (2026-12-09) |

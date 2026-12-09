@@ -628,7 +628,7 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
 
     <section class="card section">
       <h2>Add new categories <small id="addBatch"></small></h2>
-      <p class="sub">Your batch of new categories (PROBLEMS.md §830): companies, teams, people and a few new levels, each
+      <p class="sub">Your batch of new categories (PROBLEMS.md §833): companies, teams, people and a few new levels, each
         added under the parent it names with its display name. Add only - nothing in the tree moves, is renamed or is
         removed, no episodes are refiled and no pictures are painted. A name the reviewed tree had folded into another
         category (Netflix, NASA) becomes its own category again. Running it twice adds nothing. Preview first: it
@@ -2815,7 +2815,7 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
       .catch(function (e) { b.disabled = false; $("migMsg").textContent = e.message; });
   });
 
-  // §830: the owner's batch of new categories - a preview, then the run.
+  // §833: the owner's batch of new categories - a preview, then the run.
   function drawAdditions(d) {
     var p = d.plan || {};
     if (p.error) { $("addKpis").innerHTML = '<p class="sub">Could not preview: ' + esc(p.error) + '</p>'; return d; }

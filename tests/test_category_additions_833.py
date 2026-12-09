@@ -1,4 +1,4 @@
-"""New nodes added by the owner, add-only (§830).
+"""New nodes added by the owner, add-only (§833).
 
 What these pin:
 
@@ -281,7 +281,7 @@ def test_admin_previews_then_runs_the_batch(monkeypatch, store, tmp_path):
 
 
 def test_a_rerun_of_the_reviewed_tree_leaves_the_additions_alone(store):
-    """§827's run, after §830's batch: netflix stays a category, its follows
+    """§827's run, after §833's batch: netflix stays a category, its follows
     stay, nothing is folded back."""
     import category_migration as M
 

@@ -200,7 +200,7 @@ def _remap(followed: tuple, b: Bundle, live: dict,
 
 
 def _added_since(store, path: str = BUNDLE) -> frozenset:
-    """Nodes the owner added that the reviewed tree does not hold (§830's
+    """Nodes the owner added that the reviewed tree does not hold (§833's
     batches, an add on /admin): theirs, so a run here never folds, removes
     or counts them - not even a phrase the map once folded (`netflix`)."""
     b_nodes = set(load(path).nodes) if os.path.isdir(path) else set()
@@ -318,7 +318,7 @@ def run(store, cache=None, prefs=None, thumbs=None, path: str = BUNDLE) -> dict:
 
     # 2. Old nodes fold into their targets, deepest first; their episodes go
     #    first so the boot repair (§600) finds nothing left to move. The
-    #    owner's later additions (§830) are theirs and stay.
+    #    owner's later additions (§833) are theirs and stay.
     live = _outside_additions(store, path)
     added = _added_since(store, path)
     old = [n for n in live if n not in b.nodes and n in b.where]
