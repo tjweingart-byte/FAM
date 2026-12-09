@@ -7,6 +7,8 @@ from __future__ import annotations
 import sqlite3
 import threading
 
+import pytest
+
 import metering
 
 
@@ -27,6 +29,7 @@ def test_a_column_another_opener_added_is_not_an_error():
     assert not metering._already_there(sqlite3.OperationalError("database is locked"))
 
 
+@pytest.mark.sqlite_file  # alters the SQLite file's columns by hand (§243)
 def test_many_openers_of_an_old_database_at_once(tmp_path, monkeypatch):
     path = str(tmp_path / "metering.db")
     _old_schema(path)
