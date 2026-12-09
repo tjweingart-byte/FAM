@@ -18558,13 +18558,22 @@ async def admin_category_additions_run(req: CategoryAdditionsRun,
     import category_health
 
     def work() -> None:
+        def blocking(tree) -> dict:
+            return {c["name"]: c["found"] for c in category_health.check(tree)["checks"]
+                    if c["blocking"] and not c["ok"]}
+
         try:
             tree = topics_mod.category_tree()
+            before = blocking(tree)
             report = category_additions.run(tree, _additions_rows())
-            health = category_health.check(tree)
+            after = blocking(tree)
+            # What the run caused, apart from what was there before it.
             report["health_blocking"] = {
-                c["name"]: c["found"][:20] for c in health["checks"]
-                if c["blocking"] and not c["ok"]}
+                name: [f for f in found if f not in before.get(name, ())][:20]
+                for name, found in after.items()
+                if any(f not in before.get(name, ()) for f in found)}
+            report["health_blocking_before"] = {
+                name: found[:20] for name, found in before.items()}
             _ADDITIONS["report"] = report
             _ADDITIONS["error"] = ""
         except Exception as exc:  # noqa: BLE001 - shown on /admin

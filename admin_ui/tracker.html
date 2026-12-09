@@ -2839,9 +2839,13 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
         + fmt(r.nodes_after) + ' after; ' + r.added + ' added, ' + r.labelled + ' named, '
         + (r.aliases_added || []).length + ' short forms. '
         + ((r.labels_refused || []).length ? '<b>Names refused:</b> ' + r.labels_refused.map(esc).join(", ") + '. ' : '')
-        + (bad.length ? 'Tree health, blocking: ' + bad.map(function (k) {
+        + (bad.length ? '<b>Tree health, blocking since the run:</b> ' + bad.map(function (k) {
             return esc(k) + ' (' + r.health_blocking[k].map(esc).join(", ") + ')'; }).join("; ")
-          : 'Tree health: nothing blocking.')
+          : 'Tree health: the run added nothing blocking'
+            + (Object.keys(r.health_blocking_before || {}).length ? ' (already there: '
+              + Object.keys(r.health_blocking_before).map(function (k) {
+                  return esc(k) + ' - ' + r.health_blocking_before[k].map(esc).join(", "); }).join("; ") + ')' : '')
+            + '.')
         + ' Restart the worker so it reads the new tree.</p>'
         + '<p class="sub">' + (r.samples || []).map(esc).join("<br>") + '</p>';
     }
