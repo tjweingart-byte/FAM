@@ -239,18 +239,27 @@ struct SampleCarousel: View {
                 Rectangle().fill(FAMColor.thumb)
                 SeedThumb(icon: tile.icon)
             }
-            if !tile.tagText.isEmpty {
-                Text(tile.tagText)
-                    .font(FAMFont.mono(8))
-                    .tracking(0.8)
-                    .textCase(.uppercase)
-                    .foregroundStyle(Color(hex: 0x2A2530))
-                    .padding(.horizontal, 6)
-                    .padding(.top, 3)
-                    .padding(.bottom, 2)
-                    .background(Color(hex: 0xEDE6D6).opacity(0.92), in: RoundedRectangle(cornerRadius: 4))
-                    .padding(.leading, 9)
-                    .padding(.bottom, 8)
+            // The team logos over the facet's label, one stack (§823,
+            // `seedCornerHTML`), as on a rail's card.
+            if !tile.tagText.isEmpty || !tile.logos.isEmpty {
+                VStack(alignment: .leading, spacing: 4) {
+                    if !tile.logos.isEmpty {
+                        TeamLogoRow(logos: tile.logos, side: 28)
+                    }
+                    if !tile.tagText.isEmpty {
+                        Text(tile.tagText)
+                            .font(FAMFont.mono(8))
+                            .tracking(0.8)
+                            .textCase(.uppercase)
+                            .foregroundStyle(Color(hex: 0x2A2530))
+                            .padding(.horizontal, 6)
+                            .padding(.top, 3)
+                            .padding(.bottom, 2)
+                            .background(Color(hex: 0xEDE6D6).opacity(0.92), in: RoundedRectangle(cornerRadius: 4))
+                    }
+                }
+                .padding(.leading, 9)
+                .padding(.bottom, 8)
             }
         }
         .aspectRatio(16.0 / 9.0, contentMode: .fit)

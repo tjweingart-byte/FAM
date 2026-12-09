@@ -142,6 +142,11 @@ struct CatalogView: View {
                     }
                 }
                 .frame(width: 56, height: 42)
+                // Its team logos, a 16 pt pair in the corner (§823, `.corner-logos`).
+                .overlay(alignment: .bottomLeading) {
+                    TeamLogoRow(logos: ep.logos ?? [], side: 16, ring: 1, shadow: false)
+                        .padding(.leading, 1).padding(.bottom, 1)
+                }
                 VStack(alignment: .leading, spacing: 3) {
                     HStack(alignment: .firstTextBaseline, spacing: 5) {
                         if ep.explicit == true {

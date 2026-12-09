@@ -113,6 +113,11 @@ struct ExploreCard: View {
         }
         .frame(width: 34, height: 34)
         .clipShape(RoundedRectangle(cornerRadius: 9))
+        // Its team logos, a 16 pt pair in the corner (§823, `.corner-logos`).
+        .overlay(alignment: .bottomLeading) {
+            TeamLogoRow(logos: episode.logos ?? [], side: 16, ring: 1, shadow: false)
+                .padding(.leading, 1).padding(.bottom, 1)
+        }
         .accessibilityHidden(true)
     }
 

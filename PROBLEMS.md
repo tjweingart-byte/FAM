@@ -50009,3 +50009,76 @@ five bugs fixed, each with a test:
 * the candidates page and the owner's answer said 500 with no tree;
 * with growth off the sweep no longer prunes: a quiet leaf was dropped
   because the sweep would mint it again, and nothing would.
+
+
+
+## 828. iOS build 20: the audit of Main since build 19 (2026-12-09)
+
+**Asked.** The owner, with the list of sessions merged since build 19
+(staging sync, the category tree, team logos in thumbnails and on score
+cards, the Lively voice, agent costs, the thumbnail upload): "Time for a new
+iOS build. Run a full audit to make sure nothing is left out."
+
+**Since build 19** (076cbef, #452): #453-#463 (§810-§827). Every session
+branch with work since build 18 is merged into Main; `staging` (the sync)
+and the older unmerged branches (§809's two) hold nothing for the app.
+
+**The audit** - two readers: one given every change but the episode logos,
+told to open the Swift and not to trust a log entry's or PARITY.md's claim;
+the logos read here.
+
+| Change | On the iPhone |
+|---|---|
+| #453 §810, #455 §812, #456 §813, #458 §814, #459 §817, #463 §825 | Nothing: admin, the voice's settings, CI |
+| #462 §826-§827 the category tree's move | Nothing: `/api/admin/categories/*` only; the eight top-level ids the Swift names are kept (`category_migration.py`), every other node arrives as data |
+| #454 §811 | Already: `TileCard.becauseText`, `sentenceStart` on Go Deeper's lines |
+| #457 §815-§816 | Already: the stacked clock (`LiveCardText.detailLines`), the score cards' logos (`ScoreCardFace.mark`) |
+| #461 §824, 52c9c4f | Already: Google's card (`homeAbbr`/`awayAbbr`, `teamShort`), Pick up without its summary (`cardBody`'s callers), a start time on a scheduled game only |
+| §808 | Already: the iPhone's Seen by always asked by the playing length |
+| #460 §821-§823 the episodes' team logos | **Missing, built** - "The iOS client draws none" (§822, §823) |
+
+**Built: the episodes' team logos on the iPhone.** `EpisodeLogo` decodes
+`logos` on every `Tile`, `/api/episode/card`, Explore's
+(`CategoryEpisode`) and the catalogue's (`CatalogEpisode`) rows, and
+`FollowLeaf.logo` from `/api/follow/tree`. `TeamLogoRow`
+(`Views/TeamLogos.swift`) is the web's `teamLogosHTML`: two at most, each
+whole on the light disc with the dark ring, overlapped 22 %, asked at
+`size=small`, and a file that fails hides the row (a pair or nothing).
+- The player: bottom left of the picture at 46 pt, as far above its
+  bottom edge as the friends pill is below its top, gone while captions
+  are on; the mini player's picture at 17 pt. A tile's logos ride on
+  `Episode.logos` and stand (a game's sides are the scoreboard's); off a
+  tile each `/api/episode/card` answer decides (`takeCardLogos`). Cleared
+  when the episode stops.
+- Tiles: the rail card's corner stacks the logos (28 pt) over the subject
+  chip (`seedCornerHTML`), as does the front door's sample; Explore's and
+  Search DailyFAM's small pictures carry a 16 pt pair in the corner. No
+  logo is ever a picture or a tile.
+- The door's picker (and Settings' topics, the same screen): a team's logo
+  in its icon box and on its tray slot, the drawing back if the file fails
+  (`TeamLogoIcon`, `icoHTML`); a league whose teams have logos is a
+  three-column grid, logo then name, the check in the corner (`teamCell`).
+  "What topics do you want to follow?" (`InterestsView`) draws none, as the
+  web's `screen-intro`.
+
+PARITY.md: a row for the audit and one for the logos; the §720 row now
+describes Google's card rather than the old away-above-home one.
+
+**The build.** `CURRENT_PROJECT_VERSION` 20. **The contract is recut**
+(`tools/cut_release.py --platform ios --version 1.0.0 --build 20 --source
+ios/FAM/FAM --force`): 134 routes - the app now names `/api/logo/` and
+`/api/team-logo/` (the latter in build 19's code after its cut), and the
+episode card's shape holds `logos`; nothing removed. The registry's notes
+were put back and build 20's sentence added. **Build 19 on phones**
+(`old-clients`): nothing it decodes changed.
+
+Tests: `tests/test_build20_ios.py` (9).
+
+**Not verified here:** nothing ran on a phone or compiled - the iOS workflow
+on a Mac compiles the Swift (`.github/workflows/ios.yml`); watch its run on
+this branch. No logo is approved on production yet, so nothing changes on a
+phone until files are approved on `/admin/episode-logos`; the score cards'
+logos (§816) show already. The reader's cosmetic notes on the score card
+left as they are: the dash between the scores is the text colour, not
+muted; the badge's initials are about 10 pt, not 9; the card's padding is
+7/12/10, the web's 9/12.

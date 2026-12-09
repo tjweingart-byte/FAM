@@ -862,25 +862,37 @@ struct TileCard: View {
     /// (`controls: true`) only the tappable pill - each place keeps the
     /// other's room with a hidden copy, so both rows line up exactly.
     @ViewBuilder private func bottomRow(onPicture: Bool, controls: Bool) -> some View {
-        if !tile.tagText.isEmpty || tile.friendsListened > 0 {
+        if !tile.tagText.isEmpty || tile.friendsListened > 0 || !tile.logos.isEmpty {
             let shown = shownFaces(limit: 3)
             let tappable = !shown.isEmpty
-            HStack(alignment: .center, spacing: 6) {
-                if !tile.tagText.isEmpty {
-                    if controls {
-                        chip(onPicture: onPicture).hidden()
-                    } else {
-                        chip(onPicture: onPicture)
-                    }
+            // The episode's team logos over the chip, one stack (§823,
+            // `seedCornerHTML`): a chip that wraps at large text pushes them
+            // up rather than under them. A badge on the picture only - the
+            // row stays on the chip's line, so the controls' pass, which
+            // draws only the pill, needs no copy of them.
+            VStack(alignment: .leading, spacing: 4) {
+                if !controls && !tile.logos.isEmpty {
+                    TeamLogoRow(logos: tile.logos, side: 28)
                 }
-                Spacer(minLength: 0)
-                if tile.friendsListened > 0 {
-                    if controls && tappable {
-                        friendsButton(shown)
-                    } else if !controls && !tappable {
-                        friendsLook(shown).fixedSize()
-                    } else {
-                        friendsLook(shown).fixedSize().hidden()
+                if !tile.tagText.isEmpty || tile.friendsListened > 0 {
+                    HStack(alignment: .center, spacing: 6) {
+                        if !tile.tagText.isEmpty {
+                            if controls {
+                                chip(onPicture: onPicture).hidden()
+                            } else {
+                                chip(onPicture: onPicture)
+                            }
+                        }
+                        Spacer(minLength: 0)
+                        if tile.friendsListened > 0 {
+                            if controls && tappable {
+                                friendsButton(shown)
+                            } else if !controls && !tappable {
+                                friendsLook(shown).fixedSize()
+                            } else {
+                                friendsLook(shown).fixedSize().hidden()
+                            }
+                        }
                     }
                 }
             }

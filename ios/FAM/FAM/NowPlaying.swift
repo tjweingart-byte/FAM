@@ -52,6 +52,10 @@ struct Episode: Equatable {
     /// A vibe's post playing where it sits (§547, `inPlace`): the full
     /// player does not open over the posts screen while it is showing.
     var inPlace: Bool = false
+    /// The tile's team logos (§822, `PLAYER_CARD.tileLogos`): drawn at once,
+    /// and they stand - a game card's two sides were read from the
+    /// scoreboard, not words. [] off a tile: the card's answer decides.
+    var logos: [EpisodeLogo] = []
 
     /// Whether listening to it may be written down anywhere (history,
     /// resume): not for a private one, nor one built on an attachment.
@@ -109,6 +113,9 @@ final class NowPlayingModel: ObservableObject {
     @Published private(set) var threads: [String] = []
     @Published private(set) var picture: URL?
     @Published private(set) var searcher = ""
+    /// The team logos over the picture's bottom left (§822): the tile's,
+    /// else `/api/episode/card`'s, which reads the written title too.
+    @Published private(set) var logos: [EpisodeLogo] = []
     @Published private(set) var sources: Sources?
     @Published private(set) var saved = false
     @Published private(set) var vibed = false
@@ -302,6 +309,7 @@ final class NowPlayingModel: ObservableObject {
         cardBorrowed = false
         cardPlaced = false
         searcher = ""
+        logos = EpisodeLogo.list(ep.logos)
         sources = nil
         sourcesShown = false
         saved = false
@@ -404,6 +412,7 @@ final class NowPlayingModel: ObservableObject {
         captionsOn = false
         listenedFriends = nil
         storyWatchers = nil
+        logos = []
         stopNextUp()
         run += 1
         episode = nil
@@ -513,6 +522,11 @@ final class NowPlayingModel: ObservableObject {
                                              shown: tileThumb),
               mine == run else { return }
         if let s = card.searcher { searcher = s }
+        // `takeCardLogos`: a tile's own logos stand; otherwise each answer's.
+        if let got = card.logos, ep.logos.isEmpty {
+            let now = EpisodeLogo.list(got)
+            if now != logos { logos = now }
+        }
         // A tile's picture stays while it is on the episode's branch (§742);
         // filed on another branch (`keeps: false`, §751) the player wears
         // its own, as its vibe and share card will. Each answer decides
@@ -921,9 +935,10 @@ final class NowPlayingModel: ObservableObject {
         for (i, t) in topics.enumerated() where tiles.count < 4 {
             let sub = !t.angle.isEmpty ? t.angle : !t.subtitle.isEmpty ? t.subtitle
                 : (i == 0 && lead.isEmpty ? "most likely next" : "recommended")
-            let next = Episode(key: EpisodeKey(query: t.query, minutes: minutes),
+            var next = Episode(key: EpisodeKey(query: t.query, minutes: minutes),
                                title: t.title, surface: surface,
                                topicID: t.id, picture: api.picture(t.thumb))
+            next.logos = t.logos
             tiles.append(NextUpTile(title: t.title, sub: sub, deeper: false, episode: next))
         }
         guard mine == run, !tiles.isEmpty else { return }

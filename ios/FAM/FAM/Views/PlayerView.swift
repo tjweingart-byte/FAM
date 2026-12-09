@@ -323,6 +323,19 @@ struct PlayerView: View {
                     .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
                     .transition(.opacity)
                 }
+                // The episode's team logos (§822, `.p-logos`): bottom left
+                // of the picture, as far above its bottom edge as the
+                // friends pill is below its top, clear of the share / vibe
+                // / save column on the right; gone while captions are read
+                // over the picture.
+                if !now.logos.isEmpty && !now.captionsOn {
+                    TeamLogoRow(logos: now.logos, side: 46)
+                        .padding(.leading, 16)
+                        .padding(.bottom, friendsTop(stage: geo.size.height, picture: tall))
+                        .frame(width: geo.size.width, height: geo.size.height, alignment: .bottomLeading)
+                        .opacity(pictureHidden ? 0 : 1)
+                        .transition(.opacity)
+                }
                 // `.p-demo`: 6 pt from the stage's top, centred, on a server
                 // with no working key (`body.demo-mode`).
                 if model.demoMode {
@@ -1293,6 +1306,14 @@ struct MiniPlayer: View {
         }
         .frame(width: 38, height: 38)
         .clipShape(RoundedRectangle(cornerRadius: 9))
+        // The same logos as the player's, smaller, over the picture's bottom
+        // left corner (§822, `.nowbar-thumb .episode-logos`).
+        .overlay(alignment: .bottomLeading) {
+            if now.episode != nil && !now.logos.isEmpty {
+                TeamLogoRow(logos: now.logos, side: 17, ring: 1, shadow: false)
+                    .offset(x: -3, y: 3)
+            }
+        }
         .background(GeometryReader { geo in
             // Where the player shrinks into (`#nowThumb`).
             let frame = geo.frame(in: .global)

@@ -817,4 +817,5 @@ and `limit` = Lines.
 | 49786 | 73 | 824. The second 12.8.26 packet: soccer was "next door" to Cal Football, Pick up's summary line, Google's score card (2026-12-09) |
 | 49859 | 13 | 825. Main red after three merges in an hour: one byte, stale docs, a SQLite test on Postgres (2026-12-09) |
 | 49872 | 72 | 826. Nothing grows the category tree on its own: one resolver, candidates, an agent screens, the owner decides (2026-12-09) |
-| 49944 | 69 | 827. Stage 3: the move to the reviewed category tree, run by the owner from /admin (2026-12-09) |
+| 49944 | 71 | 827. Stage 3: the move to the reviewed category tree, run by the owner from /admin (2026-12-09) |
+| 50015 | 71 | 828. iOS build 20: the audit of Main since build 19 (2026-12-09) |

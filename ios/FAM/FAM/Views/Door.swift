@@ -75,7 +75,29 @@ final class DoorModel: ObservableObject {
     /// a catalogue entry into typed words.
     var storedIDs: [String: String] = [:]
     /// The follow tree and FAM's popular list, read once.
-    @Published var tree: [FollowWorld] = []
+    @Published var tree: [FollowWorld] = [] {
+        didSet { teamLogos = Self.logos(in: tree) }
+    }
+    /// Each team's approved logo by its lowercased label (§822, the web's
+    /// `logoOf`): read once per tree, the first a label is listed with.
+    private(set) var teamLogos: [String: String] = [:]
+
+    private static func logos(in tree: [FollowWorld]) -> [String: String] {
+        var map: [String: String] = [:]
+        for w in tree {
+            for sub in w.subtopics ?? [] {
+                for m in sub.more ?? [] {
+                    guard let logo = m.logo, !logo.isEmpty else { continue }
+                    let key = m.label.lowercased()
+                    if map[key] == nil { map[key] = logo }
+                }
+            }
+        }
+        return map
+    }
+
+    /// A team's logo, "" for anything without one.
+    func logoOf(_ label: String) -> String { teamLogos[label.lowercased()] ?? "" }
     @Published var popular: [String] = []
 
     static let allMoments: [DoorMoment] = [
@@ -247,7 +269,7 @@ struct DoorShell<Page: View>: View {
             ScrollView { page().padding(.horizontal, 22).padding(.top, 6).padding(.bottom, 18) }
                 .scrollDismissesKeyboard(.interactively)
             VStack(spacing: 0) {
-                if showTray && !door.picks.isEmpty { DoorTray(picks: door.picks) }
+                if showTray && !door.picks.isEmpty { DoorTray(picks: door.picks, logos: door.teamLogos) }
                 Button(action: onPrimary) {
                     ZStack {
                         if working { ProgressView().tint(FAMColor.ink) } else { Text(primary) }
@@ -325,17 +347,22 @@ struct DoorBackground: View {
 /// The picked icons, a slot each, and the next empty one dashed (G7).
 struct DoorTray: View {
     let picks: [DoorPick]
+    /// The tree's team logos (`DoorModel.teamLogos`): a picked team's slot
+    /// wears its logo, the glyph back if the file fails (§822, `trayHTML`).
+    var logos: [String: String] = [:]
 
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
                 ForEach(picks, id: \.self) { p in
-                    SubjectIcon(name: p.icon, size: 18)
-                        .foregroundStyle(FAMColor.copper)
-                        .frame(width: 34, height: 34)
-                        .background(FAMColor.surface, in: RoundedRectangle(cornerRadius: 10))
-                        .transition(.scale(scale: 0.8).combined(with: .opacity))
-                        .accessibilityLabel(p.label)
+                    TeamLogoIcon(logo: logos[p.label.lowercased()] ?? "", side: 34) {
+                        SubjectIcon(name: p.icon, size: 18)
+                            .foregroundStyle(FAMColor.copper)
+                            .frame(width: 34, height: 34)
+                            .background(FAMColor.surface, in: RoundedRectangle(cornerRadius: 10))
+                    }
+                    .transition(.scale(scale: 0.8).combined(with: .opacity))
+                    .accessibilityLabel(p.label)
                 }
                 ForEach(0..<max(1, 5 - picks.count), id: \.self) { _ in
                     RoundedRectangle(cornerRadius: 10)
@@ -890,7 +917,18 @@ struct DoorTopicsStep: View {
                     row(league, home?.label ?? w.label, w.id)
                     let teams = (w.subtopics ?? []).flatMap { $0.more ?? [] }.filter { $0.under == league }
                         .map(\.label).sorted { $0.lowercased() < $1.lowercased() }
-                    ForEach(teams, id: \.self) { t in row(t, league, w.id) }
+                    // A league whose teams have logos is a grid of them, each
+                    // name under its logo (§822); one with none stays a list.
+                    if teams.contains(where: { !door.logoOf($0).isEmpty }) {
+                        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3),
+                                  spacing: 10) {
+                            ForEach(teams, id: \.self) { t in teamCell(t, league, w.id) }
+                        }
+                        .padding(.top, 12)
+                        .padding(.bottom, 6)
+                    } else {
+                        ForEach(teams, id: \.self) { t in row(t, league, w.id) }
+                    }
                 } else {
                 ForEach(w.subtopics ?? [], id: \.label) { sub in
                     HStack(spacing: 0) {
@@ -952,10 +990,14 @@ struct DoorTopicsStep: View {
             withAnimation(.easeOut(duration: 0.15)) { door.toggle(label, kicker: kicker, world: world) }
         } label: {
             HStack(spacing: 12) {
-                SubjectIcon(name: DoorModel.icon(label, world: world), size: 18)
-                    .foregroundStyle(FAMColor.copper)
-                    .frame(width: 34, height: 34)
-                    .background(FAMColor.surface, in: RoundedRectangle(cornerRadius: 10))
+                // A team's logo on a light disc in the icon box (§822,
+                // `icoHTML`); its drawing back if the file fails.
+                TeamLogoIcon(logo: door.logoOf(label), side: 34) {
+                    SubjectIcon(name: DoorModel.icon(label, world: world), size: 18)
+                        .foregroundStyle(FAMColor.copper)
+                        .frame(width: 34, height: 34)
+                        .background(FAMColor.surface, in: RoundedRectangle(cornerRadius: 10))
+                }
                 VStack(alignment: .leading, spacing: 1) {
                     Text(kicker.uppercased()).font(FAMFont.mono(8.5)).tracking(1.2).foregroundStyle(FAMColor.textFaint)
                     Text(label).font(FAMFont.body(14, .semibold)).foregroundStyle(FAMColor.text)
@@ -970,6 +1012,41 @@ struct DoorTopicsStep: View {
             .overlay(alignment: .bottom) { Rectangle().fill(FAMColor.border).frame(height: 1) }
         }
         .buttonStyle(.plain)
+        .accessibilityAddTraits(on ? .isSelected : [])
+    }
+
+    /// One team in a league's grid (§822, `teamHTML`): its logo, its name
+    /// under it, a row's check in the corner; a tap is a row's.
+    private func teamCell(_ label: String, _ kicker: String, _ world: String) -> some View {
+        let on = door.picked(label)
+        return Button {
+            withAnimation(.easeOut(duration: 0.15)) { door.toggle(label, kicker: kicker, world: world) }
+        } label: {
+            VStack(spacing: 8) {
+                TeamLogoIcon(logo: door.logoOf(label), side: 58) {
+                    SubjectIcon(name: DoorModel.icon(label, world: world), size: 24)
+                        .foregroundStyle(FAMColor.copper)
+                        .frame(width: 58, height: 58)
+                        .background(FAMColor.surface, in: RoundedRectangle(cornerRadius: 10))
+                }
+                Text(label)
+                    .font(FAMFont.body(12.5, .semibold))
+                    .foregroundStyle(FAMColor.text)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            .padding(.top, 12)
+            .padding(.horizontal, 6)
+            .padding(.bottom, 10)
+            .overlay(RoundedRectangle(cornerRadius: 14).stroke(on ? FAMColor.copper : FAMColor.border, lineWidth: 1))
+            .overlay(alignment: .topTrailing) {
+                DoorCheck(on: on).scaleEffect(20.0 / 26.0).frame(width: 20, height: 20).padding(6)
+            }
+            .contentShape(RoundedRectangle(cornerRadius: 14))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
         .accessibilityAddTraits(on ? .isSelected : [])
     }
 
