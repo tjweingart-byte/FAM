@@ -50733,6 +50733,11 @@ which is what the owner did not want.
 - **iPhone.** `sportCell` draws the corner check only when the circle has
   nothing under it; `sportsView` draws the opened subject's row only for a
   league (`isLeague`).
+- **A sport followed before this** keeps its row on the opened page, and
+  only while it is followed: the circle has no check any more, and the
+  tray's slots are not buttons, so without the row the Sports tab had no
+  way to let it go (found re-reading the branch). `cell` lost its unused
+  event argument.
 - A circle with nothing under it (Pickleball, Volleyball) is still
   followed by a tap: there is nothing else to choose. A sport typed into
   the search box is still followed, as anything typed is; the For You

@@ -828,4 +828,4 @@ and `limit` = Lines.
 | 50499 | 48 | 835. A played tile files itself to yourFAM: the finished episode leaves dailyFAM's rail as you come back (2026-12-09) |
 | 50547 | 107 | 836. Content-driven episode length for browse episodes (2026-12-09) |
 | 50654 | 63 | 837. A tile leaves the rails once half of it is heard, not when it is tapped (2026-12-09) |
-| 50717 | 26 | 838. A sport opens to what is under it; it is never followed whole (2026-12-09) |
+| 50717 | 31 | 838. A sport opens to what is under it; it is never followed whole (2026-12-09) |

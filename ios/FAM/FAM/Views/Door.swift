@@ -1047,8 +1047,9 @@ struct DoorTopicsStep: View {
             }
             .buttonStyle(.plain)
             // A league's own row follows every game of it; a sport is
-            // never followed whole (§838), so it has none.
-            if isLeague(w, league) { row(league, w.label, w.id) }
+            // never followed whole (§838), so it has none - unless it was
+            // followed before, and the row is how it is let go.
+            if isLeague(w, league) || door.picked(league) { row(league, w.label, w.id) }
             let under = kids(w, league)
             if under.contains(where: { !door.logoOf($0.label).isEmpty }) {
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3),

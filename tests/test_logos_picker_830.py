@@ -276,6 +276,7 @@ def test_a_circle_that_opens_has_no_check_and_a_sport_no_row_of_its_own():
     assert '(opens ? "" : checkHTML())' in cell_html
     assert ".ob-check" not in _fn("cell")
     opened = _fn("openedHTML")
-    assert '(isLeague(w, label) ? rowHTML(label, w.label, w.id) : "")' in opened
-    assert "if isLeague(w, league) { row(league, w.label, w.id) }" in DOOR
+    # A sport followed before §838 keeps its row, so it can be let go.
+    assert '(isLeague(w, label) || picked(label) ? rowHTML(label, w.label, w.id) : "")' in opened
+    assert "if isLeague(w, league) || door.picked(league) { row(league, w.label, w.id) }" in DOOR
     assert "if !opens {" in DOOR.split("private func sportCell(", 1)[1].split("private var forYou", 1)[0]

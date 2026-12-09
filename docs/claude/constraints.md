@@ -2084,7 +2084,7 @@
   > entire sport to be selected as a topic to follow"). A circle with
   > anything under it has no check and any tap opens it; opened, a sport
   > shows only what is under it, a league keeps its own row (every game of
-  > it). A circle with nothing under it is still followed by a tap. Typing
+  > it), and a sport followed before keeps its row only so it can be let go. A circle with nothing under it is still followed by a tap. Typing
   > a sport's name in the search box still follows it. A profile's interest pill wears its
   league's mark or its team's approved logo (`interests_shown[].logo`,
   `/api/person`'s `interest_logos`).
