@@ -343,7 +343,10 @@ def _work() -> None:
                 # card is next sent out.
                 _QUEUED.discard(team_id)
                 continue
-            lookup(team_id, league, name, now)
+            if league == MARK:
+                lookup_league(name, now)
+            else:
+                lookup(team_id, league, name, now)
         except Exception:  # noqa: BLE001 - one team never stops the rest
             log.exception("team logos: lookup of %s failed", team_id)
         finally:
@@ -413,6 +416,143 @@ def image(team_id: str) -> Optional[bytes]:
     if not state or state[0] != "found":
         return None
     return store().image(team_id)
+
+
+# --- league marks (§829) -------------------------------------------------------
+#
+# The owner, 12.9.26, over ESPN's Browse page: "the logos of leagues should
+# be used in this part of the app for NFL, NBA, etc" - the topic picker and
+# the interests on a profile. A league is not matched by name: its
+# TheSportsDB id is written here, so there is nothing to guess and nothing a
+# person has to approve (a team's logo on an episode is approved,
+# `episode_logos`; a league's mark is one fixed row per league). Fetched as
+# a team's is - queued when first asked for, one background thread, the
+# badge's 200-pixel copy kept in FAM's store and served from
+# `/api/team-logo/league-<key>.png`; nothing a listener does reaches
+# TheSportsDB.
+
+#: The queue's league for a mark, rather than a team.
+MARK = "league"
+#: A mark's size: it fills an 84-point circle on the picker.
+MARK_SIZE = "small"
+
+#: Our key -> (TheSportsDB's league id, the picker's labels that are this
+#: league, lower case). A label is the league itself, never a tournament in
+#: it or the sport ("Basketball" is not the NBA; "Super Bowl" is not the NFL).
+LEAGUE_MARKS = {
+    "nfl": ("4391", ("nfl", "national football league")),
+    "nba": ("4387", ("nba", "national basketball association")),
+    "mlb": ("4424", ("mlb", "major league baseball")),
+    "nhl": ("4380", ("nhl", "national hockey league")),
+    "wnba": ("4516", ("wnba",)),
+    "ncaaf": ("4479", ("college football", "ncaa football")),
+    "ncaab": ("4607", ("college basketball", "ncaa basketball",
+                       "mens college basketball", "men's college basketball")),
+    "ncaaw": ("5789", ("womens college basketball", "women's college basketball")),
+    "epl": ("4328", ("premier league", "english premier league", "epl")),
+    "mls": ("4346", ("major league soccer", "mls")),
+    "laliga": ("4335", ("la liga", "laliga")),
+    "bundesliga": ("4331", ("bundesliga",)),
+    "seriea": ("4332", ("serie a",)),
+    "ligue1": ("4334", ("ligue 1",)),
+    "ucl": ("4480", ("champions league", "uefa champions league")),
+    "worldcup": ("4429", ("world cup", "fifa world cup")),
+    "euroleague": ("4546", ("euroleague",)),
+    "f1": ("4370", ("formula one", "formula 1", "f1")),
+    "nascar": ("4393", ("nascar", "nascar cup series")),
+    "indycar": ("4373", ("indycar", "indycar series")),
+    "ufc": ("4443", ("ufc",)),
+    "pga": ("4425", ("pga tour",)),
+    "ipl": ("4460", ("indian premier league", "ipl")),
+}
+_MARK_LABELS = {label: key for key, (_id, labels) in LEAGUE_MARKS.items()
+                for label in labels}
+
+
+def league_of(label: str) -> str:
+    """The league a picker label is (`nfl`), or ""."""
+    said = " ".join(str(label or "").lower().replace("\u2019", "'").split())
+    return _MARK_LABELS.get(said, "")
+
+
+def league_logo(key: str, now: Optional[float] = None) -> str:
+    """The address of a league's kept mark, or "" - queued when due. Never
+    waits."""
+    if key not in LEAGUE_MARKS:
+        return ""
+    mark_id = f"{MARK}-{key}"
+    state = _states().get(mark_id)
+    if state and state[0] == "found":
+        return f"{URL_PREFIX}{mark_id}.png?v={state[1]}"
+    now = time.time() if now is None else now
+    if enabled() and _due(state, now) and mark_id not in _QUEUED:
+        _QUEUED.add(mark_id)
+        _QUEUE.put((mark_id, MARK, key))
+        _start()
+    return ""
+
+
+def lookup_league(key: str, now: Optional[float] = None, get=None) -> str:
+    """Fetch one league's mark by its id: "found", "none" or "failed"."""
+    now = time.time() if now is None else now
+    get = get or _get
+    mark_id = f"{MARK}-{key}"
+    league_id = LEAGUE_MARKS[key][0]
+    _COUNTS["asked"] += 1
+    try:
+        found = get(f"{BASE}/lookup/league/{league_id}")
+        rows = (found or {}).get("lookup") or []
+        badge = str((rows[0] if rows else {}).get("strBadge") or "")
+    except Exception as exc:  # noqa: BLE001
+        log.warning("team logos: could not look up league %s (%s)", key, exc)
+        return _record(mark_id, MARK, key, "failed", now)
+    if not badge:
+        return _record(mark_id, MARK, key, "none", now)
+    try:
+        data, mime = get(f"{badge}/{MARK_SIZE}", json_body=False)
+    except Exception as exc:  # noqa: BLE001
+        log.warning("team logos: could not download %s's mark (%s)", key, exc)
+        return _record(mark_id, MARK, key, "failed", now)
+    if not data or not str(mime).startswith("image/"):
+        return _record(mark_id, MARK, key, "failed", now)
+    import image_store
+
+    kept = image_store.keep_bytes("logo", bytes(data), "image/png")
+    version = hashlib.sha256(bytes(data)).hexdigest()[:12]
+    return _record(mark_id, MARK, key, "found", now, image=kept, version=version,
+                   sportsdb_id=league_id, said=key)
+
+
+def label_logo(label: str) -> tuple:
+    """`(league key, mark address)` for a picker or profile label that is a
+    league, else `("", "")`."""
+    key = league_of(label)
+    return (key, league_logo(key)) if key else ("", "")
+
+
+def dress_follow_tree(tree: dict) -> dict:
+    """`/api/follow/tree` with `league` (our key) on every entry that is a
+    league, and `logo` (its mark) where one is kept and the entry carries
+    none already. A new dict: the tree is memoised and shared."""
+    if not tree:
+        return tree
+
+    def dressed(entry: dict) -> dict:
+        key, logo = label_logo(entry.get("label", ""))
+        if not key:
+            return entry
+        out = {**entry, "league": key}
+        if logo and not entry.get("logo"):
+            out["logo"] = logo
+        return out
+
+    worlds = []
+    for world in tree.get("worlds") or ():
+        subs = []
+        for sub in world.get("subtopics") or ():
+            subs.append({**dressed(sub), "more": [dressed(m) for m in sub.get("more") or ()]})
+        worlds.append({**world, "subtopics": subs})
+    return {**tree, "worlds": worlds}
 
 
 def describe() -> dict:

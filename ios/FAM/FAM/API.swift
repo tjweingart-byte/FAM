@@ -2629,6 +2629,8 @@ struct ProfileInterest: Decodable {
     let id: String
     let label: String?
     let kind: String?
+    /// A league's mark or a team's approved logo (§829); absent otherwise.
+    var logo: String? = nil
 }
 
 /// A mix as its owner, a member or a stranger sees it (`_mix_out`,
@@ -3612,6 +3614,9 @@ struct PersonPage: Decodable {
     let vibeCount: Int?
     let interests: [String]?
     let interestLabels: [String]?
+    /// Beside each label, its league's mark or team's logo ("" for neither,
+    /// §829); absent from an older server.
+    let interestLogos: [String]?
     let friendCount: Int?
     /// Their friends - only for a friend of theirs; nil otherwise.
     let friends: [PersonFriend]?
@@ -4708,6 +4713,11 @@ struct FollowWorld: Decodable, Identifiable, Hashable {
 struct FollowSubject: Decodable, Hashable {
     let label: String
     let more: [FollowLeaf]?
+    /// Our key when the subject is a league ("nfl", §829,
+    /// `team_logos.dress_follow_tree`); absent otherwise.
+    var league: String? = nil
+    /// The league's own mark, where one is kept.
+    var logo: String? = nil
 }
 
 /// Something under a subject: a league, a team. Its label is what is followed.
@@ -4719,6 +4729,8 @@ struct FollowLeaf: Decodable, Hashable {
     /// A team's approved logo, read in its league (§822,
     /// `episode_logos.dress_follow_tree`); absent where there is none.
     var logo: String? = nil
+    /// Our key when this entry is itself a league (§829).
+    var league: String? = nil
 }
 
 /// `POST /api/follow/preview`.
