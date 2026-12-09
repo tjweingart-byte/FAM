@@ -821,4 +821,4 @@ and `limit` = Lines.
 | 50023 | 84 | 828. iOS build 20: the audit of Main since build 19 (2026-12-09) |
 | 50107 | 41 | 829. Proposed categories: only what makes sense to add reaches the owner (2026-12-09) |
 | 50148 | 96 | 830. Logos on the score cards (iPhone), league marks, and the picker's Sports tab as ESPN's (2026-12-09) |
-| 50244 | 44 | 831. A played tile files itself to yourFAM: the finished episode leaves dailyFAM's rail as you come back (2026-12-09) |
+| 50244 | 48 | 831. A played tile files itself to yourFAM: the finished episode leaves dailyFAM's rail as you come back (2026-12-09) |

@@ -202,7 +202,13 @@ final class AppModel: ObservableObject {
            let card = PlayerMotion.shared.tiles[tile.id] {
             // The picture is the card's top, at its own 4:3.
             let picture = CGRect(x: card.minX, y: card.minY, width: card.width, height: card.width * 3 / 4)
-            heardFlight = HeardFlight(picture: tile.thumb.isEmpty ? nil : api.picture(tile.thumb), from: picture)
+            let flight = HeardFlight(picture: tile.thumb.isEmpty ? nil : api.picture(tile.thumb), from: picture)
+            heardFlight = flight
+            // Never flown late: a flight the tab bar could not take (no
+            // frame for yourFAM yet) is dropped once its time is up.
+            DispatchQueue.main.asyncAfter(deadline: .now() + Motion.Dur.flight + 0.1) { [weak self] in
+                if self?.heardFlight?.id == flight.id { self?.heardFlight = nil }
+            }
         }
         leavingHeard = Set(here.map(\.id))
         // A frame later, so each card is drawn with `.heardAway` first.
@@ -214,6 +220,11 @@ final class AppModel: ObservableObject {
                     self.rails[i].topics.removeAll { off.contains($0.id) }
                     if had && self.rails[i].topics.isEmpty { self.emptiedRails.insert(self.rails[i].key) }
                 }
+            }
+            // Gone now: a tile of the same id drawn again later (a day on)
+            // folds away like any other.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
+                self?.leavingHeard.subtract(here.map(\.id))
             }
         }
     }

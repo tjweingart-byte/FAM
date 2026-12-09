@@ -50275,6 +50275,10 @@ part-way also leaves - it is in Pick up where you left off instead. The
 owner asked about finished episodes; this change does not move the mark to
 85 %.
 
+Review fixes: a tile on two rails sends one copy, on the web as on the
+iPhone; the iPhone drops a flight its tab bar could not take rather than
+flying it late, and forgets which tiles left once they have gone.
+
 Tests: `tests/test_heard_tile_leaves_831.py` (3). Looked at: the preview
 build at 390x844, a tile marked played and the player opened and closed -
 frames at 100-1100 ms show the card going, the rail closing up and the
