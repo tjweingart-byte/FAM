@@ -89,15 +89,23 @@ def _kept_length(pace, cache, key: str, sentences) -> None:
     write-ahead's voicing - is never cut at the old fixed minute and a half
     (rule:content-driven-length): its length was decided by its material, so
     the clock is moved to fit the script it is. Only for rows a covered
-    kind wrote (myFAM, DailyFAM, Trending, Start here, push); a search or Go
-    Deeper row keeps exactly the clock it had. Never raises."""
+    kind wrote (myFAM, DailyFAM, Trending, Start here, push), or a warmed row
+    longer than the legacy budget (prefetch stamps every row "prefetch"); a
+    search or Go Deeper row keeps exactly the clock it had. Never raises."""
     try:
         import episode_length
 
         origin = getattr(cache, "origin_of", lambda _k: "")(key) or ""
-        if origin not in episode_length.COVERED_KINDS:
+        warmed = origin == "prefetch"
+        if origin not in episode_length.COVERED_KINDS and not warmed:
             return
         words = episode_length.count_words(" ".join(str(s) for s in (sentences or ())))
+        # A warmed row may be a browse tile's (content-driven) or a search
+        # warm's (legacy): only a script longer than the legacy budget it is
+        # voiced against was written content-driven, so a search warm keeps
+        # exactly the clock it had.
+        if warmed and words <= int(pace.total_words or 0):
+            return
         needed = episode_length.replay_seconds(words)
         if needed > pace.target_seconds:
             pace.target_seconds = float(needed)

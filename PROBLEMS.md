@@ -50576,6 +50576,20 @@ voice has not been heard).
   from the same retrieval for 15 topics (thin and rich), with the report and
   the regression check; it is in the "Writing run" workflow.
 
+**Review before the PR** (a second read of the whole diff) found and fixed:
+(1) a warmed browse script (prefetch stamps every row `origin="prefetch"`,
+not a covered kind) was voiced by `voice_ahead` against the old 90 s clock
+and cut, and the cut audio kept - `_kept_length` now also moves the clock
+for a warmed row whose script is longer than the legacy budget, so a search
+warm keeps exactly its clock; (2) the tap planner beside the writer was left
+running (and paid for) if the listener left during the opening or the
+request could not be built - it is now cancelled; (3) the ahead-of-tap
+`legacy_fallback` now takes the legacy hard stop and budget too, not only
+the legacy lines. Left as is, on purpose: a tap whose planner fails or is
+late finishes `self_planned` (the writer already opened choosing its own
+beats by the same 45-135 s bar), not legacy - switching length mid-stream
+would be worse than either. Tests pin all three.
+
 **Left as decisions.** (1) The cache key is unchanged, so a search asked at
 exactly 1.5 minutes in the same words can still be served an edition's
 episode, as before - now a content-driven one. Splitting the key would keep

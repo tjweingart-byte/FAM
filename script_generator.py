@@ -3280,7 +3280,12 @@ def _apply_length(plan: "EpisodePlan", lp, notes, path: str) -> "EpisodePlan":
             notes.length = {"length_mode": "content_driven",
                             "episode_type": getattr(plan, "length_kind", ""),
                             "status": "legacy_fallback", "path": path}
-        return dataclasses.replace(plan, length_mode="legacy_fallback")
+        # The legacy limits too, not only the legacy lines: the hard stop
+        # and the budget a plan_episode of these minutes would have had.
+        return dataclasses.replace(
+            plan, length_mode="legacy_fallback",
+            target_seconds=int(round(plan.minutes * 60)),
+            word_budget=int(round(plan.minutes * settings.target_wpm)))
     length_planner.note(notes, lp, path=path)
     if notes is not None:
         notes.length_plan = lp
@@ -4426,16 +4431,23 @@ class ScriptGenerator:
             length_tandem = asyncio.ensure_future(length_planner.plan_length(
                 self, planned_from, notes, plan.length_kind or "", tap=True))
             plan = dataclasses.replace(plan, length_mode="content_driven_open")
-        reader = _ScriptReader(plan, notes)
-        opened = reader.opening()
-        for sentence in opened:
-            yield sentence
+        try:
+            reader = _ScriptReader(plan, notes)
+            opened = reader.opening()
+            for sentence in opened:
+                yield sentence
 
-        _mark(notes, "writer_request")
-        # The model is read once, from the request itself, and billed as
-        # sent (review, §269): asking `writer_for` again after the call
-        # could name a different one.
-        request = self._request_kwargs(plan, notes)
+            _mark(notes, "writer_request")
+            # The model is read once, from the request itself, and billed as
+            # sent (review, §269): asking `writer_for` again after the call
+            # could name a different one.
+            request = self._request_kwargs(plan, notes)
+        except BaseException:
+            # The listener left during the opening, or the request could not
+            # be built: the planner beside it is not left running and paid for.
+            if length_tandem is not None:
+                length_tandem.cancel()
+            raise
         model = request["model"]
         if notes is not None:
             notes.writer_model = model   # for the quality record (§309)

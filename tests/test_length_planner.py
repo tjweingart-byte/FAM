@@ -160,6 +160,10 @@ def test_two_failures_fall_back_to_legacy():
     assert plan.length_plan is None and plan.length_mode == "legacy_fallback"
     assert notes.length["status"] == "legacy_fallback"
     assert "You have about" in sg.build_prompt(plan)
+    # The legacy limits too, not the content-driven hard stop.
+    legacy = plan_episode("q", 1.5)
+    assert (plan.target_seconds, plan.word_budget) == (
+        legacy.target_seconds, legacy.word_budget)
 
 
 def test_ahead_the_plan_sets_the_budget():
@@ -327,6 +331,55 @@ def test_a_kept_browse_script_is_not_cut_at_ninety_seconds():
         cache = type("K", (), {"origin_of": lambda self, k, o=origin: o})()
         pipeline._kept_length(pace, cache, "k", long)
         assert (pace.target_seconds > 128) is moved, origin
+
+    # A warmed row: a browse tile's long script is voiced whole; a search
+    # warm within the legacy budget keeps exactly its clock.
+    warmed = type("K", (), {"origin_of": lambda self, k: "prefetch"})()
+    pace = PaceController(target_seconds=90.0, total_words=225, sample_rate=22050)
+    pipeline._kept_length(pace, warmed, "k", long)
+    assert pace.target_seconds > 128
+    pace = PaceController(target_seconds=90.0, total_words=225, sample_rate=22050)
+    pipeline._kept_length(pace, warmed, "k", ["word " * 40 + "."] * 5)
+    assert pace.target_seconds == 90.0
+
+
+def test_a_tap_planner_is_cancelled_when_the_listener_leaves_at_the_opening():
+    gen = sg.ScriptGenerator.__new__(sg.ScriptGenerator)
+    gen.client = object()
+    started = []
+
+    async def sleeping():
+        await asyncio.sleep(60)
+
+    def never(*_a, **_k):
+        started.append(1)          # the planner was asked for, beside the writer
+        return sleeping()
+
+    async def run():
+        import length_planner
+        original = length_planner.plan_length
+        length_planner.plan_length = never
+        try:
+            notes = ScriptNotes()
+            plan = browse()
+
+            def boom(*_a, **_k):
+                raise RuntimeError("no request")
+            gen._request_kwargs = boom
+            agen = gen._written(plan, notes)
+            try:
+                async for _ in agen:
+                    pass
+            except RuntimeError:
+                pass
+            await asyncio.sleep(0)
+            # Read inside the loop: asyncio.run cancels whatever is left.
+            return [t for t in asyncio.all_tasks()
+                    if t is not asyncio.current_task() and not t.done()]
+        finally:
+            length_planner.plan_length = original
+
+    assert asyncio.run(run()) == [] and started
 
 
 # -- the calibration -----------------------------------------------------------
