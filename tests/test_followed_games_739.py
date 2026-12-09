@@ -156,7 +156,7 @@ def test_followed_games_reads_the_card_whatever_the_pool_holds(monkeypatch):
 
 
 def test_a_game_card_tap_is_answered_for_a_game_on_the_card(monkeypatch):
-    """Theirs first; since the 12.9.26 packet (§832) any game on the
+    """Theirs first; since the 12.9.26 packet (§833) any game on the
     scoreboard's card is answered too, as Explore offers it to anybody. A
     game the card does not hold still buys nothing."""
     now = datetime.now(timezone.utc)

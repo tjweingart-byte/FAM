@@ -523,7 +523,7 @@ def test_the_link_pictures_never_cut_a_long_title(monkeypatch):
 
 
 def test_copy_link_is_the_link_and_nothing_else():
-    """12.9 packet (§832): "Copy link" copies only the address, for an
+    """12.9 packet (§833): "Copy link" copies only the address, for an
     episode and for a playlist; the other destinations keep their words."""
     import sharing
     url = "https://familiarize.net/s/abc123"

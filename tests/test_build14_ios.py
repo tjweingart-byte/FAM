@@ -44,8 +44,9 @@ def test_a_card_says_related_to_or_the_fillers_words_after_because():
     assert '"Because you follow " + tile.related' in because
     assert "Because you follow ' + escapeHtml(topic.related)" in HTML
     assert "Related to" not in because
-    # Filler is said as filler: faint, not copper (`.seed-because.filler`).
-    assert "filler ? FAMColor.textFaint : FAMColor.copper" in card
+    # Filler is said as filler: faint, not gold (`.seed-because.filler`) -
+    # on DailyFAM's dark card since §831, so the card's own colours.
+    assert "filler ? Self.cardText.opacity(0.62) : Self.cardGold" in card
 
 
 def test_the_page_asks_for_the_followed_topics_rows_and_draws_them_as_the_web():

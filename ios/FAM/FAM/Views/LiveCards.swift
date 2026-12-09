@@ -79,7 +79,7 @@ enum LiveCardText {
         return words.last ?? ""
     }
 
-    /// `liveCardSubject`: what the ask before a card plays names (§832) -
+    /// `liveCardSubject`: what the ask before a card plays names (§833) -
     /// a game by its sides' nicknames ("Spurs vs Grizzlies"), else its title.
     static func subject(game: Tile) -> String {
         guard let card = game.card, !card.away.isEmpty, !card.home.isEmpty else { return game.title }
@@ -415,7 +415,7 @@ struct ExploreLiveRails: View {
     @State private var picking = ""
     /// The search open over the rails (§731), if any.
     @State private var searching: LiveSearchKind?
-    /// The card whose "Hear an episode about…" is open (§832).
+    /// The card whose "Hear an episode about…" is open (§833).
     @State private var asking: LiveAsk?
 
     private var sports: [ExploreLiveItem<Tile>] {
@@ -1217,14 +1217,14 @@ struct LiveCardWidth: ViewModifier {
 }
 
 
-/// A tap on a game or a price, waiting on its answer (§832).
+/// A tap on a game or a price, waiting on its answer (§833).
 struct LiveAsk {
     let tile: Tile
     let subject: String
 }
 
 /// **A game or a price asks before it makes anything** (12.9.26 packet,
-/// §832, the owner: "it should not automatically generate an episode, but
+/// §833, the owner: "it should not automatically generate an episode, but
 /// a popup that says 'hear an episode about spurs vs grizzlies'"), as the
 /// web's `askLiveCard`: one button naming it, and Cancel.
 struct AskBeforePlaying: ViewModifier {

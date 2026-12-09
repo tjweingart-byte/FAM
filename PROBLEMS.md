@@ -50302,7 +50302,34 @@ smoke run failed to launch until it was pinned back.
 Checked: photographed at 1x and 1.4x text with pictures injected into the
 fixture. `tests/test_dailyfam_tile_831.py` pins the shape.
 
-## 832. The 12.9.26 implementations packet: the strip's heading, Pick up as a row, ask before a game or price plays, Copy link, a playlist's pictures (2026-12-09)
+## 832. DailyFAM's tile on the iPhone, as §831 drew it on the web (2026-12-09)
+
+**Asked.** The owner, after #469 merged: "Make a new PR for things that were
+not included in the last merge." Two things were left out: `c0c8185`, a
+rebuild of the live preview whose only difference was build timestamps
+(nothing to ship), and the iPhone's DailyFAM card, which #469 named as not
+included - it still drew the subject chip on the picture, a light card,
+150 pt, and the server's shortened line.
+
+**What changed** (`ios/FAM/FAM/Views/DailyView.swift`, `API.swift`): the
+§831 card. `TileCard` is dark (`cardInk` #1E1A24, words #F6F1E7, gold
+#E0B563, the same in both themes), 176 pt on the rail; the picture keeps its
+4:3 and fades lightly into the card (a gradient over its lowest 38%, to
+0.7); the subject is a gold mono line above the title instead of a chip
+(`chip(onPicture:)` is gone); `bottomRow` holds the team logos bottom left
+and the friends pill bottom right; titles 12 / 11 / 10.5; the hook sits 2 pt
+under the title; the card's `Spacer` and the rail's `maxHeight: .infinity`
+are gone, so a card ends at its words. `Tile.hook` follows `seedHook`: a
+`card_angle` ending in "…" gives way to the whole `angle`, and the first
+letter is a capital (FrontDoor's sample cards read the same property).
+
+Tests: `test_build14_ios`, `test_build20_ios` and `test_follow_ios_700` read
+the old card's code and are moved to the new one (gold and faint on the
+dark card, no chip, the hook 2 pt under the title, a longer slice of
+`card(faded:)`). **Not compiled here** (no Xcode on Linux): the iOS build in
+CI is the first compile, and nobody has seen it on a phone.
+
+## 833. The 12.9.26 implementations packet: the strip's heading, Pick up as a row, ask before a game or price plays, Copy link, a playlist's pictures (2026-12-09)
 
 The owner's PDF, five changes.
 
@@ -50346,7 +50373,7 @@ tiles already were); (b) the rows pass through `thumbnails.spread` (§742),
 so no picture is worn twice in one playlist: a repeat takes another of its
 node's pictures, else one above it, else none.
 
-Tests: `tests/test_implementations_832.py`, plus the three tests that pinned
+Tests: `tests/test_implementations_833.py`, plus the three tests that pinned
 "plays nothing" / "theirs only" (`test_explore_731.py`,
 `test_explore_live_726.py`, `test_followed_games_739.py`) rewritten to the
 new behaviour, the heading tests in `test_follow_ios_700.py` and

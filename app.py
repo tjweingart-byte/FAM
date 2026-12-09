@@ -9280,7 +9280,7 @@ def _served_tile_query(topic_id: str, user: str = "") -> str:
                 if game.get("id") == topic_id:
                     return game.get("query") or ""
         # Any game or price on Explore's rails with no story held (12.9.26
-        # packet, §832): off the scoreboard's day cards and the markets
+        # packet, §833): off the scoreboard's day cards and the markets
         # sweep, for anybody - each "" for an id they do not hold.
         if topic_id.startswith(topics_mod.GAME_TILE_PREFIX):
             asked = topics_mod.sweep_game_query(topic_id)
@@ -10098,7 +10098,7 @@ def _mix_out(mix, viewer: str, people: dict, joint: bool, history=None,
     read it (the list reads it once for every mix); None reads it here.
     `profile` likewise their taste profile, for today's order (§616)."""
     body = _mix_body(mix, viewer, people, joint)
-    # Titles first: a row with today's episode written wears its picture (§832).
+    # Titles first: a row with today's episode written wears its picture (§833).
     _mix_episode_titles(body)
     _mix_pictures(mix, body)
     # Quiet first, so nothing below counts, orders or headlines a topic
@@ -10435,7 +10435,7 @@ def _mix_pictures(mix, body: dict) -> None:
     draws the subject's icon. Never fails the mix.
 
     **Today's episode's own picture once it is written** (12.9.26 packet,
-    §832): read after `_mix_episode_titles`, a row with `episode_title`
+    §833): read after `_mix_episode_titles`, a row with `episode_title`
     is pictured as the player draws that episode - its question, its title,
     its length - as the cover's tiles already were. A playlist of topics
     worded alike ("Today's trending pop culture story", "... sports story")

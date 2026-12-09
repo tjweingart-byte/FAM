@@ -5092,7 +5092,7 @@ def quote_query(label: str) -> str:
 
 def market_query(label: str) -> str:
     """What a tap on any price card on Explore's Markets rail asks when no
-    story is held (12.9.26 packet, §832): a company's is `quote_query`; an
+    story is held (12.9.26 packet, §833): a company's is `quote_query`; an
     index or a fund ("the S&P 500") is asked about without "stock"."""
     label = (label or "").strip()
     if label.lower().startswith("the "):
@@ -5102,7 +5102,7 @@ def market_query(label: str) -> str:
 
 def sweep_quote_query(symbol: str) -> str:
     """The question a `QUOTE_TILE_PREFIX` card off the markets sweep asks,
-    for anybody (12.9.26 packet, §832: every card on the rails can make an
+    for anybody (12.9.26 packet, §833: every card on the rails can make an
     episode): "" unless the sweep holds a price for that symbol, so a
     made-up id still buys nothing. Memory only."""
     try:
@@ -5127,7 +5127,7 @@ def sweep_quote_query(symbol: str) -> str:
 def sweep_game_query(topic_id: str) -> str:
     """The question a `GAME_TILE_PREFIX` card off the scoreboard's day
     cards asks, for anybody - not only a followed team's (12.9.26 packet,
-    §832, the owner: "some of the sports buttons don't generate an episode
+    §833, the owner: "some of the sports buttons don't generate an episode
     so make sure they all can"). Found by league and the provider's game
     id on the cards the sweep already read; "" for an id it does not hold,
     so a made-up one buys nothing. Memory only: no network, no model."""
@@ -5455,7 +5455,7 @@ def score_rails(interests: Iterable[str], now: Optional[float] = None,
                          if words is not None and names_followed(t, words)), None)
             markets.append({
                 # No story held: it asks what is moving the price (12.9.26
-                # packet, §832: every card can make an episode).
+                # packet, §833: every card can make an episode).
                 "id": tile.id if tile else QUOTE_TILE_PREFIX + symbol,
                 "symbol": symbol, "name": label,
                 "price": round(price, 2), "change": round(change, 2),
@@ -5613,7 +5613,7 @@ def _later_today(held: list, now: float, shown: set, teams: set,
                 shown.add(_game_key(card))
                 kept = stories_for.pop(_game_key(card), None)
                 # No story held: it asks about the game itself, as a
-                # followed team's card does (12.9.26 packet, §832: every
+                # followed team's card does (12.9.26 packet, §833: every
                 # sports card can make an episode). It used to play nothing.
                 gid = row.get("id")
                 by_league[key].append((at, kept[1] if kept else {

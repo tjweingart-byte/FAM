@@ -205,7 +205,7 @@ def test_games_later_today_fill_the_sports_rail_with_nothing_live(monkeypatch):
 
 
 def test_a_day_card_game_nobody_asked_about_asks_about_the_game(monkeypatch):
-    """It played nothing until the 12.9.26 packet (§832, the owner: "some of
+    """It played nothing until the 12.9.26 packet (§833, the owner: "some of
     the sports buttons don't generate an episode so make sure they all
     can"): it asks about the game, by an id the server answers for anybody."""
     import app as app_mod
@@ -228,7 +228,7 @@ def test_a_day_card_game_nobody_asked_about_asks_about_the_game(monkeypatch):
 
 
 def test_a_price_nobody_follows_asks_what_is_moving_it(monkeypatch):
-    """12.9.26 packet (§832): a sweep price with no story held plays too."""
+    """12.9.26 packet (§833): a sweep price with no story held plays too."""
     import app as app_mod
     import live_sources
 

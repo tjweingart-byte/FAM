@@ -112,14 +112,14 @@ def test_the_rails_page_carries_quotes_and_the_model_keeps_them_like_teams():
 
 def test_the_strip_draws_games_and_prices_under_the_webs_heading():
     strip = _struct(_swift("Views/FollowParts.swift"), "TeamStrip")
-    # One heading whatever it holds (12.9.26 packet, §832).
+    # One heading whatever it holds (12.9.26 packet, §833).
     assert '"Your teams and stocks"' in strip and '"Your stocks"' not in strip
     assert 'var head = "Your teams and stocks";' in HTML
     # `q && q.id && q.symbol`: a price with nothing to play is not drawn.
     assert "model.quotes.filter { !$0.id.isEmpty && !$0.symbol.isEmpty }" in strip
     assert "ScoreCardFace(game: game)" in strip and "QuoteCardFace(quote: quote)" in strip
     # A price plays through the same path a game does.
-    # Through the same ask a game takes, then the same play (§832).
+    # Through the same ask a game takes, then the same play (§833).
     assert "card(quote.tile, subject: quote.name, kind: .quote)" in strip
     assert "{ model.play($0) }" in strip
 

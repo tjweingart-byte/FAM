@@ -192,7 +192,7 @@ class Target:
 #: did not write that opinion and the person sharing it has not typed one yet.
 TARGETS: tuple[Target, ...] = (
     # **The link and nothing else** (12.9 packet, at the owner's direction,
-    # §832): "Copy link" puts only the address on the clipboard. A sentence
+    # §833): "Copy link" puts only the address on the clipboard. A sentence
     # around it was something the listener had to delete before pasting it
     # anywhere of their own; every other destination keeps its wording.
     Target("copy", "Copy link", "copy", 0, False,
@@ -301,7 +301,7 @@ def render(target_key: str, *, title: str, question: str, minutes: int,
 #: briefing every day on these", and the ask is to add it rather than to
 #: listen once. The owner is the one sharing it, hence "my".
 MIX_TEMPLATES: dict[str, tuple[str, str]] = {
-    # The link alone, as for an episode (§832).
+    # The link alone, as for an episode (§833).
     "copy": ("{url}", ""),
     "sms": ("My daily FAM playlist, {name} - a new briefing every day on {topics}. "
             "Add it to yours: {url}", ""),

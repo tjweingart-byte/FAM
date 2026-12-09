@@ -285,10 +285,12 @@ def test_a_cards_reason_is_its_own_line_and_the_hook_is_untouched():
     api = _swift("API.swift")
     assert "let why: String" in _struct(api, "Tile")
     card = _struct(_swift("Views/DailyView.swift"), "TileCard")
-    body = _func(card, "private func card(faded: Bool)", 1200)
+    # Longer since §831 put the subject line above the title.
+    body = _func(card, "private func card(faded: Bool)", 2400)
     # Since §713 the line is the reason; since §811 "Because you follow X" (related) or the filler's words.
     assert "if !becauseText.isEmpty { because.padding(.top, 5) }" in body
-    assert body.index("because.padding") < body.index("hook.padding(.top, 6)")
+    # The hook right under it (§831: "right under the title").
+    assert body.index("because.padding") < body.index("hook.padding(.top, 2)")
     # Since 12.8 (the owner) a followed topic's own tile says nothing; the
     # subject next door says "Because you follow X".
     assert 'if !tile.why.isEmpty { return "" }' in card
@@ -318,13 +320,13 @@ def test_your_teams_is_above_the_rails_with_each_score_line_and_nothing_when_emp
     assert "model.teams.filter { !$0.title.isEmpty }" in strip
     # A game is a score card since §720 (Views/LiveCards.swift), which
     # still draws the title and score line when the card could not be read.
-    # A tap asks first, then plays (§832).
+    # A tap asks first, then plays (§833).
     assert "ScoreCardFace(game: game)" in strip and "{ model.play($0) }" in strip
     face = _struct(_swift("Views/LiveCards.swift"), "ScoreCardFace")
     assert "if !game.liveLine.isEmpty {" in face and "Text(game.liveLine)" in face
     # The heading says stocks too when it holds prices (§720), as the web's.
     assert '<div class="team-strip-h">\' + head + \'</div>' in HTML
-    # One heading whatever it holds (12.9.26 packet, §832).
+    # One heading whatever it holds (12.9.26 packet, §833).
     assert 'var head = "Your teams and stocks";' in HTML
     assert 'private var heading: String { "Your teams and stocks" }' in strip
     assert '"Your stocks"' not in strip

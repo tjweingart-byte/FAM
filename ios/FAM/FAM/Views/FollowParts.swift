@@ -270,14 +270,14 @@ struct FollowAskCard: View {
 /// followed teams' games the live pool is holding (`/api/myfam`'s `teams`)
 /// as score cards, then the followed companies' prices (`quotes`) as price
 /// cards, above the rails. The heading is "Your teams and stocks" whatever
-/// it holds (12.9.26 packet, §832), as the web's. A card plays as a DailyFAM tile does - a price
+/// it holds (12.9.26 packet, §833), as the web's. A card plays as a DailyFAM tile does - a price
 /// through its tile (`StockQuote.tile`). Nothing is drawn when neither is
 /// held - never a made-up line. The cards are Views/LiveCards.swift's,
 /// shared with Explore's live rails (§726).
 struct TeamStrip: View {
     @EnvironmentObject private var model: AppModel
 
-    /// The card whose "Hear an episode about…" is open (§832).
+    /// The card whose "Hear an episode about…" is open (§833).
     @State private var asking: LiveAsk?
 
     private var games: [Tile] { model.teams.filter { !$0.title.isEmpty } }
@@ -318,7 +318,7 @@ struct TeamStrip: View {
     }
 
     /// `.team-game`: the card's box, and a tap that asks before it plays
-    /// (`askLiveCard`, §832).
+    /// (`askLiveCard`, §833).
     private func card<Face: View>(_ tile: Tile, subject: String, kind: LiveCardKind,
                                   @ViewBuilder face: () -> Face) -> some View {
         let inner = face()

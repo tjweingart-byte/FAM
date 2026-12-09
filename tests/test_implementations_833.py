@@ -1,4 +1,4 @@
-"""The 12.9.26 implementations packet (§832).
+"""The 12.9.26 implementations packet (§833).
 
 1. DailyFAM: the strip's heading is "Your teams and stocks" whatever it
    holds, with room between it and "Pick up where you left off", and Pick

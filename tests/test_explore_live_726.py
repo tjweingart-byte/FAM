@@ -108,7 +108,7 @@ def test_markets_theirs_first_then_big_movers(monkeypatch):
     tsla = rows[1]
     assert (tsla["why"], tsla["follow"], tsla["id"]) == ("Big mover", ["Tesla"], "m-tsla")
     # No story held: it asks what is moving the price (12.9.26 packet,
-    # §832 - it used to be a price to read with nothing to play).
+    # §833 - it used to be a price to read with nothing to play).
     assert rows[2]["id"] == "quote-AAPL" and rows[2]["follow"] == ["Apple"]
     assert rows[2]["query"] == T.market_query("Apple")
     # An index is not a company to follow.
