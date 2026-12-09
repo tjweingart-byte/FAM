@@ -612,6 +612,8 @@ def test_an_episode_they_heard_is_never_one_they_missed(store):
     _crowd(store, heard, ("a", "b", "c"), now - 5 * DAY)
     # Heard today, on another surface - by question, with no tile id.
     store.record(T.Event("u", "play", "", heard.query, (), at=now - 3600))
+    # Half of it heard (§836): a tap alone is not hearing it.
+    store.mark_rail_heard("u", heard.query, now - 3600)
     assert _missed(store, now=now, info=cached(heard.query))["topics"] == []
 
 

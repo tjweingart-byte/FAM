@@ -251,6 +251,27 @@ LISTEN_CREDIT_MAX = 120.0
 #: count: the shortest threshold any episode has (a one-minute episode's
 #: 30%) at the fastest speed. A `complete` sooner than this was scrubbed to.
 MIN_HEARD_ELAPSED = HEARD_SHARE * 60 / MAX_PLAYBACK_SPEED
+#: **A tile leaves the rails once half of it is heard** (§836, the owner
+#: 12.9: "make it leave after 50% listened"). The rails used to leave out
+#: every tile with a `play`, which the server writes at the tap, so one
+#: started and left after ten seconds was gone too. Now "heard" for no
+#: repeats (`EventStore.heard`) is a finish or this share of the episode -
+#: the real length once the player has it, else the minutes - held to the
+#: server's clock as `counts_as_heard` is. The clients' `RAIL_HEARD_SHARE`.
+RAIL_HEARD_SHARE = 0.5
+
+
+def half_heard(seconds: float, minutes: float, duration: float,
+               elapsed: float) -> bool:
+    """Whether a reported position is half the episode or more, and no
+    further than the time since the server began serving it could carry a
+    listener at `MAX_PLAYBACK_SPEED` (§836)."""
+    length = float(duration or 0) or float(minutes or 0) * 60
+    if length <= 0:
+        return False
+    need = RAIL_HEARD_SHARE * length
+    return (float(seconds or 0) >= need
+            and float(elapsed or 0) >= need / MAX_PLAYBACK_SPEED)
 
 
 def heard_threshold(minutes: float, duration: float = 0.0) -> float:
@@ -2747,6 +2768,18 @@ class EventStore:
             )
             conn.execute(
                 "CREATE INDEX IF NOT EXISTS heard_listens_at ON heard_listens(at)")
+            # Half of an episode heard (§836): what the rails leave out,
+            # beside a finish. The play's tile id is kept, so a tile no
+            # inventory holds any more stays out as a `play` used to.
+            conn.execute(
+                """CREATE TABLE IF NOT EXISTS rail_heard (
+                       user_id  TEXT NOT NULL,
+                       question TEXT NOT NULL,
+                       topic_id TEXT NOT NULL DEFAULT '',
+                       at       REAL NOT NULL,
+                       PRIMARY KEY (user_id, question)
+                   )"""
+            )
             # Which days each listener heard something (§639), one row a
             # listener a day. `heard_listens` keeps only the *latest* time a
             # question was heard, so somebody who hears the same mix every
@@ -3162,7 +3195,9 @@ class EventStore:
 
     @_per_listener
     def heard(self, user_id: str, limit: int = 5000) -> list[tuple[str, str, float]]:
-        """(topic_id, question, at) for everything this listener has played.
+        """(topic_id, question, at) for everything this listener has heard:
+        finished, or half heard (`RAIL_HEARD_SHARE`, §836) - not a tap,
+        which is all a `play` is.
 
         Separate from `for_user` on purpose: that read is capped at the last
         400 behavioural events because it feeds `taste`, and a play that has
@@ -3174,14 +3209,58 @@ class EventStore:
         try:
             rows = self._conn().execute(
                 "SELECT topic_id, text, at FROM events"
-                " WHERE user_id = ? AND kind IN ('play', 'complete')"
+                " WHERE user_id = ? AND kind = 'complete'"
                 " ORDER BY at DESC LIMIT ?",
+                (user_id, limit),
+            ).fetchall()
+            rows += self._conn().execute(
+                "SELECT topic_id, question, at FROM rail_heard"
+                " WHERE user_id = ? ORDER BY at DESC LIMIT ?",
                 (user_id, limit),
             ).fetchall()
         except Exception:
             log.exception("could not read listening history")
             return []
         return [(r[0] or "", r[1] or "", float(r[2])) for r in rows]
+
+    def mark_rail_heard(self, user_id: str, query: str, at: float,
+                        topic_id: str = "") -> bool:
+        """Keep that half of this question was heard (§836).
+        `note_progress` is the only caller on a request path; tests call it
+        to say a listen they invented got that far. Never raises."""
+        self._listener_wrote(user_id)
+        norm = _norm_question(query)
+        if not user_id or not norm:
+            return False
+        try:
+            self._conn().execute(
+                "INSERT INTO rail_heard (user_id, question, topic_id, at)"
+                " VALUES (?, ?, ?, ?) ON CONFLICT(user_id, question) DO UPDATE"
+                " SET at = excluded.at, topic_id = CASE WHEN excluded.topic_id"
+                " != '' THEN excluded.topic_id ELSE rail_heard.topic_id END",
+                (user_id[:64], norm[:300], (topic_id or "")[:200], float(at)))
+        except Exception:
+            log.exception("could not keep a half-heard listen")
+            return False
+        return True
+
+    def _last_play_tile(self, user_id: str, query: str, since: float) -> str:
+        """The tile id of this listener's last play of this question since
+        `since`, "" for none or a play with no tile."""
+        norm = _norm_question(query)
+        try:
+            rows = self._conn().execute(
+                "SELECT text, topic_id FROM events WHERE user_id = ? AND kind = 'play'"
+                " AND at >= ? ORDER BY at DESC LIMIT 200",
+                (user_id, float(since)),
+            ).fetchall()
+        except Exception:
+            log.exception("could not read plays")
+            return ""
+        for text, topic_id in rows:
+            if _norm_question(text) == norm:
+                return topic_id or ""
+        return ""
 
     @_per_listener
     def not_interested(self, user_id: str, limit: int = 2000
@@ -3331,6 +3410,10 @@ class EventStore:
         played = self.last_play_at(user_id, query, now - HEARD_PLAY_LOOKBACK)
         if played is not None:
             self.note_listen_time(user_id, norm, seconds, now, played)
+            if half_heard(seconds, minutes, duration, now - played):
+                self.mark_rail_heard(
+                    user_id, query, now,
+                    self._last_play_tile(user_id, query, now - HEARD_PLAY_LOOKBACK))
         if played is None or not counts_as_heard(seconds, minutes, duration,
                                                  now - played):
             return False
@@ -3790,6 +3873,7 @@ class EventStore:
         try:
             self._conn().execute("DELETE FROM heard_listens")
             self._conn().execute("DELETE FROM heard_days")
+            self._conn().execute("DELETE FROM rail_heard")
             # Listening time (§727) is measured against the same plays.
             self._conn().execute("DELETE FROM listen_time")
             self._conn().execute("DELETE FROM listen_clock")
@@ -3820,7 +3904,7 @@ class EventStore:
         """
         self._listener_wrote(user_id)
         removed = 0
-        for table in ('events', 'heard_listens', 'heard_days',
+        for table in ('events', 'heard_listens', 'heard_days', 'rail_heard',
                       'listen_time', 'listen_clock'):
             try:
                 cur = self._conn().execute(

@@ -28,6 +28,14 @@ DAY = 86400.0
 INTERESTS = tuple(T.TAG_LABELS)
 
 
+def listened(store, event):
+    """A play heard half way or more (§836): the play the server writes at
+    the tap, and the half-heard mark its progress reports leave. A bare
+    `play` is a tap, and a tap no longer takes a tile off the rails."""
+    store.record(event)
+    store.mark_rail_heard(event.user_id, event.text, event.at, event.topic_id)
+
+
 @pytest.fixture
 def store(tmp_path):
     return T.EventStore(str(tmp_path / "events.db"))
@@ -51,7 +59,7 @@ def a_bank_tile_on(store, user) -> T.Topic:
 
 def test_a_played_tile_leaves_every_rail(store):
     tile = a_bank_tile_on(store, "u1")
-    store.record(T.Event("u1", "play", tile.id, tile.query, tile.tags,
+    listened(store, T.Event("u1", "play", tile.id, tile.query, tile.tags,
                          time.time() - 60))
     feed = T.build_feed(store, "u1", interests=INTERESTS)
     assert tile.id not in on_page(feed)
@@ -63,7 +71,7 @@ def test_a_played_tile_leaves_every_rail(store):
 def test_hearing_the_question_anywhere_counts(store):
     """Typed into search, or replayed on Explore: no tile id, same episode."""
     tile = a_bank_tile_on(store, "u2")
-    store.record(T.Event("u2", "play", "", "  " + tile.query.upper() + "?",
+    listened(store, T.Event("u2", "play", "", "  " + tile.query.upper() + "?",
                          (), time.time() - 60))
     assert tile.id not in on_page(T.build_feed(store, "u2", interests=INTERESTS))
 
@@ -72,7 +80,7 @@ def test_a_play_older_than_the_taste_window_is_still_heard(store):
     """`for_user` stops at 400 events; what somebody has heard does not."""
     tile = a_bank_tile_on(store, "u3")
     now = time.time()
-    store.record(T.Event("u3", "play", tile.id, tile.query, tile.tags,
+    listened(store, T.Event("u3", "play", tile.id, tile.query, tile.tags,
                          now - 20 * DAY))
     for i in range(450):
         store.record(T.Event("u3", "search", "", f"question {i}", (),
@@ -83,7 +91,7 @@ def test_a_play_older_than_the_taste_window_is_still_heard(store):
 
 def test_view_more_applies_the_same_check(store):
     tile = a_bank_tile_on(store, "u4")
-    store.record(T.Event("u4", "play", "", tile.query, (), time.time() - 60))
+    listened(store, T.Event("u4", "play", "", tile.query, (), time.time() - 60))
     section = T.build_section(store, "u4", "from_history", interests=INTERESTS)
     assert tile.id not in {t["id"] for t in section["topics"]}
 
@@ -234,7 +242,7 @@ def test_a_heard_trending_story_is_replaced_by_the_next_one(store, pool):
     first = trending(T.build_feed(store, "t1"))
     assert first[0] == "st-0"
     # Heard an hour ago: nothing new yet, so the next story takes the slot.
-    store.record(T.Event("t1", "play", "st-0", pool[0].query, (),
+    listened(store, T.Event("t1", "play", "st-0", pool[0].query, (),
                          time.time() - 3600))
     after = trending(T.build_feed(store, "t1"))
     assert "st-0" not in after and "st-0-new" not in after
@@ -243,7 +251,7 @@ def test_a_heard_trending_story_is_replaced_by_the_next_one(store, pool):
 
 def test_a_story_still_running_comes_back_as_whats_new(store, pool):
     heard_at = time.time() - 2 * DAY
-    store.record(T.Event("t2", "play", "st-0", pool[0].query, (), heard_at))
+    listened(store, T.Event("t2", "play", "st-0", pool[0].query, (), heard_at))
     feed = T.build_feed(store, "t2")
     tile = rail(feed, "world_trending")[0]
     assert tile["id"] == "st-0-new"
@@ -254,14 +262,14 @@ def test_a_story_still_running_comes_back_as_whats_new(store, pool):
 
 def test_a_heard_follow_up_needs_newer_coverage_again(store, pool):
     now = time.time()
-    store.record(T.Event("t3", "play", "st-0", pool[0].query, (), now - 2 * DAY))
-    store.record(T.Event("t3", "play", "st-0-new", "what's new", (), now - 600))
+    listened(store, T.Event("t3", "play", "st-0", pool[0].query, (), now - 2 * DAY))
+    listened(store, T.Event("t3", "play", "st-0-new", "what's new", (), now - 600))
     after = trending(T.build_feed(store, "t3"))
     assert "st-0" not in after and "st-0-new" not in after
 
 
 def test_view_more_on_trending_applies_it_too(store, pool):
-    store.record(T.Event("t4", "play", "st-1", pool[1].query, (),
+    listened(store, T.Event("t4", "play", "st-1", pool[1].query, (),
                          time.time() - 60))
     section = T.build_section(store, "t4", "world_trending")
     assert "st-1" not in {t["id"] for t in section["topics"]}
@@ -292,9 +300,9 @@ def test_a_second_follow_up_is_offered_once_the_story_moves_again(store, pool):
     # Tagged as `/api/event` tags a play of a live tile (`tags_for_id`): a
     # word from a play the vocabulary could not file vouches for no sport
     # (§187), and a play of this story is filed exactly where the story is.
-    store.record(T.Event("t5", "play", "st-0", pool[0].query, pool[0].tags,
+    listened(store, T.Event("t5", "play", "st-0", pool[0].query, pool[0].tags,
                          now - 3 * DAY))
-    store.record(T.Event("t5", "play", "st-0-new", "what's new", pool[0].tags,
+    listened(store, T.Event("t5", "play", "st-0-new", "what's new", pool[0].tags,
                          now - 2 * DAY))
     # Still reported now, two days after the first follow-up was heard.
     assert trending(T.build_feed(store, "t5"))[0] == "st-0-new"
@@ -310,7 +318,7 @@ def test_a_second_follow_up_is_offered_once_the_story_moves_again(store, pool):
 def test_made_for_you_never_offers_a_heard_story_as_itself(store, pool):
     """Trending is not the only rail that draws on the pool: a story heard
     yesterday must not come back on Made for you under its own title."""
-    store.record(T.Event("t6", "play", "st-2", pool[2].query, pool[2].tags,
+    listened(store, T.Event("t6", "play", "st-2", pool[2].query, pool[2].tags,
                          time.time() - 2 * DAY))
     for key in ("from_history", "missed"):
         section = T.build_section(store, "t6", key, interests=INTERESTS)
@@ -323,3 +331,59 @@ def test_a_live_story_is_never_remade_under_its_own_title():
     tile = story(0, now)
     h = T.heard_from([(tile.id, tile.query, now - 5 * DAY)])
     assert T.is_repeat(tile, h, now, written_at=lambda q: None)
+
+
+# --- Half heard, not tapped (§836) ------------------------------------------
+
+def test_a_tap_alone_leaves_the_tile_on_the_rails(store):
+    """The owner 12.9: "make it leave after 50% listened". A `play` is what
+    the server writes at the tap; started and left early, the tile stays."""
+    tile = a_bank_tile_on(store, "h1")
+    store.record(T.Event("h1", "play", tile.id, tile.query, tile.tags,
+                         time.time() - 60))
+    assert store.heard("h1") == []
+
+
+def test_half_heard_takes_the_tile_off_every_rail(store):
+    tile = a_bank_tile_on(store, "h2")
+    now = time.time()
+    store.record(T.Event("h2", "play", tile.id, tile.query, tile.tags, now - 120))
+    # 40% of a 1.5-minute episode: still on.
+    store.note_progress("h2", tile.query, 36, 1.5, 0, now=now - 60)
+    assert store.heard("h2") == []
+    # Half of it, with the server's clock able to carry a listener there.
+    store.note_progress("h2", tile.query, 45, 1.5, 0, now=now)
+    assert [r[0] for r in store.heard("h2")] == [tile.id]
+    assert tile.id not in on_page(T.build_feed(store, "h2"))
+
+
+def test_half_is_held_to_the_servers_clock(store):
+    """Dragging the bar past half a second after the tap is not a listen."""
+    tile = a_bank_tile_on(store, "h3")
+    now = time.time()
+    store.record(T.Event("h3", "play", tile.id, tile.query, tile.tags, now - 1))
+    store.note_progress("h3", tile.query, 80, 1.5, 0, now=now)
+    assert store.heard("h3") == []
+
+
+def test_half_heard_uses_the_real_length_once_known():
+    assert T.half_heard(30, 1.5, 60, 60)        # half of a 60 s episode
+    assert not T.half_heard(30, 1.5, 0, 60)     # a third of the 90 planned
+    assert not T.half_heard(45, 1.5, 0, 10)     # faster than 2x allows
+
+
+def test_a_finish_still_counts(store):
+    tile = a_bank_tile_on(store, "h4")
+    store.record(T.Event("h4", "complete", tile.id, tile.query, tile.tags,
+                         time.time() - 60))
+    assert [r[0] for r in store.heard("h4")] == [tile.id]
+
+
+def test_a_wipe_and_account_deletion_take_the_half_heard_marks(store):
+    tile = a_bank_tile_on(store, "h5")
+    store.mark_rail_heard("h5", tile.query, time.time(), tile.id)
+    store.forget("h5")
+    assert store.heard("h5") == []
+    store.mark_rail_heard("h5", tile.query, time.time(), tile.id)
+    store.clear()
+    assert store.heard("h5") == []
