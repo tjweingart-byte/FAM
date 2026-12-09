@@ -5028,7 +5028,8 @@ def _side_followed(label: str, own: set, league: str = "",
 
 
 def followed_games(interests: Iterable[str], now: Optional[float] = None,
-                   held: Optional[list] = None) -> list:
+                   held: Optional[list] = None,
+                   every_game_in: Iterable[str] = ()) -> list:
     """**Every game of a followed team on the scoreboard**, as cards (§739,
     the owner 12.2: "The Lakers (a team I follow) are playing today and
     it's not being displayed").
@@ -5056,7 +5057,10 @@ def followed_games(interests: Iterable[str], now: Optional[float] = None,
     # A followed league (§769): every game on its card is theirs. College
     # leagues by their major games only (`_league_game`).
     leagues = frozenset(followed_leagues(interests))
-    if not own and not schools and not leagues:
+    # Explore's sport filter (§838): every game on these leagues' cards,
+    # whatever `_league_game` says - the listener asked for the league.
+    every = frozenset(every_game_in or ())
+    if not own and not schools and not leagues and not every:
         return []
     held_cards = score_cards(team_scores(interests, now, held), now)
     try:
@@ -5084,7 +5088,8 @@ def followed_games(interests: Iterable[str], now: Optional[float] = None,
                     home_t, away_t = balldontlie_scores.sides(row, catalogue)
                     home = balldontlie_scores.team_said(home_t)
                     away = balldontlie_scores.team_said(away_t)
-                    if not (_side_followed(home, own, key, schools)
+                    if not (key in every
+                            or _side_followed(home, own, key, schools)
                             or _side_followed(away, own, key, schools)
                             or (key in leagues
                                 and _league_game(key, home, away))):
@@ -5384,7 +5389,8 @@ def live_now(interests: Iterable[str], ids: Iterable[str] = (),
 
 def score_rails(interests: Iterable[str], now: Optional[float] = None,
                 team_followers: Optional[dict] = None,
-                held: Optional[list] = None, quotes: Optional[dict] = None) -> dict:
+                held: Optional[list] = None, quotes: Optional[dict] = None,
+                leagues: Iterable[str] = ()) -> dict:
     """Explore's two live rails (§726, the owner 12.1: "build B, but take
     away the big yellow plus in the top right"; "sports on a rail above
     markets"): `{"sports": [...], "markets": [...]}`, each the listener's
@@ -5396,6 +5402,13 @@ def score_rails(interests: Iterable[str], now: Optional[float] = None,
     pool, the ones whose teams most FAM listeners follow first
     (`team_followers`, `{team name: listeners}`), never one of theirs, never
     one whose score is too old to show (`SCORE_CARD_MAX_AGE`).
+
+    **A sport or league picked** (`leagues`, keys of `SPORT_FILTER_LEAGUES`,
+    §838, the owner: "American Football-->NCAA should then just show all of
+    the college football games that day and nothing else"): the rail is
+    every game on those leagues' cards today - live, finished in the last
+    `FOLLOWED_FINAL_HOURS`, starting in the next `LATER_HOURS` - with no
+    popularity gate and no cap, their own teams' games first. Nothing else.
 
     **Markets.** Their followed companies' prices (`followed_quotes`), the
     biggest move first. Then up to `POPULAR_PER_RAIL` of the prices the
@@ -5426,6 +5439,12 @@ def score_rails(interests: Iterable[str], now: Optional[float] = None,
     import followable_teams as ft
 
     own_teams = {ft.key_of(n) for n in followed_teams(interests)}
+    only = frozenset(k for k in (leagues or ()) if k in SPORT_FILTER_LEAGUES)
+    if only:
+        sports = [dict(d, popular=True, why="")
+                  for d in followed_games(interests, now, held, every_game_in=only)
+                  if LEAGUE_KEYS.get(d.get("league") or "", "") in only]
+        return _rails_out(sports, teams, own_teams, interests, now, held, quotes)
     # Sports: theirs.
     order = {"live": 0, "final": 1, "scheduled": 2}
     # Every game of theirs the scoreboard holds, whatever the pool took
@@ -5464,6 +5483,12 @@ def score_rails(interests: Iterable[str], now: Optional[float] = None,
     # before what is to come - the order a followed team's games take.
     sports.extend(_later_today(held, now, shown, teams, counts, final=True))
     sports.extend(_later_today(held, now, shown, teams, counts))
+    return _rails_out(sports, teams, own_teams, interests, now, held, quotes)
+
+
+def _rails_out(sports: list, teams: set, own_teams: set, interests: Iterable[str],
+               now: float, held: list, quotes: Optional[dict]) -> dict:
+    """`score_rails`' second half: each game's stars, then the Markets rail."""
     for d in sports:
         names = _followable_teams(d.get("card") or {}, teams)
         d["follow"] = names
@@ -5584,6 +5609,10 @@ LEAGUE_LABELS = dict(LATER_LEAGUES)
 # offered to everybody (`LATER_LEAGUES`), labelled when it is theirs.
 LEAGUE_LABELS["ncaaw"] = "NCAAW"
 LEAGUE_KEYS = {label: key for key, label in LEAGUE_LABELS.items()}
+#: The leagues Explore's sport filter can pick (§838), by the sweep's key.
+#: The client groups them by sport; a key not here is ignored.
+SPORT_FILTER_LEAGUES = frozenset({"nfl", "ncaaf", "nba", "ncaab", "ncaaw", "wnba",
+                                  "mlb", "nhl", "epl", "laliga", "bundesliga", "ucl"})
 # The other leagues the sweep reads, by the label their cards carry (§746),
 # so a club's or a WNBA side's name is matched in its own league.
 for _key, _label in (("bundesliga", "Bundesliga"), ("wnba", "WNBA"),
