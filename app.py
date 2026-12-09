@@ -4466,6 +4466,9 @@ async def person_profile(request: Request,
         "vibe_count": len(SOCIAL.echoes_by(target, limit=200, viewer=me)),
         "interests": interests,
         "interest_labels": [row["label"] for row in shown],
+        # Beside each label, its league's mark or its team's approved logo
+        # ("" for neither), in the same order (§830).
+        "interest_logos": [_interest_logo(row["label"]) for row in shown],
         # Where they said they are, under their name (10.7 packet, the
         # owner): a place they put on their profile is something they chose
         # to show, as typed - city, state, country, whichever they gave.
@@ -8377,7 +8380,9 @@ def _rewrite_path(scope: dict, path: str) -> None:
 #: Pictures: an approved tile picture and a stored photo, each named by its
 #: own version or hash. Served to anybody who was shown the address, with no
 #: session read or minted for the request (§782).
-PICTURE_PREFIXES = ("/api/thumb/", "/api/image/", "/api/logo/")
+#: `/api/team-logo/` too (§830): the iPhone loads a picture with no session,
+#: so a score card's logo refused at the gate drew the initials instead.
+PICTURE_PREFIXES = ("/api/thumb/", "/api/image/", "/api/logo/", "/api/team-logo/")
 
 
 def carry_the_session(app):
@@ -8560,7 +8565,8 @@ app.add_middleware(_time_requests)
 #: one (§821). `/api/image/` is a photo the status page shows
 #: its owner, named by its own hash (§330).
 WAITLIST_OPEN_PREFIXES = ("/api/auth/", "/api/waitlist/", "/api/admin/",
-                          "/api/thumb/", "/api/image/", "/api/logo/")
+                          "/api/thumb/", "/api/image/", "/api/logo/",
+                          "/api/team-logo/")
 WAITLIST_OPEN_PATHS = frozenset({
     "/api/health", "/api/alive", "/api/voice/register", "/api/client-status",
     "/api/me", "/api/preferences",
@@ -11924,6 +11930,31 @@ class FollowRequest(BaseModel):
     symbol: str = Field("", max_length=12, pattern=r"^[A-Za-z0-9.\-]*$")
 
 
+def _interest_logo(label: str) -> str:
+    """The picture an interest pill wears on a profile (§830, the owner
+    12.9.26: logos "in someone's category selection on their yourFAM
+    page"): a league's mark (`team_logos.LEAGUE_MARKS`), else a team's
+    approved logo when exactly one team has that name, else "". Never
+    raises, never waits."""
+    try:
+        import team_logos
+
+        _key, mark = team_logos.label_logo(label)
+        if mark:
+            return mark
+        import episode_logos
+
+        if not episode_logos.enabled():
+            return ""
+        names, _nodes = episode_logos._index()  # noqa: SLF001
+        if len(names.get(episode_logos._key(label)) or ()) != 1:  # noqa: SLF001
+            return ""
+        return episode_logos.for_team(label)
+    except Exception:  # noqa: BLE001 - a pill without a logo is the old pill
+        log.exception("could not find an interest's logo")
+        return ""
+
+
 @app.get("/api/follow/tree")
 async def follow_tree(request: Request) -> dict:
     """What the follow screen offers (§696): the general topics, the larger
@@ -11933,8 +11964,12 @@ async def follow_tree(request: Request) -> dict:
     logo with the name under it."""
     _read_limit(request)
     import episode_logos
+    import team_logos
 
-    return episode_logos.dress_follow_tree(topics_mod.follow_tree())
+    # A league wears its own mark (§830, `team_logos.LEAGUE_MARKS`), drawn
+    # in a circle as ESPN's Browse page draws them; a team its approved logo.
+    return team_logos.dress_follow_tree(
+        episode_logos.dress_follow_tree(topics_mod.follow_tree()))
 
 
 #: Followed by at least this many accounts before a topic is "popular on
@@ -15867,7 +15902,8 @@ def profile(request: Request, notes: int = Query(0, ge=0, le=1)):
         EVENTS, user, chosen=prefs.interests, chosen_topics=prefs.topics)
     shown, source = topics_mod.profile_interests(
         ranked, pinned=prefs.profile_interests, hidden=prefs.hidden_interests)
-    body["interests_shown"] = shown
+    body["interests_shown"] = [dict(row, logo=_interest_logo(row.get("label", "")))
+                               for row in shown]
     body["interests_ranked"] = ranked
     body["interests_pinned"] = list(prefs.profile_interests)
     body["interests_source"] = source

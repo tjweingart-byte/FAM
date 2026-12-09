@@ -7,7 +7,7 @@ import SwiftUI
 /// stroked at 1.6 with round caps and joins, a few dots filled. Unknown
 /// names fall back to `news`.
 enum SubjectIcons {
-    static let names: Set<String> = ["anime", "atom", "bag", "ball", "ballot", "baseball", "basketball", "beauty", "bike", "briefcase", "camera", "cap", "car", "chart", "chef", "chip", "coin", "cricket", "design", "disco", "doc", "film", "gamepad", "glove", "golf", "hearts", "hockey", "home", "laptop", "meme", "mic", "news", "note", "palette", "paw", "people", "plane", "pulse", "rocket", "rugby", "shield", "shirt", "snow", "sparkle", "star", "tennis", "thumb", "tree"]
+    static let names: Set<String> = ["anime", "atom", "bag", "ball", "ballot", "baseball", "basketball", "beauty", "bike", "boxing", "briefcase", "camera", "cap", "car", "chart", "chef", "chip", "coin", "cricket", "design", "disco", "doc", "film", "football", "gamepad", "glove", "golf", "hearts", "hockey", "home", "horse", "laptop", "meme", "mic", "news", "note", "paddle", "palette", "paw", "people", "plane", "pulse", "rings", "rocket", "rugby", "shield", "shirt", "shoe", "snow", "sparkle", "star", "swim", "tennis", "thumb", "tree", "trophy", "volleyball"]
 
     static func shape(_ name: String) -> (stroke: Path, fill: Path) {
         switch names.contains(name) ? name : "news" {
@@ -197,6 +197,34 @@ enum SubjectIcons {
             p.addLine(to: CGPoint(x: 18.5, y: 16.5))
             p.move(to: CGPoint(x: 9, y: 8.5))
             p.addLine(to: CGPoint(x: 13, y: 8.5))
+            return p
+        }(),
+                    fill: Path())
+        case "boxing":
+            return (stroke: {
+            var p = Path()
+            p.move(to: CGPoint(x: 8, y: 11))
+            p.addLine(to: CGPoint(x: 8, y: 8.2))
+            p.addCurve(to: CGPoint(x: 13.2, y: 3), control1: CGPoint(x: 8, y: 5.328), control2: CGPoint(x: 10.328, y: 3))
+            p.addLine(to: CGPoint(x: 14, y: 3))
+            p.addCurve(to: CGPoint(x: 18.5, y: 7.5), control1: CGPoint(x: 16.485, y: 3), control2: CGPoint(x: 18.5, y: 5.015))
+            p.addLine(to: CGPoint(x: 18.5, y: 12))
+            p.addCurve(to: CGPoint(x: 14.5, y: 16), control1: CGPoint(x: 18.5, y: 14.209), control2: CGPoint(x: 16.709, y: 16))
+            p.addLine(to: CGPoint(x: 10.3, y: 16))
+            p.addCurve(to: CGPoint(x: 8.674, y: 15.326), control1: CGPoint(x: 9.69, y: 16), control2: CGPoint(x: 9.105, y: 15.758))
+            p.addCurve(to: CGPoint(x: 8, y: 13.7), control1: CGPoint(x: 8.242, y: 14.895), control2: CGPoint(x: 8, y: 14.31))
+            p.closeSubpath()
+            p.move(to: CGPoint(x: 8, y: 12.2))
+            p.addLine(to: CGPoint(x: 6.6, y: 12.2))
+            p.addCurve(to: CGPoint(x: 4.6, y: 10.2), control1: CGPoint(x: 5.495, y: 12.2), control2: CGPoint(x: 4.6, y: 11.305))
+            p.addCurve(to: CGPoint(x: 6.6, y: 8.2), control1: CGPoint(x: 4.6, y: 9.095), control2: CGPoint(x: 5.495, y: 8.2))
+            p.addLine(to: CGPoint(x: 8, y: 8.2))
+            p.move(to: CGPoint(x: 9.5, y: 16))
+            p.addLine(to: CGPoint(x: 9.5, y: 20.5))
+            p.addLine(to: CGPoint(x: 17, y: 20.5))
+            p.addLine(to: CGPoint(x: 17, y: 16))
+            p.move(to: CGPoint(x: 11.5, y: 8.8))
+            p.addLine(to: CGPoint(x: 16, y: 8.8))
             return p
         }(),
                     fill: Path())
@@ -481,6 +509,24 @@ enum SubjectIcons {
             return p
         }(),
                     fill: Path())
+        case "football":
+            return (stroke: {
+            var p = Path()
+            p.move(to: CGPoint(x: 19.782, y: 6.551))
+            p.addCurve(to: CGPoint(x: 15.212, y: 16.587), control1: CGPoint(x: 21.556, y: 9.084), control2: CGPoint(x: 19.51, y: 13.578))
+            p.addCurve(to: CGPoint(x: 4.218, y: 17.449), control1: CGPoint(x: 10.914, y: 19.597), control2: CGPoint(x: 5.992, y: 19.982))
+            p.addCurve(to: CGPoint(x: 8.788, y: 7.413), control1: CGPoint(x: 2.444, y: 14.916), control2: CGPoint(x: 4.49, y: 10.422))
+            p.addCurve(to: CGPoint(x: 19.782, y: 6.551), control1: CGPoint(x: 13.086, y: 4.403), control2: CGPoint(x: 18.008, y: 4.018))
+            p.closeSubpath()
+            p.move(to: CGPoint(x: 8.6, y: 15.4))
+            p.addLine(to: CGPoint(x: 15.4, y: 8.6))
+            p.move(to: CGPoint(x: 9.6, y: 11.6))
+            p.addLine(to: CGPoint(x: 12.4, y: 14.4))
+            p.move(to: CGPoint(x: 11.4, y: 9.8))
+            p.addLine(to: CGPoint(x: 14.2, y: 12.6))
+            return p
+        }(),
+                    fill: Path())
         case "gamepad":
             return (stroke: {
             var p = Path()
@@ -608,6 +654,24 @@ enum SubjectIcons {
             return p
         }(),
                     fill: Path())
+        case "horse":
+            return (stroke: {
+            var p = Path()
+            p.move(to: CGPoint(x: 7.5, y: 20))
+            p.addLine(to: CGPoint(x: 7.5, y: 15.8))
+            p.addCurve(to: CGPoint(x: 4.5, y: 11), control1: CGPoint(x: 5.8, y: 14.8), control2: CGPoint(x: 4.5, y: 13.1))
+            p.addLine(to: CGPoint(x: 8, y: 6.6))
+            p.addLine(to: CGPoint(x: 7.6, y: 3.5))
+            p.addLine(to: CGPoint(x: 10.6, y: 5.6))
+            p.addCurve(to: CGPoint(x: 18.6, y: 14.2), control1: CGPoint(x: 15.2, y: 5.6), control2: CGPoint(x: 18.6, y: 9))
+            p.addLine(to: CGPoint(x: 18.6, y: 20))
+            p.move(to: CGPoint(x: 10.6, y: 9.6))
+            p.addLine(to: CGPoint(x: 10.61, y: 9.6))
+            p.move(to: CGPoint(x: 4.6, y: 11.2))
+            p.addCurve(to: CGPoint(x: 8.5, y: 11.7), control1: CGPoint(x: 5.7, y: 12.1), control2: CGPoint(x: 7.2, y: 12.3))
+            return p
+        }(),
+                    fill: Path())
         case "laptop":
             return (stroke: {
             var p = Path()
@@ -724,6 +788,26 @@ enum SubjectIcons {
             p.addCurve(to: CGPoint(x: 14, y: 16), control1: CGPoint(x: 15.119, y: 18.5), control2: CGPoint(x: 14, y: 17.381))
             p.addCurve(to: CGPoint(x: 16.5, y: 13.5), control1: CGPoint(x: 14, y: 14.619), control2: CGPoint(x: 15.119, y: 13.5))
             p.addCurve(to: CGPoint(x: 19, y: 16), control1: CGPoint(x: 17.881, y: 13.5), control2: CGPoint(x: 19, y: 14.619))
+            p.closeSubpath()
+            return p
+        }(),
+                    fill: Path())
+        case "paddle":
+            return (stroke: {
+            var p = Path()
+            p.move(to: CGPoint(x: 14.505, y: 5.845))
+            p.addCurve(to: CGPoint(x: 13.441, y: 13.915), control1: CGPoint(x: 16.406, y: 8.56), control2: CGPoint(x: 15.93, y: 12.173))
+            p.addCurve(to: CGPoint(x: 5.495, y: 12.155), control1: CGPoint(x: 10.953, y: 15.657), control2: CGPoint(x: 7.395, y: 14.869))
+            p.addCurve(to: CGPoint(x: 6.559, y: 4.085), control1: CGPoint(x: 3.594, y: 9.44), control2: CGPoint(x: 4.07, y: 5.827))
+            p.addCurve(to: CGPoint(x: 14.505, y: 5.845), control1: CGPoint(x: 9.047, y: 2.343), control2: CGPoint(x: 12.605, y: 3.131))
+            p.closeSubpath()
+            p.move(to: CGPoint(x: 13.6, y: 13.6))
+            p.addLine(to: CGPoint(x: 19, y: 19))
+            p.move(to: CGPoint(x: 19.6, y: 6))
+            p.addCurve(to: CGPoint(x: 18, y: 7.6), control1: CGPoint(x: 19.6, y: 6.884), control2: CGPoint(x: 18.884, y: 7.6))
+            p.addCurve(to: CGPoint(x: 16.4, y: 6), control1: CGPoint(x: 17.116, y: 7.6), control2: CGPoint(x: 16.4, y: 6.884))
+            p.addCurve(to: CGPoint(x: 18, y: 4.4), control1: CGPoint(x: 16.4, y: 5.116), control2: CGPoint(x: 17.116, y: 4.4))
+            p.addCurve(to: CGPoint(x: 19.6, y: 6), control1: CGPoint(x: 18.884, y: 4.4), control2: CGPoint(x: 19.6, y: 5.116))
             p.closeSubpath()
             return p
         }(),
@@ -851,6 +935,42 @@ enum SubjectIcons {
             return p
         }(),
                     fill: Path())
+        case "rings":
+            return (stroke: {
+            var p = Path()
+            p.move(to: CGPoint(x: 9.7, y: 10))
+            p.addCurve(to: CGPoint(x: 6.5, y: 13.2), control1: CGPoint(x: 9.7, y: 11.767), control2: CGPoint(x: 8.267, y: 13.2))
+            p.addCurve(to: CGPoint(x: 3.3, y: 10), control1: CGPoint(x: 4.733, y: 13.2), control2: CGPoint(x: 3.3, y: 11.767))
+            p.addCurve(to: CGPoint(x: 6.5, y: 6.8), control1: CGPoint(x: 3.3, y: 8.233), control2: CGPoint(x: 4.733, y: 6.8))
+            p.addCurve(to: CGPoint(x: 9.7, y: 10), control1: CGPoint(x: 8.267, y: 6.8), control2: CGPoint(x: 9.7, y: 8.233))
+            p.closeSubpath()
+            p.move(to: CGPoint(x: 15.2, y: 10))
+            p.addCurve(to: CGPoint(x: 12, y: 13.2), control1: CGPoint(x: 15.2, y: 11.767), control2: CGPoint(x: 13.767, y: 13.2))
+            p.addCurve(to: CGPoint(x: 8.8, y: 10), control1: CGPoint(x: 10.233, y: 13.2), control2: CGPoint(x: 8.8, y: 11.767))
+            p.addCurve(to: CGPoint(x: 12, y: 6.8), control1: CGPoint(x: 8.8, y: 8.233), control2: CGPoint(x: 10.233, y: 6.8))
+            p.addCurve(to: CGPoint(x: 15.2, y: 10), control1: CGPoint(x: 13.767, y: 6.8), control2: CGPoint(x: 15.2, y: 8.233))
+            p.closeSubpath()
+            p.move(to: CGPoint(x: 20.7, y: 10))
+            p.addCurve(to: CGPoint(x: 17.5, y: 13.2), control1: CGPoint(x: 20.7, y: 11.767), control2: CGPoint(x: 19.267, y: 13.2))
+            p.addCurve(to: CGPoint(x: 14.3, y: 10), control1: CGPoint(x: 15.733, y: 13.2), control2: CGPoint(x: 14.3, y: 11.767))
+            p.addCurve(to: CGPoint(x: 17.5, y: 6.8), control1: CGPoint(x: 14.3, y: 8.233), control2: CGPoint(x: 15.733, y: 6.8))
+            p.addCurve(to: CGPoint(x: 20.7, y: 10), control1: CGPoint(x: 19.267, y: 6.8), control2: CGPoint(x: 20.7, y: 8.233))
+            p.closeSubpath()
+            p.move(to: CGPoint(x: 12.4, y: 14))
+            p.addCurve(to: CGPoint(x: 9.2, y: 17.2), control1: CGPoint(x: 12.4, y: 15.767), control2: CGPoint(x: 10.967, y: 17.2))
+            p.addCurve(to: CGPoint(x: 6, y: 14), control1: CGPoint(x: 7.433, y: 17.2), control2: CGPoint(x: 6, y: 15.767))
+            p.addCurve(to: CGPoint(x: 9.2, y: 10.8), control1: CGPoint(x: 6, y: 12.233), control2: CGPoint(x: 7.433, y: 10.8))
+            p.addCurve(to: CGPoint(x: 12.4, y: 14), control1: CGPoint(x: 10.967, y: 10.8), control2: CGPoint(x: 12.4, y: 12.233))
+            p.closeSubpath()
+            p.move(to: CGPoint(x: 18, y: 14))
+            p.addCurve(to: CGPoint(x: 14.8, y: 17.2), control1: CGPoint(x: 18, y: 15.767), control2: CGPoint(x: 16.567, y: 17.2))
+            p.addCurve(to: CGPoint(x: 11.6, y: 14), control1: CGPoint(x: 13.033, y: 17.2), control2: CGPoint(x: 11.6, y: 15.767))
+            p.addCurve(to: CGPoint(x: 14.8, y: 10.8), control1: CGPoint(x: 11.6, y: 12.233), control2: CGPoint(x: 13.033, y: 10.8))
+            p.addCurve(to: CGPoint(x: 18, y: 14), control1: CGPoint(x: 16.567, y: 10.8), control2: CGPoint(x: 18, y: 12.233))
+            p.closeSubpath()
+            return p
+        }(),
+                    fill: Path())
         case "rocket":
             return (stroke: {
             var p = Path()
@@ -928,6 +1048,24 @@ enum SubjectIcons {
             return p
         }(),
                     fill: Path())
+        case "shoe":
+            return (stroke: {
+            var p = Path()
+            p.move(to: CGPoint(x: 3.5, y: 17.5))
+            p.addLine(to: CGPoint(x: 3.5, y: 13))
+            p.addLine(to: CGPoint(x: 7, y: 6.5))
+            p.addLine(to: CGPoint(x: 10, y: 8))
+            p.addLine(to: CGPoint(x: 9, y: 10.5))
+            p.addLine(to: CGPoint(x: 12.5, y: 12.5))
+            p.addLine(to: CGPoint(x: 18.5, y: 14))
+            p.addCurve(to: CGPoint(x: 20.5, y: 16.5), control1: CGPoint(x: 19.683, y: 14.241), control2: CGPoint(x: 20.524, y: 15.293))
+            p.addLine(to: CGPoint(x: 20.5, y: 17.5))
+            p.closeSubpath()
+            p.move(to: CGPoint(x: 3.5, y: 17.5))
+            p.addLine(to: CGPoint(x: 20.5, y: 17.5))
+            return p
+        }(),
+                    fill: Path())
         case "snow":
             return (stroke: {
             var p = Path()
@@ -990,6 +1128,32 @@ enum SubjectIcons {
             return p
         }(),
                     fill: Path())
+        case "swim":
+            return (stroke: {
+            var p = Path()
+            p.move(to: CGPoint(x: 18.5, y: 6.5))
+            p.addCurve(to: CGPoint(x: 16.5, y: 8.5), control1: CGPoint(x: 18.5, y: 7.605), control2: CGPoint(x: 17.605, y: 8.5))
+            p.addCurve(to: CGPoint(x: 14.5, y: 6.5), control1: CGPoint(x: 15.395, y: 8.5), control2: CGPoint(x: 14.5, y: 7.605))
+            p.addCurve(to: CGPoint(x: 16.5, y: 4.5), control1: CGPoint(x: 14.5, y: 5.395), control2: CGPoint(x: 15.395, y: 4.5))
+            p.addCurve(to: CGPoint(x: 18.5, y: 6.5), control1: CGPoint(x: 17.605, y: 4.5), control2: CGPoint(x: 18.5, y: 5.395))
+            p.closeSubpath()
+            p.move(to: CGPoint(x: 4, y: 12.5))
+            p.addLine(to: CGPoint(x: 9, y: 9.5))
+            p.addLine(to: CGPoint(x: 12, y: 12))
+            p.addLine(to: CGPoint(x: 15, y: 10.5))
+            p.move(to: CGPoint(x: 3, y: 16.5))
+            p.addCurve(to: CGPoint(x: 7.5, y: 16.5), control1: CGPoint(x: 4.5, y: 17.5), control2: CGPoint(x: 6, y: 17.5))
+            p.addCurve(to: CGPoint(x: 12, y: 16.5), control1: CGPoint(x: 9, y: 15.5), control2: CGPoint(x: 10.5, y: 15.5))
+            p.addCurve(to: CGPoint(x: 16.5, y: 16.5), control1: CGPoint(x: 13.5, y: 17.5), control2: CGPoint(x: 15, y: 17.5))
+            p.addCurve(to: CGPoint(x: 21, y: 16.5), control1: CGPoint(x: 18, y: 15.5), control2: CGPoint(x: 19.5, y: 15.5))
+            p.move(to: CGPoint(x: 3, y: 20))
+            p.addCurve(to: CGPoint(x: 7.5, y: 20), control1: CGPoint(x: 4.5, y: 21), control2: CGPoint(x: 6, y: 21))
+            p.addCurve(to: CGPoint(x: 12, y: 20), control1: CGPoint(x: 9, y: 19), control2: CGPoint(x: 10.5, y: 19))
+            p.addCurve(to: CGPoint(x: 16.5, y: 20), control1: CGPoint(x: 13.5, y: 21), control2: CGPoint(x: 15, y: 21))
+            p.addCurve(to: CGPoint(x: 21, y: 20), control1: CGPoint(x: 18, y: 19), control2: CGPoint(x: 19.5, y: 19))
+            return p
+        }(),
+                    fill: Path())
         case "tennis":
             return (stroke: {
             var p = Path()
@@ -1036,6 +1200,52 @@ enum SubjectIcons {
             p.closeSubpath()
             p.move(to: CGPoint(x: 12, y: 19.5))
             p.addLine(to: CGPoint(x: 12, y: 21))
+            return p
+        }(),
+                    fill: Path())
+        case "trophy":
+            return (stroke: {
+            var p = Path()
+            p.move(to: CGPoint(x: 8, y: 4.5))
+            p.addLine(to: CGPoint(x: 16, y: 4.5))
+            p.addLine(to: CGPoint(x: 16, y: 9.5))
+            p.addCurve(to: CGPoint(x: 12, y: 13.5), control1: CGPoint(x: 16, y: 11.709), control2: CGPoint(x: 14.209, y: 13.5))
+            p.addCurve(to: CGPoint(x: 8, y: 9.5), control1: CGPoint(x: 9.791, y: 13.5), control2: CGPoint(x: 8, y: 11.709))
+            p.closeSubpath()
+            p.move(to: CGPoint(x: 8, y: 6.5))
+            p.addLine(to: CGPoint(x: 5.5, y: 6.5))
+            p.addCurve(to: CGPoint(x: 5.812, y: 9.078), control1: CGPoint(x: 5.137, y: 7.354), control2: CGPoint(x: 5.256, y: 8.336))
+            p.addCurve(to: CGPoint(x: 8.2, y: 10.1), control1: CGPoint(x: 6.369, y: 9.82), control2: CGPoint(x: 7.279, y: 10.21))
+            p.move(to: CGPoint(x: 16, y: 6.5))
+            p.addLine(to: CGPoint(x: 18.5, y: 6.5))
+            p.addCurve(to: CGPoint(x: 18.188, y: 9.078), control1: CGPoint(x: 18.863, y: 7.354), control2: CGPoint(x: 18.744, y: 8.336))
+            p.addCurve(to: CGPoint(x: 15.8, y: 10.1), control1: CGPoint(x: 17.631, y: 9.82), control2: CGPoint(x: 16.721, y: 10.21))
+            p.move(to: CGPoint(x: 12, y: 13.5))
+            p.addLine(to: CGPoint(x: 12, y: 17))
+            p.move(to: CGPoint(x: 9.5, y: 17))
+            p.addLine(to: CGPoint(x: 14.5, y: 17))
+            p.addLine(to: CGPoint(x: 14.5, y: 20))
+            p.addLine(to: CGPoint(x: 9.5, y: 20))
+            p.closeSubpath()
+            return p
+        }(),
+                    fill: Path())
+        case "volleyball":
+            return (stroke: {
+            var p = Path()
+            p.move(to: CGPoint(x: 20.5, y: 12))
+            p.addCurve(to: CGPoint(x: 12, y: 20.5), control1: CGPoint(x: 20.5, y: 16.694), control2: CGPoint(x: 16.694, y: 20.5))
+            p.addCurve(to: CGPoint(x: 3.5, y: 12), control1: CGPoint(x: 7.306, y: 20.5), control2: CGPoint(x: 3.5, y: 16.694))
+            p.addCurve(to: CGPoint(x: 12, y: 3.5), control1: CGPoint(x: 3.5, y: 7.306), control2: CGPoint(x: 7.306, y: 3.5))
+            p.addCurve(to: CGPoint(x: 20.5, y: 12), control1: CGPoint(x: 16.694, y: 3.5), control2: CGPoint(x: 20.5, y: 7.306))
+            p.closeSubpath()
+            p.move(to: CGPoint(x: 12, y: 3.5))
+            p.addCurve(to: CGPoint(x: 12, y: 12), control1: CGPoint(x: 11, y: 7.5), control2: CGPoint(x: 12, y: 10.5))
+            p.addCurve(to: CGPoint(x: 4.6, y: 16.3), control1: CGPoint(x: 12, y: 13.5), control2: CGPoint(x: 9, y: 16.5))
+            p.move(to: CGPoint(x: 12, y: 12))
+            p.addCurve(to: CGPoint(x: 20.1, y: 15.3), control1: CGPoint(x: 14.6, y: 12), control2: CGPoint(x: 18, y: 13.4))
+            p.move(to: CGPoint(x: 12, y: 12))
+            p.addCurve(to: CGPoint(x: 13.8, y: 3.7), control1: CGPoint(x: 13.6, y: 10), control2: CGPoint(x: 14.4, y: 6.6))
             return p
         }(),
                     fill: Path())

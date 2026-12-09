@@ -2040,6 +2040,18 @@
   **Not the score cards' logos** (§816, `team_logos.py`, `/api/team-logo/`):
   those are a separate, automatic lookup for the team strip; this rule's
   logos are `episode_logos.py`'s, approved, worn by episodes (§823).
+  `/api/team-logo/` is a picture the waitlist gate lets through
+  (`PICTURE_PREFIXES`, §830): the iPhone loads an image with no session.
+  **A league wears its own mark** (§830, the owner 12.9 over ESPN's Browse
+  page: "the logos of leagues should be used in this part of the app for
+  NFL, NBA, etc"): `team_logos.LEAGUE_MARKS`, one TheSportsDB id per league
+  written in code - nothing matched, nothing to approve - fetched in the
+  background like a score card's logo and served from `/api/team-logo/`.
+  The picker's Sports tab is ESPN's page: Leagues then Sports, a circle
+  each (a league's mark, else the sport's own drawing), a tap opens what is
+  under it, the corner check follows. A profile's interest pill wears its
+  league's mark or its team's approved logo (`interests_shown[].logo`,
+  `/api/person`'s `interest_logos`).
 
 <!-- rule:link-picture -->
 - **A link's picture is the episode's own or the title cover, and Facebook

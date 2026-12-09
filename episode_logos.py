@@ -1250,14 +1250,21 @@ def dress_follow_tree(tree: dict) -> dict:
             return tree
     except Exception:  # noqa: BLE001
         return tree
+    import topics
+
     worlds = []
     for world in tree.get("worlds") or ():
         subs = []
         for sub in world.get("subtopics") or ():
             more = []
+            # A team listed straight under a league subject ("NFL" as a
+            # subtopic, its teams its own children) carries no `under`: the
+            # subject is its league (§830). Under anything that is not a
+            # league it is read in none, as before.
+            home = sub.get("label", "") if sub.get("label", "") in topics.LEAGUE_KEYS else ""
             for m in sub.get("more") or ():
-                logo = for_team(m.get("label", ""), m.get("under", "")) \
-                    if m.get("under") else ""
+                league_label = m.get("under") or home
+                logo = for_team(m.get("label", ""), league_label) if league_label else ""
                 more.append({**m, "logo": logo} if logo else m)
             subs.append({**sub, "more": more})
         worlds.append({**world, "subtopics": subs})

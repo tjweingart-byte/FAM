@@ -50144,3 +50144,99 @@ episodes, 10 people in 30 days) the owner's queue will likely be empty
 until something has real listening behind it - that is the point, but the
 bar is the lever if it stays empty for weeks. The panel was checked in a
 browser against a fixture, not production data.
+
+## 830. Logos on the score cards (iPhone), league marks, and the picker's Sports tab as ESPN's (2026-12-09)
+
+The owner, 12.9.26, with screenshots of the iPhone and of ESPN's Watch >
+Browse page: "For the sports logos, there are two places that they should
+be and haven't been included yet. The first is in the score bugs on the
+explore page of myFAM (and dailyFAM), and the second is in someone's
+category selection on their yourFAM page. For the sports in the selections
+page, some of pictures don't match the sport ... Also, the logos of leagues
+should be used in this part of the app for NFL, NBA, etc."
+
+**The score cards: the gate, not the lookup.** Production's `/api/health`
+said `team_logos` had found 37 teams and failed none, and TheSportsDB
+answers the Spurs, Grizzlies, Kraken and Sharks exactly - yet the iPhone
+drew "SA" and "MG". `/api/team-logo/` was missing from `PICTURE_PREFIXES`
+and `WAITLIST_OPEN_PREFIXES` (§822 added `/api/logo/` to both; §816's path
+never was). The iPhone's `AsyncImage` sends no bearer token, so with the
+waitlist on a score-card logo it asked for without a session cookie was a
+403 and the card kept its initials (reproduced as a guest: 403; not
+reproduced on the owner's phone, whose cookie jar this session cannot see);
+the web, whose `<img>` carries the cookie, drew them. Both lists hold it
+now: a logo is a picture anybody shown it may fetch. Nothing else changed
+on the cards; the next iPhone build is not needed for this - it is server
+only.
+
+**League marks** (`team_logos.LEAGUE_MARKS`): 23 leagues, each by its
+TheSportsDB id (NFL 4391, NBA 4387, MLB 4424, NHL 4380, WNBA, NCAA football
+and men's and women's basketball, Premier League, MLS, La Liga, Bundesliga,
+Serie A, Ligue 1, Champions League, FIFA World Cup (by that name only: a
+bare "World Cup" may be rugby's), EuroLeague, F1, NASCAR,
+IndyCar, UFC, PGA Tour, IPL), and the picker labels that are that league
+("Super Bowl" and "Basketball" are not). Nothing to match, so nothing to
+approve, unlike a team's logo on an episode (`rule:logos` (3)). Queued the
+first time asked for, fetched by the score cards' worker (`lookup/league/<id>`,
+the badge's `/small`), kept as kind `logo`, served at
+`/api/team-logo/league-<key>.png`. `team_logos.dress_follow_tree` marks each
+league in `/api/follow/tree` (`league`) and gives it its `logo` - a copy.
+Checked by eye: the NFL, NBA, MLB, NHL and both NCAA marks are the current
+ones.
+
+**The Sports tab is ESPN's Browse page.** Leagues, then Sports, a circle
+each, the name under it: a league's mark, else the sport's own drawing on a
+dark disc, ringed copper when followed. A tap opens what is under it ("‹ All
+sports", the subject's own row to follow it, then its teams' logo grid
+(§822) or rows); the check in the corner follows; a subject with nothing
+under it is followed by any tap. It replaces the league chips on that tab
+only. Web `sportsHTML` / `kidsOf` / `cell`; iOS `sportsView` / `SportCircle`.
+
+**Each sport its own drawing.** `WORD_ICONS` sent "football|nfl|soccer" to
+one soccer ball and missed most sports, which fell back to the Sports
+ball: College Sports, Combat Sports, Cycling, Fantasy, Horse Racing and the
+NFL all drew a soccer ball. Now the most particular first: American
+football's ball for the NFL, college football and the Super Bowl; soccer's
+for soccer and its leagues; a boxing glove, a bike, a horse, the rings, a
+swimmer, a running shoe, a volleyball, a paddle, a mortarboard for college,
+a trophy for fantasy. Nine new glyphs in `CAT_ICONS`, regenerated into
+`SubjectIcons.swift` by `tools/ios_icons.py`. Also "car" no longer matches
+"skincare".
+
+**Profile pills.** `interests_shown[].logo` on `/api/profile` and
+`interest_logos` on `/api/person`: a league's mark, else a team's approved
+logo when exactly one team has the name, else "". Drawn as a small light
+disc before the label on YourFAM, a friend's page and a chat's header, web
+and iPhone.
+
+**Fixed after a review of the branch.** (1) A team straight under a
+league subject - production files the NFL as a subtopic whose teams are its
+own children, with no `under` - never got its approved logo, since §822's
+`episode_logos.dress_follow_tree` asked only entries with `under`; it now
+reads them in the subject's league when the subject is one
+(`topics.LEAGUE_KEYS`), and under any other subject still asks nothing.
+(2) "World Cup" alone no longer takes FIFA's mark. (3) A dark mark sits on the
+light disc inside the dark circle, so the IPL's navy and the NHL's black
+read; a pale one (the Champions League's white star ball) keeps the dark
+circle - `team_logos.ground_for`, the mean lightness of the mark's opaque
+pixels, read once per version and sent as `logo_ground`. (4) "Open" alone no longer draws a tennis ball ("US Open" may be
+golf's); tennis names its majors. (5) `/api/health`'s `team_logos` counts
+the marks apart (`league_marks`), so `kept` stays the score cards'
+coverage. (6) The preview marks leagues by `league_of` alone and never opens
+the logo store.
+
+**Preview.** `tools/preview_logos.py` also fetches the 23 marks;
+`build_preview` marks leagues and embeds them, and shows an NFL pill on
+YourFAM when the marks are there.
+
+Tests: `tests/test_logos_picker_830.py` (21). Looked at: the web Sports
+tab, an opened NFL and the YourFAM pill (Playwright, 390x844).
+
+**Not verified:** that the gate was the iPhone's only cause - if a card
+still shows initials after this deploys, `/api/explore/live`'s
+`away_logo`/`home_logo` for that card say whether the server sent one. The
+Swift is written without a compiler (the iOS workflow
+compiles it on push) and has not run on a phone. Team logos in the picker
+and on pills still need approving on `/admin/episode-logos` (§822); league
+marks need only `SPORTSDB_API_KEY`, already set. A tree whose leagues use
+labels not in `LEAGUE_MARKS` draws them as sports.

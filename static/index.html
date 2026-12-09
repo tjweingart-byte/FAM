@@ -3620,6 +3620,35 @@
   .ob-team .ob-check{ position:absolute; top:6px; right:6px; width:20px; height:20px; }
   .ob-team .ob-check .plus{ width:9px; height:9px; }
   .ob-team .ob-check .tick{ width:11px; height:11px; }
+  /* **The Sports tab is ESPN's Browse page** (§830, the owner: "I have
+     attached pictures of ESPNs format for sports selection"): a circle a
+     subject, its league's mark or its sport's drawing in it, the name under
+     it; Leagues, then Sports. A tap opens what is under it (a league's
+     teams); the check in the corner follows it. */
+  .ob-circles{ display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:16px 8px; padding:12px 0 8px; }
+  .ob-row.ob-cell{ position:relative; flex-direction:column; justify-content:flex-start; gap:9px;
+    padding:0; min-height:0; border:0; text-align:center; }
+  .ob-cell .ob-ico{ width:84px; height:84px; border-radius:50%; color:#F4EFE4;
+    background:radial-gradient(circle at 34% 28%, #4A4757 0%, #2F2C3A 72%);
+    transition:box-shadow var(--dur-colour) ease; }
+  .ob-cell .ob-ico svg{ width:38px; height:38px; }
+  .ob-cell .ob-ico.ob-logo{ background:radial-gradient(circle at 34% 28%, #4A4757 0%, #2F2C3A 72%); }
+  /* A mark sits on the light disc every logo in FAM sits on, inside the
+     dark circle, so a navy or black mark (the IPL, the NHL) still reads. */
+  .ob-cell .ob-ico.ob-logo::before{ content:""; position:absolute; inset:9%; border-radius:50%;
+    background:#F4EFE4; }
+  .ob-cell.ob-on-dark .ob-ico.ob-logo::before{ display:none; }
+  .ob-cell .ob-logo > img{ inset:22%; width:56%; height:56%; }
+  .ob-row.ob-cell[aria-pressed="true"] .ob-ico{ box-shadow:0 0 0 2px var(--copper); }
+  .ob-cell-n{ font-size:12.5px; font-weight:500; line-height:1.25; color:var(--text-muted);
+    overflow-wrap:anywhere; }
+  .ob-cell .ob-check{ position:absolute; top:-2px; right:calc(50% - 46px); width:24px; height:24px;
+    background:var(--bg, #1F1C28); }
+  .ob-cell .ob-check::after{ content:""; position:absolute; inset:-10px; }
+  .ob-cell .ob-check .plus{ width:10px; height:10px; }
+  .ob-cell .ob-check .tick{ width:12px; height:12px; }
+  .ob-back{ display:inline-flex; align-items:center; gap:4px; background:none; border:0; padding:12px 0 4px;
+    color:var(--text-muted); font:600 12.5px 'Geist', sans-serif; cursor:pointer; min-height:40px; }
   .ob-rowline{ display:flex; align-items:stretch; border-bottom:1px solid var(--border); }
   .ob-rowline .ob-row{ border-bottom:0; }
   .ob-more{ flex:none; background:none; border:0; color:var(--text-muted); cursor:pointer;
@@ -4405,6 +4434,11 @@
     background:none; border:1px solid var(--border-strong); cursor:pointer;
     white-space:nowrap; }
   .yf-chip.label{ cursor:default; }
+  /* A league's mark or a team's logo in its pill (§830), on the light disc
+     every logo in FAM sits on. */
+  .yf-chip-logo{ flex:none; width:18px; height:18px; margin:0 6px 0 -5px; border-radius:50%;
+    background:#F4EFE4; display:flex; align-items:center; justify-content:center; overflow:hidden; }
+  .yf-chip-logo img{ width:13px; height:13px; object-fit:contain; }
   .yf-chip.common{ border-color:var(--copper); color:var(--copper); cursor:default; }
   .yf-chip.muted{ color:var(--text-muted); font-style:italic; }
   /* Interests on a profile: a label, then one line of pills that scrolls
@@ -25070,7 +25104,7 @@
     html += interestLineHTML(yfInterests.length
       ? yfInterests.map(function(row, i){
           return '<span class="yf-chip label" data-pill="' + escapeHtml(String(row.label).toLowerCase())
-            + '">' + escapeHtml(row.label) + '</span>';
+            + '">' + interestLogoHTML(row) + escapeHtml(row.label) + '</span>';
         }).join("")
       : '<button class="yf-chip muted" data-pill="" onclick="editIdentity()">Add interests in Edit profile</button>',
       "interests");
@@ -30154,7 +30188,16 @@
   function interestRows(published){
     var ids = (published && published.interests) || [];
     var labels = (published && published.interest_labels) || [];
-    return labels.map(function(label, i){ return { id: ids[i] || label, label: label }; });
+    var logos = (published && published.interest_logos) || [];
+    return labels.map(function(label, i){ return { id: ids[i] || label, label: label, logo: logos[i] || "" }; });
+  }
+  // An interest that is a league or a team wears its mark before its name
+  // (§830, the owner: logos "in someone's category selection on their
+  // yourFAM page"); a file that fails leaves the plain pill.
+  function interestLogoHTML(row){
+    if(!row || !row.logo) return "";
+    return '<span class="yf-chip-logo"><img src="' + escapeHtml(teamLogoSrc(row.logo)) + '" alt="" decoding="async"'
+      + ' onerror="this.parentNode.remove()"></span>';
   }
   // Each chip is a label, never a door (§662): there is nothing behind an
   // interest on somebody's page worth a screen.
@@ -30166,7 +30209,7 @@
     });
     var common = rows.filter(function(r){ return mine[String(r.label).toLowerCase()]; }).length;
     return rows.map(function(row){
-        return '<span class="yf-chip label">' + escapeHtml(row.label) + '</span>';
+        return '<span class="yf-chip label">' + interestLogoHTML(row) + escapeHtml(row.label) + '</span>';
       }).join("")
       + (common ? '<span class="yf-chip common">' + common + ' in common</span>' : '');
   }
@@ -34076,6 +34119,17 @@
     rocket:     '<path d="M12 3c3 2.5 4.5 6 4.5 9.5L12 17l-4.5-4.5C7.5 9 9 5.5 12 3z"/><circle cx="12" cy="10" r="1.8"/><path d="M9 17c-1.5 1-2 2.5-2 4 1.5 0 3-.5 4-2M15 17c1.5 1 2 2.5 2 4-1.5 0-3-.5-4-2"/>',
     home:       '<path d="M3.5 11 12 4l8.5 7"/><path d="M6 10v10h12V10"/><path d="M10 20v-6h4v6"/>',
     cricket:    '<path d="m4 20 8-8"/><path d="m10.5 10.5 5-5a2.5 2.5 0 0 1 3.5 3.5l-5 5z"/><circle cx="6" cy="8" r="2.5"/>',
+    // The sports a picker circle draws (§830, the owner over ESPN's Browse
+    // page: "some of pictures don't match the sport").
+    football:   '<ellipse cx="12" cy="12" rx="9.5" ry="5.6" transform="rotate(-35 12 12)"/><path d="m8.6 15.4 6.8-6.8M9.6 11.6l2.8 2.8M11.4 9.8l2.8 2.8"/>',
+    boxing:     '<path d="M8 11V8.2A5.2 5.2 0 0 1 13.2 3h.8A4.5 4.5 0 0 1 18.5 7.5V12a4 4 0 0 1-4 4h-4.2A2.3 2.3 0 0 1 8 13.7z"/><path d="M8 12.2H6.6a2 2 0 0 1-2-2 2 2 0 0 1 2-2H8"/><path d="M9.5 16v4.5h7.5V16"/><path d="M11.5 8.8h4.5"/>',
+    horse:      '<path d="M7.5 20v-4.2c-1.7-1-3-2.7-3-4.8L8 6.6 7.6 3.5l3 2.1c4.6 0 8 3.4 8 8.6V20"/><path d="M10.6 9.6h.01"/><path d="M4.6 11.2c1.1.9 2.6 1.1 3.9.5"/>',
+    trophy:     '<path d="M8 4.5h8v5a4 4 0 0 1-8 0z"/><path d="M8 6.5H5.5a2.6 2.6 0 0 0 2.7 3.6M16 6.5h2.5a2.6 2.6 0 0 1-2.7 3.6"/><path d="M12 13.5V17M9.5 17h5v3h-5z"/>',
+    rings:      '<circle cx="6.5" cy="10" r="3.2"/><circle cx="12" cy="10" r="3.2"/><circle cx="17.5" cy="10" r="3.2"/><circle cx="9.2" cy="14" r="3.2"/><circle cx="14.8" cy="14" r="3.2"/>',
+    swim:       '<circle cx="16.5" cy="6.5" r="2"/><path d="m4 12.5 5-3 3 2.5 3-1.5"/><path d="M3 16.5c1.5 1 3 1 4.5 0s3-1 4.5 0 3 1 4.5 0 3-1 4.5 0M3 20c1.5 1 3 1 4.5 0s3-1 4.5 0 3 1 4.5 0 3-1 4.5 0"/>',
+    shoe:       '<path d="M3.5 17.5V13L7 6.5l3 1.5-1 2.5 3.5 2 6 1.5a2.5 2.5 0 0 1 2 2.5v1z"/><path d="M3.5 17.5h17"/>',
+    volleyball: '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5c-1 4 0 7 0 8.5s-3 4.5-7.4 4.3M12 12c2.6 0 6 1.4 8.1 3.3M12 12c1.6-2 2.4-5.4 1.8-8.3"/>',
+    paddle:     '<ellipse cx="10" cy="9" rx="5.5" ry="6" transform="rotate(-35 10 9)"/><path d="m13.6 13.6 5.4 5.4"/><circle cx="18" cy="6" r="1.6"/>',
     rugby:      '<ellipse cx="12" cy="12" rx="9" ry="5.5" transform="rotate(-45 12 12)"/><path d="m9 15 6-6M10.5 11l2.5 2.5M11 9.5l3.5 3.5"/>'
   };
 
@@ -34481,14 +34535,30 @@
       culture: "Culture", business: "Business", health: "Health", science: "Science" };
     var WORLD_ICONS = { sports: "ball", world: "news", tech: "chip", money: "chart", culture: "palette",
       business: "briefcase", health: "pulse", science: "atom", local: "home" };
-    var WORD_ICONS = [[/baseball|mlb|padres|yankees|dodgers/, "baseball"], [/basketball|nba|wnba/, "basketball"],
-      [/hockey|nhl/, "hockey"], [/golf|pga/, "golf"], [/tennis/, "tennis"], [/cricket/, "cricket"],
-      [/rugby/, "rugby"], [/football|nfl|soccer|premier/, "ball"], [/film|movie|cinema/, "film"],
+    // The sports first, most particular first (§830): "College Football" is
+    // American football's ball, "Womens Football" soccer's; a combat sport
+    // is a glove, cycling a bike, horse racing a horse - each sport its own
+    // drawing, as ESPN's Browse page draws them.
+    var WORD_ICONS = [[/baseball|\bmlb\b|world series|padres|yankees|dodgers/, "baseball"],
+      [/basketball|\bnba\b|wnba|euroleague|march madness|draft prospect/, "basketball"],
+      [/hockey|\bnhl\b|stanley cup/, "hockey"], [/golf|\bpga\b|masters|major championship/, "golf"],
+      [/tennis|australian open|french open|roland garros|wimbledon|\batp\b|\bwta\b/, "tennis"], [/cricket|premier league \(ipl\)|indian premier/, "cricket"],
+      [/rugby|six nations/, "rugby"], [/fantasy/, "trophy"], [/american football|\bnfl\b|super bowl|quarterback|college football/, "football"],
+      [/soccer|football|premier league|la liga|bundesliga|serie a|ligue 1|champions league|\bmls\b|major league soccer|world cup|uefa|transfer window/, "ball"],
+      [/boxing|combat|martial|\bufc\b|\bmma\b|wrestl/, "boxing"], [/cycl|tour de france/, "bike"],
+      [/horse|derby|equestrian/, "horse"], [/olympi|paralympi/, "rings"], [/swim|diving/, "swim"],
+      [/track and field|athletics|marathon|running/, "shoe"], [/volleyball/, "volleyball"],
+      [/pickleball|paddle/, "paddle"], [/\bski(ing)?\b|snowboard|winter sport|skating/, "snow"],
+      [/motorsport|formula|nascar|indycar|\bf1\b|racing/, "car"], [/college|ncaa|high school/, "cap"],
+      [/world record|trophy|championship/, "trophy"], [/betting|odds|salary/, "coin"],
+      [/athletic training|injur/, "pulse"], [/sports media|broadcast/, "mic"],
+      [/ownership|franchise|stadium|contract|trade deadline/, "briefcase"],
+      [/film|movie|cinema/, "film"],
       [/music|song|album/, "note"], [/book|novel/, "doc"], [/food|cook|chef|wine|restaurant/, "chef"],
       [/space|rocket|nasa/, "rocket"], [/artificial|\bai\b|software|tech/, "chip"], [/game|gaming/, "gamepad"],
       [/market|stock|econom|finance|bank|rate|money/, "chart"], [/weather/, "sparkle"],
       [/elect|politic|vote/, "ballot"], [/health|medic|mental/, "pulse"], [/travel|airline/, "plane"],
-      [/real estate|housing|home/, "home"], [/car|motor|formula/, "car"], [/pet|dog|cat|wildlife|animal/, "paw"],
+      [/real estate|housing|home/, "home"], [/\bcars?\b|motor|automo/, "car"], [/pet|dog|cat|wildlife|animal/, "paw"],
       [/climate|environment/, "tree"]];
     function iconFor(label, world){
       var l = String(label || "").toLowerCase();
@@ -34519,18 +34589,22 @@
     // sports teams, it should show the logo, and the name of the team below
     // the logo"). The tree carries an approved logo's address on the team
     // (`logo`); a team without one keeps its glyph. Read once per tree.
-    var logoMemo = { tree: null, map: {} };
+    var logoMemo = { tree: null, map: {}, grounds: {} };
     function logoOf(label){
       if(logoMemo.tree !== FOLLOW_TREE){
-        var map = {};
+        var map = {}, grounds = {};
         ((FOLLOW_TREE && FOLLOW_TREE.worlds) || []).forEach(function(w){
           (w.subtopics || []).forEach(function(sub){
+            // A league's own mark (§830) sits on the subject itself.
+            if(sub.logo && !map[sub.label.toLowerCase()]) map[sub.label.toLowerCase()] = sub.logo;
+            if(sub.logo_ground) grounds[sub.label.toLowerCase()] = sub.logo_ground;
             (sub.more || []).forEach(function(m){
               if(m.logo && !map[m.label.toLowerCase()]) map[m.label.toLowerCase()] = m.logo;
+              if(m.logo_ground) grounds[m.label.toLowerCase()] = m.logo_ground;
             });
           });
         });
-        logoMemo = { tree: FOLLOW_TREE, map: map };
+        logoMemo = { tree: FOLLOW_TREE, map: map, grounds: grounds };
       }
       return logoMemo.map[String(label || "").toLowerCase()] || "";
     }
@@ -35371,6 +35445,7 @@
     function worldHTML(id){
       var w = ((FOLLOW_TREE && FOLLOW_TREE.worlds) || []).filter(function(x){ return x.id === id; })[0];
       if(!w) return '<p class="ob-empty">Nothing here yet. Type any topic above to follow it.</p>';
+      if(id === "sports") return sportsHTML(w);
       var leagues = leaguesOf(w), on = league[id] || "";
       if(leagues.indexOf(on) === -1) on = "";
       var chips = "";
@@ -35406,6 +35481,84 @@
           + (expanded[sub.label] ? '<div class="ob-sub-rows">' + more.map(function(m){
               return rowHTML(m.label, sub.label, w.id); }).join("") + '</div>' : "");
       }).join("");
+    }
+    // ---- the Sports tab as ESPN's Browse page (§830) ----
+    // What is under a subject: its own children (`more` without `under`)
+    // and anything listed under it by name (a league's teams).
+    function kidsOf(w, label){
+      var want = String(label || "").toLowerCase(), seen = {}, out = [];
+      var add = function(m){
+        var k = m.label.toLowerCase();
+        if(seen[k] || k === want) return;
+        seen[k] = true; out.push(m);
+      };
+      (w.subtopics || []).forEach(function(sub){
+        if(sub.label.toLowerCase() === want) (sub.more || []).forEach(function(m){ if(!m.under) add(m); });
+        (sub.more || []).forEach(function(m){ if(String(m.under || "").toLowerCase() === want) add(m); });
+      });
+      return out.sort(function(a, b){ return a.label.toLowerCase().localeCompare(b.label.toLowerCase()); });
+    }
+    // The leagues (the server marks them, `league`) wherever the tree has
+    // them, then every other sport; each A to Z (§747).
+    function sportsCircles(w){
+      var leagues = [], sports = [], seen = {};
+      (w.subtopics || []).forEach(function(sub){
+        var k = sub.label.toLowerCase();
+        if(!seen[k]){ seen[k] = true; (sub.league ? leagues : sports).push(sub); }
+        (sub.more || []).forEach(function(m){
+          var mk = m.label.toLowerCase();
+          if(m.league && !seen[mk]){ seen[mk] = true; leagues.push(m); }
+        });
+      });
+      var az = function(a, b){ return a.label.toLowerCase().localeCompare(b.label.toLowerCase()); };
+      return { leagues: leagues.sort(az), sports: sports.sort(az) };
+    }
+    // A pale league mark keeps the dark circle; a dark one sits on the
+    // light disc (§830, `team_logos.ground_for`).
+    function groundOf(label){
+      logoOf(label);
+      return (logoMemo.grounds || {})[String(label || "").toLowerCase()] || "light";
+    }
+    function cellHTML(w, label){
+      var on = picked(label), opens = kidsOf(w, label).length > 0;
+      return '<button type="button" class="ob-row ob-cell' + (groundOf(label) === "dark" ? " ob-on-dark" : "") + '" data-label="' + escapeHtml(label) + '" data-kicker="' + escapeHtml(w.label)
+        + '" data-world="' + escapeHtml(w.id) + '" data-opens="' + (opens ? "1" : "") + '" aria-pressed="' + (on ? "true" : "false") + '"'
+        + ' aria-label="' + escapeHtml(label) + (opens ? ", opens what is under it" : "") + '" onclick="Onboarding.cell(this, event)">'
+        + icoHTML(label, w.id) + '<b class="ob-cell-n">' + escapeHtml(label) + '</b>' + checkHTML() + '</button>';
+    }
+    function sportsHTML(w){
+      var open = league[w.id] || "";
+      if(open) return openedHTML(w, open);
+      var c = sportsCircles(w), html = "";
+      if(c.leagues.length) html += sec("Leagues") + '<div class="ob-circles">' + c.leagues.map(function(m){ return cellHTML(w, m.label); }).join("") + '</div>';
+      if(c.sports.length) html += sec("Sports") + '<div class="ob-circles">' + c.sports.map(function(m){ return cellHTML(w, m.label); }).join("") + '</div>';
+      return html || '<p class="ob-empty">Nothing here yet. Type any topic above to follow it.</p>';
+    }
+    // One subject opened: back to the circles, the subject's own row (to
+    // follow it), then what is under it - a grid of logos when its teams
+    // have them (§822), else rows, each with its own way down.
+    function openedHTML(w, label){
+      var kids = kidsOf(w, label);
+      var back = '<button type="button" class="ob-back" data-world="' + escapeHtml(w.id) + '"'
+        + ' onclick="Onboarding.league(this.dataset.world, \'\')">‹ All sports</button>';
+      var grid = kids.some(function(k){ return !!logoOf(k.label); });
+      var under = grid
+        ? '<div class="ob-teams">' + kids.map(function(k){ return teamHTML(k.label, label, w.id); }).join("") + '</div>'
+        : kids.map(function(k){
+            var more = kidsOf(w, k.label);
+            return rowHTML(k.label, label, w.id, "", more.length > 0)
+              + (expanded[k.label] ? '<div class="ob-sub-rows">' + more.map(function(m){
+                  return rowHTML(m.label, k.label, w.id); }).join("") + '</div>' : "");
+          }).join("");
+      return back + rowHTML(label, w.label, w.id) + under;
+    }
+    // A circle: the check follows; the rest opens what is under it, and a
+    // subject with nothing under it is followed by any tap.
+    function cell(el, ev){
+      var onCheck = ev && ev.target && ev.target.closest && ev.target.closest(".ob-check");
+      if(onCheck || !el.dataset.opens){ toggle(el); return; }
+      haptic();
+      setLeague(el.dataset.world, el.dataset.label);
     }
     function searchHTML(){
       var term = searchTerm.toLowerCase();
@@ -36065,7 +36218,7 @@
 
     return { boot: boot, door: door, startMember: startMember, primary: primary, secondary: secondary,
              back: back, skip: skip, toggle: toggle, keepAll: keepAll, tab: setTab, find: find,
-             followTyped: followTyped, expand: expand, league: setLeague, editTopics: editTopics, moment: moment, time: time, setTime: setTime,
+             followTyped: followTyped, expand: expand, league: setLeague, cell: cell, editTopics: editTopics, moment: moment, time: time, setTime: setTime,
              closeSheet: closeSheet, useInvite: useInvite, emailMode: setEmailMode,
              hostingProfile: hostingProfile, afterProfile: afterProfile,
              clearError: function(){ error(""); }, logIn: logIn, showStep: showStep,

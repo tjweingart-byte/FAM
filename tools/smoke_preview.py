@@ -6154,11 +6154,16 @@ def main() -> int:
                 "editing topics showed the run's step bars"
             assert page.inner_text("#obLabel").strip() == "Save"
             page.evaluate("Onboarding.tab('sports')")
-            page.wait_for_selector("#obList .ob-league", timeout=5000)
-            chips = page.eval_on_selector_all("#obList .ob-league", "e => e.map(x => x.textContent)")
-            assert chips[0] == "All" and "NFL" in chips, chips
-            page.evaluate("Onboarding.league('sports', 'NFL')")
+            # §830: the sports tab is ESPN's circles, Leagues first; a
+            # league's circle opens its teams (it was a row of chips).
+            page.wait_for_selector("#obList .ob-cell", timeout=5000)
+            heads = page.eval_on_selector_all("#obList .ob-sec", "e => e.map(x => x.textContent.trim())")
+            assert heads[:2] == ["Leagues", "Sports"], heads
+            cells = page.eval_on_selector_all("#obList .ob-cell", "e => e.map(x => x.dataset.label)")
+            assert "NFL" in cells and "Cycling" in cells, cells[:8]
+            page.click('#obList .ob-cell[data-label="NFL"] .ob-cell-n')
             page.wait_for_timeout(200)
+            assert page.query_selector("#obList .ob-back"), "an opened league has no way back"
             teams = page.eval_on_selector_all("#obList .ob-row", "e => e.map(x => x.dataset.label)")
             assert teams[0] == "NFL" and "Philadelphia Eagles" in teams, teams[:5]
             assert teams[1:] == sorted(teams[1:], key=str.lower), "the league's teams are not A to Z"
@@ -6182,7 +6187,7 @@ def main() -> int:
             page.evaluate("openMyFamTab()")
             page.wait_for_timeout(400)
 
-        check("§747: the new picker from Settings, league chips, and friend requests",
+        check("§747/§830: the new picker from Settings, league circles, and friend requests",
               the_747_packet_picker_chips_and_requests)
 
         if errors:
