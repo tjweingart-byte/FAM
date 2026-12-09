@@ -87,9 +87,9 @@ ends in an ID; `grep -n 'rule:ID' docs/claude/*.md` jumps to the full text.
   between GO DEEPER and title; `pick_for_player` borrows (tiles §214),
   by category §247, named team first §282, never hashed, extras by
   searches §778, never twice on a screen §742; mini player cropped §193),
-  sources by it, GO DEEPER pill on top, share/vibe/save right, CC pill,
-  captions on picture, off per episode, ⋯ menu; no "exclude from taste";
-  searcher if `searches_public`. [player-layout]
+  sources by it, GO DEEPER pill atop, share/vibe/save right, CC pill,
+  captions on it, off per episode, ⋯ menu; no "exclude from taste";
+  searcher if `searches_public`. [player-layout] [logos]
 - **Search DailyFAM opens on an A-Z catalogue** of others' cached episodes,
   lettered (`/api/myfam/catalog`); typing shows the closest; rows
   say the day made, a date past six days. [dailyfam-catalogue]
@@ -235,7 +235,7 @@ ends in an ID; `grep -n 'rule:ID' docs/claude/*.md` jumps to the full text.
   no = nothing; events lead Made for you, play in mixes; quiet says so
   while alive. [watcher]
 - **Made for you stays in chosen topics** (§713): the subject one step up
-  (`chosen_kin`) before generic; cards say related/filler; no new
+  (`chosen_kin`), ≤2, after theirs; cards say related/filler; no new
   rails, ever (§734); 3 plays ask "Follow X?", never rank. [mfy-topics]
 - **Taste is a subject tree**: the most specific subject takes the
   whole signal, each heading above `ANCESTOR_SHARE` per level; major-league
@@ -249,7 +249,7 @@ ends in an ID; `grep -n 'rule:ID' docs/claude/*.md` jumps to the full text.
   post-episode grid; no card button; `hide` stays retired. [no-not-interested]
 - **Pick up where you left off**: episodes under **60% heard** (the real
   length once the player has it, else the minutes) and finished episodes'
-  Go Deeper prompts, from the **last 24 hours** only; fewer than four is honest. [pick-up-rail]
+  Go Deeper prompts, from the **last 24 hours** only; <4 honest; titles only. [pick-up-rail]
 - Unreturned follow = friend request (§747); friend = mutual, derived,
   the only door; cards show friends' faces. [op-follow-graph] [friends-listened]
 - **Find your friends** is the Friends page, never a sign-up step (§704):

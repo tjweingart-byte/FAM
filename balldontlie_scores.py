@@ -175,6 +175,26 @@ def team_said(team: dict) -> str:
     return ""
 
 
+def team_abbreviation(name: str, league: str) -> str:
+    """A side's short name as the provider's own catalogue gives it ("DAL"),
+    for the score card's "DAL vs SEA" (12.8.26 packet, after Google's). ""
+    when the catalogue is not held or has none. Memory only."""
+    import followable_teams
+
+    key = followable_teams.key_of(name)
+    if not key or not league:
+        return ""
+    for team in ((TEAMS.get(league) or (0.0, {}))[1] or {}).values():
+        if followable_teams.key_of(team_said(team)) != key:
+            continue
+        for field in ("abbreviation", "abbr", "short_name"):
+            value = str((team or {}).get(field) or "").strip()
+            if value and len(value) <= 5:
+                return value.upper()
+        return ""
+    return ""
+
+
 def score_of(row: dict) -> tuple:
     row = row or {}
     pairs = (("home_team_score", "visitor_team_score"),

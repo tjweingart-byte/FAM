@@ -49313,6 +49313,548 @@ listener hears. The owner asked for all three to be fixed.
    moved to its own test, marked `sqlite_file` (§243). The path checks
    still run on Postgres.
 
+## 815. The 12.8.26 packet: the Mercyhurst Lakers, whole team names, a stacked clock, a search on /admin/thumbnails (2026-12-08)
+
+The owner sent four asks over screenshots of the score strip.
+
+**1. Following the Los Angeles Lakers drew the Mercyhurst Lakers.** The
+strip's held games come from `team_scores`, which matched a story to the
+listener's teams by `names_followed` - and a followed team is matched by its
+short name too (§739: "Lakers rally past the Suns"). "Lakers" is in
+"Mercyhurst Lakers vs Coppin State Eagles", so a Division II college game sat
+on the strip as the listener's own. `followed_games`' own sweep path was
+never wrong: it asks each fixture side by its whole name (`_side_followed`).
+Now `team_scores` asks a held game's card the same way
+(`_card_is_followed`): a side is the listener's when `_side_followed` says
+so, a soccer club by any of its names when the tile names no league, or
+when `category_seed.team_named` reads the side as a followed major-league
+team ("LA Lakers"). The short-name match still files stories for the
+ranker; only the score strip, which shows a card with two sides, asks the
+sides. Tests: `tests/test_followed_games_739.py` (fails without the fix).
+
+**2. Team names were cut off** ("C... 76", "Coppin State Eagl..."). A game's
+card is now as wide as its names: web `.team-game.is-game` and
+`.lr-card.is-game` are `width:auto`, 240 at least, 340 at most (384 with a
+star), and `.sc-name` lost its ellipsis - a name past the cap wraps. iOS:
+`LiveCardWidth` takes `grows` (a game's 100) and frames minWidth/maxWidth
+(capped at `LiveCardText.mostGame`, 360); the name is two lines at most,
+never truncated.
+
+**3. "3:10 - 4th Quarter" took the card's width.** On iOS each meta line is
+`.fixedSize()`, so the detail on one line squeezed the names. Both clients
+now split the detail at " - " (or an en/em dash or middle dot):
+`scoreDetailHTML` and `LiveCardText.detailLines`, the clock over the period.
+`.sc-meta` 74 -> 84 wide on the web.
+
+**4. /admin/thumbnails has a search**: every typed word, anywhere in the
+subject, its scene or its facet; it narrows every tab and each tab counts
+what it would show.
+
+**Team logos** came next, once the owner chose a source: §816.
+
+The Swift was not compiled here (no toolchain on Linux); the iOS
+workflow on a Mac compiles it.
+
+## 816. Team logos on the score cards, from TheSportsDB (2026-12-08)
+
+The owner, 12.8.26: "Add logos to the scorecards on the app. Each team should
+have a logo attached to it", over Google's card ("DAL vs SEA", the star and
+the Seahawk) beside FAM's initials. BALLDONTLIE sends no logos. Asked what a
+logo source needed, the owner chose TheSportsDB and bought its premium key
+($9 a month: a dedicated production key and the V2 API). The free key is one
+public test key shared by everybody, and V1 puts the key in the URL, where
+neither the environment's network secrets nor `rule:credentials-fetched` can
+hold it; V2 takes it in the `X-API-KEY` header.
+
+**`team_logos.py`.** `dress` (via `topics.with_logos`, at the three places a
+card leaves the server: `build_feed`'s strip, `live_now`, `score_rails`)
+gives each card `home_logo`/`away_logo`: FAM's own address where a logo is
+kept, else "". A side with none, and due, is queued; one daemon thread asks
+`/search/team/<name>` and keeps the badge's `/tiny` copy (100 px, ~9 KB) in
+the picture store (`image_store` kind `logo`: the bucket, else the row),
+in `team_logos` in the thumbnails database. `/api/team-logo/<id>.png?v=`
+serves it, cached a year. Nothing on the page's path asks the network.
+
+**Exact or nothing.** The search is loose ("Arsenal" is also Arsenal Tula and
+Arsenal U21) and names a college side by its school ("Mercyhurst" for
+BALLDONTLIE's "Mercyhurst Lakers"; "Gonzaga Women"). `pick` takes a row only
+in the card's own league (`LEAGUES`: TheSportsDB's sport and league names per
+sweep league; the Champions League any first team), and only when its name is
+the side's, a club's other name (`followable_teams.same_team`), or for college
+the school (`_MASCOT_SCHOOLS`, else the name less its mascot; `SCHOOL_NAMES`
+for UConn, which TheSportsDB calls Connecticut). "and" and "&" are one
+("Brighton and Hove Albion", "Alabama A and M"). Against the live API, 18 of
+18 sides tried resolved to the right team: the four major leagues, the WNBA,
+Premier League, La Liga (Atlético), Bundesliga ("FC Bayern München"), the
+Champions League, and men's, women's and football college sides. A miss is
+remembered 30 days, a failure 6 hours; `SPORTSDB_DAILY_LOOKUPS` (400) stops
+a day's new lookups. `describe()` is `team_logos` on `/api/health`.
+
+**Clients.** Web `teamLogoHTML`: the logo lies over the initials, unseen until
+it loads, then the circle goes; a logo that fails is removed and the initials
+stay. iOS `ScoreCardFace.mark`: `AsyncImage` over the same, `ScoreCard`
+decodes `homeLogo`/`awayLogo` ("" for an older server).
+
+**Also: `live_now` drew the strip from the pool alone.** Its docstring said
+"the DailyFAM strip's cards exactly as `build_feed` draws them", but it
+called `score_cards(team_scores(...))` where `build_feed` calls
+`followed_games`: a minute after the page drew a followed game from the
+sweep's cards, the refresh dropped it. Both call `followed_games` now.
+
+Settings: `SPORTSDB_API_KEY` (in `spend_guard.PAID_CREDENTIALS`: staging
+never holds it), `SPORTSDB_DAILY_LOOKUPS`. Production needs
+`SPORTSDB_API_KEY` set on the `fam` service on Render; until it is, every
+card keeps its initials. Tests: `tests/test_team_logos_816.py`.
+
+## 817. Two openers of an old metering database at once: `duplicate column name: live_usd` (2026-12-09)
+
+PR #457's CI `test` job failed on `app` import with
+`sqlite3.OperationalError: duplicate column name: live_usd` at
+`metering.py`'s migration - nothing in that PR touched it. `MeterStore`
+reads `PRAGMA table_info(usage)` and adds each missing `live_*` column; CI
+runs `pytest -n auto`, so several workers import `app` (and open the same
+old database) together. Both read the column as missing, one adds it, the
+other's `ALTER TABLE ... ADD COLUMN` raises. Production can meet the same
+with two processes starting on an old file.
+
+The fix: an `ADD COLUMN` that fails because the column is already there
+(`_already_there`: "duplicate column" from SQLite, "already exists" from
+Postgres) is what the migration wanted, so it is passed over; any other
+error still raises. Tests: `tests/test_meter_migration_race_817.py` - four
+threads opening a database without the live columns, a stale view of the
+columns, and the helper's two wordings.
+
+## 818. Team logos on episode pictures: the plan, nothing built (2026-12-08)
+
+**Asked** (the owner 12.8): "We want to use the logos of professional and NCAA
+sports teams in their thumbnails ... think of the best ways to implement
+that." Then: "we don't want to change the thumbnails yet, but we want to
+build a plan on how to change them and do them right."
+
+**Decided by the owner:** TheSportsDB is the source (premium key,
+`SPORTSDB_API_KEY` on `fam` in Render, wired in another branch); a logo is an
+exception to §742's "no picture twice on one screen" ("the logos immediately
+provide context to the user on what the episode is about"); the player and
+share cards wear them as well as tiles.
+
+**The plan** is `TEAM_LOGOS.md`. Its core: the logo is a layer drawn over the
+painting, never painted - the thumbnail checker keeps rejecting logos, so a
+painted near-miss never appears beside the real mark. Files are fetched in
+the background and served by FAM (`/api/logo/`), never hotlinked; matched to
+our team keys in code, held for /admin when ambiguous, approved once by a
+person, blockable per team; at most two per episode (a game's sides, or the
+one team the episode is about), decided by one function every surface
+shares; an additive `logos` field on every picture-bearing response; the
+client draws the badge on tiles and the player, Pillow composites it on
+share cards; editorial surfaces only, no league marks at first, `EPISODE_LOGOS`
+turns it all off.
+
+No code changed. The v2 API was then checked live with the owner's key (saved
+on the session's environment for `www.thesportsdb.com`): `list/teams/<league>`
+returns every NFL, NBA, MLB and NHL team with a `strBadge` (the crest - not
+`strLogo`, a wordmark), 512 px PNGs with `/tiny` `/small` `/medium` suffixes.
+The plan records the endpoints and league ids.
+
+NCAA coverage, measured the same day: football 310 of 322 teams with a badge,
+men's basketball 390/390, women's 360/360, WNBA 15/15; every Power 4 school
+in football and men's, all but TCU in women's. A visual check found names
+that differ by sport (Miami, UConn, UCF), a separate file per sport, and one
+outdated mark (Utah football) - recorded in the plan as matcher and review
+requirements.
+
+## 819. Team logos, step 1: the data layer (2026-12-08)
+
+**Asked** (the owner 12.8): "start building the logo data layer" - step 1 of
+`TEAM_LOGOS.md` (§818). Nothing a listener sees changes: no surface reads a
+logo yet.
+
+**What there is now.**
+- `episode_logos.py`. `our_teams()` is every team FAM can follow with every
+  name it goes by: the four major leagues from the tree's seed, the 68
+  power-conference schools in all three college leagues (each alias with and
+  without the nickname), the WNBA and soccer seeds with `CLUB_NAMES`, and
+  whatever the provider's catalogue holds in memory. `match()` pairs them
+  with TheSportsDB's list by name only - exact keys (`followable_teams.key_of`,
+  "and" read as "&", "X Women" read as X in the women's league), never by
+  similarity; two rows for one team, or one row two teams claim, is
+  `ambiguous`; none is `missing`. `ALSO_CALLED` holds the two spellings no
+  rule reaches (Philadelphia 76ers, the Athletics).
+- `LogoStore` (`EPISODE_LOGOS_DB`, `episode_logos.db`; pinned in both Dockerfiles,
+  documented in `.env.example`, registered in `test_data_paths`): one row
+  per (league, team) with the file in the bucket as kind `logo`
+  (`image_store.KINDS`), its source address, crc, status and reason. Statuses:
+  pending, live, rejected, blocked, missing, ambiguous. A new file for a live
+  team waits beside it (`pending_*`); a refresh never touches a blocked row
+  or replaces a held logo because a list briefly lost a team.
+- `refresh()`: one `list/teams/<id>` request per league (`LEAGUES`, 12), then
+  a download only where a badge's address changed, `EPISODE_LOGOS_PAUSE_SECONDS`
+  (0.7) apart for TheSportsDB's 100 a minute; a badge must be a PNG/WebP of
+  at least 100 px. One league failing costs that league. `run_forever()`
+  refreshes when the last run is a week old (`worker_role` loop
+  `episode_logos`), started only with the key. `assign()` takes a person's id
+  for a missing or ambiguous team and the refresh keeps it.
+- `logo_for(league, key)`: the only read - a live row's crc from memory,
+  never the network, never creates the database, nothing with `EPISODE_LOGOS=0`.
+- `/admin/episode-logos` (linked from /admin): every row by status and league,
+  each school's sports side by side, a rebrand shown old and new; Approve,
+  Reject, Block, Unblock, Assign by id, Refresh. Endpoints under
+  `/api/admin/episode-logos`, admin only.
+- Settings `SPORTSDB_API_KEY`, `EPISODE_LOGOS`, `EPISODE_LOGOS_PAUSE_SECONDS`
+  (`config.py`, `.env.example`, `render.yaml` under `fam`); the key is in
+  `spend_guard.PAID_CREDENTIALS`; TheSportsDB is a counted provider
+  (`provider_usage`, both its hosts).
+- The rule `logos` (constraints.md), cited on the core's player-layout
+  line: the core is at 39,999 of its 40,000 bytes, so the next rule needs a
+  line taken out first.
+
+**Measured against the live lists** (the recorded 12.8 responses, our
+catalogue as seeded):
+
+| League | Ours | Matched | Left for a person |
+|---|---:|---:|---|
+| NFL, NHL | 32, 32 | all | - |
+| NBA, MLB | 30, 30 | all | - (after `ALSO_CALLED`) |
+| NCAAF, NCAAM | 68, 68 | all | - |
+| NCAAW | 68 | 67 | TCU (not in their list) |
+| WNBA | 15 | 14 | Connecticut Sun (not in their list) |
+| Premier League | 20 | 17 | Burnley, West Ham, Wolves - relegated; their list is this season's |
+| La Liga | 20 | 16 | Alaves ("Deportivo Alavés"), Girona, Mallorca, Real Oviedo |
+| Bundesliga | 18 | 15 | Heidenheim, St Pauli, Wolfsburg |
+
+The risky college names were checked by eye: both Miamis, Ole Miss
+("Mississippi" in men's basketball), NC State ("North Carolina State"),
+Texas A&M, UCF ("UCF Knights") all land on the right row.
+
+Tests: `tests/test_episode_logos_819.py` (24); `test_provider_usage_179`'s
+order gains TheSportsDB.
+
+**One real refresh** (the owner's key through this session's proxy, a
+throwaway store, no bucket): NFL 32 of 32 stored as pending, women's college
+67 of 68 (TCU missing), no errors; approving one made `logo_for` answer; a
+second run downloaded nothing (32 unchanged).
+
+**Not verified:** production has not refreshed (the key is set, not
+deployed); nothing is in the bucket yet; the admin page was opened in a browser only with sample rows (its
+layout, a rebrand side by side, an ambiguous row's candidates). First thing after deploy:
+press Refresh on /admin/episode-logos and review the pro leagues.
+
+## 820. Team logos, step 2: which episodes wear one (2026-12-08)
+
+**Asked** (the owner 12.8): "start building step 2, the decision function".
+Still nothing a listener sees: no surface asks yet (step 3).
+
+**What there is now.** `episode_logos.for_episode(text, category, game=None)`
+returns at most two approved logos (`{team, league, key, crc}`), and
+`episode_logos.subjects` is the same rules without asking which are approved.
+Every surface will ask the one function, so a tile, the player and a share
+card cannot disagree.
+
+- **A game** from a sweep card (`game={"league", "home", "away"}`): both
+  sides, away first in US leagues and home first in soccer. A side we do not
+  know is no pair.
+- **One team**: the category is that team's tree node, or the words name
+  exactly one team. **Two teams in one sport** are a game, in the order named.
+- **None** without a sports category (or, with none, words that read as
+  sports), with three or more teams, with two sports, or for a player alone.
+- **Reading names**: an index of every name `our_teams` knows plus the
+  tree's non-everyday pro nicknames ("Lakers"), scanned longest first without
+  overlap. The category's chain keeps only its league's teams (a league node)
+  or its sport's (a sport node): "Miami beat Boston" under the NBA names no
+  school.
+- **Everyday nicknames** (`followable_teams.EVERYDAY`: Eagles, Heat,
+  Giants...): the first trial read "Eagles beat the Cowboys" as a Cowboys
+  story, because the tree ignores "Eagles" alone. Now such a word names its
+  team when written with a capital and the category is its league; written
+  with a capital anywhere else in sports it means a team we cannot place, so
+  the episode draws nothing - "Lakers and Chiefs both win" must not wear the
+  Lakers alone. "heat up" in lower case names nobody.
+- **College sport**: from the category (college football / college
+  basketball), else the words (women's, football words, basketball words),
+  else the first sport with an approved logo. A pair must share one sport.
+- **Both or none**: a pair with one side unapproved draws neither, so one
+  team never looks like the subject.
+- Cost: 0.02 ms per decision; the index (names, nodes, everyday nicknames,
+  display names) is rebuilt at most every 5 minutes.
+
+Two of the plan's open questions are answered by default and recorded in
+TEAM_LOGOS.md for the owner: a player story draws its team only when its
+category is that team; the pair order above. The rule `logos` gains (4).
+
+Tests: `tests/test_episode_logos_decision_820.py` (27, on the real tree and
+catalogue).
+
+Also: §819's full check failed `test_hermetic` - the three new settings were
+not cleared by `tests/conftest.py`; fixed. The other failure,
+`test_implementations_803::test_the_sports_rail_shows_how_todays_games_ended`,
+fails on the unchanged branch too, at hours when "4 hours ago" and "3 hours
+from now" fall on one date and the test's second card overwrites the first.
+
+**Not verified:** the decision has only been read against hand-written
+titles, not a day of real episodes; titles written in Title Case would read
+every everyday nickname as capitalised.
+
+## 821. Team logos, step 3: the API field (2026-12-08)
+
+**Asked** (the owner 12.8): "start building step 3, the API field". No
+screen draws a logo yet (step 4); the API now says which logos each
+episode wears and serves the files.
+
+**The field.** `logos`: `[{"team", "league", "url"}]`, always present where
+a picture is, `[]` for none (`episode_logos.for_response` over `for_episode`).
+- Rail tiles: `topics.Topic.as_dict` (`_thumb` -> `_logos`), from the words
+  the picture reads and the tile's own category.
+- Every screen of tiles: `thumbnails.spread` now runs `episode_logos.attach`
+  after spreading the paintings. A game card (`card.home`/`card.away` and
+  its league label, read back through `topics.LEAGUE_KEYS`) wears its two
+  sides instead of whatever its words named; a row with no `logos` (the A-Z
+  catalogue, Search DailyFAM's rows) is read from its question and title.
+  The spread itself is unchanged (`_spread`): logos may repeat on a screen,
+  the owner's exception.
+- A written tile's redraw (`_categorise_written_tile`) re-reads its logos
+  with its new category.
+- The player: `/api/episode/card` reads the question and the title under the
+  episode's own category - the same reading as its picture.
+- Rows built with `_picture_url`: a person's vibes, a profile's playlists'
+  episodes, posts (`_episode_logos`).
+
+**The file.** `/api/logo/<league>/<key-with-dashes>.png?v=<crc>`
+(`episode_logos.url_for`/`key_from_slug`; a slug that is not a team key is a
+404): approved rows only (`LogoStore.live_blob`); a version that is not the
+live one, a pending, rejected or blocked logo all answer 404, and the live
+map is re-read (`refresh_if_changed`) on every request so a takedown on
+/admin, or by another process, stops serving at once. `&size=small` scales
+to 200 px keeping transparency (`episode_logos.small`). Answered from
+`picture_cache` by version, cached by clients for a year. `/api/logo/` is in
+`PICTURE_PREFIXES` (no session for a picture) and `WAITLIST_OPEN_PREFIXES`
+(the landing page's samples may wear one).
+
+**Cost.** Every tile asks, so with no store a no is remembered for 30 s
+(`episode_logos._ABSENT_AT`, §799's case: under Postgres a no is a round trip),
+and `for_episode` returns before reading any name when there is no store.
+
+**From §820's not-verified line:** a typed question is often lower case, and
+an everyday nickname counts only with a capital, so "eagles cowboys score"
+reads as a Cowboys story until the writer's title (sentence case, capitals
+on names, `script_generator.py`) arrives. Every surface above reads the
+question and the title together, as the player's picture does, so the title
+corrects it once there.
+
+No release contract was added: contracts are cut when a client ships
+(`tools/cut_release.py`) and replayed as a superset check, so an added field
+keeps every installed client's contract passing; the next release that reads
+`logos` records it then.
+
+Tests: `tests/test_episode_logos_api_821.py` (7). The tests that cover the
+touched code (102 files, 2,435 tests) pass.
+
+**Not verified:** no client reads `logos` yet; nothing is in the bucket on
+production. The preview was not republished: nothing on screen changed.
+
+## 822. Team logos, step 4: the player, the share cards and the picker (2026-12-09)
+
+The owner asked for step 4 ("the player and share cards") and, while it
+was being built, added the topic picker: "These logos should be used in the
+category selection. If people are selecting sports teams, it should show the
+logo, and the name of the team below the logo."
+
+**The player.** `PLAYER_CARD.logos` is the tile's own `logos` when the tile
+had them (a game card's two sides come from the scoreboard, not words), else
+`/api/episode/card`'s, which reads the written title too
+(`takeCardLogos`). `#playerLogos` sits bottom left of the picture, its
+offset worked out from the stage's width as the friends pill's top is, clear
+of the share/vibe/save column; `#playerStage:has(#ccPanel:not(.off))` hides
+it while captions are read over the picture. The mini player draws the same
+pair at 17 px over its picture's bottom left corner. Every `<img>` asks
+`size=small` (`teamLogoSrc`) and a failed one hides its row - a game is a
+pair or nothing, as `for_episode` decides.
+
+**The share cards.** `link_preview._logos` composites each crest, scaled
+to fit whole inside a light disc with a dark ring (the play button's trick
+for reading on light and dark pictures). Square: bottom left, level with
+the play button; on the title cover, whose title runs to the foot, top
+right beside the wordmark. Wide: the picture's bottom left, or top right of
+the cover. Post: the picture's bottom left, or top right. The sticker and
+story inherit the square's (or, for a playlist, the wide's). The app reads
+them with `_share_logos` (the player's decision over the shared question
+and title) and `episode_logos.picture_bytes` (live files only; a pair with one
+side unreadable draws neither). `_PREVIEWS` is keyed on the logos' crcs, so
+a block on /admin redraws the next fetch rather than serving a memo for ten
+minutes. A share with no team draws byte-for-byte what it did before.
+
+**The picker.** `/api/follow/tree` now passes through
+`episode_logos.dress_follow_tree`: a team listed under a league ("NFL") gets
+`logo`, its approved file's address, read in that league
+(`episode_logos.for_team`; "Sacramento Kings" under NHL is nothing). A copy -
+the tree is memoised and shared - and the tree itself when nothing is live.
+In the client every row's icon box shows the logo on a light disc over the
+glyph, which comes back if the file fails (`icoHTML`); a league filter whose
+teams have logos lays them out as a three-column grid, logo then name, the
+row's check in the corner (`teamHTML`, still an `.ob-row` so the tap, the
+tick and the flight to the tray are unchanged); the tray's slots wear the
+logo too. Search results ("kings") show each team's logo in the row.
+
+**The preview.** A published preview cannot reach `/api/logo/`, so
+`preview/build_preview.py` embeds logos from `PREVIEW_LOGOS_DIR` (default
+`~/.fam/preview-logos`) when that folder exists, and both previews' card
+handlers answer `logos` by full team name. `tools/preview_logos.py` fills
+the folder from TheSportsDB with the server's own matcher (124 teams, NFL
+NBA MLB NHL, 96 px palette PNGs, ~600 KB). With no folder - CI - the
+preview builds as before. The page grew from 2.6 to 3.6 MB.
+
+Tests: `tests/test_episode_logos_player_822.py` (14): placement and presence on
+every drawing, a wide crest drawn whole, a broken file drawing nothing, the
+crc-keyed redraw after a block, the unchanged picture with no team, the
+tree's `logo` per league, `EPISODE_LOGOS=0`, and the client's wiring. Looked
+at: the four share drawings with real crests, the NFL grid, search rows,
+the player and the mini player (Playwright, 390x844 @2x).
+
+**Not verified:** no logo is approved on production, so nothing changes
+there until the owner approves files on `/admin/episode-logos`. The share
+landing page (`/s/<id>`) does not draw logos yet. The iOS client draws none
+(it reads `logos` when it is built for it).
+
+## 823. Team logos, step 5: a badge on each tile's own picture (2026-12-09)
+
+Asked what step 5's tiles are, the owner set its limit: "The logos
+shouldn't populate the rails or replace the episode thumbnails", and asked
+for the badge as described - an Eagles-Cowboys card wearing both crests
+bottom left of its picture, one team's tile its crest, everything else as
+it was, kept clear of the category word.
+
+**Built.** Every tile's bottom left corner is now one stack,
+`seedCornerHTML`: the logos (`tileLogosHTML`, 28 px discs, the player's
+`teamLogosHTML`) over the subject chip. A fixed offset above the chip would
+have collided when the chip wraps at large text (its `white-space:normal`
+is pinned by `tests/test_notebook_1031.py`); in a column the chip pushes the logos up. The
+chip's own look is unchanged - only the stack is positioned
+(`.seed-corner`), the chip static inside it. Used by the three places that
+drew a tile's chip: the rails, View more's grid and the welcome samples.
+Explore cards and catalogue rows, whose pictures are 34-56 px squares, get
+a 16 px pair in the corner (`corner-logos`). Every one of these responses
+already carried `logos` (§821: `thumbnails.spread` -> `episode_logos.attach`),
+so nothing changed on the server. `seedThumbOpen` - the picture - is
+untouched, and no code makes a tile, rail or picture of a logo
+(`tests/test_episode_logos_tiles_823.py` pins both).
+
+**The preview.** Both shims now give every episode-shaped row `logos` when
+the preview has logos (`previewDressLogos`). The first version matched a
+team's last word alone and put the Houston Rockets on "Inside the New Space
+Race"; the preview now reads a nickname as the server does - capitalised,
+in a sports episode - and the fixture's "Chiefs vs Bills" tile wears both
+crests over its SPORTS chip. The live preview's own database holds no team
+episode, so there a badge shows only after a search names one.
+
+Tests: `tests/test_episode_logos_tiles_823.py` (5).
+
+**Not verified:** production has no approved logos, so no tile changes there
+until files are approved on `/admin/episode-logos`. iOS draws none.
+
+**Merged with Main (2026-12-09).** While this branch was open, Main gained
+its own `team_logos.py` (§816: logos on the score cards, looked up per card
+side, served at `/api/team-logo/`) and used §811-§816. This branch's work was
+renamed rather than folded in, because the two differ in kind: the score
+cards' logos are taken automatically when a match is exact; the episodes'
+wait for a person's approval and are decided per episode. So this branch's
+module is `episode_logos.py` (store `EPISODE_LOGOS_DB`, switch
+`EPISODE_LOGOS`, admin page `/admin/episode-logos`, files at `/api/logo/`),
+its entries §818-§823, its rule `logos`. Both read the one
+`SPORTSDB_API_KEY`; both keep files in the picture store as kind `logo`,
+whose names are the bytes' hash, so the same badge kept twice is one object
+and neither ever deletes one. A score card (`scoreCardHTML`, the team strip)
+has no episode picture and never wears the episode badge; an episode tile
+never draws the score card's logos. Folding the two into one store is
+possible later and would let a score card use an approved file.
+
+**Reviewed before the PR into Main.** A second read of the whole branch
+found four things, all fixed here: (1) approving a blocked team whose row
+still held a waiting file made that file live - a takedown undone by one
+click; `decide` now refuses approve and reject on a blocked row, `block`
+drops any waiting file, and the admin page no longer lists a blocked row
+as waiting. (2) The player's card keyed the logos on a category variable
+it never set, so a nickname shared with everyday words ("Giants") never
+found its league there; it now asks `_playing_category`, the same node the
+picture uses. (3) `/api/logo/` was sent `immutable` for a year, so a
+takedown never reached a browser that already had the file; it is now
+`LOGO_CACHE_SECONDS` (an hour), and the route's database reads run off the
+event loop. (4) `refresh_if_changed` trusted SQLite's `PRAGMA
+data_version`, which says nothing under Postgres; it now reloads every
+`RELOAD_SECONDS` whatever the database. Left as is: `assign()` answers a
+failed download with a 500 rather than a named refusal (admin only).
+Tests: two in `test_episode_logos_decision_820.py`, one in
+`test_episode_logos_player_822.py`, the cache header in `_api_821.py`.
+
+## 824. The second 12.8.26 packet: soccer was "next door" to Cal Football, Pick up's summary line, Google's score card (2026-12-09)
+
+Three pages from the owner (`12.8.26_implementations_II.pdf`).
+
+**1. Made for you: five Champions League games "Related to Cal Football".**
+The owner: "These games are not really related to cal football and it
+recommended 5 soccer games...that's too much ... A because you listened should
+only be directly adjacent, and a users interests should have priority over
+the because you listened episodes."
+
+Cause: "Cal Football" is no node, so `_tags_for_interest` read it by its
+words, and the word matched the tree's `football` - which is the world's
+game (the Champions League sits under it; `FOLLOW_LABELS` says it as
+"Soccer"). `chosen_kin` then made `football` the subject next door, so every
+soccer fixture was `related`. §713's own test pinned the bug: its "another
+football story" was tagged `football`.
+
+Now:
+- `topics._college_side`: "<school> football/basketball/hoops", the school by
+  any power-conference name ("cal", "ole miss") or a college team's school in
+  `followable_teams.known`, is a side. Its own tags are `sports` only (it is
+  followed by its name, like a team the tree leaves out), and its subject
+  next door is its college sport and nothing above (`ChosenSubject.near`):
+  Cal Football's kin is `college football`, never American football or the
+  NFL, and never `football`. College football is not made its *own* subject,
+  or every Division II game would be theirs (§155).
+- `topics.related_last`: on Made for you, tiles from the subject next door
+  come after every tile of their own, and at most `RELATED_MAX` (2) of them;
+  the top-up's `kin_spare` holds only what the cap leaves room for, so the
+  floor's filler ("More to explore") takes the rest. This narrows §713's
+  "more of what they follow beats a tile chosen for nobody" to two.
+- Only the subject *next door* is capped: a story filed under a followed
+  subject itself (`own_subject_tags`: "nfl" for an NFL follower, the team's
+  node for a Cowboys fan) is theirs, whatever names it says. The first cut
+  capped every story `chosen_kin` matched, and `chosen_kin` holds the
+  subject's own tag, so an NFL follower got two NFL games of six; review
+  caught it and a test pins it.
+- `subject_shelves` reads the same kin (`_subject_kin`), though its rows stay
+  off (§734).
+
+**2. Pick up where you left off: "just have the title, not the descriptive
+sentences".** Both clients draw a card's title and its time alone. The
+server still sends `summary` ("Follows on from ...") for installed clients
+(`rule:old-clients`); the web's `.gd-card-sum` and its 104px height are gone,
+iOS's `cardBody` lost its `summary` argument.
+
+**3. Score cards: "Make it more like google, with the star on the right
+side".** Google's card on both clients: "DAL vs SEA" with the league and a
+pill (Final / red Live / the day) on the right, then the away logo, the score
+("10 - 36", or the start time) and the home logo, a live game's clock and
+period stacked under the score. On Explore the follow star keeps its column
+on the card's right (§731). The short names are the provider's own
+(`balldontlie_scores.team_abbreviation`, from the team catalogue in memory;
+`team_logos.dress` adds `home_abbr`/`away_abbr`), else a name of 12 letters
+or fewer whole, else its nickname (`shortTeam`): never cut off. A game card
+is 200-300 wide (240-340 before). This replaces §767's two rows with the
+state in a right-hand column and §815's whole names on the card; the full
+names are in the card's title and accessibility label.
+
+Read "the star on the right side" as Explore's follow star - Google's own
+card has the Cowboys' star on the left, and this one keeps away on the left
+as Google does. If the owner meant the logos swapped, that is one line in
+each client.
+
+Tests: `tests/test_mfy_topics_713.py` (the soccer case, the cap and order,
+the college side's kin; the old football stories re-tagged as college
+football), `tests/test_implementations_1208b.py`, and the layout tests of
+§720/§767/§815/§816 rewritten to pin Google's card. Not verified: the Swift
+was not compiled here (no toolchain); whether BALLDONTLIE's soccer catalogue
+carries an `abbreviation` (the NFL's, NBA's and college catalogues do) -
+without it a club shows its short name.
+
 ## 825. Nothing grows the category tree on its own: one resolver, candidates, an agent screens, the owner decides (2026-12-09)
 
 The owner brought a categories audit (`docs/fam-categories-handoff/`, done

@@ -1067,6 +1067,13 @@ async def lifespan(_: FastAPI):
             _BACKGROUND.add(asyncio.create_task(_move_images_to_bucket()))
     elif audio_store_mod.status().get("error"):
         log.error("audio store: %s", audio_store_mod.status()["error"])
+    # Team logos (§819): TheSportsDB's badges, re-read weekly in the
+    # background and stored for a person to approve. Only with the key, so
+    # staging (which scrubs it) and tests start nothing.
+    import episode_logos as episode_logos_mod
+
+    if episode_logos_mod.configured()[0] and worker_role.runs_here("episode_logos"):
+        _BACKGROUND.add(asyncio.create_task(episode_logos_mod.run_forever()))
     # Every loop started above is watched (§488): one that stops with an
     # error is an incident, where before it was gone in silence.
     import incidents
@@ -1518,6 +1525,14 @@ def _database_report() -> list[dict]:
         try:
             stores.append(("thumbnails", "THUMBNAILS_DB",
                            thumbnails_mod.store().path))
+        except Exception:  # pragma: no cover - a report is never load-bearing
+            pass
+    # Team logos (§819): created by the first refresh, reported once it exists.
+    import episode_logos as episode_logos_mod
+
+    if episode_logos_mod._exists():
+        try:
+            stores.append(("episode_logos", "EPISODE_LOGOS_DB", episode_logos_mod.store().path))
         except Exception:  # pragma: no cover - a report is never load-bearing
             pass
     # Communities to reach (§579): created by the first search on /admin/groups.
@@ -2787,6 +2802,7 @@ def _health_report(request: Request) -> dict:
         # Tile pictures (§160): whether the sweep paints, whether it could,
         # and how many pictures are live, waiting for a person, or failed.
         "thumbnails": thumbnails_mod.health(),
+        "team_logos": _team_logos_health(),
         "daily_edition": _daily_edition_report(),
         "rails_edition": _rails_edition_report(),
         "watch": watch_mod.report(),
@@ -4440,7 +4456,8 @@ async def person_profile(request: Request,
         # how long it stays on their profile.
         "vibes": [dict(e.as_dict(person["name"], person["handle"]),
                        topic=_topic_label(e.query, e.title),
-                       thumb=_picture_url(e.query, e.title, e.minutes))
+                       thumb=_picture_url(e.query, e.title, e.minutes),
+                       logos=_episode_logos(e.query, e.title, e.minutes))
                   for e in ([] if locked else
                             SOCIAL.echoes_by(target, limit=12, viewer=me))],
         "vibe_count": len(SOCIAL.echoes_by(target, limit=200, viewer=me)),
@@ -6008,6 +6025,22 @@ def _preview_picture(record: dict) -> tuple[str, Optional[bytes]]:
         return "", None
 
 
+def _share_logos(record: dict) -> list:
+    """The team logos a shared episode's drawn pictures carry (§822): the
+    player's own (`episode_logos.for_episode` over the question and title,
+    under the episode's category), as `{league, key, crc}`. Never raises."""
+    import episode_logos
+
+    try:
+        node = _playing_category(record.get("query") or "",
+                                 as_minutes(record.get("minutes")) or 0)
+        return episode_logos.for_episode(
+            f"{record.get('query') or ''} {record.get('title') or ''}".strip(), node)
+    except Exception:  # noqa: BLE001 - the picture is drawn without them
+        log.exception("link preview: could not read the episode's logos")
+        return []
+
+
 async def _share_hook(record: dict) -> str:
     """The shared episode's one line - the summary a card draws - read from
     the cache, or "". Never generates, never raises."""
@@ -6030,7 +6063,11 @@ async def _share_drawing(share_id: str, kind: str, request: Request) -> bytes:
     if not record:
         raise HTTPException(status_code=404, detail="No such share.")
     host = _share_host(request) if kind in ("sticker", "story", "post") else ""
-    key = (share_id, record.get("title") or "", kind, host)
+    # The logos' crcs in the key: an approved, replaced or blocked logo is
+    # a new drawing at once (§822).
+    shown = await asyncio.to_thread(_share_logos, record)
+    key = (share_id, record.get("title") or "", kind, host,
+           tuple(f.get("crc", "") for f in shown))
     now = time.time()
     kept = _PREVIEWS.get(key)
     if kept and now - kept[0] < PREVIEW_SECONDS:
@@ -6038,21 +6075,28 @@ async def _share_drawing(share_id: str, kind: str, request: Request) -> bytes:
         return kept[1]
     import link_preview
 
+    import episode_logos
+
     _row, picture = await asyncio.to_thread(_preview_picture, record)
+    logos = await asyncio.to_thread(episode_logos.picture_bytes, shown)
     title = record.get("title") or ""
     minutes = as_minutes(record.get("minutes"), 1)
     if kind == "sticker":
-        data = await asyncio.to_thread(link_preview.card, picture, title, minutes, host)
+        data = await asyncio.to_thread(link_preview.card, picture, title, minutes, host,
+                                       "", logos)
     elif kind == "story":
-        data = await asyncio.to_thread(link_preview.story, picture, title, minutes, host)
+        data = await asyncio.to_thread(link_preview.story, picture, title, minutes, host,
+                                       "", logos)
     elif kind == "wide":
-        data = await asyncio.to_thread(link_preview.wide, picture, title, minutes)
+        data = await asyncio.to_thread(link_preview.wide, picture, title, minutes,
+                                       "", logos)
     elif kind == "post":
         hook = await _share_hook(record)
         data = await asyncio.to_thread(link_preview.post, picture, title, hook,
-                                       minutes, host)
+                                       minutes, host, logos)
     else:
-        data = await asyncio.to_thread(link_preview.draw, picture, title, minutes)
+        data = await asyncio.to_thread(link_preview.draw, picture, title, minutes,
+                                       "", logos)
     if data is None:
         raise HTTPException(status_code=404, detail="No preview.")
     _PREVIEWS[key] = (now, data)
@@ -8330,7 +8374,7 @@ def _rewrite_path(scope: dict, path: str) -> None:
 #: Pictures: an approved tile picture and a stored photo, each named by its
 #: own version or hash. Served to anybody who was shown the address, with no
 #: session read or minted for the request (§782).
-PICTURE_PREFIXES = ("/api/thumb/", "/api/image/")
+PICTURE_PREFIXES = ("/api/thumb/", "/api/image/", "/api/logo/")
 
 
 def carry_the_session(app):
@@ -8509,10 +8553,11 @@ app.add_middleware(_time_requests)
 #: topics). Everything else - listening included - answers 403. The admin
 #: endpoints check their own credential and are passed through for it.
 #: `/api/thumb/` is a category's picture - nobody's data - which the landing
-#: page's samples draw (§190). `/api/image/` is a photo the status page shows
+#: page's samples draw (§190), and `/api/logo/` a team's approved logo over
+#: one (§821). `/api/image/` is a photo the status page shows
 #: its owner, named by its own hash (§330).
 WAITLIST_OPEN_PREFIXES = ("/api/auth/", "/api/waitlist/", "/api/admin/",
-                          "/api/thumb/", "/api/image/")
+                          "/api/thumb/", "/api/image/", "/api/logo/")
 WAITLIST_OPEN_PATHS = frozenset({
     "/api/health", "/api/alive", "/api/voice/register", "/api/client-status",
     "/api/me", "/api/preferences",
@@ -11880,9 +11925,13 @@ class FollowRequest(BaseModel):
 async def follow_tree(request: Request) -> dict:
     """What the follow screen offers (§696): the general topics, the larger
     subjects under each, and what is under those. The shared vocabulary -
-    nothing of the listener in it, no model, no network."""
+    nothing of the listener in it, no model, no network. A team with an
+    approved logo carries its address (`logo`, §822): the picker draws the
+    logo with the name under it."""
     _read_limit(request)
-    return topics_mod.follow_tree()
+    import episode_logos
+
+    return episode_logos.dress_follow_tree(topics_mod.follow_tree())
 
 
 #: Followed by at least this many accounts before a topic is "popular on
@@ -12613,6 +12662,10 @@ def _categorise_written_tile(tile: dict, words: str) -> None:
     tile["thumb_borrowed"] = bool(found and found.get("fallback"))
     tile["thumb_facet"] = (found["facet"] if found
                            else stories_mod.facet_for(node))
+    import episode_logos
+
+    tile["logos"] = episode_logos.for_response(episode_logos.for_episode(
+        f"{tile.get('query', '')} {tile.get('title', '')}", node))
 
 
 def _episode_category(key: str) -> str:
@@ -13451,8 +13504,22 @@ async def episode_card(request: Request,
                 handle = SOCIAL.person(author).get("handle") or ""
                 searcher = "@" + handle if handle else ""
             break
+    # The team logos over the picture (§821): the question and the title
+    # under the episode's own category - never `node`, the branch the picture
+    # was taken from, which is often the league above the team (§823's
+    # review: an Eagles story then wore no logo on the player while its share
+    # card wore the Eagles'). The same reading as every other surface.
+    import episode_logos
+
+    try:
+        logos = episode_logos.for_response(episode_logos.for_episode(
+            f"{asked} {words}".strip(),
+            _playing_category(asked, minutes or 0, episode or "", context or "")))
+    except Exception:  # noqa: BLE001 - a logo is never worth the player
+        log.exception("could not read the player's team logos")
+        logos = []
     out = {"thumb": thumb, "fallback": borrowed, "placed": placed,
-           "searcher": searcher}
+           "searcher": searcher, "logos": logos}
     if keeps is not None:
         out["keeps"] = keeps
     return out
@@ -13466,6 +13533,21 @@ def _picture_url(asked: str, title: str = "", minutes: int = 0) -> str:
     except Exception:  # noqa: BLE001
         log.exception("could not pick a picture for a profile tile")
         return ""
+
+
+def _episode_logos(asked: str, title: str = "", minutes: int = 0) -> list:
+    """The team logos an episode wears (§821, `episode_logos.for_episode`),
+    read as the player's picture is: the question and the title, under the
+    episode's own category. [] when there are none or it fails."""
+    import episode_logos
+
+    try:
+        node = _playing_category(asked or "", minutes or 0)
+        return episode_logos.for_response(episode_logos.for_episode(
+            f"{asked or ''} {title or ''}".strip(), node))
+    except Exception:  # noqa: BLE001 - a logo is never worth a page
+        log.exception("could not read an episode's team logos")
+        return []
 
 
 def _mix_picture(mix) -> str:
@@ -15498,6 +15580,7 @@ async def vibe_posts(request: Request,
     posts = posts[:limit]
     for post in posts:
         post["thumb"] = _picture_url(post["query"], post["title"], post["minutes"])
+        post["logos"] = _episode_logos(post["query"], post["title"], post["minutes"])
         post["topic"] = _topic_label(post["query"], post["title"])
     faces: list[dict] = []
     if me and _has_account(request) and posts:
@@ -15748,7 +15831,8 @@ def profile(request: Request, notes: int = Query(0, ge=0, le=1)):
     # Each vibe wears the picture the player would draw behind it, so the
     # profile's Vibes grid is a wall of episodes rather than a count (§341).
     body["echoes"] = [dict(e.as_dict(person["name"], person["handle"]),
-                           thumb=_picture_url(e.query, e.title, e.minutes))
+                           thumb=_picture_url(e.query, e.title, e.minutes),
+                           logos=_episode_logos(e.query, e.title, e.minutes))
                       for e in SOCIAL.echoes_by(user, limit=12)]
     body["echo_count"] = len(SOCIAL.echoes_by(user, limit=200))
     # The picture, and the follow graph the page has been describing without
@@ -18612,6 +18696,88 @@ async def stored_image(name: str) -> Response:
         "Cache-Control": "public, max-age=31536000, immutable"})
 
 
+@app.get("/api/logo/{league}/{slug}", include_in_schema=False)
+async def team_logo_image(league: str, slug: str,
+                          v: str = Query("", max_length=24),
+                          size: str = Query("", pattern="^(|small)$")) -> Response:
+    """A team's approved logo (§821, TEAM_LOGOS.md step 3): 404 for any
+    other status - a blocked or rejected logo is gone at once. `size=small`
+    is 200 px for a badge; without it the stored file (512 px from
+    TheSportsDB) for a share card. The address carries the file's crc
+    (`?v=`), so a new approved file is a new address; a browser keeps it
+    `LOGO_CACHE_SECONDS`, not a year, so a takedown reaches one that already
+    has it within that (§823's review)."""
+    import episode_logos
+
+    key = episode_logos.key_from_slug(slug)
+    if not key or league not in episode_logos.LEAGUES:
+        raise HTTPException(status_code=404, detail="Not found")
+
+    def current_crc():
+        # Off the event loop: under Postgres each is a round trip.
+        if not episode_logos._exists():
+            return None, ""
+        held = episode_logos.store()
+        held.refresh_if_changed()
+        return held, held.live().get((league, key)) or ""
+
+    held, current = await asyncio.to_thread(current_crc)
+
+    def read():
+        found = held.live_blob(league, key)
+        if found and size == "small":
+            found = episode_logos.small(found)
+        return found
+
+    # Answered from memory once read, by its version: a logo is a few KB
+    # and every tile naming the team asks for it. Without a version the
+    # store is asked each time, so a takedown is never served from memory.
+    if not current or (v and v != current):
+        raise HTTPException(status_code=404, detail="Not found")
+    found = await asyncio.to_thread(
+        picture_cache.get, ("episode_logo", league, key, current, size), read)
+    if not found:
+        raise HTTPException(status_code=404, detail="Not found")
+    return Response(content=found[0], media_type=found[1], headers={
+        "Cache-Control": f"public, max-age={LOGO_CACHE_SECONDS}"})
+
+
+#: How long a browser may keep an episode logo's file (§823): an hour, so an
+#: approved logo is fetched about once a session and a takedown on
+#: /admin/episode-logos reaches every screen within the hour.
+LOGO_CACHE_SECONDS = 3600
+
+
+def _team_logos_health() -> dict:
+    import team_logos
+
+    try:
+        return team_logos.describe()
+    except Exception as exc:  # noqa: BLE001 - health never fails for it
+        return {"enabled": False, "error": type(exc).__name__}
+
+
+@app.get("/api/team-logo/{team_id}.png", include_in_schema=False)
+async def team_logo(team_id: str, v: str = Query("", max_length=24)) -> Response:
+    """A team's kept logo (§816), from FAM's own store: a score card's badge
+    never loads from TheSportsDB. 404 for a team with none kept, and the
+    card keeps its initials. Cached for a year: `?v=` is the logo's version."""
+    import team_logos
+
+    if not re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)+", team_id):
+        raise HTTPException(status_code=404, detail="Not found")
+
+    def read():
+        data = team_logos.image(team_id)
+        return (data, "image/png") if data else None
+
+    found = await asyncio.to_thread(picture_cache.get, ("logo", team_id, v), read)
+    if not found:
+        raise HTTPException(status_code=404, detail="Not found")
+    return Response(content=found[0], media_type=found[1], headers={
+        "Cache-Control": "public, max-age=31536000, immutable"})
+
+
 @app.get("/api/thumb/{node_id:path}", include_in_schema=False)
 async def thumb_image(node_id: str, v: str = Query("", max_length=24)) -> Response:
     """An approved tile picture. 404 for anything else, including a picture
@@ -18654,6 +18820,121 @@ async def thumb_image(node_id: str, v: str = Query("", max_length=24)) -> Respon
         data = found[0]
     return Response(content=data, media_type=mime, headers={
         "Cache-Control": "public, max-age=31536000, immutable"})
+
+
+@app.get("/admin/episode-logos", include_in_schema=False)
+async def admin_episode_logos_page(request: Request):
+    """Team logos' review page (§819): every badge TheSportsDB gave us,
+    matched to our teams, for a person to approve, reject or block. A
+    shell; the endpoints below check who is asking."""
+    if not _admin_configured():
+        raise HTTPException(status_code=404, detail="Not found")
+    page = PROJECT_ROOT / "admin_ui" / "episode_logos.html"
+    return HTMLResponse(page.read_text(encoding="utf-8"),
+                        headers={"Cache-Control": "no-store",
+                                 "X-Robots-Tag": "noindex"})
+
+
+@app.get("/api/admin/episode-logos")
+async def admin_episode_logos(request: Request, status: str = "",
+                           league: str = "") -> dict:
+    """Every logo row (without the bytes), the counts per league and
+    status, and the last refresh."""
+    import episode_logos as episode_logos_mod
+
+    _require_admin(request)
+    rows = []
+    if episode_logos_mod._exists():
+        rows = [r.as_dict() for r in await asyncio.to_thread(
+            episode_logos_mod.store().all, status, league)]
+    return {"health": episode_logos_mod.health(), "logos": rows,
+            "leagues": list(episode_logos_mod.LEAGUES)}
+
+
+@app.get("/api/admin/episode-logos/image", include_in_schema=False)
+async def admin_team_logo_image(request: Request, league: str, key: str,
+                                pending: bool = False) -> Response:
+    """Any stored badge, whatever its status, for the review page - or,
+    with `?pending=1`, a new file held beside the live one."""
+    import episode_logos as episode_logos_mod
+
+    _require_admin(request)
+    if not episode_logos_mod._exists():
+        raise HTTPException(status_code=404, detail="Not found")
+    found = await asyncio.to_thread(episode_logos_mod.store().blob, league, key,
+                                    pending)
+    if not found:
+        raise HTTPException(status_code=404, detail="Not found")
+    return Response(content=found[0], media_type=found[1],
+                    headers={"Cache-Control": "no-store"})
+
+
+class TeamLogoDecision(BaseModel):
+    league: str = Field(..., min_length=1, max_length=20)
+    key: str = Field(..., min_length=1, max_length=120)
+    action: str = Field(..., pattern="^(approve|reject|block|unblock)$")
+
+
+@app.post("/api/admin/episode-logos/decide")
+async def admin_team_logo_decide(req: TeamLogoDecision, request: Request) -> dict:
+    """A person's verdict on one team's logo. Approving is the only way a
+    logo becomes readable; blocking takes it off at once and keeps the
+    refresh away from it (a takedown)."""
+    import episode_logos as episode_logos_mod
+
+    _require_admin(request)
+    if not episode_logos_mod._exists():
+        raise HTTPException(status_code=404, detail="No logos yet")
+    status = await asyncio.to_thread(episode_logos_mod.store().decide,
+                                     req.league, req.key, req.action)
+    if status is None:
+        raise HTTPException(status_code=409,
+                            detail=f"Cannot {req.action} that team's logo as it stands.")
+    return {"league": req.league, "key": req.key, "status": status}
+
+
+class TeamLogoAssign(BaseModel):
+    league: str = Field(..., min_length=1, max_length=20)
+    key: str = Field(..., min_length=1, max_length=120)
+    sportsdb_id: str = Field(..., pattern="^[0-9]{1,12}$")
+
+
+@app.post("/api/admin/episode-logos/assign")
+async def admin_team_logo_assign(req: TeamLogoAssign, request: Request) -> dict:
+    """A person names TheSportsDB's team for one of ours that the matcher
+    left missing or ambiguous. The badge is fetched now and waits for
+    approval like any other."""
+    import episode_logos as episode_logos_mod
+
+    _require_admin(request)
+    found = await episode_logos_mod.assign(req.league, req.key, req.sportsdb_id)
+    if not found.get("ok"):
+        raise HTTPException(status_code=409,
+                            detail=f"Not assigned: {found.get('why') or 'unknown'}.")
+    return found
+
+
+class TeamLogoRun(BaseModel):
+    leagues: list[str] = Field(default_factory=list, max_length=20)
+
+
+@app.post("/api/admin/episode-logos/run")
+async def admin_team_logo_run(req: TeamLogoRun, request: Request) -> dict:
+    """Refresh now, in the background: the review page polls the list to
+    watch the logos arrive."""
+    import episode_logos as episode_logos_mod
+
+    _require_admin(request)
+    ok, why = episode_logos_mod.configured()
+    if not ok:
+        raise HTTPException(status_code=409, detail=f"Cannot refresh: {why}.")
+    unknown = [lg for lg in req.leagues if lg not in episode_logos_mod.LEAGUES]
+    if unknown:
+        raise HTTPException(status_code=422,
+                            detail=f"Unknown league: {', '.join(unknown)}.")
+    _BACKGROUND.add(asyncio.create_task(
+        episode_logos_mod.refresh(req.leagues or None)))
+    return {"started": True, "leagues": req.leagues or list(episode_logos_mod.LEAGUES)}
 
 
 @app.get("/admin/thumbnails", include_in_schema=False)

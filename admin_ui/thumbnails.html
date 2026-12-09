@@ -39,6 +39,9 @@
   .ghost.on { color:var(--ink); border-color:var(--amber); }
   .note { font-size:12.5px; color:var(--muted); }
   .note.err { color:var(--rose); }
+  /* 12.8.26, the owner: "Add a search bar to /admin/thumbnails". */
+  .find { width:100%; box-sizing:border-box; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:9px 12px; margin-bottom:10px; font-size:14px; color:var(--ink); }
+  .find:focus { outline:none; border-color:var(--amber); }
   .tabs { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px; }
   .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:12px; }
   .card { background:var(--panel); border:1px solid var(--line); border-radius:12px; overflow:hidden; display:flex; flex-direction:column; }
@@ -101,6 +104,7 @@
        mode are remembered when it opens. -->
   <input type="file" id="uploadFile" accept="image/jpeg,image/png,image/webp,image/gif" hidden>
 
+  <input class="find" id="find" type="search" placeholder="Search subjects, scenes and facets" aria-label="Search the pictures" autocomplete="off">
   <div class="tabs" id="tabs"></div>
   <div class="grid" id="grid"></div>
 </div>
@@ -149,6 +153,15 @@
       + ", $" + (r.spend_usd || 0) + ".", false];
   }
 
+  // Every word typed, anywhere in the subject, its scene or its facet.
+  function query() { return ($("find").value || "").toLowerCase().split(/\s+/).filter(Boolean); }
+  function matches(t) {
+    var words = query();
+    if (!words.length) return true;
+    var said = [t.node, t.scene, t.facet].join(" ").toLowerCase();
+    return words.every(function (w) { return said.indexOf(w) >= 0; });
+  }
+
   function render() {
     var h = data.health || {}, c = h.counts || {}, est = data.estimate || {};
     $("kpis").innerHTML =
@@ -164,18 +177,20 @@
     if (why) { $("runNote").textContent = "Cannot paint: " + why + "."; $("runNote").className = "note err"; }
     else if (h.last_run) { var lr = lastRun(h.last_run); $("runNote").textContent = lr[0]; $("runNote").className = lr[1] ? "note err" : "note"; }
 
+    // A search narrows every tab, and each tab counts what it would show.
+    var found = (data.thumbnails || []).filter(matches);
+    var inTab = function (t, key) { return !key || t.status === key || (key === "review" && t.pending); };
     $("tabs").innerHTML = TABS.map(function (t) {
-      var n = !t[0] ? (data.thumbnails || []).length
+      var n = query() ? found.filter(function (r) { return inTab(r, t[0]); }).length
+        : !t[0] ? (data.thumbnails || []).length
         : (c[t[0]] || 0) + (t[0] === "review" ? (c.pending || 0) : 0);
       return '<button class="ghost' + (t[0] === tab ? " on" : "") + '" data-tab="' + t[0] + '">'
         + esc(t[1]) + " · " + n + '</button>';
     }).join("");
 
-    var rows = (data.thumbnails || []).filter(function (t) {
-      return !tab || t.status === tab || (tab === "review" && t.pending);
-    });
+    var rows = found.filter(function (t) { return inTab(t, tab); });
     if (!rows.length) {
-      $("grid").innerHTML = '<p class="note">Nothing here.</p>';
+      $("grid").innerHTML = '<p class="note">' + (query() ? "Nothing matches \u201c" + esc($("find").value.trim()) + "\u201d here." : "Nothing here.") + '</p>';
       return;
     }
     $("grid").innerHTML = rows.map(function (t) {
@@ -234,6 +249,8 @@
       if (e.status === 404 || e.status === 401) { $("app").hidden = true; $("gate").hidden = false; }
     });
   }
+
+  $("find").addEventListener("input", function () { if (data) render(); });
 
   document.addEventListener("click", function (ev) {
     var b = ev.target.closest("button");

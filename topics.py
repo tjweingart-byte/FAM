@@ -640,9 +640,24 @@ class Topic:
                 import stories
 
                 facet = stories.facet_for(self.category)
-            return {"thumb": "", "thumb_facet": facet, "thumb_borrowed": False}
+            return {"thumb": "", "thumb_facet": facet, "thumb_borrowed": False,
+                    "logos": self._logos(words)}
         return {"thumb": found["url"], "thumb_facet": found["facet"],
-                "thumb_borrowed": bool(found.get("fallback"))}
+                "thumb_borrowed": bool(found.get("fallback")),
+                "logos": self._logos(words)}
+
+    def _logos(self, words: str) -> list:
+        """The team logos this tile wears (§821, `episode_logos.for_episode`):
+        from the same words the picture read and the tile's own category.
+        A game card's two sides replace them when its screen is spread."""
+        try:
+            import episode_logos
+
+            return episode_logos.for_response(
+                episode_logos.for_episode(words, self.category or ""))
+        except Exception:  # noqa: BLE001 - a logo is never worth a tile
+            log.exception("could not read a tile's team logos")
+            return []
 
 
 # Keywords that map a free-text search onto the same facets the bank uses.
@@ -4000,6 +4015,11 @@ def _tags_for_interest(value: str) -> tuple[str, ...]:
         except Exception:  # noqa: BLE001
             found = ()
         return tuple(entry.tags) + found
+    if _college_side(value):
+        # A school's side is followed by its name, as a team the tree leaves
+        # out is; its college sport is the subject next door (`chosen_kin`),
+        # never its own, or every Division II game would be theirs (§155).
+        return ("sports",)
     node = follow_node(value)
     if node:
         # A subject followed off the follow screen, stored as its label.
@@ -4014,6 +4034,49 @@ def _tags_for_interest(value: str) -> tuple[str, ...]:
                       if node and tree.get(node) is not None)
         return nodes + ("sports",)
     return tags_for_text(value)
+
+
+#: A college sport a typed interest may end in, and the node it is filed
+#: under (12.8.26 packet, the owner over "Related to Cal Football" on five
+#: Champions League games). "Cal Football" was read by its words, and the
+#: tree's "football" is the world's game, so every soccer fixture was the
+#: subject next door.
+_COLLEGE_SPORTS = {"football": "college football",
+                   "basketball": "college basketball",
+                   "hoops": "college basketball"}
+
+
+def _college_side(value: str) -> str:
+    """The tree node of one school's side named as "<school> <sport>" -
+    "Cal Football", "Duke basketball" - or "". A school is one of the power
+    conferences' names for it ("cal", "california", "ole miss") or a
+    college team's school in `followable_teams.known`."""
+    words = _WORD.findall(str(value or "").lower())
+    if len(words) < 2 or words[-1] not in _COLLEGE_SPORTS:
+        return ""
+    school = " ".join(words[:-1])
+    node = _COLLEGE_SPORTS[words[-1]]
+    try:
+        if category_tree().get(node) is None:
+            return ""
+    except Exception:  # noqa: BLE001
+        return ""
+    import power_conferences
+
+    for schools in power_conferences.CONFERENCES.values():
+        for aliases, _mascot in schools:
+            if school in {power_conferences._fold(a) for a in aliases}:  # noqa: SLF001
+                return node
+    try:
+        import followable_teams
+
+        for _key, (name, league) in followable_teams.known().items():
+            if league in followable_teams.COLLEGE and \
+                    followable_teams._school_of(name) == school:  # noqa: SLF001
+                return node
+    except Exception:  # noqa: BLE001
+        pass
+    return ""
 
 
 def _teams_named(value: str) -> dict:
@@ -4252,6 +4315,11 @@ class ChosenSubject:
     #: The phrase a tile says when it is about this.
     name: str
     tags: tuple
+    #: The subject next door when the tree holds no node for this one: a
+    #: school's side ("Cal Football") is next to its college sport and
+    #: nothing higher (12.8.26 packet, the owner: "should only be directly
+    #: adjacent"). Empty: one step above `tags` (§713).
+    near: tuple = ()
 
 
 def chosen_subjects(interests: Iterable[str]) -> list:
@@ -4271,7 +4339,7 @@ def chosen_subjects(interests: Iterable[str]) -> list:
     seen: set = set()
     empty = FAMILIAR_STOPWORDS | _FAN_WORDS
 
-    def add(interest: str, label: str, tags) -> None:
+    def add(interest: str, label: str, tags, near=()) -> None:
         words = _WORD.findall(label.lower())
         name = " ".join(words)
         # Nothing made only of words that name nothing ("the", "fans"):
@@ -4279,7 +4347,7 @@ def chosen_subjects(interests: Iterable[str]) -> list:
         if not name or name in seen or all(w in empty for w in words):
             return
         seen.add(name)
-        out.append(ChosenSubject(interest, label, name, tuple(tags)))
+        out.append(ChosenSubject(interest, label, name, tuple(tags), tuple(near)))
 
     for raw in interests or ():
         value = " ".join(str(raw or "").split())
@@ -4292,6 +4360,10 @@ def chosen_subjects(interests: Iterable[str]) -> list:
             add(value, entry.label, _tags_for_interest(value))
             continue
         if value in TAG_PARENT:
+            continue
+        college = _college_side(value)
+        if college:
+            add(value, value[:1].upper() + value[1:], ("sports",), near=(college,))
             continue
         teams = _teams_named(value)
         if teams:
@@ -4422,11 +4494,18 @@ def chosen_kin(interests: Iterable[str]) -> dict:
     name. Never a root heading: "sport" is not kin to anything."""
     out: dict = {}
     for subject in chosen_subjects(interests):
-        for tag in subject.tags:
-            for near in [tag] + lineage(tag)[:1]:
-                if near in TAG_LABELS or not near:
-                    continue
-                out.setdefault(near, subject.label)
+        for near in _subject_kin(subject):
+            out.setdefault(near, subject.label)
+    return out
+
+
+def _subject_kin(subject: "ChosenSubject") -> list:
+    """`chosen_kin`'s tags for one subject, nearest first."""
+    out = list(subject.near)
+    for tag in subject.tags:
+        for near in [tag] + lineage(tag)[:1]:
+            if near and near not in TAG_LABELS and near not in out:
+                out.append(near)
     return out
 
 
@@ -4445,6 +4524,28 @@ def _kin_tag(topic: Topic, kin: dict) -> str:
         return max(found, key=lambda t: (tree.depth_of(t), t))
     except Exception:  # noqa: BLE001
         return found[0]
+
+
+#: The most tiles from the subject next door Made for you shows (12.8.26
+#: packet, the owner over five Champions League games "Related to Cal
+#: Football": "that's too much ... a users interests should have priority").
+RELATED_MAX = 2
+
+
+def related_last(picks: list, near_ids: set) -> list:
+    """`picks` with every tile of their own ahead of the subject next door
+    (`near_ids`), and at most `RELATED_MAX` of those, in the ranking's
+    order."""
+    own = [t for t in picks if t.id not in near_ids]
+    near = [t for t in picks if t.id in near_ids][:RELATED_MAX]
+    return own + near
+
+
+def own_subject_tags(interests: Iterable[str]) -> set:
+    """The tree subjects the chosen interests are themselves, short of a
+    whole heading: a story filed under one is theirs, never next door."""
+    return {tag for subject in chosen_subjects(interests)
+            for tag in subject.tags if tag and tag not in TAG_LABELS}
 
 
 #: Rows under Made for you named for one chosen subject, "More Cal
@@ -4475,9 +4576,7 @@ def subject_shelves(interests: Iterable[str], raised: list, why_watched: dict,
     for subject in chosen_subjects(interests):
         if len(out) >= SHELF_COUNT:
             break
-        own_kin = {near: subject.label for tag in subject.tags
-                   for near in ([tag] + lineage(tag)[:1])
-                   if near and near not in TAG_LABELS}
+        own_kin = dict.fromkeys(_subject_kin(subject), subject.label)
         tiles = [t for t in raised if why_watched.get(t.id) == subject.label
                  and t.id not in taken]
         named, near = [], []
@@ -4705,7 +4804,42 @@ def team_scores(interests: Iterable[str], now: Optional[float] = None,
         return []
     return [t for t in held
             if getattr(t, "domain", "") == stories.SPORTS
-            and names_followed(t, watch)]
+            and names_followed(t, watch)
+            and _card_is_followed(t, interests, names)]
+
+
+def _card_is_followed(tile, interests: Iterable[str], names: tuple) -> bool:
+    """Whether a held game's card has one of the listener's own teams on it
+    (12.8.26, the owner: "following the los angeles lakers somehow adds the
+    Mercyhurst lakers to my liked teams"). `names_followed` matches a team's
+    short name too, so "Lakers" in "Mercyhurst Lakers vs Coppin State
+    Eagles" read as the Los Angeles Lakers. A card's sides are the
+    provider's whole names, so each is asked as `followed_games` asks one
+    (`_side_followed`), or as the one major-league team it names
+    (`category_seed.team_named`: "LA Clippers" is the Los Angeles Clippers,
+    "Mercyhurst Lakers" is nobody). A tile with no card is not drawn on the
+    strip at all (`score_cards`), so it is left as it was."""
+    import category_seed
+    import followable_teams as ft
+
+    card = game_card(tile)
+    sides = [s for s in (card.get("home"), card.get("away")) if s]
+    if not sides:
+        return True
+    own = {ft.key_of(n) for n in names}
+    schools = frozenset(ft.key_of(s.name) for s in chosen_subjects(interests)
+                        if ft.key_of(s.name) not in own)
+    league = _league_of(tile)
+    for side in sides:
+        if _side_followed(side, own, league, schools):
+            return True
+        # A soccer card whose tile names no league: a club by any name.
+        if not league and any(ft.same_team(side, o) for o in own):
+            return True
+        major = category_seed.team_named(side)
+        if major and ft.key_of(major) in own:
+            return True
+    return False
 
 
 #: How old a live game's score may be and still be drawn on its card
@@ -4932,6 +5066,19 @@ def followed_games(interests: Iterable[str], now: Optional[float] = None,
     return out
 
 
+def with_logos(games: list) -> list:
+    """Each game card with its teams' logos (§816, `team_logos.dress`):
+    an address where a logo is kept, "" where the card keeps its initials.
+    Never waits: a team with no logo yet is looked up in the background."""
+    try:
+        import team_logos
+
+        return team_logos.dress(games, LEAGUE_KEYS)
+    except Exception:  # noqa: BLE001 - a card without logos is the old card
+        log.exception("could not dress the cards with logos")
+        return games
+
+
 #: The id a followed company's price card carries when no story about it is
 #: held (§720); `app._served_tile_query` answers it from the listener's own
 #: chosen subjects, so a made-up id buys nothing.
@@ -5080,7 +5227,11 @@ def live_now(interests: Iterable[str], ids: Iterable[str] = (),
             lines.append({"id": t.id, "live_line": t.live_line,
                           "live_status": getattr(t, "live_status", "") or "",
                           "live_as_of": round(float(getattr(t, "live_as_of", 0.0) or 0.0), 1)})
-    return {"teams": score_cards(team_scores(interests, now, held_all), now),
+    # The strip exactly as `build_feed` draws it (12.8.26): every followed
+    # game on the scoreboard, not only the held pool's - the minute's
+    # refresh used to redraw the strip from the pool alone, so a game the
+    # page had drawn from the sweep's cards was gone a minute later.
+    return {"teams": with_logos(followed_games(interests, now, held_all)),
             "quotes": followed_quotes(interests, now, held_all),
             "lines": lines}
 
@@ -5262,7 +5413,8 @@ def score_rails(interests: Iterable[str], now: Optional[float] = None,
     # A stable sort, so each group keeps its order.
     markets.sort(key=lambda q: 0 if q.get("following") else 1)
     sports.sort(key=lambda d: 0 if (not d.get("popular") or d.get("following")) else 1)
-    return {"sports": sports, "markets": markets[:max(MARKETS_RAIL_SIZE, len(own))]}
+    return {"sports": with_logos(sports),
+            "markets": markets[:max(MARKETS_RAIL_SIZE, len(own))]}
 
 
 #: The leagues Explore's Sports rail offers to anybody (12.01 packet:
@@ -7470,6 +7622,20 @@ def build_feed(store: EventStore, user_id: str, now: Optional[float] = None,
             picks = diversify(picks, SECTION_SIZE,
                               strict=key == "from_history",
                               keep=(chosen if key == "from_history" else None))
+        if key == "from_history" and kin_ids:
+            # Only the subject *next door* is capped and put last: a story
+            # filed under a followed subject itself ("nfl" for an NFL
+            # follower) is theirs, whatever names it says.
+            own_tags = own_subject_tags(interests)
+            near_ids = {t.id for t in picks + kin_spare if t.id in kin_ids
+                        and _kin_tag(t, kin) not in own_tags}
+            picks = related_last(picks, near_ids)
+            on_rail = sum(1 for t in picks if t.id in near_ids)
+            shown = {p.id for p in picks}
+            spare_near = [t for t in kin_spare if t.id in near_ids
+                          and t.id not in shown][:max(0, RELATED_MAX - on_rail)]
+            kin_spare = [t for t in kin_spare if t.id not in near_ids
+                         or t in spare_near]
         picked[key] = picks
         if key in UNSHELVED:
             unshelved_held |= {t.id for t in picks}
@@ -7593,7 +7759,7 @@ def build_feed(store: EventStore, user_id: str, now: Optional[float] = None,
                            if user_id else {}),
             # The followed teams' held games, for the strip above the rails.
             # Every one on the scoreboard, not only the pool's (§739).
-            "teams": followed_games(interests, now, held_all),
+            "teams": with_logos(followed_games(interests, now, held_all)),
             # The followed companies' prices beside them (§720).
             "quotes": followed_quotes(interests, now, held_all),
             "live_stories": len(live),
