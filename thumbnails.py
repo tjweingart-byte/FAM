@@ -390,7 +390,7 @@ class ThumbnailStore:
         if conn is None:
             conn = store_db.connect(self.path, timeout=5.0,
                                    isolation_level=None)
-            conn.execute("PRAGMA journal_mode=WAL")
+            store_db.use_wal(conn)
             self._local.conn = conn
         return conn
 

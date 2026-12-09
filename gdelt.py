@@ -405,7 +405,7 @@ class ExportStore:
         # (`local`, §763): never the listeners' database.
         db = (sqlite3.connect(self.path, timeout=10) if local()
               else store_db.connect(self.path, timeout=10))
-        db.execute("PRAGMA journal_mode=WAL")
+        store_db.use_wal(db)
         return db
 
     # -- writing -----------------------------------------------------------
