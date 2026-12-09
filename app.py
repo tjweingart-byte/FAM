@@ -14811,9 +14811,13 @@ def _website_house_share(entry: str, mine: list) -> tuple:
     import house_episodes
 
     ep = house_episodes.named(entry)
-    key = house_episodes.KEYS.get(ep.query, "") if ep else ""
+    # Computed here, not read from `KEYS`: `ensure` runs on the worker
+    # (§795), so this process never recorded it, and the page went on
+    # playing the link the title first found (§841).
+    key = house_episodes.key_of(ep) if ep else ""
     if not key or SCRIPT_CACHE is None:
-        # Before the boot's `ensure` (or with it failed): found by title.
+        # A model names every key (`CACHE_SEMANTIC_KEY=1`) and this process
+        # never ran `ensure`: found by title.
         return None, None
     sharer = website_episodes_mod.SHARER
     had = next((s for s in mine if s.get("query") == ep.query

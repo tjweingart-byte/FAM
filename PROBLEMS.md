@@ -50829,3 +50829,37 @@ day table now shows the nightly sources as their own rows, so a blank
 **Not verified:** on production. 12-09 itself stays as recorded (its
 nightly calls were counted as `agent:<name>`, indistinguishable from an
 episode's); the fix holds from the first night after a deploy.
+
+## 841. The website kept the old "What Is FAM" after the new one was voiced (2026-12-09)
+
+**Asked.** The owner: "We generated the new 'What is FAM?' episode for the
+website, but it didn't update on the website, make sure that its updated."
+
+**Seen on production.** `/api/waitlist/episodes` still linked
+`/s/L_P_br_vsTMH` to the episode sourced 2026-12-04 01:18 UTC - before
+§766's boot that put the other two, so before §775's words too. Health:
+`worker_role.role` is `web`, the worker alive.
+
+**Cause.** The website finds a house episode by the key `ensure` recorded
+in `house_episodes.KEYS` (§765) and moves its link to the newest voiced
+words. §795 moved `ensure` (the `house_episodes` loop) to `fam-worker`, so
+the process serving the website never filled `KEYS`; `_website_house_share`
+answered "not yet", the entry fell to the title search, the title found the
+link the website had already made, and that link keeps its episode. Every
+re-voicing since 12.7 was invisible to the page. §765's test ran `ensure`
+in the same process that served the page, which production no longer does.
+
+**Fixed.** `house_episodes.key_of(ep)` gives the key in any process: the one
+recorded, else `pipeline.plain_key_for(plan)` - the line `key_for` itself
+returns whenever it calls no model, so the two cannot drift. Only with
+`CACHE_SEMANTIC_KEY=1` (off; a model names keys) is it unknown without
+`ensure`, and then the title is used as before. `tests/test_house_key_web_841.py`
+runs it as production does: `ensure` elsewhere, `KEYS` empty, the link
+moves to the new words once they have audio; it fails without the fix.
+
+**Not verified, and what to do.** On production: it needs a manual deploy of
+`fam` (`autoDeploy: false`). Within ten minutes of the deploy
+(`WEBSITE_EPISODES_SECONDS`) the same link plays the newest voiced words
+under the house key - "what is FAM" at 1.5 minutes. An episode generated at
+another length is a different, researched episode and is never the
+website's (§765).
