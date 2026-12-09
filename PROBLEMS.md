@@ -50650,3 +50650,43 @@ search/Go Deeper prompts byte for byte against
 `tests/fixtures/legacy_prompts.json`) and `tests/test_length_planner.py`
 (planner, fallback, widening, tandem hand-over/late/failed, repair, clock).
 No paid run: `tools/length_eval.py` waits for the owner's yes.
+
+## 837. VIBE!'s text, typed the way Instagram's story editor types it (2026-12-09)
+
+**Asked.** The owner sent a screen recording of Instagram's story editor and a
+screenshot of ours: "Prompted by tapping on the screen or clicking the text
+(Aa) button on the side. We already have the button on the right. Just add
+the tap on screen and remove the box on the bottom."
+
+**What the recording shows.** A tap anywhere on the story (or Aa) dims it,
+raises the keyboard and puts a cursor in the middle; the words appear there as
+they are typed, in the chosen face; a vertical size slider on the left, faces
+above the keyboard, Done top right; the other tools leave. Done puts the words
+on the story, where they drag ("Drag to delete" while dragging); a tap on them
+opens them again.
+
+**Done.** The caption `<input>` at the bottom is gone from sight: it is a
+`<textarea>` (`#vcsCaption`, same id, `vcsCaptionInput` unchanged) that is
+invisible until typing, then centred over a shade (`#vcsShade`) in the words'
+own face (`.vcs-caption.f-*`) and size (`vcsFitEditor`, the canvas's
+`size * width / 360`). `vcsTyping(on)` sets `.vcs.typing`, which hides the
+tools, X, Your story and the canvas's own copy of the words and shows Done.
+The canvas's pointer handler tells a tap (under 8 px, one finger) from a drag:
+a tap on the empty canvas, the picture or the words calls `vcsTool("text",
+true)`; a tap that is closing a tool panel or deselecting a sticker does only
+that. The focus is repeated inside the tap's `click`, so iOS raises the
+keyboard. Return (not Shift, not while composing), Done, or a tap on the shade
+ends typing; a face chip keeps the focus (`preventDefault` on press); the size
+slider refocuses on change. The faces sit above the keyboard by
+`visualViewport` (`--vcs-kb`), watched only while typing. Line breaks are
+folded to spaces - a caption is one line the story wraps. "Tap to type" stands
+at the top until there are words (not on a note, whose empty text says it).
+
+**Not taken from the recording:** text colour, the background pill, effects
+and Location (no colour on a vibe, §213); "Drag to delete" (a caption is
+removed by emptying it).
+
+Checked: `tests/test_vibe_tap_to_type.py`; a Playwright run - tap -> typing
+with focus, a face kept focus, Return -> words on the story, a tap on them
+reopens with the text, a tap on the shade closes, a tap with Stickers open only
+closes it, a drag moves without typing; no page errors.
