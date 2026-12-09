@@ -166,7 +166,8 @@ def test_the_app_asks_for_the_live_rails():
         assert f"let {name}:" in item, name
         assert f"forKey: .{name})) ??" in item, name
     # The fields the app reads are the ones the server writes.
-    rails = inspect.getsource(topics_mod.score_rails)
+    # `_rails_out` is score_rails' second half (§838): the Markets rail.
+    rails = inspect.getsource(topics_mod.score_rails) + inspect.getsource(topics_mod._rails_out)
     for key in ('popular=', 'why=', 'follow=', '"popular": True', '"why": "Big mover"', '"follow": '):
         assert key in rails, key
 
