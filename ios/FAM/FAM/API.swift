@@ -1669,6 +1669,8 @@ struct CatalogEpisode: Decodable, Hashable {
     let explicit: Bool?
     let letter: String?
     let thumb: String?
+    /// Its team logos (§821), a pair in the picture's corner (§823).
+    @LenientLogos var logos: [EpisodeLogo]?
 }
 
 /// One row of DailyFAM: "Made for you", "Trending", …
@@ -1733,6 +1735,10 @@ struct Tile: Decodable, Identifiable, Hashable {
     /// queue and history. "" from an older server.
     let cardTitle: String
     let cardAngle: String
+    /// The episode's team logos (§821, `logos`): a badge over the picture's
+    /// bottom left corner, never a picture of its own (§823). [] for none
+    /// and from an older server.
+    var logos: [EpisodeLogo] = []
 
     /// The card's one line under the title: its short line, else the angle,
     /// else the subtitle (`seedHook` on the web).
@@ -1743,7 +1749,7 @@ struct Tile: Decodable, Identifiable, Hashable {
     enum CodingKeys: String, CodingKey {
         case id, title, subtitle, angle, query, thumb, thumbFacet, cached
         case liveLine, liveStatus, liveAsOf, friendsListened, friendsFaces, tags, icon, why, related, filler
-        case card, league, cardTitle, cardAngle
+        case card, league, cardTitle, cardAngle, logos
     }
 
     /// Lenient: a tile from any rail decodes even if a field is missing,
@@ -1775,6 +1781,7 @@ struct Tile: Decodable, Identifiable, Hashable {
         league = (try? c.decodeIfPresent(String.self, forKey: .league)) ?? ""
         cardTitle = (try? c.decodeIfPresent(String.self, forKey: .cardTitle)) ?? ""
         cardAngle = (try? c.decodeIfPresent(String.self, forKey: .cardAngle)) ?? ""
+        logos = EpisodeLogo.list(try? c.decodeIfPresent([EpisodeLogo].self, forKey: .logos))
     }
 
     /// A tile made here rather than decoded: a followed company's price
@@ -2028,6 +2035,76 @@ struct EpisodeCard: Decodable {
     /// Asked with `shown` (§751): whether the tile's picture is on the
     /// written episode's own branch. Absent when nothing was shown.
     let keeps: Bool?
+    /// The episode's team logos (§822), read from the question and the
+    /// written title under its own category. Absent from an older server.
+    @LenientLogos var logos: [EpisodeLogo]?
+}
+
+/// `logos` on a row whose decoding is synthesized (`CatalogEpisode`,
+/// `CategoryEpisode`, `EpisodeCard`): anything that is not a list reads as
+/// none, so a malformed `logos` never fails the row, its page or its card.
+@propertyWrapper
+struct LenientLogos: Decodable, Hashable {
+    var wrappedValue: [EpisodeLogo]?
+
+    init(wrappedValue: [EpisodeLogo]?) { self.wrappedValue = wrappedValue }
+
+    init(from decoder: Decoder) throws {
+        wrappedValue = try? decoder.singleValueContainer().decode([EpisodeLogo].self)
+    }
+}
+
+extension KeyedDecodingContainer {
+    /// A missing or unreadable `logos` is nil, never an error.
+    func decode(_ type: LenientLogos.Type, forKey key: Key) throws -> LenientLogos {
+        (try? decodeIfPresent(type, forKey: key)) ?? LenientLogos(wrappedValue: nil)
+    }
+}
+
+/// One team logo an episode wears (§821, `episode_logos.for_response`):
+/// `/api/logo/<league>/<key>.png?v=<crc>`, approved files only. At most two,
+/// the server's decision - a game is a pair or nothing.
+struct EpisodeLogo: Decodable, Hashable {
+    let team: String
+    let league: String
+    let url: String
+
+    enum CodingKeys: String, CodingKey { case team, league, url }
+
+    /// Never throws: a null or a non-object in the list decodes with no
+    /// address and is dropped by `list`, so it never fails a page.
+    init(from decoder: Decoder) throws {
+        let c = try? decoder.container(keyedBy: CodingKeys.self)
+        team = (try? c?.decodeIfPresent(String.self, forKey: .team)) ?? ""
+        league = (try? c?.decodeIfPresent(String.self, forKey: .league)) ?? ""
+        url = (try? c?.decodeIfPresent(String.self, forKey: .url)) ?? ""
+    }
+
+    /// A picture load that was cancelled (a row scrolled away) rather than
+    /// refused: never a reason to hide the logos.
+    static func cancelled(_ error: Error) -> Bool {
+        if error is CancellationError { return true }
+        return (error as? URLError)?.code == .cancelled
+    }
+
+    /// Those with an address, two at most (`teamLogosHTML`).
+    static func list(_ got: [EpisodeLogo]?) -> [EpisodeLogo] {
+        Array((got ?? []).filter { !$0.url.isEmpty }.prefix(2))
+    }
+
+    /// `teamLogosLabel`: "Philadelphia Eagles and Dallas Cowboys logos".
+    static func label(_ list: [EpisodeLogo]) -> String {
+        let names = list.map(\.team).filter { !$0.isEmpty }
+        guard !names.isEmpty else { return "" }
+        return names.joined(separator: " and ") + (names.count > 1 ? " logos" : " logo")
+    }
+
+    /// `teamLogoSrc`: the server's `/api/logo/` asked at the small size;
+    /// any other address as it is.
+    static func small(_ url: String) -> String {
+        guard url.hasPrefix("/api/logo/") else { return url }
+        return url + (url.contains("?") ? "&" : "?") + "size=small"
+    }
 }
 
 struct NextUpPage: Decodable { let topics: [Tile] }
@@ -3128,6 +3205,8 @@ struct CategoryEpisode: Decodable, Identifiable, Hashable {
     /// How long ago it was made (`made_age_seconds`): the card's "Today",
     /// "Yesterday", then a date. Nil when the server does not say.
     let madeAgeSeconds: Double?
+    /// Its team logos (§821), a pair in the picture's corner (§823).
+    @LenientLogos var logos: [EpisodeLogo]?
 
     var id: String { query + "|" + String(minutes ?? 0) }
 }
@@ -4637,6 +4716,9 @@ struct FollowLeaf: Decodable, Hashable {
     /// The league a team sits in (§747), for the picker's league chips;
     /// absent on a subject's own children.
     var under: String? = nil
+    /// A team's approved logo, read in its league (§822,
+    /// `episode_logos.dress_follow_tree`); absent where there is none.
+    var logo: String? = nil
 }
 
 /// `POST /api/follow/preview`.

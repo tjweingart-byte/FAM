@@ -1803,9 +1803,12 @@ final class AppModel: ObservableObject {
     }
 
     func episode(for tile: Tile) -> Episode {
-        Episode(key: EpisodeKey(query: tile.query, minutes: FAMAPI.browseMinutes),
-                title: tile.title, surface: "myfam", topicID: tile.id,
-                picture: api.picture(tile.thumb))
+        var ep = Episode(key: EpisodeKey(query: tile.query, minutes: FAMAPI.browseMinutes),
+                         title: tile.title, surface: "myfam", topicID: tile.id,
+                         picture: api.picture(tile.thumb))
+        // Its team logos, drawn at once rather than after the card (§822).
+        ep.logos = tile.logos
+        return ep
     }
 
     /// A Pick up card: an episode left part way resumes where it was; a
@@ -1898,9 +1901,11 @@ final class AppModel: ObservableObject {
         if !faces.isEmpty { noteTileFaces(tile, faces: faces) }
         heardTiles[tile.id] = Date()
         saveHeardTiles()
-        let ep = Episode(key: EpisodeKey(query: tile.query, minutes: FAMAPI.browseMinutes),
+        var ep = Episode(key: EpisodeKey(query: tile.query, minutes: FAMAPI.browseMinutes),
                          title: tile.title, surface: "myfam", topicID: tile.id,
                          picture: api.picture(tile.thumb))
+        // Its team logos, drawn at once rather than after the card (§822).
+        ep.logos = tile.logos
         startPlaying(ep, dial: dial(for: tile, railKey: railKey))
     }
 
@@ -2000,8 +2005,10 @@ final class AppModel: ObservableObject {
     /// A sample on the waiting screen: a replay, nothing written.
     func playSample(_ tile: Tile) {
         let request = api.sampleAudio(query: tile.query)
-        let ep = Episode(key: EpisodeKey(query: tile.query, minutes: FAMAPI.browseMinutes),
-                         title: tile.title, surface: "", picture: api.picture(tile.thumb))
+        var made = Episode(key: EpisodeKey(query: tile.query, minutes: FAMAPI.browseMinutes),
+                           title: tile.title, surface: "", picture: api.picture(tile.thumb))
+        made.logos = tile.logos
+        let ep = made
         let go = { [weak self] in
             guard let self else { return }
             self.nowPlaying.leaving()

@@ -1,6 +1,6 @@
 {
-  "commit": "076cbef09ceba7c8c95b396ba276a8c89b213d4f",
-  "cut": "2026-12-08",
+  "commit": "6e16455351419387c65f061f94bef571d2a6bf0e",
+  "cut": "2026-12-09",
   "platform": "ios",
   "routes": [
     "/api/account",
@@ -67,6 +67,7 @@
     "/api/invite/",
     "/api/listened",
     "/api/live/now",
+    "/api/logo/",
     "/api/markets/search",
     "/api/me",
     "/api/messages",
@@ -117,6 +118,7 @@
     "/api/surveys/answer",
     "/api/surveys/dismiss",
     "/api/surveys/offer",
+    "/api/team-logo/",
     "/api/teams/search",
     "/api/thumb/",
     "/api/topics",
@@ -314,6 +316,7 @@
     },
     "/api/episode/card": {
       "fallback": "boolean",
+      "logos": [],
       "placed": "boolean",
       "searcher": "string",
       "thumb": "string"
@@ -417,6 +420,7 @@
       "stories": "any",
       "streaming_pipeline": "any",
       "streaming_pipeline_default": "any",
+      "team_logos": "any",
       "thumbnails": "any",
       "tiers": "any",
       "totals": "any",
@@ -501,6 +505,7 @@
               "live_as_of": "number",
               "live_line": "string",
               "live_status": "string",
+              "logos": [],
               "playable": "boolean",
               "query": "string",
               "source": "string",
@@ -524,6 +529,7 @@
         {
           "explicit": "boolean",
           "letter": "string",
+          "logos": [],
           "minutes": "number",
           "plays": "number",
           "query": "string",
@@ -553,6 +559,7 @@
           "live_as_of": "number",
           "live_line": "string",
           "live_status": "string",
+          "logos": [],
           "query": "string",
           "source": "string",
           "subtitle": "string",
@@ -815,6 +822,7 @@
           "live_as_of": "number",
           "live_line": "string",
           "live_status": "string",
+          "logos": [],
           "query": "string",
           "source": "string",
           "subtitle": "string",
