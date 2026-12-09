@@ -390,7 +390,7 @@ class ThumbnailStore:
         if conn is None:
             conn = store_db.connect(self.path, timeout=5.0,
                                    isolation_level=None)
-            conn.execute("PRAGMA journal_mode=WAL")
+            store_db.use_wal(conn)
             self._local.conn = conn
         return conn
 
@@ -616,6 +616,22 @@ class ThumbnailStore:
              created, now))
         self._release(*before)
         self.reload()
+
+    def rename(self, old: str, new: str) -> bool:
+        """Move a picture to a category's new name (§827): the reviewed tree
+        renames nodes, and no picture is painted for a new one (§826). Only
+        when `new` has none of its own; False when nothing moved."""
+        if not old or not new or old == new or self.get(new) is not None:
+            return False
+        try:
+            cur = self._conn().execute(
+                "UPDATE thumbnails SET node_id = ?, updated_at = ?"
+                " WHERE node_id = ?", (new, time.time(), old))
+        except Exception:  # noqa: BLE001
+            log.exception("could not move the picture of %r to %r", old, new)
+            return False
+        self.reload()
+        return cur.rowcount > 0
 
     def set_status(self, node_id: str, status: str, reason: str = "") -> bool:
         if status not in STATUSES:
@@ -1268,6 +1284,21 @@ def _alternatives(tree, approved: dict, row_id: str):
 
 
 def spread(tiles: list, window: int = 0, taken: Iterable[str] = ()) -> list:
+    """`_spread`, then each tile's team logos (§821, `episode_logos.attach`):
+    every screen of tiles passes through here (§742), so every screen
+    carries `logos`. A logo may repeat on one screen - the owner's exception
+    (§818); only the paintings are spread."""
+    out = _spread(tiles, window=window, taken=taken)
+    try:
+        import episode_logos
+
+        episode_logos.attach(tiles)
+    except Exception:  # noqa: BLE001 - a logo is never worth a screen
+        log.exception("thumbnails: could not attach team logos")
+    return out
+
+
+def _spread(tiles: list, window: int = 0, taken: Iterable[str] = ()) -> list:
     """No picture twice on one screen (12.2, the owner: "Repeat thumbnail on
     the same screen should never happen"). `tiles` are the dicts one screen
     draws, in the order it draws them, each with its `thumb` url; changed in
@@ -1986,9 +2017,12 @@ def _trim_pale_edges(im):
 
 
 def _resize(image: bytes, width: int, height: Optional[int], fmt: str,
-            inset: float = 0.0) -> tuple[bytes, str]:
+            inset: float = 0.0, trim: bool = True) -> tuple[bytes, str]:
     """Crop to 4:3 and scale. Without Pillow the original is returned as it
-    came, which is larger and still correct."""
+    came, which is larger and still correct. `trim=False` is a picture a
+    person uploaded: its pale edges are kept (cut to shape, never
+    second-guessed), a phone's rotation is applied and a transparent
+    background is drawn white rather than black."""
     try:
         from PIL import Image
     except ImportError:
@@ -1996,7 +2030,18 @@ def _resize(image: bytes, width: int, height: Optional[int], fmt: str,
                     "stored uncropped at full size (pip install Pillow)")
         return image, "image/png"
     with Image.open(io.BytesIO(image)) as im:
-        im = _trim_pale_edges(im.convert("RGB"))
+        if trim:
+            im = _trim_pale_edges(im.convert("RGB"))
+        else:
+            from PIL import ImageOps
+
+            im = ImageOps.exif_transpose(im)
+            if im.mode in ("RGBA", "LA", "P"):
+                im = im.convert("RGBA")
+                ground = Image.new("RGB", im.size, (255, 255, 255))
+                ground.paste(im, mask=im.getchannel("A"))
+                im = ground
+            im = im.convert("RGB")
         if inset > 0:
             w, h = im.size
             dx, dy = int(w * inset), int(h * inset)
@@ -2282,6 +2327,77 @@ async def make_one(node_id: str, scene: Scene, facet: str, *,
     return thumb
 
 
+# --------------------------------------------------------------------------
+# A picture a person uploads
+# --------------------------------------------------------------------------
+
+#: The largest upload taken, before it is cut to 4:3 and shrunk.
+MAX_UPLOAD_BYTES = 12 * 1024 * 1024
+UPLOAD_MODES = ("replace", "add")
+
+
+class UploadError(ValueError):
+    """An upload refused, in a sentence the review page can show."""
+
+
+def next_picture_id(thumb_store: ThumbnailStore, node_id: str) -> str:
+    """The row id an added picture of `node_id` takes: one past the highest
+    `node#N` held, whatever its status, so it never overwrites one."""
+    base = node_of(node_id)
+    numbers = [picture_number(t.node_id) for t in thumb_store.all()
+               if node_of(t.node_id) == base]
+    return picture_id(base, max(numbers, default=0) + 1)
+
+
+def upload(thumb_store: ThumbnailStore, node_id: str, image: bytes,
+           mode: str = "replace") -> Thumb:
+    """Put a person's own picture on a node, live at once (§813, the owner
+    12.8: "add or replace manually, with an external image upload").
+
+    `replace` swaps the picture of the row `node_id` - live, held, failed
+    or rejected - for this one, and drops any repaint waiting beside it: a
+    person chose this picture over both. `add` keeps the row and makes the
+    node's next extra picture (`node#N`, 11.9), live beside the
+    others. Either way it is cut to 4:3 and stored like a painted one, its
+    version (so its URL) is new, and it costs nothing: no model is asked,
+    so no spend row and nothing against the daily ceiling. Approved without
+    review because a person is the review."""
+    if mode not in UPLOAD_MODES:
+        raise UploadError(f"mode is one of {', '.join(UPLOAD_MODES)}")
+    if not image:
+        raise UploadError("No image was sent.")
+    if len(image) > MAX_UPLOAD_BYTES:
+        raise UploadError(f"That image is over "
+                          f"{MAX_UPLOAD_BYTES // (1024 * 1024)} MB.")
+    row = thumb_store.get(node_id)
+    if row is None:
+        raise UploadError("No picture row for that node.")
+    try:
+        from PIL import Image
+
+        with Image.open(io.BytesIO(image)) as im:
+            im.verify()
+        # A picture that passes the quick check can still fail to decode.
+        stored, mime = _resize(image, STORED_WIDTH, STORED_HEIGHT, "webp",
+                               trim=False)
+    except ImportError as exc:
+        raise UploadError("Pillow is not installed on the server "
+                          "(pip install Pillow).") from exc
+    except Exception as exc:  # noqa: BLE001 - not a picture Pillow can read
+        raise UploadError("That file is not an image the server can read "
+                          "(use JPEG, PNG, WebP or GIF).") from exc
+    target = node_id if mode == "replace" else next_picture_id(thumb_store,
+                                                               node_id)
+    # No scene: its words choose among a node's pictures by the question
+    # (`choose_picture`, §751), and nobody has described this one - so it
+    # is chosen by the even hash spread, never by a stray word.
+    thumb = Thumb(target, STATUS_APPROVED, facet=row.facet, mime=mime,
+                  scene="", check={"uploaded": True},
+                  flagged=row.flagged, updated_at=time.time())
+    thumb_store.put(thumb, stored)
+    return thumb_store.get(target) or thumb
+
+
 def wanted(tree, thumb_store: ThumbnailStore, *, regenerate: bool = False,
            retry_failed: bool = False, only: Iterable[str] = ()) -> list[str]:
     """Nodes that need a picture, broadest first.
@@ -2310,11 +2426,22 @@ def wanted(tree, thumb_store: ThumbnailStore, *, regenerate: bool = False,
         import category_gate
 
         on_hold = category_gate.held(tree)
+    # §826, the owner 2026-12-09: "I don't want new thumbnails made for every
+    # new node, so don't make them yet and we can use some that are already
+    # made." A node with no picture is not given a first one
+    # (`THUMBNAILS_NEW_NODES=0`); it borrows the nearest painted one above
+    # it, as every tile and the player already do (`pick_for_tile`). A node
+    # named by hand (`only`) is still painted.
+    from config import settings as _settings
+
+    first_pictures = bool(only) or _settings.thumbnails_new_nodes
     out = []
     for node_id in pool:
         if node_id in on_hold:
             continue
         status = have.get(node_id)
+        if status is None and not first_pictures and node_id not in facets:
+            continue
         if status is None or regenerate:
             out.append(node_id)
         elif status == STATUS_FAILED and (retry_failed or only):

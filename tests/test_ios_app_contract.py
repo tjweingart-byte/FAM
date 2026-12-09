@@ -935,7 +935,7 @@ def test_the_join_asks_no_password_and_a_let_in_account_sets_one_first_606():
     join = auth[auth.index("private var joinFields"):auth.index("private var loginFields")]
     assert "passwordField" not in join
     act = auth[auth.index("private func join() async"):auth.index("private func logIn() async")]
-    assert 'joinWaitlist(email: address, password: "")' in act
+    assert 'joinWaitlist(email: address, password: ""' in act   # §809 adds the phone
     assert "Enter your password." not in act
     assert "let passwordNeeded: Bool?" in _api()
     you = _swift("YourFAM.swift")

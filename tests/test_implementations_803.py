@@ -30,14 +30,14 @@ def test_the_sports_rail_shows_how_todays_games_ended(monkeypatch):
     ended = datetime.fromtimestamp(now - 4 * 3600, tz=timezone.utc)
     later = datetime.fromtimestamp(now + 3 * 3600, tz=timezone.utc)
     old = datetime.fromtimestamp(now - 30 * 3600, tz=timezone.utc)
-    cards = {
-        ended.date().isoformat(): (now, [
-            _row(1, "Detroit Red Wings", "Boston Bruins", ended, "final", 4, 2)]),
-        later.date().isoformat(): (now, [
-            _row(2, "Buffalo Sabres", "Toronto Maple Leafs", later, "scheduled")]),
-        old.date().isoformat(): (now, [
-            _row(3, "Chicago Blackhawks", "Dallas Stars", old, "final", 1, 3)]),
-    }
+    # Grouped by UTC day: from 04:00 to 21:00 UTC the final and the game to
+    # come share a day, and a dict literal keyed by day kept only the last.
+    cards: dict = {}
+    for at, row in (
+            (ended, _row(1, "Detroit Red Wings", "Boston Bruins", ended, "final", 4, 2)),
+            (later, _row(2, "Buffalo Sabres", "Toronto Maple Leafs", later, "scheduled")),
+            (old, _row(3, "Chicago Blackhawks", "Dallas Stars", old, "final", 1, 3))):
+        cards.setdefault(at.date().isoformat(), (now, []))[1].append(row)
     monkeypatch.setitem(balldontlie_scores.CARDS, "nhl", cards)
     sports = T.score_rails((), now, held=[], quotes={})["sports"]
     titles = [d["title"] for d in sports]
@@ -180,7 +180,7 @@ def test_the_ios_story_viewer_counts_views_and_shows_who_watched():
     assert "struct StoryWatcher" in api
     assert "if who.mine && viewRef != nil && signedIn { watchersButton }" in stories
     assert "struct StoryWatchersSheet" in stories
-    assert "watchersOpen { return true }" in stories   # the list pauses the story
+    assert "pullingDown || watchersOpen" in stories   # the list pauses the story
     tick = stories.split("private func tick()", 1)[1].split("progress = 0", 1)[0]
     assert "noteView()" in tick
 
@@ -225,3 +225,27 @@ def test_the_ios_player_shows_who_watched_your_vibe(_no_pacing):
     ann = _listener("Ann", "ann4")
     r = ann.get("/api/v1/story/episode-viewers", params={"q": "x", "minutes": 2})
     assert r.status_code == 200 and r.json()["vibe"] == 0
+
+
+def test_the_web_player_shows_who_watched_your_vibe():
+    """§808: the web player's "Seen by" pill, under the friends' faces."""
+    assert 'id="playerSeen"' in HTML and 'onclick="openPlayerSeen()"' in HTML
+    assert HTML.index('id="playerFriends"') < HTML.index('id="playerSeen"')
+    # Asked by the minutes the episode plays at (and is vibed under), set by
+    # `speakText` before this line: a DailyFAM tile's are not the bubble's.
+    call = "loadPlayerSeen(query, currentPlayMinutes || selectedLengthMinutes, t, myToken);"
+    assert call in HTML
+    play = HTML[:HTML.index(call)]
+    assert play.rindex("speakText(query, t.caption") > play.rindex("function ")
+    load = HTML.split("function loadPlayerSeen(", 1)[1].split("\n  }\n", 1)[0]
+    assert "/api/story/episode-viewers" in load
+    assert "t.private" in load and "t.attach" in load and "AUTH.authenticated" in load
+    assert "token !== playerSpeechToken" in load
+    # Nothing at all until somebody has watched; taking the vibe back hides it.
+    draw = HTML.split("function drawPlayerSeen(", 1)[1].split("\n  }\n", 1)[0]
+    assert "list && list.length ? list : null" in draw and "box.hidden = true" in draw
+    assert "setEchoed(false); drawPlayerSeen(null);" in HTML
+    # One viewers list for the story and the player.
+    assert HTML.count("function showViewersSheet(") == 1
+    assert "showViewersSheet(playerSeen)" in HTML
+    assert ".p-friends[hidden] + .p-seen{" in HTML

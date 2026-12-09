@@ -262,3 +262,33 @@ def test_no_client_prints_popular_without_the_servers_reason():
 def test_a_start_past_utc_midnight_is_dated_tomorrow_on_both_clients():
     assert "if(at.getTime() < d.getTime() - 6 * 3600 * 1000) at = new Date(at.getTime() + 86400 * 1000);" in HTML
     assert "if at < now.addingTimeInterval(-6 * 3600) { at = at.addingTimeInterval(86400) }" in SWIFT
+
+
+# --- 12.8.26: a shared nickname is not the team ---------------------------
+
+def _held_game(gid, title, subject, tags=("sports",)):
+    t = datetime.now(timezone.utc).timestamp()
+    return T.Topic(id=gid, title=title, subtitle="", query=f"what to watch in {title}",
+                   tags=tags, icon="", domain=stories.SPORTS, subject=subject,
+                   live_line="Live · " + subject.replace(" vs ", " 70–60 ") + " · 3:10 - 2nd Half",
+                   live_status="in_progress", live_as_of=t - 60)
+
+
+def test_following_the_lakers_does_not_bring_the_mercyhurst_lakers():
+    # The owner, 12.8.26: "following the los angeles lakers somehow adds the
+    # Mercyhurst lakers to my liked teams". The short name "Lakers" matched
+    # a college game's title; the card's sides are asked instead.
+    t = datetime.now(timezone.utc).timestamp()
+    mercyhurst = _held_game("merc", "Mercyhurst Lakers vs Coppin State Eagles",
+                            "Mercyhurst Lakers vs Coppin State Eagles",
+                            ("sports", "college basketball"))
+    la = _held_game("la", "Lakers host the Suns", "Los Angeles Lakers vs Phoenix Suns",
+                    ("sports", "nba"))
+    for follow in ("Los Angeles Lakers", "Lakers"):
+        assert [g.id for g in T.team_scores((follow,), t, held=[mercyhurst, la])] == ["la"]
+
+
+def test_a_side_said_by_its_city_initials_is_still_the_team():
+    t = datetime.now(timezone.utc).timestamp()
+    la = _held_game("la", "Lakers rally", "LA Lakers vs Phoenix Suns", ("sports", "nba"))
+    assert [g.id for g in T.team_scores(("Los Angeles Lakers",), t, held=[la])] == ["la"]

@@ -1148,7 +1148,7 @@ struct DoorAccountStep: View {
                              ? ["Join \(door.inviter!.first)", "on FAM"]
                              : joining ? ["Join the", "waitlist"] : ["Create your", "account"])
                 Text(logIn ? "Welcome back."
-                     : joining ? "Just your email. You\u{2019}ll join the waitlist and see your place."
+                     : joining ? "Your email, and a phone number if you like. You\u{2019}ll join the waitlist and see your place."
                      : door.flow == .invite ? "Your email and a password, so your FAM is yours on any device."
                      : "So your topics and times are here tomorrow, on any device.")
                     .font(FAMFont.body(13)).foregroundStyle(FAMColor.textMuted)
@@ -1179,7 +1179,8 @@ struct DoorAccountStep: View {
                     }
                 }
                 }
-                if !logIn && !joining {
+                // The join takes one too (§791).
+                if !logIn {
                     field("Phone \u{00B7} optional") {
                         HStack {
                             Menu(country) {
@@ -1189,6 +1190,12 @@ struct DoorAccountStep: View {
                             TextField("(888) 888-8888", text: $phone)
                                 .keyboardType(.phonePad).textContentType(.telephoneNumber)
                         }
+                    }
+                    if joining {
+                        Text("By adding your number, you agree FAM may text you once, when you\u{2019}re let off the waitlist, with a link to claim your free month. Msg & data rates may apply. Reply STOP to opt out, HELP for help. See our [Privacy Policy](https://familiarize.net/privacy).")
+                            .font(FAMFont.body(11.5)).foregroundStyle(FAMColor.textMuted)
+                            .tint(FAMColor.copper)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                 }
                 if !problem.isEmpty {
@@ -1251,7 +1258,8 @@ struct DoorAccountStep: View {
                 } else if joining {
                     // The waitlist's join: the email and an invite's code.
                     if let code = door.inviter?.code, !code.isEmpty { model.keepReferral(code) }
-                    try await model.joinWaitlist(email: mail, password: "")
+                    try await model.joinWaitlist(email: mail, password: "",
+                                                 phone: digits.isEmpty ? "" : country + digits)
                 } else {
                     try await model.doorSignUp(email: mail, password: password,
                                                phone: digits.isEmpty ? "" : country + digits,

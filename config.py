@@ -969,6 +969,38 @@ class Settings:
     # Categories judged per sweep, new ones first; the rest of the existing
     # tree follows at this pace (twelve sweeps a day).
     categories_gate_batch: int = _env_int("CATEGORIES_GATE_BATCH", 40)
+    # §826: one resolver for every reader that turns words into a node
+    # (category_resolve.py) - aliases, then the same name as a plural,
+    # another spelling, another order or with a filler word, before the
+    # phrase match. 0 restores the phrase match alone.
+    categories_resolver: bool = field(
+        default_factory=lambda: os.environ.get("CATEGORIES_RESOLVER", "1")
+        not in ("0", "false", "False", ""))
+    # §826: nothing grows the tree while a listener is listening. With this
+    # 0 (the default) what the sweep, the writer and the stories would have
+    # minted is written to a list of candidates instead, an agent screens
+    # each one (category_screen.py) and the owner has the final say on
+    # /admin. 1 restores growth on its own (and the placer).
+    categories_grow: bool = field(
+        default_factory=lambda: os.environ.get("CATEGORIES_GROW", "0")
+        not in ("0", "false", "False", ""))
+    # The screening agent (§826): one batched call a sweep, the placer's
+    # model and settings. 0, or no key, leaves candidates unscreened -
+    # still listed for the owner, with code's findings.
+    categories_screen: bool = field(
+        default_factory=lambda: os.environ.get("CATEGORIES_SCREEN", "1")
+        not in ("0", "false", "False", ""))
+    categories_screen_batch: int = _env_int("CATEGORIES_SCREEN_BATCH", 20)
+    # What a candidate must show before the agent may propose it as a new
+    # category (OPERATING-RULES 5; starting values, tune with real use):
+    # episodes the writer filed under its words, and different people who
+    # searched it, within the window. Below either, it waits.
+    candidate_min_episodes: int = _env_int("CANDIDATE_MIN_EPISODES", 12)
+    candidate_min_people: int = _env_int("CANDIDATE_MIN_PEOPLE", 10)
+    candidate_window_days: int = _env_int("CANDIDATE_WINDOW_DAYS", 30)
+    # The deepest a proposed category may sit (facet = 0). Four under the
+    # eight top-level categories the owner kept (decision A, 2026-12-09).
+    categories_max_depth: int = _env_int("CATEGORIES_MAX_DEPTH", 4)
     # The photo check (image_check.py, §224): one model call per profile
     # picture or mix cover, before strangers can see it. On by default; with
     # no key (staging) a photo goes through unchecked and the log says so.
@@ -1081,6 +1113,11 @@ class Settings:
         "THUMBNAILS_BROAD_MIN_SEARCHES", 3)
     # How many nodes one background sweep paints.
     thumbnails_per_sweep: int = _env_int("THUMBNAILS_PER_SWEEP", 20)
+    # §826 (the owner, 2026-12-09): no first picture for a category that has
+    # none - it borrows the nearest painted one above it. 1 paints them again.
+    thumbnails_new_nodes: bool = field(
+        default_factory=lambda: os.environ.get("THUMBNAILS_NEW_NODES", "0")
+        not in ("0", "false", "False", ""))
     # Nodes per scene-writing call.
     thumbnails_writer_batch: int = _env_int("THUMBNAILS_WRITER_BATCH", 25)
     thumbnails_timeout_seconds: float = _env_float(
@@ -1584,6 +1621,24 @@ class Settings:
     balldontlie_base: str = field(
         default_factory=lambda: os.environ.get(
             "BALLDONTLIE_BASE", "https://api.balldontlie.io").strip().rstrip("/"))
+    # --- TheSportsDB: team logos for the score cards (§816) ---------------
+    # The premium key (12.8.26, the owner: "Go with TheSportsDB"); its V2 API
+    # takes it in the X-API-KEY header. Unset, every card keeps its initials.
+    sportsdb_api_key: str = field(
+        default_factory=lambda: os.environ.get("SPORTSDB_API_KEY", "").strip())
+    # The most new teams looked up in a day (a day's new cards are a few
+    # dozen; this is a stop, not a pace).
+    sportsdb_daily_lookups: int = _env_int("SPORTSDB_DAILY_LOOKUPS", 400)
+    # --- Episode logos (§819, TEAM_LOGOS.md) ------------------------------
+    # The same key, read by a second background job (`episode_logos.refresh`)
+    # for the logos episodes wear; nothing a listener does reaches TheSportsDB.
+    # 0 turns every logo off: nothing is fetched and none is read.
+    episode_logos: bool = field(
+        default_factory=lambda: os.environ.get("EPISODE_LOGOS", "1")
+        not in ("0", "false", "False", ""))
+    # Seconds between the refresh's requests: 0.7 stays inside TheSportsDB's
+    # 100 a minute on the premium plan.
+    episode_logos_pause_seconds: float = _env_float("EPISODE_LOGOS_PAUSE_SECONDS", 0.7)
     # --- Tiingo: market prices (§290, §418) -------------------------------
     # Markets: a quote from IEX and a ticker search; the only markets
     # provider. With the key set it is the markets provider. TIINGO_PLAN is
@@ -2692,6 +2747,10 @@ class Settings:
     it_cost_plan_claude_cents: float = _env_float("IT_COST_PLAN_CLAUDE_CENTS", 1.0)
     it_cost_days: float = _env_float("IT_COST_DAYS", 7.0)
     it_cost_well_above: float = _env_float("IT_COST_WELL_ABOVE", 1.5)
+    # The other way (§810): the agents per episode under IT_COST_WELL_BELOW
+    # times their plan, with AGENTS on, is urgent - agents that spend
+    # nothing are agents that are not working. 0 turns it off.
+    it_cost_well_below: float = _env_float("IT_COST_WELL_BELOW", 0.25)
     it_warn_share: float = _env_float("IT_WARN_SHARE", 0.80)
     it_urgent_share: float = _env_float("IT_URGENT_SHARE", 0.95)
     # Atlas's monitor (§484): which project and cluster the Admin API is asked

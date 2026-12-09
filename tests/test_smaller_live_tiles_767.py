@@ -18,25 +18,26 @@ def _fn(name: str, size: int = 2600) -> str:
     return HTML.split("function " + name, 1)[1][:size]
 
 
-def test_a_game_is_two_rows_with_where_it_stands_on_the_right():
+def test_a_game_is_googles_card():
+    # The second 12.8.26 packet, over Google's card beside FAM's: "Make it
+    # more like google". "DAL vs SEA" with the league and where the game
+    # stands on the right, then the logos with the score between them.
     card = _fn("scoreCardHTML")
-    assert 'class="sc-grid"' in card and 'class="sc-meta"' in card
-    # The teams first, then the column: status, then the league under it.
-    assert card.index('class="sc-main"') < card.index('class="sc-meta"')
-    assert "when + lg" in card
-    # The old header row is gone from both clients.
-    assert "sc-top" not in HTML and "LiveCardTop" not in SWIFT
+    assert card.index('class="sc-top"') < card.index('class="sc-row"')
+    assert card.index('class="sc-teams"') < card.index('class="sc-meta"')
+    assert "lg + pill" in card
+    assert "LiveCardTop" not in SWIFT
 
 
 def test_nothing_was_taken_off_a_game_card():
     card = _fn("scoreCardHTML")
-    for piece in ('class="sc-live">Live', "c.detail", "Final", "scoreStart(c.starts_utc)",
-                  'class="sc-lg"', 'class="sc-badge"', 'class="sc-name"', 'class="sc-score"',
-                  "scoreOddsHTML(c.odds)"):
+    for piece in ('sc-live">Live', "c.detail", "Final", "scoreStart(c.starts_utc)",
+                  'class="sc-lg"', "teamLogoHTML(c.away, c.away_logo)", 'class="sc-teams"',
+                  'class="sc-nums"', "scoreOddsHTML(c.odds)"):
         assert piece in card, piece
     face = SWIFT.split("struct ScoreCardFace", 1)[1].split("struct QuoteCardFace", 1)[0]
-    for piece in ('Text("Live")', "card.detail", 'line("Final")', "LiveCardText.start(card.startsUtc)",
-                  "game.league", "LiveCardText.badge(shown)", "String(score)", "odds.line"):
+    for piece in ('"Live"', "card.detail", '"Final"', "LiveCardText.start(card.startsUtc)",
+                  "game.league", "LiveCardText.badge(name)", "mark(card.away", "card.awayScore", "odds.line"):
         assert piece in face, piece
 
 
@@ -50,9 +51,10 @@ def test_a_price_keeps_symbol_name_time_price_and_move():
 
 
 def test_widths_are_per_kind_and_heights_are_floors():
-    assert ".team-game.is-game{ width:240px; }" in HTML
+    # A game is Google's card from 200 (the second 12.8.26 packet).
+    assert ".team-game.is-game{ width:auto; min-width:200px; max-width:300px;" in HTML
     assert ".team-game.is-quote{ width:172px; gap:2px; }" in HTML
-    assert "self == .game ? 240 : 172" in SWIFT
+    assert "self == .game ? 200 : 172" in SWIFT
     # `large-text`: a height is a floor, on both clients.
     assert "min-height:52px" in HTML and ".frame(minHeight: 52" in SWIFT
     assert '"is-game"' in _fn("teamStripHTML", 1200) and '"is-quote"' in _fn("teamStripHTML", 1200)

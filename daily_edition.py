@@ -311,7 +311,7 @@ class EditionStore:
 
     def _connect(self) -> sqlite3.Connection:
         db = store_db.connect(self.path, timeout=10, isolation_level=None)
-        db.execute("PRAGMA journal_mode=WAL")
+        store_db.use_wal(db)
         return db
 
     def claim(self, slot: str, now: float, force: bool = False) -> bool:

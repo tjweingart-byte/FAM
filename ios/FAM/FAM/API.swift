@@ -348,12 +348,15 @@ final class FAMAPI: @unchecked Sendable {
     /// The join (§571): the email and a password, set on the account as it
     /// is made. A server from before §571 already took `password` (it was
     /// §296's "old join"), so nothing breaks against one.
-    func joinWaitlist(email: String, password: String, referral: String) async throws -> Listener {
-        let who = try await send("POST", "api/v1/waitlist/join",
-                                 body: ["email": email, "password": password,
-                                        "referral_code": String(referral.prefix(64)),
-                                        "want_token": true],
-                                 as: Listener.self)
+    /// A phone number when one was given (§791), already in `+digits`
+    /// form (`AuthView.typedPhone`); left out when empty, as before.
+    func joinWaitlist(email: String, password: String, referral: String,
+                      phone: String = "") async throws -> Listener {
+        var body: [String: Any] = ["email": email, "password": password,
+                                   "referral_code": String(referral.prefix(64)),
+                                   "want_token": true]
+        if !phone.isEmpty { body["phone"] = String(phone.prefix(32)) }
+        let who = try await send("POST", "api/v1/waitlist/join", body: body, as: Listener.self)
         if let fresh = who.sessionToken { token = fresh }
         return who
     }
@@ -1034,9 +1037,18 @@ struct ScoreCard: Decodable, Hashable {
     /// Polymarket's prices before kickoff (§747, `game_odds.for_game`);
     /// nil once the game starts or when no market was found.
     let odds: GameOdds?
+    /// Each team's logo, FAM's own copy (§816, `/api/team-logo/...`); ""
+    /// where none is kept, and the badge keeps its initials.
+    let homeLogo: String
+    let awayLogo: String
+    /// Each side's short name from the provider's catalogue ("DAL"), for
+    /// the card's "DAL vs SEA"; "" where it has none.
+    let homeAbbr: String
+    let awayAbbr: String
 
     enum CodingKeys: String, CodingKey {
-        case state, home, away, homeScore, awayScore, detail, startsUtc, odds
+        case state, home, away, homeScore, awayScore, detail, startsUtc, odds, homeLogo, awayLogo
+        case homeAbbr, awayAbbr
     }
 
     init(from decoder: Decoder) throws {
@@ -1049,6 +1061,10 @@ struct ScoreCard: Decodable, Hashable {
         detail = (try? c.decodeIfPresent(String.self, forKey: .detail)) ?? ""
         startsUtc = (try? c.decodeIfPresent(String.self, forKey: .startsUtc)) ?? ""
         odds = (try? c.decodeIfPresent(GameOdds.self, forKey: .odds)) ?? nil
+        homeLogo = (try? c.decodeIfPresent(String.self, forKey: .homeLogo)) ?? ""
+        awayLogo = (try? c.decodeIfPresent(String.self, forKey: .awayLogo)) ?? ""
+        homeAbbr = (try? c.decodeIfPresent(String.self, forKey: .homeAbbr)) ?? ""
+        awayAbbr = (try? c.decodeIfPresent(String.self, forKey: .awayAbbr)) ?? ""
     }
 
     /// Both scores are there (`c.home_score !== null`): a live score too

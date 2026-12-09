@@ -111,6 +111,10 @@ FAM_ENVIRONMENT = (
     "CATEGORIES_MAX_TOKENS", "CATEGORIES_PLACE_TIMEOUT_SECONDS",
     "CATEGORIES_WINDOW_DAYS",
     "CATEGORIES_GATE", "CATEGORIES_GATE_BATCH",
+    # §826: the resolver, growth off, the screening agent and its bar.
+    "CATEGORIES_RESOLVER", "CATEGORIES_GROW", "CATEGORIES_SCREEN",
+    "CATEGORIES_SCREEN_BATCH", "CANDIDATE_MIN_EPISODES", "CANDIDATE_MIN_PEOPLE",
+    "CANDIDATE_WINDOW_DAYS", "CATEGORIES_MAX_DEPTH", "THUMBNAILS_NEW_NODES",
     # Tile pictures (§160). A developer with GEMINI_API_KEY in their shell
     # must not run a suite that could paint a real picture.
     "THUMBNAILS", "GEMINI_API_KEY", "GOOGLE_API_KEY", "THUMBNAILS_IMAGE_MODEL",
@@ -195,7 +199,9 @@ FAM_ENVIRONMENT = (
     "BALLDONTLIE_LEAGUES", "BALLDONTLIE_MAX_SEARCHES",
     "BALLDONTLIE_CACHE_SECONDS", "BALLDONTLIE_BASE",
     # §290, §418: market prices.
-    "TIINGO_API_KEY", "TIINGO_HOURLY_REQUESTS", "TIINGO_DAILY_REQUESTS",
+    "TIINGO_API_KEY", "SPORTSDB_API_KEY", "SPORTSDB_DAILY_LOOKUPS", "TIINGO_HOURLY_REQUESTS", "TIINGO_DAILY_REQUESTS",
+    # §819: episode logos.
+    "EPISODE_LOGOS", "EPISODE_LOGOS_PAUSE_SECONDS",
     "TIINGO_PLAN",
     "AP_ELECTIONS_KEY", "DDHQ_KEY", "POLYMARKET_BASE",
     # §278: the reference look. Keyless, so a shell with WIKIPEDIA=1 (the
@@ -295,7 +301,7 @@ FAM_ENVIRONMENT = (
     "IT_WATCH_SECONDS", "IT_INCIDENT_ERRORS", "IT_ALERT_EMAIL", "IT_FIXES",
     # §492: cost per episode against the plan.
     "IT_COST_PLAN_AGENTS_CENTS", "IT_COST_PLAN_CLAUDE_CENTS", "IT_COST_DAYS",
-    "IT_COST_WELL_ABOVE",
+    "IT_COST_WELL_ABOVE", "IT_COST_WELL_BELOW",
     # §484: Atlas's monitor.
     "ATLAS_PROJECT_ID", "ATLAS_CLUSTER", "ATLAS_API_URL",
     # §485: R2's monitor.
@@ -947,6 +953,18 @@ def isolated_thumbnails(tmp_path, monkeypatch):
     yield
     thumbnails_mod.reset()
     picture_fit.reset()
+
+
+@pytest.fixture(autouse=True)
+def isolated_episode_logos(tmp_path, monkeypatch):
+    """Team logos (§819) per test: `episode_logos._STORE` is a process-global,
+    and a logo one test approved must not be read by the next."""
+    import episode_logos
+
+    monkeypatch.setenv("EPISODE_LOGOS_DB", str(tmp_path / "stores" / "episode_logos.db"))
+    episode_logos.reset()
+    yield
+    episode_logos.reset()
 
 
 @pytest.fixture(autouse=True)

@@ -224,6 +224,7 @@ def report(now: Optional[float] = None) -> dict:
     if claude is not None and agents:
         claude = max(0.0, claude - agents["nightly"])
     well_above = float(getattr(s, "it_cost_well_above", 1.5) or 1.5)
+    well_below = float(getattr(s, "it_cost_well_below", 0.25) or 0)
 
     def per(usd, plan_cents) -> dict:
         ready = bool(episodes) and episodes >= MIN_EPISODES and usd is not None
@@ -234,11 +235,18 @@ def report(now: Optional[float] = None) -> dict:
                                    and cents > plan_cents * well_above),
                 "usd": round(usd, 4) if usd is not None else None}
 
+    agent_figure = per(agents["episode"] if agents else None,
+                       float(getattr(s, "it_cost_plan_agents_cents", 0.45) or 0))
+    # Well below (§810), the agents' figure only: with AGENTS on, a figure
+    # far under the plan means agents held or failing, not a saving.
+    cents, plan = agent_figure["cents_per_episode"], agent_figure["plan_cents"]
+    agent_figure["well_below"] = bool(
+        getattr(s, "agents", False) and well_below > 0 and cents is not None
+        and plan and cents < plan * well_below)
     return {
         "days": days, "span_days": round(span, 2), "episodes": episodes, "min_episodes": MIN_EPISODES,
-        "well_above_at": well_above,
-        "agents": per(agents["episode"] if agents else None,
-                      float(getattr(s, "it_cost_plan_agents_cents", 0.45) or 0)),
+        "well_above_at": well_above, "well_below_at": well_below,
+        "agents": agent_figure,
         "claude": per(claude, float(getattr(s, "it_cost_plan_claude_cents", 1.0) or 0)),
         "nightly_usd_per_month": (round(agents["nightly"] / span * 30, 2)
                                   if agents else None),
@@ -279,4 +287,23 @@ def findings(now: Optional[float] = None) -> list:
             cost_risk="Each figure is this deployment's own count, priced at "
                       "metering.PRICES.",
             needs="Your decision: a lever from the Cost table, or a new plan figure."))
+    f = r["agents"]
+    if f.get("well_below"):
+        out.append(INC.finding(
+            "cost:agents_below", "cost", INC.URGENT,
+            f"The agents cost {f['cents_per_episode']:.2f}¢ an episode since "
+            f"{since_day} - {f['ratio']:.2f}x the plan's {f['plan_cents']:g}¢: "
+            "are they working?",
+            detail={**f, "episodes": r["episodes"], "days": r["days"],
+                    "since": r["since"], "well_below_at": r["well_below_at"]},
+            problem=f"${f['usd']:,.4f} of agent calls over {r['episodes']:,} episodes "
+                    f"written since {since_day} UTC, under {r['well_below_at']:g}x the "
+                    "plan (IT_COST_WELL_BELOW). With AGENTS on, that is agents held, "
+                    "failing or switched off, not a saving (§810).",
+            heard="Episodes are made as they were before the agents: their work is "
+                  "skipped, never the episode.",
+            recommended="Look at /admin's Agents table: who is held (press Release "
+                        "if the failure was passing), who is off, and why each fell back.",
+            cost_risk="None from the alert; released agents spend their plan again.",
+            needs="Your look at the Agents table."))
     return out

@@ -98,6 +98,42 @@ def _breach(role: str, check: str, title: str, problem: str, *,
 
 
 # ------------------------------------------------------------------ the checks
+def held_agents(now: float) -> list:
+    """**An agent held while switched on is an urgent incident** (§810).
+
+    A hold is never released by itself, and until §810 nothing said one was
+    there but a line in the pipeline errors: C3P0 and Shakespeare were held
+    for over a week while the agents' cost read 0.02¢ an episode. Keyed
+    `held:<role>` (never `breach:`, so Keith's `hold_agent` never applies to
+    it); it closes when the owner presses Release on /admin. An agent that
+    is switched off is not missing, so it is never one."""
+    import incidents as INC
+    from agents import netenyahu, roster, tasks
+
+    if not _settings().agents or not tasks.exists():
+        return []
+    out = []
+    for role, (reason, at) in tasks.store().held().items():
+        if role not in roster.ROSTER or not roster.status(role)["on"]:
+            continue
+        name = roster.ROSTER[role].name
+        since = time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime(float(at or now)))
+        out.append(INC.finding(
+            f"held:{role}", "agents", INC.URGENT,
+            f"{name} has been held since {since}",
+            detail={"role": role, "since": at, "reason": reason,
+                    "hold_after": netenyahu.HOLD_AFTER},
+            problem=f"{name} failed {netenyahu.HOLD_AFTER} times running and is held: "
+                    f"{reason}. A hold lasts until you release it.",
+            heard="Episodes are made as they were before the agent: its work is "
+                  "skipped, never the episode.",
+            recommended=f"Read {name}'s last failure on /admin's Agents table; "
+                        f"if it was passing (a rate limit, a slow hour), press Release.",
+            cost_risk="Released, it is held again after the same number of failures.",
+            needs="Your Release on /admin: nothing else ends a hold."))
+    return out
+
+
 def _user(uri: str) -> str:
     try:
         return urlsplit(uri).username or ""
@@ -512,7 +548,8 @@ def findings(now: Optional[float] = None, force: bool = False) -> list:
         return list(_LAST["findings"])
     out: list = []
     before = _LAST.setdefault("by_check", {})
-    for name, check in (("sonic", sonic_never_writes), ("consuela", consuela_keeps_grace),
+    for name, check in (("held", lambda: held_agents(now)),
+                        ("sonic", sonic_never_writes), ("consuela", consuela_keeps_grace),
                         ("mclovin", lambda: mclovin_names_his_failures(now)),
                         ("c3p0", lambda: c3p0_titles_carry_no_results(now)),
                         ("nando", lambda: nando_nodes_exist(CACHE[0])),

@@ -65,14 +65,20 @@ def test_spend_and_fallbacks_come_from_the_ledger(admin):
     assert rows["contextualizer"]["week"]["last_at"] is None
 
 
-def test_the_panel_changes_nothing():
-    """Read-only (the owner's choice, §346): the page posts nothing about
-    agents and the server has no route that changes one."""
+def test_the_panel_changes_no_switch_and_only_releases_a_hold():
+    """Read-only for switches (the owner's choice, §346): no route turns an
+    agent on or off or sets its model. The one thing it changes is a hold,
+    and only to end it (§810, the owner 12.8: "build both") - releasing a
+    hold was always the owner's act, and until then no route could."""
     page = (ROOT / "admin_ui" / "tracker.html").read_text(encoding="utf-8")
     assert 'data-page="agents"' in page and 'data-nav="agents"' in page
-    assert not re.search(r'api\("/api/admin/agents[^"]*",\s*\{', page)
+    posts = re.findall(r'api\("/api/admin/agents([^"]*)"\s*\+[^,]*,\s*\{|'
+                       r'api\("/api/admin/agents([^"]*)",\s*\{', page)
+    assert posts == [("/", "")]                     # the release, nothing else
+    assert '"/release"' in page
     import app as appmod
 
     routes = [(r.path, sorted(getattr(r, "methods", []) or [])) for r in appmod.app.routes]
-    agent_routes = [(p, m) for p, m in routes if "agents" in p]
-    assert agent_routes == [("/api/admin/agents", ["GET"])]
+    agent_routes = sorted((p, m) for p, m in routes if "/api/admin/agents" in p)
+    assert agent_routes == [("/api/admin/agents", ["GET"]),
+                            ("/api/admin/agents/{role}/release", ["POST"])]

@@ -41,8 +41,9 @@ def test_a_card_says_related_to_or_the_fillers_words_after_because():
     because = _func(card, "private var becauseText: String", 400)
     # The web's order (`seedBecauseHTML`): why, else related, else filler.
     assert because.index("tile.why") < because.index("tile.related") < because.index("tile.filler")
-    assert '"Related to " + tile.related' in because
-    assert "Related to ' + escapeHtml(topic.related)" in HTML
+    assert '"Because you follow " + tile.related' in because
+    assert "Because you follow ' + escapeHtml(topic.related)" in HTML
+    assert "Related to" not in because
     # Filler is said as filler: faint, not copper (`.seed-because.filler`).
     assert "filler ? FAMColor.textFaint : FAMColor.copper" in card
 

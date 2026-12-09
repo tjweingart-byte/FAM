@@ -5,6 +5,8 @@ from __future__ import annotations
 import os
 import pathlib
 
+import pytest
+
 import categories
 import category_seed
 
@@ -44,6 +46,16 @@ def test_each_test_has_its_own_empty_stores(tmp_path):
     assert str(tmp_path) in appmod.ACCOUNTS.path
     assert str(tmp_path) in appmod.EVENTS.path
     assert appmod.MIXES.path == appmod.PUSH.path
+
+
+@pytest.mark.sqlite_file
+def test_each_tests_stores_are_files_of_its_own(tmp_path):
+    """On SQLite a store is a file in the test's own folder. On Postgres a
+    store is a schema and no file is ever written, so CI's Postgres job
+    skips this one (§243)."""
+    import app as appmod
+
+    assert str(tmp_path) in appmod.SAVED.path
     assert pathlib.Path(appmod.SAVED.path).exists()
 
 

@@ -409,6 +409,18 @@ class EmptyTree:
     def match(self, text: str) -> tuple:
         return ()
 
+    def alias_of(self, phrase: str) -> str:
+        return ""
+
+    def aliases(self) -> dict:
+        return {}
+
+    def variants_of(self, text: str, loose: bool = False) -> list:
+        return []
+
+    def duplicates(self, loose: bool = False) -> list:
+        return []
+
     def depth_of(self, node_id: str) -> int:
         return 0
 
@@ -472,6 +484,7 @@ class CategoryStore:
         self._words: dict[str, frozenset[str]] = {}
         self._ancestry: dict[str, tuple[str, ...]] = {}
         self._aliases: dict[str, str] = {}
+        self._variants: dict[tuple, frozenset] = {}
         self._loaded_at = 0.0
         with self._conn() as conn:
             conn.execute(
@@ -490,6 +503,15 @@ class CategoryStore:
             )
             conn.execute("CREATE INDEX IF NOT EXISTS categories_parent"
                          " ON categories(parent_id)")
+            # §827: the reviewed tree's display names ("US politics",
+            # "K-12 schools"), the owner's like `category_owner`, so a wipe
+            # that re-mints a node from the owner's edits gives it its name
+            # back (`apply_owner`). Never cleared.
+            conn.execute(
+                """CREATE TABLE IF NOT EXISTS category_labels (
+                       id    TEXT PRIMARY KEY,
+                       label TEXT NOT NULL
+                   )""")
             conn.execute("CREATE INDEX IF NOT EXISTS categories_seen"
                          " ON categories(last_seen)")
             # §209: what each categoriser said about each written episode,
@@ -522,7 +544,10 @@ class CategoryStore:
             # answer key grades each solid source as well as Nando.
             for column in ("nando_request", "nando_request_how", "nando", "nando_how",
                            "nando_confidence", "nando_ambiguous", "key",
-                           "nando_prior", "nando_prior_source"):
+                           "nando_prior", "nando_prior_source",
+                           # §826: which resolver step placed the writer's
+                           # words, so a misfile is traced to its rule.
+                           "writer_step"):
                 try:
                     conn.execute(f"ALTER TABLE category_audit ADD COLUMN {column}"
                                  " TEXT NOT NULL DEFAULT ''")
@@ -589,6 +614,35 @@ class CategoryStore:
             conn.execute(
                 "INSERT INTO category_gate (id, at) VALUES (?, ?)"
                 " ON CONFLICT(id) DO NOTHING", (GATE_EPOCH, time.time()))
+            # §826: what would have grown the tree, now a candidate. Code and
+            # the screening agent write a proposal on each (`category_screen`),
+            # the owner decides (`owner`). Derived from listening, so a wipe
+            # empties it; the owner's decisions live in `category_owner`.
+            conn.execute(
+                """CREATE TABLE IF NOT EXISTS category_candidates (
+                       id          TEXT PRIMARY KEY,
+                       sources     TEXT NOT NULL DEFAULT '',
+                       facet       TEXT NOT NULL DEFAULT '',
+                       episodes    INTEGER NOT NULL DEFAULT 0,
+                       people      INTEGER NOT NULL DEFAULT 0,
+                       keys        TEXT NOT NULL DEFAULT '',
+                       first_seen  REAL NOT NULL DEFAULT 0,
+                       last_seen   REAL NOT NULL DEFAULT 0,
+                       proposal    TEXT NOT NULL DEFAULT '',
+                       target      TEXT NOT NULL DEFAULT '',
+                       name        TEXT NOT NULL DEFAULT '',
+                       kind        TEXT NOT NULL DEFAULT '',
+                       reason      TEXT NOT NULL DEFAULT '',
+                       runner_up   TEXT NOT NULL DEFAULT '',
+                       findings    TEXT NOT NULL DEFAULT '',
+                       judge       TEXT NOT NULL DEFAULT '',
+                       screened_at REAL NOT NULL DEFAULT 0,
+                       screened_on TEXT NOT NULL DEFAULT '',
+                       owner       TEXT NOT NULL DEFAULT '',
+                       owner_target TEXT NOT NULL DEFAULT '',
+                       owner_at    REAL NOT NULL DEFAULT 0
+                   )"""
+            )
         self._owner: dict[str, tuple[str, str]] = {}
         self._declined: frozenset[str] = frozenset()
         self._gate: dict[str, tuple[str, str]] = {}
@@ -599,7 +653,7 @@ class CategoryStore:
         conn = getattr(self._local, "conn", None)
         if conn is None:
             conn = store_db.connect(self.path, timeout=5.0, isolation_level=None)
-            conn.execute("PRAGMA journal_mode=WAL")
+            store_db.use_wal(conn)
             self._local.conn = conn
         return conn
 
@@ -690,7 +744,11 @@ class CategoryStore:
         # `Node.words` re-splitting a phrase a million times per call for
         # 134ms of a page load. A property that looks free is not free when
         # something calls it in a loop over the whole index.
-        words = {node_id: frozenset(node_id.split()) for node_id in nodes}
+        # A node's words for the set test and the index are the ones
+        # `words_of` keeps from a text (§827: "US politics" is indexed under
+        # `politics`; its "us" is checked by the in-order run in `match`).
+        words = {node_id: (words_of(node_id) or frozenset(node_id.split()))
+                 for node_id in nodes}
         for node_id, node_words in words.items():
             # **Each node is indexed once, under its alphabetically smallest
             # word**, and that is complete rather than a heuristic: a node
@@ -736,9 +794,9 @@ class CategoryStore:
                   if action == "merged" and target}
         for phrase, target in list(_seed_aliases().items()) + list(merged.items()):
             phrase, target = normalise(phrase), normalise(target)
-            alias_words = frozenset(phrase.split())
+            alias_words = words_of(phrase)
             if (not phrase or phrase in nodes or target not in nodes
-                    or alias_words != words_of(phrase)):
+                    or not alias_words):
                 continue
             aliases[phrase] = target
             words[phrase] = alias_words
@@ -751,8 +809,27 @@ class CategoryStore:
         # so a reader landing between two assignment statements would see a
         # node in one structure and not in the next and raise `KeyError` on a
         # browse page. A single tuple assignment cannot be observed half done.
-        self._nodes, self._index, self._words, self._ancestry, self._aliases = (
-            nodes, index, words, ancestry, aliases)
+        # §826: every node and alias under its variant key
+        # (`category_resolve.variant_key`: singular, US spelling, filler
+        # words out, order ignored), so `police investigations` finds
+        # `police investigation` before anything could grow a second one.
+        variants: dict[tuple, frozenset] = {}
+        try:
+            import category_resolve
+
+            grouped: dict[tuple, set] = {}
+            for name in list(nodes) + list(aliases):
+                for loose in (False, True):
+                    vk = category_resolve.variant_key(name, loose)
+                    if vk:
+                        grouped.setdefault((loose, vk), set()).add(
+                            aliases.get(name, name))
+            variants = {vk: frozenset(ids) for vk, ids in grouped.items()}
+        except Exception:  # noqa: BLE001 - exact matching still works
+            log.exception("could not index the tree's name variants")
+
+        (self._nodes, self._index, self._words, self._ancestry, self._aliases,
+         self._variants) = (nodes, index, words, ancestry, aliases, variants)
         self._silenced = silenced
         self._owner = owner
         self._declined = declined
@@ -770,6 +847,29 @@ class CategoryStore:
 
     def get(self, node_id: str) -> Optional[Node]:
         return self._nodes.get(node_id)
+
+    def alias_of(self, phrase: str) -> str:
+        """The node a phrase is another name for (a seed alias or a phrase
+        the owner merged), or ""."""
+        return self._aliases.get(normalise(phrase), "")
+
+    def aliases(self) -> dict[str, str]:
+        return dict(self._aliases)
+
+    def variants_of(self, text: str, loose: bool = False) -> list[str]:
+        """The nodes whose name, or an alias of which, is the same subject as
+        `text` under the variant rules (§826; `loose` drops filler words
+        too). Usually none or one; two means the tree already holds a
+        duplicate, or - loosely - two subjects that share a word."""
+        import category_resolve
+
+        vk = category_resolve.variant_key(text, loose)
+        return sorted(self._variants.get((loose, vk), ())) if vk else []
+
+    def duplicates(self, loose: bool = False) -> list[tuple[str, ...]]:
+        """Groups of nodes that are the same subject under two names."""
+        return sorted(tuple(sorted(ids)) for (lo, _vk), ids in self._variants.items()
+                      if lo == loose and len(ids) > 1)
 
     def ancestors(self, node_id: str) -> list[str]:
         """Every node above this one, nearest first. Cycle-safe.
@@ -881,7 +981,11 @@ class CategoryStore:
         # are the roots of this tree and are not rows in it, and a subtag's
         # slug is a name `tags_for_text` already scores - see
         # `_reserved_slugs` for what minting either would do to `taste`.
-        if phrase in _reserved_slugs():
+        # §827: the owner's reviewed names are theirs. Seven of them are the
+        # subtag slugs themselves (`elections`, `energy`, `music`...): the
+        # category *is* the tag, one key in `taste`, so nothing is counted
+        # twice - `tags_for_text` returns a set.
+        if phrase in _reserved_slugs() and source != SOURCE_OWNER:
             return None
         if (source != SOURCE_OWNER and phrase not in self._nodes
                 and self._owner.get(phrase, ("",))[0] in ("removed", "merged")):
@@ -899,7 +1003,13 @@ class CategoryStore:
             # and "world record" is not a subject worth a node. The seed's
             # own phrases are minted as written.
             return None
-        if any(len(w) < MIN_WORD or w.isdigit() for w in phrase.split()):
+        if source == SOURCE_OWNER:
+            # §827: a reviewed name may hold a short word or a number ("US
+            # politics", "Formula 1", "K-12 schools"); it still needs one
+            # word `words_of` keeps, which is what indexes it for `match`.
+            if not words_of(phrase):
+                return None
+        elif any(len(w) < MIN_WORD or w.isdigit() for w in phrase.split()):
             # A phrase that is partly a number is nearly always a fragment of
             # a question - "week 5", "2026 draft" - and it ages badly in a
             # way a subject does not: next season the node is still there and
@@ -917,10 +1027,17 @@ class CategoryStore:
                 if len(self._nodes) >= MAX_NODES:
                     log.warning("category tree is full at %d nodes", MAX_NODES)
                     return None
+                # §827: an owner's node takes over a row a reload hides (a
+                # grown phrase holding a never-alone word stays on disk)
+                # rather than failing on its key.
+                adopt = (" ON CONFLICT(id) DO UPDATE SET parent_id ="
+                         " excluded.parent_id, depth = excluded.depth,"
+                         " source = excluded.source, last_seen = excluded.last_seen"
+                         if source == SOURCE_OWNER else "")
                 self._conn().execute(
                     "INSERT INTO categories (id, label, parent_id, depth,"
                     " source, first_seen, last_seen, uses, listeners, degraded)"
-                    " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)" + adopt,
                     (phrase, phrase, parent_id, depth, source, now, now,
                      int(uses), int(listeners), int(degraded)))
         except Exception:
@@ -1061,11 +1178,153 @@ class CategoryStore:
             # Verdicts on nodes the wipe is emptying (§779); the epoch stays.
             self._conn().execute("DELETE FROM category_gate WHERE id != ?",
                                  (GATE_EPOCH,))
+            # Candidates are what listening proposed (§826).
+            self._conn().execute("DELETE FROM category_candidates")
         except Exception:
             log.exception("could not clear the category tree")
             return 0
         self.reload()
         return gone
+
+    # --- candidates (§826) -----------------------------------------------------
+
+    _CANDIDATE_COLUMNS = (
+        "id", "sources", "facet", "episodes", "people", "keys", "first_seen",
+        "last_seen", "proposal", "target", "name", "kind", "reason",
+        "runner_up", "findings", "judge", "screened_at", "screened_on",
+        "owner", "owner_target", "owner_at")
+
+    def candidate_note(self, phrase: str, source: str, *, facet: str = "",
+                       episodes: int = 0, people: int = 0,
+                       keys: Iterable[str] = (), at: float = 0.0) -> bool:
+        """Record a phrase that would have grown the tree (§826). The counts
+        are this sweep's, over its window, and replace the last; sources
+        and episode keys accumulate. A phrase the owner already decided is
+        not noted again. Never raises."""
+        phrase = normalise(phrase)
+        if not phrase or phrase in self._nodes or phrase in self._aliases:
+            return False
+        if phrase in self._owner:
+            return False
+        now = at or time.time()
+        try:
+            conn = self._conn()
+            row = conn.execute(
+                "SELECT sources, keys FROM category_candidates WHERE id = ?",
+                (phrase,)).fetchone()
+            sources = set(filter(None, (row[0] if row else "").split(",")))
+            sources.add(source or "")
+            kept = list(filter(None, (row[1] if row else "").split(",")))
+            for key in keys or ():
+                if key and key not in kept:
+                    kept.append(str(key)[:80])
+            kept = kept[-12:]
+            conn.execute(
+                "INSERT INTO category_candidates (id, sources, facet, episodes,"
+                " people, keys, first_seen, last_seen) VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
+                " ON CONFLICT(id) DO UPDATE SET sources = excluded.sources,"
+                " facet = CASE WHEN excluded.facet != '' THEN excluded.facet"
+                " ELSE category_candidates.facet END,"
+                " episodes = excluded.episodes, people = excluded.people,"
+                " keys = excluded.keys, last_seen = excluded.last_seen",
+                (phrase, ",".join(sorted(filter(None, sources))), facet or "",
+                 int(episodes), int(people), ",".join(kept), now, now))
+            return True
+        except Exception:
+            log.exception("could not note the candidate %r", phrase)
+            return False
+
+    def candidates(self, open_only: bool = False) -> list[dict]:
+        """Every candidate, most evidence first. `open_only`: those the owner
+        has not decided."""
+        try:
+            rows = self._conn().execute(
+                "SELECT " + ", ".join(self._CANDIDATE_COLUMNS)
+                + " FROM category_candidates").fetchall()
+        except Exception:
+            log.exception("could not read the category candidates")
+            return []
+        out = [dict(zip(self._CANDIDATE_COLUMNS, r)) for r in rows]
+        if open_only:
+            out = [c for c in out if not c["owner"]]
+        out.sort(key=lambda c: (-int(c["episodes"]), -int(c["people"]),
+                                -float(c["last_seen"]), c["id"]))
+        return out
+
+    def candidate(self, phrase: str) -> Optional[dict]:
+        phrase = normalise(phrase)
+        for c in self.candidates():
+            if c["id"] == phrase:
+                return c
+        return None
+
+    def candidate_screen(self, phrase: str, *, proposal: str, target: str = "",
+                         name: str = "", kind: str = "", reason: str = "",
+                         runner_up: str = "", findings: str = "",
+                         judge: str = "", on: str = "", at: float = 0.0) -> bool:
+        """Store a screening (code's or the agent's) on a candidate."""
+        try:
+            self._conn().execute(
+                "UPDATE category_candidates SET proposal = ?, target = ?,"
+                " name = ?, kind = ?, reason = ?, runner_up = ?, findings = ?,"
+                " judge = ?, screened_at = ?, screened_on = ? WHERE id = ?",
+                (proposal, normalise(target), name[:80], kind[:16],
+                 reason[:300], normalise(runner_up), findings[:300], judge[:16],
+                 at or time.time(), on[:60], normalise(phrase)))
+            return True
+        except Exception:
+            log.exception("could not store a screening of %r", phrase)
+            return False
+
+    def candidate_drop(self, phrase: str) -> bool:
+        """Forget a candidate with nothing left to decide - its phrase is now
+        a category or another name for one (§826)."""
+        try:
+            self._conn().execute("DELETE FROM category_candidates WHERE id = ?",
+                                 (normalise(phrase),))
+            return True
+        except Exception:
+            log.exception("could not drop the candidate %r", phrase)
+            return False
+
+    def candidate_decided(self, phrase: str, decision: str,
+                          target: str = "") -> bool:
+        """What the owner did with a candidate, kept beside the proposal so
+        agreement is a number."""
+        try:
+            self._conn().execute(
+                "UPDATE category_candidates SET owner = ?, owner_target = ?,"
+                " owner_at = ? WHERE id = ?",
+                (decision, normalise(target), time.time(), normalise(phrase)))
+            return True
+        except Exception:
+            log.exception("could not record the owner's decision on %r", phrase)
+            return False
+
+    def owner_alias(self, phrase: str, target: str, reason: str = "") -> None:
+        """Another name for a node, by the owner (§826): the phrase reads as
+        `target` everywhere and can never be grown as a node. Raises
+        ValueError."""
+        phrase, target = normalise(phrase), normalise(target)
+        if target not in self._nodes:
+            raise ValueError(f"'{target}' is not a category in the tree")
+        if not phrase or phrase == target:
+            raise ValueError("an alias needs a phrase other than its category")
+        if phrase in self._nodes:
+            raise ValueError(f"'{phrase}' is a category itself - merge it instead")
+        self._record(phrase, "merged", target, reason)
+        self.reload()
+
+    def owner_refuse(self, phrase: str, reason: str = "") -> None:
+        """A phrase the owner says is not a category (§826): never grown,
+        never proposed again. `owner_undo` forgets it."""
+        phrase = normalise(phrase)
+        if not phrase:
+            raise ValueError("no phrase")
+        if phrase in self._nodes:
+            raise ValueError(f"'{phrase}' is in the tree - remove it instead")
+        self._record(phrase, "removed", "", reason)
+        self.reload()
 
     # --- what the placer declined (§599) --------------------------------------
 
@@ -1212,6 +1471,30 @@ class CategoryStore:
     def _is_place(self, parent_id: str) -> bool:
         return parent_id in _facet_slugs() or parent_id in self._nodes
 
+    def set_label(self, node_id: str, label: str) -> bool:
+        """A node's display name (§827), kept across a wipe. False when the
+        node is not in the tree or the label is not a spelling of it."""
+        node_id, label = normalise(node_id), " ".join(str(label or "").split())
+        spelled = normalise(label.replace("'", "").replace("\u2019", ""))
+        if node_id not in self._nodes or not label or spelled != node_id:
+            return False
+        self._conn().execute(
+            "INSERT INTO category_labels (id, label) VALUES (?, ?)"
+            " ON CONFLICT(id) DO UPDATE SET label = excluded.label",
+            (node_id, label[:80]))
+        self._conn().execute("UPDATE categories SET label = ? WHERE id = ?",
+                             (label[:80], node_id))
+        return True
+
+    def labels(self) -> dict[str, str]:
+        """{node: display name} the owner set (§827)."""
+        try:
+            return dict(self._conn().execute(
+                "SELECT id, label FROM category_labels").fetchall())
+        except Exception:  # noqa: BLE001
+            log.exception("could not read the category labels")
+            return {}
+
     def owner_add(self, phrase: str, parent_id: str, reason: str = "") -> Node:
         """Add a node by hand under a facet or another node. Raises ValueError
         with a sentence an admin can act on."""
@@ -1220,8 +1503,8 @@ class CategoryStore:
             raise ValueError(f"'{parent_id}' is not a facet or a category in the tree")
         if phrase in self._nodes:
             raise ValueError(f"'{phrase}' is already in the tree - move it instead")
-        if phrase in _facet_slugs() or phrase in _reserved_slugs():
-            raise ValueError(f"'{phrase}' is a name the fixed vocabulary already uses")
+        if phrase in _facet_slugs():
+            raise ValueError(f"'{phrase}' is one of the eight top-level categories")
         if self._owner.get(phrase, ("",))[0] in ("removed", "merged"):
             self._conn().execute("DELETE FROM category_owner WHERE id = ?", (phrase,))
             self.reload()
@@ -1229,7 +1512,7 @@ class CategoryStore:
         if node is None:
             raise ValueError(
                 f"'{phrase}' cannot be a category: 1-{MAX_PHRASE_WORDS} words, "
-                f"each at least {MIN_WORD} letters, no numbers")
+                f"at least one of {MIN_WORD} letters or more")
         self._record(phrase, "added", parent_id, reason)
         self.reload()
         return node
@@ -1323,8 +1606,8 @@ class CategoryStore:
                 " writer_facet, composer, composer_facet, keywords,"
                 " nando_request, nando_request_how, nando, nando_how,"
                 " nando_confidence, nando_ambiguous, key, nando_prior,"
-                " nando_prior_source)"
-                " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                " nando_prior_source, writer_step)"
+                " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (now, str(row.get("origin", ""))[:16],
                  str(row.get("query", ""))[:200], str(row.get("words", ""))[:60],
                  str(row.get("writer", ""))[:80],
@@ -1340,7 +1623,8 @@ class CategoryStore:
                  str(row.get("nando_ambiguous", ""))[:80],
                  str(row.get("key", ""))[:80],
                  str(row.get("nando_prior", ""))[:80],
-                 str(row.get("nando_prior_source", ""))[:16]))
+                 str(row.get("nando_prior_source", ""))[:16],
+                 str(row.get("writer_step", ""))[:12]))
             conn.execute("DELETE FROM category_audit WHERE at < ?",
                          (now - AUDIT_DAYS * 86400,))
             return True
@@ -1517,6 +1801,14 @@ def apply_owner(store: "CategoryStore", at: float = 0.0) -> int:
             progress = True
         if not progress:
             break
+    # The owner's display names (§827) on whatever was just re-minted.
+    labels = getattr(store, "labels", None)
+    if added and labels is not None:
+        for node_id, label in labels().items():
+            node = store.get(node_id)
+            if node is not None and node.label != label:
+                store.set_label(node_id, label)
+        store.reload()
     return added
 
 
@@ -1890,8 +2182,16 @@ def promote(store: "CategoryStore", texts: Iterable[tuple[str, str]],
             always: Iterable[str] = (), source: str = SOURCE_SEARCH,
             now: Optional[float] = None, limit: int = MAX_NEW_PER_SWEEP,
             written: Iterable[tuple[str, str]] = (),
-            single_words: bool = True) -> list[Node]:
+            single_words: bool = True, grow: bool = True,
+            evidence: Optional[dict] = None) -> list[Node]:
     """Mint whatever the log now says is a subject. The keyless sweep.
+
+    §826: with `grow` False (`CATEGORIES_GROW=0`, the default) nothing is
+    minted. Every phrase that would have been is noted as a candidate
+    (`CategoryStore.candidate_note`) with its evidence - the people behind
+    it and, from `evidence` (phrase -> (episodes, keys), `writer_subjects`'
+    count), the episodes the writer filed under its words - for the
+    screening agent and the owner. Returns [] then.
 
     `texts` is `(listener, text)` - searches, shares, saves, typed interests -
     and a phrase needs `MIN_LISTENERS` different people behind it. `always`
@@ -1970,6 +2270,24 @@ def promote(store: "CategoryStore", texts: Iterable[tuple[str, str]],
             listed.add(phrase)
             ordered.append((phrase, users))
 
+    if not grow:
+        evidence = evidence or {}
+        for phrase, users in ordered:
+            from_writer = phrase in written_facets and phrase not in always_set
+            facet = (written_facets.get(phrase) or "") if from_writer else ""
+            if not facet:
+                facet_votes = votes.get(phrase, {})
+                facet = (max(sorted(facet_votes), key=lambda f: facet_votes[f])
+                         if facet_votes else "")
+            made, keys = evidence.get(phrase, (0, ()))
+            store.candidate_note(
+                phrase,
+                SOURCE_WRITER if from_writer
+                else SOURCE_STORY if phrase in always_set else source,
+                facet=facet, episodes=made, people=len(users), keys=keys,
+                at=now)
+        return []
+
     minted: list[Node] = []
     for phrase, users in ordered:
         if len(minted) >= limit:
@@ -1982,8 +2300,12 @@ def promote(store: "CategoryStore", texts: Iterable[tuple[str, str]],
             parent = (max(facet_votes, key=lambda f: facet_votes[f])
                       if facet_votes else "")
         from_writer = phrase in written_facets and phrase not in always_set
+        # §826: a story's subject is a story's, not a search's - it is never
+        # declined (`DECLINABLE`), as §599 always said it was not.
         node = store.mint(phrase, parent_id=parent,
-                          source=SOURCE_WRITER if from_writer else source,
+                          source=(SOURCE_WRITER if from_writer
+                                  else SOURCE_STORY if phrase in always_set
+                                  else source),
                           listeners=len(users), uses=len(users), at=now,
                           degraded=True)
         if node:
@@ -2012,7 +2334,8 @@ def writer_phrase(words: str) -> str:
 
 def writer_subjects(store: "CategoryStore", resolve,
                     since: float = 0.0,
-                    min_episodes: int = WRITER_MIN_EPISODES
+                    min_episodes: int = WRITER_MIN_EPISODES,
+                    counts: Optional[dict] = None
                     ) -> list[tuple[str, str]]:
     """Categories the writer named that the tree still cannot place (§235).
 
@@ -2023,13 +2346,17 @@ def writer_subjects(store: "CategoryStore", resolve,
     them against the tree as it is now - or on one, when the phrase is
     confident (`WRITER_MIN_EPISODES_CONFIDENT`, §751). Returns `(phrase, facet)`, the
     facet being the one its episodes' questions pointed at most often
-    (`facet_hint`), or "". Never raises; never a model call."""
+    (`facet_hint`), or "". Never raises; never a model call.
+
+    `counts`, when given, is filled with phrase -> (episodes, cache keys)
+    for every phrase returned (§826's candidate evidence)."""
     try:
         rows = store.audit_rows(since=since)
     except Exception:  # noqa: BLE001 - a source, never a failed sweep
         log.exception("could not read the categorisation audit")
         return []
     queries: dict[str, set[str]] = {}
+    episode_keys: dict[str, list[str]] = {}
     facets: dict[str, dict[str, int]] = {}
     hinted: set[str] = set()
     placed: dict[str, bool] = {}
@@ -2048,6 +2375,8 @@ def writer_subjects(store: "CategoryStore", resolve,
         if not phrase or phrase in _reserved_slugs():
             continue
         queries.setdefault(phrase, set()).add(normalise(row.get("query", "")))
+        if row.get("key"):
+            episode_keys.setdefault(phrase, []).append(str(row["key"]))
         hint = facet_hint(row.get("query", "") or "")
         if hint:
             hinted.add(phrase)
@@ -2073,6 +2402,9 @@ def writer_subjects(store: "CategoryStore", resolve,
         if len(asked) < needed:
             continue
         out.append((phrase, facet))
+        if counts is not None:
+            counts[phrase] = (len(asked),
+                              tuple(dict.fromkeys(episode_keys.get(phrase, ()))))
     return out
 
 
@@ -2339,7 +2671,8 @@ def _placer_ready() -> bool:
 
 async def sweep(store: "CategoryStore", texts: Iterable[tuple[str, str]],
                 always: Iterable[str] = (), now: Optional[float] = None,
-                written: Iterable[tuple[str, str]] = ()) -> dict:
+                written: Iterable[tuple[str, str]] = (),
+                evidence: Optional[dict] = None) -> dict:
     """One full growth cycle: promote, place, prune. Never raises.
 
     Called from the same background task that refreshes the story pool, and
@@ -2369,9 +2702,22 @@ async def sweep(store: "CategoryStore", texts: Iterable[tuple[str, str]],
         # measured it, the fix was a bucketing change, and the next person to
         # add a rule here should not have to rediscover that the sweep shares
         # a thread with the product.
+        grow = bool(settings.categories_grow)
+        before = len(store.candidates(open_only=True)) if not grow else 0
         minted = await asyncio.to_thread(
             promote, store, texts, always=always, now=now,
-            written=list(written or ()), single_words=_placer_ready())
+            written=list(written or ()),
+            single_words=_placer_ready() if grow else True,
+            grow=grow, evidence=evidence)
+        if not grow:
+            # §826: nothing grew; the candidates wait for the screen and the
+            # owner. Nothing is pruned either: a quiet leaf was dropped
+            # because the sweep would mint it again, and with growth off
+            # nothing would - its episodes and follows would point nowhere.
+            # The owner removes categories (or the migration folds them).
+            return {"minted": 0, "placed": 0, "pruned": 0,
+                    "candidates": len(store.candidates(open_only=True)) - before,
+                    "nodes": len(store.nodes())}
         placed = await place(store, [n.id for n in minted], now)
         pruned = await asyncio.to_thread(store.prune, now)
     except Exception:

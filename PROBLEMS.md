@@ -48984,3 +48984,1028 @@ the new settings were not cleared in `tests/conftest.py`; that is fixed.
 The other, `test_off_the_loop_761` (`list_mixes`), fails on the base commit
 fb8de4f0 too. The pytest failure stopped `dev.sh check` before its browser
 runs, so those were run by hand.
+
+## 808. The web player shows who watched your vibe too (2026-12-08)
+
+The owner: "add the seen by pill to the web player too" - §806's iPhone
+pill, on the web.
+
+`static/index.html`:
+
+- `#playerSeen` (`.p-seen`), the friends pill's shape: an eye, the latest
+  three faces, "Seen by N". It sits under the friends pill, or in its place
+  when no friend has listened (`.p-friends[hidden] + .p-seen`).
+- `loadPlayerSeen`, called beside `loadPlayerFriends` when an episode
+  starts, asks `/api/story/episode-viewers` (§806) by the question and the
+  minutes `speakText` settled on (`currentPlayMinutes`), which the vibe is
+  kept under. (First written with the length bubble's minutes; the review
+  before the pull request caught that a DailyFAM tile plays at 1.5 whatever
+  the bubble says, so its pill would never have found the vibe.) Accounts only; never a private search or an
+  attachment; an answer for an episode no longer playing is dropped
+  (`playerSpeechToken`). Hidden until somebody has watched; taking the vibe
+  back hides it.
+- A tap opens the viewers list. That list is now one function,
+  `showViewersSheet`, shared with the story's own button (§803).
+
+Tests: `tests/test_implementations_803.py` pins the markup, the order
+under the friends pill, the loader's guards and the shared sheet.
+
+Not verified: no screenshot of the pill on a vibed episode. The preview
+holds no vibe with views, so the pill stays hidden there.
+
+## 809. iOS build 19: the audit of Main since build 18 (2026-12-08)
+
+**Asked.** The owner, with the list of sessions merged since: "I want to
+make a new iOS build. Get this branch up to date with main, then run a full
+audit to make sure no differences are left out between the iOS app and the
+code."
+
+**Since build 18** (5e4e7fd2, #422): #423-#451 (§783-§807), and this
+branch's §808. Every recent session branch is merged into Main except two
+with nothing for the app: eager-mccarthy's voice-cost tool and its answer
+(§781/§782 on that branch, `tools/voice_cost.py`, never opened as a pull
+request) and compassionate-franklin's stale preview rebuild.
+
+**The audit** - three readers, each given a slice of the merges, told to
+open the Swift and not to trust a log entry's or PARITY.md's claim:
+
+| Change | On the iPhone |
+|---|---|
+| #423, #425, #426, #431, #437, #438, #440, #446, #447, #448, #450 | Nothing: previews, CI, deploy, the website, emails, admin |
+| #424, #427, #428, #429, #432-#435, #439, #441-#444 | Nothing: server-side, and no response shape the app decodes changed (`/api/health` gains `slow_stacks` and `worker_role`; `ServerHealth` reads three optional keys) |
+| #436 §794-§795 | Already in the Swift: the offline card's two causes (`pathDown`); the bearer requests are coalesced like the cookie's. `/api/alive` is used by neither client |
+| #445 §800 | Already: a pace 429 is waited and asked again (`readPaced`); pictures follow the 302 to R2 without the token |
+| #449 §803-§806, #451 §807, §808 | Already, with the gaps below |
+| #430 §791 the join's optional phone number | **Missing, built** |
+| #449 §805 a tap on Seen by before the list arrived | **Different, built** |
+
+**Built.**
+
+- **The join's phone number** (§791, the owner 12.7: "an email and an
+  optional phone number"). `AuthView`'s join: "Phone number (optional)"
+  under the email, the phone pad, 32 characters, the consent line word for
+  word with its Privacy Policy link, and the web's `typedPhone`
+  (`AuthView.typedPhone`) with its sentence for a number it cannot read. A
+  refusal naming the number stays on the join with the box focused; only a
+  taken email opens the sign-in, as on `/waitlist`. The keyboard's Next on
+  the email goes to the number. The door's account step shows its country
+  code and number on the join too, with the consent line, and says "Your
+  email, and a phone number if you like. You'll join the waitlist and see
+  your place." `FAMAPI.joinWaitlist(phone:)` sends `phone` only when given.
+  PARITY.md: the §791 row is done; gap 12 (no number on sign-up, the
+  owner's iOS 1.0 decision) is unchanged and now says the join is not it.
+- **Seen by, tapped early.** The story waited for nothing and a failed read
+  said nothing. Now the story pauses while the list is read
+  (`askingWatchers` in `paused`) and a failure says the web's "Could not
+  load who has seen this".
+- **Clean-ups found by the readers**: the rail-end tracking that drove View
+  more (`RailEndKey`, `markEnd`, `atEnd`, its named space) is gone with it;
+  `StillCopy`'s doc comment is back on `StillCopy`. This branch's §808 had
+  also relabelled four of Main's §807 comments in `static/index.html`;
+  they read §807 again.
+
+**The build.** `CURRENT_PROJECT_VERSION` 19. **The contract is recut**
+(`tools/cut_release.py --platform ios --version 1.0.0 --build 19 --source
+ios/FAM/FAM --force`): 132 routes - the app now names `/api/story/view`,
+`/api/story/viewers` and `/api/story/episode-viewers`; nothing removed.
+The registry's notes were put back and build 19's sentence added. **Build
+18 on phones** (`old-clients`): nothing it decodes was removed; the join
+without `phone` is still taken.
+
+Tests: `tests/test_build19_ios.py`; build 16's two join tests now pin
+"your email, and a phone number if you like" in place of "just your email"
+(§749 narrowed by §791, at the owner's word).
+
+**Not verified here:** nothing ran on a phone. The Swift is compiled by the
+iOS workflow on a Mac (`.github/workflows/ios.yml`); Main's run at #451,
+which holds §805/§806, passed. The readers' optional notes left as they
+are: `StoryWatchersSheet` reads `UIScreen.main` (deprecated since iOS 16, a
+warning), and `/api/alive` is unused by both clients.
+
+
+
+## 810. Held agents: the owner releases them, the vendor's bad hour never holds one, and a silent stop is an alert (2026-12-08)
+
+**Asked** (the owner 12.8, looking at /admin's Agents table): "What happened
+to drop these agent costs down so low. It feels to me like they are not
+working." Agents per episode read **0.02¢ against the 0.45¢ plan**. C3P0
+("held: 3 failures in a row (last: failed)") and Shakespeare ("... (last:
+timeout)") showed 0 requests and "never" over 7 days; Sonic
+(`RETRIEVER=0`) and Hermione (`PRONUNCIATION_AGENT=0`) were off. Then:
+"build both [the release and the alert]. Also, what is making these agents
+fail and how can we limit that. Run a full audit."
+
+**What happened.** The per-episode figure counts only the `search` and
+`ahead` surfaces (`cost_watch`): with C3P0 and Shakespeare held and Sonic
+and Hermione off, Nando's calls on the path were all that was left. Both
+holds are older than the 7-day window (no ledger row, no fallback in it).
+**Nothing could ever release them**: `netenyahu.hold` writes the `holds`
+table, `TaskStore.release` existed ("the owner's act, from /admin when
+that exists"), and nothing called it - not /admin, not a tool. Nothing
+said a hold was there but one `pipeline_errors` line, and the cost check
+alerts only *above* the plan.
+
+**The audit - what makes an agent fail, cause by cause** (production's
+ledger is not readable from a session; these are the code's paths):
+
+1. **The vendor's passing state counted as the agent's failure.** Every
+   agent call turns the SDK's retries off (`anthropic_adapter.send`,
+   `max_retries=0`: Netenyahu owns retries), while the brief's own call
+   keeps them. So one 429 (rate limit), 529 (overloaded), 5xx or dropped
+   connection was `failed`, and three running held the agent for good.
+   The 05:00/17:00 editions write many episodes at once, each with C3P0
+   and Shakespeare ahead of the tap, all on one key: the likeliest way
+   C3P0 met three in a row. **Fixed**: `models.UNAVAILABLE`, set when the
+   adapter's `transient(exc)` says so (connection errors, 408, 409, 429,
+   any 5xx). A fallback and a ledger row as before, never in
+   `netenyahu.FAILING`, and it neither counts nor clears a run. A 400,
+   401, 403 or 404 - a request, key or model that will not do - is still
+   `failed` and still holds.
+2. **Timeouts under load.** Shakespeare has 8 s on searchFAM
+   (`EDITOR_TIMEOUT_SECONDS`, the tandem; §455's p90 was 6.4 s) and 60 s
+   ahead. A server at 80-100% CPU (§794, until fam-worker took the
+   background loops) runs `asyncio.wait_for`'s clock while the answer
+   waits to be read, so a slow hour reads as his timeouts. One count per
+   agent: three search timeouts hold his ahead work too. **Not changed**:
+   a timeout still holds (a ceiling that keeps missing costs listeners
+   time). The panel now says which surface each failure was on; if
+   Shakespeare's are on `search`, raise `EDITOR_TIMEOUT_SECONDS` or turn
+   `EDITOR_TANDEM` off rather than release him again and again.
+3. **What broke it was thrown away.** The hold said "last: failed" and
+   nothing more, and the Agents panel's recent calls (25, all agents) had
+   long since rolled past C3P0's. **Fixed**: `netenyahu.report(role,
+   status, why)` keeps the result's own reason in the hold ("3 failures in
+   a row (last: timeout): no answer within 8s"); the four callers pass it.
+4. **Nando's 70 fallbacks of 265** are most likely `cancelled` tie calls:
+   the designed end of a tie call the brief no longer needs (§391), counted
+   as a fallback because the column counts everything but `ok`. The panel
+   now breaks the column down by status, so this is read rather than
+   guessed.
+5. **C3P0's "failed" itself is unknown from here** - it is the SDK's
+   exception text. His schema was checked: `wire_schema(SearchPlan)` holds
+   no keyword the structured-output API refuses. Released, his next
+   failure will say what it was, and a 429 no longer holds him.
+
+**Built.**
+- **Release** (`netenyahu.release`, `POST /api/admin/agents/{role}/release`,
+  admin only; a button under each held agent on /admin's Agents table,
+  with a confirm). Ends the hold in the store, drops it from this
+  process's copy and forgets the failure count; another process (the
+  worker) forgets its count on its next read of the holds
+  (`refresh_held`), so a release is not undone by a stale count. Recorded
+  in `pipeline_errors` as "<role>: released". It does not switch anything:
+  the agent's switch and rule book still decide. §346's "read-only" panel
+  stays read-only for switches; `test_admin_agents` now pins exactly one
+  write, the release.
+- **The panel** shows when each hold began (`held_since`, from
+  `models.health`), each agent's fallbacks by status this week
+  (`MeterStore.agent_fallbacks`) and its last holding failure within 30
+  days with its surface and reason (`agent_last_failures`): a held agent
+  has no week to show.
+- **A held agent that is switched on is an urgent incident**
+  (`agent_checks.held_agents`, `held:<role>`; never `breach:`, so Keith's
+  `hold_agent` never applies to it). It closes when the owner releases.
+- **The agents far below their plan is an urgent incident**
+  (`cost_watch`, `cost:agents_below`): agents per episode under
+  `IT_COST_WELL_BELOW` (0.25) times `IT_COST_PLAN_AGENTS_CENTS`, with
+  `AGENTS` on and the usual `MIN_EPISODES`. Agents that spend nothing are
+  not working. 0 turns it off. The KPI tile says "or under 0.25×".
+
+**For the owner, now:** release C3P0 and Shakespeare on /admin. If they are
+held again, the hold now says why. To turn Sonic and Hermione on, set
+`RETRIEVER=1` and `PRONUNCIATION_AGENT=1` on the **fam** service (the
+panel reads the settings of the server that draws it; fam-worker reads its
+own).
+
+Tests: `tests/test_agent_holds_810.py` (22); `test_admin_agents.py`'s
+read-only test narrowed to the release; `test_agents_c3p0_call.py`'s fake
+`report` takes the reason.
+
+Also found: CI on Main was red when this began, from neither change - the
+`test` job's collection hit `sqlite3.OperationalError: database is locked`
+(`tests/test_account_management.py`) and `postgres (1)` failed
+`test_fast_suite_797.py::test_each_test_has_its_own_empty_stores`.
+
+## 811. "Because you follow" only beside what you follow; Go Deeper's suggestions drawn as sentences (2026-12-08)
+
+The owner, 12.8, two notes:
+
+1. "Don't have it say 'Because you follow...' on each tile. Only have it
+   display that when it recommends a topic/episode you don't follow" - and
+   "If an episode is recommended from a directly adjacent, similar topic,
+   it should say the 'Because you follow ___'". Every Made for you card
+   carried the line, because almost every card is one of a followed topic
+   (`why`, §696). Now `seedBecauseHTML` and iOS `TileCard.becauseText` draw
+   nothing for `why`; `related` (the subject next door, `chosen_kin`,
+   §713) reads "Because you follow X" in place of "Related to X"; the
+   filler's "More to explore" is unchanged. The server is unchanged - it
+   still sends `why`, so an installed client keeps its old line
+   (`old-clients`) until it updates.
+2. "Capitalize the first letter of each sentence here", over the Go Deeper
+   box: the lead chip and the other ways down are drawn with a capital
+   first letter (`sentenceStart`, web and iOS). Only the drawing changes -
+   the line sent is the one as written, so no key moves.
+
+Tests: `test_follow_ios_700`, `test_build14_ios` pin the new wording;
+`smoke_preview.py` checks a followed card has no line, a related one says
+"Because you follow X", and the Go Deeper lines are capitalised.
+**Not verified here:** the Swift was not compiled (the iOS workflow does).
+
+## 812. Every voice reads at "Lively": exaggeration 0.75, cfg_weight 0.3 (2026-12-08)
+
+The owner, 12.8, with a screenshot of /admin's **How much feeling** card on
+the race passage: "We want to change all voices in the app to the lively
+settings on chatterbox (exaggeration=0.75 and cfg =0.3)". That is lever 2 of
+`docs/voice_expression.md`: two numbers changed on purpose after listening.
+
+- `tts.CHATTERBOX_GENERATION` is 0.75 / 0.3 (was Chatterbox's neutral
+  0.5 / 0.5). Every episode in every voice and every category is read at it,
+  grave ones included - "all voices" was the ask. The other four numbers are
+  untouched.
+- The trial card's steps: today's is now Lively, so that step is not drawn
+  twice; **The old neutral** (0.5 / 0.5) joins the steps so the change can be
+  heard again beside today's. `generation_for("lively")` still resolves by
+  name, so a saved `VOICE_REGISTER=lively` keeps meaning 0.75 / 0.3.
+- `VOICE_REGISTER` (§792) stays off and is now moot for "lively": its only
+  effect would be to ask for today's numbers.
+- Tests that pinned 0.5 / 0.5 pin 0.75 / 0.3; the engine and admin tests
+  that needed a setting other than today's use "most" (0.9 / 0.3).
+
+**Not done here, and why.** The worker holds the numbers - an episode's
+request carries none - so nothing changes for a listener until the change
+reaches `Main` and RunPod rebuilds the voice worker. Then: /admin -> How
+names are said -> **Hear every name** (about 1,800 respellings were tuned by
+ear at 0.5), and `python verify_voice.py --fingerprint` on the card for
+drift. Audio kept before the rebuild plays as it was for its week; nothing is
+re-voiced. Unheard by this session: no GPU in a build container.
+
+## 813. Your own picture on a tile: Replace and Add on every card of /admin/thumbnails (2026-12-08)
+
+The owner, 12.8: "add an option in the thumbnail section of the admin page
+on each one to either add or replace manually (with an external image
+upload)". Every card on `/admin/thumbnails` now has a second row of
+buttons: **Replace…** swaps that card's picture for an uploaded file, and
+**Add…** makes the file the subject's next extra picture (`node#N`, the
+rows 11.9 introduced), leaving the others live. A card with no picture
+(failed, rejected) shows **Add picture…**, which fills its own row.
+
+- One endpoint, `POST /api/admin/thumbnails/upload` (`node`, `mode`
+  `replace|add`, `image` as a `data:image/...;base64,` URL), admin-only and
+  checked before the body is read (§495). `thumbnails.upload` does the work.
+- An upload goes **live at once**: a person chose it, so a person is the
+  review. A repaint waiting beside the row is dropped. It is cut to 4:3 and
+  stored at `STORED_WIDTH`x`STORED_HEIGHT` WebP like a painted picture, but
+  its pale edges are not trimmed (`_resize(trim=False)`) - that cut is for a
+  watercolour model's paper margin, not a person's photo.
+- It is **free**: no model is asked, so no `spend` row and nothing against
+  `THUMBNAILS_DAILY_IMAGES`. Its version is new, so its `/api/thumb/` URL
+  changes and no cache shows the old one.
+- **No scene.** A picture's scene words choose among a node's pictures by
+  the question (`choose_picture`, §751); an uploaded one has none, so it is
+  worn by the even hash spread and never chosen by a stray word. The page
+  marks it with an "uploaded by you" chip (`check.uploaded`).
+- A phone photo is turned upright (EXIF orientation) and a transparent
+  background is drawn white, not black.
+- Refused with a sentence: not an image Pillow decodes (JPEG, PNG, WebP,
+  GIF), over 12 MB (`MAX_UPLOAD_BYTES`), or a node with no row (404).
+
+Tests: `test_thumbnails.py` - admin-only, replace goes live at the stored
+size and spends nothing, replace drops a held repaint, add makes `golf#3`
+and keeps `golf`, an upload has no scene, a rotated phone photo is turned
+upright, a transparent one gets a white ground, a non-image is refused.
+**Not verified here:** the upload in a real browser against the bucket
+(`image_store`); the tests run on the local store.
+
+## 814. Main's CI green again: three failures that were the tests' or a race, not the product (2026-12-08)
+
+Main's CI had been red for three reasons, none of them in what the
+listener hears. The owner asked for all three to be fixed.
+
+1. **`database is locked` while collecting `test_account_management.py`**
+   (the eight-core test job). `import app` builds the script cache, and
+   `SqliteScriptCache._conn` ran `PRAGMA journal_mode=WAL` on the default
+   `scripts.db`, which every xdist worker opens at the same moment. On a
+   fresh file that switch needs an exclusive lock, and SQLite refuses it at
+   once rather than waiting out the timeout. §721 built `db.use_wal` (read
+   the mode first; switch under a lock; retry when refused), but only
+   accounts and the agents' task store used it. The other 32 stores still
+   issued the bare pragma. Production has the same race whenever the
+   uvicorn workers that share a file boot together.
+   **Fix:** every store now calls `store_db.use_wal(conn)`. Measured with
+   8 processes opening one fresh file, 15 times: the bare pragma failed
+   9 of 120 times, `use_wal` 0 of 120.
+   `tests/test_wal_everywhere_814.py` reads every module and fails on a
+   bare pragma outside `db.py`, so the guard is derived, not a list. It
+   also repeats the race across processes, as xdist runs it; §721's test
+   used threads.
+2. **`test_the_sports_rail_shows_how_todays_games_ended`** failed from
+   04:00 to 21:00 UTC. The test built its day cards as a dict literal
+   keyed by UTC date. When the final (4 hours ago) and the game to come
+   (in 3 hours) fell on the same date, the second key replaced the
+   first, and the final was gone. The rail itself was right. **Fix:**
+   the rows are grouped per day, as the next test already does. Run at
+   every hour of the day with both clocks faked (`time.time` and
+   `balldontlie_scores.datetime`): before the fix it failed from 04:00;
+   after it, it passes at all 24 hours.
+3. **`test_each_test_has_its_own_empty_stores`** failed in the Postgres
+   job. It asserted that `saved.db` exists as a file, but on Postgres a
+   store is a schema and no file is written. **Fix:** that one assertion
+   moved to its own test, marked `sqlite_file` (§243). The path checks
+   still run on Postgres.
+
+## 815. The 12.8.26 packet: the Mercyhurst Lakers, whole team names, a stacked clock, a search on /admin/thumbnails (2026-12-08)
+
+The owner sent four asks over screenshots of the score strip.
+
+**1. Following the Los Angeles Lakers drew the Mercyhurst Lakers.** The
+strip's held games come from `team_scores`, which matched a story to the
+listener's teams by `names_followed` - and a followed team is matched by its
+short name too (§739: "Lakers rally past the Suns"). "Lakers" is in
+"Mercyhurst Lakers vs Coppin State Eagles", so a Division II college game sat
+on the strip as the listener's own. `followed_games`' own sweep path was
+never wrong: it asks each fixture side by its whole name (`_side_followed`).
+Now `team_scores` asks a held game's card the same way
+(`_card_is_followed`): a side is the listener's when `_side_followed` says
+so, a soccer club by any of its names when the tile names no league, or
+when `category_seed.team_named` reads the side as a followed major-league
+team ("LA Lakers"). The short-name match still files stories for the
+ranker; only the score strip, which shows a card with two sides, asks the
+sides. Tests: `tests/test_followed_games_739.py` (fails without the fix).
+
+**2. Team names were cut off** ("C... 76", "Coppin State Eagl..."). A game's
+card is now as wide as its names: web `.team-game.is-game` and
+`.lr-card.is-game` are `width:auto`, 240 at least, 340 at most (384 with a
+star), and `.sc-name` lost its ellipsis - a name past the cap wraps. iOS:
+`LiveCardWidth` takes `grows` (a game's 100) and frames minWidth/maxWidth
+(capped at `LiveCardText.mostGame`, 360); the name is two lines at most,
+never truncated.
+
+**3. "3:10 - 4th Quarter" took the card's width.** On iOS each meta line is
+`.fixedSize()`, so the detail on one line squeezed the names. Both clients
+now split the detail at " - " (or an en/em dash or middle dot):
+`scoreDetailHTML` and `LiveCardText.detailLines`, the clock over the period.
+`.sc-meta` 74 -> 84 wide on the web.
+
+**4. /admin/thumbnails has a search**: every typed word, anywhere in the
+subject, its scene or its facet; it narrows every tab and each tab counts
+what it would show.
+
+**Team logos** came next, once the owner chose a source: §816.
+
+The Swift was not compiled here (no toolchain on Linux); the iOS
+workflow on a Mac compiles it.
+
+## 816. Team logos on the score cards, from TheSportsDB (2026-12-08)
+
+The owner, 12.8.26: "Add logos to the scorecards on the app. Each team should
+have a logo attached to it", over Google's card ("DAL vs SEA", the star and
+the Seahawk) beside FAM's initials. BALLDONTLIE sends no logos. Asked what a
+logo source needed, the owner chose TheSportsDB and bought its premium key
+($9 a month: a dedicated production key and the V2 API). The free key is one
+public test key shared by everybody, and V1 puts the key in the URL, where
+neither the environment's network secrets nor `rule:credentials-fetched` can
+hold it; V2 takes it in the `X-API-KEY` header.
+
+**`team_logos.py`.** `dress` (via `topics.with_logos`, at the three places a
+card leaves the server: `build_feed`'s strip, `live_now`, `score_rails`)
+gives each card `home_logo`/`away_logo`: FAM's own address where a logo is
+kept, else "". A side with none, and due, is queued; one daemon thread asks
+`/search/team/<name>` and keeps the badge's `/tiny` copy (100 px, ~9 KB) in
+the picture store (`image_store` kind `logo`: the bucket, else the row),
+in `team_logos` in the thumbnails database. `/api/team-logo/<id>.png?v=`
+serves it, cached a year. Nothing on the page's path asks the network.
+
+**Exact or nothing.** The search is loose ("Arsenal" is also Arsenal Tula and
+Arsenal U21) and names a college side by its school ("Mercyhurst" for
+BALLDONTLIE's "Mercyhurst Lakers"; "Gonzaga Women"). `pick` takes a row only
+in the card's own league (`LEAGUES`: TheSportsDB's sport and league names per
+sweep league; the Champions League any first team), and only when its name is
+the side's, a club's other name (`followable_teams.same_team`), or for college
+the school (`_MASCOT_SCHOOLS`, else the name less its mascot; `SCHOOL_NAMES`
+for UConn, which TheSportsDB calls Connecticut). "and" and "&" are one
+("Brighton and Hove Albion", "Alabama A and M"). Against the live API, 18 of
+18 sides tried resolved to the right team: the four major leagues, the WNBA,
+Premier League, La Liga (Atlético), Bundesliga ("FC Bayern München"), the
+Champions League, and men's, women's and football college sides. A miss is
+remembered 30 days, a failure 6 hours; `SPORTSDB_DAILY_LOOKUPS` (400) stops
+a day's new lookups. `describe()` is `team_logos` on `/api/health`.
+
+**Clients.** Web `teamLogoHTML`: the logo lies over the initials, unseen until
+it loads, then the circle goes; a logo that fails is removed and the initials
+stay. iOS `ScoreCardFace.mark`: `AsyncImage` over the same, `ScoreCard`
+decodes `homeLogo`/`awayLogo` ("" for an older server).
+
+**Also: `live_now` drew the strip from the pool alone.** Its docstring said
+"the DailyFAM strip's cards exactly as `build_feed` draws them", but it
+called `score_cards(team_scores(...))` where `build_feed` calls
+`followed_games`: a minute after the page drew a followed game from the
+sweep's cards, the refresh dropped it. Both call `followed_games` now.
+
+Settings: `SPORTSDB_API_KEY` (in `spend_guard.PAID_CREDENTIALS`: staging
+never holds it), `SPORTSDB_DAILY_LOOKUPS`. Production needs
+`SPORTSDB_API_KEY` set on the `fam` service on Render; until it is, every
+card keeps its initials. Tests: `tests/test_team_logos_816.py`.
+
+## 817. Two openers of an old metering database at once: `duplicate column name: live_usd` (2026-12-09)
+
+PR #457's CI `test` job failed on `app` import with
+`sqlite3.OperationalError: duplicate column name: live_usd` at
+`metering.py`'s migration - nothing in that PR touched it. `MeterStore`
+reads `PRAGMA table_info(usage)` and adds each missing `live_*` column; CI
+runs `pytest -n auto`, so several workers import `app` (and open the same
+old database) together. Both read the column as missing, one adds it, the
+other's `ALTER TABLE ... ADD COLUMN` raises. Production can meet the same
+with two processes starting on an old file.
+
+The fix: an `ADD COLUMN` that fails because the column is already there
+(`_already_there`: "duplicate column" from SQLite, "already exists" from
+Postgres) is what the migration wanted, so it is passed over; any other
+error still raises. Tests: `tests/test_meter_migration_race_817.py` - four
+threads opening a database without the live columns, a stale view of the
+columns, and the helper's two wordings.
+
+## 818. Team logos on episode pictures: the plan, nothing built (2026-12-08)
+
+**Asked** (the owner 12.8): "We want to use the logos of professional and NCAA
+sports teams in their thumbnails ... think of the best ways to implement
+that." Then: "we don't want to change the thumbnails yet, but we want to
+build a plan on how to change them and do them right."
+
+**Decided by the owner:** TheSportsDB is the source (premium key,
+`SPORTSDB_API_KEY` on `fam` in Render, wired in another branch); a logo is an
+exception to §742's "no picture twice on one screen" ("the logos immediately
+provide context to the user on what the episode is about"); the player and
+share cards wear them as well as tiles.
+
+**The plan** is `TEAM_LOGOS.md`. Its core: the logo is a layer drawn over the
+painting, never painted - the thumbnail checker keeps rejecting logos, so a
+painted near-miss never appears beside the real mark. Files are fetched in
+the background and served by FAM (`/api/logo/`), never hotlinked; matched to
+our team keys in code, held for /admin when ambiguous, approved once by a
+person, blockable per team; at most two per episode (a game's sides, or the
+one team the episode is about), decided by one function every surface
+shares; an additive `logos` field on every picture-bearing response; the
+client draws the badge on tiles and the player, Pillow composites it on
+share cards; editorial surfaces only, no league marks at first, `EPISODE_LOGOS`
+turns it all off.
+
+No code changed. The v2 API was then checked live with the owner's key (saved
+on the session's environment for `www.thesportsdb.com`): `list/teams/<league>`
+returns every NFL, NBA, MLB and NHL team with a `strBadge` (the crest - not
+`strLogo`, a wordmark), 512 px PNGs with `/tiny` `/small` `/medium` suffixes.
+The plan records the endpoints and league ids.
+
+NCAA coverage, measured the same day: football 310 of 322 teams with a badge,
+men's basketball 390/390, women's 360/360, WNBA 15/15; every Power 4 school
+in football and men's, all but TCU in women's. A visual check found names
+that differ by sport (Miami, UConn, UCF), a separate file per sport, and one
+outdated mark (Utah football) - recorded in the plan as matcher and review
+requirements.
+
+## 819. Team logos, step 1: the data layer (2026-12-08)
+
+**Asked** (the owner 12.8): "start building the logo data layer" - step 1 of
+`TEAM_LOGOS.md` (§818). Nothing a listener sees changes: no surface reads a
+logo yet.
+
+**What there is now.**
+- `episode_logos.py`. `our_teams()` is every team FAM can follow with every
+  name it goes by: the four major leagues from the tree's seed, the 68
+  power-conference schools in all three college leagues (each alias with and
+  without the nickname), the WNBA and soccer seeds with `CLUB_NAMES`, and
+  whatever the provider's catalogue holds in memory. `match()` pairs them
+  with TheSportsDB's list by name only - exact keys (`followable_teams.key_of`,
+  "and" read as "&", "X Women" read as X in the women's league), never by
+  similarity; two rows for one team, or one row two teams claim, is
+  `ambiguous`; none is `missing`. `ALSO_CALLED` holds the two spellings no
+  rule reaches (Philadelphia 76ers, the Athletics).
+- `LogoStore` (`EPISODE_LOGOS_DB`, `episode_logos.db`; pinned in both Dockerfiles,
+  documented in `.env.example`, registered in `test_data_paths`): one row
+  per (league, team) with the file in the bucket as kind `logo`
+  (`image_store.KINDS`), its source address, crc, status and reason. Statuses:
+  pending, live, rejected, blocked, missing, ambiguous. A new file for a live
+  team waits beside it (`pending_*`); a refresh never touches a blocked row
+  or replaces a held logo because a list briefly lost a team.
+- `refresh()`: one `list/teams/<id>` request per league (`LEAGUES`, 12), then
+  a download only where a badge's address changed, `EPISODE_LOGOS_PAUSE_SECONDS`
+  (0.7) apart for TheSportsDB's 100 a minute; a badge must be a PNG/WebP of
+  at least 100 px. One league failing costs that league. `run_forever()`
+  refreshes when the last run is a week old (`worker_role` loop
+  `episode_logos`), started only with the key. `assign()` takes a person's id
+  for a missing or ambiguous team and the refresh keeps it.
+- `logo_for(league, key)`: the only read - a live row's crc from memory,
+  never the network, never creates the database, nothing with `EPISODE_LOGOS=0`.
+- `/admin/episode-logos` (linked from /admin): every row by status and league,
+  each school's sports side by side, a rebrand shown old and new; Approve,
+  Reject, Block, Unblock, Assign by id, Refresh. Endpoints under
+  `/api/admin/episode-logos`, admin only.
+- Settings `SPORTSDB_API_KEY`, `EPISODE_LOGOS`, `EPISODE_LOGOS_PAUSE_SECONDS`
+  (`config.py`, `.env.example`, `render.yaml` under `fam`); the key is in
+  `spend_guard.PAID_CREDENTIALS`; TheSportsDB is a counted provider
+  (`provider_usage`, both its hosts).
+- The rule `logos` (constraints.md), cited on the core's player-layout
+  line: the core is at 39,999 of its 40,000 bytes, so the next rule needs a
+  line taken out first.
+
+**Measured against the live lists** (the recorded 12.8 responses, our
+catalogue as seeded):
+
+| League | Ours | Matched | Left for a person |
+|---|---:|---:|---|
+| NFL, NHL | 32, 32 | all | - |
+| NBA, MLB | 30, 30 | all | - (after `ALSO_CALLED`) |
+| NCAAF, NCAAM | 68, 68 | all | - |
+| NCAAW | 68 | 67 | TCU (not in their list) |
+| WNBA | 15 | 14 | Connecticut Sun (not in their list) |
+| Premier League | 20 | 17 | Burnley, West Ham, Wolves - relegated; their list is this season's |
+| La Liga | 20 | 16 | Alaves ("Deportivo Alavés"), Girona, Mallorca, Real Oviedo |
+| Bundesliga | 18 | 15 | Heidenheim, St Pauli, Wolfsburg |
+
+The risky college names were checked by eye: both Miamis, Ole Miss
+("Mississippi" in men's basketball), NC State ("North Carolina State"),
+Texas A&M, UCF ("UCF Knights") all land on the right row.
+
+Tests: `tests/test_episode_logos_819.py` (24); `test_provider_usage_179`'s
+order gains TheSportsDB.
+
+**One real refresh** (the owner's key through this session's proxy, a
+throwaway store, no bucket): NFL 32 of 32 stored as pending, women's college
+67 of 68 (TCU missing), no errors; approving one made `logo_for` answer; a
+second run downloaded nothing (32 unchanged).
+
+**Not verified:** production has not refreshed (the key is set, not
+deployed); nothing is in the bucket yet; the admin page was opened in a browser only with sample rows (its
+layout, a rebrand side by side, an ambiguous row's candidates). First thing after deploy:
+press Refresh on /admin/episode-logos and review the pro leagues.
+
+## 820. Team logos, step 2: which episodes wear one (2026-12-08)
+
+**Asked** (the owner 12.8): "start building step 2, the decision function".
+Still nothing a listener sees: no surface asks yet (step 3).
+
+**What there is now.** `episode_logos.for_episode(text, category, game=None)`
+returns at most two approved logos (`{team, league, key, crc}`), and
+`episode_logos.subjects` is the same rules without asking which are approved.
+Every surface will ask the one function, so a tile, the player and a share
+card cannot disagree.
+
+- **A game** from a sweep card (`game={"league", "home", "away"}`): both
+  sides, away first in US leagues and home first in soccer. A side we do not
+  know is no pair.
+- **One team**: the category is that team's tree node, or the words name
+  exactly one team. **Two teams in one sport** are a game, in the order named.
+- **None** without a sports category (or, with none, words that read as
+  sports), with three or more teams, with two sports, or for a player alone.
+- **Reading names**: an index of every name `our_teams` knows plus the
+  tree's non-everyday pro nicknames ("Lakers"), scanned longest first without
+  overlap. The category's chain keeps only its league's teams (a league node)
+  or its sport's (a sport node): "Miami beat Boston" under the NBA names no
+  school.
+- **Everyday nicknames** (`followable_teams.EVERYDAY`: Eagles, Heat,
+  Giants...): the first trial read "Eagles beat the Cowboys" as a Cowboys
+  story, because the tree ignores "Eagles" alone. Now such a word names its
+  team when written with a capital and the category is its league; written
+  with a capital anywhere else in sports it means a team we cannot place, so
+  the episode draws nothing - "Lakers and Chiefs both win" must not wear the
+  Lakers alone. "heat up" in lower case names nobody.
+- **College sport**: from the category (college football / college
+  basketball), else the words (women's, football words, basketball words),
+  else the first sport with an approved logo. A pair must share one sport.
+- **Both or none**: a pair with one side unapproved draws neither, so one
+  team never looks like the subject.
+- Cost: 0.02 ms per decision; the index (names, nodes, everyday nicknames,
+  display names) is rebuilt at most every 5 minutes.
+
+Two of the plan's open questions are answered by default and recorded in
+TEAM_LOGOS.md for the owner: a player story draws its team only when its
+category is that team; the pair order above. The rule `logos` gains (4).
+
+Tests: `tests/test_episode_logos_decision_820.py` (27, on the real tree and
+catalogue).
+
+Also: §819's full check failed `test_hermetic` - the three new settings were
+not cleared by `tests/conftest.py`; fixed. The other failure,
+`test_implementations_803::test_the_sports_rail_shows_how_todays_games_ended`,
+fails on the unchanged branch too, at hours when "4 hours ago" and "3 hours
+from now" fall on one date and the test's second card overwrites the first.
+
+**Not verified:** the decision has only been read against hand-written
+titles, not a day of real episodes; titles written in Title Case would read
+every everyday nickname as capitalised.
+
+## 821. Team logos, step 3: the API field (2026-12-08)
+
+**Asked** (the owner 12.8): "start building step 3, the API field". No
+screen draws a logo yet (step 4); the API now says which logos each
+episode wears and serves the files.
+
+**The field.** `logos`: `[{"team", "league", "url"}]`, always present where
+a picture is, `[]` for none (`episode_logos.for_response` over `for_episode`).
+- Rail tiles: `topics.Topic.as_dict` (`_thumb` -> `_logos`), from the words
+  the picture reads and the tile's own category.
+- Every screen of tiles: `thumbnails.spread` now runs `episode_logos.attach`
+  after spreading the paintings. A game card (`card.home`/`card.away` and
+  its league label, read back through `topics.LEAGUE_KEYS`) wears its two
+  sides instead of whatever its words named; a row with no `logos` (the A-Z
+  catalogue, Search DailyFAM's rows) is read from its question and title.
+  The spread itself is unchanged (`_spread`): logos may repeat on a screen,
+  the owner's exception.
+- A written tile's redraw (`_categorise_written_tile`) re-reads its logos
+  with its new category.
+- The player: `/api/episode/card` reads the question and the title under the
+  episode's own category - the same reading as its picture.
+- Rows built with `_picture_url`: a person's vibes, a profile's playlists'
+  episodes, posts (`_episode_logos`).
+
+**The file.** `/api/logo/<league>/<key-with-dashes>.png?v=<crc>`
+(`episode_logos.url_for`/`key_from_slug`; a slug that is not a team key is a
+404): approved rows only (`LogoStore.live_blob`); a version that is not the
+live one, a pending, rejected or blocked logo all answer 404, and the live
+map is re-read (`refresh_if_changed`) on every request so a takedown on
+/admin, or by another process, stops serving at once. `&size=small` scales
+to 200 px keeping transparency (`episode_logos.small`). Answered from
+`picture_cache` by version, cached by clients for a year. `/api/logo/` is in
+`PICTURE_PREFIXES` (no session for a picture) and `WAITLIST_OPEN_PREFIXES`
+(the landing page's samples may wear one).
+
+**Cost.** Every tile asks, so with no store a no is remembered for 30 s
+(`episode_logos._ABSENT_AT`, §799's case: under Postgres a no is a round trip),
+and `for_episode` returns before reading any name when there is no store.
+
+**From §820's not-verified line:** a typed question is often lower case, and
+an everyday nickname counts only with a capital, so "eagles cowboys score"
+reads as a Cowboys story until the writer's title (sentence case, capitals
+on names, `script_generator.py`) arrives. Every surface above reads the
+question and the title together, as the player's picture does, so the title
+corrects it once there.
+
+No release contract was added: contracts are cut when a client ships
+(`tools/cut_release.py`) and replayed as a superset check, so an added field
+keeps every installed client's contract passing; the next release that reads
+`logos` records it then.
+
+Tests: `tests/test_episode_logos_api_821.py` (7). The tests that cover the
+touched code (102 files, 2,435 tests) pass.
+
+**Not verified:** no client reads `logos` yet; nothing is in the bucket on
+production. The preview was not republished: nothing on screen changed.
+
+## 822. Team logos, step 4: the player, the share cards and the picker (2026-12-09)
+
+The owner asked for step 4 ("the player and share cards") and, while it
+was being built, added the topic picker: "These logos should be used in the
+category selection. If people are selecting sports teams, it should show the
+logo, and the name of the team below the logo."
+
+**The player.** `PLAYER_CARD.logos` is the tile's own `logos` when the tile
+had them (a game card's two sides come from the scoreboard, not words), else
+`/api/episode/card`'s, which reads the written title too
+(`takeCardLogos`). `#playerLogos` sits bottom left of the picture, its
+offset worked out from the stage's width as the friends pill's top is, clear
+of the share/vibe/save column; `#playerStage:has(#ccPanel:not(.off))` hides
+it while captions are read over the picture. The mini player draws the same
+pair at 17 px over its picture's bottom left corner. Every `<img>` asks
+`size=small` (`teamLogoSrc`) and a failed one hides its row - a game is a
+pair or nothing, as `for_episode` decides.
+
+**The share cards.** `link_preview._logos` composites each crest, scaled
+to fit whole inside a light disc with a dark ring (the play button's trick
+for reading on light and dark pictures). Square: bottom left, level with
+the play button; on the title cover, whose title runs to the foot, top
+right beside the wordmark. Wide: the picture's bottom left, or top right of
+the cover. Post: the picture's bottom left, or top right. The sticker and
+story inherit the square's (or, for a playlist, the wide's). The app reads
+them with `_share_logos` (the player's decision over the shared question
+and title) and `episode_logos.picture_bytes` (live files only; a pair with one
+side unreadable draws neither). `_PREVIEWS` is keyed on the logos' crcs, so
+a block on /admin redraws the next fetch rather than serving a memo for ten
+minutes. A share with no team draws byte-for-byte what it did before.
+
+**The picker.** `/api/follow/tree` now passes through
+`episode_logos.dress_follow_tree`: a team listed under a league ("NFL") gets
+`logo`, its approved file's address, read in that league
+(`episode_logos.for_team`; "Sacramento Kings" under NHL is nothing). A copy -
+the tree is memoised and shared - and the tree itself when nothing is live.
+In the client every row's icon box shows the logo on a light disc over the
+glyph, which comes back if the file fails (`icoHTML`); a league filter whose
+teams have logos lays them out as a three-column grid, logo then name, the
+row's check in the corner (`teamHTML`, still an `.ob-row` so the tap, the
+tick and the flight to the tray are unchanged); the tray's slots wear the
+logo too. Search results ("kings") show each team's logo in the row.
+
+**The preview.** A published preview cannot reach `/api/logo/`, so
+`preview/build_preview.py` embeds logos from `PREVIEW_LOGOS_DIR` (default
+`~/.fam/preview-logos`) when that folder exists, and both previews' card
+handlers answer `logos` by full team name. `tools/preview_logos.py` fills
+the folder from TheSportsDB with the server's own matcher (124 teams, NFL
+NBA MLB NHL, 96 px palette PNGs, ~600 KB). With no folder - CI - the
+preview builds as before. The page grew from 2.6 to 3.6 MB.
+
+Tests: `tests/test_episode_logos_player_822.py` (14): placement and presence on
+every drawing, a wide crest drawn whole, a broken file drawing nothing, the
+crc-keyed redraw after a block, the unchanged picture with no team, the
+tree's `logo` per league, `EPISODE_LOGOS=0`, and the client's wiring. Looked
+at: the four share drawings with real crests, the NFL grid, search rows,
+the player and the mini player (Playwright, 390x844 @2x).
+
+**Not verified:** no logo is approved on production, so nothing changes
+there until the owner approves files on `/admin/episode-logos`. The share
+landing page (`/s/<id>`) does not draw logos yet. The iOS client draws none
+(it reads `logos` when it is built for it).
+
+## 823. Team logos, step 5: a badge on each tile's own picture (2026-12-09)
+
+Asked what step 5's tiles are, the owner set its limit: "The logos
+shouldn't populate the rails or replace the episode thumbnails", and asked
+for the badge as described - an Eagles-Cowboys card wearing both crests
+bottom left of its picture, one team's tile its crest, everything else as
+it was, kept clear of the category word.
+
+**Built.** Every tile's bottom left corner is now one stack,
+`seedCornerHTML`: the logos (`tileLogosHTML`, 28 px discs, the player's
+`teamLogosHTML`) over the subject chip. A fixed offset above the chip would
+have collided when the chip wraps at large text (its `white-space:normal`
+is pinned by `tests/test_notebook_1031.py`); in a column the chip pushes the logos up. The
+chip's own look is unchanged - only the stack is positioned
+(`.seed-corner`), the chip static inside it. Used by the three places that
+drew a tile's chip: the rails, View more's grid and the welcome samples.
+Explore cards and catalogue rows, whose pictures are 34-56 px squares, get
+a 16 px pair in the corner (`corner-logos`). Every one of these responses
+already carried `logos` (§821: `thumbnails.spread` -> `episode_logos.attach`),
+so nothing changed on the server. `seedThumbOpen` - the picture - is
+untouched, and no code makes a tile, rail or picture of a logo
+(`tests/test_episode_logos_tiles_823.py` pins both).
+
+**The preview.** Both shims now give every episode-shaped row `logos` when
+the preview has logos (`previewDressLogos`). The first version matched a
+team's last word alone and put the Houston Rockets on "Inside the New Space
+Race"; the preview now reads a nickname as the server does - capitalised,
+in a sports episode - and the fixture's "Chiefs vs Bills" tile wears both
+crests over its SPORTS chip. The live preview's own database holds no team
+episode, so there a badge shows only after a search names one.
+
+Tests: `tests/test_episode_logos_tiles_823.py` (5).
+
+**Not verified:** production has no approved logos, so no tile changes there
+until files are approved on `/admin/episode-logos`. iOS draws none.
+
+**Merged with Main (2026-12-09).** While this branch was open, Main gained
+its own `team_logos.py` (§816: logos on the score cards, looked up per card
+side, served at `/api/team-logo/`) and used §811-§816. This branch's work was
+renamed rather than folded in, because the two differ in kind: the score
+cards' logos are taken automatically when a match is exact; the episodes'
+wait for a person's approval and are decided per episode. So this branch's
+module is `episode_logos.py` (store `EPISODE_LOGOS_DB`, switch
+`EPISODE_LOGOS`, admin page `/admin/episode-logos`, files at `/api/logo/`),
+its entries §818-§823, its rule `logos`. Both read the one
+`SPORTSDB_API_KEY`; both keep files in the picture store as kind `logo`,
+whose names are the bytes' hash, so the same badge kept twice is one object
+and neither ever deletes one. A score card (`scoreCardHTML`, the team strip)
+has no episode picture and never wears the episode badge; an episode tile
+never draws the score card's logos. Folding the two into one store is
+possible later and would let a score card use an approved file.
+
+**Reviewed before the PR into Main.** A second read of the whole branch
+found four things, all fixed here: (1) approving a blocked team whose row
+still held a waiting file made that file live - a takedown undone by one
+click; `decide` now refuses approve and reject on a blocked row, `block`
+drops any waiting file, and the admin page no longer lists a blocked row
+as waiting. (2) The player's card keyed the logos on a category variable
+it never set, so a nickname shared with everyday words ("Giants") never
+found its league there; it now asks `_playing_category`, the same node the
+picture uses. (3) `/api/logo/` was sent `immutable` for a year, so a
+takedown never reached a browser that already had the file; it is now
+`LOGO_CACHE_SECONDS` (an hour), and the route's database reads run off the
+event loop. (4) `refresh_if_changed` trusted SQLite's `PRAGMA
+data_version`, which says nothing under Postgres; it now reloads every
+`RELOAD_SECONDS` whatever the database. Left as is: `assign()` answers a
+failed download with a 500 rather than a named refusal (admin only).
+Tests: two in `test_episode_logos_decision_820.py`, one in
+`test_episode_logos_player_822.py`, the cache header in `_api_821.py`.
+
+## 824. The second 12.8.26 packet: soccer was "next door" to Cal Football, Pick up's summary line, Google's score card (2026-12-09)
+
+Three pages from the owner (`12.8.26_implementations_II.pdf`).
+
+**1. Made for you: five Champions League games "Related to Cal Football".**
+The owner: "These games are not really related to cal football and it
+recommended 5 soccer games...that's too much ... A because you listened should
+only be directly adjacent, and a users interests should have priority over
+the because you listened episodes."
+
+Cause: "Cal Football" is no node, so `_tags_for_interest` read it by its
+words, and the word matched the tree's `football` - which is the world's
+game (the Champions League sits under it; `FOLLOW_LABELS` says it as
+"Soccer"). `chosen_kin` then made `football` the subject next door, so every
+soccer fixture was `related`. §713's own test pinned the bug: its "another
+football story" was tagged `football`.
+
+Now:
+- `topics._college_side`: "<school> football/basketball/hoops", the school by
+  any power-conference name ("cal", "ole miss") or a college team's school in
+  `followable_teams.known`, is a side. Its own tags are `sports` only (it is
+  followed by its name, like a team the tree leaves out), and its subject
+  next door is its college sport and nothing above (`ChosenSubject.near`):
+  Cal Football's kin is `college football`, never American football or the
+  NFL, and never `football`. College football is not made its *own* subject,
+  or every Division II game would be theirs (§155).
+- `topics.related_last`: on Made for you, tiles from the subject next door
+  come after every tile of their own, and at most `RELATED_MAX` (2) of them;
+  the top-up's `kin_spare` holds only what the cap leaves room for, so the
+  floor's filler ("More to explore") takes the rest. This narrows §713's
+  "more of what they follow beats a tile chosen for nobody" to two.
+- Only the subject *next door* is capped: a story filed under a followed
+  subject itself (`own_subject_tags`: "nfl" for an NFL follower, the team's
+  node for a Cowboys fan) is theirs, whatever names it says. The first cut
+  capped every story `chosen_kin` matched, and `chosen_kin` holds the
+  subject's own tag, so an NFL follower got two NFL games of six; review
+  caught it and a test pins it.
+- `subject_shelves` reads the same kin (`_subject_kin`), though its rows stay
+  off (§734).
+
+**2. Pick up where you left off: "just have the title, not the descriptive
+sentences".** Both clients draw a card's title and its time alone. The
+server still sends `summary` ("Follows on from ...") for installed clients
+(`rule:old-clients`); the web's `.gd-card-sum` and its 104px height are gone,
+iOS's `cardBody` lost its `summary` argument.
+
+**3. Score cards: "Make it more like google, with the star on the right
+side".** Google's card on both clients: "DAL vs SEA" with the league and a
+pill (Final / red Live / the day) on the right, then the away logo, the score
+("10 - 36", or the start time) and the home logo, a live game's clock and
+period stacked under the score. On Explore the follow star keeps its column
+on the card's right (§731). The short names are the provider's own
+(`balldontlie_scores.team_abbreviation`, from the team catalogue in memory;
+`team_logos.dress` adds `home_abbr`/`away_abbr`), else a name of 12 letters
+or fewer whole, else its nickname (`shortTeam`): never cut off. A game card
+is 200-300 wide (240-340 before). This replaces §767's two rows with the
+state in a right-hand column and §815's whole names on the card; the full
+names are in the card's title and accessibility label.
+
+Read "the star on the right side" as Explore's follow star - Google's own
+card has the Cowboys' star on the left, and this one keeps away on the left
+as Google does. If the owner meant the logos swapped, that is one line in
+each client.
+
+Tests: `tests/test_mfy_topics_713.py` (the soccer case, the cap and order,
+the college side's kin; the old football stories re-tagged as college
+football), `tests/test_implementations_1208b.py`, and the layout tests of
+§720/§767/§815/§816 rewritten to pin Google's card. Not verified: the Swift
+was not compiled here (no toolchain); whether BALLDONTLIE's soccer catalogue
+carries an `abbreviation` (the NFL's, NBA's and college catalogues do) -
+without it a club shows its short name.
+
+
+## 825. Main red after three merges in an hour: one byte, stale docs, a SQLite test on Postgres (2026-12-09)
+
+PRs #459, #460 and #461 merged within the hour, and Main's CI failed on
+what none of them broke alone. (1) CLAUDE.md came to 40,001 bytes: #460
+left it at 39,999 and #461 added its line. Two bytes trimmed from the
+staging-flow line, no rule changed. (2) The algorithm's PDF, deck and
+`ALGORITHM.md` were stale against the combined code; rebuilt with
+`tools/algorithm_docs.py`. (3) `test_meter_migration_race_817.py` (§817)
+drops columns from the SQLite file by hand, so on the Postgres job the
+file has no `usage` table; it now carries `@pytest.mark.sqlite_file`, the
+marker every such test uses (§243). Lesson: a branch merged right after
+another must rerun `./dev.sh check` on the combined head, not its own.
+
+## 826. Nothing grows the category tree on its own: one resolver, candidates, an agent screens, the owner decides (2026-12-09)
+
+The owner brought a categories audit (`docs/fam-categories-handoff/`, done
+in Claude on 2026-12-08: 1,043 nodes, 69% with no episodes and no
+followers) and asked for more: "the way we add and take away categories is
+not very strategic. There's a lot of redundancy, nobody checks the changes
+(an agent should do this), and there's not a lot of logic that goes into
+changes to the tree. When a new topic is proposed, the category that it is
+put into has to make more sense ... It should also be checked that the
+category isn't already there but just worded a little differently or
+plural versus nonplural." Decisions, 2026-12-09: eight top-level categories
+stay (A); stages 1 and 2 now (B); "the agent should screen each one, but
+after the screening we should have the final say" (C); the handoff's
+defaults for its open questions (D); and "I don't want new thumbnails made
+for every new node, so don't make them yet and we can use some that are
+already made."
+
+**What discovery found** (`docs/fam-categories-handoff/PLAN.md`):
+
+* The placer was shown only the eight facet names and told to invent the
+  levels between - so `automotive` beside `automotive industry`, `earth
+  sciences` beside `earth science`. It never saw the tree.
+* The only plural / word-order check (`category_gate.duplicate_of`, §779)
+  ran after a node was minted; nothing knew UK from US spelling or filler
+  words.
+* The gate only held a node's *picture*: the node was live, filed under and
+  ranked, and its verdicts waited on /admin.
+* Six readers turned text into a node, each its own way.
+* A live story's subject was stored as `search` (`SOURCE_STORY` was never
+  used) and so could be declined, though §599 said it could not.
+* One day's growth (the owner's 12-09 export against 12-08's): 38 nodes,
+  29 from the writer, 8 invented levels, 1 search - among them `police
+  investigation` and `police investigations`, `business business company`,
+  `west bank violence` beside `west bank settler violence`. None had an
+  episode.
+
+**What changed** (rule `tree-candidates`):
+
+1. `category_resolve.py`: key, alias, variant (singular, US spelling,
+   order and glue words ignored; filler words only when that names one
+   node), ambiguous names unsettled, near only when asked. Data in
+   `category_normalization.json` (the handoff's). Indexed in
+   `CategoryStore.reload` as `variants_of`; `stories.resolve_category` runs
+   it before the phrase match and the audit records the step
+   (`writer_step`). `CATEGORIES_RESOLVER=0` restores the phrase match.
+2. `CATEGORIES_GROW=0` (default): `promote` notes candidates
+   (`category_candidates`) with people, episodes and episode keys instead of
+   minting; the placer is not asked. A story subject is `SOURCE_STORY` in
+   both modes.
+3. `category_screen.py`: code, then one batched agent call shown the real
+   tree, then code holding the answer to the rules; every proposal waits
+   for the owner (/admin "Proposed categories"), whose answer is their own
+   edit and is counted against the proposal.
+4. `category_review.read_upload` refuses an add or rename to a variant of a
+   node already there.
+5. `category_health.py`: the handoff's validator, ported to the live tree,
+   on /admin.
+6. `THUMBNAILS_NEW_NODES=0`: no first picture for a node that has none.
+
+**Measured:** the seed has no strict duplicates; loosely, `education ~
+education policy` and `local business ~ local news` (the reason a filler
+match must name one node). The seed fails one blocking check, two
+never-alone subjects as nodes, which the migration removes.
+
+**Not done:** stage 3, the data migration, waits on the owner; the 12-09
+export's 38 new nodes need rows in `migration-map.csv` first (the
+validator lists them). Personal topics for unmatched follows
+(OPERATING-RULES 5.1) are not built: "people" is still searchers, as the
+export's `listeners` always was. The agent's screening has not been run
+against a real key here (no key in this environment); the tests use a
+stand-in.
+
+## 827. Stage 3: the move to the reviewed category tree, run by the owner from /admin (2026-12-09)
+
+The owner: "Once 1 and 2 are done build stage three." Building it found 18
+of the reviewed tree's names refused by the rules every node had been held
+to: eleven with a short word or a number (`us politics`, `k 12 schools`,
+`formula 1`, `st louis cardinals`, `pop k pop` ...) and seven that are the
+fixed tags' own slugs (`elections`, `energy`, `commodities`, `space`,
+`sleep`, `sports business`, `music`). Asked whether to change the app's
+rules or the names, the owner chose the rules.
+
+**What changed** (rule `tree-reviewed`):
+
+1. `CategoryStore.mint` lets the owner's names (`SOURCE_OWNER`) hold short
+   words and numbers (one kept word still required) and a tag's slug;
+   nothing grown may. `reload` indexes a node under the words `words_of`
+   keeps and `match` checks the whole phrase in order, so "Formula 1" and
+   "K-12 schools" match what is typed. Aliases with a short word now load
+   for the same reason.
+2. `set_label` and `category_labels`: display names, re-applied after a
+   wipe.
+3. `category_migration.py`: `load` (the eleven folded to eight), `plan`
+   (dry run), `run`, `verify`; `PreferenceStore.all_categories` /
+   `set_categories_raw`; `ThumbnailStore.rename`.
+4. /admin "Move to the reviewed tree": Preview; Run behind the typed word
+   `migrate`, in the background (`/api/admin/categories/migration`).
+
+**Measured on a copy of the owner's 12-09 export** (a scratch database,
+nothing live): 1,081 nodes become 396 (392 reviewed + the four folded
+categories as topics): 198 added, 856 folded, 14 held for review, 13
+removed, 128 aliases loaded beyond the folds, 396 display names. Every
+acceptance check passes; a second run changes nothing; about 18 seconds.
+Health afterwards: no blocking problem; four filler-word likenesses
+(`news politics ~ us politics`, `local news ~ small business` ...) and two
+lone children (`local news > california > los angeles`) to look at.
+
+**For the owner:** the 38 map rows for the 12-09 nodes
+(`migration-map-2026-12-09.csv`) were screened by §826's rules at the
+owner's request: none has an episode, so none is a category of its own;
+33 fit an existing category as another name and 5 are discarded
+(`business business company`, `business business move`, `business
+police`, `business money finance` - not subjects; `ticketing` - names more
+than one thing). Four were moved to a closer fit than first drafted
+(`vehicle safety regulation` and `ticket resale regulation` -> Consumer
+protection & recalls, where "ticket resale law" already was; `bank job
+cuts` -> Layoffs & restructuring; `federal seniors policy` -> Retirement &
+Social Security). The 14 held names from the 12-08 bundle (`america`,
+`buffalo`, `cal`, `drama`, `football` ...) move but are not other names
+until decided. `news` is an alias of
+`top stories` as the bundle says, so any text with "news" files there.
+
+**Not done:** the run itself - the owner starts it. The 12-08 bundle's
+followers data are searchers, not follows (§826), so follows are remapped
+from `preferences.categories` as they stand.
+
+**Review before the PR into Main** (an independent read of §826-§827),
+five bugs fixed, each with a test:
+
+* a candidate whose phrase has since become a category (the owner added
+  it, the migration did) could be answered no way at all - every action
+  refused it. It now leaves the queue and is dropped at the next screen;
+* a candidate screened while there was no agent (`judge` "none") is now
+  screened by the agent once there is one; it stayed `wait` for good;
+* the reviewed tree's node could not be added where a hidden grown row of
+  the same name (a never-alone word) was still on disk - the migration
+  would stop partway, every time. An owner's node now takes the row over;
+* the candidates page and the owner's answer said 500 with no tree;
+* with growth off the sweep no longer prunes: a quiet leaf was dropped
+  because the sweep would mint it again, and nothing would.

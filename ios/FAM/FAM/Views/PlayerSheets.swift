@@ -185,7 +185,7 @@ struct GoDeeperSheet: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text("Pick up the thread")
                     .monoLabel(8, tracking: 0.64)
-                Text(chipLine)
+                Text(chipLine.sentenceStart)
                     .font(FAMFont.body(12, .semibold))
                     .foregroundStyle(FAMColor.text)
                     .multilineTextAlignment(.leading)
@@ -223,7 +223,7 @@ struct GoDeeperSheet: View {
     /// suggestion is, as written (`useOtherThread`).
     private func otherThread(_ line: String) -> some View {
         Button { go(line, typed: false, offered: line) } label: {
-            Text(line)
+            Text(line.sentenceStart)
                 .font(FAMFont.body(12, .medium))
                 .foregroundStyle(FAMColor.text)
                 .multilineTextAlignment(.leading)
@@ -1253,5 +1253,14 @@ struct ProblemReportSheet: View {
             }
             sending = false
         }
+    }
+}
+
+extension String {
+    /// A suggestion drawn as a sentence: its first letter capital (the web's
+    /// `sentenceStart`). Only the drawing changes; what is sent is as written.
+    var sentenceStart: String {
+        guard let first = first else { return self }
+        return first.uppercased() + dropFirst()
     }
 }

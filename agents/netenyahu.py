@@ -148,14 +148,17 @@ def validate(action: dict) -> tuple:
 _FAILURES: dict = {}
 _LOCK = threading.Lock()
 #: The statuses that count against an agent. Off, held, consent, staging,
-#: no model and unpriced are not its failures, and a cost never is.
+#: no model and unpriced are not its failures, and a cost never is; nor is
+#: `unavailable` (§810), the vendor's rate limit or outage.
 FAILING = frozenset({"timeout", "failed", "unreadable", "invalid", "wrong_model",
                      "out_of_room"})
 
 
-def report(role: str, status: str) -> Optional[str]:
+def report(role: str, status: str, why: str = "") -> Optional[str]:
     """Count one result for `role`. Returns the reason when this result
-    holds it. Never raises."""
+    holds it. `why` is the result's own reason ("anthropic call failed:
+    BadRequestError: ..."), kept in the hold so the owner can see what
+    broke without the week's ledger (§810). Never raises."""
     try:
         with _LOCK:
             if status == "ok":
@@ -167,6 +170,8 @@ def report(role: str, status: str) -> Optional[str]:
         if count < HOLD_AFTER:
             return None
         reason = f"{count} failures in a row (last: {status})"
+        if why:
+            reason = f"{reason}: {str(why).strip()}"[:280]
         if HOLD_OFF_LOOP:
             # `report` is called on the listener's path (§376): the copy
             # holds the agent at once, the store is written in the
@@ -184,7 +189,8 @@ def report(role: str, status: str) -> Optional[str]:
 
 def hold(role: str, reason: str) -> None:
     """Hold an agent and tell Keith (the log and `pipeline_errors` until he
-    exists). Releasing it is the owner's act, never an agent's."""
+    exists). Releasing it is the owner's act, never an agent's: `release`,
+    /admin's Release button (§810)."""
     from agents import tasks
 
     _remember_hold(role, reason)
@@ -199,6 +205,34 @@ def hold(role: str, reason: str) -> None:
         pipeline_errors.record("agents", f"{role}: held", reason)
     except Exception:  # noqa: BLE001
         pass
+
+
+def release(role: str, now: float = 0.0) -> dict:
+    """**The owner's release of a hold** (§810) - /admin's Release button,
+    never an agent's act and never Keith's. Ends the hold in the store,
+    drops it from this process's copy and forgets the failures that led to
+    it, so the next answer starts a fresh count; another process (the
+    worker) drops both on its next read of the holds. Returns what it did;
+    raises only for an agent the roster does not have."""
+    from agents import roster, tasks
+
+    if role not in roster.ROSTER:
+        raise KeyError(role)
+    released = tasks.store().release(role, now) if tasks.exists() else 0
+    with _LOCK:
+        _FAILURES.pop(role, None)
+    with _HELD_LOCK:
+        _MADE.pop(role, None)
+        if _HELD["roles"] is not UNKNOWN:
+            _HELD["roles"] = {r: why for r, why in _HELD["roles"].items() if r != role}
+    log.warning("netenyahu: the owner released %s (%d hold(s))", role, released)
+    try:
+        import pipeline_errors
+
+        pipeline_errors.record("agents", f"{role}: released", "by the owner, from /admin")
+    except Exception:  # noqa: BLE001
+        pass
+    return {"agent": role, "released": released}
 
 
 def _read_held() -> dict:
@@ -259,7 +293,15 @@ def refresh_held() -> Optional[dict]:
             del _MADE[role]
         for role, (reason, _made) in _MADE.items():
             roles.setdefault(role, reason)   # written yet? kept until it is
+        before = _HELD["roles"] or {}
         _HELD.update(roles=roles, at=time.monotonic(), running=False)
+    # A hold the owner released in another process (§810): its failures
+    # here are forgotten too, or the next one would hold it again at once.
+    gone = [r for r in before if r not in roles]
+    if gone:
+        with _LOCK:
+            for role in gone:
+                _FAILURES.pop(role, None)
     return dict(roles)
 
 

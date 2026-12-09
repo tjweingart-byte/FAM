@@ -527,6 +527,7 @@
   > rounds; history is left alone; removed sentences are kept on
   > `ScriptNotes.figure_drops` and counted on `/admin`.
 <!-- rule:sports-balldontlie -->
+> **Current (PROBLEMS.md §816, the owner 12.8.26: "Go with TheSportsDB"):** team logos are TheSportsDB's, on its premium key (`SPORTSDB_API_KEY`, V2 API, `X-API-KEY` header; a paid key staging never holds). `team_logos.py` looks each side up once, in the background, when a card carrying it is sent out - never on the page's path - and keeps the 100-pixel badge in FAM's picture store (kind `logo`), served at `/api/team-logo/<id>.png`; no client loads a logo from TheSportsDB. A match is exact and in the card's own league (a college side by its school, a club by any of its names); anything else keeps the initials, because a wrong logo is worse than none. A miss is asked again after 30 days, a failure after 6 hours, at most `SPORTSDB_DAILY_LOOKUPS` new teams a day. BALLDONTLIE stays the only source of scores.
 > **Current (PROBLEMS.md §419):** the BALLDONTLIE plan bought is ALL-ACCESS ($299.99/mo: every sport, every endpoint - not priced per sport), set as `BALLDONTLIE_TIER=all-access`; it reaches everything GOAT does and is paced at 600 a minute.
 > **Current (PROBLEMS.md §418, at the owner's direction, 11.02):** BALLDONTLIE and Tiingo are paid for, and API-Sports and Finnhub are removed from the pipeline entirely: `api_sports.py` is deleted with every call site (`Router`, `SHADOW_TEAMS`, `aps:` ids, `API_SPORTS_*`), and Finnhub's source, sweep and settings (`FinnhubSource`, `FinnhubSignals`, `FINNHUB_KEY`, `FINNHUB_PLAN`, `quotable`, the refused-symbol day) with it. BALLDONTLIE is the only sports provider, on the plan `BALLDONTLIE_TIER` names; Tiingo is the only markets provider (`tiingo.TiingoSource` on `live_sources.MarketsSource`, which keeps the shared sentences), on the plan `TIINGO_PLAN` names (free | power | commercial | redistribution), which sets FAM's own stops on the free plan only - a paid plan has none in code (§421; `TIINGO_HOURLY_REQUESTS` / `TIINGO_DAILY_REQUESTS` set one). The licence is not the plan: Power and Commercial are internal use, so `/admin` flags Tiingo red until `TIINGO_PLAN=redistribution`. The §290 note below is history.
 > **Current (PROBLEMS.md §290, at the owner's direction, temporary until FAM goes commercial):** BALLDONTLIE is priced per sport, not one flat plan, and its free plan (five a minute, no standings) cannot carry development. With `API_SPORTS_KEY` set, the team leagues in `api_sports.LEAGUES` are answered by API-Sports' free plans (100 requests a day per sport) while BALLDONTLIE is absent or on Free (`API_SPORTS_LEAGUES` names them instead), through `api_sports.Client` under BALLDONTLIE's own scoreboard: rows translated into BALLDONTLIE's shape, so ScoreGuard, the stuck-feed check and the tiles are unchanged; a `Router` sends each league to one provider, never both; `aps:` ids never reach the player reports; the free plan's season limit is a `TierRefused` said on /admin, never a quiet day. Formula 1, UFC and player reports stay BALLDONTLIE's. Removing it is deleting `api_sports.py` and its call sites.
@@ -972,6 +973,7 @@
 
 <!-- rule:card-hook-startup -->
 > **Current (PROBLEMS.md §747, the owner: "All of these thumbnails on dailyFAM are WAYYYY too wordy"):** every browse card's line is held to `MAX_HOOK` and its title to `MAX_CARD_TITLE_WORDS` (8) in code (`app._short_cards`, `startup.short_hook` / `short_title`): a line is cut at a clause, else at a word with an ellipsis; a title only at a clause, never mid-thought. The writer is asked for a title of three to six words and a summary of six to ten; the watcher's title six words and direction eight; the composer's title 3-6 and angle eight. The player still shows the whole title.
+> **Current (PROBLEMS.md §811):** the §696 line below is no longer drawn on a followed topic's own card - only on one from the subject next door (`related`), see `mfy-topics`.
 > **Current (PROBLEMS.md §696, the owner 11.26):** a Made-for-you card that is there for a followed topic also says so - "Because you follow X", a second line above the hook (`seedBecauseHTML`, the tile's `why`). The hook itself is unchanged and is still the episode's - see `follow-topics`.
 > **Current (PROBLEMS.md §174):** the eight startup questions are written ahead at every Trending edition slot (`trending_bank.write_startup`, `STARTUP_WRITE_AHEAD`, needs no GNews key), rewritten each slot because they ask about *this week*, so a card carries the episode's own title (§161's `_name_written_tiles`) before anybody taps. The ninth, local question is never written ahead: it is personal. An outcome-dependent brief is still left for the tap.
 
@@ -1984,6 +1986,61 @@
   > answer as `story_image` / `story_sticker` like an episode's; the
   > words-only `card` stays for a client installed before them.
 
+<!-- rule:logos -->
+- **A team's logo is its real file, laid over the painting, never painted**
+  (§818, §819, TEAM_LOGOS.md; the owner 12.8: "We want to use the logos of
+  professional and NCAA sports teams in their thumbnails ... the logos
+  immediately provide context to the user on what the episode is about").
+  The paintings keep their rule: names are taken out of every scene and the
+  checker still rejects a logo the image model draws (THUMBNAILS.md), so a
+  painted near-miss never sits beside the real mark. The files:
+  **(1) fetched in the background, stored by FAM** - `episode_logos.refresh`
+  reads TheSportsDB's list per league weekly (`SPORTSDB_API_KEY`, production
+  only; staging scrubs it) and downloads a badge only when its address
+  changed, into the bucket as kind `logo`; nothing a listener does reaches
+  TheSportsDB and nothing hotlinks it. **(2) Matched in code, never guessed** -
+  a TheSportsDB row is one of ours only when its name is one of our team's
+  names in the same league (`episode_logos.match`); two candidates, or one row
+  two teams claim, is `ambiguous`, none is `missing`, and a person assigns
+  the id by hand; a school is matched per sport, never across. **(3) Approved
+  by a person once** on `/admin/episode-logos`; only `live` rows are ever read
+  (`episode_logos.logo_for`), a rebrand waits beside the live file, and `blocked`
+  is a takedown the refresh never touches. `EPISODE_LOGOS=0` reads none.
+  **(4) At most two, from what the episode is about** (§820,
+  `episode_logos.for_episode`, the one function every surface asks): a game's
+  two sides, the one team its category is or its words name, two teams named
+  in one sport as a game - else none (no sports category, three or more
+  teams, two sports, a player alone). Names longest first, never
+  overlapping; an everyday nickname counts only capitalised under its own
+  league; a pair is both approved logos or neither.
+  **(5) An API field before a screen** (§821): `logos` (`[{team, league,
+  url}]`, `[]` for none) beside the picture on every tile, every screen of
+  tiles (`thumbnails.spread` -> `episode_logos.attach`, which gives a game card
+  its two sides), the player's card and the profile and post rows; the file
+  at `/api/logo/<league>/<key>.png?v=<crc>`, approved only, a picture
+  anybody shown it may fetch (`PICTURE_PREFIXES`).
+  **(6) Drawn over the picture, never into it** (§822): each crest whole on
+  a soft light disc with a dark ring, two overlapping for a game. The player
+  draws `/api/episode/card`'s `logos` bottom left of its picture (hidden
+  while captions are read there), the mini player in its picture's corner;
+  every drawn share picture (`link_preview`: square, wide, post, sticker,
+  story) composites the same logos, bottom left of a picture or top right
+  of a title cover, the memo keyed on their crcs so a takedown redraws; the
+  topic picker gives a team its logo (`/api/follow/tree`'s `logo`) and a
+  league's teams are a grid, the name under each logo (the owner, 12.9). A
+  file that fails draws nothing: a pair is both or neither.
+  **(7) On a tile, a badge, never the picture** (§823; the owner 12.9: "The
+  logos shouldn't populate the rails or replace the episode thumbnails"):
+  the tile keeps its own picture and the logos sit bottom left over its
+  subject chip, one stack (`seedCornerHTML`), on every rail, View more, the
+  welcome samples, and as a small corner pair on Explore and catalogue rows.
+  No rail, row or tile is ever made of logos.
+  **The owner's exception:** a logo may repeat on one screen - §742's "no
+  picture twice" binds the paintings, not the logos.
+  **Not the score cards' logos** (§816, `team_logos.py`, `/api/team-logo/`):
+  those are a separate, automatic lookup for the team strip; this rule's
+  logos are `episode_logos.py`'s, approved, worn by episodes (§823).
+
 <!-- rule:link-picture -->
 - **A link's picture is the episode's own or the title cover, and Facebook
   is named a wide one with the title on it** (§621, the owner's pick of two
@@ -2919,4 +2976,6 @@
   owner to sign, never over the signed one. The private key is
   never generated, held or asked for by a session or a server; tests make
   throwaway keys of their own.
+
+> **Current (PROBLEMS.md §810, the owner 12.8: "It feels to me like they are not working" / "build both"):** **a hold ends only by the owner's Release on /admin** (`netenyahu.release`, `POST /api/admin/agents/{role}/release`), which also forgets the failure count in every process; the panel stays read-only for switches. **The vendor's passing state never holds an agent**: a lost connection, 408, 409, 429 or any 5xx is `unavailable` (the adapter's `transient`), a fallback and a ledger row outside `netenyahu.FAILING`; a 400/401/403/404 is still `failed`. A hold keeps the failure's own reason. A held agent that is switched on is an urgent incident (`held:<role>`), and so are the agents per episode under `IT_COST_WELL_BELOW` x their plan with `AGENTS` on (`cost:agents_below`).
 

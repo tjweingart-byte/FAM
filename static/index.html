@@ -1978,6 +1978,46 @@
   .p-friends .friend-face{ width:26px; height:26px; font-size:10px; }
   .p-friends .src-marks .src-mark{ border-color:rgba(20,18,28,0.9); }
   .p-friends .src-mark img{ opacity:0; }
+  /* Who watched your vibe of this episode (§808): the friends pill's
+     shape, under it - or in its place when no friend has listened. */
+  /* Team logos (TEAM_LOGOS.md step 4, §822): laid over the picture, never
+     painted into it. Each crest whole on a soft light disc with a dark
+     ring, so it reads on a light picture as on a dark one; two overlap a
+     little for a game, away first. Bottom left of the picture (worked out
+     as the friends pill's top is), clear of the share/vibe/save column on
+     the right, and gone while captions are read over the picture. */
+  .episode-logos{ display:flex; align-items:center; pointer-events:none; }
+  .episode-logos[hidden]{ display:none; }
+  .tl-disc{ flex:none; width:var(--tl-side, 44px); height:var(--tl-side, 44px); border-radius:50%;
+    background:#F4EFE4; box-shadow:0 0 0 1.5px rgba(20,18,28,0.85), 0 1px 6px rgba(0,0,0,0.35);
+    display:flex; align-items:center; justify-content:center; overflow:hidden; }
+  .tl-disc + .tl-disc{ margin-left:calc(var(--tl-side, 44px) * -0.22); }
+  .tl-disc img{ width:74%; height:74%; object-fit:contain; display:block; }
+  .p-logos{ position:absolute; left:16px; z-index:1; --tl-side:46px;
+    bottom:max(10px, calc(50% - (100cqw + 80px) * 0.375 + 12px)); }
+  #playerStage:has(#ccPanel:not(.off)) .p-logos{ display:none; }
+  /* The mini player's: smaller, over the picture's bottom left corner. */
+  .nowbar-thumb{ position:relative; }
+  .nowbar-thumb .episode-logos{ position:absolute; left:-3px; bottom:-3px; --tl-side:17px; }
+  .nowbar-thumb .tl-disc{ box-shadow:0 0 0 1px rgba(20,18,28,0.85); }
+  .p-seen{ position:absolute; left:16px; top:50px;
+    top:max(50px, calc(50% - (100cqw + 80px) * 0.375 + 52px)); z-index:1;
+    display:flex; align-items:center; gap:6px; cursor:pointer;
+    background:rgba(20,18,28,0.62); color:#F4EFE4;
+    border:1px solid rgba(244,239,228,0.45); border-radius:999px;
+    padding:3px 10px 3px 8px; font-size:12px; white-space:nowrap;
+    box-shadow:0 1px 6px rgba(0,0,0,0.35);
+    -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px); }
+  .p-seen[hidden]{ display:none; }
+  .p-friends[hidden] + .p-seen{ top:10px;
+    top:max(10px, calc(50% - (100cqw + 80px) * 0.375 + 12px)); }
+  .p-seen .ps-faces{ display:flex; }
+  .p-seen .ps-faces .av{ display:flex; align-items:center; justify-content:center;
+    overflow:hidden; border-radius:50%; font-weight:600; color:#14110D;
+    width:22px; height:22px; font-size:8.5px;
+    border:1.5px solid rgba(20,18,28,0.9); margin-left:-6px; }
+  .p-seen .ps-faces .av:first-child{ margin-left:0; }
+  .p-seen .ps-faces .av img{ width:100%; height:100%; object-fit:cover; }
   /* Share, vibe and save, one above another on the right, above the
      transport (10.2 packet). The captions hang under each circle. */
   /* Lifted clear of the title row (11.9 packet, §519): at 10px the SAVE
@@ -2301,17 +2341,14 @@
   .gd-card{ position:relative; overflow:hidden; padding:7px 11px 8px; border-radius:12px;
     background:var(--surface); border:1px solid var(--border); cursor:pointer;
     display:flex; flex-direction:column; justify-content:space-between; height:80px; }
-  /* A card with a summary line is taller by exactly the two lines it adds -
-     2 x 8.5px x 1.3 plus its margin - so the title keeps the four lines the
-     arithmetic below was done for (§127). */
-  .gd-card:has(.gd-card-sum){ height:104px; }
   /* **Larger text on the phone** (the 11.3 packet #5): the heights above are
      the floor, never a ceiling. At the default size the content is exactly
      the arithmetic below and `height:auto` changes nothing; with the phone's
      text made larger the card grows with its words rather than cutting off
-     its own time-left line and summary. `min-height` keeps the floor. */
+     its own time-left line. `min-height` keeps the floor. A card is its
+     title and its time alone (12.8.26 packet, the owner: "just have the
+     title, not the descriptive sentences"). */
   .gd-card{ min-height:80px; height:auto; }
-  .gd-card:has(.gd-card-sum){ min-height:104px; height:auto; }
   /* The X that dismisses a tile for good. The title keeps clear of it. */
   .gd-x{ position:absolute; top:4px; right:4px; width:20px; height:20px; padding:0;
     border:none; border-radius:50%; background:transparent; color:var(--text-muted);
@@ -2330,9 +2367,6 @@
   .gd-card-title{ font-family:'Bricolage Grotesque', sans-serif; font-weight:500; font-size:10.5px;
     line-height:1.25; color:var(--text); margin-bottom:2px; flex:none;
     display:-webkit-box; -webkit-line-clamp:4; -webkit-box-orient:vertical; overflow:hidden; }
-  .gd-card-sum{ font-size:8.5px; line-height:1.3; color:var(--text-muted); flex:none;
-    margin-bottom:3px; display:-webkit-box; -webkit-line-clamp:2;
-    -webkit-box-orient:vertical; overflow:hidden; }
   .gd-card-meta{ font-family:'Geist Mono', monospace; font-size:7.5px; letter-spacing:0.06em;
     text-transform:uppercase; color:var(--copper); }
   .gd-card.resume .gd-card-meta{ color:var(--text-muted); }
@@ -2375,6 +2409,18 @@
   /* Cards carry their reason. A recommendation that cannot say why it is
      there reads as arbitrary, and the tag doubles as the picture's caption. */
   .feed-rail .seed-thumb{ position:relative; }
+  /* The bottom left corner (§823): team logos over the subject chip, one
+     stack. The chip keeps its look; only the stack is placed. */
+  .seed-corner{ position:absolute; left:12px; bottom:9px; z-index:1; display:flex;
+    flex-direction:column; align-items:flex-start; gap:4px; max-width:calc(100% - 18px);
+    pointer-events:none; }
+  .seed-thumb.has-img .seed-corner{ left:9px; bottom:8px; }
+  .seed-corner .seed-tag{ position:static !important; max-width:100%; }
+  .seed-logos{ --tl-side:28px; }
+  /* A small square picture's (Explore, the catalogue): a pair in its corner. */
+  .xp-thumb, .sv-art{ position:relative; }
+  .corner-logos{ position:absolute; left:1px; bottom:1px; z-index:1; --tl-side:16px; }
+  .corner-logos .tl-disc{ box-shadow:0 0 0 1px rgba(20,18,28,0.85); }
   .seed-card .seed-tag{ position:absolute; left:12px; bottom:9px;
     font-family:'Geist Mono', monospace; font-size:8px; letter-spacing:0.1em;
     text-transform:uppercase; color:#5a5347; }
@@ -3315,6 +3361,10 @@
   .ws-card .seed-card-title{ font-size:15px; display:block; -webkit-line-clamp:unset;
     overflow:visible; }
   .ws-card .seed-why{ font-size:12px; }
+  /* `tools/check_css.py` reads raw text between a `<` and a `>`, and since
+     §823 a `< 2` comparison in the welcome clock reaches this class; the
+     guard is true anyway - a hidden play button is not drawn. */
+  .ws-play[hidden]{ display:none; }
   .ws-play{ position:absolute; right:10px; bottom:9px; z-index:1; width:34px; height:34px;
     border-radius:50%; background:var(--copper); color:var(--ink); display:flex;
     align-items:center; justify-content:center; }
@@ -3553,6 +3603,23 @@
   [aria-pressed="true"] > .ob-check{ background:var(--copper); border-color:var(--copper); }
   [aria-pressed="true"] > .ob-check .plus{ opacity:0; }
   [aria-pressed="true"] > .ob-check .tick path{ stroke-dashoffset:0; }
+  /* A team's logo in the picker (§822): the crest whole on a light disc,
+     over the glyph that stands in if the file fails. */
+  .ob-ico.ob-logo, .ob-slot.ob-logo{ position:relative; border-radius:50%; background:#F4EFE4; }
+  .ob-logo > svg{ visibility:hidden; }
+  .ob-logo > img{ position:absolute; inset:15%; width:70%; height:70%; object-fit:contain; }
+  /* A league's teams as a grid: logo, then the name under it. */
+  .ob-teams{ display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:10px; padding:12px 0 6px; }
+  .ob-row.ob-team{ position:relative; flex-direction:column; justify-content:flex-start; gap:8px;
+    padding:12px 6px 10px; min-height:0; border:1px solid var(--border); border-radius:14px;
+    text-align:center; transition:border-color var(--dur-colour) ease; }
+  .ob-row.ob-team[aria-pressed="true"]{ border-color:var(--copper); }
+  .ob-team .ob-ico{ width:58px; height:58px; }
+  .ob-team .ob-ico svg{ width:24px; height:24px; }
+  .ob-team-n{ font-size:12.5px; font-weight:600; line-height:1.25; overflow-wrap:anywhere; }
+  .ob-team .ob-check{ position:absolute; top:6px; right:6px; width:20px; height:20px; }
+  .ob-team .ob-check .plus{ width:9px; height:9px; }
+  .ob-team .ob-check .tick{ width:11px; height:11px; }
   .ob-rowline{ display:flex; align-items:stretch; border-bottom:1px solid var(--border); }
   .ob-rowline .ob-row{ border-bottom:0; }
   .ob-more{ flex:none; background:none; border:0; color:var(--text-muted); cursor:pointer;
@@ -3819,34 +3886,50 @@
     background:var(--surface); border:1px solid var(--border); color:var(--text); cursor:pointer;
     text-align:left; font-family:'Geist', sans-serif; display:flex; flex-direction:column;
     justify-content:center; gap:3px; }
-  .team-game.is-game{ width:240px; }
+  /* A game's card is as wide as its teams' whole names (12.8.26, the
+     owner: "The team names should not be cutoff"): 240 at least, and a
+     name past 340 wraps to a second line rather than losing its end. */
+  .team-game.is-game{ width:auto; min-width:200px; max-width:300px; gap:6px; padding:9px 12px; }
   .team-game.is-quote{ width:172px; gap:2px; }
   .team-game:active{ background:rgba(var(--fg-rgb),0.06); }
   .team-game > b{ font-size:12.5px; font-weight:600; line-height:1.25; }
   .team-game > span{ font-family:'Geist Mono', monospace; font-size:10.5px; color:var(--copper); }
-  .sc-grid{ display:flex; align-items:stretch; gap:9px; }
-  .sc-main{ flex:1 1 auto; min-width:0; display:flex; flex-direction:column; justify-content:center; gap:3px; }
-  /* Where the game stands, the league under it: the card's right. */
-  .sc-meta{ flex:0 0 auto; max-width:74px; display:flex; flex-direction:column; align-items:flex-end;
-    justify-content:center; gap:2px; padding-left:9px; border-left:1px solid var(--border);
-    font-family:'Geist Mono', monospace; font-size:10px; line-height:1.25; color:var(--text-muted);
-    text-align:right; }
+  /* Google's card (12.8.26 packet): "DAL vs SEA" and where the game
+     stands on top, the two logos with the score between them below. */
+  .sc-top{ display:flex; align-items:center; justify-content:space-between; gap:8px; min-width:0; }
+  .sc-teams{ flex:1 1 auto; min-width:0; font-size:13px; font-weight:600; line-height:1.25;
+    overflow-wrap:anywhere; }
+  .sc-meta{ flex:0 0 auto; display:flex; align-items:center; gap:6px;
+    font-family:'Geist Mono', monospace; font-size:9.5px; color:var(--text-muted); }
+  .sc-pill{ flex:0 0 auto; font-family:'Geist', sans-serif; font-size:10px; font-weight:600;
+    line-height:1.3; padding:1px 7px; border-radius:999px; background:rgba(var(--fg-rgb),0.1);
+    color:var(--text); white-space:nowrap; }
+  .sc-row{ display:flex; align-items:center; justify-content:space-between; gap:10px; padding:0 4px; }
+  .sc-row .sc-badge{ width:26px; height:26px; font-size:9px; }
+  .sc-mid{ flex:1 1 auto; min-width:0; display:flex; flex-direction:column; align-items:center; gap:1px; }
+  .sc-nums{ font-family:'Geist', sans-serif; font-size:20px; font-weight:600; line-height:1.15;
+    font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .sc-nums i{ font-style:normal; margin:0 6px; color:var(--text-muted); }
+  .sc-nums.sc-at{ font-size:13px; font-weight:500; }
+  .sc-detail{ display:flex; flex-direction:column; align-items:center;
+    font-family:'Geist Mono', monospace; font-size:9px; line-height:1.25; color:var(--text-muted); }
   /* Held down for "Listen as a private search" (12.1.26): no text
      selection or the phone's own callout under the finger. */
   [data-hold-ep]{ -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; }
   /* The league, always on the card's right (12.1.26 packet), now the
      foot of that column. */
   .sc-lg{ flex:0 0 auto; letter-spacing:0.08em; text-transform:uppercase; color:var(--text-muted); }
-  .sc-live{ flex:0 0 auto; font-family:'Geist', sans-serif; font-size:10px; font-weight:700;
-    color:#fff; background:#b3261e; border-radius:6px; padding:1px 6px; }
-  .sc-side{ display:flex; align-items:center; gap:6px; font-size:12.5px; line-height:1.2; }
-  .sc-side .sc-badge{ width:18px; height:18px; font-size:7px; }
+  .sc-live{ font-weight:700; color:#fff; background:#b3261e; }
+  /* A kept logo (§816) lies over the initials, unseen until it loads; then
+     the circle goes and the logo stands on the card as Google's do. */
+  .sc-badge.has-logo{ position:relative; overflow:visible; }
+  .sc-badge.has-logo img{ position:absolute; inset:-2px; width:calc(100% + 4px); height:calc(100% + 4px);
+    object-fit:contain; opacity:0; }
+  .sc-badge.logo-on{ background:none; color:transparent; }
+  .sc-badge.logo-on img{ opacity:1; }
   .sc-badge{ flex:0 0 auto; width:22px; height:22px; border-radius:50%; display:grid; place-items:center;
     font-family:'Geist Mono', monospace; font-size:8.5px; font-weight:600;
     background:rgba(var(--fg-rgb),0.08); color:var(--text-muted); }
-  .sc-name{ flex:1 1 auto; min-width:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
-  .sc-score{ flex:0 0 auto; font-family:'Geist Mono', monospace; font-size:14px; font-weight:600; }
-  .sc-side.is-behind .sc-name, .sc-side.is-behind .sc-score{ color:var(--text-muted); }
   .qt-top{ display:flex; align-items:baseline; gap:6px; min-width:0; }
   .qt-top i{ flex:0 0 auto; font-style:normal; font-family:'Geist Mono', monospace; font-size:10px;
     color:var(--text-muted); white-space:nowrap; }
@@ -3876,10 +3959,10 @@
      the question is up. */
   .lr-card{ flex:0 0 auto; width:188px; display:flex; flex-wrap:wrap; position:relative; border-radius:14px;
     background:var(--surface); border:1px solid var(--border); }
-  .lr-card.is-game{ width:240px; } .lr-card.is-quote{ width:172px; }
-  .lr-card.is-game.has-star{ width:284px; } .lr-card.is-quote.has-star{ width:216px; }
+  .lr-card.is-game{ width:auto; min-width:200px; max-width:300px; } .lr-card.is-quote{ width:172px; }
+  .lr-card.is-game.has-star{ min-width:244px; max-width:344px; } .lr-card.is-quote.has-star{ width:216px; }
   .lr-card.lr-pop{ background:transparent; border-color:var(--border-strong); }
-  .lr-card > .team-game{ width:auto; flex:1 1 0; min-width:0; background:none; border:0; border-radius:14px; }
+  .lr-card > .team-game{ width:auto; max-width:none; flex:1 1 auto; min-width:0; background:none; border:0; border-radius:14px; }
   .lr-card > .lr-still{ cursor:default; }
   .lr-card > .lr-still:active{ background:none; }
   .lr-foot{ flex:0 0 auto; display:flex; align-items:center; gap:6px; }
@@ -6458,6 +6541,15 @@
           <div class="p-friends" id="playerFriends" hidden role="button" tabindex="0"
                onclick="openFriendsListened('_player')"
                onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault(); openFriendsListened('_player');}"></div>
+          <!-- Who watched your vibe of this episode (§808): under the
+               friends' faces; hidden until somebody has. -->
+          <!-- A sports episode's team logos (TEAM_LOGOS.md step 4, §822):
+               bottom left of the picture, on light discs, two overlapping
+               for a game. Hidden while captions are read over the picture. -->
+          <div class="p-logos episode-logos" id="playerLogos" hidden role="img"></div>
+          <div class="p-seen" id="playerSeen" hidden role="button" tabindex="0"
+               onclick="openPlayerSeen()"
+               onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault(); openPlayerSeen();}"></div>
           <!-- Share, vibe and save, stacked on the right above the transport
                (10.2 packet). The three dots' menu offers vibe and save too. -->
           <div class="p-side" id="playerSide">
@@ -13610,12 +13702,19 @@
     var list = goDeeperBaseOverride ? goDeeperThreadsOverride : episodeThreads;
     return (list || []).filter(function(t){ return t && t !== lead; }).slice(0, 3);
   }
+  // A suggestion is drawn as a sentence: its first letter capital (the
+  // owner, 12.8, over a Go Deeper box of lower-case lines). Only the drawing
+  // changes - what is sent is the line as written, so its key is unchanged.
+  function sentenceStart(text){
+    text = String(text || "");
+    return text.charAt(0).toUpperCase() + text.slice(1);
+  }
   function showOtherThreads(){
     var box = document.getElementById("goDeeperThreads");
     if(!box) return;
     var list = goDeeperThread() ? goDeeperThreads() : [];
     box.innerHTML = list.map(function(t, i){
-      return '<button class="deeper-thread" data-thread="' + i + '">' + escapeHtml(t) + '</button>';
+      return '<button class="deeper-thread" data-thread="' + i + '">' + escapeHtml(sentenceStart(t)) + '</button>';
     }).join("");
     Array.prototype.forEach.call(box.querySelectorAll(".deeper-thread"), function(b){
       b.onclick = function(){ useOtherThread(list[+b.getAttribute("data-thread")]); };
@@ -13669,7 +13768,7 @@
     var open = goDeeperIsOpen() && chip.style.display !== "none" && was && was !== text && line;
     chip.innerHTML = '<span class="chip-label">'
                    + "Pick up the thread"
-                   + '</span><span class="chip-line">' + escapeHtml(text) + '</span>';
+                   + '</span><span class="chip-line">' + escapeHtml(sentenceStart(text)) + '</span>';
     chip.style.display = "block";
     if(open) Motion.wipeIn(chip.querySelector(".chip-line"));
   }
@@ -13735,8 +13834,59 @@
     var url = PLAYER_CARD.thumb;
     box.classList.toggle("has-img", !!url);
     box.style.backgroundImage = url ? 'url("' + String(url).replace(/"/g, "%22") + '")' : "";
-    box.innerHTML = url ? "" :
-      '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M4 12a8 8 0 0116 0v5a2 2 0 01-2 2h-2v-6h4"/><path d="M4 12v5a2 2 0 002 2h2v-6H4"/></svg>';
+    box.innerHTML = (url ? "" :
+      '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M4 12a8 8 0 0116 0v5a2 2 0 01-2 2h-2v-6h4"/><path d="M4 12v5a2 2 0 002 2h2v-6H4"/></svg>')
+      + (PLAYER_CARD.logos && PLAYER_CARD.logos.length
+         ? '<span class="episode-logos" aria-hidden="true">' + teamLogosHTML(PLAYER_CARD.logos) + '</span>' : "");
+  }
+
+  // **Team logos** (TEAM_LOGOS.md step 4, §822): what `logos` carries on a
+  // tile or `/api/episode/card` - `[{team, league, url}]`, at most two, the
+  // server's decision - drawn as discs. Asked at the small size. A file that
+  // fails hides its whole row: a game is a pair or nothing.
+  // A logo's address at the small size: the server's `/api/logo/` takes
+  // `size=small`; anything else (a preview's embedded file) as it is.
+  function teamLogoSrc(url){
+    url = String(url || "");
+    if(url.indexOf("/api/logo/") !== 0) return url;
+    return url + (url.indexOf("?") === -1 ? "?" : "&") + "size=small";
+  }
+  function teamLogosHTML(list){
+    return (list || []).slice(0, 2).filter(function(l){ return l && l.url; }).map(function(l){
+      var src = teamLogoSrc(l.url);
+      return '<span class="tl-disc"><img src="' + escapeHtml(src) + '" alt="" decoding="async"'
+        + ' onerror="teamLogoFailed(this)"></span>';
+    }).join("");
+  }
+  function teamLogoFailed(img){
+    var row = img.closest(".episode-logos");
+    if(row) row.hidden = true;
+  }
+  function teamLogosLabel(list){
+    var names = (list || []).map(function(l){ return l && l.team; }).filter(Boolean);
+    return names.length ? names.join(" and ") + (names.length > 1 ? " logos" : " logo") : "";
+  }
+  function paintPlayerLogos(){
+    var row = document.getElementById("playerLogos");
+    var list = (PLAYER_CARD.logos || []).filter(function(l){ return l && l.url; });
+    if(row){
+      row.innerHTML = teamLogosHTML(list);
+      row.hidden = !list.length;
+      if(list.length) row.setAttribute("aria-label", teamLogosLabel(list));
+      else row.removeAttribute("aria-label");
+    }
+    if(nowBarState) paintNowThumb();
+  }
+  // The card's answer: a tile's own logos stand (a game card's two sides
+  // were read from the scoreboard, not words); otherwise the card's, which
+  // read the written title too.
+  function takeCardLogos(d){
+    if(!d || !Array.isArray(d.logos)) return;
+    if(PLAYER_CARD.fromTile && PLAYER_CARD.tileLogos && PLAYER_CARD.tileLogos.length) return;
+    var was = JSON.stringify(PLAYER_CARD.logos || []), now = JSON.stringify(d.logos);
+    if(was === now) return;
+    PLAYER_CARD.logos = d.logos;
+    paintPlayerLogos();
   }
 
   // Drawing only - `setPlayState` owns the audio and calls this.
@@ -13851,7 +14001,7 @@
     if(echoedNow){
       fetch("/api/vibe?q=" + encodeURIComponent(ep.query) + "&minutes=" + ep.minutes,
             { method: "DELETE" })
-        .then(function(){ setEchoed(false); snack("Vibe taken back"); })
+        .then(function(){ setEchoed(false); drawPlayerSeen(null); snack("Vibe taken back"); })
         .catch(function(){ toast("Could not take that back"); });
       return;
     }
@@ -14651,7 +14801,7 @@
   // the picture of the tile that opened it; a word match never replaces a
   // placed one.
   var PLAYER_CARD = { key: "", thumb: "", searcher: "", borrowed: false,
-                      placed: false, fromTile: false, asked: "" };
+                      placed: false, fromTile: false, asked: "", logos: [], tileLogos: [] };
 
   function drawPlayerPicture(url){
     var bg = document.getElementById("playerBg");
@@ -14685,6 +14835,7 @@
         // The episode may have changed while this was asked.
         if(!d || PLAYER_CARD.key !== key) return;
         PLAYER_CARD.searcher = d.searcher || PLAYER_CARD.searcher;
+        takeCardLogos(d);
         // A tile's picture stays while it is on the episode's branch (§742);
         // when the episode is filed on another branch (`keeps: false`,
         // §751) the player wears its own, as its vibe and share card will.
@@ -14717,8 +14868,10 @@
     PLAYER_CARD = { key: key, thumb: t.thumb || "", searcher: "", borrowed: false,
                     placed: false, fromTile: !!t.thumb, tileThumb: t.thumb || "", asked: "",
                     minutes: minutes || 0, episode: t.episode || "",
-                    context: t.parentTopic || "" };
+                    context: t.parentTopic || "",
+                    logos: (t.logos || []).slice(), tileLogos: (t.logos || []).slice() };
     drawPlayerPicture(PLAYER_CARD.thumb);
+    paintPlayerLogos();
     var q = t.prompt || t.title || "";
     if(!q) return;
     askPlayerCard(key, q, t.title || "");
@@ -14900,7 +15053,7 @@
     return { title: tile.title || tile.query, prompt: tile.query,
              minutes: BROWSE_MINUTES, source: "DailyFAM", surface: "myfam",
              bankTopicId: tile.id || "", cachedOnly: false, thumb: tile.thumb || "",
-             playable: tile.playable, titleOverridden: true };
+             logos: tile.logos || [], playable: tile.playable, titleOverridden: true };
   }
   function addToQueue(entry){
     if(!entry || !entry.prompt){ toast("Nothing to queue"); return; }
@@ -15797,6 +15950,9 @@
     document.getElementById("cc-text").innerHTML = "Displayed here when captions are turned on.";
     clearSources();
     loadPlayerFriends(query, t, myToken);
+    // The minutes `speakText` settled on, which the vibe is kept under
+    // (`showNowBar`) - a tile's are not the length bubble's.
+    loadPlayerSeen(query, currentPlayMinutes || selectedLengthMinutes, t, myToken);
     panel.dataset.key = key;
     document.getElementById("ccIcon").classList.remove("on");
     document.getElementById("ccIcon").setAttribute("aria-pressed", "false");
@@ -18126,6 +18282,7 @@
     return '<div class="xp-card" data-i="' + i + '">'
       + '<div class="xp-top"><span class="xp-thumb ' + categoryTone(categoryFacetOf(ep.node)) + '">'
       + (ep.thumb ? '<img src="' + escapeHtml(ep.thumb) + '" alt="" loading="lazy" decoding="async" onerror="this.remove()">' : '')
+      + tileLogosHTML(ep, "corner-logos")
       + '</span><span class="xp-kick">' + escapeHtml(exploreKicker(ep)) + '</span>'
       // The day it was made, as a catalogue row says it (§694).
       + '<span class="xp-when">' + escapeHtml(episodeDayLabel(ep.made_age_seconds)) + '</span></div>'
@@ -21001,6 +21158,7 @@
       + '<div class="sv-art' + (ep.thumb ? ' has-img' : '') + '"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l12.5-7.5z"/></svg>'
       + (ep.thumb ? '<img src="' + escapeHtml(ep.thumb) + '" alt="" loading="lazy" decoding="async"'
         + ' onerror="this.parentNode.classList.remove(\'has-img\'); this.remove()">' : '')
+      + tileLogosHTML(ep, "corner-logos")
       + '</div>'
       + '<div class="sv-main"><div class="sv-title' + (ep.explicit ? ' is-explicit' : '') + '">'
       + escapeHtml(ep.title || ep.query) + '</div>'
@@ -21063,6 +21221,25 @@
     return '<div class="seed-thumb' + (img ? ' has-img' : '')
       + (t && t.friends_listened > 0 ? ' has-friends' : '') + '">'
       + seedThumbSVG(t && t.icon) + img;
+  }
+  // **A tile's bottom left corner** (TEAM_LOGOS.md step 5, §823): the
+  // episode's team logos over its subject chip, stacked, so a chip that
+  // wraps at large text pushes the logos up rather than under them. The
+  // logos are a badge on the episode's own picture - never a picture, never
+  // a tile of their own (the owner, 12.9: "The logos shouldn't populate the
+  // rails or replace the episode thumbnails").
+  function seedCornerHTML(t, tag){
+    var logos = tileLogosHTML(t, "seed-logos");
+    if(!logos && !tag) return "";
+    return '<span class="seed-corner">' + logos
+      + (tag ? '<span class="seed-tag">' + escapeHtml(tag) + '</span>' : '') + '</span>';
+  }
+  // A tile's `logos` as a badge row (`teamLogosHTML`), "" for none.
+  function tileLogosHTML(t, cls){
+    var list = ((t && t.logos) || []).filter(function(l){ return l && l.url; });
+    if(!list.length) return "";
+    return '<span class="episode-logos ' + cls + '" role="img" aria-label="' + escapeHtml(teamLogosLabel(list)) + '">'
+      + teamLogosHTML(list) + '</span>';
   }
   // **Who of your friends listened** (the owner's 10.31 notebook; faces in
   // place of "N friends listened" at the owner's direction): social proof,
@@ -21341,8 +21518,12 @@
   // under "Made for you" passes as chosen for them when it was not.
   function seedBecauseHTML(topic){
     if(!topic) return "";
-    if(topic.why) return '<div class="seed-because">Because you follow ' + escapeHtml(topic.why) + '</div>';
-    if(topic.related) return '<div class="seed-because">Related to ' + escapeHtml(topic.related) + '</div>';
+    // A tile of a topic they follow says nothing: they know why it is there
+    // (the owner, 12.8: "Only have it display that when it recommends a
+    // topic/episode you don't follow"). `why` is still sent; it is not drawn.
+    // The subject next door says which followed topic brought it.
+    if(topic.why) return "";
+    if(topic.related) return '<div class="seed-because">Because you follow ' + escapeHtml(topic.related) + '</div>';
     if(topic.filler) return '<div class="seed-because filler">' + escapeHtml(topic.filler) + '</div>';
     return "";
   }
@@ -21558,6 +21739,16 @@
     var words = String(name || "").split(/\s+/).filter(Boolean);
     return escapeHtml(words.slice(0, 2).map(function(w){ return w.charAt(0); }).join("").toUpperCase());
   }
+  // **A team's logo over its initials** (§816, the owner 12.8.26: "Each
+  // team should have a logo attached to it"). The logo is FAM's own copy
+  // (`/api/team-logo/`), drawn once it has loaded; one that fails to load
+  // is removed and the initials stay, as they do for a team with none.
+  function teamLogoHTML(name, logo){
+    if(!logo) return '<span class="sc-badge">' + teamBadge(name) + '</span>';
+    return '<span class="sc-badge has-logo">' + teamBadge(name)
+      + '<img src="' + escapeHtml(logo) + '" alt="" loading="lazy" decoding="async"'
+      + ' onload="this.parentNode.classList.add(\'logo-on\')" onerror="this.remove()"></span>';
+  }
   // "20:15" UTC today, on this device's clock: "Today 3:15 PM".
   function scoreStart(utc){
     var m = /^(\d{2}):(\d{2})$/.exec(utc || "");
@@ -21569,31 +21760,52 @@
     var day = at.toDateString() === d.toDateString() ? "Today" : at.toLocaleDateString([], { weekday: "short" });
     return day + " " + at.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
   }
+  // A side's short name for the card's top line: the provider's own
+  // ("DAL"), else a short name whole, else its nickname ("Red Sox").
+  function teamShort(name, abbr){
+    if(abbr) return abbr;
+    var n = String(name || "").trim();
+    return n.length <= 12 ? n : shortTeam(n);
+  }
+  // **Google's card** (12.8.26 packet, the owner over Google's beside
+  // FAM's: "Make it more like google, with the star on the right side"):
+  // "DAL vs SEA" over the two logos with the score between them, where the
+  // game stands in a pill on the top right with the league beside it. On
+  // Explore the follow star keeps its column on the card's right (§731).
   function scoreCardHTML(t){
     var c = t.card || {};
     if(!c.state) return '<b>' + escapeHtml(t.title) + '</b>'
       + (t.live_line ? '<span>' + escapeHtml(t.live_line) + '</span>' : '');
     var scored = c.home_score !== null && c.home_score !== undefined;
-    // The league is always on the right (12.1.26 packet: "Remove the
-    // later today, always have the league in the top right"), under
-    // where the game stands since that moved beside the teams (12.4.26).
+    // The league stays in the top right (12.1.26 packet), beside the pill.
     var lg = t.league ? '<span class="sc-lg">' + escapeHtml(t.league) + '</span>' : '';
-    // "Today 7:30 PM" on two lines, the day over the time.
     var start = scoreStart(c.starts_utc), cut = start.indexOf(" ");
-    var when = c.state === "live" ? '<span class="sc-live">Live</span>' + (c.detail ? '<span>' + escapeHtml(c.detail) + '</span>' : '')
-      : c.state === "final" ? '<span>Final</span>'
-      : cut < 0 ? '<span>' + escapeHtml(start) + '</span>'
-      : '<span>' + escapeHtml(start.slice(0, cut)) + '</span><span>' + escapeHtml(start.slice(cut + 1)) + '</span>';
-    var side = function(name, mine, theirs){
-      var behind = scored && c.state === "final" && mine < theirs;
-      return '<div class="sc-side' + (behind ? ' is-behind' : '') + '"><span class="sc-badge">' + teamBadge(name) + '</span>'
-        + '<span class="sc-name">' + escapeHtml(name || t.title) + '</span>'
-        + (scored ? '<span class="sc-score">' + mine + '</span>' : '') + '</div>';
-    };
-    return '<div class="sc-grid"><div class="sc-main">'
-      + side(c.away, c.away_score, c.home_score) + side(c.home, c.home_score, c.away_score)
-      + '</div><div class="sc-meta">' + when + lg + '</div></div>'
+    var pill = c.state === "live" ? '<span class="sc-pill sc-live">Live</span>'
+      : c.state === "final" ? '<span class="sc-pill">Final</span>'
+      : '<span class="sc-pill">' + escapeHtml(cut < 0 ? start : start.slice(0, cut)) + '</span>';
+    // Between the logos: the score, else the start time; a live game's
+    // clock and period under it, stacked (12.8.26: "can be stacked").
+    // A live score too old to stand comes without one: nothing, never the
+    // start time.
+    var mid = scored
+      ? '<span class="sc-nums">' + Number(c.away_score) + '<i>-</i>' + Number(c.home_score) + '</span>'
+      : c.state === "scheduled" && cut >= 0
+        ? '<span class="sc-nums sc-at">' + escapeHtml(start.slice(cut + 1)) + '</span>' : '';
+    var detail = c.state === "live" && c.detail
+      ? '<span class="sc-detail">' + scoreDetailHTML(c.detail) + '</span>' : '';
+    var away = teamShort(c.away, c.away_abbr), home = teamShort(c.home, c.home_abbr);
+    return '<div class="sc-top"><span class="sc-teams" title="' + escapeHtml((c.away || "") + " vs " + (c.home || "")) + '">'
+      + escapeHtml(away) + ' vs ' + escapeHtml(home) + '</span>'
+      + '<span class="sc-meta">' + lg + pill + '</span></div>'
+      + '<div class="sc-row">' + teamLogoHTML(c.away, c.away_logo)
+      + '<span class="sc-mid">' + mid + detail + '</span>'
+      + teamLogoHTML(c.home, c.home_logo) + '</div>'
       + (c.state === "scheduled" ? scoreOddsHTML(c.odds) : "");
+  }
+  function scoreDetailHTML(detail){
+    return String(detail || "").split(/\s+[-\u2013\u2014\u00b7]\s+/).filter(Boolean).map(function(part){
+      return '<span>' + escapeHtml(part) + '</span>';
+    }).join("");
   }
   // **Before kickoff, what Polymarket prices it at** (§747, the owner: "add
   // the spread and betting data on those sports previews"): the spread,
@@ -22395,7 +22607,7 @@
         return '<div class="seed-card" data-topic="' + escapeHtml(t.id) + '" onclick="startBankTopic(\'' + t.id + '\')">'
           + seedThumbOpen(t)
           + seedActsHtml(t)
-          + (tag ? '<span class="seed-tag">' + escapeHtml(tag) + '</span>' : '')
+          + seedCornerHTML(t, tag)
           + seedFriendsHtml(t)
           // No "ready" marker (§731, the 12.01 packet: "Remove 'ready' from
           // tiles" - a listener found one that still made them wait).
@@ -22713,7 +22925,7 @@
       var tag = seedTagText(d.key, t);
       return '<div class="seed-card" data-topic="' + escapeHtml(t.id) + '" onclick="startSectionTopic(\'' + t.id + '\')">'
         + seedThumbOpen(t) + seedActsHtml(t)
-        + (tag ? '<span class="seed-tag">' + escapeHtml(tag) + '</span>' : '')
+        + seedCornerHTML(t, tag)
         + seedFriendsHtml(t)
         + '</div>'
         + '<div class="seed-card-body">'
@@ -23214,9 +23426,9 @@
         + ' onclick="event.stopPropagation(); dismissGoDeeper(' + i + ')">'
         + '<svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor"'
         + ' stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>'
+        // The title alone (12.8.26 packet, the owner: "Too many words").
+        // `summary` is still sent, for installed clients; it is not drawn.
         + '<div class="gd-card-title">' + escapeHtml(c.title) + '</div>'
-        // One sentence on what it is, like every other myFAM tile carries.
-        + (c.summary ? '<div class="gd-card-sum">' + escapeHtml(c.summary) + '</div>' : '')
         + '<div class="gd-card-meta">' + escapeHtml(meta) + '</div>'
         + (c.kind === "resume"
             ? '<div class="gd-bar"><span data-p="' + Math.round(c.progress * 1000) / 1000
@@ -23387,6 +23599,8 @@
       bankTopicId: topicId,
       exploreMinutes: myfamLengthMinutes,
       titleOverridden: true,
+      // Its team logos, drawn at once rather than after the card (§822).
+      logos: t.logos || [],
       // Its loading screen: the picture developing, or friends gathering (§592).
       loader: "daily", loaderTopic: topicId
     };
@@ -26014,7 +26228,12 @@
         .catch(function(){ toast("Could not load who has seen this"); resumeStory(); });
       return;
     }
-    var list = storyViewers[mark];
+    document.getElementById("sheetOverlay").classList.add("over-story");
+    showViewersSheet(storyViewers[mark]);
+  }
+  // The viewers list (§803), for your story and for the player's "Seen
+  // by" (§808): who, newest first; rows open nothing.
+  function showViewersSheet(list){
     var items = [{ head: menuHead("Viewers", list.length === 1 ? "1 person" : list.length + " people", "") }];
     if(!list.length){
       items.push({ head: '<div class="sv-empty">Nobody has watched this yet.</div>' });
@@ -26025,8 +26244,40 @@
         + (p.handle && p.name ? '<div class="sv-row-sub">@' + escapeHtml(p.handle) + '</div>' : '')
         + '</span></div>' });
     });
-    document.getElementById("sheetOverlay").classList.add("over-story");
     showActionSheet(items);
+  }
+  // **Seen by, on the player** (§808, the owner: "add the seen by pill to
+  // the web player too"): who watched your vibe of the episode playing,
+  // asked by the episode (`/api/story/episode-viewers`). Accounts only,
+  // never a private search or an attachment, and nothing at all until
+  // somebody has watched it.
+  var playerSeen = null;
+  function drawPlayerSeen(list){
+    playerSeen = list && list.length ? list : null;
+    var box = document.getElementById("playerSeen");
+    if(!box) return;
+    if(!playerSeen){ box.hidden = true; box.innerHTML = ""; return; }
+    box.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor"'
+      + ' stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+      + '<path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3"/></svg>'
+      + '<span class="ps-faces">' + playerSeen.slice(0, 3).map(personAvHTML).join("") + '</span>'
+      + '<span>Seen by ' + playerSeen.length + '</span>';
+    box.setAttribute("aria-label", "Your vibe was seen by " + playerSeen.length);
+    box.hidden = false;
+  }
+  function loadPlayerSeen(query, minutes, t, token){
+    drawPlayerSeen(null);
+    if(!t || t.private || t.attach || !AUTH.authenticated || !query) return;
+    fetch("/api/story/episode-viewers?q=" + encodeURIComponent(query)
+          + "&minutes=" + encodeURIComponent(minutes || 0))
+      .then(function(r){ return r.ok ? r.json() : null; })
+      .then(function(data){
+        if(!data || token !== playerSpeechToken) return;
+        drawPlayerSeen(data.viewers || []);
+      }).catch(function(){});
+  }
+  function openPlayerSeen(){
+    if(playerSeen) showViewersSheet(playerSeen);
   }
   function storyReplyBlur(){
     // Leaving the box without sending lets the story run on, unless its
@@ -32684,7 +32935,7 @@
     var card = document.getElementById("wsCard");
     var playing = welcomeState === "playing" && welcomePlaying === ep.query;
     card.innerHTML = seedThumbOpen(ep)
-      + (tag ? '<span class="seed-tag">' + escapeHtml(tag) + '</span>' : '')
+      + seedCornerHTML(ep, tag)
       + '<span class="ws-play" aria-hidden="true">' + (playing
           ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>'
           : '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l12.5-7.5z"/></svg>') + '</span>'
@@ -34261,7 +34512,37 @@
     }
     function entry(label, kicker, world){
       var p = placeOf(label);
-      return { label: label, kicker: kicker || p.kicker || "Topic", icon: iconFor(label, world || p.world) };
+      return { label: label, kicker: kicker || p.kicker || "Topic", icon: iconFor(label, world || p.world),
+               logo: logoOf(label) };
+    }
+    // **A team wears its logo** (§822, the owner: "If people are selecting
+    // sports teams, it should show the logo, and the name of the team below
+    // the logo"). The tree carries an approved logo's address on the team
+    // (`logo`); a team without one keeps its glyph. Read once per tree.
+    var logoMemo = { tree: null, map: {} };
+    function logoOf(label){
+      if(logoMemo.tree !== FOLLOW_TREE){
+        var map = {};
+        ((FOLLOW_TREE && FOLLOW_TREE.worlds) || []).forEach(function(w){
+          (w.subtopics || []).forEach(function(sub){
+            (sub.more || []).forEach(function(m){
+              if(m.logo && !map[m.label.toLowerCase()]) map[m.label.toLowerCase()] = m.logo;
+            });
+          });
+        });
+        logoMemo = { tree: FOLLOW_TREE, map: map };
+      }
+      return logoMemo.map[String(label || "").toLowerCase()] || "";
+    }
+    // The icon box: the logo on its light disc, the glyph under it for
+    // when the file fails (then the box is a glyph again).
+    function icoHTML(label, world){
+      var logo = logoOf(label);
+      if(!logo) return '<span class="ob-ico">' + catIcon(iconFor(label, world)) + '</span>';
+      var src = teamLogoSrc(logo);
+      return '<span class="ob-ico ob-logo">' + catIcon(iconFor(label, world))
+        + '<img src="' + escapeHtml(src) + '" alt="" decoding="async" loading="lazy"'
+        + ' onerror="this.parentNode.classList.remove(\'ob-logo\');this.remove()"></span>';
     }
     function picked(label){
       var want = String(label || "").toLowerCase();
@@ -34886,7 +35167,10 @@
     var SLOTS = 5;
     function trayHTML(){
       var html = picks.map(function(p){
-        return '<span class="ob-slot filled" data-k="' + keyOf(p.label) + '" title="' + escapeHtml(p.label) + '">' + catIcon(p.icon) + '</span>';
+        var logo = p.logo || logoOf(p.label);
+        return '<span class="ob-slot filled' + (logo ? " ob-logo" : "") + '" data-k="' + keyOf(p.label) + '" title="' + escapeHtml(p.label) + '">' + catIcon(p.icon)
+          + (logo ? '<img src="' + escapeHtml(teamLogoSrc(logo)) + '" alt="" decoding="async"'
+                    + ' onerror="this.parentNode.classList.remove(\'ob-logo\');this.remove()">' : "") + '</span>';
       }).join("");
       for(var i = 0; i < Math.max(1, SLOTS - picks.length); i++) html += '<span class="ob-slot empty"></span>';
       return html;
@@ -35019,12 +35303,21 @@
       return (hasMore ? '<div class="ob-rowline">' : "") + '<button type="button" class="ob-row" data-label="' + escapeHtml(label) + '" data-kicker="' + escapeHtml(kicker || "")
         + '" data-world="' + escapeHtml(world || "") + '"' + (from ? ' data-from="' + from + '"' : "")
         + ' aria-pressed="' + (on ? "true" : "false") + '" onclick="Onboarding.toggle(this)">'
-        + '<span class="ob-ico">' + catIcon(iconFor(label, world)) + '</span>'
+        + icoHTML(label, world)
         + '<span class="ob-row-t"><small>' + escapeHtml(kicker || "") + '</small><b>' + escapeHtml(label) + '</b></span>'
         + checkHTML() + '</button>'
         + (hasMore ? '<button type="button" class="ob-more" data-label="' + escapeHtml(label) + '" aria-expanded="'
             + (expanded[label] ? "true" : "false") + '" aria-label="What is under ' + escapeHtml(label) + '"'
             + ' onclick="Onboarding.expand(this.dataset.label)">' + (expanded[label] ? "−" : "›") + '</button></div>' : "");
+    }
+    // One team in a league's grid: its logo, its name under it, the same
+    // check as a row's in the corner. An `.ob-row` still, so a tap, the
+    // tick and the flight to the tray are a row's.
+    function teamHTML(label, kicker, world){
+      var on = picked(label);
+      return '<button type="button" class="ob-row ob-team" data-label="' + escapeHtml(label) + '" data-kicker="' + escapeHtml(kicker || "")
+        + '" data-world="' + escapeHtml(world || "") + '" aria-pressed="' + (on ? "true" : "false") + '" onclick="Onboarding.toggle(this)">'
+        + icoHTML(label, world) + '<b class="ob-team-n">' + escapeHtml(label) + '</b>' + checkHTML() + '</button>';
     }
     function checkHTML(){
       return '<span class="ob-check" aria-hidden="true"><svg class="plus" viewBox="0 0 24 24" fill="none" stroke-width="3" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>'
@@ -35100,8 +35393,12 @@
           (sub.more || []).forEach(function(m){ if(m.under === on) teams.push(m.label); });
         });
         teams.sort(function(a, b){ return a.toLowerCase().localeCompare(b.toLowerCase()); });
+        // A league whose teams have logos is a grid of them, each name
+        // under its logo (§822); one with none stays a list.
+        var grid = teams.some(function(t){ return !!logoOf(t); });
         return chips + rowHTML(on, home ? home.label : w.label, w.id)
-          + teams.map(function(t){ return rowHTML(t, on, w.id); }).join("");
+          + (grid ? '<div class="ob-teams">' + teams.map(function(t){ return teamHTML(t, on, w.id); }).join("") + '</div>'
+                  : teams.map(function(t){ return rowHTML(t, on, w.id); }).join(""));
       }
       return chips + (w.subtopics || []).map(function(sub){
         var more = sub.more || [];

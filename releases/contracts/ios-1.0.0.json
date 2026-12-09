@@ -1,6 +1,6 @@
 {
-  "commit": "5e35ba710e3d210752ae17a0131edf265ff92bcb",
-  "cut": "2026-12-05",
+  "commit": "076cbef09ceba7c8c95b396ba276a8c89b213d4f",
+  "cut": "2026-12-08",
   "platform": "ios",
   "routes": [
     "/api/account",
@@ -109,8 +109,11 @@
     "/api/share/card",
     "/api/sources",
     "/api/spell",
+    "/api/story/episode-viewers",
     "/api/story/note",
     "/api/story/note/",
+    "/api/story/view",
+    "/api/story/viewers",
     "/api/surveys/answer",
     "/api/surveys/dismiss",
     "/api/surveys/offer",
@@ -407,6 +410,7 @@
       "search_mode": "any",
       "search_mode_source": "any",
       "sharing": "any",
+      "slow_stacks": "any",
       "sms": "any",
       "status": "any",
       "storage": "any",
@@ -428,6 +432,7 @@
       "weather": "any",
       "web_search_default": "any",
       "wikipedia": "any",
+      "worker_role": "any",
       "writer": "any",
       "writer_effort": "any",
       "writer_effort_source": "any",
@@ -766,6 +771,11 @@
     },
     "/api/searches/trending": {
       "searches": []
+    },
+    "/api/story/episode-viewers": {
+      "count": "number",
+      "vibe": "number",
+      "viewers": []
     },
     "/api/teams/search": {
       "leagues": [

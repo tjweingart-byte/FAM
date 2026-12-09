@@ -168,6 +168,14 @@ GPU_HOURS_PER_DAY = float(os.environ.get("GPU_HOURS_PER_DAY", "24"))
 PLANS = entitlements.TIERS
 
 
+
+def _already_there(exc: BaseException) -> bool:
+    """Whether an ADD COLUMN failed only because the column exists: SQLite
+    says "duplicate column name", Postgres "already exists"."""
+    said = str(exc).lower()
+    return "duplicate column" in said or "already exists" in said
+
+
 @dataclass
 class Usage:
     """What one episode consumed. Accumulated during generation, written once.
@@ -558,7 +566,15 @@ class MeterStore:
                  "ALTER TABLE usage ADD COLUMN live_usd REAL NOT NULL DEFAULT 0"),
             ):
                 if column not in existing:
-                    conn.execute(ddl)
+                    try:
+                        conn.execute(ddl)
+                    except Exception as exc:  # noqa: BLE001
+                        # Another process opening the same file added it
+                        # between our PRAGMA and this ALTER (§817: two
+                        # test workers importing `app` at once failed
+                        # Main's CI). The column is there; that is the goal.
+                        if not _already_there(exc):
+                            raise
             conn.execute("CREATE INDEX IF NOT EXISTS usage_at ON usage(at)")
             conn.execute("CREATE INDEX IF NOT EXISTS usage_user ON usage(user_id, at)")
             # **Every agent call** (§347), one row each, append-only like the
@@ -610,7 +626,7 @@ class MeterStore:
             # WAL so a reader running a report does not block the writer
             # recording an episode. The report is the long query here, and it
             # is exactly the one that must not stall a listener.
-            conn.execute("PRAGMA journal_mode=WAL")
+            store_db.use_wal(conn)
             self._local.conn = conn
         return conn
 
@@ -725,6 +741,34 @@ class MeterStore:
                 "SELECT status, reason FROM agent_calls WHERE agent = ? AND at = ?"
                 " ORDER BY id DESC LIMIT 1", (agent, entry["last_at"])).fetchone()
             entry["last_status"], entry["last_reason"] = (row[0], row[1]) if row else ("", "")
+        return out
+
+    def agent_fallbacks(self, since: float = 0.0) -> dict:
+        """Why each agent fell back since `since` (§810): `{agent: {status:
+        count}}`, every status but `ok`. A held agent's week says nothing
+        (it made no request); `agent_last_failures` keeps what broke it."""
+        out: dict = {}
+        for agent, status, n in self._conn().execute(
+                """SELECT agent, status, COUNT(*) FROM agent_calls
+                   WHERE at >= ? AND status <> 'ok' GROUP BY agent, status""", (since,)):
+            out.setdefault(agent, {})[status] = int(n or 0)
+        return out
+
+    def agent_last_failures(self, statuses, since: float = 0.0) -> dict:
+        """Each agent's latest result among `statuses` since `since`:
+        `{agent: {"at", "status", "reason", "surface"}}` (§810) - what
+        held it, read from the ledger rather than the hold's one line."""
+        statuses = tuple(statuses)
+        if not statuses:
+            return {}
+        marks = ", ".join("?" for _ in statuses)
+        out: dict = {}
+        for agent, at, status, reason, surface in self._conn().execute(
+                f"""SELECT agent, at, status, reason, surface FROM agent_calls
+                    WHERE at >= ? AND status IN ({marks}) ORDER BY at DESC""",
+                (since, *statuses)):
+            out.setdefault(agent, {"at": at, "status": status, "reason": reason or "",
+                                   "surface": surface or ""})
         return out
 
     def agent_calls(self, since: float = 0.0, limit: int = 500) -> list:

@@ -87,9 +87,9 @@ ends in an ID; `grep -n 'rule:ID' docs/claude/*.md` jumps to the full text.
   between GO DEEPER and title; `pick_for_player` borrows (tiles §214),
   by category §247, named team first §282, never hashed, extras by
   searches §778, never twice on a screen §742; mini player cropped §193),
-  sources by it, GO DEEPER pill on top, share/vibe/save right, CC pill,
-  captions on picture, off per episode, ⋯ menu; no "exclude from taste";
-  searcher if `searches_public`. [player-layout]
+  sources by it, GO DEEPER pill atop, share/vibe/save right, CC pill,
+  captions on it, off per episode, ⋯ menu; no "exclude from taste";
+  searcher if `searches_public`. [player-layout] [logos]
 - **Search DailyFAM opens on an A-Z catalogue** of others' cached episodes,
   lettered (`/api/myfam/catalog`); typing shows the closest; rows
   say the day made, a date past six days. [dailyfam-catalogue]
@@ -140,15 +140,15 @@ ends in an ID; `grep -n 'rule:ID' docs/claude/*.md` jumps to the full text.
   box above Back; stays till left (§694). [post-episode-grid]
 - **One episode, one category**: Nando's stored node, else the
   writer's `<<CATEGORY:>>`, via `app._episode_category` for tile, picture,
-  ranking and tags; events name the heard episode; a written live story ranks under it;
-  the writer sees its branch's names; nodes match as in-order phrases; each
-  write is audited (`categories_report.py --audit`). [one-category]
-- **Category gaps**: under the phrases, the nearest node by meaning
-  (`category_near`); a writer's unplaced category is minted; a town's
-  gets the local branch; scenes paint geography, not names.
-  [category-gaps] Fixes §585 [tree-review]; new nodes gated §779
-  [category-gate]
-- Openings are concrete and open a question - not inverted-pyramid news style. [no-inverted-pyramid]
+  ranking and tags; events name the heard episode; a written story ranks
+  under it; the writer sees its branch; writes are audited. [one-category]
+- **Category gaps**: nearest node by meaning (`category_near`); a town's
+  gets the local branch; scenes paint geography. [category-gaps] Fixes
+  §585 [tree-review]; §779 [category-gate]
+- **Nothing grows the tree alone** (§826): one resolver (plural, spelling,
+  order, filler); candidates, an agent screens, the owner decides; no
+  new pictures. [tree-candidates] [tree-reviewed]
+- Openings are concrete and open a question, never inverted-pyramid. [no-inverted-pyramid]
 
 ## The writing problem (`product.md`)
 
@@ -178,7 +178,7 @@ ends in an ID; `grep -n 'rule:ID' docs/claude/*.md` jumps to the full text.
   captions, cache and titles keep the spelling. Chunks are seeded from
   voice + words; workers are refused on `VOICE_REFERENCE_FINGERPRINT`;
   `verify_voice.py --fingerprint` measures drift. [op-voice]
-  Feeling: a trial, §792. [voice-expression]
+  Feeling: all Lively, 0.75/0.3 §812. [voice-expression]
 - **Voice bank**: searchFAM alone picks (length too), never the player (§693); others
   draw; search plays its kept voice unless picked; audio keyed on voice; no original §703. [op-voice-bank]
 - The cold open is deleted; the wait is shown honestly. [op-cold-open-gone]
@@ -235,7 +235,7 @@ ends in an ID; `grep -n 'rule:ID' docs/claude/*.md` jumps to the full text.
   no = nothing; events lead Made for you, play in mixes; quiet says so
   while alive. [watcher]
 - **Made for you stays in chosen topics** (§713): the subject one step up
-  (`chosen_kin`) before generic; cards say related/filler; no new
+  (`chosen_kin`), ≤2, after theirs; cards say related/filler; no new
   rails, ever (§734); 3 plays ask "Follow X?", never rank. [mfy-topics]
 - **Taste is a subject tree**: the most specific subject takes the
   whole signal, each heading above `ANCESTOR_SHARE` per level; major-league
@@ -249,7 +249,7 @@ ends in an ID; `grep -n 'rule:ID' docs/claude/*.md` jumps to the full text.
   post-episode grid; no card button; `hide` stays retired. [no-not-interested]
 - **Pick up where you left off**: episodes under **60% heard** (the real
   length once the player has it, else the minutes) and finished episodes'
-  Go Deeper prompts, from the **last 24 hours** only; fewer than four is honest. [pick-up-rail]
+  Go Deeper prompts, from the **last 24 hours** only; <4 honest; titles only. [pick-up-rail]
 - Unreturned follow = friend request (§747); friend = mutual, derived,
   the only door; cards show friends' faces. [op-follow-graph] [friends-listened]
 - **Find your friends** is the Friends page, never a sign-up step (§704):
@@ -551,10 +551,10 @@ Every change ends the same way, without being asked [ship-loop]:
   and flow, never writing quality or latency. [preview-fixtures]
 - **The algorithm documents itself**: `tools/algorithm_docs.py` writes the
   PDF, deck and `ALGORITHM.md` in `docs/algorithm/` from the code; a test fails
-  when they are stale; `dev.sh check` rebuilds them. Never hand-edit. [algorithm-docs]
+  if stale; `dev.sh check` rebuilds them. Never hand-edit. [algorithm-docs]
 - `./demo.sh` to show or judge the product; `tools/seed_demo.py` fills browse history. [demo-sh]
 - Feature branches -> `staging` (`fam-staging`, zero spend) -> batched PR into
-  `Main` (`fam`, deployed by hand §762); both from `render.yaml`, sharing nothing. [staging-flow]
+  `Main` (`fam`, deployed by hand §762); both from `render.yaml`, share nothing. [staging-flow]
 
 ## Picking up a session (`workflow.md`)
 

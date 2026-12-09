@@ -4,8 +4,8 @@ import SwiftUI
 /// screen top to bottom: the centred wordmark; the friends' stories row;
 /// Pick up where you left off; then the five rails in the server's order,
 /// each headed as the web heads it, its cards carrying the web's save
-/// bookmark, ⋯ menu, ready badge, friends pill, live line and hook, and
-/// ending in VIEW MORE.
+/// bookmark, ⋯ menu, ready badge, friends pill, live line and hook -
+/// eight a rail, scrolled sideways, with nothing behind them (§803).
 struct DailyView: View {
     @EnvironmentObject private var model: AppModel
     /// Bumped by every tap on the DailyFAM tab while it is showing.
@@ -419,12 +419,6 @@ struct RailRow: View {
     var order = 0
     /// The first rail right under the faces row: its heading 8 on top, not 26.
     var tight = false
-    /// Scrolled to its end (or never needed scrolling): the chevron gives
-    /// way to VIEW MORE (`watchRailEnds`).
-    @State private var atEnd = false
-    @State private var viewport: CGFloat = 0
-    @State private var endX: CGFloat = 0
-
     /// `.feed-head .feed-title{ flex:1 1 12em }`: the heading keeps at
     /// least 12 em of its row - em of its own 20, so larger text needs more.
     @ScaledMetric(relativeTo: .title) private var em: CGFloat = 20
@@ -446,30 +440,14 @@ struct RailRow: View {
                     EmptyNote(text: reason)
                 }
             } else {
-                // A rail emptied by "Not interested" keeps its heading and
-                // its View more end (the web removes only the cards).
+                // A rail emptied by "Not interested" keeps its heading (the
+                // web removes only the cards).
                 ScrollView(.horizontal, showsIndicators: false) {
                     railCards
                 }
                 // `scroll-snap-type: x proximity`: a flick settles on a
                 // card's leading edge, and may travel past several.
                 .scrollTargetBehavior(.viewAligned(limitBehavior: .never))
-                .coordinateSpace(name: "rail-" + rail.key)
-                .background(GeometryReader { geo in
-                    Color.clear
-                        .onAppear {
-                            viewport = geo.size.width
-                            markEnd(width: geo.size.width, x: endX)
-                        }
-                        .onChange(of: geo.size.width) { _, width in
-                            viewport = width
-                            markEnd(width: width, x: endX)
-                        }
-                })
-                .onPreferenceChange(RailEndKey.self) { maxX in
-                    endX = maxX
-                    markEnd(width: viewport, x: maxX)
-                }
                 .padding(.trailing, -18)
             }
             // The friends rail always ends in the way to find some (10.1 #2):
@@ -549,14 +527,6 @@ struct RailRow: View {
         .fixedSize(horizontal: false, vertical: true)
         .padding(.trailing, 14)
         .padding(.vertical, 2)
-    }
-
-    /// Within 8 pt of the end, counting the rail's 14 pt of trailing room,
-    /// as the web measures it - so a rail that never needed scrolling says
-    /// VIEW MORE at once.
-    private func markEnd(width: CGFloat, x: CGFloat) {
-        let end = width > 0 && x > 0 && x + 14 <= width + 8
-        if end != atEnd { atEnd = end }
     }
 
 }
@@ -642,14 +612,6 @@ struct RailHeadLayout: Layout {
             subviews[1].place(at: CGPoint(x: bounds.minX, y: bounds.minY + head.height),
                               proposal: ProposedViewSize(pill))
         }
-    }
-}
-
-/// Where a rail's end sits in its scroll view.
-private struct RailEndKey: PreferenceKey {
-    static let defaultValue: CGFloat = 0
-    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
-        value = nextValue()
     }
 }
 
@@ -1006,8 +968,10 @@ struct TileCard: View {
     /// `.seed-because`: Geist Mono 8.5, spaced 0.08em, upper case, copper;
     /// it wraps, never cut.
     private var becauseText: String {
-        if !tile.why.isEmpty { return "Because you follow " + tile.why }
-        if !tile.related.isEmpty { return "Related to " + tile.related }
+        // A followed topic's own tile says nothing (the owner, 12.8); the
+        // subject next door says which followed topic brought it.
+        if !tile.why.isEmpty { return "" }
+        if !tile.related.isEmpty { return "Because you follow " + tile.related }
         return tile.filler
     }
 
@@ -1383,17 +1347,18 @@ struct PickUpBlock: View {
             let whole = (r.duration ?? 0) > 0 ? r.duration! : r.minutes * 60
             // A resume's provisional title is the web's `deriveTitleFromPrompt`.
             cardBody(title: r.title.isEmpty ? SearchTitle.from(r.query) : r.title,
-                 summary: r.summary ?? "",
                  meta: "\(clock(max(0, whole - r.seconds))) left", copperMeta: false,
                  progress: min(r.seconds / max(whole, 1), 1),
                  dismissKey: r.query) { model.playPickUp(resume: r) }
         case .thread(let t):
-            cardBody(title: t.title, summary: t.summary ?? "", meta: "Go deeper · 1.5 min", copperMeta: true,
+            cardBody(title: t.title, meta: "Go deeper · 1.5 min", copperMeta: true,
                  progress: nil, dismissKey: t.thread) { model.playPickUp(thread: t) }
         }
     }
 
-    private func cardBody(title: String, summary: String, meta: String, copperMeta: Bool,
+    // The title alone (12.8.26 packet, the owner: "just have the title,
+    // not the descriptive sentences"): the summary is decoded, never drawn.
+    private func cardBody(title: String, meta: String, copperMeta: Bool,
                       progress: Double?, dismissKey: String, play: @escaping () -> Void) -> some View {
         // The card is a button with the web's squeeze; the X is laid over
         // it, outside it, so a tap on the X never also plays the card.
@@ -1405,12 +1370,6 @@ struct PickUpBlock: View {
                     .lineLimit(4)
                     .multilineTextAlignment(.leading)
                     .padding(.trailing, 14)
-                if !summary.isEmpty {
-                    Text(summary)
-                        .font(FAMFont.body(8.5))
-                        .foregroundStyle(FAMColor.textMuted)
-                        .lineLimit(2)
-                }
                 Spacer(minLength: 0)
                 // Time left that moved rolls and warms (round three).
                 RollingText(text: meta, font: FAMFont.mono(7.5),
@@ -1420,7 +1379,7 @@ struct PickUpBlock: View {
             .padding(.horizontal, 11)
             .padding(.top, 7)
             .padding(.bottom, 8)
-            .frame(maxWidth: .infinity, minHeight: summary.isEmpty ? 80 : 104, alignment: .topLeading)
+            .frame(maxWidth: .infinity, minHeight: 80, alignment: .topLeading)
             .background(FAMColor.surface)
             .overlay(alignment: .bottomLeading) {
                 if let progress {

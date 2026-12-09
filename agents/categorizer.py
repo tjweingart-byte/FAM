@@ -1016,7 +1016,7 @@ async def ask_tie(query: str, candidates: tuple, notes=None, ahead: bool = False
             max_tokens=int(settings.categorizer_max_tokens), effort="low",
             surface="ahead" if ahead else "search")
         result = await models.ask(request, notes=notes)
-        netenyahu.report("categorizer", result.status)
+        netenyahu.report("categorizer", result.status, result.reason)
         if not result.ok:
             return ""
         node = result.value.node.strip()

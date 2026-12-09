@@ -1362,7 +1362,7 @@ __MIX_ITEMS__
     Object.keys(extraHeaders || {}).forEach(function (k) {
       headers[k] = extraHeaders[k];
     });
-    return Promise.resolve(new Response(JSON.stringify(body), {
+    return Promise.resolve(new Response(JSON.stringify(previewDressLogos(body)), {
       status: status || 200, headers: headers
     }));
   }
@@ -1718,7 +1718,8 @@ __WRITING_SIM__
     // photo shows.
     if (path === "/api/episode/card") {
       return json({ thumb: previewPicture((qs.get("q") || "") + " " + (qs.get("title") || "")),
-                    fallback: false, searcher: "" });
+                    fallback: false, searcher: "",
+                    logos: previewLogos((qs.get("q") || "") + " " + (qs.get("title") || "")) });
     }
     if (path === "/api/myfam/catalog") return json(catalogBody());
     if (path === "/api/myfam/search") return json(myfamSearchBody(qs.get("q") || ""));
@@ -3322,7 +3323,7 @@ def build() -> pathlib.Path:
             .replace("__FIXTURES__", json.dumps(bp.load_fixtures()))
             .replace("__ALGO__", json.dumps(topics.ALGO_VERSION))
             .replace("__MIX_ITEMS__", bp.mix_items_js())
-            .replace("__PREVIEW_PICTURE__", bp.PREVIEW_PICTURE_JS)
+            .replace("__PREVIEW_PICTURE__", bp.preview_picture_js())
             .replace("__SHARE_TEMPLATES__", json.dumps([
                 {"key": t.key, "label": t.label, "kind": t.kind,
                  "needs_image": t.needs_image, "text": t.template,

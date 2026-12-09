@@ -46,7 +46,7 @@ DAY = 86400
 #: X left with the X agent (§579) and came back with Reddit as
 #: /admin/groups' community sources (§581), counted per request.
 PROVIDERS = ("balldontlie", "parallel", "perplexity", "gdelt", "polymarket",
-             "gnews", "tiingo",
+             "gnews", "tiingo", "thesportsdb",
              "wikidata", "wikipedia", "wikimedia_enterprise",
              "nws", "open_meteo", "local_feeds",
              "reddit", "x", "anthropic", "gemini", "r2")
@@ -62,6 +62,8 @@ LABELS = {
     "reddit": "Reddit",
     "x": "X",
     "tiingo": "Tiingo",
+    # §819: team logos, read by a weekly background refresh.
+    "thesportsdb": "TheSportsDB",
     # §278: the reference look.
     "wikidata": "Wikidata",
     "wikipedia": "Wikipedia",
@@ -126,6 +128,11 @@ def _plans() -> dict:
         "tiingo": (
             f"{_tiingo_plan()} plan: {_tiingo_stops()}",
             "redistribution licence, quote-based (sales@tiingo.com)"),
+        # §819: team logos. One list per league and one download per new
+        # badge, once a week; FAM waits EPISODE_LOGOS_PAUSE_SECONDS between.
+        "thesportsdb": (
+            "premium: 100 requests/min; FAM asks ~12 lists a week plus new badges",
+            "no higher plan needed"),
         # §278: the reference look. Keyless routes are free; Wikimedia asks
         # identified clients to stay near 200 requests a minute.
         "wikidata": (
@@ -327,6 +334,8 @@ _HOSTS = (
     ("polymarket.com", "polymarket"),
     ("balldontlie.io", "balldontlie"),
     ("tiingo.com", "tiingo"),
+    # §819: the v2 API and its image host, r2.thesportsdb.com.
+    ("thesportsdb.com", "thesportsdb"),
     # §278: the reference look (`wikimedia._send`).
     ("wikidata.org", "wikidata"),
     ("wikipedia.org", "wikipedia"),
@@ -434,7 +443,7 @@ class UsageStore:
 
     def _connect(self) -> sqlite3.Connection:
         db = store_db.connect(self.path, timeout=5, isolation_level=None)
-        db.execute("PRAGMA journal_mode=WAL")
+        store_db.use_wal(db)
         return db
 
     def record(self, provider: str, ok: bool = True,

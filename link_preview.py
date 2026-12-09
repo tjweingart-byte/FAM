@@ -147,6 +147,74 @@ def _badge(im) -> None:
               BADGE_CAP)
 
 
+# --- Team logos (TEAM_LOGOS.md step 4, §822) ---------------------------------
+#
+# A sports episode's picture carries the same logos the player draws over
+# it: each crest on a soft light disc, two overlapping a little for a game,
+# in the corner nothing else uses. Laid over the picture, never painted
+# into it, never recoloured or cropped - a crest is scaled to fit its disc
+# whole. A logo that will not open is left out, and a game then draws
+# neither side.
+
+#: The disc's colour, and how much of it the crest fills.
+LOGO_DISC = (244, 239, 228)
+LOGO_FILL = 0.74
+#: How far a game's second disc overlaps the first, as a share of a disc.
+LOGO_OVERLAP = 0.22
+
+
+def _crests(logos) -> list:
+    """The logos that open, as RGBA images; [] unless every one does."""
+    from PIL import Image
+
+    out = []
+    for data in logos or ():
+        try:
+            out.append(Image.open(io.BytesIO(data)).convert("RGBA"))
+        except Exception:  # noqa: BLE001 - a broken file draws nothing
+            log.warning("link preview: a team logo would not open")
+            return []
+    return out[:2]
+
+
+def logos_width(count: int, side: int) -> int:
+    """How wide `count` discs of `side` pixels are, overlapping."""
+    if count <= 0:
+        return 0
+    return round(side + (count - 1) * side * (1 - LOGO_OVERLAP))
+
+
+def _logos(im, logos, x: float, y: float, side: int) -> None:
+    """Draw the logos into `im`, their discs' row with its top left at
+    (x, y), each disc `side` pixels across. Nothing when there are none."""
+    from PIL import Image, ImageDraw
+
+    crests = _crests(logos)
+    if not crests:
+        return
+    k = 4
+    ring = max(2, side // 40)
+    step = side * (1 - LOGO_OVERLAP)
+    for n, crest in enumerate(crests):
+        left, top = round(x + n * step), round(y)
+        # A disc drawn large and shrunk, for a smooth edge; a dark ring so
+        # it reads on a light picture as on a dark one, as the play button.
+        disc = Image.new("L", (side * k, side * k), 0)
+        ImageDraw.Draw(disc).ellipse((0, 0, side * k - 1, side * k - 1), fill=255)
+        disc = disc.resize((side, side), Image.LANCZOS)
+        inner = Image.new("L", (side * k, side * k), 0)
+        ImageDraw.Draw(inner).ellipse((ring * k, ring * k, (side - ring) * k - 1,
+                                       (side - ring) * k - 1), fill=255)
+        inner = inner.resize((side, side), Image.LANCZOS)
+        im.paste(Image.new("RGB", (side, side), INK), (left, top), disc)
+        im.paste(Image.new("RGB", (side, side), LOGO_DISC), (left, top), inner)
+        fit = crest.copy()
+        room = round(side * LOGO_FILL)
+        fit.thumbnail((room, room), Image.LANCZOS)
+        im.paste(fit, (left + (side - fit.size[0]) // 2,
+                       top + (side - fit.size[1]) // 2), fit)
+
+
 def _play(d, cx: int = SIZE - 150, cy: int = SIZE - 150, r: int = 96) -> None:
     """A copper disc with a dark triangle, with a soft ring so it reads on a
     light picture as well as a dark one."""
@@ -228,9 +296,15 @@ def _cover(title: str, minutes: float, label: str = ""):
     return im
 
 
-def _preview(picture: Optional[bytes], title: str, minutes: float, label: str = ""):
+#: The square's logos: their disc, bottom left, level with the play button.
+PREVIEW_LOGO = 176
+
+
+def _preview(picture: Optional[bytes], title: str, minutes: float, label: str = "",
+             logos=()):
     """The square preview as an image: the picture with the badge, else the
-    cover; the play button on either."""
+    cover; the play button on either, and a sports episode's team logos
+    bottom left, level with it (§822)."""
     from PIL import ImageDraw
 
     im = None
@@ -244,6 +318,12 @@ def _preview(picture: Optional[bytes], title: str, minutes: float, label: str = 
             im = None
     if im is None:
         im = _cover(title, minutes, label)
+        # The cover's title runs down to the foot: top right, level with
+        # the wordmark, instead.
+        side = PREVIEW_LOGO
+        _logos(im, logos, SIZE - 96 - logos_width(min(2, len(logos or ())), side), 80, side)
+    else:
+        _logos(im, logos, 54, SIZE - 150 - PREVIEW_LOGO // 2, PREVIEW_LOGO)
     _play(ImageDraw.Draw(im))
     return im
 
@@ -266,11 +346,12 @@ def _jpeg(im) -> bytes:
 
 
 def draw(picture: Optional[bytes], title: str, minutes: float,
-         label: str = "") -> Optional[bytes]:
+         label: str = "", logos=()) -> Optional[bytes]:
     """The preview as JPEG bytes; `None` only if Pillow itself fails.
-    `label` replaces the length's words where they are drawn."""
+    `label` replaces the length's words where they are drawn; `logos` are
+    the team logos' image bytes (`episode_logos.picture_bytes`)."""
     try:
-        return _jpeg(_preview(picture, title, minutes, label))
+        return _jpeg(_preview(picture, title, minutes, label, logos))
     except Exception:  # noqa: BLE001 - a preview is never worth a 500
         log.exception("link preview: could not draw")
         return None
@@ -379,7 +460,13 @@ def _clipped(d, text: str, sizes, width: int, room: int, most: int):
     return font, lines, step
 
 
-def _wide(picture: Optional[bytes], title: str, minutes: float, label: str = ""):
+#: The wide card's logo disc: on the picture's bottom left, or top right of
+#: the card with no picture.
+WIDE_LOGO = 116
+
+
+def _wide(picture: Optional[bytes], title: str, minutes: float, label: str = "",
+          logos=()):
     """The wide card as an image."""
     from PIL import Image, ImageDraw, ImageFilter, ImageOps
 
@@ -404,9 +491,12 @@ def _wide(picture: Optional[bytes], title: str, minutes: float, label: str = "")
                                      WIDE_COVER_ROOM, WIDE_COVER_LINES)
         x, y = 60, h - 60 - len(lines) * step
         small = _font("GeistMono-Bold.ttf", 26)
+        _logos(im, logos, w - 40 - logos_width(min(2, len(logos or ())), WIDE_LOGO),
+               40, WIDE_LOGO)
     else:
         im = Image.new("RGB", WIDE, GROUND)
         im.paste(left, (0, 0))
+        _logos(im, logos, 30, h - 30 - WIDE_LOGO, WIDE_LOGO)
         x = h + WIDE_MARGIN
         _wordmark(im, x, 54, 44)
         d = ImageDraw.Draw(im)
@@ -423,10 +513,10 @@ def _wide(picture: Optional[bytes], title: str, minutes: float, label: str = "")
 
 
 def wide(picture: Optional[bytes], title: str, minutes: float,
-         label: str = "") -> Optional[bytes]:
+         label: str = "", logos=()) -> Optional[bytes]:
     """The wide card as JPEG bytes; `None` only if Pillow itself fails."""
     try:
-        return _jpeg(_wide(picture, title, minutes, label))
+        return _jpeg(_wide(picture, title, minutes, label, logos))
     except Exception:  # noqa: BLE001 - a preview is never worth a 500
         log.exception("link preview: could not draw the wide card")
         return None
@@ -453,8 +543,13 @@ POST_TITLE_LINES = 3
 POST_HOOK_LINES = 3
 
 
+#: The post photo's logo disc: on the picture's bottom left, or top right
+#: with no picture.
+POST_LOGO = 150
+
+
 def _post(picture: Optional[bytes], title: str, hook: str, minutes: float,
-          host: str):
+          host: str, logos=()):
     """The photo as an image."""
     from PIL import Image, ImageDraw, ImageFilter, ImageOps
 
@@ -475,6 +570,10 @@ def _post(picture: Optional[bytes], title: str, hook: str, minutes: float,
         ImageDraw.Draw(im).ellipse((-500, -600, 900, 700), fill=(84, 66, 52))
         im = im.filter(ImageFilter.GaussianBlur(170))
         _wordmark(im, m, 110, 70)
+        _logos(im, logos, w - m - logos_width(min(2, len(logos or ())), POST_LOGO),
+               80, POST_LOGO)
+    else:
+        _logos(im, logos, m - 24, POST_PICTURE - 40 - POST_LOGO, POST_LOGO)
     d = ImageDraw.Draw(im)
     width = w - 2 * m
     # With a picture the words start under it; without one they are set
@@ -512,13 +611,13 @@ def _post(picture: Optional[bytes], title: str, hook: str, minutes: float,
 
 
 def post(picture: Optional[bytes], title: str, hook: str, minutes: float,
-         host: str = "") -> Optional[bytes]:
+         host: str = "", logos=()) -> Optional[bytes]:
     """The photo for a native post as JPEG bytes; `None` only if Pillow
     fails. Not held to `MAX_BYTES`: it is uploaded by a person, not fetched
     by a previewer."""
     try:
         out = io.BytesIO()
-        _post(picture, title, hook, minutes, host).save(
+        _post(picture, title, hook, minutes, host, logos).save(
             out, format="JPEG", quality=90, optimize=True)
         return out.getvalue()
     except Exception:  # noqa: BLE001 - never worth a 500
@@ -549,7 +648,7 @@ STORY = (1080, 1920)
 
 
 def _card(picture: Optional[bytes], title: str, minutes: float, host: str,
-          label: str = ""):
+          label: str = "", logos=()):
     """The card as an RGBA image (clear outside its rounded corners).
 
     With a `label` (a playlist's "DAILY PLAYLIST") the top is the wide card
@@ -561,11 +660,11 @@ def _card(picture: Optional[bytes], title: str, minutes: float, host: str,
 
     if label:
         top_h = round(CARD_WIDTH * WIDE[1] / WIDE[0])
-        square = _wide(picture, title, minutes, label).resize((CARD_WIDTH, top_h),
+        square = _wide(picture, title, minutes, label, logos).resize((CARD_WIDTH, top_h),
                                                               Image.LANCZOS)
     else:
         top_h = CARD_WIDTH
-        square = _preview(picture, title, minutes).resize((CARD_WIDTH, CARD_WIDTH),
+        square = _preview(picture, title, minutes, logos=logos).resize((CARD_WIDTH, CARD_WIDTH),
                                                           Image.LANCZOS)
     measure = ImageDraw.Draw(square)
     title_font = _font("Geist-SemiBold.ttf", 46)
@@ -590,11 +689,11 @@ def _card(picture: Optional[bytes], title: str, minutes: float, host: str,
 
 
 def card(picture: Optional[bytes], title: str, minutes: float,
-         host: str = "", label: str = "") -> Optional[bytes]:
+         host: str = "", label: str = "", logos=()) -> Optional[bytes]:
     """The player card as PNG bytes (a sticker); `None` only if Pillow fails."""
     try:
         out = io.BytesIO()
-        _card(picture, title, minutes, host, label).save(out, format="PNG", optimize=True)
+        _card(picture, title, minutes, host, label, logos).save(out, format="PNG", optimize=True)
         return out.getvalue()
     except Exception:  # noqa: BLE001 - never worth a 500
         log.exception("story card: could not draw")
@@ -621,13 +720,13 @@ def _ground(picture: Optional[bytes]):
 
 
 def story(picture: Optional[bytes], title: str, minutes: float,
-          host: str = "", label: str = "") -> Optional[bytes]:
+          host: str = "", label: str = "", logos=()) -> Optional[bytes]:
     """The whole 1080x1920 story, the card centred, as JPEG bytes."""
     try:
         from PIL import Image, ImageFilter
 
         ground = _ground(picture)
-        c = _card(picture, title, minutes, host, label)
+        c = _card(picture, title, minutes, host, label, logos)
         x = (STORY[0] - c.size[0]) // 2
         y = (STORY[1] - c.size[1]) // 2
         shadow = Image.new("L", ground.size, 0)
