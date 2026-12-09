@@ -49855,6 +49855,20 @@ was not compiled here (no toolchain); whether BALLDONTLIE's soccer catalogue
 carries an `abbreviation` (the NFL's, NBA's and college catalogues do) -
 without it a club shows its short name.
 
+
+## 825. Main red after three merges in an hour: one byte, stale docs, a SQLite test on Postgres (2026-12-09)
+
+PRs #459, #460 and #461 merged within the hour, and Main's CI failed on
+what none of them broke alone. (1) CLAUDE.md came to 40,001 bytes: #460
+left it at 39,999 and #461 added its line. Two bytes trimmed from the
+staging-flow line, no rule changed. (2) The algorithm's PDF, deck and
+`ALGORITHM.md` were stale against the combined code; rebuilt with
+`tools/algorithm_docs.py`. (3) `test_meter_migration_race_817.py` (§817)
+drops columns from the SQLite file by hand, so on the Postgres job the
+file has no `usage` table; it now carries `@pytest.mark.sqlite_file`, the
+marker every such test uses (§243). Lesson: a branch merged right after
+another must rerun `./dev.sh check` on the combined head, not its own.
+
 ## 826. Nothing grows the category tree on its own: one resolver, candidates, an agent screens, the owner decides (2026-12-09)
 
 The owner brought a categories audit (`docs/fam-categories-handoff/`, done

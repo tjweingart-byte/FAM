@@ -814,6 +814,7 @@ and `limit` = Lines.
 | 49596 | 57 | 821. Team logos, step 3: the API field (2026-12-08) |
 | 49653 | 63 | 822. Team logos, step 4: the player, the share cards and the picker (2026-12-09) |
 | 49716 | 70 | 823. Team logos, step 5: a badge on each tile's own picture (2026-12-09) |
-| 49786 | 72 | 824. The second 12.8.26 packet: soccer was "next door" to Cal Football, Pick up's summary line, Google's score card (2026-12-09) |
-| 49858 | 72 | 825. Nothing grows the category tree on its own: one resolver, candidates, an agent screens, the owner decides (2026-12-09) |
-| 49930 | 69 | 826. Stage 3: the move to the reviewed category tree, run by the owner from /admin (2026-12-09) |
+| 49786 | 73 | 824. The second 12.8.26 packet: soccer was "next door" to Cal Football, Pick up's summary line, Google's score card (2026-12-09) |
+| 49859 | 13 | 825. Main red after three merges in an hour: one byte, stale docs, a SQLite test on Postgres (2026-12-09) |
+| 49872 | 72 | 826. Nothing grows the category tree on its own: one resolver, candidates, an agent screens, the owner decides (2026-12-09) |
+| 49944 | 69 | 827. Stage 3: the move to the reviewed category tree, run by the owner from /admin (2026-12-09) |
