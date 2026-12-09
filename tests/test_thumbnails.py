@@ -390,7 +390,11 @@ def test_the_daily_ceiling_stops_a_run(tree, monkeypatch):
     assert th.store().images_since(0) <= 2
 
 
-def test_broad_branches_are_painted_first(tree):
+def test_broad_branches_are_painted_first(tree, monkeypatch):
+    # First pictures for unpainted nodes are behind THUMBNAILS_NEW_NODES=1
+    # since §826.
+    monkeypatch.setattr(config, "settings", dataclasses.replace(
+        config.settings, thumbnails_new_nodes=True))
     order = th.wanted(tree, th.store())
     assert set(order[:8]) == set(T.FACETS)
     assert order.index("american football") < order.index("college football")

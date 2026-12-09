@@ -1359,34 +1359,53 @@ def resolve_category(text: str, near: bool = False) -> str:
     only `near` can place. Never embeds on the request (these readers run
     per tile on a browse page): words not embedded yet are queued and are
     "" this time, placed on the next read.
+
+    §826: before the phrase match, the shared resolver's alias and variant
+    steps (`category_resolve`, `CATEGORIES_RESOLVER`): "police
+    investigations" is `police investigation`, "labour market" is
+    `labor market` once the tree spells it so.
     """
+    return resolve_category_step(text, near)[0]
+
+
+def resolve_category_step(text: str, near: bool = False) -> tuple[str, str]:
+    """`resolve_category`, with the step that placed it (§826): key, facet,
+    alias, variant, phrase, near - or ("", "")."""
     try:
         import categories
         import topics
+        from config import settings
 
         wanted = categories.normalise(text)
         if not wanted:
-            return ""
+            return "", ""
         if wanted in topics.FACETS:
-            return wanted
+            return wanted, "facet"
         for facet, label in topics.TAG_LABELS.items():
             if categories.normalise(label) == wanted:
-                return facet
+                return facet, "facet"
         tree = topics.category_tree()
         if tree.get(wanted) is not None:
-            return wanted
+            return wanted, "key"
+        if settings.categories_resolver:
+            import category_resolve
+
+            found = category_resolve.resolve(text, tree)
+            if found.node:
+                return found.node, found.step
         found = list(tree.match(wanted))
         if not found:
             if near:
                 import category_near
 
-                return category_near.nearest(text, inline=0)
-            return ""
+                nearest = category_near.nearest(text, inline=0)
+                return nearest, ("near" if nearest else "")
+            return "", ""
         found.sort(key=lambda n: (-tree.depth_of(n), n))
-        return found[0]
+        return found[0], "phrase"
     except Exception:  # noqa: BLE001 - a category is ranking sugar here
         log.warning("stories: could not resolve the category %r", text)
-        return ""
+        return "", ""
 
 
 def category_tags(category: str, text: str = "") -> tuple:

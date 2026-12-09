@@ -617,6 +617,22 @@ class ThumbnailStore:
         self._release(*before)
         self.reload()
 
+    def rename(self, old: str, new: str) -> bool:
+        """Move a picture to a category's new name (§827): the reviewed tree
+        renames nodes, and no picture is painted for a new one (§826). Only
+        when `new` has none of its own; False when nothing moved."""
+        if not old or not new or old == new or self.get(new) is not None:
+            return False
+        try:
+            cur = self._conn().execute(
+                "UPDATE thumbnails SET node_id = ?, updated_at = ?"
+                " WHERE node_id = ?", (new, time.time(), old))
+        except Exception:  # noqa: BLE001
+            log.exception("could not move the picture of %r to %r", old, new)
+            return False
+        self.reload()
+        return cur.rowcount > 0
+
     def set_status(self, node_id: str, status: str, reason: str = "") -> bool:
         if status not in STATUSES:
             raise ValueError(f"unknown status {status!r}")
@@ -2410,11 +2426,22 @@ def wanted(tree, thumb_store: ThumbnailStore, *, regenerate: bool = False,
         import category_gate
 
         on_hold = category_gate.held(tree)
+    # §826, the owner 2026-12-09: "I don't want new thumbnails made for every
+    # new node, so don't make them yet and we can use some that are already
+    # made." A node with no picture is not given a first one
+    # (`THUMBNAILS_NEW_NODES=0`); it borrows the nearest painted one above
+    # it, as every tile and the player already do (`pick_for_tile`). A node
+    # named by hand (`only`) is still painted.
+    from config import settings as _settings
+
+    first_pictures = bool(only) or _settings.thumbnails_new_nodes
     out = []
     for node_id in pool:
         if node_id in on_hold:
             continue
         status = have.get(node_id)
+        if status is None and not first_pictures and node_id not in facets:
+            continue
         if status is None or regenerate:
             out.append(node_id)
         elif status == STATUS_FAILED and (retry_failed or only):

@@ -794,6 +794,8 @@ length but two minutes. Now:
   ("Miami heat wave") - and is now a narrower problem.
 
 <!-- rule:category-gate -->
+> **Current (PROBLEMS.md §826, the owner 2026-12-09):** nothing grows the tree on its own (`CATEGORIES_GROW=0`). What this rule mints is noted as a candidate instead, screened by code and an agent, and added only by the owner - see `tree-candidates`. `CATEGORIES_GROW=1` restores what is written here.
+
 - **A grown category is checked before the tree treats it as needed**
   *(PROBLEMS.md §779, the owner 12.4: "a way to double check or audit a new
   category creation to make sure it is actually a necessary category, and
@@ -821,6 +823,8 @@ length but two minutes. Now:
   the verdicts (`CategoryStore.clear`).
 
 <!-- rule:category-gaps -->
+> **Current (PROBLEMS.md §826, the owner 2026-12-09):** nothing grows the tree on its own (`CATEGORIES_GROW=0`). What this rule mints is noted as a candidate instead, screened by code and an agent, and added only by the owner - see `tree-candidates`. `CATEGORIES_GROW=1` restores what is written here.
+
 > **Current (PROBLEMS.md §751, the owner's 12.3 audit):** a **confident** writer's category - two or more words with a facet its question points at - is minted after **one** episode (`WRITER_MIN_EPISODES_CONFIDENT`); a lone word still waits for two. "Two or more different questions" below is narrowed to that. The seed gained the storms under extreme weather (tropical storms, heat waves, winter storms; never "hurricanes", the hockey team), rock climbing, and aliases for the subjects the audit found unplaced (crypto, Fed policy words, mortgages, movies, streaming services, spaceflight, iPhones, GLP-1 drugs, concert tours, tankers).
 
 **Where the phrases run out** *(PROBLEMS.md §235, at the owner's direction).*
@@ -862,6 +866,8 @@ fell to a facet). Four changes, none of which moves the §209 rules above:
   keep theirs until regenerated (`tools/thumbnails.py`).
 
 <!-- rule:tree-review -->
+> **Current (PROBLEMS.md §826, the owner 2026-12-09):** nothing grows the tree on its own (`CATEGORIES_GROW=0`). What this rule mints is noted as a candidate instead, screened by code and an agent, and added only by the owner - see `tree-candidates`. `CATEGORIES_GROW=1` restores what is written here.
+
 > **Current (PROBLEMS.md §600):** **an edit carries its episodes.** Accepting a remove, merge or rename moves every episode Nando filed under the node: a merged or renamed phrase's to the node it became, a removed one's unfiled (read by the writer's words, §371, then re-filed by Nando, §428) - `category_review.refile`, run by `/api/admin/categories/edit` and once at boot for edits accepted before. Keith reads a node the owner took out, whose episodes were all filed before the edit, as the tree moving - never "Nando may still be filing"; a filing after the edit still is.
 
 > **Current (PROBLEMS.md §599):** the first reviewed tree showed what grows junk - 188 of the 216 nodes grown from searches were junk or duplicates, most of them lone everyday words ("company", "development"). The placer now answers `not_subjects` beside its paths; a node **grown from searches** it names is taken out (`CategoryStore.decline`) and never minted from searches again (`category_declined`, emptied by a wipe - it is derived from listening). A story's subject, the writer's words, the seed and the owner's nodes are never declined. **A lone searched word is minted only when the placer will be asked** (`promote(single_words=)`, `_placer_ready`): with no key it waits. The download carries `examples`, up to three titles filed at each node, so the reviewer sees what a category holds.
@@ -890,6 +896,100 @@ remove, merge, rename, add.
   a removed node falls back as for any node the tree no longer holds.
 * "Forget" on an edit lets a removed phrase grow again and the placer move a
   node again; it never changes the tree back.
+
+<!-- rule:tree-candidates -->
+**Nothing grows the tree on its own; an agent screens, the owner decides**
+*(PROBLEMS.md §826, the owner 2026-12-09: "There's a lot of redundancy,
+nobody checks the changes (an agent should do this) ... the category that
+it is put into has to make more sense ... It should also be checked that
+the category isn't already there but just worded a little differently or
+plural versus nonplural"; "The agent should screen each one, but after the
+screening we should have the final say"; "I don't want new thumbnails made
+for every new node").* The handoff in `docs/fam-categories-handoff/`
+(SPEC, OPERATING-RULES) is the plan this starts; its stage 3 - migrating
+the data to the reviewed tree - waits on the owner.
+
+* **One resolver** (`category_resolve.resolve`, `CATEGORIES_RESOLVER`):
+  key, alias, then **variant** - the same name as a plural, a UK spelling,
+  another order, glue words out - and, only when it names one node, the
+  same with a filler word dropped ("industry", "policy", "news";
+  `category_normalization.json`); a name with two readings (`giants`) is
+  never settled; nearest by meaning only when asked. It never creates a
+  node and says which step matched (`category_audit.writer_step`).
+  `stories.resolve_category` - every reader of a written category - runs
+  it before the phrase match. `CategoryStore.variants_of` is the index.
+* **Candidates, not nodes** (`CATEGORIES_GROW=0`): the sweep, the writer's
+  words and the story pool's subjects are noted in `category_candidates`
+  with their evidence (people who searched, episodes the writer filed under
+  the words and their keys) instead of minted; the placer is not asked.
+  Derived from listening, so a wipe empties it. A story's subject is
+  `SOURCE_STORY` (it was mislabelled `search` and declinable).
+* **The screen** (`category_screen.py`): code first - a variant or alias of
+  a node is proposed as **another name** for it with no model, a subject
+  never offered alone is not a topic. Then one batched agent call a sweep
+  (`CATEGORIES_SCREEN`, the placer's model) **shown the real tree** - the
+  whole branch of each top-level category the candidates point at, the
+  first level of the rest, each candidate's nearest nodes by meaning - which
+  must choose an **existing** parent, give the runner-up it rejected, a
+  display name and a kind, or say alias / not a topic / wait. Code holds
+  the answer to the rules: an unknown parent, deeper than
+  `CATEGORIES_MAX_DEPTH`, a lone child (not a place), a person or a company
+  outside the seven, a name that is itself a variant of a node (-> alias),
+  or evidence below `CANDIDATE_MIN_EPISODES` and `CANDIDATE_MIN_PEOPLE`
+  within `CANDIDATE_WINDOW_DAYS` -> **wait**. Only the phrase, counts and
+  the writer's titles reach the model, never a question.
+* **The owner's final say** (/admin "Proposed categories",
+  `/api/admin/categories/candidates`): another name for a category
+  (`owner_alias`), add under a parent (`owner_add`, the phrase then an
+  alias if the name differs), or not a category (`owner_refuse`, never
+  proposed or grown again). Each is the owner's own edit (§585). Their
+  answer is kept beside the proposal; `report` counts agreement. **The
+  agent never changes the tree.**
+* **The owner's uploads are held to the same check**: an add or rename to
+  a variant of a node already there is refused in words.
+* **Health** (`category_health.check`, /admin "Tree health"): blocking -
+  two names for one subject, an alias that is a node, a missing parent,
+  too deep, stored depth wrong, a never-alone subject as a node; reports -
+  a filler-word likeness, a lone child, a top-level category too wide,
+  dormant, candidates waiting 30 days. The seed fails only the never-alone
+  check (`eating disorders`, `sexual abuse`), which the migration fixes.
+* **No first picture for a node that has none** (`THUMBNAILS_NEW_NODES=0`):
+  it borrows the nearest painted one above it, as tiles already do; a node
+  named by hand is still painted. Broad nodes' extra pictures (§778) are
+  unchanged.
+
+> **Current (PROBLEMS.md §827, the owner 2026-12-09):** stage 3 is built - see `tree-reviewed`. The owner runs it from /admin.
+
+<!-- rule:tree-reviewed -->
+**The reviewed tree is the owner's, moved in by one run they start**
+*(PROBLEMS.md §827, the owner 2026-12-09: "Once 1 and 2 are done build
+stage three"; on the 18 reviewed names the old rules refused - "US
+politics", "Formula 1", "Elections", "Music" - the app's rules change, not
+the names).*
+
+* **The owner's names** (`SOURCE_OWNER`) may hold a short word or a number
+  and may be one of the fixed tags' slugs (`elections`, `energy`,
+  `commodities`, `space`, `sleep`, `sports business`, `music`): the
+  category *is* the tag, one key in `taste`. They still need one word
+  `words_of` keeps, which indexes them; `match` checks the rest in order
+  ("tell us about politics" is not `us politics`). **Nothing grown may**:
+  the sweep, the writer and stories keep the old rules. A top-level
+  category is never a node. `energy` is the one whose places differ - the
+  tag's heading is science, the tree's business - and both stand.
+* **Display names** (`set_label`, `category_labels`) are the owner's and
+  survive a wipe (`apply_owner`).
+* **`category_migration.py`**: the handoff's eleven categories folded to
+  the eight (World's topics under `world`, News & Politics a topic under
+  it; Entertainment, Lifestyle, Arts & Culture topics under `culture`);
+  every step an owner edit (§585) - add, place, fold (`merged`: an alias
+  and a soft delete), remove; episodes moved before their node folds; a
+  guessed name (`needs_review`) moves but is `removed`, not an alias,
+  listed for the owner; the alias table loaded as merged phrases; follows
+  remapped, one kept where two met; a donor's picture renamed, none
+  painted; then SPEC 9's checks. `plan` writes nothing; a second run
+  changes nothing; it refuses while a category has no map row.
+* **/admin "Move to the reviewed tree"**: Preview, then Run with the word
+  `migrate`, in the background. Never run from code or a deploy.
 
 <!-- rule:no-inverted-pyramid -->
 Note this **replaced an earlier rule** that said to open with the answer

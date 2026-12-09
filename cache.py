@@ -1345,6 +1345,13 @@ class MemoryScriptCache:
                 out[node].append(content_filter.scrub(title))
         return out
 
+    def title_for_key(self, key: str) -> str:
+        """The writer's title of one kept episode (§826), never a private
+        search's; "" when none."""
+        if self._origins.get(key, "") == PRIVATE_ORIGIN:
+            return ""
+        return content_filter.scrub(self._titles.get(key, "") or "")
+
     def tagged(self, after: str = "", limit: int = 500) -> list:
         return [(k, n, self.sourced_at(k), []) for k, n in
                 sorted(self._category_nodes.items()) if k > after][:limit]
@@ -2778,6 +2785,20 @@ class SqliteScriptCache:
             if title and len(out.setdefault(node, [])) < per_node:
                 out[node].append(content_filter.scrub(title))
         return out
+
+    def title_for_key(self, key: str) -> str:
+        """The writer's title of one kept episode (§826), never a private
+        search's; "" when none or unreadable."""
+        try:
+            row = self._conn().execute(
+                "SELECT title, origin FROM scripts WHERE key = ?",
+                (key,)).fetchone()
+        except Exception:
+            log.exception("script cache title read failed")
+            return ""
+        if not row or row[1] == PRIVATE_ORIGIN:
+            return ""
+        return content_filter.scrub(row[0] or "")
 
     def keys_with_node(self, node: str, limit: int = 5000) -> list:
         """Written episodes Nando filed under `node`."""

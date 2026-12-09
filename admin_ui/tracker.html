@@ -580,6 +580,36 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
       </details>
     </section>
     <section class="card section">
+      <h2>Proposed categories <small id="candCount"></small></h2>
+      <p class="sub">Nothing adds a category on its own any more (PROBLEMS.md §826). What the app would have added is
+        listed here. Code checks first whether it is already in the tree under another wording (a plural, another
+        spelling or order, a filler word like "industry"); then an agent, shown the real tree, says whether it is
+        another name for a category, a new category and under which existing parent, or not a topic. A new category
+        also has to clear the evidence bar. You have the final say: nothing changes until you answer.</p>
+      <div class="kpis" id="candKpis"></div>
+      <p><button class="go" type="button" id="candRun" style="padding:8px 16px">Screen the next batch now</button>
+        <span class="sub" id="candMsg"></span></p>
+      <div class="tbl"><table id="candQueue"></table></div>
+      <details style="margin-top:12px"><summary class="sub">Tree health <span id="healthSum"></span></summary>
+        <div id="healthList"></div></details>
+    </section>
+
+    <section class="card section">
+      <h2>Move to the reviewed tree <small id="migDone"></small></h2>
+      <p class="sub">The reviewed tree (PROBLEMS.md §827): the eight top-level categories, about 400 categories and teams
+        under them, every old category folded into the one it belongs to. Episodes and follows move with them; old
+        names keep working as other names; nothing is deleted outright; no new pictures. Names marked for review move
+        but are listed here for you. Preview first: it changes nothing.</p>
+      <div class="kpis" id="migKpis"></div>
+      <div id="migHeld"></div>
+      <p><button type="button" id="migPreview" style="padding:8px 16px">Preview</button>
+        <input id="migConfirm" placeholder="type migrate" style="width:120px">
+        <button class="go" type="button" id="migRun" style="padding:8px 16px">Run</button>
+        <span class="sub" id="migMsg"></span></p>
+      <div id="migReport"></div>
+    </section>
+
+    <section class="card section">
       <h2>New categories waiting for you <small id="gateCount"></small></h2>
       <p class="sub">Every category the app grows is checked before it gets a picture (PROBLEMS.md §779): code catches
         duplicates, then an auditor says keep, merge, reject or unsure. What it keeps goes live on its own. What it
@@ -2615,9 +2645,123 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
       .then(function () { b.disabled = false; });
   });
 
+  // §826: proposed categories, screened by code and the agent; the owner decides.
+  var CAND_SAID = { alias: "another name for", add: "new category under", not_topic: "not a topic", wait: "wait" };
+  function candRow(r) {
+    var said = CAND_SAID[r.proposal] || r.proposal;
+    var where = r.target ? ' <b>' + esc(r.target) + '</b>' + (r.target_path && r.target_path !== r.target ? '<br><span class="sub">' + esc(r.target_path) + '</span>' : '') : '';
+    var name = r.proposal === "add" && r.name ? '<br><span class="sub">named &ldquo;' + esc(r.name) + '&rdquo;</span>' : '';
+    var runner = r.runner_up ? '<br><span class="sub">rejected: ' + esc(r.runner_up) + '</span>' : '';
+    var attrs = ' data-phrase="' + esc(r.id) + '" data-target="' + esc(r.target || "") + '" data-name="' + esc(r.name || "") + '"';
+    var acts = '<input list="catNodes" placeholder="category" value="' + esc(r.target || "") + '" style="width:150px"> '
+      + '<button' + (r.proposal === "alias" ? ' class="go"' : '') + ' type="button" data-cand="alias">Another name for it</button> '
+      + '<button' + (r.proposal === "add" ? ' class="go"' : '') + ' type="button" data-cand="add">Add under it</button> '
+      + '<button' + (r.proposal === "not_topic" ? ' class="go"' : '') + ' type="button" data-cand="reject">Not a category</button>';
+    return '<tr><td style="border-bottom:0"><b>' + esc(r.id) + '</b><br><span class="sub">' + esc(r.sources || "") + '</span></td>'
+      + '<td style="border-bottom:0">' + esc(said) + where + name + runner
+      + '<br><span class="sub">' + esc(r.judge) + ': ' + esc(r.reason || "") + '</span>'
+      + (r.findings ? '<br><span class="sub">' + esc(r.findings) + '</span>' : '') + '</td>'
+      + '<td style="border-bottom:0">' + fmt(r.episodes) + ' episodes<br>' + fmt(r.people) + ' people</td></tr>'
+      + '<tr' + attrs + '><td colspan="3" style="padding-top:0;white-space:normal;max-width:none">' + acts
+      + ' <span class="sub" data-said></span></td></tr>';
+  }
+  function drawCandidates(d) {
+    var rep = d.report || {}, p = rep.proposals || {};
+    var agree = rep.agreement == null ? "—" : Math.round(rep.agreement * 100) + "% of " + rep.owner_decided;
+    $("candKpis").innerHTML = [
+      ["Waiting for you", rep.open], ["Not screened yet", rep.unscreened], ["New categories", p.add],
+      ["Other names", p.alias], ["Not topics", p.not_topic], ["Waiting for evidence", p.wait],
+      ["You agreed with it", agree], ["Agent", rep.ready ? "on" : "off (no key or CATEGORIES_SCREEN=0)"]
+    ].map(function (k) { return '<div class="kpi"><span>' + esc(k[0]) + '</span><b>' + fmt(k[1]) + '</b></div>'; }).join("");
+    $("candCount").textContent = rep.open ? "· " + rep.open : "";
+    var rows = d.candidates || [];
+    $("candQueue").innerHTML = rows.length
+      ? '<tr><th>Phrase</th><th>Screen says</th><th>Evidence</th></tr>' + rows.map(candRow).join("")
+      : '<tr><td class="sub">Nothing proposed.</td></tr>';
+  }
+  function drawHealth(d) {
+    var bad = (d.checks || []).filter(function (c) { return !c.ok; });
+    $("healthSum").textContent = d.ok ? "· no blocking problems" : "· blocking problems found";
+    $("healthList").innerHTML = (d.checks || []).map(function (c) {
+      return '<p><b>' + (c.ok ? "ok" : (c.blocking ? "problem" : "to look at")) + '</b> ' + esc(c.name)
+        + (c.count ? ' (' + c.count + ')<br><span class="sub">' + c.found.slice(0, 30).map(esc).join(", ") + '</span>' : '') + '</p>';
+    }).join("") || '<p class="sub">No checks ran.</p>';
+    return bad;
+  }
+  function loadCandidates() {
+    api("/api/admin/categories/health").then(drawHealth)
+      .catch(function (e) { $("healthList").innerHTML = '<p class="sub">Could not load: ' + esc(e.message) + '</p>'; });
+    return api("/api/admin/categories/candidates").then(drawCandidates)
+      .catch(function (e) { $("candKpis").innerHTML = '<p class="sub">Could not load: ' + esc(e.message) + '</p>'; });
+  }
+  $("candQueue").addEventListener("click", function (ev) {
+    var b = ev.target.closest("button[data-cand]"); if (!b) return;
+    var tr = b.closest("tr"), out = tr.querySelector("[data-said]");
+    var body = { phrase: tr.getAttribute("data-phrase"), action: b.getAttribute("data-cand"),
+                 target: (tr.querySelector("input").value || "").trim(), name: tr.getAttribute("data-name") || "" };
+    if (body.action !== "reject" && !body.target) { out.textContent = "Type the category first."; return; }
+    b.disabled = true;
+    api("/api/admin/categories/candidates", body)
+      .then(function (r) { out.textContent = r.said || "done"; setTimeout(loadCandidates, 700); })
+      .catch(function (e) { b.disabled = false; out.textContent = e.message; });
+  });
+  $("candRun").addEventListener("click", function () {
+    var b = this; b.disabled = true; $("candMsg").textContent = "Screening...";
+    api("/api/admin/categories/candidates/run", {})
+      .then(function (r) {
+        $("candMsg").textContent = r.failed ? "The agent did not answer; try again."
+          : (r.asked + r.code) ? "Screened " + (r.asked + r.code) + "." : "Nothing left to screen.";
+        return loadCandidates();
+      })
+      .catch(function (e) { $("candMsg").textContent = e.message; })
+      .then(function () { b.disabled = false; });
+  });
+
+  // §827: the move to the reviewed tree - a preview, then the owner's run.
+  function drawMigration(d) {
+    var p = d.plan || {};
+    if (p.error) { $("migKpis").innerHTML = '<p class="sub">Could not preview: ' + esc(p.error) + '</p>'; return d; }
+    $("migDone").textContent = p.done ? "· done " + new Date(p.done * 1000).toLocaleString() : "";
+    $("migKpis").innerHTML = [
+      ["Categories now", p.live_nodes], ["Reviewed tree", p.target_nodes], ["To add", p.create],
+      ["To move", p.move], ["To fold", p.fold], ["To remove", p.remove],
+      ["Episodes moving", (p.episodes || {}).moved], ["Follows changing", (p.follows || {}).changed]
+    ].map(function (k) { return '<div class="kpi"><span>' + esc(k[0]) + '</span><b>' + fmt(k[1]) + '</b></div>'; }).join("");
+    var held = p.held_for_review || [], un = p.unmapped || [];
+    $("migHeld").innerHTML = (un.length ? '<p><b>Cannot run yet:</b> ' + un.length + ' categories have no row in the map: '
+        + un.slice(0, 30).map(esc).join(", ") + '</p>' : '')
+      + (held.length ? '<p class="sub">For you to check after the run (moved, not made other names): '
+        + held.map(esc).join(", ") + '</p>' : '');
+    $("migRun").disabled = !p.ready || d.running;
+    $("migMsg").textContent = d.running ? "Running..." : (d.error ? "Failed: " + d.error : "");
+    var r = d.report;
+    if (r) {
+      var checks = r.checks || {}, bad = Object.keys(checks).filter(function (k) { return checks[k].length; });
+      $("migReport").innerHTML = '<p class="sub">Last run: ' + r.created + ' added, ' + r.folded + ' folded, '
+        + r.held + ' held for you, ' + r.removed + ' removed, ' + r.episodes_moved + ' episodes moved, '
+        + r.aliases + ' other names, ' + r.pictures_moved + ' pictures moved. '
+        + (bad.length ? '<b>Checks failed:</b> ' + bad.map(esc).join("; ") : 'Every check passed.') + '</p>';
+    }
+    if (d.running) setTimeout(loadMigration, 3000);
+    return d;
+  }
+  function loadMigration() {
+    $("migMsg").textContent = "Reading...";
+    return api("/api/admin/categories/migration").then(drawMigration)
+      .catch(function (e) { $("migMsg").textContent = e.message; });
+  }
+  $("migPreview").addEventListener("click", loadMigration);
+  $("migRun").addEventListener("click", function () {
+    var b = this; b.disabled = true;
+    api("/api/admin/categories/migration", { confirm: ($("migConfirm").value || "").trim() })
+      .then(function () { $("migMsg").textContent = "Running..."; setTimeout(loadMigration, 3000); })
+      .catch(function (e) { b.disabled = false; $("migMsg").textContent = e.message; });
+  });
+
   function loadCategories() {
     loadTree();
     loadCtEdits();
+    loadCandidates();
     loadGate();
     return Promise.all([api("/api/admin/categories"), api("/api/admin/categories/queue?limit=20")])
       .then(function (got) { drawCategories(got[0]); drawCatQueue(got[1].episodes || []); })

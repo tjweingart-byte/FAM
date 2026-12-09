@@ -1,0 +1,40 @@
+node,display_name,path,id,kind,why
+united kingdom,United Kingdom,world > europe > united kingdom,world/europe/united-kingdom,topic,"UK episodes exist (NHS, Stormont, BBC licence fee) with no node to hold them."
+india,India,world > asia > india,world/asia/india,topic,India episodes exist and one was misfiled under the US congress node.
+americas,Americas,world > americas,world/americas,topic,Region parent for Canada and Latin America.
+latin america,Latin America,world > americas > latin america,world/americas/latin-america,topic,Completes the set of regions.
+africa,Africa,world > africa,world/africa,topic,"Episodes on Ghana, Congo and Burkina Faso exist with no node."
+industries,Industries,business > industries,business/industries,topic,Groups 15 sector topics so Business has 7 first-level topics instead of 53.
+wellness,Wellness,health > wellness,health/wellness,topic,"Groups nutrition, fitness, sleep and aging."
+chicago bears,Chicago Bears,sports > nfl > chicago bears,sports/nfl/chicago-bears,team,Completes the league; the team was missing from the tree.
+houston texans,Houston Texans,sports > nfl > houston texans,sports/nfl/houston-texans,team,Completes the league; the team was missing from the tree.
+kansas city chiefs,Kansas City Chiefs,sports > nfl > kansas city chiefs,sports/nfl/kansas-city-chiefs,team,Completes the league; the team was missing from the tree.
+los angeles chargers,Los Angeles Chargers,sports > nfl > los angeles chargers,sports/nfl/los-angeles-chargers,team,Completes the league; the team was missing from the tree.
+miami dolphins,Miami Dolphins,sports > nfl > miami dolphins,sports/nfl/miami-dolphins,team,Completes the league; the team was missing from the tree.
+new england patriots,New England Patriots,sports > nfl > new england patriots,sports/nfl/new-england-patriots,team,Completes the league; the team was missing from the tree.
+new york giants,New York Giants,sports > nfl > new york giants,sports/nfl/new-york-giants,team,Completes the league; the team was missing from the tree.
+new york jets,New York Jets,sports > nfl > new york jets,sports/nfl/new-york-jets,team,Completes the league; the team was missing from the tree.
+washington commanders,Washington Commanders,sports > nfl > washington commanders,sports/nfl/washington-commanders,team,Completes the league; the team was missing from the tree.
+chicago bulls,Chicago Bulls,sports > nba > chicago bulls,sports/nba/chicago-bulls,team,Completes the league; the team was missing from the tree.
+detroit pistons,Detroit Pistons,sports > nba > detroit pistons,sports/nba/detroit-pistons,team,Completes the league; the team was missing from the tree.
+houston rockets,Houston Rockets,sports > nba > houston rockets,sports/nba/houston-rockets,team,Completes the league; the team was missing from the tree.
+miami heat,Miami Heat,sports > nba > miami heat,sports/nba/miami-heat,team,Completes the league; the team was missing from the tree.
+oklahoma city thunder,Oklahoma City Thunder,sports > nba > oklahoma city thunder,sports/nba/oklahoma-city-thunder,team,Completes the league; the team was missing from the tree.
+orlando magic,Orlando Magic,sports > nba > orlando magic,sports/nba/orlando-magic,team,Completes the league; the team was missing from the tree.
+colorado rockies,Colorado Rockies,sports > mlb > colorado rockies,sports/mlb/colorado-rockies,team,Completes the league; the team was missing from the tree.
+milwaukee brewers,Milwaukee Brewers,sports > mlb > milwaukee brewers,sports/mlb/milwaukee-brewers,team,Completes the league; the team was missing from the tree.
+san francisco giants,San Francisco Giants,sports > mlb > san francisco giants,sports/mlb/san-francisco-giants,team,Completes the league; the team was missing from the tree.
+st louis cardinals,St. Louis Cardinals,sports > mlb > st louis cardinals,sports/mlb/st-louis-cardinals,team,Completes the league; the team was missing from the tree.
+texas rangers,Texas Rangers,sports > mlb > texas rangers,sports/mlb/texas-rangers,team,Completes the league; the team was missing from the tree.
+washington nationals,Washington Nationals,sports > mlb > washington nationals,sports/mlb/washington-nationals,team,Completes the league; the team was missing from the tree.
+calgary flames,Calgary Flames,sports > nhl > calgary flames,sports/nhl/calgary-flames,team,Completes the league; the team was missing from the tree.
+carolina hurricanes,Carolina Hurricanes,sports > nhl > carolina hurricanes,sports/nhl/carolina-hurricanes,team,Completes the league; the team was missing from the tree.
+colorado avalanche,Colorado Avalanche,sports > nhl > colorado avalanche,sports/nhl/colorado-avalanche,team,Completes the league; the team was missing from the tree.
+dallas stars,Dallas Stars,sports > nhl > dallas stars,sports/nhl/dallas-stars,team,Completes the league; the team was missing from the tree.
+florida panthers,Florida Panthers,sports > nhl > florida panthers,sports/nhl/florida-panthers,team,Completes the league; the team was missing from the tree.
+minnesota wild,Minnesota Wild,sports > nhl > minnesota wild,sports/nhl/minnesota-wild,team,Completes the league; the team was missing from the tree.
+ottawa senators,Ottawa Senators,sports > nhl > ottawa senators,sports/nhl/ottawa-senators,team,Completes the league; the team was missing from the tree.
+st louis blues,St. Louis Blues,sports > nhl > st louis blues,sports/nhl/st-louis-blues,team,Completes the league; the team was missing from the tree.
+tampa bay lightning,Tampa Bay Lightning,sports > nhl > tampa bay lightning,sports/nhl/tampa-bay-lightning,team,Completes the league; the team was missing from the tree.
+utah mammoth,Utah Mammoth,sports > nhl > utah mammoth,sports/nhl/utah-mammoth,team,Completes the league; the team was missing from the tree.
+winnipeg jets,Winnipeg Jets,sports > nhl > winnipeg jets,sports/nhl/winnipeg-jets,team,Completes the league; the team was missing from the tree.

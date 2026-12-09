@@ -1,0 +1,137 @@
+{
+ "key_rule": "lowercase; drop apostrophes; replace every run of non a-z0-9 with one space; trim",
+ "spelling_uk_to_us": {
+  "labour": "labor",
+  "defence": "defense",
+  "centre": "center",
+  "centres": "centers",
+  "ageing": "aging",
+  "theatre": "theater",
+  "honours": "honors",
+  "programme": "program",
+  "organisation": "organization",
+  "organised": "organized",
+  "colour": "color",
+  "favourite": "favorite",
+  "tyre": "tire",
+  "licence": "license",
+  "paediatrics": "pediatrics",
+  "jewellery": "jewelry",
+  "travelling": "traveling",
+  "behaviour": "behavior",
+  "neighbourhood": "neighborhood",
+  "aeroplane": "airplane"
+ },
+ "suffix_words_ignored_when_matching": [
+  "industry",
+  "business",
+  "sector",
+  "market",
+  "markets",
+  "news",
+  "system",
+  "companies",
+  "policy"
+ ],
+ "plural_rule": "compare names with each word singularized (movies=movie, celebrities=celebrity, startups=startup); a match is the same node",
+ "word_order_rule": "compare names as sorted bags of words after the rules above (energy crude oil = crude oil energy)",
+ "ambiguous_terms": {
+  "america": {
+   "old_node_routed_to": "News & Politics",
+   "note": "Parked on the News & Politics category."
+  },
+  "buffalo": {
+   "old_node_routed_to": "Buffalo Bills",
+   "note": "Assumed Buffalo Bills (its episode is a Bills preview); Buffalo also has the Sabres, so \"buffalo\" must not be a search alias."
+  },
+  "cal": {
+   "old_node_routed_to": "Cal Golden Bears",
+   "note": "Assumed Cal (UC Berkeley) athletics; its episodes cover Cal football and UC Berkeley."
+  },
+  "chernobyl": {
+   "old_node_routed_to": "Nuclear energy",
+   "note": "Could be history, Ukraine or nuclear energy; parked on Nuclear energy."
+  },
+  "drama": {
+   "old_node_routed_to": "TV & streaming",
+   "note": "Assumed TV drama."
+  },
+  "espionage fiction": {
+   "old_node_routed_to": "Entertainment",
+   "note": "Parent of spy; parked on the Entertainment category."
+  },
+  "football": {
+   "old_node_routed_to": "Soccer",
+   "note": "The old node holds soccer episodes, so its episodes and follows go to Soccer. As a search alias for a US audience \"football\" should resolve to NFL; decide before shipping aliases."
+  },
+  "intelligence": {
+   "old_node_routed_to": "Artificial intelligence",
+   "note": "Assumed artificial intelligence (its 9 episodes are all AI)."
+  },
+  "jersey": {
+   "old_node_routed_to": "Local news",
+   "note": "Search term. Its only episode is about New Jersey house prices; parked on Local news until a New Jersey place node exists."
+  },
+  "lockout": {
+   "old_node_routed_to": "Unions & strikes",
+   "note": "Filed by meaning (labor dispute). May refer to the MLB lockout, in which case the target is MLB."
+  },
+  "nationwide": {
+   "old_node_routed_to": "Banking & fintech",
+   "note": "Intent unclear: the bank/insurer or \"nationwide\" news."
+  },
+  "plane": {
+   "old_node_routed_to": "Airlines & aviation",
+   "note": "Assumed aviation."
+  },
+  "reserve": {
+   "old_node_routed_to": "The Fed & interest rates",
+   "note": "Assumed Federal Reserve."
+  },
+  "spy": {
+   "old_node_routed_to": "Entertainment",
+   "note": "Could be spy fiction or espionage news; parked on the Entertainment category."
+  }
+ },
+ "team_nickname_collisions": {
+  "cardinals": [
+   "sports/nfl/arizona-cardinals",
+   "sports/mlb/st-louis-cardinals"
+  ],
+  "panthers": [
+   "sports/nfl/carolina-panthers",
+   "sports/nhl/florida-panthers"
+  ],
+  "giants": [
+   "sports/nfl/new-york-giants",
+   "sports/mlb/san-francisco-giants"
+  ],
+  "jets": [
+   "sports/nfl/new-york-jets",
+   "sports/nhl/winnipeg-jets"
+  ],
+  "rangers": [
+   "sports/mlb/texas-rangers",
+   "sports/nhl/new-york-rangers"
+  ],
+  "kings": [
+   "sports/nba/sacramento-kings",
+   "sports/nhl/los-angeles-kings"
+  ]
+ },
+ "nickname_conflicts_with_topics": {
+  "royals": [
+   "entertainment/royals",
+   "sports/mlb/kansas-city-royals"
+  ],
+  "magic": [
+   "lifestyle/hobbies-games",
+   "sports/nba/orlando-magic"
+  ]
+ },
+ "never_standalone_topics": [
+  "sexual abuse",
+  "child abuse investigations",
+  "eating disorders"
+ ]
+}

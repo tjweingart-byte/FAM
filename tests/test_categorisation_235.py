@@ -105,7 +105,13 @@ def test_the_sweep_mints_it_and_older_episodes_are_placed_by_it(tree):
         tree, lambda w: S.resolve_category(w, near=False)) == []
 
 
-def test_the_sweep_takes_what_the_writer_gave(tree):
+def test_the_sweep_takes_what_the_writer_gave(tree, monkeypatch):
+    # Growth on its own is behind CATEGORIES_GROW=1 since §826.
+    import dataclasses
+
+    import config
+    monkeypatch.setattr(config, "settings", dataclasses.replace(
+        config.settings, categories_grow=True))
     result = asyncio.run(C.sweep(tree, [], written=[("strait hormuz", "world")]))
     assert result["minted"] == 1
     assert tree.get("strait hormuz").parent_id == "world"
@@ -114,7 +120,8 @@ def test_the_sweep_takes_what_the_writer_gave(tree):
 def test_a_story_subject_is_not_relabelled_as_the_writers(tree):
     minted = C.promote(tree, [], always=["strait hormuz"],
                        written=[("strait hormuz", "world")])
-    assert [n.source for n in minted] == [C.SOURCE_SEARCH]
+    # §826: a story's subject is recorded as a story's (it was "search").
+    assert [n.source for n in minted] == [C.SOURCE_STORY]
 
 
 # --------------------------------------------------------------------------

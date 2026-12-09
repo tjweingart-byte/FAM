@@ -140,15 +140,15 @@ ends in an ID; `grep -n 'rule:ID' docs/claude/*.md` jumps to the full text.
   box above Back; stays till left (§694). [post-episode-grid]
 - **One episode, one category**: Nando's stored node, else the
   writer's `<<CATEGORY:>>`, via `app._episode_category` for tile, picture,
-  ranking and tags; events name the heard episode; a written live story ranks under it;
-  the writer sees its branch's names; nodes match as in-order phrases; each
-  write is audited (`categories_report.py --audit`). [one-category]
-- **Category gaps**: under the phrases, the nearest node by meaning
-  (`category_near`); a writer's unplaced category is minted; a town's
-  gets the local branch; scenes paint geography, not names.
-  [category-gaps] Fixes §585 [tree-review]; new nodes gated §779
-  [category-gate]
-- Openings are concrete and open a question - not inverted-pyramid news style. [no-inverted-pyramid]
+  ranking and tags; events name the heard episode; a written story ranks
+  under it; the writer sees its branch; writes are audited. [one-category]
+- **Category gaps**: nearest node by meaning (`category_near`); a town's
+  gets the local branch; scenes paint geography. [category-gaps] Fixes
+  §585 [tree-review]; §779 [category-gate]
+- **Nothing grows the tree alone** (§826): one resolver (plural, spelling,
+  order, filler); candidates, an agent screens, the owner decides; no
+  new pictures. [tree-candidates] [tree-reviewed]
+- Openings are concrete and open a question, never inverted-pyramid. [no-inverted-pyramid]
 
 ## The writing problem (`product.md`)
 
@@ -551,7 +551,7 @@ Every change ends the same way, without being asked [ship-loop]:
   and flow, never writing quality or latency. [preview-fixtures]
 - **The algorithm documents itself**: `tools/algorithm_docs.py` writes the
   PDF, deck and `ALGORITHM.md` in `docs/algorithm/` from the code; a test fails
-  when they are stale; `dev.sh check` rebuilds them. Never hand-edit. [algorithm-docs]
+  if stale; `dev.sh check` rebuilds them. Never hand-edit. [algorithm-docs]
 - `./demo.sh` to show or judge the product; `tools/seed_demo.py` fills browse history. [demo-sh]
 - Feature branches -> `staging` (`fam-staging`, zero spend) -> batched PR into
   `Main` (`fam`, deployed by hand §762); both from `render.yaml`, share nothing. [staging-flow]

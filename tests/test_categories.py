@@ -224,9 +224,15 @@ def test_a_later_sighting_does_not_drag_a_placed_node_back_up(tree):
 # --- availability ----------------------------------------------------------
 
 
-def test_no_key_still_grows_a_real_tree(tree):
+def test_no_key_still_grows_a_real_tree(tree, monkeypatch):
     """The rule `episode_intelligence` is built on, applied to a vocabulary:
-    this layer may add resolution and may never take the page away."""
+    this layer may add resolution and may never take the page away.
+    Growth on its own is behind CATEGORIES_GROW=1 since §826."""
+    import dataclasses
+
+    import config
+    monkeypatch.setattr(config, "settings", dataclasses.replace(
+        config.settings, categories_grow=True))
     texts = (_asked("what nvidia blackwell is doing for data centres", 5)
              + _asked("why nvidia blackwell sells so well", 5))
     result = asyncio.run(C.sweep(tree, texts))

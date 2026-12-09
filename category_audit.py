@@ -70,7 +70,8 @@ def note(query: str, words: str, origin: str = "",
         import stories
         import topics
 
-        writer = stories.resolve_category(words) if words else ""
+        writer, step = (stories.resolve_category_step(words) if words
+                        else ("", ""))
         if composer is None:
             composer = composer_category(query)
         keywords = topics.facets_only(topics.tags_for_text(query or ""))
@@ -79,6 +80,7 @@ def note(query: str, words: str, origin: str = "",
             "query": query or "",
             "words": words or "",
             "writer": writer,
+            "writer_step": step,
             "writer_facet": stories.facet_for(writer) if writer else "",
             "composer": composer or "",
             "composer_facet": (stories.facet_for(composer) if composer else ""),

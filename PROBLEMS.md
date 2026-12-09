@@ -49868,3 +49868,144 @@ drops columns from the SQLite file by hand, so on the Postgres job the
 file has no `usage` table; it now carries `@pytest.mark.sqlite_file`, the
 marker every such test uses (§243). Lesson: a branch merged right after
 another must rerun `./dev.sh check` on the combined head, not its own.
+
+## 826. Nothing grows the category tree on its own: one resolver, candidates, an agent screens, the owner decides (2026-12-09)
+
+The owner brought a categories audit (`docs/fam-categories-handoff/`, done
+in Claude on 2026-12-08: 1,043 nodes, 69% with no episodes and no
+followers) and asked for more: "the way we add and take away categories is
+not very strategic. There's a lot of redundancy, nobody checks the changes
+(an agent should do this), and there's not a lot of logic that goes into
+changes to the tree. When a new topic is proposed, the category that it is
+put into has to make more sense ... It should also be checked that the
+category isn't already there but just worded a little differently or
+plural versus nonplural." Decisions, 2026-12-09: eight top-level categories
+stay (A); stages 1 and 2 now (B); "the agent should screen each one, but
+after the screening we should have the final say" (C); the handoff's
+defaults for its open questions (D); and "I don't want new thumbnails made
+for every new node, so don't make them yet and we can use some that are
+already made."
+
+**What discovery found** (`docs/fam-categories-handoff/PLAN.md`):
+
+* The placer was shown only the eight facet names and told to invent the
+  levels between - so `automotive` beside `automotive industry`, `earth
+  sciences` beside `earth science`. It never saw the tree.
+* The only plural / word-order check (`category_gate.duplicate_of`, §779)
+  ran after a node was minted; nothing knew UK from US spelling or filler
+  words.
+* The gate only held a node's *picture*: the node was live, filed under and
+  ranked, and its verdicts waited on /admin.
+* Six readers turned text into a node, each its own way.
+* A live story's subject was stored as `search` (`SOURCE_STORY` was never
+  used) and so could be declined, though §599 said it could not.
+* One day's growth (the owner's 12-09 export against 12-08's): 38 nodes,
+  29 from the writer, 8 invented levels, 1 search - among them `police
+  investigation` and `police investigations`, `business business company`,
+  `west bank violence` beside `west bank settler violence`. None had an
+  episode.
+
+**What changed** (rule `tree-candidates`):
+
+1. `category_resolve.py`: key, alias, variant (singular, US spelling,
+   order and glue words ignored; filler words only when that names one
+   node), ambiguous names unsettled, near only when asked. Data in
+   `category_normalization.json` (the handoff's). Indexed in
+   `CategoryStore.reload` as `variants_of`; `stories.resolve_category` runs
+   it before the phrase match and the audit records the step
+   (`writer_step`). `CATEGORIES_RESOLVER=0` restores the phrase match.
+2. `CATEGORIES_GROW=0` (default): `promote` notes candidates
+   (`category_candidates`) with people, episodes and episode keys instead of
+   minting; the placer is not asked. A story subject is `SOURCE_STORY` in
+   both modes.
+3. `category_screen.py`: code, then one batched agent call shown the real
+   tree, then code holding the answer to the rules; every proposal waits
+   for the owner (/admin "Proposed categories"), whose answer is their own
+   edit and is counted against the proposal.
+4. `category_review.read_upload` refuses an add or rename to a variant of a
+   node already there.
+5. `category_health.py`: the handoff's validator, ported to the live tree,
+   on /admin.
+6. `THUMBNAILS_NEW_NODES=0`: no first picture for a node that has none.
+
+**Measured:** the seed has no strict duplicates; loosely, `education ~
+education policy` and `local business ~ local news` (the reason a filler
+match must name one node). The seed fails one blocking check, two
+never-alone subjects as nodes, which the migration removes.
+
+**Not done:** stage 3, the data migration, waits on the owner; the 12-09
+export's 38 new nodes need rows in `migration-map.csv` first (the
+validator lists them). Personal topics for unmatched follows
+(OPERATING-RULES 5.1) are not built: "people" is still searchers, as the
+export's `listeners` always was. The agent's screening has not been run
+against a real key here (no key in this environment); the tests use a
+stand-in.
+
+## 827. Stage 3: the move to the reviewed category tree, run by the owner from /admin (2026-12-09)
+
+The owner: "Once 1 and 2 are done build stage three." Building it found 18
+of the reviewed tree's names refused by the rules every node had been held
+to: eleven with a short word or a number (`us politics`, `k 12 schools`,
+`formula 1`, `st louis cardinals`, `pop k pop` ...) and seven that are the
+fixed tags' own slugs (`elections`, `energy`, `commodities`, `space`,
+`sleep`, `sports business`, `music`). Asked whether to change the app's
+rules or the names, the owner chose the rules.
+
+**What changed** (rule `tree-reviewed`):
+
+1. `CategoryStore.mint` lets the owner's names (`SOURCE_OWNER`) hold short
+   words and numbers (one kept word still required) and a tag's slug;
+   nothing grown may. `reload` indexes a node under the words `words_of`
+   keeps and `match` checks the whole phrase in order, so "Formula 1" and
+   "K-12 schools" match what is typed. Aliases with a short word now load
+   for the same reason.
+2. `set_label` and `category_labels`: display names, re-applied after a
+   wipe.
+3. `category_migration.py`: `load` (the eleven folded to eight), `plan`
+   (dry run), `run`, `verify`; `PreferenceStore.all_categories` /
+   `set_categories_raw`; `ThumbnailStore.rename`.
+4. /admin "Move to the reviewed tree": Preview; Run behind the typed word
+   `migrate`, in the background (`/api/admin/categories/migration`).
+
+**Measured on a copy of the owner's 12-09 export** (a scratch database,
+nothing live): 1,081 nodes become 396 (392 reviewed + the four folded
+categories as topics): 198 added, 856 folded, 14 held for review, 13
+removed, 128 aliases loaded beyond the folds, 396 display names. Every
+acceptance check passes; a second run changes nothing; about 18 seconds.
+Health afterwards: no blocking problem; four filler-word likenesses
+(`news politics ~ us politics`, `local news ~ small business` ...) and two
+lone children (`local news > california > los angeles`) to look at.
+
+**For the owner:** the 38 map rows for the 12-09 nodes
+(`migration-map-2026-12-09.csv`) were screened by §826's rules at the
+owner's request: none has an episode, so none is a category of its own;
+33 fit an existing category as another name and 5 are discarded
+(`business business company`, `business business move`, `business
+police`, `business money finance` - not subjects; `ticketing` - names more
+than one thing). Four were moved to a closer fit than first drafted
+(`vehicle safety regulation` and `ticket resale regulation` -> Consumer
+protection & recalls, where "ticket resale law" already was; `bank job
+cuts` -> Layoffs & restructuring; `federal seniors policy` -> Retirement &
+Social Security). The 14 held names from the 12-08 bundle (`america`,
+`buffalo`, `cal`, `drama`, `football` ...) move but are not other names
+until decided. `news` is an alias of
+`top stories` as the bundle says, so any text with "news" files there.
+
+**Not done:** the run itself - the owner starts it. The 12-08 bundle's
+followers data are searchers, not follows (§826), so follows are remapped
+from `preferences.categories` as they stand.
+
+**Review before the PR into Main** (an independent read of §826-§827),
+five bugs fixed, each with a test:
+
+* a candidate whose phrase has since become a category (the owner added
+  it, the migration did) could be answered no way at all - every action
+  refused it. It now leaves the queue and is dropped at the next screen;
+* a candidate screened while there was no agent (`judge` "none") is now
+  screened by the agent once there is one; it stayed `wait` for good;
+* the reviewed tree's node could not be added where a hidden grown row of
+  the same name (a never-alone word) was still on disk - the migration
+  would stop partway, every time. An owner's node now takes the row over;
+* the candidates page and the owner's answer said 500 with no tree;
+* with growth off the sweep no longer prunes: a quiet leaf was dropped
+  because the sweep would mint it again, and nothing would.

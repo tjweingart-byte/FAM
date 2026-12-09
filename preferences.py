@@ -644,6 +644,34 @@ class PreferenceStore:
             private_mode=bool(row[15]),
         )
 
+    def all_categories(self, limit: int = 50000) -> dict:
+        """{user_id: followed categories} for everybody following any - for
+        the tree's migration (§827), which moves each follow to its new
+        node. Bounded; {} when unreadable."""
+        try:
+            rows = self._conn().execute(
+                "SELECT user_id, categories FROM preferences"
+                " WHERE categories != '' LIMIT ?", (int(limit),)).fetchall()
+        except Exception:
+            log.exception("could not read followed categories")
+            return {}
+        return {r[0]: tuple(t for t in (r[1] or "").split("\n") if t)
+                for r in rows}
+
+    def set_categories_raw(self, user_id: str, categories: Iterable[str]) -> bool:
+        """Write one listener's followed categories as given, in order, with
+        no event and no check against the tree (§827: the migration has
+        already mapped them). False when nothing was written."""
+        values = "\n".join(c for c in categories if c)
+        try:
+            cur = self._conn().execute(
+                "UPDATE preferences SET categories = ? WHERE user_id = ?",
+                (values, user_id))
+            return bool(cur.rowcount)
+        except Exception:
+            log.exception("could not write followed categories")
+            return False
+
     def all_followed(self, limit: int = 50000) -> list:
         """`[(user_id, interests, topics)]` for everybody who chose anything
         - for the watcher (§706), which looks for news about every followed
