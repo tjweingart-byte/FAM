@@ -50713,3 +50713,29 @@ offers an episode a listener only tapped, because it reads the same
 **Not verified:** the Swift is compiled only by the iOS workflow on push
 and has not run on a phone; nobody has listened past half on a deployed
 server to watch the tile go.
+
+## 838. A sport opens to what is under it; it is never followed whole (2026-12-09)
+
+**The owner, 12.9, over the picker's Sports tab:** "When you click on a
+sport, display the subcategories. I don't want the entire sport to be
+selected as a topic to follow" and "Like before, you should be able to
+click into it and select teams or subcategories."
+
+§830 made each circle open what is under it, but kept two ways to follow
+the sport itself: the + in the circle's corner, and the sport's own row at
+the top of the opened page. Either one made "Baseball" a followed topic,
+which is what the owner did not want.
+
+- **Web.** `cellHTML` draws no check on a circle that opens, and `cell`
+  opens it on any tap. `openedHTML` keeps a subject's own row only when
+  the server marked it a league (`isLeague`, the tree's `league`): "NFL"
+  is still followable as every NFL game, "Baseball" is not.
+- **iPhone.** `sportCell` draws the corner check only when the circle has
+  nothing under it; `sportsView` draws the opened subject's row only for a
+  league (`isLeague`).
+- A circle with nothing under it (Pickleball, Volleyball) is still
+  followed by a tap: there is nothing else to choose. A sport typed into
+  the search box is still followed, as anything typed is; the For You
+  tab's "Start with" rows are unchanged.
+- Pinned in `tests/test_logos_picker_830.py` and a smoke check that opens
+  Baseball and finds MLB under it, no Baseball row, no check on its circle.

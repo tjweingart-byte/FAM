@@ -160,7 +160,7 @@ def test_the_web_sports_tab_is_circles_and_a_tap_opens_a_league():
     assert 'if(id === "sports") return sportsHTML(w);' in HTML
     assert 'sec("Leagues")' in _fn("sportsHTML") and 'sec("Sports")' in _fn("sportsHTML")
     cell = _fn("cell")
-    assert '.ob-check' in cell and "toggle(el)" in cell and "setLeague(" in cell
+    assert "toggle(el)" in cell and "setLeague(" in cell
     assert "cell: cell" in HTML
     # A league's mark sits on the subject itself.
     assert "if(sub.logo && !map[sub.label.toLowerCase()])" in HTML
@@ -267,3 +267,15 @@ def test_a_pale_mark_keeps_the_dark_circle_and_a_dark_one_the_light_disc():
     assert T.ground_for(png((10, 30, 90, 255))) == "light"
     assert T.ground_for(png((255, 255, 255, 0))) == "light"
     assert T.ground_for(b"not a png") == "light"
+
+
+# --- §838: a sport opens, it is never followed whole ---------------------------
+
+def test_a_circle_that_opens_has_no_check_and_a_sport_no_row_of_its_own():
+    cell_html = _fn("cellHTML")
+    assert '(opens ? "" : checkHTML())' in cell_html
+    assert ".ob-check" not in _fn("cell")
+    opened = _fn("openedHTML")
+    assert '(isLeague(w, label) ? rowHTML(label, w.label, w.id) : "")' in opened
+    assert "if isLeague(w, league) { row(league, w.label, w.id) }" in DOOR
+    assert "if !opens {" in DOOR.split("private func sportCell(", 1)[1].split("private var forYou", 1)[0]

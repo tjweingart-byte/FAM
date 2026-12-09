@@ -1046,7 +1046,9 @@ struct DoorTopicsStep: View {
                     .frame(minHeight: 40)
             }
             .buttonStyle(.plain)
-            row(league, w.label, w.id)
+            // A league's own row follows every game of it; a sport is
+            // never followed whole (§838), so it has none.
+            if isLeague(w, league) { row(league, w.label, w.id) }
             let under = kids(w, league)
             if under.contains(where: { !door.logoOf($0.label).isEmpty }) {
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3),
@@ -1096,8 +1098,19 @@ struct DoorTopicsStep: View {
         .padding(.bottom, 8)
     }
 
-    /// One circle: a tap opens what is under it (a subject with nothing
-    /// under it is followed by the tap); the check in the corner follows.
+    /// Whether the server marked this label a league (`league`).
+    private func isLeague(_ w: FollowWorld, _ label: String) -> Bool {
+        let want = label.lowercased()
+        for sub in w.subtopics ?? [] {
+            if sub.label.lowercased() == want && !(sub.league ?? "").isEmpty { return true }
+            for m in sub.more ?? [] where m.label.lowercased() == want && !(m.league ?? "").isEmpty { return true }
+        }
+        return false
+    }
+
+    /// One circle: a tap opens what is under it, and a circle that opens
+    /// has no check - a sport is never followed whole (§838). A subject
+    /// with nothing under it is followed by the tap, its check in the corner.
     private func sportCell(_ label: String, _ w: FollowWorld) -> some View {
         let on = door.picked(label)
         let opens = !kids(w, label).isEmpty
@@ -1116,18 +1129,20 @@ struct DoorTopicsStep: View {
             .accessibilityLabel(opens ? "\(label), opens what is under it" : label)
             .accessibilityAddTraits(on ? .isSelected : [])
             .overlay(alignment: .topTrailing) {
-                Button {
-                    withAnimation(.easeOut(duration: 0.15)) { door.toggle(label, kicker: w.label, world: w.id) }
-                } label: {
-                    DoorCheck(on: on)
-                        .background(Circle().fill(FAMColor.background))
-                        .scaleEffect(24.0 / 26.0)
-                        .frame(width: 44, height: 44)
-                        .contentShape(Rectangle())
+                if !opens {
+                    Button {
+                        withAnimation(.easeOut(duration: 0.15)) { door.toggle(label, kicker: w.label, world: w.id) }
+                    } label: {
+                        DoorCheck(on: on)
+                            .background(Circle().fill(FAMColor.background))
+                            .scaleEffect(24.0 / 26.0)
+                            .frame(width: 44, height: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .offset(x: 14, y: -12)
+                    .accessibilityLabel(on ? "Unfollow \(label)" : "Follow \(label)")
                 }
-                .buttonStyle(.plain)
-                .offset(x: 14, y: -12)
-                .accessibilityLabel(on ? "Unfollow \(label)" : "Follow \(label)")
             }
             Text(label)
                 .font(FAMFont.body(12.5, .medium))

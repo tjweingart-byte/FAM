@@ -2078,7 +2078,14 @@
   background like a score card's logo and served from `/api/team-logo/`.
   The picker's Sports tab is ESPN's page: Leagues then Sports, a circle
   each (a league's mark, else the sport's own drawing), a tap opens what is
-  under it, the corner check follows. A profile's interest pill wears its
+  under it, the corner check follows.
+  > **Current:** a sport is never followed whole (§838, the owner 12.9:
+  > "When you click on a sport, display the subcategories. I don't want the
+  > entire sport to be selected as a topic to follow"). A circle with
+  > anything under it has no check and any tap opens it; opened, a sport
+  > shows only what is under it, a league keeps its own row (every game of
+  > it). A circle with nothing under it is still followed by a tap. Typing
+  > a sport's name in the search box still follows it. A profile's interest pill wears its
   league's mark or its team's approved logo (`interests_shown[].logo`,
   `/api/person`'s `interest_logos`).
 

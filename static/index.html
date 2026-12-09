@@ -35757,7 +35757,7 @@
       return '<button type="button" class="ob-row ob-cell' + (groundOf(label) === "dark" ? " ob-on-dark" : "") + '" data-label="' + escapeHtml(label) + '" data-kicker="' + escapeHtml(w.label)
         + '" data-world="' + escapeHtml(w.id) + '" data-opens="' + (opens ? "1" : "") + '" aria-pressed="' + (on ? "true" : "false") + '"'
         + ' aria-label="' + escapeHtml(label) + (opens ? ", opens what is under it" : "") + '" onclick="Onboarding.cell(this, event)">'
-        + icoHTML(label, w.id) + '<b class="ob-cell-n">' + escapeHtml(label) + '</b>' + checkHTML() + '</button>';
+        + icoHTML(label, w.id) + '<b class="ob-cell-n">' + escapeHtml(label) + '</b>' + (opens ? "" : checkHTML()) + '</button>';
     }
     function sportsHTML(w){
       var open = league[w.id] || "";
@@ -35767,9 +35767,10 @@
       if(c.sports.length) html += sec("Sports") + '<div class="ob-circles">' + c.sports.map(function(m){ return cellHTML(w, m.label); }).join("") + '</div>';
       return html || '<p class="ob-empty">Nothing here yet. Type any topic above to follow it.</p>';
     }
-    // One subject opened: back to the circles, the subject's own row (to
-    // follow it), then what is under it - a grid of logos when its teams
-    // have them (§822), else rows, each with its own way down.
+    // One subject opened: back to the circles, a league's own row (to
+    // follow every game of it), then what is under it - a grid of logos
+    // when its teams have them (§822), else rows, each with its own way
+    // down. A sport is never followed whole (§838): it has no row here.
     function openedHTML(w, label){
       var kids = kidsOf(w, label);
       var back = '<button type="button" class="ob-back" data-world="' + escapeHtml(w.id) + '"'
@@ -35783,13 +35784,21 @@
               + (expanded[k.label] ? '<div class="ob-sub-rows">' + more.map(function(m){
                   return rowHTML(m.label, k.label, w.id); }).join("") + '</div>' : "");
           }).join("");
-      return back + rowHTML(label, w.label, w.id) + under;
+      return back + (isLeague(w, label) ? rowHTML(label, w.label, w.id) : "") + under;
     }
-    // A circle: the check follows; the rest opens what is under it, and a
-    // subject with nothing under it is followed by any tap.
+    function isLeague(w, label){
+      var want = String(label || "").toLowerCase(), found = false;
+      (w.subtopics || []).forEach(function(sub){
+        if(sub.label.toLowerCase() === want && sub.league) found = true;
+        (sub.more || []).forEach(function(m){ if(m.label.toLowerCase() === want && m.league) found = true; });
+      });
+      return found;
+    }
+    // A circle with something under it opens it - any tap, and it has no
+    // check: a sport is never followed whole (§838), only what is under
+    // it. A subject with nothing under it is followed by any tap.
     function cell(el, ev){
-      var onCheck = ev && ev.target && ev.target.closest && ev.target.closest(".ob-check");
-      if(onCheck || !el.dataset.opens){ toggle(el); return; }
+      if(!el.dataset.opens){ toggle(el); return; }
       haptic();
       setLeague(el.dataset.world, el.dataset.label);
     }
