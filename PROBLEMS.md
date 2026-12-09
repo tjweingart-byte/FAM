@@ -50495,3 +50495,51 @@ are not gated: a place is a place. The writer's vocabulary
 (`category_vocabulary.json`) and Nando's trained model know none of the new
 nodes until reviewed vocabulary is drafted and the nightly training sees
 episodes filed there.
+
+## 835. A played tile files itself to yourFAM: the finished episode leaves dailyFAM's rail as you come back (2026-12-09)
+
+The owner, 12.9.26, with an iPhone screenshot of dailyFAM: "When I finish
+an episode and go back to the main daily fam page, I don't want the
+episode I finished listening to to still be displayed on the rail." Six
+animated options were drawn for the owner (a click-to-play page outside
+the repository); the owner picked **option 2, "Files itself to yourFAM"**,
+"but without the numbering next to yourFAM".
+
+**Why it was still there.** §734 already keeps a played tile off the rails
+(`markTileHeard` on the tap; web `heardTiles()`, iOS `heardTileIDs`, 20
+hours, per account) - but only when the rails are *drawn again*. Closing
+the player shows the page drawn before the tap, so the tile stayed until
+the next read (a tab tap, a minute away, a cold start).
+
+**What happens now.** Coming back to dailyFAM (web: `showScreen("myfam")`,
+after the screen's own move - `DUR.flight` - so the player's close and this
+flight never cross; iOS: once the player's cover has closed over the Daily
+tab), every played tile still drawn leaves at once: its picture lifts 4 %
+and arcs into the yourFAM tab's icon on the queue's curve, shrinking to
+20 px and fading over its last fifth, 360 ms `in-out` (web
+`Motion.toYourFam`, iOS `HeardFlightLayer`/`HeardFlightPath`); the card
+itself recedes (.95, 150 ms `in`: `relist`'s leave; iOS `.heardAway`) and
+the rail closes up (`DUR.gap`, iOS `tileGap`). **No count on the tab.**
+Only a tile whose picture is on screen flies; any others just go. The tile
+is out of the rail (and `railTiles`) before anything moves, as every move
+since §298 is drawn over a change already made. Reduce Motion: no flight,
+no glide; the tile is simply gone.
+
+"Played" is still §734's: marked on the tap, so a tile tapped and left
+part-way also leaves - it is in Pick up where you left off instead. The
+owner asked about finished episodes; this change does not move the mark to
+85 %.
+
+Review fixes: a tile on two rails sends one copy, on the web as on the
+iPhone; the iPhone drops a flight its tab bar could not take rather than
+flying it late, and forgets which tiles left once they have gone.
+
+Tests: `tests/test_heard_tile_leaves_835.py` (3). Looked at: the preview
+build at 390x844, a tile marked played and the player opened and closed -
+frames at 100-1100 ms show the card going, the rail closing up and the
+copy arcing to yourFAM.
+
+**Not verified:** the Swift is written without a compiler here (the iOS
+workflow compiles it on push) and has not run on a phone; the web flight
+was watched in the preview build, whose tiles have no pictures, so the
+copy flew as a plain cream square.
