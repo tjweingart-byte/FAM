@@ -646,7 +646,7 @@ class PreferenceStore:
 
     def all_categories(self, limit: int = 50000) -> dict:
         """{user_id: followed categories} for everybody following any - for
-        the tree's migration (§826), which moves each follow to its new
+        the tree's migration (§827), which moves each follow to its new
         node. Bounded; {} when unreadable."""
         try:
             rows = self._conn().execute(
@@ -660,7 +660,7 @@ class PreferenceStore:
 
     def set_categories_raw(self, user_id: str, categories: Iterable[str]) -> bool:
         """Write one listener's followed categories as given, in order, with
-        no event and no check against the tree (§826: the migration has
+        no event and no check against the tree (§827: the migration has
         already mapped them). False when nothing was written."""
         values = "\n".join(c for c in categories if c)
         try:

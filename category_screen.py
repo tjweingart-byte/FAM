@@ -1,4 +1,4 @@
-"""The screen: an agent checks every proposed category; the owner decides (§825).
+"""The screen: an agent checks every proposed category; the owner decides (§826).
 
 The owner, 2026-12-09: "the way we add and take away categories is not very
 strategic. There's a lot of redundancy, nobody checks the changes (an agent

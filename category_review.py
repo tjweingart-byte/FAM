@@ -186,7 +186,7 @@ def _pick(row: dict, headers: Iterable[str]) -> str:
 
 def _same_subject(store, phrase: str, going: set) -> str:
     """A node already in the tree that `phrase` is a plural, respelling or
-    reordering of (§825's resolver, step 3), other than those on their way
+    reordering of (§826's resolver, step 3), other than those on their way
     out; "" when none."""
     try:
         import category_resolve

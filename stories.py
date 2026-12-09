@@ -1360,7 +1360,7 @@ def resolve_category(text: str, near: bool = False) -> str:
     per tile on a browse page): words not embedded yet are queued and are
     "" this time, placed on the next read.
 
-    §825: before the phrase match, the shared resolver's alias and variant
+    §826: before the phrase match, the shared resolver's alias and variant
     steps (`category_resolve`, `CATEGORIES_RESOLVER`): "police
     investigations" is `police investigation`, "labour market" is
     `labor market` once the tree spells it so.
@@ -1369,7 +1369,7 @@ def resolve_category(text: str, near: bool = False) -> str:
 
 
 def resolve_category_step(text: str, near: bool = False) -> tuple[str, str]:
-    """`resolve_category`, with the step that placed it (§825): key, facet,
+    """`resolve_category`, with the step that placed it (§826): key, facet,
     alias, variant, phrase, near - or ("", "")."""
     try:
         import categories

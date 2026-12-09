@@ -969,14 +969,14 @@ class Settings:
     # Categories judged per sweep, new ones first; the rest of the existing
     # tree follows at this pace (twelve sweeps a day).
     categories_gate_batch: int = _env_int("CATEGORIES_GATE_BATCH", 40)
-    # §825: one resolver for every reader that turns words into a node
+    # §826: one resolver for every reader that turns words into a node
     # (category_resolve.py) - aliases, then the same name as a plural,
     # another spelling, another order or with a filler word, before the
     # phrase match. 0 restores the phrase match alone.
     categories_resolver: bool = field(
         default_factory=lambda: os.environ.get("CATEGORIES_RESOLVER", "1")
         not in ("0", "false", "False", ""))
-    # §825: nothing grows the tree while a listener is listening. With this
+    # §826: nothing grows the tree while a listener is listening. With this
     # 0 (the default) what the sweep, the writer and the stories would have
     # minted is written to a list of candidates instead, an agent screens
     # each one (category_screen.py) and the owner has the final say on
@@ -984,7 +984,7 @@ class Settings:
     categories_grow: bool = field(
         default_factory=lambda: os.environ.get("CATEGORIES_GROW", "0")
         not in ("0", "false", "False", ""))
-    # The screening agent (§825): one batched call a sweep, the placer's
+    # The screening agent (§826): one batched call a sweep, the placer's
     # model and settings. 0, or no key, leaves candidates unscreened -
     # still listed for the owner, with code's findings.
     categories_screen: bool = field(
@@ -1113,7 +1113,7 @@ class Settings:
         "THUMBNAILS_BROAD_MIN_SEARCHES", 3)
     # How many nodes one background sweep paints.
     thumbnails_per_sweep: int = _env_int("THUMBNAILS_PER_SWEEP", 20)
-    # §825 (the owner, 2026-12-09): no first picture for a category that has
+    # §826 (the owner, 2026-12-09): no first picture for a category that has
     # none - it borrows the nearest painted one above it. 1 paints them again.
     thumbnails_new_nodes: bool = field(
         default_factory=lambda: os.environ.get("THUMBNAILS_NEW_NODES", "0")

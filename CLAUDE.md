@@ -145,7 +145,7 @@ ends in an ID; `grep -n 'rule:ID' docs/claude/*.md` jumps to the full text.
 - **Category gaps**: nearest node by meaning (`category_near`); a town's
   gets the local branch; scenes paint geography. [category-gaps] Fixes
   §585 [tree-review]; §779 [category-gate]
-- **Nothing grows the tree alone** (§825): one resolver (plural, spelling,
+- **Nothing grows the tree alone** (§826): one resolver (plural, spelling,
   order, filler); candidates, an agent screens, the owner decides; no
   new pictures. [tree-candidates] [tree-reviewed]
 - Openings are concrete and open a question, never inverted-pyramid. [no-inverted-pyramid]

@@ -49855,7 +49855,7 @@ was not compiled here (no toolchain); whether BALLDONTLIE's soccer catalogue
 carries an `abbreviation` (the NFL's, NBA's and college catalogues do) -
 without it a club shows its short name.
 
-## 825. Nothing grows the category tree on its own: one resolver, candidates, an agent screens, the owner decides (2026-12-09)
+## 826. Nothing grows the category tree on its own: one resolver, candidates, an agent screens, the owner decides (2026-12-09)
 
 The owner brought a categories audit (`docs/fam-categories-handoff/`, done
 in Claude on 2026-12-08: 1,043 nodes, 69% with no episodes and no
@@ -49927,7 +49927,7 @@ export's `listeners` always was. The agent's screening has not been run
 against a real key here (no key in this environment); the tests use a
 stand-in.
 
-## 826. Stage 3: the move to the reviewed category tree, run by the owner from /admin (2026-12-09)
+## 827. Stage 3: the move to the reviewed category tree, run by the owner from /admin (2026-12-09)
 
 The owner: "Once 1 and 2 are done build stage three." Building it found 18
 of the reviewed tree's names refused by the rules every node had been held
@@ -49963,7 +49963,7 @@ Health afterwards: no blocking problem; four filler-word likenesses
 lone children (`local news > california > los angeles`) to look at.
 
 **For the owner:** the 38 map rows for the 12-09 nodes
-(`migration-map-2026-12-09.csv`) were screened by §825's rules at the
+(`migration-map-2026-12-09.csv`) were screened by §826's rules at the
 owner's request: none has an episode, so none is a category of its own;
 33 fit an existing category as another name and 5 are discarded
 (`business business company`, `business business move`, `business
@@ -49978,10 +49978,10 @@ until decided. `news` is an alias of
 `top stories` as the bundle says, so any text with "news" files there.
 
 **Not done:** the run itself - the owner starts it. The 12-08 bundle's
-followers data are searchers, not follows (§825), so follows are remapped
+followers data are searchers, not follows (§826), so follows are remapped
 from `preferences.categories` as they stand.
 
-**Review before the PR into Main** (an independent read of §825-§826),
+**Review before the PR into Main** (an independent read of §826-§827),
 five bugs fixed, each with a test:
 
 * a candidate whose phrase has since become a category (the owner added

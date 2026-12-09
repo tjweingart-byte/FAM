@@ -794,7 +794,7 @@ length but two minutes. Now:
   ("Miami heat wave") - and is now a narrower problem.
 
 <!-- rule:category-gate -->
-> **Current (PROBLEMS.md §825, the owner 2026-12-09):** nothing grows the tree on its own (`CATEGORIES_GROW=0`). What this rule mints is noted as a candidate instead, screened by code and an agent, and added only by the owner - see `tree-candidates`. `CATEGORIES_GROW=1` restores what is written here.
+> **Current (PROBLEMS.md §826, the owner 2026-12-09):** nothing grows the tree on its own (`CATEGORIES_GROW=0`). What this rule mints is noted as a candidate instead, screened by code and an agent, and added only by the owner - see `tree-candidates`. `CATEGORIES_GROW=1` restores what is written here.
 
 - **A grown category is checked before the tree treats it as needed**
   *(PROBLEMS.md §779, the owner 12.4: "a way to double check or audit a new
@@ -823,7 +823,7 @@ length but two minutes. Now:
   the verdicts (`CategoryStore.clear`).
 
 <!-- rule:category-gaps -->
-> **Current (PROBLEMS.md §825, the owner 2026-12-09):** nothing grows the tree on its own (`CATEGORIES_GROW=0`). What this rule mints is noted as a candidate instead, screened by code and an agent, and added only by the owner - see `tree-candidates`. `CATEGORIES_GROW=1` restores what is written here.
+> **Current (PROBLEMS.md §826, the owner 2026-12-09):** nothing grows the tree on its own (`CATEGORIES_GROW=0`). What this rule mints is noted as a candidate instead, screened by code and an agent, and added only by the owner - see `tree-candidates`. `CATEGORIES_GROW=1` restores what is written here.
 
 > **Current (PROBLEMS.md §751, the owner's 12.3 audit):** a **confident** writer's category - two or more words with a facet its question points at - is minted after **one** episode (`WRITER_MIN_EPISODES_CONFIDENT`); a lone word still waits for two. "Two or more different questions" below is narrowed to that. The seed gained the storms under extreme weather (tropical storms, heat waves, winter storms; never "hurricanes", the hockey team), rock climbing, and aliases for the subjects the audit found unplaced (crypto, Fed policy words, mortgages, movies, streaming services, spaceflight, iPhones, GLP-1 drugs, concert tours, tankers).
 
@@ -866,7 +866,7 @@ fell to a facet). Four changes, none of which moves the §209 rules above:
   keep theirs until regenerated (`tools/thumbnails.py`).
 
 <!-- rule:tree-review -->
-> **Current (PROBLEMS.md §825, the owner 2026-12-09):** nothing grows the tree on its own (`CATEGORIES_GROW=0`). What this rule mints is noted as a candidate instead, screened by code and an agent, and added only by the owner - see `tree-candidates`. `CATEGORIES_GROW=1` restores what is written here.
+> **Current (PROBLEMS.md §826, the owner 2026-12-09):** nothing grows the tree on its own (`CATEGORIES_GROW=0`). What this rule mints is noted as a candidate instead, screened by code and an agent, and added only by the owner - see `tree-candidates`. `CATEGORIES_GROW=1` restores what is written here.
 
 > **Current (PROBLEMS.md §600):** **an edit carries its episodes.** Accepting a remove, merge or rename moves every episode Nando filed under the node: a merged or renamed phrase's to the node it became, a removed one's unfiled (read by the writer's words, §371, then re-filed by Nando, §428) - `category_review.refile`, run by `/api/admin/categories/edit` and once at boot for edits accepted before. Keith reads a node the owner took out, whose episodes were all filed before the edit, as the tree moving - never "Nando may still be filing"; a filing after the edit still is.
 
@@ -899,7 +899,7 @@ remove, merge, rename, add.
 
 <!-- rule:tree-candidates -->
 **Nothing grows the tree on its own; an agent screens, the owner decides**
-*(PROBLEMS.md §825, the owner 2026-12-09: "There's a lot of redundancy,
+*(PROBLEMS.md §826, the owner 2026-12-09: "There's a lot of redundancy,
 nobody checks the changes (an agent should do this) ... the category that
 it is put into has to make more sense ... It should also be checked that
 the category isn't already there but just worded a little differently or
@@ -958,11 +958,11 @@ the data to the reviewed tree - waits on the owner.
   named by hand is still painted. Broad nodes' extra pictures (§778) are
   unchanged.
 
-> **Current (PROBLEMS.md §826, the owner 2026-12-09):** stage 3 is built - see `tree-reviewed`. The owner runs it from /admin.
+> **Current (PROBLEMS.md §827, the owner 2026-12-09):** stage 3 is built - see `tree-reviewed`. The owner runs it from /admin.
 
 <!-- rule:tree-reviewed -->
 **The reviewed tree is the owner's, moved in by one run they start**
-*(PROBLEMS.md §826, the owner 2026-12-09: "Once 1 and 2 are done build
+*(PROBLEMS.md §827, the owner 2026-12-09: "Once 1 and 2 are done build
 stage three"; on the 18 reviewed names the old rules refused - "US
 politics", "Formula 1", "Elections", "Music" - the app's rules change, not
 the names).*

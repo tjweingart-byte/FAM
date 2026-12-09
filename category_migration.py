@@ -1,4 +1,4 @@
-"""Stage 3: the category tree moves to the reviewed one (§826).
+"""Stage 3: the category tree moves to the reviewed one (§827).
 
 The handoff (`docs/fam-categories-handoff/`: SPEC.md, the data in `data/`)
 replaces the grown tree - 1,081 nodes on 2026-12-09, duplicates, invented
@@ -26,7 +26,7 @@ Culture are topics under `culture`; the other six are the facets.
 * the alias table (`aliases.csv`, reviewed rows only) is loaded as the
   owner's merged phrases;
 * the donor's picture moves to the new name when the new name has none
-  (no new pictures are painted, §825);
+  (no new pictures are painted, §826);
 * each node's display name is its label.
 
 `plan` is the dry run: it reads everything and writes nothing. `run` does the
