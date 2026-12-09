@@ -21,12 +21,15 @@ struct TeamLogoRow: View {
     /// The light disc's drop shadow, off on the small ones (`box-shadow`).
     var shadow = true
 
-    @State private var failed = false
+    /// The files that failed, by address: a new list (the next episode,
+    /// or the card's answer after the tile's) is drawn afresh, never hidden
+    /// for an earlier list's failure.
+    @State private var failed: Set<String> = []
 
     private var shown: [EpisodeLogo] { EpisodeLogo.list(logos) }
 
     var body: some View {
-        if !shown.isEmpty && !failed {
+        if !shown.isEmpty && !shown.contains(where: { failed.contains($0.url) }) {
             HStack(spacing: -side * 0.22) {
                 ForEach(Array(shown.enumerated()), id: \.offset) { _, logo in
                     disc(logo)
@@ -36,7 +39,6 @@ struct TeamLogoRow: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(EpisodeLogo.label(shown))
             .accessibilityAddTraits(.isImage)
-            // A new list (the card's answer after the tile's) is asked afresh.
             .id(shown.map(\.url).joined(separator: "|"))
         }
     }
@@ -50,8 +52,10 @@ struct TeamLogoRow: View {
                     case .success(let image):
                         image.resizable().scaledToFit()
                             .frame(width: side * 0.74, height: side * 0.74)
-                    case .failure:
-                        Color.clear.onAppear { failed = true }
+                    case .failure(let error):
+                        // A load cancelled by scrolling away is not a
+                        // missing file (`onerror` never fires for it).
+                        Color.clear.onAppear { if !EpisodeLogo.cancelled(error) { failed.insert(logo.url) } }
                     default:
                         Color.clear
                     }
@@ -74,10 +78,11 @@ struct TeamLogoIcon<Glyph: View>: View {
     /// The box as it is drawn without a logo, the fallback.
     @ViewBuilder let glyph: () -> Glyph
 
-    @State private var failed = false
+    /// The address that failed: another logo in this box is asked afresh.
+    @State private var failed = ""
 
     var body: some View {
-        if logo.isEmpty || failed {
+        if logo.isEmpty || failed == logo {
             glyph()
         } else if let url = model.api.picture(EpisodeLogo.small(logo)) {
             ZStack {
@@ -87,8 +92,8 @@ struct TeamLogoIcon<Glyph: View>: View {
                     case .success(let image):
                         image.resizable().scaledToFit()
                             .frame(width: side * 0.7, height: side * 0.7)
-                    case .failure:
-                        Color.clear.onAppear { failed = true }
+                    case .failure(let error):
+                        Color.clear.onAppear { if !EpisodeLogo.cancelled(error) { failed = logo } }
                     default:
                         Color.clear
                     }

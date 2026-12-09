@@ -1670,7 +1670,7 @@ struct CatalogEpisode: Decodable, Hashable {
     let letter: String?
     let thumb: String?
     /// Its team logos (§821), a pair in the picture's corner (§823).
-    let logos: [EpisodeLogo]?
+    @LenientLogos var logos: [EpisodeLogo]?
 }
 
 /// One row of DailyFAM: "Made for you", "Trending", …
@@ -2037,7 +2037,28 @@ struct EpisodeCard: Decodable {
     let keeps: Bool?
     /// The episode's team logos (§822), read from the question and the
     /// written title under its own category. Absent from an older server.
-    let logos: [EpisodeLogo]?
+    @LenientLogos var logos: [EpisodeLogo]?
+}
+
+/// `logos` on a row whose decoding is synthesized (`CatalogEpisode`,
+/// `CategoryEpisode`, `EpisodeCard`): anything that is not a list reads as
+/// none, so a malformed `logos` never fails the row, its page or its card.
+@propertyWrapper
+struct LenientLogos: Decodable, Hashable {
+    var wrappedValue: [EpisodeLogo]?
+
+    init(wrappedValue: [EpisodeLogo]?) { self.wrappedValue = wrappedValue }
+
+    init(from decoder: Decoder) throws {
+        wrappedValue = try? decoder.singleValueContainer().decode([EpisodeLogo].self)
+    }
+}
+
+extension KeyedDecodingContainer {
+    /// A missing or unreadable `logos` is nil, never an error.
+    func decode(_ type: LenientLogos.Type, forKey key: Key) throws -> LenientLogos {
+        (try? decodeIfPresent(type, forKey: key)) ?? LenientLogos(wrappedValue: nil)
+    }
 }
 
 /// One team logo an episode wears (§821, `episode_logos.for_response`):
@@ -2050,11 +2071,20 @@ struct EpisodeLogo: Decodable, Hashable {
 
     enum CodingKeys: String, CodingKey { case team, league, url }
 
+    /// Never throws: a null or a non-object in the list decodes with no
+    /// address and is dropped by `list`, so it never fails a page.
     init(from decoder: Decoder) throws {
-        let c = try decoder.container(keyedBy: CodingKeys.self)
-        team = (try? c.decodeIfPresent(String.self, forKey: .team)) ?? ""
-        league = (try? c.decodeIfPresent(String.self, forKey: .league)) ?? ""
-        url = (try? c.decodeIfPresent(String.self, forKey: .url)) ?? ""
+        let c = try? decoder.container(keyedBy: CodingKeys.self)
+        team = (try? c?.decodeIfPresent(String.self, forKey: .team)) ?? ""
+        league = (try? c?.decodeIfPresent(String.self, forKey: .league)) ?? ""
+        url = (try? c?.decodeIfPresent(String.self, forKey: .url)) ?? ""
+    }
+
+    /// A picture load that was cancelled (a row scrolled away) rather than
+    /// refused: never a reason to hide the logos.
+    static func cancelled(_ error: Error) -> Bool {
+        if error is CancellationError { return true }
+        return (error as? URLError)?.code == .cancelled
     }
 
     /// Those with an address, two at most (`teamLogosHTML`).
@@ -3176,7 +3206,7 @@ struct CategoryEpisode: Decodable, Identifiable, Hashable {
     /// "Yesterday", then a date. Nil when the server does not say.
     let madeAgeSeconds: Double?
     /// Its team logos (§821), a pair in the picture's corner (§823).
-    let logos: [EpisodeLogo]?
+    @LenientLogos var logos: [EpisodeLogo]?
 
     var id: String { query + "|" + String(minutes ?? 0) }
 }

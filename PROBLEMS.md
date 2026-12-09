@@ -50074,6 +50074,19 @@ were put back and build 20's sentence added. **Build 19 on phones**
 
 Tests: `tests/test_build20_ios.py` (9).
 
+**Reviewed before the PR into Main.** A second reader of the Swift found
+three things, all fixed here: (1) a logo file that failed hid the row for
+good - `failed` was the view's own state, so the next episode's logos on the
+same player never drew; failures are now kept by address
+(`TeamLogoRow.failed`, `TeamLogoIcon.failed`), so a new list is drawn
+afresh, as the web's `paintPlayerLogos` redraws. (2) A load cancelled by a
+row scrolling away counted as a failed file; `EpisodeLogo.cancelled` now
+lets it pass. (3) `logos` was lenient only on `Tile`: a malformed value on a
+catalogue row, an Explore row or the card's answer would have failed that
+whole page or answer; those three now read it through `LenientLogos`, and
+`EpisodeLogo` never throws on a null or a non-object. Main's #464 (the
+staging sync, the preview alone) was merged in and the preview rebuilt.
+
 **Not verified here:** nothing ran on a phone or compiled - the iOS workflow
 on a Mac compiles the Swift (`.github/workflows/ios.yml`); watch its run on
 this branch. No logo is approved on production yet, so nothing changes on a

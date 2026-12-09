@@ -33,7 +33,12 @@ def test_logos_are_decoded_where_the_server_sends_them():
     assert "logos = EpisodeLogo.list(try? c.decodeIfPresent([EpisodeLogo].self, forKey: .logos))" in tile
     for name in ("struct EpisodeCard: Decodable", "struct CatalogEpisode: Decodable",
                  "struct CategoryEpisode: Decodable"):
-        assert "let logos: [EpisodeLogo]?" in _between(api, name, "\n}\n"), name
+        assert "@LenientLogos var logos: [EpisodeLogo]?" in _between(api, name, "\n}\n"), name
+    # A malformed `logos` never fails a row, its page or its card (§828's review).
+    lenient = _between(api, "struct LenientLogos: Decodable", "\n}\n")
+    assert "try? decoder.singleValueContainer().decode([EpisodeLogo].self)" in lenient
+    assert "(try? decodeIfPresent(type, forKey: key)) ?? LenientLogos(wrappedValue: nil)" in api
+    assert "let c = try? decoder.container(keyedBy: CodingKeys.self)" in _between(api, "struct EpisodeLogo: Decodable", "\n}\n")
     leaf = _between(api, "struct FollowLeaf: Decodable", "\n}\n")
     assert "var logo: String? = nil" in leaf
 
@@ -52,8 +57,12 @@ def test_the_logo_is_the_webs_two_at_most_asked_small():
 def test_a_failed_file_hides_the_whole_row():
     view = _swift("Views/TeamLogos.swift")
     row = _between(view, "struct TeamLogoRow: View", "\n}\n")
-    assert "if !shown.isEmpty && !failed" in row
-    assert "case .failure:\n                        Color.clear.onAppear { failed = true }" in row
+    # Failures are kept by address, so the next episode's list is drawn
+    # afresh, and a load cancelled by scrolling is not a failure (§828's review).
+    assert "@State private var failed: Set<String> = []" in row
+    assert "!shown.contains(where: { failed.contains($0.url) })" in row
+    assert "if !EpisodeLogo.cancelled(error) { failed.insert(logo.url) }" in row
+    assert "(error as? URLError)?.code == .cancelled" in (IOS / "API.swift").read_text()
     assert "EpisodeLogo.small(logo.url)" in row
     assert "spacing: -side * 0.22" in row and "0xF4EFE4" in row
 
