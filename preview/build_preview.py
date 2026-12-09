@@ -1079,7 +1079,7 @@ def dress_follow_tree(tree: dict) -> dict:
     """The tree with each team's embedded logo, as the server's
     `episode_logos.dress_follow_tree` gives it the address of its own."""
     sys.path.insert(0, str(ROOT))
-    # A league's mark on its subject (§829), as `team_logos.dress_follow_tree`
+    # A league's mark on its subject (§830), as `team_logos.dress_follow_tree`
     # gives it - read by `league_of` alone, so a build never opens the
     # logo store.
     import team_logos
@@ -2732,7 +2732,7 @@ def build() -> pathlib.Path:
     import sharing
 
     fixtures = load_fixtures()
-    # A followed league wears its mark in its profile pill (§829), when this
+    # A followed league wears its mark in its profile pill (§830), when this
     # machine has the marks to embed.
     marks = {l["league"]: l["url"] for l in preview_logos() if l.get("mark")}
     if marks.get("nfl"):

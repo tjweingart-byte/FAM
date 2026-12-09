@@ -7,7 +7,7 @@ owner's key (`SPORTSDB_API_KEY`; in a cloud session the proxy supplies it):
 each league's list, matched to our teams by `episode_logos.match` - the
 server's own matcher, so a preview never shows a logo the server would not
 match - and each crest at TheSportsDB's `/tiny` size (and every league's own mark,
-§829), kept at 96 px in a palette, which
+§830), kept at 96 px in a palette, which
 keeps a page with every pro team to a few hundred kilobytes of logos.
 
     python tools/preview_logos.py              # NFL, NBA, MLB, NHL
@@ -81,7 +81,7 @@ def main(leagues) -> int:
             manifest.append({"file": name, "team": m.name, "league": league, "key": m.key})
             got += 1
         print(f"{league}: {got} logos")
-    # Every league's own mark (§829), for the picker's Leagues circles.
+    # Every league's own mark (§830), for the picker's Leagues circles.
     import team_logos
 
     marks = 0

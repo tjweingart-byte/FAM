@@ -2041,8 +2041,8 @@
   those are a separate, automatic lookup for the team strip; this rule's
   logos are `episode_logos.py`'s, approved, worn by episodes (§823).
   `/api/team-logo/` is a picture the waitlist gate lets through
-  (`PICTURE_PREFIXES`, §829): the iPhone loads an image with no session.
-  **A league wears its own mark** (§829, the owner 12.9 over ESPN's Browse
+  (`PICTURE_PREFIXES`, §830): the iPhone loads an image with no session.
+  **A league wears its own mark** (§830, the owner 12.9 over ESPN's Browse
   page: "the logos of leagues should be used in this part of the app for
   NFL, NBA, etc"): `team_logos.LEAGUE_MARKS`, one TheSportsDB id per league
   written in code - nothing matched, nothing to approve - fetched in the

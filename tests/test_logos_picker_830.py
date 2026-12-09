@@ -1,4 +1,4 @@
-"""§829: logos where the owner asked for them on 12.9.26, over ESPN's Browse page.
+"""§830: logos where the owner asked for them on 12.9.26, over ESPN's Browse page.
 
 "For the sports logos, there are two places that they should be and haven't
 been included yet. The first is in the score bugs on the explore page ...

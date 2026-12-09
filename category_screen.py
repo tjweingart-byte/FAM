@@ -104,7 +104,11 @@ SCREEN_SYSTEM = (
     "sector). `target` is that existing category, spelled exactly as in the "
     "tree.\n"
     "- add: it is a distinct, lasting subject people would follow that "
-    "nothing in the tree covers. `target` is the EXISTING category it "
+    "nothing in the tree covers, broad enough to carry a regular briefing "
+    "of its own. The bar is high: most candidates are aliases or not "
+    "topics, and when a candidate is a narrower slice, an angle on, or one "
+    "story inside a category that exists, it is an alias of that category, "
+    "not a new one. `target` is the EXISTING category it "
     "belongs directly under, spelled exactly as in the tree (a top-level "
     "name is allowed). Never invent a level that is not in the tree. Choose "
     "where a listener would look for it, by what it is about, not by a word "
@@ -567,22 +571,57 @@ def _path(store, node_id: str) -> str:
     return " > ".join(list(reversed(store.ancestors(node_id))) + [node_id])
 
 
-def queue(store, limit: int = 200) -> dict:
-    """What waits for the owner: every open candidate the screen has looked
-    at, proposals to act on first (alias, add, not a topic), then those
-    waiting for evidence."""
+def queue(store, limit: int = 200, titles: Optional[dict] = None) -> dict:
+    """What waits for the owner (§829): **only what would make sense to add**
+    - a new category the agent placed under an existing parent and that
+    cleared every check code holds it to (`settle`: the parent, the depth,
+    no lone child, no person or company, no twin, the evidence bar). The
+    owner, 2026-12-09: "These should be screened and should only show up if
+    they actually make sense to add to the tree."
+
+    Everything else the screen looked at is *screened out* - another name
+    for a category already there, not a topic, waiting for evidence, or not
+    yet seen by the agent - and is returned as counts and a short list for a
+    folded panel, never in the queue. Nothing about it changes the tree:
+    an other-name stays a proposal until the owner accepts it there."""
     if not hasattr(store, "candidates"):
-        return {"report": report(store), "candidates": []}
-    rows = []
+        return {"report": report(store), "candidates": [], "screened_out": {}}
+    titles = titles or {}
+    adds, aliases = [], []
+    others = {NOT_TOPIC: 0, WAIT: 0, BY_NONE: 0, BY_CODE: 0}
     for c in store.candidates(open_only=True):
         if not c["screened_at"] or moot(store, c):
             continue
-        rows.append({**c, "target_path": _path(store, c["target"])
-                     if store.get(c["target"]) else c["target"]})
-    order = {ADD: 0, ALIAS: 1, NOT_TOPIC: 2, WAIT: 3}
-    rows.sort(key=lambda r: (order.get(r["proposal"], 4), -int(r["episodes"]),
-                             -int(r["people"]), r["id"]))
-    return {"report": report(store), "candidates": rows[:limit]}
+        row = {**c, "target_path": _path(store, c["target"])
+               if store.get(c["target"]) else c["target"],
+               "titles": list(titles.get(c["id"], []))[:MAX_TITLES]}
+        if c["proposal"] == ADD and c["judge"] == BY_AGENT and bar(c)[0]:
+            adds.append(row)
+        elif c["proposal"] == ALIAS and c["judge"] == BY_AGENT:
+            # Code's other names already read as their node (the resolver);
+            # only the agent's are a choice left to the owner.
+            aliases.append(row)
+        elif c["judge"] == BY_NONE:
+            others[BY_NONE] += 1
+        elif c["proposal"] == ALIAS:
+            others[BY_CODE] += 1
+        elif c["proposal"] == NOT_TOPIC:
+            others[NOT_TOPIC] += 1
+        else:
+            # WAIT, or an agent's add whose evidence has since fallen below
+            # the bar (the window moved on): waiting, either way.
+            others[WAIT] += 1
+    adds.sort(key=lambda r: (-int(r["people"]), -int(r["episodes"]), r["id"]))
+    aliases.sort(key=lambda r: (r["target"], r["id"]))
+    return {"report": report(store), "candidates": adds[:limit],
+            "screened_out": {
+                "aliases": [{k: r[k] for k in ("id", "target", "target_path",
+                                               "reason", "episodes", "people")}
+                            for r in aliases[:limit]],
+                "alias_count": len(aliases),
+                "not_topic": others[NOT_TOPIC], "waiting": others[WAIT],
+                "no_agent": others[BY_NONE],
+                "already_named": others[BY_CODE]}}
 
 
 def decide(store, phrase: str, action: str, target: str = "", name: str = "",

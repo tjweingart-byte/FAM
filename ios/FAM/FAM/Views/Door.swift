@@ -82,7 +82,7 @@ final class DoorModel: ObservableObject {
         }
     }
     /// The labels whose league mark is pale and keeps the dark circle
-    /// (§829, `logo_ground`); every other mark sits on the light disc.
+    /// (§830, `logo_ground`); every other mark sits on the light disc.
     private(set) var darkGrounds: Set<String> = []
 
     private static func darkGrounds(in tree: [FollowWorld]) -> Set<String> {
@@ -103,7 +103,7 @@ final class DoorModel: ObservableObject {
         var map: [String: String] = [:]
         for w in tree {
             for sub in w.subtopics ?? [] {
-                // A league's own mark sits on the subject itself (§829).
+                // A league's own mark sits on the subject itself (§830).
                 if let logo = sub.logo, !logo.isEmpty, map[sub.label.lowercased()] == nil {
                     map[sub.label.lowercased()] = logo
                 }
@@ -207,7 +207,7 @@ final class DoorModel: ObservableObject {
     static let worldTabs = ["sports": "Sports", "world": "News", "tech": "Tech", "money": "Markets",
                             "culture": "Culture", "business": "Business", "health": "Health",
                             "science": "Science"]
-    /// The web's `WORD_ICONS`, in its order (§829: each sport its own
+    /// The web's `WORD_ICONS`, in its order (§830: each sport its own
     /// drawing, the most particular first).
     private static let wordIcons: [(String, String)] = [
         ("baseball|\\bmlb\\b|world series|padres|yankees|dodgers", "baseball"),
@@ -990,7 +990,7 @@ struct DoorTopicsStep: View {
         }
     }
 
-    // MARK: the Sports tab as ESPN's Browse page (§829)
+    // MARK: the Sports tab as ESPN's Browse page (§830)
 
     /// What is under a subject (the web's `kidsOf`): its own children
     /// (`more` without `under`) and whatever is listed under it by name.
@@ -1248,7 +1248,7 @@ struct DoorTopicsStep: View {
     }
 }
 
-/// A circle on the Sports tab (§829, ESPN's Browse page): the league's
+/// A circle on the Sports tab (§830, ESPN's Browse page): the league's
 /// mark, else the sport's drawing, on a dark disc; ringed copper when
 /// followed. A mark that fails to load leaves the drawing.
 struct SportCircle: View {

@@ -2629,7 +2629,7 @@ struct ProfileInterest: Decodable {
     let id: String
     let label: String?
     let kind: String?
-    /// A league's mark or a team's approved logo (§829); absent otherwise.
+    /// A league's mark or a team's approved logo (§830); absent otherwise.
     var logo: String? = nil
 }
 
@@ -3615,7 +3615,7 @@ struct PersonPage: Decodable {
     let interests: [String]?
     let interestLabels: [String]?
     /// Beside each label, its league's mark or team's logo ("" for neither,
-    /// §829); absent from an older server.
+    /// §830); absent from an older server.
     let interestLogos: [String]?
     let friendCount: Int?
     /// Their friends - only for a friend of theirs; nil otherwise.
@@ -4713,7 +4713,7 @@ struct FollowWorld: Decodable, Identifiable, Hashable {
 struct FollowSubject: Decodable, Hashable {
     let label: String
     let more: [FollowLeaf]?
-    /// Our key when the subject is a league ("nfl", §829,
+    /// Our key when the subject is a league ("nfl", §830,
     /// `team_logos.dress_follow_tree`); absent otherwise.
     var league: String? = nil
     /// The league's own mark, where one is kept.
@@ -4731,9 +4731,9 @@ struct FollowLeaf: Decodable, Hashable {
     /// A team's approved logo, read in its league (§822,
     /// `episode_logos.dress_follow_tree`); absent where there is none.
     var logo: String? = nil
-    /// Our key when this entry is itself a league (§829).
+    /// Our key when this entry is itself a league (§830).
     var league: String? = nil
-    /// "dark" when its mark is pale and keeps the dark circle (§829).
+    /// "dark" when its mark is pale and keeps the dark circle (§830).
     var logoGround: String? = nil
 }
 

@@ -5,7 +5,7 @@ import SwiftUI
 struct TopicOpen: Hashable {
     var id: String
     var label: String
-    /// The league's mark or team's logo its chip wears (§829), "" for none.
+    /// The league's mark or team's logo its chip wears (§830), "" for none.
     var logo: String = ""
 }
 

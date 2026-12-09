@@ -231,7 +231,7 @@ struct FlowRow: Layout {
 /// An interest chip (`.yf-chip`); "N in common" is copper.
 struct InterestChip: View {
     let label: String
-    /// A league's mark or a team's logo before the label (§829, the web's
+    /// A league's mark or a team's logo before the label (§830, the web's
     /// `interestLogoHTML`), on the light disc every logo sits on; "" for none.
     var logo: String = ""
     var common = false
@@ -255,7 +255,7 @@ struct InterestChip: View {
     }
 }
 
-/// The disc in an interest pill (§829). A file that fails takes the disc
+/// The disc in an interest pill (§830). A file that fails takes the disc
 /// away and leaves the plain pill.
 struct InterestLogo: View {
     @EnvironmentObject private var model: AppModel

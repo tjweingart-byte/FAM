@@ -1259,7 +1259,7 @@ def dress_follow_tree(tree: dict) -> dict:
             more = []
             # A team listed straight under a league subject ("NFL" as a
             # subtopic, its teams its own children) carries no `under`: the
-            # subject is its league (§829). Under anything that is not a
+            # subject is its league (§830). Under anything that is not a
             # league it is read in none, as before.
             home = sub.get("label", "") if sub.get("label", "") in topics.LEAGUE_KEYS else ""
             for m in sub.get("more") or ():

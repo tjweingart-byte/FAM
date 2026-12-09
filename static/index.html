@@ -3620,7 +3620,7 @@
   .ob-team .ob-check{ position:absolute; top:6px; right:6px; width:20px; height:20px; }
   .ob-team .ob-check .plus{ width:9px; height:9px; }
   .ob-team .ob-check .tick{ width:11px; height:11px; }
-  /* **The Sports tab is ESPN's Browse page** (§829, the owner: "I have
+  /* **The Sports tab is ESPN's Browse page** (§830, the owner: "I have
      attached pictures of ESPNs format for sports selection"): a circle a
      subject, its league's mark or its sport's drawing in it, the name under
      it; Leagues, then Sports. A tap opens what is under it (a league's
@@ -4434,7 +4434,7 @@
     background:none; border:1px solid var(--border-strong); cursor:pointer;
     white-space:nowrap; }
   .yf-chip.label{ cursor:default; }
-  /* A league's mark or a team's logo in its pill (§829), on the light disc
+  /* A league's mark or a team's logo in its pill (§830), on the light disc
      every logo in FAM sits on. */
   .yf-chip-logo{ flex:none; width:18px; height:18px; margin:0 6px 0 -5px; border-radius:50%;
     background:#F4EFE4; display:flex; align-items:center; justify-content:center; overflow:hidden; }
@@ -30192,7 +30192,7 @@
     return labels.map(function(label, i){ return { id: ids[i] || label, label: label, logo: logos[i] || "" }; });
   }
   // An interest that is a league or a team wears its mark before its name
-  // (§829, the owner: logos "in someone's category selection on their
+  // (§830, the owner: logos "in someone's category selection on their
   // yourFAM page"); a file that fails leaves the plain pill.
   function interestLogoHTML(row){
     if(!row || !row.logo) return "";
@@ -34119,7 +34119,7 @@
     rocket:     '<path d="M12 3c3 2.5 4.5 6 4.5 9.5L12 17l-4.5-4.5C7.5 9 9 5.5 12 3z"/><circle cx="12" cy="10" r="1.8"/><path d="M9 17c-1.5 1-2 2.5-2 4 1.5 0 3-.5 4-2M15 17c1.5 1 2 2.5 2 4-1.5 0-3-.5-4-2"/>',
     home:       '<path d="M3.5 11 12 4l8.5 7"/><path d="M6 10v10h12V10"/><path d="M10 20v-6h4v6"/>',
     cricket:    '<path d="m4 20 8-8"/><path d="m10.5 10.5 5-5a2.5 2.5 0 0 1 3.5 3.5l-5 5z"/><circle cx="6" cy="8" r="2.5"/>',
-    // The sports a picker circle draws (§829, the owner over ESPN's Browse
+    // The sports a picker circle draws (§830, the owner over ESPN's Browse
     // page: "some of pictures don't match the sport").
     football:   '<ellipse cx="12" cy="12" rx="9.5" ry="5.6" transform="rotate(-35 12 12)"/><path d="m8.6 15.4 6.8-6.8M9.6 11.6l2.8 2.8M11.4 9.8l2.8 2.8"/>',
     boxing:     '<path d="M8 11V8.2A5.2 5.2 0 0 1 13.2 3h.8A4.5 4.5 0 0 1 18.5 7.5V12a4 4 0 0 1-4 4h-4.2A2.3 2.3 0 0 1 8 13.7z"/><path d="M8 12.2H6.6a2 2 0 0 1-2-2 2 2 0 0 1 2-2H8"/><path d="M9.5 16v4.5h7.5V16"/><path d="M11.5 8.8h4.5"/>',
@@ -34535,7 +34535,7 @@
       culture: "Culture", business: "Business", health: "Health", science: "Science" };
     var WORLD_ICONS = { sports: "ball", world: "news", tech: "chip", money: "chart", culture: "palette",
       business: "briefcase", health: "pulse", science: "atom", local: "home" };
-    // The sports first, most particular first (§829): "College Football" is
+    // The sports first, most particular first (§830): "College Football" is
     // American football's ball, "Womens Football" soccer's; a combat sport
     // is a glove, cycling a bike, horse racing a horse - each sport its own
     // drawing, as ESPN's Browse page draws them.
@@ -34595,7 +34595,7 @@
         var map = {}, grounds = {};
         ((FOLLOW_TREE && FOLLOW_TREE.worlds) || []).forEach(function(w){
           (w.subtopics || []).forEach(function(sub){
-            // A league's own mark (§829) sits on the subject itself.
+            // A league's own mark (§830) sits on the subject itself.
             if(sub.logo && !map[sub.label.toLowerCase()]) map[sub.label.toLowerCase()] = sub.logo;
             if(sub.logo_ground) grounds[sub.label.toLowerCase()] = sub.logo_ground;
             (sub.more || []).forEach(function(m){
@@ -35482,7 +35482,7 @@
               return rowHTML(m.label, sub.label, w.id); }).join("") + '</div>' : "");
       }).join("");
     }
-    // ---- the Sports tab as ESPN's Browse page (§829) ----
+    // ---- the Sports tab as ESPN's Browse page (§830) ----
     // What is under a subject: its own children (`more` without `under`)
     // and anything listed under it by name (a league's teams).
     function kidsOf(w, label){
@@ -35514,7 +35514,7 @@
       return { leagues: leagues.sort(az), sports: sports.sort(az) };
     }
     // A pale league mark keeps the dark circle; a dark one sits on the
-    // light disc (§829, `team_logos.ground_for`).
+    // light disc (§830, `team_logos.ground_for`).
     function groundOf(label){
       logoOf(label);
       return (logoMemo.grounds || {})[String(label || "").toLowerCase()] || "light";

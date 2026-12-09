@@ -6154,7 +6154,7 @@ def main() -> int:
                 "editing topics showed the run's step bars"
             assert page.inner_text("#obLabel").strip() == "Save"
             page.evaluate("Onboarding.tab('sports')")
-            # §829: the sports tab is ESPN's circles, Leagues first; a
+            # §830: the sports tab is ESPN's circles, Leagues first; a
             # league's circle opens its teams (it was a row of chips).
             page.wait_for_selector("#obList .ob-cell", timeout=5000)
             heads = page.eval_on_selector_all("#obList .ob-sec", "e => e.map(x => x.textContent.trim())")
@@ -6187,7 +6187,7 @@ def main() -> int:
             page.evaluate("openMyFamTab()")
             page.wait_for_timeout(400)
 
-        check("§747/§829: the new picker from Settings, league circles, and friend requests",
+        check("§747/§830: the new picker from Settings, league circles, and friend requests",
               the_747_packet_picker_chips_and_requests)
 
         if errors:

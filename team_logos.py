@@ -238,7 +238,7 @@ _QUEUE: "queue.Queue[tuple[str, str, str]]" = queue.Queue()
 _QUEUED: set = set()
 _WORKER: list = [None]
 _COUNTS = {"found": 0, "none": 0, "failed": 0, "asked": 0}
-#: The same for league marks (§829), kept apart so the teams' counts on
+#: The same for league marks (§830), kept apart so the teams' counts on
 #: `/api/health` stay the score cards' coverage.
 _MARK_COUNTS = {"found": 0, "none": 0, "failed": 0, "asked": 0}
 _DAY = ["", 0]
@@ -422,7 +422,7 @@ def image(team_id: str) -> Optional[bytes]:
     return store().image(team_id)
 
 
-# --- league marks (§829) -------------------------------------------------------
+# --- league marks (§830) -------------------------------------------------------
 #
 # The owner, 12.9.26, over ESPN's Browse page: "the logos of leagues should
 # be used in this part of the app for NFL, NBA, etc" - the topic picker and
