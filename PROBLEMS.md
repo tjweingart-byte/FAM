@@ -50763,3 +50763,35 @@ Checked: `tests/test_vibe_tap_to_type.py`; a Playwright run - tap -> typing
 with focus, a face kept focus, Return -> words on the story, a tap on them
 reopens with the text, a tap on the shade closes, a tap with Stickers open only
 closes it, a drag moves without typing; no page errors.
+
+## 839. Explore's Sports rail picks a sport, then a league (2026-12-09)
+
+**The owner, 12.9, over a screenshot of Explore's Sports heading:** "I want
+to add an option here where you can pick a sport and league to show for
+sports. For example American Football-->NCAA should then just show all of
+the college football games that day and nothing else. It should default to
+all every time someone opens the app, but they should be able to select a
+league or sport to show."
+
+- **Web.** A pill beside the Sports heading says what is shown ("All", a
+  sport, or a league such as "NCAAF"), filled copper once something is
+  picked. It opens a sheet: All sports, then American football, Basketball,
+  Baseball, Hockey, Soccer. A sport with more than one league opens a
+  second sheet: "All basketball", then each league (NBA, Men's college
+  NCAAM, Women's college NCAAW, WNBA). Baseball and Hockey pick MLB and NHL
+  at once. The pick lives in the page (`sportsFilter`) and is never stored,
+  so every open starts at All. A pick narrows the cards already drawn at
+  once, then asks the server for the league's whole day; the minute's
+  refresh keeps asking with it.
+- **Server.** `/api/explore/live?leagues=ncaaf` (comma-separated keys of
+  `topics.SPORT_FILTER_LEAGUES`; anything else ignored). Given, the Sports
+  rail is `followed_games(..., every_game_in=leagues)` kept to those
+  leagues: every game on the sweep's card - live, finished in the last
+  `FOLLOWED_FINAL_HOURS`, starting in the next `LATER_HOURS` - with no
+  `major_game` gate (a Saturday's non-power college games too: the owner
+  asked for "all of the college football games"), no popularity rank and no
+  cap; their own teams' games first. Memory only, as before. Markets is
+  untouched. Empty `leagues` is the old rail, byte for byte.
+- An installed client sends no `leagues` and sees no change ([old-clients]).
+  The iPhone app does not draw the pill yet; the API is there first
+  ([api-before-screen]).

@@ -4086,6 +4086,17 @@
     border:1px solid var(--border-strong); background:none; color:var(--text); padding:0; cursor:pointer; }
   .lr-search:active{ background:rgba(var(--fg-rgb),0.08); }
   .lr-empty{ margin:0 2px 4px; font-size:13px; color:var(--text-muted); }
+  /* The sport filter (§839): a pill beside the Sports heading, All on
+     every open; the sheet picks a sport, then a league. */
+  .sf-spacer{ flex:1 1 auto; min-width:0; display:flex; }
+  .sf-pill{ display:inline-flex; align-items:center; gap:6px; min-height:32px; max-width:100%; padding:0 10px 0 12px;
+    border-radius:10px; border:1px solid var(--border-strong); background:none; color:var(--text);
+    font:500 13px 'Geist', sans-serif; cursor:pointer; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .sf-pill.on{ background:var(--copper); border-color:var(--copper); color:var(--sig-ink); }
+  .sf-pill:active{ transform:scale(.96); }
+  .sf-pill > span{ overflow:hidden; text-overflow:ellipsis; }
+  .sf-pill > svg{ flex:0 0 auto; }
+  .sf-short{ margin-left:6px; font-family:'Geist Mono', monospace; font-size:11px; color:var(--text-muted); }
   .ls-row{ display:flex; align-items:center; gap:12px; min-height:56px; padding:8px 18px;
     border-bottom:1px solid var(--border); }
   .ls-row .sc-badge{ flex:0 0 auto; }
@@ -22273,12 +22284,73 @@
   var LR_STAR = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg>';
   var LR_CHECK = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
   var LR_SEARCH = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>';
+  // **Pick a sport, then a league** (§839, the owner: "American
+  // Football-->NCAA should then just show all of the college football
+  // games that day and nothing else. It should default to all every time
+  // someone opens the app"). Held in this page alone, never stored, so
+  // every open starts at All. The keys are the server's
+  // (`topics.SPORT_FILTER_LEAGUES`); a sport with one league picks it.
+  var SPORT_FILTERS = [
+    { name: "American football", leagues: [["nfl", "NFL"], ["ncaaf", "College football", "NCAAF"]] },
+    { name: "Basketball", leagues: [["nba", "NBA"], ["ncaab", "Men\u2019s college", "NCAAM"],
+      ["ncaaw", "Women\u2019s college", "NCAAW"], ["wnba", "WNBA"]] },
+    { name: "Baseball", leagues: [["mlb", "MLB"]] },
+    { name: "Hockey", leagues: [["nhl", "NHL"]] },
+    { name: "Soccer", leagues: [["epl", "Premier League"], ["laliga", "La Liga"],
+      ["bundesliga", "Bundesliga"], ["ucl", "Champions League"]] }
+  ];
+  var sportsFilter = { label: "", keys: [] };
+  function setSportsFilter(label, keys){
+    sportsFilter = { label: label, keys: keys };
+    // The rail empties to what it held of the pick at once; the server's
+    // full day for the league follows.
+    var lg = {};
+    keys.forEach(function(k){ lg[k] = true; });
+    if(keys.length) liveRails.sports = (liveRails.sports || []).filter(function(t){
+      return lg[SPORT_LABEL_KEYS[t && t.league] || ""];
+    });
+    drawLiveRails();
+    loadLiveRails();
+  }
+  // A card's league as it says it (`topics.LEAGUE_LABELS`) -> its key.
+  var SPORT_LABEL_KEYS = { NFL: "nfl", CFB: "ncaaf", NBA: "nba", NCAAB: "ncaab", NCAAW: "ncaaw",
+    WNBA: "wnba", MLB: "mlb", NHL: "nhl", EPL: "epl", "Premier League": "epl", "La Liga": "laliga",
+    Bundesliga: "bundesliga", UCL: "ucl", "Champions League": "ucl" };
+  function openSportsFilter(){
+    var items = [{ label: (sportsFilter.keys.length ? "" : "\u2713 ") + "All sports",
+      action: function(){ setSportsFilter("", []); } }];
+    SPORT_FILTERS.forEach(function(sp){
+      var keys = sp.leagues.map(function(l){ return l[0]; });
+      var on = sportsFilter.label === sp.name || (sp.leagues.length === 1 && sportsFilter.keys.join() === keys.join());
+      items.push({ label: (on ? "\u2713 " : "") + escapeHtml(sp.name) + (sp.leagues.length > 1 ? " \u203a" : ""),
+        action: function(){
+          if(sp.leagues.length === 1) setSportsFilter(sp.leagues[0][2] || sp.leagues[0][1], keys);
+          else openSportLeagues(sp);
+        } });
+    });
+    showActionSheet(items);
+  }
+  function openSportLeagues(sp){
+    var keys = sp.leagues.map(function(l){ return l[0]; });
+    var items = [{ group: escapeHtml(sp.name) },
+      { label: (sportsFilter.label === sp.name ? "\u2713 " : "") + "All " + escapeHtml(sp.name.toLowerCase()),
+        action: function(){ setSportsFilter(sp.name, keys); } }];
+    sp.leagues.forEach(function(l){
+      var short = l[2] || l[1];
+      items.push({ label: (sportsFilter.keys.length === 1 && sportsFilter.keys[0] === l[0] ? "\u2713 " : "")
+        + escapeHtml(l[1]) + (l[2] ? ' <span class="sf-short">' + escapeHtml(l[2]) + '</span>' : ""),
+        action: function(){ setSportsFilter(short, [l[0]]); } });
+    });
+    showActionSheet(items);
+  }
   // `quiet` is the minute's refresh (§747): it never closes a team pick the
   // listener has open, draws nothing when nothing changed, and keeps each
   // rail where it was scrolled to (review).
   function loadLiveRails(quiet){
     var req = ++liveRailsReq;
-    fetch(withInterests("/api/explore/live"))
+    var url = "/api/explore/live" + (sportsFilter.keys.length
+      ? "?leagues=" + encodeURIComponent(sportsFilter.keys.join(",")) : "");
+    fetch(withInterests(url))
       .then(function(r){ if(!r.ok) throw new Error(); return r.json(); })
       .then(function(d){
         if(req !== liveRailsReq) return;
@@ -22306,16 +22378,23 @@
     // Both headings are always drawn, each with its search on the right
     // (§731): a team or a stock can be found and favourited from here
     // whatever the rail holds.
+    var picked = sportsFilter.label;
     var html = liveRailHTML("Sports", "s", sports, scoreCardHTML,
-      function(t){ return "Play " + t.title; }, "teams", "No games on today’s card yet.")
+      function(t){ return "Play " + t.title; }, "teams",
+      picked ? "No " + picked + " games today." : "No games on today’s card yet.",
+      '<button type="button" class="sf-pill' + (picked ? ' on' : '') + '" onclick="openSportsFilter()"'
+      + ' aria-label="Show games from: ' + escapeHtml(picked || "All sports") + '">'
+      + '<span>' + escapeHtml(picked || "All") + '</span>' + SF_CARET + '</button>')
       + liveRailHTML("Markets", "m", markets, quoteCardHTML,
       function(q){ return "Play " + q.name + " stock"; }, "stocks", "No prices right now.")
       + (markets.length ? '<div class="lr-credit">Market data powered by Tiingo</div>' : '');
     el.innerHTML = html;
     el.hidden = playfamTab !== "categories";
   }
-  function liveRailHTML(title, prefix, items, inner, label, search, empty){
+  var SF_CARET = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+  function liveRailHTML(title, prefix, items, inner, label, search, empty, filter){
     return '<section class="lr-rail" aria-label="' + title + '"><div class="lr-head"><h3 class="lr-h">' + title + '</h3>'
+      + (filter ? '<span class="sf-spacer">' + filter + '</span>' : '')
       + '<button type="button" class="lr-search" onclick="openLiveSearch(\'' + search + '\')"'
       + ' aria-label="Search ' + (search === "teams" ? "teams" : "stock prices") + '">' + LR_SEARCH + '</button></div>'
       + (items.length ? '<div class="team-rail lr-row">'
