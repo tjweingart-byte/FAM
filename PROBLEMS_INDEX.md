@@ -807,3 +807,4 @@ and `limit` = Lines.
 | 49279 | 37 | 814. Main's CI green again: three failures that were the tests' or a race, not the product (2026-12-08) |
 | 49316 | 42 | 815. The 12.8.26 packet: the Mercyhurst Lakers, whole team names, a stacked clock, a search on /admin/thumbnails (2026-12-08) |
 | 49358 | 51 | 816. Team logos on the score cards, from TheSportsDB (2026-12-08) |
+| 49409 | 18 | 817. Two openers of an old metering database at once: `duplicate column name: live_usd` (2026-12-09) |
