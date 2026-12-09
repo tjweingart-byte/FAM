@@ -2323,11 +2323,12 @@
   /* **One row that scrolls sideways** (12.9.26 packet, §832, the owner:
      "Make go deeper one row that scrolls horizontally (if there are enough
      episodes) like the rest of the DailyFAM interface"). It was a two by
-     two grid. Each card is a little under half the row, so a third shows
+     two grid; it runs to the screen's edge as `.feed-rail` does. Each card is a little under half the row, so a third shows
      its edge when there is one to scroll to, and two sit side by side
      without scrolling when two are all there is. */
   .gd-grid{ display:flex; gap:10px; overflow-x:auto; overflow-y:hidden;
-    scrollbar-width:none; scroll-snap-type:x proximity; padding-bottom:2px; }
+    scrollbar-width:none; scroll-snap-type:x proximity;
+    padding:0 14px 2px 0; margin-right:-14px; }
   .gd-grid::-webkit-scrollbar{ display:none; }
   .gd-grid > .gd-card{ flex:0 0 calc((100% - 20px) / 2.25); scroll-snap-align:start; }
   /* Well short of the 96px these were, but tall enough that a title is not
