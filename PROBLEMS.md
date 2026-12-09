@@ -50795,3 +50795,37 @@ league or sport to show."
 - An installed client sends no `leagues` and sees no change ([old-clients]).
   The iPhone app does not draw the pill yet; the API is there first
   ([api-before-screen]).
+
+## 840. The nightly jobs are taken out of Claude's day from the table that counted them (2026-12-09)
+
+**The owner, 12.9, from /admin's "Claude per episode, by day":** "The cost
+per episode rose a ton today, and I am wondering what caused that." 12-09
+read 2.29¢ against 1.2-1.9¢ the week before, and its "less nightly agents"
+cell was blank: $1.56 ÷ 68 episodes with nothing taken out. With a usual
+night's ~$0.60 out it is ~1.4¢, inside the week's range. The owner: "fix
+the bug".
+
+**Why it could happen.** "Claude, all" is the spend table
+(`provider_usage`, §481), counted the moment an agent's answer is priced,
+under the source `agent:<name>`. "Less nightly agents" was read from a
+second ledger - `metering.agent_calls` rows with `surface='background'` -
+written afterwards on its own thread (`models._write`), and its write
+failing is logged and swallowed by design ("a record never costs an
+episode"). The subtraction was right only while both ledgers agreed; on a
+day the second lost its rows, every nightly dollar stayed in the cents.
+Nothing in the code read here shows which of the two happened on 12-09
+(rows lost, or the jobs not run at all): production's tables were not
+reachable from the session.
+
+**The fix.** A `background` request's answer is now spent as
+`agent:<name>:nightly` (`metering.NIGHTLY_SOURCE_SUFFIX`), and
+`cost_watch.by_day` takes out, per UTC day, the larger of those sources and
+the agents' ledger (`_nightly`) - the larger so days before the source
+existed keep their figure and a job both saw is taken out once. `report`'s
+7-day figure and its dollars-a-month take out the same per-day sums. The
+day table now shows the nightly sources as their own rows, so a blank
+"less nightly agents" beside no `:nightly` rows means the jobs did not run.
+
+**Not verified:** on production. 12-09 itself stays as recorded (its
+nightly calls were counted as `agent:<name>`, indistinguishable from an
+episode's); the fix holds from the first night after a deploy.

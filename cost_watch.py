@@ -131,6 +131,24 @@ def _nightly_by_day(since: float) -> dict:
     return out
 
 
+def _is_nightly_source(source: str) -> bool:
+    import metering
+
+    return str(source or "").endswith(metering.NIGHTLY_SOURCE_SUFFIX)
+
+
+def _nightly(ledger_usd: float, spend_usd: float) -> float:
+    """A day's nightly jobs, to take out of Claude's (§840). The spend table
+    counts them under their own source as it counts every other Claude
+    answer, so the figure taken out comes from the same ledger as the figure
+    it is taken out of. The agents' ledger is the other witness - a separate
+    table, written later on a thread of its own - and the only one for days
+    before the source existed; the larger of the two is what is taken out, so
+    a row the agents' ledger lost can no longer leave a day's nightly dollars
+    in its cents."""
+    return max(float(ledger_usd or 0.0), float(spend_usd or 0.0))
+
+
 def by_day(now: Optional[float] = None, days: Optional[float] = None,
            rows: Optional[list] = None) -> dict:
     """Claude per episode, day by day, and what spent it (the owner,
@@ -174,6 +192,7 @@ def by_day(now: Optional[float] = None, days: Optional[float] = None,
         origin = str(row.get("origin") or "other")
         d["origins"][origin] = d["origins"].get(origin, 0) + 1
     totals: dict = {}
+    nightly_spend: dict = {}
     try:
         import provider_usage
 
@@ -188,12 +207,15 @@ def by_day(now: Optional[float] = None, days: Optional[float] = None,
                 usd = float(r["usd"] or 0)
                 d["sources"][r["source"]] = d["sources"].get(r["source"], 0.0) + usd
                 d["claude_usd"] += usd
+                if _is_nightly_source(r["source"]):
+                    nightly_spend[r["day"]] = nightly_spend.get(r["day"], 0.0) + usd
                 totals[r["source"]] = totals.get(r["source"], 0.0) + usd
     except Exception as exc:  # noqa: BLE001
         log.warning("could not read Claude's spend by day: %s", exc)
-    for day, usd in _nightly_by_day(since).items():
-        if day in out_days:
-            out_days[day]["nightly_usd"] = usd
+    nightly_ledger = _nightly_by_day(since)
+    for day, d in out_days.items():
+        d["nightly_usd"] = _nightly(nightly_ledger.get(day, 0.0),
+                                    nightly_spend.get(day, 0.0))
     for d in out_days.values():
         net = max(0.0, d["claude_usd"] - d["nightly_usd"])
         if d["episodes"]:
@@ -221,8 +243,14 @@ def report(now: Optional[float] = None) -> dict:
     episodes = None if rows is None else len(rows)
     agents = _agent_spend(since)
     claude = _claude_spend(since)
-    if claude is not None and agents:
-        claude = max(0.0, claude - agents["nightly"])
+    daily = by_day(now, days, rows=rows)
+    # The nightly jobs as the day table takes them out (§840): per day, the
+    # larger of the spend table's nightly sources and the agents' ledger.
+    nightly = round(sum(d["nightly_usd"] for d in daily["days"]), 6)
+    if agents is not None:
+        agents = dict(agents, nightly=nightly)
+    if claude is not None:
+        claude = max(0.0, claude - nightly)
     well_above = float(getattr(s, "it_cost_well_above", 1.5) or 1.5)
     well_below = float(getattr(s, "it_cost_well_below", 0.25) or 0)
 
@@ -251,7 +279,7 @@ def report(now: Optional[float] = None) -> dict:
         "nightly_usd_per_month": (round(agents["nightly"] / span * 30, 2)
                                   if agents else None),
         "since": since,
-        "by_day": by_day(now, days, rows=rows),
+        "by_day": daily,
         "note": "episodes written to the cache; private searches' cost is in "
                 "the total, not the count, so it reads slightly high; the "
                 "agents' nightly jobs are apart from both figures",
