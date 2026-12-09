@@ -59,7 +59,10 @@ def render() -> dict:
     import pipeline
     import script_generator as sg
 
-    with mock.patch.object(listener_clock, "now_line", lambda: NOW):
+    # A model another test found refused is shared module state; the writer
+    # it would fall back to is not part of the prompt being compared.
+    with mock.patch.object(listener_clock, "now_line", lambda: NOW), \
+            mock.patch.object(sg, "UNAVAILABLE_MODELS", set()):
         out = {"system": json.dumps(sg.writer_system(), sort_keys=True)}
         for name, plan in _plans().items():
             request = sg.ScriptGenerator.__new__(sg.ScriptGenerator)
