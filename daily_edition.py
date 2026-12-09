@@ -552,7 +552,11 @@ async def _start(query: str, generator, cache, length: int,
         return {"status": "in_flight", "key": ""}
     _IN_FLIGHT.add(query)
     try:
-        plan = plan_episode(query, length)
+        # Content-driven length for every covered origin (dailyfam, myfam,
+        # push; rule:content-driven-length). The key is unchanged by it.
+        import episode_length
+
+        plan = episode_length.apply_mode(plan_episode(query, length), origin)
         key = await key_for(plan, getattr(generator, "client", None))
         if not key:
             _IN_FLIGHT.discard(query)
@@ -722,6 +726,10 @@ async def write_episode(query: str, generator, cache, length: int,
     try:
         sentences = [s async for s in generator.stream_sentences(
             pending.plan, pending.notes)]
+        import script_generator
+
+        sentences = await script_generator.settle_length(
+            generator, pending.plan, pending.notes, sentences)
         return _finish(pending, sentences, cache, length, current_until)
     except Exception as exc:  # noqa: BLE001 - one episode is not the edition
         return _failure(query, exc)
@@ -795,6 +803,8 @@ async def _write_batch(pending: list, generator, cache, length: int,
                     import script_generator
                     sentences = await script_generator.settle_repairs(
                         generator, item.prepared, item.notes, sentences)
+                    sentences = await script_generator.settle_length(
+                        generator, item.prepared, item.notes, sentences)
                     result = _finish(item, sentences, cache, length,
                                      current_until)
                 else:
@@ -802,6 +812,10 @@ async def _write_batch(pending: list, generator, cache, length: int,
                         alive()
                         sentences = [x async for x in generator.stream_prepared(
                             item.prepared, item.notes)]
+                    import script_generator
+
+                    sentences = await script_generator.settle_length(
+                        generator, item.prepared, item.notes, sentences)
                     result = _finish(item, sentences, cache, length,
                                      current_until)
             except Exception as exc:  # noqa: BLE001

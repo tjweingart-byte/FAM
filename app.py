@@ -17330,6 +17330,13 @@ async def audio(
         said, read = _parent_episode(user, plan.context, heard)
         if said or read:
             plan = dataclasses.replace(plan, heard=said, heard_sources=read)
+    # A myFAM or DailyFAM tap: content-driven length (rule:content-driven-
+    # length). Search and Go Deeper (a `context`) are never touched, and the
+    # key - minutes included - is unchanged, so the edition's script is found.
+    if where in BROWSE_SURFACES and not plan.context and not plan.attachments:
+        import episode_length
+
+        plan = episode_length.apply_mode(plan, where)
     # A reviewer took this episode down (moderation.py, §226): it plays for
     # nobody - not from a share, a rail, a replay, or written again.
     if _episode_target(q, minutes) in MODERATION.hidden_episodes():
