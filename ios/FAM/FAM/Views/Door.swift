@@ -76,7 +76,24 @@ final class DoorModel: ObservableObject {
     var storedIDs: [String: String] = [:]
     /// The follow tree and FAM's popular list, read once.
     @Published var tree: [FollowWorld] = [] {
-        didSet { teamLogos = Self.logos(in: tree) }
+        didSet {
+            teamLogos = Self.logos(in: tree)
+            darkGrounds = Self.darkGrounds(in: tree)
+        }
+    }
+    /// The labels whose league mark is pale and keeps the dark circle
+    /// (§829, `logo_ground`); every other mark sits on the light disc.
+    private(set) var darkGrounds: Set<String> = []
+
+    private static func darkGrounds(in tree: [FollowWorld]) -> Set<String> {
+        var out = Set<String>()
+        for w in tree {
+            for sub in w.subtopics ?? [] {
+                if sub.logoGround == "dark" { out.insert(sub.label.lowercased()) }
+                for m in sub.more ?? [] where m.logoGround == "dark" { out.insert(m.label.lowercased()) }
+            }
+        }
+        return out
     }
     /// Each team's approved logo by its lowercased label (§822, the web's
     /// `logoOf`): read once per tree, the first a label is listed with.
@@ -196,7 +213,7 @@ final class DoorModel: ObservableObject {
         ("baseball|\\bmlb\\b|world series|padres|yankees|dodgers", "baseball"),
         ("basketball|\\bnba\\b|wnba|euroleague|march madness|draft prospect", "basketball"),
         ("hockey|\\bnhl\\b|stanley cup", "hockey"), ("golf|\\bpga\\b|masters|major championship", "golf"),
-        ("tennis|open$|wimbledon|\\batp\\b|\\bwta\\b", "tennis"), ("cricket|indian premier", "cricket"),
+        ("tennis|australian open|french open|roland garros|wimbledon|\\batp\\b|\\bwta\\b", "tennis"), ("cricket|indian premier", "cricket"),
         ("rugby|six nations", "rugby"), ("fantasy", "trophy"),
         ("american football|\\bnfl\\b|super bowl|quarterback|college football", "football"),
         ("soccer|football|premier league|la liga|bundesliga|serie a|ligue 1|champions league|\\bmls\\b|major league soccer|world cup|uefa|transfer window", "ball"),
@@ -1092,7 +1109,8 @@ struct DoorTopicsStep: View {
                     withAnimation(.easeOut(duration: 0.15)) { door.toggle(label, kicker: w.label, world: w.id) }
                 }
             } label: {
-                SportCircle(logo: door.logoOf(label), icon: DoorModel.icon(label, world: w.id), on: on)
+                SportCircle(logo: door.logoOf(label), icon: DoorModel.icon(label, world: w.id), on: on,
+                            lightDisc: !door.darkGrounds.contains(label.lowercased()))
             }
             .buttonStyle(.plain)
             .accessibilityLabel(opens ? "\(label), opens what is under it" : label)
@@ -1238,6 +1256,8 @@ struct SportCircle: View {
     let logo: String
     let icon: String
     let on: Bool
+    /// The light disc under a dark mark; off for a pale one (`logo_ground`).
+    var lightDisc = true
     var side: CGFloat = 84
     @State private var failed = ""
 
@@ -1247,11 +1267,13 @@ struct SportCircle: View {
                                          center: UnitPoint(x: 0.34, y: 0.28),
                                          startRadius: 0, endRadius: side * 0.72))
             if !logo.isEmpty, failed != logo, let url = model.api.picture(EpisodeLogo.small(logo)) {
+                // The light disc every logo sits on, so a dark mark reads.
+                if lightDisc { Circle().fill(Color(hex: 0xF4EFE4)).padding(side * 0.09) }
                 AsyncImage(url: url) { phase in
                     switch phase {
                     case .success(let image):
                         image.resizable().scaledToFit()
-                            .frame(width: side * 0.62, height: side * 0.62)
+                            .frame(width: side * 0.56, height: side * 0.56)
                     case .failure(let error):
                         Color.clear.onAppear { if !EpisodeLogo.cancelled(error) { failed = logo } }
                     default:

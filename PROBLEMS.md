@@ -50131,7 +50131,8 @@ only.
 **League marks** (`team_logos.LEAGUE_MARKS`): 23 leagues, each by its
 TheSportsDB id (NFL 4391, NBA 4387, MLB 4424, NHL 4380, WNBA, NCAA football
 and men's and women's basketball, Premier League, MLS, La Liga, Bundesliga,
-Serie A, Ligue 1, Champions League, World Cup, EuroLeague, F1, NASCAR,
+Serie A, Ligue 1, Champions League, FIFA World Cup (by that name only: a
+bare "World Cup" may be rugby's), EuroLeague, F1, NASCAR,
 IndyCar, UFC, PGA Tour, IPL), and the picker labels that are that league
 ("Super Bowl" and "Basketball" are not). Nothing to match, so nothing to
 approve, unlike a team's logo on an episode (`rule:logos` (3)). Queued the
@@ -50166,6 +50167,22 @@ a trophy for fantasy. Nine new glyphs in `CAT_ICONS`, regenerated into
 logo when exactly one team has the name, else "". Drawn as a small light
 disc before the label on YourFAM, a friend's page and a chat's header, web
 and iPhone.
+
+**Fixed after a review of the branch.** (1) A team straight under a
+league subject - production files the NFL as a subtopic whose teams are its
+own children, with no `under` - never got its approved logo, since §822's
+`episode_logos.dress_follow_tree` asked only entries with `under`; it now
+reads them in the subject's league when the subject is one
+(`topics.LEAGUE_KEYS`), and under any other subject still asks nothing.
+(2) "World Cup" alone no longer takes FIFA's mark. (3) A dark mark sits on the
+light disc inside the dark circle, so the IPL's navy and the NHL's black
+read; a pale one (the Champions League's white star ball) keeps the dark
+circle - `team_logos.ground_for`, the mean lightness of the mark's opaque
+pixels, read once per version and sent as `logo_ground`. (4) "Open" alone no longer draws a tennis ball ("US Open" may be
+golf's); tennis names its majors. (5) `/api/health`'s `team_logos` counts
+the marks apart (`league_marks`), so `kept` stays the score cards'
+coverage. (6) The preview marks leagues by `league_of` alone and never opens
+the logo store.
 
 **Preview.** `tools/preview_logos.py` also fetches the 23 marks;
 `build_preview` marks leagues and embeds them, and shows an NFL pill on

@@ -4718,6 +4718,8 @@ struct FollowSubject: Decodable, Hashable {
     var league: String? = nil
     /// The league's own mark, where one is kept.
     var logo: String? = nil
+    /// "dark" when the mark is pale and keeps the dark circle, else "light".
+    var logoGround: String? = nil
 }
 
 /// Something under a subject: a league, a team. Its label is what is followed.
@@ -4731,6 +4733,8 @@ struct FollowLeaf: Decodable, Hashable {
     var logo: String? = nil
     /// Our key when this entry is itself a league (§829).
     var league: String? = nil
+    /// "dark" when its mark is pale and keeps the dark circle (§829).
+    var logoGround: String? = nil
 }
 
 /// `POST /api/follow/preview`.

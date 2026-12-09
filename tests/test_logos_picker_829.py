@@ -184,3 +184,86 @@ def test_the_iphone_draws_the_circles_and_the_pills():
 def test_the_web_pills_carry_their_logo():
     assert "interestLogoHTML(row) + escapeHtml(row.label)" in HTML
     assert "published.interest_logos" in HTML
+
+
+# --- the review's fixes ------------------------------------------------------
+
+def test_a_team_straight_under_a_league_subject_is_read_in_that_league(monkeypatch):
+    """Production lists the NFL as a subject with its teams as its own
+    children (no `under`): they still wear their approved logos."""
+    import episode_logos as E
+
+    asked = []
+    monkeypatch.setattr(E, "enabled", lambda: True)
+    monkeypatch.setattr(E, "_exists", lambda: True)
+
+    class Held:
+        def refresh_if_changed(self):
+            pass
+
+        def live(self):
+            return True
+
+    monkeypatch.setattr(E, "store", lambda: Held())
+    monkeypatch.setattr(E, "for_team", lambda label, league="": asked.append((label, league)) or "/api/logo/x")
+    tree = {"worlds": [{"id": "sports", "label": "Sports", "subtopics": [
+        {"label": "NFL", "more": [{"label": "Philadelphia Eagles"}]},
+        {"label": "Combat Sports", "more": [{"label": "Boxing"}]},
+    ]}]}
+    out = E.dress_follow_tree(tree)
+    assert out["worlds"][0]["subtopics"][0]["more"][0]["logo"] == "/api/logo/x"
+    # Under a subject that is no league nothing is asked: never guessed.
+    assert asked == [("Philadelphia Eagles", "NFL")]
+
+
+def test_a_bare_world_cup_is_no_leagues():
+    assert T.league_of("World Cup") == ""
+    assert T.league_of("FIFA World Cup") == "worldcup"
+
+
+def test_health_counts_marks_apart_from_teams():
+    before = T.describe()
+    T.lookup_league("nhl", get=lambda url, json_body=True: {"lookup": [{}]})
+    d = T.describe()
+    assert d["kept"] == {} and d["since_boot"] == before["since_boot"]
+    assert d["league_marks"]["kept"] == {"none": 1}
+    assert d["league_marks"]["since_boot"]["asked"] == before["league_marks"]["since_boot"]["asked"] + 1
+
+
+def test_a_preview_build_marks_leagues_without_opening_the_store(monkeypatch, tmp_path):
+    import sys
+
+    sys.path.insert(0, str(ROOT / "preview"))
+    import build_preview as B
+
+    monkeypatch.setenv("PREVIEW_LOGOS_DIR", str(tmp_path / "none"))
+    monkeypatch.setattr(T, "store", lambda: (_ for _ in ()).throw(AssertionError("store opened")))
+    tree = {"worlds": [{"id": "sports", "label": "Sports", "subtopics": [{"label": "NBA", "more": []}]}]}
+    assert B.dress_follow_tree(tree)["worlds"][0]["subtopics"][0]["league"] == "nba"
+
+
+def test_an_open_that_is_not_tennis_draws_no_tennis_ball():
+    assert "open$" not in HTML.split("var WORD_ICONS", 1)[1].split("];", 1)[0]
+    assert "open$" not in DOOR
+
+
+def test_a_mark_sits_on_a_light_disc_inside_the_circle():
+    assert ".ob-cell .ob-ico.ob-logo::before" in HTML
+    assert "if lightDisc { Circle().fill(Color(hex: 0xF4EFE4)).padding(side * 0.09) }" in DOOR
+    assert ".ob-cell.ob-on-dark .ob-ico.ob-logo::before{ display:none; }" in HTML
+
+
+def test_a_pale_mark_keeps_the_dark_circle_and_a_dark_one_the_light_disc():
+    import io
+
+    from PIL import Image
+
+    def png(colour):
+        out = io.BytesIO()
+        Image.new("RGBA", (20, 20), colour).save(out, "PNG")
+        return out.getvalue()
+
+    assert T.ground_for(png((255, 255, 255, 255))) == "dark"
+    assert T.ground_for(png((10, 30, 90, 255))) == "light"
+    assert T.ground_for(png((255, 255, 255, 0))) == "light"
+    assert T.ground_for(b"not a png") == "light"

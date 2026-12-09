@@ -1064,8 +1064,13 @@ def preview_logos() -> list:
             data = (folder / row["file"]).read_bytes()
         except (OSError, KeyError, TypeError):
             continue
+        ground = ""
+        if row.get("mark"):
+            import team_logos
+
+            ground = team_logos.ground_for(data)
         out.append({"team": row.get("team", ""), "league": row.get("league", ""),
-                    "key": row.get("key", ""), "mark": bool(row.get("mark")),
+                    "key": row.get("key", ""), "mark": bool(row.get("mark")), "ground": ground,
                     "url": "data:image/png;base64," + base64.b64encode(data).decode()})
     return out
 
@@ -1074,19 +1079,14 @@ def dress_follow_tree(tree: dict) -> dict:
     """The tree with each team's embedded logo, as the server's
     `episode_logos.dress_follow_tree` gives it the address of its own."""
     sys.path.insert(0, str(ROOT))
-    logos = preview_logos()
-    if not logos:
-        import team_logos
-
-        return team_logos.dress_follow_tree(tree)
-    import episode_logos
-    import topics as topics_mod
-
-    by = {(l["league"], l["key"]): l["url"] for l in logos}
-    # A league's mark on its subject (§829), as `team_logos.dress_follow_tree`.
+    # A league's mark on its subject (§829), as `team_logos.dress_follow_tree`
+    # gives it - read by `league_of` alone, so a build never opens the
+    # logo store.
     import team_logos
 
+    logos = preview_logos()
     marks = {l["league"]: l["url"] for l in logos if l.get("mark")}
+    grounds = {l["league"]: l.get("ground", "light") for l in logos if l.get("mark")}
 
     def mark(entry: dict) -> None:
         found = team_logos.league_of(entry.get("label", ""))
@@ -1094,12 +1094,19 @@ def dress_follow_tree(tree: dict) -> dict:
             entry["league"] = found
             if marks.get(found):
                 entry["logo"] = marks[found]
+                entry["logo_ground"] = grounds.get(found, "light")
 
     for world in tree.get("worlds") or ():
         for sub in world.get("subtopics") or ():
             mark(sub)
             for m in sub.get("more") or ():
                 mark(m)
+    if not logos:
+        return tree
+    import episode_logos
+    import topics as topics_mod
+
+    by = {(l["league"], l["key"]): l["url"] for l in logos}
     for world in tree.get("worlds") or ():
         for sub in world.get("subtopics") or ():
             for m in sub.get("more") or ():

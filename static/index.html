@@ -3633,7 +3633,12 @@
     transition:box-shadow var(--dur-colour) ease; }
   .ob-cell .ob-ico svg{ width:38px; height:38px; }
   .ob-cell .ob-ico.ob-logo{ background:radial-gradient(circle at 34% 28%, #4A4757 0%, #2F2C3A 72%); }
-  .ob-cell .ob-logo > img{ inset:19%; width:62%; height:62%; }
+  /* A mark sits on the light disc every logo in FAM sits on, inside the
+     dark circle, so a navy or black mark (the IPL, the NHL) still reads. */
+  .ob-cell .ob-ico.ob-logo::before{ content:""; position:absolute; inset:9%; border-radius:50%;
+    background:#F4EFE4; }
+  .ob-cell.ob-on-dark .ob-ico.ob-logo::before{ display:none; }
+  .ob-cell .ob-logo > img{ inset:22%; width:56%; height:56%; }
   .ob-row.ob-cell[aria-pressed="true"] .ob-ico{ box-shadow:0 0 0 2px var(--copper); }
   .ob-cell-n{ font-size:12.5px; font-weight:500; line-height:1.25; color:var(--text-muted);
     overflow-wrap:anywhere; }
@@ -34537,7 +34542,7 @@
     var WORD_ICONS = [[/baseball|\bmlb\b|world series|padres|yankees|dodgers/, "baseball"],
       [/basketball|\bnba\b|wnba|euroleague|march madness|draft prospect/, "basketball"],
       [/hockey|\bnhl\b|stanley cup/, "hockey"], [/golf|\bpga\b|masters|major championship/, "golf"],
-      [/tennis|open$|wimbledon|\batp\b|\bwta\b/, "tennis"], [/cricket|premier league \(ipl\)|indian premier/, "cricket"],
+      [/tennis|australian open|french open|roland garros|wimbledon|\batp\b|\bwta\b/, "tennis"], [/cricket|premier league \(ipl\)|indian premier/, "cricket"],
       [/rugby|six nations/, "rugby"], [/fantasy/, "trophy"], [/american football|\bnfl\b|super bowl|quarterback|college football/, "football"],
       [/soccer|football|premier league|la liga|bundesliga|serie a|ligue 1|champions league|\bmls\b|major league soccer|world cup|uefa|transfer window/, "ball"],
       [/boxing|combat|martial|\bufc\b|\bmma\b|wrestl/, "boxing"], [/cycl|tour de france/, "bike"],
@@ -34584,20 +34589,22 @@
     // sports teams, it should show the logo, and the name of the team below
     // the logo"). The tree carries an approved logo's address on the team
     // (`logo`); a team without one keeps its glyph. Read once per tree.
-    var logoMemo = { tree: null, map: {} };
+    var logoMemo = { tree: null, map: {}, grounds: {} };
     function logoOf(label){
       if(logoMemo.tree !== FOLLOW_TREE){
-        var map = {};
+        var map = {}, grounds = {};
         ((FOLLOW_TREE && FOLLOW_TREE.worlds) || []).forEach(function(w){
           (w.subtopics || []).forEach(function(sub){
             // A league's own mark (§829) sits on the subject itself.
             if(sub.logo && !map[sub.label.toLowerCase()]) map[sub.label.toLowerCase()] = sub.logo;
+            if(sub.logo_ground) grounds[sub.label.toLowerCase()] = sub.logo_ground;
             (sub.more || []).forEach(function(m){
               if(m.logo && !map[m.label.toLowerCase()]) map[m.label.toLowerCase()] = m.logo;
+              if(m.logo_ground) grounds[m.label.toLowerCase()] = m.logo_ground;
             });
           });
         });
-        logoMemo = { tree: FOLLOW_TREE, map: map };
+        logoMemo = { tree: FOLLOW_TREE, map: map, grounds: grounds };
       }
       return logoMemo.map[String(label || "").toLowerCase()] || "";
     }
@@ -35506,9 +35513,15 @@
       var az = function(a, b){ return a.label.toLowerCase().localeCompare(b.label.toLowerCase()); };
       return { leagues: leagues.sort(az), sports: sports.sort(az) };
     }
+    // A pale league mark keeps the dark circle; a dark one sits on the
+    // light disc (§829, `team_logos.ground_for`).
+    function groundOf(label){
+      logoOf(label);
+      return (logoMemo.grounds || {})[String(label || "").toLowerCase()] || "light";
+    }
     function cellHTML(w, label){
       var on = picked(label), opens = kidsOf(w, label).length > 0;
-      return '<button type="button" class="ob-row ob-cell" data-label="' + escapeHtml(label) + '" data-kicker="' + escapeHtml(w.label)
+      return '<button type="button" class="ob-row ob-cell' + (groundOf(label) === "dark" ? " ob-on-dark" : "") + '" data-label="' + escapeHtml(label) + '" data-kicker="' + escapeHtml(w.label)
         + '" data-world="' + escapeHtml(w.id) + '" data-opens="' + (opens ? "1" : "") + '" aria-pressed="' + (on ? "true" : "false") + '"'
         + ' aria-label="' + escapeHtml(label) + (opens ? ", opens what is under it" : "") + '" onclick="Onboarding.cell(this, event)">'
         + icoHTML(label, w.id) + '<b class="ob-cell-n">' + escapeHtml(label) + '</b>' + checkHTML() + '</button>';
