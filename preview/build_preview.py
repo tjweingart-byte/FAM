@@ -1096,17 +1096,46 @@ def dress_follow_tree(tree: dict) -> dict:
 #: `team_logos.for_episode`'s answer, by a much simpler reading.
 PREVIEW_LOGOS_JS = r"""
   var PREVIEW_LOGOS = __PREVIEW_LOGOS__;
-  function previewLogos(words) {
-    var w = " " + String(words || "").toLowerCase().replace(/[^a-z0-9]+/g, " ") + " ";
-    var found = [];
+  var PREVIEW_NICK = {};
+  PREVIEW_LOGOS.forEach(function (l) {
+    l.nick = l.key.split(" ").pop();
+    PREVIEW_NICK[l.nick] = PREVIEW_NICK[l.nick] === undefined ? l : null;
+  });
+  function previewLogos(words, sports) {
+    var said = " " + String(words || "").replace(/[^A-Za-z0-9]+/g, " ") + " ";
+    var w = said.toLowerCase();
+    var found = [], seen = {};
     PREVIEW_LOGOS.forEach(function (l) {
       var at = w.indexOf(" " + l.key + " ");
-      if (at !== -1) found.push({ at: at, l: l });
+      // Or its nickname ("Chiefs"), as the server reads one: naming one
+      // team only, written with a capital, in a sports episode ("rockets"
+      // in a space story is not Houston).
+      if (at === -1 && sports && PREVIEW_NICK[l.nick] === l) {
+        at = said.indexOf(" " + l.nick.charAt(0).toUpperCase() + l.nick.slice(1) + " ");
+      }
+      if (at !== -1 && !seen[l.league + l.key]) { seen[l.league + l.key] = 1; found.push({ at: at, l: l }); }
     });
     found.sort(function (a, b) { return a.at - b.at; });
     var out = found.slice(0, 2).map(function (f) { return f.l; });
     if (out.length === 2 && out[0].league !== out[1].league) out = out.slice(0, 1);
     return out.map(function (l) { return { team: l.team, league: l.league, url: l.url }; });
+  }
+  // Every episode-shaped row a response carries (a `query`) gets `logos`, as
+  // the server's `team_logos.attach` gives every tile its own (§814). Only
+  // when this preview has logos: without them every response is untouched.
+  function previewDressLogos(body) {
+    if (!PREVIEW_LOGOS.length) return body;
+    (function walk(o, depth) {
+      if (!o || typeof o !== "object" || depth > 6) return;
+      if (Array.isArray(o)) { o.forEach(function (x) { walk(x, depth + 1); }); return; }
+      if (typeof o.query === "string" && !(o.logos && o.logos.length)) {
+        var sporty = (o.tags || []).indexOf("sports") !== -1
+          || /sport|football|basketball|baseball|hockey|nfl|nba|mlb|nhl/i.test(String(o.category || o.node || ""));
+        o.logos = previewLogos(o.query + " " + (o.title || ""), sporty);
+      }
+      Object.keys(o).forEach(function (k) { if (k !== "logos") walk(o[k], depth + 1); });
+    })(body, 0);
+    return body;
   }
 """
 
@@ -1289,7 +1318,7 @@ __MIX_ITEMS__
     Object.keys(extraHeaders || {}).forEach(function (k) {
       headers[k] = extraHeaders[k];
     });
-    return Promise.resolve(new Response(JSON.stringify(body), {
+    return Promise.resolve(new Response(JSON.stringify(previewDressLogos(body)), {
       status: status || 200, headers: headers
     }));
   }

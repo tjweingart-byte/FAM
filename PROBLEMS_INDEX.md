@@ -806,3 +806,4 @@ and `limit` = Lines.
 | 49302 | 55 | 813. Team logos, step 2: which episodes wear one (2026-12-08) |
 | 49357 | 57 | 814. Team logos, step 3: the API field (2026-12-08) |
 | 49414 | 63 | 815. Team logos, step 4: the player, the share cards and the picker (2026-12-09) |
+| 49477 | 36 | 816. Team logos, step 5: a badge on each tile's own picture (2026-12-09) |

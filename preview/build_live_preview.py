@@ -1362,7 +1362,7 @@ __MIX_ITEMS__
     Object.keys(extraHeaders || {}).forEach(function (k) {
       headers[k] = extraHeaders[k];
     });
-    return Promise.resolve(new Response(JSON.stringify(body), {
+    return Promise.resolve(new Response(JSON.stringify(previewDressLogos(body)), {
       status: status || 200, headers: headers
     }));
   }

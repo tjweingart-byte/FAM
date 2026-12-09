@@ -2415,6 +2415,18 @@
   /* Cards carry their reason. A recommendation that cannot say why it is
      there reads as arbitrary, and the tag doubles as the picture's caption. */
   .feed-rail .seed-thumb{ position:relative; }
+  /* The bottom left corner (§816): team logos over the subject chip, one
+     stack. The chip keeps its look; only the stack is placed. */
+  .seed-corner{ position:absolute; left:12px; bottom:9px; z-index:1; display:flex;
+    flex-direction:column; align-items:flex-start; gap:4px; max-width:calc(100% - 18px);
+    pointer-events:none; }
+  .seed-thumb.has-img .seed-corner{ left:9px; bottom:8px; }
+  .seed-corner .seed-tag{ position:static !important; max-width:100%; }
+  .seed-logos{ --tl-side:28px; }
+  /* A small square picture's (Explore, the catalogue): a pair in its corner. */
+  .xp-thumb, .sv-art{ position:relative; }
+  .corner-logos{ position:absolute; left:1px; bottom:1px; z-index:1; --tl-side:16px; }
+  .corner-logos .tl-disc{ box-shadow:0 0 0 1px rgba(20,18,28,0.85); }
   .seed-card .seed-tag{ position:absolute; left:12px; bottom:9px;
     font-family:'Geist Mono', monospace; font-size:8px; letter-spacing:0.1em;
     text-transform:uppercase; color:#5a5347; }
@@ -18249,6 +18261,7 @@
     return '<div class="xp-card" data-i="' + i + '">'
       + '<div class="xp-top"><span class="xp-thumb ' + categoryTone(categoryFacetOf(ep.node)) + '">'
       + (ep.thumb ? '<img src="' + escapeHtml(ep.thumb) + '" alt="" loading="lazy" decoding="async" onerror="this.remove()">' : '')
+      + tileLogosHTML(ep, "corner-logos")
       + '</span><span class="xp-kick">' + escapeHtml(exploreKicker(ep)) + '</span>'
       // The day it was made, as a catalogue row says it (§694).
       + '<span class="xp-when">' + escapeHtml(episodeDayLabel(ep.made_age_seconds)) + '</span></div>'
@@ -21124,6 +21137,7 @@
       + '<div class="sv-art' + (ep.thumb ? ' has-img' : '') + '"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l12.5-7.5z"/></svg>'
       + (ep.thumb ? '<img src="' + escapeHtml(ep.thumb) + '" alt="" loading="lazy" decoding="async"'
         + ' onerror="this.parentNode.classList.remove(\'has-img\'); this.remove()">' : '')
+      + tileLogosHTML(ep, "corner-logos")
       + '</div>'
       + '<div class="sv-main"><div class="sv-title' + (ep.explicit ? ' is-explicit' : '') + '">'
       + escapeHtml(ep.title || ep.query) + '</div>'
@@ -21186,6 +21200,25 @@
     return '<div class="seed-thumb' + (img ? ' has-img' : '')
       + (t && t.friends_listened > 0 ? ' has-friends' : '') + '">'
       + seedThumbSVG(t && t.icon) + img;
+  }
+  // **A tile's bottom left corner** (TEAM_LOGOS.md step 5, §816): the
+  // episode's team logos over its subject chip, stacked, so a chip that
+  // wraps at large text pushes the logos up rather than under them. The
+  // logos are a badge on the episode's own picture - never a picture, never
+  // a tile of their own (the owner, 12.9: "The logos shouldn't populate the
+  // rails or replace the episode thumbnails").
+  function seedCornerHTML(t, tag){
+    var logos = tileLogosHTML(t, "seed-logos");
+    if(!logos && !tag) return "";
+    return '<span class="seed-corner">' + logos
+      + (tag ? '<span class="seed-tag">' + escapeHtml(tag) + '</span>' : '') + '</span>';
+  }
+  // A tile's `logos` as a badge row (`teamLogosHTML`), "" for none.
+  function tileLogosHTML(t, cls){
+    var list = ((t && t.logos) || []).filter(function(l){ return l && l.url; });
+    if(!list.length) return "";
+    return '<span class="team-logos ' + cls + '" role="img" aria-label="' + escapeHtml(teamLogosLabel(list)) + '">'
+      + teamLogosHTML(list) + '</span>';
   }
   // **Who of your friends listened** (the owner's 10.31 notebook; faces in
   // place of "N friends listened" at the owner's direction): social proof,
@@ -22518,7 +22551,7 @@
         return '<div class="seed-card" data-topic="' + escapeHtml(t.id) + '" onclick="startBankTopic(\'' + t.id + '\')">'
           + seedThumbOpen(t)
           + seedActsHtml(t)
-          + (tag ? '<span class="seed-tag">' + escapeHtml(tag) + '</span>' : '')
+          + seedCornerHTML(t, tag)
           + seedFriendsHtml(t)
           // No "ready" marker (§731, the 12.01 packet: "Remove 'ready' from
           // tiles" - a listener found one that still made them wait).
@@ -22836,7 +22869,7 @@
       var tag = seedTagText(d.key, t);
       return '<div class="seed-card" data-topic="' + escapeHtml(t.id) + '" onclick="startSectionTopic(\'' + t.id + '\')">'
         + seedThumbOpen(t) + seedActsHtml(t)
-        + (tag ? '<span class="seed-tag">' + escapeHtml(tag) + '</span>' : '')
+        + seedCornerHTML(t, tag)
         + seedFriendsHtml(t)
         + '</div>'
         + '<div class="seed-card-body">'
@@ -32846,7 +32879,7 @@
     var card = document.getElementById("wsCard");
     var playing = welcomeState === "playing" && welcomePlaying === ep.query;
     card.innerHTML = seedThumbOpen(ep)
-      + (tag ? '<span class="seed-tag">' + escapeHtml(tag) + '</span>' : '')
+      + seedCornerHTML(ep, tag)
       + '<span class="ws-play" aria-hidden="true">' + (playing
           ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>'
           : '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l12.5-7.5z"/></svg>') + '</span>'

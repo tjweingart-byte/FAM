@@ -49473,3 +49473,39 @@ the player and the mini player (Playwright, 390x844 @2x).
 there until the owner approves files on `/admin/team-logos`. The share
 landing page (`/s/<id>`) does not draw logos yet. The iOS client draws none
 (it reads `logos` when it is built for it).
+
+## 816. Team logos, step 5: a badge on each tile's own picture (2026-12-09)
+
+Asked what step 5's tiles are, the owner set its limit: "The logos
+shouldn't populate the rails or replace the episode thumbnails", and asked
+for the badge as described - an Eagles-Cowboys card wearing both crests
+bottom left of its picture, one team's tile its crest, everything else as
+it was, kept clear of the category word.
+
+**Built.** Every tile's bottom left corner is now one stack,
+`seedCornerHTML`: the logos (`tileLogosHTML`, 28 px discs, the player's
+`teamLogosHTML`) over the subject chip. A fixed offset above the chip would
+have collided when the chip wraps at large text (its `white-space:normal`
+is pinned by §1031's test); in a column the chip pushes the logos up. The
+chip's own look is unchanged - only the stack is positioned
+(`.seed-corner`), the chip static inside it. Used by the three places that
+drew a tile's chip: the rails, View more's grid and the welcome samples.
+Explore cards and catalogue rows, whose pictures are 34-56 px squares, get
+a 16 px pair in the corner (`corner-logos`). Every one of these responses
+already carried `logos` (§814: `thumbnails.spread` -> `team_logos.attach`),
+so nothing changed on the server. `seedThumbOpen` - the picture - is
+untouched, and no code makes a tile, rail or picture of a logo
+(`tests/test_team_logos_tiles_816.py` pins both).
+
+**The preview.** Both shims now give every episode-shaped row `logos` when
+the preview has logos (`previewDressLogos`). The first version matched a
+team's last word alone and put the Houston Rockets on "Inside the New Space
+Race"; the preview now reads a nickname as the server does - capitalised,
+in a sports episode - and the fixture's "Chiefs vs Bills" tile wears both
+crests over its SPORTS chip. The live preview's own database holds no team
+episode, so there a badge shows only after a search names one.
+
+Tests: `tests/test_team_logos_tiles_816.py` (5).
+
+**Not verified:** production has no approved logos, so no tile changes there
+until files are approved on `/admin/team-logos`. iOS draws none.

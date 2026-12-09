@@ -2027,9 +2027,14 @@
   topic picker gives a team its logo (`/api/follow/tree`'s `logo`) and a
   league's teams are a grid, the name under each logo (the owner, 12.9). A
   file that fails draws nothing: a pair is both or neither.
+  **(7) On a tile, a badge, never the picture** (§816; the owner 12.9: "The
+  logos shouldn't populate the rails or replace the episode thumbnails"):
+  the tile keeps its own picture and the logos sit bottom left over its
+  subject chip, one stack (`seedCornerHTML`), on every rail, View more, the
+  welcome samples, and as a small corner pair on Explore and catalogue rows.
+  No rail, row or tile is ever made of logos.
   **The owner's exception:** a logo may repeat on one screen - §742's "no
-  picture twice" binds the paintings, not the logos. Tiles are the plan's
-  step 5, after the owner has seen these in the preview.
+  picture twice" binds the paintings, not the logos.
 
 <!-- rule:link-picture -->
 - **A link's picture is the episode's own or the title cover, and Facebook
