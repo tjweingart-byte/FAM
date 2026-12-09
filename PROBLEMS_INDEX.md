@@ -808,3 +808,9 @@ and `limit` = Lines.
 | 49316 | 42 | 815. The 12.8.26 packet: the Mercyhurst Lakers, whole team names, a stacked clock, a search on /admin/thumbnails (2026-12-08) |
 | 49358 | 51 | 816. Team logos on the score cards, from TheSportsDB (2026-12-08) |
 | 49409 | 18 | 817. Two openers of an old metering database at once: `duplicate column name: live_usd` (2026-12-09) |
+| 49427 | 38 | 818. Team logos on episode pictures: the plan, nothing built (2026-12-08) |
+| 49465 | 76 | 819. Team logos, step 1: the data layer (2026-12-08) |
+| 49541 | 55 | 820. Team logos, step 2: which episodes wear one (2026-12-08) |
+| 49596 | 57 | 821. Team logos, step 3: the API field (2026-12-08) |
+| 49653 | 63 | 822. Team logos, step 4: the player, the share cards and the picker (2026-12-09) |
+| 49716 | 70 | 823. Team logos, step 5: a badge on each tile's own picture (2026-12-09) |

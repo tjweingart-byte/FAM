@@ -87,9 +87,9 @@ ends in an ID; `grep -n 'rule:ID' docs/claude/*.md` jumps to the full text.
   between GO DEEPER and title; `pick_for_player` borrows (tiles §214),
   by category §247, named team first §282, never hashed, extras by
   searches §778, never twice on a screen §742; mini player cropped §193),
-  sources by it, GO DEEPER pill on top, share/vibe/save right, CC pill,
-  captions on picture, off per episode, ⋯ menu; no "exclude from taste";
-  searcher if `searches_public`. [player-layout]
+  sources by it, GO DEEPER pill atop, share/vibe/save right, CC pill,
+  captions on it, off per episode, ⋯ menu; no "exclude from taste";
+  searcher if `searches_public`. [player-layout] [logos]
 - **Search DailyFAM opens on an A-Z catalogue** of others' cached episodes,
   lettered (`/api/myfam/catalog`); typing shows the closest; rows
   say the day made, a date past six days. [dailyfam-catalogue]

@@ -35,6 +35,8 @@ def test_every_provider_the_owner_named_is_reported_in_order():
         # §418: Tiingo is the markets provider; API-Sports and Finnhub gone.
         "BALLDONTLIE", "Parallel", "Perplexity", "GDELT",
         "Polymarket", "GNews", "Tiingo",
+        # §819: team logos, a weekly background refresh.
+        "TheSportsDB",
         # §278: the reference look.
         "Wikidata", "Wikipedia", "Wikimedia Enterprise",
         # §194: weather and the local news collector.
