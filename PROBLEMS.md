@@ -50240,3 +50240,64 @@ compiles it on push) and has not run on a phone. Team logos in the picker
 and on pills still need approving on `/admin/episode-logos` (§822); league
 marks need only `SPORTSDB_API_KEY`, already set. A tree whose leagues use
 labels not in `LEAGUE_MARKS` draws them as sports.
+
+## 831. DailyFAM's tile: a set-size picture, then the subject, title and hook on a dark card (2026-12-09)
+
+**Asked.** The owner, 12.9, on a photo of the tile ("Is this the best way to
+display episodes/information on DailyFAM? IMPROVE THIS!!! - Image, Title,
+short description"): a deck of six options, then three rounds -
+1. "Build option 1, have it fade out a little less, and keep the three dots
+   and the save in the top right. Also, make sure theres not empty space at
+   the bottom."
+2. "The thumbnail shouldn't go all the way to the bottom. It should still
+   stop before the words start ... so its not so zoomed in."
+3. "Make sure the thumbnails aren't so zoomed in. The thumbnail pictures
+   should have a set size ... The accounts of people that listened should be
+   in the bottom right, and the topic should be in the format of the
+   screenshot [a gold mono line above the title], not in the top left or
+   covering the thumbnail at all."
+
+4. "Text is too big and there is too much empty space, they can be a
+   little wider so the thumbnail looks bigger, and the whole descriptive
+   sentence should be visible (and right under the title). Also, capitalize
+   the first letter of those sentences."
+
+**What it does now** (`static/index.html`): on `.feed-rail` and `.sec-grid`
+the card is dark (`#1E1A24`, both themes, light text). The picture is a set
+4:3 (`flex:none`), its lowest 38% fading lightly (0 -> 0.7, never solid)
+into the card. Under it `seedTopicHTML(tag)` draws the subject as a gold
+Geist Mono line, then the title, the reason and the hook. The subject chip
+is off the picture (`seedCornerHTML(t, "")`: the corner keeps the team
+logos, bottom left, `rule:logos`). Friends' faces sit bottom right. Save and
+the three dots are untouched, top right.
+
+**Round four.** Rail cards are 176px (were 150), so the picture is
+176 x 132 - exactly 4:3, the shape `thumbnails.py` makes them in, so none
+is cropped (the old 150 x 96 frame cut the top and bottom off, which is
+what looked zoomed in); the title is 12px (was 12.5) with steps of 11 and 10.5; the hook
+is unclamped and sits right under the title. `seedHook` draws `card_angle`
+unless the server could only cut it with an ellipsis (`startup.short_hook`'s
+last resort) - then the whole `angle`, never a sentence that stops
+mid-thought; a clause cut stays. `capFirst` capitalises the line's first
+letter. `MAX_HOOK` and `card_angle` are unchanged on the server (iOS reads
+them); the iOS DailyView is not changed by this entry.
+
+**No empty space.** Rounds one and two tried to fill a stretched card -
+the picture over the whole card, then a picture that grew; round three's
+fixed picture left the slack as a band inside the card. So the rail no
+longer stretches cards to the tallest (`.feed-rail:has(.seed-card)
+{align-items:flex-start}`, `.sec-grid{align-items:start}`): a card is as
+tall as its picture and words. Bottoms differ by a title line - titles are
+held to eight words (`MAX_CARD_TITLE_WORDS`) and hooks to two lines.
+
+**Kept.** Taps, the picture growing into the loader (`smoke_preview` clicks
+the thumb at 12,34), the hook clamp and `MAX_HOOK`. The welcome card
+(`.ws-card`) keeps its chip on the picture.
+
+**A trap met on the way.** `./dev.sh check`'s browser runs need the
+preinstalled Playwright (1.63.0, matching `/opt/pw-browsers`):
+`pip install -r requirements.txt playwright` upgraded it here and every
+smoke run failed to launch until it was pinned back.
+
+Checked: photographed at 1x and 1.4x text with pictures injected into the
+fixture. `tests/test_dailyfam_tile_831.py` pins the shape.
