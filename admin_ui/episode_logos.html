@@ -88,7 +88,8 @@
   <div class="eyebrow"><a href="/admin" style="color:inherit">FAM admin</a> · team logos</div>
   <h1>Team logos</h1>
   <p class="sub">Each team's badge from TheSportsDB, matched to our teams by name in code and stored by FAM
-    (TEAM_LOGOS.md). Nothing is shown to listeners until you approve it. A school is listed once per sport,
+    (TEAM_LOGOS.md), and each league's own mark under LEAGUES, read by the league's id. Nothing is shown to
+    listeners until you approve it: a league's circle keeps its drawing until then. A school is listed once per sport,
     side by side, because each sport is its own file. Block is for a takedown: the refresh never touches a
     blocked team again.</p>
 
@@ -190,7 +191,9 @@
       if (t.status === "rejected" && t.has_image) acts.push('<button class="ghost" data-act="approve"' + ref + '>Approve after all</button>');
       acts.push(t.status === "blocked" ? '<button class="ghost" data-act="unblock"' + ref + '>Unblock</button>'
                                        : '<button class="ghost" data-act="block"' + ref + '>Block</button>');
-      var assign = t.status === "blocked" ? '' : '<form class="assign"' + ref + '><input inputmode="numeric" pattern="[0-9]+" placeholder="TheSportsDB team id" aria-label="TheSportsDB team id"><button class="ghost" type="submit">Assign</button></form>';
+      // A league's mark (§839) is assigned by TheSportsDB's league id.
+      var idName = t.league === "leagues" ? "TheSportsDB league id" : "TheSportsDB team id";
+      var assign = t.status === "blocked" ? '' : '<form class="assign"' + ref + '><input inputmode="numeric" pattern="[0-9]+" placeholder="' + idName + '" aria-label="' + idName + '"><button class="ghost" type="submit">Assign</button></form>';
       return '<div class="card">' + pic + '<div class="body"><div class="node">' + esc(t.name || t.key) + '</div>'
         + '<div class="chips">' + chips.join("") + '</div>' + cands
         + (t.reason ? '<div class="reason">' + esc(t.reason) + '</div>' : '')

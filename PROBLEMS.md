@@ -50744,3 +50744,44 @@ which is what the owner did not want.
   tab's "Start with" rows are unchanged.
 - Pinned in `tests/test_logos_picker_830.py` and a smoke check that opens
   Baseball and finds MLB under it, no Baseball row, no check on its circle.
+
+## 839. A league's mark waits on the Team logos page, and is drawn only once approved (2026-12-09)
+
+**The owner, 12.9:** "The new logos for leagues haven't been showing up in
+the database. I go into team logos to approve them. Make sure they are
+popping up if we don't have them."
+
+§830 fetched each league's mark in `team_logos` (the score cards' store) and
+drew it with nobody approving it - "nothing to approve", on the reasoning
+that a league's TheSportsDB id is written in code. So the Team logos page,
+which lists only `episode_logos` rows, never showed a league: production's
+health had 16 marks found and drawn, none of them reviewable, and the
+leagues the tree does not name were never asked for at all.
+
+- **`episode_logos.MARKS`** ("leagues"): one row per league in
+  `team_logos.LEAGUE_MARKS`, keyed by our league key and named by
+  `team_logos.MARK_NAMES`. `_refresh_marks` reads each by
+  `/lookup/league/<id>` and stores the badge through the teams' own
+  `_take` / `put_file`: pending until approved, a new file held beside a live
+  one, a block never touched. A league TheSportsDB has no row or badge for
+  is listed missing (`note_unusable`, which now also leaves a blocked row
+  alone - for teams too).
+- **When they appear:** `refresh()` reads the marks with the teams (the
+  page's "Refresh from TheSportsDB", and the weekly job), and `run_forever`
+  reads them at once whenever a league has no row yet (`marks_unseen`), so
+  a deploy lists all of them within its first check (3 minutes). That run
+  does not put the teams' week off: `due` reads `last_team_run`.
+- **Assign** takes TheSportsDB's league id for a league row; the page says
+  "TheSportsDB league id" there.
+- **Drawn only once approved.** `team_logos.league_logo` reads
+  `episode_logos.logo_for(MARKS, key)` and returns `/api/logo/leagues/<key>.png?v=<crc>`
+  (both clients add `size=small`); `mark_ground` reads the approved file.
+  `/api/logo/` and the admin endpoints accept the group (`GROUPS`). The
+  automatic fetch, `lookup_league` and the health's `league_marks` are gone;
+  the copies §830 kept are never served (`team_logos.image` refuses
+  `league-` ids).
+- **What the owner sees after deploying:** the marks that drew before are
+  off the picker until approved - every one is waiting on Team logos under
+  LEAGUES.
+- Pinned in `tests/test_league_marks_839.py`; §830's tests now approve a
+  mark rather than fake a fetched one.

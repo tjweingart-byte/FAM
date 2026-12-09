@@ -2076,6 +2076,16 @@
   NFL, NBA, etc"): `team_logos.LEAGUE_MARKS`, one TheSportsDB id per league
   written in code - nothing matched, nothing to approve - fetched in the
   background like a score card's logo and served from `/api/team-logo/`.
+  > **Current:** a league's mark is approved like a team's (§839, the owner
+  > 12.9: "The new logos for leagues haven't been showing up in the
+  > database. I go into team logos to approve them. Make sure they are
+  > popping up if we don't have them"). Every league in `LEAGUE_MARKS` is a
+  > row of the Team logos review under `episode_logos.MARKS` ("leagues"),
+  > read by its id with the teams' weekly refresh, and at once when a
+  > league has no row yet; a missing badge is listed missing, assignable by
+  > TheSportsDB's league id. Nothing draws until approved (the circle keeps
+  > its drawing); approved marks are served from `/api/logo/leagues/`, and
+  > the copies §830 kept in the score cards' store are never served.
   The picker's Sports tab is ESPN's page: Leagues then Sports, a circle
   each (a league's mark, else the sport's own drawing), a tap opens what is
   under it, the corner check follows.

@@ -238,9 +238,9 @@ _QUEUE: "queue.Queue[tuple[str, str, str]]" = queue.Queue()
 _QUEUED: set = set()
 _WORKER: list = [None]
 _COUNTS = {"found": 0, "none": 0, "failed": 0, "asked": 0}
-#: The same for league marks (§830), kept apart so the teams' counts on
-#: `/api/health` stay the score cards' coverage.
-_MARK_COUNTS = {"found": 0, "none": 0, "failed": 0, "asked": 0}
+#: What §830 fetched here before league marks were approved (§839): rows a
+#: store may still hold, never served or counted as a team's.
+_OLD_MARK = "league-"
 _DAY = ["", 0]
 
 
@@ -346,10 +346,7 @@ def _work() -> None:
                 # card is next sent out.
                 _QUEUED.discard(team_id)
                 continue
-            if league == MARK:
-                lookup_league(name, now)
-            else:
-                lookup(team_id, league, name, now)
+            lookup(team_id, league, name, now)
         except Exception:  # noqa: BLE001 - one team never stops the rest
             log.exception("team logos: lookup of %s failed", team_id)
         finally:
@@ -409,36 +406,32 @@ def _record(team_id: str, league: str, name: str, status: str, now: float,
         log.exception("team logos: could not keep %s", team_id)
         return "failed"
     _states()[team_id] = (status, kept.get("version", ""), now)
-    counts = _MARK_COUNTS if league == MARK else _COUNTS
-    counts[status] = counts.get(status, 0) + 1
+    _COUNTS[status] = _COUNTS.get(status, 0) + 1
     return status
 
 
 def image(team_id: str) -> Optional[bytes]:
-    """A kept logo's bytes, for `/api/team-logo/`."""
+    """A kept logo's bytes, for `/api/team-logo/`. Never a league mark §830
+    kept here: those are served only once approved (§839, `/api/logo/`)."""
+    if team_id.startswith(_OLD_MARK):
+        return None
     state = _states().get(team_id)
     if not state or state[0] != "found":
         return None
     return store().image(team_id)
 
 
-# --- league marks (§830) -------------------------------------------------------
+# --- league marks (§830, §839) ------------------------------------------------
 #
 # The owner, 12.9.26, over ESPN's Browse page: "the logos of leagues should
 # be used in this part of the app for NFL, NBA, etc" - the topic picker and
 # the interests on a profile. A league is not matched by name: its
-# TheSportsDB id is written here, so there is nothing to guess and nothing a
-# person has to approve (a team's logo on an episode is approved,
-# `episode_logos`; a league's mark is one fixed row per league). Fetched as
-# a team's is - queued when first asked for, one background thread, the
-# badge's 200-pixel copy kept in FAM's store and served from
-# `/api/team-logo/league-<key>.png`; nothing a listener does reaches
-# TheSportsDB.
-
-#: The queue's league for a mark, rather than a team.
-MARK = "league"
-#: A mark's size: it fills an 84-point circle on the picker.
-MARK_SIZE = "small"
+# TheSportsDB id is written here. §830 fetched the marks here with nobody
+# approving them; the owner, the same day (§839): "The new logos for leagues
+# haven't been showing up in the database. I go into team logos to approve
+# them." So a league's mark is now a row of the Team logos review
+# (`episode_logos.MARKS`), fetched by that job and shown only once a person
+# approves it, from `/api/logo/leagues/<key>.png`. Nothing here fetches.
 
 #: Our key -> (TheSportsDB's league id, the picker's labels that are this
 #: league, lower case). A label is the league itself, never a tournament in
@@ -473,6 +466,18 @@ LEAGUE_MARKS = {
 _MARK_LABELS = {label: key for key, (_id, labels) in LEAGUE_MARKS.items()
                 for label in labels}
 
+#: How the review page names each league's row.
+MARK_NAMES = {
+    "nfl": "NFL", "nba": "NBA", "mlb": "MLB", "nhl": "NHL", "wnba": "WNBA",
+    "ncaaf": "College Football", "ncaab": "Men's College Basketball",
+    "ncaaw": "Women's College Basketball", "epl": "Premier League",
+    "mls": "MLS", "laliga": "La Liga", "bundesliga": "Bundesliga",
+    "seriea": "Serie A", "ligue1": "Ligue 1", "ucl": "Champions League",
+    "worldcup": "FIFA World Cup", "euroleague": "EuroLeague",
+    "f1": "Formula One", "nascar": "NASCAR", "indycar": "IndyCar",
+    "ufc": "UFC", "pga": "PGA Tour", "ipl": "Indian Premier League",
+}
+
 
 def league_of(label: str) -> str:
     """The league a picker label is (`nfl`), or ""."""
@@ -480,52 +485,20 @@ def league_of(label: str) -> str:
     return _MARK_LABELS.get(said, "")
 
 
-def league_logo(key: str, now: Optional[float] = None) -> str:
-    """The address of a league's kept mark, or "" - queued when due. Never
-    waits."""
+def league_logo(key: str) -> str:
+    """The address of a league's approved mark (`episode_logos.MARKS`), or
+    "": a mark waiting for approval draws the sport's drawing. Never waits,
+    never fetches."""
     if key not in LEAGUE_MARKS:
         return ""
-    mark_id = f"{MARK}-{key}"
-    state = _states().get(mark_id)
-    if state and state[0] == "found":
-        return f"{URL_PREFIX}{mark_id}.png?v={state[1]}"
-    now = time.time() if now is None else now
-    if enabled() and _due(state, now) and mark_id not in _QUEUED:
-        _QUEUED.add(mark_id)
-        _QUEUE.put((mark_id, MARK, key))
-        _start()
-    return ""
-
-
-def lookup_league(key: str, now: Optional[float] = None, get=None) -> str:
-    """Fetch one league's mark by its id: "found", "none" or "failed"."""
-    now = time.time() if now is None else now
-    get = get or _get
-    mark_id = f"{MARK}-{key}"
-    league_id = LEAGUE_MARKS[key][0]
-    _MARK_COUNTS["asked"] += 1
     try:
-        found = get(f"{BASE}/lookup/league/{league_id}")
-        rows = (found or {}).get("lookup") or []
-        badge = str((rows[0] if rows else {}).get("strBadge") or "")
-    except Exception as exc:  # noqa: BLE001
-        log.warning("team logos: could not look up league %s (%s)", key, exc)
-        return _record(mark_id, MARK, key, "failed", now)
-    if not badge:
-        return _record(mark_id, MARK, key, "none", now)
-    try:
-        data, mime = get(f"{badge}/{MARK_SIZE}", json_body=False)
-    except Exception as exc:  # noqa: BLE001
-        log.warning("team logos: could not download %s's mark (%s)", key, exc)
-        return _record(mark_id, MARK, key, "failed", now)
-    if not data or not str(mime).startswith("image/"):
-        return _record(mark_id, MARK, key, "failed", now)
-    import image_store
+        import episode_logos
 
-    kept = image_store.keep_bytes("logo", bytes(data), "image/png")
-    version = hashlib.sha256(bytes(data)).hexdigest()[:12]
-    return _record(mark_id, MARK, key, "found", now, image=kept, version=version,
-                   sportsdb_id=league_id, said=key)
+        found = episode_logos.logo_for(episode_logos.MARKS, key)
+        return episode_logos.url_for(episode_logos.MARKS, key, found["crc"]) if found else ""
+    except Exception:  # noqa: BLE001 - a mark is never worth a page
+        log.exception("team logos: could not read a league's mark")
+        return ""
 
 
 def ground_for(data: bytes) -> str:
@@ -550,26 +523,28 @@ def ground_for(data: bytes) -> str:
     return "dark" if sum(seen) / len(seen) > 200 else "light"
 
 
-#: `{mark id: (version, ground)}`: each kept mark read once per version.
+#: `{league key: (crc, ground)}`: each approved mark read once per file.
 _GROUNDS: dict = {}
 
 
 def mark_ground(key: str) -> str:
-    """`ground_for` a kept league mark, memoised on its version; "light"
-    for one not kept."""
-    mark_id = f"{MARK}-{key}"
-    state = _states().get(mark_id)
-    if not state or state[0] != "found":
-        return "light"
-    held = _GROUNDS.get(mark_id)
-    if held and held[0] == state[1]:
-        return held[1]
+    """`ground_for` a league's approved mark, memoised on its file; "light"
+    for one not approved."""
     try:
-        data = store().image(mark_id)
+        import episode_logos
+
+        found = episode_logos.logo_for(episode_logos.MARKS, key)
+        if not found:
+            return "light"
+        held = _GROUNDS.get(key)
+        if held and held[0] == found["crc"]:
+            return held[1]
+        blob = episode_logos.store().live_blob(episode_logos.MARKS, key)
+        data = episode_logos.small(blob)[0] if blob else None
     except Exception:  # noqa: BLE001
-        data = None
+        return "light"
     ground = ground_for(data) if data else "light"
-    _GROUNDS[mark_id] = (state[1], ground)
+    _GROUNDS[key] = (found["crc"], ground)
     return ground
 
 
@@ -611,12 +586,12 @@ def dress_follow_tree(tree: dict) -> dict:
 def describe() -> dict:
     """For `/api/health`: whether it is on, and what the lookups found."""
     states = _states() if _LOADED[0] or enabled() else {}
-    held, marks = {}, {}
+    held = {}
     for team_id, (status, _v, _a) in states.items():
-        into = marks if team_id.startswith(MARK + "-") else held
-        into[status] = into.get(status, 0) + 1
+        if team_id.startswith(_OLD_MARK):
+            continue
+        held[status] = held.get(status, 0) + 1
     return {"enabled": enabled(), "kept": held, "since_boot": dict(_COUNTS),
-            "league_marks": {"kept": marks, "since_boot": dict(_MARK_COUNTS)},
             "queued": _QUEUE.qsize(), "today": _DAY[1],
             "daily_limit": int(settings.sportsdb_daily_lookups)}
 

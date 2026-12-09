@@ -271,3 +271,14 @@ and §742 rules get a `> **Current:**` note naming the logo exception.
   naming only the player draw none); a game is drawn away team first in US
   leagues and home team first in soccer, each league's own convention, and in
   the order named when it comes from an episode's words.
+
+## League marks (§839)
+
+A league's own mark (NFL, Premier League, Formula One - `team_logos.LEAGUE_MARKS`)
+is a row of this same review, under the group `leagues` (`episode_logos.MARKS`),
+keyed by our league key. The refresh reads each by TheSportsDB's league id
+(`/lookup/league/<id>`), with the teams every week and at once whenever a league
+has no row; a badge waits as pending, a league with none is listed missing and
+can be assigned by hand with TheSportsDB's league id. The picker's circle and a
+profile's interest pill wear a mark only once it is approved, from
+`/api/logo/leagues/<key>.png`.
