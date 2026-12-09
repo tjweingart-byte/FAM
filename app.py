@@ -116,6 +116,7 @@ import topics as topics_mod
 import profile_stats
 import thumbnails as thumbnails_mod
 import category_gate as category_gate_mod
+import category_screen as category_screen_mod
 import communities
 import accounts as accounts_mod
 import viral_loops as viral_loops_mod
@@ -435,17 +436,32 @@ async def _grow_categories() -> None:
         # §235: what the writer filed two or more episodes under that the
         # tree could not place. Re-read by the exact reader only - a near
         # placement (`near`) is a stand-in until the tree holds the words.
+        # §815: with growth off, every unplaced phrase the writer gave in
+        # the candidate window is noted, with how many episodes named it.
+        grow = bool(settings.categories_grow)
+        evidence: dict = {}
         written = await asyncio.to_thread(
             categories_mod.writer_subjects, tree,
-            lambda words: stories_mod.resolve_category(words, near=False))
+            lambda words: stories_mod.resolve_category(words, near=False),
+            0.0 if grow else time.time() - settings.candidate_window_days * 86400,
+            categories_mod.WRITER_MIN_EPISODES if grow else 1,
+            evidence)
         result = await categories_mod.sweep(
             tree,
             EVENTS.subject_texts(since),
             always=subjects,
             written=written,
+            evidence=evidence,
         )
-        if result.get("minted") or result.get("pruned"):
+        if result.get("minted") or result.get("pruned") or result.get("candidates"):
             log.info("categories: %s", result)
+        # §815: the screening agent's pass over the candidates - code first,
+        # then one batched call. It proposes; the owner decides on /admin.
+        if not grow:
+            screened = await category_screen_mod.run(
+                tree, await asyncio.to_thread(_candidate_titles, tree))
+            if screened.get("asked") or screened.get("code") or screened.get("failed"):
+                log.info("category screen: %s", screened)
         # §779: the gate's pass, before the painter - what it keeps is
         # painted this sweep, what it does not waits for the owner.
         judged = await category_gate_mod.run(
@@ -1207,6 +1223,30 @@ def _searched_nodes() -> list:
 
 
 thumbnails_mod.set_search_source(_searched_nodes)
+
+
+def _candidate_titles(tree) -> dict:
+    """The writer's titles of the episodes behind each open candidate
+    (§815), by the cache keys the audit kept - never a listener's
+    question."""
+    out: dict = {}
+    reader = getattr(SCRIPT_CACHE, "title_for_key", None)
+    if reader is None or not hasattr(tree, "candidates"):
+        return out
+    for c in tree.candidates(open_only=True):
+        titles = []
+        for key in filter(None, (c.get("keys") or "").split(",")):
+            try:
+                title = reader(key)
+            except Exception:  # noqa: BLE001 - a title is evidence, not a need
+                title = ""
+            if title and title not in titles:
+                titles.append(title)
+            if len(titles) >= 3:
+                break
+        if titles:
+            out[c["id"]] = titles
+    return out
 
 
 def _category_evidence() -> dict:
@@ -18265,6 +18305,60 @@ async def admin_category_gate_run(request: Request) -> dict:
             "no Anthropic key."))
     return await category_gate_mod.run(
         topics_mod.category_tree(), await asyncio.to_thread(_category_evidence))
+
+
+class CategoryCandidateDecision(BaseModel):
+    phrase: str = Field(..., min_length=1, max_length=120)
+    #: alias, add or reject.
+    action: str = Field(..., min_length=1, max_length=12)
+    target: str = Field("", max_length=120)
+    name: str = Field("", max_length=80)
+    reason: str = Field("", max_length=200)
+
+
+@app.get("/api/admin/categories/candidates")
+async def admin_category_candidates(request: Request) -> dict:
+    """§815: what would have grown the tree, each with the screen's proposal
+    - code's or the agent's - waiting for the owner's final say."""
+    _require_admin(request)
+    return await asyncio.to_thread(category_screen_mod.queue,
+                                   topics_mod.category_tree())
+
+
+@app.post("/api/admin/categories/candidates")
+async def admin_category_candidate_decide(req: CategoryCandidateDecision,
+                                          request: Request) -> dict:
+    """The owner's final say on one candidate: another name for a category,
+    a new category under a parent, or not a category. Their own edit."""
+    _require_admin(request)
+    try:
+        return await asyncio.to_thread(
+            category_screen_mod.decide, topics_mod.category_tree(), req.phrase,
+            req.action, req.target, req.name, req.reason)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@app.post("/api/admin/categories/candidates/run")
+async def admin_category_candidates_run(request: Request) -> dict:
+    """Screen the next batch now rather than at the next sweep. One model
+    call at most; with no key, code's screening alone."""
+    _require_admin(request)
+    tree = topics_mod.category_tree()
+    return await category_screen_mod.run(
+        tree, await asyncio.to_thread(_candidate_titles, tree))
+
+
+@app.get("/api/admin/categories/health")
+async def admin_category_health(request: Request) -> dict:
+    """§815: the tree's health checks against the live tree - blocking
+    problems and reports for the owner."""
+    _require_admin(request)
+    import category_health
+
+    counts = SCRIPT_CACHE.node_counts() if hasattr(SCRIPT_CACHE, "node_counts") else {}
+    return await asyncio.to_thread(category_health.check,
+                                   topics_mod.category_tree(), counts)
 
 
 @app.get("/api/admin/categories/edits")

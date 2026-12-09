@@ -969,6 +969,38 @@ class Settings:
     # Categories judged per sweep, new ones first; the rest of the existing
     # tree follows at this pace (twelve sweeps a day).
     categories_gate_batch: int = _env_int("CATEGORIES_GATE_BATCH", 40)
+    # §815: one resolver for every reader that turns words into a node
+    # (category_resolve.py) - aliases, then the same name as a plural,
+    # another spelling, another order or with a filler word, before the
+    # phrase match. 0 restores the phrase match alone.
+    categories_resolver: bool = field(
+        default_factory=lambda: os.environ.get("CATEGORIES_RESOLVER", "1")
+        not in ("0", "false", "False", ""))
+    # §815: nothing grows the tree while a listener is listening. With this
+    # 0 (the default) what the sweep, the writer and the stories would have
+    # minted is written to a list of candidates instead, an agent screens
+    # each one (category_screen.py) and the owner has the final say on
+    # /admin. 1 restores growth on its own (and the placer).
+    categories_grow: bool = field(
+        default_factory=lambda: os.environ.get("CATEGORIES_GROW", "0")
+        not in ("0", "false", "False", ""))
+    # The screening agent (§815): one batched call a sweep, the placer's
+    # model and settings. 0, or no key, leaves candidates unscreened -
+    # still listed for the owner, with code's findings.
+    categories_screen: bool = field(
+        default_factory=lambda: os.environ.get("CATEGORIES_SCREEN", "1")
+        not in ("0", "false", "False", ""))
+    categories_screen_batch: int = _env_int("CATEGORIES_SCREEN_BATCH", 20)
+    # What a candidate must show before the agent may propose it as a new
+    # category (OPERATING-RULES 5; starting values, tune with real use):
+    # episodes the writer filed under its words, and different people who
+    # searched it, within the window. Below either, it waits.
+    candidate_min_episodes: int = _env_int("CANDIDATE_MIN_EPISODES", 12)
+    candidate_min_people: int = _env_int("CANDIDATE_MIN_PEOPLE", 10)
+    candidate_window_days: int = _env_int("CANDIDATE_WINDOW_DAYS", 30)
+    # The deepest a proposed category may sit (facet = 0). Four under the
+    # eight top-level categories the owner kept (decision A, 2026-12-09).
+    categories_max_depth: int = _env_int("CATEGORIES_MAX_DEPTH", 4)
     # The photo check (image_check.py, §224): one model call per profile
     # picture or mix cover, before strangers can see it. On by default; with
     # no key (staging) a photo goes through unchecked and the log says so.
@@ -1081,6 +1113,11 @@ class Settings:
         "THUMBNAILS_BROAD_MIN_SEARCHES", 3)
     # How many nodes one background sweep paints.
     thumbnails_per_sweep: int = _env_int("THUMBNAILS_PER_SWEEP", 20)
+    # §815 (the owner, 2026-12-09): no first picture for a category that has
+    # none - it borrows the nearest painted one above it. 1 paints them again.
+    thumbnails_new_nodes: bool = field(
+        default_factory=lambda: os.environ.get("THUMBNAILS_NEW_NODES", "0")
+        not in ("0", "false", "False", ""))
     # Nodes per scene-writing call.
     thumbnails_writer_batch: int = _env_int("THUMBNAILS_WRITER_BATCH", 25)
     thumbnails_timeout_seconds: float = _env_float(

@@ -49312,3 +49312,75 @@ listener hears. The owner asked for all three to be fixed.
    store is a schema and no file is written. **Fix:** that one assertion
    moved to its own test, marked `sqlite_file` (§243). The path checks
    still run on Postgres.
+
+## 815. Nothing grows the category tree on its own: one resolver, candidates, an agent screens, the owner decides (2026-12-09)
+
+The owner brought a categories audit (`docs/fam-categories-handoff/`, done
+in Claude on 2026-12-08: 1,043 nodes, 69% with no episodes and no
+followers) and asked for more: "the way we add and take away categories is
+not very strategic. There's a lot of redundancy, nobody checks the changes
+(an agent should do this), and there's not a lot of logic that goes into
+changes to the tree. When a new topic is proposed, the category that it is
+put into has to make more sense ... It should also be checked that the
+category isn't already there but just worded a little differently or
+plural versus nonplural." Decisions, 2026-12-09: eight top-level categories
+stay (A); stages 1 and 2 now (B); "the agent should screen each one, but
+after the screening we should have the final say" (C); the handoff's
+defaults for its open questions (D); and "I don't want new thumbnails made
+for every new node, so don't make them yet and we can use some that are
+already made."
+
+**What discovery found** (`docs/fam-categories-handoff/PLAN.md`):
+
+* The placer was shown only the eight facet names and told to invent the
+  levels between - so `automotive` beside `automotive industry`, `earth
+  sciences` beside `earth science`. It never saw the tree.
+* The only plural / word-order check (`category_gate.duplicate_of`, §779)
+  ran after a node was minted; nothing knew UK from US spelling or filler
+  words.
+* The gate only held a node's *picture*: the node was live, filed under and
+  ranked, and its verdicts waited on /admin.
+* Six readers turned text into a node, each its own way.
+* A live story's subject was stored as `search` (`SOURCE_STORY` was never
+  used) and so could be declined, though §599 said it could not.
+* One day's growth (the owner's 12-09 export against 12-08's): 38 nodes,
+  29 from the writer, 8 invented levels, 1 search - among them `police
+  investigation` and `police investigations`, `business business company`,
+  `west bank violence` beside `west bank settler violence`. None had an
+  episode.
+
+**What changed** (rule `tree-candidates`):
+
+1. `category_resolve.py`: key, alias, variant (singular, US spelling,
+   order and glue words ignored; filler words only when that names one
+   node), ambiguous names unsettled, near only when asked. Data in
+   `category_normalization.json` (the handoff's). Indexed in
+   `CategoryStore.reload` as `variants_of`; `stories.resolve_category` runs
+   it before the phrase match and the audit records the step
+   (`writer_step`). `CATEGORIES_RESOLVER=0` restores the phrase match.
+2. `CATEGORIES_GROW=0` (default): `promote` notes candidates
+   (`category_candidates`) with people, episodes and episode keys instead of
+   minting; the placer is not asked. A story subject is `SOURCE_STORY` in
+   both modes.
+3. `category_screen.py`: code, then one batched agent call shown the real
+   tree, then code holding the answer to the rules; every proposal waits
+   for the owner (/admin "Proposed categories"), whose answer is their own
+   edit and is counted against the proposal.
+4. `category_review.read_upload` refuses an add or rename to a variant of a
+   node already there.
+5. `category_health.py`: the handoff's validator, ported to the live tree,
+   on /admin.
+6. `THUMBNAILS_NEW_NODES=0`: no first picture for a node that has none.
+
+**Measured:** the seed has no strict duplicates; loosely, `education ~
+education policy` and `local business ~ local news` (the reason a filler
+match must name one node). The seed fails one blocking check, two
+never-alone subjects as nodes, which the migration removes.
+
+**Not done:** stage 3, the data migration, waits on the owner; the 12-09
+export's 38 new nodes need rows in `migration-map.csv` first (the
+validator lists them). Personal topics for unmatched follows
+(OPERATING-RULES 5.1) are not built: "people" is still searchers, as the
+export's `listeners` always was. The agent's screening has not been run
+against a real key here (no key in this environment); the tests use a
+stand-in.

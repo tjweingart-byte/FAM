@@ -2395,11 +2395,22 @@ def wanted(tree, thumb_store: ThumbnailStore, *, regenerate: bool = False,
         import category_gate
 
         on_hold = category_gate.held(tree)
+    # §815, the owner 2026-12-09: "I don't want new thumbnails made for every
+    # new node, so don't make them yet and we can use some that are already
+    # made." A node with no picture is not given a first one
+    # (`THUMBNAILS_NEW_NODES=0`); it borrows the nearest painted one above
+    # it, as every tile and the player already do (`pick_for_tile`). A node
+    # named by hand (`only`) is still painted.
+    from config import settings as _settings
+
+    first_pictures = bool(only) or _settings.thumbnails_new_nodes
     out = []
     for node_id in pool:
         if node_id in on_hold:
             continue
         status = have.get(node_id)
+        if status is None and not first_pictures and node_id not in facets:
+            continue
         if status is None or regenerate:
             out.append(node_id)
         elif status == STATUS_FAILED and (retry_failed or only):

@@ -170,3 +170,45 @@ def lookup(text: str, facet: str = "", inline: int = 1) -> Optional[str]:
     except Exception:  # noqa: BLE001 - a fallback, never a failure
         log.exception("category_near: could not place %r", text[:80])
         return ""
+
+
+def neighbours(text: str, k: int = 8, floor: float = 0.3,
+               inline: int = 1) -> list[str]:
+    """The `k` nodes closest to `text` by meaning, above a lower `floor` than
+    `nearest`'s - not an answer, the part of the tree worth showing the
+    screening agent (§815). [] with no model, while vectors are still being
+    built, or on any failure."""
+    text = (text or "").strip()
+    if not text:
+        return []
+    try:
+        encoder = _encoder()
+        if encoder is None:
+            return []
+        import taste_vectors
+        import topics
+
+        tree = topics.category_tree()
+        built = _matrix(tree, encoder)
+        if built is None:
+            return []
+        _gen, ids, matrix = built
+        found = taste_vectors.vectors([text], inline=inline).get(text)
+        if not ids or not found:
+            return []
+        query = np.asarray(found, dtype=np.float32)
+        norm = float(np.linalg.norm(query))
+        if norm == 0.0:
+            return []
+        scores = matrix @ (query / norm)
+        out = []
+        for index in np.argsort(-scores):
+            if float(scores[index]) < floor or len(out) >= k:
+                break
+            node = ids[int(index)]
+            if tree.get(node) is not None:
+                out.append(node)
+        return out
+    except Exception:  # noqa: BLE001 - context, never a failure
+        log.exception("category_near: no neighbours for %r", text[:80])
+        return []

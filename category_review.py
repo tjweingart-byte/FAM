@@ -17,10 +17,13 @@ from __future__ import annotations
 
 import csv
 import io
+import logging
 import re
 from typing import Iterable
 
 import categories
+
+log = logging.getLogger(__name__)
 
 #: The columns of a download, in order.
 EXPORT_COLUMNS = ("node", "path", "parent", "depth", "children", "source",
@@ -181,6 +184,24 @@ def _pick(row: dict, headers: Iterable[str]) -> str:
     return ""
 
 
+def _same_subject(store, phrase: str, going: set) -> str:
+    """A node already in the tree that `phrase` is a plural, respelling or
+    reordering of (§815's resolver, step 3), other than those on their way
+    out; "" when none."""
+    try:
+        import category_resolve
+
+        for twin in store.variants_of(phrase):
+            if twin != phrase and twin not in going:
+                return twin
+        alias = store.alias_of(category_resolve.key_of(phrase))
+        if alias and alias not in going and alias != phrase:
+            return alias
+    except Exception:  # noqa: BLE001 - the exact checks above still stand
+        log.exception("could not compare %r with the tree", phrase)
+    return ""
+
+
 def read_upload(text: str, store) -> dict:
     """What an uploaded CSV proposes, checked against the tree as it is now.
     Changes nothing.
@@ -246,6 +267,11 @@ def read_upload(text: str, store) -> dict:
             if (node in nodes and node not in going) or node in coming:
                 refuse("already in the tree - move it instead")
                 continue
+            twin = _same_subject(store, node, going)
+            if twin:
+                refuse(f"the same subject as '{twin}', worded differently - "
+                       "add it as another name for that category instead")
+                continue
             if not place_ok(target):
                 refuse(f"the parent '{target}' is not a facet or a category")
                 continue
@@ -274,6 +300,11 @@ def read_upload(text: str, store) -> dict:
                     continue
                 if target in nodes and target not in going:
                     refuse(f"'{target}' is already in the tree - merge into it instead")
+                    continue
+                twin = _same_subject(store, target, going | {node})
+                if twin:
+                    refuse(f"'{target}' is the same subject as '{twin}', worded "
+                           "differently - merge into it instead")
                     continue
         if (action, node, target) in seen:
             continue
