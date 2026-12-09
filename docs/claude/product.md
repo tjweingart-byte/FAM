@@ -985,7 +985,7 @@ actually make sense to add to the tree.")*
   or one story inside a category that exists is an alias of it.
 
 <!-- rule:tree-reviewed -->
-> **Current (PROBLEMS.md §830, the owner 2026-12-09):** the owner's names need only a letter, not a word `words_of` keeps (`bp`, `3m`, `s p 500`; never matched in a text, found by name); a display name may carry accents and "+" (`label_spellings`); a seed alias shadowed by an owner's node is not a health failure. New nodes come in add-only batches (`category_additions.py`, `tools/add_category_nodes.py`).
+> **Current (PROBLEMS.md §830, the owner 2026-12-09):** the owner's names need only a letter, not a word `words_of` keeps (`bp`, `3m`, `s p 500`); a display name may carry accents and "+" (`label_spellings`); a seed alias shadowed by an owner's node is not a health failure. New nodes come in add-only batches (`category_additions.py`, `tools/add_category_nodes.py`), with their short forms as the owner's other names. **Text matching** (`CategoryStore.match`): accents are folded and a closing "+" reads "plus" (`categories.fold`, in `normalise` too); a display name the tree spells differently is another name for its node ("McDonald's"); a name of short words only is found by its display name as written, case and all ("BP", "AT&T", never "high bp"); a name with an everyday second reading (`category_context.json`: Target, Shell, Ford, SEC, F1 teams, clubs that are cities) files a text only beside a cue word or its parent's name. The resolver is not gated.
 
 **The reviewed tree is the owner's, moved in by one run they start**
 *(PROBLEMS.md §827, the owner 2026-12-09: "Once 1 and 2 are done build

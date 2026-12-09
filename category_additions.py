@@ -30,6 +30,30 @@ DATA = os.path.join(_HERE, "docs", "fam-categories-handoff", "data")
 BATCHES = ("additions-2026-12-09.csv",)
 COLUMNS = ("node", "path", "parent", "depth", "display_name")
 
+#: The short forms a headline uses for a new node (§830), added as the
+#: owner's other names (`owner_alias`) once the node is in the tree. One is
+#: skipped when the phrase is a node, or another name for something that is
+#: not above its node - so a seed alias like "man city" -> premier league
+#: is narrowed to the club, and nothing else is taken over. Two-letter forms
+#: ("GM", "VW") are left out: a text's words never hold them.
+ALIASES = {
+    "twitter": "x twitter", "new york times": "the new york times",
+    "nyt": "the new york times", "jpmorgan": "jpmorgan chase",
+    "deepmind": "google deepmind", "mistral": "mistral ai",
+    "lockheed": "lockheed martin", "northrop": "northrop grumman",
+    "exxon": "exxonmobil", "aramco": "saudi aramco",
+    "warner bros": "warner bros discovery", "schwab": "charles schwab",
+    "nextera": "nextera energy", "elevance": "elevance health",
+    "freeport": "freeport mcmoran", "valkyries": "golden state valkyries",
+    "man city": "manchester city", "man united": "manchester united",
+    "man utd": "manchester united", "tottenham": "tottenham hotspur",
+    "laliga": "la liga", "atletico": "atletico madrid", "barca": "barcelona",
+    "leverkusen": "bayer leverkusen", "dortmund": "borussia dortmund",
+    "webb telescope": "james webb space telescope",
+    "jwst": "james webb space telescope",
+    "iss": "international space station",
+}
+
 
 @dataclass(frozen=True)
 class Row:
@@ -105,7 +129,30 @@ def plan(store, rows: list[Row]) -> dict:
     return {"rows": len(rows), "nodes_before": len(nodes), "add": len(add),
             "already_there": skip, "exists_elsewhere": elsewhere,
             "unfolds": unfold, "stops": stops, "ready": not stops,
-            "_add": add}
+            "aliases": len(ALIASES), "_add": add}
+
+
+def _alias_free(store, phrase: str, target: str) -> bool:
+    """Whether `phrase` may become another name for `target`: not a node,
+    and not already another name for anything but `target` or a node above
+    it."""
+    if store.get(phrase) is not None:
+        return False
+    now = store.alias_of(phrase)
+    return not now or now == target or now in store.ancestors(target)
+
+
+def add_aliases(store, reason: str) -> list[str]:
+    """`ALIASES` whose node is in the tree, as the owner's other names."""
+    done = []
+    for phrase, target in ALIASES.items():
+        phrase, target = categories.normalise(phrase), categories.normalise(target)
+        if store.get(target) is None or store.alias_of(phrase) == target:
+            continue
+        if _alias_free(store, phrase, target):
+            store.owner_alias(phrase, target, reason)
+            done.append(f"{phrase} -> {target}")
+    return done
 
 
 def run(store, rows: list[Row], reason: str = "added by the owner, §830") -> dict:
@@ -131,13 +178,14 @@ def run(store, rows: list[Row], reason: str = "added by the owner, §830") -> di
             labelled += 1
         else:
             refused.append(f"{r.node} <- {r.label}")
+    aliased = add_aliases(store, reason)
     store.reload()
     after = store.nodes()
     return {"nodes_before": before["nodes_before"], "nodes_after": len(after),
             "added": len(added), "labelled": labelled, "labels_refused": refused,
             "already_there": len(before["already_there"]),
             "exists_elsewhere": before["exists_elsewhere"],
-            "unfolded": before["unfolds"],
+            "unfolded": before["unfolds"], "aliases_added": aliased,
             "samples": samples(store, added)}
 
 

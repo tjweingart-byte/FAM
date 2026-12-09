@@ -96,13 +96,16 @@ said and is worth re-reading.
 """
 from __future__ import annotations
 
+import json
 import logging
+import os
 import re
 import sqlite3
 
 import db as store_db
 import threading
 import time
+import unicodedata
 from dataclasses import dataclass
 from typing import Iterable, Optional
 
@@ -295,6 +298,33 @@ def _never_alone() -> frozenset[str]:
 _SEED_PHRASES: frozenset[str] = frozenset()
 
 
+CONTEXT_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                            "category_context.json")
+_CONTEXT: Optional[dict] = None
+
+
+def _context_cues() -> dict[str, tuple[tuple[str, ...], ...]]:
+    """`category_context.json` read once: node -> its cue phrases, each as
+    the folded words a text must hold in order (§830). {} if unreadable -
+    a missing file gates nothing, the answer before it existed."""
+    global _CONTEXT
+    if _CONTEXT is None:
+        out: dict[str, tuple[tuple[str, ...], ...]] = {}
+        try:
+            with open(CONTEXT_PATH, encoding="utf-8") as f:
+                data = json.load(f)
+            for group in (data.get("groups") or {}).values():
+                cues = tuple(tuple(normalise(c).split()) for c in group.get("cues") or ()
+                             if normalise(c))
+                for node_id in group.get("nodes") or ():
+                    node_id = normalise(node_id)
+                    out[node_id] = tuple(dict.fromkeys(out.get(node_id, ()) + cues))
+        except Exception:  # noqa: BLE001 - nothing gated is the old answer
+            log.exception("could not read %s", CONTEXT_PATH)
+        _CONTEXT = out
+    return _CONTEXT
+
+
 def _seed_phrases() -> frozenset[str]:
     """Every phrase the seed writes, normalised; read once."""
     global _SEED_PHRASES
@@ -314,6 +344,28 @@ def _silenced(phrase: str, source: str) -> bool:
     return source not in (SOURCE_SEED, SOURCE_OWNER) and phrase not in _seed_phrases()
 
 
+#: Letters NFKD does not take apart (§830): "Ørsted" is `orsted`, never `rsted`.
+_FOLD_LETTERS = str.maketrans({
+    "\u00f8": "o", "\u00d8": "O", "\u00e6": "ae", "\u00c6": "AE", "\u0153": "oe",
+    "\u0152": "OE", "\u00df": "ss", "\u0142": "l", "\u0141": "L", "\u0111": "d",
+    "\u0110": "D", "\u00f0": "d", "\u00fe": "th", "\u0131": "i"})
+#: A "+" closing a word is said "plus" (§830): "Disney+", "Apple TV+".
+_PLUS = re.compile(r"(?<=[A-Za-z0-9])\+")
+
+
+def fold(text: str) -> str:
+    """A text as the tree reads it before splitting it into words (§830):
+    accents taken off ("Atlético" is "Atletico", "Ørsted" "Orsted") and a
+    "+" closing a word read as "plus" ("Disney+" is "Disney plus"). Case
+    and punctuation are kept - `match` reads a short name's case. An ASCII
+    text without "+" is returned as it is, which is nearly every text."""
+    text = str(text or "")
+    if not text.isascii():
+        text = unicodedata.normalize("NFKD", text.translate(_FOLD_LETTERS))
+        text = "".join(c for c in text if not unicodedata.combining(c))
+    return _PLUS.sub(" plus ", text) if "+" in text else text
+
+
 def normalise(phrase: str) -> str:
     """One phrase, as the tree stores it: lower case, words only, collapsed.
 
@@ -323,7 +375,7 @@ def normalise(phrase: str) -> str:
     (§209), and costs microseconds on a browse path, which is the constraint
     everything here is written under.
     """
-    return " ".join(_WORD.findall(str(phrase or "").lower()))
+    return " ".join(_WORD.findall(fold(phrase).lower()))
 
 
 def label_spellings(label: str) -> frozenset[str]:
@@ -333,20 +385,15 @@ def label_spellings(label: str) -> frozenset[str]:
     is `mcdonalds`, "S&P 500" is `s p 500`). §830 adds two more, so a label
     may carry what `normalise` cannot read: accents folded ("Timothée
     Chalamet" is `timothee chalamet`, "Atlético Madrid" `atletico madrid`)
-    and "+" read as "plus" ("Disney+" is `disney plus`). Only `set_label`
-    asks; nothing here changes how a text is matched."""
-    import unicodedata
-
+    and "+" read as "plus" ("Disney+" is `disney plus`) - both now in
+    `fold`, so `normalise` reads them - or dropped ("Disney+" for `disney`)."""
     plain = str(label or "").replace("'", "").replace("\u2019", "")
-    folded = "".join(c for c in unicodedata.normalize("NFKD", plain)
-                     if not unicodedata.combining(c))
-    return frozenset(normalise(text) for text in (
-        plain, folded, folded.replace("+", " plus ")))
+    return frozenset(normalise(text) for text in (plain, plain.replace("+", " ")))
 
 
 def words_of(text: str) -> frozenset[str]:
     """The words of a text that can take part in a phrase."""
-    return frozenset(w for w in _WORD.findall(str(text or "").lower())
+    return frozenset(w for w in _WORD.findall(fold(text).lower())
                      if len(w) >= MIN_WORD and not w.isdigit())
 
 
@@ -355,7 +402,7 @@ def _sequences(text: str) -> tuple[tuple[str, ...], tuple[str, ...]]:
     can take part in a phrase (`words_of`'s rule). A node's words are looked
     for as a run in either (§209), so "Carolina's Hurricanes" is a run of
     `carolina hurricanes` once the stray "s" is gone."""
-    every = tuple(_WORD.findall(str(text or "").lower()))
+    every = tuple(_WORD.findall(fold(text).lower()))
     usable = tuple(w for w in every if len(w) >= MIN_WORD and not w.isdigit())
     return every, usable
 
@@ -503,6 +550,8 @@ class CategoryStore:
         self._ancestry: dict[str, tuple[str, ...]] = {}
         self._aliases: dict[str, str] = {}
         self._variants: dict[tuple, frozenset] = {}
+        self._surface: Optional[tuple] = None
+        self._context: dict[str, tuple] = {}
         self._loaded_at = 0.0
         with self._conn() as conn:
             conn.execute(
@@ -821,6 +870,48 @@ class CategoryStore:
             index.setdefault(min(alias_words), set()).add(phrase)
             ancestry[phrase] = (target,) + ancestry.get(target, ())
 
+        # §830: a display name reads as its node where the tree's own
+        # spelling of it does not - "McDonald's" in a headline is the words
+        # `mcdonald s`, the node `mcdonalds`. Another name, like an alias,
+        # added only where it is not a node or a name already.
+        for node_id, node in nodes.items():
+            spelled = normalise(node.label) if node.label else ""
+            spelled_words = words_of(spelled)
+            if (spelled and spelled != node_id and spelled_words
+                    and spelled not in nodes and spelled not in aliases):
+                aliases[spelled] = node_id
+                words[spelled] = spelled_words
+                index.setdefault(min(spelled_words), set()).add(spelled)
+                ancestry[spelled] = (node_id,) + ancestry.get(node_id, ())
+        # §830: a name of short words and digits only ("BP", "3M", "G7",
+        # "AT&T", "S&P 500") has no word a text's words can find. It is read
+        # as its display name as written - case and all, as a whole token -
+        # so "BP" is the oil company and "bp" in "high bp" is not. A node
+        # with no display name of its own is never found in a text.
+        # One pattern for all of them, one scan of a text; each name a named
+        # group, `surface_ids` its node.
+        parts, surface_ids = [], {}
+        for node_id, node in sorted(nodes.items()):
+            if words_of(node_id) or not node.label or node.label == node_id:
+                continue
+            group = f"n{len(parts)}"
+            parts.append(f"(?P<{group}>" + r"\s*&\s*".join(
+                r"\s+".join(re.escape(part) for part in chunk.split())
+                for chunk in fold(node.label).split("&")) + ")")
+            surface_ids[group] = node_id
+        surface = ((re.compile(r"(?<![A-Za-z0-9])(?:" + "|".join(parts)
+                               + r")(?![A-Za-z0-9])"), surface_ids)
+                   if parts else None)
+        # §830: a name with an everyday second reading files a text only
+        # beside a cue word (`category_context.json`) or its parent's name.
+        context: dict[str, tuple[tuple[str, ...], ...]] = {}
+        for node_id, cues in _context_cues().items():
+            node = nodes.get(node_id)
+            if node is None:
+                continue
+            extra = (tuple(node.parent_id.split()),) if node.parent_id else ()
+            context[node_id] = tuple(cues) + extra
+
         # **One assignment, four structures.** They are read from request
         # threads while the background sweep rebuilds them, and `match`
         # indexes `_words` and `_ancestry` by a node id it got from `_index` -
@@ -847,7 +938,8 @@ class CategoryStore:
             log.exception("could not index the tree's name variants")
 
         (self._nodes, self._index, self._words, self._ancestry, self._aliases,
-         self._variants) = (nodes, index, words, ancestry, aliases, variants)
+         self._variants, self._surface, self._context) = (
+            nodes, index, words, ancestry, aliases, variants, surface, context)
         self._silenced = silenced
         self._owner = owner
         self._declined = declined
@@ -936,19 +1028,27 @@ class CategoryStore:
         """
         if not self._index:
             return ()
-        text_words = words_of(text)
-        if not text_words:
-            return ()
         # Read once into locals. The sweep rebuilds these in another thread,
         # and taking `self._index` here and `self._words` three lines later
         # would be reading two different trees - the assignment in `reload` is
         # atomic, but two reads of it are not one read.
-        index, words, ancestry, aliases = (self._index, self._words,
-                                           self._ancestry, self._aliases)
+        index, words, ancestry, aliases, surface, context = (
+            self._index, self._words, self._ancestry, self._aliases,
+            self._surface, self._context)
+        hit: set[str] = set()
+        if surface is not None:
+            # §830: names of short words only, read as written ("BP", "AT&T").
+            pattern, surface_ids = surface
+            for found in pattern.finditer(fold(text)):
+                node_id = surface_ids[found.lastgroup]
+                hit.add(node_id)
+                hit.update(ancestry.get(node_id, ()))
+        text_words = words_of(text)
+        if not text_words:
+            return tuple(sorted(hit))
         candidates: set[str] = set()
         for word in text_words:
             candidates |= index.get(word, set())
-        hit: set[str] = set()
         sequences = None
         for node_id in candidates:
             if not words.get(node_id, _NO_WORDS) <= text_words:
@@ -960,6 +1060,14 @@ class CategoryStore:
                 if sequences is None:
                     sequences = _sequences(text)
                 if not any(_runs_in(phrase, seq) for seq in sequences):
+                    continue
+            cues = context.get(aliases.get(node_id, node_id))
+            if cues:
+                # §830: "Target" files under the retailer only beside a cue
+                # ("Target stores", "Target earnings"), never "the target".
+                if sequences is None:
+                    sequences = _sequences(text)
+                if not any(_runs_in(cue, sequences[0]) for cue in cues):
                     continue
             if node_id not in aliases:
                 hit.add(node_id)
@@ -1026,9 +1134,8 @@ class CategoryStore:
             # politics", "Formula 1", "K-12 schools"). §830: the owner's
             # names need no word `words_of` keeps ("BP", "3M", "G7", "S&P
             # 500" are `bp`, `3m`, `g7`, `s p 500`) - only a letter, so a
-            # bare number is still refused. Such a node is indexed under its
-            # own words (`reload`) and is found by name (`get`, the resolver,
-            # Nando's filing), never by `match` on a text.
+            # bare number is still refused. `match` finds such a node by its
+            # display name as written ("BP", "AT&T"; `reload`'s `surface`).
             if not any(c.isalpha() for c in phrase):
                 return None
         elif any(len(w) < MIN_WORD or w.isdigit() for w in phrase.split()):

@@ -50189,15 +50189,55 @@ labelled, 15 folds turned back into nodes); a second run added 0; tree
 health's only blocking finding, `elections = state politics`, was there
 before.
 
+**Text matching, fixed the same day** (the owner: "fix the things that will
+match poorly in text in a smart way"). Every case below is pinned in
+`tests/test_category_additions_830.py` against a real headline and one that
+must *not* match.
+
+- **Accents and "+".** `categories.fold` takes accents off (NFKD, plus a
+  table for letters NFKD keeps whole: ø, æ, ß, ł...) and reads a "+" closing
+  a word as "plus". `normalise`, `words_of` and `_sequences` all fold, so a
+  text, a node and a writer's words agree: "Atlético Madrid" and "Timothée
+  Chalamet" match, "Disney+" is `disney plus` (and still `disney`). The
+  batch's `rsted` - "Ørsted" as the old normaliser read it - is `orsted`.
+  The seed holds no non-ASCII name, so no seeded id changes; a grown node
+  minted from accented words before this (`atl tico`) would no longer be
+  reached by the same words.
+- **A display name the tree spells differently** is another name for its
+  node (in `reload`, like an alias): "McDonald's" in a headline is the words
+  `mcdonald s`, the node `mcdonalds`. Only where the spelling is not a node
+  or a name already. This reaches the stage-3 labels too ("Women's health").
+- **Names of short words only** (`bp`, `3m`, `g7`, `at t`, `pg e`,
+  `s p 500`): found by the display name **as written, case and all**, as a
+  whole token - one compiled pattern for all of them. "BP profits" and
+  "AT&T outage" match; "high bp", "$3m seed round" and "fans at T-Mobile
+  Park" do not. A node with no display name of its own is never found.
+- **Names with an everyday second reading** (`category_context.json`: the
+  F1 teams, Arsenal/Chelsea/Liverpool/Barcelona, SEC/ACC/conferences,
+  Target, Shell, Ford, Drake, Intel, Latin, Presidents, Equinox, Whoop,
+  Discord, Vanguard, Ascension, Artemis, Abbott, UPS, MSC, ESA) file a text
+  only beside one of their cue words or their parent's name: "SEC football
+  media days" and "Shell profits jump on gas prices" do, "SEC sues crypto
+  exchange", "inflation target", "Serena Williams", "Liverpool city council"
+  do not. Only `match` is gated - a name the writer or Nando gives
+  (`category_resolve`) is taken as said. The file is data: a cue is added
+  there, never in code.
+- **Short forms** (`category_additions.ALIASES`: Twitter, NYT, JPMorgan,
+  DeepMind, Man City, Barca, JWST...) become the owner's other names when
+  the batch runs - only where the phrase is free or names something above
+  the node (a seed alias like `man city` -> premier league is narrowed).
+  Two-letter forms (GM, VW) are left out: a text's words never hold them.
+
+`match` went from 4.7 to 6.5 microseconds a call on the 732-node tree, most
+of it the larger tree.
+
 **Not done / open.** Staging and production are not reachable from here;
-the owner runs the tool on each (Render shell). The worker never re-reads
-the tree (`_reload_categories_forever` runs on the web only), so it needs a
-restart after the run; the web picks it up within ten minutes. Text matching
-still drops accents ("Atlético Madrid" in a title does not match
-`atletico madrid`), "Disney+" reads as `disney`, and two-letter names never
-match a text. Some single words are ambiguous in a title (`sec` the
-conference / the regulator, `target`, `shell`, `intel`, `drake`, `alpine`,
-`ford`) - candidates for `LEFT_TO_GROW`-style care if they misfile. The
-writer's vocabulary (`category_vocabulary.json`) and Nando's trained model
-know none of the new nodes until reviewed vocabulary is drafted and the
-nightly training sees episodes filed there.
+the owner runs the tool on each (Render shell / `DATABASE_URL`). The worker
+never re-reads the tree (`_reload_categories_forever` runs on the web only),
+so it needs a restart after the run; the web picks it up within ten minutes.
+The cue lists are a first cut - a misfile or a miss is fixed by a word in
+`category_context.json`. Places under local news (`texas`, `florida`...)
+are not gated: a place is a place. The writer's vocabulary
+(`category_vocabulary.json`) and Nando's trained model know none of the new
+nodes until reviewed vocabulary is drafted and the nightly training sees
+episodes filed there.

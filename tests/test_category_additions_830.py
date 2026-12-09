@@ -3,10 +3,14 @@
 What these pin:
 
 * the owner's names need only a letter: `bp`, `3m`, `g7`, `s p 500`, `at t`
-  can be added; a bare number still cannot; such a node never matches every
-  text (it has no indexable word, so it matches none);
+  can be added; a bare number still cannot; without a display name such a
+  node matches no text, with one it matches that name as written only;
 * a display name may carry accents and "+" ("Timothée Chalamet", "Disney+");
   a label that spells another phrase is still refused;
+* text matching: accents folded, a closing "+" is "plus", a display name the
+  tree spells differently ("McDonald's") finds its node, and a name with an
+  everyday second reading needs a cue word - each with a headline that must
+  match and one that must not;
 * a seed alias shadowed by an owner's node is not a health failure;
 * the batch run adds parents before children, labels each, turns a phrase
   the owner folded back into a node, moves and removes nothing, changes
@@ -50,20 +54,38 @@ def test_owner_names_need_only_a_letter(store):
         store.owner_add("5 12", "markets")
     # Nothing grown gains the owner's leniency.
     assert store.mint("xy", parent_id="energy", source=C.SOURCE_SEARCH) is None
-    # A node with no indexable word matches nothing - never everything.
+    # Without a display name a node with no indexable word matches nothing -
+    # never everything.
     hit = store.match("the S&P 500 fell as BP and 3M reported")
     assert not {"bp", "3m", "s p 500"} & set(hit)
     assert store.match("a story about tennis") == ()
+    # With one, its name as written, case and all, as a whole token.
+    for node_id, label in (("bp", "BP"), ("3m", "3M"), ("g7", "G7"),
+                           ("pg e", "PG&E"), ("at t", "AT&T"), ("s p 500", "S&P 500")):
+        assert store.set_label(node_id, label)
+    store.reload()
+    hit = set(store.match("the S&P 500 fell as BP and 3M reported"))
+    assert {"bp", "3m", "s p 500", "energy", "markets"} <= hit
+    assert "at t" in store.match("AT&T outage hits millions")
+    assert "pg e" in store.match("PG & E settles wildfire claims")
+    assert "g7" in store.match("G7 leaders meet")
+    assert store.match("BP") == ("bp", "business", "energy")
+    for text in ("doctors say high bp is common", "startup raises $3m",
+                 "fans at T-Mobile Park", "a BPA-free bottle", "SP 500"):
+        assert not {"bp", "3m", "at t", "s p 500"} & set(store.match(text)), text
 
 
 def test_labels_may_carry_accents_and_plus(store):
     store.owner_add("celebrities", "culture")
     store.owner_add("timothee chalamet", "celebrities")
     store.owner_add("disney plus", "culture")
-    store.owner_add("rsted", "business")
+    store.owner_add("orsted", "business")
+    store.owner_add("disney", "business")
     assert store.set_label("timothee chalamet", "Timothée Chalamet")
     assert store.set_label("disney plus", "Disney+")
-    assert store.set_label("rsted", "Ørsted")
+    assert store.set_label("orsted", "Ørsted")
+    assert store.set_label("disney", "Disney")
+    assert "disney" in C.label_spellings("Disney+")
     store.reload()
     assert store.get("disney plus").label == "Disney+"
     assert not store.set_label("disney plus", "Hulu")
@@ -132,3 +154,86 @@ def test_the_real_batch_reads():
         assert r.node in C.label_spellings(r.label), r
         assert parts[0] in C._facet_slugs()
         seen.add(r.node)
+
+
+# --- text matching -----------------------------------------------------------
+
+def test_fold_takes_accents_off_and_reads_plus():
+    assert C.fold("Atlético Madrid") == "Atletico Madrid"
+    assert C.fold("Ørsted, Æon, Straße, Łódź") == "Orsted, AEon, Strasse, Lodz"
+    assert C.fold("Disney+ and Apple TV+") == "Disney plus  and Apple TV plus "
+    assert C.fold("up +3% today") == "up +3% today"
+    assert C.fold("plain text") == "plain text"
+    assert C.normalise("Timothée Chalamet") == "timothee chalamet"
+    assert C.normalise("Ørsted") == "orsted"
+    assert C.words_of("Atlético") == frozenset({"atletico"})
+
+
+def test_accents_plus_and_possessives_match(store):
+    store.owner_add("soccer", "sports")
+    store.owner_add("atletico madrid", "soccer")
+    store.owner_add("celebrities", "culture")
+    store.owner_add("timothee chalamet", "celebrities")
+    store.owner_add("streaming", "culture")
+    store.owner_add("disney plus", "streaming")
+    store.owner_add("restaurants", "business")
+    store.owner_add("mcdonalds", "restaurants")
+    store.set_label("mcdonalds", "McDonald's")
+    store.reload()
+    assert "atletico madrid" in store.match("Atlético Madrid beat Betis")
+    assert "atletico madrid" in store.match("Atletico Madrid beat Betis")
+    assert "timothee chalamet" in store.match("Timothée Chalamet's new film")
+    assert "disney plus" in store.match("Disney+ raises prices")
+    assert "disney plus" in store.match("Disney Plus raises prices")
+    assert "mcdonalds" in store.match("McDonald's earnings beat")
+    assert "mcdonalds" in store.match("McDonalds earnings beat")
+    assert store.alias_of("mcdonald s") == "mcdonalds"
+
+
+def test_a_name_with_two_readings_needs_a_cue(store):
+    for phrase, parent in (("retail", "business"), ("target", "retail"),
+                           ("energy", "business"), ("shell", "energy"),
+                           ("college sports", "sports"), ("conferences", "college sports"),
+                           ("sec", "conferences"), ("formula 1", "sports"),
+                           ("williams", "formula 1"), ("soccer", "sports"),
+                           ("liverpool", "soccer"), ("arsenal", "soccer")):
+        store.owner_add(phrase, parent)
+    yes = {"Target stores cut prices": "target",
+           "Shell profits jump on gas prices": "shell",
+           "SEC football media days": "sec",
+           "Williams F1 signs a new driver": "williams",
+           "Liverpool beat Arsenal": "liverpool",
+           "Big Ten and SEC talk realignment": "sec",
+           "Target is the latest retail name to cut jobs": "target"}
+    for text, node in yes.items():
+        assert node in store.match(text), text
+    no = {"The Fed's inflation target": "target", "Shell shock on Wall Street": "shell",
+          "SEC sues a crypto exchange": "sec", "Serena Williams retires": "williams",
+          "Liverpool city council budget": "liverpool"}
+    for text, node in no.items():
+        assert node not in store.match(text), text
+    # The gate is on the phrase match only: the resolver takes a name as said.
+    import category_resolve
+    assert category_resolve.resolve("Target", store).node == "target"
+
+
+def test_short_forms_become_other_names_without_taking_over(store, tmp_path):
+    store.owner_add("social media", "tech")
+    store.owner_add("soccer", "sports")
+    store.owner_add("premier league", "soccer")
+    store.owner_add("journalism", "business")
+    store.owner_add("nyt", "journalism")        # a node: never taken over
+    rows = _rows(tmp_path, [
+        "x twitter,tech > social media > x twitter,social media,2,X (Twitter)",
+        "manchester city,sports > soccer > premier league > manchester city,premier league,3,Manchester City",
+        "the new york times,business > journalism > the new york times,journalism,2,The New York Times",
+    ])
+    assert store.alias_of("man city") == "premier league"     # the seed's
+    report = A.run(store, rows)
+    assert "twitter -> x twitter" in report["aliases_added"]
+    assert "man city -> manchester city" in report["aliases_added"]
+    assert store.get("nyt") is not None and store.alias_of("nyt") == ""
+    assert "x twitter" in store.match("Twitter bans accounts")
+    assert "manchester city" in store.match("Man City win the title")
+    assert "the new york times" in store.match("New York Times sues")
+    assert A.run(store, rows)["aliases_added"] == []

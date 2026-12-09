@@ -1,0 +1,85 @@
+{
+  "about": "Nodes whose name has a second, everyday reading in a headline (PROBLEMS.md §830). categories.CategoryStore.match files a text under one of these only when the text also holds one of its cue words or phrases, or its parent's name. Its ancestors, found by other words, are untouched, and a name the writer or Nando gives (category_resolve) is never gated. Cues are written as words; they are compared after the tree's folding (lower case, accents off, punctuation as spaces), so 'f 150' is 'F-150' and short words like 'ev' count.",
+  "groups": {
+    "formula 1 teams": {
+      "nodes": ["alpine", "aston martin", "audi", "cadillac", "ferrari", "haas", "mclaren", "mercedes", "williams"],
+      "cues": ["formula 1", "formula one", "f1", "grand prix", "gp", "motorsport", "racing", "race", "driver", "drivers", "pit", "pit stop", "qualifying", "pole", "podium", "constructors", "paddock", "team principal", "verstappen", "hamilton", "leclerc", "norris", "piastri", "russell", "alonso"]
+    },
+    "football clubs that are also cities or words": {
+      "nodes": ["arsenal", "barcelona", "chelsea", "liverpool"],
+      "cues": ["soccer", "football", "premier league", "la liga", "champions league", "fa cup", "europa league", "club", "fc", "match", "goal", "goals", "striker", "midfielder", "defender", "goalkeeper", "manager", "transfer", "signing", "derby", "penalty", "fixture", "title race", "beat", "vs", "v", "draw", "win over", "loss to", "barca", "gunners", "blues", "reds"]
+    },
+    "college conferences": {
+      "nodes": ["acc", "sec", "conferences"],
+      "cues": ["college", "ncaa", "football", "basketball", "baseball", "softball", "athletics", "athletic", "realignment", "championship", "tournament", "bowl", "playoff", "media days", "bracket", "big ten", "big 12", "big east"]
+    },
+    "target": {
+      "nodes": ["target"],
+      "cues": ["retailer", "retail", "store", "stores", "shoppers", "shopping", "black friday", "boycott", "walmart", "costco", "layoffs", "earnings", "sales", "shares", "stock", "ceo", "price cuts"]
+    },
+    "shell": {
+      "nodes": ["shell"],
+      "cues": ["oil", "gas", "lng", "energy", "refinery", "drilling", "barrels", "petroleum", "bp", "chevron", "exxonmobil", "exxon", "earnings", "profit", "profits", "shares", "ceo", "renewables", "north sea"]
+    },
+    "ford": {
+      "nodes": ["ford"],
+      "cues": ["car", "cars", "vehicle", "vehicles", "ev", "evs", "truck", "trucks", "pickup", "f 150", "mustang", "bronco", "automaker", "automakers", "motor", "motors", "recall", "recalls", "dealers", "dealership", "plant", "factory", "uaw", "gm", "general motors", "tesla", "earnings", "layoffs", "shares"]
+    },
+    "drake": {
+      "nodes": ["drake"],
+      "cues": ["rapper", "rap", "hip hop", "album", "song", "songs", "single", "music", "lyrics", "diss", "kendrick", "kendrick lamar", "tour", "concert", "grammy", "grammys", "billboard", "ovo", "streams", "lawsuit", "umg"]
+    },
+    "intel": {
+      "nodes": ["intel"],
+      "cues": ["chip", "chips", "chipmaker", "semiconductor", "semiconductors", "processor", "processors", "cpu", "cpus", "foundry", "fab", "nvidia", "amd", "tsmc", "earnings", "shares", "stock", "ceo", "layoffs", "pc", "pcs", "data center"]
+    },
+    "latin music": {
+      "nodes": ["latin"],
+      "cues": ["music", "latin music", "reggaeton", "urbano", "song", "songs", "album", "singer", "artist", "artists", "grammy", "grammys", "latin grammys", "billboard", "tour", "concert", "chart", "charts", "streams"]
+    },
+    "presidents": {
+      "nodes": ["presidents"],
+      "cues": ["history", "historian", "historians", "historic", "biography", "founding fathers", "american history", "us presidents", "u s presidents", "white house history", "mount rushmore", "presidents day", "oval office", "presidential history", "assassination", "assassinated"]
+    },
+    "equinox": {
+      "nodes": ["equinox"],
+      "cues": ["gym", "gyms", "fitness", "workout", "workouts", "membership", "members", "trainer", "trainers", "club", "clubs", "wellness"]
+    },
+    "whoop": {
+      "nodes": ["whoop"],
+      "cues": ["wearable", "wearables", "band", "strap", "tracker", "fitness", "recovery", "sleep", "hrv", "heart rate", "athletes", "subscription", "fda"]
+    },
+    "discord": {
+      "nodes": ["discord"],
+      "cues": ["app", "platform", "chat", "server", "servers", "gaming", "gamers", "messaging", "users", "ipo", "moderation", "social media", "voice chat"]
+    },
+    "vanguard": {
+      "nodes": ["vanguard"],
+      "cues": ["fund", "funds", "etf", "etfs", "index fund", "index funds", "investing", "investors", "asset manager", "assets", "401k", "401 k", "retirement", "fees", "brokerage", "trillion"]
+    },
+    "ascension": {
+      "nodes": ["ascension"],
+      "cues": ["hospital", "hospitals", "health", "healthcare", "health system", "patients", "nurses", "catholic health", "ransomware", "cyberattack"]
+    },
+    "artemis": {
+      "nodes": ["artemis"],
+      "cues": ["nasa", "moon", "lunar", "mission", "launch", "astronaut", "astronauts", "orion", "sls", "rocket", "artemis ii", "artemis iii", "artemis 2", "artemis 3"]
+    },
+    "abbott": {
+      "nodes": ["abbott"],
+      "cues": ["medical", "device", "devices", "diagnostics", "healthcare", "glucose", "libre", "baby formula", "infant formula", "formula shortage", "covid test", "earnings", "shares", "recall", "fda"]
+    },
+    "ups": {
+      "nodes": ["ups"],
+      "cues": ["delivery", "deliveries", "shipping", "package", "packages", "parcel", "parcels", "logistics", "drivers", "teamsters", "fedex", "amazon", "freight", "layoffs", "earnings", "plane crash", "cargo"]
+    },
+    "msc": {
+      "nodes": ["msc"],
+      "cues": ["shipping", "container", "containers", "cruise", "cruises", "vessel", "vessels", "ship", "ships", "port", "ports", "maersk", "freight", "carrier"]
+    },
+    "esa": {
+      "nodes": ["esa"],
+      "cues": ["space", "satellite", "satellites", "launch", "mission", "rocket", "astronaut", "astronauts", "agency", "european space agency", "probe", "telescope", "orbit", "ariane", "mars", "moon"]
+    }
+  }
+}
