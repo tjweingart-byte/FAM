@@ -297,7 +297,9 @@ def test_with_no_agent_code_lists_it_for_the_owner(tree):
     asyncio.run(S.run(tree))  # no key in the suite
     c = tree.candidate("rock tumbling")
     assert c["proposal"] == S.WAIT and c["judge"] == S.BY_NONE
-    assert [r["id"] for r in S.queue(tree)["candidates"]] == ["rock tumbling"]
+    # §829: unscreened by the agent is not something to add - counted, folded.
+    q = S.queue(tree)
+    assert q["candidates"] == [] and q["screened_out"]["no_agent"] == 1
 
 
 def test_once_there_is_an_agent_it_screens_what_code_listed(tree):
@@ -452,7 +454,8 @@ def test_the_admin_decides_from_the_page(client, tree):
     assert client.post("/api/admin/categories/candidates/run",
                        headers=ADMIN).status_code == 200
     body = client.get("/api/admin/categories/candidates", headers=ADMIN).json()
-    assert [r["id"] for r in body["candidates"]] == ["police investigations"]
+    # §829: a variant code found already reads as its node - not for the owner.
+    assert body["candidates"] == [] and body["screened_out"]["aliases"] == []
     said = client.post("/api/admin/categories/candidates", headers=ADMIN, json={
         "phrase": "police investigations", "action": "alias",
         "target": "police investigation"})
@@ -470,3 +473,49 @@ def test_the_page_draws_the_candidates():
         encoding="utf-8").read()
     assert 'id="candQueue"' in page and "/api/admin/categories/candidates" in page
     assert "/api/admin/categories/health" in page
+
+
+def test_only_what_makes_sense_to_add_reaches_the_owner(tree, monkeypatch):
+    """§829, the owner 2026-12-09: "These should be screened and should only
+    show up if they actually make sense to add to the tree." The queue holds
+    only new categories the agent placed that cleared every check; other
+    names, not-topics and thin evidence are counted and folded away."""
+    _settings(monkeypatch, candidate_min_episodes=2, candidate_min_people=1)
+    _owner_node(tree, "police investigation", "world")
+    _note(tree, "curling leagues", episodes=3, people=2)
+    _note(tree, "thin subject", episodes=1, people=0)
+    _note(tree, "steel mills", episodes=3, people=2)
+    _note(tree, "some words", episodes=3, people=2)
+    _note(tree, "police investigations")
+    _run(tree, _screener(
+        _row("curling leagues", S.ADD, "sports", "Curling leagues"),
+        _row("thin subject", S.ADD, "sports", "Thin subject"),
+        _row("steel mills", S.ALIAS, "police investigation"),
+        _row("some words", S.NOT_TOPIC)), limit=10)
+    q = S.queue(tree, titles={"curling leagues": ["a", "b", "c", "d"]})
+    assert [r["id"] for r in q["candidates"]] == ["curling leagues"]
+    assert q["candidates"][0]["titles"] == ["a", "b", "c"]
+    out = q["screened_out"]
+    # The agent's other name is a choice left to the owner; code's variant
+    # already reads as its node and is not listed.
+    assert [r["id"] for r in out["aliases"]] == ["steel mills"]
+    assert out["not_topic"] == 1 and out["waiting"] == 1
+    assert out["already_named"] == 1  # code's variant: counted, not listed
+
+
+def test_an_add_whose_evidence_aged_out_waits(tree, monkeypatch):
+    _settings(monkeypatch, candidate_min_episodes=2, candidate_min_people=1)
+    _note(tree, "curling leagues", episodes=3, people=2)
+    _run(tree, _screener(_row("curling leagues", S.ADD, "sports", "Curling")))
+    assert [r["id"] for r in S.queue(tree)["candidates"]] == ["curling leagues"]
+    _settings(monkeypatch, candidate_min_episodes=50, candidate_min_people=1)
+    q = S.queue(tree)
+    assert q["candidates"] == [] and q["screened_out"]["waiting"] == 1
+
+
+def test_the_page_shows_only_cards_worth_adding():
+    page = open(os.path.join(os.path.dirname(os.path.dirname(
+        os.path.abspath(__file__))), "admin_ui", "tracker.html"),
+        encoding="utf-8").read()
+    assert 'id="candOut"' in page and "function candCard" in page
+    assert "Nothing worth adding right now." in page

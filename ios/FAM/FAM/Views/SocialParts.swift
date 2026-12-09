@@ -231,18 +231,57 @@ struct FlowRow: Layout {
 /// An interest chip (`.yf-chip`); "N in common" is copper.
 struct InterestChip: View {
     let label: String
+    /// A league's mark or a team's logo before the label (§830, the web's
+    /// `interestLogoHTML`), on the light disc every logo sits on; "" for none.
+    var logo: String = ""
     var common = false
     var height: CGFloat = 23
     var size: CGFloat = 10
 
     var body: some View {
-        Text(label)
-            .font(FAMFont.body(size))
-            .foregroundStyle(common ? FAMColor.copper : FAMColor.text)
-            .lineLimit(1)
-            .padding(.horizontal, height > 24 ? 11 : 9)
-            .frame(height: height)
-            .overlay(Capsule().stroke(common ? FAMColor.copper : FAMColor.borderStrong))
+        HStack(spacing: 6) {
+            if !logo.isEmpty {
+                InterestLogo(logo: logo, side: height - 8)
+            }
+            Text(label)
+                .font(FAMFont.body(size))
+                .foregroundStyle(common ? FAMColor.copper : FAMColor.text)
+                .lineLimit(1)
+        }
+        .padding(.leading, logo.isEmpty ? (height > 24 ? 11 : 9) : 4)
+        .padding(.trailing, height > 24 ? 11 : 9)
+        .frame(height: height)
+        .overlay(Capsule().stroke(common ? FAMColor.copper : FAMColor.borderStrong))
+    }
+}
+
+/// The disc in an interest pill (§830). A file that fails takes the disc
+/// away and leaves the plain pill.
+struct InterestLogo: View {
+    @EnvironmentObject private var model: AppModel
+    let logo: String
+    let side: CGFloat
+    @State private var failed = false
+
+    var body: some View {
+        if !failed, let url = model.api.picture(EpisodeLogo.small(logo)) {
+            ZStack {
+                Circle().fill(Color(hex: 0xF4EFE4))
+                AsyncImage(url: url) { phase in
+                    switch phase {
+                    case .success(let image):
+                        image.resizable().scaledToFit()
+                            .frame(width: side * 0.72, height: side * 0.72)
+                    case .failure(let error):
+                        Color.clear.onAppear { if !EpisodeLogo.cancelled(error) { failed = true } }
+                    default:
+                        Color.clear
+                    }
+                }
+            }
+            .frame(width: side, height: side)
+            .accessibilityHidden(true)
+        }
     }
 }
 

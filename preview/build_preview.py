@@ -1064,8 +1064,13 @@ def preview_logos() -> list:
             data = (folder / row["file"]).read_bytes()
         except (OSError, KeyError, TypeError):
             continue
+        ground = ""
+        if row.get("mark"):
+            import team_logos
+
+            ground = team_logos.ground_for(data)
         out.append({"team": row.get("team", ""), "league": row.get("league", ""),
-                    "key": row.get("key", ""),
+                    "key": row.get("key", ""), "mark": bool(row.get("mark")), "ground": ground,
                     "url": "data:image/png;base64," + base64.b64encode(data).decode()})
     return out
 
@@ -1073,10 +1078,31 @@ def preview_logos() -> list:
 def dress_follow_tree(tree: dict) -> dict:
     """The tree with each team's embedded logo, as the server's
     `episode_logos.dress_follow_tree` gives it the address of its own."""
+    sys.path.insert(0, str(ROOT))
+    # A league's mark on its subject (§830), as `team_logos.dress_follow_tree`
+    # gives it - read by `league_of` alone, so a build never opens the
+    # logo store.
+    import team_logos
+
     logos = preview_logos()
+    marks = {l["league"]: l["url"] for l in logos if l.get("mark")}
+    grounds = {l["league"]: l.get("ground", "light") for l in logos if l.get("mark")}
+
+    def mark(entry: dict) -> None:
+        found = team_logos.league_of(entry.get("label", ""))
+        if found:
+            entry["league"] = found
+            if marks.get(found):
+                entry["logo"] = marks[found]
+                entry["logo_ground"] = grounds.get(found, "light")
+
+    for world in tree.get("worlds") or ():
+        for sub in world.get("subtopics") or ():
+            mark(sub)
+            for m in sub.get("more") or ():
+                mark(m)
     if not logos:
         return tree
-    sys.path.insert(0, str(ROOT))
     import episode_logos
     import topics as topics_mod
 
@@ -1143,7 +1169,7 @@ PREVIEW_LOGOS_JS = r"""
 def preview_picture_js() -> str:
     """`PREVIEW_PICTURE_JS` and the embedded logos, for both builds."""
     return PREVIEW_PICTURE_JS + PREVIEW_LOGOS_JS.replace(
-        "__PREVIEW_LOGOS__", json.dumps(preview_logos()))
+        "__PREVIEW_LOGOS__", json.dumps([l for l in preview_logos() if not l.get("mark")]))
 
 
 #: The picture behind the reel and the player in a preview (10.5 #8b). The
@@ -2706,6 +2732,14 @@ def build() -> pathlib.Path:
     import sharing
 
     fixtures = load_fixtures()
+    # A followed league wears its mark in its profile pill (§830), when this
+    # machine has the marks to embed.
+    marks = {l["league"]: l["url"] for l in preview_logos() if l.get("mark")}
+    if marks.get("nfl"):
+        mine = fixtures["/api/profile"]
+        pill = {"id": "NFL", "label": "NFL", "kind": "topic", "logo": marks["nfl"]}
+        mine["interests_shown"] = [pill] + mine["interests_shown"][:3]
+        mine["interests_ranked"] = [pill] + mine["interests_ranked"]
     # Where each caption sentence starts, the way the server measures it
     # (§127) - here at an even fifteen characters a second, which is close
     # enough to a voice for the one-sentence panel to be judged on a phone.

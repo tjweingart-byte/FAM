@@ -5,6 +5,8 @@ import SwiftUI
 struct TopicOpen: Hashable {
     var id: String
     var label: String
+    /// The league's mark or team's logo its chip wears (§830), "" for none.
+    var logo: String = ""
 }
 
 /// One interest, as a page of episodes (`#screen-topic`, `openTopic`):
@@ -283,10 +285,11 @@ extension PersonPage {
     var topics: [TopicOpen] {
         let ids = interests ?? []
         let labels = interestLabels ?? []
+        let logos = interestLogos ?? []
         var rows: [TopicOpen] = []
         for (i, label) in labels.enumerated() {
             let id = i < ids.count && !ids[i].isEmpty ? ids[i] : label
-            rows.append(TopicOpen(id: id, label: label))
+            rows.append(TopicOpen(id: id, label: label, logo: i < logos.count ? logos[i] : ""))
         }
         return rows
     }

@@ -1,4 +1,4 @@
-"""DailyFAM's tile is a poster (§829).
+"""DailyFAM's tile is a poster (§831).
 
 The owner, 12.9: "Build option 1, have it fade out a little less, and keep
 the three dots and the save in the top right. Also, make sure theres not

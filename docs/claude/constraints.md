@@ -972,7 +972,7 @@
   rule episode intelligence lives by.
 
 <!-- rule:card-hook-startup -->
-> **Current (PROBLEMS.md §829, the owner 12.9: "the whole descriptive sentence should be visible ... capitalize the first letter"):** on DailyFAM's rail and its full view the hook is not clamped and its first letter is a capital; a `card_angle` that `short_hook` could only end with an ellipsis is not drawn - the whole `angle` is. `MAX_HOOK` still shortens the server's `card_angle`.
+> **Current (PROBLEMS.md §831, the owner 12.9: "the whole descriptive sentence should be visible ... capitalize the first letter"):** on DailyFAM's rail and its full view the hook is not clamped and its first letter is a capital; a `card_angle` that `short_hook` could only end with an ellipsis is not drawn - the whole `angle` is. `MAX_HOOK` still shortens the server's `card_angle`.
 > **Current (PROBLEMS.md §747, the owner: "All of these thumbnails on dailyFAM are WAYYYY too wordy"):** every browse card's line is held to `MAX_HOOK` and its title to `MAX_CARD_TITLE_WORDS` (8) in code (`app._short_cards`, `startup.short_hook` / `short_title`): a line is cut at a clause, else at a word with an ellipsis; a title only at a clause, never mid-thought. The writer is asked for a title of three to six words and a summary of six to ten; the watcher's title six words and direction eight; the composer's title 3-6 and angle eight. The player still shows the whole title.
 > **Current (PROBLEMS.md §811):** the §696 line below is no longer drawn on a followed topic's own card - only on one from the subject next door (`related`), see `mfy-topics`.
 > **Current (PROBLEMS.md §696, the owner 11.26):** a Made-for-you card that is there for a followed topic also says so - "Because you follow X", a second line above the hook (`seedBecauseHTML`, the tile's `why`). The hook itself is unchanged and is still the episode's - see `follow-topics`.
@@ -1988,7 +1988,7 @@
   > words-only `card` stays for a client installed before them.
 
 <!-- rule:logos -->
-> **Current (PROBLEMS.md §829, the owner 12.9):** on DailyFAM's rail and its full view the subject is no longer a chip on the picture - it is a gold mono line under it, above the title (`seedTopicHTML`) - so a tile's corner holds the team logos alone, still bottom left; friends' faces bottom right.
+> **Current (PROBLEMS.md §831, the owner 12.9):** on DailyFAM's rail and its full view the subject is no longer a chip on the picture - it is a gold mono line under it, above the title (`seedTopicHTML`) - so a tile's corner holds the team logos alone, still bottom left; friends' faces bottom right.
 - **A team's logo is its real file, laid over the painting, never painted**
   (§818, §819, TEAM_LOGOS.md; the owner 12.8: "We want to use the logos of
   professional and NCAA sports teams in their thumbnails ... the logos
@@ -2042,6 +2042,18 @@
   **Not the score cards' logos** (§816, `team_logos.py`, `/api/team-logo/`):
   those are a separate, automatic lookup for the team strip; this rule's
   logos are `episode_logos.py`'s, approved, worn by episodes (§823).
+  `/api/team-logo/` is a picture the waitlist gate lets through
+  (`PICTURE_PREFIXES`, §830): the iPhone loads an image with no session.
+  **A league wears its own mark** (§830, the owner 12.9 over ESPN's Browse
+  page: "the logos of leagues should be used in this part of the app for
+  NFL, NBA, etc"): `team_logos.LEAGUE_MARKS`, one TheSportsDB id per league
+  written in code - nothing matched, nothing to approve - fetched in the
+  background like a score card's logo and served from `/api/team-logo/`.
+  The picker's Sports tab is ESPN's page: Leagues then Sports, a circle
+  each (a league's mark, else the sport's own drawing), a tap opens what is
+  under it, the corner check follows. A profile's interest pill wears its
+  league's mark or its team's approved logo (`interests_shown[].logo`,
+  `/api/person`'s `interest_logos`).
 
 <!-- rule:link-picture -->
 - **A link's picture is the episode's own or the title cover, and Facebook

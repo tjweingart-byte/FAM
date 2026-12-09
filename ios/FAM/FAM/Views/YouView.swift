@@ -395,7 +395,7 @@ struct YouView: View {
                     HStack(spacing: 7) {
                         ForEach(shown, id: \.id) { i in
                             // A label, never a door (§662).
-                            InterestChip(label: i.label ?? i.id, height: 26, size: 11)
+                            InterestChip(label: i.label ?? i.id, logo: i.logo ?? "", height: 26, size: 11)
                         }
                     }
                     .padding(.vertical, 1)
