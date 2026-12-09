@@ -62,7 +62,10 @@ def made(log, interests, **more):
                       if s["key"] == "from_history")["topics"]
 
 
-FOOTBALL = story("Texas and Georgia meet for the playoff", ("sports", "football"))
+# A college game: Cal Football's subject next door is college football
+# (12.8.26 packet). The tree's "football" is soccer.
+FOOTBALL = story("Texas and Georgia meet for the playoff",
+                 ("sports", "american football", "college football"))
 NBA = story("Lakers trade for a new center", ("sports", "basketball", "nba"))
 FED = story("Fed holds rates", ("money",))
 
@@ -105,7 +108,8 @@ def test_the_nearer_subject_ranks_first(log):
 
 
 def test_a_minor_league_fixture_is_still_not_bought_by_kinship(log):
-    stories.seed([story("Wofford vs Mercer", ("sports", "football"),
+    stories.seed([story("Wofford vs Mercer",
+                        ("sports", "american football", "college football"),
                         domain=stories.SPORTS, minor=True), FOOTBALL])
     _feed, tiles = made(log, ["Cal Football"])
     titles = [t["title"] for t in tiles]
@@ -136,7 +140,8 @@ def test_a_filler_says_so_and_a_cold_rail_labels_nothing(log, monkeypatch):
 
 def test_no_row_per_topic_even_when_asked_for(log):
     """§734, the owner: "Do not add new rails at all ever." """
-    games = [story(f"Football story number {n}", ("sports", "football"),
+    games = [story(f"Football story number {n}",
+                   ("sports", "american football", "college football"),
                    strength=0.9 - n / 20) for n in range(7)]
     stories.seed(games)
     feed, _tiles = made(log, ["Cal Football"], shelves=True)
@@ -146,7 +151,8 @@ def test_no_row_per_topic_even_when_asked_for(log):
 def test_a_followed_topic_gets_a_row_only_when_asked_for(log, monkeypatch):
     # The mechanism, with the switch §734 turned off turned back on.
     monkeypatch.setattr(T, "SUBJECT_SHELVES", True)
-    games = [story(f"Football story number {n}", ("sports", "football"),
+    games = [story(f"Football story number {n}",
+                   ("sports", "american football", "college football"),
                    strength=0.9 - n / 40)
              # Enough for an eight-tile rail (§803) and a row after it.
              for n in range(T.SECTION_SIZE + T.SHELF_MINIMUM + 3)]
@@ -201,3 +207,45 @@ def test_the_same_episode_three_times_is_one_play(log):
     played(log, "bengals from long ago one", at_ago=T.HALF_LIFE + 60)
     played(log, "bengals from long ago two", at_ago=T.HALF_LIFE + 60)
     assert T.listening_suggestion(log.for_user("me"), []) == {}
+
+
+# 12.8.26 packet, the owner over five Champions League games marked "Related
+# to Cal Football": "These games are not really related to cal football and
+# it recommended 5 soccer games...that's too much. A because you listened
+# should only be directly adjacent, and a users interests should have
+# priority over the because you listened episodes."
+
+SOCCER = [story(t, ("sports", "football", "champions league"))
+          for t in ("Roma faces Sporting in Europe", "AEK Athens hosts Galatasaray",
+                    "Aston Villa take on PSG", "Barcelona faces Manchester City",
+                    "Arsenal meet Real Madrid")]
+
+
+def test_a_school_side_is_its_college_sport_and_nothing_above_it(log):
+    assert T.chosen_kin(["Cal Football"]) == {"college football": "Cal Football"}
+    assert T.chosen_kin(["duke basketball"]) == {"college basketball": "Duke basketball"}
+    # A word that is no school is read as before.
+    assert "college football" not in T.chosen_kin(["fantasy football"])
+
+
+def test_soccer_is_not_next_door_to_cal_football(log):
+    stories.seed(SOCCER + [FOOTBALL])
+    _feed, tiles = made(log, ["Cal Football"])
+    related = [t["title"] for t in tiles if t.get("related")]
+    assert related == [FOOTBALL.title]
+    assert not any(t["title"] in {s.title for s in SOCCER} and
+                   (t.get("related") or t.get("why")) for t in tiles)
+
+
+def test_the_subject_next_door_is_capped_and_comes_after_their_own(log):
+    games = [story(f"College game {n}", ("sports", "american football",
+                                         "college football"), strength=0.9)
+             for n in range(6)]
+    own = story("Cal Football names a new coordinator",
+                ("sports", "american football", "college football"), strength=0.5)
+    stories.seed(games + [own])
+    _feed, tiles = made(log, ["Cal Football"])
+    related = [n for n, t in enumerate(tiles) if t.get("related")]
+    assert len(related) == T.RELATED_MAX
+    titles = [t["title"] for t in tiles]
+    assert titles.index(own.title) < min(related)

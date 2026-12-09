@@ -58,6 +58,16 @@ enum LiveCardText {
         return label + " " + at.formatted(date: .omitted, time: .shortened)
     }
 
+    /// `teamShort`: a side's short name for the card's top line - the
+    /// provider's own ("DAL"), else a short name whole, else its nickname.
+    static func teamShort(_ name: String, _ abbr: String) -> String {
+        if !abbr.isEmpty { return abbr }
+        let trimmed = name.trimmingCharacters(in: .whitespaces)
+        if trimmed.count <= 12 { return trimmed }
+        let nick = shortTeam(trimmed)
+        return nick.isEmpty ? trimmed : nick
+    }
+
     /// `shortTeam`: "Kansas City Chiefs" -> "Chiefs", "Boston Red Sox" ->
     /// "Red Sox" - the two names a game's + offers in its place.
     static func shortTeam(_ name: String) -> String {
@@ -109,22 +119,51 @@ struct ScoreCardFace: View {
     let game: Tile
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 3) {
+        VStack(alignment: .leading, spacing: 6) {
             if let card = game.card {
-                HStack(alignment: .center, spacing: 9) {
-                    VStack(alignment: .leading, spacing: 3) {
-                        side(card.away, mine: card.awayScore, theirs: card.homeScore, card: card, logo: card.awayLogo)
-                        side(card.home, mine: card.homeScore, theirs: card.awayScore, card: card, logo: card.homeLogo)
-                    }
-                    VStack(alignment: .trailing, spacing: 2) {
-                        standing(card)
-                        league
-                    }
-                    .padding(.leading, 9)
-                    .overlay(alignment: .leading) {
-                        Rectangle().fill(FAMColor.border).frame(width: 1)
-                    }
+                // Google's card (12.8.26 packet, the owner: "Make it more
+                // like google"): "DAL vs SEA" with where the game stands in
+                // a pill on the right, the league beside it (12.1.26: always
+                // top right); below, the two logos with the score between.
+                HStack(alignment: .center, spacing: 8) {
+                    Text(LiveCardText.teamShort(card.away, card.awayAbbr) + " vs "
+                         + LiveCardText.teamShort(card.home, card.homeAbbr))
+                        .font(FAMFont.body(13, .semibold))
+                        .foregroundStyle(FAMColor.text)
+                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .accessibilityLabel("\(card.away) versus \(card.home)")
+                    league
+                    pill(card)
                 }
+                HStack(alignment: .center, spacing: 10) {
+                    mark(card.away.isEmpty ? game.title : card.away, logo: card.awayLogo, size: 26)
+                    VStack(spacing: 1) {
+                        if card.scored, let away = card.awayScore, let home = card.homeScore {
+                            Text("\(away)  -  \(home)")
+                                .font(FAMFont.body(20, .semibold))
+                                .monospacedDigit()
+                                .foregroundStyle(FAMColor.text)
+                                .lineLimit(1)
+                                .fixedSize()
+                        } else if card.state != "live" && card.state != "final" {
+                            let start = LiveCardText.start(card.startsUtc)
+                            if let space = start.firstIndex(of: " ") {
+                                Text(String(start[start.index(after: space)...]))
+                                    .font(FAMFont.body(13, .medium))
+                                    .foregroundStyle(FAMColor.text)
+                                    .fixedSize()
+                            }
+                        }
+                        if card.state == "live" {
+                            ForEach(LiveCardText.detailLines(card.detail), id: \.self) { part in line(part) }
+                        }
+                    }
+                    .frame(maxWidth: .infinity)
+                    mark(card.home.isEmpty ? game.title : card.home, logo: card.homeLogo, size: 26)
+                }
+                .padding(.horizontal, 4)
                 // Before kickoff, Polymarket's prices (§747, `scoreOddsHTML`).
                 if card.state == "scheduled", let odds = card.odds, !odds.line.isEmpty {
                     HStack(alignment: .firstTextBaseline, spacing: 6) {
@@ -159,13 +198,12 @@ struct ScoreCardFace: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    /// `.sc-lg`: the league, always on the right (12.1.26 packet), the
-    /// foot of that column.
+    /// `.sc-lg`: the league, top right beside the pill (12.1.26 packet).
     @ViewBuilder
     private var league: some View {
         if !game.league.isEmpty {
             Text(game.league.uppercased())
-                .font(FAMFont.mono(10))
+                .font(FAMFont.mono(9.5))
                 .tracking(0.8)
                 .foregroundStyle(FAMColor.textMuted)
                 .lineLimit(1)
@@ -173,65 +211,29 @@ struct ScoreCardFace: View {
         }
     }
 
-    /// One line of `.sc-meta`: Geist Mono 10 in the muted ink.
+    /// A live game's clock or period: Geist Mono 9 in the muted ink.
     private func line(_ words: String) -> some View {
         Text(words)
-            .font(FAMFont.mono(10))
+            .font(FAMFont.mono(9))
             .foregroundStyle(FAMColor.textMuted)
             .lineLimit(1)
             .fixedSize()
     }
 
-    @ViewBuilder
-    private func standing(_ card: ScoreCard) -> some View {
-        switch card.state {
-        case "live":
-            // `.sc-live`: Geist 10 bold, white on red, radius 6.
-            Text("Live")
-                .font(FAMFont.body(10, .bold))
-                .foregroundStyle(Color.white)
-                .padding(.horizontal, 6)
-                .padding(.vertical, 1)
-                .background(LiveCardColor.live, in: RoundedRectangle(cornerRadius: 6))
-                .fixedSize()
-            ForEach(LiveCardText.detailLines(card.detail), id: \.self) { part in line(part) }
-        case "final":
-            line("Final")
-        default:
-            // "Today 7:30 PM" on two lines, the day over the time.
-            let start = LiveCardText.start(card.startsUtc)
-            if let space = start.firstIndex(of: " ") {
-                line(String(start[..<space]))
-                line(String(start[start.index(after: space)...]))
-            } else {
-                line(start)
-            }
-        }
-    }
-
-    /// `.sc-side`: badge 18, the name on one line, the score in Geist Mono
-    /// 14 semibold; `is-behind` in the muted ink.
-    private func side(_ name: String, mine: Int?, theirs: Int?, card: ScoreCard, logo: String) -> some View {
-        let behind = card.scored && card.state == "final" && (mine ?? 0) < (theirs ?? 0)
-        let ink = behind ? FAMColor.textMuted : FAMColor.text
-        let shown = name.isEmpty ? game.title : name
-        return HStack(spacing: 6) {
-            mark(shown, logo: logo)
-            // The whole name (12.8.26): the card grows for it, and past
-            // `mostGame` it takes a second line rather than an ellipsis.
-            Text(shown)
-                .font(FAMFont.body(12.5))
-                .foregroundStyle(ink)
-                .lineLimit(2)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            if card.scored, let score = mine {
-                Text(String(score))
-                    .font(FAMFont.mono(14, bold: true))
-                    .foregroundStyle(ink)
-                    .fixedSize()
-            }
-        }
+    /// `.sc-pill`: where the game stands - a red Live, Final, or the day
+    /// it starts on this phone's clock.
+    private func pill(_ card: ScoreCard) -> some View {
+        let live = card.state == "live"
+        let start = LiveCardText.start(card.startsUtc)
+        let words = live ? "Live" : card.state == "final" ? "Final"
+            : String(start.split(separator: " ").first ?? Substring(start))
+        return Text(words)
+            .font(FAMFont.body(10, live ? .bold : .semibold))
+            .foregroundStyle(live ? Color.white : FAMColor.text)
+            .padding(.horizontal, 7)
+            .padding(.vertical, 1)
+            .background(live ? LiveCardColor.live : FAMColor.text.opacity(0.1), in: Capsule())
+            .fixedSize()
     }
 }
 
@@ -240,30 +242,30 @@ extension ScoreCardFace {
     /// loaded - a little larger than the circle, with no circle behind it,
     /// as Google's cards draw them - else the initials on their circle.
     @ViewBuilder
-    func mark(_ name: String, logo: String) -> some View {
+    func mark(_ name: String, logo: String, size: CGFloat = 18) -> some View {
         if let url = model.api.picture(logo) {
             AsyncImage(url: url) { phase in
                 if case .success(let image) = phase {
                     image.resizable().scaledToFit()
-                        .frame(width: 22, height: 22)
-                        .frame(width: 18, height: 18)
+                        .frame(width: size + 4, height: size + 4)
+                        .frame(width: size, height: size)
                         .accessibilityHidden(true)
                 } else {
-                    initials(name)
+                    initials(name, size: size)
                 }
             }
         } else {
-            initials(name)
+            initials(name, size: size)
         }
     }
 
-    private func initials(_ name: String) -> some View {
+    private func initials(_ name: String, size: CGFloat = 18) -> some View {
         Text(LiveCardText.badge(name))
-            .font(FAMFont.mono(7, bold: true))
+            .font(FAMFont.mono(size * 7 / 18, bold: true))
             .foregroundStyle(FAMColor.textMuted)
             .lineLimit(1)
             .minimumScaleFactor(0.7)
-            .frame(width: 18, height: 18)
+            .frame(width: size, height: size)
             .background(FAMColor.text.opacity(0.08), in: Circle())
             .accessibilityHidden(true)
     }
@@ -339,7 +341,7 @@ struct QuoteCardFace: View {
 enum LiveCardKind {
     case game, quote
 
-    var width: CGFloat { self == .game ? 240 : 172 }
+    var width: CGFloat { self == .game ? 200 : 172 }
     /// How far past `width` a card may grow for its text: a game's for its
     /// teams' whole names (12.8.26, `.team-game.is-game` max-width 340).
     var grows: CGFloat { self == .game ? 100 : 0 }

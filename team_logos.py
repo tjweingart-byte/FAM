@@ -292,9 +292,21 @@ def dress(items: Iterable[dict], league_keys: dict) -> list:
             continue
         league = league_keys.get(item.get("league") or "", "")
         card = dict(card, home_logo=logo_url(card.get("home") or "", league),
-                    away_logo=logo_url(card.get("away") or "", league))
+                    away_logo=logo_url(card.get("away") or "", league),
+                    # "DAL vs SEA" on top, as Google's card (12.8.26 packet).
+                    home_abbr=_abbr(card.get("home") or "", league),
+                    away_abbr=_abbr(card.get("away") or "", league))
         out.append(dict(item, card=card))
     return out
+
+
+def _abbr(name: str, league: str) -> str:
+    try:
+        import balldontlie_scores
+
+        return balldontlie_scores.team_abbreviation(name, league)
+    except Exception:  # noqa: BLE001 - the card draws a short name instead
+        return ""
 
 
 # --- the worker ----------------------------------------------------------------

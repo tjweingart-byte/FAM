@@ -4000,6 +4000,11 @@ def _tags_for_interest(value: str) -> tuple[str, ...]:
         except Exception:  # noqa: BLE001
             found = ()
         return tuple(entry.tags) + found
+    if _college_side(value):
+        # A school's side is followed by its name, as a team the tree leaves
+        # out is; its college sport is the subject next door (`chosen_kin`),
+        # never its own, or every Division II game would be theirs (§155).
+        return ("sports",)
     node = follow_node(value)
     if node:
         # A subject followed off the follow screen, stored as its label.
@@ -4014,6 +4019,49 @@ def _tags_for_interest(value: str) -> tuple[str, ...]:
                       if node and tree.get(node) is not None)
         return nodes + ("sports",)
     return tags_for_text(value)
+
+
+#: A college sport a typed interest may end in, and the node it is filed
+#: under (12.8.26 packet, the owner over "Related to Cal Football" on five
+#: Champions League games). "Cal Football" was read by its words, and the
+#: tree's "football" is the world's game, so every soccer fixture was the
+#: subject next door.
+_COLLEGE_SPORTS = {"football": "college football",
+                   "basketball": "college basketball",
+                   "hoops": "college basketball"}
+
+
+def _college_side(value: str) -> str:
+    """The tree node of one school's side named as "<school> <sport>" -
+    "Cal Football", "Duke basketball" - or "". A school is one of the power
+    conferences' names for it ("cal", "california", "ole miss") or a
+    college team's school in `followable_teams.known`."""
+    words = _WORD.findall(str(value or "").lower())
+    if len(words) < 2 or words[-1] not in _COLLEGE_SPORTS:
+        return ""
+    school = " ".join(words[:-1])
+    node = _COLLEGE_SPORTS[words[-1]]
+    try:
+        if category_tree().get(node) is None:
+            return ""
+    except Exception:  # noqa: BLE001
+        return ""
+    import power_conferences
+
+    for schools in power_conferences.CONFERENCES.values():
+        for aliases, _mascot in schools:
+            if school in {power_conferences._fold(a) for a in aliases}:  # noqa: SLF001
+                return node
+    try:
+        import followable_teams
+
+        for _key, (name, league) in followable_teams.known().items():
+            if league in followable_teams.COLLEGE and \
+                    followable_teams._school_of(name) == school:  # noqa: SLF001
+                return node
+    except Exception:  # noqa: BLE001
+        pass
+    return ""
 
 
 def _teams_named(value: str) -> dict:
@@ -4252,6 +4300,11 @@ class ChosenSubject:
     #: The phrase a tile says when it is about this.
     name: str
     tags: tuple
+    #: The subject next door when the tree holds no node for this one: a
+    #: school's side ("Cal Football") is next to its college sport and
+    #: nothing higher (12.8.26 packet, the owner: "should only be directly
+    #: adjacent"). Empty: one step above `tags` (§713).
+    near: tuple = ()
 
 
 def chosen_subjects(interests: Iterable[str]) -> list:
@@ -4271,7 +4324,7 @@ def chosen_subjects(interests: Iterable[str]) -> list:
     seen: set = set()
     empty = FAMILIAR_STOPWORDS | _FAN_WORDS
 
-    def add(interest: str, label: str, tags) -> None:
+    def add(interest: str, label: str, tags, near=()) -> None:
         words = _WORD.findall(label.lower())
         name = " ".join(words)
         # Nothing made only of words that name nothing ("the", "fans"):
@@ -4279,7 +4332,7 @@ def chosen_subjects(interests: Iterable[str]) -> list:
         if not name or name in seen or all(w in empty for w in words):
             return
         seen.add(name)
-        out.append(ChosenSubject(interest, label, name, tuple(tags)))
+        out.append(ChosenSubject(interest, label, name, tuple(tags), tuple(near)))
 
     for raw in interests or ():
         value = " ".join(str(raw or "").split())
@@ -4292,6 +4345,10 @@ def chosen_subjects(interests: Iterable[str]) -> list:
             add(value, entry.label, _tags_for_interest(value))
             continue
         if value in TAG_PARENT:
+            continue
+        college = _college_side(value)
+        if college:
+            add(value, value[:1].upper() + value[1:], ("sports",), near=(college,))
             continue
         teams = _teams_named(value)
         if teams:
@@ -4422,11 +4479,18 @@ def chosen_kin(interests: Iterable[str]) -> dict:
     name. Never a root heading: "sport" is not kin to anything."""
     out: dict = {}
     for subject in chosen_subjects(interests):
-        for tag in subject.tags:
-            for near in [tag] + lineage(tag)[:1]:
-                if near in TAG_LABELS or not near:
-                    continue
-                out.setdefault(near, subject.label)
+        for near in _subject_kin(subject):
+            out.setdefault(near, subject.label)
+    return out
+
+
+def _subject_kin(subject: "ChosenSubject") -> list:
+    """`chosen_kin`'s tags for one subject, nearest first."""
+    out = list(subject.near)
+    for tag in subject.tags:
+        for near in [tag] + lineage(tag)[:1]:
+            if near and near not in TAG_LABELS and near not in out:
+                out.append(near)
     return out
 
 
@@ -4445,6 +4509,20 @@ def _kin_tag(topic: Topic, kin: dict) -> str:
         return max(found, key=lambda t: (tree.depth_of(t), t))
     except Exception:  # noqa: BLE001
         return found[0]
+
+
+#: The most tiles from the subject next door Made for you shows (12.8.26
+#: packet, the owner over five Champions League games "Related to Cal
+#: Football": "that's too much ... a users interests should have priority").
+RELATED_MAX = 2
+
+
+def related_last(picks: list, kin_ids: set) -> list:
+    """`picks` with every tile of their own ahead of the subject next door,
+    and at most `RELATED_MAX` of those, in the ranking's order."""
+    own = [t for t in picks if t.id not in kin_ids]
+    near = [t for t in picks if t.id in kin_ids][:RELATED_MAX]
+    return own + near
 
 
 #: Rows under Made for you named for one chosen subject, "More Cal
@@ -4475,9 +4553,7 @@ def subject_shelves(interests: Iterable[str], raised: list, why_watched: dict,
     for subject in chosen_subjects(interests):
         if len(out) >= SHELF_COUNT:
             break
-        own_kin = {near: subject.label for tag in subject.tags
-                   for near in ([tag] + lineage(tag)[:1])
-                   if near and near not in TAG_LABELS}
+        own_kin = dict.fromkeys(_subject_kin(subject), subject.label)
         tiles = [t for t in raised if why_watched.get(t.id) == subject.label
                  and t.id not in taken]
         named, near = [], []
@@ -7523,6 +7599,11 @@ def build_feed(store: EventStore, user_id: str, now: Optional[float] = None,
             picks = diversify(picks, SECTION_SIZE,
                               strict=key == "from_history",
                               keep=(chosen if key == "from_history" else None))
+        if key == "from_history" and kin_ids:
+            picks = related_last(picks, kin_ids)
+            on_rail = sum(1 for t in picks if t.id in kin_ids)
+            kin_spare = [t for t in kin_spare if t.id not in
+                         {p.id for p in picks}][:max(0, RELATED_MAX - on_rail)]
         picked[key] = picks
         if key in UNSHELVED:
             unshelved_held |= {t.id for t in picks}

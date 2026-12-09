@@ -195,7 +195,8 @@ def test_the_story_menu_deletes_rather_than_hides():
 
 def test_the_pick_up_cards_grow_with_their_words():
     assert ".gd-card{ min-height:80px; height:auto; }" in INDEX
-    assert ".gd-card:has(.gd-card-sum){ min-height:104px; height:auto; }" in INDEX
+    # 12.8.26 packet: a card is its title alone, no summary line.
+    assert "gd-card-sum" not in INDEX
 
 
 def test_the_centred_wordmark_never_breaks_over_two_lines():

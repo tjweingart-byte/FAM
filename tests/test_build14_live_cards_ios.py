@@ -64,6 +64,8 @@ def test_a_score_card_decodes_what_the_server_writes():
     written = written | {"odds"}
     # And each team's logo (§816), which `topics.with_logos` adds.
     written = written | {"home_logo", "away_logo"}
+    # And each side's short name (12.8.26 packet), which `team_logos.dress` adds.
+    written = written | {"home_abbr", "away_abbr"}
     assert _lets(card) == written
     # Lenient: every field defaults, so an older server still decodes.
     assert "decode(" not in card.replace("decodeIfPresent(", "")
@@ -121,13 +123,13 @@ def test_the_strip_draws_games_and_prices_under_the_webs_heading():
 
 def test_a_game_card_is_the_webs():
     face = _struct(_swift("Views/LiveCards.swift"), "ScoreCardFace")
-    # Away above home, as `side(c.away, ...) + side(c.home, ...)`.
-    assert face.index("side(card.away") < face.index("side(card.home")
-    assert "side(c.away, c.away_score, c.home_score, c.away_logo) + side(c.home, c.home_score, c.away_score, c.home_logo)" in HTML
-    assert 'Text("Live")' in face and 'line("Final")' in face
+    # Google's card (12.8.26 packet): away on the left, home on the right,
+    # on both clients; the score between them, the state in a pill.
+    assert face.index("mark(card.away") < face.index("mark(card.home")
+    assert "teamLogoHTML(c.away, c.away_logo)" in HTML
+    assert HTML.index("teamLogoHTML(c.away, c.away_logo)") < HTML.index("teamLogoHTML(c.home, c.home_logo)")
+    assert '"Live"' in face and '"Final"' in face
     assert "LiveCardText.start(card.startsUtc)" in face
-    # The side behind at the final whistle is dimmed.
-    assert 'card.scored && card.state == "final" && (mine ?? 0) < (theirs ?? 0)' in face
     assert "FAMColor.textMuted" in face
     cards = _swift("Views/LiveCards.swift")
     # The start on the phone's clock, from UTC today.

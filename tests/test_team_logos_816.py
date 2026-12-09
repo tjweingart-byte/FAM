@@ -158,7 +158,7 @@ def test_both_clients_draw_the_logo_over_the_initials():
     assert 'onerror="this.remove()"' in fn and "logo-on" in fn and "teamBadge(name)" in fn
     assert "c.away_logo" in HTML and "c.home_logo" in HTML
     assert "homeLogo = (try? c.decodeIfPresent(String.self, forKey: .homeLogo))" in API_SWIFT
-    assert "func mark(_ name: String, logo: String)" in SWIFT
+    assert "func mark(_ name: String, logo: String, size: CGFloat = 18)" in SWIFT
     assert "model.api.picture(logo)" in SWIFT
 
 

@@ -2321,17 +2321,14 @@
   .gd-card{ position:relative; overflow:hidden; padding:7px 11px 8px; border-radius:12px;
     background:var(--surface); border:1px solid var(--border); cursor:pointer;
     display:flex; flex-direction:column; justify-content:space-between; height:80px; }
-  /* A card with a summary line is taller by exactly the two lines it adds -
-     2 x 8.5px x 1.3 plus its margin - so the title keeps the four lines the
-     arithmetic below was done for (§127). */
-  .gd-card:has(.gd-card-sum){ height:104px; }
   /* **Larger text on the phone** (the 11.3 packet #5): the heights above are
      the floor, never a ceiling. At the default size the content is exactly
      the arithmetic below and `height:auto` changes nothing; with the phone's
      text made larger the card grows with its words rather than cutting off
-     its own time-left line and summary. `min-height` keeps the floor. */
+     its own time-left line. `min-height` keeps the floor. A card is its
+     title and its time alone (12.8.26 packet, the owner: "just have the
+     title, not the descriptive sentences"). */
   .gd-card{ min-height:80px; height:auto; }
-  .gd-card:has(.gd-card-sum){ min-height:104px; height:auto; }
   /* The X that dismisses a tile for good. The title keeps clear of it. */
   .gd-x{ position:absolute; top:4px; right:4px; width:20px; height:20px; padding:0;
     border:none; border-radius:50%; background:transparent; color:var(--text-muted);
@@ -2350,9 +2347,6 @@
   .gd-card-title{ font-family:'Bricolage Grotesque', sans-serif; font-weight:500; font-size:10.5px;
     line-height:1.25; color:var(--text); margin-bottom:2px; flex:none;
     display:-webkit-box; -webkit-line-clamp:4; -webkit-box-orient:vertical; overflow:hidden; }
-  .gd-card-sum{ font-size:8.5px; line-height:1.3; color:var(--text-muted); flex:none;
-    margin-bottom:3px; display:-webkit-box; -webkit-line-clamp:2;
-    -webkit-box-orient:vertical; overflow:hidden; }
   .gd-card-meta{ font-family:'Geist Mono', monospace; font-size:7.5px; letter-spacing:0.06em;
     text-transform:uppercase; color:var(--copper); }
   .gd-card.resume .gd-card-meta{ color:var(--text-muted); }
@@ -3842,28 +3836,37 @@
   /* A game's card is as wide as its teams' whole names (12.8.26, the
      owner: "The team names should not be cutoff"): 240 at least, and a
      name past 340 wraps to a second line rather than losing its end. */
-  .team-game.is-game{ width:auto; min-width:240px; max-width:340px; }
+  .team-game.is-game{ width:auto; min-width:200px; max-width:300px; gap:6px; padding:9px 12px; }
   .team-game.is-quote{ width:172px; gap:2px; }
   .team-game:active{ background:rgba(var(--fg-rgb),0.06); }
   .team-game > b{ font-size:12.5px; font-weight:600; line-height:1.25; }
   .team-game > span{ font-family:'Geist Mono', monospace; font-size:10.5px; color:var(--copper); }
-  .sc-grid{ display:flex; align-items:stretch; gap:9px; }
-  .sc-main{ flex:1 1 auto; min-width:0; display:flex; flex-direction:column; justify-content:center; gap:3px; }
-  /* Where the game stands, the league under it: the card's right. */
-  .sc-meta{ flex:0 0 auto; max-width:84px; display:flex; flex-direction:column; align-items:flex-end;
-    justify-content:center; gap:2px; padding-left:9px; border-left:1px solid var(--border);
-    font-family:'Geist Mono', monospace; font-size:10px; line-height:1.25; color:var(--text-muted);
-    text-align:right; }
+  /* Google's card (12.8.26 packet): "DAL vs SEA" and where the game
+     stands on top, the two logos with the score between them below. */
+  .sc-top{ display:flex; align-items:center; justify-content:space-between; gap:8px; min-width:0; }
+  .sc-teams{ flex:1 1 auto; min-width:0; font-size:13px; font-weight:600; line-height:1.25;
+    overflow-wrap:anywhere; }
+  .sc-meta{ flex:0 0 auto; display:flex; align-items:center; gap:6px;
+    font-family:'Geist Mono', monospace; font-size:9.5px; color:var(--text-muted); }
+  .sc-pill{ flex:0 0 auto; font-family:'Geist', sans-serif; font-size:10px; font-weight:600;
+    line-height:1.3; padding:1px 7px; border-radius:999px; background:rgba(var(--fg-rgb),0.1);
+    color:var(--text); white-space:nowrap; }
+  .sc-row{ display:flex; align-items:center; justify-content:space-between; gap:10px; padding:0 4px; }
+  .sc-row .sc-badge{ width:26px; height:26px; font-size:9px; }
+  .sc-mid{ flex:1 1 auto; min-width:0; display:flex; flex-direction:column; align-items:center; gap:1px; }
+  .sc-nums{ font-family:'Geist', sans-serif; font-size:20px; font-weight:600; line-height:1.15;
+    font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .sc-nums i{ font-style:normal; margin:0 6px; color:var(--text-muted); }
+  .sc-nums.sc-at{ font-size:13px; font-weight:500; }
+  .sc-detail{ display:flex; flex-direction:column; align-items:center;
+    font-family:'Geist Mono', monospace; font-size:9px; line-height:1.25; color:var(--text-muted); }
   /* Held down for "Listen as a private search" (12.1.26): no text
      selection or the phone's own callout under the finger. */
   [data-hold-ep]{ -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; }
   /* The league, always on the card's right (12.1.26 packet), now the
      foot of that column. */
   .sc-lg{ flex:0 0 auto; letter-spacing:0.08em; text-transform:uppercase; color:var(--text-muted); }
-  .sc-live{ flex:0 0 auto; font-family:'Geist', sans-serif; font-size:10px; font-weight:700;
-    color:#fff; background:#b3261e; border-radius:6px; padding:1px 6px; }
-  .sc-side{ display:flex; align-items:center; gap:6px; font-size:12.5px; line-height:1.2; }
-  .sc-side .sc-badge{ width:18px; height:18px; font-size:7px; }
+  .sc-live{ font-weight:700; color:#fff; background:#b3261e; }
   /* A kept logo (§816) lies over the initials, unseen until it loads; then
      the circle goes and the logo stands on the card as Google's do. */
   .sc-badge.has-logo{ position:relative; overflow:visible; }
@@ -3874,9 +3877,6 @@
   .sc-badge{ flex:0 0 auto; width:22px; height:22px; border-radius:50%; display:grid; place-items:center;
     font-family:'Geist Mono', monospace; font-size:8.5px; font-weight:600;
     background:rgba(var(--fg-rgb),0.08); color:var(--text-muted); }
-  .sc-name{ flex:1 1 auto; min-width:0; overflow-wrap:anywhere; }
-  .sc-score{ flex:0 0 auto; font-family:'Geist Mono', monospace; font-size:14px; font-weight:600; }
-  .sc-side.is-behind .sc-name, .sc-side.is-behind .sc-score{ color:var(--text-muted); }
   .qt-top{ display:flex; align-items:baseline; gap:6px; min-width:0; }
   .qt-top i{ flex:0 0 auto; font-style:normal; font-family:'Geist Mono', monospace; font-size:10px;
     color:var(--text-muted); white-space:nowrap; }
@@ -3906,8 +3906,8 @@
      the question is up. */
   .lr-card{ flex:0 0 auto; width:188px; display:flex; flex-wrap:wrap; position:relative; border-radius:14px;
     background:var(--surface); border:1px solid var(--border); }
-  .lr-card.is-game{ width:auto; min-width:240px; max-width:340px; } .lr-card.is-quote{ width:172px; }
-  .lr-card.is-game.has-star{ min-width:284px; max-width:384px; } .lr-card.is-quote.has-star{ width:216px; }
+  .lr-card.is-game{ width:auto; min-width:200px; max-width:300px; } .lr-card.is-quote{ width:172px; }
+  .lr-card.is-game.has-star{ min-width:244px; max-width:344px; } .lr-card.is-quote.has-star{ width:216px; }
   .lr-card.lr-pop{ background:transparent; border-color:var(--border-strong); }
   .lr-card > .team-game{ width:auto; max-width:none; flex:1 1 auto; min-width:0; background:none; border:0; border-radius:14px; }
   .lr-card > .lr-still{ cursor:default; }
@@ -21628,33 +21628,43 @@
     var day = at.toDateString() === d.toDateString() ? "Today" : at.toLocaleDateString([], { weekday: "short" });
     return day + " " + at.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
   }
+  // A side's short name for the card's top line: the provider's own
+  // ("DAL"), else a short name whole, else its nickname ("Red Sox").
+  function teamShort(name, abbr){
+    if(abbr) return abbr;
+    var n = String(name || "").trim();
+    return n.length <= 12 ? n : shortTeam(n);
+  }
+  // **Google's card** (12.8.26 packet, the owner over Google's beside
+  // FAM's: "Make it more like google, with the star on the right side"):
+  // "DAL vs SEA" over the two logos with the score between them, where the
+  // game stands in a pill on the top right with the league beside it. On
+  // Explore the follow star keeps its column on the card's right (§731).
   function scoreCardHTML(t){
     var c = t.card || {};
     if(!c.state) return '<b>' + escapeHtml(t.title) + '</b>'
       + (t.live_line ? '<span>' + escapeHtml(t.live_line) + '</span>' : '');
     var scored = c.home_score !== null && c.home_score !== undefined;
-    // The league is always on the right (12.1.26 packet: "Remove the
-    // later today, always have the league in the top right"), under
-    // where the game stands since that moved beside the teams (12.4.26).
+    // The league stays in the top right (12.1.26 packet), beside the pill.
     var lg = t.league ? '<span class="sc-lg">' + escapeHtml(t.league) + '</span>' : '';
-    // "Today 7:30 PM" on two lines, the day over the time.
     var start = scoreStart(c.starts_utc), cut = start.indexOf(" ");
-    // "3:10 - 4th Quarter" stacked, the clock over the period (12.8.26,
-    // the owner: "can be stacked rather than taking up so much space
-    // horizontally").
-    var when = c.state === "live" ? '<span class="sc-live">Live</span>' + scoreDetailHTML(c.detail)
-      : c.state === "final" ? '<span>Final</span>'
-      : cut < 0 ? '<span>' + escapeHtml(start) + '</span>'
-      : '<span>' + escapeHtml(start.slice(0, cut)) + '</span><span>' + escapeHtml(start.slice(cut + 1)) + '</span>';
-    var side = function(name, mine, theirs, logo){
-      var behind = scored && c.state === "final" && mine < theirs;
-      return '<div class="sc-side' + (behind ? ' is-behind' : '') + '">' + teamLogoHTML(name, logo)
-        + '<span class="sc-name">' + escapeHtml(name || t.title) + '</span>'
-        + (scored ? '<span class="sc-score">' + mine + '</span>' : '') + '</div>';
-    };
-    return '<div class="sc-grid"><div class="sc-main">'
-      + side(c.away, c.away_score, c.home_score, c.away_logo) + side(c.home, c.home_score, c.away_score, c.home_logo)
-      + '</div><div class="sc-meta">' + when + lg + '</div></div>'
+    var pill = c.state === "live" ? '<span class="sc-pill sc-live">Live</span>'
+      : c.state === "final" ? '<span class="sc-pill">Final</span>'
+      : '<span class="sc-pill">' + escapeHtml(cut < 0 ? start : start.slice(0, cut)) + '</span>';
+    // Between the logos: the score, else the start time; a live game's
+    // clock and period under it, stacked (12.8.26: "can be stacked").
+    var mid = scored
+      ? '<span class="sc-nums">' + c.away_score + '<i>-</i>' + c.home_score + '</span>'
+      : '<span class="sc-nums sc-at">' + escapeHtml(cut < 0 ? "" : start.slice(cut + 1)) + '</span>';
+    var detail = c.state === "live" && c.detail
+      ? '<span class="sc-detail">' + scoreDetailHTML(c.detail) + '</span>' : '';
+    var away = teamShort(c.away, c.away_abbr), home = teamShort(c.home, c.home_abbr);
+    return '<div class="sc-top"><span class="sc-teams" title="' + escapeHtml((c.away || "") + " vs " + (c.home || "")) + '">'
+      + escapeHtml(away) + ' vs ' + escapeHtml(home) + '</span>'
+      + '<span class="sc-meta">' + lg + pill + '</span></div>'
+      + '<div class="sc-row">' + teamLogoHTML(c.away, c.away_logo)
+      + '<span class="sc-mid">' + mid + detail + '</span>'
+      + teamLogoHTML(c.home, c.home_logo) + '</div>'
       + (c.state === "scheduled" ? scoreOddsHTML(c.odds) : "");
   }
   function scoreDetailHTML(detail){
@@ -23281,9 +23291,9 @@
         + ' onclick="event.stopPropagation(); dismissGoDeeper(' + i + ')">'
         + '<svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor"'
         + ' stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>'
+        // The title alone (12.8.26 packet, the owner: "Too many words").
+        // `summary` is still sent, for installed clients; it is not drawn.
         + '<div class="gd-card-title">' + escapeHtml(c.title) + '</div>'
-        // One sentence on what it is, like every other myFAM tile carries.
-        + (c.summary ? '<div class="gd-card-sum">' + escapeHtml(c.summary) + '</div>' : '')
         + '<div class="gd-card-meta">' + escapeHtml(meta) + '</div>'
         + (c.kind === "resume"
             ? '<div class="gd-bar"><span data-p="' + Math.round(c.progress * 1000) / 1000
