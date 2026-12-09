@@ -182,7 +182,7 @@ def test_a_start_here_card_borrows_the_written_title():
 # --- 5. Heard, off the rails ----------------------------------------------
 
 def test_a_played_tile_leaves_the_rails():
-    # Marked once half is heard, never on the tap (§836).
+    # Marked once half is heard, never on the tap (§837).
     assert "markTileHeard(episodeTopicId);" in HTML
     assert "heardNow[t.id]" in HTML
     # Per account, and under the server's REMAKE_AFTER (a day).

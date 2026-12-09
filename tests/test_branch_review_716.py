@@ -143,7 +143,7 @@ def test_a_heard_event_leaves_the_subject_its_standing_tile(on, monkeypatch,
     log.record(T.Event("me", "play", event["id"], event["query"], (),
                        at=time.time()))
     log.mark_heard("me", event["query"], time.time(), event["id"])
-    # Half of it heard (§836): a tap alone leaves it on the rails.
+    # Half of it heard (§837): a tap alone leaves it on the rails.
     log.mark_rail_heard("me", event["query"], time.time(), event["id"])
     _f, tiles = made(log, ["Cal Football"])
     assert tiles[0]["title"] == "Cal Football: What's New This Week"

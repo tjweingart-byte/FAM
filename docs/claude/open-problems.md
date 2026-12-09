@@ -187,7 +187,7 @@
    which existed only to measure it. The interface now shows an honest wait
    that names what it is waiting for and counts the seconds.
 <!-- rule:op-myfam -->
-> **Current (PROBLEMS.md §836, the owner 12.9: "make it leave after 50% listened"):** "heard", for no repeats on every rail and View more (`EventStore.heard`, `topics.is_repeat`), is a finish or **half the episode** (`RAIL_HEARD_SHARE` 0.5, the real length once the player has it, else the minutes), never the tap a `play` records. Half is measured from the player's progress reports and held to the server's clock at `MAX_PLAYBACK_SPEED` (`half_heard`), kept in `rail_heard` with the play's tile id, and wiped and deleted with the log. Both clients mark a tile played at the same share (`RAIL_HEARD_SHARE`, `railHeardShare`) or at the end, never on the tap, so a tile started and left early stays where it was and one half heard leaves as you come back (§835). The taste model still reads every `play`; the crowd rows keep §433's threshold.
+> **Current (PROBLEMS.md §837, the owner 12.9: "make it leave after 50% listened"):** "heard", for no repeats on every rail and View more (`EventStore.heard`, `topics.is_repeat`), is a finish or **half the episode** (`RAIL_HEARD_SHARE` 0.5, the real length once the player has it, else the minutes), never the tap a `play` records. Half is measured from the player's progress reports and held to the server's clock at `MAX_PLAYBACK_SPEED` (`half_heard`), kept in `rail_heard` with the play's tile id, and wiped and deleted with the log. Both clients mark a tile played at the same share (`RAIL_HEARD_SHARE`, `railHeardShare`) or at the end, never on the tap, so a tile started and left early stays where it was and one half heard leaves as you come back (§835). The taste model still reads every `play`; the crowd rows keep §433's threshold.
 > **Current (PROBLEMS.md §803):** rails are eight with no View more (`rule:bank-for-guests`); Trending's continent-grouped View more is no longer reachable from a rail. `MAX_PER_FACET` is still two on Made for you (`rule:mfy-field-variety`); Trending's one-per-heading cap is topped back up from what it passed over, so eight places hold every heading.
 > **Current (PROBLEMS.md §712):** GNews is now spent for Made for you in one place: the watcher asks it about followed subjects, under its own daily ceiling (`rule:watcher`). The live pool still never reads it, and Trending's edition is unchanged.
 > **Current (PROBLEMS.md §669):** the friends rail's ending is a card while the listener follows fewer than three - who to follow and how far to go (`rule:find-friends`) - and the "Find new friends" pill from three on. It is still never strangers' episodes: the card offers people, not tiles.
@@ -747,6 +747,7 @@
   listening outvotes" (§121 and before).
 
 <!-- rule:op-taste-scoring -->
+> **Current (PROBLEMS.md §836):** non-search episodes are still *keyed* at `BROWSE_MINUTES` (1.5), but their length is decided by their material, 45-135 s (`rule:content-driven-length`).
 > **Current (PROBLEMS.md §764):** impressions are kept 14 days
 > (`IMPRESSION_KEEP_DAYS`; it was 30), so fatigue, the engagement table and
 > the learned order read 14 days, and a tile shown twice in one

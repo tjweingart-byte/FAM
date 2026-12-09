@@ -98,7 +98,7 @@ struct NextUpTile: Identifiable {
 @MainActor
 final class NowPlayingModel: ObservableObject {
     static let finishedShare = 0.85          // FINISHED_SHARE
-    static let railHeardShare = 0.5          // RAIL_HEARD_SHARE (§836)
+    static let railHeardShare = 0.5          // RAIL_HEARD_SHARE (§837)
     static let resumeEvery: TimeInterval = 15 // RESUME_EVERY_MS
     static let skipAfter: Double = 5          // a skip counts after 5 s
     /// Where §519 remembered captions on this device ("1" on, "0" off).
@@ -222,7 +222,7 @@ final class NowPlayingModel: ObservableObject {
 
     private var run = 0
     private var reported = false
-    /// Half of this episode heard: its tile is off the rails (§836).
+    /// Half of this episode heard: its tile is off the rails (§837).
     private var halfHeard = false
     private var lastResume = Date.distantPast
     private var titleFinal = false
@@ -357,7 +357,7 @@ final class NowPlayingModel: ObservableObject {
     /// The episode played to its end.
     func ended() {
         guard let ep = episode else { return }
-        // Played to its end: heard, however the bar was moved (§836).
+        // Played to its end: heard, however the bar was moved (§837).
         if !halfHeard && !ep.topicID.isEmpty {
             halfHeard = true
             onHalfHeard?(ep.topicID)
@@ -434,7 +434,7 @@ final class NowPlayingModel: ObservableObject {
         while mine == run {
             try? await Task.sleep(nanoseconds: 1_000_000_000)
             guard mine == run, let ep = episode else { return }
-            // Half heard: the tile it came from leaves the rails (§836, the
+            // Half heard: the tile it came from leaves the rails (§837, the
             // owner 12.9: "make it leave after 50% listened"), never the tap.
             if !halfHeard && !ep.topicID.isEmpty && player.total > 0
                 && player.position / player.total >= Self.railHeardShare {
@@ -832,7 +832,7 @@ final class NowPlayingModel: ObservableObject {
     /// Asked when an episode ends, before the queue: true if a mix's
     /// playlist took over.
     var onEnded: ((Episode) -> Bool)?
-    /// Half of a tile's episode heard (§836): the app model marks the tile
+    /// Half of a tile's episode heard (§837): the app model marks the tile
     /// played, so the rails leave it out.
     var onHalfHeard: ((String) -> Void)?
     /// The playlist a follow-up of this episode is a detour of (§519,

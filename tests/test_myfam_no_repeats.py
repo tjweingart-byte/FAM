@@ -29,7 +29,7 @@ INTERESTS = tuple(T.TAG_LABELS)
 
 
 def listened(store, event):
-    """A play heard half way or more (§836): the play the server writes at
+    """A play heard half way or more (§837): the play the server writes at
     the tap, and the half-heard mark its progress reports leave. A bare
     `play` is a tap, and a tap no longer takes a tile off the rails."""
     store.record(event)
@@ -333,7 +333,7 @@ def test_a_live_story_is_never_remade_under_its_own_title():
     assert T.is_repeat(tile, h, now, written_at=lambda q: None)
 
 
-# --- Half heard, not tapped (§836) ------------------------------------------
+# --- Half heard, not tapped (§837) ------------------------------------------
 
 def test_a_tap_alone_leaves_the_tile_on_the_rails(store):
     """The owner 12.9: "make it leave after 50% listened". A `play` is what

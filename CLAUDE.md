@@ -206,8 +206,8 @@ ends in an ID; `grep -n 'rule:ID' docs/claude/*.md` jumps to the full text.
   and `tools/seed_demo.py` fills it for a demo. [op-empty-deployment]
 - **Scoring**: subtag-aware `_affinity`, `RELEVANCE_FLOOR`; a live
   story reaches Made for you **only when it names something followed** - the
-  floor tops up from evergreen tiles, **never the live pool**. Non-search
-  episodes are `BROWSE_MINUTES` (1.5) but a Go Deeper's 1-5; View more /
+  floor tops up from evergreen tiles, **never the live pool**. Browse keys
+  `BROWSE_MINUTES` [content-driven-length], Go Deeper 1-5; View more/
   Refresh deal 16; no wheel, language picker, interest cap;
   impressions only damp (`FATIGUE_WEIGHT`); `FILL_ORDER` skips `UNSHELVED`.
   One bank: personalise order, not inventory. [op-taste-scoring]

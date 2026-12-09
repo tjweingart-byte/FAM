@@ -135,7 +135,7 @@ final class AppModel: ObservableObject {
     /// Tiles marked "Not interested" since the page was drawn, so an open
     /// View more drops them too.
     @Published private(set) var notInterestedIDs: Set<String> = []
-    /// Tiles played - half heard, §836 - since launch (`heardTilesNow`, 12.1.26 packet: "After I
+    /// Tiles played - half heard, §837 - since launch (`heardTilesNow`, 12.1.26 packet: "After I
     /// listen to an episode, I don't want it to still be displayed when I
     /// reopen the app"): kept off a page drawn before the server knew.
     /// Kept per account and for `heardTileLife` (the web's `fam.heardTiles`,
@@ -175,7 +175,7 @@ final class AppModel: ObservableObject {
     }
 
     /// A tile is played once half of it is heard, or it played to its
-    /// end (§836, the owner 12.9: "make it leave after 50% listened") -
+    /// end (§837, the owner 12.9: "make it leave after 50% listened") -
     /// never on the tap, so one started and left early stays on the rails.
     func markTileHeard(_ id: String) {
         guard !id.isEmpty else { return }
@@ -1962,7 +1962,7 @@ final class AppModel: ObservableObject {
             return
         }
         if !faces.isEmpty { noteTileFaces(tile, faces: faces) }
-        // Not marked here: half heard marks it (§836, `markTileHeard`).
+        // Not marked here: half heard marks it (§837, `markTileHeard`).
         var ep = Episode(key: EpisodeKey(query: tile.query, minutes: FAMAPI.browseMinutes),
                          title: tile.title, surface: "myfam", topicID: tile.id,
                          picture: api.picture(tile.thumb))

@@ -138,6 +138,26 @@ class Candidate:
                 "topic_id": self.topic_id, "listener": self.listener}
 
 
+#: Which browse kind a prefetch source's candidates are, for content-driven
+#: length. A source not listed (the threads - a Go Deeper-shaped question)
+#: is warmed exactly as before.
+LENGTH_KIND_BY_SOURCE = {"trending": "trending", "stories": "myfam",
+                         "feed": "myfam", "mixes": "dailyfam"}
+
+
+def length_kind_for(candidate: "Candidate") -> str:
+    """The length kind of a candidate warmed at the browse length, else ""
+    (legacy). Never raises."""
+    try:
+        from config import BROWSE_MINUTES, as_minutes
+
+        if as_minutes(candidate.minutes) != as_minutes(BROWSE_MINUTES):
+            return ""
+        return LENGTH_KIND_BY_SOURCE.get(str(candidate.source or ""), "")
+    except Exception:  # noqa: BLE001
+        return ""
+
+
 class CandidateSource(Protocol):
     """Something that can say what a listener is likely to want next.
 
@@ -696,6 +716,11 @@ class Prefetcher:
         from script_generator import ScriptNotes, plan_episode
 
         plan = plan_episode(candidate.query, candidate.minutes)
+        # A browse tile's script is warmed as the tap will hear it
+        # (rule:content-driven-length); the key is unchanged by it.
+        import episode_length
+
+        plan = episode_length.apply_mode(plan, length_kind_for(candidate))
         notes = ScriptNotes()
         # No live provider is asked on a warm, not even one code would route
         # to (§265): see the comment above `understand` below.
@@ -803,6 +828,9 @@ class Prefetcher:
             self._batched_keys.add(key)
             return "batched"
         sentences = [s async for s in self.generator.stream_sentences(plan, notes)]
+        import script_generator as _sg
+
+        sentences = await _sg.settle_length(self.generator, plan, notes, sentences)
         return self._store(candidate, plan, key, notes, sentences)
 
     def _store(self, candidate: Candidate, plan, key: str, notes,
@@ -1040,6 +1068,8 @@ class Prefetcher:
                         async with self._lock:
                             sentences = [s async for s in self.generator.stream_prepared(
                                 prepared, notes)]
+                    sentences = await script_generator.settle_length(
+                        self.generator, prepared, notes, sentences)
                     out[key] = self._store(candidate, prepared, key, notes, sentences)
                 except Exception as exc:  # noqa: BLE001 - one warm is not the batch
                     self.ledger.failures += 1

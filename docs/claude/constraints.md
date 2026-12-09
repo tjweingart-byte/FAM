@@ -124,12 +124,39 @@
   (`OfflineShelf`, bounded, emptied on log-out), so it plays offline, and
   `static/sw.js` keeps the app shell. Still no audio file and no MP3.
 <!-- rule:duration-ceiling -->
+> **Current (PROBLEMS.md §836):** browse episodes no longer have a fixed length to be a ceiling of - their length is what the planned beats need, between 45 and 135 s (`rule:content-driven-length`); nothing is padded and the voice is not cut at the old minute and a half. Search and Go Deeper are unchanged.
 > **Current (PROBLEMS.md §286):** still a ceiling, and nothing is padded or topped up. On a Haiku writer episodes ran a minute short, so the prompt now says resolving early is rare and to look again at the evidence before stopping well under the budget; the two-minute `DEPTH_BANDS` line no longer counts facts; a dropped beat's time goes to the others; and a finished script under 70% of its budget is a notice on /admin's errors (`SHORT_SCRIPT_SHARE`), report only.
 - **Duration is a ceiling, not a quota.** *(Revised.)* The selected length still
   caps the episode and over-runs are trimmed, but a script that runs out of
   substance now ends early instead of being padded. Enforcing the number in both
   directions is what produced filler: it made the model pad. `ALLOW_TOPUPS=1`
   restores the old behaviour.
+<!-- rule:content-driven-length -->
+- **A browse episode's length is an output of what is worth telling, never an
+  input to the writer** *(PROBLEMS.md §836, the owner, 2026-12-09)*. myFAM,
+  DailyFAM, Trending, Start here and push episodes are planned before they are
+  written: one Haiku call (`length_planner.py`) reads the retrieved material and
+  lists the beats worth telling, with a priority, a size and why each matters;
+  `episode_length.py` turns that into a word budget in code -
+  `hook + sum(beat costs) + close`, clamped to a floor of 45 s and a ceiling of
+  135 s (target 90 s, a calibration point that is never shown to the writer).
+  Over the ceiling, whole beats are held back by priority, never the lead and
+  never squeezed; thin, retrieval is widened once (ahead of the tap only) and
+  planned again; still thin, the episode is written short and marked
+  `insufficient_material` - never padded. One sentence opens it and two close
+  it (what it adds up to, never a retelling - the owner's shape for browse
+  episodes only). Numbers live in `episode_length_config.json`; words are
+  counted one way (`episode_length.count_words`) for budgets, checks and WPM
+  calibration (`tools/length_calibrate.py`). Ahead of the tap the plan runs in
+  `prepare`; on a tap that found nothing written it runs **beside** the writer,
+  which opens on the lead and writes the rest from the plan
+  (`LENGTH_TAP_WAIT_SECONDS`) - never in front of the first word. A script
+  written ahead is checked and repaired at most once; held beats are stored on
+  the quality row, not wired into Go Deeper. **Search and Go Deeper are never
+  touched**: `tests/test_episode_length.py` pins their prompts byte for byte
+  (`tests/fixtures/legacy_prompts.json`). The key keeps `BROWSE_MINUTES`, so an
+  edition, a tile and a tap still find each other. `LENGTH_MODE=legacy` puts
+  every type back at once; `length_mode_by_type` one at a time.
 <!-- rule:transport -->
 > **Current (PROBLEMS.md §769, the owner: "If you swipe to the left on a myFAM playlist i want it to go to the next episode"):** a sideways swipe on the player is the transport's own skip (right to left) or previous (left to right) - it presses that button, so it does nothing where the button is not drawn - never the drag from the left edge that goes back, never on the bar. The two gestures below are unchanged.
 > **Current (PROBLEMS.md §190):** the full player minimises with a down arrow top left (`#playerDown`), not an X; it still never stops.

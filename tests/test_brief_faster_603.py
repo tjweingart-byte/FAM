@@ -135,7 +135,10 @@ def test_prepare_awaits_the_framing_before_the_writer():
     source = inspect.getsource(sg.ScriptGenerator._prepare)
     finish = source.index("episode_intelligence.finish(plan.brief)")
     assert source.index('_mark(notes, "evidence_ready")') < finish
-    assert finish < source.index("return await _with_editor(plan, notes)")
+    editor = source.index("plan = await _with_editor(plan, notes)")
+    assert finish < editor
+    # Then the length a browse episode needs (rule:content-driven-length).
+    assert editor < source.index("return await self._with_length(plan, notes)")
     assert "notes.framing_later = True" in source
     assert "episode_intelligence.abandon(" in inspect.getsource(sg.ScriptGenerator.prepare)
 

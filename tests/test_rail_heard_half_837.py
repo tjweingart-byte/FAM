@@ -1,4 +1,4 @@
-"""A tile leaves the rails once half of it is heard (§836, the owner 12.9:
+"""A tile leaves the rails once half of it is heard (§837, the owner 12.9:
 "make it leave after 50% listened"), never on the tap: on the web, on the
 iPhone and in what the server leaves out. The server's half is tested in
 `test_myfam_no_repeats.py`."""

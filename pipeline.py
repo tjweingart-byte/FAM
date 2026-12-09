@@ -84,6 +84,59 @@ def _note_cut_at_length(stats, spoken, unspoken) -> None:
         log.debug("could not note an episode cut at its length", exc_info=True)
 
 
+def _kept_length(pace, cache, key: str, sentences) -> None:
+    """A written browse episode voiced from its script - a cache hit, the
+    write-ahead's voicing - is never cut at the old fixed minute and a half
+    (rule:content-driven-length): its length was decided by its material, so
+    the clock is moved to fit the script it is. Only for rows a covered
+    kind wrote (myFAM, DailyFAM, Trending, Start here, push), or a warmed row
+    longer than the legacy budget (prefetch stamps every row "prefetch"); a
+    search or Go Deeper row keeps exactly the clock it had. Never raises."""
+    try:
+        import episode_length
+
+        origin = getattr(cache, "origin_of", lambda _k: "")(key) or ""
+        warmed = origin == "prefetch"
+        if origin not in episode_length.COVERED_KINDS and not warmed:
+            return
+        words = episode_length.count_words(" ".join(str(s) for s in (sentences or ())))
+        # A warmed row may be a browse tile's (content-driven) or a search
+        # warm's (legacy): only a script longer than the legacy budget it is
+        # voiced against was written content-driven, so a search warm keeps
+        # exactly the clock it had.
+        if warmed and words <= int(pace.total_words or 0):
+            return
+        needed = episode_length.replay_seconds(words)
+        if needed > pace.target_seconds:
+            pace.target_seconds = float(needed)
+            pace.total_words = max(int(pace.total_words or 0), words)
+    except Exception:  # noqa: BLE001
+        log.debug("could not fit the clock to a kept script", exc_info=True)
+
+
+def _log_length(stats) -> None:
+    """A content-driven episode's length line, once its audio's real length
+    is known (Phase 6): what was planned beside what was heard, and how long
+    the listener waited for the first word. Nothing for a legacy episode.
+    Never raises."""
+    record = getattr(stats, "length", None)
+    if not isinstance(record, dict):
+        return
+    try:
+        import json as _json
+
+        line = {k: record.get(k) for k in (
+            "episode_type", "status", "path", "assessment", "selected", "held",
+            "widened_retrieval", "budget_words", "estimated_sec", "tandem")}
+        words = int(getattr(stats, "words", 0) or 0)
+        line.update(final_words=words, actual_audio_sec=round(stats.audio_seconds, 1),
+                    first_audio_at=round(getattr(stats, "first_audio_at", 0.0) or 0.0, 2))
+        log.info("LENGTH heard %r: %s", getattr(stats, "query", ""),
+                 _json.dumps(line, sort_keys=True))
+    except Exception:  # noqa: BLE001
+        log.debug("could not log the length line", exc_info=True)
+
+
 class NotCached(Exception):
     """A replay-only request found nothing in the cache.
 
@@ -384,6 +437,10 @@ class GenerationStats:
     #: would ask for. Drives the one-tap suggestion in Go Deeper; empty when
     #: the model named none.
     thread: str = ""
+    #: The content-driven length record (`ScriptNotes.length`,
+    #: rule:content-driven-length), logged once the audio's real length is
+    #: known. None for every legacy episode.
+    length: object = None
     #: The episode's other loose ends (§710), for Go Deeper beside `thread`.
     threads: tuple = ()
     #: What this episode consumed. Copied off ScriptNotes when generation
@@ -1683,6 +1740,7 @@ class PodcastPipeline:
             self.engine.name, self.voice or "", rate)
         pace = PaceController(target_seconds=float(plan.target_seconds),
                               total_words=plan.word_budget, sample_rate=rate)
+        _kept_length(pace, self.cache, key, sentences)
         self.ahead = True
         self._ahead_wait = wait
         pcm = bytearray()
@@ -1860,6 +1918,7 @@ class PodcastPipeline:
                 # the number on an Explore card (§134).
                 self._count_play(key)
                 stats.thread = self.cache.thread(key)
+                _kept_length(pace, self.cache, key, cached)
                 # A replay knows its name before its first word, so the player
                 # can show it from the first frame (§127).
                 # Under the *listener's* key, which is the one their player
@@ -2129,6 +2188,7 @@ class PodcastPipeline:
             episode_quality.note(key, stats.sourced_stamp, plan.query,
                                  plan.minutes, self.origin or "tap",
                                  stats.script, notes)
+            stats.length = getattr(notes, "length", None) or None
             # The listen that wrote it is its first play (§134).
             self._count_play(key)
             # The audio goes beside it once the tail pad is out, and only
@@ -2170,6 +2230,7 @@ class PodcastPipeline:
             pace.observe(len(pad), 0)
             yield pad
         stats.audio_seconds = pace.elapsed
+        _log_length(stats)
 
     async def stream_wav(
         self, plan: EpisodePlan, stats: Optional[GenerationStats] = None

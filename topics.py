@@ -251,7 +251,7 @@ LISTEN_CREDIT_MAX = 120.0
 #: count: the shortest threshold any episode has (a one-minute episode's
 #: 30%) at the fastest speed. A `complete` sooner than this was scrubbed to.
 MIN_HEARD_ELAPSED = HEARD_SHARE * 60 / MAX_PLAYBACK_SPEED
-#: **A tile leaves the rails once half of it is heard** (§836, the owner
+#: **A tile leaves the rails once half of it is heard** (§837, the owner
 #: 12.9: "make it leave after 50% listened"). The rails used to leave out
 #: every tile with a `play`, which the server writes at the tap, so one
 #: started and left after ten seconds was gone too. Now "heard" for no
@@ -265,7 +265,7 @@ def half_heard(seconds: float, minutes: float, duration: float,
                elapsed: float) -> bool:
     """Whether a reported position is half the episode or more, and no
     further than the time since the server began serving it could carry a
-    listener at `MAX_PLAYBACK_SPEED` (§836)."""
+    listener at `MAX_PLAYBACK_SPEED` (§837)."""
     length = float(duration or 0) or float(minutes or 0) * 60
     if length <= 0:
         return False
@@ -2768,7 +2768,7 @@ class EventStore:
             )
             conn.execute(
                 "CREATE INDEX IF NOT EXISTS heard_listens_at ON heard_listens(at)")
-            # Half of an episode heard (§836): what the rails leave out,
+            # Half of an episode heard (§837): what the rails leave out,
             # beside a finish. The play's tile id is kept, so a tile no
             # inventory holds any more stays out as a `play` used to.
             conn.execute(
@@ -3196,7 +3196,7 @@ class EventStore:
     @_per_listener
     def heard(self, user_id: str, limit: int = 5000) -> list[tuple[str, str, float]]:
         """(topic_id, question, at) for everything this listener has heard:
-        finished, or half heard (`RAIL_HEARD_SHARE`, §836) - not a tap,
+        finished, or half heard (`RAIL_HEARD_SHARE`, §837) - not a tap,
         which is all a `play` is.
 
         Separate from `for_user` on purpose: that read is capped at the last
@@ -3225,7 +3225,7 @@ class EventStore:
 
     def mark_rail_heard(self, user_id: str, query: str, at: float,
                         topic_id: str = "") -> bool:
-        """Keep that half of this question was heard (§836).
+        """Keep that half of this question was heard (§837).
         `note_progress` is the only caller on a request path; tests call it
         to say a listen they invented got that far. Never raises."""
         self._listener_wrote(user_id)

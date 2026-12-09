@@ -2626,6 +2626,25 @@ class Settings:
     # /admin's "How much feeling" card: the voice is called exactly as before.
     voice_register: str = field(
         default_factory=lambda: os.environ.get("VOICE_REGISTER", ""))
+    # --- Content-driven length (rule:content-driven-length) --------------
+    # Browse episodes (myFAM, DailyFAM, Trending, Start here, push) are
+    # planned first and budgeted from the plan (`episode_length.py`,
+    # `episode_length_config.json`); search and Go Deeper never are.
+    # `legacy` is the instant rollback for every type at once; empty reads
+    # the per-type switch in the config file.
+    length_mode: str = field(
+        default_factory=lambda: os.environ.get("LENGTH_MODE", "").strip().lower())
+    # The planner's effort ahead of the tap (editions, write-ahead) and on a
+    # tap that found nothing written, where it runs beside the writer.
+    length_planner_effort: str = field(
+        default_factory=lambda: os.environ.get("LENGTH_PLANNER_EFFORT", "medium"))
+    length_planner_tap_effort: str = field(
+        default_factory=lambda: os.environ.get("LENGTH_PLANNER_TAP_EFFORT", "low"))
+    # On a tap, the writer opens on the lead while the planner works; after
+    # this many words it waits for the plan until this many seconds from its
+    # start, then writes the rest from it. Late: it finishes on its own.
+    length_tap_opening_words: int = _env_int("LENGTH_TAP_OPENING_WORDS", 30)
+    length_tap_wait_seconds: float = _env_float("LENGTH_TAP_WAIT_SECONDS", 7.0)
     editor_tandem_opening_words: int = _env_int("EDITOR_TANDEM_OPENING_WORDS", 30)
     editor_tandem_wait_seconds: float = _env_float("EDITOR_TANDEM_WAIT_SECONDS", 7.0)
     # 2 s and 500 tokens, the owner's (§453): at 1 s and 300 most of his
