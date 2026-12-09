@@ -188,21 +188,38 @@ def _follows(prefs) -> dict:
     return prefs.all_categories()
 
 
-def _remap(followed: tuple, b: Bundle, live: dict) -> tuple:
+def _remap(followed: tuple, b: Bundle, live: dict,
+           keep: frozenset = frozenset()) -> tuple:
     out: list = []
     for node in followed:
-        if node in b.where:
+        if node in b.where and node not in keep:
             node = b.where[node]
         if node and node not in out:
             out.append(node)
     return tuple(out)
 
 
+def _added_since(store, path: str = BUNDLE) -> frozenset:
+    """Nodes the owner added that the reviewed tree does not hold (§830's
+    batches, an add on /admin): theirs, so a run here never folds, removes
+    or counts them - not even a phrase the map once folded (`netflix`)."""
+    b_nodes = set(load(path).nodes) if os.path.isdir(path) else set()
+    return frozenset(n for n, (action, _) in store.owner_decisions().items()
+                     if action == "added" and n not in b_nodes)
+
+
+def _outside_additions(store, path: str = BUNDLE) -> dict:
+    """The live tree without the owner's later additions."""
+    added = _added_since(store, path)
+    return {n: node for n, node in store.nodes().items() if n not in added}
+
+
 def plan(store, cache=None, prefs=None, path: str = BUNDLE) -> dict:
     """What a run would do, and what stops it. Writes nothing."""
     b = load(path)
     facets = _facets()
-    live = store.nodes()
+    live = _outside_additions(store, path)
+    added = _added_since(store, path)
     unmapped = sorted(n for n in live if n not in b.where and n not in b.nodes)
     creates = [k for k in b.order if k not in live]
     moves = [k for k in b.order if k in live and live[k].parent_id != b.nodes[k].parent]
@@ -218,7 +235,7 @@ def plan(store, cache=None, prefs=None, path: str = BUNDLE) -> dict:
             episodes["unfiled"] += len(cache.keys_with_node(n))
     follows = {"rows": 0, "before": 0, "after": 0, "changed": 0}
     for user, followed in _follows(prefs).items():
-        after = _remap(followed, b, live)
+        after = _remap(followed, b, live, added)
         follows["rows"] += 1
         follows["before"] += len(followed)
         follows["after"] += len(after)
@@ -300,8 +317,10 @@ def run(store, cache=None, prefs=None, thumbs=None, path: str = BUNDLE) -> dict:
                 report["placed"] += 1
 
     # 2. Old nodes fold into their targets, deepest first; their episodes go
-    #    first so the boot repair (§600) finds nothing left to move.
-    live = store.nodes()
+    #    first so the boot repair (§600) finds nothing left to move. The
+    #    owner's later additions (§830) are theirs and stay.
+    live = _outside_additions(store, path)
+    added = _added_since(store, path)
     old = [n for n in live if n not in b.nodes and n in b.where]
     old.sort(key=lambda n: (-store.depth_of(n), n))
     for n in old:
@@ -344,7 +363,7 @@ def run(store, cache=None, prefs=None, thumbs=None, path: str = BUNDLE) -> dict:
     # 5. Follows: each to its target, one follow kept where two met.
     if prefs is not None and hasattr(prefs, "all_categories"):
         for user, followed in prefs.all_categories().items():
-            after = _remap(followed, b, live)
+            after = _remap(followed, b, live, added)
             if after != tuple(followed):
                 deduped = len([f for f in followed if b.where.get(f, f)]) - len(after)
                 report["follows_deduplicated"] += max(0, deduped)
@@ -366,7 +385,7 @@ def verify(store, cache=None, prefs=None, path: str = BUNDLE) -> dict:
     from config import settings
 
     b = load(path)
-    live = store.nodes()
+    live = _outside_additions(store, path)
     facets = _facets()
     owner = store.owner_decisions()
     out = {}
@@ -378,7 +397,7 @@ def verify(store, cache=None, prefs=None, path: str = BUNDLE) -> dict:
         k for k in live if len(store.ancestors(k)) > settings.categories_max_depth)
     out["every old node is merged or removed, none deleted outright"] = sorted(
         n for n in b.where if n not in b.nodes and n not in live
-        and owner.get(n, ("",))[0] not in ("merged", "removed"))
+        and owner.get(n, ("",))[0] not in ("merged", "removed", "added"))
     if cache is not None and hasattr(cache, "node_counts"):
         out["no episode filed under a node the tree lacks"] = sorted(
             n for n in cache.node_counts() if n not in live and n not in facets)

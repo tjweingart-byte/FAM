@@ -50231,8 +50231,21 @@ must *not* match.
 `match` went from 4.7 to 6.5 microseconds a call on the 732-node tree, most
 of it the larger tree.
 
+**From /admin, and safe beside stage 3.** /admin -> Categories has an **Add
+new categories** card under "Move to the reviewed tree": Preview (a dry run:
+categories now, in the batch, to add, already there, folds undone, short
+forms), then Run with the word `add`, in the background
+(`/api/admin/categories/additions`). Its report gives before and after
+counts, sample paths at each depth and tree health. The review found that
+stage 3's run, pressed again after the batch, would have folded the 15
+un-folded names (netflix, nasa, bundesliga...) straight back - its map still
+lists them - and moved their follows. `category_migration` now leaves every
+node the owner added outside the reviewed tree alone in `plan`, `run` and
+`verify` (`_added_since`); a test runs stage 3, the batch, then stage 3
+again and finds nothing to do.
+
 **Not done / open.** Staging and production are not reachable from here;
-the owner runs the tool on each (Render shell / `DATABASE_URL`). The worker
+the owner runs it on each from /admin (or `tools/add_category_nodes.py`). The worker
 never re-reads the tree (`_reload_categories_forever` runs on the web only),
 so it needs a restart after the run; the web picks it up within ten minutes.
 The cue lists are a first cut - a misfile or a miss is fixed by a word in

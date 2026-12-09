@@ -237,3 +237,62 @@ def test_short_forms_become_other_names_without_taking_over(store, tmp_path):
     assert "manchester city" in store.match("Man City win the title")
     assert "the new york times" in store.match("New York Times sues")
     assert A.run(store, rows)["aliases_added"] == []
+
+
+# --- /admin ------------------------------------------------------------------
+
+def test_admin_previews_then_runs_the_batch(monkeypatch, store, tmp_path):
+    import time
+
+    from fastapi.testclient import TestClient
+
+    import app as appmod
+    import topics
+
+    store.owner_add("social media", "tech")
+    batch = tmp_path / "b.csv"
+    batch.write_text("node,path,parent,depth,display_name\n"
+                     "x twitter,tech > social media > x twitter,social media,2,X (Twitter)\n",
+                     encoding="utf-8")
+    monkeypatch.setattr(A, "DATA", str(tmp_path))
+    monkeypatch.setattr(A, "BATCHES", ("b.csv",))
+    monkeypatch.setattr(appmod, "ADMIN_TOKEN", "sekrit")
+    monkeypatch.setattr(topics, "category_tree", lambda: store)
+    monkeypatch.setattr(appmod.topics_mod, "category_tree", lambda: store)
+    monkeypatch.setattr(appmod, "_ADDITIONS", {"running": False, "report": None, "error": ""})
+    client = TestClient(appmod.app)
+    auth = {"X-Admin-Token": "sekrit"}
+    assert client.get("/api/admin/categories/additions").status_code in (401, 403, 404)
+    plan = client.get("/api/admin/categories/additions", headers=auth).json()["plan"]
+    assert plan["ready"] and plan["add"] == 1 and store.get("x twitter") is None
+    assert client.post("/api/admin/categories/additions", json={"confirm": "yes"},
+                       headers=auth).status_code == 422
+    assert client.post("/api/admin/categories/additions", json={"confirm": "add"},
+                       headers=auth).json() == {"running": True}
+    for _ in range(100):
+        d = client.get("/api/admin/categories/additions", headers=auth).json()
+        if not d["running"]:
+            break
+        time.sleep(0.05)
+    assert d["error"] == "" and d["report"]["added"] == 1
+    assert d["report"]["health_blocking"] == {}
+    assert store.get("x twitter").label == "X (Twitter)"
+    assert d["plan"]["add"] == 0
+
+
+def test_a_rerun_of_the_reviewed_tree_leaves_the_additions_alone(store):
+    """§827's run, after §830's batch: netflix stays a category, its follows
+    stay, nothing is folded back."""
+    import category_migration as M
+
+    C.apply_seed(store)
+    M.run(store)
+    rows = [r for b in A.BATCHES for r in A.load(os.path.join(A.DATA, b))]
+    A.run(store, rows)
+    before = len(store.nodes())
+    p = M.plan(store)
+    assert p["ready"] and (p["fold"], p["remove"], p["create"], p["move"]) == (0, 0, 0, 0)
+    M.run(store)
+    assert len(store.nodes()) == before
+    assert store.get("netflix").parent_id == "tv streaming"
+    assert store.alias_of("netflix") == ""
