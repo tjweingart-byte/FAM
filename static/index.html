@@ -1980,6 +1980,26 @@
   .p-friends .src-mark img{ opacity:0; }
   /* Who watched your vibe of this episode (§808): the friends pill's
      shape, under it - or in its place when no friend has listened. */
+  /* Team logos (TEAM_LOGOS.md step 4, §815): laid over the picture, never
+     painted into it. Each crest whole on a soft light disc with a dark
+     ring, so it reads on a light picture as on a dark one; two overlap a
+     little for a game, away first. Bottom left of the picture (worked out
+     as the friends pill's top is), clear of the share/vibe/save column on
+     the right, and gone while captions are read over the picture. */
+  .team-logos{ display:flex; align-items:center; pointer-events:none; }
+  .team-logos[hidden]{ display:none; }
+  .tl-disc{ flex:none; width:var(--tl-side, 44px); height:var(--tl-side, 44px); border-radius:50%;
+    background:#F4EFE4; box-shadow:0 0 0 1.5px rgba(20,18,28,0.85), 0 1px 6px rgba(0,0,0,0.35);
+    display:flex; align-items:center; justify-content:center; overflow:hidden; }
+  .tl-disc + .tl-disc{ margin-left:calc(var(--tl-side, 44px) * -0.22); }
+  .tl-disc img{ width:74%; height:74%; object-fit:contain; display:block; }
+  .p-logos{ position:absolute; left:16px; z-index:1; --tl-side:46px;
+    bottom:max(10px, calc(50% - (100cqw + 80px) * 0.375 + 12px)); }
+  #playerStage:has(#ccPanel:not(.off)) .p-logos{ display:none; }
+  /* The mini player's: smaller, over the picture's bottom left corner. */
+  .nowbar-thumb{ position:relative; }
+  .nowbar-thumb .team-logos{ position:absolute; left:-3px; bottom:-3px; --tl-side:17px; }
+  .nowbar-thumb .tl-disc{ box-shadow:0 0 0 1px rgba(20,18,28,0.85); }
   .p-seen{ position:absolute; left:16px; top:50px;
     top:max(50px, calc(50% - (100cqw + 80px) * 0.375 + 52px)); z-index:1;
     display:flex; align-items:center; gap:6px; cursor:pointer;
@@ -3573,6 +3593,23 @@
   [aria-pressed="true"] > .ob-check{ background:var(--copper); border-color:var(--copper); }
   [aria-pressed="true"] > .ob-check .plus{ opacity:0; }
   [aria-pressed="true"] > .ob-check .tick path{ stroke-dashoffset:0; }
+  /* A team's logo in the picker (§815): the crest whole on a light disc,
+     over the glyph that stands in if the file fails. */
+  .ob-ico.ob-logo, .ob-slot.ob-logo{ position:relative; border-radius:50%; background:#F4EFE4; }
+  .ob-logo > svg{ visibility:hidden; }
+  .ob-logo > img{ position:absolute; inset:15%; width:70%; height:70%; object-fit:contain; }
+  /* A league's teams as a grid: logo, then the name under it. */
+  .ob-teams{ display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:10px; padding:12px 0 6px; }
+  .ob-row.ob-team{ position:relative; flex-direction:column; justify-content:flex-start; gap:8px;
+    padding:12px 6px 10px; min-height:0; border:1px solid var(--border); border-radius:14px;
+    text-align:center; transition:border-color var(--dur-colour) ease; }
+  .ob-row.ob-team[aria-pressed="true"]{ border-color:var(--copper); }
+  .ob-team .ob-ico{ width:58px; height:58px; }
+  .ob-team .ob-ico svg{ width:24px; height:24px; }
+  .ob-team-n{ font-size:12.5px; font-weight:600; line-height:1.25; overflow-wrap:anywhere; }
+  .ob-team .ob-check{ position:absolute; top:6px; right:6px; width:20px; height:20px; }
+  .ob-team .ob-check .plus{ width:9px; height:9px; }
+  .ob-team .ob-check .tick{ width:11px; height:11px; }
   .ob-rowline{ display:flex; align-items:stretch; border-bottom:1px solid var(--border); }
   .ob-rowline .ob-row{ border-bottom:0; }
   .ob-more{ flex:none; background:none; border:0; color:var(--text-muted); cursor:pointer;
@@ -6480,6 +6517,10 @@
                onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault(); openFriendsListened('_player');}"></div>
           <!-- Who watched your vibe of this episode (§808): under the
                friends' faces; hidden until somebody has. -->
+          <!-- A sports episode's team logos (TEAM_LOGOS.md step 4, §815):
+               bottom left of the picture, on light discs, two overlapping
+               for a game. Hidden while captions are read over the picture. -->
+          <div class="p-logos team-logos" id="playerLogos" hidden role="img"></div>
           <div class="p-seen" id="playerSeen" hidden role="button" tabindex="0"
                onclick="openPlayerSeen()"
                onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault(); openPlayerSeen();}"></div>
@@ -13760,8 +13801,59 @@
     var url = PLAYER_CARD.thumb;
     box.classList.toggle("has-img", !!url);
     box.style.backgroundImage = url ? 'url("' + String(url).replace(/"/g, "%22") + '")' : "";
-    box.innerHTML = url ? "" :
-      '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M4 12a8 8 0 0116 0v5a2 2 0 01-2 2h-2v-6h4"/><path d="M4 12v5a2 2 0 002 2h2v-6H4"/></svg>';
+    box.innerHTML = (url ? "" :
+      '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M4 12a8 8 0 0116 0v5a2 2 0 01-2 2h-2v-6h4"/><path d="M4 12v5a2 2 0 002 2h2v-6H4"/></svg>')
+      + (PLAYER_CARD.logos && PLAYER_CARD.logos.length
+         ? '<span class="team-logos" aria-hidden="true">' + teamLogosHTML(PLAYER_CARD.logos) + '</span>' : "");
+  }
+
+  // **Team logos** (TEAM_LOGOS.md step 4, §815): what `logos` carries on a
+  // tile or `/api/episode/card` - `[{team, league, url}]`, at most two, the
+  // server's decision - drawn as discs. Asked at the small size. A file that
+  // fails hides its whole row: a game is a pair or nothing.
+  // A logo's address at the small size: the server's `/api/logo/` takes
+  // `size=small`; anything else (a preview's embedded file) as it is.
+  function teamLogoSrc(url){
+    url = String(url || "");
+    if(url.indexOf("/api/logo/") !== 0) return url;
+    return url + (url.indexOf("?") === -1 ? "?" : "&") + "size=small";
+  }
+  function teamLogosHTML(list){
+    return (list || []).slice(0, 2).filter(function(l){ return l && l.url; }).map(function(l){
+      var src = teamLogoSrc(l.url);
+      return '<span class="tl-disc"><img src="' + escapeHtml(src) + '" alt="" decoding="async"'
+        + ' onerror="teamLogoFailed(this)"></span>';
+    }).join("");
+  }
+  function teamLogoFailed(img){
+    var row = img.closest(".team-logos");
+    if(row) row.hidden = true;
+  }
+  function teamLogosLabel(list){
+    var names = (list || []).map(function(l){ return l && l.team; }).filter(Boolean);
+    return names.length ? names.join(" and ") + (names.length > 1 ? " logos" : " logo") : "";
+  }
+  function paintPlayerLogos(){
+    var row = document.getElementById("playerLogos");
+    var list = (PLAYER_CARD.logos || []).filter(function(l){ return l && l.url; });
+    if(row){
+      row.innerHTML = teamLogosHTML(list);
+      row.hidden = !list.length;
+      if(list.length) row.setAttribute("aria-label", teamLogosLabel(list));
+      else row.removeAttribute("aria-label");
+    }
+    if(nowBarState) paintNowThumb();
+  }
+  // The card's answer: a tile's own logos stand (a game card's two sides
+  // were read from the scoreboard, not words); otherwise the card's, which
+  // read the written title too.
+  function takeCardLogos(d){
+    if(!d || !Array.isArray(d.logos)) return;
+    if(PLAYER_CARD.fromTile && PLAYER_CARD.tileLogos && PLAYER_CARD.tileLogos.length) return;
+    var was = JSON.stringify(PLAYER_CARD.logos || []), now = JSON.stringify(d.logos);
+    if(was === now) return;
+    PLAYER_CARD.logos = d.logos;
+    paintPlayerLogos();
   }
 
   // Drawing only - `setPlayState` owns the audio and calls this.
@@ -14676,7 +14768,7 @@
   // the picture of the tile that opened it; a word match never replaces a
   // placed one.
   var PLAYER_CARD = { key: "", thumb: "", searcher: "", borrowed: false,
-                      placed: false, fromTile: false, asked: "" };
+                      placed: false, fromTile: false, asked: "", logos: [], tileLogos: [] };
 
   function drawPlayerPicture(url){
     var bg = document.getElementById("playerBg");
@@ -14710,6 +14802,7 @@
         // The episode may have changed while this was asked.
         if(!d || PLAYER_CARD.key !== key) return;
         PLAYER_CARD.searcher = d.searcher || PLAYER_CARD.searcher;
+        takeCardLogos(d);
         // A tile's picture stays while it is on the episode's branch (§742);
         // when the episode is filed on another branch (`keeps: false`,
         // §751) the player wears its own, as its vibe and share card will.
@@ -14742,8 +14835,10 @@
     PLAYER_CARD = { key: key, thumb: t.thumb || "", searcher: "", borrowed: false,
                     placed: false, fromTile: !!t.thumb, tileThumb: t.thumb || "", asked: "",
                     minutes: minutes || 0, episode: t.episode || "",
-                    context: t.parentTopic || "" };
+                    context: t.parentTopic || "",
+                    logos: (t.logos || []).slice(), tileLogos: (t.logos || []).slice() };
     drawPlayerPicture(PLAYER_CARD.thumb);
+    paintPlayerLogos();
     var q = t.prompt || t.title || "";
     if(!q) return;
     askPlayerCard(key, q, t.title || "");
@@ -14925,7 +15020,7 @@
     return { title: tile.title || tile.query, prompt: tile.query,
              minutes: BROWSE_MINUTES, source: "DailyFAM", surface: "myfam",
              bankTopicId: tile.id || "", cachedOnly: false, thumb: tile.thumb || "",
-             playable: tile.playable, titleOverridden: true };
+             logos: tile.logos || [], playable: tile.playable, titleOverridden: true };
   }
   function addToQueue(entry){
     if(!entry || !entry.prompt){ toast("Nothing to queue"); return; }
@@ -23415,6 +23510,8 @@
       bankTopicId: topicId,
       exploreMinutes: myfamLengthMinutes,
       titleOverridden: true,
+      // Its team logos, drawn at once rather than after the card (§815).
+      logos: t.logos || [],
       // Its loading screen: the picture developing, or friends gathering (§592).
       loader: "daily", loaderTopic: topicId
     };
@@ -34326,7 +34423,37 @@
     }
     function entry(label, kicker, world){
       var p = placeOf(label);
-      return { label: label, kicker: kicker || p.kicker || "Topic", icon: iconFor(label, world || p.world) };
+      return { label: label, kicker: kicker || p.kicker || "Topic", icon: iconFor(label, world || p.world),
+               logo: logoOf(label) };
+    }
+    // **A team wears its logo** (§815, the owner: "If people are selecting
+    // sports teams, it should show the logo, and the name of the team below
+    // the logo"). The tree carries an approved logo's address on the team
+    // (`logo`); a team without one keeps its glyph. Read once per tree.
+    var logoMemo = { tree: null, map: {} };
+    function logoOf(label){
+      if(logoMemo.tree !== FOLLOW_TREE){
+        var map = {};
+        ((FOLLOW_TREE && FOLLOW_TREE.worlds) || []).forEach(function(w){
+          (w.subtopics || []).forEach(function(sub){
+            (sub.more || []).forEach(function(m){
+              if(m.logo && !map[m.label.toLowerCase()]) map[m.label.toLowerCase()] = m.logo;
+            });
+          });
+        });
+        logoMemo = { tree: FOLLOW_TREE, map: map };
+      }
+      return logoMemo.map[String(label || "").toLowerCase()] || "";
+    }
+    // The icon box: the logo on its light disc, the glyph under it for
+    // when the file fails (then the box is a glyph again).
+    function icoHTML(label, world){
+      var logo = logoOf(label);
+      if(!logo) return '<span class="ob-ico">' + catIcon(iconFor(label, world)) + '</span>';
+      var src = teamLogoSrc(logo);
+      return '<span class="ob-ico ob-logo">' + catIcon(iconFor(label, world))
+        + '<img src="' + escapeHtml(src) + '" alt="" decoding="async" loading="lazy"'
+        + ' onerror="this.parentNode.classList.remove(\'ob-logo\');this.remove()"></span>';
     }
     function picked(label){
       var want = String(label || "").toLowerCase();
@@ -34951,7 +35078,10 @@
     var SLOTS = 5;
     function trayHTML(){
       var html = picks.map(function(p){
-        return '<span class="ob-slot filled" data-k="' + keyOf(p.label) + '" title="' + escapeHtml(p.label) + '">' + catIcon(p.icon) + '</span>';
+        var logo = p.logo || logoOf(p.label);
+        return '<span class="ob-slot filled' + (logo ? " ob-logo" : "") + '" data-k="' + keyOf(p.label) + '" title="' + escapeHtml(p.label) + '">' + catIcon(p.icon)
+          + (logo ? '<img src="' + escapeHtml(teamLogoSrc(logo)) + '" alt="" decoding="async"'
+                    + ' onerror="this.parentNode.classList.remove(\'ob-logo\');this.remove()">' : "") + '</span>';
       }).join("");
       for(var i = 0; i < Math.max(1, SLOTS - picks.length); i++) html += '<span class="ob-slot empty"></span>';
       return html;
@@ -35084,12 +35214,21 @@
       return (hasMore ? '<div class="ob-rowline">' : "") + '<button type="button" class="ob-row" data-label="' + escapeHtml(label) + '" data-kicker="' + escapeHtml(kicker || "")
         + '" data-world="' + escapeHtml(world || "") + '"' + (from ? ' data-from="' + from + '"' : "")
         + ' aria-pressed="' + (on ? "true" : "false") + '" onclick="Onboarding.toggle(this)">'
-        + '<span class="ob-ico">' + catIcon(iconFor(label, world)) + '</span>'
+        + icoHTML(label, world)
         + '<span class="ob-row-t"><small>' + escapeHtml(kicker || "") + '</small><b>' + escapeHtml(label) + '</b></span>'
         + checkHTML() + '</button>'
         + (hasMore ? '<button type="button" class="ob-more" data-label="' + escapeHtml(label) + '" aria-expanded="'
             + (expanded[label] ? "true" : "false") + '" aria-label="What is under ' + escapeHtml(label) + '"'
             + ' onclick="Onboarding.expand(this.dataset.label)">' + (expanded[label] ? "−" : "›") + '</button></div>' : "");
+    }
+    // One team in a league's grid: its logo, its name under it, the same
+    // check as a row's in the corner. An `.ob-row` still, so a tap, the
+    // tick and the flight to the tray are a row's.
+    function teamHTML(label, kicker, world){
+      var on = picked(label);
+      return '<button type="button" class="ob-row ob-team" data-label="' + escapeHtml(label) + '" data-kicker="' + escapeHtml(kicker || "")
+        + '" data-world="' + escapeHtml(world || "") + '" aria-pressed="' + (on ? "true" : "false") + '" onclick="Onboarding.toggle(this)">'
+        + icoHTML(label, world) + '<b class="ob-team-n">' + escapeHtml(label) + '</b>' + checkHTML() + '</button>';
     }
     function checkHTML(){
       return '<span class="ob-check" aria-hidden="true"><svg class="plus" viewBox="0 0 24 24" fill="none" stroke-width="3" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>'
@@ -35165,8 +35304,12 @@
           (sub.more || []).forEach(function(m){ if(m.under === on) teams.push(m.label); });
         });
         teams.sort(function(a, b){ return a.toLowerCase().localeCompare(b.toLowerCase()); });
+        // A league whose teams have logos is a grid of them, each name
+        // under its logo (§815); one with none stays a list.
+        var grid = teams.some(function(t){ return !!logoOf(t); });
         return chips + rowHTML(on, home ? home.label : w.label, w.id)
-          + teams.map(function(t){ return rowHTML(t, on, w.id); }).join("");
+          + (grid ? '<div class="ob-teams">' + teams.map(function(t){ return teamHTML(t, on, w.id); }).join("") + '</div>'
+                  : teams.map(function(t){ return rowHTML(t, on, w.id); }).join(""));
       }
       return chips + (w.subtopics || []).map(function(sub){
         var more = sub.more || [];

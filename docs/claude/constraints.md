@@ -2017,10 +2017,19 @@
   its two sides), the player's card and the profile and post rows; the file
   at `/api/logo/<league>/<key>.png?v=<crc>`, approved only, a picture
   anybody shown it may fetch (`PICTURE_PREFIXES`).
+  **(6) Drawn over the picture, never into it** (§815): each crest whole on
+  a soft light disc with a dark ring, two overlapping for a game. The player
+  draws `/api/episode/card`'s `logos` bottom left of its picture (hidden
+  while captions are read there), the mini player in its picture's corner;
+  every drawn share picture (`link_preview`: square, wide, post, sticker,
+  story) composites the same logos, bottom left of a picture or top right
+  of a title cover, the memo keyed on their crcs so a takedown redraws; the
+  topic picker gives a team its logo (`/api/follow/tree`'s `logo`) and a
+  league's teams are a grid, the name under each logo (the owner, 12.9). A
+  file that fails draws nothing: a pair is both or neither.
   **The owner's exception:** a logo may repeat on one screen - §742's "no
-  picture twice" binds the paintings, not the logos. How it is drawn (tiles,
-  the player, share cards) is the plan's step 4 on; until it lands no screen
-  draws a logo.
+  picture twice" binds the paintings, not the logos. Tiles are the plan's
+  step 5, after the owner has seen these in the preview.
 
 <!-- rule:link-picture -->
 - **A link's picture is the episode's own or the title cover, and Facebook

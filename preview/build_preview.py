@@ -69,7 +69,7 @@ def _follow_tree() -> dict:
         topics_mod._CATEGORIES = store
         topics_mod.reset_topic_tags()
         try:
-            return json.loads(json.dumps(topics_mod.follow_tree()))
+            return dress_follow_tree(json.loads(json.dumps(topics_mod.follow_tree())))
         finally:
             topics_mod._CATEGORIES = was
             topics_mod.reset_topic_tags()
@@ -1036,6 +1036,85 @@ def mix_items_js() -> str:
         "endings": list(mixes_mod.DAILY_ENDINGS),
         "typed_head": mixes_mod.TYPED_HEAD,
         "typed_endings": list(mixes_mod.TYPED_ENDINGS)}))
+
+
+# --- Team logos in a preview (§815) ------------------------------------------
+#
+# A published preview cannot reach `/api/logo/`, so the logos it draws are
+# embedded, read from a folder on the machine that builds it:
+# `PREVIEW_LOGOS_DIR` (default `~/.fam/preview-logos`), its `manifest.json`
+# naming each file `{"file", "team", "league", "key"}`. No folder, no logos:
+# CI and any machine without one build the preview as before. Never fetched
+# here - `tools/preview_logos.py` fills the folder, with the owner's key.
+
+def preview_logos() -> list:
+    """`[{team, league, key, url}]`, `url` a data address, or []."""
+    import base64
+    import os
+
+    folder = pathlib.Path(os.environ.get("PREVIEW_LOGOS_DIR")
+                          or pathlib.Path.home() / ".fam" / "preview-logos")
+    try:
+        manifest = json.loads((folder / "manifest.json").read_text())
+    except (OSError, ValueError):
+        return []
+    out = []
+    for row in manifest if isinstance(manifest, list) else ():
+        try:
+            data = (folder / row["file"]).read_bytes()
+        except (OSError, KeyError, TypeError):
+            continue
+        out.append({"team": row.get("team", ""), "league": row.get("league", ""),
+                    "key": row.get("key", ""),
+                    "url": "data:image/png;base64," + base64.b64encode(data).decode()})
+    return out
+
+
+def dress_follow_tree(tree: dict) -> dict:
+    """The tree with each team's embedded logo, as the server's
+    `team_logos.dress_follow_tree` gives it the address of its own."""
+    logos = preview_logos()
+    if not logos:
+        return tree
+    sys.path.insert(0, str(ROOT))
+    import team_logos
+    import topics as topics_mod
+
+    by = {(l["league"], l["key"]): l["url"] for l in logos}
+    for world in tree.get("worlds") or ():
+        for sub in world.get("subtopics") or ():
+            for m in sub.get("more") or ():
+                league = topics_mod.LEAGUE_KEYS.get(m.get("under") or "", "")
+                url = by.get((league, team_logos._key(m.get("label", ""))))
+                if url:
+                    m["logo"] = url
+    return tree
+
+
+#: Which logos an episode wears in a preview: the full team names its words
+#: say, in the order said, at most two, both of one league - the shape of
+#: `team_logos.for_episode`'s answer, by a much simpler reading.
+PREVIEW_LOGOS_JS = r"""
+  var PREVIEW_LOGOS = __PREVIEW_LOGOS__;
+  function previewLogos(words) {
+    var w = " " + String(words || "").toLowerCase().replace(/[^a-z0-9]+/g, " ") + " ";
+    var found = [];
+    PREVIEW_LOGOS.forEach(function (l) {
+      var at = w.indexOf(" " + l.key + " ");
+      if (at !== -1) found.push({ at: at, l: l });
+    });
+    found.sort(function (a, b) { return a.at - b.at; });
+    var out = found.slice(0, 2).map(function (f) { return f.l; });
+    if (out.length === 2 && out[0].league !== out[1].league) out = out.slice(0, 1);
+    return out.map(function (l) { return { team: l.team, league: l.league, url: l.url }; });
+  }
+"""
+
+
+def preview_picture_js() -> str:
+    """`PREVIEW_PICTURE_JS` and the embedded logos, for both builds."""
+    return PREVIEW_PICTURE_JS + PREVIEW_LOGOS_JS.replace(
+        "__PREVIEW_LOGOS__", json.dumps(preview_logos()))
 
 
 #: The picture behind the reel and the player in a preview (10.5 #8b). The
@@ -2127,7 +2206,8 @@ __PREVIEW_PICTURE__
     // The picture behind the reel and the player: see PREVIEW_PICTURE_JS.
     if (path === "/api/episode/card") {
       return json({ thumb: previewPicture((qs.get("q") || "") + " " + (qs.get("title") || "")),
-                    fallback: false, searcher: "" });
+                    fallback: false, searcher: "",
+                    logos: previewLogos((qs.get("q") || "") + " " + (qs.get("title") || "")) });
     }
     // ---- a vibe as a post (§547): `/api/vibe/posts`' shape, from the same
     // vibes the grids draw; likes and replies kept on the page, replies in
@@ -2610,7 +2690,7 @@ def build() -> pathlib.Path:
                .replace("__FOLLOW_JS__", follow_js())
                .replace("__FIXTURES__", json.dumps(fixtures))
                .replace("__MIX_ITEMS__", mix_items_js())
-               .replace("__PREVIEW_PICTURE__", PREVIEW_PICTURE_JS)
+               .replace("__PREVIEW_PICTURE__", preview_picture_js())
                .replace("__SHARE_TEMPLATES__", json.dumps([
                    {"key": t.key, "label": t.label, "kind": t.kind,
                     "needs_image": t.needs_image, "text": t.template,

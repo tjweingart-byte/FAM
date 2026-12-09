@@ -1,9 +1,10 @@
 # Team logos on episode pictures - the plan
 
-Status: **steps 1-3 built** - the data layer (PROBLEMS.md §812:
+Status: **steps 1-4 built** - the data layer (PROBLEMS.md §812:
 `team_logos.py`, `/admin/team-logos`, the key wiring), the decision (§813:
-`team_logos.for_episode`) and the API (§814: `logos` on every picture-bearing
-response, `/api/logo/`). No screen draws a logo yet; steps 4-6 below are not
+`team_logos.for_episode`), the API (§814: `logos` on every picture-bearing
+response, `/api/logo/`) and the player, the share cards and the topic picker
+(§815). Tiles (step 5) and push and lock-screen artwork (step 6) are not
 built. PROBLEMS.md §811 is the plan's log entry.
 
 ## What the owner decided (2026-12-08)
@@ -244,8 +245,12 @@ lock-screen artwork, which take a single picture:
    none.
 3. **API**: the `logos` field on every picture-bearing response,
    `/api/logo/`, `PICTURE_PREFIXES`, a release contract.
-4. **Player and share cards** (asked for): the badge in the player and mini
-   player; Pillow compositing in `link_preview`.
+4. **Player, share cards and the picker** (asked for; built, §815): the
+   badge in the player and mini player; Pillow compositing in
+   `link_preview`; the topic picker's teams wear their logos, a league's
+   teams a grid of logos with each name under it (the owner, 12.9: "If
+   people are selecting sports teams, it should show the logo, and the name
+   of the team below the logo").
 5. **Tiles**: rails, View more, Explore, catalogue - switched on together,
    after the owner has seen 1-4 in the preview.
 6. **Later**: push images, iOS lock-screen artwork.

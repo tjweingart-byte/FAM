@@ -49410,3 +49410,66 @@ touched code (102 files, 2,435 tests) pass.
 
 **Not verified:** no client reads `logos` yet; nothing is in the bucket on
 production. The preview was not republished: nothing on screen changed.
+
+## 815. Team logos, step 4: the player, the share cards and the picker (2026-12-09)
+
+The owner asked for step 4 ("the player and share cards") and, while it
+was being built, added the topic picker: "These logos should be used in the
+category selection. If people are selecting sports teams, it should show the
+logo, and the name of the team below the logo."
+
+**The player.** `PLAYER_CARD.logos` is the tile's own `logos` when the tile
+had them (a game card's two sides come from the scoreboard, not words), else
+`/api/episode/card`'s, which reads the written title too
+(`takeCardLogos`). `#playerLogos` sits bottom left of the picture, its
+offset worked out from the stage's width as the friends pill's top is, clear
+of the share/vibe/save column; `#playerStage:has(#ccPanel:not(.off))` hides
+it while captions are read over the picture. The mini player draws the same
+pair at 17 px over its picture's bottom left corner. Every `<img>` asks
+`size=small` (`teamLogoSrc`) and a failed one hides its row - a game is a
+pair or nothing, as `for_episode` decides.
+
+**The share cards.** `link_preview._logos` composites each crest, scaled
+to fit whole inside a light disc with a dark ring (the play button's trick
+for reading on light and dark pictures). Square: bottom left, level with
+the play button; on the title cover, whose title runs to the foot, top
+right beside the wordmark. Wide: the picture's bottom left, or top right of
+the cover. Post: the picture's bottom left, or top right. The sticker and
+story inherit the square's (or, for a playlist, the wide's). The app reads
+them with `_share_logos` (the player's decision over the shared question
+and title) and `team_logos.picture_bytes` (live files only; a pair with one
+side unreadable draws neither). `_PREVIEWS` is keyed on the logos' crcs, so
+a block on /admin redraws the next fetch rather than serving a memo for ten
+minutes. A share with no team draws byte-for-byte what it did before.
+
+**The picker.** `/api/follow/tree` now passes through
+`team_logos.dress_follow_tree`: a team listed under a league ("NFL") gets
+`logo`, its approved file's address, read in that league
+(`team_logos.for_team`; "Sacramento Kings" under NHL is nothing). A copy -
+the tree is memoised and shared - and the tree itself when nothing is live.
+In the client every row's icon box shows the logo on a light disc over the
+glyph, which comes back if the file fails (`icoHTML`); a league filter whose
+teams have logos lays them out as a three-column grid, logo then name, the
+row's check in the corner (`teamHTML`, still an `.ob-row` so the tap, the
+tick and the flight to the tray are unchanged); the tray's slots wear the
+logo too. Search results ("kings") show each team's logo in the row.
+
+**The preview.** A published preview cannot reach `/api/logo/`, so
+`preview/build_preview.py` embeds logos from `PREVIEW_LOGOS_DIR` (default
+`~/.fam/preview-logos`) when that folder exists, and both previews' card
+handlers answer `logos` by full team name. `tools/preview_logos.py` fills
+the folder from TheSportsDB with the server's own matcher (124 teams, NFL
+NBA MLB NHL, 96 px palette PNGs, ~600 KB). With no folder - CI - the
+preview builds as before. The page grew from 2.6 to 3.6 MB.
+
+Tests: `tests/test_team_logos_player_815.py` (14): placement and presence on
+every drawing, a wide crest drawn whole, a broken file drawing nothing, the
+crc-keyed redraw after a block, the unchanged picture with no team, the
+tree's `logo` per league, `TEAM_LOGOS=0`, and the client's wiring. Looked
+at: the four share drawings with real crests, the NFL grid, search rows,
+the player and the mini player (Playwright, 390x844 @2x).
+
+**Not verified:** no logo is approved on production, so nothing changes
+there until the owner approves files on `/admin/team-logos`. The share
+landing page (`/s/<id>`) does not draw logos yet. The iOS client draws none
+(it reads `logos` when it is built for it).

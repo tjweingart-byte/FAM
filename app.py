@@ -5983,6 +5983,22 @@ def _preview_picture(record: dict) -> tuple[str, Optional[bytes]]:
         return "", None
 
 
+def _share_logos(record: dict) -> list:
+    """The team logos a shared episode's drawn pictures carry (§815): the
+    player's own (`team_logos.for_episode` over the question and title,
+    under the episode's category), as `{league, key, crc}`. Never raises."""
+    import team_logos
+
+    try:
+        node = _playing_category(record.get("query") or "",
+                                 as_minutes(record.get("minutes")) or 0)
+        return team_logos.for_episode(
+            f"{record.get('query') or ''} {record.get('title') or ''}".strip(), node)
+    except Exception:  # noqa: BLE001 - the picture is drawn without them
+        log.exception("link preview: could not read the episode's logos")
+        return []
+
+
 async def _share_hook(record: dict) -> str:
     """The shared episode's one line - the summary a card draws - read from
     the cache, or "". Never generates, never raises."""
@@ -6005,7 +6021,11 @@ async def _share_drawing(share_id: str, kind: str, request: Request) -> bytes:
     if not record:
         raise HTTPException(status_code=404, detail="No such share.")
     host = _share_host(request) if kind in ("sticker", "story", "post") else ""
-    key = (share_id, record.get("title") or "", kind, host)
+    # The logos' crcs in the key: an approved, replaced or blocked logo is
+    # a new drawing at once (§815).
+    shown = await asyncio.to_thread(_share_logos, record)
+    key = (share_id, record.get("title") or "", kind, host,
+           tuple(f.get("crc", "") for f in shown))
     now = time.time()
     kept = _PREVIEWS.get(key)
     if kept and now - kept[0] < PREVIEW_SECONDS:
@@ -6013,21 +6033,28 @@ async def _share_drawing(share_id: str, kind: str, request: Request) -> bytes:
         return kept[1]
     import link_preview
 
+    import team_logos
+
     _row, picture = await asyncio.to_thread(_preview_picture, record)
+    logos = await asyncio.to_thread(team_logos.picture_bytes, shown)
     title = record.get("title") or ""
     minutes = as_minutes(record.get("minutes"), 1)
     if kind == "sticker":
-        data = await asyncio.to_thread(link_preview.card, picture, title, minutes, host)
+        data = await asyncio.to_thread(link_preview.card, picture, title, minutes, host,
+                                       "", logos)
     elif kind == "story":
-        data = await asyncio.to_thread(link_preview.story, picture, title, minutes, host)
+        data = await asyncio.to_thread(link_preview.story, picture, title, minutes, host,
+                                       "", logos)
     elif kind == "wide":
-        data = await asyncio.to_thread(link_preview.wide, picture, title, minutes)
+        data = await asyncio.to_thread(link_preview.wide, picture, title, minutes,
+                                       "", logos)
     elif kind == "post":
         hook = await _share_hook(record)
         data = await asyncio.to_thread(link_preview.post, picture, title, hook,
-                                       minutes, host)
+                                       minutes, host, logos)
     else:
-        data = await asyncio.to_thread(link_preview.draw, picture, title, minutes)
+        data = await asyncio.to_thread(link_preview.draw, picture, title, minutes,
+                                       "", logos)
     if data is None:
         raise HTTPException(status_code=404, detail="No preview.")
     _PREVIEWS[key] = (now, data)
@@ -11856,9 +11883,13 @@ class FollowRequest(BaseModel):
 async def follow_tree(request: Request) -> dict:
     """What the follow screen offers (§696): the general topics, the larger
     subjects under each, and what is under those. The shared vocabulary -
-    nothing of the listener in it, no model, no network."""
+    nothing of the listener in it, no model, no network. A team with an
+    approved logo carries its address (`logo`, §815): the picker draws the
+    logo with the name under it."""
     _read_limit(request)
-    return topics_mod.follow_tree()
+    import team_logos
+
+    return team_logos.dress_follow_tree(topics_mod.follow_tree())
 
 
 #: Followed by at least this many accounts before a topic is "popular on

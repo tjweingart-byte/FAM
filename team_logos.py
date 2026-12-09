@@ -1204,3 +1204,78 @@ def attach(tiles: list) -> list:
             log.exception("team logos: could not attach to a tile")
             tile.setdefault("logos", [])
     return tiles
+
+
+# ------------------------------------------- the picker and the share cards --
+#
+# Step 4 of TEAM_LOGOS.md (§815). The follow screen's teams wear their
+# logos (the owner: "If people are selecting sports teams, it should show
+# the logo, and the name of the team below the logo"), and a shared
+# episode's drawn pictures carry the same logos the player shows.
+
+def for_team(label: str, league_label: str = "") -> str:
+    """The logo address of the team a follow-screen label names, or "".
+    `league_label` is the league the screen lists it under ("NFL"); a name
+    two leagues share is read in that one. Only a live logo; never raises."""
+    if not label or not enabled():
+        return ""
+    try:
+        import topics
+
+        names, _nodes = _index()
+        teams = names.get(_key(label)) or set()
+        league = topics.LEAGUE_KEYS.get(league_label or "", "")
+        if league:
+            teams = {t for t in teams if t[0] == league}
+        for lg, key in sorted(teams):
+            found = logo_for(lg, key)
+            if found:
+                return url_for(lg, key, found["crc"])
+    except Exception:  # noqa: BLE001 - a logo is never worth a page
+        log.exception("team logos: could not read a team's logo")
+    return ""
+
+
+def dress_follow_tree(tree: dict) -> dict:
+    """`topics.follow_tree()` with a `logo` on each team that has a live
+    one. A new dict - the tree is shared and memoised - and the tree itself
+    when nothing is live, so a deployment without logos pays nothing."""
+    if not tree or not enabled() or not _exists():
+        return tree
+    try:
+        held = store()
+        held.refresh_if_changed()
+        if not held.live():
+            return tree
+    except Exception:  # noqa: BLE001
+        return tree
+    worlds = []
+    for world in tree.get("worlds") or ():
+        subs = []
+        for sub in world.get("subtopics") or ():
+            more = []
+            for m in sub.get("more") or ():
+                logo = for_team(m.get("label", ""), m.get("under", "")) \
+                    if m.get("under") else ""
+                more.append({**m, "logo": logo} if logo else m)
+            subs.append({**sub, "more": more})
+        worlds.append({**world, "subtopics": subs})
+    return {**tree, "worlds": worlds}
+
+
+def picture_bytes(found: list) -> list:
+    """The image bytes of `for_episode`'s logos, in order, for drawing onto
+    a picture (`link_preview`). A logo whose file cannot be read is left
+    out, and a game missing one side draws neither - a pair or nothing,
+    as `for_episode` decides. Never raises."""
+    out = []
+    try:
+        held = store() if found and _exists() else None
+        for f in found or ():
+            got = held.live_blob(f["league"], f["key"]) if held else None
+            if got:
+                out.append(got[0])
+    except Exception:  # noqa: BLE001
+        log.exception("team logos: could not read a logo's file")
+        return []
+    return out if len(out) == len(found or ()) else []
