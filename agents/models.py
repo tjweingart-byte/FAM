@@ -526,9 +526,13 @@ def _answered(request, answer, spec, kw, started, notes=None,
     kw = dict(kw)
     call = metering.Usage()
     # Counted once in the day's spend, under the agent (§481); folded into
-    # the episode's notes without counting it again.
-    call.add_model_call(spec.price_key, answer.usage, batched,
-                        source=f"agent:{request.agent}")
+    # the episode's notes without counting it again. A nightly job's call is
+    # its own source (§838), so the cost figures take it out of the same
+    # ledger that counted it.
+    source = f"agent:{request.agent}"
+    if (getattr(request, "surface", "") or "") == "background":
+        source += metering.NIGHTLY_SOURCE_SUFFIX
+    call.add_model_call(spec.price_key, answer.usage, batched, source=source)
     if notes is not None and getattr(notes, "usage", None) is not None:
         notes.usage.add_model_call(spec.price_key, answer.usage, batched, count=False)
     cost = metering.price_of(call)

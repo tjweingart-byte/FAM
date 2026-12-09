@@ -141,8 +141,38 @@ def test_an_agent_call_with_notes_is_counted_once(monkeypatch, tmp_path):
     assert notes.usage.model_calls == 1
     spent = provider_usage.spend_report()
     assert spent["claude"]["calls_today"] == 1
-    assert spent["by_source"][0]["source"] == "agent:housekeeper"
+    # A nightly job's request (`surface="background"`) is its own source (§838).
+    assert spent["by_source"][0]["source"] == "agent:housekeeper:nightly"
 
+
+
+def test_an_episode_agent_call_keeps_the_plain_source(monkeypatch, tmp_path):
+    """§838: only a `background` request is spent as `agent:<name>:nightly`;
+    an agent call made for an episode stays `agent:<name>`, in the cents."""
+    import dataclasses
+
+    from tests.test_agents_consent import FakeAdapter, housekeeper
+    from agents import models, rulebooks
+    from tests.test_agents_model_layer import use
+
+    fake = FakeAdapter()
+    fake.vendor = "anthropic"
+    monkeypatch.setattr(models.adapters, "adapter_for", lambda vendor: fake)
+    use(monkeypatch, agents=True)
+    use(monkeypatch, housekeeper=True)
+    use(monkeypatch, housekeeper_model="anthropic:claude-haiku-5-5")
+    monkeypatch.setattr(models.rulebooks, "check",
+                        lambda book: rulebooks.Lock(ok=True, version="1", sha="s"))
+    monkeypatch.setattr(models.spend_guard, "enabled", lambda: False)
+    models.reset(metering.MeterStore(str(tmp_path / "m.db")))
+    try:
+        request = dataclasses.replace(housekeeper(words=False), surface="search")
+        result = asyncio.run(models.ask(request))
+    finally:
+        models.reset(None)
+    assert result.status == models.OK, result.reason
+    spent = provider_usage.spend_report()
+    assert spent["by_source"][0]["source"] == "agent:housekeeper"
 
 #: Where an answer is folded in by its caller, not beside the request.
 _FOLDED_ELSEWHERE = {
