@@ -13269,6 +13269,11 @@
   // ten minutes long, and "the last thirty seconds" is most of a one-minute
   // episode and nothing of a ten-minute one.
   var FINISHED_SHARE = 0.85;
+  // **A tile leaves the rails once half of it is heard** (§837, the owner
+  // 12.9: "make it leave after 50% listened"), not when it is tapped: one
+  // started and left early stays where it was. The server's
+  // `topics.RAIL_HEARD_SHARE`.
+  var RAIL_HEARD_SHARE = 0.5;
 
   //: Set by `speakText` for whatever is playing, and called by the progress
   //: ticker - which is the only thing that knows how far through it is.
@@ -15759,9 +15764,16 @@
     var heardEpisode = function(){
       return { minutes: minutes, episode: FamAudio.episode() || "" };
     };
-    var reportedOutcome = false;
+    var reportedOutcome = false, markedHeard = false;
     reportOutcomeIfHeard = function(heard, whole){
-      if(reportedOutcome || !(whole > 0)) return;
+      if(!(whole > 0)) return;
+      // Half of it heard, and the tile it came from is off the rails
+      // (§837, the owner 12.9: "make it leave after 50% listened").
+      if(!markedHeard && episodeTopicId && heard / whole >= RAIL_HEARD_SHARE){
+        markedHeard = true;
+        markTileHeard(episodeTopicId);
+      }
+      if(reportedOutcome) return;
       if(heard / whole < FINISHED_SHARE) return;
       reportedOutcome = true;
       // The thread rides along, exactly as it does on the end-of-episode
@@ -15882,6 +15894,8 @@
         hideNowBar();
         setPlayState(false);
         reportOutcomeIfHeard = null;
+        // Played to its end: heard, however the bar was moved (§837).
+        if(episodeTopicId) markTileHeard(episodeTopicId);
         fetchEpisodeThread();
         fetchEpisodeSources();
         // Finishing is the strongest taste signal there is, and only the
@@ -22721,6 +22735,7 @@
   // play was recorded. Kept on this device for this account, by tile id,
   // for 20 hours: under the server's `REMAKE_AFTER` (a day), after which a
   // remade "Start here" question may rightly come back as a new episode.
+  // Played means half heard, or played to its end (§837: was the tap).
   var HEARD_TILES_KEY = "fam.heardTiles";
   var HEARD_TILES_MS = 20 * 3600 * 1000;
   var heardTilesNow = {}, heardTilesWho = null;
@@ -23839,7 +23854,8 @@
       return;
     }
     var key = "bank_" + topicId + "_" + Date.now();
-    markTileHeard(topicId);
+    // Not marked here: a tile leaves the rails once half of it is heard
+    // (§837, `RAIL_HEARD_SHARE`), never on the tap.
     TOPICS[key] = {
       title: t.title,
       source: "DailyFAM",

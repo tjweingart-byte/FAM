@@ -50650,3 +50650,66 @@ search/Go Deeper prompts byte for byte against
 `tests/fixtures/legacy_prompts.json`) and `tests/test_length_planner.py`
 (planner, fallback, widening, tandem hand-over/late/failed, repair, clock).
 No paid run: `tools/length_eval.py` waits for the owner's yes.
+
+## 837. A tile leaves the rails once half of it is heard, not when it is tapped (2026-12-09)
+
+**The owner, 12.9, after §835 merged:** "make it leave after 50% listened".
+§835 made a played tile leave dailyFAM's rail as you come back, but
+"played" was the tap (§734's `markTileHeard` on the web, `heardTiles` on
+the iPhone), and the server agreed: `EventStore.heard`, which every rail
+and View more reads for no repeats, was every `play`, and the server writes
+a `play` the moment it begins sending audio. A tile started and left ten
+seconds in was gone from every rail for good.
+
+**What "heard" means for the rails now:** a finish (`complete`) or half
+the episode (`topics.RAIL_HEARD_SHARE`, 0.5). Nothing else changed meaning:
+the taste model still reads every `play`, and the crowd rows keep §433's
+30 seconds / 30%.
+
+- **Server.** `note_progress`, which every `/api/progress` report already
+  passes through, now also asks `half_heard`: the position is half the
+  real length (once the player has it, else the minutes), and the time
+  since the server began serving the play could carry a listener there at
+  `MAX_PLAYBACK_SPEED`. That is §433's guard, so dragging the bar to the end
+  is not a listen. A half is kept in a new table, `rail_heard` (listener,
+  question, the play's tile id, when). `heard()` reads `complete` events
+  plus `rail_heard`, never `play`. `rail_heard` is emptied by `clear` and by
+  `forget` (account deletion), as `heard_listens` is ([wipe-derived]).
+- **Web.** `startBankTopic` no longer marks the tile. `reportOutcomeIfHeard`,
+  which the progress ticker already calls with the position and length,
+  marks it at `RAIL_HEARD_SHARE`, once per episode. The end of an episode
+  marks it too, however the bar was moved.
+- **iPhone.** `play(_ tile:)` no longer marks it. `NowPlayingModel.watch`
+  (the 1 s watch that already reports 85% as finished) calls `onHalfHeard`
+  at `railHeardShare`, once per episode (`halfHeard`, reset in `begin`),
+  and `ended()` does the same. `AppModel.markTileHeard` keeps it, per
+  account, for 20 hours, as before.
+
+§835's flight is unchanged: coming back to dailyFAM, whatever the device
+marked played leaves with its picture flying to yourFAM. Now that is a
+tile half heard or more.
+
+Old clients keep working ([old-clients]). An installed iPhone build still
+marks on the tap on that phone, so a tile it started and left leaves the
+page it has drawn. The server now offers that tile again on the next read,
+which is the new rule.
+
+**Tests.** New: `tests/test_rail_heard_half_837.py` (the share on all three,
+the web and iPhone marks at half and at the end and never on the tap, and
+`heard()` reading no `play`). Also new, in `test_myfam_no_repeats.py`: a tap
+alone leaves the tile on, half heard takes it off every rail, half is held
+to the server's clock, the real length is used once known, a finish still
+counts, and wipe and deletion take the marks. The no-repeat tests that
+recorded a bare `play` as "heard" now record a half listen (a `listened`
+helper). So do three tests in `test_branch_review_716.py`,
+`test_myfam_personalisation.py` and `test_watch_706.py`, and the two
+§734 assertions that pinned the tap-time mark. Each test's point is
+unchanged; only what counts as hearing it moved.
+
+**Side effect, by the same definition:** "What you missed last week"
+offers an episode a listener only tapped, because it reads the same
+`heard`. "Unheard by you" now means under half heard.
+
+**Not verified:** the Swift is compiled only by the iOS workflow on push
+and has not run on a phone; nobody has listened past half on a deployed
+server to watch the tile go.

@@ -827,3 +827,4 @@ and `limit` = Lines.
 | 50389 | 110 | 834. 336 new nodes added by the owner, add-only; three guardrails loosened for the owner's names (2026-12-09) |
 | 50499 | 48 | 835. A played tile files itself to yourFAM: the finished episode leaves dailyFAM's rail as you come back (2026-12-09) |
 | 50547 | 107 | 836. Content-driven episode length for browse episodes (2026-12-09) |
+| 50654 | 63 | 837. A tile leaves the rails once half of it is heard, not when it is tapped (2026-12-09) |
