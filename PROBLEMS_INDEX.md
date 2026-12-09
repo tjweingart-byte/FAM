@@ -822,3 +822,4 @@ and `limit` = Lines.
 | 50107 | 41 | 829. Proposed categories: only what makes sense to add reaches the owner (2026-12-09) |
 | 50148 | 96 | 830. Logos on the score cards (iPhone), league marks, and the picker's Sports tab as ESPN's (2026-12-09) |
 | 50244 | 61 | 831. DailyFAM's tile: a set-size picture, then the subject, title and hook on a dark card (2026-12-09) |
+| 50305 | 27 | 832. DailyFAM's tile on the iPhone, as §831 drew it on the web (2026-12-09) |
