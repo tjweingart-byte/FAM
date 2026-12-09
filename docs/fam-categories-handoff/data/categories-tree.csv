@@ -1,0 +1,404 @@
+node,path,parent,depth,children,id,display_name,kind,status,id_donor,merged_from,aliases,episodes_carried,followers_carried
+news politics,news politics,,0,7,news-politics,News & Politics,category,category,,america,,0,3
+top stories,news politics > top stories,news politics,1,0,news-politics/top-stories,Top stories,topic,renamed,news,news,news,11,0
+us politics,news politics > us politics,news politics,1,6,news-politics/us-politics,US politics,topic,merged,politics,politics|elections and politics|government|political figures|united states,elections and politics|government|political figures|politics|united states,11,0
+trump the white house,news politics > us politics > trump the white house,us politics,2,0,news-politics/us-politics/trump-the-white-house,Trump & the White House,topic,merged,trump,white house|trump|donald trump,donald trump|trump|white house,5,6
+congress,news politics > us politics > congress,us politics,2,0,news-politics/us-politics/congress,Congress,topic,merged,congress,congress|senate|congressional oversight|congressional investigations|congressional procedure|impeachment|impeachment proceedings|government shutdown,congressional investigations|congressional oversight|congressional procedure|government shutdown|impeachment|impeachment proceedings|senate,23,3
+supreme court the courts,news politics > us politics > supreme court the courts,us politics,2,0,news-politics/us-politics/supreme-court-the-courts,Supreme Court & the courts,topic,merged,supreme court,supreme court|constitutional law|amendment litigation,amendment litigation|constitutional law|scotus|supreme court,3,0
+elections,news politics > us politics > elections,us politics,2,0,news-politics/us-politics/elections,Elections,topic,merged,election,election|national elections|presidential election|midterm elections|house elections|senate elections|governor races|polling|political campaigns|political party donations,election|governor races|house elections|midterm elections|national elections|political campaigns|political party donations|polling|presidential election|senate elections,4,5
+political parties,news politics > us politics > political parties,us politics,2,0,news-politics/us-politics/political-parties,Political parties,topic,merged,political parties,political parties|republican party leadership,republican party leadership,0,0
+state politics,news politics > us politics > state politics,us politics,2,0,news-politics/us-politics/state-politics,State politics,topic,kept,state politics,state politics,,2,0
+issues,news politics > issues,news politics,1,7,news-politics/issues,Issues,topic,merged,social policy,social policy|public policy|drug policy,drug policy|public policy|social policy,0,0
+immigration,news politics > issues > immigration,issues,2,0,news-politics/issues/immigration,Immigration,topic,merged,immigration,immigration|asylum seekers|border security|deportations|refugees,asylum seekers|border security|deportations|refugees,1,0
+abortion,news politics > issues > abortion,issues,2,0,news-politics/issues/abortion,Abortion,topic,renamed,abortion policy,abortion policy,abortion policy,0,0
+guns,news politics > issues > guns,issues,2,0,news-politics/issues/guns,Guns,topic,merged,gun control,gun control|gun violence|mass shootings,gun control|gun violence|mass shootings,0,0
+civil rights liberties,news politics > issues > civil rights liberties,issues,2,0,news-politics/issues/civil-rights-liberties,Civil rights & liberties,topic,merged,civil rights,civil rights|free speech|lgbtq rights|womens rights,civil rights|free speech|lgbtq rights|womens rights,0,0
+housing homelessness,news politics > issues > housing homelessness,issues,2,0,news-politics/issues/housing-homelessness,Housing & homelessness,topic,merged,urban policy,urban policy|homelessness|urban housing,homelessness|urban housing|urban policy,0,0
+welfare benefits,news politics > issues > welfare benefits,issues,2,0,news-politics/issues/welfare-benefits,Welfare & benefits,topic,merged,welfare programs,welfare programs|welfare reform|welfare policy,welfare policy|welfare programs|welfare reform,0,0
+infrastructure transit,news politics > issues > infrastructure transit,issues,2,0,news-politics/issues/infrastructure-transit,Infrastructure & transit,topic,merged,infrastructure,infrastructure|roads and bridges|water systems|public transit|public transport|transport|transportation,infrastructure|public transit|public transport|roads and bridges|transport|transportation|water systems,1,0
+crime justice,news politics > crime justice,news politics,1,4,news-politics/crime-justice,Crime & justice,topic,merged,crime,crime|crime and justice|criminal justice|public safety|extradition law|sexual abuse|child abuse investigations|murder investigation|homicide cases,child abuse investigations|crime|crime and justice|criminal justice|extradition law|homicide cases|murder investigation|public safety|sexual abuse,3,0
+trials sentencing,news politics > crime justice > trials sentencing,crime justice,2,0,news-politics/crime-justice/trials-sentencing,Trials & sentencing,topic,merged,criminal trials,criminal trials|legal trials|criminal sentencing|murder charges,criminal sentencing|criminal trials|legal trials|murder charges,0,0
+policing prisons,news politics > crime justice > policing prisons,crime justice,2,0,news-politics/crime-justice/policing-prisons,Policing & prisons,topic,merged,policing,policing|prisons,policing|prisons,0,0
+fraud organized crime,news politics > crime justice > fraud organized crime,crime justice,2,0,news-politics/crime-justice/fraud-organized-crime,Fraud & organized crime,topic,merged,fraud,fraud|organized crime|mexican drug cartels|corruption,corruption|fraud|mexican drug cartels|organized crime,1,0
+true crime,news politics > crime justice > true crime,crime justice,2,0,news-politics/crime-justice/true-crime,True crime,topic,kept,true crime,true crime,,7,0
+education,news politics > education,news politics,1,2,news-politics/education,Education,topic,merged,education,education|education policy|digital skills,digital skills|education policy,6,0
+k 12 schools,news politics > education > k 12 schools,education,2,0,news-politics/education/k-12-schools,K-12 schools,topic,merged,school safety,teachers|school safety|standardized testing,school safety|standardized testing|teachers,1,0
+higher education,news politics > education > higher education,education,2,0,news-politics/education/higher-education,Higher education,topic,merged,higher education,higher education|university buildings,university buildings,0,0
+weather disasters,news politics > weather disasters,news politics,1,3,news-politics/weather-disasters,Weather & disasters,topic,merged,weather disasters,disasters|natural disasters|weather disasters|disaster relief|natural disaster recovery|industrial accidents|transport accidents|rail accidents,disaster relief|disasters|industrial accidents|natural disaster recovery|natural disasters|rail accidents|transport accidents,0,0
+weather storms,news politics > weather disasters > weather storms,weather disasters,2,0,news-politics/weather-disasters/weather-storms,Weather & storms,topic,merged,weather,weather|extreme weather|heat waves|winter storms|tropical storms|tropical cyclones|floods,extreme weather|floods|heat waves|tropical cyclones|tropical storms|weather|winter storms,6,3
+wildfires,news politics > weather disasters > wildfires,weather disasters,2,0,news-politics/weather-disasters/wildfires,Wildfires,topic,kept,wildfires,wildfires,,0,0
+earthquakes volcanoes,news politics > weather disasters > earthquakes volcanoes,weather disasters,2,0,news-politics/weather-disasters/earthquakes-volcanoes,Earthquakes & volcanoes,topic,merged,earthquakes,earthquakes|volcanoes|earthquake damage,earthquake damage|earthquakes|volcanoes,0,0
+local news,news politics > local news,news politics,1,1,news-politics/local-news,Local news,topic,merged,local news,local news|local government|local elections|local schools|power outage|school board|town council|zoning|local events|jersey,local elections|local events|local government|local schools|power outage|school board|town council|zoning,4,3
+california,news politics > local news > california,local news,2,1,news-politics/local-news/california,California,place,kept,california,california,,3,3
+los angeles,news politics > local news > california > los angeles,california,3,0,news-politics/local-news/california/los-angeles,Los Angeles,place,kept,los angeles,los angeles,,7,3
+world,world,,0,11,world,World,category,category,,parliament,parliament,3,0
+wars conflicts,world > wars conflicts,world,1,0,world/wars-conflicts,Wars & conflicts,topic,merged,war,conflict|war|geopolitical conflict|protests,conflict|geopolitical conflict|protests|war,9,3
+diplomacy foreign policy,world > diplomacy foreign policy,world,1,0,world/diplomacy-foreign-policy,Diplomacy & foreign policy,topic,merged,diplomacy,diplomacy|international diplomacy|foreign policy|united nations|international law|war crimes|sanctions,diplomacy|foreign policy|international diplomacy|international law|sanctions|united nations|war crimes,3,0
+military defense,world > military defense,world,1,0,world/military-defense,Military & defense,topic,merged,military,military|defence and military|defense|defense policy|defence policy|missile defence|defense spending|nato|naval warfare|nuclear weapons,defence and military|defence policy|defense|defense policy|defense spending|military|missile defence|nato|naval warfare|nuclear weapons,6,0
+security terrorism,world > security terrorism,world,1,0,world/security-terrorism,Security & terrorism,topic,merged,security,security|terrorism|terrorism law,security|terrorism|terrorism law,1,0
+global development human rights,world > global development human rights,world,1,0,world/global-development-human-rights,Global development & human rights,topic,merged,global development,global development|foreign aid|global poverty|humanitarian aid|development finance|human rights,development finance|foreign aid|global development|global poverty|human rights|humanitarian aid,0,0
+europe,world > europe,world,1,5,world/europe,Europe,topic,kept,europe,europe,,0,3
+united kingdom,world > europe > united kingdom,europe,2,0,world/europe/united-kingdom,United Kingdom,topic,new,,,britain|uk,0,0
+france,world > europe > france,europe,2,0,world/europe/france,France,topic,kept,france,france,,0,0
+spain,world > europe > spain,europe,2,0,world/europe/spain,Spain,topic,merged,spain,spain|madrid,madrid,1,6
+russia,world > europe > russia,europe,2,0,world/europe/russia,Russia,topic,merged,vladimir putin,russia|vladimir putin,putin|vladimir putin,1,9
+ukraine war,world > europe > ukraine war,europe,2,0,world/europe/ukraine-war,Ukraine war,topic,renamed,ukraine,ukraine,ukraine,2,0
+middle east,world > middle east,world,1,2,world/middle-east,Middle East,topic,merged,middle east,middle east|lebanon,lebanon,4,0
+israel gaza,world > middle east > israel gaza,middle east,2,0,world/middle-east/israel-gaza,Israel & Gaza,topic,merged,israel palestine,israel|gaza|israel palestine|palestine|israeli politics|netanyahu|jerusalem|tel aviv,gaza|israel|israel palestine|israeli politics|jerusalem|netanyahu|palestine|tel aviv,2,9
+iran,world > middle east > iran,middle east,2,0,world/middle-east/iran,Iran,topic,merged,hormuz,iran|hormuz,hormuz,0,3
+asia,world > asia,world,1,2,world/asia,Asia,topic,kept,asia,asia,,0,3
+china taiwan,world > asia > china taiwan,asia,2,0,world/asia/china-taiwan,China & Taiwan,topic,merged,china,china|civil society|jinping|shenzhen|taiwan,china|civil society|jinping|shenzhen|taiwan|xi jinping,0,9
+india,world > asia > india,asia,2,0,world/asia/india,India,topic,new,,,,0,0
+americas,world > americas,world,1,2,world/americas,Americas,topic,new,,,,0,0
+canada,world > americas > canada,americas,2,0,world/americas/canada,Canada,topic,merged,canada,canada|canadian federal budget,canadian federal budget,0,0
+latin america,world > americas > latin america,americas,2,0,world/americas/latin-america,Latin America,topic,new,,,,0,0
+africa,world > africa,world,1,0,world/africa,Africa,topic,new,,,,0,0
+australia pacific,world > australia pacific,world,1,0,world/australia-pacific,Australia & Pacific,topic,merged,australia,australia|pacific|australian politics|victorian state elections|law and justice|australian criminal sentencing|coronial inquest,australia|australian criminal sentencing|australian politics|coronial inquest|law and justice|pacific|victorian state elections,1,6
+business,business,,0,7,business,Business,category,category,,,,0,0
+corporate news,business > corporate news,business,1,3,business/corporate-news,Corporate news,topic,merged,corporate strategy,corporate strategy|pricing strategy|consulting|corporate finance|corporate scandals|elizabeth holmes,consulting|corporate finance|corporate scandals|corporate strategy|elizabeth holmes|pricing strategy,8,3
+leadership governance,business > corporate news > leadership governance,corporate news,2,0,business/corporate-news/leadership-governance,Leadership & governance,topic,merged,corporate governance,corporate governance|executive pay|shareholder activism|corporate leadership|corporate social responsibility,corporate governance|corporate leadership|corporate social responsibility|executive pay|shareholder activism,12,0
+mergers acquisitions,business > corporate news > mergers acquisitions,corporate news,2,0,business/corporate-news/mergers-acquisitions,Mergers & acquisitions,topic,merged,mergers acquisitions,mergers acquisitions|private equity|tpg,private equity|tpg,8,5
+layoffs restructuring,business > corporate news > layoffs restructuring,corporate news,2,0,business/corporate-news/layoffs-restructuring,Layoffs & restructuring,topic,merged,corporate restructuring,corporate layoffs|corporate restructuring|business insolvency|tech layoffs,business insolvency|corporate layoffs|corporate restructuring|tech layoffs,3,0
+startups venture capital,business > startups venture capital,business,1,0,business/startups-venture-capital,Startups & venture capital,topic,merged,startup,startups|startup|entrepreneurship|founder stories|founders lesson|venture capital,entrepreneurship|founder stories|founders lesson|startup|startups|venture capital,8,6
+small business,business > small business,business,1,0,business/small-business,Small business,topic,merged,small business,small business|local business,local business,0,0
+work labor,business > work labor,business,1,2,business/work-labor,Work & labor,topic,merged,labor,labor|labour market,labor|labour market,0,0
+unions strikes,business > work labor > unions strikes,work labor,2,0,business/work-labor/unions-strikes,Unions & strikes,topic,merged,labor relations,labor relations|labor unions|labor strikes|industrial action|lockout,industrial action|labor relations|labor strikes|labor unions,0,3
+workplace trends,business > work labor > workplace trends,work labor,2,0,business/work-labor/workplace-trends,Workplace trends,topic,merged,remote work,remote work|workforce demographics|employment law,employment law|remote work|workforce demographics,0,0
+consumer protection recalls,business > consumer protection recalls,business,1,0,business/consumer-protection-recalls,Consumer protection & recalls,topic,merged,consumer protection,consumer protection|consumer safety|consumer product recalls|car recalls|vehicle recalls|consumer law|french consumer law|ticket resale law,car recalls|consumer law|consumer product recalls|consumer protection|consumer safety|french consumer law|ticket resale law|vehicle recalls,0,0
+nonprofits philanthropy,business > nonprofits philanthropy,business,1,0,business/nonprofits-philanthropy,Nonprofits & philanthropy,topic,merged,nonprofit sector,nonprofit sector|charity fundraising|philanthropy|charitable volunteering,charitable volunteering|charity fundraising|nonprofit sector|philanthropy,1,0
+industries,business > industries,business,1,14,business/industries,Industries,topic,new,,,,0,0
+advertising marketing,business > industries > advertising marketing,industries,2,0,business/industries/advertising-marketing,Advertising & marketing,topic,merged,advertising,advertising|marketing,advertising|marketing,0,0
+agriculture food supply,business > industries > agriculture food supply,industries,2,0,business/industries/agriculture-food-supply,Agriculture & food supply,topic,merged,agriculture,agriculture|farming|farm subsidies|food supply,agriculture|farm subsidies|farming|food supply,0,0
+airlines aviation,business > industries > airlines aviation,industries,2,0,business/industries/airlines-aviation,Airlines & aviation,topic,merged,aviation safety,airlines|air travel|aviation safety|flights|aviation|air traffic control|plane,air traffic control|air travel|airlines|aviation|aviation safety|flights,2,5
+autos,business > industries > autos,industries,2,2,business/industries/autos,Autos,topic,merged,automotive industry,automotive|automotive industry,automotive|automotive industry,1,0
+electric vehicles,business > industries > autos > electric vehicles,autos,3,0,business/industries/autos/electric-vehicles,Electric vehicles,topic,kept,electric vehicles,electric vehicles,ev|evs,1,0
+self driving cars,business > industries > autos > self driving cars,autos,3,0,business/industries/autos/self-driving-cars,Self-driving cars,topic,renamed,autonomous vehicles,autonomous vehicles,autonomous vehicles,0,0
+defense industry,business > industries > defense industry,industries,2,0,business/industries/defense-industry,Defense industry,topic,merged,defense industry,defense industry|defense contractors,defense contractors,2,0
+energy,business > industries > energy,industries,2,4,business/industries/energy,Energy,topic,merged,energy business,energy business|energy industry|energy markets|energy prices|energy permitting|energy infrastructure|energy security,energy business|energy industry|energy infrastructure|energy markets|energy permitting|energy prices|energy security,2,0
+oil gas,business > industries > energy > oil gas,energy,3,0,business/industries/energy/oil-gas,Oil & gas,topic,merged,oil companies,oil companies|energy crude oil|oil refining|north sea oil|oil supply|exxonmobil,energy crude oil|exxonmobil|north sea oil|oil companies|oil refining|oil supply,0,0
+renewable energy,business > industries > energy > renewable energy,energy,3,0,business/industries/energy/renewable-energy,Renewable energy,topic,merged,renewable energy,renewable energy|energy technology|energy storage batteries|offshore wind energy,energy storage batteries|energy technology|offshore wind energy,0,0
+nuclear energy,business > industries > energy > nuclear energy,energy,3,0,business/industries/energy/nuclear-energy,Nuclear energy,topic,merged,nuclear energy,nuclear energy|fusion power|chernobyl,fusion power,1,3
+power grid utilities,business > industries > energy > power grid utilities,energy,3,0,business/industries/energy/power-grid-utilities,Power grid & utilities,topic,merged,electricity grids,electricity grids|power grid,electricity grids|power grid,1,0
+food restaurant industry,business > industries > food restaurant industry,industries,2,0,business/industries/food-restaurant-industry,Food & restaurant industry,topic,merged,food industry,food industry|fast food|restaurant chains,fast food|food industry|restaurant chains,0,0
+insurance,business > industries > insurance,industries,2,0,business/industries/insurance,Insurance,topic,renamed,insurance industry,insurance industry,insurance industry,0,0
+manufacturing,business > industries > manufacturing,industries,2,0,business/industries/manufacturing,Manufacturing,topic,merged,manufacturing,manufacturing|factory jobs|textile sourcing,factory jobs|textile sourcing,1,0
+media journalism,business > industries > media journalism,industries,2,0,business/industries/media-journalism,Media & journalism,topic,merged,media,media|media industry|streaming business|streaming partnerships|streaming subscriptions|public broadcasting funding|media policy|news media|journalism|local newspapers|press freedom,journalism|local newspapers|media|media industry|media policy|news media|press freedom|public broadcasting funding|streaming business|streaming partnerships|streaming subscriptions,4,0
+mining critical minerals,business > industries > mining critical minerals,industries,2,0,business/industries/mining-critical-minerals,Mining & critical minerals,topic,merged,mining,mining|critical raw materials,critical raw materials|mining,2,0
+pharma biotech,business > industries > pharma biotech,industries,2,0,business/industries/pharma-biotech,Pharma & biotech,topic,merged,biotechnology,pharmaceutical industry|pharmaceuticals|drug acquisitions|biotechnology,biotechnology|drug acquisitions|pharmaceutical industry|pharmaceuticals,1,0
+retail e commerce,business > industries > retail e commerce,industries,2,0,business/industries/retail-e-commerce,Retail & e-commerce,topic,merged,lululemon,retail|retail business|ecommerce|apparel brands|lululemon|luxury jewelry|luxury goods,apparel brands|ecommerce|lululemon|luxury goods|luxury jewelry|retail|retail business,1,3
+shipping supply chains,business > industries > shipping supply chains,industries,2,0,business/industries/shipping-supply-chains,Shipping & supply chains,topic,merged,shipping industry,logistics|shipping industry|trucking|supply chains,logistics|shipping industry|supply chains|trucking,1,0
+money,money,,0,8,money,Money,category,category,,,,0,0
+markets,money > markets,money,1,6,money/markets,Markets,topic,merged,business finance,markets|financial markets|trading|business finance,business finance|financial markets|trading,5,7
+stock market,money > markets > stock market,markets,2,0,money/markets/stock-market,Stock market,topic,merged,stock market,stock market|stocks|shares|company equity|market volatility|earnings season|ipos,company equity|earnings season|ipos|market volatility|shares|stocks|wall street,32,3
+global markets currencies,money > markets > global markets currencies,markets,2,0,money/markets/global-markets-currencies,Global markets & currencies,topic,merged,nifty,currency markets|indian equities|nifty|sensex,currency markets|indian equities|nifty|sensex,0,6
+bonds credit,money > markets > bonds credit,markets,2,0,money/markets/bonds-credit,Bonds & credit,topic,merged,bond market,bond market|credit markets|sovereign credit rating,bond market|credit markets|sovereign credit rating,1,0
+commodities,money > markets > commodities,markets,2,0,money/markets/commodities,Commodities,topic,merged,oil price,commodity prices|gold price|oil price,commodity prices|gold price|oil price,2,0
+crypto,money > markets > crypto,markets,2,0,money/markets/crypto,Crypto,topic,merged,digital currency,crypto|digital currency|cryptocurrency prices|cryptocurrency security,bitcoin|cryptocurrency|cryptocurrency prices|cryptocurrency security|digital currency,7,0
+prediction markets,money > markets > prediction markets,markets,2,0,money/markets/prediction-markets,Prediction markets,topic,kept,prediction markets,prediction markets,,2,4
+investing,money > investing,money,1,0,money/investing,Investing,topic,merged,investing,investing|investment|index funds|sustainable investing|climate finance|buffett|warren buffett,buffett|climate finance|index funds|investment|sustainable investing|warren buffett,3,6
+economy,money > economy,money,1,5,money/economy,Economy,topic,merged,consumer spending,economy|economic growth|recession|consumer spending,consumer spending|economic growth|recession,1,0
+inflation prices,money > economy > inflation prices,economy,2,0,money/economy/inflation-prices,Inflation & prices,topic,merged,inflation,inflation|food prices,food prices|inflation,0,0
+jobs wages,money > economy > jobs wages,economy,2,0,money/economy/jobs-wages,Jobs & wages,topic,merged,jobs report,jobs report|unemployment|minimum wage,jobs report|minimum wage|unemployment,0,0
+the fed interest rates,money > economy > the fed interest rates,economy,2,0,money/economy/the-fed-interest-rates,The Fed & interest rates,topic,merged,central banks,central banks|central banking|federal reserve|reserve|interest rates,central banking|central banks|federal reserve|interest rates|the fed,2,4
+federal budget debt,money > economy > federal budget debt,economy,2,0,money/economy/federal-budget-debt,Federal budget & debt,topic,merged,national debt,national debt|government budgets|public funding,government budgets|national debt|public funding,0,0
+trade tariffs,money > economy > trade tariffs,economy,2,0,money/economy/trade-tariffs,Trade & tariffs,topic,merged,trade policy,trade policy|tariffs,tariff|tariffs|trade policy,1,0
+banking fintech,money > banking fintech,money,1,0,money/banking-fintech,Banking & fintech,topic,merged,banking,banking|bank failures|digital banking|nationwide|fintech|payment processing|jpmorgan,bank failures|banking|digital banking|fintech|jpmorgan|payment processing,1,6
+personal finance,money > personal finance,money,1,2,money/personal-finance,Personal finance,topic,merged,personal finance,personal finance|household finance|budgeting|estate sales,budgeting|estate sales|household finance,0,0
+retirement social security,money > personal finance > retirement social security,personal finance,2,0,money/personal-finance/retirement-social-security,Retirement & Social Security,topic,renamed,retirement saving,retirement saving,retirement saving|social security,0,0
+credit debt,money > personal finance > credit debt,personal finance,2,0,money/personal-finance/credit-debt,Credit & debt,topic,merged,credit scores,credit scores|household debt|credit cards|student loans,credit cards|credit scores|household debt|student loans,0,0
+real estate housing,money > real estate housing,money,1,3,money/real-estate-housing,Real estate & housing,topic,renamed,real estate,real estate,real estate,0,0
+housing market,money > real estate housing > housing market,real estate housing,2,0,money/real-estate-housing/housing-market,Housing market,topic,merged,house prices,housing market|house prices|rental market,house prices|rental market,4,0
+mortgage rates,money > real estate housing > mortgage rates,real estate housing,2,0,money/real-estate-housing/mortgage-rates,Mortgage rates,topic,merged,mortgage rates,mortgage rates|housing finance|business home lending,business home lending|housing finance,0,0
+commercial real estate,money > real estate housing > commercial real estate,real estate housing,2,0,money/real-estate-housing/commercial-real-estate,Commercial real estate,topic,merged,commercial real estate,commercial real estate|office space,office space,0,0
+taxes,money > taxes,money,1,0,money/taxes,Taxes,topic,renamed,taxation,taxation,taxation,1,0
+wealth inequality,money > wealth inequality,money,1,0,money/wealth-inequality,Wealth & inequality,topic,merged,billionaires,wealth inequality|billionaires,billionaires,1,0
+tech,tech,,0,12,tech,Tech,category,category,,,,0,0
+artificial intelligence,tech > artificial intelligence,tech,1,2,tech/artificial-intelligence,Artificial intelligence,topic,merged,artificial intelligence,artificial intelligence|intelligence|machine learning|deepfakes,ai|deepfakes|machine learning,19,4
+ai models chatbots,tech > artificial intelligence > ai models chatbots,artificial intelligence,2,0,tech/artificial-intelligence/ai-models-chatbots,AI models & chatbots,topic,merged,language models,language models|chatbots|image generation,chatbots|chatgpt|image generation|language models,6,0
+ai data centers,tech > artificial intelligence > ai data centers,artificial intelligence,2,0,tech/artificial-intelligence/ai-data-centers,AI data centers,topic,merged,data centers,data centers|data centres,data centers|data centres,5,0
+big tech,tech > big tech,tech,1,7,tech/big-tech,Big Tech,topic,merged,big tech,big tech|tech companies|technology companies|tech industry leaders|technology leaders|tech earnings,tech companies|tech earnings|tech industry leaders|technology companies|technology leaders,5,0
+apple,tech > big tech > apple,big tech,2,0,tech/big-tech/apple,Apple,company,kept,apple,apple,,1,3
+google,tech > big tech > google,big tech,2,0,tech/big-tech/google,Google,company,merged,google,google|alphabet|search engines,alphabet|search engines,1,3
+microsoft,tech > big tech > microsoft,big tech,2,0,tech/big-tech/microsoft,Microsoft,company,merged,copilot,microsoft|copilot|outlook teams|microsoft outlook,copilot|microsoft outlook|outlook teams,1,14
+meta,tech > big tech > meta,big tech,2,0,tech/big-tech/meta,Meta,company,kept,meta,meta,,0,0
+amazon,tech > big tech > amazon,big tech,2,0,tech/big-tech/amazon,Amazon,company,kept,amazon,amazon,,0,1
+nvidia,tech > big tech > nvidia,big tech,2,0,tech/big-tech/nvidia,Nvidia,company,merged,jensen huang,nvidia|jensen huang,jensen huang,12,3
+tesla,tech > big tech > tesla,big tech,2,0,tech/big-tech/tesla,Tesla,company,kept,tesla,tesla,,0,0
+semiconductors,tech > semiconductors,tech,1,0,tech/semiconductors,Semiconductors,topic,merged,chip export controls,semiconductors|chip|chip export controls|chip manufacturing|semiconductor manufacturing|semiconductor industry|semiconductor leadership|hardware|amd|broadcom,amd|broadcom|chip|chip export controls|chip manufacturing|hardware|semiconductor industry|semiconductor leadership|semiconductor manufacturing,9,3
+cybersecurity,tech > cybersecurity,tech,1,0,tech/cybersecurity,Cybersecurity,topic,merged,cybersecurity,cybersecurity|data breaches|hacking|ransomware|encryption|cybercrime,cybercrime|data breaches|encryption|hacking|ransomware,11,3
+privacy surveillance,tech > privacy surveillance,tech,1,0,tech/privacy-surveillance,Privacy & surveillance,topic,merged,data privacy,data privacy|surveillance technology,data privacy|surveillance technology,1,0
+gadgets,tech > gadgets,tech,1,4,tech/gadgets,Gadgets,topic,merged,consumer hardware,consumer hardware|consumer electronics|consumer technology|electronics|audio equipment,audio equipment|consumer electronics|consumer hardware|consumer technology|electronics,2,0
+smartphones,tech > gadgets > smartphones,gadgets,2,0,tech/gadgets/smartphones,Smartphones,topic,kept,smartphones,smartphones,,4,0
+computers,tech > gadgets > computers,gadgets,2,0,tech/gadgets/computers,Computers,topic,merged,computers,computers|computing|computer|laptops,computer|computing|laptops,0,8
+smart home,tech > gadgets > smart home,gadgets,2,0,tech/gadgets/smart-home,Smart home,topic,kept,smart home,smart home,,0,0
+wearables vr,tech > gadgets > wearables vr,gadgets,2,0,tech/gadgets/wearables-vr,Wearables & VR,topic,merged,wearables,wearables|virtual reality,virtual reality|wearables,0,0
+software,tech > software,tech,1,2,tech/software,Software,topic,merged,software,software|software business|software companies|palantir|oracle,oracle|palantir|software business|software companies,0,0
+cloud computing,tech > software > cloud computing,software,2,0,tech/software/cloud-computing,Cloud computing,topic,merged,cloud computing,cloud computing|cloud services outage,cloud services outage,1,0
+programming developer tools,tech > software > programming developer tools,software,2,0,tech/software/programming-developer-tools,Programming & developer tools,topic,merged,programming,programming|open source|software development|coding tools|developer platforms,coding tools|developer platforms|open source|programming|software development,0,0
+social media,tech > social media,tech,1,0,tech/social-media,Social media,topic,merged,social platforms,social platforms|content moderation|creator economy|short video|influencers,content moderation|creator economy|influencers|short video|social platforms,3,0
+tech policy regulation,tech > tech policy regulation,tech,1,0,tech/tech-policy-regulation,Tech policy & regulation,topic,merged,tech regulation,tech regulation|tech antitrust|data governance,data governance|tech antitrust|tech regulation,3,0
+robotics automation,tech > robotics automation,tech,1,0,tech/robotics-automation,Robotics & automation,topic,merged,robotics,robotics|drones|automation|industrial automation,automation|drones|industrial automation|robotics,1,0
+quantum computing,tech > quantum computing,tech,1,0,tech/quantum-computing,Quantum computing,topic,kept,quantum computing,quantum computing,,5,0
+telecom internet,tech > telecom internet,tech,1,0,tech/telecom-internet,Telecom & internet,topic,merged,telecommunications,telecommunications|broadband|mobile networks|satellite internet,broadband|mobile networks|satellite internet|telecommunications,0,0
+science,science,,0,10,science,Science,category,category,,nobel prizes|research funding,nobel prizes|research funding,0,0
+space,science > space,science,1,2,science/space,Space,topic,merged,science astronomy,space science|space exploration|science astronomy|aerospace|space technology,aerospace|science astronomy|space exploration|space science|space technology,3,0
+missions launches,science > space > missions launches,space,2,0,science/space/missions-launches,Missions & launches,topic,merged,nasa,nasa|space launch|space station missions|mars missions|moon missions|spacex|starship|reusable rockets,mars missions|moon missions|nasa|reusable rockets|space launch|space station missions|spacex|starship,2,9
+astronomy,science > space > astronomy,space,2,0,science/space/astronomy,Astronomy,topic,merged,astronomy,astronomy|asteroids|black holes|exoplanets|solar system|telescopes,asteroids|black holes|exoplanets|solar system|telescopes,2,0
+biology,science > biology,science,1,2,science/biology,Biology,topic,merged,biology,biology|microbiome|virology,microbiome|virology,4,0
+genetics evolution,science > biology > genetics evolution,biology,2,0,science/biology/genetics-evolution,Genetics & evolution,topic,merged,evolution,genetics|evolution|evolutionary biology|human origins|gene editing,evolution|evolutionary biology|gene editing|genetics|human origins,3,3
+neuroscience,science > biology > neuroscience,biology,2,0,science/biology/neuroscience,Neuroscience,topic,merged,brain,neuroscience|brain,brain,5,3
+animals wildlife,science > animals wildlife,science,1,0,science/animals-wildlife,Animals & wildlife,topic,merged,animals,animals|zoo animals|wildlife|animal behavior|bird migration|endangered species|insects|marine life,animal behavior|animals|bird migration|endangered species|insects|marine life|wildlife|zoo animals,1,0
+climate environment,science > climate environment,science,1,2,science/climate-environment,Climate & environment,topic,merged,climate science,climate science|environmental science|environment,climate science|environment|environmental science,1,0
+climate change,science > climate environment > climate change,climate environment,2,0,science/climate-environment/climate-change,Climate change,topic,merged,climate agreements,climate change|climate|climate policy|carbon emissions|climate agreements|carbon removal|coastal flooding,carbon emissions|carbon removal|climate|climate agreements|climate policy|coastal flooding,1,0
+environment conservation,science > climate environment > environment conservation,climate environment,2,0,science/climate-environment/environment-conservation,Environment & conservation,topic,merged,environmental protection,environmental protection|conservation|deforestation|pollution|plastic pollution|recycling|pollution and contamination|environmental remediation|environmental regulation,conservation|deforestation|environmental protection|environmental regulation|environmental remediation|plastic pollution|pollution|pollution and contamination|recycling,0,0
+earth oceans,science > earth oceans,science,1,0,science/earth-oceans,Earth & oceans,topic,merged,geology,earth science|earth sciences|geology|ocean science,earth science|earth sciences|geology|ocean science,1,0
+physics,science > physics,science,1,0,science/physics,Physics,topic,merged,physics,physics|particle physics|quantum|quantum physics,particle physics|quantum|quantum physics,4,3
+chemistry materials,science > chemistry materials,science,1,0,science/chemistry-materials,Chemistry & materials,topic,merged,chemistry,chemistry|elements|materials science,chemistry|elements|materials science,0,0
+mathematics,science > mathematics,science,1,0,science/mathematics,Mathematics,topic,merged,game theory,mathematics|game theory,game theory,0,1
+dinosaurs fossils,science > dinosaurs fossils,science,1,0,science/dinosaurs-fossils,Dinosaurs & fossils,topic,merged,paleontology,paleontology|dinosaurs,dinosaurs|paleontology,0,0
+psychology,science > psychology,science,1,0,science/psychology,Psychology,topic,merged,habit formation,psychology|cognitive biases|human behavior|memory research|habit formation,cognitive biases|habit formation|human behavior|memory research,2,0
+health,health,,0,8,health,Health,category,category,,,,0,0
+conditions diseases,health > conditions diseases,health,1,6,health/conditions-diseases,Conditions & diseases,topic,merged,disease,medicine|disease|chronic disease|chronic illness|dental health,chronic disease|chronic illness|dental health|disease|medicine,4,3
+heart health,health > conditions diseases > heart health,conditions diseases,2,0,health/conditions-diseases/heart-health,Heart health,topic,merged,cardiovascular health,cardiovascular health|cholesterol statin guidelines|heart disease,cardiovascular health|cholesterol statin guidelines|heart disease,7,0
+cancer,health > conditions diseases > cancer,conditions diseases,2,0,health/conditions-diseases/cancer,Cancer,topic,merged,cancer research,cancer research|cancer screening,cancer research|cancer screening,3,0
+dementia brain health,health > conditions diseases > dementia brain health,conditions diseases,2,0,health/conditions-diseases/dementia-brain-health,Dementia & brain health,topic,renamed,dementia,dementia,alzheimers|dementia,1,0
+diabetes obesity,health > conditions diseases > diabetes obesity,conditions diseases,2,0,health/conditions-diseases/diabetes-obesity,Diabetes & obesity,topic,merged,diabetes,diabetes|obesity|weight loss drugs,diabetes|glp 1|obesity|ozempic|weight loss drugs,0,0
+infectious diseases vaccines,health > conditions diseases > infectious diseases vaccines,conditions diseases,2,0,health/conditions-diseases/infectious-diseases-vaccines,Infectious diseases & vaccines,topic,merged,covid,infectious disease|bird flu|covid|flu season|measles|pandemics|vaccines,bird flu|covid|flu season|infectious disease|measles|pandemics|vaccines,4,0
+autoimmune conditions,health > conditions diseases > autoimmune conditions,conditions diseases,2,0,health/conditions-diseases/autoimmune-conditions,Autoimmune conditions,topic,merged,autoimmune,autoimmune|autoimmune disease|sjogrens,autoimmune|autoimmune disease|sjogrens,0,7
+mental health,health > mental health,health,1,3,health/mental-health,Mental health,topic,merged,mental health,mental health|therapy|psychedelic therapy|eating disorders|loneliness,eating disorders|loneliness|psychedelic therapy|therapy,3,0
+anxiety depression stress,health > mental health > anxiety depression stress,mental health,2,0,health/mental-health/anxiety-depression-stress,"Anxiety, depression & stress",topic,merged,burnout,anxiety|depression|burnout,anxiety|burnout|depression,1,0
+adhd focus,health > mental health > adhd focus,mental health,2,0,health/mental-health/adhd-focus,ADHD & focus,topic,merged,focus and attention,adhd|focus and attention,adhd|focus and attention,2,0
+addiction recovery,health > mental health > addiction recovery,mental health,2,0,health/mental-health/addiction-recovery,Addiction & recovery,topic,merged,addiction,addiction|alcohol|gambling addiction|opioids|vaping,addiction|alcohol|gambling addiction|opioids|vaping,2,0
+wellness,health > wellness,health,1,4,health/wellness,Wellness,topic,new,,,,0,0
+nutrition diet,health > wellness > nutrition diet,wellness,2,0,health/wellness/nutrition-diet,Nutrition & diet,topic,merged,nutrition,nutrition|protein intake|ultra processed food|weight loss,nutrition|protein intake|ultra processed food|weight loss,2,0
+fitness exercise,health > wellness > fitness exercise,wellness,2,0,health/wellness/fitness-exercise,Fitness & exercise,topic,merged,athletic training,exercise science|endurance training|strength training|yoga|athletic training|injury recovery,athletic training|endurance training|exercise science|injury recovery|strength training|yoga,1,0
+sleep,health > wellness > sleep,wellness,2,0,health/wellness/sleep,Sleep,topic,merged,sleep research,sleep quality|sleep research,sleep quality|sleep research,1,0
+aging longevity,health > wellness > aging longevity,wellness,2,0,health/wellness/aging-longevity,Aging & longevity,topic,merged,longevity research,ageing|longevity research,ageing|longevity research,1,0
+womens health,health > womens health,health,1,0,health/womens-health,Women's health,topic,merged,womens health,womens health|fertility|menopause|pregnancy|maternity care,fertility|maternity care|menopause|pregnancy,0,0
+mens health,health > mens health,health,1,0,health/mens-health,Men's health,topic,merged,mens health,mens health|testosterone,testosterone,0,0
+childrens health,health > childrens health,health,1,0,health/childrens-health,Children's health,topic,merged,child health,child health|pediatrics,child health|pediatrics,0,0
+healthcare policy,health > healthcare policy,health,1,3,health/healthcare-policy,Healthcare & policy,topic,merged,health policy,healthcare system|health care system|health policy|health care workforce|nursing|hospitals|emergency rooms|nhs waiting lists|disability|accessibility,accessibility|disability|emergency rooms|health care system|health care workforce|health policy|healthcare system|hospitals|nhs waiting lists|nursing,2,0
+medicare medicaid,health > healthcare policy > medicare medicaid,healthcare policy,2,0,health/healthcare-policy/medicare-medicaid,Medicare & Medicaid,topic,merged,medicare,medicare|medicaid,medicaid|medicare,0,0
+health insurance costs,health > healthcare policy > health insurance costs,healthcare policy,2,0,health/healthcare-policy/health-insurance-costs,Health insurance & costs,topic,merged,health insurance,health insurance|drug pricing,drug pricing|health insurance,0,0
+public health,health > healthcare policy > public health,healthcare policy,2,0,health/healthcare-policy/public-health,Public health,topic,merged,public health,public health|food safety|heat related mortality|preventive medicine,food safety|heat related mortality|preventive medicine,2,0
+medical research treatments,health > medical research treatments,health,1,0,health/medical-research-treatments,Medical research & treatments,topic,merged,research,medical research|clinical trials|research|prescription drugs|pharmacology|antibiotics|drug approvals|medical devices,antibiotics|clinical trials|drug approvals|medical devices|medical research|pharmacology|prescription drugs|research,10,3
+sports,sports,,0,22,sports,Sports,category,category,,,,0,0
+nfl,sports > nfl,sports,1,32,sports/nfl,NFL,topic,merged,nfl,american football|nfl|nfl teams|super bowl|nfl draft|nfl trade rumors|quarterback play,american football|nfl draft|nfl teams|nfl trade rumors|quarterback play|super bowl,22,3
+arizona cardinals,sports > nfl > arizona cardinals,nfl,2,0,sports/nfl/arizona-cardinals,Arizona Cardinals,team,kept,arizona cardinals,arizona cardinals,,0,0
+atlanta falcons,sports > nfl > atlanta falcons,nfl,2,0,sports/nfl/atlanta-falcons,Atlanta Falcons,team,kept,atlanta falcons,atlanta falcons,falcons,0,0
+baltimore ravens,sports > nfl > baltimore ravens,nfl,2,0,sports/nfl/baltimore-ravens,Baltimore Ravens,team,kept,baltimore ravens,baltimore ravens,ravens,0,0
+buffalo bills,sports > nfl > buffalo bills,nfl,2,0,sports/nfl/buffalo-bills,Buffalo Bills,team,renamed,buffalo,buffalo,bills,1,3
+carolina panthers,sports > nfl > carolina panthers,nfl,2,0,sports/nfl/carolina-panthers,Carolina Panthers,team,kept,carolina panthers,carolina panthers,,0,0
+chicago bears,sports > nfl > chicago bears,nfl,2,0,sports/nfl/chicago-bears,Chicago Bears,team,new,,,bears,0,0
+cincinnati bengals,sports > nfl > cincinnati bengals,nfl,2,0,sports/nfl/cincinnati-bengals,Cincinnati Bengals,team,renamed,bengals,bengals,bengals,0,0
+cleveland browns,sports > nfl > cleveland browns,nfl,2,0,sports/nfl/cleveland-browns,Cleveland Browns,team,kept,cleveland browns,cleveland browns,browns,2,0
+dallas cowboys,sports > nfl > dallas cowboys,nfl,2,0,sports/nfl/dallas-cowboys,Dallas Cowboys,team,kept,dallas cowboys,dallas cowboys,cowboys,2,0
+denver broncos,sports > nfl > denver broncos,nfl,2,0,sports/nfl/denver-broncos,Denver Broncos,team,renamed,broncos,broncos,broncos,0,0
+detroit lions,sports > nfl > detroit lions,nfl,2,0,sports/nfl/detroit-lions,Detroit Lions,team,kept,detroit lions,detroit lions,lions,0,0
+green bay packers,sports > nfl > green bay packers,nfl,2,0,sports/nfl/green-bay-packers,Green Bay Packers,team,kept,green bay packers,green bay packers,packers,0,0
+houston texans,sports > nfl > houston texans,nfl,2,0,sports/nfl/houston-texans,Houston Texans,team,new,,,texans,0,0
+indianapolis colts,sports > nfl > indianapolis colts,nfl,2,0,sports/nfl/indianapolis-colts,Indianapolis Colts,team,kept,indianapolis colts,indianapolis colts,colts,2,0
+jacksonville jaguars,sports > nfl > jacksonville jaguars,nfl,2,0,sports/nfl/jacksonville-jaguars,Jacksonville Jaguars,team,kept,jacksonville jaguars,jacksonville jaguars,jaguars,0,0
+kansas city chiefs,sports > nfl > kansas city chiefs,nfl,2,0,sports/nfl/kansas-city-chiefs,Kansas City Chiefs,team,new,,,chiefs,0,0
+las vegas raiders,sports > nfl > las vegas raiders,nfl,2,0,sports/nfl/las-vegas-raiders,Las Vegas Raiders,team,kept,las vegas raiders,las vegas raiders,raiders,0,0
+los angeles chargers,sports > nfl > los angeles chargers,nfl,2,0,sports/nfl/los-angeles-chargers,Los Angeles Chargers,team,new,,,chargers,0,0
+los angeles rams,sports > nfl > los angeles rams,nfl,2,0,sports/nfl/los-angeles-rams,Los Angeles Rams,team,merged,rams,rams|los angeles rams,rams,0,3
+miami dolphins,sports > nfl > miami dolphins,nfl,2,0,sports/nfl/miami-dolphins,Miami Dolphins,team,new,,,dolphins,0,0
+minnesota vikings,sports > nfl > minnesota vikings,nfl,2,0,sports/nfl/minnesota-vikings,Minnesota Vikings,team,kept,minnesota vikings,minnesota vikings,vikings,0,0
+new england patriots,sports > nfl > new england patriots,nfl,2,0,sports/nfl/new-england-patriots,New England Patriots,team,new,,,patriots,0,0
+new orleans saints,sports > nfl > new orleans saints,nfl,2,0,sports/nfl/new-orleans-saints,New Orleans Saints,team,kept,new orleans saints,new orleans saints,saints,0,0
+new york giants,sports > nfl > new york giants,nfl,2,0,sports/nfl/new-york-giants,New York Giants,team,new,,,,0,0
+new york jets,sports > nfl > new york jets,nfl,2,0,sports/nfl/new-york-jets,New York Jets,team,new,,,,0,0
+philadelphia eagles,sports > nfl > philadelphia eagles,nfl,2,0,sports/nfl/philadelphia-eagles,Philadelphia Eagles,team,merged,eagles,eagles|philadelphia eagles,eagles,1,3
+pittsburgh steelers,sports > nfl > pittsburgh steelers,nfl,2,0,sports/nfl/pittsburgh-steelers,Pittsburgh Steelers,team,renamed,steelers,steelers,steelers,0,0
+san francisco 49ers,sports > nfl > san francisco 49ers,nfl,2,0,sports/nfl/san-francisco-49ers,San Francisco 49ers,team,renamed,niners,niners,49ers|niners,0,0
+seattle seahawks,sports > nfl > seattle seahawks,nfl,2,0,sports/nfl/seattle-seahawks,Seattle Seahawks,team,renamed,seahawks,seahawks,seahawks,0,0
+tampa bay buccaneers,sports > nfl > tampa bay buccaneers,nfl,2,0,sports/nfl/tampa-bay-buccaneers,Tampa Bay Buccaneers,team,renamed,buccaneers,buccaneers,buccaneers,0,0
+tennessee titans,sports > nfl > tennessee titans,nfl,2,0,sports/nfl/tennessee-titans,Tennessee Titans,team,kept,tennessee titans,tennessee titans,titans,0,0
+washington commanders,sports > nfl > washington commanders,nfl,2,0,sports/nfl/washington-commanders,Washington Commanders,team,new,,,commanders,0,0
+nba,sports > nba,sports,1,30,sports/nba,NBA,topic,merged,nba,basketball|nba|playoff basketball|draft prospects,basketball|draft prospects|playoff basketball,3,0
+atlanta hawks,sports > nba > atlanta hawks,nba,2,0,sports/nba/atlanta-hawks,Atlanta Hawks,team,kept,atlanta hawks,atlanta hawks,hawks,0,0
+boston celtics,sports > nba > boston celtics,nba,2,0,sports/nba/boston-celtics,Boston Celtics,team,kept,boston celtics,boston celtics,celtics,1,0
+brooklyn nets,sports > nba > brooklyn nets,nba,2,0,sports/nba/brooklyn-nets,Brooklyn Nets,team,kept,brooklyn nets,brooklyn nets,nets,0,0
+charlotte hornets,sports > nba > charlotte hornets,nba,2,0,sports/nba/charlotte-hornets,Charlotte Hornets,team,kept,charlotte hornets,charlotte hornets,hornets,0,0
+chicago bulls,sports > nba > chicago bulls,nba,2,0,sports/nba/chicago-bulls,Chicago Bulls,team,new,,,bulls,0,0
+cleveland cavaliers,sports > nba > cleveland cavaliers,nba,2,0,sports/nba/cleveland-cavaliers,Cleveland Cavaliers,team,kept,cleveland cavaliers,cleveland cavaliers,cavaliers,0,0
+dallas mavericks,sports > nba > dallas mavericks,nba,2,0,sports/nba/dallas-mavericks,Dallas Mavericks,team,kept,dallas mavericks,dallas mavericks,mavericks,0,0
+denver nuggets,sports > nba > denver nuggets,nba,2,0,sports/nba/denver-nuggets,Denver Nuggets,team,kept,denver nuggets,denver nuggets,nuggets,0,0
+detroit pistons,sports > nba > detroit pistons,nba,2,0,sports/nba/detroit-pistons,Detroit Pistons,team,new,,,pistons,0,0
+golden state warriors,sports > nba > golden state warriors,nba,2,0,sports/nba/golden-state-warriors,Golden State Warriors,team,kept,golden state warriors,golden state warriors,warriors,1,0
+houston rockets,sports > nba > houston rockets,nba,2,0,sports/nba/houston-rockets,Houston Rockets,team,new,,,rockets,0,0
+indiana pacers,sports > nba > indiana pacers,nba,2,0,sports/nba/indiana-pacers,Indiana Pacers,team,kept,indiana pacers,indiana pacers,pacers,1,0
+los angeles clippers,sports > nba > los angeles clippers,nba,2,0,sports/nba/los-angeles-clippers,Los Angeles Clippers,team,kept,los angeles clippers,los angeles clippers,clippers,0,0
+los angeles lakers,sports > nba > los angeles lakers,nba,2,0,sports/nba/los-angeles-lakers,Los Angeles Lakers,team,merged,lakers,lakers|los angeles lakers,lakers,1,3
+memphis grizzlies,sports > nba > memphis grizzlies,nba,2,0,sports/nba/memphis-grizzlies,Memphis Grizzlies,team,kept,memphis grizzlies,memphis grizzlies,grizzlies,0,0
+miami heat,sports > nba > miami heat,nba,2,0,sports/nba/miami-heat,Miami Heat,team,new,,,heat,0,0
+milwaukee bucks,sports > nba > milwaukee bucks,nba,2,0,sports/nba/milwaukee-bucks,Milwaukee Bucks,team,kept,milwaukee bucks,milwaukee bucks,bucks,0,0
+minnesota timberwolves,sports > nba > minnesota timberwolves,nba,2,0,sports/nba/minnesota-timberwolves,Minnesota Timberwolves,team,kept,minnesota timberwolves,minnesota timberwolves,timberwolves,0,0
+new orleans pelicans,sports > nba > new orleans pelicans,nba,2,0,sports/nba/new-orleans-pelicans,New Orleans Pelicans,team,kept,new orleans pelicans,new orleans pelicans,pelicans,0,0
+new york knicks,sports > nba > new york knicks,nba,2,0,sports/nba/new-york-knicks,New York Knicks,team,merged,knicks,knicks|new york knicks,knicks,0,3
+oklahoma city thunder,sports > nba > oklahoma city thunder,nba,2,0,sports/nba/oklahoma-city-thunder,Oklahoma City Thunder,team,new,,,thunder,0,0
+orlando magic,sports > nba > orlando magic,nba,2,0,sports/nba/orlando-magic,Orlando Magic,team,new,,,,0,0
+philadelphia 76ers,sports > nba > philadelphia 76ers,nba,2,0,sports/nba/philadelphia-76ers,Philadelphia 76ers,team,renamed,philadelphia sixers,philadelphia sixers,76ers|philadelphia sixers|sixers,0,0
+phoenix suns,sports > nba > phoenix suns,nba,2,0,sports/nba/phoenix-suns,Phoenix Suns,team,kept,phoenix suns,phoenix suns,suns,0,0
+portland trail blazers,sports > nba > portland trail blazers,nba,2,0,sports/nba/portland-trail-blazers,Portland Trail Blazers,team,kept,portland trail blazers,portland trail blazers,trail blazers,0,0
+sacramento kings,sports > nba > sacramento kings,nba,2,0,sports/nba/sacramento-kings,Sacramento Kings,team,kept,sacramento kings,sacramento kings,,0,0
+san antonio spurs,sports > nba > san antonio spurs,nba,2,0,sports/nba/san-antonio-spurs,San Antonio Spurs,team,kept,san antonio spurs,san antonio spurs,spurs,1,0
+toronto raptors,sports > nba > toronto raptors,nba,2,0,sports/nba/toronto-raptors,Toronto Raptors,team,kept,toronto raptors,toronto raptors,raptors,0,0
+utah jazz,sports > nba > utah jazz,nba,2,0,sports/nba/utah-jazz,Utah Jazz,team,kept,utah jazz,utah jazz,jazz,0,0
+washington wizards,sports > nba > washington wizards,nba,2,0,sports/nba/washington-wizards,Washington Wizards,team,kept,washington wizards,washington wizards,wizards,0,0
+wnba,sports > wnba,sports,1,0,sports/wnba,WNBA,topic,kept,wnba,wnba,,0,0
+mlb,sports > mlb,sports,1,30,sports/mlb,MLB,topic,merged,mlb,baseball|mlb|mlb teams|world series,baseball|mlb teams|world series,12,0
+arizona diamondbacks,sports > mlb > arizona diamondbacks,mlb,2,0,sports/mlb/arizona-diamondbacks,Arizona Diamondbacks,team,kept,arizona diamondbacks,arizona diamondbacks,diamondbacks,0,0
+athletics,sports > mlb > athletics,mlb,2,0,sports/mlb/athletics,Athletics,team,renamed,oakland athletics,oakland athletics,oakland as|oakland athletics,0,0
+atlanta braves,sports > mlb > atlanta braves,mlb,2,0,sports/mlb/atlanta-braves,Atlanta Braves,team,kept,atlanta braves,atlanta braves,braves,0,0
+baltimore orioles,sports > mlb > baltimore orioles,mlb,2,0,sports/mlb/baltimore-orioles,Baltimore Orioles,team,kept,baltimore orioles,baltimore orioles,orioles,0,0
+boston red sox,sports > mlb > boston red sox,mlb,2,0,sports/mlb/boston-red-sox,Boston Red Sox,team,kept,boston red sox,boston red sox,red sox,0,0
+chicago cubs,sports > mlb > chicago cubs,mlb,2,0,sports/mlb/chicago-cubs,Chicago Cubs,team,kept,chicago cubs,chicago cubs,cubs,0,0
+chicago white sox,sports > mlb > chicago white sox,mlb,2,0,sports/mlb/chicago-white-sox,Chicago White Sox,team,kept,chicago white sox,chicago white sox,white sox,0,0
+cincinnati reds,sports > mlb > cincinnati reds,mlb,2,0,sports/mlb/cincinnati-reds,Cincinnati Reds,team,kept,cincinnati reds,cincinnati reds,reds,0,0
+cleveland guardians,sports > mlb > cleveland guardians,mlb,2,0,sports/mlb/cleveland-guardians,Cleveland Guardians,team,kept,cleveland guardians,cleveland guardians,guardians,0,0
+colorado rockies,sports > mlb > colorado rockies,mlb,2,0,sports/mlb/colorado-rockies,Colorado Rockies,team,new,,,rockies,0,0
+detroit tigers,sports > mlb > detroit tigers,mlb,2,0,sports/mlb/detroit-tigers,Detroit Tigers,team,kept,detroit tigers,detroit tigers,tigers,0,0
+houston astros,sports > mlb > houston astros,mlb,2,0,sports/mlb/houston-astros,Houston Astros,team,kept,houston astros,houston astros,astros,0,0
+kansas city royals,sports > mlb > kansas city royals,mlb,2,0,sports/mlb/kansas-city-royals,Kansas City Royals,team,kept,kansas city royals,kansas city royals,,0,0
+los angeles angels,sports > mlb > los angeles angels,mlb,2,0,sports/mlb/los-angeles-angels,Los Angeles Angels,team,kept,los angeles angels,los angeles angels,angels,0,0
+los angeles dodgers,sports > mlb > los angeles dodgers,mlb,2,0,sports/mlb/los-angeles-dodgers,Los Angeles Dodgers,team,merged,dodgers,dodgers|los angeles dodgers,dodgers,0,3
+miami marlins,sports > mlb > miami marlins,mlb,2,0,sports/mlb/miami-marlins,Miami Marlins,team,kept,miami marlins,miami marlins,marlins,0,0
+milwaukee brewers,sports > mlb > milwaukee brewers,mlb,2,0,sports/mlb/milwaukee-brewers,Milwaukee Brewers,team,new,,,brewers,0,0
+minnesota twins,sports > mlb > minnesota twins,mlb,2,0,sports/mlb/minnesota-twins,Minnesota Twins,team,kept,minnesota twins,minnesota twins,twins,0,0
+new york mets,sports > mlb > new york mets,mlb,2,0,sports/mlb/new-york-mets,New York Mets,team,kept,new york mets,new york mets,mets,0,0
+new york yankees,sports > mlb > new york yankees,mlb,2,0,sports/mlb/new-york-yankees,New York Yankees,team,kept,new york yankees,new york yankees,yankees,1,0
+philadelphia phillies,sports > mlb > philadelphia phillies,mlb,2,0,sports/mlb/philadelphia-phillies,Philadelphia Phillies,team,kept,philadelphia phillies,philadelphia phillies,phillies,0,0
+pittsburgh pirates,sports > mlb > pittsburgh pirates,mlb,2,0,sports/mlb/pittsburgh-pirates,Pittsburgh Pirates,team,kept,pittsburgh pirates,pittsburgh pirates,pirates,0,0
+san diego padres,sports > mlb > san diego padres,mlb,2,0,sports/mlb/san-diego-padres,San Diego Padres,team,kept,san diego padres,san diego padres,padres,0,0
+san francisco giants,sports > mlb > san francisco giants,mlb,2,0,sports/mlb/san-francisco-giants,San Francisco Giants,team,new,,,,0,0
+seattle mariners,sports > mlb > seattle mariners,mlb,2,0,sports/mlb/seattle-mariners,Seattle Mariners,team,kept,seattle mariners,seattle mariners,mariners,0,0
+st louis cardinals,sports > mlb > st louis cardinals,mlb,2,0,sports/mlb/st-louis-cardinals,St. Louis Cardinals,team,new,,,,0,0
+tampa bay rays,sports > mlb > tampa bay rays,mlb,2,0,sports/mlb/tampa-bay-rays,Tampa Bay Rays,team,renamed,rays,rays,rays,0,3
+texas rangers,sports > mlb > texas rangers,mlb,2,0,sports/mlb/texas-rangers,Texas Rangers,team,new,,,,0,0
+toronto blue jays,sports > mlb > toronto blue jays,mlb,2,0,sports/mlb/toronto-blue-jays,Toronto Blue Jays,team,kept,toronto blue jays,toronto blue jays,blue jays,0,0
+washington nationals,sports > mlb > washington nationals,mlb,2,0,sports/mlb/washington-nationals,Washington Nationals,team,new,,,nationals,0,0
+nhl,sports > nhl,sports,1,32,sports/nhl,NHL,topic,merged,ice hockey,ice hockey|nhl|stanley cup,ice hockey|stanley cup,1,0
+anaheim ducks,sports > nhl > anaheim ducks,nhl,2,0,sports/nhl/anaheim-ducks,Anaheim Ducks,team,kept,anaheim ducks,anaheim ducks,ducks,0,0
+boston bruins,sports > nhl > boston bruins,nhl,2,0,sports/nhl/boston-bruins,Boston Bruins,team,kept,boston bruins,boston bruins,bruins,0,0
+buffalo sabres,sports > nhl > buffalo sabres,nhl,2,0,sports/nhl/buffalo-sabres,Buffalo Sabres,team,kept,buffalo sabres,buffalo sabres,sabres,0,0
+calgary flames,sports > nhl > calgary flames,nhl,2,0,sports/nhl/calgary-flames,Calgary Flames,team,new,,,flames,0,0
+carolina hurricanes,sports > nhl > carolina hurricanes,nhl,2,0,sports/nhl/carolina-hurricanes,Carolina Hurricanes,team,new,,,hurricanes,0,0
+chicago blackhawks,sports > nhl > chicago blackhawks,nhl,2,0,sports/nhl/chicago-blackhawks,Chicago Blackhawks,team,kept,chicago blackhawks,chicago blackhawks,blackhawks,0,0
+colorado avalanche,sports > nhl > colorado avalanche,nhl,2,0,sports/nhl/colorado-avalanche,Colorado Avalanche,team,new,,,avalanche,0,0
+columbus blue jackets,sports > nhl > columbus blue jackets,nhl,2,0,sports/nhl/columbus-blue-jackets,Columbus Blue Jackets,team,kept,columbus blue jackets,columbus blue jackets,blue jackets,0,0
+dallas stars,sports > nhl > dallas stars,nhl,2,0,sports/nhl/dallas-stars,Dallas Stars,team,new,,,stars,0,0
+detroit red wings,sports > nhl > detroit red wings,nhl,2,0,sports/nhl/detroit-red-wings,Detroit Red Wings,team,kept,detroit red wings,detroit red wings,red wings,0,0
+edmonton oilers,sports > nhl > edmonton oilers,nhl,2,0,sports/nhl/edmonton-oilers,Edmonton Oilers,team,kept,edmonton oilers,edmonton oilers,oilers,0,0
+florida panthers,sports > nhl > florida panthers,nhl,2,0,sports/nhl/florida-panthers,Florida Panthers,team,new,,,,0,0
+los angeles kings,sports > nhl > los angeles kings,nhl,2,0,sports/nhl/los-angeles-kings,Los Angeles Kings,team,kept,los angeles kings,los angeles kings,,0,0
+minnesota wild,sports > nhl > minnesota wild,nhl,2,0,sports/nhl/minnesota-wild,Minnesota Wild,team,new,,,wild,0,0
+montreal canadiens,sports > nhl > montreal canadiens,nhl,2,0,sports/nhl/montreal-canadiens,Montreal Canadiens,team,kept,montreal canadiens,montreal canadiens,canadiens,0,0
+nashville predators,sports > nhl > nashville predators,nhl,2,0,sports/nhl/nashville-predators,Nashville Predators,team,kept,nashville predators,nashville predators,predators,0,0
+new jersey devils,sports > nhl > new jersey devils,nhl,2,0,sports/nhl/new-jersey-devils,New Jersey Devils,team,kept,new jersey devils,new jersey devils,devils,0,0
+new york islanders,sports > nhl > new york islanders,nhl,2,0,sports/nhl/new-york-islanders,New York Islanders,team,kept,new york islanders,new york islanders,islanders,0,0
+new york rangers,sports > nhl > new york rangers,nhl,2,0,sports/nhl/new-york-rangers,New York Rangers,team,kept,new york rangers,new york rangers,,0,0
+ottawa senators,sports > nhl > ottawa senators,nhl,2,0,sports/nhl/ottawa-senators,Ottawa Senators,team,new,,,senators,0,0
+philadelphia flyers,sports > nhl > philadelphia flyers,nhl,2,0,sports/nhl/philadelphia-flyers,Philadelphia Flyers,team,kept,philadelphia flyers,philadelphia flyers,flyers,0,0
+pittsburgh penguins,sports > nhl > pittsburgh penguins,nhl,2,0,sports/nhl/pittsburgh-penguins,Pittsburgh Penguins,team,kept,pittsburgh penguins,pittsburgh penguins,penguins,0,0
+san jose sharks,sports > nhl > san jose sharks,nhl,2,0,sports/nhl/san-jose-sharks,San Jose Sharks,team,kept,san jose sharks,san jose sharks,sharks,0,0
+seattle kraken,sports > nhl > seattle kraken,nhl,2,0,sports/nhl/seattle-kraken,Seattle Kraken,team,kept,seattle kraken,seattle kraken,kraken,0,0
+st louis blues,sports > nhl > st louis blues,nhl,2,0,sports/nhl/st-louis-blues,St. Louis Blues,team,new,,,blues,0,0
+tampa bay lightning,sports > nhl > tampa bay lightning,nhl,2,0,sports/nhl/tampa-bay-lightning,Tampa Bay Lightning,team,new,,,lightning,0,0
+toronto maple leafs,sports > nhl > toronto maple leafs,nhl,2,0,sports/nhl/toronto-maple-leafs,Toronto Maple Leafs,team,kept,toronto maple leafs,toronto maple leafs,maple leafs,0,0
+utah mammoth,sports > nhl > utah mammoth,nhl,2,0,sports/nhl/utah-mammoth,Utah Mammoth,team,new,,,mammoth,0,0
+vancouver canucks,sports > nhl > vancouver canucks,nhl,2,0,sports/nhl/vancouver-canucks,Vancouver Canucks,team,kept,vancouver canucks,vancouver canucks,canucks,0,0
+vegas golden knights,sports > nhl > vegas golden knights,nhl,2,0,sports/nhl/vegas-golden-knights,Vegas Golden Knights,team,kept,vegas golden knights,vegas golden knights,golden knights,0,0
+washington capitals,sports > nhl > washington capitals,nhl,2,0,sports/nhl/washington-capitals,Washington Capitals,team,kept,washington capitals,washington capitals,capitals,0,0
+winnipeg jets,sports > nhl > winnipeg jets,nhl,2,0,sports/nhl/winnipeg-jets,Winnipeg Jets,team,new,,,,0,0
+college sports,sports > college sports,sports,1,4,sports/college-sports,College sports,topic,merged,college sports,college sports|ncaa,ncaa|nil,1,0
+college football,sports > college sports > college football,college sports,2,0,sports/college-sports/college-football,College football,topic,kept,college football,college football,,5,0
+college basketball,sports > college sports > college basketball,college sports,2,0,sports/college-sports/college-basketball,College basketball,topic,merged,college basketball,college basketball|march madness,march madness,2,0
+ucla bruins,sports > college sports > ucla bruins,college sports,2,0,sports/college-sports/ucla-bruins,UCLA Bruins,team,merged,ucla football,ucla|ucla football,ucla|ucla football,1,6
+cal golden bears,sports > college sports > cal golden bears,college sports,2,0,sports/college-sports/cal-golden-bears,Cal Golden Bears,team,renamed,cal,cal,,2,3
+soccer,sports > soccer,sports,1,6,sports/soccer,Soccer,topic,merged,transfer window,football|football managers|transfer window,football managers|transfer window,3,3
+premier league,sports > soccer > premier league,soccer,2,0,sports/soccer/premier-league,Premier League,topic,kept,premier league,premier league,,9,0
+champions league,sports > soccer > champions league,soccer,2,0,sports/soccer/champions-league,Champions League,topic,kept,champions league,champions league,,0,0
+mls,sports > soccer > mls,soccer,2,0,sports/soccer/mls,MLS,topic,renamed,major league soccer,major league soccer,major league soccer,0,0
+european leagues,sports > soccer > european leagues,soccer,2,0,sports/soccer/european-leagues,European leagues,topic,merged,bundesliga,bundesliga|spanish football,bundesliga|la liga|serie a|spanish football,0,0
+world cup international,sports > soccer > world cup international,soccer,2,0,sports/soccer/world-cup-international,World Cup & international,topic,merged,world cup,world cup|world cup qualifiers|international football,international football|world cup|world cup qualifiers,0,0
+womens soccer,sports > soccer > womens soccer,soccer,2,0,sports/soccer/womens-soccer,Women's soccer,topic,renamed,womens football,womens football,womens football,1,0
+golf,sports > golf,sports,1,0,sports/golf,Golf,topic,merged,golf,golf|major championship,major championship|pga tour,10,0
+tennis,sports > tennis,sports,1,0,sports/tennis,Tennis,topic,merged,tennis,tennis|australian open|french open,australian open|french open|us open tennis|wimbledon,0,0
+motorsport,sports > motorsport,sports,1,3,sports/motorsport,Motorsport,topic,kept,motorsport,motorsport,,0,0
+formula 1,sports > motorsport > formula 1,motorsport,2,0,sports/motorsport/formula-1,Formula 1,topic,renamed,formula one,formula one,f1|formula 1 racing|formula one,1,0
+nascar,sports > motorsport > nascar,motorsport,2,0,sports/motorsport/nascar,NASCAR,topic,kept,nascar,nascar,,0,0
+indycar,sports > motorsport > indycar,motorsport,2,0,sports/motorsport/indycar,IndyCar,topic,kept,indycar,indycar,,0,0
+combat sports,sports > combat sports,sports,1,3,sports/combat-sports,Combat sports,topic,kept,combat sports,combat sports,,0,0
+boxing,sports > combat sports > boxing,combat sports,2,0,sports/combat-sports/boxing,Boxing,topic,kept,boxing,boxing,,1,0
+mma ufc,sports > combat sports > mma ufc,combat sports,2,0,sports/combat-sports/mma-ufc,MMA & UFC,topic,merged,mixed martial arts,mixed martial arts|ufc,mixed martial arts|ufc,0,0
+pro wrestling,sports > combat sports > pro wrestling,combat sports,2,0,sports/combat-sports/pro-wrestling,Pro wrestling,topic,renamed,professional wrestling,professional wrestling,professional wrestling,0,0
+olympics,sports > olympics,sports,1,0,sports/olympics,Olympics,topic,merged,winter olympics,olympics|olympic sport|summer olympics|winter olympics|paralympics|youth olympic athletics|swimming|volleyball,olympic sport|paralympics|summer olympics|swimming|volleyball|winter olympics|youth olympic athletics,1,0
+winter sports,sports > winter sports,sports,1,2,sports/winter-sports,Winter sports,topic,kept,winter sports,winter sports,,0,0
+skiing snowboarding,sports > winter sports > skiing snowboarding,winter sports,2,0,sports/winter-sports/skiing-snowboarding,Skiing & snowboarding,topic,merged,skiing,skiing|snowboarding,skiing|snowboarding,6,0
+figure skating,sports > winter sports > figure skating,winter sports,2,0,sports/winter-sports/figure-skating,Figure skating,topic,kept,figure skating,figure skating,,0,0
+track field,sports > track field,sports,1,0,sports/track-field,Track & field,topic,merged,track and field,track and field|marathons,marathons|track and field,0,0
+cricket,sports > cricket,sports,1,0,sports/cricket,Cricket,topic,merged,cricket,cricket|indian premier league|test cricket,indian premier league|test cricket,0,0
+rugby,sports > rugby,sports,1,0,sports/rugby,Rugby,topic,merged,rugby,rugby|rugby league|rugby union|six nations,rugby league|rugby union|six nations,3,3
+cycling,sports > cycling,sports,1,0,sports/cycling,Cycling,topic,merged,cycling,cycling|tour france,tour de france|tour france,0,0
+horse racing,sports > horse racing,sports,1,0,sports/horse-racing,Horse racing,topic,merged,horse racing,horse racing|kentucky derby,kentucky derby,0,0
+pickleball,sports > pickleball,sports,1,0,sports/pickleball,Pickleball,topic,kept,pickleball,pickleball,,0,0
+sports betting,sports > sports betting,sports,1,0,sports/sports-betting,Sports betting,topic,merged,sports betting,sports betting|betting and gambling,betting and gambling,4,0
+fantasy sports,sports > fantasy sports,sports,1,0,sports/fantasy-sports,Fantasy sports,topic,merged,fantasy football,fantasy sports|fantasy football,fantasy football,2,3
+sports business,sports > sports business,sports,1,0,sports/sports-business,Sports business,topic,merged,salary cap,team ownership|player contracts|sports franchise|sports stadiums|stadium funding|salary cap|trade deadline|sports media|sports broadcasting|organizations|sports governance,organizations|player contracts|salary cap|sports broadcasting|sports franchise|sports governance|sports media|sports stadiums|stadium funding|team ownership|trade deadline,4,0
+entertainment,entertainment,,0,11,entertainment,Entertainment,category,category,,entertainment|espionage fiction|spy,,0,4
+movies,entertainment > movies,entertainment,1,0,entertainment/movies,Movies,topic,merged,movies,film|movies|movie|hollywood|box office|film franchises|superhero films|horror films|animation|independent film|film festivals|documentaries|indian cinema,animation|box office|documentaries|film|film festivals|film franchises|hollywood|horror films|independent film|indian cinema|movie|superhero films,9,6
+tv streaming,entertainment > tv streaming,entertainment,1,0,entertainment/tv-streaming,TV & streaming,topic,merged,netflix,television|streaming shows|streaming|netflix|streaming services|late night television|reality television|sitcoms|drama,late night television|netflix|reality television|sitcoms|streaming|streaming services|streaming shows|television,2,4
+music,entertainment > music,entertainment,1,5,entertainment/music,Music,topic,merged,music industry,music industry|music streaming|live touring|music album releases|music radio|generated music,generated music|live touring|music album releases|music industry|music radio|music streaming,2,0
+pop k pop,entertainment > music > pop k pop,music,2,0,entertainment/music/pop-k-pop,Pop & K-pop,topic,merged,pop music,pop music|kpop,k pop|kpop|pop music,2,0
+rock metal,entertainment > music > rock metal,music,2,0,entertainment/music/rock-metal,Rock & metal,topic,merged,rock music,rock music|heavy metal|roots rock,heavy metal|rock music|roots rock,1,0
+country,entertainment > music > country,music,2,0,entertainment/music/country,Country,topic,renamed,country music,country music,country music,4,0
+hip hop,entertainment > music > hip hop,music,2,0,entertainment/music/hip-hop,Hip-hop,topic,kept,hip hop,hip hop,,0,0
+classical jazz,entertainment > music > classical jazz,music,2,0,entertainment/music/classical-jazz,Classical & jazz,topic,merged,classical music,classical music|jazz music,classical music|jazz music,0,0
+celebrities,entertainment > celebrities,entertainment,1,0,entertainment/celebrities,Celebrities,topic,merged,celebrity,celebrity|celebrities|celebrity comeback|celebrity scandals|actors|acting|robert pattinson|russell brand,acting|actors|celebrity|celebrity comeback|celebrity scandals|robert pattinson|russell brand,17,7
+royals,entertainment > royals,entertainment,1,0,entertainment/royals,Royals,topic,merged,royal family,royal family|royalty|royal tours|canadian monarchy|honours,canadian monarchy|honours|royal family|royal tours|royalty,2,0
+video games,entertainment > video games,entertainment,1,0,entertainment/video-games,Video games,topic,merged,grand theft auto,video games|gaming|video game industry|esports|game consoles|grand theft auto|indie games|retro video game preservation|video game launches|video game music|video game releases,esports|game consoles|gaming|grand theft auto|indie games|retro video game preservation|video game industry|video game launches|video game music|video game releases,5,3
+anime comics,entertainment > anime comics,entertainment,1,0,entertainment/anime-comics,Anime & comics,topic,merged,anime,anime|comics,anime|comics,2,0
+comedy,entertainment > comedy,entertainment,1,0,entertainment/comedy,Comedy,topic,kept,comedy,comedy,,1,0
+podcasts,entertainment > podcasts,entertainment,1,0,entertainment/podcasts,Podcasts,topic,kept,podcasts,podcasts,,1,0
+pop culture trends,entertainment > pop culture trends,entertainment,1,0,entertainment/pop-culture-trends,Pop culture & trends,topic,merged,pop culture,pop culture|trending|internet trends|memes|decades|70s,70s|decades|internet trends|memes|pop culture|trending,8,9
+awards shows,entertainment > awards shows,entertainment,1,0,entertainment/awards-shows,Awards shows,topic,merged,awards season,awards season|film awards|bafta scotland awards|music awards|grammy awards nominations|rock hall induction ceremony,awards season|bafta scotland awards|film awards|grammy awards nominations|music awards|rock hall induction ceremony,3,0
+lifestyle,lifestyle,,0,12,lifestyle,Lifestyle,category,category,,,,0,0
+food drink,lifestyle > food drink,lifestyle,1,3,lifestyle/food-drink,Food & drink,topic,merged,food and drink,food and drink|food culture|competitive eating,competitive eating|food and drink|food culture,0,0
+cooking recipes,lifestyle > food drink > cooking recipes,food drink,2,0,lifestyle/food-drink/cooking-recipes,Cooking & recipes,topic,merged,cooking,cooking|baking|recipes,baking|cooking|recipes,0,0
+restaurants dining,lifestyle > food drink > restaurants dining,food drink,2,0,lifestyle/food-drink/restaurants-dining,Restaurants & dining,topic,merged,restaurants,restaurants|fine dining|local restaurants|food scene|coffee shops,coffee shops|fine dining|food scene|local restaurants|restaurants,3,0
+wine beer coffee,lifestyle > food drink > wine beer coffee,food drink,2,0,lifestyle/food-drink/wine-beer-coffee,"Wine, beer & coffee",topic,merged,wine,wine|craft beer|coffee,coffee|craft beer|wine,0,0
+travel,lifestyle > travel,lifestyle,1,2,lifestyle/travel,Travel,topic,merged,travel,travel|travel destinations|budget travel|theme parks,budget travel|theme parks|travel destinations,1,0
+national parks,lifestyle > travel > national parks,travel,2,0,lifestyle/travel/national-parks,National parks,topic,merged,yosemite,national parks|yosemite|half dome,half dome|yosemite,1,6
+hotels cruises,lifestyle > travel > hotels cruises,travel,2,0,lifestyle/travel/hotels-cruises,Hotels & cruises,topic,merged,tourism industry,tourism industry|cruise industry|hotels,cruise industry|hotels|tourism industry,0,0
+home garden,lifestyle > home garden,lifestyle,1,2,lifestyle/home-garden,Home & garden,topic,renamed,home and garden,home and garden,home and garden,0,0
+gardening,lifestyle > home garden > gardening,home garden,2,0,lifestyle/home-garden/gardening,Gardening,topic,kept,gardening,gardening,,0,0
+home improvement design,lifestyle > home garden > home improvement design,home garden,2,0,lifestyle/home-garden/home-improvement-design,Home improvement & design,topic,merged,home improvement,home improvement|interior design|home design,home design|home improvement|interior design,0,0
+family parenting,lifestyle > family parenting,lifestyle,1,0,lifestyle/family-parenting,Family & parenting,topic,merged,family life,family life|parenting|childcare|screen time,childcare|family life|parenting|screen time,1,0
+relationships,lifestyle > relationships,lifestyle,1,0,lifestyle/relationships,Relationships,topic,merged,marriage,relationships|dating apps|friendship|marriage|weddings,dating apps|friendship|marriage|weddings,2,0
+fashion beauty,lifestyle > fashion beauty,lifestyle,1,0,lifestyle/fashion-beauty,Fashion & beauty,topic,merged,fashion,fashion|streetwear|beauty industry|skincare,beauty industry|fashion|skincare|streetwear,1,0
+pets,lifestyle > pets,lifestyle,1,0,lifestyle/pets,Pets,topic,merged,pets,pets|pet care,pet care,0,0
+hobbies games,lifestyle > hobbies games,lifestyle,1,0,lifestyle/hobbies-games,Hobbies & games,topic,merged,hobbies,hobbies|board games|chess|collecting|crossword puzzles|magic,board games|chess|collecting|crossword puzzles|hobbies|magic,0,0
+outdoors,lifestyle > outdoors,lifestyle,1,0,lifestyle/outdoors,Outdoors,topic,merged,outdoors,outdoors|outdoor recreation|camping|climbing|rock climbing|fishing|hiking,camping|climbing|fishing|hiking|outdoor recreation|rock climbing,0,0
+cars driving,lifestyle > cars driving,lifestyle,1,0,lifestyle/cars-driving,Cars & driving,topic,renamed,driving,driving,driving,1,4
+shopping deals,lifestyle > shopping deals,lifestyle,1,0,lifestyle/shopping-deals,Shopping & deals,topic,merged,black friday,consumer deals|shopping events|black friday,black friday|consumer deals|shopping events,0,3
+holidays traditions,lifestyle > holidays traditions,lifestyle,1,0,lifestyle/holidays-traditions,Holidays & traditions,topic,merged,thanksgiving,holidays|thanksgiving|traditions,holidays|thanksgiving|traditions,1,4
+arts culture,arts culture,,0,8,arts-culture,Arts & Culture,category,category,,languages|linguistics,languages|linguistics,0,0
+art design,arts culture > art design,arts culture,1,0,arts-culture/art-design,Art & design,topic,merged,architecture,art world|architecture|graphic design|museums|photography|street art|art mid century modern,architecture|art mid century modern|art world|graphic design|museums|photography|street art,1,0
+books,arts culture > books,arts culture,1,0,arts-culture/books,Books,topic,merged,books,books|novels|fantasy novels|literary fiction|science fiction|childrens books|poetry|publishing,childrens books|fantasy novels|literary fiction|novels|poetry|publishing|science fiction,2,0
+theater dance,arts culture > theater dance,arts culture,1,0,arts-culture/theater-dance,Theater & dance,topic,merged,performing arts,performing arts|theatre|broadway|dance|ballet|opera|circus,ballet|broadway|circus|dance|opera|performing arts|theatre,1,0
+history,arts culture > history,arts culture,1,3,arts-culture/history,History,topic,merged,history,history|heritage,heritage,5,0
+american history,arts culture > history > american history,history,2,0,arts-culture/history/american-history,American history,topic,kept,american history,american history,,1,0
+world wars military history,arts culture > history > world wars military history,history,2,0,arts-culture/history/world-wars-military-history,World wars & military history,topic,merged,world war,world war|military history|remembrance,military history|remembrance|world war,3,0
+ancient history archaeology,arts culture > history > ancient history archaeology,history,2,0,arts-culture/history/ancient-history-archaeology,Ancient history & archaeology,topic,merged,ancient history,ancient history|archaeology|ancient egypt,ancient egypt|ancient history|archaeology,0,0
+religion,arts culture > religion,arts culture,1,6,arts-culture/religion,Religion,topic,merged,religion,religion|beliefs and practices,beliefs and practices,0,0
+christianity,arts culture > religion > christianity,religion,2,0,arts-culture/religion/christianity,Christianity,topic,kept,christianity,christianity,,0,0
+catholic church the pope,arts culture > religion > catholic church the pope,religion,2,0,arts-culture/religion/catholic-church-the-pope,Catholic Church & the Pope,topic,merged,pope leo,catholic church|papacy|pope leo|papal travel,catholic church|papacy|papal travel|pope leo,7,3
+islam,arts culture > religion > islam,religion,2,0,arts-culture/religion/islam,Islam,topic,kept,islam,islam,,0,0
+judaism,arts culture > religion > judaism,religion,2,0,arts-culture/religion/judaism,Judaism,topic,kept,judaism,judaism,,0,0
+hinduism,arts culture > religion > hinduism,religion,2,0,arts-culture/religion/hinduism,Hinduism,topic,kept,hinduism,hinduism,,0,0
+buddhism,arts culture > religion > buddhism,religion,2,0,arts-culture/religion/buddhism,Buddhism,topic,kept,buddhism,buddhism,,0,0
+philosophy,arts culture > philosophy,arts culture,1,0,arts-culture/philosophy,Philosophy,topic,merged,philosophy,philosophy|ethics,ethics,2,0
+myths mysteries,arts culture > myths mysteries,arts culture,1,0,arts-culture/myths-mysteries,Myths & mysteries,topic,merged,unexplained mysteries,mythology|folklore|unexplained mysteries|paranormal|ufos|astrology|conspiracy theories,astrology|conspiracy theories|folklore|mythology|paranormal|ufos|unexplained mysteries,1,0
+indigenous cultures,arts culture > indigenous cultures,arts culture,1,0,arts-culture/indigenous-cultures,Indigenous cultures,topic,merged,indigenous culture,indigenous culture|repatriation,indigenous culture|repatriation,1,0

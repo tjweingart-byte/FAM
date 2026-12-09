@@ -1,0 +1,1044 @@
+node,path,parent,depth,children,source,episodes,episodes_below,listeners,owner,examples
+advertising,business > advertising,business,1,1,seed,0,0,0,,
+marketing,business > advertising > marketing,advertising,2,0,seed,0,0,0,,
+agriculture,business > agriculture,business,1,2,seed,0,0,0,,
+farm subsidies,business > agriculture > farm subsidies,agriculture,2,0,seed,0,0,0,,
+farming,business > agriculture > farming,agriculture,2,0,seed,0,0,0,,
+airlines,business > airlines,business,1,3,seed,0,2,0,,
+air travel,business > airlines > air travel,airlines,2,0,seed,0,0,0,,
+aviation safety,business > airlines > aviation safety,airlines,2,0,seed,2,2,0,,The FAA's Rare Nationwide Ground Stop | Why US Flights Were Grounded
+flights,business > airlines > flights,airlines,2,0,seed,0,0,0,,
+amazon,business > amazon,business,1,0,search,0,0,1,,
+audio equipment,business > audio equipment,business,1,0,model,0,0,0,,
+automotive,business > automotive,business,1,1,model,0,0,0,,
+vehicle recalls,business > automotive > vehicle recalls,automotive,2,0,writer,0,0,0,,
+automotive industry,business > automotive industry,business,1,2,seed,1,2,0,,Ford Ending Car Production in Cologne
+car recalls,business > automotive industry > car recalls,automotive industry,2,0,seed,0,0,0,,
+electric vehicles,business > automotive industry > electric vehicles,automotive industry,2,0,seed,1,1,0,,Honda Cars India's Bid To Regain Share
+business finance,business > business finance,business,1,0,search,2,2,3,,The November Jobs Report and What It Changes | Tech Stocks Turn Lower on AI Spending Doubts
+commercial real estate,business > commercial real estate,business,1,1,seed,0,0,0,,
+office space,business > commercial real estate > office space,commercial real estate,2,0,seed,0,0,0,,
+consulting,business > consulting,business,1,0,model,0,0,0,,
+consumer protection,business > consumer protection,business,1,0,model,0,0,0,,
+consumer safety,business > consumer safety,business,1,1,model,0,0,0,,
+consumer product recalls,business > consumer safety > consumer product recalls,consumer safety,2,0,writer,0,0,0,,
+corporate finance,business > corporate finance,business,1,1,model,0,0,0,,
+business insolvency,business > corporate finance > business insolvency,corporate finance,2,0,writer,0,0,0,,
+corporate governance,business > corporate governance,business,1,2,seed,11,12,0,,Why Boards Are Keeping Founders in Charge | Why Boards Keep Founders in the Chief Executive Seat | Why Boards Keep Founder CEOs
+executive pay,business > corporate governance > executive pay,corporate governance,2,0,seed,1,1,0,,Why Boards Keep Founders in Charge
+shareholder activism,business > corporate governance > shareholder activism,corporate governance,2,0,seed,0,0,0,,
+corporate leadership,business > corporate leadership,business,1,0,writer,0,0,0,,
+corporate scandals,business > corporate scandals,business,1,1,model,0,0,0,,
+elizabeth holmes,business > corporate scandals > elizabeth holmes,corporate scandals,2,0,search,0,0,3,,
+corporate social responsibility,business > corporate social responsibility,business,1,0,model,0,0,0,,
+corporate strategy,business > corporate strategy,business,1,4,seed,8,18,0,,Axon's Billion-Dollar Drone Bet | Victoria's Secret Winds Down Adore Me | Victoria's Secret Winds Down Adore Me
+corporate layoffs,business > corporate strategy > corporate layoffs,corporate strategy,2,0,seed,0,0,0,,
+corporate restructuring,business > corporate strategy > corporate restructuring,corporate strategy,2,0,writer,2,2,0,,"Why Microsoft Offered 60,000 Buyouts | Microsoft's Voluntary Buyouts for 60,000 Staff"
+mergers acquisitions,business > corporate strategy > mergers acquisitions,corporate strategy,2,0,seed,8,8,0,,Why Tesla and SpaceX Ended Talks | Why Tesla and SpaceX Dropped Merger Talks | Tesla and SpaceX End Merger Talks
+pricing strategy,business > corporate strategy > pricing strategy,corporate strategy,2,0,seed,0,0,0,,
+defense industry,business > defense industry,business,1,1,seed,2,2,0,,China's Reported Space Missile Interceptor Test | Covenant's Four Billion Dollar Defense Round
+defense contractors,business > defense industry > defense contractors,defense industry,2,0,seed,0,0,0,,
+energy business,business > energy business,business,1,3,seed,1,2,0,,Heinrich's BAAJA Permitting Bill Speeds Energy Projects
+electricity grids,business > energy business > electricity grids,energy business,2,0,seed,1,1,0,,How Grids Balance Wind and Solar
+oil companies,business > energy business > oil companies,energy business,2,0,seed,0,0,0,,
+renewable energy,business > energy business > renewable energy,energy business,2,0,seed,0,0,0,,
+energy crude oil,business > energy crude oil,business,1,0,writer,0,0,0,,
+energy industry,business > energy industry,business,1,1,model,0,0,0,,
+north sea oil,business > energy industry > north sea oil,energy industry,2,0,writer,0,0,0,,
+energy markets,business > energy markets,business,1,1,model,0,0,0,,
+energy prices,business > energy markets > energy prices,energy markets,2,0,writer,0,0,0,,
+energy permitting,business > energy permitting,business,1,0,writer,0,0,0,,
+entrepreneurship,business > entrepreneurship,business,1,2,model,0,3,0,,
+founders lesson,business > entrepreneurship > founders lesson,entrepreneurship,2,0,search,0,0,3,,
+startup,business > entrepreneurship > startup,entrepreneurship,2,0,search,3,3,3,,Viktor's $2 Billion Valuation Round | Anything Shuts Down Its App Builder | Startup News Today and Why It Matters
+food industry,business > food industry,business,1,2,seed,0,0,0,,
+fast food,business > food industry > fast food,food industry,2,0,seed,0,0,0,,
+restaurant chains,business > food industry > restaurant chains,food industry,2,0,seed,0,0,0,,
+insurance industry,business > insurance industry,business,1,0,seed,0,0,0,,
+investment,business > investment,business,1,0,model,0,0,0,,
+labor,business > labor,business,1,2,model,0,0,0,,
+industrial action,business > labor > industrial action,labor,2,0,writer,0,0,0,,
+workforce demographics,business > labor > workforce demographics,labor,2,0,writer,0,0,0,,
+labor relations,business > labor relations,business,1,1,model,0,0,0,,
+lockout,business > labor relations > lockout,labor relations,2,0,search,0,0,3,,
+labour market,business > labour market,business,1,4,seed,0,0,0,,
+labor strikes,business > labour market > labor strikes,labour market,2,0,seed,0,0,0,,
+labor unions,business > labour market > labor unions,labour market,2,0,seed,0,0,0,,
+minimum wage,business > labour market > minimum wage,labour market,2,0,seed,0,0,0,,
+remote work,business > labour market > remote work,labour market,2,0,seed,0,0,0,,
+local business,business > local business,business,1,0,seed,0,0,0,,
+logistics,business > logistics,business,1,2,seed,0,1,0,,
+shipping industry,business > logistics > shipping industry,logistics,2,0,seed,1,1,0,,Ship-Tracking Data and Rising Shipping Costs
+trucking,business > logistics > trucking,logistics,2,0,seed,0,0,0,,
+manufacturing,business > manufacturing,business,1,2,seed,1,1,0,,Why Smucker Cannot Make Enough Uncrustables
+factory jobs,business > manufacturing > factory jobs,manufacturing,2,0,seed,0,0,0,,
+textile sourcing,business > manufacturing > textile sourcing,manufacturing,2,0,writer,0,0,0,,
+media,business > media,business,1,2,model,2,2,0,,UK Under-16 Social Media Ban | China Daily's December 5 Briefing Spreads
+streaming partnerships,business > media > streaming partnerships,media,2,0,writer,0,0,0,,
+streaming subscriptions,business > media > streaming subscriptions,media,2,0,writer,0,0,0,,
+media industry,business > media industry,business,1,1,model,0,0,0,,
+public broadcasting funding,business > media industry > public broadcasting funding,media industry,2,0,writer,0,0,0,,
+mining,business > mining,business,1,0,model,2,2,0,,Barrick Halts Pakistan Copper Project After Raid | Why Burkina Faso Is Leaving EITI
+nonprofit sector,business > nonprofit sector,business,1,2,seed,1,1,0,,UK Food Banks Facing Rising Demand
+charity fundraising,business > nonprofit sector > charity fundraising,nonprofit sector,2,0,seed,0,0,0,,
+philanthropy,business > nonprofit sector > philanthropy,nonprofit sector,2,1,seed,0,0,0,,
+charitable volunteering,business > nonprofit sector > philanthropy > charitable volunteering,philanthropy,3,0,writer,0,0,0,,
+oil refining,business > oil refining,business,1,0,writer,0,0,0,,
+pharmaceutical industry,business > pharmaceutical industry,business,1,1,seed,0,0,0,,
+drug pricing,business > pharmaceutical industry > drug pricing,pharmaceutical industry,2,0,seed,0,0,0,,
+pharmaceuticals,business > pharmaceuticals,business,1,1,model,0,0,0,,
+drug acquisitions,business > pharmaceuticals > drug acquisitions,pharmaceuticals,2,0,writer,0,0,0,,
+private equity,business > private equity,business,1,1,model,0,0,0,,
+tpg,business > private equity > tpg,private equity,2,0,search,0,0,5,,
+retail,business > retail,business,1,3,model,0,1,0,,
+apparel brands,business > retail > apparel brands,retail,2,1,model,1,1,0,,Why Stevenage's High Street Emptied
+lululemon,business > retail > apparel brands > lululemon,apparel brands,3,0,search,0,0,3,,
+luxury jewelry,business > retail > luxury jewelry,retail,2,0,writer,0,0,0,,
+shopping events,business > retail > shopping events,retail,2,1,model,0,0,0,,
+black friday,business > retail > shopping events > black friday,shopping events,3,0,search,0,0,3,,
+retail business,business > retail business,business,1,2,seed,0,0,0,,
+ecommerce,business > retail business > ecommerce,retail business,2,0,seed,0,0,0,,
+luxury goods,business > retail business > luxury goods,retail business,2,0,seed,0,0,0,,
+science astronomy,business > science astronomy,business,1,0,writer,2,2,0,,Gaia's New Milky Way Map and Its Past | SpaceX Starship Flight 15 Arm Catch
+small business,business > small business,business,1,0,seed,0,0,0,,
+startups,business > startups,business,1,2,seed,3,5,0,,"IQM's Helsinki Listing and Where the Money Goes | The latest on Startups as of Thursday, December 3, 2026: what happened in the last 24 hours, what changed, and why it matters. Lead with the newest development; skip background the listener heard yesterday. | The latest on Startups as of Wednesday, December 2, 2026: what happened in the last 24 hours, what changed, and why it matters. Lead with the newest development; skip background the listener heard yesterday."
+founder stories,business > startups > founder stories,startups,2,0,seed,0,0,0,,
+venture capital,business > startups > venture capital,startups,2,0,seed,2,2,0,,Cognition Valued at $78 Billion | Anthropic's Record Listing and Its Tightly Run Deal
+streaming business,business > streaming business,business,1,0,seed,1,1,0,,Zack Snyder's 300 Prequel Heads to Netflix
+supply chains,business > supply chains,business,1,1,model,0,0,0,,
+critical raw materials,business > supply chains > critical raw materials,supply chains,2,0,writer,0,0,0,,
+tech companies,business > tech companies,business,1,1,model,0,1,0,,
+alphabet,business > tech companies > alphabet,tech companies,2,0,search,1,1,0,,Alphabet's Gemini 4 Neon Milestone
+tech industry leaders,business > tech industry leaders,business,1,0,model,2,2,0,,"Jensen Huang's Nvidia Stock Trust Strategy | Jensen Huang, Senator Warren and the Prosecution Claim"
+technology companies,business > technology companies,business,1,1,model,1,1,0,,What caused the Apple services outage affecting Apple Music and iCloud and how it was fixed
+oracle,business > technology companies > oracle,technology companies,2,0,search,0,0,0,,
+tourism industry,business > tourism industry,business,1,2,seed,0,0,0,,
+cruise industry,business > tourism industry > cruise industry,tourism industry,2,0,seed,0,0,0,,
+hotels,business > tourism industry > hotels,tourism industry,2,0,seed,0,0,0,,
+actors,culture > actors,culture,1,1,model,5,5,0,,"Jesse Eisenberg's Blowhard Co-Star Remark | Marlyne Barrett, Chicago Med's Maggie Lockwood | Robert Pattinson's Almost-Career Outside Acting"
+robert pattinson,culture > actors > robert pattinson,actors,2,0,search,0,0,4,,
+art mid century modern,culture > art mid century modern,culture,1,0,writer,0,0,0,,
+art world,culture > art world,culture,1,5,seed,0,1,0,,
+architecture,culture > art world > architecture,art world,2,0,seed,1,1,0,,Meadow Club Fairfax: MacKenzie's Restored Course
+graphic design,culture > art world > graphic design,art world,2,0,seed,0,0,0,,
+museums,culture > art world > museums,art world,2,0,seed,0,0,0,,
+photography,culture > art world > photography,art world,2,0,seed,0,0,0,,
+street art,culture > art world > street art,art world,2,0,seed,0,0,0,,
+astrology,culture > astrology,culture,1,0,model,0,0,0,,
+beliefs and practices,culture > beliefs and practices,culture,1,0,model,0,0,0,,
+books,culture > books,culture,1,5,seed,1,2,0,,Books Readers Are Reaching for Now
+childrens books,culture > books > childrens books,books,2,0,seed,0,0,0,,
+comics,culture > books > comics,books,2,0,seed,0,0,0,,
+novels,culture > books > novels,books,2,3,seed,0,0,0,,
+fantasy novels,culture > books > novels > fantasy novels,novels,3,0,seed,0,0,0,,
+literary fiction,culture > books > novels > literary fiction,novels,3,0,seed,0,0,0,,
+science fiction,culture > books > novels > science fiction,novels,3,0,seed,0,0,0,,
+poetry,culture > books > poetry,books,2,0,seed,0,0,0,,
+publishing,culture > books > publishing,books,2,0,seed,1,1,0,,Preprints Mostly Hold Up Under Review
+celebrities,culture > celebrities,culture,1,1,model,0,0,0,,
+russell brand,culture > celebrities > russell brand,celebrities,2,0,search,0,0,3,,
+celebrity,culture > celebrity,culture,1,2,seed,9,11,0,,Cardi B's Jamaica Pullout and Lawsuit | Oprah Winfrey on Not Having Children | Lisa Maxwell on Her Daughter Beau's Death
+celebrity comeback,culture > celebrity > celebrity comeback,celebrity,2,0,seed,2,2,0,,Céline Dion's Hyde Park Comeback | How Ke Huy Quan Came Back
+celebrity scandals,culture > celebrity > celebrity scandals,celebrity,2,0,seed,0,0,0,,
+decades,culture > decades,culture,1,1,model,1,1,0,,An episode that makes me nostalgic about the 80s
+70s,culture > decades > 70s,decades,2,0,search,0,0,3,,
+entertainment,culture > entertainment,culture,1,2,model,0,0,0,,
+espionage fiction,culture > entertainment > espionage fiction,entertainment,2,1,model,0,0,0,,
+spy,culture > entertainment > espionage fiction > spy,espionage fiction,3,0,search,0,0,4,,
+movies,culture > entertainment > movies,entertainment,2,0,search,0,0,3,,
+family life,culture > family life,culture,1,3,seed,1,1,0,,Regional Papers' Screen-Free Christmas Picks
+childcare,culture > family life > childcare,family life,2,0,seed,0,0,0,,
+parenting,culture > family life > parenting,family life,2,0,seed,0,0,0,,
+screen time,culture > family life > screen time,family life,2,0,seed,0,0,0,,
+fashion,culture > fashion,culture,1,2,seed,1,1,0,,Jonathan Anderson's Dior Show in Dublin
+beauty industry,culture > fashion > beauty industry,fashion,2,1,seed,0,0,0,,
+skincare,culture > fashion > beauty industry > skincare,beauty industry,3,0,seed,0,0,0,,
+streetwear,culture > fashion > streetwear,fashion,2,0,seed,0,0,0,,
+film,culture > film,culture,1,12,seed,1,12,0,,Harewood House Becomes Pemberley
+animation,culture > film > animation,film,2,0,seed,0,0,0,,
+awards season,culture > film > awards season,film,2,0,seed,3,3,0,,Nolan's Odyssey Leads Golden Globe Nominations | Nolan's Odyssey Leads Golden Globe Nominations | Oscars Broadcast Money Moves to YouTube
+box office,culture > film > box office,film,2,0,seed,0,0,0,,
+documentaries,culture > film > documentaries,film,2,0,seed,2,2,0,,Anhui Tech and Tradition on CGTN | Channel 4 Pulls Huw Edwards Documentary
+film festivals,culture > film > film festivals,film,2,0,seed,0,0,0,,
+film franchises,culture > film > film franchises,film,2,0,seed,3,3,0,,Dune Part Three Premiere Red Carpet | Netflix Fined Over a Joke About Michelangelo's David | Who Plays the Next James Bond
+hollywood,culture > film > hollywood,film,2,0,seed,1,1,0,,Michael Caine and the Craft Behind the Cockney
+horror films,culture > film > horror films,film,2,0,seed,0,0,0,,
+independent film,culture > film > independent film,film,2,0,seed,0,0,0,,
+indian cinema,culture > film > indian cinema,film,2,0,writer,2,2,0,,Eetha and Maatrubhumi Box Office Race | Saregama's Jai Jai Ram Copyright Suit
+movie,culture > film > movie,film,2,0,search,0,0,3,,
+superhero films,culture > film > superhero films,film,2,0,seed,0,0,0,,
+film awards,culture > film awards,culture,1,1,model,0,0,0,,
+bafta scotland awards,culture > film awards > bafta scotland awards,film awards,2,0,writer,0,0,0,,
+food and drink,culture > food and drink,culture,1,1,model,0,1,0,,
+coffee shops,culture > food and drink > coffee shops,food and drink,2,0,model,1,1,0,,Souvenir Coffee Co and Its Berkeley Story
+food culture,culture > food culture,culture,1,9,seed,0,2,0,,
+coffee,culture > food culture > coffee,food culture,2,0,seed,0,0,0,,
+competitive eating,culture > food culture > competitive eating,food culture,2,0,writer,0,0,0,,
+cooking,culture > food culture > cooking,food culture,2,2,seed,0,0,0,,
+baking,culture > food culture > cooking > baking,cooking,3,0,seed,0,0,0,,
+recipes,culture > food culture > cooking > recipes,cooking,3,0,seed,0,0,0,,
+craft beer,culture > food culture > craft beer,food culture,2,0,seed,0,0,0,,
+fine dining,culture > food culture > fine dining,food culture,2,0,seed,1,1,0,,Why Rao's Can't Be Booked
+food scene,culture > food culture > food scene,food culture,2,0,seed,0,0,0,,
+local restaurants,culture > food culture > local restaurants,food culture,2,0,seed,0,0,0,,
+restaurants,culture > food culture > restaurants,food culture,2,0,seed,1,1,0,,"UK Restaurant Visits Falling, Pubs Hold"
+wine,culture > food culture > wine,food culture,2,0,seed,0,0,0,,
+generated music,culture > generated music,culture,1,0,writer,1,1,0,,MEOMURU's AI Song Wins Inkigayo
+heavy metal,culture > heavy metal,culture,1,0,writer,0,0,0,,
+heritage,culture > heritage,culture,1,0,model,0,0,0,,
+history,culture > history,culture,1,5,seed,5,9,0,,Axelrod's Tit-for-Tat Tournament Caveats | How Germany's Social Democrats Were Outlawed in 1933 | How Hitler Took Power Through the Enabling Act
+american history,culture > history > american history,history,2,0,seed,1,1,0,,The Pledge of Allegiance's Changing Words
+ancient history,culture > history > ancient history,history,2,0,seed,0,0,0,,
+military history,culture > history > military history,history,2,0,seed,0,0,0,,
+remembrance,culture > history > remembrance,history,2,0,model,0,0,0,,
+world war,culture > history > world war,history,2,0,seed,3,3,0,,"Thomas Begay, Navajo Code Talker | Thomas Begay and the Navajo Code Talkers | A Soldier Remembers the War"
+hobbies,culture > hobbies,culture,1,4,seed,0,0,0,,
+board games,culture > hobbies > board games,hobbies,2,0,seed,0,0,0,,
+chess,culture > hobbies > chess,hobbies,2,0,seed,0,0,0,,
+collecting,culture > hobbies > collecting,hobbies,2,0,seed,0,0,0,,
+crossword puzzles,culture > hobbies > crossword puzzles,hobbies,2,0,seed,0,0,0,,
+holidays,culture > holidays,culture,1,1,model,0,1,0,,
+thanksgiving,culture > holidays > thanksgiving,holidays,2,0,search,1,1,4,,Why Roosevelt Moved Thanksgiving in 1939
+home and garden,culture > home and garden,culture,1,3,seed,0,0,0,,
+gardening,culture > home and garden > gardening,home and garden,2,0,seed,0,0,0,,
+home improvement,culture > home and garden > home improvement,home and garden,2,0,seed,0,0,0,,
+interior design,culture > home and garden > interior design,home and garden,2,0,seed,0,0,0,,
+home design,culture > home design,culture,1,0,model,0,0,0,,
+indigenous culture,culture > indigenous culture,culture,1,1,model,1,1,0,,Bundian Way's First Coastal Section Opens
+repatriation,culture > indigenous culture > repatriation,indigenous culture,2,0,model,0,0,0,,
+internet trends,culture > internet trends,culture,1,4,seed,2,3,0,,"Who Reads Horoscopes, and Why | Chadwick Boseman's Viral Driveway Tribute"
+conspiracy theories,culture > internet trends > conspiracy theories,internet trends,2,0,seed,0,0,0,,
+influencers,culture > internet trends > influencers,internet trends,2,0,seed,0,0,0,,
+memes,culture > internet trends > memes,internet trends,2,0,seed,0,0,0,,
+short video,culture > internet trends > short video,internet trends,2,0,seed,1,1,0,,How TikTok Turns Songs Into Hits
+languages,culture > languages,culture,1,1,seed,0,0,0,,
+linguistics,culture > languages > linguistics,languages,2,0,seed,0,0,0,,
+local events,culture > local events,culture,1,0,seed,0,0,0,,
+magic,culture > magic,culture,1,0,seed,0,0,0,,
+music album releases,culture > music album releases,culture,1,0,writer,0,0,0,,
+music awards,culture > music awards,culture,1,2,model,0,0,0,,
+grammy awards nominations,culture > music awards > grammy awards nominations,music awards,2,0,writer,0,0,0,,
+rock hall induction ceremony,culture > music awards > rock hall induction ceremony,music awards,2,0,writer,0,0,0,,
+music industry,culture > music industry,culture,1,9,seed,1,8,0,,Drake's Fortnite Concert and Live Music
+classical music,culture > music industry > classical music,music industry,2,0,seed,0,0,0,,
+country music,culture > music industry > country music,music industry,2,0,seed,4,4,0,,Ronnie McDowell's Strong Heart Saved Him | Tracy Lawrence's Nashville Shooting Survival | Jeanne Pruett and the Satin Sheets Hit
+hip hop,culture > music industry > hip hop,music industry,2,0,seed,0,0,0,,
+jazz music,culture > music industry > jazz music,music industry,2,0,seed,0,0,0,,
+kpop,culture > music industry > kpop,music industry,2,0,seed,0,0,0,,
+live touring,culture > music industry > live touring,music industry,2,0,seed,0,0,0,,
+music streaming,culture > music industry > music streaming,music industry,2,0,seed,0,0,0,,
+pop music,culture > music industry > pop music,music industry,2,0,seed,2,2,0,,NewJeans and the ADOR Contract Fight | NewJeans Returns With Two Members
+rock music,culture > music industry > rock music,music industry,2,0,seed,1,1,0,,Ace Frehley's Death and Rock's Reaction
+music radio,culture > music radio,culture,1,0,writer,0,0,0,,
+mythology,culture > mythology,culture,1,1,seed,0,0,0,,
+folklore,culture > mythology > folklore,mythology,2,0,seed,0,0,0,,
+news media,culture > news media,culture,1,3,seed,1,1,0,,Jacqueline Wilson's Christmas Today Guest Edit
+journalism,culture > news media > journalism,news media,2,0,seed,0,0,0,,
+local newspapers,culture > news media > local newspapers,news media,2,0,seed,0,0,0,,
+press freedom,culture > news media > press freedom,news media,2,0,seed,0,0,0,,
+outdoors,culture > outdoors,culture,1,0,model,0,0,0,,
+performing arts,culture > performing arts,culture,1,7,model,1,5,0,,Kennedy Center Closure Cleared by Judge
+acting,culture > performing arts > acting,performing arts,2,0,model,1,1,0,,Chi McBride From Boston Public to Hawaii Five-O
+circus,culture > performing arts > circus,performing arts,2,0,seed,0,0,0,,
+comedy,culture > performing arts > comedy,performing arts,2,0,seed,1,1,0,,Paul Hogan's Road From the Bridge
+dance,culture > performing arts > dance,performing arts,2,1,seed,0,0,0,,
+ballet,culture > performing arts > dance > ballet,dance,3,0,seed,0,0,0,,
+drama,culture > performing arts > drama,performing arts,2,0,search,2,2,3,,Helen Mirren's Companion of Honour at Windsor | Where Pie-O-My Sits in Sopranos
+opera,culture > performing arts > opera,performing arts,2,0,seed,0,0,0,,
+theatre,culture > performing arts > theatre,performing arts,2,1,seed,0,0,0,,
+broadway,culture > performing arts > theatre > broadway,theatre,3,0,seed,0,0,0,,
+pets,culture > pets,culture,1,1,seed,0,0,0,,
+pet care,culture > pets > pet care,pets,2,0,seed,0,0,0,,
+philosophy,culture > philosophy,culture,1,1,seed,1,2,0,,Marcus Aurelius's Morning Rehearsal
+ethics,culture > philosophy > ethics,philosophy,2,0,seed,1,1,0,,House Republicans Near Stock Trading Ban
+podcasts,culture > podcasts,culture,1,0,seed,1,1,0,,SmartLess and the Pandemic Friendship Podcast
+pop culture,culture > pop culture,culture,1,0,search,3,3,3,,Gayle King Returns After Family Loss | GTA VI: The Album Tops Charts | Why Grand Theft Auto VI Took Over
+relationships,culture > relationships,culture,1,4,model,0,2,0,,
+dating apps,culture > relationships > dating apps,relationships,2,0,seed,0,0,0,,
+friendship,culture > relationships > friendship,relationships,2,0,seed,0,0,0,,
+marriage,culture > relationships > marriage,relationships,2,0,seed,2,2,0,,Khyber Pakhtunkhwa Raises Child Marriage Age | Japan's Courts and Overseas Same-Sex Marriages
+weddings,culture > relationships > weddings,relationships,2,0,seed,0,0,0,,
+roots rock,culture > roots rock,culture,1,0,writer,0,0,0,,
+royalty,culture > royalty,culture,1,1,model,0,0,0,,
+royal tours,culture > royalty > royal tours,royalty,2,0,writer,0,0,0,,
+streaming,culture > streaming,culture,1,1,model,0,0,0,,
+netflix,culture > streaming > netflix,streaming,2,0,search,0,0,1,,
+television,culture > television,culture,1,5,seed,0,2,0,,
+anime,culture > television > anime,television,2,0,seed,2,2,0,,Japan Shuts Down Cool Japan Fund | Netflix's Anime Hub Takes On Crunchyroll
+late night television,culture > television > late night television,television,2,0,seed,0,0,0,,
+reality television,culture > television > reality television,television,2,0,seed,0,0,0,,
+sitcoms,culture > television > sitcoms,television,2,0,seed,0,0,0,,
+streaming shows,culture > television > streaming shows,television,2,0,seed,0,0,0,,
+traditions,culture > traditions,culture,1,0,model,0,0,0,,
+travel,culture > travel,culture,1,4,seed,1,2,0,,Subletting Versus Short-Term Rental For A Summer Stay
+budget travel,culture > travel > budget travel,travel,2,0,seed,0,0,0,,
+national parks,culture > travel > national parks,travel,2,1,model,0,1,0,,
+yosemite,culture > travel > national parks > yosemite,national parks,3,0,search,1,1,3,,Why Yosemite Falls Turns to Snow
+theme parks,culture > travel > theme parks,travel,2,0,seed,0,0,0,,
+travel destinations,culture > travel > travel destinations,travel,2,0,seed,0,0,0,,
+trending,culture > trending,culture,1,0,search,2,2,3,,Five Below's Squishy Dumpling Craze | Savannah Guthrie's Empty Chair on TODAY
+true crime,culture > true crime,culture,1,0,writer,7,7,0,,Southport Survivor Awarded the George Cross | Belgian Prison Escape by Clothes Swap | Tunchanok Donhomla's Father Learned on Facebook
+unexplained mysteries,culture > unexplained mysteries,culture,1,2,seed,1,1,0,,Why Horoscopes Draw Such Wide Readership
+paranormal,culture > unexplained mysteries > paranormal,unexplained mysteries,2,0,seed,0,0,0,,
+ufos,culture > unexplained mysteries > ufos,unexplained mysteries,2,0,seed,0,0,0,,
+video games,culture > video games,culture,1,8,seed,1,3,0,,Drake's Fortnite Concert and Live Music
+esports,culture > video games > esports,video games,2,0,seed,0,0,0,,
+game consoles,culture > video games > game consoles,video games,2,0,seed,0,0,0,,
+grand theft auto,culture > video games > grand theft auto,video games,2,0,search,0,0,3,,
+indie games,culture > video games > indie games,video games,2,0,seed,0,0,0,,
+retro video game preservation,culture > video games > retro video game preservation,video games,2,0,writer,0,0,0,,
+video game launches,culture > video games > video game launches,video games,2,0,writer,0,0,0,,
+video game music,culture > video games > video game music,video games,2,0,writer,0,0,0,,
+video game releases,culture > video games > video game releases,video games,2,0,writer,2,2,0,,Grand theft auto 6 | Why GTA VI's Long Wait Matters
+exxonmobil,exxonmobil,,0,0,search,0,0,0,,
+addiction,health > addiction,health,1,4,seed,1,2,0,,Porn addiction and the modern attention span
+alcohol,health > addiction > alcohol,addiction,2,0,seed,0,0,0,,
+gambling addiction,health > addiction > gambling addiction,addiction,2,0,seed,0,0,0,,
+opioids,health > addiction > opioids,addiction,2,0,seed,1,1,0,,Why Fentanyl Overdose Deaths Fell After 2023
+vaping,health > addiction > vaping,addiction,2,0,seed,0,0,0,,
+ageing,health > ageing,health,1,1,seed,0,1,0,,
+longevity research,health > ageing > longevity research,ageing,2,0,seed,1,1,0,,Longevity Interventions and the Human Evidence
+anatomy,health > anatomy,health,1,1,model,0,1,0,,
+penis,health > anatomy > penis,anatomy,2,0,search,1,1,3,,Gay poop fart
+autoimmune,health > autoimmune,health,1,0,search,0,0,4,,
+cardiovascular health,health > cardiovascular health,health,1,1,model,5,7,0,,Cholesterol Guidelines Now Start at Thirty | The 2026 Cholesterol Guideline Shift | New Cholesterol Guidelines Lower Statin Threshold
+cholesterol statin guidelines,health > cardiovascular health > cholesterol statin guidelines,cardiovascular health,2,0,writer,2,2,0,,US Cholesterol Guideline Starts Statins Earlier | The 2026 Statin Guideline Expansion
+child health,health > child health,health,1,1,seed,0,0,0,,
+pediatrics,health > child health > pediatrics,child health,2,0,seed,0,0,0,,
+chronic illness,health > chronic illness,health,1,1,model,0,0,0,,
+autoimmune disease,health > chronic illness > autoimmune disease,chronic illness,2,1,model,0,0,0,,
+sjogrens,health > chronic illness > autoimmune disease > sjogrens,autoimmune disease,3,0,search,0,0,3,,
+disability,health > disability,health,1,1,seed,1,1,0,,Why NDIS Individual Funding Is Contested
+accessibility,health > disability > accessibility,disability,2,0,seed,0,0,0,,
+disease,health > disease,health,1,0,search,3,3,3,,Ebola's Toll in Eastern Congo | Lowering a Heart Marker Did Not Help | Why is the Simcoe Muskoka health unit urging routine HIV testing in its region
+exercise science,health > exercise science,health,1,3,seed,0,0,0,,
+endurance training,health > exercise science > endurance training,exercise science,2,0,seed,0,0,0,,
+strength training,health > exercise science > strength training,exercise science,2,0,seed,0,0,0,,
+yoga,health > exercise science > yoga,exercise science,2,0,seed,0,0,0,,
+habit formation,health > habit formation,health,1,0,seed,2,2,0,,What Habit Research Says About Lasting Change | How long does a habit actually take to form?
+health care system,health > health care system,health,1,0,model,0,0,0,,
+health policy,health > health policy,health,1,1,writer,1,1,0,,Indiana Shelves Mental Health Clinic Expansion
+health care workforce,health > health policy > health care workforce,health policy,2,0,writer,0,0,0,,
+healthcare system,health > healthcare system,health,1,5,seed,0,0,0,,
+health insurance,health > healthcare system > health insurance,healthcare system,2,0,seed,0,0,0,,
+medicaid,health > healthcare system > medicaid,healthcare system,2,0,seed,0,0,0,,
+medicare,health > healthcare system > medicare,healthcare system,2,0,seed,0,0,0,,
+nhs waiting lists,health > healthcare system > nhs waiting lists,healthcare system,2,0,writer,0,0,0,,
+nursing,health > healthcare system > nursing,healthcare system,2,0,seed,0,0,0,,
+maternity care,health > maternity care,health,1,0,model,0,0,0,,
+medical devices,health > medical devices,health,1,0,model,0,0,0,,
+medical research,health > medical research,health,1,1,seed,2,2,0,,The Health Study That Changed Expert Advice | Strawberry Leaves and Parkinson's Research
+clinical trials,health > medical research > clinical trials,medical research,2,0,seed,0,0,0,,
+medicine,health > medicine,health,1,7,seed,1,11,0,,2026 American Cholesterol Guideline Expands Statin Use
+cancer research,health > medicine > cancer research,medicine,2,0,seed,3,3,0,,Tourism Promoter Isaiah Rwanyekiro's India Trip | Leukaemia Mutations Decades Before Diagnosis | What does the new study say about alcohol use undermining cancer therapy effectiveness
+chronic disease,health > medicine > chronic disease,medicine,2,4,seed,0,1,0,,
+dementia,health > medicine > chronic disease > dementia,chronic disease,3,0,seed,1,1,0,,Why Later Generations Face Less Dementia
+diabetes,health > medicine > chronic disease > diabetes,chronic disease,3,0,seed,0,0,0,,
+heart disease,health > medicine > chronic disease > heart disease,chronic disease,3,0,seed,0,0,0,,
+obesity,health > medicine > chronic disease > obesity,chronic disease,3,0,seed,0,0,0,,
+dental health,health > medicine > dental health,medicine,2,0,seed,0,0,0,,
+hospitals,health > medicine > hospitals,medicine,2,1,seed,0,0,0,,
+emergency rooms,health > medicine > hospitals > emergency rooms,hospitals,3,0,seed,0,0,0,,
+infectious disease,health > medicine > infectious disease,medicine,2,5,seed,1,4,0,,Korea Rewrites Stomach Bug Treatment Guidance
+bird flu,health > medicine > infectious disease > bird flu,infectious disease,3,0,seed,0,0,0,,
+covid,health > medicine > infectious disease > covid,infectious disease,3,0,seed,2,2,0,,Long COVID Treatments That Trials Support | Long COVID Symptoms Improve Over Three Years
+flu season,health > medicine > infectious disease > flu season,infectious disease,3,0,seed,0,0,0,,
+measles,health > medicine > infectious disease > measles,infectious disease,3,0,seed,1,1,0,,CDC Measles Advisory and the Count Behind It
+pandemics,health > medicine > infectious disease > pandemics,infectious disease,3,0,seed,0,0,0,,
+public health,health > medicine > public health,medicine,2,2,seed,2,2,0,,Why Ghana's Health Workers Keep Leaving | Flu Filling English Hospital Beds
+food safety,health > medicine > public health > food safety,public health,3,0,seed,0,0,0,,
+heat related mortality,health > medicine > public health > heat related mortality,public health,3,0,writer,0,0,0,,
+vaccines,health > medicine > vaccines,medicine,2,0,seed,0,0,0,,
+mens health,health > mens health,health,1,1,seed,0,0,0,,
+testosterone,health > mens health > testosterone,mens health,2,0,seed,0,0,0,,
+mental health,health > mental health,health,1,9,seed,3,6,0,,988 Crisis Line Faces AI Lawsuit | Social Media and Teen Self-Esteem in Michigan | Doomscrolling and What Health Experts Say
+adhd,health > mental health > adhd,mental health,2,0,seed,0,0,0,,
+anxiety,health > mental health > anxiety,mental health,2,0,seed,0,0,0,,
+burnout,health > mental health > burnout,mental health,2,0,seed,1,1,0,,Australian Politicians Say Their Job Is Hurting Them
+depression,health > mental health > depression,mental health,2,0,seed,0,0,0,,
+eating disorders,health > mental health > eating disorders,mental health,2,0,seed,0,0,0,,
+focus and attention,health > mental health > focus and attention,mental health,2,0,seed,2,2,0,,Pornography Use and Teenage Inattention | What's the bigger story behind Pornography Use and the Attention Span Debate?
+loneliness,health > mental health > loneliness,mental health,2,0,seed,0,0,0,,
+psychedelic therapy,health > mental health > psychedelic therapy,mental health,2,0,seed,0,0,0,,
+therapy,health > mental health > therapy,mental health,2,0,seed,0,0,0,,
+nutrition,health > nutrition,health,1,3,seed,1,2,0,,Ultra-Processed Food Definition and School Meals
+protein intake,health > nutrition > protein intake,nutrition,2,0,seed,0,0,0,,
+ultra processed food,health > nutrition > ultra processed food,nutrition,2,0,seed,1,1,0,,Ultra-Processed Food Definition and School Meals
+weight loss,health > nutrition > weight loss,nutrition,2,0,seed,0,0,0,,
+pharmacology,health > pharmacology,health,1,0,model,0,0,0,,
+prescription drugs,health > prescription drugs,health,1,3,seed,1,1,0,,The 2026 Cholesterol Guideline and Who Gets Statins
+antibiotics,health > prescription drugs > antibiotics,prescription drugs,2,0,seed,0,0,0,,
+drug approvals,health > prescription drugs > drug approvals,prescription drugs,2,0,seed,0,0,0,,
+weight loss drugs,health > prescription drugs > weight loss drugs,prescription drugs,2,0,seed,0,0,0,,
+preventive medicine,health > preventive medicine,health,1,1,model,0,0,0,,
+cancer screening,health > preventive medicine > cancer screening,preventive medicine,2,0,writer,0,0,0,,
+research,health > research,health,1,0,search,7,7,3,,Glaucoma Damage Caught Earlier by Imaging | Biology of Acute Childhood Illness | Nicotine Speeds Up Developing Brain Wiring
+sleep quality,health > sleep quality,health,1,1,seed,0,1,0,,
+sleep research,health > sleep quality > sleep research,sleep quality,2,0,seed,1,1,0,,What Sleep Science Has Actually Proven
+womens health,health > womens health,health,1,3,seed,0,0,0,,
+fertility,health > womens health > fertility,womens health,2,0,seed,0,0,0,,
+menopause,health > womens health > menopause,womens health,2,0,seed,0,0,0,,
+pregnancy,health > womens health > pregnancy,womens health,2,0,seed,0,0,0,,
+jpmorgan,jpmorgan,,0,0,search,0,0,0,,
+meta,meta,,0,0,search,0,0,0,,
+banking,money > banking,money,1,4,model,1,1,0,,Intesa's Monte Paschi Bid Clears Conditionally
+bank failures,money > banking > bank failures,banking,2,0,seed,0,0,0,,
+credit cards,money > banking > credit cards,banking,2,0,seed,0,0,0,,
+digital banking,money > banking > digital banking,banking,2,0,seed,0,0,0,,
+nationwide,money > banking > nationwide,banking,2,0,search,0,0,6,,
+buffett,money > buffett,money,1,0,search,0,0,3,,
+central banking,money > central banking,money,1,1,model,0,0,0,,
+reserve,money > central banking > reserve,central banking,2,0,search,0,0,4,,
+central banks,money > central banks,money,1,3,seed,1,2,0,,Indian Stocks Rally Despite Rate Hike
+federal reserve,money > central banks > federal reserve,central banks,2,0,seed,0,0,0,,
+inflation,money > central banks > inflation,central banks,2,0,seed,0,0,0,,
+interest rates,money > central banks > interest rates,central banks,2,0,seed,1,1,0,,Traders Bet on Fed Rate Hike
+commodity prices,money > commodity prices,money,1,3,seed,0,2,0,,
+food prices,money > commodity prices > food prices,commodity prices,2,0,seed,0,0,0,,
+gold price,money > commodity prices > gold price,commodity prices,2,0,seed,0,0,0,,
+oil price,money > commodity prices > oil price,commodity prices,2,0,seed,2,2,0,,Why the Strait of Hormuz Moves Oil | OPEC+ Stalls on 2027 Oil Quotas
+consumer deals,money > consumer deals,money,1,0,model,0,0,0,,
+consumer law,money > consumer law,money,1,2,model,0,0,0,,
+french consumer law,money > consumer law > french consumer law,consumer law,2,0,writer,0,0,0,,
+ticket resale law,money > consumer law > ticket resale law,consumer law,2,0,writer,0,0,0,,
+credit markets,money > credit markets,money,1,1,model,0,0,0,,
+sovereign credit rating,money > credit markets > sovereign credit rating,credit markets,2,0,writer,0,0,0,,
+currency markets,money > currency markets,money,1,0,seed,0,0,0,,
+development finance,money > development finance,money,1,0,writer,0,0,0,,
+economy,money > economy,money,1,6,seed,0,1,0,,
+consumer spending,money > economy > consumer spending,economy,2,0,seed,1,1,0,,US Holiday Spending Running Ahead
+economic growth,money > economy > economic growth,economy,2,0,seed,0,0,0,,
+jobs report,money > economy > jobs report,economy,2,0,seed,0,0,0,,
+national debt,money > economy > national debt,economy,2,0,seed,0,0,0,,
+recession,money > economy > recession,economy,2,0,seed,0,0,0,,
+unemployment,money > economy > unemployment,economy,2,0,seed,0,0,0,,
+financial markets,money > financial markets,money,1,0,model,0,0,0,,
+fintech,money > fintech,money,1,1,model,0,0,0,,
+payment processing,money > fintech > payment processing,fintech,2,0,writer,0,0,0,,
+government budgets,money > government budgets,money,1,1,model,0,0,0,,
+canadian federal budget,money > government budgets > canadian federal budget,government budgets,2,0,writer,0,0,0,,
+household finance,money > household finance,money,1,0,model,0,0,0,,
+housing finance,money > housing finance,money,1,1,model,0,0,0,,
+business home lending,money > housing finance > business home lending,housing finance,2,0,writer,0,0,0,,
+housing market,money > housing market,money,1,3,seed,1,4,0,,First-Time Buyers Million-Pound Homes UK
+house prices,money > housing market > house prices,housing market,2,0,seed,3,3,0,,What Really Drives House Prices | What Sets American House Prices | Monmouth County New Jersey Home Prices
+mortgage rates,money > housing market > mortgage rates,housing market,2,0,seed,0,0,0,,
+rental market,money > housing market > rental market,housing market,2,0,seed,0,0,0,,
+indian equities,money > indian equities,money,1,2,model,0,0,0,,
+nifty,money > indian equities > nifty,indian equities,2,0,search,0,0,3,,
+sensex,money > indian equities > sensex,indian equities,2,0,search,0,0,3,,
+investing,money > investing,money,1,5,model,3,8,0,,"Berkshire's Shift From Stocks to Businesses | Warren Buffett's Death and the Tributes Pouring In | Warren Buffett, Berkshire Hathaway's Oracle, Dies at 96"
+company equity,money > investing > company equity,investing,2,0,writer,0,0,0,,
+cryptocurrency prices,money > investing > cryptocurrency prices,investing,2,0,writer,0,0,0,,
+shares,money > investing > shares,investing,2,0,search,0,0,3,,
+stocks,money > investing > stocks,investing,2,0,model,5,5,0,,What Moved Wall Street Today | Why AI Stocks Sold Off and Rebounded | Anthropic's Debut and the AI Stock Sell-Off
+warren buffett,money > investing > warren buffett,investing,2,0,search,0,0,3,,
+markets,money > markets,money,1,7,seed,3,33,0,,OPEC+ Freezes Oil Quotas Into 2027 | Can Honda Cars India Win Share Back | Honda Cars India's Plan to Win Back Share
+bond market,money > markets > bond market,markets,2,0,seed,1,1,0,,Why a Jobs Beat Pushed Treasury Yields
+earnings season,money > markets > earnings season,markets,2,0,seed,0,0,0,,
+index funds,money > markets > index funds,markets,2,0,seed,0,0,0,,
+ipos,money > markets > ipos,markets,2,0,seed,0,0,0,,
+market volatility,money > markets > market volatility,markets,2,0,seed,0,0,0,,
+prediction markets,money > markets > prediction markets,markets,2,0,search,2,2,4,,"Why Traders Bet Bitcoin Falls to 50,000 | Ryo Ono and Lennon Roark Jones Odds"
+stock market,money > markets > stock market,markets,2,0,seed,27,27,0,,Wall Street's Twenty-Three Hour Trading Week | Why Nvidia and Tesla Fell Monday | Sandisk Falls as Memory Stocks Slide
+personal finance,money > personal finance,money,1,6,seed,0,0,0,,
+budgeting,money > personal finance > budgeting,personal finance,2,0,seed,0,0,0,,
+credit scores,money > personal finance > credit scores,personal finance,2,0,seed,0,0,0,,
+estate sales,money > personal finance > estate sales,personal finance,2,0,writer,0,0,0,,
+household debt,money > personal finance > household debt,personal finance,2,0,seed,0,0,0,,
+retirement saving,money > personal finance > retirement saving,personal finance,2,0,seed,0,0,0,,
+student loans,money > personal finance > student loans,personal finance,2,0,seed,0,0,0,,
+public funding,money > public funding,money,1,0,model,0,0,0,,
+real estate,money > real estate,money,1,0,model,0,0,0,,
+sustainable investing,money > sustainable investing,money,1,1,model,0,0,0,,
+climate finance,money > sustainable investing > climate finance,sustainable investing,2,0,writer,0,0,0,,
+taxation,money > taxation,money,1,0,seed,1,1,0,,Andy Burnham and the Classic Car Tax Question
+trading,money > trading,money,1,0,search,0,0,4,,
+wealth inequality,money > wealth inequality,money,1,1,seed,0,1,0,,
+billionaires,money > wealth inequality > billionaires,wealth inequality,2,0,seed,1,1,0,,Zuckerberg Passes Brin in Billionaire Ranking
+animals,science > animals,science,1,1,model,1,1,0,,How Cattle Mate and Why Timing Matters
+zoo animals,science > animals > zoo animals,animals,2,0,writer,0,0,0,,
+archaeology,science > archaeology,science,1,1,seed,0,0,0,,
+ancient egypt,science > archaeology > ancient egypt,archaeology,2,0,seed,0,0,0,,
+astronomy,science > astronomy,science,1,0,model,2,2,0,,Roman Space Telescope's First Images and Purpose | MeerKAT+ First Images Show Africa Nebula
+biology,science > biology,science,1,7,seed,2,12,0,,Tardigrade Cells Survive Extreme Drying | Harvard Grows Stem Cells Into Trunk-Like Structures
+evolution,science > biology > evolution,biology,2,0,search,1,1,3,,Gut Viruses Closest Kin to Poxviruses
+evolutionary biology,science > biology > evolutionary biology,biology,2,0,seed,1,1,0,,Essential Genes and Evolution's Mutation Theory
+genetics,science > biology > genetics,biology,2,0,seed,0,0,0,,
+human origins,science > biology > human origins,biology,2,0,seed,1,1,0,,Human Skull Evolution: Chance Over Selection
+microbiome,science > biology > microbiome,biology,2,0,seed,1,1,0,,Israeli Students Map Soil Microbes at Scale
+neuroscience,science > biology > neuroscience,biology,2,1,seed,2,5,0,,Octopus Memory Runs on Nitric Oxide | Wernicke's Area Helps Produce Speech
+brain,science > biology > neuroscience > brain,neuroscience,3,0,search,3,3,3,,Why Groups of People Look Bigger | Mouse Grid Cells Track Goal Distance | Brain Implants Giving Paralyzed Patients a Voice
+virology,science > biology > virology,biology,2,0,seed,1,1,0,,Smallpox's Ancestors May Live in Animal Guts
+chemistry,science > chemistry,science,1,1,model,0,0,0,,
+elements,science > chemistry > elements,chemistry,2,0,model,0,0,0,,
+climate science,science > climate science,science,1,4,seed,1,3,0,,November 2026's Record Global Warming Spike
+carbon removal,science > climate science > carbon removal,climate science,2,0,seed,0,0,0,,
+climate change,science > climate science > climate change,climate science,2,0,seed,0,0,0,,
+deforestation,science > climate science > deforestation,climate science,2,0,seed,0,0,0,,
+extreme weather,science > climate science > extreme weather,climate science,2,3,seed,2,2,0,,Why the Same Rain Floods Some Streets | Southern California Storm Floods Roads and Airports
+heat waves,science > climate science > extreme weather > heat waves,extreme weather,3,0,seed,0,0,0,,
+tropical storms,science > climate science > extreme weather > tropical storms,extreme weather,3,0,seed,0,0,0,,
+winter storms,science > climate science > extreme weather > winter storms,extreme weather,3,0,seed,0,0,0,,
+earth science,science > earth science,science,1,4,seed,0,1,0,,
+earthquakes,science > earth science > earthquakes,earth science,2,0,seed,0,0,0,,
+geology,science > earth science > geology,earth science,2,0,seed,1,1,0,,Yosemite Falls and How Glaciers Carved the Valley
+ocean science,science > earth science > ocean science,earth science,2,0,seed,0,0,0,,
+volcanoes,science > earth science > volcanoes,earth science,2,0,seed,0,0,0,,
+earth sciences,science > earth sciences,science,1,1,model,0,4,0,,
+weather,science > earth sciences > weather,earth sciences,2,1,search,4,4,3,,"Heavenly Resort Weather, Clear And Cold | Local Weather Forecasts Need a Named Place | Macy's Thanksgiving Day Parade Moved to Saturday"
+tropical cyclones,science > earth sciences > weather > tropical cyclones,weather,3,0,writer,0,0,0,,
+environmental protection,science > environmental protection,science,1,3,seed,0,0,0,,
+conservation,science > environmental protection > conservation,environmental protection,2,0,seed,0,0,0,,
+pollution,science > environmental protection > pollution,environmental protection,2,1,seed,0,0,0,,
+plastic pollution,science > environmental protection > pollution > plastic pollution,pollution,3,0,seed,0,0,0,,
+recycling,science > environmental protection > recycling,environmental protection,2,0,seed,0,0,0,,
+environmental science,science > environmental science,science,1,1,model,0,0,0,,
+environmental remediation,science > environmental science > environmental remediation,environmental science,2,0,writer,0,0,0,,
+materials science,science > materials science,science,1,0,seed,0,0,0,,
+mathematics,science > mathematics,science,1,1,seed,0,0,0,,
+game theory,science > mathematics > game theory,mathematics,2,0,writer,0,0,1,,
+nobel prizes,science > nobel prizes,science,1,0,seed,0,0,0,,
+nuclear energy,science > nuclear energy,science,1,0,model,1,1,0,,Fire at Russia's Sarov Nuclear Centre
+paleontology,science > paleontology,science,1,1,seed,0,0,0,,
+dinosaurs,science > paleontology > dinosaurs,paleontology,2,0,seed,0,0,0,,
+physics,science > physics,science,1,4,seed,3,4,0,,How SOHO Heard the Sun's Spinning Core | Why Time Runs Faster on the Moon | Stretching Magic-Angle Graphene Changes Its Resistance
+fusion power,science > physics > fusion power,physics,2,0,seed,0,0,0,,
+particle physics,science > physics > particle physics,physics,2,0,seed,1,1,0,,CERN Finds Rare Particle Decay Evidence
+quantum,science > physics > quantum,physics,2,0,search,0,0,3,,
+quantum physics,science > physics > quantum physics,physics,2,0,seed,0,0,0,,
+psychology,science > psychology,science,1,3,seed,0,0,0,,
+cognitive biases,science > psychology > cognitive biases,psychology,2,0,seed,0,0,0,,
+human behavior,science > psychology > human behavior,psychology,2,0,seed,0,0,0,,
+memory research,science > psychology > memory research,psychology,2,0,seed,0,0,0,,
+research funding,science > research funding,science,1,0,seed,0,0,0,,
+space exploration,science > space exploration,science,1,2,model,0,0,0,,
+nasa,science > space exploration > nasa,space exploration,2,0,search,0,0,3,,
+space station missions,science > space exploration > space station missions,space exploration,2,0,writer,0,0,0,,
+space launch,science > space launch,science,1,0,writer,0,0,0,,
+space science,science > space science,science,1,7,seed,1,2,0,,NASA Tests Cucumbers and Melons for Space Farming
+asteroids,science > space science > asteroids,space science,2,0,seed,0,0,0,,
+black holes,science > space science > black holes,space science,2,0,seed,0,0,0,,
+exoplanets,science > space science > exoplanets,space science,2,0,seed,0,0,0,,
+mars missions,science > space science > mars missions,space science,2,0,seed,0,0,0,,
+moon missions,science > space science > moon missions,space science,2,0,seed,1,1,0,,Tilden Park's Apollo 14 Redwood
+solar system,science > space science > solar system,space science,2,0,seed,0,0,0,,
+telescopes,science > space science > telescopes,space science,2,0,seed,0,0,0,,
+wildlife,science > wildlife,science,1,5,seed,0,0,0,,
+animal behavior,science > wildlife > animal behavior,wildlife,2,0,seed,0,0,0,,
+bird migration,science > wildlife > bird migration,wildlife,2,0,seed,0,0,0,,
+endangered species,science > wildlife > endangered species,wildlife,2,0,seed,0,0,0,,
+insects,science > wildlife > insects,wildlife,2,0,seed,0,0,0,,
+marine life,science > wildlife > marine life,wildlife,2,0,seed,0,0,0,,
+american football,sports > american football,sports,1,7,seed,0,37,0,,
+college football,sports > american football > college football,american football,2,0,seed,5,5,0,,Cal Football's Coaching Staff Changes | How NIL Money Changed College Recruiting | Ron Rivera Takes Over Cal Football
+eagles,sports > american football > eagles,american football,2,0,search,0,0,3,,
+fantasy football,sports > american football > fantasy football,american football,2,0,search,2,2,3,,Week 10 Fantasy Quarterbacks to Start | NFL Fantasy Football Week 10 Guidance
+nfl,sports > american football > nfl,american football,2,25,search,17,24,3,,Abdul Carter's Neck Injury Explained | NFL Probes Hurts's Blood Clot Clearance | Brock Purdy's Trip East and the 49ers' Win
+arizona cardinals,sports > american football > nfl > arizona cardinals,nfl,3,0,seed,0,0,0,,
+atlanta falcons,sports > american football > nfl > atlanta falcons,nfl,3,0,seed,0,0,0,,
+baltimore ravens,sports > american football > nfl > baltimore ravens,nfl,3,0,seed,0,0,0,,
+bengals,sports > american football > nfl > bengals,nfl,3,0,seed,0,0,0,,
+broncos,sports > american football > nfl > broncos,nfl,3,0,seed,0,0,0,,
+buccaneers,sports > american football > nfl > buccaneers,nfl,3,0,seed,0,0,0,,
+carolina panthers,sports > american football > nfl > carolina panthers,nfl,3,0,seed,0,0,0,,
+cleveland browns,sports > american football > nfl > cleveland browns,nfl,3,0,seed,2,2,0,,Deshaun Watson's Knee Injury Ends Browns Season | Deshaun Watson Out for Browns' Season
+dallas cowboys,sports > american football > nfl > dallas cowboys,nfl,3,0,seed,2,2,0,,Cowboys Lead Seahawks On Monday Night | Eagles Beat Cowboys 39 to 38 Thanksgiving
+detroit lions,sports > american football > nfl > detroit lions,nfl,3,0,seed,0,0,0,,
+green bay packers,sports > american football > nfl > green bay packers,nfl,3,0,seed,0,0,0,,
+indianapolis colts,sports > american football > nfl > indianapolis colts,nfl,3,0,seed,2,2,0,,The Colts Owner's Sideline Notes | The Colts' New Owner Carlie
+jacksonville jaguars,sports > american football > nfl > jacksonville jaguars,nfl,3,0,seed,0,0,0,,
+las vegas raiders,sports > american football > nfl > las vegas raiders,nfl,3,0,seed,0,0,0,,
+los angeles rams,sports > american football > nfl > los angeles rams,nfl,3,0,seed,0,0,0,,
+minnesota vikings,sports > american football > nfl > minnesota vikings,nfl,3,0,seed,0,0,0,,
+new orleans saints,sports > american football > nfl > new orleans saints,nfl,3,0,seed,0,0,0,,
+nfl draft,sports > american football > nfl > nfl draft,nfl,3,0,seed,0,0,0,,
+nfl trade rumors,sports > american football > nfl > nfl trade rumors,nfl,3,0,seed,0,0,0,,
+niners,sports > american football > nfl > niners,nfl,3,0,seed,0,0,0,,
+philadelphia eagles,sports > american football > nfl > philadelphia eagles,nfl,3,0,seed,1,1,0,,NFL and NFLPA Review Eagles' Hurts Handling
+rams,sports > american football > nfl > rams,nfl,3,0,search,0,0,3,,
+seahawks,sports > american football > nfl > seahawks,nfl,3,0,seed,0,0,0,,
+steelers,sports > american football > nfl > steelers,nfl,3,0,seed,0,0,0,,
+tennessee titans,sports > american football > nfl > tennessee titans,nfl,3,0,seed,0,0,0,,
+nfl teams,sports > american football > nfl teams,american football,2,1,model,5,6,0,,Herschel Walker Trade Reshaped Dallas | Drew Lock Injured Reserve and Cleveland's QB Change | Panthers Rout Buccaneers and Open NFC South Lead
+buffalo,sports > american football > nfl teams > buffalo,nfl teams,3,0,search,1,1,3,,Buffalo Bills Game Preview
+quarterback play,sports > american football > quarterback play,american football,2,0,seed,0,0,0,,
+super bowl,sports > american football > super bowl,american football,2,0,seed,0,0,0,,
+athletic training,sports > athletic training,sports,1,1,seed,1,1,0,,How Athletic Teams Manage Training Load
+injury recovery,sports > athletic training > injury recovery,athletic training,2,0,seed,0,0,0,,
+baseball,sports > baseball,sports,1,5,seed,3,13,0,,Why MLB Owners Locked Out Their Players | Why the Giants Traded Carson Seymour to Toronto | Why the Giants Traded Carson Seymour to Toronto
+dodgers,sports > baseball > dodgers,baseball,2,0,search,0,0,3,,
+mlb,sports > baseball > mlb,baseball,2,23,seed,8,9,0,,MLB Owners Lock Out Players at Deadline | The MLB Luxury Tax Threshold Explained | MLB Lockout: Why the Salary Cap Split Talks
+arizona diamondbacks,sports > baseball > mlb > arizona diamondbacks,mlb,3,0,seed,0,0,0,,
+atlanta braves,sports > baseball > mlb > atlanta braves,mlb,3,0,seed,0,0,0,,
+baltimore orioles,sports > baseball > mlb > baltimore orioles,mlb,3,0,seed,0,0,0,,
+boston red sox,sports > baseball > mlb > boston red sox,mlb,3,0,seed,0,0,0,,
+chicago cubs,sports > baseball > mlb > chicago cubs,mlb,3,0,seed,0,0,0,,
+chicago white sox,sports > baseball > mlb > chicago white sox,mlb,3,0,seed,0,0,0,,
+cincinnati reds,sports > baseball > mlb > cincinnati reds,mlb,3,0,seed,0,0,0,,
+cleveland guardians,sports > baseball > mlb > cleveland guardians,mlb,3,0,seed,0,0,0,,
+detroit tigers,sports > baseball > mlb > detroit tigers,mlb,3,0,seed,0,0,0,,
+houston astros,sports > baseball > mlb > houston astros,mlb,3,0,seed,0,0,0,,
+kansas city royals,sports > baseball > mlb > kansas city royals,mlb,3,0,seed,0,0,0,,
+los angeles angels,sports > baseball > mlb > los angeles angels,mlb,3,0,seed,0,0,0,,
+los angeles dodgers,sports > baseball > mlb > los angeles dodgers,mlb,3,0,seed,0,0,0,,
+miami marlins,sports > baseball > mlb > miami marlins,mlb,3,0,seed,0,0,0,,
+minnesota twins,sports > baseball > mlb > minnesota twins,mlb,3,0,seed,0,0,0,,
+new york mets,sports > baseball > mlb > new york mets,mlb,3,0,seed,0,0,0,,
+new york yankees,sports > baseball > mlb > new york yankees,mlb,3,0,model,1,1,0,,Yankee sign 12 year old
+oakland athletics,sports > baseball > mlb > oakland athletics,mlb,3,0,seed,0,0,0,,
+philadelphia phillies,sports > baseball > mlb > philadelphia phillies,mlb,3,0,seed,0,0,0,,
+pittsburgh pirates,sports > baseball > mlb > pittsburgh pirates,mlb,3,0,seed,0,0,0,,
+san diego padres,sports > baseball > mlb > san diego padres,mlb,3,0,seed,0,0,0,,
+seattle mariners,sports > baseball > mlb > seattle mariners,mlb,3,0,seed,0,0,0,,
+toronto blue jays,sports > baseball > mlb > toronto blue jays,mlb,3,0,seed,0,0,0,,
+mlb teams,sports > baseball > mlb teams,baseball,2,0,model,1,1,0,,Giants Trade With Nationals Before Freeze
+rays,sports > baseball > rays,baseball,2,0,search,0,0,3,,
+world series,sports > baseball > world series,baseball,2,0,seed,0,0,0,,
+basketball,sports > basketball,sports,1,6,seed,0,8,0,,
+draft prospects,sports > basketball > draft prospects,basketball,2,0,seed,0,0,0,,
+euroleague,sports > basketball > euroleague,basketball,2,0,seed,0,0,0,,
+lakers,sports > basketball > lakers,basketball,2,0,search,0,0,3,,
+nba,sports > basketball > nba,basketball,2,25,seed,3,8,0,,Nancy Walton Laurie's Bid for Las Vegas NBA | Maxey Leads 76ers Past Nuggets | Tuesday's NBA Games and the Fallout
+atlanta hawks,sports > basketball > nba > atlanta hawks,nba,3,0,seed,0,0,0,,
+boston celtics,sports > basketball > nba > boston celtics,nba,3,0,seed,1,1,0,,Celtics Rally Past Pistons In Cup
+brooklyn nets,sports > basketball > nba > brooklyn nets,nba,3,0,seed,0,0,0,,
+charlotte hornets,sports > basketball > nba > charlotte hornets,nba,3,0,seed,0,0,0,,
+cleveland cavaliers,sports > basketball > nba > cleveland cavaliers,nba,3,0,seed,0,0,0,,
+dallas mavericks,sports > basketball > nba > dallas mavericks,nba,3,0,seed,0,0,0,,
+denver nuggets,sports > basketball > nba > denver nuggets,nba,3,0,seed,0,0,0,,
+golden state warriors,sports > basketball > nba > golden state warriors,nba,3,0,seed,1,1,0,,"Curry Returns, Warriors Beat Pelicans"
+indiana pacers,sports > basketball > nba > indiana pacers,nba,3,0,seed,1,1,0,,Haliburton Returns as Pacers Snap Skid
+knicks,sports > basketball > nba > knicks,nba,3,0,search,0,0,3,,
+los angeles clippers,sports > basketball > nba > los angeles clippers,nba,3,0,seed,0,0,0,,
+los angeles lakers,sports > basketball > nba > los angeles lakers,nba,3,0,seed,1,1,0,,Dončić Rallies Lakers With Historic Triple-Double
+memphis grizzlies,sports > basketball > nba > memphis grizzlies,nba,3,0,seed,0,0,0,,
+milwaukee bucks,sports > basketball > nba > milwaukee bucks,nba,3,0,seed,0,0,0,,
+minnesota timberwolves,sports > basketball > nba > minnesota timberwolves,nba,3,0,seed,0,0,0,,
+new orleans pelicans,sports > basketball > nba > new orleans pelicans,nba,3,0,seed,0,0,0,,
+new york knicks,sports > basketball > nba > new york knicks,nba,3,0,seed,0,0,0,,
+philadelphia sixers,sports > basketball > nba > philadelphia sixers,nba,3,0,seed,0,0,0,,
+phoenix suns,sports > basketball > nba > phoenix suns,nba,3,0,seed,0,0,0,,
+portland trail blazers,sports > basketball > nba > portland trail blazers,nba,3,0,seed,0,0,0,,
+sacramento kings,sports > basketball > nba > sacramento kings,nba,3,0,seed,0,0,0,,
+san antonio spurs,sports > basketball > nba > san antonio spurs,nba,3,0,seed,1,1,0,,Spurs Beat Mavericks In NBA Cup
+toronto raptors,sports > basketball > nba > toronto raptors,nba,3,0,seed,0,0,0,,
+utah jazz,sports > basketball > nba > utah jazz,nba,3,0,seed,0,0,0,,
+washington wizards,sports > basketball > nba > washington wizards,nba,3,0,seed,0,0,0,,
+playoff basketball,sports > basketball > playoff basketball,basketball,2,0,seed,0,0,0,,
+wnba,sports > basketball > wnba,basketball,2,0,seed,0,0,0,,
+betting and gambling,sports > betting and gambling,sports,1,0,model,2,2,0,,Eagles Beat Cowboys 39 to 38 Thanksgiving | Eagles Philadelphia Eagles Dallas Cowboys betting angle tonight
+cal,sports > cal,sports,1,0,search,2,2,3,,UC Berkeley Scholarship Under Federal Investigation | Ron Rivera Named Cal Head Coach
+college sports,sports > college sports,sports,1,4,model,1,4,0,,The College Sports Commission's Deal Review
+college basketball,sports > college sports > college basketball,college sports,2,0,seed,2,2,0,,UCLA Men's Basketball Schedule and Channels | LSU and the SEC Expulsion Threat
+march madness,sports > college sports > march madness,college sports,2,0,seed,0,0,0,,
+ncaa,sports > college sports > ncaa,college sports,2,0,seed,0,0,0,,
+ucla,sports > college sports > ucla,college sports,2,1,search,0,1,3,,
+ucla football,sports > college sports > ucla > ucla football,ucla,3,0,search,1,1,3,,UCLA Extends Bob Chesney After Turnaround
+combat sports,sports > combat sports,sports,1,4,seed,0,1,0,,
+boxing,sports > combat sports > boxing,combat sports,2,0,seed,1,1,0,,Fury and Joshua's vacant title fight
+mixed martial arts,sports > combat sports > mixed martial arts,combat sports,2,0,seed,0,0,0,,
+professional wrestling,sports > combat sports > professional wrestling,combat sports,2,0,seed,0,0,0,,
+ufc,sports > combat sports > ufc,combat sports,2,0,seed,0,0,0,,
+cricket,sports > cricket,sports,1,2,seed,0,0,0,,
+indian premier league,sports > cricket > indian premier league,cricket,2,0,seed,0,0,0,,
+test cricket,sports > cricket > test cricket,cricket,2,0,seed,0,0,0,,
+cycling,sports > cycling,sports,1,1,seed,0,0,0,,
+tour france,sports > cycling > tour france,cycling,2,0,seed,0,0,0,,
+equipment,sports > equipment,sports,1,1,model,0,1,0,,
+jersey,sports > equipment > jersey,equipment,2,0,search,1,1,3,,Monmouth County median sale price compared with last year
+football,sports > football,sports,1,10,search,2,13,3,,Manchester United's Fan Protests and the Glazer Reply | Jamaica Ends U.S. Women's Sixteen-Year Run
+bundesliga,sports > football > bundesliga,football,2,0,seed,0,0,0,,
+champions league,sports > football > champions league,football,2,0,seed,0,0,0,,
+football managers,sports > football > football managers,football,2,0,seed,0,0,0,,
+international football,sports > football > international football,football,2,0,seed,0,0,0,,
+major league soccer,sports > football > major league soccer,football,2,0,seed,0,0,0,,
+premier league,sports > football > premier league,football,2,0,seed,9,9,0,,"Jason Wilcox leaves Manchester United | Manchester United Fans, Glazers and Carrington | Manchester United Fans Stop Team Bus"
+spanish football,sports > football > spanish football,football,2,0,seed,0,0,0,,
+transfer window,sports > football > transfer window,football,2,0,seed,1,1,0,,How a Football Transfer Actually Gets Done
+womens football,sports > football > womens football,football,2,0,seed,1,1,0,,RTÉ Free Coverage of Women's World Cup
+world cup,sports > football > world cup,football,2,1,seed,0,0,0,,
+world cup qualifiers,sports > football > world cup > world cup qualifiers,world cup,3,0,seed,0,0,0,,
+golf,sports > golf,sports,1,1,seed,9,10,0,,how professional golf formats are changing | Tiger Woods Hero World Challenge Comeback | Golf's Biggest Story of the Day
+major championship,sports > golf > major championship,golf,2,0,seed,1,1,0,,"Tiger Woods, His Exemptions and the 2028 Rules"
+high school sports,sports > high school sports,sports,1,0,seed,0,0,0,,
+horse racing,sports > horse racing,sports,1,1,seed,0,0,0,,
+kentucky derby,sports > horse racing > kentucky derby,horse racing,2,0,seed,0,0,0,,
+ice hockey,sports > ice hockey,sports,1,2,seed,1,1,0,,Carolina Hurricanes Riding a Winning Streak
+nhl,sports > ice hockey > nhl,ice hockey,1,21,seed,0,0,0,,
+anaheim ducks,sports > ice hockey > nhl > anaheim ducks,nhl,2,0,seed,0,0,0,,
+boston bruins,sports > ice hockey > nhl > boston bruins,nhl,2,0,seed,0,0,0,,
+buffalo sabres,sports > ice hockey > nhl > buffalo sabres,nhl,2,0,seed,0,0,0,,
+chicago blackhawks,sports > ice hockey > nhl > chicago blackhawks,nhl,2,0,seed,0,0,0,,
+columbus blue jackets,sports > ice hockey > nhl > columbus blue jackets,nhl,2,0,seed,0,0,0,,
+detroit red wings,sports > ice hockey > nhl > detroit red wings,nhl,2,0,seed,0,0,0,,
+edmonton oilers,sports > ice hockey > nhl > edmonton oilers,nhl,2,0,seed,0,0,0,,
+los angeles kings,sports > ice hockey > nhl > los angeles kings,nhl,2,0,seed,0,0,0,,
+montreal canadiens,sports > ice hockey > nhl > montreal canadiens,nhl,2,0,seed,0,0,0,,
+nashville predators,sports > ice hockey > nhl > nashville predators,nhl,2,0,seed,0,0,0,,
+new jersey devils,sports > ice hockey > nhl > new jersey devils,nhl,2,0,seed,0,0,0,,
+new york islanders,sports > ice hockey > nhl > new york islanders,nhl,2,0,seed,0,0,0,,
+new york rangers,sports > ice hockey > nhl > new york rangers,nhl,2,0,seed,0,0,0,,
+philadelphia flyers,sports > ice hockey > nhl > philadelphia flyers,nhl,2,0,seed,0,0,0,,
+pittsburgh penguins,sports > ice hockey > nhl > pittsburgh penguins,nhl,2,0,seed,0,0,0,,
+san jose sharks,sports > ice hockey > nhl > san jose sharks,nhl,2,0,seed,0,0,0,,
+seattle kraken,sports > ice hockey > nhl > seattle kraken,nhl,2,0,seed,0,0,0,,
+toronto maple leafs,sports > ice hockey > nhl > toronto maple leafs,nhl,2,0,seed,0,0,0,,
+vancouver canucks,sports > ice hockey > nhl > vancouver canucks,nhl,2,0,seed,0,0,0,,
+vegas golden knights,sports > ice hockey > nhl > vegas golden knights,nhl,2,0,seed,0,0,0,,
+washington capitals,sports > ice hockey > nhl > washington capitals,nhl,2,0,seed,0,0,0,,
+stanley cup,sports > ice hockey > stanley cup,ice hockey,2,0,seed,0,0,0,,
+motorsport,sports > motorsport,sports,1,3,seed,0,1,0,,
+formula one,sports > motorsport > formula one,motorsport,2,0,seed,1,1,0,,Lambiase Leaves Verstappen's Red Bull Garage
+indycar,sports > motorsport > indycar,motorsport,2,0,seed,0,0,0,,
+nascar,sports > motorsport > nascar,motorsport,2,0,seed,0,0,0,,
+olympic sport,sports > olympic sport,sports,1,3,seed,0,1,0,,
+paralympics,sports > olympic sport > paralympics,olympic sport,2,0,seed,0,0,0,,
+summer olympics,sports > olympic sport > summer olympics,olympic sport,2,0,seed,0,0,0,,
+winter olympics,sports > olympic sport > winter olympics,olympic sport,2,0,seed,1,1,0,,Switzerland Backs 2038 Winter Olympics Bid
+olympics,sports > olympics,sports,1,1,model,0,0,0,,
+youth olympic athletics,sports > olympics > youth olympic athletics,olympics,2,0,writer,0,0,0,,
+organizations,sports > organizations,sports,1,1,model,0,1,0,,
+sports governance,sports > organizations > sports governance,organizations,2,0,writer,1,1,0,,Equipment Auditor Sues PGA Tour Over Data
+outdoor recreation,sports > outdoor recreation,sports,1,5,model,0,0,0,,
+camping,sports > outdoor recreation > camping,outdoor recreation,2,0,seed,0,0,0,,
+climbing,sports > outdoor recreation > climbing,outdoor recreation,2,1,model,0,0,0,,
+half dome,sports > outdoor recreation > climbing > half dome,climbing,3,0,search,0,0,3,,
+fishing,sports > outdoor recreation > fishing,outdoor recreation,2,0,seed,0,0,0,,
+hiking,sports > outdoor recreation > hiking,outdoor recreation,2,0,seed,0,0,0,,
+rock climbing,sports > outdoor recreation > rock climbing,outdoor recreation,2,0,seed,0,0,0,,
+pickleball,sports > pickleball,sports,1,0,seed,0,0,0,,
+rodeo,sports > rodeo,sports,1,1,model,0,0,0,,
+breakaway roping,sports > rodeo > breakaway roping,rodeo,2,0,writer,0,0,0,,
+rugby,sports > rugby,sports,1,3,search,0,3,3,,
+rugby league,sports > rugby > rugby league,rugby,2,0,seed,0,0,0,,
+rugby union,sports > rugby > rugby union,rugby,2,0,seed,3,3,0,,Arendse's Hip-Drop Ban Tests Rugby | Rugby Union's Latest Test and Club News | Bielle-Biarrey Out Of Six Nations
+six nations,sports > rugby > six nations,rugby,2,0,seed,0,0,0,,
+salary cap,sports > salary cap,sports,1,0,seed,2,2,0,,Thoughts on the salary cap | Thoughts on the salary cap
+sports betting,sports > sports betting,sports,1,1,seed,2,2,0,,Clase and Ortiz Convicted in Pitch-Rigging Case | Supreme Court Sports Contract Odds
+fantasy sports,sports > sports betting > fantasy sports,sports betting,2,0,seed,0,0,0,,
+sports media,sports > sports media,sports,1,1,seed,0,0,0,,
+sports broadcasting,sports > sports media > sports broadcasting,sports media,2,0,seed,0,0,0,,
+swimming,sports > swimming,sports,1,0,seed,0,0,0,,
+team ownership,sports > team ownership,sports,1,4,seed,0,1,0,,
+player contracts,sports > team ownership > player contracts,team ownership,2,0,seed,0,0,0,,
+sports franchise,sports > team ownership > sports franchise,team ownership,2,0,seed,0,0,0,,
+sports stadiums,sports > team ownership > sports stadiums,team ownership,2,0,seed,1,1,0,,Who Really Pays for Stadiums
+stadium funding,sports > team ownership > stadium funding,team ownership,2,0,seed,0,0,0,,
+tennis,sports > tennis,sports,1,2,seed,0,0,0,,
+australian open,sports > tennis > australian open,tennis,2,0,seed,0,0,0,,
+french open,sports > tennis > french open,tennis,2,0,seed,0,0,0,,
+track and field,sports > track and field,sports,1,1,seed,0,0,0,,
+marathons,sports > track and field > marathons,track and field,2,0,seed,0,0,0,,
+trade deadline,sports > trade deadline,sports,1,0,seed,0,0,0,,
+volleyball,sports > volleyball,sports,1,0,seed,0,0,0,,
+winter sports,sports > winter sports,sports,1,3,seed,0,6,0,,
+figure skating,sports > winter sports > figure skating,winter sports,2,0,seed,0,0,0,,
+skiing,sports > winter sports > skiing,winter sports,2,0,seed,6,6,0,,Tommy Ford Retires From Ski Racing | Soaking Up Moguls With Ankles and Knees | Odermatt Wins Beaver Creek Downhill
+snowboarding,sports > winter sports > snowboarding,winter sports,2,0,seed,0,0,0,,
+world record,sports > world record,sports,1,0,seed,0,0,0,,
+aerospace,tech > aerospace,tech,1,1,model,0,0,0,,
+spacex,tech > aerospace > spacex,aerospace,2,1,search,0,0,3,,
+starship,tech > aerospace > spacex > starship,spacex,3,0,search,0,0,3,,
+apple,tech > apple,tech,1,0,search,1,1,3,,iPhone Duo's Outer Screen Becomes a Flash
+artificial intelligence,tech > artificial intelligence,tech,1,9,seed,10,32,0,,"Nvidia, OpenAI and Microsoft's agent consortium | Frontier AI Model Releases and What They Change | King Charles's Dumfries House AI Principles"
+autonomous vehicles,tech > artificial intelligence > autonomous vehicles,artificial intelligence,2,0,seed,0,0,0,,
+chatbots,tech > artificial intelligence > chatbots,artificial intelligence,2,0,seed,1,1,0,,Parents Sue Google Over Gemini in Schools
+data centers,tech > artificial intelligence > data centers,artificial intelligence,2,0,seed,5,5,0,,SpaceX's Starbase Power Plan Explained | SpaceX Starbase Compute Power Plans | Starbase Power Claim Outpaces Its Filings
+deepfakes,tech > artificial intelligence > deepfakes,artificial intelligence,2,0,seed,0,0,0,,
+image generation,tech > artificial intelligence > image generation,artificial intelligence,2,0,seed,0,0,0,,
+intelligence,tech > artificial intelligence > intelligence,artificial intelligence,2,0,search,9,9,4,,Amazon's Ergo and the Open Model Race | Artificial Intelligence's Latest Turn and Why It Matters | Anthropic's AI Math Shakes Encryption Fears
+language models,tech > artificial intelligence > language models,artificial intelligence,2,0,seed,5,5,0,,What AI Agents Actually Do | Anthropic Delays Model to Pace Frontier | Anthropic Delays Its Next Model for Safety
+machine learning,tech > artificial intelligence > machine learning,artificial intelligence,2,0,seed,0,0,0,,
+tech regulation,tech > artificial intelligence > tech regulation,artificial intelligence,2,0,seed,2,2,0,,AI Firms Get Safety Deadlines From Washington | Dumfries House AI Principles Unveiled
+automation,tech > automation,tech,1,1,model,0,0,0,,
+industrial automation,tech > automation > industrial automation,automation,2,0,writer,0,0,0,,
+big tech,tech > big tech,tech,1,3,seed,2,3,0,,How the EU's Gatekeeper Rules Reach Cloud Giants | Microsoft's November Outage and Its Cause
+microsoft,tech > big tech > microsoft,big tech,2,2,search,1,1,0,,Will Microsoft lay off workers if too few people take the buyouts?
+copilot,tech > big tech > microsoft > copilot,microsoft,3,0,search,0,0,5,,
+outlook teams,tech > big tech > microsoft > outlook teams,microsoft,3,0,search,0,0,5,,
+tech antitrust,tech > big tech > tech antitrust,big tech,2,0,seed,0,0,0,,
+tech earnings,tech > big tech > tech earnings,big tech,2,0,seed,0,0,0,,
+biotechnology,tech > biotechnology,tech,1,1,seed,1,1,0,,US Curbs on China Biotech Deals
+gene editing,tech > biotechnology > gene editing,biotechnology,2,0,seed,0,0,0,,
+computers,tech > computers,tech,1,0,search,0,0,4,,
+computing,tech > computing,tech,1,1,model,0,0,0,,
+computer,tech > computing > computer,computing,2,0,search,0,0,4,,
+consumer electronics,tech > consumer electronics,tech,1,0,writer,1,1,0,,Who Is Discounting Apple Black Friday 2026
+consumer hardware,tech > consumer hardware,tech,1,5,seed,1,5,0,,Why Black Friday Storage Deals Cost More
+laptops,tech > consumer hardware > laptops,consumer hardware,2,0,seed,0,0,0,,
+smart home,tech > consumer hardware > smart home,consumer hardware,2,0,seed,0,0,0,,
+smartphones,tech > consumer hardware > smartphones,consumer hardware,2,0,seed,4,4,0,,Croma's iPhone 18 Pro Discounts Explained | iPhone Duo Screen Cracks and Shortages | Why iPhone Duo Screens Are Cracking
+virtual reality,tech > consumer hardware > virtual reality,consumer hardware,2,0,seed,0,0,0,,
+wearables,tech > consumer hardware > wearables,consumer hardware,2,0,seed,0,0,0,,
+consumer technology,tech > consumer technology,tech,1,0,writer,0,0,0,,
+crypto,tech > crypto,tech,1,1,seed,3,7,0,,"Why is Trump Media using Bitcoin to settle its debt and how does Hut 8 fit in? | The latest on Bitcoin (Cryptocurrency) as of Tuesday, December 1, 2026. Cover only Bitcoin, not Cryptocurrency in general: what happened in the last 24 hours, what changed, and why it matters. Lead with the newest development; skip background the listener heard yesterday. | Binance Wins Preliminary Approval in Bhutan's Mindfulness City"
+digital currency,tech > crypto > digital currency,crypto,2,0,seed,4,4,0,,Why Bitcoin Hit a Two-Year Low | Bitcoin's Quantum Scare Sends Prices Lower | Why Bitcoin Fell on Quantum Warning
+data governance,tech > data governance,tech,1,0,model,1,1,0,,African Chamber's Call on AI Data
+data privacy,tech > data privacy,tech,1,1,seed,1,1,0,,Woolworths Customer Data Sold Online
+surveillance technology,tech > data privacy > surveillance technology,data privacy,2,0,seed,0,0,0,,
+electronics,tech > electronics,tech,1,0,model,0,0,0,,
+energy technology,tech > energy technology,tech,1,2,model,0,0,0,,
+energy storage batteries,tech > energy technology > energy storage batteries,energy technology,2,0,writer,0,0,0,,
+offshore wind energy,tech > energy technology > offshore wind energy,energy technology,2,0,writer,0,0,0,,
+gaming,tech > gaming,tech,1,1,model,0,2,0,,
+video game industry,tech > gaming > video game industry,gaming,2,0,writer,2,2,0,,Why Players Think Fortnite Is Ending | Xbox's Reported Arkane Lyon Sale and Marvel's Blade
+google,tech > google,tech,1,0,search,0,0,3,,
+hardware,tech > hardware,tech,1,2,model,0,0,0,,
+semiconductor industry,tech > hardware > semiconductor industry,hardware,2,0,writer,0,0,0,,
+semiconductor leadership,tech > hardware > semiconductor leadership,hardware,2,0,writer,0,0,0,,
+quantum computing,tech > quantum computing,tech,1,0,seed,5,5,0,,"Harvest Now, Decrypt Later Attacks Explained | Harvest Now, Decrypt Later Explained | Harvest Now, Decrypt Later Explained"
+robotics,tech > robotics,tech,1,1,seed,1,1,0,,China Restricts Export of Advanced Legged Robots
+drones,tech > robotics > drones,robotics,2,0,seed,0,0,0,,
+search engines,tech > search engines,tech,1,0,seed,0,0,0,,
+semiconductors,tech > semiconductors,tech,1,7,seed,0,15,0,,
+amd,tech > semiconductors > amd,semiconductors,2,0,search,0,0,0,,
+broadcom,tech > semiconductors > broadcom,semiconductors,2,0,search,0,0,0,,
+chip,tech > semiconductors > chip,semiconductors,2,0,search,1,1,3,,Lutnick's Senate Testimony on Nvidia China Chips
+chip export controls,tech > semiconductors > chip export controls,semiconductors,2,0,seed,7,7,0,,OpenAI and Anthropic's Post-Quantum Encryption Push | Senators Accuse Jensen Huang of Lying | Senators Accuse Jensen Huang Of Lying
+chip manufacturing,tech > semiconductors > chip manufacturing,semiconductors,2,0,seed,0,0,0,,
+nvidia,tech > semiconductors > nvidia,semiconductors,2,0,search,6,6,0,,Jensen Huang's Senate Chip Reckoning | What Jensen Huang Knew About Alice Huang | Jensen Huang and the Alice Huang Spying Allegations
+semiconductor manufacturing,tech > semiconductors > semiconductor manufacturing,semiconductors,2,0,seed,1,1,0,,Why Leading Chipmaking Sits in Taiwan
+social platforms,tech > social platforms,tech,1,2,seed,1,2,0,,Making Real Connections on Discord
+content moderation,tech > social platforms > content moderation,social platforms,2,0,seed,0,0,0,,
+creator economy,tech > social platforms > creator economy,social platforms,2,0,seed,1,1,0,,How Short Video Moved Media Money
+software,tech > software,tech,1,1,model,0,0,0,,
+microsoft outlook,tech > software > microsoft outlook,software,2,0,search,0,0,4,,
+software business,tech > software business,tech,1,4,seed,0,9,0,,
+cloud computing,tech > software business > cloud computing,software business,2,1,seed,1,1,0,,Why the EU Is Probing AWS and Azure
+cloud services outage,tech > software business > cloud computing > cloud services outage,cloud computing,3,0,writer,0,0,0,,
+cybersecurity,tech > software business > cybersecurity,software business,2,3,seed,7,8,0,,"Woolworths Shuts Online Shopping Again | OpenAI and Anthropic Rethink Encryption | Harvest Now, Decrypt Later Threat"
+data breaches,tech > software business > cybersecurity > data breaches,cybersecurity,3,0,seed,1,1,0,,Why Woolworths Shut Its Online Store
+hacking,tech > software business > cybersecurity > hacking,cybersecurity,3,0,seed,0,0,0,,
+ransomware,tech > software business > cybersecurity > ransomware,cybersecurity,3,0,seed,0,0,0,,
+open source,tech > software business > open source,software business,2,0,seed,0,0,0,,
+programming,tech > software business > programming,software business,2,0,seed,0,0,0,,
+software companies,tech > software companies,tech,1,1,model,0,0,0,,
+palantir,tech > software companies > palantir,software companies,2,0,search,0,0,0,,
+software development,tech > software development,tech,1,2,model,0,0,0,,
+coding tools,tech > software development > coding tools,software development,2,0,writer,0,0,0,,
+developer platforms,tech > software development > developer platforms,software development,2,0,writer,0,0,0,,
+space technology,tech > space technology,tech,1,2,seed,0,1,0,,
+reusable rockets,tech > space technology > reusable rockets,space technology,2,0,seed,1,1,0,,How Reusable Rockets Cut Launch Costs
+satellite internet,tech > space technology > satellite internet,space technology,2,0,seed,0,0,0,,
+streaming services,tech > streaming services,tech,1,0,model,0,0,0,,
+tech layoffs,tech > tech layoffs,tech,1,0,writer,1,1,0,,US Layoffs Now Blamed on AI
+technology leaders,tech > technology leaders,tech,1,1,model,0,6,0,,
+jensen huang,tech > technology leaders > jensen huang,technology leaders,2,0,search,6,6,3,,"Jensen Huang's Revoked Security Clearance | Jensen Huang Loses His Clearance | Alice Huang, Jensen Huang and the Spying Allegation"
+telecommunications,tech > telecommunications,tech,1,2,seed,0,0,0,,
+broadband,tech > telecommunications > broadband,telecommunications,2,0,seed,0,0,0,,
+mobile networks,tech > telecommunications > mobile networks,telecommunications,2,0,seed,0,0,0,,
+tesla,tesla,,0,0,search,0,0,0,,
+america,world > america,world,1,0,search,0,0,3,,
+asia,world > asia,world,1,0,search,0,0,3,,
+australia,world > australia,world,1,2,search,0,2,3,,
+honours,world > australia > honours,australia,2,0,model,1,1,0,,Southport Girl Awarded George Cross
+law and justice,world > australia > law and justice,australia,2,2,model,1,1,0,,Christian Porter's Rejected Silk Bid
+australian criminal sentencing,world > australia > law and justice > australian criminal sentencing,law and justice,3,0,writer,0,0,0,,
+coronial inquest,world > australia > law and justice > coronial inquest,law and justice,3,0,writer,0,0,0,,
+australian politics,world > australian politics,world,1,1,model,0,0,0,,
+victorian state elections,world > australian politics > victorian state elections,australian politics,2,0,writer,0,0,0,,
+aviation,world > aviation,world,1,2,model,0,0,0,,
+air traffic control,world > aviation > air traffic control,aviation,2,0,writer,0,0,2,,
+plane,world > aviation > plane,aviation,2,0,search,0,0,3,,
+canada,world > canada,world,1,0,model,0,0,0,,
+chernobyl,world > chernobyl,world,1,0,search,0,0,3,,
+china,world > china,world,1,3,search,0,0,3,,
+civil society,world > china > civil society,china,2,0,model,0,0,0,,
+jinping,world > china > jinping,china,2,0,search,0,0,3,,
+shenzhen,world > china > shenzhen,china,2,0,search,0,0,3,,
+climate,world > climate,world,1,1,model,0,0,0,,
+coastal flooding,world > climate > coastal flooding,climate,2,0,writer,0,0,0,,
+climate policy,world > climate policy,world,1,2,seed,0,1,0,,
+carbon emissions,world > climate policy > carbon emissions,climate policy,2,0,seed,0,0,0,,
+climate agreements,world > climate policy > climate agreements,climate policy,2,0,seed,1,1,0,,"This Week's Biggest World Story, Explained"
+conflict,world > conflict,world,1,1,model,0,7,0,,
+war,world > conflict > war,conflict,2,0,search,7,7,3,,Russia's Strikes on Kyiv Widen | Iran War Drives Global Rate Rises | Ukraine War Reaches the Mediterranean
+congressional investigations,world > congressional investigations,world,1,0,writer,0,0,0,,
+congressional procedure,world > congressional procedure,world,1,0,writer,0,0,0,,
+constitutional law,world > constitutional law,world,1,1,writer,0,0,0,,
+amendment litigation,world > constitutional law > amendment litigation,constitutional law,2,0,writer,0,0,0,,
+corruption,world > corruption,world,1,0,model,0,0,0,,
+crime,world > crime,world,1,5,model,1,1,0,,Justice for Liang Jie Cai
+child abuse investigations,world > crime > child abuse investigations,crime,2,0,writer,0,0,0,,
+homicide cases,world > crime > homicide cases,crime,2,0,writer,0,0,0,,
+legal trials,world > crime > legal trials,crime,2,0,model,0,0,0,,
+murder charges,world > crime > murder charges,crime,2,0,writer,0,0,0,,
+murder investigation,world > crime > murder investigation,crime,2,0,writer,0,0,0,,
+crime and justice,world > crime and justice,world,1,8,seed,1,2,0,,The Epstein Case's New Forensic Evidence
+criminal trials,world > crime and justice > criminal trials,crime and justice,2,0,seed,0,0,0,,
+cybercrime,world > crime and justice > cybercrime,crime and justice,2,0,seed,0,0,0,,
+fraud,world > crime and justice > fraud,crime and justice,2,0,seed,1,1,0,,Ryan Salame FTX
+gun violence,world > crime and justice > gun violence,crime and justice,2,0,seed,0,0,0,,
+organized crime,world > crime and justice > organized crime,crime and justice,2,1,seed,0,0,0,,
+mexican drug cartels,world > crime and justice > organized crime > mexican drug cartels,organized crime,3,0,writer,0,0,0,,
+policing,world > crime and justice > policing,crime and justice,2,0,seed,0,0,0,,
+prisons,world > crime and justice > prisons,crime and justice,2,0,seed,0,0,0,,
+sexual abuse,world > crime and justice > sexual abuse,crime and justice,2,0,seed,0,0,0,,
+criminal justice,world > criminal justice,world,1,1,model,1,1,0,,NSW Court Mental Health Diversion Service Goes Statewide
+criminal sentencing,world > criminal justice > criminal sentencing,criminal justice,2,0,writer,0,0,0,,
+defence and military,world > defence and military,world,1,0,model,0,0,0,,
+defense,world > defense,world,1,1,model,0,0,0,,
+missile defence,world > defense > missile defence,defense,2,0,writer,0,0,0,,
+defense policy,world > defense policy,world,1,0,writer,0,0,0,,
+diplomacy,world > diplomacy,world,1,2,seed,2,2,0,,Jagtar Johal's Case Ahead of India | Ryan Cornelius Freed After Dubai Detention
+foreign policy,world > diplomacy > foreign policy,diplomacy,2,0,seed,0,0,0,,
+united nations,world > diplomacy > united nations,diplomacy,2,0,seed,0,0,0,,
+disasters,world > disasters,world,1,0,model,0,0,0,,
+education,world > education,world,1,7,seed,3,7,0,,Chicago Public Schools Cuts and the State Funding Gap | AI Education Studies Under Audit | Third Space Learning's Spoken AI Maths Tutor
+digital skills,world > education > digital skills,education,2,0,model,0,0,0,,
+education policy,world > education > education policy,education,2,0,seed,3,3,0,,Why Texas's School Choice Fund Missed Families | Ohio Senate Bill 311 on Selling School Buildings | Why LA Schools Blocked Google's AI Overviews
+higher education,world > education > higher education,education,2,0,seed,0,0,0,,
+school safety,world > education > school safety,education,2,0,seed,1,1,0,,Why Ice Shut Serbia's Schools Monday
+standardized testing,world > education > standardized testing,education,2,0,seed,0,0,0,,
+teachers,world > education > teachers,education,2,0,seed,0,0,0,,
+university buildings,world > education > university buildings,education,2,0,writer,0,0,0,,
+elections and politics,world > elections and politics,world,1,10,seed,1,23,0,,Congress Leads Ladakh Hill Council Vote
+congress,world > elections and politics > congress,elections and politics,2,0,seed,12,12,0,,Congress Sweeps Ladakh Hill Council Polls | The Second Epstein Files Bill and Its Senate Vote | Congress Moves to Ban Chinese Cars
+government shutdown,world > elections and politics > government shutdown,elections and politics,2,0,seed,0,0,0,,
+national elections,world > elections and politics > national elections,elections and politics,2,0,seed,0,0,0,,
+parliament,world > elections and politics > parliament,elections and politics,2,0,seed,3,3,0,,Albanese Under Pressure From Every Side | Carney's Bill C-39 Fast-Track Fight | Rosebank and the Labour Rebels
+political parties,world > elections and politics > political parties,elections and politics,2,0,seed,0,0,0,,
+polling,world > elections and politics > polling,elections and politics,2,0,seed,0,0,0,,
+presidential election,world > elections and politics > presidential election,elections and politics,2,0,seed,0,0,0,,
+state politics,world > elections and politics > state politics,elections and politics,2,0,seed,2,2,0,,Amarinder Singh Returns to Congress | Pauline Hanson and One Nation on Victoria's Election Day
+supreme court,world > elections and politics > supreme court,elections and politics,2,0,seed,3,3,0,,Supreme Court Weighs Washington Parents' Standing | Third-Country Deportations at the Supreme Court | Supreme Court Clears Nidal Hasan Execution
+white house,world > elections and politics > white house,elections and politics,2,0,seed,2,2,0,,TikTok Money Funding Trump's Washington Projects | Mike Waltz Named White House Press Secretary
+employment law,world > employment law,world,1,0,writer,0,0,0,,
+energy infrastructure,world > energy infrastructure,world,1,0,model,1,1,0,,Trump Signs Permitting Reform Into Law
+energy security,world > energy security,world,1,2,seed,0,0,0,,
+oil supply,world > energy security > oil supply,energy security,2,0,seed,0,0,0,,
+power grid,world > energy security > power grid,energy security,2,0,seed,0,0,0,,
+environment,world > environment,world,1,2,model,0,0,0,,
+environmental regulation,world > environment > environmental regulation,environment,2,0,writer,0,0,0,,
+pollution and contamination,world > environment > pollution and contamination,environment,2,0,model,0,0,0,,
+europe,world > europe,world,1,1,search,0,1,3,,
+spain,world > europe > spain,europe,2,1,search,1,1,3,,Please explain to me the politics of the vox party in Spain I wanna know about every part of their politics including you know social beliefs and fiscal beliefs
+madrid,world > europe > spain > madrid,spain,3,0,search,0,0,3,,
+extradition law,world > extradition law,world,1,0,writer,0,0,0,,
+food supply,world > food supply,world,1,0,seed,0,0,0,,
+france,world > france,world,1,0,model,0,0,0,,
+geopolitical conflict,world > geopolitical conflict,world,1,3,seed,1,9,0,,Iran Attacks Shipping in the Strait of Hormuz
+middle east,world > geopolitical conflict > middle east,geopolitical conflict,2,8,seed,4,6,0,,The Iran War Widens Around Hormuz | Pope Leo Condemns West Bank Church Attacks | Why did Pope Leo condemn attacks on West Bank churches and what followed from Israel's military
+gaza,world > geopolitical conflict > middle east > gaza,middle east,3,0,seed,1,1,0,,Israel Claims Killing of Hamas Commander
+hormuz,world > geopolitical conflict > middle east > hormuz,middle east,3,0,search,0,0,3,,
+iran,world > geopolitical conflict > middle east > iran,middle east,3,0,seed,0,0,0,,
+israel,world > geopolitical conflict > middle east > israel,middle east,3,2,seed,0,0,0,,
+jerusalem,world > geopolitical conflict > middle east > israel > jerusalem,israel,4,0,seed,0,0,0,,
+tel aviv,world > geopolitical conflict > middle east > israel > tel aviv,israel,1,0,seed,0,0,0,,
+israel palestine,world > geopolitical conflict > middle east > israel palestine,middle east,3,0,search,0,0,3,,
+israeli politics,world > geopolitical conflict > middle east > israeli politics,middle east,3,1,model,1,1,0,,Eisenkot and Netanyahu Clash Over Israel's Government
+netanyahu,world > geopolitical conflict > middle east > israeli politics > netanyahu,israeli politics,4,0,search,0,0,3,,
+lebanon,world > geopolitical conflict > middle east > lebanon,middle east,3,0,seed,0,0,0,,
+palestine,world > geopolitical conflict > middle east > palestine,middle east,3,0,search,0,0,3,,
+taiwan,world > geopolitical conflict > taiwan,geopolitical conflict,2,0,seed,0,0,0,,
+ukraine,world > geopolitical conflict > ukraine,geopolitical conflict,2,0,seed,2,2,0,,Zelenskyy Asks Finland to Fund Shelters | Why Rubio Warned the Ukraine War Could Spread
+global development,world > global development,world,1,3,seed,0,0,0,,
+foreign aid,world > global development > foreign aid,global development,2,0,seed,0,0,0,,
+global poverty,world > global development > global poverty,global development,2,0,seed,0,0,0,,
+humanitarian aid,world > global development > humanitarian aid,global development,2,0,seed,0,0,0,,
+governor races,world > governor races,world,1,0,model,0,0,0,,
+human rights,world > human rights,world,1,5,seed,0,0,0,,
+civil rights,world > human rights > civil rights,human rights,2,0,seed,0,0,0,,
+free speech,world > human rights > free speech,human rights,2,0,seed,0,0,0,,
+lgbtq rights,world > human rights > lgbtq rights,human rights,2,0,seed,0,0,0,,
+refugees,world > human rights > refugees,human rights,2,0,seed,0,0,0,,
+womens rights,world > human rights > womens rights,human rights,2,0,seed,0,0,0,,
+immigration,world > immigration,world,1,3,seed,1,1,0,,Three Deaths in Channel Crossings
+asylum seekers,world > immigration > asylum seekers,immigration,2,0,seed,0,0,0,,
+border security,world > immigration > border security,immigration,2,0,seed,0,0,0,,
+deportations,world > immigration > deportations,immigration,2,0,seed,0,0,0,,
+industrial accidents,world > industrial accidents,world,1,0,writer,0,0,0,,
+infrastructure,world > infrastructure,world,1,3,seed,1,1,0,,Will the LAX people mover train be finished in time for the 2028 Summer Olympics in Los Angeles?
+data centres,world > infrastructure > data centres,infrastructure,2,0,writer,0,0,0,,
+roads and bridges,world > infrastructure > roads and bridges,infrastructure,2,0,seed,0,0,0,,
+water systems,world > infrastructure > water systems,infrastructure,2,0,seed,0,0,0,,
+international diplomacy,world > international diplomacy,world,1,0,writer,1,1,0,,The Planned Trump Putin Xi Summit
+international law,world > international law,world,1,1,seed,0,0,0,,
+war crimes,world > international law > war crimes,international law,2,0,seed,0,0,0,,
+local government,world > local government,world,1,0,model,0,0,0,,
+local news,world > local news,world,1,6,seed,1,3,0,,Luka Dončić Custody Fight Plays Out Publicly
+local elections,world > local news > local elections,local news,2,0,seed,0,0,0,,
+local schools,world > local news > local schools,local news,2,0,seed,1,1,0,,Why Hancock County Schools Is Cutting Staff Again
+power outage,world > local news > power outage,local news,2,0,seed,1,1,0,,Los Angeles Rain Forecast for Tuesday
+school board,world > local news > school board,local news,2,0,seed,0,0,0,,
+town council,world > local news > town council,local news,2,0,seed,0,0,0,,
+zoning,world > local news > zoning,local news,2,0,seed,0,0,0,,
+media policy,world > media policy,world,1,0,model,0,0,0,,
+military,world > military,world,1,4,seed,4,5,0,,Nidal Hasan Executed at Fort Hood | Nidal Hasan Executed by Firing Squad | Nidal Hasan's Firing Squad Appeal Ruling
+defense spending,world > military > defense spending,military,2,0,seed,0,0,0,,
+nato,world > military > nato,military,2,0,seed,1,1,0,,Rubio Warns Russia's Ukraine War Could Spread
+naval warfare,world > military > naval warfare,military,2,0,writer,0,0,0,,
+nuclear weapons,world > military > nuclear weapons,military,2,0,seed,0,0,0,,
+natural disasters,world > natural disasters,world,1,5,seed,0,0,0,,
+disaster relief,world > natural disasters > disaster relief,natural disasters,2,0,seed,0,0,0,,
+earthquake damage,world > natural disasters > earthquake damage,natural disasters,2,0,writer,0,0,0,,
+floods,world > natural disasters > floods,natural disasters,2,0,seed,0,0,0,,
+natural disaster recovery,world > natural disasters > natural disaster recovery,natural disasters,2,0,writer,0,0,0,,
+wildfires,world > natural disasters > wildfires,natural disasters,2,0,seed,0,0,0,,
+news,world > news,world,1,0,model,11,11,0,,The Newest Development and Why It Matters | The Day's Top Story and What Changed | Congo Halts Cobalt Exports
+pacific,world > pacific,world,1,0,search,0,0,3,,
+politics,world > politics,world,1,14,writer,8,39,0,,Ocasio-Cortez Bids for Schumer's Senate Seat | Congress Races Toward Friday Shutdown Deadline | Why Stormont Still Has No Budget
+congressional oversight,world > politics > congressional oversight,politics,2,0,writer,5,5,0,,Lutnick Agrees to Testify on Nvidia | The Second Epstein Files Transparency Act | Nvidia's Huang Admits Chip Smuggling
+defence policy,world > politics > defence policy,politics,2,0,writer,1,1,0,,Blast at Russia's Nuclear Arms Center
+election,world > politics > election,politics,2,0,search,2,2,3,,How Networks Call an Election | How the AP Calls an Election
+government,world > politics > government,politics,2,1,model,1,1,0,,BBC Licence Fee Goes Transatlantic
+canadian monarchy,world > politics > government > canadian monarchy,government,3,0,writer,0,0,0,,
+house elections,world > politics > house elections,politics,2,0,writer,0,0,0,,
+impeachment,world > politics > impeachment,politics,2,0,model,0,0,0,,
+impeachment proceedings,world > politics > impeachment proceedings,politics,2,0,writer,0,0,0,,
+midterm elections,world > politics > midterm elections,politics,2,0,writer,0,0,2,,
+political campaigns,world > politics > political campaigns,politics,2,0,writer,0,0,0,,
+political figures,world > politics > political figures,politics,2,1,model,1,4,0,,Charlie Kirk: The Case For and Against
+trump,world > politics > political figures > trump,political figures,3,0,search,3,3,3,,Mike Waltz Named White House Press Secretary | Trump's Thanksgiving Day Post Against Critics | Donald Trump: The Latest Developments
+political party donations,world > politics > political party donations,politics,2,0,writer,0,0,0,,
+senate,world > politics > senate,politics,2,0,search,6,6,3,,Why Chuck Schumer Is Stepping Aside | Chuck Schumer Will Not Seek Reelection | Chuck Schumer Will Not Seek Reelection
+senate elections,world > politics > senate elections,politics,2,0,writer,2,2,0,,Schumer Won't Run in 2028 | Schumer Holds Senate Democratic Leadership Over Van Hollen
+united states,world > politics > united states,politics,2,3,model,0,10,0,,
+california,world > politics > united states > california,united states,3,0,search,3,3,3,,Two Deaths Near UC Berkeley Under Investigation | John Wayne's Name Comes Off Orange County Airport | Orange County Drops John Wayne's Airport Name
+donald trump,world > politics > united states > donald trump,united states,3,0,search,0,0,3,,
+los angeles,world > politics > united states > los angeles,united states,3,0,search,7,7,3,,Buss Family Nears Sale of Lakers Stake | Buss Family Selling Their Lakers Stake | Luka Doncic's 45-Point Triple-Double Night
+protests,world > protests,world,1,0,seed,1,1,0,,Papua Riots Leave At Least 62 Dead
+public policy,world > public policy,world,1,1,model,0,0,0,,
+welfare policy,world > public policy > welfare policy,public policy,2,0,writer,0,0,0,,
+public safety,world > public safety,world,1,1,model,0,0,0,,
+mass shootings,world > public safety > mass shootings,public safety,2,0,writer,0,0,0,,
+public transit,world > public transit,world,1,0,model,0,0,0,,
+religion,world > religion,world,1,7,model,0,7,0,,
+buddhism,world > religion > buddhism,religion,2,0,seed,0,0,0,,
+christianity,world > religion > christianity,religion,2,1,seed,0,4,0,,
+catholic church,world > religion > christianity > catholic church,christianity,3,0,seed,4,4,0,,Pope Leo Condemns West Bank Church Attacks | Pope Leo Condemns West Bank Church Attacks | Settler Attacks on West Bank Churches
+hinduism,world > religion > hinduism,religion,2,0,seed,0,0,0,,
+islam,world > religion > islam,religion,2,0,seed,0,0,0,,
+judaism,world > religion > judaism,religion,2,0,seed,0,0,0,,
+papacy,world > religion > papacy,religion,2,1,model,0,3,0,,
+pope leo,world > religion > papacy > pope leo,papacy,3,0,search,3,3,3,,Pope Leo Condemns West Bank Attacks | Pope Leo Condemns West Bank Attacks | Pope Leo Condemns West Bank Church Attacks
+papal travel,world > religion > papal travel,religion,2,0,writer,0,0,0,,
+republican party leadership,world > republican party leadership,world,1,0,writer,0,0,0,,
+royal family,world > royal family,world,1,0,writer,1,1,0,,The Royal Christmas Card From June
+russia,world > russia,world,1,1,search,1,1,3,,The Fake Burnham-Macron Call Transcript
+vladimir putin,world > russia > vladimir putin,russia,2,0,search,0,0,6,,
+security,world > security,world,1,2,model,1,4,0,,John Bolton's Classified Diaries Sentence
+cryptocurrency security,world > security > cryptocurrency security,security,2,0,writer,0,0,0,,
+encryption,world > security > encryption,security,2,0,search,3,3,3,,"Anthropic, OpenAI and the Encryption Warning | Harvest Now, Decrypt Later Explained | Tech Giants Urge Post-Quantum Encryption Switch"
+social policy,world > social policy,world,1,5,seed,0,0,0,,
+abortion policy,world > social policy > abortion policy,social policy,2,0,seed,0,0,0,,
+drug policy,world > social policy > drug policy,social policy,2,0,seed,0,0,0,,
+gun control,world > social policy > gun control,social policy,2,0,seed,0,0,0,,
+welfare programs,world > social policy > welfare programs,social policy,2,0,seed,0,0,0,,
+welfare reform,world > social policy > welfare reform,social policy,2,0,writer,0,0,0,,
+terrorism,world > terrorism,world,1,0,seed,0,0,0,,
+terrorism law,world > terrorism law,world,1,0,writer,0,0,0,,
+trade policy,world > trade policy,world,1,2,seed,1,1,0,,Trump's New Tariffs on Major Economies
+sanctions,world > trade policy > sanctions,trade policy,2,0,seed,0,0,0,,
+tariffs,world > trade policy > tariffs,trade policy,2,0,seed,0,0,0,,
+transport,world > transport,world,1,1,model,0,1,0,,
+driving,world > transport > driving,transport,2,0,search,1,1,4,,How to Check Your Car's Tire Pressure
+transport accidents,world > transport accidents,world,1,1,model,0,0,0,,
+rail accidents,world > transport accidents > rail accidents,transport accidents,2,0,writer,0,0,0,,
+transportation,world > transportation,world,1,0,model,0,0,0,,
+urban policy,world > urban policy,world,1,3,seed,0,0,0,,
+homelessness,world > urban policy > homelessness,urban policy,2,0,seed,0,0,0,,
+public transport,world > urban policy > public transport,urban policy,2,0,seed,0,0,0,,
+urban housing,world > urban policy > urban housing,urban policy,2,0,seed,0,0,0,,
+weather disasters,world > weather disasters,world,1,0,model,0,0,0,,
