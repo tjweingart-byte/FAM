@@ -1268,6 +1268,21 @@ def _alternatives(tree, approved: dict, row_id: str):
 
 
 def spread(tiles: list, window: int = 0, taken: Iterable[str] = ()) -> list:
+    """`_spread`, then each tile's team logos (§821, `episode_logos.attach`):
+    every screen of tiles passes through here (§742), so every screen
+    carries `logos`. A logo may repeat on one screen - the owner's exception
+    (§818); only the paintings are spread."""
+    out = _spread(tiles, window=window, taken=taken)
+    try:
+        import episode_logos
+
+        episode_logos.attach(tiles)
+    except Exception:  # noqa: BLE001 - a logo is never worth a screen
+        log.exception("thumbnails: could not attach team logos")
+    return out
+
+
+def _spread(tiles: list, window: int = 0, taken: Iterable[str] = ()) -> list:
     """No picture twice on one screen (12.2, the owner: "Repeat thumbnail on
     the same screen should never happen"). `tiles` are the dicts one screen
     draws, in the order it draws them, each with its `thumb` url; changed in

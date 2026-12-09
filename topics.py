@@ -640,9 +640,24 @@ class Topic:
                 import stories
 
                 facet = stories.facet_for(self.category)
-            return {"thumb": "", "thumb_facet": facet, "thumb_borrowed": False}
+            return {"thumb": "", "thumb_facet": facet, "thumb_borrowed": False,
+                    "logos": self._logos(words)}
         return {"thumb": found["url"], "thumb_facet": found["facet"],
-                "thumb_borrowed": bool(found.get("fallback"))}
+                "thumb_borrowed": bool(found.get("fallback")),
+                "logos": self._logos(words)}
+
+    def _logos(self, words: str) -> list:
+        """The team logos this tile wears (§821, `episode_logos.for_episode`):
+        from the same words the picture read and the tile's own category.
+        A game card's two sides replace them when its screen is spread."""
+        try:
+            import episode_logos
+
+            return episode_logos.for_response(
+                episode_logos.for_episode(words, self.category or ""))
+        except Exception:  # noqa: BLE001 - a logo is never worth a tile
+            log.exception("could not read a tile's team logos")
+            return []
 
 
 # Keywords that map a free-text search onto the same facets the bank uses.

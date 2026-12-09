@@ -108,7 +108,7 @@ enum LiveCardColor {
 }
 
 /// A game's card (`scoreCardHTML`), Google's since the second 12.8.26
-/// packet (§818): "DAL vs SEA" with the league and a pill on the right -
+/// packet (§824): "DAL vs SEA" with the league and a pill on the right -
 /// a red Live, Final, or the day it starts on this phone's clock - then
 /// the away logo, the score (or a scheduled game's start time, a live
 /// game's clock and period under it) and the home logo. A tile with no
