@@ -1041,9 +1041,14 @@ struct ScoreCard: Decodable, Hashable {
     /// where none is kept, and the badge keeps its initials.
     let homeLogo: String
     let awayLogo: String
+    /// Each side's short name from the provider's catalogue ("DAL"), for
+    /// the card's "DAL vs SEA"; "" where it has none.
+    let homeAbbr: String
+    let awayAbbr: String
 
     enum CodingKeys: String, CodingKey {
         case state, home, away, homeScore, awayScore, detail, startsUtc, odds, homeLogo, awayLogo
+        case homeAbbr, awayAbbr
     }
 
     init(from decoder: Decoder) throws {
@@ -1058,6 +1063,8 @@ struct ScoreCard: Decodable, Hashable {
         odds = (try? c.decodeIfPresent(GameOdds.self, forKey: .odds)) ?? nil
         homeLogo = (try? c.decodeIfPresent(String.self, forKey: .homeLogo)) ?? ""
         awayLogo = (try? c.decodeIfPresent(String.self, forKey: .awayLogo)) ?? ""
+        homeAbbr = (try? c.decodeIfPresent(String.self, forKey: .homeAbbr)) ?? ""
+        awayAbbr = (try? c.decodeIfPresent(String.self, forKey: .awayAbbr)) ?? ""
     }
 
     /// Both scores are there (`c.home_score !== null`): a live score too

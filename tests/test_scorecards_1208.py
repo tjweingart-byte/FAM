@@ -16,16 +16,19 @@ SWIFT = (ROOT / "ios" / "FAM" / "FAM" / "Views" / "LiveCards.swift").read_text(e
 ADMIN = (ROOT / "admin_ui" / "thumbnails.html").read_text(encoding="utf-8")
 
 
+# The second 12.8.26 packet put Google's card in: "DAL vs SEA" on top, so
+# the names are the provider's short ones - still never cut off.
+
 def test_a_team_name_is_never_cut_off_on_the_web():
-    name = HTML.split(".sc-name{", 1)[1].split("}", 1)[0]
-    assert "ellipsis" not in name and "nowrap" not in name
-    assert ".lr-card.is-game{ width:auto; min-width:240px; max-width:340px; }" in HTML
+    teams = HTML.split(".sc-teams{", 1)[1].split("}", 1)[0]
+    assert "ellipsis" not in teams and "nowrap" not in teams
+    assert ".lr-card.is-game{ width:auto; min-width:200px; max-width:300px; }" in HTML
 
 
 def test_a_team_name_is_never_cut_off_on_the_phone():
     face = SWIFT.split("struct ScoreCardFace", 1)[1].split("struct QuoteCardFace", 1)[0]
-    side = face.split("private func side", 1)[1]
-    assert ".truncationMode(.tail)" not in side and ".lineLimit(2)" in side
+    top = face.split("LiveCardText.teamShort(card.away", 1)[1][:600]
+    assert ".truncationMode(.tail)" not in top and ".lineLimit(2)" in top
     assert "var grows: CGFloat { self == .game ? 100 : 0 }" in SWIFT
     assert "content.frame(minWidth: least," in SWIFT
 

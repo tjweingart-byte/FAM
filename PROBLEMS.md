@@ -49782,3 +49782,76 @@ data_version`, which says nothing under Postgres; it now reloads every
 failed download with a 500 rather than a named refusal (admin only).
 Tests: two in `test_episode_logos_decision_820.py`, one in
 `test_episode_logos_player_822.py`, the cache header in `_api_821.py`.
+
+## 824. The second 12.8.26 packet: soccer was "next door" to Cal Football, Pick up's summary line, Google's score card (2026-12-09)
+
+Three pages from the owner (`12.8.26_implementations_II.pdf`).
+
+**1. Made for you: five Champions League games "Related to Cal Football".**
+The owner: "These games are not really related to cal football and it
+recommended 5 soccer games...that's too much ... A because you listened should
+only be directly adjacent, and a users interests should have priority over
+the because you listened episodes."
+
+Cause: "Cal Football" is no node, so `_tags_for_interest` read it by its
+words, and the word matched the tree's `football` - which is the world's
+game (the Champions League sits under it; `FOLLOW_LABELS` says it as
+"Soccer"). `chosen_kin` then made `football` the subject next door, so every
+soccer fixture was `related`. §713's own test pinned the bug: its "another
+football story" was tagged `football`.
+
+Now:
+- `topics._college_side`: "<school> football/basketball/hoops", the school by
+  any power-conference name ("cal", "ole miss") or a college team's school in
+  `followable_teams.known`, is a side. Its own tags are `sports` only (it is
+  followed by its name, like a team the tree leaves out), and its subject
+  next door is its college sport and nothing above (`ChosenSubject.near`):
+  Cal Football's kin is `college football`, never American football or the
+  NFL, and never `football`. College football is not made its *own* subject,
+  or every Division II game would be theirs (§155).
+- `topics.related_last`: on Made for you, tiles from the subject next door
+  come after every tile of their own, and at most `RELATED_MAX` (2) of them;
+  the top-up's `kin_spare` holds only what the cap leaves room for, so the
+  floor's filler ("More to explore") takes the rest. This narrows §713's
+  "more of what they follow beats a tile chosen for nobody" to two.
+- Only the subject *next door* is capped: a story filed under a followed
+  subject itself (`own_subject_tags`: "nfl" for an NFL follower, the team's
+  node for a Cowboys fan) is theirs, whatever names it says. The first cut
+  capped every story `chosen_kin` matched, and `chosen_kin` holds the
+  subject's own tag, so an NFL follower got two NFL games of six; review
+  caught it and a test pins it.
+- `subject_shelves` reads the same kin (`_subject_kin`), though its rows stay
+  off (§734).
+
+**2. Pick up where you left off: "just have the title, not the descriptive
+sentences".** Both clients draw a card's title and its time alone. The
+server still sends `summary` ("Follows on from ...") for installed clients
+(`rule:old-clients`); the web's `.gd-card-sum` and its 104px height are gone,
+iOS's `cardBody` lost its `summary` argument.
+
+**3. Score cards: "Make it more like google, with the star on the right
+side".** Google's card on both clients: "DAL vs SEA" with the league and a
+pill (Final / red Live / the day) on the right, then the away logo, the score
+("10 - 36", or the start time) and the home logo, a live game's clock and
+period stacked under the score. On Explore the follow star keeps its column
+on the card's right (§731). The short names are the provider's own
+(`balldontlie_scores.team_abbreviation`, from the team catalogue in memory;
+`team_logos.dress` adds `home_abbr`/`away_abbr`), else a name of 12 letters
+or fewer whole, else its nickname (`shortTeam`): never cut off. A game card
+is 200-300 wide (240-340 before). This replaces §767's two rows with the
+state in a right-hand column and §815's whole names on the card; the full
+names are in the card's title and accessibility label.
+
+Read "the star on the right side" as Explore's follow star - Google's own
+card has the Cowboys' star on the left, and this one keeps away on the left
+as Google does. If the owner meant the logos swapped, that is one line in
+each client.
+
+Tests: `tests/test_mfy_topics_713.py` (the soccer case, the cap and order,
+the college side's kin; the old football stories re-tagged as college
+football), `tests/test_implementations_1208b.py`, and the layout tests of
+§720/§767/§815/§816 rewritten to pin Google's card. Not verified: the Swift
+was not compiled here (no toolchain); whether BALLDONTLIE's soccer catalogue
+carries an `abbreviation` (the NFL's, NBA's and college catalogues do) -
+without it a club shows its short name.
+

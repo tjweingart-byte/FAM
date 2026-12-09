@@ -126,6 +126,6 @@ def test_a_held_market_story_is_what_the_price_card_plays(monkeypatch):
 def test_the_strip_draws_score_cards_and_prices():
     page = (ROOT / "static" / "index.html").read_text(encoding="utf-8")
     for needle in ("function scoreCardHTML(", "function quoteCardHTML(",
-                   "myFamQuotes = data.quotes || [];", 'class="sc-live">Live</span>',
+                   "myFamQuotes = data.quotes || [];", 'class="sc-pill sc-live">Live</span>',
                    "Your teams and stocks"):
         assert needle in page, needle
