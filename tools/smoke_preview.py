@@ -366,7 +366,8 @@ def main() -> int:
             assert drawn, "no card said anything about itself"
             expected = page.evaluate(
                 """() => Object.keys(myFamTopics)
-                          .map(function(k){ return myFamTopics[k].angle || ""; })
+                          // Drawn with a capital first letter (§829).
+                          .map(function(k){ return capFirst(myFamTopics[k].angle || ""); })
                           .filter(function(a){ return a; })""")
             if expected:
                 missing = [a for a in expected if a not in drawn]
