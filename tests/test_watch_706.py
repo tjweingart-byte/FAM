@@ -278,6 +278,8 @@ def test_a_heard_event_is_not_offered_again(on, monkeypatch, tmp_path):
     log.record(T.Event("me", "play", first["id"], first["query"], (),
                        at=time.time()))
     log.mark_heard("me", first["query"], time.time(), first["id"])
+    # Half of it heard (§837): a tap alone leaves it on the rails.
+    log.mark_rail_heard("me", first["query"], time.time(), first["id"])
     assert first["id"] not in [t["id"] for t in made(log, ["Cal Football"])]
 
 

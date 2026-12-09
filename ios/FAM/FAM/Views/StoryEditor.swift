@@ -241,6 +241,9 @@ struct StoryCanvas: View {
     var editor: StoryEditorModel? = nil
     var selected: String = ""
     var openTag: ((StoryMention) -> Void)? = nil
+    /// The editor is typing them in the middle (§838): the story's own copy
+    /// of the words steps aside.
+    var hideWords: Bool = false
 
     static let space = "storyCanvas"
 
@@ -279,7 +282,7 @@ struct StoryCanvas: View {
 
     @ViewBuilder private var backdrop: some View {
         if let ed = editor {
-            back.contentShape(Rectangle()).onTapGesture { ed.touchedCanvas() }
+            back.contentShape(Rectangle()).onTapGesture { ed.tappedCanvas() }
         } else {
             back.allowsHitTesting(false)
         }
@@ -398,13 +401,13 @@ struct StoryCanvas: View {
         let L = draft.layout
         let words = draft.note ? draft.text : draft.caption
         let shown = draft.note ? (!words.isEmpty || editor != nil) : !words.isEmpty
-        if shown {
+        if shown && !hideWords {
             let u = w / 360
             let half = min(L.cx, 1 - L.cx)
             let room = max(10, min(86, (200 * half).rounded() - 4)) / 100
             let light = draft.note && (L.bg == "cream" || L.bg == "candy")
             StoryWordsWidth(maxWidth: w * CGFloat(room)) {
-                Text(words.isEmpty ? "Tap Text, or Speak" : words)
+                Text(words.isEmpty ? "Tap to type, or Speak" : words)
                     .font(StoryFonts.face(L.font, size: CGFloat(L.size) * u))
                     .foregroundStyle(light ? StoryPalette.dark : StoryPalette.paper)
                     .multilineTextAlignment(.center)
@@ -719,6 +722,8 @@ final class StoryEditorModel: ObservableObject {
     private var origin: (x: Double, y: Double, s: Double) = (0, 0, 1)
     private var pinchBase: Double = 1
     private var moved = false
+    /// The touch that began the drag was putting away a tool or a selection.
+    private var tapDismiss = false
     private var dragging = false
     private var pinching = false
 
@@ -1012,6 +1017,29 @@ final class StoryEditorModel: ObservableObject {
         if !tool.isEmpty && tool != "text" { setTool("") }
     }
 
+    /// A tap on the story (§838, the owner's 12.9 recording of Instagram):
+    /// on the empty canvas it starts typing - unless it is putting away an
+    /// open tool or a selected sticker, which is all that tap does.
+    func tappedCanvas() {
+        let dismiss = !sel.isEmpty || panelOpen
+        touchedCanvas()
+        sel = ""
+        if !dismiss { startTyping() }
+    }
+
+    /// Typing: the story dims and the words are written in its middle.
+    func startTyping() {
+        sel = ""
+        tool = "text"
+        focusAsk += 1
+    }
+
+    /// Done, Return or a tap on the dimmed story: the words go on the story.
+    func textDone() {
+        if tool == "text" { tool = "" }
+        blurAsk += 1
+    }
+
     func dragged(_ id: String, dx: Double, dy: Double) {
         if !dragging {
             dragging = true
@@ -1019,6 +1047,7 @@ final class StoryEditorModel: ObservableObject {
             // (a finger left of a pinch carries on as a drag) - so a gesture
             // the system cancelled without an end leaves nothing stuck.
             if piece.isEmpty || !pinching {
+                tapDismiss = !sel.isEmpty || panelOpen
                 touchedCanvas()
                 piece = id
                 origin = value(id) ?? (0, 0, 1)
@@ -1051,16 +1080,18 @@ final class StoryEditorModel: ObservableObject {
     }
 
     /// A tap, not a drag: a sticker or tag is selected (its × takes it
-    /// off), the words open Text, the picture clears the selection.
+    /// off); the words or the picture start typing (§838), unless the tap
+    /// was putting away a tool or a selection.
     private func finish() {
         let id = piece
         piece = ""
         guard !id.isEmpty, !moved else { return }
         if id.hasPrefix("stk") || id.hasPrefix("tag") {
             sel = sel == id ? "" : id
+        } else if !tapDismiss {
+            startTyping()
         } else {
             sel = ""
-            if id == "cap" { setTool("text") }
         }
     }
 
@@ -1193,8 +1224,10 @@ final class StoryEditorModel: ObservableObject {
 
 /// Instagram's story editor, at the owner's direction (§213): the canvas,
 /// X back (posts nothing), Text / Stickers / Mention / Picture down the
-/// right - Text / Stickers / Background / Speak for a note - the caption
-/// line, then Your story and the arrow. No music, no colour, no "more".
+/// right - Text / Stickers / Background / Speak for a note - then Your
+/// story and the arrow. No music, no colour, no "more". Typing is
+/// Instagram's (§838): a tap on the story or Aa dims it and the words are
+/// written in its middle; no caption box at the bottom.
 struct StoryEditor: View {
     @EnvironmentObject private var model: AppModel
     @Environment(\.dismiss) private var dismiss
@@ -1211,6 +1244,8 @@ struct StoryEditor: View {
     }
 
     private var typing: Bool { boxFocused || searchFocused }
+    /// Text is open: the story dims and the words are typed in its middle.
+    private var typingText: Bool { ed.tool == "text" }
 
     var body: some View {
         ZStack {
@@ -1218,6 +1253,8 @@ struct StoryEditor: View {
             VStack(spacing: 10) {
                 stageView
                 foot
+                    .opacity(typingText ? 0 : 1)
+                    .allowsHitTesting(!typingText)
             }
             .padding(.horizontal, 10)
             .padding(.top, 8)
@@ -1252,16 +1289,21 @@ struct StoryEditor: View {
             // now, posted or backed out of (`closeVibeComposer`, §550).
             model.nowPlaying.vibeEditorClosed()
         }
-        .onChange(of: ed.focusAsk) { _, _ in boxFocused = true }
+        .onChange(of: ed.focusAsk) { _, _ in
+            // The field is drawn as Text opens; focus it on the next turn.
+            DispatchQueue.main.async { boxFocused = true }
+        }
         .onChange(of: ed.blurAsk) { _, _ in
             boxFocused = false
             searchFocused = false
         }
         .onChange(of: boxFocused) { _, on in
             if on { ed.setTool("text", keep: true) }
+            // The keyboard put away some other way: the words go on the story.
+            else if ed.tool == "text" { ed.textDone() }
         }
         .onChange(of: ed.tool) { _, now in
-            if now != "text" && now != "" { boxFocused = false }
+            if now != "text" { boxFocused = false }
             if now != "mention" { searchFocused = false }
         }
     }
@@ -1275,33 +1317,99 @@ struct StoryEditor: View {
 
     private var stageView: some View {
         ZStack(alignment: .topLeading) {
-            StoryCanvas(draft: ed.draft, editor: ed, selected: ed.sel)
-            Button { close() } label: {
-                WebIcon(path: Icons.close, size: 16, line: 2.4)
-                    .foregroundStyle(StoryPalette.paper)
-                    .frame(width: 36, height: 36)
-                    .background(StoryPalette.glass, in: Circle())
+            StoryCanvas(draft: ed.draft, editor: ed, selected: ed.sel, hideWords: typingText)
+            if !typingText {
+                stageChrome
             }
-            .buttonStyle(.press)
-            .padding(10)
-            // `aria-label="Back to the episode"`, which `vcsMode` leaves alone.
-            .accessibilityLabel("Back to the episode")
-            tools
-                .frame(maxWidth: .infinity, alignment: .trailing)
-                .padding(.top, 10)
-                .padding(.trailing, 8)
-            if ed.tool == "text" {
+            if typingText {
+                // The dimmed story: a tap on it puts the words on the story.
+                Color(red: 8 / 255, green: 7 / 255, blue: 11 / 255).opacity(0.62)
+                    .contentShape(Rectangle())
+                    .onTapGesture { ed.textDone() }
+                    .accessibilityHidden(true)
+                wordsField
+                Button("Done") { ed.textDone() }
+                    .font(FAMFont.body(15, .bold))
+                    .foregroundStyle(StoryPalette.paper)
+                    .buttonStyle(.press)
+                    .padding(.vertical, 8)
+                    .padding(.horizontal, 6)
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+                    .padding(.top, 8)
+                    .padding(.trailing, 8)
                 sizeSlider
-                    .frame(maxHeight: .infinity, alignment: .center)
+                    .padding(.top, stage.height * 0.07)
                     .padding(.leading, 6)
+                    .frame(maxHeight: .infinity, alignment: .top)
             }
         }
+        .animation(.easeOut(duration: 0.16), value: typingText)
         .clipShape(RoundedRectangle(cornerRadius: 18))
         .background(GeometryReader { g in
             Color.clear
                 .onAppear { stage = g.size }
                 .onChange(of: g.size) { _, size in stage = size }
         })
+    }
+
+    /// X, the tools, and "Tap to type" while the story has no words.
+    @ViewBuilder private var stageChrome: some View {
+        if !ed.note && ed.words.isEmpty && ed.tool.isEmpty {
+            Text("Tap to type")
+                .font(FAMFont.body(12, .semibold))
+                .foregroundStyle(StoryPalette.paper)
+                .shadow(color: .black.opacity(0.6), radius: 3, x: 0, y: 1)
+                .frame(maxWidth: .infinity, alignment: .center)
+                .padding(.top, 20)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+        }
+        Button { close() } label: {
+            WebIcon(path: Icons.close, size: 16, line: 2.4)
+                .foregroundStyle(StoryPalette.paper)
+                .frame(width: 36, height: 36)
+                .background(StoryPalette.glass, in: Circle())
+        }
+        .buttonStyle(.press)
+        .padding(10)
+        // `aria-label="Back to the episode"`, which `vcsMode` leaves alone.
+        .accessibilityLabel("Back to the episode")
+        tools
+            .frame(maxWidth: .infinity, alignment: .trailing)
+            .padding(.top, 10)
+            .padding(.trailing, 8)
+    }
+
+    /// The words as they are typed, in the middle of the dimmed story, in
+    /// their face and size (360ths of the stage, as the canvas draws them).
+    /// Return puts them on the story; a pasted line break is a space.
+    private var wordsField: some View {
+        let u = max(stage.width, 1) / 360
+        let L = ed.draft.layout
+        let words = Binding<String>(get: { ed.words }, set: { value in
+            guard value.contains("\n") else { ed.setWords(value); return }
+            let breaks = value.filter { $0 == "\n" }.count
+            if breaks == 1 && value.hasSuffix("\n") {
+                ed.setWords(String(value.dropLast()))
+                ed.textDone()
+            } else {
+                ed.setWords(value.replacingOccurrences(of: "\n", with: " "))
+            }
+        })
+        let hint = ed.note ? "Say what you think\u{2026}" : "Add a caption\u{2026}"
+        return TextField("", text: words,
+                         prompt: Text(hint).foregroundColor(StoryPalette.paper.opacity(0.55)),
+                         axis: .vertical)
+            .font(StoryFonts.face(L.font, size: CGFloat(L.size) * u))
+            .foregroundStyle(StoryPalette.paper)
+            .multilineTextAlignment(.center)
+            .lineLimit(1...6)
+            .shadow(color: .black.opacity(0.45), radius: 5, x: 0, y: 1)
+            .focused($boxFocused)
+            .submitLabel(.done)
+            .frame(width: max(stage.width * 0.84, 1))
+            .position(x: stage.width / 2, y: stage.height * 0.3)
+            .accessibilityLabel("Caption")
     }
 
     private var tools: some View {
@@ -1394,9 +1502,10 @@ struct StoryEditor: View {
         .contentShape(Rectangle())
     }
 
-    /// The vertical size slider (14-48), 46% of the stage, gold.
+    /// The vertical size slider (14-48), gold: from 7% of the stage down,
+    /// 38% of it, above the keyboard (§838).
     private var sizeSlider: some View {
-        let length = max(120, stage.height * 0.46)
+        let length = max(120, stage.height * 0.38)
         let size = Binding<Double>(get: { ed.draft.layout.size }, set: { ed.setSize($0) })
         return Slider(value: size, in: 14...48, step: 1)
             .tint(StoryPalette.gold)
@@ -1410,11 +1519,11 @@ struct StoryEditor: View {
 
     private var bottomControls: some View {
         ZStack(alignment: .bottom) {
-            VStack(spacing: 6) {
-                if ed.tool == "text" { fontRow }
-                box
+            if ed.tool == "text" {
+                // The faces, just above the keyboard (§838: no box below them).
+                fontRow
+                    .padding(10)
             }
-            .padding(10)
             if ed.panelOpen {
                 panel
             }
@@ -1439,21 +1548,6 @@ struct StoryEditor: View {
             }
         }
         .padding(.horizontal, 8)
-    }
-
-    private var box: some View {
-        let words = Binding<String>(get: { ed.words }, set: { ed.setWords($0) })
-        let hint = ed.note ? "Say what you think\u{2026}" : "Add a caption\u{2026}"
-        return TextField("", text: words, prompt: Text(hint).foregroundColor(StoryPalette.paper.opacity(0.7)))
-            .font(FAMFont.body(13, .medium))
-            .foregroundStyle(StoryPalette.paper)
-            .focused($boxFocused)
-            .submitLabel(.done)
-            .onSubmit { boxFocused = false }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 10)
-            .background(StoryPalette.glass, in: RoundedRectangle(cornerRadius: 12))
-            .accessibilityLabel("Caption")
     }
 
     private var panelTitle: String {

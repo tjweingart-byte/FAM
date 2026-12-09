@@ -182,7 +182,8 @@ def test_a_start_here_card_borrows_the_written_title():
 # --- 5. Heard, off the rails ----------------------------------------------
 
 def test_a_played_tile_leaves_the_rails():
-    assert "markTileHeard(topicId);" in HTML
+    # Marked once half is heard, never on the tap (§837).
+    assert "markTileHeard(episodeTopicId);" in HTML
     assert "heardNow[t.id]" in HTML
     # Per account, and under the server's REMAKE_AFTER (a day).
     assert "kept.who === who" in HTML and "HEARD_TILES_MS = 20 * 3600 * 1000" in HTML
@@ -190,7 +191,7 @@ def test_a_played_tile_leaves_the_rails():
     assert "func wentToBack()" in model
     # Build 15: per account, for 20 hours, kept across launches, cleared at
     # sign-out - as the web's `fam.heardTiles`.
-    assert "heardTiles[tile.id] = Date()" in model and "saveHeardTiles()" in model
+    assert "heardTiles[id] = Date()" in model and "saveHeardTiles()" in model
     assert "static let heardTileLife: TimeInterval = 20 * 3600" in model
     assert 'kept["who"] as? String == who' in model
     forget = model[model.index("func forgetEverything()"):][:700]
