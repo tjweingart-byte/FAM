@@ -129,6 +129,9 @@ visitor holding the device cannot reach `/admin/demo`.
   server, the web app and the iPhone app.
 - The iPhone hand-off is written (§849), not compiled here.
 
+- §851: in a browser the demo is `/demo`, on its own cookie; `/app` stays
+  the whole app on the browser's own sign-in.
+
 ## What limits it (told to the owner)
 
 - A never-asked search waits before the first word: estimated 15-40 s,

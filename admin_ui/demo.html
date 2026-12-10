@@ -144,7 +144,7 @@
     try { localStorage.setItem(PIN_KEY, pin); } catch (e) {}
     busy(true); say("Starting…");
     api("/api/admin/demo/start", { topics: list, pin: pin, here: here }).then(function (d) {
-      if (here) { location.assign(d.app_url || "/app"); return; }
+      if (here) { location.assign(d.app_url || "/demo"); return; }
       busy(false); say("");
       $("demoForm").hidden = true; $("handoff").hidden = false;
       $("handoffTopics").textContent = (d.topics || list).join(" · ");

@@ -92,6 +92,9 @@ SESSION_REFRESH_SECONDS = 3600.0
 
 #: The cookie the whole scheme rests on.
 COOKIE_NAME = "fam_session"
+#: A table demo's session in a browser (§851): its own cookie, read only for
+#: the demo's page, so the browser's own sign-in is never replaced by it.
+DEMO_COOKIE_NAME = "fam_demo"
 
 MAX_EMAIL = 254
 MAX_PHONE = 20          # E.164 is at most 15 digits; the rest is the + and slack

@@ -3099,6 +3099,18 @@ Build the web route as well")*.
   iPhone app, or a hand-off link opened on a second device, which have no
   admin cookie at all. The link's page claims only when its button is
   pressed, so a message app's preview cannot spend the code.
+- **In a browser the demo is `/demo`, on its own cookie** *(§851, the
+  owner 12.10, seeing the demo at `/app` on the laptop it was started
+  from: "familiarize.net/app should be the full web version of the app ...
+  make this page familiarize.net/demo")*. A demo's session is `fam_demo`,
+  read only for the demo page's requests (`_wants_demo`: the page, a
+  request its scripts mark `X-FAM-Demo`, or one the browser makes for it
+  and names it as referrer); starting, claiming and ending a demo never
+  write the browser's own `fam_session`, so `/app` is that browser's own
+  account throughout. `/demo` without a demo goes to `/admin/demo`. **So
+  the one-browser route is for the admin's own machine**: a visitor handed
+  that browser can open `/app` and be the admin's account. At the table,
+  use the iPhone app or a hand-off link on a second device.
 - `/api/health` -> `demo` says how many exist.
 
 Do not let a demo account become a way to hold a real one: it never gains

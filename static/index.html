@@ -7745,6 +7745,9 @@
           init = init || {};
           var headers = new Headers(init.headers || (typeof input !== "string" && input.headers) || {});
           if(!headers.has("X-FAM-Client")) headers.set("X-FAM-Client", FAM_CLIENT);
+          // The table demo's page (§851): its requests are the demo's, on
+          // the demo's own cookie; `/app` is this browser's own account.
+          if(/^\/demo\/?$/.test(location.pathname)) headers.set("X-FAM-Demo", "1");
           // Whose clock this is (10.1): the server writes "tonight" from it.
           var zone = listenerZone();
           if(zone && !headers.has("X-FAM-TZ")) headers.set("X-FAM-TZ", zone);
@@ -7776,7 +7779,7 @@
     if(!res || !res.headers) return;
     var status = res.headers.get("X-FAM-Client-Status");
     if(res.status === 426 || status === "retired"){
-      if(location.pathname !== "/app") location.replace("/app");
+      if(location.pathname !== "/app" && !/^\/demo\/?$/.test(location.pathname)) location.replace("/app");
       return;
     }
     if(status === "deprecated" && !clientStatusSaid){

@@ -8451,7 +8451,11 @@ def carry_the_session(app):
         # a page of them held every thread and connection there was while
         # that lock was slow, with sign-in waiting behind them.
         picture = path.startswith(PICTURE_PREFIXES)
-        wants_identity = not picture and (page == APP_PATH or (
+        # The demo page's requests are a demo's or nobody's (§851): never
+        # given a fresh guest session, which would be written over the
+        # browser's own.
+        demo_request = not picture and _wants_demo(request)
+        wants_identity = not picture and not demo_request and (page == APP_PATH or (
             path.startswith("/api/") and path not in MACHINE_PATHS
         ))
         # The listener's clock, from their device (10.1): what "today", "tonight"
@@ -8473,6 +8477,12 @@ def carry_the_session(app):
                 log.exception("could not mint a session; continuing without one")
         request.state.listener = listener
 
+        if request.method in ("GET", "HEAD") and page in (DEMO_PATH, APP_PATH):
+            onward = _demo_door(request, listener, page, token)
+            if onward is not None:
+                await onward(scope, receive, send)
+                return
+
         closed = _waitlist_refusal(request, listener)
         if closed is not None:
             await closed(scope, receive, send)
@@ -8490,11 +8500,21 @@ def carry_the_session(app):
                 # The website in place, for everybody (§719): the
                 # `/waitlist` handler sends nobody on from the bare address.
                 request.state.bare_address = True
-            elif page == APP_PATH:
+            elif page in (APP_PATH, DEMO_PATH):
                 _rewrite_path(scope, "/")
 
         def cookies(headers):
             new_token = getattr(request.state, "set_session", None)
+            demo_token = getattr(request.state, "set_demo_session", None)
+            if demo_token is not None:
+                jar = Response()
+                if demo_token:
+                    _set_demo_cookie(jar, request, demo_token)
+                else:
+                    jar.delete_cookie(accounts_mod.DEMO_COOKIE_NAME, path="/")
+                for name, value in jar.raw_headers:
+                    if name == b"set-cookie":
+                        headers.append("set-cookie", value.decode("latin-1"))
             if new_token is None and not minted:
                 return
             jar = Response()
@@ -8779,6 +8799,25 @@ def _waitlist_page_for(listener) -> str:
     if listener is not None and listener.status == waitlist_mod.WAITLISTED:
         return "/waitlist/me"
     return "/waitlist"
+
+
+def _demo_door(request: Request, listener, page: str, token: str):
+    """Which of `/demo` and `/app` this browser belongs on (§851), or None.
+
+    `/demo` without a demo goes to where one is started. `/app` on a session
+    that is a demo's - one started before the demo had its own cookie - hands
+    that session to the demo's cookie and frees the browser's own."""
+    is_demo = bool(listener is not None and getattr(listener, "demo", False))
+    if page == DEMO_PATH and not is_demo:
+        return RedirectResponse("/admin/demo", status_code=303,
+                                headers={"Cache-Control": "no-store"})
+    if page == APP_PATH and is_demo and token:
+        moved = RedirectResponse(DEMO_PATH, status_code=303,
+                                 headers={"Cache-Control": "no-store"})
+        _set_demo_cookie(moved, request, token)
+        moved.delete_cookie(accounts_mod.COOKIE_NAME, path="/")
+        return moved
+    return None
 
 
 def _waitlist_refusal(request: Request, listener):
@@ -9202,6 +9241,42 @@ async def web_release(version: str, name: str = ""):
                     headers={"Cache-Control": "no-cache"})
 
 
+#: Where a table demo runs in a browser (§851). `/app` is the whole app, on
+#: the browser's own session, whatever demo the browser also holds.
+DEMO_PATH = "/demo"
+
+
+def _wants_demo(request: Request) -> bool:
+    """Whether this request is the demo page's (§851): the page itself, a
+    request its scripts marked (`X-FAM-Demo`), or one the browser made for
+    it with no script's help (audio, a beacon) and so names it as referrer.
+    It chooses between two cookies this browser already holds; it grants
+    nothing - without a demo's cookie the request is nobody's."""
+    if request.headers.get("x-fam-demo") == "1":
+        return True
+    page = "/" + request.url.path.strip("/")
+    if page == DEMO_PATH:
+        return True
+    referer = request.headers.get("referer", "")
+    if not referer:
+        return False
+    try:
+        parts = urlparse(referer)
+    except ValueError:
+        return False
+    if parts.netloc and parts.netloc != request.headers.get("host", ""):
+        return False
+    from_page = "/" + parts.path.strip("/")
+    return from_page == DEMO_PATH or from_page.startswith(DEMO_PATH + "/")
+
+
+def _set_demo_cookie(response, request: Request, token: str) -> None:
+    response.set_cookie(
+        accounts_mod.DEMO_COOKIE_NAME, token,
+        max_age=int(settings.demo_idle_hours * 3600) + 3600,
+        httponly=True, samesite="lax", secure=_over_https(request), path="/")
+
+
 def _session_token(request: Request) -> str:
     """The session token, from the cookie or from an Authorization header.
 
@@ -9223,6 +9298,10 @@ def _session_token(request: Request) -> str:
     automatically, so a header alongside it is either a mistake or somebody
     testing whether one overrides the other; the answer is no.
     """
+    if _wants_demo(request):
+        # The demo's page (§851): its own cookie or nothing - never the
+        # browser's own session, which `/app` keeps.
+        return request.cookies.get(accounts_mod.DEMO_COOKIE_NAME, "")
     cookie = request.cookies.get(accounts_mod.COOKIE_NAME, "")
     if cookie:
         return cookie
@@ -21127,24 +21206,43 @@ async def admin_demo_start(req: DemoStart, request: Request) -> dict:
     carries a one-use code another device can take it with."""
     _require_admin(request)
     topics = _demo_topics_clean(req.topics)
-    held = getattr(request.state, "listener", None)
-    if held is not None and getattr(held, "demo", False):
-        await asyncio.to_thread(_erase_demo, held.user_id)
+    await asyncio.to_thread(_erase_held_demo, request)
     await asyncio.to_thread(_sweep_demos)
     token, user, mix, code = await asyncio.to_thread(
         _start_demo, topics, req.pin,
         request.headers.get(client_versions.HEADER, ""))
     if req.here:
-        request.state.set_session = token
+        # The demo's own cookie (§851): this browser's sign-in stays as it is.
+        request.state.set_demo_session = token
     else:
         ACCOUNTS.end_session(token)
     base = (settings.public_base_url or str(request.base_url)).rstrip("/")
     return {"ok": True, "here": req.here, "code": code,
             "topics": [i.title or i.query for i in (mix.items if mix else [])] or topics,
             "playlist": bool(mix),
-            "app_url": "/app",
+            "app_url": DEMO_PATH,
             "claim_url": f"{base}/demo/claim?code={quote(code)}",
             "ios_url": f"fam://demo?code={quote(code)}"}
+
+
+def _erase_held_demo(request: Request, keep: str = "") -> None:
+    """Erase the demo this device was holding: the one its session is (the
+    iPhone app, the demo's page), and the one in the browser's demo cookie
+    when the request came from another page (`/admin/demo`)."""
+    held = set()
+    listener = getattr(request.state, "listener", None)
+    if listener is not None and getattr(listener, "demo", False):
+        held.add(listener.user_id)
+    cookie = request.cookies.get(accounts_mod.DEMO_COOKIE_NAME, "")
+    if cookie:
+        try:
+            other = ACCOUNTS.listener_for(cookie)
+        except Exception:  # noqa: BLE001 - an unreadable cookie holds nothing
+            other = None
+        if other is not None and getattr(other, "demo", False):
+            held.add(other.user_id)
+    for user_id in held - {keep}:
+        _erase_demo(user_id)
 
 
 def _claim_demo(request: Request, code: str) -> tuple:
@@ -21155,10 +21253,7 @@ def _claim_demo(request: Request, code: str) -> tuple:
         raise HTTPException(status_code=404, detail=(
             "That demo link was already used or has run out. Start a new "
             "one from the demo page."))
-    held = getattr(request.state, "listener", None)
-    if (held is not None and getattr(held, "demo", False)
-            and held.user_id != user):
-        _erase_demo(held.user_id)
+    _erase_held_demo(request, keep=user)
     return token, ACCOUNTS.listener_of(user)
 
 
@@ -21167,7 +21262,8 @@ async def demo_claim(req: DemoClaim, request: Request) -> dict:
     """The iPhone app taking a demo an admin started (`fam://demo?code=`):
     the code becomes this device's session, once."""
     token, listener = await asyncio.to_thread(_claim_demo, request, req.code)
-    request.state.set_session = token
+    # A browser keeps it in the demo's cookie (§851); the app reads the token.
+    request.state.set_demo_session = token
     return {**listener.as_dict(), **_maybe_token(request, token, req.want_token)}
 
 
@@ -21191,7 +21287,7 @@ document.getElementById("go").onclick = function(){
     body: JSON.stringify({code: new URLSearchParams(location.search).get("code") || ""})})
   .then(function(r){ return r.json().then(function(j){ return {ok: r.ok, j: j}; }); })
   .then(function(x){
-    if(x.ok){ location.replace("/app"); return; }
+    if(x.ok){ location.replace("/demo"); return; }
     document.getElementById("say").textContent =
       (x.j && (x.j.detail || (x.j.error && x.j.error.message))) || "That link no longer works.";
     b.style.display = "none";
@@ -21224,7 +21320,10 @@ async def demo_exit(req: DemoExit, request: Request) -> dict:
         raise HTTPException(status_code=403, detail="That PIN is not right.")
     _auth_passed(tried)
     await asyncio.to_thread(_erase_demo, listener.user_id)
-    request.state.set_session = ""
+    if _wants_demo(request):
+        request.state.set_demo_session = ""  # the browser's own sign-in stays
+    else:
+        request.state.set_session = ""
     return {"ok": True, "next": "/admin/demo"}
 
 

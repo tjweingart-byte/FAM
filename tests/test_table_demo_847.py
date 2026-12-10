@@ -120,6 +120,9 @@ def _start(world, client=None, **body):
     r = client.post("/api/admin/demo/start",
                     json={"topics": TOPICS, "pin": "4321", **body}, headers=ADMIN)
     assert r.status_code == 200, r.text
+    if r.json()["here"]:
+        # The demo runs on `/demo`, whose requests say so (§851).
+        client.headers["X-FAM-Demo"] = "1"
     return client, r.json()
 
 
@@ -226,6 +229,7 @@ def test_another_device_takes_the_demo_by_code_once(world):
     assert page.status_code == 200 and "/api/demo/claim" in page.text
     assert not tablet.get("/api/auth/me").json().get("demo")
     assert tablet.post("/api/demo/claim", json={"code": other["code"]}).status_code == 200
+    tablet.headers["X-FAM-Demo"] = "1"
     assert tablet.get("/api/auth/me").json()["demo"]
 
 

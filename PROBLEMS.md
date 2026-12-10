@@ -51333,3 +51333,50 @@ Tests: `tests/test_build21_ios.py` (6).
 **Not verified here:** nothing ran on a phone. The Swift is compiled by the
 iOS workflow on a Mac; the demo's hand-off (`fam://demo?code=`) and the
 filter's two sheets have never been tapped.
+
+## 851. The demo is /demo, on its own cookie; /app stays the whole app (2026-12-10)
+
+**The owner**, with `familiarize.net/app` on a laptop showing the demo's
+three tabs: "does familiarize.net/app only go to this page now? It should
+have the full app. If this is the case, make this page familiarize.net/demo
+and familiarize.net/app should be the full web version of the app."
+
+**What was happening.** `/app` was the whole app for everybody else. On
+that laptop "Start the demo" had made the browser's one session the demo's
+(§847: `set_session = token`), so every page of that browser was the demo
+and the owner's own sign-in was gone until the demo ended.
+
+**What changed.**
+- A demo's session in a browser is a second cookie, `fam_demo`
+  (`accounts.DEMO_COOKIE_NAME`). `app._wants_demo` says which cookie a
+  request reads: the `/demo` page itself, a request its scripts mark
+  (`X-FAM-Demo: 1`, set by the page's `fetch` wrapper), or one the browser
+  makes for the page with no script's help - audio, a beacon - which names
+  `/demo` as its referrer (same host only). It chooses between two cookies
+  the browser already holds and grants nothing: without a demo's cookie the
+  request is nobody's, and no guest session is minted for it, which would
+  have been written over the browser's own.
+- `/demo` serves the app shell for a demo and goes to `/admin/demo`
+  without one. Start (`here`), the hand-off link's button and the exit all
+  write `fam_demo` only; `app_url` is `/demo`.
+- "The next demo on the same device erases the last" reads the demo cookie
+  too (`_erase_held_demo`), since `/admin/demo`'s own requests are the
+  admin's.
+- **A demo already sitting in a browser's main cookie** (started before
+  this): `/app` moves it to `fam_demo`, clears the main cookie and sends the
+  browser to `/demo` (`_demo_door`). The owner signs in again once.
+- The iPhone app is untouched: it carries a bearer token, and `/app` there
+  is not a page.
+
+**What this costs.** On the one-browser route a visitor could already type
+`/admin` (§849's review). Now `/app` on that browser is the admin's own
+account as well. The one-browser route is for the admin's own machine; the
+table uses the iPhone app or a hand-off link on a second device.
+
+Run on a local server in a phone-sized browser: start, `/demo` draws the
+demo with its exit pill and nothing refused, `/app` is not the demo, the PIN
+ends it and leaves the browser's own cookie, `/demo` then goes to
+`/admin/demo`. Tests: `tests/test_demo_page_851.py` (8).
+
+**Not verified:** production; a real Safari, whose referrer and cookie
+rules are the ones that matter for the demo's audio requests.
