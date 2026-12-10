@@ -2127,10 +2127,18 @@ class PodcastPipeline:
             # everyone's. Over EI's reading, which made a game update never
             # current and so wrote one per tap.
             game_window = None
-            if getattr(plan, "game_state", ""):
+            game_state = getattr(plan, "game_state", "")
+            if game_state:
                 from cache import game_ttl
 
-                game_window = game_ttl(plan.game_state,
+                # The scoreboard called it over, but the script was built on
+                # evidence of a game still under way (a provider a read
+                # behind): it is the game as it stood, never a result kept
+                # for a week.
+                if (game_state == "final"
+                        and (notes.live_status or "") == "in_progress"):
+                    game_state = "live"
+                game_window = game_ttl(game_state,
                                        getattr(plan, "game_starts_at", 0.0))
                 if game_window is not None:
                     ttl = game_window
@@ -2170,7 +2178,7 @@ class PodcastPipeline:
                                                           "scheduled")
                     # A game's preview or its state mid-game never outlives
                     # its phase by being played (§854); its result may.
-                    and (game_window is None or plan.game_state == "final")):
+                    and (game_window is None or game_state == "final")):
                 extra["slide"] = True
             # When its information was sourced (§143), on the same terms -
             # always the stamp `stats.episode` already told the listener's

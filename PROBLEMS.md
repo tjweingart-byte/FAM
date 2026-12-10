@@ -51603,7 +51603,9 @@ reaches `final`, so even a finished game's recap was rewritten per tap.
   id (`topics.sweep_game`, day cards then the week, memory only) and puts
   `game_state`/`game_starts_at` on the plan (never in the key); the pipeline
   uses that window over `ttl_for`'s. Neither a preview nor a mid-game
-  episode slides on plays; a result may.
+  episode slides on plays; a result may. A tap the scoreboard calls final
+  whose script was built on evidence of a game still under way (a provider
+  a read behind) gets the game's fifteen minutes, never the result's week.
 - Only a question that is one of that game's three wordings gets the window
   (`app._with_game_phase`), so a made-up id moves nothing; a card drawn
   before kick-off and tapped after it still counts as that game's tile, not

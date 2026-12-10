@@ -202,6 +202,41 @@ def test_a_game_under_way_is_written_once_for_fifteen_minutes():
     assert gen.calls == 1
 
 
+class _RecordingCache(MemoryScriptCache):
+    def __init__(self):
+        super().__init__()
+        self.ttls = []
+        self.slides = []
+
+    def put(self, key, sentences, ttl, *args, **kwargs):
+        self.ttls.append(ttl)
+        self.slides.append(bool(kwargs.get("slide")))
+        return super().put(key, sentences, ttl, *args, **kwargs)
+
+
+def test_a_final_built_on_a_game_still_under_way_is_not_kept_a_week():
+    """The scoreboard said final, the evidence the script was written from
+    said in progress: the window is the game's, not the result's."""
+    cache = _RecordingCache()
+    plan = dataclasses.replace(
+        plan_episode("how the NBA game between the Utah Jazz and the Denver Nuggets ended", 1),
+        game_state="final")
+    _listen(PodcastPipeline(generator=LiveGameGenerator(), engine=DebugEngine(),
+                            cache=cache), plan)
+    assert cache.ttls == [settings.game_live_cache_seconds]
+    assert cache.slides == [False]
+
+
+def test_a_live_game_window_never_slides():
+    cache = _RecordingCache()
+    plan = dataclasses.replace(
+        plan_episode("the NBA game between the Utah Jazz and the Denver Nuggets", 1),
+        game_state="live")
+    _listen(PodcastPipeline(generator=LiveGameGenerator(), engine=DebugEngine(),
+                            cache=cache), plan)
+    assert cache.ttls == [900] and cache.slides == [False]
+
+
 def test_without_the_phase_a_game_under_way_is_still_never_current():
     cache = MemoryScriptCache()
     gen = LiveGameGenerator()
