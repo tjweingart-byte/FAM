@@ -51478,8 +51478,110 @@ person's page by handle and id, people search, suggested, contacts,
 follows, requests, messages, story views, likes and replies, group chats,
 push, the watcher and write-ahead.
 
+## 853. A picked league is each team's next game within the week; the pick is never cut (2026-12-10)
 
-## 853. A game episode was written from two records and a start time (2026-12-10)
+**The owner, 12.10, over a screenshot of Explore on the phone** (the Sports
+pill reading "N..." and "No NFL games today."): "not only the games from
+today should show if you click into a sport. When you click a specific
+sport/league, it should show every teams next game within the week(only one
+per team, unless 1 team hasn't played yet and the other has) in
+chronological order, with the users favorited teams showing first even if
+they are playing later"; and "the 'NFL' shouldn't be cutoff".
+
+**Why it said "No NFL games today" on a Thursday with a full Sunday ahead.**
+§839 built the pick as the league's day: `followed_games(every_game_in=)`
+read the sweep's day cards (`balldontlie_scores.CARDS`: yesterday, today,
+tomorrow) and kept what started within `LATER_HOURS` (16). FAM held nothing
+past tomorrow, so there was no week to show.
+
+**Built.**
+- **The week is read** (`balldontlie_scores.league_week` -> `WEEK`): each
+  swept league's games from tomorrow to seven days out, inside a sweep
+  already running, once a day a league (`rule:sweep-on-demand`, amended),
+  after every day card and only while the plan's minute holds the week's
+  pages plus listeners' `SWEEP_RESERVE` (the first cut asked inside each
+  league's day read with no reserve check: ten pages could have spent the
+  listeners' room). A tournament's week is cut from the season rows read
+  before they are narrowed to the 36 hours around now.
+  Kept apart from `CARDS` on purpose: `Signals.due` reads "is today's card
+  held" off `CARDS`, and a week filed there would have told it tomorrow's
+  card was already read. Tomorrow is asked twice (the day card and the
+  week) because the provider files by its US date and FAM by UTC start
+  (§739): tomorrow evening's game is the day after's.
+- **The rule** (`topics.next_games`): live and scheduled games sorted by
+  start; a game is kept only while it is the first listed for at least one
+  side. That is "one per team, unless one team hasn't played yet and the
+  other has" as one pass. Finals are left out under a pick - a finished
+  game is nobody's next - and All keeps §803's.
+- **Favourites first** was already `_rails_out`'s stable sort; it now moves
+  a Sunday game ahead of tonight's.
+- **The day on the card**: a game to come carries `card.starts_at`; the
+  web's `scoreStart` and the phone's `LiveCardText.start` read the day from
+  it. Without it both guessed "today or tomorrow" from "HH:MM", which is
+  wrong four days out. `starts_utc` is unchanged, so build 21 and older
+  draw the right time and, past tomorrow, the wrong day until they update.
+- **The pill** (`LiveCards.swift` `sportsPill`): `layoutPriority(1)`, so
+  the row sizes the pick before the heading and the spacer and it is drawn
+  whole while there is room. Not `fixedSize`: at the largest text sizes
+  "American football" would push the search off the screen (`large-text`);
+  there, and only there, it shortens.
+- "No <pick> games this week." on both clients.
+
+**The picker** (the owner 12.10, after six looks in a deck, over a
+sports app's grid of followed teams: "Within the button, there shouldn't
+be sub categories, it should show the most popular at the top with the
+leagues logo and the name of the league underneath. This should have three
+columns and scroll vertically"; "It should loosely resemble this (with
+just the leagues) ... three to a row, the names can be in two rows if they
+don't fit horizontally the squares should be the same"). The sport step
+and both action sheets are gone. The pill drops a grid (web `#sfMenu`,
+`openSportsFilter`; phone `LeagueGrid` in a `.popover` kept a popover on
+iPhone): All sports, then the twelve leagues most popular first
+(`SPORT_LEAGUES` / `LiveSportFilters.leagues`, one list in one order,
+pinned equal by `test_build21_ios.py`), three same-sized squares a row, the
+name under each on up to two lines; it scrolls inside itself; a tap picks
+and closes. **The squares hold FAM's own lettering on a colour ("NFL",
+"CFB"), not the leagues' logos**: FAM holds no league logos (`team_logos`
+keeps teams'), and drawing a trademark from memory is not on. The two
+college basketball names are "Men's/Women's College Hoops": "Women's
+College Basketball" needed three lines. The gold All square takes dark
+lettering (light on gold failed contrast).
+
+Tests: `tests/test_league_week_853.py` (8),
+`test_sports_filter_839.py::test_the_pick_is_a_grid_of_leagues_from_the_pill`;
+the sweep's request counts in
+`test_story_sources.py` and `test_sports_review_281.py` now count the week
+reads; `conftest.py` resets `WEEK` and `WEEK_AT` with the other sweep state.
+
+**Not verified here:** no BALLDONTLIE key, so the week read has only met a
+fake; whether every league's games endpoint takes seven dates in one ask is
+untested against the provider (a refusal is logged and costs the sweep
+nothing). The Swift was not compiled.
+
+
+## 854. Every voice reads at 0.7 / 0.35, a little under Lively (2026-12-10)
+
+The owner, 12.10, with a screenshot of /admin's **How much feeling** card
+(Arthur, the race passage as written, "Your own" at exaggeration 0.7 and
+cfg weight 0.35): "We want to switch the chatterbox voice weighting to these
+values (0.7 and 0.35). The other one was just a little too excited."
+
+- `tts.CHATTERBOX_GENERATION` is 0.7 / 0.35 (was Lively, 0.75 / 0.3, §812).
+  Every episode, voice and category, as before. The other four numbers are
+  untouched.
+- The trial card: "Today" is now 0.7 / 0.35, so **Lively** (0.75 / 0.3) is
+  drawn again as its own step beside the old neutral, A little more and As
+  far as it goes. The register's off-note no longer calls Lively today's.
+- `VOICE_REGISTER` stays off. Its "lively" step is once more livelier than
+  today's, so turning it on would now change sport and entertainment.
+- The two tests that pin the numbers pin 0.7 / 0.35.
+
+**Not done here, and why.** As §812: the worker holds the numbers, so
+listeners hear it once this reaches `Main` and RunPod rebuilds the voice
+worker; then `python verify_voice.py --fingerprint` and /admin's **Hear every
+name**. Kept audio plays as voiced. Unheard by this session: no GPU here.
+
+## 855. A game episode was written from two records and a start time (2026-12-10)
 
 **What happened.** Brady, of a shared "Nuggets and Warriors meet tonight":
 "Honestly, not a great episode. Surface level, repetitive, and says nothing
@@ -51567,9 +51669,42 @@ B was visible in both briefs: the objective asks for the injury report,
 expected players, leaders and form, and a search angle is the injury
 report. Not measured: A and C (no scoreboard reached either run).
 
-## 854. Tonight's Warriors-Nuggets preview, written by hand and pinned until tip-off (2026-12-10)
+**An independent review before the merge (12.10) found seven faults; all fixed:**
 
-**The ask.** The owner, after §853's first runs: "Write a script for the
+1. *Box lines vouched for scores.* ScoreGuard pairs every two numbers in a
+   scoreboard sentence; "15 points, 2 rebounds and 3 assists in 9 minutes"
+   let "the Warriors lead 15 to 9" through. Box and meeting lines are now
+   known as lines (`score_guard.is_line`) and vouch only for pairs they state
+   as pairs (`_report_pairs`, §281's rule for reports). A test holds every
+   line `box_facts`, `box_line` and `meeting_facts` write to the pattern.
+2. *A live box was served as the final one* for up to six hours: `BOXES`
+   records whether it was read final, and a final read takes only that.
+3. *A player's question naming two teams became a game report* ("Jalen
+   Brunson against the Celtics"): a person's name as the entity stays a
+   player's question, unless the entity is the teams' own names.
+4. *Short names placed a game in whichever catalogue was read first*
+   ("Panthers vs Jets"): a short name counts only in a league the question
+   names; an unplaced catalogue takes full names only.
+5. *The pin was too broad* (§856): "curry", "denver" and "jokic" caught
+   "chicken curry recipe in Denver" and "Hawaii Warriors vs Denver
+   Pioneers". It is "warriors" and "nuggets" now, and never a question with
+   a result, an old game, a career or a trade in it (`NOT_PINNED`).
+6. *The time-zone exemption reached schools*: "31-24 Central Michigan" was
+   not a score. A zone counts as a clock only where it ends the phrase
+   ("Eastern," / "Eastern time" / "Eastern on Amazon").
+7. *A box row with no figures* said "X had  in 30 minutes"; it says nothing.
+
+**Left as they are, said here:** a miss under the pinned key (the house row
+absent while the pin holds) writes the tapped question's script under it
+for every other tap until tip-off - all of them about this game now; an
+earlier meeting said with a date and no "earlier this season" can be
+dropped by ScoreGuard once tonight's game is final and went the other way
+(a true sentence lost, never a false one kept); B (the search brief) is on
+for every sports question, not behind `SPORTS_DEPTH`, as intended.
+
+## 856. Tonight's Warriors-Nuggets preview, written by hand and pinned until tip-off (2026-12-10)
+
+**The ask.** The owner, after §855's first runs: "Write a script for the
 warriors nuggets preview tonight in here, and have it show up in be
 generated in the app when someone clicks on it. This is a one time thing
 but should be used for this game."

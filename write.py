@@ -86,7 +86,7 @@ async def main() -> int:
     if overrides:
         script_generator.settings = dataclasses.replace(settings, **overrides)
 
-    # The live providers the server registers at startup (§853): without
+    # The live providers the server registers at startup (§855): without
     # this, every sports episode written here had no scoreboard and no
     # player report, which is not the episode a listener hears.
     import live_sources

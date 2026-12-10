@@ -177,7 +177,7 @@ STRUCTURES = {
     "general": "",  # no imposed shape; the house voice carries it
 }
 
-#: The deeper sports outlines (§853), read in place of `sports_preview` and
+#: The deeper sports outlines (§855), read in place of `sports_preview` and
 #: of `in_progress` on a sports question while `SPORTS_DEPTH=1`. Brady
 #: (12.10) on a Nuggets-Warriors preview: "Surface level, repetitive, and
 #: says nothing about injuries, players to watch, play style". The owner:
@@ -211,7 +211,7 @@ SPORTS_DEPTH_SHAPES = {
 
 
 def structure_for(name: str, brief=None) -> str:
-    """A shape's outline: the deeper sports one where it applies (§853)."""
+    """A shape's outline: the deeper sports one where it applies (§855)."""
     if (settings.sports_depth and name in SPORTS_DEPTH_SHAPES
             and getattr(brief, "live_domain", "") == "sports"):
         return SPORTS_DEPTH_SHAPES[name]

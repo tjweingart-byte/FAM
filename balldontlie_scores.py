@@ -390,6 +390,24 @@ SCHEDULE_SECONDS = 1800.0
 #: league -> {UTC date: (fetched at, rows)}: the sweep's cards (`Signals`),
 #: read by the lookup before it spends a request of its own.
 CARDS: dict = {}
+#: league -> {UTC date: (fetched at, rows)}: **the week to come** (§853,
+#: the owner 12.10: "it should show every teams next game within the
+#: week"), `CARDS`' shape. Read inside a sweep already running, at most
+#: once every `WEEK_SECONDS` a league, never by a page
+#: (`rule:sweep-on-demand`); Explore's sport filter reads it for the games
+#: past tomorrow. Kept apart from `CARDS`, whose days say what `Signals.due`
+#: still has to read.
+WEEK: dict = {}
+#: When each league's week was last asked for, read or not.
+WEEK_AT: dict = {}
+WEEK_SECONDS = 86400.0
+#: After a read that failed, how long before the week is asked for again.
+WEEK_RETRY_SECONDS = 3600.0
+#: How many days ahead of today the week reaches.
+WEEK_DAYS = 7
+#: Pages of a week read before stopping: a college-basketball week runs
+#: to several hundred games.
+WEEK_PAGES = 10
 #: How old a swept card may be and still answer a lookup (§281): a row is
 #: stamped with the sweep's time, and the freshness check withholds a score
 #: older than `live_facts.MAX_AGE_SECONDS["sports"]`, so a card older than
@@ -420,6 +438,43 @@ async def _pages(client, league: League, kind: str, path: str,
         if not cursor:
             break
     return rows
+
+
+async def league_week(client, league: League, clock: Optional[float] = None,
+                      season_rows: Optional[list] = None) -> None:
+    """The league's games from tomorrow to `WEEK_DAYS` days out, into
+    `WEEK` (§853). One read a league a day (`WEEK_SECONDS`), whatever it
+    said; a read that raised is tried again after `WEEK_RETRY_SECONDS` and
+    keeps what was held. Tomorrow is asked again here on purpose: the
+    provider files a game under its own (US) date and the card under its UTC
+    start, so tomorrow evening's game is the day after's in `WEEK` and in
+    nobody's `CARDS` yet (§739). A tournament with no date filter is cut
+    from the season rows its sweep already read (`season_rows`), at no
+    request."""
+    clock = time.time() if clock is None else clock
+    last = WEEK_AT.get(league.key)
+    if last is not None and clock - last < WEEK_SECONDS:
+        return
+    shape = SHAPES[league.key]
+    today = datetime.fromtimestamp(clock, tz=timezone.utc).date()
+    days = [(today + timedelta(days=n)).isoformat() for n in range(1, WEEK_DAYS + 1)]
+    WEEK_AT[league.key] = clock
+    try:
+        if shape.dates:
+            rows = await _pages(client, league, "games", shape.path,
+                                {"per_page": 100, shape.dates: days}, pages=WEEK_PAGES)
+        else:
+            rows = list(season_rows or ())
+    except Exception:
+        WEEK_AT[league.key] = clock - WEEK_SECONDS + WEEK_RETRY_SECONDS
+        raise
+    kept: dict = {}
+    last_day = (today + timedelta(days=WEEK_DAYS + 1)).isoformat()
+    for row in rows:
+        day = _day_of(row)
+        if today.isoformat() < day <= last_day:
+            kept.setdefault(day, (clock, []))[1].append(row)
+    WEEK[league.key] = kept
 
 
 async def league_teams(client, league: League) -> dict:
@@ -546,7 +601,8 @@ async def team_schedule(client, league: League, team_id,
     return rows
 
 
-#: (league, game id) -> (fetched at, rows): a game's per-player rows (§853).
+#: (league, game id) -> (fetched at, rows, read final): a game's per-player
+#: rows (§855).
 BOXES: dict = {}
 #: A game under way is read again after this; a finished one keeps its box.
 LIVE_BOX_SECONDS = 60.0
@@ -556,7 +612,7 @@ LIVE_BOX_PLAYERS = 5
 
 
 async def game_box(client, league: League, game_id, final: bool) -> list:
-    """A game's per-player rows, every page (§853). Empty for a league with
+    """A game's per-player rows, every page (§855). Empty for a league with
     no box score here (`balldontlie.BOX_PATHS`) or a plan that cannot read
     one - never an error a game's other facts pay for."""
     path = balldontlie.BOX_PATHS.get(league.key)
@@ -564,8 +620,10 @@ async def game_box(client, league: League, game_id, final: bool) -> list:
         return []
     key = (league.key, game_id)
     held = BOXES.get(key)
-    if held and time.time() - held[0] < (FINAL_BOX_SECONDS if final
-                                         else LIVE_BOX_SECONDS):
+    # A box read while the game was on is never a finished game's: a final
+    # read takes only a box that was itself read final.
+    if held and (held[2] or not final) and time.time() - held[0] < (
+            FINAL_BOX_SECONDS if final else LIVE_BOX_SECONDS):
         return held[1]
     params = {f"game_ids{league.lists}": [game_id], "per_page": 100}
     try:
@@ -575,9 +633,9 @@ async def game_box(client, league: League, game_id, final: bool) -> list:
     now = time.time()
     # Kept no longer than a finished game's box is useful: the map is a
     # process global, and every game ever read would otherwise stay in it.
-    for old in [k for k, (at, _) in BOXES.items() if now - at > FINAL_BOX_SECONDS]:
+    for old in [k for k, held in BOXES.items() if now - held[0] > FINAL_BOX_SECONDS]:
         BOXES.pop(old, None)
-    BOXES[key] = (now, rows)
+    BOXES[key] = (now, rows, bool(final))
     return rows
 
 
@@ -606,7 +664,7 @@ def box_facts(league: League, rows: list, teams: list, live: bool,
 
 def meeting_facts(league: League, home: dict, away: dict, rows: list,
                   skip_id=None, teams: Optional[dict] = None) -> list:
-    """This season's earlier games between the two, off one's schedule (§853)."""
+    """This season's earlier games between the two, off one's schedule (§855)."""
     hid, aid = home.get("id"), away.get("id")
     if hid is None or aid is None:
         return []
@@ -992,7 +1050,7 @@ class ScoreBoard(LiveSource):
 
     async def _box(self, league: League, row: dict, catalogue: dict,
                    status: str) -> list:
-        """Who is carrying a game under way or finished (§853). Never costs
+        """Who is carrying a game under way or finished (§855). Never costs
         the game its score: what cannot be read in time is left out."""
         if league.key not in balldontlie.BOX_PATHS:
             return []
@@ -1427,6 +1485,9 @@ def make_signals():
                     rows = await _pages(self.client, league, "games", shape.path,
                                         params)
                 if not shape.dates:
+                    # A tournament's whole season was just read: its week
+                    # (§853) is cut from it later, at no request of its own.
+                    seasons[key] = rows
                     # A tournament has no date filter: its days, from the rows.
                     rows = [r for r in rows if start_of(r) and abs(
                         (start_of(r) - datetime.now(timezone.utc)).total_seconds())
@@ -1456,6 +1517,8 @@ def make_signals():
                 return league, rows, catalogue
 
             out, failures = [], []
+            seasons: dict = {}
+            swept: list = []
             # §281: one league at a time, never all at once - twelve requests
             # in one burst spent a plan's minute and every listener's lookup
             # in it. The sweep stops while a question still fits in the
@@ -1491,6 +1554,7 @@ def make_signals():
                     continue
                 FAILURES.pop(key, None)
                 league, rows, catalogue = result
+                swept.append(key)
                 now = datetime.now(timezone.utc)
                 for row in () if key in CARD_ONLY else rows:
                     signal = self._signal(league, row, catalogue, now)
@@ -1512,6 +1576,26 @@ def make_signals():
                 # Polymarket's prices for the games not yet started (§747),
                 # on this sweep's clock and never a listener's.
                 await _ask_odds(league.key, rows, catalogue)
+            # **The week to come** (§853), after every day card: once a day a
+            # league (`league_week`), one league at a time, and only while
+            # the minute holds the week's pages and listeners' reserve both -
+            # never at the cost of the sweep or of a question.
+            for key in swept if stopped is None else ():
+                if WEEK_AT.get(key) is not None and clock - WEEK_AT[key] < WEEK_SECONDS:
+                    continue
+                if (not may(key)) if may is not None else (
+                        spare is not None
+                        and spare() <= SWEEP_RESERVE + (WEEK_PAGES if key not in seasons else 0)):
+                    log.info("stories: BALLDONTLIE weeks stopped before %s: the "
+                             "minute is kept for listeners", key)
+                    break
+                try:
+                    await league_week(self.client, LEAGUES[key], clock, seasons.get(key))
+                except RateLimited as exc:
+                    log.info("stories: BALLDONTLIE weeks stopped at %s: %s", key, exc)
+                    break
+                except Exception as exc:  # noqa: BLE001 - a week never costs the sweep
+                    log.info("stories: BALLDONTLIE %s week not read: %s", key, exc)
             for key, exc in failures:
                 log.warning("stories: BALLDONTLIE %s failed: %s", key, exc)
             if failures and not out:

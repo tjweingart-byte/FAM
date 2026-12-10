@@ -842,6 +842,8 @@ and `limit` = Lines.
 | 51212 | 71 | 849. In a table demo only a search makes audio; the iPhone hand-off (2026-12-10) |
 | 51283 | 54 | 850. iOS build 21: the audit of Main since build 20 (2026-12-10) |
 | 51337 | 47 | 851. The demo is /demo, on its own cookie; /app stays the whole app (2026-12-10) |
-| 51384 | 98 | §852 The demo is the whole app, in dark, with dummy friends (12.10) |
-| 51482 | 88 | 853. A game episode was written from two records and a start time (2026-12-10) |
-| 51570 | 49 | 854. Tonight's Warriors-Nuggets preview, written by hand and pinned until tip-off (2026-12-10) |
+| 51384 | 97 | §852 The demo is the whole app, in dark, with dummy friends (12.10) |
+| 51481 | 81 | 853. A picked league is each team's next game within the week; the pick is never cut (2026-12-10) |
+| 51562 | 22 | 854. Every voice reads at 0.7 / 0.35, a little under Lively (2026-12-10) |
+| 51584 | 121 | 855. A game episode was written from two records and a start time (2026-12-10) |
+| 51705 | 49 | 856. Tonight's Warriors-Nuggets preview, written by hand and pinned until tip-off (2026-12-10) |

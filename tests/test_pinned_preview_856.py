@@ -1,4 +1,4 @@
-"""§854: tonight's Warriors-Nuggets preview, hand-written and pinned.
+"""§856: tonight's Warriors-Nuggets preview, hand-written and pinned.
 
 The owner, 12.10: "Write a script for the warriors nuggets preview tonight
 in here, and have it ... be generated in the app when someone clicks on it.
@@ -26,9 +26,9 @@ AFTER = EP.until + 1
 
 
 def test_any_wording_naming_both_teams_is_pinned_before_tip_off():
-    for q in ("Nuggets vs Warriors tonight", "Golden State hosts Denver: what to watch",
+    for q in ("Nuggets vs Warriors tonight", "Golden State Warriors host the Denver Nuggets: what to watch",
               "how Jokic and the Nuggets match up with the Warriors' small lineup",
-              "warriors nuggets preview", "Curry's return against Jokic"):
+              "warriors nuggets preview"):
         assert house.pinned(q, now=BEFORE) is EP, q
 
 
@@ -37,6 +37,13 @@ def test_one_team_a_follow_up_or_after_tip_off_is_not():
     assert house.pinned("Nuggets Warriors", context="the Jokic part", now=BEFORE) is None
     assert house.pinned("Nuggets Warriors tonight", now=AFTER) is None
     assert house.pinned("Denverite warriors", now=BEFORE) is None  # whole words only
+    # The review's (§855): common words and other questions about the two.
+    for q in ("chicken curry recipe in Denver", "curry chicken nuggets",
+              "Hawaii Warriors vs Denver Pioneers", "Denver Broncos vs Golden State",
+              "Jokic vs Curry career comparison",
+              "Who won the Warriors Nuggets game on October 26",
+              "Warriors Nuggets trade rumors"):
+        assert house.pinned(q, now=BEFORE) is None, q
 
 
 def test_the_key_a_tap_finds_is_the_pinned_episodes(monkeypatch):

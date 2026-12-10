@@ -5069,7 +5069,8 @@ def _side_followed(label: str, own: set, league: str = "",
 
 def followed_games(interests: Iterable[str], now: Optional[float] = None,
                    held: Optional[list] = None,
-                   every_game_in: Iterable[str] = ()) -> list:
+                   every_game_in: Iterable[str] = (),
+                   week: bool = False) -> list:
     """**Every game of a followed team on the scoreboard**, as cards (§739,
     the owner 12.2: "The Lakers (a team I follow) are playing today and
     it's not being displayed").
@@ -5085,7 +5086,12 @@ def followed_games(interests: Iterable[str], now: Optional[float] = None,
     starting in the next `LATER_HOURS`. A live score older than
     `SCORE_CARD_MAX_AGE` is withheld as `score_cards` withholds one. A card
     with no story held carries a `GAME_TILE_PREFIX` id whose tap asks
-    `game_query`. Memory only: no network, no model."""
+    `game_query`. Memory only: no network, no model.
+
+    `week` (§853) looks `WEEK_HOURS` ahead in the `every_game_in` leagues
+    instead of `LATER_HOURS`, reading the sweep's week to come
+    (`balldontlie_scores.WEEK`) after its day cards. A game to come carries
+    `card["starts_at"]` (epoch seconds), so a client can say its day."""
     import followable_teams as ft
 
     now = time.time() if now is None else now
@@ -5110,10 +5116,16 @@ def followed_games(interests: Iterable[str], now: Optional[float] = None,
         return held_cards
     found = []
     seen: set = set()
-    for key, days in list(balldontlie_scores.CARDS.items()):
+    # The day cards first: a game on both is drawn from the fresher read.
+    stores = list(balldontlie_scores.CARDS.items())
+    if week:
+        stores += [(k, d) for k, d in list(balldontlie_scores.WEEK.items())
+                   if k in every]
+    for key, days in stores:
         league = balldontlie_scores.LEAGUES.get(key)
         if league is None:
             continue
+        ahead = WEEK_HOURS if week and key in every else LATER_HOURS
         catalogue = (balldontlie_scores.TEAMS.get(key) or (0.0, {}))[1]
         for _day, (read_at, rows) in sorted((days or {}).items()):
             for row in rows or ():
@@ -5147,7 +5159,7 @@ def followed_games(interests: Iterable[str], now: Optional[float] = None,
                         at is None or at < now - FOLLOWED_FINAL_HOURS * 3600):
                     continue
                 if status == live_facts.SCHEDULED and (
-                        at is None or at > now + LATER_HOURS * 3600
+                        at is None or at > now + ahead * 3600
                         # Read before it started, and not since: whether
                         # it is on is unknown, so it is not "to come".
                         or (read_at < at < now - SCORE_CARD_MAX_AGE)):
@@ -5157,6 +5169,8 @@ def followed_games(interests: Iterable[str], now: Optional[float] = None,
                     continue
                 if card["state"] == "live" and now - read_at > SCORE_CARD_MAX_AGE:
                     card.update(home_score=None, away_score=None, detail="")
+                if card["state"] == "scheduled" and at is not None:
+                    card["starts_at"] = int(at)
                 label = league_label(key) or league.label
                 order = {"live": 0, "final": 1}.get(card["state"], 2)
                 found.append((order, at or now, {
@@ -5187,6 +5201,8 @@ def followed_games(interests: Iterable[str], now: Optional[float] = None,
                           live_as_of=d["live_as_of"])
         if not merged.get("league"):
             merged["league"] = d["league"]
+        if d["card"].get("starts_at") and "starts_at" not in (merged.get("card") or {}):
+            merged["card"] = dict(merged.get("card") or {}, starts_at=d["card"]["starts_at"])
         found[pick] = (order, at, merged)
     found.sort(key=lambda row: (row[0], row[1]))
     out = [d for _o, _a, d in found] + rest
@@ -5444,11 +5460,14 @@ def score_rails(interests: Iterable[str], now: Optional[float] = None,
     one whose score is too old to show (`SCORE_CARD_MAX_AGE`).
 
     **A sport or league picked** (`leagues`, keys of `SPORT_FILTER_LEAGUES`,
-    §839, the owner: "American Football-->NCAA should then just show all of
-    the college football games that day and nothing else"): the rail is
-    every game on those leagues' cards today - live, finished in the last
-    `FOLLOWED_FINAL_HOURS`, starting in the next `LATER_HOURS` - with no
-    popularity gate and no cap, their own teams' games first. Nothing else.
+    §839; §853, the owner 12.10: "it should show every teams next game
+    within the week(only one per team, unless 1 team hasn't played yet and
+    the other has) in chronological order, with the users favorited teams
+    showing first even if they are playing later"): the rail is each
+    team's next game in those leagues (`next_games`) - under way, or
+    starting in the next `WEEK_HOURS` - soonest first, their own teams'
+    games before the rest, with no popularity gate and no cap. No finals:
+    a finished game is nobody's next. Nothing else.
 
     **Markets.** Their followed companies' prices (`followed_quotes`), the
     biggest move first. Then up to `POPULAR_PER_RAIL` of the prices the
@@ -5482,8 +5501,10 @@ def score_rails(interests: Iterable[str], now: Optional[float] = None,
     only = frozenset(k for k in (leagues or ()) if k in SPORT_FILTER_LEAGUES)
     if only:
         sports = [dict(d, popular=True, why="")
-                  for d in followed_games(interests, now, held, every_game_in=only)
-                  if LEAGUE_KEYS.get(d.get("league") or "", "") in only]
+                  for d in next_games(
+                      [d for d in followed_games(interests, now, held,
+                                                 every_game_in=only, week=True)
+                       if LEAGUE_KEYS.get(d.get("league") or "", "") in only], now)]
         return _rails_out(sports, teams, own_teams, interests, now, held, quotes)
     # Sports: theirs.
     order = {"live": 0, "final": 1, "scheduled": 2}
@@ -5524,6 +5545,42 @@ def score_rails(interests: Iterable[str], now: Optional[float] = None,
     sports.extend(_later_today(held, now, shown, teams, counts, final=True))
     sports.extend(_later_today(held, now, shown, teams, counts))
     return _rails_out(sports, teams, own_teams, interests, now, held, quotes)
+
+
+#: How far ahead a picked league's rail looks (§853): the week.
+WEEK_HOURS = 7 * 24.0
+
+
+def next_games(games: list, now: float) -> list:
+    """**Each team's next game, soonest first** (§853): of `games` (cards
+    as `followed_games` makes them), the ones under way or to come, in the
+    order they start, keeping a game only while it is the first listed for
+    at least one of its sides. So a team is on the rail once - unless its
+    later game is the next one of a team not yet listed, which is that
+    team's card. A finished game is nobody's next and is left out; a card
+    that names no sides is kept, as nothing says it repeats."""
+    def start(d):
+        card = d.get("card") or {}
+        at = card.get("starts_at") or _start_at(card.get("starts_utc"), now)
+        if card.get("state") == "live":
+            return (0, float(at or 0.0))
+        return (1, float(at) if at else float("inf"))
+
+    coming = [d for d in games
+              if (d.get("card") or {}).get("state") in ("live", "scheduled")]
+    coming.sort(key=start)
+    listed: set = set()
+    out = []
+    for d in coming:
+        card = d.get("card") or {}
+        league = d.get("league") or ""
+        sides = {(league, _name_key(card.get(s))) for s in ("home", "away")
+                 if card.get(s)}
+        if sides and sides <= listed:
+            continue
+        listed |= sides
+        out.append(d)
+    return out
 
 
 def _rails_out(sports: list, teams: set, own_teams: set, interests: Iterable[str],

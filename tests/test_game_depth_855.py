@@ -1,4 +1,4 @@
-"""§853: a game episode is given both sides, the players each leans on and,
+"""§855: a game episode is given both sides, the players each leans on and,
 once it starts, the box score.
 
 Brady (12.10): "Surface level, repetitive, and says nothing about injuries,
@@ -280,7 +280,7 @@ def test_sports_depth_is_off_by_default_and_copied_into_env_example(monkeypatch)
 
 
 # --------------------------------------------------------------------------
-# What the first writing runs showed (§853)
+# What the first writing runs showed (§855)
 # --------------------------------------------------------------------------
 def test_a_kickoff_time_said_aloud_is_not_a_score():
     """The Patriots-Vikings run lost its opening - the sentence with the
@@ -321,3 +321,95 @@ def test_the_box_cache_forgets_what_is_past_use(monkeypatch, wire):
     balldontlie_scores.BOXES[("nba", 1)] = (0.0, [{"old": True}])
     run(balldontlie_scores.game_box(balldontlie.Client(), NBA, 2, final=True))
     assert ("nba", 1) not in balldontlie_scores.BOXES and ("nba", 2) in balldontlie_scores.BOXES
+
+
+# --------------------------------------------------------------------------
+# The review's findings (§855)
+# --------------------------------------------------------------------------
+
+
+def test_a_box_line_never_vouches_for_a_score():
+    """"15 points, 2 rebounds and 3 assists in 9 minutes" paired every two of
+    its numbers into a score the guard then let through."""
+    line = balldontlie.box_line(NBA, stat(30, "Stephen", "Curry", WARRIORS, "9", 15, 2, 3, 5, 7), True)
+    assert score_guard.is_line(line)
+    allowed = score_guard._pairs_in_facts([s for s in ["Warriors lead Nuggets 28 to 22.", line]
+                                           if not score_guard.is_line(s)])
+    allowed |= score_guard._report_pairs([line])
+    assert frozenset((15, 9)) not in allowed and frozenset((7, 5)) not in allowed
+    assert frozenset((28, 22)) in allowed
+
+
+def test_every_line_the_scoreboard_writes_is_known_as_a_line():
+    said = balldontlie_scores.box_facts(NBA, BOX, [NUGGETS, WARRIORS], live=True)
+    said += balldontlie_scores.box_facts(NBA, BOX, [NUGGETS, WARRIORS], live=False)
+    rows = [game(1, NUGGETS, WARRIORS, 112, 120)]
+    said += balldontlie_scores.meeting_facts(NBA, NUGGETS, WARRIORS, rows)
+    chiefs = {"id": 12}
+    for row in ({"player": {"first_name": "A", "last_name": "B"}, "team": chiefs,
+                 "passing_attempts": 3, "passing_completions": 2, "passing_yards": 9},
+                {"player": {"first_name": "A", "last_name": "B"}, "team": chiefs,
+                 "rushing_attempts": 3, "rushing_yards": 9},
+                {"player": {"first_name": "A", "last_name": "B"}, "team": chiefs,
+                 "receptions": 1, "receiving_yards": 9}):
+        said += [balldontlie.box_line(NFL, row, True), balldontlie.box_line(NFL, row, False)]
+    assert said and all(score_guard.is_line(s) for s in said), \
+        [s for s in said if not score_guard.is_line(s)]
+    # The game's own sentences are not lines.
+    for own in ("Golden State Warriors lead Denver Nuggets 28 to 22.",
+                "They are in 5:21 - 2nd Quarter.",
+                "The Denver Nuggets have won 12 and lost 9 this season, per the league's standings."):
+        assert not score_guard.is_line(own)
+
+
+def test_a_box_read_during_the_game_is_never_the_finished_games(monkeypatch, wire):
+    use(monkeypatch)
+    calls = []
+    wire.routes["/nba/v1/stats"] = lambda p: calls.append(1) or {"data": BOX}
+    client = balldontlie.Client()
+    run(balldontlie_scores.game_box(client, NBA, 5, final=False))
+    run(balldontlie_scores.game_box(client, NBA, 5, final=False))
+    assert len(calls) == 1  # held a minute while live
+    run(balldontlie_scores.game_box(client, NBA, 5, final=True))
+    assert len(calls) == 2  # read again once final
+    run(balldontlie_scores.game_box(client, NBA, 5, final=True))
+    assert len(calls) == 2
+
+
+def test_a_players_question_naming_two_teams_stays_a_players(wire, monkeypatch):
+    use(monkeypatch)
+    knicks = {"id": 20, "full_name": "New York Knicks", "name": "Knicks"}
+    celtics = {"id": 2, "full_name": "Boston Celtics", "name": "Celtics"}
+    wire.routes["/nba/v1/teams"] = {"data": [knicks, celtics]}
+    source = balldontlie.PlayerReports()
+    b = SimpleNamespace(live_entity="Jalen Brunson",
+                        subject="Jalen Brunson against the Boston Celtics",
+                        query="How did Jalen Brunson of the New York Knicks play against the Boston Celtics NBA",
+                        live_domain="sports", live_route="", category="")
+    entity = run(source.resolve(b))
+    assert entity is None or ":game:" not in entity.id
+
+
+def test_short_names_place_a_game_only_in_a_named_league(wire, monkeypatch):
+    use(monkeypatch)
+    nhl = [{"id": 1, "full_name": "Florida Panthers", "name": "Panthers"},
+           {"id": 2, "full_name": "New York Rangers", "name": "Rangers"}]
+    balldontlie_scores.TEAMS["nhl"] = (9e18, {t["id"]: t for t in nhl})
+    source = balldontlie.PlayerReports()
+    unplaced = SimpleNamespace(live_entity="Panthers, Rangers", subject="Panthers, Rangers",
+                               query="Panthers vs Rangers tonight", live_domain="sports",
+                               live_route="", category="")
+    entity = run(source.resolve(unplaced))
+    assert entity is None or ":game:" not in entity.id
+    wire.routes["/nhl/v1/teams"] = {"data": nhl}
+    placed = SimpleNamespace(live_entity="Panthers, Rangers", subject="Panthers, Rangers",
+                             query="Panthers vs Rangers tonight NHL", live_domain="sports",
+                             live_route="", category="")
+    entity = run(source.resolve(placed))
+    assert entity is not None and entity.id == "nhl:game:1-2"
+
+
+def test_a_zone_before_a_schools_name_is_a_score():
+    assert score_guard.scores_in("Toledo's 31-24 Central Michigan win") == [(31, 24)]
+    assert score_guard.scores_in("a 28-21 Eastern Washington win") == [(28, 21)]
+    assert score_guard.scores_in("a 3-1 Pacific win") == [(3, 1)]

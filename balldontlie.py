@@ -175,7 +175,7 @@ PER_MINUTE = {"free": 5, "all-star": 60, "goat": 600, "all-access": 600}
 ENDPOINT_TIERS = {
     "players": "free", "teams": "free",
     "injuries": "all-star", "season": "all-star",
-    # A game's per-player rows (§853): who scored what, tonight or in a
+    # A game's per-player rows (§855): who scored what, tonight or in a
     # team's last game. BALLDONTLIE's player stats are ALL-STAR.
     "box": "all-star",
     # The scoreboard (§277): games, matches and events are Free; tables and
@@ -380,17 +380,19 @@ def pick_team(teams: list, entity: str, context: str) -> Optional[dict]:
     return next(iter(found.values())) if len(found) == 1 else None
 
 
-def pick_teams(teams: list, entity: str, context: str) -> list:
+def pick_teams(teams: list, entity: str, context: str, short: bool = True) -> list:
     """Every team the question names by its full name, or by its short name
     as one whole part of the entity ("Nuggets, Warriors") - two of them is a
-    game (§853). The short name inside a sentence still names nobody."""
+    game (§855). The short name inside a sentence still names nobody, and
+    with `short` off only full names count."""
     parts = {_fold(p) for p in re.split(r",|\bvs?\.?\b|\band\b|@|\bat\b",
                                         entity or "") if p.strip()}
     found = {}
     for team in teams or []:
         full = str(team.get("full_name") or team.get("display_name") or "").strip()
-        short = str(team.get("name") or team.get("short_name") or "").strip()
-        if (full and _names(context, full)) or (short and _fold(short) in parts):
+        nick = str(team.get("name") or team.get("short_name") or "").strip()
+        if (full and _names(context, full)) or (
+                short and nick and _fold(nick) in parts):
             found[team.get("id")] = team
     return list(found.values())
 
@@ -690,17 +692,24 @@ class PlayerReports(LiveSource):
         named, roster = self._candidate_leagues(context)
 
         # Two teams of one league named: a game, and both sides' reports
-        # (§853). Before the single team, which two names never resolved -
+        # (§855). Before the single team, which two names never resolved -
         # `pick_team` answers one team or none.
-        for key in [k for k in named + roster if k in TEAM_LEAGUES] + [
-                k for k, _ in self._held_teams() if k not in named + roster]:
+        # A short name ("Panthers vs Jets") places a game only in a league
+        # the question names: in an unplaced catalogue it is two sports'.
+        placed = [k for k in named + roster if k in TEAM_LEAGUES]
+        for key in placed + [k for k, _ in self._held_teams() if k not in placed]:
             league = LEAGUES[key]
             try:
                 teams = await self.teams(league)
             except TierRefused:
                 continue
-            pair = pick_teams(teams, entity, context)
-            if len(pair) == 2:
+            pair = pick_teams(teams, entity, context, short=key in placed)
+            # "Jalen Brunson against the Celtics" is a player's question,
+            # whatever else its wording names.
+            person = all(self._is_player_name(entity, t) for t in pair) and not any(
+                _names(entity, str(t.get("name") or t.get("short_name") or "") or "\0")
+                for t in pair)
+            if len(pair) == 2 and not person:
                 return self._remember(league, "game", {"teams": pair})
 
         # A team first, where the wording places one: its injury report.
@@ -892,7 +901,7 @@ class PlayerReports(LiveSource):
             facts.append(f"{len(mine) - 8} more are listed and not named here.")
         return facts
 
-    # ---- a game: both sides (§853) ---------------------------------------------
+    # ---- a game: both sides (§855) ---------------------------------------------
     async def _game_facts(self, league: League, pair: list,
                           now: datetime) -> list:
         """Both teams' injury reports and the players each leans on - their
@@ -1166,7 +1175,7 @@ def injury_line(league: League, entry: dict, name: str) -> str:
 
 
 # --------------------------------------------------------------------------
-# A game's box score (§853)
+# A game's box score (§855)
 # --------------------------------------------------------------------------
 #: Leagues whose per-player game rows are read, and where. A league missing
 #: here has no box score in an episode: its game is records and schedules

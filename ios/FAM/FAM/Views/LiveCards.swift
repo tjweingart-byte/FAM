@@ -38,8 +38,16 @@ enum LiveCardText {
 
     /// `scoreStart`: "20:15" UTC today on this phone's clock - "Today
     /// 3:15 PM", or the weekday when this phone's day is another. Anything
-    /// else is "Today", never a made-up time.
-    static func start(_ utc: String) -> String {
+    /// else is "Today", never a made-up time. `startsAt` is the game's own
+    /// start in epoch seconds (§853): a picked league shows the week, so
+    /// the day is read from it, never guessed from "HH:MM".
+    static func start(_ utc: String, at startsAt: Double? = nil) -> String {
+        if let startsAt, startsAt > 0 {
+            let at = Date(timeIntervalSince1970: startsAt)
+            let label = Calendar.current.isDateInToday(at)
+                ? "Today" : at.formatted(.dateTime.weekday(.abbreviated))
+            return label + " " + at.formatted(date: .omitted, time: .shortened)
+        }
         let parts = utc.split(separator: ":")
         guard utc.count == 5, parts.count == 2,
               let hour = Int(parts[0]), let minute = Int(parts[1]) else { return "Today" }
@@ -155,7 +163,7 @@ struct ScoreCardFace: View {
                                 .lineLimit(1)
                                 .fixedSize()
                         } else if card.state == "scheduled" {
-                            let start = LiveCardText.start(card.startsUtc)
+                            let start = LiveCardText.start(card.startsUtc, at: card.startsAt)
                             if let space = start.firstIndex(of: " ") {
                                 Text(String(start[start.index(after: space)...]))
                                     .font(FAMFont.body(13, .medium))
@@ -231,7 +239,7 @@ struct ScoreCardFace: View {
     /// it starts on this phone's clock.
     private func pill(_ card: ScoreCard) -> some View {
         let live = card.state == "live"
-        let start = LiveCardText.start(card.startsUtc)
+        let start = LiveCardText.start(card.startsUtc, at: card.startsAt)
         let words = live ? "Live" : card.state == "final" ? "Final"
             : String(start.split(separator: " ").first ?? Substring(start))
         return Text(words)
@@ -390,45 +398,40 @@ struct LiveCardBox<Content: View>: View {
 
 // MARK: - Explore's sport filter (§839)
 
-/// **Pick a sport, then a league** (§839, the owner: "American
-/// Football-->NCAA should then just show all of the college football
-/// games that day and nothing else. It should default to all every time
-/// someone opens the app"): the web's `SPORT_FILTERS`, in its order, with
-/// its labels. The keys are the server's (`topics.SPORT_FILTER_LEAGUES`);
-/// a sport with one league picks it.
+/// **Pick a league** (§839; §853, the owner 12.10: "Within the button,
+/// there shouldn't be sub categories, it should show the most popular at
+/// the top with the leagues logo and the name of the league underneath.
+/// This should have three columns and scroll vertically"; "the names can
+/// be in two rows if they don't fit horizontally the squares should be the
+/// same"): the web's `SPORT_LEAGUES`, in its order, with its names, marks
+/// and colours. The keys are the server's (`topics.SPORT_FILTER_LEAGUES`).
+/// The mark is FAM's own lettering, not the league's logo, which FAM does
+/// not hold.
 enum LiveSportFilters {
     struct League {
         let key: String
+        /// The name under its square.
         let name: String
-        /// What the pill says once picked ("NCAAF"); the name where the
-        /// web gives no shorter one.
+        /// What the pill says once picked ("NCAAF").
         let short: String
+        /// The lettering in its square.
+        let mark: String
+        let colour: UInt32
     }
 
-    struct Sport {
-        let name: String
-        let leagues: [League]
-    }
-
-    static let all: [Sport] = [
-        Sport(name: "American football", leagues: [
-            League(key: "nfl", name: "NFL", short: "NFL"),
-            League(key: "ncaaf", name: "College football", short: "NCAAF"),
-        ]),
-        Sport(name: "Basketball", leagues: [
-            League(key: "nba", name: "NBA", short: "NBA"),
-            League(key: "ncaab", name: "Men\u{2019}s college", short: "NCAAM"),
-            League(key: "ncaaw", name: "Women\u{2019}s college", short: "NCAAW"),
-            League(key: "wnba", name: "WNBA", short: "WNBA"),
-        ]),
-        Sport(name: "Baseball", leagues: [League(key: "mlb", name: "MLB", short: "MLB")]),
-        Sport(name: "Hockey", leagues: [League(key: "nhl", name: "NHL", short: "NHL")]),
-        Sport(name: "Soccer", leagues: [
-            League(key: "epl", name: "Premier League", short: "Premier League"),
-            League(key: "laliga", name: "La Liga", short: "La Liga"),
-            League(key: "bundesliga", name: "Bundesliga", short: "Bundesliga"),
-            League(key: "ucl", name: "Champions League", short: "Champions League"),
-        ]),
+    static let leagues: [League] = [
+        League(key: "nfl", name: "NFL", short: "NFL", mark: "NFL", colour: 0x013369),
+        League(key: "nba", name: "NBA", short: "NBA", mark: "NBA", colour: 0x1D428A),
+        League(key: "ncaaf", name: "College Football", short: "NCAAF", mark: "CFB", colour: 0x14532D),
+        League(key: "mlb", name: "MLB", short: "MLB", mark: "MLB", colour: 0x0B2A4A),
+        League(key: "nhl", name: "NHL", short: "NHL", mark: "NHL", colour: 0x26262B),
+        League(key: "ncaab", name: "Men\u{2019}s College Hoops", short: "NCAAM", mark: "CBB", colour: 0x9A3412),
+        League(key: "epl", name: "Premier League", short: "Premier League", mark: "PL", colour: 0x3D195B),
+        League(key: "ucl", name: "Champions League", short: "Champions League", mark: "UCL", colour: 0x0E1E5B),
+        League(key: "wnba", name: "WNBA", short: "WNBA", mark: "WNBA", colour: 0xC2410C),
+        League(key: "laliga", name: "La Liga", short: "La Liga", mark: "LIGA", colour: 0xB91C1C),
+        League(key: "bundesliga", name: "Bundesliga", short: "Bundesliga", mark: "BL", colour: 0x7F1D1D),
+        League(key: "ncaaw", name: "Women\u{2019}s College Hoops", short: "NCAAW", mark: "WCBB", colour: 0x5B21B6),
     ]
 
     /// `SPORT_LABEL_KEYS`: a card's league as it says it
@@ -438,6 +441,67 @@ enum LiveSportFilters {
         "WNBA": "wnba", "MLB": "mlb", "NHL": "nhl", "EPL": "epl", "Premier League": "epl",
         "La Liga": "laliga", "Bundesliga": "bundesliga", "UCL": "ucl", "Champions League": "ucl",
     ]
+}
+
+/// `openSportsFilter`'s grid (§853): All sports, then every league, most
+/// popular first, three same-sized squares a row, each league's mark in
+/// its square and its name under it on up to two lines. It scrolls inside
+/// itself; a tap picks.
+struct LeagueGrid: View {
+    /// The league picked, "" for All.
+    let picked: String
+    let pick: (LiveSportFilters.League?) -> Void
+
+    private let columns = Array(repeating: GridItem(.flexible(), spacing: 10, alignment: .top), count: 3)
+
+    var body: some View {
+        ScrollView {
+            LazyVGrid(columns: columns, spacing: 14) {
+                tile(name: "All sports", mark: "ALL", colour: FAMColor.copper, ink: FAMColor.sigInk,
+                     on: picked.isEmpty) { pick(nil) }
+                ForEach(LiveSportFilters.leagues, id: \.key) { league in
+                    tile(name: league.name, mark: league.mark, colour: Color(hex: league.colour),
+                         on: picked == league.key) { pick(league) }
+                }
+            }
+            .padding(14)
+        }
+        .frame(width: 320, height: 440)
+        .background(FAMColor.surface)
+    }
+
+    private func tile(name: String, mark: String, colour: Color,
+                      ink: Color = Color(hex: 0xF4EFE4), on: Bool,
+                      action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            VStack(spacing: 7) {
+                RoundedRectangle(cornerRadius: 18)
+                    .fill(colour)
+                    .aspectRatio(1, contentMode: .fit)
+                    .overlay(
+                        Text(mark)
+                            .font(FAMFont.heading(mark.count > 3 ? 16 : 20, .bold))
+                            .foregroundStyle(ink)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.6)
+                            .padding(6)
+                    )
+                    .overlay(RoundedRectangle(cornerRadius: 18)
+                        .strokeBorder(on ? FAMColor.copper : Color.white.opacity(0.08), lineWidth: on ? 3 : 1))
+                Text(name)
+                    .font(FAMFont.body(12.5, .medium))
+                    .foregroundStyle(on ? FAMColor.copper : FAMColor.text)
+                    .multilineTextAlignment(.center)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.8)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.press)
+        .accessibilityLabel(name)
+        .accessibilityAddTraits(on ? .isSelected : [])
+    }
 }
 
 // MARK: - Explore's live rails (§726)
@@ -477,8 +541,8 @@ struct ExploreLiveRails: View {
     /// A pick whose answer is still out: the cards already drawn are kept
     /// to it until the server's whole day for the league arrives.
     @State private var narrowed = false
-    /// The sport sheet, or a sport's leagues (`openSportsFilter`).
-    @State private var choosing: SheetSpec?
+    /// The league grid dropped from the pill (`openSportsFilter`, §853).
+    @State private var showingLeagues = false
 
     private var sports: [ExploreLiveItem<Tile>] {
         let held = (page?.sports ?? []).filter { !$0.body.title.isEmpty }
@@ -541,7 +605,6 @@ struct ExploreLiveRails: View {
             }
         }
         // The sport filter's two sheets (§839), FAM's own action sheet.
-        .famSheet(item: $choosing) { spec in FAMActionSheet(spec: spec) }
         .sheet(item: $searching, onDismiss: { Task { await load() } }) { kind in
             LiveSearchSheet(kind: kind)
                 .environmentObject(model)
@@ -579,45 +642,7 @@ struct ExploreLiveRails: View {
     /// read keep their own words.
     private func picked(_ line: String?) -> String? {
         guard line != nil, page != nil, !filterLabel.isEmpty else { return line }
-        return "No \(filterLabel) games today."
-    }
-
-    /// `openSportsFilter` (§839): All sports, then each sport; one with
-    /// several leagues opens them, one with a single league picks it.
-    private func openSportsFilter() {
-        var rows = [SheetAction(label: (filterKeys.isEmpty ? "\u{2713} " : "") + "All sports") {
-            setSportsFilter("", [])
-        }]
-        for sport in LiveSportFilters.all {
-            let keys = sport.leagues.map { $0.key }
-            let on = filterLabel == sport.name || (sport.leagues.count == 1 && filterKeys == keys)
-            let label = (on ? "\u{2713} " : "") + sport.name + (sport.leagues.count > 1 ? " \u{203A}" : "")
-            rows.append(SheetAction(label: label) {
-                if sport.leagues.count == 1 {
-                    setSportsFilter(sport.leagues[0].short, keys)
-                } else {
-                    openSportLeagues(sport)
-                }
-            })
-        }
-        choosing = SheetSpec(actions: rows)
-    }
-
-    /// `openSportLeagues`: "All basketball", then each league, its short
-    /// name beside it where it has one.
-    private func openSportLeagues(_ sport: LiveSportFilters.Sport) {
-        let keys = sport.leagues.map { $0.key }
-        var rows = [SheetAction(label: (filterLabel == sport.name ? "\u{2713} " : "") + "All " + sport.name.lowercased()) {
-            setSportsFilter(sport.name, keys)
-        }]
-        for league in sport.leagues {
-            let on = filterKeys.count == 1 && filterKeys[0] == league.key
-            let label = (on ? "\u{2713} " : "") + league.name + (league.short == league.name ? "" : "  " + league.short)
-            rows.append(SheetAction(label: label) {
-                setSportsFilter(league.short, [league.key])
-            })
-        }
-        choosing = SheetSpec(header: sport.name, actions: rows)
+        return "No \(filterLabel) games this week."
     }
 
     /// `setSportsFilter`: the rail empties to what it held of the pick at
@@ -634,12 +659,11 @@ struct ExploreLiveRails: View {
     /// as "NCAAF"), filled copper once something is picked.
     private var sportsPill: some View {
         let on = !filterLabel.isEmpty
-        return Button { openSportsFilter() } label: {
+        return Button { showingLeagues = true } label: {
             HStack(spacing: 6) {
                 Text(on ? filterLabel : "All")
                     .font(FAMFont.body(13, .medium))
                     .lineLimit(1)
-                    .truncationMode(.tail)
                 WebIcon(path: Icons.chevron, size: 14, line: 2.6)
                     .rotationEffect(.degrees(90))
             }
@@ -652,7 +676,22 @@ struct ExploreLiveRails: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.press)
+        // Never cut while the row has room (§853, the owner over a pill
+        // reading "N...": "the NFL shouldn't be cutoff"): the pick is sized
+        // before the heading and the spacer, so it is whole; only a row too
+        // narrow for it at all, at the largest text sizes, shortens it
+        // rather than pushing the search off the screen (`large-text`).
+        .layoutPriority(1)
         .accessibilityLabel("Show games from: " + (on ? filterLabel : "All sports"))
+        // A dropdown from the pill, never a sheet from the bottom (§853):
+        // `openSportsFilter`'s grid.
+        .popover(isPresented: $showingLeagues, attachmentAnchor: .rect(.bounds), arrowEdge: .top) {
+            LeagueGrid(picked: filterKeys.count == 1 ? filterKeys[0] : "") { league in
+                showingLeagues = false
+                setSportsFilter(league?.short ?? "", league.map { [$0.key] } ?? [])
+            }
+            .presentationCompactAdaptation(.popover)
+        }
     }
 
     /// Asked with the pick (§839), on the minute's refresh too; an answer
@@ -1086,7 +1125,7 @@ struct LiveSearchSheet: View {
         let other: String = LiveCardText.shortTeam(home ? c.away : c.home)
         let versus: String = (home ? "vs " : "at ") + other
         if c.state == "scheduled" {
-            let at: String = LiveCardText.start(c.startsUtc)
+            let at: String = LiveCardText.start(c.startsUtc, at: c.startsAt)
             return "\(versus) \u{00B7} \(at)"
         }
         let word: String = c.state == "live" ? "Live" : "Final"

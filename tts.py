@@ -336,9 +336,13 @@ class DebugEngine(TTSEngine):
 #: "change all voices in the app to the lively settings" - exaggeration 0.75
 #: and cfg_weight 0.3 for every episode in every voice, from Chatterbox's
 #: neutral 0.5 / 0.5. Every category, the grave ones included.
+#:
+#: §854, the owner 12.10, after hearing "Your own" on the same card: 0.7 /
+#: 0.35 - Lively was "just a little too excited". Still every voice and
+#: every category.
 CHATTERBOX_GENERATION = {
-    "exaggeration": 0.75,
-    "cfg_weight": 0.3,
+    "exaggeration": 0.7,
+    "cfg_weight": 0.35,
     "temperature": 0.8,
     "repetition_penalty": 1.2,
     "min_p": 0.05,

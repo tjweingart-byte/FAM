@@ -49,11 +49,11 @@ class HouseEpisode:
     #: Its own picture, a file in `static/house/` (§771), or "" for the
     #: picture its category would wear like any other episode.
     picture: str = ""
-    #: When it stops being true (§854), as a UTC timestamp; 0 never. Past it
+    #: When it stops being true (§856), as a UTC timestamp; 0 never. Past it
     #: the episode is not put, and no question is pinned to it.
     until: float = 0.0
     #: The names a tap's question must hold for it to be this episode
-    #: whatever its wording (§854): every group, by any one of its words.
+    #: whatever its wording (§856): every group, by any one of its words.
     #: Empty: only its own question finds it, as before.
     pins: tuple = ()
 
@@ -174,13 +174,14 @@ WALKING_UNDERRATED = HouseEpisode(
     picture="walking.jpg",
 )
 
-#: Tonight's Warriors-Nuggets preview (§854). The owner, 12.10: "Write a
+#: Tonight's Warriors-Nuggets preview (§856). The owner, 12.10: "Write a
 #: script for the warriors nuggets preview tonight in here, and have it ...
 #: be generated in the app when someone clicks on it. This is a one time
 #: thing but should be used for this game" - after Brady heard the written
-#: one and called it surface level (§853). Every fact was checked on
-#: 12.10 against dated reports (§854 lists them); nothing is a prediction.
-#: Pinned: any plain question naming both teams finds these words until
+#: one and called it surface level (§855). Every fact was checked on
+#: 12.10 against dated reports (§856 lists them); nothing is a prediction.
+#: Pinned: any plain question naming both teams (and no result, old game,
+#: career or trade - `NOT_PINNED`) finds these words until
 #: tip-off, 03:00 UTC on 11 December, and then nothing does - a game under
 #: way is the scoreboard's.
 WARRIORS_NUGGETS_1210 = HouseEpisode(
@@ -191,7 +192,7 @@ WARRIORS_NUGGETS_1210 = HouseEpisode(
     category="nba",
     minutes=3.0,
     until=1796958000.0,  # 2026-12-11 03:00 UTC, tip-off
-    pins=(("warriors", "golden state", "curry"), ("nuggets", "denver", "jokic")),
+    pins=(("warriors",), ("nuggets",)),
     sentences=(
         "Stephen Curry plays at home tonight for the first time since he tore his right oblique, "
         "when the Golden State Warriors host the Denver Nuggets at Chase Center at ten o'clock Eastern, "
@@ -234,8 +235,17 @@ WARRIORS_NUGGETS_1210 = HouseEpisode(
 EPISODES = (WHAT_IS_FAM, TIME_MOVES_FASTER, WALKING_UNDERRATED)
 
 #: Episodes found by the names a question holds, until they stop being
-#: true (§854). Put by `ensure` with the rest; never on the website.
+#: true (§856). Put by `ensure` with the rest; never on the website.
 PINNED = (WARRIORS_NUGGETS_1210,)
+
+
+#: Words that make a question about something other than the game to come:
+#: a result, an old game, a career, a trade. Such a question is researched
+#: as usual, never handed the preview.
+NOT_PINNED = ("won", "result", "results", "recap", "highlights", "history",
+              "historical", "career", "careers", "trade", "trades", "rumors",
+              "rumours", "draft", "october", "november", "last", "season",
+              "seasons", "ago", "all", "ever", "chicken", "recipe")
 
 
 def _words(text: str) -> str:
@@ -246,7 +256,7 @@ def _words(text: str) -> str:
 
 def pinned(query: str, context: str = "",
            now: Optional[float] = None) -> Optional[HouseEpisode]:
-    """The house episode a tap's question is pinned to, or None (§854).
+    """The house episode a tap's question is pinned to, or None (§856).
 
     A game card's question is the story composer's, worded anew each
     refresh, so a script kept under one wording is missed by the next. A
@@ -259,6 +269,8 @@ def pinned(query: str, context: str = "",
         return None
     now = time.time() if now is None else now
     words = _words(query)
+    if any(f" {w} " in words for w in NOT_PINNED):
+        return None
     for ep in PINNED:
         if not ep.pins or not ep.until or now >= ep.until:
             continue
@@ -372,7 +384,7 @@ def picture_for(query: str, minutes=0) -> Optional[dict]:
 
 
 async def ensure_pinned(cache, client=None, now: Optional[float] = None) -> dict:
-    """`ensure` for the pinned episodes (§854): each put until it stops
+    """`ensure` for the pinned episodes (§856): each put until it stops
     being true, and not at all after."""
     return await ensure(cache, client, now, episodes=PINNED)
 
@@ -395,7 +407,7 @@ async def ensure(cache, client=None, now: Optional[float] = None,
     now = time.time() if now is None else now
     for ep in EPISODES if episodes is None else episodes:
         if ep.until and now >= ep.until:
-            continue  # no longer true: not put again (§854)
+            continue  # no longer true: not put again (§856)
         try:
             plan = plan_episode(ep.query, ep.minutes)
             key = await key_for(plan, client)
@@ -412,7 +424,7 @@ async def ensure(cache, client=None, now: Optional[float] = None,
             # put again at every boot after that.
             ttl = int(getattr(settings, "cache_life_seconds", 7 * 86400) or 7 * 86400)
             if ep.until:
-                # Current until it stops being true (§854): a preview is
+                # Current until it stops being true (§856): a preview is
                 # not current once the game starts.
                 ttl = max(60, min(ttl, int(ep.until - now)))
             cache.put(key, list(ep.sentences), ttl, ep.query, "", ep.minutes,
