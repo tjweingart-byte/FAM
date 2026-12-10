@@ -833,3 +833,4 @@ and `limit` = Lines.
 | 50799 | 34 | 840. The nightly jobs are taken out of Claude's day from the table that counted them (2026-12-09) |
 | 50833 | 31 | 841. A sport opens to what is under it; it is never followed whole (2026-12-09) |
 | 50864 | 41 | 842. A league's mark waits on the Team logos page, and is drawn only once approved (2026-12-09) |
+| 50905 | 34 | 843. The website kept the old "What Is FAM" after the new one was voiced (2026-12-09) |

@@ -172,8 +172,29 @@ EPISODES = (WHAT_IS_FAM, TIME_MOVES_FASTER, WALKING_UNDERRATED)
 
 #: Where `ensure` last put each one, by its question: the key the website
 #: reads to play *these* words and nobody else's episode of the same name
-#: (§765). Empty until the boot's `ensure` has run.
+#: (§765). Empty until the boot's `ensure` has run - and in production it
+#: never runs in the process that serves the website (§795 moved it to the
+#: worker), so read a key with `key_of`, never from here (§843).
 KEYS: dict = {}
+
+
+def key_of(ep: HouseEpisode) -> str:
+    """The key `ensure` puts `ep` under, in any process (§843): the one it
+    recorded here, else the same key computed without a model
+    (`pipeline.plain_key_for`). "" only where the key is a model's naming
+    (`CACHE_SEMANTIC_KEY=1`) and this process has not run `ensure`. Never
+    raises."""
+    key = KEYS.get(ep.query, "")
+    if key:
+        return key
+    try:
+        from pipeline import plain_key_for
+        from script_generator import plan_episode
+
+        return plain_key_for(plan_episode(ep.query, ep.minutes)) or ""
+    except Exception:  # noqa: BLE001 - the website falls back to the title
+        log.exception("could not compute the key of the house episode %r", ep.title)
+        return ""
 
 
 def named(entry: str) -> Optional[HouseEpisode]:

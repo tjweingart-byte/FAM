@@ -162,10 +162,28 @@ async def key_for(plan: EpisodePlan, client=None) -> str:
     """
     if plan.attachments:
         return ""
-    canonical = None
     if settings.cache_semantic_key and client is not None:
         canonical = await canonical_key(plan.query, client)
-    return cache_key(plan.query, plan.minutes, canonical, plan.context, plan.search)
+        return cache_key(plan.query, plan.minutes, canonical, plan.context, plan.search)
+    return _key_without_model(plan)
+
+
+def _key_without_model(plan: EpisodePlan) -> str:
+    return cache_key(plan.query, plan.minutes, None, plan.context, plan.search)
+
+
+def plain_key_for(plan: EpisodePlan) -> Optional[str]:
+    """The key `key_for` gives a tap on this plan, where finding it needs no
+    model: computed by the same line, without a client. None when
+    `CACHE_SEMANTIC_KEY=1`, because a tap's key is then a model's naming
+    and only `key_for` with a client knows it. "" for an attachment, as
+    `key_for` answers. A process that never ran a write can still find what
+    another wrote (§843, the website reading the worker's house episodes)."""
+    if plan.attachments:
+        return ""
+    if settings.cache_semantic_key:
+        return None
+    return _key_without_model(plan)
 
 
 def bucket_for(plan: EpisodePlan) -> str:
