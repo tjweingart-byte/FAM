@@ -1799,7 +1799,7 @@ class Settings:
     # *in progress* is still never current - `ttl_for` returns 0 for it.
     cache_ttl_volatile: int = _env_int("CACHE_TTL_VOLATILE", 7200)
     # How long an episode written from a game card's tap while the game is
-    # under way stays current (§854, the owner 12.10: "During the game, it
+    # under way stays current (§856, the owner 12.10: "During the game, it
     # should be cached for 15 minutes"): `cache.game_ttl`. A preview is
     # current until kick-off and a final for `cache_ttl_seconds`. 0 restores
     # "a game in progress is never current" for those taps.

@@ -2120,7 +2120,7 @@ class PodcastPipeline:
                           recency_days=notes.recency_days,
                           live_domain=getattr(notes, "live_domain", ""),
                           intent=getattr(notes, "intent", ""))
-            # A game card's tap (§854): current for as long as the
+            # A game card's tap (§856): current for as long as the
             # scoreboard says that phase of the game lasts - a preview until
             # kick-off, the game as it stands for fifteen minutes, the result
             # for the ordinary ceiling - so the first listener's episode is
@@ -2177,7 +2177,7 @@ class PodcastPipeline:
                     and (notes.live_status or "") not in ("in_progress",
                                                           "scheduled")
                     # A game's preview or its state mid-game never outlives
-                    # its phase by being played (§854); its result may.
+                    # its phase by being played (§856); its result may.
                     and (game_window is None or game_state == "final")):
                 extra["slide"] = True
             # When its information was sourced (§143), on the same terms -

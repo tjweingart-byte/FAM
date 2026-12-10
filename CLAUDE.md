@@ -178,7 +178,7 @@ ends in an ID; `grep -n 'rule:ID' docs/claude/*.md` jumps to the full text.
   captions, cache and titles keep the spelling. Chunks are seeded from
   voice + words; workers are refused on `VOICE_REFERENCE_FINGERPRINT`;
   `verify_voice.py --fingerprint` measures drift. [op-voice]
-  Feeling: all Lively, 0.75/0.3 §812. [voice-expression]
+  Feeling: all 0.7/0.35 §854. [voice-expression]
 - **Voice bank**: searchFAM alone picks (length too), never the player (§693); others
   draw; search plays its kept voice unless picked; audio keyed on voice; no original §703. [op-voice-bank]
 - The cold open is deleted; the wait is shown honestly. [op-cold-open-gone]
@@ -377,7 +377,7 @@ Caching and prefetch
 - **TTL comes from what the script was built on, not the question's words**
   - live status -> `outcome_dependent` -> window -> keyword floor; `in_progress`
   and a sports `recap`/`update` not `final` never current (an
-  edition's live game 30m; game cards by phase §854). No keyword fix. Prefetch
+  edition's live game 30m; game cards by phase §856). No keyword fix. Prefetch
   never calls `live_lookup` nor warms outcome-dependent scripts but editions. [ttl-from-evidence]
 - **Duration buys depth, not words** (`DEPTH_BANDS`; evidence grows with minutes); shapes, never boxes; a beat
   with nothing behind it is dropped - a test pins that wording. [depth-not-words]

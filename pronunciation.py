@@ -230,6 +230,36 @@ def clean(name: str, say: str) -> Optional[tuple[str, str]]:
     return name, say
 
 
+def refusal(name: str, say: str) -> str:
+    """Why `clean` refused this pair, in a sentence an admin can act on. The
+    one general sentence read as nonsense for "OpenAI = Open-A-I", which
+    breaks no rule it names: that respelling is the name's own letters, and
+    the voice joins a word's syllables, so it would hear "Openai" again."""
+    n = re.sub(r"\s+", " ", (name or "").strip().strip("\"'“”"))
+    s = re.sub(r"\s+", " ", (say or "").strip().strip("\"'“”.,;"))
+    example = " - e.g. the name Sagapolutele, the respelling sah-gah-poh-loo-TEH-leh"
+    if not n or not s:
+        return "Type both the name and how it is said" + example
+    if not (_NAME.match(n) or _CODE.match(n)) or not any(c.isupper() for c in n):
+        return "A name needs a capital letter and no digits" + example
+    if looks_respelled(n):
+        return (f"\"{n}\" looks like a respelling - put the real name on the "
+                "left and the respelling on the right")
+    if not _SAY.match(s):
+        return "A respelling is letters, spaces and hyphens only" + example
+    if n.lower() in _COMMON or len(n.replace(" ", "")) < 3:
+        return f"\"{n}\" is too short or too common a word to respell"
+    if s.replace("-", "").replace(" ", "").lower() == re.sub(r"[^a-z]", "", n.lower()):
+        return ("That respelling is the name's own letters, so the voice would "
+                f"say \"{n}\" the same way. Spell the sounds, and write "
+                "letters said one by one as their names - e.g. OpenAI = "
+                "oh-pen ay EYE")
+    if len(s) > 4 * len(n) + 12:
+        return "That respelling is too long for the name - write only its sounds"
+    return "A name needs a capital letter and no digits, and a " \
+        "respelling is letters, spaces and hyphens" + example
+
+
 #: Letter pairs that are one sound when they meet, so the hyphen between them
 #: stays: "mat-hew" joined would be "mathew", a th.
 _DIGRAPHS = frozenset("th sh ch ph gh wh zh kh ng".split())
@@ -701,10 +731,7 @@ class Lexicon:
         """An admin's respelling. Raises ValueError with a readable reason."""
         pair = clean(name, say)
         if not pair:
-            raise ValueError(
-                "A name needs a capital letter and no digits, and a "
-                "respelling is letters, spaces and hyphens - "
-                "e.g. Sagapolutele = sah-gah-poh-loo-TEH-leh")
+            raise ValueError(refusal(name, say))
         self._bank().learn_pronunciation(pair[0], pair[1], "admin")
         self.reload(force=True)
         return pair

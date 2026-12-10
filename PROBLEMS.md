@@ -51559,7 +51559,44 @@ untested against the provider (a refusal is logged and costs the sweep
 nothing). The Swift was not compiled.
 
 
-## 854. A stranger's final goes to the back; a game card's episode is written once per phase (2026-12-10)
+## 854. Every voice reads at 0.7 / 0.35, a little under Lively (2026-12-10)
+
+The owner, 12.10, with a screenshot of /admin's **How much feeling** card
+(Arthur, the race passage as written, "Your own" at exaggeration 0.7 and
+cfg weight 0.35): "We want to switch the chatterbox voice weighting to these
+values (0.7 and 0.35). The other one was just a little too excited."
+
+- `tts.CHATTERBOX_GENERATION` is 0.7 / 0.35 (was Lively, 0.75 / 0.3, §812).
+  Every episode, voice and category, as before. The other four numbers are
+  untouched.
+- The trial card: "Today" is now 0.7 / 0.35, so **Lively** (0.75 / 0.3) is
+  drawn again as its own step beside the old neutral, A little more and As
+  far as it goes. The register's off-note no longer calls Lively today's.
+- `VOICE_REGISTER` stays off. Its "lively" step is once more livelier than
+  today's, so turning it on would now change sport and entertainment.
+- The two tests that pin the numbers pin 0.7 / 0.35.
+
+**Not done here, and why.** As §812: the worker holds the numbers, so
+listeners hear it once this reaches `Main` and RunPod rebuilds the voice
+worker; then `python verify_voice.py --fingerprint` and /admin's **Hear every
+name**. Kept audio plays as voiced. Unheard by this session: no GPU here.
+
+## 855. A refused respelling on /admin names its real reason (2026-12-10)
+
+The owner could not save "OpenAI = Open-A-I" on /admin's pronunciations: it
+was refused with "A name needs a capital letter and no digits, and a
+respelling is letters, spaces and hyphens", both true of the pair. The real
+reason was `clean`'s "respelled as itself" rule: without its hyphens the
+respelling is the name's own letters, and `voiced` joins a word's syllables,
+so the voice would have been handed "Openai" - no change. The rule is right;
+the sentence was wrong. `pronunciation.refusal(name, say)` now gives the
+reason that applies (missing text, name, name that is a respelling,
+characters, too short/common, own letters, too long), and `Lexicon.set`
+raises it. For own letters it says how to write one: the sounds, and letters
+said one by one as their names - `OpenAI = oh-pen ay EYE` (skill §5). That
+respelling is unheard. Test: `tests/test_pronunciation_refusal_855.py`.
+
+## 856. A stranger's final goes to the back; a game card's episode is written once per phase (2026-12-10)
 
 **The owner, 12.10, over a screenshot of Explore** (two NCAAB finals nobody
 on that phone follows, Boston College's and Oregon's, first on the Sports
@@ -51619,4 +51656,4 @@ edition's) keeps that story's own window (§359's thirty minutes for an
 edition's game in progress). `ttl_for` is untouched: a typed search about a
 game under way is still never current. Reverses §89/§182's "a game in
 progress is never current" for a game card's tap only, at the owner's
-direction. `tests/test_game_cache_854.py`.
+direction. `tests/test_game_cache_856.py`.
