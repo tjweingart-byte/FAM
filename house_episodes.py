@@ -209,8 +209,9 @@ WARRIORS_NUGGETS_1210 = HouseEpisode(
         "Jamal Murray turned his ankle on Sunday, but he is not on Thursday's injury report.",
         "Denver has lost its last three away games, the Warriors are 9 and 2 at Chase Center, "
         "and the sportsbooks make Denver only a point-and-a-half favorite.",
-        "If Golden State sends a second defender at Jokic, a lineup that small leaves a shooter "
-        "open; if it does not, Draymond Green, five inches shorter, guards him alone.",
+        "Tonight turns on one matchup: if Golden State sends a second defender at Jokic, a "
+        "lineup that small leaves a shooter open, and if it does not, Draymond Green, five inches "
+        "shorter, guards him alone, in Curry's first game back at Chase Center.",
     ),
 )
 

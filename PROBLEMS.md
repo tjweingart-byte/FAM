@@ -51942,13 +51942,14 @@ for 1:00-1:15: listeners hear it while getting ready for the game. "The
 information is great" - so the cut keeps the facts that frame the game and
 drops the detail around them.
 
-**What changed.** 441 words became 206. At the pace heard (441 words in 150
-seconds) that is about 70 seconds. Kept: Curry's first home game since the
+**What changed.** 441 words became 220. At the pace heard (441 words in 150
+seconds) that is about 75 seconds. Kept: Curry's first home game since the
 oblique tear, the two records, his 47 on Monday, Golden State's absences
 (Payton a game-time decision), Kerr's small lineup with Lendeborg (31 and 12
 in the October win), Jokic's averages and triple-doubles, Murray off the
 injury report, the road and home records, the point-and-a-half line, and
-the Jokic-Green matchup. Cut: shooting splits, the October score (said now
+the Jokic-Green matchup, closed by tying it back to the opening (Curry's
+first game back at Chase Center) rather than a recap. Cut: shooting splits, the October score (said now
 as "by 20"), DeRozan, Spencer Jones, the conference standing, Denver's
 field-goal rank.
 
