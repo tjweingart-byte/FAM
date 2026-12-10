@@ -51035,3 +51035,26 @@ those rows now say why.
 **On production:** needs a manual deploy of `fam`, then "Refresh from
 TheSportsDB" on Team logos (or wait for the weekly run). The new badges
 arrive as **Waiting for you**.
+
+## 846. Team logos: Approve all, per league (2026-12-10)
+
+**The owner, 12.10:** "add an approve all button per league" - §845 brings
+several hundred school badges at once.
+
+- `LogoStore.waiting(league)` is what the page counts as Waiting for you
+  (a pending badge, or a new file beside a live one; never blocked), and
+  `approve_all(league)` approves exactly those through `decide`. Missing,
+  ambiguous, rejected and blocked rows do not move; a league is required -
+  there is no approve-everything (`ValueError`, 422).
+- `POST /api/admin/episode-logos/approve-all {league}`, admin only.
+- `/admin/episode-logos`: "Approve all N waiting in <LEAGUE>" beside
+  Refresh, shown only with one league picked and something waiting, and it
+  asks first ("They will show to listeners at once").
+- Pinned in `tests/test_episode_logos_approve_all_846.py`; seen working on a
+  local server with seeded rows (hidden under All, 4 approved in NCAAB, NFL
+  untouched).
+- `tests/test_nando_teaching_380.py::test_learned_examples_join_in_the_background`
+  failed in every full run once this file changed how tests are split
+  across workers: `agents/netenyahu.py` registers its own learned-examples
+  source on import, and on the same worker the test waited on that source
+  too. The test now holds only its own source (`monkeypatch` on `_SOURCES`).

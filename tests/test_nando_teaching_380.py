@@ -59,6 +59,10 @@ def test_a_request_is_never_shown_its_own_answer(tree):
 
 
 def test_learned_examples_join_in_the_background(tree, monkeypatch):
+    # Only this test's source: another module's (the agents' training
+    # mistakes, registered on import) may already be in the list on this
+    # worker, and reading it can outlast the join below (§846).
+    monkeypatch.setattr(E, "_SOURCES", [])
     E.add_source(lambda: [{"question": "zebra stripes explained", "node": "biology"}])
     try:
         E.examples()

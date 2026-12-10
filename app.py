@@ -19078,6 +19078,24 @@ async def admin_team_logo_decide(req: TeamLogoDecision, request: Request) -> dic
     return {"league": req.league, "key": req.key, "status": status}
 
 
+class TeamLogoApproveAll(BaseModel):
+    league: str = Field(..., min_length=1, max_length=20)
+
+
+@app.post("/api/admin/episode-logos/approve-all")
+async def admin_team_logo_approve_all(req: TeamLogoApproveAll, request: Request) -> dict:
+    """Approve every logo waiting in one league at once (§846). Only the
+    waiting ones; one league per call, never all of them."""
+    import episode_logos as episode_logos_mod
+
+    _require_admin(request)
+    if req.league not in episode_logos_mod.GROUPS:
+        raise HTTPException(status_code=422, detail=f"Unknown league: {req.league}.")
+    if not episode_logos_mod._exists():
+        raise HTTPException(status_code=404, detail="No logos yet")
+    return await asyncio.to_thread(episode_logos_mod.store().approve_all, req.league)
+
+
 class TeamLogoAssign(BaseModel):
     league: str = Field(..., min_length=1, max_length=20)
     key: str = Field(..., min_length=1, max_length=120)

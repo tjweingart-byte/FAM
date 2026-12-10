@@ -213,7 +213,7 @@ class Match:
     candidates: list = field(default_factory=list)
     #: How it was matched: "name" (one of our team's names), "school" (a
     #: college side's name less its mascot), "search" (TheSportsDB's search,
-    #: for a club its league's list no longer holds). Shown on /admin.
+    #: for a club its league's list no longer holds).
     how: str = "name"
 
 
@@ -269,9 +269,9 @@ def match(league: str, ours: dict, theirs: list) -> list:
     provider's catalogue says "Abilene Christian Wildcats", TheSportsDB
     "Abilene Christian", and some 850 schools' badges were never matched).
     A school match never reaches a row another of our teams names outright
-    (TCU's "Texas Christian" is never Texas), and two sides reaching one school wait for a person, unless one dropped
-    fewer words: "Southern Jaguars" is Southern, "Southern Miss Golden
-    Eagles" never is."""
+    (TCU's "Texas Christian" is never Texas), and two sides reaching one
+    school wait for a person, unless one dropped fewer words: "Southern
+    Jaguars" is Southern, "Southern Miss Golden Eagles" never is."""
     teams = {key: v for (lg, key), v in ours.items() if lg == league}
     rows = [r for r in theirs if isinstance(r, dict) and r.get("idTeam")]
     named = [(r, _their_names(r, league)) for r in rows]
@@ -633,6 +633,26 @@ class LogoStore:
             raise ValueError(f"unknown action {action!r}")
         self.reload()
         return self.get(league, key).status
+
+    def waiting(self, league: str) -> list:
+        """The rows of one league waiting for a person: a pending badge, or
+        a new file beside a live one - what the page counts as "Waiting for
+        you". Never a blocked row."""
+        return [r for r in self.all(league=league)
+                if r.status != STATUS_BLOCKED
+                and (r.status == STATUS_PENDING or r.pending)]
+
+    def approve_all(self, league: str) -> dict:
+        """Approve every logo waiting in one league (§846, the owner 12.10:
+        "add an approve all button per league"). Only what is waiting:
+        missing, ambiguous, rejected and blocked rows are left as they are,
+        and a league is required - there is no approve-everything.
+        Returns `{"approved": n, "keys": [...]}`."""
+        if league not in GROUPS:
+            raise ValueError(f"unknown league {league!r}")
+        done = [r.key for r in self.waiting(league)
+                if self.decide(league, r.key, "approve") == STATUS_LIVE]
+        return {"approved": len(done), "keys": done}
 
     def remember_run(self, result: dict) -> None:
         self._conn().execute("INSERT INTO runs (at, result) VALUES (?, ?)",

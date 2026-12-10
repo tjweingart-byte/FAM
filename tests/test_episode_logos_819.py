@@ -212,12 +212,12 @@ def sportsdb(monkeypatch):
                     return r
         return None
 
-    monkeypatch.setattr(TL, "_list", fake_list)
-    monkeypatch.setattr(TL, "_download", fake_download)
     async def fake_search(said, timeout):
         state["searched"].append(said)
         return state["search"].get(said, [])
 
+    monkeypatch.setattr(TL, "_list", fake_list)
+    monkeypatch.setattr(TL, "_download", fake_download)
     monkeypatch.setattr(TL, "_lookup", fake_lookup)
     monkeypatch.setattr(TL, "_search", fake_search)
     monkeypatch.setattr(TL, "our_teams", lambda: OURS)

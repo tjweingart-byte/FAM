@@ -1,6 +1,6 @@
-"""Approve all, per league (§845). The owner, 12.10: "add an approve all
+"""Approve all, per league (§846). The owner, 12.10: "add an approve all
 button per league" - several hundred school badges arrive at once after
-§844. Only what is waiting in that one league is approved; nothing else
+§845. Only what is waiting in that one league is approved; nothing else
 moves."""
 from __future__ import annotations
 

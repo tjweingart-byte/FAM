@@ -836,3 +836,4 @@ and `limit` = Lines.
 | 50905 | 34 | 843. The website kept the old "What Is FAM" after the new one was voiced (2026-12-09) |
 | 50939 | 40 | 844. fam-worker follows fam's commit; the archive audit (2026-12-10) |
 | 50979 | 60 | 845. Team logos left out: college schools by their mascot, relegated clubs (2026-12-10) |
+| 51039 | 23 | 846. Team logos: Approve all, per league (2026-12-10) |

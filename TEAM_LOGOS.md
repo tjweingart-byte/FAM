@@ -316,3 +316,8 @@ until the owner decides it is the same team.
 FAM's - a cancelled key leaves every approved logo drawing. The key keeps
 the weekly refresh (a rebrand, a promoted club, an expansion team), the
 score cards' first lookup of a new side (`team_logos`), and Assign.
+
+**Approve all (§846).** With one league picked, Team logos offers "Approve
+all N waiting in <LEAGUE>": every pending badge and rebrand in that league,
+after a confirm. Nothing else moves, and there is no button for every league
+at once.
