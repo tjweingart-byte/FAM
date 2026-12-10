@@ -205,7 +205,7 @@ def test_the_next_demo_on_the_device_erases_the_last(world):
     _start(world, client)
     second = client.get("/api/auth/me").json()["user_id"]
     assert second != first and world.ACCOUNTS.account(first) is None
-    assert world.ACCOUNTS.demo_ids() == frozenset({second})
+    assert world.ACCOUNTS.demo_ids() == world.ACCOUNTS.demo_family(second)
 
 
 def test_another_device_takes_the_demo_by_code_once(world):

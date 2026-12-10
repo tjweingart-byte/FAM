@@ -842,3 +842,4 @@ and `limit` = Lines.
 | 51212 | 71 | 849. In a table demo only a search makes audio; the iPhone hand-off (2026-12-10) |
 | 51283 | 54 | 850. iOS build 21: the audit of Main since build 20 (2026-12-10) |
 | 51337 | 47 | 851. The demo is /demo, on its own cookie; /app stays the whole app (2026-12-10) |
+| 51384 | 67 | §852 The demo is the whole app, in dark, with dummy friends (12.10) |

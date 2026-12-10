@@ -60,12 +60,13 @@ def test_the_mini_player_counts_against_the_real_length():
 
 
 def test_a_demo_hides_what_the_web_hides():
+    # §852: the demo is the whole app; only the free-month card is put away.
     daily = _swift("Views/DailyView.swift")
     assert "if !model.isDemo { FreeMonthCard() }" in daily
-    assert "if !model.isDemo { FollowAskCard() }" in daily
-    assert "if !model.isDemo { bookshelf }" in _swift("Views/SearchView.swift")
-    for hidden in ("#followAsk", "#freeMonthCard", "#myfamSearchBtn"):
-        assert hidden in INDEX[INDEX.index("body.table-demo"):][:4000], hidden
+    assert daily.count("isDemo") == 1
+    assert "isDemo" not in _swift("Views/SearchView.swift")
+    block = INDEX[INDEX.index("body.table-demo"):][:400]
+    assert "#freeMonthCard" in block and "#followAsk" not in block
     model = _swift("AppModel.swift")
     queue = model[model.index("func addToQueue(_ tile: Tile) {"):][:260]
     assert "isDemo && tile.playable != true" in queue and "demoOnlySearch" in queue

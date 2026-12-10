@@ -3081,11 +3081,29 @@ Build the web route as well")*.
   tap themselves and say to search. Nothing is written ahead: the playlist
   is in no edition (`daily_edition.NEVER_AHEAD`), and Made for you's tiles
   and the playlist are titles and pictures.
-- **The app is simplified, not different** (the owner's board): DailyFAM is
-  Made for you and Trending; myFAM is the playlist with the scores and
-  stocks under it; Search is whole. Messages, YourFAM, Explore, friends,
-  vibes, share and save are hidden for a demo session - hidden, never left
-  dead (`no-dead-controls`). Web: `body.table-demo`. iOS: `isDemo`.
+- **The demo is the whole app, in dark, with dummy friends** *(§852, the
+  owner 12.10, on the simplified shell §847 built from the board: "It
+  should have all of the features of the whole app, with dummy accounts on
+  top of the dailyFAM page where the friends are shown. Right now it looks
+  bland and doesn't demonstrate what the actual app looks like ... dummy
+  friends and go deeper. Also, have it be in dark mode")*. Nothing is
+  hidden for a demo but the free-month card; `/demo` is dark whatever the
+  device chose, and a theme picked there is not kept. **This is the one
+  place people are invented** (`no-dead-controls` says never fabricate
+  people; the owner asked for these, for the table): `_make_demo_friends`
+  gives each demo six dummy friend accounts (`DEMO_FRIENDS`,
+  `AccountStore.new_demo_friend`: a demo account with no credentials and
+  no session, naming its demo in `demos.parent`), mutual follows, a story
+  each (a vibe of one of the demo's dummy tiles, or a note) and two
+  messages. **They exist for that demo alone**: `_demo_apart` keeps a
+  demo's family (`demo_family`) and everybody else apart both ways in
+  `_reachable`, `_without_apart`, `_discoverable`, people search, follow
+  and messages - a demo account finds, follows and messages nobody real,
+  and nobody real sees a dummy. They are erased with their demo
+  (`_erase_demo`) and never swept before it. They log no plays, so no
+  crowd row counts them. "Pick up where you left off" holds one dummy
+  thread per topic (`_demo_threads`); a tap is a Go Deeper, refused until
+  the visitor has searched.
 - **Erased by `erase_listener` at three moments**: the exit control
   (`POST /api/demo/exit`, the demo's own session and the PIN, counted like
   a password try), the next demo started or claimed on the same device,

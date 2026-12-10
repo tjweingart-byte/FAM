@@ -51380,3 +51380,70 @@ ends it and leaves the browser's own cookie, `/demo` then goes to
 
 **Not verified:** production; a real Safari, whose referrer and cookie
 rules are the ones that matter for the demo's audio requests.
+
+## §852 The demo is the whole app, in dark, with dummy friends (12.10)
+
+The owner, on the simplified demo (§847): "we want to change the demo
+version. It should have all of the features of the whole app, with dummy
+accounts on top of the dailyFAM page where the friends are shown. Right now
+it looks bland and doesn't demonstrate what the actual app looks like.
+Please update it so the demo is like this with all of the same dummy
+information as right now and dummy friends and go deeper. Also, have it be
+in dark mode".
+
+**What changed.**
+
+- **Nothing is hidden.** Web: the `body.table-demo` rules that hid
+  Messages, yourFAM, Explore, the friends row, vibes, share and save are
+  gone (the free-month card alone stays hidden); the rail filter and the
+  forced Playlists tab went with them. iOS: the three-tab bar, the two-rail
+  filter, the playlist-only myFAM and the hidden player buttons are gone.
+  The Demo pill moved to the bottom right of each tab's page on both, clear
+  of the headers' own buttons.
+- **Dummy friends.** `_make_demo_friends` at start: six invented people
+  (`DEMO_FRIENDS`), each an account of its own (`new_demo_friend`: demo
+  account, no credentials, no session, `demos.parent` naming its demo),
+  following and followed back, with a story - three vibe one of the demo's
+  dummy tiles, three post a note about a typed topic - and two of them a
+  message. So the friends row, a friend's profile, the story viewer and
+  Messages are the app's real screens with something in them. Handles
+  carry a per-demo suffix, so two tables never collide. The demo account
+  itself is named "You".
+- **Nobody real meets them.** `_demo_apart(me, other)`: true when either is
+  a demo account and they are not of one demo's family. Asked by
+  `_reachable`, `_without_apart`, `_discoverable`, `/api/people`, the
+  waitlist page's follow and one-to-one messages. A demo account cannot
+  find, follow or message a real person; a real person never sees a dummy.
+- **Erased together.** `_erase_demo` erases the friends first;
+  `idle_demos` leaves out a friend whose demo still exists (it has no
+  session and would always read as idle) and returns an orphan.
+- **Dummy Go Deeper.** `/api/godeeper` answers a demo with one thread per
+  topic (`DEMO_THREADS`). They arrive at `/api/audio` as bare questions,
+  which the gate would read as a search, so `_demo_play_gated` matches the
+  question against the demo's own threads and treats it as a Go Deeper:
+  refused before the visitor's search, written after it.
+- **Dark.** The early theme script never sets light on `/demo`, and
+  `setTheme` does not store a choice made there. The iPhone app is dark.
+- `/api/profile/stats` answers a demo as an account with nothing heard,
+  not with "Sign up to keep your listening".
+- The dummy tiles are unchanged (`topics.demo_topics`), and so is the rule
+  that only a search makes audio (§849).
+
+**`no-dead-controls` says never fabricate people.** These are fabricated,
+at the owner's direction, inside a demo only; the rule text says so under
+`table-demo`. The friends log no plays: a play in the event log would put
+an invented listener in Most played and on other people's cards.
+
+**Verified.** `tests/test_demo_whole_app_852.py` (13): the row, the
+accounts, the message, both directions of apart, two tables, exit and
+sweep, the threads and their gate, the web and Swift shells. A local
+server in a phone-sized browser: `/demo` dark, five tabs, six faces, three
+Pick up tiles, a friend's vibe opens the story viewer, Messages lists two
+threads, a Pick up tap is refused with "Search for anything to hear an
+episode made for you", no page error.
+
+**Not verified:** production; the Swift on a device (CI compiles it; the
+iPhone side needs build 22); the friends have initials, not photos; a
+vibe's "Play episode" before a search is refused by the server - what the
+story viewer shows then was not looked at.
+

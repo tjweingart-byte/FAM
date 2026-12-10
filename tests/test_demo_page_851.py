@@ -95,7 +95,7 @@ def test_the_next_demo_from_the_admin_page_erases_the_one_held(world):
     first = client.get("/api/auth/me", headers=DEMO).json()["user_id"]
     _begin(world, client)  # from `/admin/demo`: no demo header, only the cookie
     second = client.get("/api/auth/me", headers=DEMO).json()["user_id"]
-    assert second != first and world.ACCOUNTS.demo_ids() == frozenset({second})
+    assert second != first and world.ACCOUNTS.demo_ids() == world.ACCOUNTS.demo_family(second)
 
 
 def test_a_demo_left_on_the_browsers_own_cookie_is_moved_off_it(world):

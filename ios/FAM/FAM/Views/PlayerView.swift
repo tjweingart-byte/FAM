@@ -350,9 +350,7 @@ struct PlayerView: View {
                         .frame(width: geo.size.width, height: geo.size.height)
                         .transition(.opacity.combined(with: .offset(y: 8)))
                 }
-                // Not in a table demo (§847): nobody to share with or
-                // vibe to, and nothing saved for a visitor.
-                if !model.isDemo { sideStack }
+                sideStack
             }
             .frame(width: geo.size.width, height: geo.size.height)
             .animation(.easeOut(duration: 0.22), value: now.captionsOn)
@@ -1189,8 +1187,6 @@ struct MiniPlayer: View {
             // (`op-social-live`: not on the mini bar) - and, after play, the
             // next story. Both are gone outside one.
             if inPlaylist {
-                // No save in a table demo (§847).
-                if !model.isDemo {
                 Button { now.toggleSave() } label: {
                     ZStack {
                         if now.saved { WebFill(path: Icons.heart, size: 18) }
@@ -1203,7 +1199,6 @@ struct MiniPlayer: View {
                 .buttonStyle(.press)
                 .accessibilityLabel(now.saved ? "Take it off Saved for Later" : "Save for later")
                 .accessibilityAddTraits(now.saved ? .isSelected : [])
-                }
             }
             Button { player.toggle() } label: {
                 PlayPauseGlyph(playing: player.playing, size: 16)

@@ -18,6 +18,11 @@ The owner's boards (12.10):
 - "The Demo is a simplified version of FAM": **DailyFAM** (Made for you,
   Trending) · **myFAM** (Playlist, scores/stocks) · **Search**.
 
+**Superseded 12.10 (§852):** the demo is now the **whole app**, in dark
+mode, with dummy friends on the dailyFAM friends row, dummy Pick up
+threads, and the same dummy topic tiles; only a search still makes audio.
+The "simplified shell" items below are history.
+
 ## Decisions the owner has made
 
 | # | Decision | Said |

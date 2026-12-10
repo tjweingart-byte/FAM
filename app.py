@@ -28,6 +28,7 @@ import random
 import re
 import sqlite3
 import threading
+import secrets
 import time
 from contextlib import asynccontextmanager
 from urllib.parse import quote, urlparse
@@ -4169,6 +4170,8 @@ def _reachable(me: str, other: str) -> bool:
     # the waitlist says (`moderation.py`).
     if MODERATION.is_apart(me, other) or MODERATION.is_suspended(other):
         return False
+    if _demo_apart(me, other):
+        return False
     if not settings.waitlist:
         # Launch: everybody is findable again, whatever their row still says.
         return True
@@ -4177,9 +4180,25 @@ def _reachable(me: str, other: str) -> bool:
     return _in_graph(me, other)
 
 
+def _demo_apart(me: str, other: str) -> bool:
+    """Whether a table demo keeps these two apart (§852): a demo's dummy
+    account and its dummy friends see and reach each other and nobody
+    else, and nobody real sees or reaches any of them."""
+    demos = ACCOUNTS.demo_ids()
+    if me not in demos and other not in demos:
+        return False
+    return other not in ACCOUNTS.demo_family(me)
+
+
 def _without_apart(me: str, people: list[dict], key: str = "user_id") -> list[dict]:
     """`people` without anybody `me` blocked, who blocked `me`, or who was
-    suspended (`moderation.py`): to each of them the other is not there."""
+    suspended (`moderation.py`): to each of them the other is not there.
+    Nor is another table's demo account, or any demo's to somebody real."""
+    demos = ACCOUNTS.demo_ids()
+    if demos:
+        family = ACCOUNTS.demo_family(me)
+        people = [p for p in people
+                  if p.get(key) not in demos or p.get(key) in family]
     apart = MODERATION.apart(me)
     return [p for p in people if p.get(key) not in apart] if apart else people
 
@@ -4598,7 +4617,9 @@ async def people_search(request: Request,
     found = SOCIAL.find_people(q, exclude_user=user, limit=40)
     waiting = (WAITLIST.waitlisted_among(p["user_id"] for p in found)
                if settings.waitlist else set())
-    found = [p for p in _without_apart(user, found) if p["user_id"] not in waiting][:20]
+    found = [p for p in _without_apart(user, found)
+             if p["user_id"] not in waiting
+             and not _demo_apart(user, p["user_id"])][:20]
     following = {p["user_id"] for p in SOCIAL.following(user)}
     for person in found:
         person["following"] = person["user_id"] in following
@@ -4613,11 +4634,12 @@ def _discoverable(user: str, people: list[dict]) -> list[dict]:
     waiting = (WAITLIST.waitlisted_among(p["user_id"] for p in people)
                if settings.waitlist else set())
     following = {p["user_id"] for p in SOCIAL.following(user)}
-    demos = ACCOUNTS.demo_ids()  # §847: a demo's dummy account is nobody
+    # §847/§852: a demo's dummy accounts are nobody, except to their demo -
+    # which is shown them and nobody real.
     out = []
     for person in people:
         if (person["user_id"] in waiting or person["user_id"] == user
-                or person["user_id"] in demos):
+                or _demo_apart(user, person["user_id"])):
             continue
         person["following"] = person["user_id"] in following
         out.append(person)
@@ -5429,7 +5451,8 @@ async def messages_send(req: SendMessageRequest, request: Request) -> dict:
     # A one-to-one message goes only between friends - two people who follow
     # each other (the owner's rule, PROBLEMS.md §520). An id is not a
     # permission: knowing somebody's id must not open a conversation.
-    if not messages_mod.is_group(req.to) and not _mutual(user, req.to):
+    if not messages_mod.is_group(req.to) and (
+            not _mutual(user, req.to) or _demo_apart(user, req.to)):
         raise HTTPException(status_code=403, detail=(
             "You can message people who follow you back."))
     waiting = (WAITLIST.waitlisted_among([user] + recipients)
@@ -13149,7 +13172,7 @@ DEMO_GATE_MESSAGE = "Search for anything to hear an episode made for you."
 
 
 def _demo_play_gated(request: Request, where: str, topic_id: str,
-                     context: str, cached_only: bool) -> bool:
+                     context: str, cached_only: bool, query: str = "") -> bool:
     """Whether this play is a table demo's tap on anything but its own
     search (§849). The owner, 12.10: "none of the episodes that come up
     should generate audio, and the RunPod worker should not be touched until
@@ -13163,6 +13186,14 @@ def _demo_play_gated(request: Request, where: str, topic_id: str,
     asked = _surface(cached_only, topic_id, context)
     if where not in ("search", "other"):
         return True
+    if asked == "search" and query:
+        # §852: its dummy Pick up threads arrive as bare questions; they
+        # are Go Deeper, not the visitor's search.
+        user = request.state.listener.user_id
+        asked_for = " ".join(query.lower().split())
+        if any(" ".join(t["thread"].lower().split()) == asked_for
+               for t in _demo_threads(user)):
+            asked = "godeeper"
     if asked == "search":
         return False
     if asked == "godeeper":
@@ -16155,7 +16186,9 @@ async def profile_stats_read(request: Request, period: str = Query("month", max_
     the stores; no model call. A guest has nothing kept (`_remembers`)."""
     _read_limit(request)
     period = profile_stats.period_of(period)
-    if not _remembers(request):
+    # A table demo's page is an account's with nothing heard yet (§852),
+    # never an invitation to sign up.
+    if not _remembers(request) and not _is_demo(request):
         return {"account": False, "period": period}
     user = _listener(request)
 
@@ -16515,6 +16548,10 @@ async def go_deeper(request: Request, interests: str = Query("", max_length=200)
     """
     _read_limit(request)
     user = _listener(request)
+    if user and _is_demo(request):
+        # §852: a demo's row is filled with dummy threads on its topics.
+        return {"threads": await run_in_threadpool(_demo_threads, user),
+                "resume": [], "similar": []}
     if not user or not _remembers(request):
         return {"threads": [], "resume": [], "similar": []}
 
@@ -17603,7 +17640,7 @@ async def audio(
     # the GPU is woken and before a word is written, with a reason the
     # interface turns into the sign-up screen. Refunded, because nothing was
     # spent.
-    demo_gated = _demo_play_gated(request, where, topic_id, context, cached_only)
+    demo_gated = _demo_play_gated(request, where, topic_id, context, cached_only, q)
     if demo_gated or _guest_play_gated(request, where, topic_id):
         stored = getattr(pipeline, "has_stored_audio", None)
         if stored is None or not await stored(plan):
@@ -20907,7 +20944,8 @@ async def waitlist_add(req: WaitlistAddRequest, request: Request) -> dict:
     target = req.user_id
     if (not target or target == user or not ACCOUNTS.account(target)
             or MODERATION.is_apart(user, target)
-            or MODERATION.is_suspended(target)):
+            or MODERATION.is_suspended(target)
+            or _demo_apart(user, target)):
         raise HTTPException(status_code=404, detail="We couldn't find that person.")
     try:
         changed = SOCIAL.follow(user, target)
@@ -21095,6 +21133,12 @@ def _erase_demo(user_id: str) -> bool:
     try:
         if not (ACCOUNTS.account(user_id) or {}).get("demo"):
             return False
+        # §852: its dummy friends first, so none outlives its demo.
+        for friend in ACCOUNTS.demo_friends(user_id):
+            try:
+                erase_listener(friend)
+            except Exception:  # noqa: BLE001 - the sweep finds an orphan
+                log.exception("demo: could not erase the friend %r", friend)
         removed = erase_listener(user_id)
         log.info("demo: erased %r: %s", user_id, removed)
         return True
@@ -21136,6 +21180,95 @@ def _demo_topics_clean(raw: list) -> list:
     return out
 
 
+#: A demo's dummy friends (§852, the owner 12.10: "dummy accounts on top
+#: of the dailyFAM page where the friends are shown"): invented names, each
+#: with what they put on their story - `vibe` shares the demo's own dummy
+#: tile on a topic, `note` is words alone. `{topic}` is one of the three
+#: typed topics. Nobody real; made per demo and erased with it.
+DEMO_FRIENDS = (
+    ("Maya Chen", "maya", "vibe", "This one on {topic} is worth your 3 minutes"),
+    ("Jordan Ellis", "jordan", "note", "Catching up on {topic} on the walk to work"),
+    ("Priya Nair", "priya", "vibe", "Finally understand what's going on with {topic}"),
+    ("Sam Rivera", "sam", "note", "Who else is following {topic} this week?"),
+    ("Leo Okafor", "leo", "vibe", "Sending this to everyone I know"),
+    ("Ava Brooks", "ava", "note", "My commute is all {topic} now"),
+)
+
+#: What each dummy friend's first message to the demo says.
+DEMO_MESSAGES = (
+    "Have you listened to the {topic} one yet?",
+    "Okay you were right about {topic}",
+)
+
+#: "Pick up where you left off" for a demo: one dummy thread per topic.
+DEMO_THREADS = (
+    "What happens next with {topic}",
+    "Who stands to gain the most from {topic}",
+    "The part of {topic} nobody is talking about",
+)
+
+
+def _make_demo_friends(user: str, labels: list) -> list:
+    """Give the demo `user` its dummy friends: accounts of their own that
+    follow it and are followed back, with a name, a story and a message or
+    two, so the friends row, their profiles, stories and Messages are the
+    app's real screens with something in them. Returns their ids."""
+    labels = [l for l in labels if l] or ["the news"]
+    suffix = secrets.token_hex(3)
+    try:
+        SOCIAL.set_person(user, "You", f"you_{suffix}")
+    except social_mod.SocialError:
+        log.exception("demo: could not name the demo account")
+    made = []
+    for n, (name, handle, kind, words) in enumerate(DEMO_FRIENDS):
+        topic = labels[n % len(labels)]
+        friend = ACCOUNTS.new_demo_friend(user)
+        made.append(friend)
+        SOCIAL.set_person(friend, name, f"{handle}_{suffix}")
+        try:
+            PREFS.save(friend, topics=[labels[(n + k) % len(labels)]
+                                       for k in range(min(2, len(labels)))],
+                       intro_done=True, tour_done=True)
+        except prefs_mod.PreferenceError:
+            pass
+        SOCIAL.follow(friend, user)
+        SOCIAL.follow(user, friend)
+        SOCIAL.mark_announced(user, friend)
+        text = words.format(topic=topic)
+        if kind == "vibe":
+            angle = topics_mod.DEMO_ANGLES[n % len(topics_mod.DEMO_ANGLES)]
+            SOCIAL.echo(friend, angle[2].format(label=topic),
+                        angle[0].format(label=topic), DEFAULT_MINUTES, caption=text)
+        else:
+            SOCIAL.add_note(friend, text)
+        if n < len(DEMO_MESSAGES):
+            MESSAGES.send(friend, user,
+                          text=DEMO_MESSAGES[n].format(topic=topic))
+    return made
+
+
+def _demo_threads(user: str) -> list:
+    """The demo's "Pick up where you left off" row (§852): dummy Go Deeper
+    threads on its typed topics. A tap is a play like any other in a demo -
+    refused until the visitor has searched (`_demo_play_gated`)."""
+    try:
+        prefs = PREFS.get(user)
+        labels = [s.label for s in topics_mod.chosen_subjects(
+            tuple(prefs.interests) + tuple(prefs.topics))]
+    except Exception:  # noqa: BLE001 - an empty row is still a row
+        log.exception("demo: could not compose the demo's threads")
+        return []
+    now = time.time()
+    out = []
+    for n, label in enumerate(labels[:len(DEMO_THREADS)]):
+        thread = DEMO_THREADS[n].format(topic=label)
+        out.append({"thread": thread, "title": thread, "at": now - 60 * (n + 1),
+                    "from_title": topics_mod.DEMO_ANGLES[0][0].format(label=label),
+                    "summary": "Follows on from "
+                               + topics_mod.DEMO_ANGLES[0][0].format(label=label) + "."})
+    return out
+
+
 def _start_demo(topics: list, pin: str, client: str) -> tuple:
     """Make the dummy account whole. Returns (session token, user id, mix,
     hand-off code). Whatever fails part-way erases what it made."""
@@ -21169,6 +21302,10 @@ def _start_demo(topics: list, pin: str, client: str) -> tuple:
             except mixes_mod.MixError:
                 log.exception("demo: could not make the demo's playlist")
         code = ACCOUNTS.set_demo_secrets(user, pin)
+        try:
+            _make_demo_friends(user, [e["title"] for e in entries])
+        except Exception:  # noqa: BLE001 - the demo still runs without them
+            log.exception("demo: could not make the demo's friends")
         return token, user, mix, code
     except Exception:
         _erase_demo(user)
