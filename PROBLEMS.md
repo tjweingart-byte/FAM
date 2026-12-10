@@ -51527,12 +51527,29 @@ past tomorrow, so there was no week to show.
   there, and only there, it shortens.
 - "No <pick> games this week." on both clients.
 
-**Not built, on purpose:** the picker itself. The owner asked for six
-looks first (a grid of leagues from the button, three across, logo over
-name, most popular first, no sport step); the deck is with them. League
-logos are not held anywhere yet (`team_logos` keeps teams').
+**The picker** (the owner 12.10, after six looks in a deck, over a
+sports app's grid of followed teams: "Within the button, there shouldn't
+be sub categories, it should show the most popular at the top with the
+leagues logo and the name of the league underneath. This should have three
+columns and scroll vertically"; "It should loosely resemble this (with
+just the leagues) ... three to a row, the names can be in two rows if they
+don't fit horizontally the squares should be the same"). The sport step
+and both action sheets are gone. The pill drops a grid (web `#sfMenu`,
+`openSportsFilter`; phone `LeagueGrid` in a `.popover` kept a popover on
+iPhone): All sports, then the twelve leagues most popular first
+(`SPORT_LEAGUES` / `LiveSportFilters.leagues`, one list in one order,
+pinned equal by `test_build21_ios.py`), three same-sized squares a row, the
+name under each on up to two lines; it scrolls inside itself; a tap picks
+and closes. **The squares hold FAM's own lettering on a colour ("NFL",
+"CFB"), not the leagues' logos**: FAM holds no league logos (`team_logos`
+keeps teams'), and drawing a trademark from memory is not on. The two
+college basketball names are "Men's/Women's College Hoops": "Women's
+College Basketball" needed three lines. The gold All square takes dark
+lettering (light on gold failed contrast).
 
-Tests: `tests/test_league_week_853.py` (8); the sweep's request counts in
+Tests: `tests/test_league_week_853.py` (8),
+`test_sports_filter_839.py::test_the_pick_is_a_grid_of_leagues_from_the_pill`;
+the sweep's request counts in
 `test_story_sources.py` and `test_sports_review_281.py` now count the week
 reads; `conftest.py` resets `WEEK` and `WEEK_AT` with the other sweep state.
 

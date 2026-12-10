@@ -30,15 +30,17 @@ def test_the_contract_holds_the_demos_two_routes():
 
 
 def test_the_sport_filter_is_the_webs_list():
-    """§839: the same sports, leagues and keys, in the web's order."""
+    """§839, §853: the same leagues, keys, marks and colours, in the web's
+    order (most popular first), with no sport step on either."""
     live = _swift("Views/LiveCards.swift")
-    block = INDEX[INDEX.index("var SPORT_FILTERS = ["):]
+    block = INDEX[INDEX.index("var SPORT_LEAGUES = ["):]
     block = block[:block.index("];")]
-    web_keys = re.findall(r'\["([a-z0-9]+)",', block)
-    assert len(web_keys) == 12, "the web's SPORT_FILTERS moved"
-    assert re.findall(r'League\(key: "([a-z0-9]+)"', live) == web_keys
-    web_sports = re.findall(r'name: "([^"]+)", leagues', block)
-    assert re.findall(r'Sport\(name: "([^"]+)"', live) == web_sports
+    rows = re.findall(r'\["([a-z0-9]+)", "[^"]*", "([^"]*)", "([^"]*)", "#([0-9A-F]{6})"\]', block)
+    assert len(rows) == 12, "the web's SPORT_LEAGUES moved"
+    swift = re.findall(r'League\(key: "([a-z0-9]+)", name: "[^"]*", short: "([^"]*)", '
+                       r'mark: "([^"]*)", colour: 0x([0-9A-F]{6})\)', live)
+    assert swift == rows
+    assert "Sport(name:" not in live and "openSportLeagues" not in INDEX
 
 
 def test_the_filter_is_sent_as_the_web_sends_it():
