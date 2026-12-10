@@ -185,8 +185,12 @@ class Client:
     def __init__(self, spend: Optional[Callable[[str], bool]] = None,
                  transport: Optional[httpx.AsyncBaseTransport] = None,
                  gap: Optional[float] = None,
-                 timeout: Optional[float] = None) -> None:
+                 timeout: Optional[float] = None,
+                 ceiling: str = "") -> None:
         self._spend = spend or (lambda _endpoint: True)
+        #: Whose ceiling a refused spend names (§846): the watcher's refusal
+        #: used to be reported as Trending's being spent.
+        self._ceiling = ceiling
         self._transport = transport
         self._gap = settings.gnews_request_gap_seconds if gap is None else gap
         self._timeout = (settings.gnews_timeout_seconds if timeout is None
@@ -198,9 +202,9 @@ class Client:
         if not key():
             raise GNewsError("GNEWS_KEY is not set")
         if not self._spend(endpoint):
-            raise QuotaSpent(
+            raise QuotaSpent(self._ceiling or (
                 f"the daily GNews ceiling (GNEWS_DAILY_REQUESTS="
-                f"{settings.gnews_daily_requests}) is spent")
+                f"{settings.gnews_daily_requests}) is spent"))
         wait = self._gap - (time.monotonic() - self._last)
         if wait > 0:
             await asyncio.sleep(wait)
@@ -284,7 +288,7 @@ def _ledger():
     import trending_bank
 
     return lambda _endpoint: trending_bank.store().spend(
-        trending_bank.GNEWS, settings.gnews_daily_requests)
+        trending_bank.GNEWS, trending_bank.gnews_trending_limit())
 
 
 async def verify() -> tuple[bool, str]:

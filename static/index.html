@@ -5416,9 +5416,78 @@
   .vcs-line-t{ flex:none; font-family:'Geist Mono', monospace; font-size:10px; color:#E0B563; padding-top:2px; }
   .vcs-line-none{ margin-top:8px; background:none; border:none; color:rgba(244,239,228,.7); font:inherit;
     font-size:12px; cursor:pointer; }
+  /* ---- The table demo (§845) ----
+     A demo session (`/api/auth/me` says `demo`) is the app simplified to
+     the owner's board: DailyFAM (Made for you, Trending), myFAM (the
+     playlist, scores and stocks) and Search. Everything social, and every
+     door to an account, is put away - hidden, never left dead. */
+  body.table-demo .tab[data-tab="messages"],
+  body.table-demo .tab[data-tab="profile"],
+  body.table-demo #myfamSearchBtn,
+  body.table-demo #dailyFriendSearchBtn,
+  body.table-demo #myfamCircle,
+  body.table-demo #followAsk,
+  body.table-demo #freeMonthCard,
+  body.table-demo #screen-playfam .pf-tabs,
+  body.table-demo #catChips,
+  body.table-demo #catPanel,
+  body.table-demo #newMixBtn,
+  body.table-demo #dailySearchRow,
+  body.table-demo #dailyResults,
+  body.table-demo #playerSide,
+  body.table-demo #playerSeen,
+  body.table-demo .seed-friends,
+  body.table-demo .feed-find { display:none !important; }
+  /* Three tabs, search still in the middle. */
+  body.table-demo .tabbar .tab[data-tab="playfam"] { order:3; }
+  /* The playlist first, the scores and stocks under it. */
+  body.table-demo #screen-playfam .scroll { display:flex; flex-direction:column; }
+  body.table-demo #screen-playfam #liveRails { order:2; margin-top:18px; }
+  .demo-exit { display:none; }
+  body.table-demo .demo-exit {
+    display:inline-flex; align-items:center; gap:6px; position:fixed; z-index:60;
+    top:calc(env(safe-area-inset-top, 0px) + 10px); right:12px;
+    min-height:30px; padding:4px 11px; border-radius:999px;
+    border:1px solid var(--line, rgba(255,255,255,.22)); background:rgba(20,17,28,.55);
+    color:var(--muted, #A79EBA); font:600 11px/1 var(--mono, ui-monospace, monospace);
+    letter-spacing:.08em; text-transform:uppercase; cursor:pointer;
+    -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px);
+  }
+  body.table-demo:has(#screen-player.active) .demo-exit { display:none; }
+  .demo-sheet { position:fixed; inset:0; z-index:400; display:flex; align-items:center;
+    justify-content:center; padding:24px; background:rgba(10,8,16,.72); }
+  .demo-sheet[hidden] { display:none; }
+  .demo-card { width:100%; max-width:320px; background:#1C1926; color:#F1EEF7;
+    border:1px solid #3A3348; border-radius:18px; padding:20px; text-align:center; }
+  .demo-card h3 { margin:0 0 4px; font-size:19px; }
+  .demo-card p { margin:0 0 14px; font-size:13.5px; color:#A79EBA; }
+  .demo-card input { width:100%; min-height:50px; border-radius:12px; border:1px solid #3A3348;
+    background:#262233; color:inherit; font:20px ui-monospace, Menlo, monospace;
+    letter-spacing:.3em; text-align:center; }
+  .demo-card .demo-err { color:#DE8FA8; min-height:18px; margin:8px 0 0; font-size:13px; }
+  .demo-card .demo-btns { display:flex; gap:10px; margin-top:12px; }
+  .demo-card button { flex:1; min-height:46px; border-radius:12px; border:1px solid #3A3348;
+    background:#262233; color:inherit; font:inherit; font-weight:600; cursor:pointer; }
+  .demo-card button.go { background:#E9BC63; border-color:#E9BC63; color:#1b1408; }
 </style>
 </head>
 <body>
+<!-- The table demo's way out (§845): drawn only for a demo session
+     (`body.table-demo`), behind the PIN the admin started it with. -->
+<button type="button" class="demo-exit" id="demoExit" onclick="openDemoExit()" aria-label="End the demo">Demo</button>
+<div class="demo-sheet" id="demoSheet" hidden role="dialog" aria-modal="true" aria-labelledby="demoSheetTitle">
+  <div class="demo-card">
+    <h3 id="demoSheetTitle">End this demo?</h3>
+    <p>Everything from it is erased.</p>
+    <input id="demoPin" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off"
+           placeholder="PIN" aria-label="Exit PIN" onkeydown="if(event.key==='Enter') sendDemoExit()">
+    <div class="demo-err" id="demoErr" role="alert"></div>
+    <div class="demo-btns">
+      <button type="button" onclick="closeDemoExit()">Back</button>
+      <button type="button" class="go" id="demoEndBtn" onclick="sendDemoExit()">End demo</button>
+    </div>
+  </div>
+</div>
 <script>
   // The theme before anything is drawn, so the app never flashes the other
   // one first. Light unless this device chose dark (§250, the 10.10 packet:
@@ -18279,8 +18348,46 @@
   // underline and nudges the list toward the side chosen; a key (arrows,
   // or Enter / Space, whose click has no pointer) and every arrival on
   // the screen switch at once.
+  // ---------------- The table demo (§845) ----------------
+  // `/api/auth/me` says `demo` for a dummy account an admin started at
+  // /admin/demo: no login, erased when it ends. The app is the same app,
+  // simplified by the `body.table-demo` rules; this is its way out, behind the
+  // PIN the admin started it with, so a visitor holding the device cannot
+  // end it or reach the admin page by it.
+  function isDemoSession(){ return !!(AUTH && AUTH.demo); }
+  function openDemoExit(){
+    var sheet = document.getElementById("demoSheet");
+    if(!sheet) return;
+    document.getElementById("demoPin").value = "";
+    document.getElementById("demoErr").textContent = "";
+    sheet.hidden = false;
+    setTimeout(function(){ try { document.getElementById("demoPin").focus(); } catch(e){} }, 50);
+  }
+  function closeDemoExit(){
+    var sheet = document.getElementById("demoSheet");
+    if(sheet) sheet.hidden = true;
+  }
+  function sendDemoExit(){
+    var err = document.getElementById("demoErr");
+    var btn = document.getElementById("demoEndBtn");
+    btn.disabled = true; err.textContent = "";
+    fetch("/api/demo/exit", { method: "POST", headers: { "Content-Type": "application/json" },
+                              body: JSON.stringify({ pin: document.getElementById("demoPin").value.trim() }) })
+      .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){
+        if(!r.ok) throw new Error(typeof j.detail === "string" ? j.detail : "Could not end the demo.");
+        return j; }); })
+      .then(function(j){
+        // Nothing of the visitor stays on the device either.
+        try { localStorage.removeItem("famSignedIn"); } catch(e){}
+        location.replace((j && j.next) || "/admin/demo");
+      })
+      .catch(function(e){ btn.disabled = false; err.textContent = e.message; });
+  }
+
   function showPlayfamTab(which, how){
     var was = playfamTab;
+    // A demo's myFAM is the playlist, with the scores and stocks under it.
+    if(isDemoSession()) which = "mixes";
     playfamTab = which === "categories" ? "categories" : "mixes";
     var cats = playfamTab === "categories";
     var tapped = !!(how && how.type === "click" && how.detail > 0) && was !== playfamTab;
@@ -18303,8 +18410,9 @@
       if(chips) chips.hidden = !cats;
       // The live rails are Explore's alone, read again on every arrival.
       var rails = document.getElementById("liveRails");
-      if(rails) rails.hidden = !cats || !rails.innerHTML;
-      if(cats) loadLiveRails();
+      var live = cats || isDemoSession();
+      if(rails) rails.hidden = !live || !rails.innerHTML;
+      if(live) loadLiveRails();
       // Leaving Explore forgets the category that was open; arriving shows
       // All, read again.
       if(!cats && (catPage.root || catPage.finding)) clearCategory();
@@ -22389,7 +22497,7 @@
       function(q){ return "Play " + q.name + " stock"; }, "stocks", "No prices right now.")
       + (markets.length ? '<div class="lr-credit">Market data powered by Tiingo</div>' : '');
     el.innerHTML = html;
-    el.hidden = playfamTab !== "categories";
+    el.hidden = playfamTab !== "categories" && !isDemoSession();
   }
   var SF_CARET = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
   function liveRailHTML(title, prefix, items, inner, label, search, empty, filter){
@@ -23032,6 +23140,11 @@
     // A tile waved off a moment ago stays off while its Undo is offered;
     // a tile played is off (12.1.26).
     var heardNow = heardTiles();
+    // A table demo's DailyFAM is Made for you and Trending (§845).
+    if(isDemoSession()){
+      sections = sections.filter(function(sec){
+        return sec.key === "from_history" || sec.key === "world_trending"; });
+    }
     sections = sections.map(function(sec){
       return Object.assign({}, sec, { topics: (sec.topics || []).filter(function(t){
         return !(t && (notInterestedPending[t.id] || heardNow[t.id])); }) });
@@ -24286,6 +24399,8 @@
         var was = AUTH.authenticated;
         AUTH = d;
         authKnown = true;
+        // A table demo's session draws the simplified app (§845).
+        try { document.body.classList.toggle("table-demo", !!(d && d.demo)); } catch(e){}
         // An account still in line while the waitlist runs sees its place,
         // in the app (§743) - never the website. A guest stays, on the front
         // door, to sign in or sign up (§217, §231).

@@ -238,9 +238,8 @@ def test_the_sweep_erases_idle_demos(world):
 def test_a_slur_is_not_followed(world):
     import content_filter
 
-    word = sorted(content_filter.WORDS)[0] if hasattr(content_filter, "WORDS") else ""
-    if not word:
-        pytest.skip("no word list to draw from")
+    word = next(w for w in sorted(content_filter.SLURS)
+                if content_filter.scrub(w) != w)
     r = TestClient(world.app).post("/api/admin/demo/start",
                                    json={"topics": [word]}, headers=ADMIN)
     assert r.status_code == 400 and world.ACCOUNTS.demo_ids() == frozenset()
