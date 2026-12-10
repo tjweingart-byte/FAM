@@ -841,3 +841,4 @@ and `limit` = Lines.
 | 51161 | 51 | 848. Trending's GNews comes first: the watcher spends inside the day's allowance, after a reserve (2026-12-10) |
 | 51212 | 71 | 849. In a table demo only a search makes audio; the iPhone hand-off (2026-12-10) |
 | 51283 | 54 | 850. iOS build 21: the audit of Main since build 20 (2026-12-10) |
+| 51337 | 54 | 851. A picked league is each team's next game within the week; the pick is never cut (2026-12-10) |

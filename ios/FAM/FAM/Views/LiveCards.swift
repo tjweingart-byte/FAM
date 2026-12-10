@@ -38,8 +38,16 @@ enum LiveCardText {
 
     /// `scoreStart`: "20:15" UTC today on this phone's clock - "Today
     /// 3:15 PM", or the weekday when this phone's day is another. Anything
-    /// else is "Today", never a made-up time.
-    static func start(_ utc: String) -> String {
+    /// else is "Today", never a made-up time. `startsAt` is the game's own
+    /// start in epoch seconds (§851): a picked league shows the week, so
+    /// the day is read from it, never guessed from "HH:MM".
+    static func start(_ utc: String, at startsAt: Double? = nil) -> String {
+        if let startsAt, startsAt > 0 {
+            let at = Date(timeIntervalSince1970: startsAt)
+            let label = Calendar.current.isDateInToday(at)
+                ? "Today" : at.formatted(.dateTime.weekday(.abbreviated))
+            return label + " " + at.formatted(date: .omitted, time: .shortened)
+        }
         let parts = utc.split(separator: ":")
         guard utc.count == 5, parts.count == 2,
               let hour = Int(parts[0]), let minute = Int(parts[1]) else { return "Today" }
@@ -155,7 +163,7 @@ struct ScoreCardFace: View {
                                 .lineLimit(1)
                                 .fixedSize()
                         } else if card.state == "scheduled" {
-                            let start = LiveCardText.start(card.startsUtc)
+                            let start = LiveCardText.start(card.startsUtc, at: card.startsAt)
                             if let space = start.firstIndex(of: " ") {
                                 Text(String(start[start.index(after: space)...]))
                                     .font(FAMFont.body(13, .medium))
@@ -231,7 +239,7 @@ struct ScoreCardFace: View {
     /// it starts on this phone's clock.
     private func pill(_ card: ScoreCard) -> some View {
         let live = card.state == "live"
-        let start = LiveCardText.start(card.startsUtc)
+        let start = LiveCardText.start(card.startsUtc, at: card.startsAt)
         let words = live ? "Live" : card.state == "final" ? "Final"
             : String(start.split(separator: " ").first ?? Substring(start))
         return Text(words)
@@ -579,7 +587,7 @@ struct ExploreLiveRails: View {
     /// read keep their own words.
     private func picked(_ line: String?) -> String? {
         guard line != nil, page != nil, !filterLabel.isEmpty else { return line }
-        return "No \(filterLabel) games today."
+        return "No \(filterLabel) games this week."
     }
 
     /// `openSportsFilter` (§839): All sports, then each sport; one with
@@ -639,7 +647,10 @@ struct ExploreLiveRails: View {
                 Text(on ? filterLabel : "All")
                     .font(FAMFont.body(13, .medium))
                     .lineLimit(1)
-                    .truncationMode(.tail)
+                    // Never cut (§851, the owner over a pill reading
+                    // "N...": "the NFL shouldn't be cutoff"): the pick is
+                    // drawn whole and the row's spacer gives way instead.
+                    .fixedSize(horizontal: true, vertical: false)
                 WebIcon(path: Icons.chevron, size: 14, line: 2.6)
                     .rotationEffect(.degrees(90))
             }
@@ -1086,7 +1097,7 @@ struct LiveSearchSheet: View {
         let other: String = LiveCardText.shortTeam(home ? c.away : c.home)
         let versus: String = (home ? "vs " : "at ") + other
         if c.state == "scheduled" {
-            let at: String = LiveCardText.start(c.startsUtc)
+            let at: String = LiveCardText.start(c.startsUtc, at: c.startsAt)
             return "\(versus) \u{00B7} \(at)"
         }
         let word: String = c.state == "live" ? "Live" : "Final"

@@ -1,5 +1,6 @@
-"""Explore's sport filter (§839): a picked league is every game in it
-today and nothing else; no pick is the old rail."""
+"""Explore's sport filter (§839): a picked league is its games and
+nothing else (each team's next within the week, §851,
+`tests/test_league_week_851.py`); no pick is the old rail."""
 from __future__ import annotations
 
 import time
@@ -13,7 +14,7 @@ ROOT = Path(__file__).resolve().parent.parent
 def _fake(monkeypatch, games):
     calls = {}
 
-    def fake_followed(interests, now=None, held=None, every_game_in=()):
+    def fake_followed(interests, now=None, held=None, every_game_in=(), week=False):
         calls["every"] = frozenset(every_game_in)
         return [dict(g) for g in games]
 

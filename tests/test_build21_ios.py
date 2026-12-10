@@ -49,7 +49,7 @@ def test_the_filter_is_sent_as_the_web_sends_it():
     assert '"?leagues=" + encodeURIComponent(sportsFilter.keys.join(","))' in INDEX
     live = _swift("Views/LiveCards.swift")
     assert "exploreLive(leagues:" in live
-    assert "games today." in live  # "No <pick> games today."
+    assert "games this week." in live  # "No <pick> games this week." (§851)
 
 
 def test_the_mini_player_counts_against_the_real_length():

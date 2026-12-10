@@ -22209,13 +22209,16 @@
       + ' onload="this.parentNode.classList.add(\'logo-on\')" onerror="this.remove()"></span>';
   }
   // "20:15" UTC today, on this device's clock: "Today 3:15 PM".
-  function scoreStart(utc){
+  // `startsAt` is the game's own start in epoch seconds (§851): a picked
+  // league shows the week, so the day is read, never guessed from "HH:MM".
+  function scoreStart(utc, startsAt){
     var m = /^(\d{2}):(\d{2})$/.exec(utc || "");
-    if(!m) return "Today";
-    var d = new Date(), at = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), +m[1], +m[2]));
+    if(!m && !(startsAt > 0)) return "Today";
+    var d = new Date(), at = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), m ? +m[1] : 0, m ? +m[2] : 0));
     // A time more than six hours gone is tomorrow's, in UTC (§739, as
     // `topics._start_at`): a 7:30 PM Pacific tip-off is 03:30 UTC.
     if(at.getTime() < d.getTime() - 6 * 3600 * 1000) at = new Date(at.getTime() + 86400 * 1000);
+    if(startsAt > 0) at = new Date(startsAt * 1000);
     var day = at.toDateString() === d.toDateString() ? "Today" : at.toLocaleDateString([], { weekday: "short" });
     return day + " " + at.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
   }
@@ -22238,7 +22241,7 @@
     var scored = c.home_score !== null && c.home_score !== undefined;
     // The league stays in the top right (12.1.26 packet), beside the pill.
     var lg = t.league ? '<span class="sc-lg">' + escapeHtml(t.league) + '</span>' : '';
-    var start = scoreStart(c.starts_utc), cut = start.indexOf(" ");
+    var start = scoreStart(c.starts_utc, c.starts_at), cut = start.indexOf(" ");
     var pill = c.state === "live" ? '<span class="sc-pill sc-live">Live</span>'
       : c.state === "final" ? '<span class="sc-pill">Final</span>'
       : '<span class="sc-pill">' + escapeHtml(cut < 0 ? start : start.slice(0, cut)) + '</span>';
@@ -22407,7 +22410,8 @@
   // **Pick a sport, then a league** (§839, the owner: "American
   // Football-->NCAA should then just show all of the college football
   // games that day and nothing else. It should default to all every time
-  // someone opens the app"). Held in this page alone, never stored, so
+  // someone opens the app"). A pick is each team's next game within the
+  // week, the listener's own teams first (§851, the server's order). Held in this page alone, never stored, so
   // every open starts at All. The keys are the server's
   // (`topics.SPORT_FILTER_LEAGUES`); a sport with one league picks it.
   var SPORT_FILTERS = [
@@ -22501,7 +22505,7 @@
     var picked = sportsFilter.label;
     var html = liveRailHTML("Sports", "s", sports, scoreCardHTML,
       function(t){ return "Play " + t.title; }, "teams",
-      picked ? "No " + picked + " games today." : "No games on today’s card yet.",
+      picked ? "No " + picked + " games this week." : "No games on today’s card yet.",
       '<button type="button" class="sf-pill' + (picked ? ' on' : '') + '" onclick="openSportsFilter()"'
       + ' aria-label="Show games from: ' + escapeHtml(picked || "All sports") + '">'
       + '<span>' + escapeHtml(picked || "All") + '</span>' + SF_CARET + '</button>')
@@ -22859,7 +22863,7 @@
     var scored = c.home_score !== null && c.home_score !== undefined;
     var mine = home ? c.home_score : c.away_score, theirs = home ? c.away_score : c.home_score;
     var versus = (home ? "vs " : "at ") + shortTeam(other || "");
-    if(c.state === "scheduled") return versus + " · " + scoreStart(c.starts_utc);
+    if(c.state === "scheduled") return versus + " · " + scoreStart(c.starts_utc, c.starts_at);
     if(!scored) return (c.state === "live" ? "Live " : "Final ") + versus;
     return (c.state === "live" ? "Live" : "Final") + " · " + mine + "–" + theirs + " " + versus;
   }

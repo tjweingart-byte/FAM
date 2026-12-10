@@ -390,6 +390,24 @@ SCHEDULE_SECONDS = 1800.0
 #: league -> {UTC date: (fetched at, rows)}: the sweep's cards (`Signals`),
 #: read by the lookup before it spends a request of its own.
 CARDS: dict = {}
+#: league -> {UTC date: (fetched at, rows)}: **the week to come** (§851,
+#: the owner 12.10: "it should show every teams next game within the
+#: week"), `CARDS`' shape. Read inside a sweep already running, at most
+#: once every `WEEK_SECONDS` a league, never by a page
+#: (`rule:sweep-on-demand`); Explore's sport filter reads it for the games
+#: past tomorrow. Kept apart from `CARDS`, whose days say what `Signals.due`
+#: still has to read.
+WEEK: dict = {}
+#: When each league's week was last asked for, read or not.
+WEEK_AT: dict = {}
+WEEK_SECONDS = 86400.0
+#: After a read that failed, how long before the week is asked for again.
+WEEK_RETRY_SECONDS = 3600.0
+#: How many days ahead of today the week reaches.
+WEEK_DAYS = 7
+#: Pages of a week read before stopping: a college-basketball week runs
+#: to several hundred games.
+WEEK_PAGES = 10
 #: How old a swept card may be and still answer a lookup (§281): a row is
 #: stamped with the sweep's time, and the freshness check withholds a score
 #: older than `live_facts.MAX_AGE_SECONDS["sports"]`, so a card older than
@@ -420,6 +438,43 @@ async def _pages(client, league: League, kind: str, path: str,
         if not cursor:
             break
     return rows
+
+
+async def league_week(client, league: League, clock: Optional[float] = None,
+                      season_rows: Optional[list] = None) -> None:
+    """The league's games from tomorrow to `WEEK_DAYS` days out, into
+    `WEEK` (§851). One read a league a day (`WEEK_SECONDS`), whatever it
+    said; a read that raised is tried again after `WEEK_RETRY_SECONDS` and
+    keeps what was held. Tomorrow is asked again here on purpose: the
+    provider files a game under its own (US) date and the card under its UTC
+    start, so tomorrow evening's game is the day after's in `WEEK` and in
+    nobody's `CARDS` yet (§739). A tournament with no date filter is cut
+    from the season rows its sweep already read (`season_rows`), at no
+    request."""
+    clock = time.time() if clock is None else clock
+    last = WEEK_AT.get(league.key)
+    if last is not None and clock - last < WEEK_SECONDS:
+        return
+    shape = SHAPES[league.key]
+    today = datetime.fromtimestamp(clock, tz=timezone.utc).date()
+    days = [(today + timedelta(days=n)).isoformat() for n in range(1, WEEK_DAYS + 1)]
+    WEEK_AT[league.key] = clock
+    try:
+        if shape.dates:
+            rows = await _pages(client, league, "games", shape.path,
+                                {"per_page": 100, shape.dates: days}, pages=WEEK_PAGES)
+        else:
+            rows = list(season_rows or ())
+    except Exception:
+        WEEK_AT[league.key] = clock - WEEK_SECONDS + WEEK_RETRY_SECONDS
+        raise
+    kept: dict = {}
+    last_day = (today + timedelta(days=WEEK_DAYS + 1)).isoformat()
+    for row in rows:
+        day = _day_of(row)
+        if today.isoformat() < day <= last_day:
+            kept.setdefault(day, (clock, []))[1].append(row)
+    WEEK[league.key] = kept
 
 
 async def league_teams(client, league: League) -> dict:
@@ -1320,9 +1375,18 @@ def make_signals():
                     rows = [r for r in rows if start_of(r) and abs(
                         (start_of(r) - datetime.now(timezone.utc)).total_seconds())
                         < 36 * 3600]
+                # A tournament's whole season was just read: its week is cut
+                # from it before the rows are narrowed to today's.
+                season_rows = None if shape.dates else rows
                 held = CARDS.setdefault(key, {})
                 for day in days:
                     held[day] = (clock, [r for r in rows if _day_of(r) == day])
+                # The week to come (§851), once a day and never at the cost
+                # of the sweep.
+                try:
+                    await league_week(self.client, league, clock, season_rows)
+                except Exception as exc:  # noqa: BLE001
+                    log.info("stories: BALLDONTLIE %s week not read: %s", key, exc)
                 catalogue = {}
                 if shape is _SOCCER or not shape.dates:
                     catalogue = await league_teams(self.client, league)

@@ -51333,3 +51333,57 @@ Tests: `tests/test_build21_ios.py` (6).
 **Not verified here:** nothing ran on a phone. The Swift is compiled by the
 iOS workflow on a Mac; the demo's hand-off (`fam://demo?code=`) and the
 filter's two sheets have never been tapped.
+
+## 851. A picked league is each team's next game within the week; the pick is never cut (2026-12-10)
+
+**The owner, 12.10, over a screenshot of Explore on the phone** (the Sports
+pill reading "N..." and "No NFL games today."): "not only the games from
+today should show if you click into a sport. When you click a specific
+sport/league, it should show every teams next game within the week(only one
+per team, unless 1 team hasn't played yet and the other has) in
+chronological order, with the users favorited teams showing first even if
+they are playing later"; and "the 'NFL' shouldn't be cutoff".
+
+**Why it said "No NFL games today" on a Thursday with a full Sunday ahead.**
+§839 built the pick as the league's day: `followed_games(every_game_in=)`
+read the sweep's day cards (`balldontlie_scores.CARDS`: yesterday, today,
+tomorrow) and kept what started within `LATER_HOURS` (16). FAM held nothing
+past tomorrow, so there was no week to show.
+
+**Built.**
+- **The week is read** (`balldontlie_scores.league_week` -> `WEEK`): each
+  swept league's games from tomorrow to seven days out, inside a sweep
+  already running, once a day a league (`rule:sweep-on-demand`, amended).
+  Kept apart from `CARDS` on purpose: `Signals.due` reads "is today's card
+  held" off `CARDS`, and a week filed there would have told it tomorrow's
+  card was already read. Tomorrow is asked twice (the day card and the
+  week) because the provider files by its US date and FAM by UTC start
+  (§739): tomorrow evening's game is the day after's.
+- **The rule** (`topics.next_games`): live and scheduled games sorted by
+  start; a game is kept only while it is the first listed for at least one
+  side. That is "one per team, unless one team hasn't played yet and the
+  other has" as one pass. Finals are left out under a pick - a finished
+  game is nobody's next - and All keeps §803's.
+- **Favourites first** was already `_rails_out`'s stable sort; it now moves
+  a Sunday game ahead of tonight's.
+- **The day on the card**: a game to come carries `card.starts_at`; the
+  web's `scoreStart` and the phone's `LiveCardText.start` read the day from
+  it. Without it both guessed "today or tomorrow" from "HH:MM", which is
+  wrong four days out. `starts_utc` is unchanged, so build 21 and older
+  draw the right time and, past tomorrow, the wrong day until they update.
+- **The pill** (`LiveCards.swift` `sportsPill`): the label is
+  `fixedSize`, not truncated.
+- "No <pick> games this week." on both clients.
+
+**Not built, on purpose:** the picker itself. The owner asked for six
+looks first (a grid of leagues from the button, three across, logo over
+name, most popular first, no sport step); the deck is with them. League
+logos are not held anywhere yet (`team_logos` keeps teams').
+
+Tests: `tests/test_league_week_851.py` (7).
+
+**Not verified here:** no BALLDONTLIE key, so the week read has only met a
+fake; whether every league's games endpoint takes seven dates in one ask is
+untested against the provider (a refusal is logged and costs the sweep
+nothing). The Swift was not compiled.
+
