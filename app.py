@@ -706,6 +706,8 @@ def _write_mix_ahead(mix, before=None) -> None:
     has not, in the background (§143). `before` is the mix as it was, so an
     edit that only removes or reorders spends nothing. Never awaited, never
     raises."""
+    if ACCOUNTS.is_demo(getattr(mix, "user_id", "")):
+        return  # §847: a demo's playlist is never written or voiced
     try:
         daily_edition.schedule_mix(mix, generator=_EDITION_WRITER,
                                    cache=SCRIPT_CACHE, before=before)
@@ -737,6 +739,8 @@ def _write_mix_on_open(mix) -> bool:
     (§359). A mix the edition is keeping (played in the last 48 hours) is
     already written and spends nothing. Never awaited, never raises."""
     try:
+        if ACCOUNTS.is_demo(getattr(mix, "user_id", "")):
+            return False  # §847
         if daily_edition.is_active(mix):
             return False
         return daily_edition.schedule_open(mix, generator=_EDITION_WRITER,
@@ -3283,6 +3287,9 @@ def _wake_for(listener) -> bool:
     guest hears kept audio only (§154), and a waitlisted account is sent away.
     """
     if listener is None or not listener.is_authenticated or listener.status == "waitlisted":
+        return False
+    if getattr(listener, "demo", False):
+        # §847: a table demo touches the voice only when a search is sent.
         return False
     _wake_remote_voice()
     return True
@@ -8229,6 +8236,7 @@ MIXES = mixes_mod.MixStore()
 PUSH = push_mod.PushStore()
 SOCIAL = social_mod.SocialStore()
 ACCOUNTS = accounts_mod.AccountStore()
+daily_edition.NEVER_AHEAD = ACCOUNTS.demo_ids  # §847
 #: The pre-launch waitlist (WAITLIST.md): columns on the accounts row, read and
 #: written through the accounts store's own connection.
 WAITLIST = waitlist_mod.Waitlist(ACCOUNTS)
@@ -13057,6 +13065,30 @@ def _guest_play_gated(request: Request, where: str, topic_id: str) -> bool:
     return where in BROWSE_SURFACES or topic_id in topics_mod.BANK_BY_ID
 
 
+#: What a demo session is told when a tile has no kept recording (§847).
+DEMO_GATE_MESSAGE = "Search for anything to hear an episode made for you."
+
+
+def _demo_play_gated(request: Request, where: str, topic_id: str,
+                     context: str, cached_only: bool) -> bool:
+    """Whether this play is a table demo's tap on anything but its own
+    search (§847). The owner, 12.10: "none of the episodes that come up
+    should generate audio, and the RunPod worker should not be touched until
+    the episode is searched". A search and the Go Deeper under it write and
+    speak; everything else plays kept audio or is refused."""
+    if not _is_demo(request):
+        return False
+    asked = _surface(cached_only, topic_id, context)
+    return not (asked in ("search", "godeeper") and where in ("search", "other"))
+
+
+def _mark_demo_tiles(request: Request, tiles: list[dict], minutes: int) -> None:
+    """A demo's tiles say whether a tap would play (§847): the same two
+    SQLite reads a guest's tiles get, never a model or the voice."""
+    if tiles and _is_demo(request):
+        _mark_guest_tiles(tiles, minutes)
+
+
 def _seen_ids(seen: str) -> set:
     """The comma-separated tile ids a "View more" screen has already shown."""
     return {s.strip() for s in (seen or "").split(",") if s.strip()}
@@ -13148,6 +13180,8 @@ async def myfam_section(request: Request,
     for group in body.get("groups", ()):
         for topic in group["topics"]:
             topic["cached"] = written(topic.get("query", ""))
+        _mark_demo_tiles(request, group["topics"], minutes)
+    _mark_demo_tiles(request, body["topics"], minutes)
     # Ready ones first, each rail's own order preserved inside those two
     # groups. A listener on this screen is browsing, and an episode that
     # starts instantly is a better thing to put in front of them than one
@@ -15113,6 +15147,7 @@ def _draw_myfam(request: Request, user: str, minutes: int, interests: str,
         section["topics"] = _drop_removed(user, section["topics"], minutes)
         for topic in section["topics"]:
             topic["cached"] = written(topic.get("query", ""))
+        _mark_demo_tiles(request, section["topics"], minutes)
     # A followed topic's row with nothing left in it is not a row (§716).
     feed["sections"] = [s for s in feed["sections"]
                         if s["topics"] or not s.get("shelf")]
@@ -17476,12 +17511,15 @@ async def audio(
     # the GPU is woken and before a word is written, with a reason the
     # interface turns into the sign-up screen. Refunded, because nothing was
     # spent.
-    if _guest_play_gated(request, where, topic_id):
+    demo_gated = _demo_play_gated(request, where, topic_id, context, cached_only)
+    if demo_gated or _guest_play_gated(request, where, topic_id):
         stored = getattr(pipeline, "has_stored_audio", None)
         if stored is None or not await stored(plan):
             _refund(reserved, user)
-            raise HTTPException(status_code=403, detail=GUEST_GATE_MESSAGE,
-                                headers={"X-FAM-Refused-By": "account"})
+            raise HTTPException(
+                status_code=403,
+                detail=DEMO_GATE_MESSAGE if demo_gated else GUEST_GATE_MESSAGE,
+                headers={"X-FAM-Refused-By": "demo" if demo_gated else "account"})
         # Kept, so it plays only what is kept (§237): a bucket that does
         # not answer stops the episode rather than waking the GPU.
         pipeline.stored_only = True

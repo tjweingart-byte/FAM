@@ -51064,7 +51064,7 @@ PIN is refused; the right one erases the account and lands on
 - Pictures on the demo's tiles: local tiles drew the placeholder mark; on
   production a tile's picture is its category's, as for any tile.
 - The iPhone route end to end: the Swift was written without Xcode (see
-  the iOS note below); it needs the owner's archive and TestFlight upload.
+  §847's iOS note); it needs the owner's archive and TestFlight upload.
 - On one browser the admin cookie outlives the hand-over, so a visitor who
   typed `/admin/demo` in Safari's bar would reach the demo screen (never
   the tracker's data without the page's own sign-in on `/admin`). The
@@ -51125,3 +51125,56 @@ tested on the ledger the app counts in.
 `trending_bank.py`, `watch.py`, `gnews.py`, `config.py`, `.env.example`,
 `docs/claude/open-problems.md`, `tests/test_gnews_trending_first_846.py`,
 `tests/test_watch_sources_712.py`.
+
+## 847. In a table demo only a search makes audio; the iPhone hand-off (2026-12-10)
+
+**The owner**, 12.10, after §845 was built: "To be clear, none of the
+episode that come up should generate audio, and the runpod worker should not
+be touched until the episode is searched. The trending episodes should be
+cached episodes that are clickable and don't newly hit runpod. If there
+aren't enough of those that's ok, and there can be dummy episodes."
+
+§845 had left a demo's tiles and playlist to be written on a tap, and a demo
+arriving woke the voice like any account (`_wake_for`).
+
+**What changed.**
+
+- `app._demo_play_gated`: for a demo session, a play that is not a search or
+  the Go Deeper under one goes through the guest's gate - kept audio or a 403
+  (`X-FAM-Refused-By: demo`, `DEMO_GATE_MESSAGE`), decided before
+  `_wake_remote_voice`, and `stored_only` when it does play. It reads what
+  was asked (`_surface`) as well as what the client called it, so a tile sent
+  as `surface=search` is still a tile.
+- `_wake_for` does nothing for a demo: opening the app does not boot a
+  worker. The first RunPod job of a demo is its search.
+- Every tile a demo is served carries `playable` (`_mark_demo_tiles`, the
+  guest's two SQLite reads): feed, a section, Trending's place groups.
+- The playlist is never written: `_write_mix_ahead` and `_write_mix_on_open`
+  return for a demo's mix, and `daily_edition.NEVER_AHEAD` keeps it out of
+  `is_active` and `subjects`, so no edition writes it and voicing ahead never
+  meets it.
+- Web: `playRefused` / `refusePlay` replace the four guest checks; in a demo
+  a tile plays only when `playable === true`, else a toast says to search.
+  iOS: `Tile.playable`, and `play(_:)`, `playRailAll`, `playMix`,
+  `playMixChangedFirst` do the same.
+
+**The iPhone hand-off** (§845's route two), in `ios/FAM`: the `fam` URL
+scheme (`project.yml`); `fam://demo?code=` -> `POST /api/demo/claim`
+(`want_token`); the owner's own token is moved to Keychain `session.own`
+and put back when the demo ends; `isDemo` draws three tabs (dailyFAM, Search,
+myFAM), Made for you and Trending only, the playlist with the live rails
+under it, no share/vibe/save, no first run, tour, Terms or activation card;
+a "Demo" pill opens the PIN sheet (`/api/demo/exit`). A demo the server
+already erased counts as ended, at launch and at the pill.
+
+**Known and left**: entering a demo clears the phone's own device-side
+caches (offline episodes, speed, pinned time zone) as a sign-out does - the
+sign-in itself comes back. The playlist page's own edit/share controls, the
+search tab's bookshelf, and "Follow this?" after a search are still drawn
+in the app. The PIN is typed in plain digits.
+
+**Not verified.** The Swift has not been compiled here (no Xcode): the
+`iOS build` workflow on the push is its first compile. Nothing was run
+against production: whether Trending has kept audio at the hour of the
+table, and how long the searched episode's first word takes, are for the
+rehearsal. Tests: `tests/test_demo_search_only_847.py` (7).

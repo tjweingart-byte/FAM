@@ -3066,8 +3066,19 @@ Build the web route as well")*.
   the same question - no lookups for its topics, so a demo spends no
   GNews); `_discoverable` and `demographic_rows` leave it out; its playlist
   is private.
-- **Nothing is written ahead for it.** The visitor hears a search; the
-  playlist and the rail's tiles are written only if tapped.
+- **Only a search makes an episode** *(§847, the owner 12.10: "none of the
+  episodes that come up should generate audio, and the RunPod worker should
+  not be touched until the episode is searched. The trending episodes should
+  be cached episodes that are clickable and don't newly hit RunPod. If there
+  aren't enough of those that's ok, and there can be dummy episodes")*.
+  `_demo_play_gated` refuses every play that is not a search or the Go
+  Deeper under one unless its audio is already kept (403,
+  `X-FAM-Refused-By: demo`, then `stored_only`), before the voice is woken;
+  arriving does not wake it either (`_wake_for`). Every demo tile carries
+  `playable` (`_mark_demo_tiles`, two SQLite reads); both clients refuse the
+  tap themselves and say to search. Nothing is written ahead: the playlist
+  is in no edition (`daily_edition.NEVER_AHEAD`), and Made for you's tiles
+  and the playlist are titles and pictures.
 - **The app is simplified, not different** (the owner's board): DailyFAM is
   Made for you and Trending; myFAM is the playlist with the scores and
   stocks under it; Search is whole. Messages, YourFAM, Explore, friends,

@@ -837,3 +837,4 @@ and `limit` = Lines.
 | 50939 | 41 | 844. fam-worker follows fam's commit; the archive audit (2026-12-10) |
 | 50980 | 98 | 845. The table demo: three topics typed at /admin/demo, a dummy account with no login, erased when it ends (2026-12-10) |
 | 51078 | 51 | 846. Trending's GNews comes first: the watcher spends inside the day's allowance, after a reserve (2026-12-10) |
+| 51129 | 53 | 847. In a table demo only a search makes audio; the iPhone hand-off (2026-12-10) |
