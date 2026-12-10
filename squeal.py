@@ -1,6 +1,6 @@
 """A held, sung note the voice added after its words: found, so it can be retaken.
 
-PROBLEMS.md §854. The owner, 12.10, with three screen recordings: "the voice
+PROBLEMS.md §855. The owner, 12.10, with three screen recordings: "the voice
 randomly makes a loud, high pitched noise. It doesn't show up in the script
 and doesn't fit into anything within the episode."
 
@@ -16,7 +16,8 @@ past its text: Chatterbox's English model (0.1.7) has no check that ends its
 speech when the words are done, and the "Lively" settings (§812:
 exaggeration 0.75, cfg_weight 0.3 - the text held less tightly, the
 delivery pushed further) made it more likely. Both recordings were made after
-§812 reached the worker. A chunk is seeded from voice + words (§176), so a
+§812 reached the worker. (§854 has since eased every voice to 0.7 / 0.35, a
+little under Lively; this check stands whatever the settings.) A chunk is seeded from voice + words (§176), so a
 sentence that sings once sings every time it is voiced.
 
 **What this measures.** `find(pcm, rate)` returns the longest run of frames

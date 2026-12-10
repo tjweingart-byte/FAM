@@ -178,7 +178,7 @@ ends in an ID; `grep -n 'rule:ID' docs/claude/*.md` jumps to the full text.
   captions, cache and titles keep the spelling. Chunks are seeded from
   voice + words; workers are refused on `VOICE_REFERENCE_FINGERPRINT`;
   `verify_voice.py --fingerprint` measures drift. [op-voice]
-  Lively §812; sung tails retaken §854. [voice-expression]
+  Feeling 0.7/0.35 §854; sung tails retake §855. [voice-expression]
 - **Voice bank**: searchFAM alone picks (length too), never the player (§693); others
   draw; search plays its kept voice unless picked; audio keyed on voice; no original §703. [op-voice-bank]
 - The cold open is deleted; the wait is shown honestly. [op-cold-open-gone]

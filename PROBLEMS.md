@@ -51559,7 +51559,29 @@ untested against the provider (a refusal is logged and costs the sweep
 nothing). The Swift was not compiled.
 
 
-## 854. A loud, high note the voice sang after its words: found, retaken, or silenced (2026-12-10)
+## 854. Every voice reads at 0.7 / 0.35, a little under Lively (2026-12-10)
+
+The owner, 12.10, with a screenshot of /admin's **How much feeling** card
+(Arthur, the race passage as written, "Your own" at exaggeration 0.7 and
+cfg weight 0.35): "We want to switch the chatterbox voice weighting to these
+values (0.7 and 0.35). The other one was just a little too excited."
+
+- `tts.CHATTERBOX_GENERATION` is 0.7 / 0.35 (was Lively, 0.75 / 0.3, §812).
+  Every episode, voice and category, as before. The other four numbers are
+  untouched.
+- The trial card: "Today" is now 0.7 / 0.35, so **Lively** (0.75 / 0.3) is
+  drawn again as its own step beside the old neutral, A little more and As
+  far as it goes. The register's off-note no longer calls Lively today's.
+- `VOICE_REGISTER` stays off. Its "lively" step is once more livelier than
+  today's, so turning it on would now change sport and entertainment.
+- The two tests that pin the numbers pin 0.7 / 0.35.
+
+**Not done here, and why.** As §812: the worker holds the numbers, so
+listeners hear it once this reaches `Main` and RunPod rebuilds the voice
+worker; then `python verify_voice.py --fingerprint` and /admin's **Hear every
+name**. Kept audio plays as voiced. Unheard by this session: no GPU here.
+
+## 855. A loud, high note the voice sang after its words: found, retaken, or silenced (2026-12-10)
 
 The owner, 12.10, with three screen recordings (two are one recording):
 "the voice randomly makes a loud, high pitched noise. It doesn't show up in
@@ -51606,7 +51628,7 @@ it finds the note (0.34 s at 350 Hz, 0.56 s at 380 Hz) and nothing once the
 note is cut out; nothing in either reference recording, in 10-second windows.
 Lively stays: the owner chose it after listening.
 
-Tests: `test_squeal_854.py` - on a synthetic voice, the note is found where it
+Tests: `test_squeal_855.py` - on a synthetic voice, the note is found where it
 is; speech alone, a high voice, a question's rise, a 0.1 s blip and one steady
 tone throughout are not; silencing keeps the length; on the worker a sung take
 is retaken from the `squeal` seed and the clean retake kept, both singing
@@ -51618,5 +51640,7 @@ recordings, not the worker's own output: watch the worker log and
 `squeal_retakes` after RunPod rebuilds from `Main`, and listen to a few
 retaken chunks. Audio kept before the rebuild plays as it was for its week;
 the two episodes in the recordings keep their note until re-voiced or expired.
-If catches are frequent, the settings (§812) are the cause to revisit with the
-owner, not this check's thresholds.
+§854, the same day and independently, eased every voice to 0.7 / 0.35 ("a
+little too excited"), which should make the note rarer; the recordings were
+made at 0.75 / 0.3. If catches are still frequent, the settings are the cause
+to revisit with the owner, not this check's thresholds.

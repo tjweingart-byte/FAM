@@ -336,9 +336,13 @@ class DebugEngine(TTSEngine):
 #: "change all voices in the app to the lively settings" - exaggeration 0.75
 #: and cfg_weight 0.3 for every episode in every voice, from Chatterbox's
 #: neutral 0.5 / 0.5. Every category, the grave ones included.
+#:
+#: §854, the owner 12.10, after hearing "Your own" on the same card: 0.7 /
+#: 0.35 - Lively was "just a little too excited". Still every voice and
+#: every category.
 CHATTERBOX_GENERATION = {
-    "exaggeration": 0.75,
-    "cfg_weight": 0.3,
+    "exaggeration": 0.7,
+    "cfg_weight": 0.35,
     "temperature": 0.8,
     "repetition_penalty": 1.2,
     "min_p": 0.05,
@@ -470,7 +474,7 @@ class ChatterboxEngine(TTSEngine):
     #: Readings taken again for running twice their length (§652), since
     #: the worker started. Reported by the worker's health.
     retakes: int = 0
-    #: Readings taken again for a held, sung note after the words (§854),
+    #: Readings taken again for a held, sung note after the words (§855),
     #: and notes silenced because the retake sang too. Reported likewise.
     squeal_retakes: int = 0
     squeals_silenced: int = 0
@@ -784,7 +788,7 @@ class ChatterboxEngine(TTSEngine):
             log.warning("chatterbox: could not retake a long reading", exc_info=True)
             return pcm
 
-    #: Mixed into the seed of a reading taken again for a squeal (§854): a
+    #: Mixed into the seed of a reading taken again for a squeal (§855): a
     #: different draw from the first take and from §652's retake.
     SQUEAL_SALT = "squeal"
 
@@ -801,8 +805,8 @@ class ChatterboxEngine(TTSEngine):
         fix, as §652's is for a sentence said twice.
 
         The retake is kept when it has no note, or a shorter one, and is not
-        itself said twice. When both takes sing, the shorter note is
-        silenced (`squeal.silence`): a pause where the noise was, nothing
+        itself said twice. When no clean take can be kept, the kept take's
+        note is silenced (`squeal.silence`): a pause where the noise was, nothing
         said in its place. One retake at most. Never raises: the first take
         stands. `CHATTERBOX_SQUEAL_RETAKE=0` turns it off."""
         try:
@@ -824,7 +828,8 @@ class ChatterboxEngine(TTSEngine):
                         "retake" if keep_again else "first", text[:120])
             if note is not None:
                 type(self).squeals_silenced += 1
-                log.warning("chatterbox: both takes sang; silenced %s", note.describe())
+                log.warning("chatterbox: no clean take to keep; silenced %s",
+                            note.describe())
                 kept = squeal.silence(kept, rate, note)
             return kept
         except Exception:  # noqa: BLE001 - the first take stands

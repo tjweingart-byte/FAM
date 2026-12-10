@@ -2206,7 +2206,7 @@ class Settings:
     # A reading with a held, sung note after its words - half a second of one
     # vowel at twice the speaking pitch (the owner, 12.10) - is taken once
     # more from a second seed, keeping the take without it; when both sing,
-    # the note is silenced (§854, `squeal.py`). Set on the voice worker.
+    # the note is silenced (§855, `squeal.py`). Set on the voice worker.
     # `0` keeps every first take as it came.
     chatterbox_squeal_retake: bool = field(
         default_factory=lambda: os.environ.get("CHATTERBOX_SQUEAL_RETAKE", "1")

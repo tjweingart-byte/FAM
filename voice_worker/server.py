@@ -164,7 +164,7 @@ async def health() -> dict:
             # Readings taken again for running twice their length (§652).
             "retakes": _retakes(),
             # Readings taken again for a held, sung note, and notes
-            # silenced because the retake sang too (§854).
+            # silenced because the retake sang too (§855).
             "squeal_retakes": _retakes("squeal_retakes"),
             "squeals_silenced": _retakes("squeals_silenced")}
     body.update(identity())
