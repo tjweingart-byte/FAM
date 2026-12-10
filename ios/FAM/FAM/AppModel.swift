@@ -916,6 +916,15 @@ final class AppModel: ObservableObject {
     /// is forgotten as a sign-out forgets it, and the owner's own token is
     /// the session again - then the app loads as after any sign-in, or is
     /// signed out if nobody was signed in before.
+    /// The server no longer knows the demo's session while the app is open
+    /// (the idle sweep, or another device took the code): the owner's own
+    /// sign-in comes back now, rather than at the next launch (§849).
+    private func demoWasLost() -> Bool {
+        guard FAMAPI.demoHeld else { return false }
+        Task { await leaveDemo() }
+        return true
+    }
+
     private func leaveDemo() async {
         splash = true
         player.stop()
@@ -2555,9 +2564,10 @@ final class AppModel: ObservableObject {
             return true
         case .signedOut:
             loading.stop()
+            showPlayer = false
+            if demoWasLost() { return true }
             api.token = nil
             forgetEverything()
-            showPlayer = false
             return true
         case let .refused(status, _) where status == 409 && !(pending?.episodeID.isEmpty ?? true):
             // The sender's episode is no longer kept (`askIfGone`): the
@@ -3266,9 +3276,10 @@ extension AppModel {
         // An Undo line's held request goes first, under this session, as
         // at sign-out (§647).
         await nowPlaying.flushCommitBeforeSignOut()
+        showPlayer = false
+        if demoWasLost() { return }
         api.token = nil
         forgetEverything()
-        showPlayer = false
     }
 
     /// "The list is full" (§697, review fix 8): the server kept nothing,

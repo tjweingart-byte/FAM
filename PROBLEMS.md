@@ -51261,3 +51261,21 @@ in the app. The PIN is typed in plain digits.
 against production: whether Trending has kept audio at the hour of the
 table, and how long the searched episode's first word takes, are for the
 rehearsal. Tests: `tests/test_demo_search_only_849.py` (7).
+
+**Review before the pull request** (a second reader over the whole diff),
+and what it changed:
+
+| Found | Now |
+|---|---|
+| Go Deeper under a kept Trending tile wrote and spoke with no search: the gate passed any request with a `context` | refused until the demo has searched (`demos.searched_at`, `note_demo_searched`); the server cannot tell which episode a Go Deeper sits under, so that is the line |
+| Opening DailyFAM scheduled a prefetch cycle for the demo account | not for a demo |
+| `GET /demo/claim?code=` spent the code, so a message app's link preview used it up | the page shows one button; pressing it claims |
+| `GNEWS_DAILY_REQUESTS=0` ("no ceiling") left the watcher nothing | no ceiling means nothing to share |
+| iOS: a demo erased while the app was open left the owner on the front door until the next launch | `demoWasLost` puts their sign-in back at once |
+| The sweep's note said it errs toward keeping a demo | it can go up to an hour early; said so |
+
+Left as they are, for the owner: on the one-browser web route the admin
+cookie outlives the hand-over and opens **every** admin page (§847 said
+only `/admin/demo`); five wrong PINs lock the exit for a minute, the right
+PIN included - starting the next demo erases the held one; the playlist and
+the score and stock cards never play in a demo.

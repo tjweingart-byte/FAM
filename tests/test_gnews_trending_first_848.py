@@ -112,3 +112,11 @@ def test_the_setting_is_documented_where_it_is_copied():
     text = open(os.path.join(here, ".env.example"), encoding="utf-8").read()
     assert "GNEWS_TRENDING_RESERVE=80" in text
     assert config.Settings().gnews_trending_reserve == 80
+
+
+def test_no_ceiling_is_nothing_to_share(day):
+    """`GNEWS_DAILY_REQUESTS=0` is "no ceiling" (as `spend` reads it): the
+    watcher keeps its own, rather than being left none."""
+    day(gnews_daily_requests=0)
+    assert trending_bank.gnews_room_outside() > 600
+    assert trending_bank.gnews_trending_limit() == 0

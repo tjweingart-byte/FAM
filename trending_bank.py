@@ -877,8 +877,11 @@ def gnews_room_outside(now: Optional[float] = None) -> int:
     or what it has already spent where that is more. The owner, 12.10: "We
     need to limit GNews use for anything outside of trending, there should
     be enough for trending everyday." Never negative."""
+    allowance = int(settings.gnews_daily_requests)
+    if allowance <= 0:
+        return 10 ** 9  # 0 is "no ceiling", as `spend` reads it: nothing to share
     held = max(int(settings.gnews_trending_reserve), store().spent(GNEWS, now))
-    return max(0, int(settings.gnews_daily_requests) - held)
+    return max(0, allowance - held)
 
 
 def gnews_trending_limit(now: Optional[float] = None) -> int:

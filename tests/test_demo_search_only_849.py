@@ -74,20 +74,51 @@ def test_a_search_is_the_one_thing_that_speaks(world, monkeypatch):
     assert calls == [True]
 
 
-def test_the_gate_reads_what_was_asked_not_what_it_was_called(world):
-    class Req:  # the two fields `_is_demo` reads
+def test_the_gate_reads_what_was_asked_not_what_it_was_called(world, monkeypatch):
+    class Req:  # the fields the gate reads
         class state:
             class listener:
                 demo = True
+                user_id = "d1"
+    searched = []
+    monkeypatch.setattr(world.ACCOUNTS, "demo_searched", lambda user: bool(searched))
     gated = world._demo_play_gated
     assert not gated(Req, "search", "", "", False)
-    assert not gated(Req, "other", "", "the episode above", False)  # Go Deeper
     assert gated(Req, "myfam", "int-nvidia", "", False)
     assert gated(Req, "search", "int-nvidia", "", False)  # a tile called a search
     assert gated(Req, "dailyfam", "", "", False)
     assert gated(Req, "explore", "", "", True)  # a replay: kept audio or nothing
+    # Go Deeper: only once this demo has searched.
+    assert gated(Req, "other", "", "the episode above", False)
+    searched.append(1)
+    assert not gated(Req, "other", "", "the episode above", False)
     Req.state.listener.demo = False
     assert not gated(Req, "myfam", "int-nvidia", "", False)
+
+
+def test_go_deeper_waits_for_the_search(world, monkeypatch):
+    """A Go Deeper under a kept Trending tile would write and speak with no
+    search (the §849 review); it is refused until the demo has searched."""
+    calls = _woken(world, monkeypatch)
+    client, _ = _start(world)
+    deeper = {"q": "what happens next", "minutes": 1, "fmt": "pcm",
+              "surface": "other", "context": "an episode that was playing"}
+    r = client.get("/api/audio", params=deeper, headers=WEB)
+    assert r.status_code == 403 and r.headers.get("X-FAM-Refused-By") == "demo"
+    assert calls == []
+    assert client.get("/api/audio", params={"q": "why is sourdough sour", "minutes": 1,
+                                            "fmt": "pcm", "surface": "search"},
+                      headers=WEB).status_code == 200
+    assert client.get("/api/audio", params=deeper, headers=WEB).status_code == 200
+
+
+def test_nothing_is_warmed_for_a_demo(world, monkeypatch):
+    warmed = []
+    monkeypatch.setattr(world.prefetch, "schedule_cycle",
+                        lambda *a, **k: warmed.append(a[0]))
+    client, _ = _start(world)
+    assert client.get("/api/myfam", headers=WEB).status_code == 200
+    assert warmed == []
 
 
 def test_a_demo_playlist_is_never_written_ahead(world, monkeypatch):

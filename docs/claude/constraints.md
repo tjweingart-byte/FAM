@@ -3072,8 +3072,9 @@ Build the web route as well")*.
   not be touched until the episode is searched. The trending episodes should
   be cached episodes that are clickable and don't newly hit RunPod. If there
   aren't enough of those that's ok, and there can be dummy episodes")*.
-  `_demo_play_gated` refuses every play that is not a search or the Go
-  Deeper under one unless its audio is already kept (403,
+  `_demo_play_gated` refuses every play that is not a search - or a Go
+  Deeper once the demo has searched (`demos.searched_at`) - unless its
+  audio is already kept (403,
   `X-FAM-Refused-By: demo`, then `stored_only`), before the voice is woken;
   arriving does not wake it either (`_wake_for`). Every demo tile carries
   `playable` (`_mark_demo_tiles`, two SQLite reads); both clients refuse the
@@ -3089,13 +3090,15 @@ Build the web route as well")*.
   (`POST /api/demo/exit`, the demo's own session and the PIN, counted like
   a password try), the next demo started or claimed on the same device,
   and a sweep of demos idle past `DEMO_IDLE_HOURS` (2; a session's
-  `last_used` is written hourly, so it errs toward keeping one). The
+  `last_used` is written hourly, so one can go an hour early, never sooner than an hour after its last request). The
   episodes it wrote stay in the shared cache like any search's.
 - **A demo session carries no admin right.** The exit returns to
   `/admin/demo`, which asks for the admin sign-in like every admin page.
   On one browser the admin cookie is still there, so a visitor could type
-  the address: the iPhone app, or a hand-off link opened on a second
-  device, has no admin cookie at all.
+  the address and reach **every** admin page, not only this one: use the
+  iPhone app, or a hand-off link opened on a second device, which have no
+  admin cookie at all. The link's page claims only when its button is
+  pressed, so a message app's preview cannot spend the code.
 - `/api/health` -> `demo` says how many exist.
 
 Do not let a demo account become a way to hold a real one: it never gains

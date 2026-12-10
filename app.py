@@ -13074,12 +13074,24 @@ def _demo_play_gated(request: Request, where: str, topic_id: str,
     """Whether this play is a table demo's tap on anything but its own
     search (§849). The owner, 12.10: "none of the episodes that come up
     should generate audio, and the RunPod worker should not be touched until
-    the episode is searched". A search and the Go Deeper under it write and
-    speak; everything else plays kept audio or is refused."""
+    the episode is searched". A search writes and speaks, and a Go Deeper
+    once this demo has searched; everything else plays kept audio or is
+    refused. The server cannot tell which episode a Go Deeper sits under, so
+    before the search every Go Deeper is refused - one under a kept Trending
+    tile too."""
     if not _is_demo(request):
         return False
     asked = _surface(cached_only, topic_id, context)
-    return not (asked in ("search", "godeeper") and where in ("search", "other"))
+    if where not in ("search", "other"):
+        return True
+    if asked == "search":
+        return False
+    if asked == "godeeper":
+        try:
+            return not ACCOUNTS.demo_searched(request.state.listener.user_id)
+        except Exception:  # noqa: BLE001 - unsure is refused
+            return True
+    return True
 
 
 def _mark_demo_tiles(request: Request, tiles: list[dict], minutes: int) -> None:
@@ -15265,7 +15277,8 @@ async def myfam(request: Request, interests: str = Query("", max_length=200),
     #
     # And the page itself, so the feed source warms what was just shown
     # rather than drawing it a second time on the loop (§548).
-    prefetch.schedule_cycle(user, minutes, feed)
+    if not _is_demo(request):  # §849: nothing is warmed for a table demo
+        prefetch.schedule_cycle(user, minutes, feed)
     return feed
 
 
@@ -17523,6 +17536,9 @@ async def audio(
         # Kept, so it plays only what is kept (§237): a bucket that does
         # not answer stops the episode rather than waking the GPU.
         pipeline.stored_only = True
+    elif (_is_demo(request)
+          and _surface(cached_only, topic_id, context) == "search"):
+        ACCOUNTS.note_demo_searched(user)  # §849: its Go Deeper may follow
 
     # §252: a replay read straight from the bucket. After every gate and the
     # allowance, so a link is spent exactly as a stream would be; before
@@ -21155,22 +21171,43 @@ async def demo_claim(req: DemoClaim, request: Request) -> dict:
     return {**listener.as_dict(), **_maybe_token(request, token, req.want_token)}
 
 
+#: The page a hand-off link opens (§849). It claims nothing by being
+#: fetched - a message app's link preview, or a browser preloading the
+#: address, would otherwise spend the one-use code - and takes the demo only
+#: when its button is pressed.
+_DEMO_CLAIM_PAGE = """<!doctype html><meta charset=utf-8>
+<meta name=viewport content='width=device-width,initial-scale=1'>
+<title>FAM Demo</title>
+<body style='font:17px -apple-system,system-ui,sans-serif;padding:40px 28px;
+background:#14111C;color:#F1EEF7'><h1 style='font-size:28px'>FAM Demo</h1>
+<p id=say>This device will open the demo.</p>
+<button id=go style='font:inherit;font-weight:600;padding:14px 22px;border:0;
+border-radius:999px;background:#F1EEF7;color:#14111C'>Open the demo</button>
+<script>
+document.getElementById("go").onclick = function(){
+  var b = this; b.disabled = true;
+  fetch("/api/demo/claim", {method: "POST", credentials: "same-origin",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({code: new URLSearchParams(location.search).get("code") || ""})})
+  .then(function(r){ return r.json().then(function(j){ return {ok: r.ok, j: j}; }); })
+  .then(function(x){
+    if(x.ok){ location.replace("/app"); return; }
+    document.getElementById("say").textContent =
+      (x.j && (x.j.detail || (x.j.error && x.j.error.message))) || "That link no longer works.";
+    b.style.display = "none";
+  })
+  .catch(function(){ b.disabled = false;
+    document.getElementById("say").textContent = "Could not reach FAM. Try again."; });
+};
+</script>"""
+
+
 @app.get("/demo/claim", include_in_schema=False)
-async def demo_claim_page(request: Request, code: str = Query("", max_length=64)):
+async def demo_claim_page() -> HTMLResponse:
     """The same hand-off for a browser: a link opened on the demo device
-    sets its session and lands in the app."""
-    try:
-        token, _listener_ = await asyncio.to_thread(_claim_demo, request, code)
-    except HTTPException as exc:
-        return HTMLResponse(
-            "<!doctype html><meta name=viewport content='width=device-width'>"
-            "<body style='font:16px -apple-system,sans-serif;padding:32px;"
-            "background:#14111C;color:#F1EEF7'><h1>FAM Demo</h1><p>"
-            + html.escape(str(exc.detail)) + "</p>", status_code=404,
-            headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex"})
-    request.state.set_session = token
-    return RedirectResponse("/app", status_code=303,
-                            headers={"Cache-Control": "no-store"})
+    shows one button, and pressing it sets the session and lands in the app."""
+    return HTMLResponse(_DEMO_CLAIM_PAGE,
+                        headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex"})
 
 
 @app.post("/api/demo/exit")

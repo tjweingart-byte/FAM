@@ -839,4 +839,4 @@ and `limit` = Lines.
 | 51039 | 24 | 846. Team logos: Approve all, per league (2026-12-10) |
 | 51063 | 98 | 847. The table demo: three topics typed at /admin/demo, a dummy account with no login, erased when it ends (2026-12-10) |
 | 51161 | 51 | 848. Trending's GNews comes first: the watcher spends inside the day's allowance, after a reserve (2026-12-10) |
-| 51212 | 53 | 849. In a table demo only a search makes audio; the iPhone hand-off (2026-12-10) |
+| 51212 | 71 | 849. In a table demo only a search makes audio; the iPhone hand-off (2026-12-10) |

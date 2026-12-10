@@ -509,7 +509,8 @@ class AccountStore:
                        user_id       TEXT PRIMARY KEY,
                        pin_hash      TEXT NOT NULL DEFAULT '',
                        claim_hash    TEXT NOT NULL DEFAULT '',
-                       claim_expires REAL NOT NULL DEFAULT 0
+                       claim_expires REAL NOT NULL DEFAULT 0,
+                       searched_at   REAL NOT NULL DEFAULT 0
                    )""")
             conn.execute("DROP INDEX IF EXISTS accounts_email")
             conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS accounts_email"
@@ -949,8 +950,9 @@ class AccountStore:
     def idle_demos(self, idle_seconds: float, at: float = 0.0) -> list[str]:
         """Demo accounts started more than `idle_seconds` ago whose sessions
         (if any are left) were last used before that too. A session's
-        `last_used` is written at most hourly, so this errs by up to that
-        much on the side of keeping a demo."""
+        `last_used` is written at most hourly, so a demo in use can read as
+        up to an hour idler than it is: with two hours' grace it goes no
+        sooner than an hour after its last request."""
         cutoff = (at or time.time()) - float(idle_seconds)
         try:
             rows = self._conn().execute(
@@ -998,6 +1000,19 @@ class AccountStore:
         if not cur.rowcount or not (self.account(row[0]) or {}).get("demo"):
             return "", ""
         return self.new_session(row[0], now)
+
+    def note_demo_searched(self, user_id: str, at: Optional[float] = None) -> None:
+        """This demo has sent its search (§849): from here its Go Deeper may
+        write and speak."""
+        now = time.time() if at is None else at
+        with self._conn() as conn:
+            conn.execute("UPDATE demos SET searched_at = ? WHERE user_id = ?"
+                         " AND searched_at = 0", (now, user_id))
+
+    def demo_searched(self, user_id: str) -> bool:
+        row = self._conn().execute(
+            "SELECT searched_at FROM demos WHERE user_id = ?", (user_id,)).fetchone()
+        return bool(row and row[0])
 
     def demo_pin_ok(self, user_id: str, pin: str) -> bool:
         """Whether `pin` ends this demo. A demo started with no PIN is

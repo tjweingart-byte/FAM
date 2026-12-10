@@ -220,10 +220,13 @@ def test_another_device_takes_the_demo_by_code_once(world):
     # A browser takes one by link and lands in the app.
     _admin, other = _start(world, here=False)
     tablet = TestClient(world.app)
-    landed = tablet.get(f"/demo/claim?code={other['code']}", follow_redirects=False)
-    assert landed.status_code == 303 and landed.headers["location"] == "/app"
+    # The link's page claims nothing by being fetched (§849: a message app's
+    # preview would spend the code); its button does.
+    page = tablet.get(f"/demo/claim?code={other['code']}", follow_redirects=False)
+    assert page.status_code == 200 and "/api/demo/claim" in page.text
+    assert not tablet.get("/api/auth/me").json().get("demo")
+    assert tablet.post("/api/demo/claim", json={"code": other["code"]}).status_code == 200
     assert tablet.get("/api/auth/me").json()["demo"]
-    assert tablet.get("/demo/claim?code=nonsense-code", follow_redirects=False).status_code == 404
 
 
 def test_the_sweep_erases_idle_demos(world):
