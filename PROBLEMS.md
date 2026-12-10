@@ -51558,3 +51558,25 @@ fake; whether every league's games endpoint takes seven dates in one ask is
 untested against the provider (a refusal is logged and costs the sweep
 nothing). The Swift was not compiled.
 
+
+## 854. Every voice reads at 0.7 / 0.35, a little under Lively (2026-12-10)
+
+The owner, 12.10, with a screenshot of /admin's **How much feeling** card
+(Arthur, the race passage as written, "Your own" at exaggeration 0.7 and
+cfg weight 0.35): "We want to switch the chatterbox voice weighting to these
+values (0.7 and 0.35). The other one was just a little too excited."
+
+- `tts.CHATTERBOX_GENERATION` is 0.7 / 0.35 (was Lively, 0.75 / 0.3, §812).
+  Every episode, voice and category, as before. The other four numbers are
+  untouched.
+- The trial card: "Today" is now 0.7 / 0.35, so **Lively** (0.75 / 0.3) is
+  drawn again as its own step beside the old neutral, A little more and As
+  far as it goes. The register's off-note no longer calls Lively today's.
+- `VOICE_REGISTER` stays off. Its "lively" step is once more livelier than
+  today's, so turning it on would now change sport and entertainment.
+- The two tests that pin the numbers pin 0.7 / 0.35.
+
+**Not done here, and why.** As §812: the worker holds the numbers, so
+listeners hear it once this reaches `Main` and RunPod rebuilds the voice
+worker; then `python verify_voice.py --fingerprint` and /admin's **Hear every
+name**. Kept audio plays as voiced. Unheard by this session: no GPU here.

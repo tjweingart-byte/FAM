@@ -10,7 +10,7 @@ How much feeling**.
 
 | Cause | Where |
 |---|---|
-| Every sentence was read at Chatterbox's neutral setting, `exaggeration` 0.5 and `cfg_weight` 0.5 (0.75 / 0.3 since §812) | `tts.CHATTERBOX_GENERATION` |
+| Every sentence was read at Chatterbox's neutral setting, `exaggeration` 0.5 and `cfg_weight` 0.5 (0.75 / 0.3 from §812, 0.7 / 0.35 since §854) | `tts.CHATTERBOX_GENERATION` |
 | The delivery is copied from the **first six seconds** of each voice's recording (timbre from the first ten) | chatterbox 0.1.7, `ENC_COND_LEN`, `DEC_COND_LEN` |
 | A colon, a semicolon, an ellipsis and a dash all reach the voice as commas; only `. , ? !` are performed | chatterbox `punc_norm`, `spoken_text._dashes` |
 | The twelve house examples hold no `?` and no `!`, and eleven sentences past forty words | `examples/` |
@@ -62,7 +62,8 @@ is deployed.
 
 **Pulled, 12.8 (PROBLEMS.md §812):** the owner heard the trial and adopted
 "Lively", 0.75 / 0.3, for every voice. Steps 3 and 4 below are what remains:
-the worker rebuilt from `Main`, then every name heard again.
+the worker rebuilt from `Main`, then every name heard again. **Eased, 12.10
+(§854):** 0.7 / 0.35, Lively being "just a little too excited".
 
 1. Choose the setting in the trial, across every bank voice and all three
    passages.

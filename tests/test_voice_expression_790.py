@@ -50,10 +50,11 @@ def bank(tmp_path):
 
 # --- the settings ------------------------------------------------------------
 
-def test_todays_settings_are_the_lively_step_the_owner_adopted():
-    # §812, the owner 12.8: every voice at "Lively", 0.75 / 0.3.
+def test_todays_settings_are_the_ones_the_owner_adopted():
+    # §812, the owner 12.8: every voice at "Lively", 0.75 / 0.3; §854, 12.10:
+    # eased to 0.7 / 0.35, "a little too excited".
     assert tts.CHATTERBOX_GENERATION == {
-        "exaggeration": 0.75, "cfg_weight": 0.3, "temperature": 0.8,
+        "exaggeration": 0.7, "cfg_weight": 0.35, "temperature": 0.8,
         "repetition_penalty": 1.2, "min_p": 0.05, "top_p": 1.0}
     assert tts.generation_with(None) == tts.CHATTERBOX_GENERATION
     assert tts.generation_with(None) is not tts.CHATTERBOX_GENERATION
