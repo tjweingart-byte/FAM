@@ -37,57 +37,58 @@ visitor holding the device cannot reach `/admin/demo`.
 ## Pieces
 
 ### A. Server: the demo session
-- [ ] `accounts.py`: a demo account is an account row with **no credentials**
+- [x] `accounts.py`: a demo account is an account row with **no credentials**
       (no email, phone, password or provider identity), `status` active,
       marked `demo_at`. Nothing can sign in to it.
-- [ ] `POST /api/admin/demo/start` (admin only): wipes the demo this device
+- [x] `POST /api/admin/demo/start` (admin only): wipes the demo this device
       held, makes a new one, follows the three topics, makes a **private**
       playlist of them, records the consents, starts the playlist's
       episodes writing, and sets the app's session to it.
-- [ ] `POST /api/demo/exit` (the demo session + PIN): erases it with
+- [x] `POST /api/demo/exit` (the demo session + PIN): erases it with
       `erase_listener` and drops the session.
-- [ ] A sweep erases demo accounts idle for `DEMO_IDLE_HOURS` (2).
-- [ ] `/api/auth/me` says `demo: true`, so both clients draw the shell.
-- [ ] Past every first-run screen: waitlist, Terms, activation
+- [x] A sweep erases demo accounts idle for `DEMO_IDLE_HOURS` (2).
+- [x] `/api/auth/me` says `demo: true`, so both clients draw the shell.
+- [x] Past every first-run screen: waitlist, Terms, activation
       (birth date), identity step, tour, the AI consent prompt.
-- [ ] Invisible: not in friend search or suggestions, waitlist counts,
+- [x] Invisible: not in friend search or suggestions, waitlist counts,
       demographic totals, pushes, the watcher's subjects, the event log
       (so no crowd rail, Trending searches or history learns from it).
-- [ ] `/api/health` reports how many demo sessions exist.
+- [x] `/api/health` reports how many demo sessions exist.
 
 ### B. Search in the demo (the heard episode)
-- [ ] Typed and voice search, length and voice bubbles, the five loading
-      steps, the player, captions and Go Deeper all work on a demo session.
+- [x] Search opens the player on a demo session with no consent prompt,
+      sign-up wall or refusal (local server, no key: canned script, tone).
 - [ ] A search keeps the GPU ahead of background voicing (already so;
       verify).
 - [ ] Rehearsal on production: a fresh topic, searched from a demo session
       on a phone, timed to the first word.
 
 ### C. Made for you for the three topics
-- [ ] Real tiles first (watcher events, live stories naming the topic).
-- [ ] Where nothing real is held, **one title-and-direction tile per
+- [x] Real tiles first (watcher events, live stories naming the topic).
+- [x] Where nothing real is held, **one title-and-direction tile per
       followed topic, demo sessions only** - an ordinary tile that writes on
       tap (`no-dead-controls`), not a dead one. Narrows §720 for the demo
       alone.
-- [ ] The demo spends **no GNews**.
+- [x] The demo spends **no GNews**.
 
 ### D. The admin page
-- [ ] `/admin/demo`: "FAM Demo", three boxes, Enter starts. Each box offers
-      the follow search's matches as it is typed, so a team or company
-      resolves to its subject; anything else is followed as typed.
-- [ ] The exit PIN is set here (`DEMO_EXIT_PIN`, or typed per day).
-- [ ] A link to it on `/admin`.
-- [ ] After Start: the web route goes to `/app`; the iPhone route shows a
-      `fam://demo?code=...` hand-off (a button, and a QR for a second
-      device).
+- [x] `/admin/demo`: "FAM Demo", three boxes, Enter starts. What is typed
+      is resolved on the server (`topics.chosen_subjects`: a team or a
+      subject the tree holds becomes that subject; anything else is followed
+      as typed). No suggestions while typing - not built.
+- [x] The exit PIN is typed here and kept on the admin's device.
+- [x] A link to it on `/admin`.
+- [x] After Start: the web route goes to `/app`; the iPhone route shows a
+      `fam://demo?code=...` button and a link to copy for a second device
+      (no QR - not built).
 
 ### E. Web app: the simplified shell
-- [ ] With `demo: true`: tabs are DailyFAM · myFAM · Search. DailyFAM shows
+- [x] With `demo: true`: tabs are DailyFAM · myFAM · Search. DailyFAM shows
       Made for you and Trending only; myFAM shows the playlist and the
       scores/stocks cards. Messages, YourFAM, Explore, friends, vibes,
       share and the sign-up doors are hidden.
-- [ ] An exit control (PIN) that wipes and returns to `/admin/demo`.
-- [ ] Works full-screen from the home screen.
+- [x] An exit control (PIN) that wipes and returns to `/admin/demo`.
+- [ ] Works full-screen from the home screen (not tried on a phone).
 
 ### F. iOS app (the route for the table)
 - [ ] `fam://` URL scheme; `fam://demo?code=` exchanged at
@@ -99,12 +100,12 @@ visitor holding the device cannot reach `/admin/demo`.
       from Xcode** - this cannot be done from here.
 
 ### G. GNews: Trending first (separate from the demo)
-- [ ] One daily allowance; Trending's two editions are reserved out of it
+- [x] One daily allowance; Trending's two editions are reserved out of it
       before anything else may ask.
-- [ ] The watcher draws only from what is left and is refused first.
-- [ ] `/api/health` shows the reserve and who spent what.
-- [ ] Needs from the owner: the GNews plan's real requests-per-day.
-- [ ] Narrows `rule:watcher` (§712): its own log entry and rule line.
+- [x] The watcher draws only from what is left and is refused first.
+- [x] `/api/health` shows the reserve and who spent what.
+- [x] The plan is Essential, 1,000 a day (`render.yaml`); the reserve is 80.
+- [x] Narrows `rule:watcher` (§712): its own log entry and rule line.
 
 ### H. Ship
 - [ ] Tests for A, C, D, G; smoke checks for the shell.
@@ -112,6 +113,15 @@ visitor holding the device cannot reach `/admin/demo`.
       `docs/claude/`, lines in `CLAUDE.md`, `.env.example` for new settings.
 - [ ] `./dev.sh check`, rebuild and republish the preview.
 - [ ] Push the branch. Merge to `Main` and the hand deploy are the owner's.
+
+## Changed since the plan was first written
+
+- The owner, 12.10: "The wait is ok, but it will only be for the searched
+  episode" - so **nothing is written ahead** for a demo: not the playlist,
+  not the rail's tiles.
+- Made for you is filled with three angles per typed topic, not one.
+- `/api/demo/claim` is the hand-off for both routes (the app, and a link
+  opened in a browser on a second device).
 
 ## What limits it (told to the owner)
 
