@@ -135,6 +135,8 @@ final class TourModel: ObservableObject {
     /// phone; a "done" from it is kept here so it is not asked again.
     func offerOnce() {
         if running { return }
+        // Never in a table demo (§847).
+        if app?.isDemo == true { return }
         let here = stored
         if here == Self.owedMark {
             offer()

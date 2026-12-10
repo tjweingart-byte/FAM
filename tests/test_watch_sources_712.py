@@ -51,9 +51,13 @@ def asking(on, tmp_path, monkeypatch):
     """No news copy; GNews has a key; nothing else does."""
     settings = dataclasses.replace(
         config.settings, gdelt=False, gnews_key="k",
-        watch_gnews_daily=50, watch_search_daily=50)
+        watch_gnews_daily=50, watch_search_daily=50,
+        # A paid plan's day (§848): the watcher's ceiling is inside it, so
+        # the free plan's 90 less Trending's reserve would be the ceiling.
+        gnews_daily_requests=950)
     monkeypatch.setattr(config, "settings", settings)
     monkeypatch.setattr(gnews, "settings", settings)
+    monkeypatch.setattr(trending_bank, "settings", settings)
     monkeypatch.setattr(research, "backend_available", lambda _r: False)
     trending_bank.reset(trending_bank.BankStore(str(tmp_path / "bank.db")))
     calls = []

@@ -51058,3 +51058,224 @@ several hundred school badges at once.
   across workers: `agents/netenyahu.py` registers its own learned-examples
   source on import, and on the same worker the test waited on that source
   too. The test now holds only its own source (`monkeypatch` on `_SOURCES`).
+
+
+## 847. The table demo: three topics typed at /admin/demo, a dummy account with no login, erased when it ends (2026-12-10)
+
+**The owner, 12.10**, with two photographed boards and a table going up in
+downtown San Francisco the next day: "we want to demonstrate our product as
+quick and clearly as possible. We want to make a demo of the app that is
+accessible from the admin page. Here, we will ask them for three topics
+that they are interested about, and we will type them into the demo screen
+... when we press enter on the demo screen, it should take us into a
+functional version of the app whose made for you is based on those topics
+and that has a playlist made up of those three topics." The boards: "Store
+this demo on the Admin page - familiarize.net/Demo", a screen titled FAM
+Demo with three boxes, and "The Demo is a simplified version of FAM":
+DailyFAM (made for you, trending), myFAM (playlist, scores/stocks), Search.
+
+Asked first for feasibility and what limits it; the answers given, and what
+the owner decided of each (the working plan was `DEMO_PLAN.md` on the
+branch):
+
+| Said | Decided |
+|---|---|
+| Made for you has nothing about a topic typed seconds ago: the watcher runs every 15 minutes and the standing tile went in §720 | "it can be filled with dummy episodes title and thumbnails on the topic if need be. They will not hear these episodes" |
+| A never-asked episode waits before its first word (estimated 15-40 s, unmeasured) | "The wait is ok, but it will only be for the searched episode, and we will talk to them in the meantime" - and "The episode we will be showing them will be a searched episode. Make sure this works" |
+| Each visitor needs an account of their own | "can it be a dummy account with no login that is deleted after exiting?" - yes; deleted at three moments, "Good, add this to the plan" |
+| One always-on voice worker (RunPod, not Render) | "we will up that momentarily" |
+| An iPad would run the iPhone-only app scaled up, and needs a new build | "We will run it on an iPhone ... We will ship a new version later today. Build the web route as well" |
+| GNews was near its ceiling | its own change, §848 |
+
+**Built.**
+
+1. **The account** (`accounts.py`). `new_demo` writes an account row with
+   no email, phone, password or identity, `status` active whatever the
+   gate says, plan `unlimited`, marked `demo_at`; `Listener.demo` is read
+   in the session's own query. A `demos` table holds the exit PIN and a
+   one-use hand-off code, both as hashes. `idle_demos` finds the ones to
+   sweep; `demo_ids` is the small set every exclusion reads, re-read at
+   most every 30 s.
+2. **The endpoints** (`app.py`). `/admin/demo` (the page),
+   `POST /api/admin/demo/start` (admin only: erase the demo this browser
+   held, sweep, make one, follow the topics, a private "My topics"
+   playlist, record the AI consent and the Terms, `intro_done` and
+   `tour_done`; `here` makes this browser the demo, and either way a code
+   comes back), `GET /demo/claim?code=` and `POST /api/demo/claim` (the
+   code becomes a session on another device, once, for fifteen minutes),
+   `POST /api/demo/exit` (the demo's own session and the PIN, counted like
+   a password try; erases with `erase_listener`). `_sweep_demos_forever`
+   erases demos idle past `DEMO_IDLE_HOURS` (2). `/api/health` -> `demo`.
+3. **It is nobody.** `_remembers` False (nothing in the event log);
+   `_may_be_notified` False (no push; and the watcher asks that question,
+   so its topics are never looked up); `_discoverable` and
+   `demographic_rows` leave it out; `_activation_needed` and
+   `_password_needed` False. Nothing is written ahead for it - not the
+   playlist (`_write_mix_ahead` is not called), not the rail.
+4. **Made for you** (`topics.demo_topics`, `build_feed(own_tiles=...)`).
+   For a demo session only: `interest_topics`' tile for each typed topic
+   and two more angles ("The Story Behind X", "X: What People Are Arguing
+   About"), dealt a topic at a time. Ordinary tiles - a tap researches and
+   writes one - so nothing on the rail is dead. Real things about a topic
+   (a live story naming it) still lead. `INTEREST_TILES_ON_RAIL` stays
+   False for everyone else.
+5. **The web app** (`static/index.html`). `body.table-demo` when
+   `/api/auth/me` says `demo`: tabs DailyFAM · Search · myFAM; DailyFAM
+   draws Made for you and Trending only; myFAM is the playlist with the
+   Sports and Markets rails under it; Messages, YourFAM, Explore, the
+   friends row, friend search, the library button, new-playlist, public
+   playlist search and the player's share/vibe/save are hidden. A "Demo"
+   pill opens the PIN sheet; the right PIN erases and returns to
+   `/admin/demo`.
+6. **The admin page** (`admin_ui/demo.html`, linked from `/admin`): "FAM
+   Demo", three boxes (Enter moves down and starts), "Start the demo"
+   (this browser) and "Start it in the iPhone app" (shows the `fam://`
+   link, and a link to copy for another device). The PIN is kept on the
+   admin's device.
+
+**Measured here** (a local server in demo mode, waitlist on, a phone-sized
+browser): start -> the app opens on DailyFAM with eight Made for you tiles
+naming all three topics; a search opens the player with no consent prompt,
+sign-up wall or refusal; a rail tile and the playlist both open; a wrong
+PIN is refused; the right one erases the account and lands on
+`/admin/demo`. No request was refused during the pass.
+
+**Not verified, and what it would take.**
+- The search's real wait before the first word, and the voice: this
+  machine has no key and no voice. On production, after the deploy: one
+  fresh topic searched from a demo session on the phone, timed.
+- Pictures on the demo's tiles: local tiles drew the placeholder mark; on
+  production a tile's picture is its category's, as for any tile.
+- The iPhone route end to end: the Swift was written without Xcode (see
+  §849's iOS note); it needs the owner's archive and TestFlight upload.
+- On one browser the admin cookie outlives the hand-over, so a visitor who
+  typed `/admin/demo` in Safari's bar would reach the demo screen (never
+  the tracker's data without the page's own sign-in on `/admin`). The
+  iPhone app and a link opened on a second device carry no admin cookie.
+
+`accounts.py`, `app.py`, `topics.py`, `config.py`, `.env.example`,
+`admin_ui/demo.html`, `admin_ui/tracker.html`, `static/index.html`,
+`docs/claude/constraints.md`, `docs/claude/open-problems.md`,
+`tests/test_table_demo_847.py`.
+
+## 848. Trending's GNews comes first: the watcher spends inside the day's allowance, after a reserve (2026-12-10)
+
+**The owner, 12.10**, on being told production's GNews ceiling had been
+reported spent: "We need to limit GNews use for anything outside of
+trending, there should be enough for trending everyday, this is separate."
+
+**What was there.** Two ledgers that did not know each other: Trending's
+(`GNEWS_DAILY_REQUESTS`, 950 on production - Essential's 1,000 a day less a
+margin) and the watcher's (`WATCH_GNEWS_DAILY`, 600), which §712 put
+"beside the Trending bank's, not inside it" with a comment asking whoever
+set them to keep the sum under the plan. The sum was 1,550. Nothing
+reserved Trending's share, so a busy watcher could leave the 17:00 edition
+refused by GNews itself. And a refused watcher was reported in Trending's
+words ("the daily GNews ceiling (GNEWS_DAILY_REQUESTS=950) is spent"),
+which is what production's health showed while Trending's own count for
+the day was 0.
+
+**Fixed.** One day's allowance, Trending's share first:
+
+- `GNEWS_TRENDING_RESERVE` (80: three editions of 26 requests - the day's
+  two and one rebuilt).
+- `trending_bank.gnews_room_outside()`: the allowance less the reserve, or
+  less what Trending has spent where that is more. `watch._ceiling` is the
+  lesser of that and `WATCH_GNEWS_DAILY`, so the watcher is the one refused
+  on a short day.
+- `trending_bank.gnews_trending_limit()`: the allowance less what the
+  others spent, never below the reserve. Trending may use whatever nobody
+  else did.
+- `trending_bank.GNEWS_OUTSIDE` lists every other asker's ledger line; a
+  test pins the watcher's to it.
+- A refused watcher names its own ceiling (`gnews.Client(ceiling=...)`).
+- `/api/health`: `trending_bank.gnews` says `reserved_for_trending`,
+  `outside_trending_today`, `outside_trending_may_spend`; `watch.asked_today`
+  reports the ceiling that really applies.
+
+**What changes on production today: nothing is refused that was not.** 950
+less 80 leaves the watcher 870, above its own 600. What changed is the
+guarantee. To *lower* what the watcher spends, set `WATCH_GNEWS_DAILY` on
+`fam` and `fam-worker` (it used 98 of 600 on the day this was written).
+
+A test that assumed the old state: `test_watch_sources_712`'s fixture gave
+the watcher 50 a day on the free plan's 90; under the new rule its ceiling
+there is 10. The fixture now sets a paid plan's day; the assertion stands.
+
+**Not verified:** against GNews itself (no key here). The arithmetic is
+tested on the ledger the app counts in.
+
+`trending_bank.py`, `watch.py`, `gnews.py`, `config.py`, `.env.example`,
+`docs/claude/open-problems.md`, `tests/test_gnews_trending_first_848.py`,
+`tests/test_watch_sources_712.py`.
+
+## 849. In a table demo only a search makes audio; the iPhone hand-off (2026-12-10)
+
+**The owner**, 12.10, after §847 was built: "To be clear, none of the
+episode that come up should generate audio, and the runpod worker should not
+be touched until the episode is searched. The trending episodes should be
+cached episodes that are clickable and don't newly hit runpod. If there
+aren't enough of those that's ok, and there can be dummy episodes."
+
+§847 had left a demo's tiles and playlist to be written on a tap, and a demo
+arriving woke the voice like any account (`_wake_for`).
+
+**What changed.**
+
+- `app._demo_play_gated`: for a demo session, a play that is not a search or
+  the Go Deeper under one goes through the guest's gate - kept audio or a 403
+  (`X-FAM-Refused-By: demo`, `DEMO_GATE_MESSAGE`), decided before
+  `_wake_remote_voice`, and `stored_only` when it does play. It reads what
+  was asked (`_surface`) as well as what the client called it, so a tile sent
+  as `surface=search` is still a tile.
+- `_wake_for` does nothing for a demo: opening the app does not boot a
+  worker. The first RunPod job of a demo is its search.
+- Every tile a demo is served carries `playable` (`_mark_demo_tiles`, the
+  guest's two SQLite reads): feed, a section, Trending's place groups.
+- The playlist is never written: `_write_mix_ahead` and `_write_mix_on_open`
+  return for a demo's mix, and `daily_edition.NEVER_AHEAD` keeps it out of
+  `is_active` and `subjects`, so no edition writes it and voicing ahead never
+  meets it.
+- Web: `playRefused` / `refusePlay` replace the four guest checks; in a demo
+  a tile plays only when `playable === true`, else a toast says to search.
+  iOS: `Tile.playable`, and `play(_:)`, `playRailAll`, `playMix`,
+  `playMixChangedFirst` do the same.
+
+**The iPhone hand-off** (§847's route two), in `ios/FAM`: the `fam` URL
+scheme (`project.yml`); `fam://demo?code=` -> `POST /api/demo/claim`
+(`want_token`); the owner's own token is moved to Keychain `session.own`
+and put back when the demo ends; `isDemo` draws three tabs (dailyFAM, Search,
+myFAM), Made for you and Trending only, the playlist with the live rails
+under it, no share/vibe/save, no first run, tour, Terms or activation card;
+a "Demo" pill opens the PIN sheet (`/api/demo/exit`). A demo the server
+already erased counts as ended, at launch and at the pill.
+
+**Known and left**: entering a demo clears the phone's own device-side
+caches (offline episodes, speed, pinned time zone) as a sign-out does - the
+sign-in itself comes back. The playlist page's own edit/share controls, the
+search tab's bookshelf, and "Follow this?" after a search are still drawn
+in the app. The PIN is typed in plain digits.
+
+**Not verified.** The Swift has not been compiled here (no Xcode): the
+`iOS build` workflow on the push is its first compile. Nothing was run
+against production: whether Trending has kept audio at the hour of the
+table, and how long the searched episode's first word takes, are for the
+rehearsal. Tests: `tests/test_demo_search_only_849.py` (7).
+
+**Review before the pull request** (a second reader over the whole diff),
+and what it changed:
+
+| Found | Now |
+|---|---|
+| Go Deeper under a kept Trending tile wrote and spoke with no search: the gate passed any request with a `context` | refused until the demo has searched (`demos.searched_at`, `note_demo_searched`); the server cannot tell which episode a Go Deeper sits under, so that is the line |
+| Opening DailyFAM scheduled a prefetch cycle for the demo account | not for a demo |
+| `GET /demo/claim?code=` spent the code, so a message app's link preview used it up | the page shows one button; pressing it claims |
+| `GNEWS_DAILY_REQUESTS=0` ("no ceiling") left the watcher nothing | no ceiling means nothing to share |
+| iOS: a demo erased while the app was open left the owner on the front door until the next launch | `demoWasLost` puts their sign-in back at once |
+| The sweep's note said it errs toward keeping a demo | it can go up to an hour early; said so |
+
+Left as they are, for the owner: on the one-browser web route the admin
+cookie outlives the hand-over and opens **every** admin page (§847 said
+only `/admin/demo`); five wrong PINs lock the exit for a minute, the right
+PIN included - starting the next demo erases the held one; the playlist and
+the score and stock cards never play in a demo.

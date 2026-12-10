@@ -26,6 +26,9 @@ struct DailyView: View {
                     // first field searches by name or @handle. 38 pt from
                     // the edge, where the web's header keeps its circle.
                     .overlay(alignment: .trailing) {
+                        // Not in a table demo (§847): nobody to find, and
+                        // the Demo pill sits here (`MainTabs`).
+                        if !model.isDemo {
                         Button { model.social.open(.friends) } label: {
                             WebIcon(path: Icons.search, size: 17, line: 2.2)
                                 .foregroundStyle(FAMColor.text)
@@ -37,6 +40,7 @@ struct DailyView: View {
                         .buttonStyle(.press)
                         .padding(.trailing, 33)
                         .accessibilityLabel("Search friends")
+                        }
                     }
                     .padding(.top, 4)
                 ScrollViewReader { proxy in
@@ -63,9 +67,13 @@ struct DailyView: View {
                                 // Friends' stories need the connection
                                 // the page does not have (`.is-offline
                                 // .myfam-circle`).
-                                FacesRow()
-                                    .opacity(model.isOffline ? 0.45 : 1)
-                                PickUpBlock()
+                                if !model.isDemo {
+                                    FacesRow()
+                                        .opacity(model.isOffline ? 0.45 : 1)
+                                    PickUpBlock()
+                                }
+                                // A table demo (§847) has the rails
+                                // alone: no faces, no vibes, no Pick up.
                                 feed
                             }
                             // `#myfamFeed` for the tour: the rails stay lazy,
@@ -124,14 +132,24 @@ struct DailyView: View {
         } else {
             // The followed teams' games, above the rails (§696,
             // `teamStripHTML() + html`); nothing when none is held.
-            TeamStrip()
+            if !model.isDemo { TeamStrip() }
             // A followed topic's row with nothing left in it is not a row (§716).
-            ForEach(Array(model.rails.filter { !($0.isShelf && $0.topics.isEmpty) }.enumerated()),
+            ForEach(Array(model.rails.filter { !($0.isShelf && $0.topics.isEmpty) }.filter { shows($0) }.enumerated()),
                     id: \.element.id) { n, rail in
                 RailRow(rail: rail, order: n, tight: n == 0 && tight)
                     .tourFeedPart()
             }
         }
+    }
+
+    /// The rails a table demo shows (§847): Made for you and Trending, by
+    /// the server's own section keys.
+    static let demoRails: Set<String> = ["from_history", "world_trending"]
+
+    /// Whether a rail is drawn: all of them, but a table demo has its two
+    /// alone (§847).
+    private func shows(_ rail: Rail) -> Bool {
+        !model.isDemo || Self.demoRails.contains(rail.key)
     }
 
     /// The first rail sits close under the faces when nothing (Pick up)

@@ -706,6 +706,8 @@ def _write_mix_ahead(mix, before=None) -> None:
     has not, in the background (§143). `before` is the mix as it was, so an
     edit that only removes or reorders spends nothing. Never awaited, never
     raises."""
+    if ACCOUNTS.is_demo(getattr(mix, "user_id", "")):
+        return  # §849: a demo's playlist is never written or voiced
     try:
         daily_edition.schedule_mix(mix, generator=_EDITION_WRITER,
                                    cache=SCRIPT_CACHE, before=before)
@@ -737,6 +739,8 @@ def _write_mix_on_open(mix) -> bool:
     (§359). A mix the edition is keeping (played in the last 48 hours) is
     already written and spends nothing. Never awaited, never raises."""
     try:
+        if ACCOUNTS.is_demo(getattr(mix, "user_id", "")):
+            return False  # §849
         if daily_edition.is_active(mix):
             return False
         return daily_edition.schedule_open(mix, generator=_EDITION_WRITER,
@@ -1031,6 +1035,9 @@ async def lifespan(_: FastAPI):
     # is retried here. A no-op with no token, which is every staging deploy.
     if VIRAL_LOOPS.configured and worker_role.runs_here("drain_viral_loops"):
         _BACKGROUND.add(asyncio.create_task(_drain_viral_loops_forever()))
+    # Table demos left open (§847): erased once idle, wherever accounts live.
+    if worker_role.runs_here("sweep_demos"):
+        _BACKGROUND.add(asyncio.create_task(_sweep_demos_forever()))
     # "You're off the waitlist" notices (§587): email and text, retried here.
     if worker_role.runs_here("drain_notices"):
         _BACKGROUND.add(asyncio.create_task(_drain_notices_forever()))
@@ -2136,7 +2143,7 @@ def _password_needed(user_id: str) -> bool:
     no password - and a Google or Apple account already has its way in."""
     try:
         account = ACCOUNTS.account(user_id) or {}
-        if not account:
+        if not account or account.get("demo"):
             return False
         if (account.get("status") == waitlist_mod.WAITLISTED
                 and settings.waitlist):
@@ -2812,6 +2819,7 @@ def _health_report(request: Request) -> dict:
         "team_logos": _team_logos_health(),
         "daily_edition": _daily_edition_report(),
         "rails_edition": _rails_edition_report(),
+        "demo": _demo_report(),
         "watch": watch_mod.report(),
         # Everything written ahead today, per writer, against its own
         # ceilings and the shared budget (§568); /admin has the history.
@@ -3259,6 +3267,8 @@ def _activation_needed(listener) -> bool:
     """Never raises: a guest, or a store that fails, is never asked."""
     if listener is None or not listener.is_authenticated:
         return False
+    if getattr(listener, "demo", False):
+        return False  # §847: a demo is asked nothing before it starts
     try:
         return activation_mod.needed(ACCOUNTS.account(listener.user_id),
                                      CONSENT.get(listener.user_id,
@@ -3277,6 +3287,9 @@ def _wake_for(listener) -> bool:
     guest hears kept audio only (§154), and a waitlisted account is sent away.
     """
     if listener is None or not listener.is_authenticated or listener.status == "waitlisted":
+        return False
+    if getattr(listener, "demo", False):
+        # §849: a table demo touches the voice only when a search is sent.
         return False
     _wake_remote_voice()
     return True
@@ -4600,9 +4613,11 @@ def _discoverable(user: str, people: list[dict]) -> list[dict]:
     waiting = (WAITLIST.waitlisted_among(p["user_id"] for p in people)
                if settings.waitlist else set())
     following = {p["user_id"] for p in SOCIAL.following(user)}
+    demos = ACCOUNTS.demo_ids()  # §847: a demo's dummy account is nobody
     out = []
     for person in people:
-        if person["user_id"] in waiting or person["user_id"] == user:
+        if (person["user_id"] in waiting or person["user_id"] == user
+                or person["user_id"] in demos):
             continue
         person["following"] = person["user_id"] in following
         out.append(person)
@@ -8221,6 +8236,7 @@ MIXES = mixes_mod.MixStore()
 PUSH = push_mod.PushStore()
 SOCIAL = social_mod.SocialStore()
 ACCOUNTS = accounts_mod.AccountStore()
+daily_edition.NEVER_AHEAD = ACCOUNTS.demo_ids  # §849
 #: The pre-launch waitlist (WAITLIST.md): columns on the accounts row, read and
 #: written through the accounts store's own connection.
 WAITLIST = waitlist_mod.Waitlist(ACCOUNTS)
@@ -8589,6 +8605,9 @@ WAITLIST_OPEN_PATHS = frozenset({
     "/api/billing/webhook",
     # Apple's server notifications (§657), signed like the webhook above.
     "/api/billing/apple/notifications",
+    # A table demo's hand-off (§847): the device taking it has no account
+    # yet; the one-use code an admin's start minted is its whole authority.
+    "/api/demo/claim",
 })
 #: Pages that are the app, sent to the waitlist instead while it is on. A
 #: shared *episode* (`/s/<id>`) is not here: anyone may listen to one, waitlist
@@ -9262,8 +9281,11 @@ def _served_tile_query(topic_id: str, user: str = "") -> str:
             # A tile composed from this listener's own chosen interests
             # (§695) - theirs only, so a made-up id still buys nothing.
             prefs = PREFS.get(user)
-            for tile in topics_mod.interest_topics(
-                    tuple(prefs.interests) + tuple(prefs.topics)):
+            chosen = tuple(prefs.interests) + tuple(prefs.topics)
+            # A table demo's rail holds more angles per topic (§847).
+            composed = (topics_mod.demo_topics(chosen) if ACCOUNTS.is_demo(user)
+                        else topics_mod.interest_topics(chosen))
+            for tile in composed:
                 if tile.id == topic_id:
                     return tile.query
         if user and topic_id.startswith(topics_mod.QUOTE_TILE_PREFIX):
@@ -9634,7 +9656,31 @@ def _remembers(request: Request) -> bool:
     log, so gating the writes is gating all of it. `_has_account` is the
     definition of an account, and this is only its name at the write sites.
     """
+    if _is_demo(request):
+        # A table demo's dummy account (§847) is nobody: nothing it does is
+        # logged, so no crowd rail, count or history learns from a stranger
+        # holding the owner's phone for two minutes.
+        return False
     return _has_account(request)
+
+
+def _is_demo(request: Request) -> bool:
+    """Whether this session is a table demo's dummy account (§847)."""
+    listener = getattr(request.state, "listener", None)
+    return bool(listener is not None and getattr(listener, "demo", False))
+
+
+def _demo_tiles(request: Request):
+    """Made for you's own tiles for a demo session (`topics.demo_topics`),
+    None for everybody else - whose rail is then exactly what it was."""
+    if not _is_demo(request):
+        return None
+    try:
+        prefs = PREFS.get(_listener(request))
+        return topics_mod.demo_topics(tuple(prefs.interests) + tuple(prefs.topics))
+    except Exception:  # noqa: BLE001 - the rail is still the rail without them
+        log.exception("demo: could not compose the demo's tiles")
+        return None
 
 
 def _require_account(request: Request) -> str:
@@ -10670,7 +10716,11 @@ async def open_mix(mix_id: str, request: Request,
 
 def _may_be_notified(user_id: str) -> bool:
     """Whether "your mix is ready" may reach this account: always, unless the
-    waitlist is running and they are not let in yet (WAITLIST.md)."""
+    waitlist is running and they are not let in yet (WAITLIST.md). Never a
+    table demo's dummy account (§847): it is told nothing, and - this being
+    what the watcher asks too (§716) - its topics spend no lookups."""
+    if ACCOUNTS.is_demo(user_id):
+        return False
     if not settings.waitlist:
         return True
     try:
@@ -13015,6 +13065,42 @@ def _guest_play_gated(request: Request, where: str, topic_id: str) -> bool:
     return where in BROWSE_SURFACES or topic_id in topics_mod.BANK_BY_ID
 
 
+#: What a demo session is told when a tile has no kept recording (§849).
+DEMO_GATE_MESSAGE = "Search for anything to hear an episode made for you."
+
+
+def _demo_play_gated(request: Request, where: str, topic_id: str,
+                     context: str, cached_only: bool) -> bool:
+    """Whether this play is a table demo's tap on anything but its own
+    search (§849). The owner, 12.10: "none of the episodes that come up
+    should generate audio, and the RunPod worker should not be touched until
+    the episode is searched". A search writes and speaks, and a Go Deeper
+    once this demo has searched; everything else plays kept audio or is
+    refused. The server cannot tell which episode a Go Deeper sits under, so
+    before the search every Go Deeper is refused - one under a kept Trending
+    tile too."""
+    if not _is_demo(request):
+        return False
+    asked = _surface(cached_only, topic_id, context)
+    if where not in ("search", "other"):
+        return True
+    if asked == "search":
+        return False
+    if asked == "godeeper":
+        try:
+            return not ACCOUNTS.demo_searched(request.state.listener.user_id)
+        except Exception:  # noqa: BLE001 - unsure is refused
+            return True
+    return True
+
+
+def _mark_demo_tiles(request: Request, tiles: list[dict], minutes: int) -> None:
+    """A demo's tiles say whether a tap would play (§849): the same two
+    SQLite reads a guest's tiles get, never a model or the voice."""
+    if tiles and _is_demo(request):
+        _mark_guest_tiles(tiles, minutes)
+
+
 def _seen_ids(seen: str) -> set:
     """The comma-separated tile ids a "View more" screen has already shown."""
     return {s.strip() for s in (seen or "").split(",") if s.strip()}
@@ -13091,7 +13177,8 @@ async def myfam_section(request: Request,
             authored=_authored_by_circle(circle),
             place=place.words, place_name=place.label,
             has_account=_has_account(request),
-            country=_country_for(request, place))
+            country=_country_for(request, place),
+            own_tiles=_demo_tiles(request))
     except KeyError as exc:
         raise HTTPException(status_code=404,
                             detail="No such section.") from exc
@@ -13105,6 +13192,8 @@ async def myfam_section(request: Request,
     for group in body.get("groups", ()):
         for topic in group["topics"]:
             topic["cached"] = written(topic.get("query", ""))
+        _mark_demo_tiles(request, group["topics"], minutes)
+    _mark_demo_tiles(request, body["topics"], minutes)
     # Ready ones first, each rail's own order preserved inside those two
     # groups. A listener on this screen is browsing, and an episode that
     # starts instantly is a better thing to put in front of them than one
@@ -15056,7 +15145,8 @@ def _draw_myfam(request: Request, user: str, minutes: int, interests: str,
         authored=_authored_by_circle(circle),
         place=place.words, place_name=place.label,
         has_account=_has_account(request),
-        country=_country_for(request, place), shelves=shelves, passed=passed)
+        country=_country_for(request, place), shelves=shelves, passed=passed,
+        own_tiles=_demo_tiles(request))
     ask = feed.get("follow_ask") or {}
     if ask and content_filter.scrub(ask.get("topic", "")) != ask.get("topic"):
         feed["follow_ask"] = {}
@@ -15069,6 +15159,7 @@ def _draw_myfam(request: Request, user: str, minutes: int, interests: str,
         section["topics"] = _drop_removed(user, section["topics"], minutes)
         for topic in section["topics"]:
             topic["cached"] = written(topic.get("query", ""))
+        _mark_demo_tiles(request, section["topics"], minutes)
     # A followed topic's row with nothing left in it is not a row (§716).
     feed["sections"] = [s for s in feed["sections"]
                         if s["topics"] or not s.get("shelf")]
@@ -15186,7 +15277,8 @@ async def myfam(request: Request, interests: str = Query("", max_length=200),
     #
     # And the page itself, so the feed source warms what was just shown
     # rather than drawing it a second time on the loop (§548).
-    prefetch.schedule_cycle(user, minutes, feed)
+    if not _is_demo(request):  # §849: nothing is warmed for a table demo
+        prefetch.schedule_cycle(user, minutes, feed)
     return feed
 
 
@@ -17432,15 +17524,21 @@ async def audio(
     # the GPU is woken and before a word is written, with a reason the
     # interface turns into the sign-up screen. Refunded, because nothing was
     # spent.
-    if _guest_play_gated(request, where, topic_id):
+    demo_gated = _demo_play_gated(request, where, topic_id, context, cached_only)
+    if demo_gated or _guest_play_gated(request, where, topic_id):
         stored = getattr(pipeline, "has_stored_audio", None)
         if stored is None or not await stored(plan):
             _refund(reserved, user)
-            raise HTTPException(status_code=403, detail=GUEST_GATE_MESSAGE,
-                                headers={"X-FAM-Refused-By": "account"})
+            raise HTTPException(
+                status_code=403,
+                detail=DEMO_GATE_MESSAGE if demo_gated else GUEST_GATE_MESSAGE,
+                headers={"X-FAM-Refused-By": "demo" if demo_gated else "account"})
         # Kept, so it plays only what is kept (§237): a bucket that does
         # not answer stops the episode rather than waking the GPU.
         pipeline.stored_only = True
+    elif (_is_demo(request)
+          and _surface(cached_only, topic_id, context) == "search"):
+        ACCOUNTS.note_demo_searched(user)  # §849: its Go Deeper may follow
 
     # §252: a replay read straight from the bucket. After every gate and the
     # allowance, so a link is spent exactly as a stream would be; before
@@ -20857,6 +20955,278 @@ async def admin_signup_preview(
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     tiles = [t.as_dict() for t in topics_mod.interest_topics(chosen)]
     return {"topics": tiles[:topics_mod.VIEW_MORE_PAGE]}
+
+
+# ---------------- The table demo (§847) ----------------
+#
+# The owner, 12.10, with a table going up in downtown San Francisco: "we will
+# ask them for three topics that they are interested about, and we will type
+# them into the demo screen ... when we press enter on the demo screen, it
+# should take us into a functional version of the app whose made for you is
+# based on those topics and that has a playlist made up of those three
+# topics." Then: "can it be a dummy account with no login that is deleted
+# after exiting?" - yes.
+#
+# A demo is an account row with no credentials (`AccountStore.new_demo`),
+# made only by an admin, followed topics and one private playlist on it. It
+# is past every first-run screen, logged nowhere (`_remembers`), shown to
+# nobody (`_discoverable`), told nothing and watched for nothing
+# (`_may_be_notified`), and erased by `erase_listener` at three moments: its
+# exit control, the next demo started on the same device, and a sweep of
+# demos left idle. The episodes it wrote stay in the shared cache, as any
+# search's do; they hold nothing of the visitor.
+
+#: The playlist a demo opens with.
+DEMO_MIX_NAME = "My topics"
+#: How many topics the demo screen takes.
+DEMO_TOPICS = 3
+#: How often idle demos are looked for.
+DEMO_SWEEP_SECONDS = 600.0
+
+
+class DemoStart(BaseModel):
+    topics: list[str] = Field(..., min_length=1, max_length=DEMO_TOPICS)
+    #: Ends the demo from inside it. Digits, so it is quick on a phone.
+    pin: str = Field("", max_length=8, pattern=r"^[0-9]*$")
+    #: Whether this browser becomes the demo (the web route on one device).
+    #: False when another device - the iPhone app - will take it by code.
+    here: bool = True
+
+
+class DemoClaim(BaseModel):
+    code: str = Field(..., min_length=8, max_length=64)
+    want_token: bool = False
+
+
+class DemoExit(BaseModel):
+    pin: str = Field("", max_length=8)
+
+
+def _demo_report() -> dict:
+    """For /api/health: how many demos exist now. Never raises."""
+    try:
+        return {"sessions": len(ACCOUNTS.demo_ids()),
+                "idle_hours": settings.demo_idle_hours}
+    except Exception as exc:  # noqa: BLE001 - health must always answer
+        return {"error": str(exc)}
+
+
+def _erase_demo(user_id: str) -> bool:
+    """Erase one demo account, and only a demo account. Never raises."""
+    try:
+        if not (ACCOUNTS.account(user_id) or {}).get("demo"):
+            return False
+        removed = erase_listener(user_id)
+        log.info("demo: erased %r: %s", user_id, removed)
+        return True
+    except Exception:  # noqa: BLE001 - the sweep finds it again
+        log.exception("demo: could not erase %r", user_id)
+        return False
+
+
+def _sweep_demos(now: Optional[float] = None) -> int:
+    """Erase every demo idle past `DEMO_IDLE_HOURS`. Returns how many."""
+    idle = ACCOUNTS.idle_demos(settings.demo_idle_hours * 3600.0, now or 0.0)
+    return sum(1 for user in idle if _erase_demo(user))
+
+
+async def _sweep_demos_forever() -> None:
+    while True:
+        await asyncio.sleep(DEMO_SWEEP_SECONDS)
+        try:
+            await asyncio.to_thread(_sweep_demos)
+        except Exception:  # noqa: BLE001 - tried again next time
+            log.exception("demo: the sweep failed")
+
+
+def _demo_topics_clean(raw: list) -> list:
+    """What was typed at the table, as followable topics: trimmed, slurs
+    refused (`slurs-only`), no blanks, no repeats."""
+    out, seen = [], set()
+    for value in raw:
+        text = " ".join(str(value or "").split())[:prefs_mod.MAX_TOPIC]
+        if not text or text.lower() in seen:
+            continue
+        if content_filter.scrub(text) != text:
+            raise HTTPException(status_code=400, detail=(
+                f"FAM can't follow \"{content_filter.scrub(text)}\". Try another topic."))
+        seen.add(text.lower())
+        out.append(text)
+    if not out:
+        raise HTTPException(status_code=400, detail="Type at least one topic.")
+    return out
+
+
+def _start_demo(topics: list, pin: str, client: str) -> tuple:
+    """Make the dummy account whole. Returns (session token, user id, mix,
+    hand-off code). Whatever fails part-way erases what it made."""
+    token, user = ACCOUNTS.new_demo()
+    try:
+        try:
+            prefs = PREFS.save(user, topics=topics, intro_done=True, tour_done=True)
+        except prefs_mod.PreferenceError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        # The admin typed these words for the visitor and started the demo:
+        # that is the yes a search needs (`consent.py`), and the Terms a
+        # sign-up ticks. Counted in no totals (no demographics answer).
+        for scope in (consent_mod.AI, consent_mod.TERMS):
+            CONSENT.record(user, True, scope=scope,
+                           version=consent_mod.current_version(scope),
+                           client=client or "admin-demo")
+        chosen = tuple(prefs.interests) + tuple(prefs.topics)
+        entries, seen = [], set()
+        for subject in topics_mod.chosen_subjects(chosen)[:mixes_mod.MAX_TOPICS]:
+            if subject.label.lower() not in seen:
+                seen.add(subject.label.lower())
+                entries.append({"query": subject.label, "title": subject.label})
+        mix = None
+        if entries:
+            try:
+                # Private, and nothing written ahead: the visitor hears a
+                # search (the owner, 12.10), so no playlist episode is paid
+                # for unless somebody taps one.
+                mix = MIXES.create(user, DEMO_MIX_NAME, entries, "", public=False,
+                                   made_from=mixes_mod.FROM_FOLLOWS)
+            except mixes_mod.MixError:
+                log.exception("demo: could not make the demo's playlist")
+        code = ACCOUNTS.set_demo_secrets(user, pin)
+        return token, user, mix, code
+    except Exception:
+        _erase_demo(user)
+        raise
+
+
+@app.get("/admin/demo", include_in_schema=False)
+async def admin_demo_page(request: Request):
+    """The table demo's start screen: three topics and Enter. A shell like
+    the other admin pages; `/api/admin/demo/start` checks who is asking."""
+    if not _admin_configured():
+        raise HTTPException(status_code=404, detail="Not found")
+    page = PROJECT_ROOT / "admin_ui" / "demo.html"
+    return HTMLResponse(page.read_text(encoding="utf-8"),
+                        headers={"Cache-Control": "no-store",
+                                 "X-Robots-Tag": "noindex"})
+
+
+@app.get("/api/admin/demo")
+async def admin_demo_state(request: Request) -> dict:
+    """Whether the asker is an admin (the page's gate), and what is open."""
+    _require_admin(request)
+    listener = getattr(request.state, "listener", None)
+    return {"sessions": len(ACCOUNTS.demo_ids()),
+            "here": bool(listener is not None and getattr(listener, "demo", False)),
+            "max_topics": DEMO_TOPICS,
+            "idle_hours": settings.demo_idle_hours}
+
+
+@app.post("/api/admin/demo/start")
+async def admin_demo_start(req: DemoStart, request: Request) -> dict:
+    """Start a demo: a dummy account following these topics, with a private
+    playlist of them. Erases the demo this browser was holding first, and
+    any left idle. `here` makes this browser the demo; either way the answer
+    carries a one-use code another device can take it with."""
+    _require_admin(request)
+    topics = _demo_topics_clean(req.topics)
+    held = getattr(request.state, "listener", None)
+    if held is not None and getattr(held, "demo", False):
+        await asyncio.to_thread(_erase_demo, held.user_id)
+    await asyncio.to_thread(_sweep_demos)
+    token, user, mix, code = await asyncio.to_thread(
+        _start_demo, topics, req.pin,
+        request.headers.get(client_versions.HEADER, ""))
+    if req.here:
+        request.state.set_session = token
+    else:
+        ACCOUNTS.end_session(token)
+    base = (settings.public_base_url or str(request.base_url)).rstrip("/")
+    return {"ok": True, "here": req.here, "code": code,
+            "topics": [i.title or i.query for i in (mix.items if mix else [])] or topics,
+            "playlist": bool(mix),
+            "app_url": "/app",
+            "claim_url": f"{base}/demo/claim?code={quote(code)}",
+            "ios_url": f"fam://demo?code={quote(code)}"}
+
+
+def _claim_demo(request: Request, code: str) -> tuple:
+    """Spend a hand-off code for this device. (token, listener) or 404."""
+    _rate_limit(request)
+    token, user = ACCOUNTS.claim_demo(code.strip())
+    if not token:
+        raise HTTPException(status_code=404, detail=(
+            "That demo link was already used or has run out. Start a new "
+            "one from the demo page."))
+    held = getattr(request.state, "listener", None)
+    if (held is not None and getattr(held, "demo", False)
+            and held.user_id != user):
+        _erase_demo(held.user_id)
+    return token, ACCOUNTS.listener_of(user)
+
+
+@app.post("/api/demo/claim")
+async def demo_claim(req: DemoClaim, request: Request) -> dict:
+    """The iPhone app taking a demo an admin started (`fam://demo?code=`):
+    the code becomes this device's session, once."""
+    token, listener = await asyncio.to_thread(_claim_demo, request, req.code)
+    request.state.set_session = token
+    return {**listener.as_dict(), **_maybe_token(request, token, req.want_token)}
+
+
+#: The page a hand-off link opens (§849). It claims nothing by being
+#: fetched - a message app's link preview, or a browser preloading the
+#: address, would otherwise spend the one-use code - and takes the demo only
+#: when its button is pressed.
+_DEMO_CLAIM_PAGE = """<!doctype html><meta charset=utf-8>
+<meta name=viewport content='width=device-width,initial-scale=1'>
+<title>FAM Demo</title>
+<body style='font:17px -apple-system,system-ui,sans-serif;padding:40px 28px;
+background:#14111C;color:#F1EEF7'><h1 style='font-size:28px'>FAM Demo</h1>
+<p id=say>This device will open the demo.</p>
+<button id=go style='font:inherit;font-weight:600;padding:14px 22px;border:0;
+border-radius:999px;background:#F1EEF7;color:#14111C'>Open the demo</button>
+<script>
+document.getElementById("go").onclick = function(){
+  var b = this; b.disabled = true;
+  fetch("/api/demo/claim", {method: "POST", credentials: "same-origin",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({code: new URLSearchParams(location.search).get("code") || ""})})
+  .then(function(r){ return r.json().then(function(j){ return {ok: r.ok, j: j}; }); })
+  .then(function(x){
+    if(x.ok){ location.replace("/app"); return; }
+    document.getElementById("say").textContent =
+      (x.j && (x.j.detail || (x.j.error && x.j.error.message))) || "That link no longer works.";
+    b.style.display = "none";
+  })
+  .catch(function(){ b.disabled = false;
+    document.getElementById("say").textContent = "Could not reach FAM. Try again."; });
+};
+</script>"""
+
+
+@app.get("/demo/claim", include_in_schema=False)
+async def demo_claim_page() -> HTMLResponse:
+    """The same hand-off for a browser: a link opened on the demo device
+    shows one button, and pressing it sets the session and lands in the app."""
+    return HTMLResponse(_DEMO_CLAIM_PAGE,
+                        headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex"})
+
+
+@app.post("/api/demo/exit")
+async def demo_exit(req: DemoExit, request: Request) -> dict:
+    """End the demo from inside it: erase the dummy account and drop the
+    session. Only a demo session may call it, and only with the PIN the
+    admin started it with (when there was one)."""
+    _rate_limit(request)
+    listener = getattr(request.state, "listener", None)
+    if listener is None or not getattr(listener, "demo", False):
+        raise HTTPException(status_code=404, detail="Not found")
+    tried = _auth_attempt(request, "demo", listener.user_id)
+    if not ACCOUNTS.demo_pin_ok(listener.user_id, req.pin.strip()):
+        raise HTTPException(status_code=403, detail="That PIN is not right.")
+    _auth_passed(tried)
+    await asyncio.to_thread(_erase_demo, listener.user_id)
+    request.state.set_session = ""
+    return {"ok": True, "next": "/admin/demo"}
+
 
 
 @app.get("/api/admin/waitlist")

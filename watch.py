@@ -809,12 +809,24 @@ def _spend(source: str) -> bool:
     """One request against the source's own daily ceiling. False once spent."""
     import trending_bank
 
-    s = _settings()
-    limit = {GNEWS: s.watch_gnews_daily,
-             SEARCH: s.watch_search_daily}[source]
-    if int(limit) <= 0:
+    limit = _ceiling(source)
+    if limit <= 0:
         return False
-    return trending_bank.store().spend(LEDGER[source], int(limit))
+    return trending_bank.store().spend(LEDGER[source], limit)
+
+
+def _ceiling(source: str, now: Optional[float] = None) -> int:
+    """What this source may be asked today. GNews's is the watcher's own
+    ceiling **and** what the day's allowance leaves once Trending's share is
+    set aside (§848, `trending_bank.gnews_room_outside`) - whichever is
+    less, so the watcher is the one refused on a short day, never Trending."""
+    import trending_bank
+
+    s = _settings()
+    if source == GNEWS:
+        return max(0, min(int(s.watch_gnews_daily),
+                          trending_bank.gnews_room_outside(now)))
+    return max(0, int(s.watch_search_daily))
 
 
 async def ask_gnews(spec: Spec, now: float) -> list:
@@ -824,7 +836,11 @@ async def ask_gnews(spec: Spec, now: float) -> list:
     since = datetime.fromtimestamp(
         now - max(86400.0, float(_settings().watch_window_hours) * 3600.0),
         tz=timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    client = gnews.Client(spend=lambda _endpoint: _spend(GNEWS))
+    client = gnews.Client(
+        spend=lambda _endpoint: _spend(GNEWS),
+        ceiling=("the watcher's share of GNews today is spent "
+                 "(WATCH_GNEWS_DAILY, inside GNEWS_DAILY_REQUESTS after "
+                 "GNEWS_TRENDING_RESERVE)"))
     words = " ".join(spec.label.replace('"', " ").split())
     found = await client.search(f'"{words}"', since, LOOK_ARTICLES)
     return _recent([(a.title, a.url, _stamp(a.published_date, now), a.country)
@@ -1521,11 +1537,9 @@ def _asked_today(now: float) -> dict:
     """Requests made today against each ceiling, for /api/health."""
     import trending_bank
 
-    s = _settings()
-    limits = {GNEWS: s.watch_gnews_daily, SEARCH: s.watch_search_daily}
     bank = trending_bank.store()
-    return {src: {"used": bank.spent(LEDGER[src], now), "of": int(limits[src])}
-            for src in limits}
+    return {src: {"used": bank.spent(LEDGER[src], now), "of": _ceiling(src, now)}
+            for src in (GNEWS, SEARCH)}
 
 
 def report(now: Optional[float] = None) -> dict:

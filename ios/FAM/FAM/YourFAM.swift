@@ -476,6 +476,12 @@ extension AppModel {
     /// (`afterAccount({fromBoot: true})`).
     func beginEntry(handoff: Bool = true) async {
         guard stage == .ready else { return }
+        // A table demo is past every first-run step (§847): no profile, no
+        // interests, no tour.
+        if isDemo {
+            entry = nil
+            return
+        }
         // A password first (§606), before anything the first run asks.
         if listener?.passwordNeeded == true {
             entry = .password

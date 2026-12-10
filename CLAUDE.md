@@ -5,7 +5,7 @@ Read before making changes.
 ## How this file works
 
 The **core**: every rule in a line or two, loaded every session.
-The reasoning, history and exact wording behind each rule live in
+Reasoning, history and wording for each rule live in
 `docs/claude/*.md` (§168); a sentence newer
 rules supersede has a `> **Current:**` note at its rule. Every line below
 ends in an ID; `grep -n 'rule:ID' docs/claude/*.md` jumps to the full text.
@@ -22,11 +22,11 @@ ends in an ID; `grep -n 'rule:ID' docs/claude/*.md` jumps to the full text.
 
 | Topic file | Holds |
 |---|---|
-| `docs/claude/product.md` | surfaces, the spec, episodes, the writing problem |
-| `docs/claude/open-problems.md` | the numbered open problems |
-| `docs/claude/constraints.md` | every settled constraint, with its history |
-| `docs/claude/next-phase.md` | the iOS app and the open decisions |
-| `docs/claude/workflow.md` | shipping, picking up a session, the environment's traps |
+| `docs/claude/product.md` | surfaces, spec, episodes, the writing problem |
+| `docs/claude/open-problems.md` | numbered open problems |
+| `docs/claude/constraints.md` | settled constraints, with history |
+| `docs/claude/next-phase.md` | the iOS app, open decisions |
+| `docs/claude/workflow.md` | shipping, sessions, environment traps |
 
 ## Where this is going (`product.md`)
 
@@ -450,6 +450,7 @@ Accounts, tiers, sharing
   a week, tiles free, half a mix, no own mixes; signed events set plans [web-billing]
   let in: mail+text a claim link, month at launch; drawn steps §744 [waitlist-notice]
 - An admin-made **ambassador code**: tag, free unlimited, off the waitlist; revocable [ambassadors]
+- Table demo `/admin/demo` §847 [table-demo]
 - A refusal names what the listener was doing (`service_label`), composed
   server-side, in the body as well as `X-FAM-Quota`, in the reader's clock. [refusal-wording]
 - A tier is what you may spend, never what you may reach: every tier has every

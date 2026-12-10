@@ -243,8 +243,23 @@ def active_hours() -> float:
     return max(0.0, float(_settings().daily_edition_active_hours or 0.0))
 
 
+#: Owners whose mixes are never written ahead: a callable returning their
+#: ids, set by the server. A table demo's playlist (§849) is a list on a
+#: screen - nothing writes or voices it.
+NEVER_AHEAD = None
+
+
+def _never_ahead(mix) -> bool:
+    try:
+        return bool(NEVER_AHEAD and getattr(mix, "user_id", "") in NEVER_AHEAD())
+    except Exception:  # noqa: BLE001 - a lookup must not stop an edition
+        return False
+
+
 def is_active(mix, now: Optional[float] = None) -> bool:
     """Whether the edition writes this mix ahead, or leaves it dormant."""
+    if _never_ahead(mix):
+        return False
     now = time.time() if now is None else now
     check = getattr(mix, "is_active", None)
     return True if check is None else bool(check(now, active_hours()))
@@ -273,6 +288,8 @@ def subjects(mix_store, now: Optional[float] = None,
     counts: dict = {}
     titles: dict = {}
     for mix in mix_store.all_mixes():
+        if _never_ahead(mix):
+            continue
         if not include_dormant and not is_active(mix, now):
             continue
         seen_here: set = set()

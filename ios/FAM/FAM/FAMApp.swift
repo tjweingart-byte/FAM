@@ -49,7 +49,7 @@ struct FAMApp: App {
                 // The staging ribbon's window follows it, so it never holds
                 // the status bar to the theme it was drawn in.
                 .onChange(of: chromeDark) { _, dark in EnvRibbonWindow.restyle(dark: dark) }
-                .task { await model.open() }
+                .task { await model.launch() }
                 // A tap off a field puts the keyboard away (§648), on every
                 // window the app has.
                 .onAppear { KeyboardDismisser.shared.install() }
@@ -59,6 +59,9 @@ struct FAMApp: App {
                 // Google's sign-in comes back to the app through its URL scheme;
                 // any other link may carry a waitlist invite code.
                 .onOpenURL { url in
+                    // The demo page's link (`fam://demo?code=`, §847) is
+                    // nobody's sign-in and no shared link.
+                    if model.openDemoLink(url) { return }
                     if !GIDSignIn.sharedInstance.handle(url) {
                         model.noteReferral(url)
                         // A shared /s/, /m/ or /j/ link (decision 5).
@@ -128,8 +131,9 @@ struct RootView: View {
                     // the screen (`flushSnackCommit` on `pagehide`).
                     model.nowPlaying.flushCommit()
                     // The next background refresh of the DailyFAM page
-                    // (`FeedRefresh`): only for an account let in.
-                    FeedRefresh.schedule()
+                    // (`FeedRefresh`): only for an account let in, never a
+                    // table demo's (§847).
+                    if !model.isDemo { FeedRefresh.schedule() }
                 } else if new == .active && wentAway {
                     wentAway = false
                     model.cameToFront()
@@ -319,6 +323,8 @@ struct MainTabs: View {
     }
 
     private func show(_ wanted: Tab) {
+        // A table demo has neither Messages nor yourFAM (§847).
+        if model.isDemo && (wanted == .messages || wanted == .you) { return }
         if built.contains(wanted) {
             tab = wanted
             return
@@ -385,6 +391,8 @@ struct MainTabs: View {
     /// and `==` is the kind Swift's type checker can give up on.
     private var surveyMomentFree: Bool {
         guard model.listener?.authenticated == true else { return false }
+        // A table demo's visitor is asked nothing (§847).
+        if model.isDemo { return false }
         guard scenePhase == .active else { return false }
         if model.showPlayer || !surveyScreen { return false }
         switch player.phase {
@@ -474,6 +482,15 @@ struct MainTabs: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            // A table demo's way out (§847): a small pill, top right of
+            // each tab's own page, never over a screen pushed on one.
+            .overlay(alignment: .topTrailing) {
+                if model.isDemo && tabAtRoot(tab) {
+                    DemoPill { model.demoExitOpen = true }
+                        .padding(.top, 15)
+                        .padding(.trailing, 16)
+                }
+            }
             .background(GeometryReader { geo in
                 Color.clear
                     .onAppear { pageBottom = geo.frame(in: .global).maxY }
@@ -512,6 +529,7 @@ struct MainTabs: View {
                 }
                 TabBar(tab: tabSelection, unread: social.unread,
                        mixDot: mixes.showsMixDot(signedIn: model.listener?.authenticated == true),
+                       demo: model.isDemo,
                        onDaily: {
                     // DailyFAM again while on it: back to the rails from View
                     // more, to the top when scrolled, else the page afresh;
@@ -536,6 +554,12 @@ struct MainTabs: View {
             QueueSheet()
                 .environmentObject(model)
                 .environmentObject(now)
+                .famThemed()
+        }
+        // "End this demo?" (§847), from the Demo pill.
+        .famSheet(isPresented: $model.demoExitOpen) {
+            DemoExitCard()
+                .environmentObject(model)
                 .famThemed()
         }
         .overlay(alignment: .top) { SocialBannerLayer() }
@@ -771,6 +795,8 @@ struct TabBar: View {
     var unread: Int = 0
     /// The morning's new mix (§550, `[data-mix-dot]`): a copper dot on myFAM.
     var mixDot: Bool = false
+    /// A table demo (§847): dailyFAM, the search and myFAM alone.
+    var demo: Bool = false
     var onDaily: () -> Void = {}
     var onMyFAM: () -> Void = {}
     var onMessages: () -> Void = {}
@@ -783,11 +809,18 @@ struct TabBar: View {
         HStack(alignment: .bottom, spacing: 0) {
             // The 11.9 packet's labels (§519); the screens' meanings stay
             // swapped (§185).
-            item(.daily, "dailyFAM", Icons.daily, tone: Icons.dailyTone)
-            item(.myfam, "myFAM", Icons.myfam, tone: Icons.myfamTone, dot: mixDot)
-            centre
-            item(.messages, "Messages", Icons.messages, tone: Icons.messages, badge: unread)
-            item(.you, "yourFAM", Icons.you, tone: Icons.youTone)
+            if demo {
+                // Three slots, the search still in the middle (§847).
+                item(.daily, "dailyFAM", Icons.daily, tone: Icons.dailyTone)
+                centre
+                item(.myfam, "myFAM", Icons.myfam, tone: Icons.myfamTone, dot: mixDot)
+            } else {
+                item(.daily, "dailyFAM", Icons.daily, tone: Icons.dailyTone)
+                item(.myfam, "myFAM", Icons.myfam, tone: Icons.myfamTone, dot: mixDot)
+                centre
+                item(.messages, "Messages", Icons.messages, tone: Icons.messages, badge: unread)
+                item(.you, "yourFAM", Icons.you, tone: Icons.youTone)
+            }
         }
         .padding(.horizontal, 8)
         .padding(.top, 10)

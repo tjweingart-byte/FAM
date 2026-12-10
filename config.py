@@ -1370,8 +1370,9 @@ class Settings:
     # What the watcher asks besides reading the copy (§712, at the owner's
     # direction; no Tiingo, §713): each service has its own requests-a-day ceiling (0 = never
     # asked) and the hours before one subject is asked about again. GNews's
-    # is beside the Trending bank's `GNEWS_DAILY_REQUESTS`, not inside it;
-    # keep the two under the plan's allowance. The web search (Perplexity
+    # is **inside** the day's `GNEWS_DAILY_REQUESTS` (§848): the watcher may
+    # spend at most this, and never into `GNEWS_TRENDING_RESERVE`
+    # (`trending_bank.gnews_room_outside`). The web search (Perplexity
     # and Parallel, taking turns) is paid per request and kept for subjects
     # nothing else found anything about.
     watch_gnews_daily: int = _env_int("WATCH_GNEWS_DAILY", 600)
@@ -1583,6 +1584,13 @@ class Settings:
     # rebuild loop can never spend it. 100 is the free plan; Essential is
     # 1,000. Counted in the bank's database, so it holds across restarts.
     gnews_daily_requests: int = _env_int("GNEWS_DAILY_REQUESTS", 90)
+    # How many of those requests are Trending's and nobody else's (§848, the
+    # owner 12.10: "We need to limit GNews use for anything outside of
+    # trending, there should be enough for trending everyday"). Everything
+    # else that asks GNews - the watcher - is inside `GNEWS_DAILY_REQUESTS`
+    # and may only spend what is left once this is set aside. 80 is three
+    # editions of 26 requests: the day's two and one rebuilt.
+    gnews_trending_reserve: int = _env_int("GNEWS_TRENDING_RESERVE", 80)
 
     # --- live provider credentials ---------------------------------------
     # One per vendor. Empty means that vendor is not configured, which
@@ -2378,6 +2386,10 @@ class Settings:
     # answers them 403. Off by default so a development server and the test
     # suite are the app as it was; production turns it on until launch, and
     # launch is setting it back to 0.
+    # The table demo (§847): how long a demo's dummy account may sit unused
+    # before the sweep erases it. Its exit control and the next demo on the
+    # same device erase it sooner; this catches a closed tab.
+    demo_idle_hours: float = _env_float("DEMO_IDLE_HOURS", 2.0)
     waitlist: bool = field(
         default_factory=lambda: os.environ.get("WAITLIST", "0")
         not in ("0", "false", "False", ""))

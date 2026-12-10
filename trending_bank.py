@@ -83,6 +83,10 @@ from paths import data_path
 log = logging.getLogger(__name__)
 
 GNEWS = "GNews"
+#: The ledger lines of everything else that asks GNews (§848): counted
+#: inside the same day's allowance, after Trending's reserve. A new asker
+#: adds its line here, or it is outside the allowance again.
+GNEWS_OUTSIDE = ("GNews watch",)
 
 #: Build states in the database.
 BUILDING = "building"
@@ -848,7 +852,7 @@ async def collect(now: float, size: int, client=None) -> tuple:
         return [], why, 0
     client = client or gnews.Client(
         spend=lambda _endpoint: store().spend(
-            GNEWS, settings.gnews_daily_requests, now))
+            GNEWS, gnews_trending_limit(now), now))
     try:
         signals = await gnews_signals(client, now, size)
     except Exception as exc:  # noqa: BLE001 - a failed build is reported, not raised
@@ -857,6 +861,38 @@ async def collect(now: float, size: int, client=None) -> tuple:
     if not signals:
         return [], "GNews answered with no stories", client.requests
     return signals, f"GNews: {len(signals)} stories", client.requests
+
+
+# --------------------------------------------------------------------------
+# One day's GNews allowance, Trending's share first (§848)
+# --------------------------------------------------------------------------
+def gnews_outside_spent(now: Optional[float] = None) -> int:
+    """Requests made today by everything but Trending."""
+    return sum(store().spent(line, now) for line in GNEWS_OUTSIDE)
+
+
+def gnews_room_outside(now: Optional[float] = None) -> int:
+    """How many GNews requests everything **but** Trending may make today,
+    in all: the day's allowance less what Trending is keeping - its reserve,
+    or what it has already spent where that is more. The owner, 12.10: "We
+    need to limit GNews use for anything outside of trending, there should
+    be enough for trending everyday." Never negative."""
+    allowance = int(settings.gnews_daily_requests)
+    if allowance <= 0:
+        return 10 ** 9  # 0 is "no ceiling", as `spend` reads it: nothing to share
+    held = max(int(settings.gnews_trending_reserve), store().spent(GNEWS, now))
+    return max(0, allowance - held)
+
+
+def gnews_trending_limit(now: Optional[float] = None) -> int:
+    """Trending's own ceiling today: the allowance less what the others
+    have spent - which `gnews_room_outside` keeps from reaching the reserve,
+    so this is never below it (while the allowance holds one)."""
+    limit = int(settings.gnews_daily_requests)
+    if limit <= 0:
+        return limit  # 0 is "no ceiling", as `spend` reads it
+    reserve = min(int(settings.gnews_trending_reserve), limit)
+    return max(reserve, limit - gnews_outside_spent(now), 1)
 
 
 # --------------------------------------------------------------------------
@@ -1452,7 +1488,13 @@ def report(now: Optional[float] = None) -> dict:
         "writes_episodes": bool(settings.trending_bank_write),
         "gnews": {"ready": ok, "detail": why,
                   "daily_ceiling": settings.gnews_daily_requests,
-                  "requests_today": store().spent(GNEWS, now) if _exists() else 0},
+                  "requests_today": store().spent(GNEWS, now) if _exists() else 0,
+                  # §848: Trending's share comes first.
+                  "reserved_for_trending": int(settings.gnews_trending_reserve),
+                  "outside_trending_today": (gnews_outside_spent(now)
+                                             if _exists() else 0),
+                  "outside_trending_may_spend": (gnews_room_outside(now)
+                                                 if _exists() else None)},
         "building": _BUILDING,
         "edition": edition.as_dict() if edition else None,
         "last_failure": dict(_LAST_ATTEMPT) or None,

@@ -836,4 +836,7 @@ and `limit` = Lines.
 | 50905 | 34 | 843. The website kept the old "What Is FAM" after the new one was voiced (2026-12-09) |
 | 50939 | 40 | 844. fam-worker follows fam's commit; the archive audit (2026-12-10) |
 | 50979 | 60 | 845. Team logos left out: college schools by their mascot, relegated clubs (2026-12-10) |
-| 51039 | 23 | 846. Team logos: Approve all, per league (2026-12-10) |
+| 51039 | 24 | 846. Team logos: Approve all, per league (2026-12-10) |
+| 51063 | 98 | 847. The table demo: three topics typed at /admin/demo, a dummy account with no login, erased when it ends (2026-12-10) |
+| 51161 | 51 | 848. Trending's GNews comes first: the watcher spends inside the day's allowance, after a reserve (2026-12-10) |
+| 51212 | 71 | 849. In a table demo only a search makes audio; the iPhone hand-off (2026-12-10) |

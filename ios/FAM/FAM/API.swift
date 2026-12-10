@@ -52,6 +52,50 @@ final class FAMAPI: @unchecked Sendable {
         }
     }
 
+    // MARK: - The table demo's session (§847)
+
+    /// A table demo holds this phone's session (§847): the demo's token is
+    /// the session's, and the owner's own sign-in waits under a key of its
+    /// own until the demo ends.
+    static var demoHeld: Bool { Keychain.read("demo") != nil }
+
+    /// The demo's token becomes the session. The owner's own token is put
+    /// aside first - once: a second demo taken over a first keeps the
+    /// owner's, never the first demo's.
+    func beginDemo(token fresh: String) {
+        if !Self.demoHeld {
+            if let own = token { Keychain.write("session.own", own) } else { Keychain.delete("session.own") }
+            Keychain.write("demo", "1")
+        }
+        token = fresh
+    }
+
+    /// The demo is over: the owner's own token is the session again, or
+    /// nobody is signed in if nobody was.
+    func endDemo() {
+        guard Self.demoHeld else { return }
+        token = Keychain.read("session.own")
+        Keychain.delete("session.own")
+        Keychain.delete("demo")
+    }
+
+    /// Take a demo an admin started (`fam://demo?code=`, §847): the one-use
+    /// code becomes this phone's session. A code used or run out is a 404
+    /// whose words say so.
+    func claimDemo(code: String) async throws -> Listener {
+        let who = try await send("POST", "api/v1/demo/claim",
+                                 body: ["code": code, "want_token": true], as: Listener.self)
+        guard let fresh = who.sessionToken, !fresh.isEmpty else { throw FAMError.unreadable }
+        beginDemo(token: fresh)
+        return who
+    }
+
+    /// End the demo from inside it (§847): the server erases the dummy
+    /// account. A wrong PIN is a 403 whose words say so.
+    func exitDemo(pin: String) async throws {
+        _ = try await send("POST", "api/v1/demo/exit", body: ["pin": pin], as: OK.self)
+    }
+
     // MARK: - Accounts
 
     /// Who the server thinks this is (`/api/auth/me`): asked on every open.
@@ -968,6 +1012,9 @@ struct Listener: Decodable, Equatable {
     /// A FAM Ambassador (§648): the tag under their name. `var` so entering
     /// a code can set it in place; nil from an older server.
     var ambassador: Bool?
+    /// A table demo's dummy account (§847): the simplified app. nil from an
+    /// older server.
+    let demo: Bool?
 
     /// Waiting for a place while the waitlist runs (`waitlist.WAITLISTED`).
     var waitlisted: Bool { status == "waitlisted" }
@@ -1701,6 +1748,9 @@ struct Tile: Decodable, Identifiable, Hashable {
     let thumbFacet: String
     /// Written already: plays at once ("ready").
     let cached: Bool
+    /// Whether a tap would play kept audio, on the pages that say so: a
+    /// table demo's tiles (§849). nil everywhere else.
+    var playable: Bool? = nil
     /// A game's line ("Eagles 21 - 17 Cowboys, Q3") and how live it is.
     var liveLine: String
     var liveStatus: String
@@ -1758,7 +1808,7 @@ struct Tile: Decodable, Identifiable, Hashable {
     enum CodingKeys: String, CodingKey {
         case id, title, subtitle, angle, query, thumb, thumbFacet, cached
         case liveLine, liveStatus, liveAsOf, friendsListened, friendsFaces, tags, icon, why, related, filler
-        case card, league, cardTitle, cardAngle, logos
+        case card, league, cardTitle, cardAngle, logos, playable
     }
 
     /// Lenient: a tile from any rail decodes even if a field is missing,
@@ -1773,6 +1823,7 @@ struct Tile: Decodable, Identifiable, Hashable {
         thumb = try c.decodeIfPresent(String.self, forKey: .thumb) ?? ""
         thumbFacet = try c.decodeIfPresent(String.self, forKey: .thumbFacet) ?? ""
         cached = try c.decodeIfPresent(Bool.self, forKey: .cached) ?? false
+        playable = (try? c.decodeIfPresent(Bool.self, forKey: .playable)) ?? nil
         liveLine = try c.decodeIfPresent(String.self, forKey: .liveLine) ?? ""
         liveStatus = try c.decodeIfPresent(String.self, forKey: .liveStatus) ?? ""
         liveAsOf = try c.decodeIfPresent(Double.self, forKey: .liveAsOf) ?? 0

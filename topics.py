@@ -4515,6 +4515,46 @@ def interest_topics(interests: Iterable[str]) -> list:
     return tiles
 
 
+#: The angles a table demo's Made for you is filled with for each topic
+#: typed at the table (§847): title, the card's line, the question a tap
+#: asks. Composed in code like `interest_topics` - no model, no network,
+#: nothing claimed about today. The first is `interest_topics`' own tile,
+#: under its id, so the two share one cached episode.
+DEMO_ANGLES = (
+    ("{label}: What's New This Week", "The latest, and why it matters",
+     "what is the latest news on {label} this week"),
+    ("The Story Behind {label}", "How it got to where it is",
+     "what is the story behind {label} and how did it get to where it is today"),
+    ("{label}: What People Are Arguing About", "The debate, and both sides of it",
+     "what are people debating about {label} right now and what are the arguments on each side"),
+)
+
+
+def demo_topics(interests: Iterable[str]) -> list:
+    """Made for you's own tiles for a table demo (§847, the owner 12.10:
+    "it can be filled with dummy episodes title and thumbnails on the topic
+    if need be. They will not hear these episodes"): `DEMO_ANGLES` for every
+    chosen subject, dealt an angle at a time so three topics each stand
+    once before any stands twice. Ordinary tiles - a tap researches and
+    writes one like any other - handed to `build_feed(own_tiles=...)` for a
+    demo session only; `INTEREST_TILES_ON_RAIL` stays off for everyone
+    else (§720)."""
+    first = interest_topics(interests)
+    labels = {s.name: s.label for s in chosen_subjects(interests)}
+    tiles = list(first)
+    for n, (title, line, query) in enumerate(DEMO_ANGLES[1:], start=1):
+        for tile in first:
+            slug = tile.id[len(INTEREST_TILE_PREFIX):]
+            label = labels.get(" ".join(slug.split("-")), "")
+            if not label:
+                continue
+            tiles.append(Topic(
+                id=f"{tile.id}~{n}", title=title.format(label=label),
+                subtitle=line, query=query.format(label=label),
+                tags=tile.tags, icon=tile.icon))
+    return tiles
+
+
 def follow_preview(interests: Iterable[str], now: Optional[float] = None,
                    limit: int = 0) -> list:
     """The Made for you tiles these choices would lead with (§696), now that
@@ -7441,7 +7481,8 @@ def build_feed(store: EventStore, user_id: str, now: Optional[float] = None,
                floors: Optional[dict] = None, country: str = "",
                written_at=None, episode_info=None,
                authored: Iterable[dict] = (), shelves: bool = False,
-               passed: Iterable[str] = ()) -> dict:
+               passed: Iterable[str] = (),
+               own_tiles: Optional[list] = None) -> dict:
     """The whole myFAM page for one listener.
 
     `passed` is what Made for you showed on an earlier day and they never
@@ -7536,7 +7577,8 @@ def build_feed(store: EventStore, user_id: str, now: Optional[float] = None,
     # What they chose, as tiles of their own and as names a story can say
     # (§695). An interest the vocabulary cannot place is still an interest.
     composed = interest_topics(interests)
-    own = composed if INTEREST_TILES_ON_RAIL else []
+    own = (list(own_tiles) if own_tiles is not None
+           else composed if INTEREST_TILES_ON_RAIL else [])
     own_ids = {t.id for t in own}
     # **Made for you is ranked on what they chose and nothing else** (§705).
     # `profile` above - listening and all - is still what "What you missed"
@@ -8119,7 +8161,8 @@ def build_section(store: EventStore, user_id: str, key: str,
                   place_name: str = "", has_account: bool = False,
                   floors: Optional[dict] = None, country: str = "",
                   written_at=None, episode_info=None,
-                  authored: Iterable[dict] = ()) -> dict:
+                  authored: Iterable[dict] = (),
+                  own_tiles: Optional[list] = None) -> dict:
     """One myFAM section, at full length, in the same order the rail used.
 
     The rail shows six and the screen behind it shows the rest **of the same
@@ -8159,7 +8202,8 @@ def build_section(store: EventStore, user_id: str, key: str,
     # say whether behaviour has since arrived. One play, one search or one
     # chosen interest and this is False again for good.
     composed = interest_topics(interests) if key == "from_history" else []
-    own = composed if INTEREST_TILES_ON_RAIL else []
+    own = (list(own_tiles) if own_tiles is not None and key == "from_history"
+           else composed if INTEREST_TILES_ON_RAIL else [])
     # Made for you reads what they chose and nothing else (§705), here as on
     # the rail; every other section keeps `profile`.
     chosen_profile, chosen_names = chosen_taste(interests, now)
