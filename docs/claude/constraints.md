@@ -3037,3 +3037,55 @@
 
 > **Current (PROBLEMS.md §810, the owner 12.8: "It feels to me like they are not working" / "build both"):** **a hold ends only by the owner's Release on /admin** (`netenyahu.release`, `POST /api/admin/agents/{role}/release`), which also forgets the failure count in every process; the panel stays read-only for switches. **The vendor's passing state never holds an agent**: a lost connection, 408, 409, 429 or any 5xx is `unavailable` (the adapter's `transient`), a fallback and a ledger row outside `netenyahu.FAILING`; a 400/401/403/404 is still `failed`. A hold keeps the failure's own reason. A held agent that is switched on is an urgent incident (`held:<role>`), and so are the agents per episode under `IT_COST_WELL_BELOW` x their plan with `AGENTS` on (`cost:agents_below`).
 
+<!-- rule:table-demo -->
+**The table demo: a dummy account with no login, started by an admin and
+erased when it ends** *(PROBLEMS.md §845, the owner 12.10, for a table in
+downtown San Francisco: "we will ask them for three topics ... and we will
+type them into the demo screen ... it should take us into a functional
+version of the app whose made for you is based on those topics and that has
+a playlist made up of those three topics"; then "can it be a dummy account
+with no login that is deleted after exiting?"; "The episode we will be
+showing them will be a searched episode"; "We will run it on an iPhone ...
+Build the web route as well")*.
+
+- **Made only at `/admin/demo`** (`POST /api/admin/demo/start`, admin
+  credential): three typed topics, an exit PIN. `AccountStore.new_demo`
+  writes an account row with **no email, phone, password or provider
+  identity** - nothing can sign in to it; the session minted with it, or a
+  one-use hand-off code (`/demo/claim?code=` in a browser, `fam://demo?code=`
+  and `POST /api/demo/claim` in the iPhone app, fifteen minutes), is the
+  only way in. `active` whatever the waitlist gate says, plan `unlimited`.
+- **Past every first-run screen**: the topics are followed, a private
+  playlist of them is made ("My topics"), `intro_done` and `tour_done` are
+  set, the AI consent and the Terms are recorded (the admin typed the
+  visitor's words and started it), and `/api/auth/me` answers `demo: true`,
+  `activation_needed: false`, `password_needed: false`.
+- **It is nobody**: `_remembers` is False for it, so nothing it does is in
+  the event log (no crowd rail, Trending search, history or total learns
+  from it); `_may_be_notified` is False (no push, and - the watcher asking
+  the same question - no lookups for its topics, so a demo spends no
+  GNews); `_discoverable` and `demographic_rows` leave it out; its playlist
+  is private.
+- **Nothing is written ahead for it.** The visitor hears a search; the
+  playlist and the rail's tiles are written only if tapped.
+- **The app is simplified, not different** (the owner's board): DailyFAM is
+  Made for you and Trending; myFAM is the playlist with the scores and
+  stocks under it; Search is whole. Messages, YourFAM, Explore, friends,
+  vibes, share and save are hidden for a demo session - hidden, never left
+  dead (`no-dead-controls`). Web: `body.table-demo`. iOS: `isDemo`.
+- **Erased by `erase_listener` at three moments**: the exit control
+  (`POST /api/demo/exit`, the demo's own session and the PIN, counted like
+  a password try), the next demo started or claimed on the same device,
+  and a sweep of demos idle past `DEMO_IDLE_HOURS` (2; a session's
+  `last_used` is written hourly, so it errs toward keeping one). The
+  episodes it wrote stay in the shared cache like any search's.
+- **A demo session carries no admin right.** The exit returns to
+  `/admin/demo`, which asks for the admin sign-in like every admin page.
+  On one browser the admin cookie is still there, so a visitor could type
+  the address: the iPhone app, or a hand-off link opened on a second
+  device, has no admin cookie at all.
+- `/api/health` -> `demo` says how many exist.
+
+Do not let a demo account become a way to hold a real one: it never gains
+credentials, never leaves the sweep, and `_erase_demo` refuses any account
+that is not marked.

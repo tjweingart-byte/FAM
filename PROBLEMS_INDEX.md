@@ -835,3 +835,5 @@ and `limit` = Lines.
 | 50864 | 41 | 842. A league's mark waits on the Team logos page, and is drawn only once approved (2026-12-09) |
 | 50905 | 34 | 843. The website kept the old "What Is FAM" after the new one was voiced (2026-12-09) |
 | 50939 | 41 | 844. fam-worker follows fam's commit; the archive audit (2026-12-10) |
+| 50980 | 98 | 845. The table demo: three topics typed at /admin/demo, a dummy account with no login, erased when it ends (2026-12-10) |
+| 51078 | 51 | 846. Trending's GNews comes first: the watcher spends inside the day's allowance, after a reserve (2026-12-10) |
