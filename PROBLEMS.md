@@ -51728,8 +51728,8 @@ tip-off 10 pm ET at Chase Center; records 12-9 and 12-10 (ESPN); Curry's 47
 on Monday at New Orleans, 14 of 21 and nine threes, 120-119, ending a
 six-game road skid, after nine games out with a torn right oblique (ESPN,
 NBA.com); Butler (right ACL) and Moody (left patellar tendon) out, Porzingis
-not with the team, Payton II questionable with a knee (Athlon, iHeart; the
-reports differ on Payton's designation); Kerr's small starting five (Curry,
+not with the team, Payton II a game-time decision with a knee (the reports
+differ on his designation; the owner chose game-time decision); Kerr's small starting five (Curry,
 Podziemski, Santos, Lendeborg, Green; Fadeaway World, Squawka); Lendeborg
 about 19 a game (NBA.com and Basketball-Reference 18.9, SI 19.1; RealGM
 21.4), 37 on 1 November (NBA.com game notes); 26 October in Denver, Warriors

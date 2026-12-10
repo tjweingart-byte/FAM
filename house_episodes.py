@@ -204,7 +204,7 @@ WARRIORS_NUGGETS_1210 = HouseEpisode(
         "ending a six-game losing streak on the road.",
         "Around him, Golden State is short: Jimmy Butler is out after surgery on his right ACL, Moses Moody is out after surgery on his "
         "left knee, Kristaps Porzingis is not with the team, and Gary Payton the Second is "
-        "listed as questionable with a knee injury.",
+        "a game-time decision with a knee injury.",
         "So Steve Kerr is starting small: Curry, Brandin Podziemski, Gui Santos, the rookie Yaxel "
         "Lendeborg and Draymond Green.",
         "Lendeborg is averaging about 19 points as a rookie; he scored a career-high 37 on November 1st, "
