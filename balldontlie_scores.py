@@ -572,7 +572,12 @@ async def game_box(client, league: League, game_id, final: bool) -> list:
         rows = await _pages(client, league, "box", path, params, pages=2)
     except TierRefused:
         return []
-    BOXES[key] = (time.time(), rows)
+    now = time.time()
+    # Kept no longer than a finished game's box is useful: the map is a
+    # process global, and every game ever read would otherwise stay in it.
+    for old in [k for k, (at, _) in BOXES.items() if now - at > FINAL_BOX_SECONDS]:
+        BOXES.pop(old, None)
+    BOXES[key] = (now, rows)
     return rows
 
 

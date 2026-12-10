@@ -71,7 +71,7 @@ _NOT_A_SCORE_AFTER = re.compile(
     r"shots?|chance|"
     # A kickoff or tip-off said aloud: "eight-fifteen Eastern" is a clock,
     # not an 8-15 score (§853), and was dropping the sentence with the time.
-    r"(?:eastern|pacific|central|mountain|local|et|est|edt|pt|pst|pdt|ct|cst|"
+    r"(?:eastern|pacific|central|mountain|local time|et|est|edt|pt|pst|pdt|ct|cst|"
     r"cdt|mt|mst|mdt|gmt|utc|bst)\b(?!\s+(?:conference|division|west|league|"
     r"region|athletic)\b))", re.I)
 _MONTHS = ("january|february|march|april|may|june|july|august|september|"

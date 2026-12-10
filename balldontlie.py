@@ -1260,6 +1260,8 @@ def box_line(league: League, row: dict, live: bool) -> str:
         figures = _and([_count(row.get("pts"), "point", "points"),
                         _count(row.get("reb"), "rebound", "rebounds"),
                         _count(row.get("ast"), "assist", "assists")])
+        if not figures:
+            return ""
         line = f"{name} {has} {figures} in {int(minutes)} minutes{tail}"
         if made is not None and tried:
             line += f", making {int(made)} of {int(tried)} shots from the field"

@@ -303,3 +303,21 @@ def test_write_py_installs_the_live_providers_the_server_does():
     main = text[text.index("async def main"):]
     assert main.index("live_sources.install()") < main.index("plan = plan_episode(")
     assert "plan, \"players\"" in main
+
+
+def test_a_row_with_no_figures_says_nothing_rather_than_half_a_line():
+    row = {"player": {"id": 1, "first_name": "No", "last_name": "Stats"}, "team": {"id": 8},
+           "min": "12"}
+    assert balldontlie.box_line(NBA, row, True) == ""
+
+
+def test_a_local_derby_score_is_still_a_score():
+    assert score_guard.scores_in("a 2-1 local derby win") == [(2, 1)]
+    assert score_guard.scores_in("kickoff at 7-30 local time") == []
+
+
+def test_the_box_cache_forgets_what_is_past_use(monkeypatch, wire):
+    use(monkeypatch)
+    balldontlie_scores.BOXES[("nba", 1)] = (0.0, [{"old": True}])
+    run(balldontlie_scores.game_box(balldontlie.Client(), NBA, 2, final=True))
+    assert ("nba", 1) not in balldontlie_scores.BOXES and ("nba", 2) in balldontlie_scores.BOXES
