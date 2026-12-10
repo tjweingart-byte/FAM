@@ -2015,6 +2015,7 @@
   > words-only `card` stays for a client installed before them.
 
 <!-- rule:logos -->
+> **Current (PROBLEMS.md §844, the owner 12.10: "Make sure nothing is left out"):** matching in (2) has two more steps, both exact. A college side no name reaches is tried by its **school** - its name less a one- or two-word mascot, in the same league (`episode_logos.match`, `how="school"`: the catalogue's "Abilene Christian Wildcats" is TheSportsDB's "Abilene Christian"); it never reaches a row another team is named outright, and two sides reaching one school wait for a person unless one dropped fewer words. A pro team or club its league's list no longer holds (relegated, moved) is **searched by name** (`pick_searched`: same sport, a current first team, one of its names or the club's), at most `SEARCHES_PER_RUN` a run and a miss not again for `SEARCH_AGAIN_DAYS`; a college side only when seeded. Everything still waits for approval.
 > **Current (PROBLEMS.md §831, the owner 12.9):** on DailyFAM's rail and its full view the subject is no longer a chip on the picture - it is a gold mono line under it, above the title (`seedTopicHTML`) - so a tile's corner holds the team logos alone, still bottom left; friends' faces bottom right.
 - **A team's logo is its real file, laid over the painting, never painted**
   (§818, §819, TEAM_LOGOS.md; the owner 12.8: "We want to use the logos of

@@ -50935,3 +50935,63 @@ moves to the new words once they have audio; it fails without the fix.
 under the house key - "what is FAM" at 1.5 minutes. An episode generated at
 another length is a different, researched episode and is never the
 website's (§765).
+
+## 844. Team logos left out: college schools by their mascot, relegated clubs (2026-12-10)
+
+**The owner, 12.10**, on `/admin/episode-logos` showing 411 live, 0 waiting,
+2,772 missing, 2 ambiguous: "I'm not sure if all the logos have come through
+here. Especially league logos. Make sure nothing is left out."
+
+**Measured against the live API (12.10).** All 23 leagues in
+`team_logos.LEAGUE_MARKS` have a row and a badge on TheSportsDB - the
+league marks were not what was left out. Our seed (401 teams) against each
+league's list: all matched but TCU women and 11 soccer/WNBA sides. Live 411
+is the seed plus the marks: **the provider's catalogue (the other ~2,780
+rows) matched nothing.**
+
+**Causes.**
+- `match` compared names exactly. The catalogue says "Abilene Christian
+  Wildcats"; TheSportsDB's college lists say "Abilene Christian". Every
+  catalogue school was missing - about 850 Division I badges TheSportsDB
+  holds (310 football, 390 men's, 360 women's, less the 68 power schools).
+  The score cards' module (`team_logos.pick`, §816) already read a side as
+  its school; the review's matcher never did.
+- TheSportsDB's lists are this season's. West Ham, Burnley and Wolves are in
+  the Championship; Girona, Mallorca, Real Oviedo in La Liga 2; Heidenheim,
+  St Pauli, Wolfsburg in 2. Bundesliga - so their old league's list does
+  not hold them. Alavés is "Deportivo Alavés". TCU women is listed under
+  `_No League Basketball`.
+
+**Fixed (`episode_logos`).**
+- `match`: a college side no name reaches is tried by its school, its name
+  less a one- or two-word mascot (`MASCOT_WORDS`), exactly, in the same
+  league, with "St"/"Saint" and "Mary's"/"Marys" read alike (`_loose`, the
+  mascot tier only - never a stored key). It never reaches a row another of
+  ours is named outright (Miami (OH)'s "Miami RedHawks" is never Miami
+  (FL)'s "Miami"; TCU's "Texas Christian" is never Texas), and two sides
+  reaching one school wait for a person unless one dropped fewer words
+  ("Texas Southern Tigers" is Texas Southern, never Texas). `Match.how`
+  says which.
+- `refresh`: a missing pro team or club, or a seeded school, is searched by
+  name (`/search/team/`), taken by `pick_searched` only when the same sport,
+  a current first team (never `_Defunct`, under-21, II or a women's side
+  outside the women's league) and one of its names or the club's. At most
+  `SEARCHES_PER_RUN` (400) a run; a miss carries `SEARCHED_NONE` and is not
+  searched for `SEARCH_AGAIN_DAYS` (30). Catalogue schools are not searched:
+  the Division I lists already hold every school TheSportsDB has.
+- A team assigned by hand to a row its league's list no longer holds keeps
+  its logo: the refresh looks the id up rather than marking it missing.
+- `ALSO_CALLED` now applies to the soccer seed too ("Alaves").
+
+**Left missing on purpose.** The Connecticut Sun's row is `_Defunct`; the
+WNBA list has the Houston Comets. Not assumed to be the same team - the
+owner can assign it. Catalogue opponents outside Division I are not on
+TheSportsDB at all, so the missing count will stay in the hundreds or more;
+those rows now say why.
+
+**Pinned** in `tests/test_episode_logos_misses_844.py`; §819's fixture fakes
+`_search` so no test reaches the network.
+
+**On production:** needs a manual deploy of `fam`, then "Refresh from
+TheSportsDB" on Team logos (or wait for the weekly run). The new badges
+arrive as **Waiting for you**.

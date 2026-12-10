@@ -191,7 +191,8 @@ def sportsdb(monkeypatch):
     """TheSportsDB, recorded: lists per league id and badges per URL, with
     a count of what was asked."""
     _set(monkeypatch, sportsdb_api_key="test-key")
-    state = {"lists": {}, "files": {}, "asked": [], "downloaded": []}
+    state = {"lists": {}, "files": {}, "asked": [], "downloaded": [],
+             "search": {}, "searched": []}
 
     async def fake_list(league_id, timeout):
         state["asked"].append(league_id)
@@ -213,7 +214,12 @@ def sportsdb(monkeypatch):
 
     monkeypatch.setattr(TL, "_list", fake_list)
     monkeypatch.setattr(TL, "_download", fake_download)
+    async def fake_search(said, timeout):
+        state["searched"].append(said)
+        return state["search"].get(said, [])
+
     monkeypatch.setattr(TL, "_lookup", fake_lookup)
+    monkeypatch.setattr(TL, "_search", fake_search)
     monkeypatch.setattr(TL, "our_teams", lambda: OURS)
     return state
 
