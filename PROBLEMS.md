@@ -51279,3 +51279,57 @@ cookie outlives the hand-over and opens **every** admin page (§847 said
 only `/admin/demo`); five wrong PINs lock the exit for a minute, the right
 PIN included - starting the next demo erases the held one; the playlist and
 the score and stock cards never play in a demo.
+
+## 850. iOS build 21: the audit of Main since build 20 (2026-12-10)
+
+**Asked.** The owner, with the list of sessions merged since build 20 (the
+table demo, league logos, the website's episode, the sport and sub-category
+click-through, the cost spike, VIBE!'s story text, episode length, the
+logos' placement, the DailyFAM tile, the category screening): "Now it's time
+for the new iOS build. Run a full audit and make sure everything is
+included."
+
+**Since build 20** (6e16455, #466): #465, #467-#483 (§829-§849).
+
+**The audit** - a reader given every section, told to open the Swift and
+not to trust a log entry's or PARITY.md's claim.
+
+| Change | On the iPhone |
+|---|---|
+| §829, §834, §840, §843-§846, §848 | Nothing: admin pages, tree data, costs, the website, the worker's deploy, the GNews budget |
+| §830 the Sports tab, score-card logos | Already: `sportsView`, `SportCircle`, `InterestChip(logo:)` |
+| §831-§832 DailyFAM's tile | Already: `TileCard` (`cardInk`, the 176 pt picture, the whole hook) |
+| §833 the 12.9.26 packet | Already: `TeamStrip.heading`, `PickUpBlock`'s row, `AskBeforePlaying`; Copy link and a playlist's pictures are the server's |
+| §835, §837 a heard tile leaves and files itself | Already: `leaveHeardTiles`, `HeardFlightLayer`, `onHalfHeard` |
+| §838 VIBE!'s text | Already: `tappedCanvas`, `startTyping` |
+| §841, §842 a sport opens; a league's mark once approved | Already: `sportCell`; the app draws whatever `logo` the tree sends |
+| §836 content-driven length | **Different, fixed**: the mini player counted against the minutes asked for, so a two-minute browse episode read "0:00 left" from 1:30 |
+| §839 Explore's sport filter | **Missing, built** |
+| §847-§849 the table demo | Built with §849; three controls the web hides were still drawn - **fixed** |
+
+**Built.**
+- **The sport filter** (`Views/LiveCards.swift`): `LiveSportFilters` is the
+  web's `SPORT_FILTERS` (five sports, twelve leagues, the same keys and
+  order); a pill beside "Sports" opens the sport, then the league; the cards
+  already drawn are narrowed at once and the rail asked again with
+  `?leagues=` (`FAMAPI.exploreLive(leagues:)`), which the minute refresh
+  carries. Never stored: every open starts at All. "No <pick> games today."
+  The two lists are the app's own action sheet, so a pick lands as the sheet
+  closes.
+- **The mini player's length**: `asked` is `player.total`, as the full
+  player.
+- **The demo**: no free-month card, "Follow this?" or bookshelf; Add to
+  Queue on a tile that would not play, and Play all with nothing kept, say
+  the search line.
+
+**The build.** `CURRENT_PROJECT_VERSION` 21. The contract is recut
+(`tools/cut_release.py --platform ios --version 1.0.0 --build 21 --source
+ios/FAM/FAM --force`): it gains `/api/demo/claim` and `/api/demo/exit`;
+nothing removed. **Build 20 on phones** (`old-clients`): nothing it decodes
+changed - `demo`, `playable` and the logos' fields are all optional.
+
+Tests: `tests/test_build21_ios.py` (6).
+
+**Not verified here:** nothing ran on a phone. The Swift is compiled by the
+iOS workflow on a Mac; the demo's hand-off (`fam://demo?code=`) and the
+filter's two sheets have never been tapped.

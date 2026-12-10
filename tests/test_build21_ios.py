@@ -1,0 +1,71 @@
+"""iOS build 21 (PROBLEMS.md §850): the audit of Main since build 20
+(#465-#483, §829-§849). What the iPhone lacked: Explore's sport filter
+(§839), the mini player's real length (§836), and the table demo's last
+hidden controls (§849). The Swift is read as text: nothing here compiles it
+- the iOS build on CI does."""
+from __future__ import annotations
+
+import json
+import re
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+IOS = ROOT / "ios" / "FAM" / "FAM"
+INDEX = (ROOT / "static" / "index.html").read_text(encoding="utf-8")
+
+
+def _swift(name: str) -> str:
+    return (IOS / name).read_text(encoding="utf-8")
+
+
+def test_the_build_number():
+    project = (ROOT / "ios" / "FAM" / "project.yml").read_text()
+    assert int(re.search(r'CURRENT_PROJECT_VERSION: "(\d+)"', project).group(1)) >= 21
+
+
+def test_the_contract_holds_the_demos_two_routes():
+    contract = json.loads((ROOT / "releases/contracts/ios-1.0.0.json").read_text())
+    held = json.dumps(contract)
+    assert "/api/demo/claim" in held and "/api/demo/exit" in held
+
+
+def test_the_sport_filter_is_the_webs_list():
+    """§839: the same sports, leagues and keys, in the web's order."""
+    live = _swift("Views/LiveCards.swift")
+    block = INDEX[INDEX.index("var SPORT_FILTERS = ["):]
+    block = block[:block.index("];")]
+    web_keys = re.findall(r'\["([a-z0-9]+)",', block)
+    assert len(web_keys) == 12, "the web's SPORT_FILTERS moved"
+    assert re.findall(r'League\(key: "([a-z0-9]+)"', live) == web_keys
+    web_sports = re.findall(r'name: "([^"]+)", leagues', block)
+    assert re.findall(r'Sport\(name: "([^"]+)"', live) == web_sports
+
+
+def test_the_filter_is_sent_as_the_web_sends_it():
+    api = _swift("API.swift")
+    assert 'URLQueryItem(name: "leagues", value: leagues.joined(separator: ","))' in api
+    # No pick sends no parameter: the page is byte for byte build 20's.
+    assert "leagues.isEmpty ? []" in api
+    assert '"?leagues=" + encodeURIComponent(sportsFilter.keys.join(","))' in INDEX
+    live = _swift("Views/LiveCards.swift")
+    assert "exploreLive(leagues:" in live
+    assert "games today." in live  # "No <pick> games today."
+
+
+def test_the_mini_player_counts_against_the_real_length():
+    """§836: a browse episode runs as long as its content."""
+    mini = _swift("Views/PlayerView.swift")
+    asked = mini[mini.index("private var asked: Double {"):][:120]
+    assert "max(player.total, 0.1)" in asked and "minutes * 60" not in asked
+
+
+def test_a_demo_hides_what_the_web_hides():
+    daily = _swift("Views/DailyView.swift")
+    assert "if !model.isDemo { FreeMonthCard() }" in daily
+    assert "if !model.isDemo { FollowAskCard() }" in daily
+    assert "if !model.isDemo { bookshelf }" in _swift("Views/SearchView.swift")
+    for hidden in ("#followAsk", "#freeMonthCard", "#myfamSearchBtn"):
+        assert hidden in INDEX[INDEX.index("body.table-demo"):][:4000], hidden
+    model = _swift("AppModel.swift")
+    queue = model[model.index("func addToQueue(_ tile: Tile) {"):][:260]
+    assert "isDemo && tile.playable != true" in queue and "demoOnlySearch" in queue
