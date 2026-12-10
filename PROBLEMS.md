@@ -51595,3 +51595,67 @@ characters, too short/common, own letters, too long), and `Lexicon.set`
 raises it. For own letters it says how to write one: the sounds, and letters
 said one by one as their names - `OpenAI = oh-pen ay EYE` (skill §5). That
 respelling is unheard. Test: `tests/test_pronunciation_refusal_855.py`.
+
+## 856. A loud, high note the voice sang after its words: found, retaken, or silenced (2026-12-10)
+
+The owner, 12.10, with three screen recordings (two are one recording):
+"the voice randomly makes a loud, high pitched noise. It doesn't show up in
+the script and doesn't fit into anything within the episode."
+
+**What it is, measured in the recordings.** About half a second of one held
+vowel - an "eee" - at 350-400 Hz, more than twice the narrator's speaking
+pitch (130-170 Hz), ~10 dB above the speech around it and clipping at 0 dBFS.
+In 20 ms frames it is 14-24 frames in a row of nearly pure tone (normalised
+autocorrelation 0.92-0.97, steady pitch); the speech in the same clips never
+holds four frames like that. In the Nasdaq episode the captions put it right
+after "Nvidia added to the nerves." and before the pause into the next
+sentence: the model running on past its text, not anything written.
+
+**Why.** Chatterbox's English model (0.1.7) has nothing that ends its speech
+when the words are done - only the multilingual model has an alignment
+check - and `chatterbox_speed` mirrors that loop, so it adds none either.
+§812 (12.8, 18:49 UTC) moved every voice to Lively, exaggeration 0.75 and
+cfg_weight 0.3: the text held less tightly and the delivery pushed further,
+which is where run-on notes come from. Both recordings were made after it
+(12.8 evening, 12.10); nothing like it is reported before. Not reproduced:
+no GPU here. A chunk is seeded from voice + words (§176), so a sentence that
+sang once sings every time it is voiced, and kept audio replays it for its
+week - why it seemed tied to particular episodes.
+
+**What changed.** `squeal.py` finds the longest run of voiced, nearly pure
+tone (`TONAL` 0.9) at least `PITCH_RATIO` (1.7) times the chunk's own
+speaking pitch, lasting at least `MIN_SECONDS` (0.2 s). The pitch is judged
+against the chunk, so a high voice is not a squeal for being high. One
+batched FFT: ~60 ms for a 20-second chunk on a CPU.
+`tts.ChatterboxEngine._retake_if_squealed`, after §652's said-twice retake,
+takes such a chunk again from a second seed (salt `squeal`) and keeps the
+retake when it has no note or a shorter one and is not itself said twice.
+When both takes sing, the kept take's note is replaced by silence of the same
+length (10 ms fades) - a pause where the noise was, never anything said in
+its place (no-filler), and the chunk's length unchanged so captions stay
+measured. One retake at most; never raises. `CHATTERBOX_SQUEAL_RETAKE=0`
+(worker) turns it off. The worker's `/health` reports `squeal_retakes` and
+`squeals_silenced`; every catch logs the note's length, pitch and sentence.
+`squeal.py` joins the voice-worker workflow's paths.
+
+On both recordings (at their 44.1 kHz and resampled to the worker's 24 kHz)
+it finds the note (0.34 s at 350 Hz, 0.56 s at 380 Hz) and nothing once the
+note is cut out; nothing in either reference recording, in 10-second windows.
+Lively stays: the owner chose it after listening.
+
+Tests: `test_squeal_856.py` - on a synthetic voice, the note is found where it
+is; speech alone, a high voice, a question's rise, a 0.1 s blip and one steady
+tone throughout are not; silencing keeps the length; on the worker a sung take
+is retaken from the `squeal` seed and the clean retake kept, both singing
+silences the shorter, a retake said twice is not swapped in, the switch, the
+setting copied in `.env.example`, the health count, the workflow path.
+
+**Not verified here, and next.** The thresholds come from two phone
+recordings, not the worker's own output: watch the worker log and
+`squeal_retakes` after RunPod rebuilds from `Main`, and listen to a few
+retaken chunks. Audio kept before the rebuild plays as it was for its week;
+the two episodes in the recordings keep their note until re-voiced or expired.
+§854, the same day and independently, eased every voice to 0.7 / 0.35 ("a
+little too excited"), which should make the note rarer; the recordings were
+made at 0.75 / 0.3. If catches are still frequent, the settings are the cause
+to revisit with the owner, not this check's thresholds.

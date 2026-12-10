@@ -2203,6 +2203,14 @@ class Settings:
     chatterbox_retake: bool = field(
         default_factory=lambda: os.environ.get("CHATTERBOX_RETAKE", "1")
         .strip().lower() not in ("0", "false", "no", "off"))
+    # A reading with a held, sung note after its words - half a second of one
+    # vowel at twice the speaking pitch (the owner, 12.10) - is taken once
+    # more from a second seed, keeping the take without it; when both sing,
+    # the note is silenced (§856, `squeal.py`). Set on the voice worker.
+    # `0` keeps every first take as it came.
+    chatterbox_squeal_retake: bool = field(
+        default_factory=lambda: os.environ.get("CHATTERBOX_SQUEAL_RETAKE", "1")
+        .strip().lower() not in ("0", "false", "no", "off"))
     # §446: Chatterbox's speech-token loop without the work it throws away
     # (`chatterbox_speed.py`): every layer's attention maps and hidden states
     # on every token, which forces eager attention, and a CPU wait after every

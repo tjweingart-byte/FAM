@@ -846,3 +846,4 @@ and `limit` = Lines.
 | 51481 | 81 | 853. A picked league is each team's next game within the week; the pick is never cut (2026-12-10) |
 | 51562 | 22 | 854. Every voice reads at 0.7 / 0.35, a little under Lively (2026-12-10) |
 | 51584 | 15 | 855. A refused respelling on /admin names its real reason (2026-12-10) |
+| 51599 | 64 | 856. A loud, high note the voice sang after its words: found, retaken, or silenced (2026-12-10) |
