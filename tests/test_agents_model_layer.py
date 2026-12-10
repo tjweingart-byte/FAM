@@ -425,8 +425,9 @@ def test_nothing_on_the_listener_path_imports_the_model_layer():
         "communities.py": {"models"},
         # Hermione (§707): /admin's "How names are said", an admin's button,
         # never a listener's path. Its one call a batch goes through the
-        # layer; `names` and `roster` say whether it may read yet.
-        "pronounce_flags.py": {"models", "names", "roster"},
+        # layer; `names` and `roster` say whether it may read yet. Her
+        # nightly read (§860) registers its task with Netenyahu, as Keith's do.
+        "pronounce_flags.py": {"models", "names", "roster", "netenyahu"},
     }
     found = {}
     for p in ROOT.glob("*.py"):
