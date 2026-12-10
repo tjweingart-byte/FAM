@@ -2138,6 +2138,28 @@ class PodcastPipeline:
                           recency_days=notes.recency_days,
                           live_domain=getattr(notes, "live_domain", ""),
                           intent=getattr(notes, "intent", ""))
+            # A game card's tap (§859): current for as long as the
+            # scoreboard says that phase of the game lasts - a preview until
+            # kick-off, the game as it stands for fifteen minutes, the result
+            # for the ordinary ceiling - so the first listener's episode is
+            # everyone's. Over EI's reading, which made a game update never
+            # current and so wrote one per tap.
+            game_window = None
+            game_state = getattr(plan, "game_state", "")
+            if game_state:
+                from cache import game_ttl
+
+                # The scoreboard called it over, but the script was built on
+                # evidence of a game still under way (a provider a read
+                # behind): it is the game as it stood, never a result kept
+                # for a week.
+                if (game_state == "final"
+                        and (notes.live_status or "") == "in_progress"):
+                    game_state = "live"
+                game_window = game_ttl(game_state,
+                                       getattr(plan, "game_starts_at", 0.0))
+                if game_window is not None:
+                    ttl = game_window
             # An older client's episode on the likeliest reading of a shared
             # name (§426): kept for its own replays, never current, so a
             # client that can ask is never served the guess under this key.
@@ -2171,7 +2193,10 @@ class PodcastPipeline:
             # written before the keyword existed is called as it was.
             if (not notes.recency_days and not notes.outcome_dependent
                     and (notes.live_status or "") not in ("in_progress",
-                                                          "scheduled")):
+                                                          "scheduled")
+                    # A game's preview or its state mid-game never outlives
+                    # its phase by being played (§859); its result may.
+                    and (game_window is None or game_state == "final")):
                 extra["slide"] = True
             # When its information was sourced (§143), on the same terms -
             # always the stamp `stats.episode` already told the listener's

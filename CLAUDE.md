@@ -376,9 +376,9 @@ Caching and prefetch
   window 2h. [heard-is-kept] Sent/saved/vibed: kept while the row is. [sent-is-kept]
 - **TTL comes from what the script was built on, not the question's words**
   - live status -> `outcome_dependent` -> window -> keyword floor; `in_progress`
-  and a sports `recap`/`update` short of `final` never current (an
-  edition's live game 30 min). No keyword fixes. Prefetch
-  never calls `live_lookup` nor warms outcome-dependent scripts, editions excepted. [ttl-from-evidence]
+  and a sports `recap`/`update` not `final` never current
+  (editions' live game 30m; game cards: §859). No keyword fix. Prefetch
+  never calls `live_lookup` nor warms outcome-dependent scripts but editions. [ttl-from-evidence]
 - **Duration buys depth, not words** (`DEPTH_BANDS`; evidence grows with minutes); shapes, never boxes; a beat
   with nothing behind it is dropped - a test pins that wording. [depth-not-words]
 - **Prefetch writes the same cache under the same key**: `pipeline.key_for` /

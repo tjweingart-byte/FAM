@@ -1849,6 +1849,14 @@ class EpisodePlan:
     #: once `length_planner` has made it. None: the writer gets the legacy
     #: length lines. Never in the cache key.
     length_plan: object = None
+    #: Where the game a game card's tap asks about stands on the scoreboard
+    #: at the tap (§859): "scheduled", "live" or "final", and its start
+    #: (epoch seconds, 0 unknown). Set by `/api/audio` for a
+    #: `topics.GAME_TILE_PREFIX` id only; decides how long the episode
+    #: stays current (`cache.game_ttl`). Never in the cache key: the phase
+    #: is already in the question's words (`topics.game_query`).
+    game_state: str = ""
+    game_starts_at: float = 0.0
 
     @property
     def images(self) -> list:

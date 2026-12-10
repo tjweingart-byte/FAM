@@ -51828,3 +51828,65 @@ or both stars (one that names neither is written as usual); the episode
 voiced before the first tap (the idle worker voices `startup` episodes; a
 tap before that voices it live). **It reaches listeners only once deployed
 before 03:00 UTC** - production boots it.
+
+## 859. A stranger's final goes to the back; a game card's episode is written once per phase (2026-12-10)
+
+**The owner, 12.10, over a screenshot of Explore** (two NCAAB finals nobody
+on that phone follows, Boston College's and Oregon's, first on the Sports
+rail): "the final score should only show at the front of the list if the
+team is one of the users favorites teams, if not it should slide to the back
+of the games list. Also, every time someone generates an episode from one of
+these tiles it makes a new episode. This should not be the case, if the game
+still hasn't started the preview episode should be cached as soon as one
+person listens to it. During the game, it should be cached for 15 minutes,
+then the follow up episode after the game should be cached as soon as the
+first person generates it".
+
+**Why the finals were first.** §803 put how today's games ended after what
+is live and before what is to come, for everybody's games. Under All the
+rail is now: their own games (live, final, to come), the popular ones under
+way, the games to come, then every final none of whose sides is a team they
+starred or a school they chose (`topics._finals_last`). A game that is
+theirs only through a followed league (§769) is not "their team": its final
+goes to the back too. A picked league shows no finals (§853), unchanged.
+
+**Why every tap wrote a new episode.** A game card with no story held asks
+`game_query` - the same words whatever the game's state - and the window
+came from `ttl_for`, i.e. from EI's reading: a sports `recap`/`update`
+short of a confirmed `final` is never current (§182), and so is anything
+the live lookup reads as `in_progress` (§89). A game card's tap is almost
+always one of those, and a college side the lookup cannot resolve never
+reaches `final`, so even a finished game's recap was rewritten per tap.
+
+**Built.**
+- **One question per phase** (`topics.game_query`): "a preview of the NBA
+  game between ...", "the NBA game between ..." (under way, and any card with
+  no state, as before), "how the NBA game between ... ended". The words are
+  the key, so the three phases are three episodes and every key-shaped
+  request (`/api/progress`, captions, meta) already carries the right one -
+  no field was added to `key_for`.
+- **The window is the scoreboard's** (`cache.game_ttl`): a preview is current
+  until kick-off (`starts_at`), the volatile window if the start is unknown,
+  and a game the scoreboard still calls scheduled past its start is treated
+  as under way; under way, `GAME_LIVE_CACHE_SECONDS` (900); final, the
+  ordinary ceiling. `/api/audio` reads the game off the sweep's cards by its
+  id (`topics.sweep_game`, day cards then the week, memory only) and puts
+  `game_state`/`game_starts_at` on the plan (never in the key); the pipeline
+  uses that window over `ttl_for`'s. Neither a preview nor a mid-game
+  episode slides on plays; a result may. A tap the scoreboard calls final
+  whose script was built on evidence of a game still under way (a provider
+  a read behind) gets the game's fifteen minutes, never the result's week.
+- Only a question that is one of that game's three wordings gets the window
+  (`app._with_game_phase`), so a made-up id moves nothing; a card drawn
+  before kick-off and tapped after it still counts as that game's tile, not
+  a search (`_spend_surface`).
+- `sweep_game` reads a soccer row's sides through the league's catalogue, as
+  `followed_games` does; `sweep_game_query` did not, so a soccer card off
+  the day cards asked about two nameless sides.
+
+**Not changed.** A card that plays a held story (the live pool's, an
+edition's) keeps that story's own window (§359's thirty minutes for an
+edition's game in progress). `ttl_for` is untouched: a typed search about a
+game under way is still never current. Reverses §89/§182's "a game in
+progress is never current" for a game card's tap only, at the owner's
+direction. `tests/test_game_cache_859.py`.

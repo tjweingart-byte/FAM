@@ -849,3 +849,4 @@ and `limit` = Lines.
 | 51599 | 63 | 856. A loud, high note the voice sang after its words: found, retaken, or silenced (2026-12-10) |
 | 51662 | 121 | 857. A game episode was written from two records and a start time (2026-12-10) |
 | 51783 | 49 | 858. Tonight's Warriors-Nuggets preview, written by hand and pinned until tip-off (2026-12-10) |
+| 51832 | 62 | 859. A stranger's final goes to the back; a game card's episode is written once per phase (2026-12-10) |

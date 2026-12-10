@@ -9455,6 +9455,29 @@ def _served_tile_query(topic_id: str, user: str = "") -> str:
     return ""
 
 
+def _with_game_phase(plan, topic_id: str):
+    """`plan` with where the game a `GAME_TILE_PREFIX` card names stands on
+    the scoreboard now (§859, `cache.game_ttl`); unchanged for any other id,
+    a game the scoreboard does not hold, or a question that is not one of
+    that game's (`topics.game_queries`) - a made-up id moves no window."""
+    if not topic_id.startswith(topics_mod.GAME_TILE_PREFIX):
+        return plan
+    try:
+        game = topics_mod.sweep_game(topic_id)
+        if not game or not game["card"].get("state"):
+            return plan
+        asked = {mixes_mod._plain(q) for q in  # noqa: SLF001
+                 topics_mod.game_queries(game["card"], game["league"])}
+        if mixes_mod._plain(plan.query) not in asked:  # noqa: SLF001
+            return plan
+        return dataclasses.replace(
+            plan, game_state=game["card"]["state"],
+            game_starts_at=float(game["card"].get("starts_at") or 0.0))
+    except Exception:  # noqa: BLE001 - the ordinary window, never a refusal
+        log.exception("could not read the game behind %r", topic_id)
+        return plan
+
+
 def _mix_plays(found, query: str) -> bool:
     if found is None:
         return False
@@ -9491,6 +9514,14 @@ def _spend_surface(user: str, plan, where: str, topic_id: str, context: str,
     served = _served_tile_query(topic_id, user) if topic_id else ""
     if served and mixes_mod._plain(served) == mixes_mod._plain(query):
         return "myfam"
+    # A game card drawn before kick-off and tapped after it asks the
+    # preview's words (§859): still that game's tile, never a search.
+    if served and topic_id.startswith(topics_mod.GAME_TILE_PREFIX):
+        game = topics_mod.sweep_game(topic_id)
+        if game and mixes_mod._plain(query) in {
+                mixes_mod._plain(q) for q in
+                topics_mod.game_queries(game["card"], game["league"])}:
+            return "myfam"
     # A shared link, a history replay, a tile: off the search bar, an
     # episode already written is a replay, not a search.
     if where != "search" and (plan.episode or _already_written(plan)):
@@ -17593,6 +17624,10 @@ async def audio(
     # nobody - not from a share, a rail, a replay, or written again.
     if _episode_target(q, minutes) in MODERATION.hidden_episodes():
         raise HTTPException(status_code=410, detail="This episode was removed.")
+    # A game card's tap (§859): how long its episode stays current is the
+    # scoreboard's phase of that game now - read from memory, never asked.
+    if topic_id and not (cached_only or episode or context):
+        plan = _with_game_phase(plan, topic_id)
     if episode:
         # The listening history replaying what was heard (§173): that
         # episode, current or not, or a 409 - never a new one.
