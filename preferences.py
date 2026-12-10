@@ -576,7 +576,8 @@ class PreferenceStore:
             self._local.conn = conn
         return conn
 
-    def topic_counts(self, least: int = 3, limit: int = 8, name=None) -> list:
+    def topic_counts(self, least: int = 3, limit: int = 8, name=None,
+                     exclude=()) -> list:
         """The topics most followed across listeners, as [(label, count)],
         each followed by at least `least` - so no one person's choice is
         ever shown as "popular" (§735, the first run's picker). Nobody in
@@ -584,14 +585,17 @@ class PreferenceStore:
         counting; the most common spelling is the label. Never raises."""
         try:
             rows = self._conn().execute(
-                "SELECT topics FROM preferences WHERE topics != ''"
+                "SELECT topics, user_id FROM preferences WHERE topics != ''"
                 " AND private_mode = 0").fetchall()
         except Exception:
             log.exception("could not count topics")
             return []
         counts: dict = {}
         spellings: dict = {}
-        for (text,) in rows:
+        left_out = set(exclude or ())  # §852: a table demo's accounts are nobody
+        for text, owner in rows:
+            if owner in left_out:
+                continue
             # `name` turns a stored topic into what is shown, or "" to leave
             # it out (a catalogue id is its label; a typed topic is dropped).
             labels = {t.strip() for t in (text or "").split("\n") if t.strip()}

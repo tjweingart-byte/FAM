@@ -5417,36 +5417,15 @@
   .vcs-line-none{ margin-top:8px; background:none; border:none; color:rgba(244,239,228,.7); font:inherit;
     font-size:12px; cursor:pointer; }
   /* ---- The table demo (§847) ----
-     A demo session (`/api/auth/me` says `demo`) is the app simplified to
-     the owner's board: DailyFAM (Made for you, Trending), myFAM (the
-     playlist, scores and stocks) and Search. Everything social, and every
-     door to an account, is put away - hidden, never left dead. */
-  body.table-demo .tab[data-tab="messages"],
-  body.table-demo .tab[data-tab="profile"],
-  body.table-demo #myfamSearchBtn,
-  body.table-demo #dailyFriendSearchBtn,
-  body.table-demo #myfamCircle,
-  body.table-demo #followAsk,
-  body.table-demo #freeMonthCard,
-  body.table-demo #screen-playfam .pf-tabs,
-  body.table-demo #catChips,
-  body.table-demo #catPanel,
-  body.table-demo #newMixBtn,
-  body.table-demo #dailySearchRow,
-  body.table-demo #dailyResults,
-  body.table-demo #playerSide,
-  body.table-demo #playerSeen,
-  body.table-demo .seed-friends,
-  body.table-demo .feed-find { display:none !important; }
-  /* Three tabs, search still in the middle. */
-  body.table-demo .tabbar .tab[data-tab='playfam'] { order:3; }
-  /* The playlist first, the scores and stocks under it. */
-  body.table-demo #screen-playfam .scroll { display:flex; flex-direction:column; }
-  body.table-demo #screen-playfam #liveRails { order:2; margin-top:18px; }
+     §852: the demo is the whole app (the owner, 12.10: "all of the
+     features of the whole app ... Right now it looks bland"), in dark, on
+     a dummy account with dummy friends. Only what sells or keeps an
+     account is put away - hidden, never left dead. */
+  body.table-demo #freeMonthCard { display:none !important; }
   .demo-exit { display:none; }
   body.table-demo .demo-exit {
     display:inline-flex; align-items:center; gap:6px; position:fixed; z-index:60;
-    top:calc(env(safe-area-inset-top, 0px) + 10px); right:12px;
+    bottom:calc(env(safe-area-inset-bottom, 0px) + 74px); right:10px;
     min-height:30px; padding:4px 11px; border-radius:999px;
     border:1px solid var(--line, rgba(255,255,255,.22)); background:rgba(20,17,28,.55);
     color:var(--muted, #A79EBA); font:600 11px/1 var(--mono, ui-monospace, monospace);
@@ -5493,7 +5472,9 @@
   // one first. Light unless this device chose dark (§250, the 10.10 packet:
   // light is the default). Its own key rather than `fam.prefs`: logging out
   // forgets the preferences, and should not change the colours.
-  try { if(localStorage.getItem("fam.theme") !== "dark")
+  // The table demo (`/demo`) is always dark (§852), whatever the device chose.
+  try { if(localStorage.getItem("fam.theme") !== "dark"
+           && !/^\/demo\/?$/.test(location.pathname))
     document.documentElement.setAttribute("data-theme", "light"); } catch(e){
     document.documentElement.setAttribute("data-theme", "light"); }
   // The door is dark in either theme (§735), and so is its opening: a
@@ -7745,6 +7726,9 @@
           init = init || {};
           var headers = new Headers(init.headers || (typeof input !== "string" && input.headers) || {});
           if(!headers.has("X-FAM-Client")) headers.set("X-FAM-Client", FAM_CLIENT);
+          // The table demo's page (§851): its requests are the demo's, on
+          // the demo's own cookie; `/app` is this browser's own account.
+          if(/^\/demo\/?$/.test(location.pathname)) headers.set("X-FAM-Demo", "1");
           // Whose clock this is (10.1): the server writes "tonight" from it.
           var zone = listenerZone();
           if(zone && !headers.has("X-FAM-TZ")) headers.set("X-FAM-TZ", zone);
@@ -7776,7 +7760,7 @@
     if(!res || !res.headers) return;
     var status = res.headers.get("X-FAM-Client-Status");
     if(res.status === 426 || status === "retired"){
-      if(location.pathname !== "/app") location.replace("/app");
+      if(location.pathname !== "/app" && !/^\/demo\/?$/.test(location.pathname)) location.replace("/app");
       return;
     }
     if(status === "deprecated" && !clientStatusSaid){
@@ -16933,7 +16917,10 @@
     setTheme._t = setTimeout(function(){ root.classList.remove("theme-switching"); }, 200);
     if(light) document.documentElement.setAttribute("data-theme", "light");
     else document.documentElement.removeAttribute("data-theme");
-    try { localStorage.setItem("fam.theme", light ? "light" : "dark"); } catch(e){}
+    // The table demo is dark on every arrival (§852): its choice is not kept.
+    if(!/^\/demo\/?$/.test(location.pathname)){
+      try { localStorage.setItem("fam.theme", light ? "light" : "dark"); } catch(e){}
+    }
     refreshSettingsIfOpen();
   }
 
@@ -18398,8 +18385,6 @@
 
   function showPlayfamTab(which, how){
     var was = playfamTab;
-    // A demo's myFAM is the playlist, with the scores and stocks under it.
-    if(isDemoSession()) which = "mixes";
     playfamTab = which === "categories" ? "categories" : "mixes";
     var cats = playfamTab === "categories";
     var tapped = !!(how && how.type === "click" && how.detail > 0) && was !== playfamTab;
@@ -18422,7 +18407,7 @@
       if(chips) chips.hidden = !cats;
       // The live rails are Explore's alone, read again on every arrival.
       var rails = document.getElementById("liveRails");
-      var live = cats || isDemoSession();
+      var live = cats;
       if(rails) rails.hidden = !live || !rails.innerHTML;
       if(live) loadLiveRails();
       // Leaving Explore forgets the category that was open; arriving shows
@@ -22509,7 +22494,7 @@
       function(q){ return "Play " + q.name + " stock"; }, "stocks", "No prices right now.")
       + (markets.length ? '<div class="lr-credit">Market data powered by Tiingo</div>' : '');
     el.innerHTML = html;
-    el.hidden = playfamTab !== "categories" && !isDemoSession();
+    el.hidden = playfamTab !== "categories";
   }
   var SF_CARET = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
   function liveRailHTML(title, prefix, items, inner, label, search, empty, filter){
@@ -23152,11 +23137,6 @@
     // A tile waved off a moment ago stays off while its Undo is offered;
     // a tile played is off (12.1.26).
     var heardNow = heardTiles();
-    // A table demo's DailyFAM is Made for you and Trending (§847).
-    if(isDemoSession()){
-      sections = sections.filter(function(sec){
-        return sec.key === "from_history" || sec.key === "world_trending"; });
-    }
     sections = sections.map(function(sec){
       return Object.assign({}, sec, { topics: (sec.topics || []).filter(function(t){
         return !(t && (notInterestedPending[t.id] || heardNow[t.id])); }) });

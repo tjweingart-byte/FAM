@@ -37,28 +37,13 @@ struct MyFAMView: View {
                 // outside the scroller with the wordmark. "Create new mix",
                 // the pill that sat under them, is the dashed "+ New
                 // playlist" under the cards now.
-                // A table demo has the Playlists side alone (§847).
-                if !model.isDemo {
-                    PlayfamTabs(tab: mixes.playfamTab) { showTab($0) }
-                }
+                PlayfamTabs(tab: mixes.playfamTab) { showTab($0) }
                 ScrollViewReader { proxy in
                 ScrollView {
                   VStack(alignment: .leading, spacing: 0) {
                     // The scroller's own 2 pt (`.scroll{ padding-top:2px }`).
                     Color.clear.frame(height: 2).id("top")
-                    if model.isDemo {
-                      // A table demo (§847): its playlist, then the Sports
-                      // and Markets rails - no Explore, no "+ New
-                      // playlist", no search of other people's.
-                      VStack(alignment: .leading, spacing: 0) {
-                        list
-                      }
-                      .padding(.horizontal, 18)
-                      .padding(.top, 4)
-                      ExploreLiveRails()
-                        .padding(.top, 10)
-                        .padding(.bottom, 24)
-                    } else if mixes.playfamTab == .categories {
+                    if mixes.playfamTab == .categories {
                       // The list nudges 18 pt toward the tab chosen (round
                       // three, §642 `playfam-tabs` B); Explore is on the
                       // left, so it comes from that side.

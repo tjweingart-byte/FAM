@@ -28,6 +28,7 @@ import random
 import re
 import sqlite3
 import threading
+import secrets
 import time
 from contextlib import asynccontextmanager
 from urllib.parse import quote, urlparse
@@ -3557,13 +3558,22 @@ async def auth_provider(req: ProviderRequest, request: Request) -> dict:
             **_maybe_token(request, token, req.want_token)}
 
 
+def _drop_session_cookie(request: Request) -> None:
+    """Clear the cookie this request's session came from: the demo's own on
+    the demo page (§851), never the browser's own sign-in beside it."""
+    if _wants_demo(request):
+        request.state.set_demo_session = ""
+    else:
+        request.state.set_session = ""
+
+
 @app.post("/api/auth/logout")
 async def auth_logout(request: Request) -> dict:
     """Drop the session. The next request mints a fresh anonymous one, so the
     app keeps working - as a different listener, with nothing of theirs."""
     _read_limit(request)
     ACCOUNTS.end_session(_session_token(request))
-    request.state.set_session = ""
+    _drop_session_cookie(request)
     return {"ok": True}
 
 
@@ -3984,8 +3994,12 @@ async def account_delete(request: Request) -> dict:
     """
     _rate_limit(request)
     user = _require_account(request)
-    removed = erase_listener(user)
-    request.state.set_session = ""
+    if _is_demo(request):
+        # §852: a demo that deletes itself takes its dummy friends too.
+        removed = {"demo": _erase_demo(user)}
+    else:
+        removed = erase_listener(user)
+    _drop_session_cookie(request)
     log.info("erased listener %r: %s", user, removed)
     return {"ok": True, "removed": removed}
 
@@ -4123,6 +4137,9 @@ def _mix_shown_to(mix, viewer: str, private: Optional[set] = None) -> bool:
     """
     if mix is None:
         return False
+    # §852: a table demo's playlists are shown to its own demo and nobody.
+    if ACCOUNTS.is_demo(mix.user_id) and _demo_apart(viewer, mix.user_id):
+        return False
     if getattr(mix, "source_id", "") != mixes_mod.FROM_FOLLOWS:
         return True
     if viewer and viewer == mix.user_id:
@@ -4169,6 +4186,8 @@ def _reachable(me: str, other: str) -> bool:
     # the waitlist says (`moderation.py`).
     if MODERATION.is_apart(me, other) or MODERATION.is_suspended(other):
         return False
+    if _demo_apart(me, other):
+        return False
     if not settings.waitlist:
         # Launch: everybody is findable again, whatever their row still says.
         return True
@@ -4177,9 +4196,25 @@ def _reachable(me: str, other: str) -> bool:
     return _in_graph(me, other)
 
 
+def _demo_apart(me: str, other: str) -> bool:
+    """Whether a table demo keeps these two apart (§852): a demo's dummy
+    account and its dummy friends see and reach each other and nobody
+    else, and nobody real sees or reaches any of them."""
+    demos = ACCOUNTS.demo_ids()
+    if me not in demos and other not in demos:
+        return False
+    return other not in ACCOUNTS.demo_family(me)
+
+
 def _without_apart(me: str, people: list[dict], key: str = "user_id") -> list[dict]:
     """`people` without anybody `me` blocked, who blocked `me`, or who was
-    suspended (`moderation.py`): to each of them the other is not there."""
+    suspended (`moderation.py`): to each of them the other is not there.
+    Nor is another table's demo account, or any demo's to somebody real."""
+    demos = ACCOUNTS.demo_ids()
+    if demos:
+        family = ACCOUNTS.demo_family(me)
+        people = [p for p in people
+                  if p.get(key) not in demos or p.get(key) in family]
     apart = MODERATION.apart(me)
     return [p for p in people if p.get(key) not in apart] if apart else people
 
@@ -4598,7 +4633,9 @@ async def people_search(request: Request,
     found = SOCIAL.find_people(q, exclude_user=user, limit=40)
     waiting = (WAITLIST.waitlisted_among(p["user_id"] for p in found)
                if settings.waitlist else set())
-    found = [p for p in _without_apart(user, found) if p["user_id"] not in waiting][:20]
+    found = [p for p in _without_apart(user, found)
+             if p["user_id"] not in waiting
+             and not _demo_apart(user, p["user_id"])][:20]
     following = {p["user_id"] for p in SOCIAL.following(user)}
     for person in found:
         person["following"] = person["user_id"] in following
@@ -4613,11 +4650,12 @@ def _discoverable(user: str, people: list[dict]) -> list[dict]:
     waiting = (WAITLIST.waitlisted_among(p["user_id"] for p in people)
                if settings.waitlist else set())
     following = {p["user_id"] for p in SOCIAL.following(user)}
-    demos = ACCOUNTS.demo_ids()  # §847: a demo's dummy account is nobody
+    # §847/§852: a demo's dummy accounts are nobody, except to their demo -
+    # which is shown them and nobody real.
     out = []
     for person in people:
         if (person["user_id"] in waiting or person["user_id"] == user
-                or person["user_id"] in demos):
+                or _demo_apart(user, person["user_id"])):
             continue
         person["following"] = person["user_id"] in following
         out.append(person)
@@ -5429,7 +5467,8 @@ async def messages_send(req: SendMessageRequest, request: Request) -> dict:
     # A one-to-one message goes only between friends - two people who follow
     # each other (the owner's rule, PROBLEMS.md §520). An id is not a
     # permission: knowing somebody's id must not open a conversation.
-    if not messages_mod.is_group(req.to) and not _mutual(user, req.to):
+    if not messages_mod.is_group(req.to) and (
+            not _mutual(user, req.to) or _demo_apart(user, req.to)):
         raise HTTPException(status_code=403, detail=(
             "You can message people who follow you back."))
     waiting = (WAITLIST.waitlisted_among([user] + recipients)
@@ -8451,7 +8490,11 @@ def carry_the_session(app):
         # a page of them held every thread and connection there was while
         # that lock was slow, with sign-in waiting behind them.
         picture = path.startswith(PICTURE_PREFIXES)
-        wants_identity = not picture and (page == APP_PATH or (
+        # The demo page's requests are a demo's or nobody's (§851): never
+        # given a fresh guest session, which would be written over the
+        # browser's own.
+        demo_request = not picture and _wants_demo(request)
+        wants_identity = not picture and not demo_request and (page == APP_PATH or (
             path.startswith("/api/") and path not in MACHINE_PATHS
         ))
         # The listener's clock, from their device (10.1): what "today", "tonight"
@@ -8473,6 +8516,12 @@ def carry_the_session(app):
                 log.exception("could not mint a session; continuing without one")
         request.state.listener = listener
 
+        if request.method in ("GET", "HEAD") and page in (DEMO_PATH, APP_PATH):
+            onward = _demo_door(request, listener, page, token)
+            if onward is not None:
+                await onward(scope, receive, send)
+                return
+
         closed = _waitlist_refusal(request, listener)
         if closed is not None:
             await closed(scope, receive, send)
@@ -8490,11 +8539,21 @@ def carry_the_session(app):
                 # The website in place, for everybody (§719): the
                 # `/waitlist` handler sends nobody on from the bare address.
                 request.state.bare_address = True
-            elif page == APP_PATH:
+            elif page in (APP_PATH, DEMO_PATH):
                 _rewrite_path(scope, "/")
 
         def cookies(headers):
             new_token = getattr(request.state, "set_session", None)
+            demo_token = getattr(request.state, "set_demo_session", None)
+            if demo_token is not None:
+                jar = Response()
+                if demo_token:
+                    _set_demo_cookie(jar, request, demo_token)
+                else:
+                    jar.delete_cookie(accounts_mod.DEMO_COOKIE_NAME, path="/")
+                for name, value in jar.raw_headers:
+                    if name == b"set-cookie":
+                        headers.append("set-cookie", value.decode("latin-1"))
             if new_token is None and not minted:
                 return
             jar = Response()
@@ -8779,6 +8838,28 @@ def _waitlist_page_for(listener) -> str:
     if listener is not None and listener.status == waitlist_mod.WAITLISTED:
         return "/waitlist/me"
     return "/waitlist"
+
+
+def _demo_door(request: Request, listener, page: str, token: str):
+    """Which of `/demo` and `/app` this browser belongs on (§851), or None.
+
+    `/demo` without a demo goes to where one is started. `/app` on a session
+    that is a demo's - one started before the demo had its own cookie - hands
+    that session to the demo's cookie and frees the browser's own."""
+    is_demo = bool(listener is not None and getattr(listener, "demo", False))
+    if page == DEMO_PATH and not is_demo:
+        return RedirectResponse("/admin/demo", status_code=303,
+                                headers={"Cache-Control": "no-store"})
+    # Only a demo held in the browser's own cookie: `/app` opened from the
+    # demo page reads the demo's cookie (the referrer), and must not cost
+    # the browser its own sign-in.
+    if page == APP_PATH and is_demo and token and not _wants_demo(request):
+        moved = RedirectResponse(DEMO_PATH, status_code=303,
+                                 headers={"Cache-Control": "no-store"})
+        _set_demo_cookie(moved, request, token)
+        moved.delete_cookie(accounts_mod.COOKIE_NAME, path="/")
+        return moved
+    return None
 
 
 def _waitlist_refusal(request: Request, listener):
@@ -9202,6 +9283,42 @@ async def web_release(version: str, name: str = ""):
                     headers={"Cache-Control": "no-cache"})
 
 
+#: Where a table demo runs in a browser (§851). `/app` is the whole app, on
+#: the browser's own session, whatever demo the browser also holds.
+DEMO_PATH = "/demo"
+
+
+def _wants_demo(request: Request) -> bool:
+    """Whether this request is the demo page's (§851): the page itself, a
+    request its scripts marked (`X-FAM-Demo`), or one the browser made for
+    it with no script's help (audio, a beacon) and so names it as referrer.
+    It chooses between two cookies this browser already holds; it grants
+    nothing - without a demo's cookie the request is nobody's."""
+    if request.headers.get("x-fam-demo") == "1":
+        return True
+    page = "/" + request.url.path.strip("/")
+    if page == DEMO_PATH:
+        return True
+    referer = request.headers.get("referer", "")
+    if not referer:
+        return False
+    try:
+        parts = urlparse(referer)
+    except ValueError:
+        return False
+    if parts.netloc and parts.netloc != request.headers.get("host", ""):
+        return False
+    from_page = "/" + parts.path.strip("/")
+    return from_page == DEMO_PATH or from_page.startswith(DEMO_PATH + "/")
+
+
+def _set_demo_cookie(response, request: Request, token: str) -> None:
+    response.set_cookie(
+        accounts_mod.DEMO_COOKIE_NAME, token,
+        max_age=int(settings.demo_idle_hours * 3600) + 3600,
+        httponly=True, samesite="lax", secure=_over_https(request), path="/")
+
+
 def _session_token(request: Request) -> str:
     """The session token, from the cookie or from an Authorization header.
 
@@ -9223,6 +9340,10 @@ def _session_token(request: Request) -> str:
     automatically, so a header alongside it is either a mistake or somebody
     testing whether one overrides the other; the answer is no.
     """
+    if _wants_demo(request):
+        # The demo's page (§851): its own cookie or nothing - never the
+        # browser's own session, which `/app` keeps.
+        return request.cookies.get(accounts_mod.DEMO_COOKIE_NAME, "")
     cookie = request.cookies.get(accounts_mod.COOKIE_NAME, "")
     if cookie:
         return cookie
@@ -11055,7 +11176,8 @@ async def join_mix(req: JoinRequest, request: Request) -> dict:
     mix_id = MIXES.mix_id_of_token(req.token)
     others = [m for m in MIXES.members(mix_id) if m != user] if mix_id else []
     if owner and owner != user and (MODERATION.is_apart(owner, user) or any(
-            MODERATION.is_apart(m, user) for m in others)):
+            MODERATION.is_apart(m, user) for m in others)
+            or _demo_apart(user, owner)):
         raise HTTPException(status_code=404,
                             detail="That invite has been turned off, or the playlist no longer exists.")
     try:
@@ -11185,6 +11307,7 @@ def _tell_owner_added(user: str, source) -> None:
     try:
         owner = source.user_id
         if (not owner or owner == user or MODERATION.is_apart(user, owner)
+                or _demo_apart(user, owner)  # §852: a demo tells nobody real
                 or MODERATION.is_suspended(user) or PREFS.get(user).private_mode):
             return
         text = f"added your playlist “{source.name}”"
@@ -12089,7 +12212,7 @@ async def follow_popular(request: Request) -> dict:
         # Counted by what FAM calls each one (a catalogue id is its label),
         # and only what FAM offers: never a typed topic (`_known_subject`).
         rows = await asyncio.to_thread(PREFS.topic_counts, POPULAR_TOPIC_FOLLOWERS, 8,
-                                       _known_subject)
+                                       _known_subject, ACCOUNTS.demo_ids())
         _POPULAR_MEMO.update(at=now, topics=[label for label, _n in rows])
     return {"topics": list(_POPULAR_MEMO["topics"])}
 
@@ -13070,7 +13193,7 @@ DEMO_GATE_MESSAGE = "Search for anything to hear an episode made for you."
 
 
 def _demo_play_gated(request: Request, where: str, topic_id: str,
-                     context: str, cached_only: bool) -> bool:
+                     context: str, cached_only: bool, query: str = "") -> bool:
     """Whether this play is a table demo's tap on anything but its own
     search (§849). The owner, 12.10: "none of the episodes that come up
     should generate audio, and the RunPod worker should not be touched until
@@ -13083,6 +13206,20 @@ def _demo_play_gated(request: Request, where: str, topic_id: str,
         return False
     asked = _surface(cached_only, topic_id, context)
     if where not in ("search", "other"):
+        return True
+    if asked == "search" and query:
+        # §852: its dummy Pick up threads arrive as bare questions; they
+        # are Go Deeper, not the visitor's search.
+        user = request.state.listener.user_id
+        asked_for = " ".join(query.lower().split())
+        if any(" ".join(t["thread"].lower().split()) == asked_for
+               for t in _demo_threads(user)):
+            asked = "godeeper"
+    if asked == "search" and where != "search":
+        # §852: with the whole app on show, a friend's vibe, a message's
+        # episode and a playlist's topic all arrive as a bare question on
+        # the `other` surface. Only the search bar's own play is a search;
+        # these play kept audio or nothing, whatever the demo has searched.
         return True
     if asked == "search":
         return False
@@ -16076,7 +16213,9 @@ async def profile_stats_read(request: Request, period: str = Query("month", max_
     the stores; no model call. A guest has nothing kept (`_remembers`)."""
     _read_limit(request)
     period = profile_stats.period_of(period)
-    if not _remembers(request):
+    # A table demo's page is an account's with nothing heard yet (§852),
+    # never an invitation to sign up.
+    if not _remembers(request) and not _is_demo(request):
         return {"account": False, "period": period}
     user = _listener(request)
 
@@ -16436,6 +16575,10 @@ async def go_deeper(request: Request, interests: str = Query("", max_length=200)
     """
     _read_limit(request)
     user = _listener(request)
+    if user and _is_demo(request):
+        # §852: a demo's row is filled with dummy threads on its topics.
+        return {"threads": await run_in_threadpool(_demo_threads, user),
+                "resume": [], "similar": []}
     if not user or not _remembers(request):
         return {"threads": [], "resume": [], "similar": []}
 
@@ -17524,7 +17667,7 @@ async def audio(
     # the GPU is woken and before a word is written, with a reason the
     # interface turns into the sign-up screen. Refunded, because nothing was
     # spent.
-    demo_gated = _demo_play_gated(request, where, topic_id, context, cached_only)
+    demo_gated = _demo_play_gated(request, where, topic_id, context, cached_only, q)
     if demo_gated or _guest_play_gated(request, where, topic_id):
         stored = getattr(pipeline, "has_stored_audio", None)
         if stored is None or not await stored(plan):
@@ -20828,7 +20971,8 @@ async def waitlist_add(req: WaitlistAddRequest, request: Request) -> dict:
     target = req.user_id
     if (not target or target == user or not ACCOUNTS.account(target)
             or MODERATION.is_apart(user, target)
-            or MODERATION.is_suspended(target)):
+            or MODERATION.is_suspended(target)
+            or _demo_apart(user, target)):
         raise HTTPException(status_code=404, detail="We couldn't find that person.")
     try:
         changed = SOCIAL.follow(user, target)
@@ -21016,6 +21160,12 @@ def _erase_demo(user_id: str) -> bool:
     try:
         if not (ACCOUNTS.account(user_id) or {}).get("demo"):
             return False
+        # §852: its dummy friends first, so none outlives its demo.
+        for friend in ACCOUNTS.demo_friends(user_id):
+            try:
+                erase_listener(friend)
+            except Exception:  # noqa: BLE001 - the sweep finds an orphan
+                log.exception("demo: could not erase the friend %r", friend)
         removed = erase_listener(user_id)
         log.info("demo: erased %r: %s", user_id, removed)
         return True
@@ -21057,6 +21207,95 @@ def _demo_topics_clean(raw: list) -> list:
     return out
 
 
+#: A demo's dummy friends (§852, the owner 12.10: "dummy accounts on top
+#: of the dailyFAM page where the friends are shown"): invented names, each
+#: with what they put on their story - `vibe` shares the demo's own dummy
+#: tile on a topic, `note` is words alone. `{topic}` is one of the three
+#: typed topics. Nobody real; made per demo and erased with it.
+DEMO_FRIENDS = (
+    ("Maya Chen", "maya", "vibe", "This one on {topic} is worth your 3 minutes"),
+    ("Jordan Ellis", "jordan", "note", "Catching up on {topic} on the walk to work"),
+    ("Priya Nair", "priya", "vibe", "Finally understand what's going on with {topic}"),
+    ("Sam Rivera", "sam", "note", "Who else is following {topic} this week?"),
+    ("Leo Okafor", "leo", "vibe", "Sending this to everyone I know"),
+    ("Ava Brooks", "ava", "note", "My commute is all {topic} now"),
+)
+
+#: What each dummy friend's first message to the demo says.
+DEMO_MESSAGES = (
+    "Have you listened to the {topic} one yet?",
+    "Okay you were right about {topic}",
+)
+
+#: "Pick up where you left off" for a demo: one dummy thread per topic.
+DEMO_THREADS = (
+    "What happens next with {topic}",
+    "Who stands to gain the most from {topic}",
+    "The part of {topic} nobody is talking about",
+)
+
+
+def _make_demo_friends(user: str, labels: list) -> list:
+    """Give the demo `user` its dummy friends: accounts of their own that
+    follow it and are followed back, with a name, a story and a message or
+    two, so the friends row, their profiles, stories and Messages are the
+    app's real screens with something in them. Returns their ids."""
+    labels = [l for l in labels if l] or ["the news"]
+    suffix = secrets.token_hex(3)
+    try:
+        SOCIAL.set_person(user, "You", f"you_{suffix}")
+    except social_mod.SocialError:
+        log.exception("demo: could not name the demo account")
+    made = []
+    for n, (name, handle, kind, words) in enumerate(DEMO_FRIENDS):
+        topic = labels[n % len(labels)]
+        friend = ACCOUNTS.new_demo_friend(user)
+        made.append(friend)
+        SOCIAL.set_person(friend, name, f"{handle}_{suffix}")
+        try:
+            PREFS.save(friend, topics=[labels[(n + k) % len(labels)]
+                                       for k in range(min(2, len(labels)))],
+                       intro_done=True, tour_done=True)
+        except prefs_mod.PreferenceError:
+            pass
+        SOCIAL.follow(friend, user)
+        SOCIAL.follow(user, friend)
+        SOCIAL.mark_announced(user, friend)
+        text = words.format(topic=topic)
+        if kind == "vibe":
+            angle = topics_mod.DEMO_ANGLES[n % len(topics_mod.DEMO_ANGLES)]
+            SOCIAL.echo(friend, angle[2].format(label=topic),
+                        angle[0].format(label=topic), DEFAULT_MINUTES, caption=text)
+        else:
+            SOCIAL.add_note(friend, text)
+        if n < len(DEMO_MESSAGES):
+            MESSAGES.send(friend, user,
+                          text=DEMO_MESSAGES[n].format(topic=topic))
+    return made
+
+
+def _demo_threads(user: str) -> list:
+    """The demo's "Pick up where you left off" row (§852): dummy Go Deeper
+    threads on its typed topics. A tap is a play like any other in a demo -
+    refused until the visitor has searched (`_demo_play_gated`)."""
+    try:
+        prefs = PREFS.get(user)
+        labels = [s.label for s in topics_mod.chosen_subjects(
+            tuple(prefs.interests) + tuple(prefs.topics))]
+    except Exception:  # noqa: BLE001 - an empty row is still a row
+        log.exception("demo: could not compose the demo's threads")
+        return []
+    now = time.time()
+    out = []
+    for n, label in enumerate(labels[:len(DEMO_THREADS)]):
+        thread = DEMO_THREADS[n].format(topic=label)
+        out.append({"thread": thread, "title": thread, "at": now - 60 * (n + 1),
+                    "from_title": topics_mod.DEMO_ANGLES[0][0].format(label=label),
+                    "summary": "Follows on from "
+                               + topics_mod.DEMO_ANGLES[0][0].format(label=label) + "."})
+    return out
+
+
 def _start_demo(topics: list, pin: str, client: str) -> tuple:
     """Make the dummy account whole. Returns (session token, user id, mix,
     hand-off code). Whatever fails part-way erases what it made."""
@@ -21090,6 +21329,10 @@ def _start_demo(topics: list, pin: str, client: str) -> tuple:
             except mixes_mod.MixError:
                 log.exception("demo: could not make the demo's playlist")
         code = ACCOUNTS.set_demo_secrets(user, pin)
+        try:
+            _make_demo_friends(user, [e["title"] for e in entries])
+        except Exception:  # noqa: BLE001 - the demo still runs without them
+            log.exception("demo: could not make the demo's friends")
         return token, user, mix, code
     except Exception:
         _erase_demo(user)
@@ -21127,24 +21370,43 @@ async def admin_demo_start(req: DemoStart, request: Request) -> dict:
     carries a one-use code another device can take it with."""
     _require_admin(request)
     topics = _demo_topics_clean(req.topics)
-    held = getattr(request.state, "listener", None)
-    if held is not None and getattr(held, "demo", False):
-        await asyncio.to_thread(_erase_demo, held.user_id)
+    await asyncio.to_thread(_erase_held_demo, request)
     await asyncio.to_thread(_sweep_demos)
     token, user, mix, code = await asyncio.to_thread(
         _start_demo, topics, req.pin,
         request.headers.get(client_versions.HEADER, ""))
     if req.here:
-        request.state.set_session = token
+        # The demo's own cookie (§851): this browser's sign-in stays as it is.
+        request.state.set_demo_session = token
     else:
         ACCOUNTS.end_session(token)
     base = (settings.public_base_url or str(request.base_url)).rstrip("/")
     return {"ok": True, "here": req.here, "code": code,
             "topics": [i.title or i.query for i in (mix.items if mix else [])] or topics,
             "playlist": bool(mix),
-            "app_url": "/app",
+            "app_url": DEMO_PATH,
             "claim_url": f"{base}/demo/claim?code={quote(code)}",
             "ios_url": f"fam://demo?code={quote(code)}"}
+
+
+def _erase_held_demo(request: Request, keep: str = "") -> None:
+    """Erase the demo this device was holding: the one its session is (the
+    iPhone app, the demo's page), and the one in the browser's demo cookie
+    when the request came from another page (`/admin/demo`)."""
+    held = set()
+    listener = getattr(request.state, "listener", None)
+    if listener is not None and getattr(listener, "demo", False):
+        held.add(listener.user_id)
+    cookie = request.cookies.get(accounts_mod.DEMO_COOKIE_NAME, "")
+    if cookie:
+        try:
+            other = ACCOUNTS.listener_for(cookie)
+        except Exception:  # noqa: BLE001 - an unreadable cookie holds nothing
+            other = None
+        if other is not None and getattr(other, "demo", False):
+            held.add(other.user_id)
+    for user_id in held - {keep}:
+        _erase_demo(user_id)
 
 
 def _claim_demo(request: Request, code: str) -> tuple:
@@ -21155,10 +21417,7 @@ def _claim_demo(request: Request, code: str) -> tuple:
         raise HTTPException(status_code=404, detail=(
             "That demo link was already used or has run out. Start a new "
             "one from the demo page."))
-    held = getattr(request.state, "listener", None)
-    if (held is not None and getattr(held, "demo", False)
-            and held.user_id != user):
-        _erase_demo(held.user_id)
+    _erase_held_demo(request, keep=user)
     return token, ACCOUNTS.listener_of(user)
 
 
@@ -21167,7 +21426,8 @@ async def demo_claim(req: DemoClaim, request: Request) -> dict:
     """The iPhone app taking a demo an admin started (`fam://demo?code=`):
     the code becomes this device's session, once."""
     token, listener = await asyncio.to_thread(_claim_demo, request, req.code)
-    request.state.set_session = token
+    # A browser keeps it in the demo's cookie (§851); the app reads the token.
+    request.state.set_demo_session = token
     return {**listener.as_dict(), **_maybe_token(request, token, req.want_token)}
 
 
@@ -21191,7 +21451,7 @@ document.getElementById("go").onclick = function(){
     body: JSON.stringify({code: new URLSearchParams(location.search).get("code") || ""})})
   .then(function(r){ return r.json().then(function(j){ return {ok: r.ok, j: j}; }); })
   .then(function(x){
-    if(x.ok){ location.replace("/app"); return; }
+    if(x.ok){ location.replace("/demo"); return; }
     document.getElementById("say").textContent =
       (x.j && (x.j.detail || (x.j.error && x.j.error.message))) || "That link no longer works.";
     b.style.display = "none";
@@ -21224,7 +21484,10 @@ async def demo_exit(req: DemoExit, request: Request) -> dict:
         raise HTTPException(status_code=403, detail="That PIN is not right.")
     _auth_passed(tried)
     await asyncio.to_thread(_erase_demo, listener.user_id)
-    request.state.set_session = ""
+    if _wants_demo(request):
+        request.state.set_demo_session = ""  # the browser's own sign-in stays
+    else:
+        request.state.set_session = ""
     return {"ok": True, "next": "/admin/demo"}
 
 
