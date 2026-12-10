@@ -26,7 +26,7 @@ struct DailyView: View {
                     // first field searches by name or @handle. 38 pt from
                     // the edge, where the web's header keeps its circle.
                     .overlay(alignment: .trailing) {
-                        // Not in a table demo (§845): nobody to find, and
+                        // Not in a table demo (§847): nobody to find, and
                         // the Demo pill sits here (`MainTabs`).
                         if !model.isDemo {
                         Button { model.social.open(.friends) } label: {
@@ -72,7 +72,7 @@ struct DailyView: View {
                                         .opacity(model.isOffline ? 0.45 : 1)
                                     PickUpBlock()
                                 }
-                                // A table demo (§845) has the rails
+                                // A table demo (§847) has the rails
                                 // alone: no faces, no vibes, no Pick up.
                                 feed
                             }
@@ -142,12 +142,12 @@ struct DailyView: View {
         }
     }
 
-    /// The rails a table demo shows (§845): Made for you and Trending, by
+    /// The rails a table demo shows (§847): Made for you and Trending, by
     /// the server's own section keys.
     static let demoRails: Set<String> = ["from_history", "world_trending"]
 
     /// Whether a rail is drawn: all of them, but a table demo has its two
-    /// alone (§845).
+    /// alone (§847).
     private func shows(_ rail: Rail) -> Bool {
         !model.isDemo || Self.demoRails.contains(rail.key)
     }

@@ -195,7 +195,7 @@ class Listener:
     #: A FAM Ambassador (§648): entered a code an admin made. Its plan is
     #: already "unlimited" in `tier`; this is the badge.
     ambassador: bool = False
-    #: A table demo's dummy account (§845): made by an admin, no
+    #: A table demo's dummy account (§847): made by an admin, no
     #: credentials, erased when the demo ends.
     demo: bool = False
 
@@ -482,7 +482,7 @@ class AccountStore:
                 # admin made, 0 for everyone else. Read with the session, so
                 # the badge and the unlimited plan cost no second query.
                 "ALTER TABLE accounts ADD COLUMN ambassador_at REAL NOT NULL DEFAULT 0",
-                # §845: when an admin started this as a table demo's dummy
+                # §847: when an admin started this as a table demo's dummy
                 # account, 0 for everyone else. It has no credentials at
                 # all, so nothing can sign in to it; read with the session.
                 "ALTER TABLE accounts ADD COLUMN demo_at REAL NOT NULL DEFAULT 0",
@@ -501,7 +501,7 @@ class AccountStore:
             # Replaced with partial indexes that only constrain rows which
             # actually hold a value. Dropped by name and recreated, because an
             # existing accounts.db already has the old one.
-            # §845: what a table demo's account is ended and handed over
+            # §847: what a table demo's account is ended and handed over
             # with - the exit PIN and a one-use hand-off code, hashed like a
             # session token, never the values.
             conn.execute(
@@ -891,7 +891,7 @@ class AccountStore:
         account = self.account(user_id) if user_id else None
         return bool(account and account.get("ambassador"))
 
-    # --- the table demo's dummy accounts (§845) ---------------------------
+    # --- the table demo's dummy accounts (§847) ---------------------------
 
     def new_demo(self, at: float = 0.0) -> tuple[str, str]:
         """Make a demo account and a session for it. Returns (token, user_id).

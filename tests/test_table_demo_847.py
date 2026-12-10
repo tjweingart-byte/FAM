@@ -1,4 +1,4 @@
-"""The table demo (PROBLEMS.md §845, the owner 12.10).
+"""The table demo (PROBLEMS.md §847, the owner 12.10).
 
 An admin types three topics on /admin/demo and presses Enter; the device
 becomes a dummy account with no login, following those topics, with a

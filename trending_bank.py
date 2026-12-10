@@ -83,7 +83,7 @@ from paths import data_path
 log = logging.getLogger(__name__)
 
 GNEWS = "GNews"
-#: The ledger lines of everything else that asks GNews (§846): counted
+#: The ledger lines of everything else that asks GNews (§848): counted
 #: inside the same day's allowance, after Trending's reserve. A new asker
 #: adds its line here, or it is outside the allowance again.
 GNEWS_OUTSIDE = ("GNews watch",)
@@ -864,7 +864,7 @@ async def collect(now: float, size: int, client=None) -> tuple:
 
 
 # --------------------------------------------------------------------------
-# One day's GNews allowance, Trending's share first (§846)
+# One day's GNews allowance, Trending's share first (§848)
 # --------------------------------------------------------------------------
 def gnews_outside_spent(now: Optional[float] = None) -> int:
     """Requests made today by everything but Trending."""
@@ -1486,7 +1486,7 @@ def report(now: Optional[float] = None) -> dict:
         "gnews": {"ready": ok, "detail": why,
                   "daily_ceiling": settings.gnews_daily_requests,
                   "requests_today": store().spent(GNEWS, now) if _exists() else 0,
-                  # §846: Trending's share comes first.
+                  # §848: Trending's share comes first.
                   "reserved_for_trending": int(settings.gnews_trending_reserve),
                   "outside_trending_today": (gnews_outside_spent(now)
                                              if _exists() else 0),

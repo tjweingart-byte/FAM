@@ -1,4 +1,4 @@
-"""Trending's GNews comes first (PROBLEMS.md §846).
+"""Trending's GNews comes first (PROBLEMS.md §848).
 
 The owner, 12.10: "We need to limit GNews use for anything outside of
 trending, there should be enough for trending everyday." The watcher's

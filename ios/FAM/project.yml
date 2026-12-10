@@ -106,7 +106,7 @@ targets:
         NSSpeechRecognitionUsageDescription: FAM turns what you say into the words of your search or your story, and listens for "Hey FAM" if you turn it on. On phones that can, this happens on the phone; otherwise Apple's speech recognition does it. Only the finished words are sent to FAM.
         CFBundleURLTypes:
           - CFBundleURLSchemes: [$(GOOGLE_REVERSED_CLIENT_ID)]
-          # The table demo's hand-off (§845): the admin's demo page shows
+          # The table demo's hand-off (§847): the admin's demo page shows
           # `fam://demo?code=…`, which opens the app into that demo
           # (`AppModel.openDemoLink`).
           - CFBundleURLName: net.familiarize.fam.demo

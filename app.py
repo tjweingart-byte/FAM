@@ -707,7 +707,7 @@ def _write_mix_ahead(mix, before=None) -> None:
     edit that only removes or reorders spends nothing. Never awaited, never
     raises."""
     if ACCOUNTS.is_demo(getattr(mix, "user_id", "")):
-        return  # §847: a demo's playlist is never written or voiced
+        return  # §849: a demo's playlist is never written or voiced
     try:
         daily_edition.schedule_mix(mix, generator=_EDITION_WRITER,
                                    cache=SCRIPT_CACHE, before=before)
@@ -740,7 +740,7 @@ def _write_mix_on_open(mix) -> bool:
     already written and spends nothing. Never awaited, never raises."""
     try:
         if ACCOUNTS.is_demo(getattr(mix, "user_id", "")):
-            return False  # §847
+            return False  # §849
         if daily_edition.is_active(mix):
             return False
         return daily_edition.schedule_open(mix, generator=_EDITION_WRITER,
@@ -1035,7 +1035,7 @@ async def lifespan(_: FastAPI):
     # is retried here. A no-op with no token, which is every staging deploy.
     if VIRAL_LOOPS.configured and worker_role.runs_here("drain_viral_loops"):
         _BACKGROUND.add(asyncio.create_task(_drain_viral_loops_forever()))
-    # Table demos left open (§845): erased once idle, wherever accounts live.
+    # Table demos left open (§847): erased once idle, wherever accounts live.
     if worker_role.runs_here("sweep_demos"):
         _BACKGROUND.add(asyncio.create_task(_sweep_demos_forever()))
     # "You're off the waitlist" notices (§587): email and text, retried here.
@@ -3268,7 +3268,7 @@ def _activation_needed(listener) -> bool:
     if listener is None or not listener.is_authenticated:
         return False
     if getattr(listener, "demo", False):
-        return False  # §845: a demo is asked nothing before it starts
+        return False  # §847: a demo is asked nothing before it starts
     try:
         return activation_mod.needed(ACCOUNTS.account(listener.user_id),
                                      CONSENT.get(listener.user_id,
@@ -3289,7 +3289,7 @@ def _wake_for(listener) -> bool:
     if listener is None or not listener.is_authenticated or listener.status == "waitlisted":
         return False
     if getattr(listener, "demo", False):
-        # §847: a table demo touches the voice only when a search is sent.
+        # §849: a table demo touches the voice only when a search is sent.
         return False
     _wake_remote_voice()
     return True
@@ -4613,7 +4613,7 @@ def _discoverable(user: str, people: list[dict]) -> list[dict]:
     waiting = (WAITLIST.waitlisted_among(p["user_id"] for p in people)
                if settings.waitlist else set())
     following = {p["user_id"] for p in SOCIAL.following(user)}
-    demos = ACCOUNTS.demo_ids()  # §845: a demo's dummy account is nobody
+    demos = ACCOUNTS.demo_ids()  # §847: a demo's dummy account is nobody
     out = []
     for person in people:
         if (person["user_id"] in waiting or person["user_id"] == user
@@ -8236,7 +8236,7 @@ MIXES = mixes_mod.MixStore()
 PUSH = push_mod.PushStore()
 SOCIAL = social_mod.SocialStore()
 ACCOUNTS = accounts_mod.AccountStore()
-daily_edition.NEVER_AHEAD = ACCOUNTS.demo_ids  # §847
+daily_edition.NEVER_AHEAD = ACCOUNTS.demo_ids  # §849
 #: The pre-launch waitlist (WAITLIST.md): columns on the accounts row, read and
 #: written through the accounts store's own connection.
 WAITLIST = waitlist_mod.Waitlist(ACCOUNTS)
@@ -8605,7 +8605,7 @@ WAITLIST_OPEN_PATHS = frozenset({
     "/api/billing/webhook",
     # Apple's server notifications (§657), signed like the webhook above.
     "/api/billing/apple/notifications",
-    # A table demo's hand-off (§845): the device taking it has no account
+    # A table demo's hand-off (§847): the device taking it has no account
     # yet; the one-use code an admin's start minted is its whole authority.
     "/api/demo/claim",
 })
@@ -9282,7 +9282,7 @@ def _served_tile_query(topic_id: str, user: str = "") -> str:
             # (§695) - theirs only, so a made-up id still buys nothing.
             prefs = PREFS.get(user)
             chosen = tuple(prefs.interests) + tuple(prefs.topics)
-            # A table demo's rail holds more angles per topic (§845).
+            # A table demo's rail holds more angles per topic (§847).
             composed = (topics_mod.demo_topics(chosen) if ACCOUNTS.is_demo(user)
                         else topics_mod.interest_topics(chosen))
             for tile in composed:
@@ -9657,7 +9657,7 @@ def _remembers(request: Request) -> bool:
     definition of an account, and this is only its name at the write sites.
     """
     if _is_demo(request):
-        # A table demo's dummy account (§845) is nobody: nothing it does is
+        # A table demo's dummy account (§847) is nobody: nothing it does is
         # logged, so no crowd rail, count or history learns from a stranger
         # holding the owner's phone for two minutes.
         return False
@@ -9665,7 +9665,7 @@ def _remembers(request: Request) -> bool:
 
 
 def _is_demo(request: Request) -> bool:
-    """Whether this session is a table demo's dummy account (§845)."""
+    """Whether this session is a table demo's dummy account (§847)."""
     listener = getattr(request.state, "listener", None)
     return bool(listener is not None and getattr(listener, "demo", False))
 
@@ -10717,7 +10717,7 @@ async def open_mix(mix_id: str, request: Request,
 def _may_be_notified(user_id: str) -> bool:
     """Whether "your mix is ready" may reach this account: always, unless the
     waitlist is running and they are not let in yet (WAITLIST.md). Never a
-    table demo's dummy account (§845): it is told nothing, and - this being
+    table demo's dummy account (§847): it is told nothing, and - this being
     what the watcher asks too (§716) - its topics spend no lookups."""
     if ACCOUNTS.is_demo(user_id):
         return False
@@ -13065,14 +13065,14 @@ def _guest_play_gated(request: Request, where: str, topic_id: str) -> bool:
     return where in BROWSE_SURFACES or topic_id in topics_mod.BANK_BY_ID
 
 
-#: What a demo session is told when a tile has no kept recording (§847).
+#: What a demo session is told when a tile has no kept recording (§849).
 DEMO_GATE_MESSAGE = "Search for anything to hear an episode made for you."
 
 
 def _demo_play_gated(request: Request, where: str, topic_id: str,
                      context: str, cached_only: bool) -> bool:
     """Whether this play is a table demo's tap on anything but its own
-    search (§847). The owner, 12.10: "none of the episodes that come up
+    search (§849). The owner, 12.10: "none of the episodes that come up
     should generate audio, and the RunPod worker should not be touched until
     the episode is searched". A search and the Go Deeper under it write and
     speak; everything else plays kept audio or is refused."""
@@ -13083,7 +13083,7 @@ def _demo_play_gated(request: Request, where: str, topic_id: str,
 
 
 def _mark_demo_tiles(request: Request, tiles: list[dict], minutes: int) -> None:
-    """A demo's tiles say whether a tap would play (§847): the same two
+    """A demo's tiles say whether a tap would play (§849): the same two
     SQLite reads a guest's tiles get, never a model or the voice."""
     if tiles and _is_demo(request):
         _mark_guest_tiles(tiles, minutes)
@@ -19160,6 +19160,24 @@ async def admin_team_logo_decide(req: TeamLogoDecision, request: Request) -> dic
     return {"league": req.league, "key": req.key, "status": status}
 
 
+class TeamLogoApproveAll(BaseModel):
+    league: str = Field(..., min_length=1, max_length=20)
+
+
+@app.post("/api/admin/episode-logos/approve-all")
+async def admin_team_logo_approve_all(req: TeamLogoApproveAll, request: Request) -> dict:
+    """Approve every logo waiting in one league at once (§846). Only the
+    waiting ones; one league per call, never all of them."""
+    import episode_logos as episode_logos_mod
+
+    _require_admin(request)
+    if req.league not in episode_logos_mod.GROUPS:
+        raise HTTPException(status_code=422, detail=f"Unknown league: {req.league}.")
+    if not episode_logos_mod._exists():
+        raise HTTPException(status_code=404, detail="No logos yet")
+    return await asyncio.to_thread(episode_logos_mod.store().approve_all, req.league)
+
+
 class TeamLogoAssign(BaseModel):
     league: str = Field(..., min_length=1, max_length=20)
     key: str = Field(..., min_length=1, max_length=120)
@@ -20923,7 +20941,7 @@ async def admin_signup_preview(
     return {"topics": tiles[:topics_mod.VIEW_MORE_PAGE]}
 
 
-# ---------------- The table demo (§845) ----------------
+# ---------------- The table demo (§847) ----------------
 #
 # The owner, 12.10, with a table going up in downtown San Francisco: "we will
 # ask them for three topics that they are interested about, and we will type

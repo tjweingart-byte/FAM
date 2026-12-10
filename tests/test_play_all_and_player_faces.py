@@ -85,7 +85,7 @@ def test_play_all_queues_the_rest_behind_the_first():
     # Anything else starting ends it.
     assert "q.fromRail" in _fn("generate")
     # A guest plays only what is made.
-    # (§847: the check is `playRefused`, shared with a table demo.)
+    # (§849: the check is `playRefused`, shared with a table demo.)
     assert "playRefused(t)" in fn
     assert "return t.playable === false && !AUTH.authenticated;" in _fn("playRefused")
 

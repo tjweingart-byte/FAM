@@ -350,7 +350,7 @@ struct PlayerView: View {
                         .frame(width: geo.size.width, height: geo.size.height)
                         .transition(.opacity.combined(with: .offset(y: 8)))
                 }
-                // Not in a table demo (§845): nobody to share with or
+                // Not in a table demo (§847): nobody to share with or
                 // vibe to, and nothing saved for a visitor.
                 if !model.isDemo { sideStack }
             }
@@ -1189,7 +1189,7 @@ struct MiniPlayer: View {
             // (`op-social-live`: not on the mini bar) - and, after play, the
             // next story. Both are gone outside one.
             if inPlaylist {
-                // No save in a table demo (§845).
+                // No save in a table demo (§847).
                 if !model.isDemo {
                 Button { now.toggleSave() } label: {
                     ZStack {

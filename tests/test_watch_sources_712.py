@@ -52,7 +52,7 @@ def asking(on, tmp_path, monkeypatch):
     settings = dataclasses.replace(
         config.settings, gdelt=False, gnews_key="k",
         watch_gnews_daily=50, watch_search_daily=50,
-        # A paid plan's day (§846): the watcher's ceiling is inside it, so
+        # A paid plan's day (§848): the watcher's ceiling is inside it, so
         # the free plan's 90 less Trending's reserve would be the ceiling.
         gnews_daily_requests=950)
     monkeypatch.setattr(config, "settings", settings)

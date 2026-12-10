@@ -114,6 +114,7 @@ def _key(name: str) -> str:
 ALSO_CALLED = {
     "Philadelphia Sixers": ("Philadelphia 76ers",),
     "Oakland Athletics": ("Athletics", "Sacramento Athletics"),
+    "Alaves": ("Deportivo Alaves",),
 }
 
 
@@ -166,7 +167,7 @@ def our_teams() -> dict:
         clubs.setdefault(club, []).append(other)
     for league, names in followable_teams.SEEDED.items():
         for name in names:
-            add(league, name, clubs.get(name, ()))
+            add(league, name, (*clubs.get(name, ()), *ALSO_CALLED.get(name, ())))
     try:
         for key, (name, _league) in followable_teams.known().items():
             for league in followable_teams.leagues_of(key) or {_league}:
@@ -210,6 +211,49 @@ class Match:
     status: str                     # "" when one row matched
     row: Optional[dict] = None
     candidates: list = field(default_factory=list)
+    #: How it was matched: "name" (one of our team's names), "school" (a
+    #: college side's name less its mascot), "search" (TheSportsDB's search,
+    #: for a club its league's list no longer holds).
+    how: str = "name"
+
+
+#: The college leagues, where TheSportsDB names a side by its school alone
+#: ("Abilene Christian") and the provider's catalogue by school and mascot
+#: ("Abilene Christian Wildcats").
+COLLEGE_LEAGUES = frozenset({"ncaaf", "ncaab", "ncaaw"})
+#: The most words a mascot is ("Crimson Tide", "Golden Eagles"): a school
+#: is never found by dropping more than this from a side's name.
+MASCOT_WORDS = 2
+
+
+def _loose(key: str) -> str:
+    """A school's key for the mascot tier only: "Saint Mary's" and
+    "Saint Marys", "St Johns" and "St. John's" read alike. Never a stored
+    key (`_key` is the row's id)."""
+    words: list = []
+    for w in key.split():
+        if w == "s" and words:
+            words[-1] += "s"
+        else:
+            words.append("saint" if w == "st" else w)
+    return " ".join(words)
+
+
+def _school_hits(names: frozenset, index: dict) -> tuple:
+    """(rows, words dropped): the rows whose name is one of our names less
+    its last one or `MASCOT_WORDS` words, the fewest dropped first - "Texas
+    Southern Tigers" is "Texas Southern", never "Texas". ([], 0) for none."""
+    for drop in range(1, MASCOT_WORDS + 1):
+        hits: dict = {}
+        for name in names:
+            words = name.split()
+            if len(words) <= drop:
+                continue
+            for r in index.get(_loose(" ".join(words[:-drop])), ()):
+                hits[str(r["idTeam"])] = r
+        if hits:
+            return list(hits.values()), drop
+    return [], 0
 
 
 def match(league: str, ours: dict, theirs: list) -> list:
@@ -218,7 +262,16 @@ def match(league: str, ours: dict, theirs: list) -> list:
     One row naming one team is a match. A team two rows name is ambiguous
     (both offered to the person); a row two of our teams claim is ambiguous
     for both; a team nothing names is missing. Never by similarity: a near
-    name is how Miami (OH)'s logo would land on Miami (FL)."""
+    name is how Miami (OH)'s logo would land on Miami (FL).
+
+    A college side no name reaches is tried by its school - its name less
+    a one- or two-word mascot, exactly, in the same league (§845: the
+    provider's catalogue says "Abilene Christian Wildcats", TheSportsDB
+    "Abilene Christian", and some 850 schools' badges were never matched).
+    A school match never reaches a row another of our teams names outright
+    (TCU's "Texas Christian" is never Texas), and two sides reaching one
+    school wait for a person, unless one dropped fewer words: "Southern
+    Jaguars" is Southern, "Southern Miss Golden Eagles" never is."""
     teams = {key: v for (lg, key), v in ours.items() if lg == league}
     rows = [r for r in theirs if isinstance(r, dict) and r.get("idTeam")]
     named = [(r, _their_names(r, league)) for r in rows]
@@ -229,17 +282,44 @@ def match(league: str, ours: dict, theirs: list) -> list:
     for key, hits in found.items():
         for r in hits:
             claimed.setdefault(str(r["idTeam"]), []).append(key)
+    schools: dict = {}
+    by_school: dict = {}
+    if league in COLLEGE_LEAGUES:
+        index: dict = {}
+        for r, theirs_names in named:
+            if str(r["idTeam"]) in claimed:
+                continue    # another of ours is named it outright
+            for n in theirs_names:
+                index.setdefault(_loose(n), []).append(r)
+        for key, (_said, names) in teams.items():
+            if found[key]:
+                continue
+            hits, drop = _school_hits(names, index)
+            if hits:
+                schools[key] = (hits, drop)
+                for r in hits:
+                    by_school.setdefault(str(r["idTeam"]), []).append((drop, key))
     out = []
     for key, (said, _names) in sorted(teams.items()):
         hits = found[key]
+        how = "name"
+        if not hits and key in schools:
+            hits, drop = schools[key]
+            how = "school"
         brief = [{"id": str(r["idTeam"]), "name": r.get("strTeam") or ""}
                  for r in hits]
         if not hits:
             out.append(Match(league, key, said, STATUS_MISSING))
-        elif len(hits) > 1 or len(claimed[str(hits[0]["idTeam"])]) > 1:
+        elif how == "name" and (len(hits) > 1 or len(claimed[str(hits[0]["idTeam"])]) > 1):
             out.append(Match(league, key, said, STATUS_AMBIGUOUS, candidates=brief))
+        elif how == "school" and (
+                len(hits) > 1 or any(k != key and d <= drop
+                       for d, k in by_school[str(hits[0]["idTeam"])])):
+            out.append(Match(league, key, said, STATUS_AMBIGUOUS,
+                             candidates=brief, how=how))
         else:
-            out.append(Match(league, key, said, "", row=hits[0], candidates=brief))
+            out.append(Match(league, key, said, "", row=hits[0],
+                             candidates=brief, how=how))
     return out
 
 
@@ -437,7 +517,7 @@ class LogoStore:
                 f" VALUES ({', '.join('?' for _ in cols)})",
                 (league, key, *values.values()))
 
-    def note(self, m: Match, now: Optional[float] = None) -> None:
+    def note(self, m: Match, now: Optional[float] = None, reason: str = "") -> None:
         """Record a team nothing or several rows matched. A row a person
         decided (blocked, or assigned by hand) is left as it is."""
         row = self.get(m.league, m.key)
@@ -450,8 +530,9 @@ class LogoStore:
                          candidates=json.dumps(m.candidates),
                          reason=f"TheSportsDB's list now finds it {m.status}")
             return
-        why = ("no team of that name in TheSportsDB's list" if m.status == STATUS_MISSING
-               else "several of TheSportsDB's teams could be this one")
+        why = reason or (
+            "no team of that name in TheSportsDB's list" if m.status == STATUS_MISSING
+            else "several of TheSportsDB's teams could be this one")
         self._upsert(m.league, m.key, name=m.name, status=m.status,
                      candidates=json.dumps(m.candidates), reason=why,
                      fetched_at=now or time.time())
@@ -552,6 +633,26 @@ class LogoStore:
             raise ValueError(f"unknown action {action!r}")
         self.reload()
         return self.get(league, key).status
+
+    def waiting(self, league: str) -> list:
+        """The rows of one league waiting for a person: a pending badge, or
+        a new file beside a live one - what the page counts as "Waiting for
+        you". Never a blocked row."""
+        return [r for r in self.all(league=league)
+                if r.status != STATUS_BLOCKED
+                and (r.status == STATUS_PENDING or r.pending)]
+
+    def approve_all(self, league: str) -> dict:
+        """Approve every logo waiting in one league (§846, the owner 12.10:
+        "add an approve all button per league"). Only what is waiting:
+        missing, ambiguous, rejected and blocked rows are left as they are,
+        and a league is required - there is no approve-everything.
+        Returns `{"approved": n, "keys": [...]}`."""
+        if league not in GROUPS:
+            raise ValueError(f"unknown league {league!r}")
+        done = [r.key for r in self.waiting(league)
+                if self.decide(league, r.key, "approve") == STATUS_LIVE]
+        return {"approved": len(done), "keys": done}
 
     def remember_run(self, result: dict) -> None:
         self._conn().execute("INSERT INTO runs (at, result) VALUES (?, ?)",
@@ -842,6 +943,116 @@ async def _take(held: LogoStore, league: str, key: str, name: str, row: dict,
     return "stored"
 
 
+#: A team no league list holds is searched by name again after this long:
+#: most such teams (Division II schools, say) are not on TheSportsDB at all.
+SEARCH_AGAIN_DAYS = 30
+#: The most name searches one refresh makes (a ceiling, not a quota).
+SEARCHES_PER_RUN = 400
+#: The reason a team carries when its name search found nothing.
+SEARCHED_NONE = "not in TheSportsDB's list for this league, and its name search found no current team"
+#: A row that is not a club's first team or a current one, never taken.
+_NOT_FIRST = frozenset({"u18", "u19", "u20", "u21", "u23", "youth", "ii", "b", "c",
+                        "juvenil", "castilla", "femenino", "wfc", "reserves"})
+
+
+async def _search(said: str, timeout: float) -> list:
+    import live_sources
+    from urllib.parse import quote
+
+    data = await live_sources._json(  # noqa: SLF001
+        f"{BASE}/search/team/{quote(said.replace(' ', '_'), safe='')}",
+        {"X-API-KEY": settings.sportsdb_api_key.strip()}, {}, timeout)
+    rows = (data or {}).get("search") if isinstance(data, dict) else None
+    return [r for r in rows or () if isinstance(r, dict)]
+
+
+def _searched(league: str, name: str, names: frozenset) -> list:
+    """What to ask TheSportsDB's search for one of our teams, best first:
+    its name, and for a women's college side its school as "<school>
+    Women", TheSportsDB's own spelling."""
+    out = [name]
+    if league == "ncaaw":
+        out = [f"{n} Women" for n in sorted(names, key=len) if len(n.split()) <= 3][:2]
+    seen: list = []
+    for said in out:
+        if said and said.lower() not in [x.lower() for x in seen]:
+            seen.append(said)
+    return seen
+
+
+def pick_searched(league: str, name: str, names: frozenset, rows: list) -> list:
+    """The search results that are this team (§845): the same sport, a
+    first team that still plays (never `_Defunct`, an under-21 or a
+    women's side unless the league is), and one of its names - for a
+    soccer club any of the club's names (`followable_teams.same_team`).
+    The league is not required to match: that is the point, a relegated
+    club is in the league below. Returns the rows, one when it is sure."""
+    import followable_teams
+    import team_logos
+
+    sport = (team_logos.LEAGUES.get(league) or (None,))[0]
+    out: dict = {}
+    for r in rows:
+        if not r.get("idTeam") or str(r.get("strSport") or "") != sport:
+            continue
+        their_league = str(r.get("strLeague") or "")
+        if their_league.lower().startswith("_defunct"):
+            continue
+        said = str(r.get("strTeam") or "")
+        words = set(_key(said).split())
+        women = "women" in words or "women" in their_league.lower()
+        if women != (league == "ncaaw") or words & _NOT_FIRST:
+            continue
+        if league in COLLEGE_LEAGUES and not (
+                "ncaa" in their_league.lower() or their_league.startswith("_No League")):
+            continue
+        theirs = _their_names(r, league)
+        if names & theirs or (league in followable_teams.SOCCER
+                              and followable_teams.same_team(said, name, league)):
+            out[str(r["idTeam"])] = r
+    return list(out.values())
+
+
+async def _search_missing(league: str, m: Match, names: frozenset,
+                          timeout: float, pause: float) -> Optional[Match]:
+    """One missing team, by name: a match, an ambiguous pair, or None."""
+    rows: list = []
+    for said in _searched(league, m.name, names):
+        rows.extend(await _search(said, timeout))
+        await asyncio.sleep(pause)
+        hits = pick_searched(league, m.name, names, rows)
+        if hits:
+            brief = [{"id": str(r["idTeam"]), "name": r.get("strTeam") or ""}
+                     for r in hits]
+            if len(hits) > 1:
+                return Match(league, m.key, m.name, STATUS_AMBIGUOUS,
+                             candidates=brief, how="search")
+            return Match(league, m.key, m.name, "", row=hits[0],
+                         candidates=brief, how="search")
+    return None
+
+
+def _worth_searching(league: str, names: frozenset) -> bool:
+    """Every missing pro team and club; a college side only when it is one
+    of our seeded schools (it has a name without its mascot). The Division
+    I lists hold every school TheSportsDB has, so a catalogue side they miss
+    (a Division II opponent) is not there to find, and searching each would
+    spend the run's searches before the soccer clubs."""
+    return league not in COLLEGE_LEAGUES or len(names) > 1
+
+
+def _search_due(current: Optional["Logo"], now: float) -> bool:
+    """Whether a missing team's name search is worth asking again."""
+    if current is None:
+        return True
+    if current.status == STATUS_BLOCKED or current.assigned:
+        return False
+    if current.has_image and current.status in (STATUS_LIVE, STATUS_PENDING):
+        return False
+    return not (current.reason == SEARCHED_NONE
+                and now - current.fetched_at < SEARCH_AGAIN_DAYS * 86400)
+
+
 async def refresh(leagues: Optional[Iterable[str]] = None, *,
                   pause: Optional[float] = None,
                   held: Optional[LogoStore] = None) -> dict:
@@ -857,6 +1068,7 @@ async def refresh(leagues: Optional[Iterable[str]] = None, *,
     timeout = TIMEOUT_SECONDS
     ours = our_teams()
     summary: dict = {"ran": True, "leagues": {}, "errors": []}
+    searches = [0]
     for league in (list(leagues) if leagues else list(GROUPS)):
         if league == MARKS:
             summary["leagues"][MARKS] = await _refresh_marks(
@@ -866,7 +1078,7 @@ async def refresh(leagues: Optional[Iterable[str]] = None, *,
         if not league_id:
             continue
         tally = {"teams": 0, "stored": 0, "unchanged": 0, "unusable": 0,
-                 STATUS_MISSING: 0, STATUS_AMBIGUOUS: 0}
+                 "searched": 0, STATUS_MISSING: 0, STATUS_AMBIGUOUS: 0}
         try:
             rows = await _list(league_id, timeout)
         except Exception as exc:  # noqa: BLE001 - one league costs one league
@@ -880,6 +1092,37 @@ async def refresh(leagues: Optional[Iterable[str]] = None, *,
             current = held.get(league, m.key)
             if current and current.assigned and current.sportsdb_id in by_id:
                 m = Match(league, m.key, m.name, "", row=by_id[current.sportsdb_id])
+            elif (current and current.assigned and current.sportsdb_id
+                  and m.status == STATUS_MISSING):
+                # Assigned by hand to a team this list does not hold (a
+                # club gone down a division): its own lookup, as `assign`.
+                try:
+                    row = await _lookup(current.sportsdb_id, timeout)
+                except Exception as exc:  # noqa: BLE001
+                    summary["errors"].append(f"{league}/{m.key}: {type(exc).__name__}")
+                    row = None
+                await asyncio.sleep(pause)
+                if row:
+                    m = Match(league, m.key, m.name, "", row=row)
+            if m.status == STATUS_MISSING and searches[0] < SEARCHES_PER_RUN \
+                    and _worth_searching(league, ours[(league, m.key)][1]) \
+                    and _search_due(current, time.time()):
+                # Not in this league's list: a club relegated since the
+                # seed, a team that moved, a women's side listed apart
+                # (§845). Searched by name, never by likeness.
+                searches[0] += 1
+                tally["searched"] += 1
+                try:
+                    found = await _search_missing(league, m, ours[(league, m.key)][1],
+                                                  timeout, pause)
+                except Exception as exc:  # noqa: BLE001 - the miss stands
+                    summary["errors"].append(f"{league}/{m.key}: search {type(exc).__name__}")
+                    found = None
+                if found is None:
+                    held.note(m, reason=SEARCHED_NONE)
+                    tally[m.status] += 1
+                    continue
+                m = found
             if m.status:
                 held.note(m)
                 tally[m.status] += 1

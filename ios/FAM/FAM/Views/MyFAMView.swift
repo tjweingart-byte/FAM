@@ -37,7 +37,7 @@ struct MyFAMView: View {
                 // outside the scroller with the wordmark. "Create new mix",
                 // the pill that sat under them, is the dashed "+ New
                 // playlist" under the cards now.
-                // A table demo has the Playlists side alone (§845).
+                // A table demo has the Playlists side alone (§847).
                 if !model.isDemo {
                     PlayfamTabs(tab: mixes.playfamTab) { showTab($0) }
                 }
@@ -47,7 +47,7 @@ struct MyFAMView: View {
                     // The scroller's own 2 pt (`.scroll{ padding-top:2px }`).
                     Color.clear.frame(height: 2).id("top")
                     if model.isDemo {
-                      // A table demo (§845): its playlist, then the Sports
+                      // A table demo (§847): its playlist, then the Sports
                       // and Markets rails - no Explore, no "+ New
                       // playlist", no search of other people's.
                       VStack(alignment: .leading, spacing: 0) {

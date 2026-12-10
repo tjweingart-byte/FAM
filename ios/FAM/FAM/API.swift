@@ -52,9 +52,9 @@ final class FAMAPI: @unchecked Sendable {
         }
     }
 
-    // MARK: - The table demo's session (§845)
+    // MARK: - The table demo's session (§847)
 
-    /// A table demo holds this phone's session (§845): the demo's token is
+    /// A table demo holds this phone's session (§847): the demo's token is
     /// the session's, and the owner's own sign-in waits under a key of its
     /// own until the demo ends.
     static var demoHeld: Bool { Keychain.read("demo") != nil }
@@ -79,7 +79,7 @@ final class FAMAPI: @unchecked Sendable {
         Keychain.delete("demo")
     }
 
-    /// Take a demo an admin started (`fam://demo?code=`, §845): the one-use
+    /// Take a demo an admin started (`fam://demo?code=`, §847): the one-use
     /// code becomes this phone's session. A code used or run out is a 404
     /// whose words say so.
     func claimDemo(code: String) async throws -> Listener {
@@ -90,7 +90,7 @@ final class FAMAPI: @unchecked Sendable {
         return who
     }
 
-    /// End the demo from inside it (§845): the server erases the dummy
+    /// End the demo from inside it (§847): the server erases the dummy
     /// account. A wrong PIN is a 403 whose words say so.
     func exitDemo(pin: String) async throws {
         _ = try await send("POST", "api/v1/demo/exit", body: ["pin": pin], as: OK.self)
@@ -1012,7 +1012,7 @@ struct Listener: Decodable, Equatable {
     /// A FAM Ambassador (§648): the tag under their name. `var` so entering
     /// a code can set it in place; nil from an older server.
     var ambassador: Bool?
-    /// A table demo's dummy account (§845): the simplified app. nil from an
+    /// A table demo's dummy account (§847): the simplified app. nil from an
     /// older server.
     let demo: Bool?
 
@@ -1749,7 +1749,7 @@ struct Tile: Decodable, Identifiable, Hashable {
     /// Written already: plays at once ("ready").
     let cached: Bool
     /// Whether a tap would play kept audio, on the pages that say so: a
-    /// table demo's tiles (§847). nil everywhere else.
+    /// table demo's tiles (§849). nil everywhere else.
     var playable: Bool? = nil
     /// A game's line ("Eagles 21 - 17 Cowboys, Q3") and how live it is.
     var liveLine: String

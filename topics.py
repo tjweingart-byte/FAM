@@ -4516,7 +4516,7 @@ def interest_topics(interests: Iterable[str]) -> list:
 
 
 #: The angles a table demo's Made for you is filled with for each topic
-#: typed at the table (§845): title, the card's line, the question a tap
+#: typed at the table (§847): title, the card's line, the question a tap
 #: asks. Composed in code like `interest_topics` - no model, no network,
 #: nothing claimed about today. The first is `interest_topics`' own tile,
 #: under its id, so the two share one cached episode.
@@ -4531,7 +4531,7 @@ DEMO_ANGLES = (
 
 
 def demo_topics(interests: Iterable[str]) -> list:
-    """Made for you's own tiles for a table demo (§845, the owner 12.10:
+    """Made for you's own tiles for a table demo (§847, the owner 12.10:
     "it can be filled with dummy episodes title and thumbnails on the topic
     if need be. They will not hear these episodes"): `DEMO_ANGLES` for every
     chosen subject, dealt an angle at a time so three topics each stand

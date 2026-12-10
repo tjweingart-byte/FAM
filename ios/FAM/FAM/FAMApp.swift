@@ -59,7 +59,7 @@ struct FAMApp: App {
                 // Google's sign-in comes back to the app through its URL scheme;
                 // any other link may carry a waitlist invite code.
                 .onOpenURL { url in
-                    // The demo page's link (`fam://demo?code=`, §845) is
+                    // The demo page's link (`fam://demo?code=`, §847) is
                     // nobody's sign-in and no shared link.
                     if model.openDemoLink(url) { return }
                     if !GIDSignIn.sharedInstance.handle(url) {
@@ -132,7 +132,7 @@ struct RootView: View {
                     model.nowPlaying.flushCommit()
                     // The next background refresh of the DailyFAM page
                     // (`FeedRefresh`): only for an account let in, never a
-                    // table demo's (§845).
+                    // table demo's (§847).
                     if !model.isDemo { FeedRefresh.schedule() }
                 } else if new == .active && wentAway {
                     wentAway = false
@@ -323,7 +323,7 @@ struct MainTabs: View {
     }
 
     private func show(_ wanted: Tab) {
-        // A table demo has neither Messages nor yourFAM (§845).
+        // A table demo has neither Messages nor yourFAM (§847).
         if model.isDemo && (wanted == .messages || wanted == .you) { return }
         if built.contains(wanted) {
             tab = wanted
@@ -391,7 +391,7 @@ struct MainTabs: View {
     /// and `==` is the kind Swift's type checker can give up on.
     private var surveyMomentFree: Bool {
         guard model.listener?.authenticated == true else { return false }
-        // A table demo's visitor is asked nothing (§845).
+        // A table demo's visitor is asked nothing (§847).
         if model.isDemo { return false }
         guard scenePhase == .active else { return false }
         if model.showPlayer || !surveyScreen { return false }
@@ -482,7 +482,7 @@ struct MainTabs: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            // A table demo's way out (§845): a small pill, top right of
+            // A table demo's way out (§847): a small pill, top right of
             // each tab's own page, never over a screen pushed on one.
             .overlay(alignment: .topTrailing) {
                 if model.isDemo && tabAtRoot(tab) {
@@ -556,7 +556,7 @@ struct MainTabs: View {
                 .environmentObject(now)
                 .famThemed()
         }
-        // "End this demo?" (§845), from the Demo pill.
+        // "End this demo?" (§847), from the Demo pill.
         .famSheet(isPresented: $model.demoExitOpen) {
             DemoExitCard()
                 .environmentObject(model)
@@ -795,7 +795,7 @@ struct TabBar: View {
     var unread: Int = 0
     /// The morning's new mix (§550, `[data-mix-dot]`): a copper dot on myFAM.
     var mixDot: Bool = false
-    /// A table demo (§845): dailyFAM, the search and myFAM alone.
+    /// A table demo (§847): dailyFAM, the search and myFAM alone.
     var demo: Bool = false
     var onDaily: () -> Void = {}
     var onMyFAM: () -> Void = {}
@@ -810,7 +810,7 @@ struct TabBar: View {
             // The 11.9 packet's labels (§519); the screens' meanings stay
             // swapped (§185).
             if demo {
-                // Three slots, the search still in the middle (§845).
+                // Three slots, the search still in the middle (§847).
                 item(.daily, "dailyFAM", Icons.daily, tone: Icons.dailyTone)
                 centre
                 item(.myfam, "myFAM", Icons.myfam, tone: Icons.myfamTone, dot: mixDot)

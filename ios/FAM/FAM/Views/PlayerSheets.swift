@@ -372,7 +372,7 @@ struct PlayerMenu: View {
     }
 
     @ViewBuilder private var rows: some View {
-        // No share, vibe or save in a table demo (§845).
+        // No share, vibe or save in a table demo (§847).
         if !model.isDemo {
         row("Share", Icons.menuShare) { open(.share) }
         row(now.vibed ? "Take back your VIBE!" : "VIBE! to your friends", Icons.reshare) {

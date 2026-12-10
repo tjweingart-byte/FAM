@@ -99,6 +99,7 @@
     <label class="note">League
       <select id="league"><option value="">All</option></select></label>
     <button class="go" id="runBtn">Refresh from TheSportsDB</button>
+    <button class="go" id="approveAllBtn" hidden>Approve all</button>
     <span class="note" id="runNote"></span>
   </div>
 
@@ -164,6 +165,10 @@
     if (sel.options.length === 1) (data.leagues || []).forEach(function (l) {
       var o = document.createElement("option"); o.value = l; o.textContent = l.toUpperCase(); sel.appendChild(o);
     });
+    // Approve all (§846): one league at a time, only what is waiting.
+    var lgNow = sel.value, nWait = by.review || 0, all = $("approveAllBtn");
+    all.hidden = !lgNow || !nWait;
+    all.textContent = "Approve all " + nWait + " waiting in " + lgNow.toUpperCase();
     $("tabs").innerHTML = TABS.map(function (t) {
       var n = t[0] ? (by[t[0]] || 0) : rows.length;
       return '<button class="ghost' + (t[0] === tab ? " on" : "") + '" data-tab="' + t[0] + '">' + esc(t[1]) + " · " + n + '</button>';
@@ -228,6 +233,18 @@
     if (!id) return;
     api("/api/admin/episode-logos/assign", { league: f.dataset.league, key: f.dataset.key, sportsdb_id: id })
       .then(load).catch(function (e) { alert(e.message); });
+  });
+  $("approveAllBtn").addEventListener("click", function () {
+    var lg = $("league").value, b = this;
+    if (!lg) return;
+    var n = (data.logos || []).filter(waiting).length;
+    if (!confirm("Approve all " + n + " logos waiting in " + lg.toUpperCase()
+        + "? They will show to listeners at once. Look over the grid first.")) return;
+    b.disabled = true;
+    api("/api/admin/episode-logos/approve-all", { league: lg })
+      .then(function (r) { $("runNote").className = "note"; $("runNote").textContent = "Approved " + r.approved + " in " + lg.toUpperCase() + "."; })
+      .then(load).catch(function (e) { alert(e.message); })
+      .then(function () { b.disabled = false; });
   });
   $("runBtn").addEventListener("click", function () {
     var lg = $("league").value;

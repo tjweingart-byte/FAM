@@ -5416,7 +5416,7 @@
   .vcs-line-t{ flex:none; font-family:'Geist Mono', monospace; font-size:10px; color:#E0B563; padding-top:2px; }
   .vcs-line-none{ margin-top:8px; background:none; border:none; color:rgba(244,239,228,.7); font:inherit;
     font-size:12px; cursor:pointer; }
-  /* ---- The table demo (§845) ----
+  /* ---- The table demo (§847) ----
      A demo session (`/api/auth/me` says `demo`) is the app simplified to
      the owner's board: DailyFAM (Made for you, Trending), myFAM (the
      playlist, scores and stocks) and Search. Everything social, and every
@@ -5472,7 +5472,7 @@
 </style>
 </head>
 <body>
-<!-- The table demo's way out (§845): drawn only for a demo session
+<!-- The table demo's way out (§847): drawn only for a demo session
      (`body.table-demo`), behind the PIN the admin started it with. -->
 <button type="button" class="demo-exit" id="demoExit" onclick="openDemoExit()" aria-label="End the demo">Demo</button>
 <div class="demo-sheet" id="demoSheet" hidden role="dialog" aria-modal="true" aria-labelledby="demoSheetTitle">
@@ -18348,13 +18348,13 @@
   // underline and nudges the list toward the side chosen; a key (arrows,
   // or Enter / Space, whose click has no pointer) and every arrival on
   // the screen switch at once.
-  // ---------------- The table demo (§845) ----------------
+  // ---------------- The table demo (§847) ----------------
   // `/api/auth/me` says `demo` for a dummy account an admin started at
   // /admin/demo: no login, erased when it ends. The app is the same app,
   // simplified by the `body.table-demo` rules; this is its way out, behind the
   // PIN the admin started it with, so a visitor holding the device cannot
   // end it or reach the admin page by it.
-  // §847: in a table demo only a search makes an episode. A tile plays when
+  // §849: in a table demo only a search makes an episode. A tile plays when
   // the server says its audio is already kept; the rest are titles and
   // pictures, and a tap says where to go instead of waking the voice.
   function playRefused(t){
@@ -23152,7 +23152,7 @@
     // A tile waved off a moment ago stays off while its Undo is offered;
     // a tile played is off (12.1.26).
     var heardNow = heardTiles();
-    // A table demo's DailyFAM is Made for you and Trending (§845).
+    // A table demo's DailyFAM is Made for you and Trending (§847).
     if(isDemoSession()){
       sections = sections.filter(function(sec){
         return sec.key === "from_history" || sec.key === "world_trending"; });
@@ -24411,7 +24411,7 @@
         var was = AUTH.authenticated;
         AUTH = d;
         authKnown = true;
-        // A table demo's session draws the simplified app (§845).
+        // A table demo's session draws the simplified app (§847).
         try { document.body.classList.toggle("table-demo", !!(d && d.demo)); } catch(e){}
         // An account still in line while the waitlist runs sees its place,
         // in the app (§743) - never the website. A guest stays, on the front

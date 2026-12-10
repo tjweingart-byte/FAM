@@ -188,7 +188,7 @@ class Client:
                  timeout: Optional[float] = None,
                  ceiling: str = "") -> None:
         self._spend = spend or (lambda _endpoint: True)
-        #: Whose ceiling a refused spend names (§846): the watcher's refusal
+        #: Whose ceiling a refused spend names (§848): the watcher's refusal
         #: used to be reported as Trending's being spent.
         self._ceiling = ceiling
         self._transport = transport

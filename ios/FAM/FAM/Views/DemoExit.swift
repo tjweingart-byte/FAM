@@ -1,9 +1,9 @@
 import SwiftUI
 
-// MARK: - The table demo's way out (§845)
+// MARK: - The table demo's way out (§847)
 
 /// "Demo", top right of each tab's own page while a table demo is on this
-/// phone (§845): small and quiet - mono 9, muted, a hairline capsule - with
+/// phone (§847): small and quiet - mono 9, muted, a hairline capsule - with
 /// a 44 pt target round it. It opens "End this demo?".
 struct DemoPill: View {
     let action: () -> Void
@@ -27,7 +27,7 @@ struct DemoPill: View {
     }
 }
 
-/// "End this demo?" (§845): the centred card - what ending does, the PIN
+/// "End this demo?" (§847): the centred card - what ending does, the PIN
 /// the demo was started with (digits; empty when it was started without
 /// one), Back and End demo. A refusal is the server's own sentence ("That
 /// PIN is not right.") under the field; ended, the card goes with the demo.

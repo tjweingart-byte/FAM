@@ -244,7 +244,7 @@ def active_hours() -> float:
 
 
 #: Owners whose mixes are never written ahead: a callable returning their
-#: ids, set by the server. A table demo's playlist (§847) is a list on a
+#: ids, set by the server. A table demo's playlist (§849) is a list on a
 #: screen - nothing writes or voices it.
 NEVER_AHEAD = None
 

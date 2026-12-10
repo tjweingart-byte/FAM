@@ -1,4 +1,4 @@
-"""In a table demo only a search makes an episode (PROBLEMS.md §847).
+"""In a table demo only a search makes an episode (PROBLEMS.md §849).
 
 The owner, 12.10: "none of the episodes that come up should generate audio,
 and the RunPod worker should not be touched until the episode is searched.
@@ -17,7 +17,7 @@ from fastapi.testclient import TestClient
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import daily_edition
-from tests.test_table_demo_845 import TOPICS, WEB, _start
+from tests.test_table_demo_847 import TOPICS, WEB, _start
 from tests.test_waitlist import world  # noqa: F401 (fixture)
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent

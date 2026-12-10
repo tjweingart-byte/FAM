@@ -123,11 +123,11 @@ visitor holding the device cannot reach `/admin/demo`.
 - `/api/demo/claim` is the hand-off for both routes (the app, and a link
   opened in a browser on a second device).
 
-- The owner, later on 12.10 (§847): **only the search makes audio**. No tile
+- The owner, later on 12.10 (§849): **only the search makes audio**. No tile
   or playlist generates or touches RunPod; a Trending tile plays only if its
   audio is already kept; arriving does not wake a worker. Done on the
   server, the web app and the iPhone app.
-- The iPhone hand-off is written (§847), not compiled here.
+- The iPhone hand-off is written (§849), not compiled here.
 
 ## What limits it (told to the owner)
 

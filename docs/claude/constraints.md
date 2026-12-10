@@ -2015,6 +2015,7 @@
   > words-only `card` stays for a client installed before them.
 
 <!-- rule:logos -->
+> **Current (PROBLEMS.md §845, the owner 12.10: "Make sure nothing is left out"):** matching in (2) has two more steps, both exact. A college side no name reaches is tried by its **school** - its name less a one- or two-word mascot, in the same league (`episode_logos.match`, `how="school"`: the catalogue's "Abilene Christian Wildcats" is TheSportsDB's "Abilene Christian"); it never reaches a row another team is named outright, and two sides reaching one school wait for a person unless one dropped fewer words. A pro team or club its league's list no longer holds (relegated, moved) is **searched by name** (`pick_searched`: same sport, a current first team, one of its names or the club's), at most `SEARCHES_PER_RUN` a run and a miss not again for `SEARCH_AGAIN_DAYS`; a college side only when seeded. Everything still waits for approval.
 > **Current (PROBLEMS.md §831, the owner 12.9):** on DailyFAM's rail and its full view the subject is no longer a chip on the picture - it is a gold mono line under it, above the title (`seedTopicHTML`) - so a tile's corner holds the team logos alone, still bottom left; friends' faces bottom right.
 - **A team's logo is its real file, laid over the painting, never painted**
   (§818, §819, TEAM_LOGOS.md; the owner 12.8: "We want to use the logos of
@@ -3039,7 +3040,7 @@
 
 <!-- rule:table-demo -->
 **The table demo: a dummy account with no login, started by an admin and
-erased when it ends** *(PROBLEMS.md §845, the owner 12.10, for a table in
+erased when it ends** *(PROBLEMS.md §847, the owner 12.10, for a table in
 downtown San Francisco: "we will ask them for three topics ... and we will
 type them into the demo screen ... it should take us into a functional
 version of the app whose made for you is based on those topics and that has
@@ -3066,7 +3067,7 @@ Build the web route as well")*.
   the same question - no lookups for its topics, so a demo spends no
   GNews); `_discoverable` and `demographic_rows` leave it out; its playlist
   is private.
-- **Only a search makes an episode** *(§847, the owner 12.10: "none of the
+- **Only a search makes an episode** *(§849, the owner 12.10: "none of the
   episodes that come up should generate audio, and the RunPod worker should
   not be touched until the episode is searched. The trending episodes should
   be cached episodes that are clickable and don't newly hit RunPod. If there

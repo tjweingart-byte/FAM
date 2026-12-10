@@ -476,7 +476,7 @@ extension AppModel {
     /// (`afterAccount({fromBoot: true})`).
     func beginEntry(handoff: Bool = true) async {
         guard stage == .ready else { return }
-        // A table demo is past every first-run step (§845): no profile, no
+        // A table demo is past every first-run step (§847): no profile, no
         // interests, no tour.
         if isDemo {
             entry = nil

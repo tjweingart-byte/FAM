@@ -50976,8 +50976,91 @@ account here); the `follows` table on Postgres (the translation of
 `.env.example`, `docs/claude/workflow.md`,
 `tests/test_worker_role_795.py`.
 
+## 845. Team logos left out: college schools by their mascot, relegated clubs (2026-12-10)
 
-## 845. The table demo: three topics typed at /admin/demo, a dummy account with no login, erased when it ends (2026-12-10)
+**The owner, 12.10**, on `/admin/episode-logos` showing 411 live, 0 waiting,
+2,772 missing, 2 ambiguous: "I'm not sure if all the logos have come through
+here. Especially league logos. Make sure nothing is left out."
+
+**Measured against the live API (12.10).** All 23 leagues in
+`team_logos.LEAGUE_MARKS` have a row and a badge on TheSportsDB - the
+league marks were not what was left out. Our seed (401 teams) against each
+league's list: all matched but TCU women and 11 soccer/WNBA sides. Live 411
+is the seed plus the marks: **the provider's catalogue (the other ~2,780
+rows) matched nothing.**
+
+**Causes.**
+- `match` compared names exactly. The catalogue says "Abilene Christian
+  Wildcats"; TheSportsDB's college lists say "Abilene Christian". Every
+  catalogue school was missing - about 850 Division I badges TheSportsDB
+  holds (310 football, 390 men's, 360 women's, less the 68 power schools).
+  The score cards' module (`team_logos.pick`, §816) already read a side as
+  its school; the review's matcher never did.
+- TheSportsDB's lists are this season's. West Ham, Burnley and Wolves are in
+  the Championship; Girona, Mallorca, Real Oviedo in La Liga 2; Heidenheim,
+  St Pauli, Wolfsburg in 2. Bundesliga - so their old league's list does
+  not hold them. Alavés is "Deportivo Alavés". TCU women is listed under
+  `_No League Basketball`.
+
+**Fixed (`episode_logos`).**
+- `match`: a college side no name reaches is tried by its school, its name
+  less a one- or two-word mascot (`MASCOT_WORDS`), exactly, in the same
+  league, with "St"/"Saint" and "Mary's"/"Marys" read alike (`_loose`, the
+  mascot tier only - never a stored key). It never reaches a row another of
+  ours is named outright (Miami (OH)'s "Miami RedHawks" is never Miami
+  (FL)'s "Miami"; TCU's "Texas Christian" is never Texas), and two sides
+  reaching one school wait for a person unless one dropped fewer words
+  ("Texas Southern Tigers" is Texas Southern, never Texas). `Match.how`
+  says which.
+- `refresh`: a missing pro team or club, or a seeded school, is searched by
+  name (`/search/team/`), taken by `pick_searched` only when the same sport,
+  a current first team (never `_Defunct`, under-21, II or a women's side
+  outside the women's league) and one of its names or the club's. At most
+  `SEARCHES_PER_RUN` (400) a run; a miss carries `SEARCHED_NONE` and is not
+  searched for `SEARCH_AGAIN_DAYS` (30). Catalogue schools are not searched:
+  the Division I lists already hold every school TheSportsDB has.
+- A team assigned by hand to a row its league's list no longer holds keeps
+  its logo: the refresh looks the id up rather than marking it missing.
+- `ALSO_CALLED` now applies to the soccer seed too ("Alaves").
+
+**Left missing on purpose.** The Connecticut Sun's row is `_Defunct`; the
+WNBA list has the Houston Comets. Not assumed to be the same team - the
+owner can assign it. Catalogue opponents outside Division I are not on
+TheSportsDB at all, so the missing count will stay in the hundreds or more;
+those rows now say why.
+
+**Pinned** in `tests/test_episode_logos_misses_845.py`; §819's fixture fakes
+`_search` so no test reaches the network.
+
+**On production:** needs a manual deploy of `fam`, then "Refresh from
+TheSportsDB" on Team logos (or wait for the weekly run). The new badges
+arrive as **Waiting for you**.
+
+## 846. Team logos: Approve all, per league (2026-12-10)
+
+**The owner, 12.10:** "add an approve all button per league" - §845 brings
+several hundred school badges at once.
+
+- `LogoStore.waiting(league)` is what the page counts as Waiting for you
+  (a pending badge, or a new file beside a live one; never blocked), and
+  `approve_all(league)` approves exactly those through `decide`. Missing,
+  ambiguous, rejected and blocked rows do not move; a league is required -
+  there is no approve-everything (`ValueError`, 422).
+- `POST /api/admin/episode-logos/approve-all {league}`, admin only.
+- `/admin/episode-logos`: "Approve all N waiting in <LEAGUE>" beside
+  Refresh, shown only with one league picked and something waiting, and it
+  asks first ("They will show to listeners at once").
+- Pinned in `tests/test_episode_logos_approve_all_846.py`; seen working on a
+  local server with seeded rows (hidden under All, 4 approved in NCAAB, NFL
+  untouched).
+- `tests/test_nando_teaching_380.py::test_learned_examples_join_in_the_background`
+  failed in every full run once this file changed how tests are split
+  across workers: `agents/netenyahu.py` registers its own learned-examples
+  source on import, and on the same worker the test waited on that source
+  too. The test now holds only its own source (`monkeypatch` on `_SOURCES`).
+
+
+## 847. The table demo: three topics typed at /admin/demo, a dummy account with no login, erased when it ends (2026-12-10)
 
 **The owner, 12.10**, with two photographed boards and a table going up in
 downtown San Francisco the next day: "we want to demonstrate our product as
@@ -51002,7 +51085,7 @@ branch):
 | Each visitor needs an account of their own | "can it be a dummy account with no login that is deleted after exiting?" - yes; deleted at three moments, "Good, add this to the plan" |
 | One always-on voice worker (RunPod, not Render) | "we will up that momentarily" |
 | An iPad would run the iPhone-only app scaled up, and needs a new build | "We will run it on an iPhone ... We will ship a new version later today. Build the web route as well" |
-| GNews was near its ceiling | its own change, §846 |
+| GNews was near its ceiling | its own change, §848 |
 
 **Built.**
 
@@ -51064,7 +51147,7 @@ PIN is refused; the right one erases the account and lands on
 - Pictures on the demo's tiles: local tiles drew the placeholder mark; on
   production a tile's picture is its category's, as for any tile.
 - The iPhone route end to end: the Swift was written without Xcode (see
-  §847's iOS note); it needs the owner's archive and TestFlight upload.
+  §849's iOS note); it needs the owner's archive and TestFlight upload.
 - On one browser the admin cookie outlives the hand-over, so a visitor who
   typed `/admin/demo` in Safari's bar would reach the demo screen (never
   the tracker's data without the page's own sign-in on `/admin`). The
@@ -51073,9 +51156,9 @@ PIN is refused; the right one erases the account and lands on
 `accounts.py`, `app.py`, `topics.py`, `config.py`, `.env.example`,
 `admin_ui/demo.html`, `admin_ui/tracker.html`, `static/index.html`,
 `docs/claude/constraints.md`, `docs/claude/open-problems.md`,
-`tests/test_table_demo_845.py`.
+`tests/test_table_demo_847.py`.
 
-## 846. Trending's GNews comes first: the watcher spends inside the day's allowance, after a reserve (2026-12-10)
+## 848. Trending's GNews comes first: the watcher spends inside the day's allowance, after a reserve (2026-12-10)
 
 **The owner, 12.10**, on being told production's GNews ceiling had been
 reported spent: "We need to limit GNews use for anything outside of
@@ -51123,18 +51206,18 @@ there is 10. The fixture now sets a paid plan's day; the assertion stands.
 tested on the ledger the app counts in.
 
 `trending_bank.py`, `watch.py`, `gnews.py`, `config.py`, `.env.example`,
-`docs/claude/open-problems.md`, `tests/test_gnews_trending_first_846.py`,
+`docs/claude/open-problems.md`, `tests/test_gnews_trending_first_848.py`,
 `tests/test_watch_sources_712.py`.
 
-## 847. In a table demo only a search makes audio; the iPhone hand-off (2026-12-10)
+## 849. In a table demo only a search makes audio; the iPhone hand-off (2026-12-10)
 
-**The owner**, 12.10, after §845 was built: "To be clear, none of the
+**The owner**, 12.10, after §847 was built: "To be clear, none of the
 episode that come up should generate audio, and the runpod worker should not
 be touched until the episode is searched. The trending episodes should be
 cached episodes that are clickable and don't newly hit runpod. If there
 aren't enough of those that's ok, and there can be dummy episodes."
 
-§845 had left a demo's tiles and playlist to be written on a tap, and a demo
+§847 had left a demo's tiles and playlist to be written on a tap, and a demo
 arriving woke the voice like any account (`_wake_for`).
 
 **What changed.**
@@ -51158,7 +51241,7 @@ arriving woke the voice like any account (`_wake_for`).
   iOS: `Tile.playable`, and `play(_:)`, `playRailAll`, `playMix`,
   `playMixChangedFirst` do the same.
 
-**The iPhone hand-off** (§845's route two), in `ios/FAM`: the `fam` URL
+**The iPhone hand-off** (§847's route two), in `ios/FAM`: the `fam` URL
 scheme (`project.yml`); `fam://demo?code=` -> `POST /api/demo/claim`
 (`want_token`); the owner's own token is moved to Keychain `session.own`
 and put back when the demo ends; `isDemo` draws three tabs (dailyFAM, Search,
@@ -51177,4 +51260,4 @@ in the app. The PIN is typed in plain digits.
 `iOS build` workflow on the push is its first compile. Nothing was run
 against production: whether Trending has kept audio at the hour of the
 table, and how long the searched episode's first word takes, are for the
-rehearsal. Tests: `tests/test_demo_search_only_847.py` (7).
+rehearsal. Tests: `tests/test_demo_search_only_849.py` (7).

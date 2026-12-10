@@ -818,7 +818,7 @@ def _spend(source: str) -> bool:
 def _ceiling(source: str, now: Optional[float] = None) -> int:
     """What this source may be asked today. GNews's is the watcher's own
     ceiling **and** what the day's allowance leaves once Trending's share is
-    set aside (§846, `trending_bank.gnews_room_outside`) - whichever is
+    set aside (§848, `trending_bank.gnews_room_outside`) - whichever is
     less, so the watcher is the one refused on a short day, never Trending."""
     import trending_bank
 

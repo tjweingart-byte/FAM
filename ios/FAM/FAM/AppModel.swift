@@ -206,7 +206,7 @@ final class AppModel: ObservableObject {
         let here = rails.flatMap { $0.topics }.filter { off.contains($0.id) }
         guard !here.isEmpty else { return }
         let screen = UIScreen.main.bounds
-        // A demo has no yourFAM tab to fly to (§845).
+        // A demo has no yourFAM tab to fly to (§847).
         if !Motion.reduced, !isDemo,
            let tile = here.first(where: { PlayerMotion.shared.tiles[$0.id].map { $0.intersects(screen) } ?? false }),
            let card = PlayerMotion.shared.tiles[tile.id] {
@@ -327,16 +327,16 @@ final class AppModel: ObservableObject {
     /// The server has no working key (`body.demo-mode`): the player's
     /// "not your episode" badge shows.
     @Published private(set) var demoMode = false
-    /// A table demo is on this phone (§845): the admin's `fam://demo` link
+    /// A table demo is on this phone (§847): the admin's `fam://demo` link
     /// put a dummy account's session here, and the app is drawn simplified
     /// - DailyFAM, myFAM and Search - until its Demo pill ends it. Known
     /// from the Keychain before the server has answered, then from
     /// `/api/auth/me`'s `demo`.
     @Published private(set) var isDemo = FAMAPI.demoHeld
-    /// The Demo pill's "End this demo?" card is up (§845).
+    /// The Demo pill's "End this demo?" card is up (§847).
     @Published var demoExitOpen = false
     /// The launch's `open` has run: a demo link that arrives before it
-    /// waits in `heldDemoCode` (§845).
+    /// waits in `heldDemoCode` (§847).
     private var opened = false
     private var heldDemoCode: String?
     private var demoClaiming = false
@@ -743,7 +743,7 @@ final class AppModel: ObservableObject {
         // Whether this server writes real episodes, for the loading
         // screen's note (`genStatusNote`, from `/api/health`).
         Task { await loadHealthNote() }
-        // A demo whose session was dropped while the app ran (§845): the
+        // A demo whose session was dropped while the app ran (§847): the
         // owner's own sign-in comes back before anything is asked.
         if api.token == nil, FAMAPI.demoHeld {
             api.endDemo()
@@ -807,7 +807,7 @@ final class AppModel: ObservableObject {
         do {
             let who = try await api.me()
             // The demo this phone held is gone - ended elsewhere, or erased
-            // for sitting idle (§845): back to the owner's own sign-in.
+            // for sitting idle (§847): back to the owner's own sign-in.
             if !who.authenticated, FAMAPI.demoHeld {
                 return await afterLostDemo(introPlayed: introPlayed)
             }
@@ -836,10 +836,10 @@ final class AppModel: ObservableObject {
         }
     }
 
-    // MARK: - The table demo (§845)
+    // MARK: - The table demo (§847)
 
     /// The app's launch: `open`, then a demo link that opened the app
-    /// (§845), once the app knows who was here before it.
+    /// (§847), once the app knows who was here before it.
     func launch() async {
         await open()
         opened = true
@@ -849,7 +849,7 @@ final class AppModel: ObservableObject {
         }
     }
 
-    /// `fam://demo?code=…` (§845), the link the admin's demo page shows:
+    /// `fam://demo?code=…` (§847), the link the admin's demo page shows:
     /// true when the link was that one, whatever became of it.
     func openDemoLink(_ url: URL) -> Bool {
         guard url.scheme?.lowercased() == "fam", url.host?.lowercased() == "demo" else { return false }
@@ -865,7 +865,7 @@ final class AppModel: ObservableObject {
         return true
     }
 
-    /// Take the demo (§845): the code becomes this phone's session, the
+    /// Take the demo (§847): the code becomes this phone's session, the
     /// owner's own sign-in put aside in the Keychain (`FAMAPI.beginDemo`).
     /// Nothing of the owner's stays on screen - the same clearing a sign-out
     /// does - and every tab is drawn afresh for the dummy account. A code
@@ -889,7 +889,7 @@ final class AppModel: ObservableObject {
         }
     }
 
-    /// "End demo" on the Demo pill's card (§845): nil once it has ended,
+    /// "End demo" on the Demo pill's card (§847): nil once it has ended,
     /// else the server's words for why not (a wrong PIN). Ended, the server
     /// has erased the dummy account, and this phone is as it was before.
     func endDemo(pin: String) async -> String? {
@@ -912,7 +912,7 @@ final class AppModel: ObservableObject {
         return nil
     }
 
-    /// Out of the demo (§845): the audio stops, everything of the visitor's
+    /// Out of the demo (§847): the audio stops, everything of the visitor's
     /// is forgotten as a sign-out forgets it, and the owner's own token is
     /// the session again - then the app loads as after any sign-in, or is
     /// signed out if nobody was signed in before.
@@ -933,7 +933,7 @@ final class AppModel: ObservableObject {
         splash = false
     }
 
-    /// At launch the demo's session turned out to be gone (§845): what it
+    /// At launch the demo's session turned out to be gone (§847): what it
     /// left on this phone is forgotten, and the owner's own sign-in is
     /// asked about instead.
     private func afterLostDemo(introPlayed: Bool) async -> Bool {
@@ -1191,7 +1191,7 @@ final class AppModel: ObservableObject {
     /// release) or agreed to an older version is asked once.
     func checkTerms() async {
         guard stage == .ready, listener?.authenticated == true else { return }
-        // A demo's Terms were recorded when it was started (§845).
+        // A demo's Terms were recorded when it was started (§847).
         if isDemo { return }
         guard let terms = try? await api.termsState() else { return }
         termsOwed = terms.accepted ? nil : terms
@@ -1253,7 +1253,7 @@ final class AppModel: ObservableObject {
     }
 
     private func noteActivation(_ who: Listener) {
-        // Never asked of a demo (§845).
+        // Never asked of a demo (§847).
         guard who.authenticated, who.activationNeeded == true, who.demo != true else { return }
         activationOwed = true
         Task { [weak self] in await self?.checkActivation() }
@@ -1369,7 +1369,7 @@ final class AppModel: ObservableObject {
         if let at = who.home, !at.isEmpty { home = at }
         let another = listener?.userId != who.userId
         listener = who
-        // The simplified app, for a table demo's dummy account (§845).
+        // The simplified app, for a table demo's dummy account (§847).
         if isDemo != (who.demo == true) { isDemo = who.demo == true }
         // This account's played tiles, as this phone last kept them (§734).
         if another { loadHeardTiles() }
@@ -1437,7 +1437,7 @@ final class AppModel: ObservableObject {
         activationOwed = false
         owedActivation = nil
         listener = nil
-        // No account, no demo (§845); `arrive` says so again for a demo's.
+        // No account, no demo (§847); `arrive` says so again for a demo's.
         isDemo = false
         demoExitOpen = false
         you.reset()
@@ -2101,7 +2101,7 @@ final class AppModel: ObservableObject {
     /// never held. `railKey` is the rail the card was tapped on.
     /// `faces` is the face book of the page the card is on, so the player
     /// draws the tile's friends at once (§543); none leaves it to ask.
-    /// §847: in a table demo only a search makes an episode. A tile plays
+    /// §849: in a table demo only a search makes an episode. A tile plays
     /// when the server says its audio is already kept; the rest are titles
     /// and pictures, and a tap says where to go instead of waking the voice.
     static let demoOnlySearch = "Search for anything to hear an episode made for you"

@@ -450,7 +450,7 @@ Accounts, tiers, sharing
   a week, tiles free, half a mix, no own mixes; signed events set plans [web-billing]
   let in: mail+text a claim link, month at launch; drawn steps §744 [waitlist-notice]
 - An admin-made **ambassador code**: tag, free unlimited, off the waitlist; revocable [ambassadors]
-- Table demo `/admin/demo` §845 [table-demo]
+- Table demo `/admin/demo` §847 [table-demo]
 - A refusal names what the listener was doing (`service_label`), composed
   server-side, in the body as well as `X-FAM-Quota`, in the reader's clock. [refusal-wording]
 - A tier is what you may spend, never what you may reach: every tier has every
