@@ -1,4 +1,4 @@
-"""§854: an admin's refused respelling names its real reason.
+"""§855: an admin's refused respelling names its real reason.
 
 "OpenAI = Open-A-I" was refused with "a name needs a capital letter and no
 digits, and a respelling is letters, spaces and hyphens" - both true of it.
