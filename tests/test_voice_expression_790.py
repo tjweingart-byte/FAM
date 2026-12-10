@@ -70,9 +70,10 @@ def test_a_trial_changes_two_numbers_and_only_inside_bounds():
             tts.generation_with(bad)
     # Every step the page offers is one the engine takes.
     rows = expression_trial.settings()
-    # Today's is "Lively" since §812, so that step is not drawn twice; the old
-    # neutral stays to be heard beside it.
-    assert rows[0]["today"] and [r["id"] for r in rows] == ["today", "neutral", "warmer", "most"]
+    # Today's is 0.7 / 0.35 since §854, a little under "Lively", so Lively is
+    # drawn again beside it; the old neutral stays to be heard too.
+    assert rows[0]["today"] and [r["id"] for r in rows] == [
+        "today", "neutral", "warmer", "lively", "most"]
     assert rows[0]["exaggeration"] == tts.CHATTERBOX_GENERATION["exaggeration"]
     for row in rows:
         tts.generation_with({k: row[k] for k in ("exaggeration", "cfg_weight")})
