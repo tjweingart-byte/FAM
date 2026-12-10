@@ -5044,10 +5044,36 @@ FOLLOWED_FINAL_HOURS = 18.0
 def game_query(card: dict, league: str = "") -> str:
     """What a tap on a followed team's game card asks when no story is held
     (§739). Names the two sides and the league; never a score or a time -
-    the episode researches those (`rule:live-facts`)."""
-    away, home = (card or {}).get("away") or "", (card or {}).get("home") or ""
-    return (f"the {league + ' ' if league else ''}game between the {away} "
+    the episode researches those (`rule:live-facts`).
+
+    **Worded by where the game is** (§854, the owner 12.10: "if the game
+    still hasn't started the preview episode should be cached as soon as
+    one person listens to it. During the game, it should be cached for 15
+    minutes, then the follow up episode after the game should be cached as
+    soon as the first person generates it"): a game to come asks for a
+    preview, a finished one how it ended, one under way (or a card with no
+    state) the game itself. The words are the key (`pipeline.key_for`), so
+    the preview, the game and the result are three episodes, each shared
+    by everyone who taps that game in that phase; how long each stays
+    current is the scoreboard's (`cache.game_ttl`), never these words."""
+    card = card or {}
+    away, home = card.get("away") or "", card.get("home") or ""
+    game = (f"the {league + ' ' if league else ''}game between the {away} "
             f"and the {home}").replace("  ", " ")
+    state = card.get("state") or ""
+    if state == "scheduled":
+        return f"a preview of {game}"
+    if state == "final":
+        return f"how {game} ended"
+    return game
+
+
+def game_queries(card: dict, league: str = "") -> tuple:
+    """Every question `game_query` may word this game as, one per phase: a
+    card drawn before kick-off and tapped after it still names the game
+    (`app._spend_surface`)."""
+    return tuple(game_query(dict(card or {}, state=state), league)
+                 for state in ("scheduled", "live", "final"))
 
 
 def _side_followed(label: str, own: set, league: str = "",
@@ -5269,32 +5295,63 @@ def sweep_quote_query(symbol: str) -> str:
         return ""
 
 
+def sweep_game(topic_id: str) -> Optional[dict]:
+    """The game a `GAME_TILE_PREFIX` id names, as the scoreboard holds it
+    now: `{"card": {home, away, state, starts_at}, "league": label}`, the
+    state "scheduled", "live" or "final" (`score_card`'s words). Found by
+    league and the provider's game id on the sweep's day cards, then its
+    week (§853); the freshest read of the game wins. None for an id it
+    does not hold, so a made-up one buys nothing. Memory only: no network,
+    no model."""
+    if not topic_id.startswith(GAME_TILE_PREFIX):
+        return None
+    key, _, gid = topic_id[len(GAME_TILE_PREFIX):].partition("-")
+    if not key or not gid:
+        return None
+    try:
+        import balldontlie_scores
+        import live_facts
+
+        league = balldontlie_scores.LEAGUES.get(key)
+        best = None
+        for store in (balldontlie_scores.CARDS, balldontlie_scores.WEEK):
+            for _day, (read_at, rows) in sorted((store.get(key) or {}).items()):
+                for row in rows or ():
+                    if str(row.get("id")) != gid:
+                        continue
+                    if best is None or float(read_at or 0.0) > best[0]:
+                        best = (float(read_at or 0.0), row)
+        if best is None:
+            return None
+        row = best[1]
+        # Soccer rows name their sides by id only: the league's catalogue,
+        # as `followed_games` reads them, so both word the game alike.
+        catalogue = (balldontlie_scores.TEAMS.get(key) or (0.0, {}))[1]
+        home_t, away_t = balldontlie_scores.sides(row, catalogue)
+        card = {"home": balldontlie_scores.team_said(home_t),
+                "away": balldontlie_scores.team_said(away_t), "state": ""}
+        if league is not None:
+            status, _line = balldontlie_scores.live_line(league, row, catalogue)
+            card["state"] = {live_facts.SCHEDULED: "scheduled",
+                             live_facts.IN_PROGRESS: "live",
+                             live_facts.FINAL: "final"}.get(status, "")
+        start = balldontlie_scores.start_of(row)
+        if start is not None:
+            card["starts_at"] = int(start.timestamp())
+        return {"card": card, "league": league_label(key)}
+    except Exception:  # noqa: BLE001 - unknown is None, never a raise
+        log.exception("could not read the scoreboard for %r", topic_id)
+    return None
+
+
 def sweep_game_query(topic_id: str) -> str:
     """The question a `GAME_TILE_PREFIX` card off the scoreboard's day
     cards asks, for anybody - not only a followed team's (12.9.26 packet,
     §833, the owner: "some of the sports buttons don't generate an episode
-    so make sure they all can"). Found by league and the provider's game
-    id on the cards the sweep already read; "" for an id it does not hold,
-    so a made-up one buys nothing. Memory only: no network, no model."""
-    if not topic_id.startswith(GAME_TILE_PREFIX):
-        return ""
-    key, _, gid = topic_id[len(GAME_TILE_PREFIX):].partition("-")
-    if not key or not gid:
-        return ""
-    try:
-        import balldontlie_scores
-
-        for _day, (_at, rows) in sorted((balldontlie_scores.CARDS.get(key) or {}).items()):
-            for row in rows or ():
-                if str(row.get("id")) != gid:
-                    continue
-                home_t, away_t = balldontlie_scores.sides(row)
-                card = {"home": balldontlie_scores.team_said(home_t),
-                        "away": balldontlie_scores.team_said(away_t)}
-                return game_query(card, league_label(key))
-    except Exception:  # noqa: BLE001 - unknown is "", never a raise
-        log.exception("could not read the scoreboard for %r", topic_id)
-    return ""
+    so make sure they all can"), worded by the game's phase now (§854).
+    "" for an id the scoreboard does not hold (`sweep_game`)."""
+    game = sweep_game(topic_id)
+    return game_query(game["card"], game["league"]) if game else ""
 
 
 def followed_quotes(interests: Iterable[str], now: Optional[float] = None,
@@ -5540,11 +5597,42 @@ def score_rails(interests: Iterable[str], now: Optional[float] = None,
     # they play their story - then the sweep's own cards for the day.
     shown = {_game_key(d.get("card") or {}) for d in sports}
     # Sports: how today's games ended (§803, the owner 12.7: "Display
-    # final scores too. Not just upcoming games"), after what is live and
-    # before what is to come - the order a followed team's games take.
-    sports.extend(_later_today(held, now, shown, teams, counts, final=True))
+    # final scores too. Not just upcoming games") - **at the back**, after
+    # the games to come (§854, the owner 12.10: "the final score should
+    # only show at the front of the list if the team is one of the users
+    # favorites teams, if not it should slide to the back of the games
+    # list"). Read first so a game is never drawn twice.
+    finals = _later_today(held, now, shown, teams, counts, final=True)
     sports.extend(_later_today(held, now, shown, teams, counts))
-    return _rails_out(sports, teams, own_teams, interests, now, held, quotes)
+    sports.extend(finals)
+    return _rails_out(_finals_last(sports, interests, own_teams),
+                      teams, own_teams, interests, now, held, quotes)
+
+
+def _finals_last(sports: list, interests: Iterable[str], own_teams: set) -> list:
+    """The rail with every final none of whose sides is a team the
+    listener follows moved to its end, in the order they came (§854).
+    "Their team" is a team they starred or a school they chose: a game
+    that is theirs only through a followed league (§769) is not, so its
+    final goes to the back like anybody's. Their own teams' finals keep
+    their place up front, after what is live."""
+    import followable_teams as ft
+
+    schools = frozenset(ft.key_of(s.name) for s in chosen_subjects(interests)
+                        if ft.key_of(s.name) not in own_teams)
+
+    def theirs(d: dict) -> bool:
+        card = d.get("card") or {}
+        league = LEAGUE_KEYS.get(d.get("league") or "", "")
+        return any(_side_followed(str(card.get(s) or "").strip(), own_teams,
+                                  league, schools) for s in ("home", "away"))
+
+    late = [d for d in sports
+            if (d.get("card") or {}).get("state") == "final" and not theirs(d)]
+    if not late:
+        return sports
+    gone = {id(d) for d in late}
+    return [d for d in sports if id(d) not in gone] + late
 
 
 #: How far ahead a picked league's rail looks (§853): the week.

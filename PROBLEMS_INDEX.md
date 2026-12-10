@@ -844,3 +844,4 @@ and `limit` = Lines.
 | 51337 | 47 | 851. The demo is /demo, on its own cookie; /app stays the whole app (2026-12-10) |
 | 51384 | 97 | §852 The demo is the whole app, in dark, with dummy friends (12.10) |
 | 51481 | 81 | 853. A picked league is each team's next game within the week; the pick is never cut (2026-12-10) |
+| 51562 | 60 | 854. A stranger's final goes to the back; a game card's episode is written once per phase (2026-12-10) |

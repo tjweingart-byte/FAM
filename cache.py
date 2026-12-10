@@ -227,6 +227,43 @@ SPORTS_UPDATE_INTENTS = ("recap", "update")
 WEATHER_TTL_SECONDS = 3600
 
 
+def game_ttl(state: str, starts_at: float = 0.0,
+             now: Optional[float] = None) -> Optional[int]:
+    """How long an episode a game card's tap wrote stays current, from where
+    the scoreboard says the game is (§854, the owner 12.10: "if the game
+    still hasn't started the preview episode should be cached as soon as
+    one person listens to it. During the game, it should be cached for 15
+    minutes, then the follow up episode after the game should be cached as
+    soon as the first person generates it").
+
+    - **To come**: until it starts (`starts_at`), so everyone who taps
+      before kick-off hears the one preview; the volatile window when the
+      start is unknown. A start already passed on a card not yet re-read is
+      a game under way.
+    - **Under way**: `GAME_LIVE_CACHE_SECONDS` (900), then the next tap
+      writes the game as it stands. This is the owner's reversal of
+      "in_progress is never current" (§89, §182) for a game card's tap only.
+    - **Final**: the ordinary ceiling - a result does not move.
+
+    Never longer than the ordinary ceiling. Decided by the scoreboard, never
+    by the question's words (`rule:ttl-from-evidence`). An unknown state:
+    None, so the caller keeps `ttl_for`."""
+    now = time.time() if now is None else now
+    ceiling = int(settings.cache_ttl_seconds)
+    state = (state or "").strip().lower()
+    if state == "scheduled":
+        if starts_at and float(starts_at) > now:
+            return max(1, min(ceiling, int(float(starts_at) - now)))
+        if not starts_at:
+            return min(ceiling, int(settings.cache_ttl_volatile))
+        state = "live"
+    if state == "live":
+        return max(0, min(ceiling, int(settings.game_live_cache_seconds)))
+    if state == "final":
+        return ceiling
+    return None
+
+
 def ttl_for(query: str, *, live_status: str = "", outcome_dependent: bool = False,
             recency_days: int = 0, live_domain: str = "",
             intent: str = "") -> int:

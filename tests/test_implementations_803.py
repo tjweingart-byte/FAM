@@ -45,8 +45,9 @@ def test_the_sports_rail_shows_how_todays_games_ended(monkeypatch):
     assert final["card"]["state"] == "final"
     assert final["card"]["home_score"] == 4 and final["card"]["away_score"] == 2
     assert final["league"] == "NHL"
-    # Finished before what is to come; a final older than the window is gone.
-    assert titles.index("Detroit Red Wings vs Boston Bruins") < titles.index(
+    # A final none of whose teams they follow is at the back, after what is
+    # to come (§854); a final older than the window is gone.
+    assert titles.index("Detroit Red Wings vs Boston Bruins") > titles.index(
         "Buffalo Sabres vs Toronto Maple Leafs")
     assert "Chicago Blackhawks vs Dallas Stars" not in titles
 
