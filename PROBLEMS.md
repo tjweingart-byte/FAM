@@ -51558,3 +51558,18 @@ fake; whether every league's games endpoint takes seven dates in one ask is
 untested against the provider (a refusal is logged and costs the sweep
 nothing). The Swift was not compiled.
 
+
+## 854. A refused respelling on /admin names its real reason (2026-12-10)
+
+The owner could not save "OpenAI = Open-A-I" on /admin's pronunciations: it
+was refused with "A name needs a capital letter and no digits, and a
+respelling is letters, spaces and hyphens", both true of the pair. The real
+reason was `clean`'s "respelled as itself" rule: without its hyphens the
+respelling is the name's own letters, and `voiced` joins a word's syllables,
+so the voice would have been handed "Openai" - no change. The rule is right;
+the sentence was wrong. `pronunciation.refusal(name, say)` now gives the
+reason that applies (missing text, name, name that is a respelling,
+characters, too short/common, own letters, too long), and `Lexicon.set`
+raises it. For own letters it says how to write one: the sounds, and letters
+said one by one as their names - `OpenAI = oh-pen ay EYE` (skill §5). That
+respelling is unheard. Test: `tests/test_pronunciation_refusal_854.py`.
