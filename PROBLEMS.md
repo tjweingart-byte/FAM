@@ -51546,3 +51546,72 @@ docs, never called from here; whether it updates during a game is assumed;
 the request count per game episode (about ten, paced at 600 a minute) and
 whether the player report's 4 s clock holds them; any episode written with
 the change.
+
+**The first runs (12.10, Writing run, `write.py --minutes 3`).** Four were
+dispatched; GitHub keeps one waiting run per concurrency group, so the two
+in the middle were cancelled and only Nuggets-Warriors with `SPORTS_DEPTH=0`
+and Patriots-Vikings with `=1` ran - not a pair. Both showed two faults
+older than this work:
+
+* *`write.py` never installed the live providers* (`live_sources.install`,
+  which only `app.py` ran at startup): "no sports provider is configured",
+  so no sports episode written with it ever had a scoreboard or a player
+  report. It installs them now and prints the player report.
+* *ScoreGuard took a kickoff time for a score*: "eight-fifteen Eastern" was
+  8-15, and the sentence carrying the time was dropped - in production too.
+  A pair followed by a time zone is a clock now, unless the zone word names
+  a conference or division ("an 8-15 Eastern Conference team" is still a
+  record held to the scoreboard).
+
+B was visible in both briefs: the objective asks for the injury report,
+expected players, leaders and form, and a search angle is the injury
+report. Not measured: A and C (no scoreboard reached either run).
+
+## 854. Tonight's Warriors-Nuggets preview, written by hand and pinned until tip-off (2026-12-10)
+
+**The ask.** The owner, after §853's first runs: "Write a script for the
+warriors nuggets preview tonight in here, and have it show up in be
+generated in the app when someone clicks on it. This is a one time thing
+but should be used for this game."
+
+**How it reaches a tap.** `house_episodes.WARRIORS_NUGGETS_1210`, put into
+the script cache at boot like the website's three (§766), but in its own
+list (`PINNED`, `ensure_pinned`, called beside `ensure` in
+`app._put_house_episodes`), so the website's contract is untouched. A game
+card's question is the story composer's and is reworded every refresh, so
+a script kept under one wording would be missed. `pipeline.key_for` and
+`plain_key_for` therefore ask `house_episodes.pinned` first: a question with
+no follow-up context that names both sides (Warriors / Golden State / Curry
+and Nuggets / Denver / Jokic, whole words) resolves to the pinned episode's
+key until `until`, tip-off at 03:00 UTC on 11 December. Taps, prefetch,
+the edition and write-ahead all find the same words; nothing writes over
+them. It is put with a TTL that ends at tip-off and never put after it. Past
+tip-off every path is the ordinary one: a game under way is the scoreboard's.
+
+**What it says, and from where** (checked 12.10 against dated reports):
+tip-off 10 pm ET at Chase Center; records 12-9 and 12-10 (ESPN); Curry's 47
+on Monday at New Orleans, 14 of 21 and nine threes, 120-119, ending a
+six-game road skid, after nine games out with a torn right oblique (ESPN,
+NBA.com); Butler (right ACL) and Moody (left patellar tendon) out, Porzingis
+not with the team, Payton II questionable with a knee (Athlon, iHeart; the
+reports differ on Payton's designation); Kerr's small starting five (Curry,
+Podziemski, Santos, Lendeborg, Green; Fadeaway World, Squawka); Lendeborg
+about 19 a game (NBA.com and Basketball-Reference 18.9, SI 19.1; RealGM
+21.4), 37 on 1 November (NBA.com game notes); 26 October in Denver, Warriors
+134-114, Lendeborg 31 and 12, Jokic 19 and 11 assists, DeRozan 21 off the
+bench (ESPN, NBA.com); Jokic 24.3 / 11.2 / 9.0 in a career-high 37.0
+minutes, back-to-back triple-doubles, 30-13-10 against Sacramento on Sunday
+(ESPN, CBS); Murray's ankle on Sabonis's foot, missed Tuesday's practice,
+not on Thursday's report (NBC Sports, CBS, Denver Gazette); Spencer Jones
+out, left thumb (Athlon); Denver lost its last three on the road, 6-5 away,
+Golden State 9-2 at home, Denver -1.5 (Action Network, FanDuel); Denver
+second in field-goal percentage (Pick Dawgz); previews expect Denver to post
+Jokic against Green (Fadeaway World). Green 6-6 and Jokic 6-11 are their
+listed heights. 441 words, under three minutes at the voice's pace.
+
+**Not verified:** a final injury report after these articles; that the
+production story composer's question for tonight's card names both sides
+or both stars (one that names neither is written as usual); the episode
+voiced before the first tap (the idle worker voices `startup` episodes; a
+tap before that voices it live). **It reaches listeners only once deployed
+before 03:00 UTC** - production boots it.

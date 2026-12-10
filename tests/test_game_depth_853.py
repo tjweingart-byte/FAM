@@ -277,3 +277,29 @@ def test_sports_depth_is_off_by_default_and_copied_into_env_example(monkeypatch)
     assert "\nSPORTS_DEPTH=0\n" in open(os.path.join(root, ".env.example")).read()
     monkeypatch.delenv("SPORTS_DEPTH", raising=False)
     assert config.Settings().sports_depth is False
+
+
+# --------------------------------------------------------------------------
+# What the first writing runs showed (§853)
+# --------------------------------------------------------------------------
+def test_a_kickoff_time_said_aloud_is_not_a_score():
+    """The Patriots-Vikings run lost its opening - the sentence with the
+    kickoff - to "score 8-15 is not on the scoreboard"."""
+    assert score_guard.scores_in("kickoff at eight-fifteen Eastern on Amazon Prime") == []
+    assert score_guard.scores_in("Tonight, at eight-fifteen Eastern, it is settled.") == []
+    assert score_guard.scores_in("Tip-off is at 7-30 ET.") == []
+    # A record beside a conference's name is still a number held to the scoreboard.
+    assert score_guard.scores_in("an 8-15 Eastern Conference team") == [(8, 15)]
+    assert score_guard.scores_in("went 10-7 in Pacific Division play") == [(10, 7)]
+    assert score_guard.scores_in("the Bills lead 21-14 in the third") == [(21, 14)]
+
+
+def test_write_py_installs_the_live_providers_the_server_does():
+    """Both runs printed "no sports provider is configured": write.py never
+    registered what `app.py` registers at startup, so no sports episode
+    written there had a scoreboard or a player report."""
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    text = open(os.path.join(root, "write.py")).read()
+    main = text[text.index("async def main"):]
+    assert main.index("live_sources.install()") < main.index("plan = plan_episode(")
+    assert "plan, \"players\"" in main

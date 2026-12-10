@@ -49,6 +49,13 @@ class HouseEpisode:
     #: Its own picture, a file in `static/house/` (§771), or "" for the
     #: picture its category would wear like any other episode.
     picture: str = ""
+    #: When it stops being true (§854), as a UTC timestamp; 0 never. Past it
+    #: the episode is not put, and no question is pinned to it.
+    until: float = 0.0
+    #: The names a tap's question must hold for it to be this episode
+    #: whatever its wording (§854): every group, by any one of its words.
+    #: Empty: only its own question finds it, as before.
+    pins: tuple = ()
 
 
 #: "What Is FAM" (12.1.26 packet; rewritten 12.4, §765, for the homepage
@@ -167,8 +174,97 @@ WALKING_UNDERRATED = HouseEpisode(
     picture="walking.jpg",
 )
 
-#: Every house episode `ensure` keeps in the cache.
+#: Tonight's Warriors-Nuggets preview (§854). The owner, 12.10: "Write a
+#: script for the warriors nuggets preview tonight in here, and have it ...
+#: be generated in the app when someone clicks on it. This is a one time
+#: thing but should be used for this game" - after Brady heard the written
+#: one and called it surface level (§853). Every fact was checked on
+#: 12.10 against dated reports (§854 lists them); nothing is a prediction.
+#: Pinned: any plain question naming both teams finds these words until
+#: tip-off, 03:00 UTC on 11 December, and then nothing does - a game under
+#: way is the scoreboard's.
+WARRIORS_NUGGETS_1210 = HouseEpisode(
+    query="Warriors and Nuggets preview tonight",
+    title="Curry's Home Return Meets Jokic and the Nuggets",
+    summary="Curry plays at home for the first time since his injury, and "
+            "Golden State's small lineup has to stop Jokic.",
+    category="nba",
+    minutes=3.0,
+    until=1796958000.0,  # 2026-12-11 03:00 UTC, tip-off
+    pins=(("warriors", "golden state", "curry"), ("nuggets", "denver", "jokic")),
+    sentences=(
+        "Stephen Curry plays at home tonight for the first time since he tore his right oblique, "
+        "when the Golden State Warriors host the Denver Nuggets at Chase Center at ten o'clock Eastern, "
+        "seven Pacific.",
+        "Denver comes in at 12 and 9, Golden State at 12 and 10, so they meet half a game apart in "
+        "the Western Conference.",
+        "Curry missed nine games, and on Monday in New Orleans he came back with 47 points.",
+        "He made 14 of his 21 shots, nine of them threes, and the Warriors won by a point, "
+        "ending a six-game losing streak on the road.",
+        "Around him, Golden State is short: Jimmy Butler is out after surgery on his right ACL, Moses Moody is out after surgery on his "
+        "left knee, Kristaps Porzingis is not with the team, and Gary Payton the Second is "
+        "listed as questionable with a knee injury.",
+        "So Steve Kerr is starting small: Curry, Brandin Podziemski, Gui Santos, the rookie Yaxel "
+        "Lendeborg and Draymond Green.",
+        "Lendeborg is averaging about 19 points as a rookie; he scored a career-high 37 on November 1st, "
+        "and the last time these teams met he had 31 points and 12 rebounds.",
+        "That was October 26th in Denver, and the Warriors won by 20, 134 to 114, for their first win "
+        "of the season.",
+        "Jokic had 19 points and 11 assists that night, and DeMar DeRozan scored 21 off Denver's bench.",
+        "Jokic is averaging 24.3 points, 11.2 rebounds and 9 assists while playing a career-high 37 minutes "
+        "a night, and he has back-to-back triple-doubles, the latest 30 points, 13 rebounds and 10 "
+        "assists in a win over Sacramento on Sunday.",
+        "In that game Jamal Murray stepped on Domantas Sabonis's foot, turned his ankle and did not come back, then "
+        "missed Tuesday's practice; he is not on Thursday's injury report.",
+        "Spencer Jones is out for Denver with a sprained left thumb.",
+        "The Nuggets have lost their last three away games and are 6 and 5 away from home, while the "
+        "Warriors are 9 and 2 at Chase Center.",
+        "The sportsbooks still make Denver a point-and-a-half favorite, which is close to calling it even.",
+        "Denver ranks second in the league in shooting percentage from the field, with its offense run "
+        "through Jokic, and the previews expect it to go to him in the post early, against Green.",
+        "If Golden State sends a second defender, a lineup that small leaves a shooter or a cutter open, "
+        "and finding that player is how Jokic gets nine assists a game.",
+        "If it does not, Draymond Green, at six foot six, guards a center five inches taller who is "
+        "averaging 24, 11 and 9.",
+    ),
+)
+
+#: Every house episode `ensure` keeps in the cache - the website's three
+#: (§766). The pinned ones are put beside them (`PINNED`).
 EPISODES = (WHAT_IS_FAM, TIME_MOVES_FASTER, WALKING_UNDERRATED)
+
+#: Episodes found by the names a question holds, until they stop being
+#: true (§854). Put by `ensure` with the rest; never on the website.
+PINNED = (WARRIORS_NUGGETS_1210,)
+
+
+def _words(text: str) -> str:
+    import re
+
+    return " " + " ".join(re.findall(r"[a-z0-9]+", (text or "").casefold())) + " "
+
+
+def pinned(query: str, context: str = "",
+           now: Optional[float] = None) -> Optional[HouseEpisode]:
+    """The house episode a tap's question is pinned to, or None (§854).
+
+    A game card's question is the story composer's, worded anew each
+    refresh, so a script kept under one wording is missed by the next. A
+    pinned episode is found by the names in the question instead - every
+    group of `pins`, by any one of its words - while it is still true
+    (`until`). A follow-up (`context`) is its own episode, never pinned."""
+    import time
+
+    if context:
+        return None
+    now = time.time() if now is None else now
+    words = _words(query)
+    for ep in PINNED:
+        if not ep.pins or not ep.until or now >= ep.until:
+            continue
+        if all(any(f" {w} " in words for w in group) for group in ep.pins):
+            return ep
+    return None
 
 #: Where `ensure` last put each one, by its question: the key the website
 #: reads to play *these* words and nobody else's episode of the same name
@@ -275,7 +371,14 @@ def picture_for(query: str, minutes=0) -> Optional[dict]:
             "facet": "", "fallback": False, "house": True}
 
 
-async def ensure(cache, client=None, now: Optional[float] = None) -> dict:
+async def ensure_pinned(cache, client=None, now: Optional[float] = None) -> dict:
+    """`ensure` for the pinned episodes (§854): each put until it stops
+    being true, and not at all after."""
+    return await ensure(cache, client, now, episodes=PINNED)
+
+
+async def ensure(cache, client=None, now: Optional[float] = None,
+                 episodes: Optional[tuple] = None) -> dict:
     """Put each house episode into `cache` under the key its question's tap
     finds, unless it is already there, current, in these words. `{query:
     "kept" | "written" | "failed"}`. Never raises."""
@@ -290,7 +393,9 @@ async def ensure(cache, client=None, now: Optional[float] = None) -> dict:
     if cache is None:
         return out
     now = time.time() if now is None else now
-    for ep in EPISODES:
+    for ep in EPISODES if episodes is None else episodes:
+        if ep.until and now >= ep.until:
+            continue  # no longer true: not put again (§854)
         try:
             plan = plan_episode(ep.query, ep.minutes)
             key = await key_for(plan, client)
@@ -306,6 +411,10 @@ async def ensure(cache, client=None, now: Optional[float] = None) -> dict:
             # kept as long as the cache keeps anything (`cache-week`), and
             # put again at every boot after that.
             ttl = int(getattr(settings, "cache_life_seconds", 7 * 86400) or 7 * 86400)
+            if ep.until:
+                # Current until it stops being true (§854): a preview is
+                # not current once the game starts.
+                ttl = max(60, min(ttl, int(ep.until - now)))
             cache.put(key, list(ep.sentences), ttl, ep.query, "", ep.minutes,
                       bucket_for(plan), "", "", ep.title, summary=ep.summary,
                       sourced_at=now, origin="startup",
