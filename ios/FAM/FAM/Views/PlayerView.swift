@@ -1260,11 +1260,12 @@ struct MiniPlayer: View {
         .accessibilityHint("Opens the player")
     }
 
-    /// The length the bar counts against: the minutes asked for
-    /// (`nowBarState.minutes * 60`), whatever the episode turns out to be.
+    /// The length the bar counts against: the episode's real length once
+    /// it is known, as the full player (§836, `startNowBarTicker`: a browse
+    /// episode runs as long as its content, so the minutes asked for would
+    /// show "0:00 left" with half a minute still to play).
     private var asked: Double {
-        if let minutes = now.episode?.key.minutes, minutes > 0 { return minutes * 60 }
-        return max(player.total, 0.1)
+        max(player.total, 0.1)
     }
 
     /// The playlist whose own episode is on the player (`nowBarMixLine`:
