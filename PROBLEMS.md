@@ -51334,7 +51334,151 @@ Tests: `tests/test_build21_ios.py` (6).
 iOS workflow on a Mac; the demo's hand-off (`fam://demo?code=`) and the
 filter's two sheets have never been tapped.
 
-## 851. A picked league is each team's next game within the week; the pick is never cut (2026-12-10)
+## 851. The demo is /demo, on its own cookie; /app stays the whole app (2026-12-10)
+
+**The owner**, with `familiarize.net/app` on a laptop showing the demo's
+three tabs: "does familiarize.net/app only go to this page now? It should
+have the full app. If this is the case, make this page familiarize.net/demo
+and familiarize.net/app should be the full web version of the app."
+
+**What was happening.** `/app` was the whole app for everybody else. On
+that laptop "Start the demo" had made the browser's one session the demo's
+(§847: `set_session = token`), so every page of that browser was the demo
+and the owner's own sign-in was gone until the demo ended.
+
+**What changed.**
+- A demo's session in a browser is a second cookie, `fam_demo`
+  (`accounts.DEMO_COOKIE_NAME`). `app._wants_demo` says which cookie a
+  request reads: the `/demo` page itself, a request its scripts mark
+  (`X-FAM-Demo: 1`, set by the page's `fetch` wrapper), or one the browser
+  makes for the page with no script's help - audio, a beacon - which names
+  `/demo` as its referrer (same host only). It chooses between two cookies
+  the browser already holds and grants nothing: without a demo's cookie the
+  request is nobody's, and no guest session is minted for it, which would
+  have been written over the browser's own.
+- `/demo` serves the app shell for a demo and goes to `/admin/demo`
+  without one. Start (`here`), the hand-off link's button and the exit all
+  write `fam_demo` only; `app_url` is `/demo`.
+- "The next demo on the same device erases the last" reads the demo cookie
+  too (`_erase_held_demo`), since `/admin/demo`'s own requests are the
+  admin's.
+- **A demo already sitting in a browser's main cookie** (started before
+  this): `/app` moves it to `fam_demo`, clears the main cookie and sends the
+  browser to `/demo` (`_demo_door`). The owner signs in again once.
+- The iPhone app is untouched: it carries a bearer token, and `/app` there
+  is not a page.
+
+**What this costs.** On the one-browser route a visitor could already type
+`/admin` (§849's review). Now `/app` on that browser is the admin's own
+account as well. The one-browser route is for the admin's own machine; the
+table uses the iPhone app or a hand-off link on a second device.
+
+Run on a local server in a phone-sized browser: start, `/demo` draws the
+demo with its exit pill and nothing refused, `/app` is not the demo, the PIN
+ends it and leaves the browser's own cookie, `/demo` then goes to
+`/admin/demo`. Tests: `tests/test_demo_page_851.py` (8).
+
+**Not verified:** production; a real Safari, whose referrer and cookie
+rules are the ones that matter for the demo's audio requests.
+
+## §852 The demo is the whole app, in dark, with dummy friends (12.10)
+
+The owner, on the simplified demo (§847): "we want to change the demo
+version. It should have all of the features of the whole app, with dummy
+accounts on top of the dailyFAM page where the friends are shown. Right now
+it looks bland and doesn't demonstrate what the actual app looks like.
+Please update it so the demo is like this with all of the same dummy
+information as right now and dummy friends and go deeper. Also, have it be
+in dark mode".
+
+**What changed.**
+
+- **Nothing is hidden.** Web: the `body.table-demo` rules that hid
+  Messages, yourFAM, Explore, the friends row, vibes, share and save are
+  gone (the free-month card alone stays hidden); the rail filter and the
+  forced Playlists tab went with them. iOS: the three-tab bar, the two-rail
+  filter, the playlist-only myFAM and the hidden player buttons are gone.
+  The Demo pill moved to the bottom right of each tab's page on both, clear
+  of the headers' own buttons.
+- **Dummy friends.** `_make_demo_friends` at start: six invented people
+  (`DEMO_FRIENDS`), each an account of its own (`new_demo_friend`: demo
+  account, no credentials, no session, `demos.parent` naming its demo),
+  following and followed back, with a story - three vibe one of the demo's
+  dummy tiles, three post a note about a typed topic - and two of them a
+  message. So the friends row, a friend's profile, the story viewer and
+  Messages are the app's real screens with something in them. Handles
+  carry a per-demo suffix, so two tables never collide. The demo account
+  itself is named "You".
+- **Nobody real meets them.** `_demo_apart(me, other)`: true when either is
+  a demo account and they are not of one demo's family. Asked by
+  `_reachable`, `_without_apart`, `_discoverable`, `/api/people`, the
+  waitlist page's follow and one-to-one messages. A demo account cannot
+  find, follow or message a real person; a real person never sees a dummy.
+- **Erased together.** `_erase_demo` erases the friends first;
+  `idle_demos` leaves out a friend whose demo still exists (it has no
+  session and would always read as idle) and returns an orphan.
+- **Dummy Go Deeper.** `/api/godeeper` answers a demo with one thread per
+  topic (`DEMO_THREADS`). They arrive at `/api/audio` as bare questions,
+  which the gate would read as a search, so `_demo_play_gated` matches the
+  question against the demo's own threads and treats it as a Go Deeper:
+  refused before the visitor's search, written after it.
+- **Dark.** The early theme script never sets light on `/demo`, and
+  `setTheme` does not store a choice made there. The iPhone app is dark.
+- `/api/profile/stats` answers a demo as an account with nothing heard,
+  not with "Sign up to keep your listening".
+- The dummy tiles are unchanged (`topics.demo_topics`), and so is the rule
+  that only a search makes audio (§849).
+
+**`no-dead-controls` says never fabricate people.** These are fabricated,
+at the owner's direction, inside a demo only; the rule text says so under
+`table-demo`. The friends log no plays: a play in the event log would put
+an invented listener in Most played and on other people's cards.
+
+**Verified.** `tests/test_demo_whole_app_852.py` (20): the row, the
+accounts, the message, both directions of apart, two tables, exit and
+sweep, the threads and their gate, the web and Swift shells. A local
+server in a phone-sized browser: `/demo` dark, five tabs, six faces, three
+Pick up tiles, a friend's vibe opens the story viewer, Messages lists two
+threads, a Pick up tap is refused with "Search for anything to hear an
+episode made for you", no page error.
+
+**Not verified:** production; the Swift on a device (CI compiles it; the
+iPhone side needs build 22); the friends have initials, not photos; a
+vibe's "Play episode" before a search is refused by the server - what the
+story viewer shows then was not looked at.
+
+**An independent review of the branch, before the pull request, found six
+things; all fixed.**
+
+1. *A demo made audio with no search.* A friend's vibe, a message's
+   episode and a playlist topic are played as a bare question on the
+   `other` surface, which the gate read as a search - and the first one
+   set `searched_at`, unlocking every Go Deeper. Before §852 those screens
+   were hidden. `_demo_play_gated` now lets only the `search` surface's
+   own play through; a bare question anywhere else plays kept audio or
+   nothing. The demo's own Pick up threads are still Go Deeper.
+2. *Playlists crossed the line.* A demo's new playlist is public by
+   default and "+ New playlist" is no longer hidden; a demo's (+) on a
+   real playlist sent its owner "added your playlist". `_mix_shown_to`
+   hides a demo account's playlists from everyone outside its demo,
+   `_tell_owner_added` and `join_mix` ask `_demo_apart`. A demo may still
+   look at and copy real public playlists, as a guest may look.
+3. *Log out or Delete account on `/demo` cleared the browser's own
+   sign-in* and left the demo's cookie: `_drop_session_cookie`.
+4. *`/app` opened from the demo page deleted `fam_session`*: the legacy
+   hand-over in `_demo_door` now needs the demo to be in the browser's own
+   cookie.
+5. *Dummy friends made the typed topics "popular"* on the first run's
+   picker: `PREFS.topic_counts(exclude=ACCOUNTS.demo_ids())`.
+6. *A demo deleting its own account left its friends until the sweep*:
+   `DELETE /api/account` calls `_erase_demo` for a demo.
+
+Seven tests added (20 in the file). The review read as covered: a
+person's page by handle and id, people search, suggested, contacts,
+follows, requests, messages, story views, likes and replies, group chats,
+push, the watcher and write-ahead.
+
+## 853. A picked league is each team's next game within the week; the pick is never cut (2026-12-10)
 
 **The owner, 12.10, over a screenshot of Explore on the phone** (the Sports
 pill reading "N..." and "No NFL games today."): "not only the games from
@@ -51376,8 +51520,11 @@ past tomorrow, so there was no week to show.
   it. Without it both guessed "today or tomorrow" from "HH:MM", which is
   wrong four days out. `starts_utc` is unchanged, so build 21 and older
   draw the right time and, past tomorrow, the wrong day until they update.
-- **The pill** (`LiveCards.swift` `sportsPill`): the label is
-  `fixedSize`, not truncated.
+- **The pill** (`LiveCards.swift` `sportsPill`): `layoutPriority(1)`, so
+  the row sizes the pick before the heading and the spacer and it is drawn
+  whole while there is room. Not `fixedSize`: at the largest text sizes
+  "American football" would push the search off the screen (`large-text`);
+  there, and only there, it shortens.
 - "No <pick> games this week." on both clients.
 
 **Not built, on purpose:** the picker itself. The owner asked for six
@@ -51385,7 +51532,7 @@ looks first (a grid of leagues from the button, three across, logo over
 name, most popular first, no sport step); the deck is with them. League
 logos are not held anywhere yet (`team_logos` keeps teams').
 
-Tests: `tests/test_league_week_851.py` (8); the sweep's request counts in
+Tests: `tests/test_league_week_853.py` (8); the sweep's request counts in
 `test_story_sources.py` and `test_sports_review_281.py` now count the week
 reads; `conftest.py` resets `WEEK` and `WEEK_AT` with the other sweep state.
 

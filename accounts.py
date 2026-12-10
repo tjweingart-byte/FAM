@@ -92,6 +92,9 @@ SESSION_REFRESH_SECONDS = 3600.0
 
 #: The cookie the whole scheme rests on.
 COOKIE_NAME = "fam_session"
+#: A table demo's session in a browser (§851): its own cookie, read only for
+#: the demo's page, so the browser's own sign-in is never replaced by it.
+DEMO_COOKIE_NAME = "fam_demo"
 
 MAX_EMAIL = 254
 MAX_PHONE = 20          # E.164 is at most 15 digits; the rest is the + and slack
@@ -512,6 +515,13 @@ class AccountStore:
                        claim_expires REAL NOT NULL DEFAULT 0,
                        searched_at   REAL NOT NULL DEFAULT 0
                    )""")
+            # §852: a demo's dummy friends are demo accounts of their own,
+            # each naming the demo they were made for. '' is a demo itself.
+            try:
+                conn.execute("ALTER TABLE demos ADD COLUMN parent"
+                             " TEXT NOT NULL DEFAULT ''")
+            except Exception:  # noqa: BLE001 - already there
+                pass
             conn.execute("DROP INDEX IF EXISTS accounts_email")
             conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS accounts_email"
                          " ON accounts(email) WHERE email != ''")
@@ -915,6 +925,50 @@ class AccountStore:
             self._demo_ids = None
         return token, user_id
 
+    def new_demo_friend(self, parent: str, at: float = 0.0) -> str:
+        """One dummy friend for the demo `parent` (§852): a demo account
+        with no credentials and **no session** - nobody is ever it - that
+        names its demo, so it is erased with it and shown to nobody else."""
+        now = at or time.time()
+        user_id = new_listener_id()
+        conn = self._conn()
+        conn.execute(
+            "INSERT INTO accounts (user_id, email, password, created,"
+            " last_login, display_name, status, plan, demo_at)"
+            " VALUES (?, '', '', ?, ?, '', 'active', 'unlimited', ?)",
+            (user_id, now, now, now))
+        conn.execute("INSERT INTO demos (user_id, parent) VALUES (?, ?)",
+                     (user_id, parent))
+        with self._demo_lock:
+            self._demo_ids = None
+        return user_id
+
+    def demo_friends(self, parent: str) -> list[str]:
+        """The dummy friends made for the demo `parent`. Never raises."""
+        if not parent:
+            return []
+        try:
+            return [r[0] for r in self._conn().execute(
+                "SELECT user_id FROM demos WHERE parent = ?", (parent,)).fetchall()]
+        except Exception:
+            log.exception("could not read a demo's friends")
+            return []
+
+    def demo_family(self, user_id: str) -> frozenset:
+        """A demo account, the demo it was made for and that demo's dummy
+        friends: the only accounts any of them may see or reach. Empty for
+        an account that is no demo."""
+        if not self.is_demo(user_id):
+            return frozenset()
+        try:
+            row = self._conn().execute(
+                "SELECT parent FROM demos WHERE user_id = ?", (user_id,)).fetchone()
+        except Exception:
+            log.exception("could not read a demo's family")
+            row = None
+        parent = (row[0] if row and row[0] else user_id)
+        return frozenset([parent, user_id] + self.demo_friends(parent))
+
     _demo_lock = threading.Lock()
     _demo_ids: Optional[frozenset] = None
     _demo_read_at = 0.0
@@ -959,6 +1013,11 @@ class AccountStore:
                 "SELECT a.user_id, COALESCE(MAX(s.last_used), 0) FROM accounts a"
                 " LEFT JOIN sessions s ON s.user_id = a.user_id"
                 " WHERE a.demo_at > 0 AND a.demo_at < ?"
+                # §852: a dummy friend has no session and goes with its
+                # demo, not before it; one whose demo is gone goes alone.
+                " AND NOT EXISTS (SELECT 1 FROM demos d JOIN accounts p"
+                "   ON p.user_id = d.parent WHERE d.user_id = a.user_id"
+                "   AND d.parent != '')"
                 " GROUP BY a.user_id", (cutoff,)).fetchall()
         except Exception:
             log.exception("could not read the idle demo accounts")

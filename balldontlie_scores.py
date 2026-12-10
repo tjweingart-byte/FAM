@@ -390,7 +390,7 @@ SCHEDULE_SECONDS = 1800.0
 #: league -> {UTC date: (fetched at, rows)}: the sweep's cards (`Signals`),
 #: read by the lookup before it spends a request of its own.
 CARDS: dict = {}
-#: league -> {UTC date: (fetched at, rows)}: **the week to come** (§851,
+#: league -> {UTC date: (fetched at, rows)}: **the week to come** (§853,
 #: the owner 12.10: "it should show every teams next game within the
 #: week"), `CARDS`' shape. Read inside a sweep already running, at most
 #: once every `WEEK_SECONDS` a league, never by a page
@@ -443,7 +443,7 @@ async def _pages(client, league: League, kind: str, path: str,
 async def league_week(client, league: League, clock: Optional[float] = None,
                       season_rows: Optional[list] = None) -> None:
     """The league's games from tomorrow to `WEEK_DAYS` days out, into
-    `WEEK` (§851). One read a league a day (`WEEK_SECONDS`), whatever it
+    `WEEK` (§853). One read a league a day (`WEEK_SECONDS`), whatever it
     said; a read that raised is tried again after `WEEK_RETRY_SECONDS` and
     keeps what was held. Tomorrow is asked again here on purpose: the
     provider files a game under its own (US) date and the card under its UTC
@@ -1372,7 +1372,7 @@ def make_signals():
                                         params)
                 if not shape.dates:
                     # A tournament's whole season was just read: its week
-                    # (§851) is cut from it later, at no request of its own.
+                    # (§853) is cut from it later, at no request of its own.
                     seasons[key] = rows
                     # A tournament has no date filter: its days, from the rows.
                     rows = [r for r in rows if start_of(r) and abs(
@@ -1462,7 +1462,7 @@ def make_signals():
                 # Polymarket's prices for the games not yet started (§747),
                 # on this sweep's clock and never a listener's.
                 await _ask_odds(league.key, rows, catalogue)
-            # **The week to come** (§851), after every day card: once a day a
+            # **The week to come** (§853), after every day card: once a day a
             # league (`league_week`), one league at a time, and only while
             # the minute holds the week's pages and listeners' reserve both -
             # never at the cost of the sweep or of a question.

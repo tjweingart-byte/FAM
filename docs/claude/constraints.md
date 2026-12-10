@@ -592,7 +592,7 @@
   Tiingo lookup is in neither. With `ALLOW_TOPUPS=1` (off by default) a
   top-up would follow the credit.
 <!-- rule:sweep-on-demand -->
-> **Current (PROBLEMS.md §851, at the owner's direction: a picked league "should show every teams next game within the week"):** the sweep also reads each swept league's **week to come** (`balldontlie_scores.league_week` into `WEEK`: tomorrow to `WEEK_DAYS` days out, up to `WEEK_PAGES` pages), **inside a sweep already running, after every day card, one league at a time, at most once every `WEEK_SECONDS` (a day) a league whatever it said**, an hour after a read that raised, never by a page; a week is asked only while the minute holds `SWEEP_RESERVE` plus its `WEEK_PAGES`, so it never costs the sweep or a listener's question. A tournament with no date filter is cut from the season rows its sweep already read, at no request. `WEEK` is kept apart from `CARDS`, whose days tell `Signals.due` what is still to read. Cost: one to ten requests a league a day on top of the day card.
+> **Current (PROBLEMS.md §853, at the owner's direction: a picked league "should show every teams next game within the week"):** the sweep also reads each swept league's **week to come** (`balldontlie_scores.league_week` into `WEEK`: tomorrow to `WEEK_DAYS` days out, up to `WEEK_PAGES` pages), **inside a sweep already running, after every day card, one league at a time, at most once every `WEEK_SECONDS` (a day) a league whatever it said**, an hour after a read that raised, never by a page; a week is asked only while the minute holds `SWEEP_RESERVE` plus its `WEEK_PAGES`, so it never costs the sweep or a listener's question. A tournament with no date filter is cut from the season rows its sweep already read, at no request. `WEEK` is kept apart from `CARDS`, whose days tell `Signals.due` what is still to read. Cost: one to ten requests a league a day on top of the day card.
 > **Current (PROBLEMS.md §769, at the owner's direction: "NCAAW(Womens basketball)"):** `SWEPT` gains women's college basketball, **for its card alone** (`balldontlie_scores.CARD_ONLY`): a followed team's or league's games are read off it and none of its games is offered to the story pool. A college league's weekly poll (`RANKED`, `league_rankings`) is read inside a sweep already running, at most once a day whatever the read said, never by a page.
 > **Current (PROBLEMS.md §747):** Polymarket's prices for a game not yet started (`game_odds.py`) are asked on the sports sweep's clock, for the games it just read, each at most every two hours and eight a sweep, never by a page; `GAME_ODDS=0` and staging (`spend_guard.FORCED`) turn it off. Pages keep scores and prices current by asking FAM, never a provider: `/api/live/now` reads memory, every minute while DailyFAM or Explore's live rails are in front.
 > **Current (PROBLEMS.md §712):** one asker is on a clock whoever is looking: the watcher asks GNews, Tiingo's news and the web search about followed subjects, each under a daily ceiling and a per-subject gap (`rule:watcher`). The sweeps below are unchanged. (§713: not Tiingo, which has prices and no news.)
@@ -3082,11 +3082,29 @@ Build the web route as well")*.
   tap themselves and say to search. Nothing is written ahead: the playlist
   is in no edition (`daily_edition.NEVER_AHEAD`), and Made for you's tiles
   and the playlist are titles and pictures.
-- **The app is simplified, not different** (the owner's board): DailyFAM is
-  Made for you and Trending; myFAM is the playlist with the scores and
-  stocks under it; Search is whole. Messages, YourFAM, Explore, friends,
-  vibes, share and save are hidden for a demo session - hidden, never left
-  dead (`no-dead-controls`). Web: `body.table-demo`. iOS: `isDemo`.
+- **The demo is the whole app, in dark, with dummy friends** *(§852, the
+  owner 12.10, on the simplified shell §847 built from the board: "It
+  should have all of the features of the whole app, with dummy accounts on
+  top of the dailyFAM page where the friends are shown. Right now it looks
+  bland and doesn't demonstrate what the actual app looks like ... dummy
+  friends and go deeper. Also, have it be in dark mode")*. Nothing is
+  hidden for a demo but the free-month card; `/demo` is dark whatever the
+  device chose, and a theme picked there is not kept. **This is the one
+  place people are invented** (`no-dead-controls` says never fabricate
+  people; the owner asked for these, for the table): `_make_demo_friends`
+  gives each demo six dummy friend accounts (`DEMO_FRIENDS`,
+  `AccountStore.new_demo_friend`: a demo account with no credentials and
+  no session, naming its demo in `demos.parent`), mutual follows, a story
+  each (a vibe of one of the demo's dummy tiles, or a note) and two
+  messages. **They exist for that demo alone**: `_demo_apart` keeps a
+  demo's family (`demo_family`) and everybody else apart both ways in
+  `_reachable`, `_without_apart`, `_discoverable`, people search, follow
+  and messages - a demo account finds, follows and messages nobody real,
+  and nobody real sees a dummy. They are erased with their demo
+  (`_erase_demo`) and never swept before it. They log no plays, so no
+  crowd row counts them. "Pick up where you left off" holds one dummy
+  thread per topic (`_demo_threads`); a tap is a Go Deeper, refused until
+  the visitor has searched.
 - **Erased by `erase_listener` at three moments**: the exit control
   (`POST /api/demo/exit`, the demo's own session and the PIN, counted like
   a password try), the next demo started or claimed on the same device,
@@ -3100,6 +3118,18 @@ Build the web route as well")*.
   iPhone app, or a hand-off link opened on a second device, which have no
   admin cookie at all. The link's page claims only when its button is
   pressed, so a message app's preview cannot spend the code.
+- **In a browser the demo is `/demo`, on its own cookie** *(§851, the
+  owner 12.10, seeing the demo at `/app` on the laptop it was started
+  from: "familiarize.net/app should be the full web version of the app ...
+  make this page familiarize.net/demo")*. A demo's session is `fam_demo`,
+  read only for the demo page's requests (`_wants_demo`: the page, a
+  request its scripts mark `X-FAM-Demo`, or one the browser makes for it
+  and names it as referrer); starting, claiming and ending a demo never
+  write the browser's own `fam_session`, so `/app` is that browser's own
+  account throughout. `/demo` without a demo goes to `/admin/demo`. **So
+  the one-browser route is for the admin's own machine**: a visitor handed
+  that browser can open `/app` and be the admin's account. At the table,
+  use the iPhone app or a hand-off link on a second device.
 - `/api/health` -> `demo` says how many exist.
 
 Do not let a demo account become a way to hold a real one: it never gains

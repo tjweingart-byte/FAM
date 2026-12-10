@@ -39,7 +39,7 @@ enum LiveCardText {
     /// `scoreStart`: "20:15" UTC today on this phone's clock - "Today
     /// 3:15 PM", or the weekday when this phone's day is another. Anything
     /// else is "Today", never a made-up time. `startsAt` is the game's own
-    /// start in epoch seconds (§851): a picked league shows the week, so
+    /// start in epoch seconds (§853): a picked league shows the week, so
     /// the day is read from it, never guessed from "HH:MM".
     static func start(_ utc: String, at startsAt: Double? = nil) -> String {
         if let startsAt, startsAt > 0 {
@@ -647,10 +647,6 @@ struct ExploreLiveRails: View {
                 Text(on ? filterLabel : "All")
                     .font(FAMFont.body(13, .medium))
                     .lineLimit(1)
-                    // Never cut (§851, the owner over a pill reading
-                    // "N...": "the NFL shouldn't be cutoff"): the pick is
-                    // drawn whole and the row's spacer gives way instead.
-                    .fixedSize(horizontal: true, vertical: false)
                 WebIcon(path: Icons.chevron, size: 14, line: 2.6)
                     .rotationEffect(.degrees(90))
             }
@@ -663,6 +659,12 @@ struct ExploreLiveRails: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.press)
+        // Never cut while the row has room (§853, the owner over a pill
+        // reading "N...": "the NFL shouldn't be cutoff"): the pick is sized
+        // before the heading and the spacer, so it is whole; only a row too
+        // narrow for it at all, at the largest text sizes, shortens it
+        // rather than pushing the search off the screen (`large-text`).
+        .layoutPriority(1)
         .accessibilityLabel("Show games from: " + (on ? filterLabel : "All sports"))
     }
 

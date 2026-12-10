@@ -5088,7 +5088,7 @@ def followed_games(interests: Iterable[str], now: Optional[float] = None,
     with no story held carries a `GAME_TILE_PREFIX` id whose tap asks
     `game_query`. Memory only: no network, no model.
 
-    `week` (§851) looks `WEEK_HOURS` ahead in the `every_game_in` leagues
+    `week` (§853) looks `WEEK_HOURS` ahead in the `every_game_in` leagues
     instead of `LATER_HOURS`, reading the sweep's week to come
     (`balldontlie_scores.WEEK`) after its day cards. A game to come carries
     `card["starts_at"]` (epoch seconds), so a client can say its day."""
@@ -5460,7 +5460,7 @@ def score_rails(interests: Iterable[str], now: Optional[float] = None,
     one whose score is too old to show (`SCORE_CARD_MAX_AGE`).
 
     **A sport or league picked** (`leagues`, keys of `SPORT_FILTER_LEAGUES`,
-    §839; §851, the owner 12.10: "it should show every teams next game
+    §839; §853, the owner 12.10: "it should show every teams next game
     within the week(only one per team, unless 1 team hasn't played yet and
     the other has) in chronological order, with the users favorited teams
     showing first even if they are playing later"): the rail is each
@@ -5547,12 +5547,12 @@ def score_rails(interests: Iterable[str], now: Optional[float] = None,
     return _rails_out(sports, teams, own_teams, interests, now, held, quotes)
 
 
-#: How far ahead a picked league's rail looks (§851): the week.
+#: How far ahead a picked league's rail looks (§853): the week.
 WEEK_HOURS = 7 * 24.0
 
 
 def next_games(games: list, now: float) -> list:
-    """**Each team's next game, soonest first** (§851): of `games` (cards
+    """**Each team's next game, soonest first** (§853): of `games` (cards
     as `followed_games` makes them), the ones under way or to come, in the
     order they start, keeping a game only while it is the first listed for
     at least one of its sides. So a team is on the rail once - unless its

@@ -323,8 +323,6 @@ struct MainTabs: View {
     }
 
     private func show(_ wanted: Tab) {
-        // A table demo has neither Messages nor yourFAM (§847).
-        if model.isDemo && (wanted == .messages || wanted == .you) { return }
         if built.contains(wanted) {
             tab = wanted
             return
@@ -482,13 +480,14 @@ struct MainTabs: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            // A table demo's way out (§847): a small pill, top right of
-            // each tab's own page, never over a screen pushed on one.
-            .overlay(alignment: .topTrailing) {
+            // A table demo's way out (§847): a small pill on each tab's own
+            // page, never over a screen pushed on one. Bottom right since
+            // §852 - the demo is the whole app, and every page's header
+            // has its own buttons top right.
+            .overlay(alignment: .bottomTrailing) {
                 if model.isDemo && tabAtRoot(tab) {
                     DemoPill { model.demoExitOpen = true }
-                        .padding(.top, 15)
-                        .padding(.trailing, 16)
+                        .padding(.trailing, 10)
                 }
             }
             .background(GeometryReader { geo in
@@ -529,7 +528,6 @@ struct MainTabs: View {
                 }
                 TabBar(tab: tabSelection, unread: social.unread,
                        mixDot: mixes.showsMixDot(signedIn: model.listener?.authenticated == true),
-                       demo: model.isDemo,
                        onDaily: {
                     // DailyFAM again while on it: back to the rails from View
                     // more, to the top when scrolled, else the page afresh;
@@ -795,8 +793,6 @@ struct TabBar: View {
     var unread: Int = 0
     /// The morning's new mix (§550, `[data-mix-dot]`): a copper dot on myFAM.
     var mixDot: Bool = false
-    /// A table demo (§847): dailyFAM, the search and myFAM alone.
-    var demo: Bool = false
     var onDaily: () -> Void = {}
     var onMyFAM: () -> Void = {}
     var onMessages: () -> Void = {}
@@ -809,18 +805,11 @@ struct TabBar: View {
         HStack(alignment: .bottom, spacing: 0) {
             // The 11.9 packet's labels (§519); the screens' meanings stay
             // swapped (§185).
-            if demo {
-                // Three slots, the search still in the middle (§847).
-                item(.daily, "dailyFAM", Icons.daily, tone: Icons.dailyTone)
-                centre
-                item(.myfam, "myFAM", Icons.myfam, tone: Icons.myfamTone, dot: mixDot)
-            } else {
-                item(.daily, "dailyFAM", Icons.daily, tone: Icons.dailyTone)
-                item(.myfam, "myFAM", Icons.myfam, tone: Icons.myfamTone, dot: mixDot)
-                centre
-                item(.messages, "Messages", Icons.messages, tone: Icons.messages, badge: unread)
-                item(.you, "yourFAM", Icons.you, tone: Icons.youTone)
-            }
+            item(.daily, "dailyFAM", Icons.daily, tone: Icons.dailyTone)
+            item(.myfam, "myFAM", Icons.myfam, tone: Icons.myfamTone, dot: mixDot)
+            centre
+            item(.messages, "Messages", Icons.messages, tone: Icons.messages, badge: unread)
+            item(.you, "yourFAM", Icons.you, tone: Icons.youTone)
         }
         .padding(.horizontal, 8)
         .padding(.top, 10)

@@ -142,7 +142,7 @@ def test_a_paid_sweep_asks_one_league_at_a_time_and_keeps_room(wire, monkeypatch
     monkeypatch.setattr(live_sources, "_json", fake_json)
     client = balldontlie.Client()
     out = run(bs.make_signals()(client=client).collect(10))
-    # Three day cards, one at a time; then each league's week (§851),
+    # Three day cards, one at a time; then each league's week (§853),
     # one at a time as well, after every card.
     assert out and most[0] == 1 and len(wire.sent) == 6
     assert [u.rsplit("/", 3)[1] for u, _p in wire.sent] == ["nfl", "nba", "nhl"] * 2

@@ -1,6 +1,6 @@
 """Explore's sport filter (§839): a picked league is its games and
-nothing else (each team's next within the week, §851,
-`tests/test_league_week_851.py`); no pick is the old rail."""
+nothing else (each team's next within the week, §853,
+`tests/test_league_week_853.py`); no pick is the old rail."""
 from __future__ import annotations
 
 import time

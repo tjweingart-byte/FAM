@@ -125,7 +125,7 @@ def test_a_finished_day_is_read_once_and_not_again(provider):
     provider.card = [game("final", NOON - 4 * 3600)]
     source = signals()
     run(source.collect(8))
-    # The day's card, then the week to come (§851), each read once.
+    # The day's card, then the week to come (§853), each read once.
     assert len(provider.calls) == 2 and TODAY in str(provider.calls[0][1])
     # Hours later, every followed game is still final: nothing to ask.
     assert source.due("nfl", NOON + 3 * 3600) == []
@@ -253,7 +253,7 @@ def test_an_idle_source_is_skipped_and_said(provider):
     stories.register(signals())
     try:
         run(stories.collect(now=NOON))
-        # The day's card, then the week to come (§851), once a day.
+        # The day's card, then the week to come (§853), once a day.
         assert len(provider.calls) == 2
         found, reports = run(stories.collect(now=NOON + 3600))
         assert found == [] and len(provider.calls) == 2

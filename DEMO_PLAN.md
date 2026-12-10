@@ -18,6 +18,11 @@ The owner's boards (12.10):
 - "The Demo is a simplified version of FAM": **DailyFAM** (Made for you,
   Trending) · **myFAM** (Playlist, scores/stocks) · **Search**.
 
+**Superseded 12.10 (§852):** the demo is now the **whole app**, in dark
+mode, with dummy friends on the dailyFAM friends row, dummy Pick up
+threads, and the same dummy topic tiles; only a search still makes audio.
+The "simplified shell" items below are history.
+
 ## Decisions the owner has made
 
 | # | Decision | Said |
@@ -128,6 +133,9 @@ visitor holding the device cannot reach `/admin/demo`.
   audio is already kept; arriving does not wake a worker. Done on the
   server, the web app and the iPhone app.
 - The iPhone hand-off is written (§849), not compiled here.
+
+- §851: in a browser the demo is `/demo`, on its own cookie; `/app` stays
+  the whole app on the browser's own sign-in.
 
 ## What limits it (told to the owner)
 

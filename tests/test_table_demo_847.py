@@ -120,6 +120,9 @@ def _start(world, client=None, **body):
     r = client.post("/api/admin/demo/start",
                     json={"topics": TOPICS, "pin": "4321", **body}, headers=ADMIN)
     assert r.status_code == 200, r.text
+    if r.json()["here"]:
+        # The demo runs on `/demo`, whose requests say so (§851).
+        client.headers["X-FAM-Demo"] = "1"
     return client, r.json()
 
 
@@ -202,7 +205,7 @@ def test_the_next_demo_on_the_device_erases_the_last(world):
     _start(world, client)
     second = client.get("/api/auth/me").json()["user_id"]
     assert second != first and world.ACCOUNTS.account(first) is None
-    assert world.ACCOUNTS.demo_ids() == frozenset({second})
+    assert world.ACCOUNTS.demo_ids() == world.ACCOUNTS.demo_family(second)
 
 
 def test_another_device_takes_the_demo_by_code_once(world):
@@ -226,6 +229,7 @@ def test_another_device_takes_the_demo_by_code_once(world):
     assert page.status_code == 200 and "/api/demo/claim" in page.text
     assert not tablet.get("/api/auth/me").json().get("demo")
     assert tablet.post("/api/demo/claim", json={"code": other["code"]}).status_code == 200
+    tablet.headers["X-FAM-Demo"] = "1"
     assert tablet.get("/api/auth/me").json()["demo"]
 
 

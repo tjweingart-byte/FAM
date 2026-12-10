@@ -1081,7 +1081,7 @@ struct ScoreCard: Decodable, Hashable {
     let awayScore: Int?
     let detail: String
     let startsUtc: String
-    /// The start in epoch seconds (§851), on a game to come: a picked
+    /// The start in epoch seconds (§853), on a game to come: a picked
     /// league shows the week, so the card says its day. nil from a server
     /// or a card without it, and the card reads `startsUtc` as before.
     let startsAt: Double?

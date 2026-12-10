@@ -1,4 +1,4 @@
-"""A picked league is each team's next game within the week (§851, the
+"""A picked league is each team's next game within the week (§853, the
 owner 12.10: "When you click a specific sport/league, it should show every
 teams next game within the week(only one per team, unless 1 team hasn't
 played yet and the other has) in chronological order, with the users
@@ -164,9 +164,11 @@ def test_both_clients_say_the_day_and_never_cut_the_pick():
     assert 'games this week."' in HTML and "games today." not in HTML
     assert "LiveCardText.start(card.startsUtc, at: card.startsAt)" in SWIFT
     assert "let startsAt: Double?" in API
-    pill = SWIFT[SWIFT.index("private var sportsPill"):][:900]
-    assert ".fixedSize(horizontal: true, vertical: false)" in pill
-    assert ".truncationMode" not in pill
+    pill = SWIFT[SWIFT.index("private var sportsPill"):][:1800]
+    # Sized first in its row, so the pick is whole while there is room;
+    # never fixed, so the largest text cannot push the search off screen.
+    assert ".layoutPriority(1)" in pill
+    assert ".fixedSize(horizontal: true" not in pill and ".truncationMode" not in pill
 
 
 def test_the_week_waits_when_the_minute_cannot_hold_it(monkeypatch):
