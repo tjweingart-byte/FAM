@@ -46,7 +46,10 @@ into `staging`, which Render deploys to `fam-staging` (zero spend). Production
 from `render.yaml` and share nothing: not a disk, a key, an admin token or a
 voice worker. Back up production's `/data` before any batch that changes a
 database. Production is deployed by hand (`autoDeploy: false`, §762); only
-staging deploys itself.
+staging deploys itself. fam-worker is never deployed on its own: when fam
+starts on a new commit, it asks Render to deploy the worker at that same
+commit through the worker's deploy hook (`WORKER_DEPLOY_HOOK`, once per
+commit, reported in `/api/health` -> `worker_role.follow`, §844).
 Each App Store submission is cut with `tools/cut_release.py` from the commit it
 was built from.
 

@@ -50935,3 +50935,44 @@ moves to the new words once they have audio; it fails without the fix.
 under the house key - "what is FAM" at 1.5 minutes. An episode generated at
 another length is a different, researched episode and is never the
 website's (§765).
+
+## 844. fam-worker follows fam's commit; the archive audit (2026-12-10)
+
+**Asked.** The owner asked for an audit of the MongoDB archive. Production
+(`familiarize.net/api/health`) was on Atlas with no errors, but Sonic had
+no read-only connection: the secrets file held `SONIC_MONGODB_PASSWORD`,
+which nothing reads, and no `MONGODB_READ_URI`. The owner added the URI
+(user `sonic`, `read` on `fam`) and Sonic now reports `atlas read-only
+user`. The audit also found fam on `9c2aff7` and fam-worker on `bab9118`,
+61 commits behind: §762 made production deploy by hand, and the worker
+(`autoDeploy: false`, §795) was deployed by nobody. Then: "Can we make this
+automatically deploy when FAM deploys on render?"
+
+**Done.** `worker_role.follow_web`, on fam only: 120 s after it starts (a
+build that crashes at boot moves nothing), if the worker's heartbeat names
+another build, fam POSTs fam-worker's Render deploy hook with `ref=<its own
+commit>`, so the worker lands on fam's code, not on whatever `Main` holds
+by then. Once per commit, claimed in `worker.db`'s `follows` table, so two
+web instances never both ask and a refused or failed deploy is never
+retried in a loop. The hook must be `https://api.render.com/deploy/...`;
+the URL is never logged or reported (its query is the key). `/api/health`
+-> `worker_role.follow` says what happened, and `worker.in_step` whether
+the heartbeat matches. Staging never holds the hook (`PAID_CREDENTIALS`)
+and refuses anyway on zero spend. fam itself still deploys by hand.
+
+**Owner's step.** Render: fam-worker -> Settings -> Deploy Hook, copied
+into fam's Environment as `WORKER_DEPLOY_HOOK`.
+
+**Open.** After fam-worker was redeployed at `9c2aff7`, a heartbeat at
+`bab9118` kept arriving every minute: a second process with
+`FAM_ROLE=worker` on production's database, not yet found. Until it is,
+`in_step` stays false and each fam deploy asks once, harmlessly.
+
+**Not verified here:** a real Render deploy hook with `ref` (no Render
+account here); the `follows` table on Postgres (the translation of
+`IntegrityError` is `db.py`'s, tested there).
+
+`worker_role.py`, `app.py`, `spend_guard.py`, `render.yaml`,
+`.env.example`, `docs/claude/workflow.md`, `CLAUDE.md`,
+`tests/test_worker_role_795.py`.
+

@@ -91,6 +91,10 @@ services:
       # and no worker, those jobs run nowhere (health -> worker_role says so).
       - key: FAM_ROLE
         value: web
+      # fam-worker's Deploy Hook (§844): fam deployed by hand moves the
+      # worker to its own commit. Pasted once in the dashboard.
+      - key: WORKER_DEPLOY_HOOK
+        sync: false
       # Two ways to do this, and the second one scales past this service.
       #
       # `sync: false` means Render asks for the value once in the dashboard and
