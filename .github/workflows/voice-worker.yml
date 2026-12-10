@@ -37,6 +37,7 @@ on:
       - "voice_bank.py"
       - "audio_utils.py"
       - "pace_level.py"
+      - "squeal.py"
       - "requirements.txt"
       - "requirements-chatterbox.txt"
       - "requirements-voice-worker.txt"

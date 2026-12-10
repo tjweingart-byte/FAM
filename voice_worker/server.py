@@ -136,10 +136,10 @@ async def _announce() -> None:
              register.public_url() or "unknown (set PUBLIC_WORKER_URL)")
 
 
-def _retakes() -> int:
+def _retakes(name: str = "retakes") -> int:
     try:
         from tts import ChatterboxEngine
-        return int(ChatterboxEngine.retakes)
+        return int(getattr(ChatterboxEngine, name))
     except Exception:  # noqa: BLE001 - a count, never the probe
         return 0
 
@@ -162,7 +162,11 @@ async def health() -> dict:
             "sample_rate": _RATE or None,
             "registering": not register.why_not(),
             # Readings taken again for running twice their length (§652).
-            "retakes": _retakes()}
+            "retakes": _retakes(),
+            # Readings taken again for a held, sung note, and notes
+            # silenced because the retake sang too (§854).
+            "squeal_retakes": _retakes("squeal_retakes"),
+            "squeals_silenced": _retakes("squeals_silenced")}
     body.update(identity())
     return body
 

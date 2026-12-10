@@ -470,6 +470,10 @@ class ChatterboxEngine(TTSEngine):
     #: Readings taken again for running twice their length (§652), since
     #: the worker started. Reported by the worker's health.
     retakes: int = 0
+    #: Readings taken again for a held, sung note after the words (§854),
+    #: and notes silenced because the retake sang too. Reported likewise.
+    squeal_retakes: int = 0
+    squeals_silenced: int = 0
 
     # -- configuration -----------------------------------------------------
 
@@ -712,6 +716,8 @@ class ChatterboxEngine(TTSEngine):
             pcm = self._take(model, text, sha, salt)
             if settings.chatterbox_retake:
                 pcm = self._retake_if_said_twice(model, text, sha, salt, pcm, rate)
+            if settings.chatterbox_squeal_retake:
+                pcm = self._retake_if_squealed(model, text, sha, salt, pcm, rate)
         return pcm, rate
 
     def _settings(self) -> dict:
@@ -777,6 +783,61 @@ class ChatterboxEngine(TTSEngine):
         except Exception:  # noqa: BLE001 - the first take stands
             log.warning("chatterbox: could not retake a long reading", exc_info=True)
             return pcm
+
+    #: Mixed into the seed of a reading taken again for a squeal (§854): a
+    #: different draw from the first take and from §652's retake.
+    SQUEAL_SALT = "squeal"
+
+    def _retake_if_squealed(self, model, text: str, sha: str, salt: str,
+                            pcm: bytes, rate: int) -> bytes:
+        """A reading with a held, sung note after its words, read once more.
+
+        The owner, 12.10, with three recordings: "the voice randomly makes a
+        loud, high pitched noise. It doesn't show up in the script". It is
+        Chatterbox running on past its text - half a second of one vowel at
+        twice the speaking pitch, clipping - more often since §812's Lively
+        settings; `squeal.py` says how it is found. Seeded per chunk (§176),
+        so a sentence that sang once sang every time: a second seed is the
+        fix, as §652's is for a sentence said twice.
+
+        The retake is kept when it has no note, or a shorter one, and is not
+        itself said twice. When both takes sing, the shorter note is
+        silenced (`squeal.silence`): a pause where the noise was, nothing
+        said in its place. One retake at most. Never raises: the first take
+        stands. `CHATTERBOX_SQUEAL_RETAKE=0` turns it off."""
+        try:
+            import squeal
+
+            first = squeal.find(pcm, rate)
+            if first is None:
+                return pcm
+            again = self._take(model, text, sha, f"{salt}\n{self.SQUEAL_SALT}")
+            second = squeal.find(again, rate)
+            type(self).squeal_retakes += 1
+            keep_again = second is None or second.seconds < first.seconds
+            if keep_again and self._said_twice(again, rate, text):
+                keep_again = False
+            kept, note = (again, second) if keep_again else (pcm, first)
+            log.warning("chatterbox: a reading sang a held note (%s); taken again "
+                        "(%s), kept the %s: %r", first.describe(),
+                        second.describe() if second else "clean",
+                        "retake" if keep_again else "first", text[:120])
+            if note is not None:
+                type(self).squeals_silenced += 1
+                log.warning("chatterbox: both takes sang; silenced %s", note.describe())
+                kept = squeal.silence(kept, rate, note)
+            return kept
+        except Exception:  # noqa: BLE001 - the first take stands
+            log.warning("chatterbox: could not retake a squeal", exc_info=True)
+            return pcm
+
+    @staticmethod
+    def _said_twice(pcm: bytes, rate: int, text: str) -> bool:
+        """§652's measure, asked of a squeal's retake before it is kept."""
+        import pace_level
+
+        ratio = pace_level.said_ratio(pcm, rate, text, float(settings.target_wpm or 0))
+        return ratio is not None and ratio >= pace_level.SAID_TWICE_RATIO
 
     @classmethod
     def _condition(cls, model, reference: pathlib.Path, sha: str,
