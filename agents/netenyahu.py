@@ -410,7 +410,11 @@ SCHEDULE: tuple = (# The tree's changes first, so a fresh grade is asked the sam
                    ("supervisor", "review", 3, "supervisor"),
                    # Keith's first check (§405): the tag agrees everywhere.
                    # Observe and report only.
-                   ("it", "tag_sync", 5, "it_agent"))
+                   ("it", "tag_sync", 5, "it_agent"),
+                   # Hermione's read of the respellings she has not read
+                   # (§860): the Ask Hermione run, nightly, after the
+                   # morning edition. A night with nothing new calls nothing.
+                   ("pronunciation", "read", 6, "pronunciation_agent"))
 _QUEUED_DAYS: set = set()
 
 #: Background work queued every hour (§483): (agent, kind, switch). One

@@ -883,6 +883,11 @@ async def lifespan(_: FastAPI):
         import agent_checks
 
         agent_checks.register(SCRIPT_CACHE)
+        # Hermione's nightly read of new respellings (§860), only while
+        # PRONUNCIATION_AGENT is on; she flags, a person fixes.
+        import pronounce_flags
+
+        pronounce_flags.register(SCRIPT_CACHE)
     # Expired scripts are filtered out on read, so something has to delete
     # them or the store grows for the life of the deployment.
     # §763: that purge is `_tidy_stores_forever` now - its first pass
@@ -18527,6 +18532,16 @@ def _agents_panel(now: float = 0.0) -> dict:
     except Exception:  # noqa: BLE001 - a report is never load-bearing
         log.exception("could not read the agents' fallbacks")
         kinds, broke = {}, {}
+    # Each agent's background work this week (§860): Keith's is code, so it
+    # never shows as a model request, and "never" would say he is off.
+    try:
+        from agents import tasks as agent_tasks
+
+        background = agent_tasks.store().last_runs(now - 7 * 86400) \
+            if agent_tasks.exists() else {}
+    except Exception:  # noqa: BLE001 - a report is never load-bearing
+        log.exception("could not read the agents' background runs")
+        background = {}
     rows = []
     for role, agent in roster.ROSTER.items():
         state = roster.status(role)
@@ -18544,6 +18559,7 @@ def _agents_panel(now: float = 0.0) -> dict:
                                     "last_reason": ""}),
             "fallback_kinds": kinds.get(role, {}),
             "last_failure": broke.get(role),
+            "background": background.get(role),
         })
     return {"at": now, "enabled": health["enabled"], "lock": health["lock"],
             "adapters": health["adapters"], "consent_covers": health["consent_covers"],

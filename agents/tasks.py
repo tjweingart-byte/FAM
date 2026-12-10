@@ -220,6 +220,24 @@ class TaskStore:
                              (task,)).fetchone()
         return dict(zip(columns, row)) if row else None
 
+    def last_runs(self, since: float = 0.0) -> dict:
+        """Each agent's background work since `since` (§860): how many tasks
+        finished or failed, and the latest - its kind, status, when and why.
+        /admin's "Last run" for an agent whose work is code, not a model call
+        (Keith), reads this."""
+        out: dict = {}
+        with self._connect() as db:
+            rows = db.execute(
+                "SELECT agent, kind, status, finished_at, detail FROM tasks"
+                " WHERE finished_at > ? AND status IN (?, ?, ?)"
+                " ORDER BY finished_at", (since, DONE, FAILED, HELD)).fetchall()
+        for agent, kind, status, at, detail in rows:
+            entry = out.setdefault(agent, {"runs": 0, "failed": 0})
+            entry["runs"] += 1
+            entry["failed"] += status != DONE
+            entry.update(kind=kind, status=status, at=at, detail=detail or "")
+        return out
+
     def counts(self) -> dict:
         with self._connect() as db:
             return {status: n for status, n in db.execute(

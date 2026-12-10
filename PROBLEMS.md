@@ -51890,3 +51890,47 @@ edition's game in progress). `ttl_for` is untouched: a typed search about a
 game under way is still never current. Reverses §89/§182's "a game in
 progress is never current" for a game card's tap only, at the owner's
 direction. `tests/test_game_cache_859.py`.
+
+## 860. An agent's background work counts as a run; Hermione reads nightly (2026-12-10)
+
+**What was seen.** /admin's agents panel showed Keith (it) and Hermione
+(pronunciation) as "runs" with 0 requests and a last run of "never", which
+read as if both were off. Both were on. The panel counted only model calls
+(`METER.agent_summary`), and neither made one on its own: everything Keith
+does is code (`it:tag_sync` nightly, `it:usage` hourly, `it:watch` every few
+minutes; `IT_MODEL` is still unused, `incidents.py`), and Hermione was only
+ever started by the Ask Hermione button (§707), which nobody had pressed.
+
+**What was built** (the owner: "do both").
+
+- **Background work is a run.** `TaskStore.last_runs(since)` reports each
+  agent's finished or failed tasks over the window: how many, how many
+  failed, and the latest one's kind, status, time and detail.
+  `_agents_panel` adds it to each row as `background` (the week), and the
+  page draws it under "Last run" - in red when the last task failed - and
+  says "never" only when there is neither a model call nor a background
+  task. Read-only, like the rest of the panel; a store not yet made reads
+  as nothing rather than being made by the report (§139).
+- **Hermione reads nightly.** `pronunciation:read` is on Netenyahu's
+  `SCHEDULE` at 06:00 Eastern (after the morning edition's quiet window),
+  under `PRONUNCIATION_AGENT`, registered at startup by
+  `pronounce_flags.register(SCRIPT_CACHE)` beside Keith's tasks. It is the
+  button's run, not a second one: `read_in_background` and `nightly` share
+  `_start_read` and `_read`, one run at a time. Only names she has not read
+  at their present respelling are read (`_unread`), at most 400 a night, so
+  a night with no new respelling makes no call. A night she cannot answer
+  (held, off, refused) raises, so the task is recorded as failed and shows
+  on the panel and to Keith; a run already going, or nothing new, is not a
+  failure. Her rule book is unchanged: it says how she reads, not who
+  starts her, and she still only flags.
+
+**Cost.** Estimated, not measured: §707's 15 cents for her first read of
+~1,800 names, spread over about five nights at 400 a night; after that,
+only each day's new respellings.
+
+**Not verified.** No key here: neither change has run against the live
+server. The first night after deploy should show `pronunciation · background
+read` on the panel; if the night's run says "nothing new to read" it still
+records a finished task.
+
+**Tests.** `tests/test_agent_runs_860.py` (10).

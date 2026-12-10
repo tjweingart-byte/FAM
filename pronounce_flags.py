@@ -653,40 +653,97 @@ async def read_batch(bank, rows: list[dict], teaching: list, ask=None) -> tuple:
         return 0, dollars, f"{AGENT_NAME}'s read could not run"
 
 
+def _start_read(bank) -> list[dict]:
+    """The names a run will read, marking the run as going; [] when a run
+    is going or nothing is left (and then nothing is marked)."""
+    state = STATE["agent"]
+    wanted = _unread(bank, AGENT_BY)[:BATCH * CALLS_PER_RUN]
+    if state["running"] or not wanted:
+        return []
+    state.update(running=True, done=0, total=len(wanted), flagged=0, error="",
+                 cost_usd=0.0)
+    return wanted
+
+
+async def _read(bank, wanted: list[dict], cache=None, ask=None) -> None:
+    """One run over `wanted`, batch by batch, into `STATE["agent"]`. Stops
+    at the first batch it cannot answer and says why. Never raises but
+    cancellation."""
+    state = STATE["agent"]
+    try:
+        teaching = bank.pronunciation_verdicts()
+        for i in range(0, len(wanted), BATCH):
+            batch = await asyncio.to_thread(
+                _evidence_rows, bank, wanted[i:i + BATCH], cache)
+            flagged, dollars, why = await read_batch(bank, batch, teaching, ask)
+            state["cost_usd"] += dollars
+            if why:
+                state["error"] = why[:300]
+                return
+            state["done"] += len(batch)
+            state["flagged"] += flagged
+    except Exception as exc:  # noqa: BLE001
+        state["error"] = f"{type(exc).__name__}: {exc}"[:300]
+    finally:
+        state.update(running=False, finished=time.time())
+
+
 def read_in_background(bank, cache=None, ask=None) -> int:
     """Have Hermione read the names it has not, least trusted first: at most
     `CALLS_PER_RUN` calls of `BATCH` names. Returns how many were queued; 0
     when a run is going or nothing is left. Stops at the first batch it
     cannot answer and says why."""
-    state = STATE["agent"]
-    wanted = _unread(bank, AGENT_BY)[:BATCH * CALLS_PER_RUN]
-    if state["running"] or not wanted:
+    wanted = _start_read(bank)
+    if not wanted:
         return 0
-    state.update(running=True, done=0, total=len(wanted), flagged=0, error="",
-                 cost_usd=0.0)
-
-    async def run() -> None:
-        try:
-            teaching = bank.pronunciation_verdicts()
-            for i in range(0, len(wanted), BATCH):
-                batch = await asyncio.to_thread(
-                    _evidence_rows, bank, wanted[i:i + BATCH], cache)
-                flagged, dollars, why = await read_batch(bank, batch, teaching, ask)
-                state["cost_usd"] += dollars
-                if why:
-                    state["error"] = why[:300]
-                    return
-                state["done"] += len(batch)
-                state["flagged"] += flagged
-        except Exception as exc:  # noqa: BLE001
-            state["error"] = f"{type(exc).__name__}: {exc}"[:300]
-        finally:
-            state.update(running=False, finished=time.time())
-
-    task = asyncio.get_running_loop().create_task(run())
+    task = asyncio.get_running_loop().create_task(_read(bank, wanted, cache, ask))
     _TASKS.add(task)
     task.add_done_callback(_TASKS.discard)
     return len(wanted)
+
+
+# --------------------------------------------------------------- her night
+#: Hermione's nightly read (§860, Netenyahu's `pronunciation:read`, `SCHEDULE`):
+#: the same run as Ask Hermione, over the names she has not read at their
+#: present respelling - so a night with no new respelling calls nothing.
+NIGHTLY = ("pronunciation", "read")
+#: The script cache her sentences are read from, set by `register`.
+SCRIPT_CACHE: list = [None]
+
+
+async def nightly(task: str = "", bank=None, ask=None) -> dict:
+    """One nightly read, awaited. Returns what it did. Raises when she could
+    not answer, so the task is recorded as failed and Keith sees it; a run
+    already going (the button's) or nothing new is not a failure."""
+    status = agent_status()
+    if not status["may_run"]:
+        log.info("Hermione's nightly read not run: %s", status["why_not"])
+        return {"read": 0, "why": status["why_not"]}
+    if bank is None:
+        import voice_bank
+
+        bank = voice_bank.bank()
+    wanted = _start_read(bank)
+    if not wanted:
+        return {"read": 0, "why": "a run is going" if STATE["agent"]["running"]
+                else "nothing new to read"}
+    await _read(bank, wanted, SCRIPT_CACHE[0], ask)
+    state = STATE["agent"]
+    if state["error"]:
+        raise RuntimeError(f"Hermione stopped after {state['done']} of "
+                           f"{state['total']} names: {state['error']}")
+    log.info("Hermione read %s names overnight, flagged %s, $%.4f",
+             state["done"], state["flagged"], state["cost_usd"])
+    return {"read": state["done"], "flagged": state["flagged"],
+            "cost_usd": state["cost_usd"]}
+
+
+def register(script_cache) -> None:
+    """At startup, with `AGENTS=1`: the cache, and her nightly task."""
+    from agents import netenyahu
+
+    SCRIPT_CACHE[0] = script_cache
+    netenyahu.HANDLERS[NIGHTLY] = nightly
 
 
 def state(bank) -> dict:

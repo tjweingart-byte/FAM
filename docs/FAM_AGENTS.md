@@ -2216,8 +2216,10 @@ the web search's results is unmeasured until the first run with keys.
 
 **Hermione, the pronunciation agent** (named by the owner, 2026-11-30).
 **Works in:** operations, on `/admin`'s "How names are said" - an admin's
-button, never a listener's path; nobody waits on it but the admin who
-pressed it. **Status:** built, signed (manifest v10, PROBLEMS.md
+button, and nightly at 06:00 Eastern as Netenyahu's `pronunciation:read`
+(PROBLEMS.md §860: the same run, over the names she has not read, so a
+night with nothing new calls nothing); never a listener's path, and nobody
+waits on it. **Status:** built, signed (manifest v10, PROBLEMS.md
 §707-§708), off until `AGENTS=1` and `PRONUNCIATION_AGENT=1`.
 
 **Responsibilities.** FAM's voice reads English spelling and nothing else,
