@@ -63,6 +63,15 @@ LEAGUES = {
     "epl": "4328", "laliga": "4335", "bundesliga": "4331", "ucl": "4480",
 }
 
+#: League marks (§842, the owner 12.9: "The new logos for leagues haven't
+#: been showing up ... I go into team logos to approve them"): one row per
+#: league (`team_logos.LEAGUE_MARKS`) under this group, its key our league
+#: key, fetched by the league's own id and approved like any team's badge.
+#: Until approved a league's circle keeps its drawing.
+MARKS = "leagues"
+#: Every group the review page lists and `/api/logo/` serves.
+GROUPS = (*LEAGUES, MARKS)
+
 STATUS_PENDING = "pending"      # matched and stored, waiting for a person
 STATUS_LIVE = "live"            # approved: the only status ever read
 STATUS_REJECTED = "rejected"    # a person said no to this file
@@ -482,6 +491,8 @@ class LogoStore:
     def note_unusable(self, league: str, key: str, name: str, row: dict,
                       source_url: str, why: str) -> None:
         current = self.get(league, key)
+        if current and current.status == STATUS_BLOCKED:
+            return
         if current and current.has_image and current.status in (
                 STATUS_LIVE, STATUS_PENDING):
             self._upsert(league, key, reason=f"new file unusable: {why}")
@@ -545,6 +556,20 @@ class LogoStore:
     def remember_run(self, result: dict) -> None:
         self._conn().execute("INSERT INTO runs (at, result) VALUES (?, ?)",
                              (time.time(), json.dumps(result)))
+
+    def last_team_run(self) -> Optional[dict]:
+        """The last refresh that read any team list: what `due` counts, so
+        a refresh of the league marks alone never puts the teams' off."""
+        for at, result in self._conn().execute(
+                "SELECT at, result FROM runs ORDER BY at DESC LIMIT 50").fetchall():
+            try:
+                done = json.loads(result)
+            except ValueError:
+                continue
+            read = set(done.get("leagues") or ())
+            if not read or read - {MARKS}:
+                return dict(done, at=float(at))
+        return None
 
     def last_run(self) -> Optional[dict]:
         r = self._conn().execute(
@@ -687,6 +712,76 @@ async def _lookup(team_id: str, timeout: float) -> Optional[dict]:
     return rows[0] if isinstance(rows, list) and rows and isinstance(rows[0], dict) else None
 
 
+async def _lookup_league(league_id: str, timeout: float) -> Optional[dict]:
+    """TheSportsDB's league row, in the shape `_take` reads a team's:
+    `{idTeam, strTeam, strBadge}`; None when it has no such league."""
+    import live_sources
+
+    data = await live_sources._json(  # noqa: SLF001
+        f"{BASE}/lookup/league/{league_id}",
+        {"X-API-KEY": settings.sportsdb_api_key.strip()}, {}, timeout)
+    rows = (data or {}).get("lookup") if isinstance(data, dict) else None
+    row = rows[0] if isinstance(rows, list) and rows and isinstance(rows[0], dict) else None
+    if not row:
+        return None
+    return {"idTeam": str(row.get("idLeague") or league_id),
+            "strTeam": str(row.get("strLeague") or ""),
+            "strBadge": str(row.get("strBadge") or "")}
+
+
+def mark_name(key: str) -> str:
+    import team_logos
+
+    return team_logos.MARK_NAMES.get(key, key.upper())
+
+
+def marks_unseen(held: LogoStore) -> bool:
+    """Whether a league in `team_logos.LEAGUE_MARKS` has no row yet: the
+    background job reads the marks at once rather than in a week."""
+    import team_logos
+
+    have = {r.key for r in held.all(league=MARKS)}
+    return bool(set(team_logos.LEAGUE_MARKS) - have)
+
+
+async def _refresh_marks(held: LogoStore, timeout: float, pause: float,
+                         errors: list) -> dict:
+    """Every league's mark, by its id, into the review page: a new badge
+    waits for approval, a league with none is listed as missing."""
+    import team_logos
+
+    tally = {"teams": 0, "stored": 0, "unchanged": 0, "unusable": 0,
+             STATUS_MISSING: 0, STATUS_AMBIGUOUS: 0}
+    for key, (league_id, _labels) in team_logos.LEAGUE_MARKS.items():
+        tally["teams"] += 1
+        current = held.get(MARKS, key)
+        if current and current.status == STATUS_BLOCKED:
+            tally["unchanged"] += 1
+            continue
+        if current and current.assigned and current.sportsdb_id:
+            league_id = current.sportsdb_id
+        try:
+            row = await _lookup_league(league_id, timeout)
+        except Exception as exc:  # noqa: BLE001 - one league costs one league
+            errors.append(f"{MARKS}/{key}: {type(exc).__name__}")
+            continue
+        await asyncio.sleep(pause)
+        if not row:
+            held.note_unusable(MARKS, key, mark_name(key), {}, "",
+                               "TheSportsDB has no league with that id")
+            tally[STATUS_MISSING] += 1
+            continue
+        try:
+            done = await _take(held, MARKS, key, mark_name(key), row, timeout)
+        except Exception as exc:  # noqa: BLE001
+            errors.append(f"{MARKS}/{key}: {type(exc).__name__}")
+            continue
+        tally[done if done in tally else "stored"] += 1
+        if done == "stored":
+            await asyncio.sleep(pause)
+    return tally
+
+
 async def _download(url: str, timeout: float) -> bytes:
     import httpx
 
@@ -762,7 +857,11 @@ async def refresh(leagues: Optional[Iterable[str]] = None, *,
     timeout = TIMEOUT_SECONDS
     ours = our_teams()
     summary: dict = {"ran": True, "leagues": {}, "errors": []}
-    for league in (list(leagues) if leagues else list(LEAGUES)):
+    for league in (list(leagues) if leagues else list(GROUPS)):
+        if league == MARKS:
+            summary["leagues"][MARKS] = await _refresh_marks(
+                held, timeout, pause, summary["errors"])
+            continue
         league_id = LEAGUES.get(league)
         if not league_id:
             continue
@@ -812,22 +911,33 @@ async def assign(league: str, key: str, sportsdb_id: str,
     if not ok:
         return {"ok": False, "why": why}
     held = held or store()
-    ours = our_teams()
-    if (league, key) not in ours:
-        return {"ok": False, "why": "not one of our teams"}
     timeout = TIMEOUT_SECONDS
-    row = await _lookup(str(sportsdb_id).strip(), timeout)
-    if not row:
-        return {"ok": False, "why": "TheSportsDB has no team with that id"}
-    done = await _take(held, league, key, ours[(league, key)][0], row, timeout,
-                       assigned=True)
+    if league == MARKS:
+        # A league's mark: the id is TheSportsDB's league id.
+        import team_logos
+
+        if key not in team_logos.LEAGUE_MARKS:
+            return {"ok": False, "why": "not one of our leagues"}
+        name = mark_name(key)
+        row = await _lookup_league(str(sportsdb_id).strip(), timeout)
+        if not row:
+            return {"ok": False, "why": "TheSportsDB has no league with that id"}
+    else:
+        ours = our_teams()
+        if (league, key) not in ours:
+            return {"ok": False, "why": "not one of our teams"}
+        name = ours[(league, key)][0]
+        row = await _lookup(str(sportsdb_id).strip(), timeout)
+        if not row:
+            return {"ok": False, "why": "TheSportsDB has no team with that id"}
+    done = await _take(held, league, key, name, row, timeout, assigned=True)
     found = held.get(league, key)
     return {"ok": done == "stored", "status": found.status if found else "",
             "why": "" if done == "stored" else (found.reason if found else done)}
 
 
 def due(held: LogoStore, now: Optional[float] = None) -> bool:
-    last = held.last_run()
+    last = held.last_team_run()
     now = time.time() if now is None else now
     return not last or now - float(last.get("at") or 0) >= REFRESH_DAYS * 86400
 
@@ -844,6 +954,11 @@ async def run_forever(first: float = FIRST_SECONDS,
                 if due(held):
                     result = await refresh(held=held)
                     log.info("team logos: refreshed %s", json.dumps(result)[:400])
+                elif await asyncio.to_thread(marks_unseen, held):
+                    # A league new to `LEAGUE_MARKS` (or a store that never
+                    # read the marks): listed for approval now, not in a week.
+                    result = await refresh([MARKS], held=held)
+                    log.info("team logos: read the league marks %s", json.dumps(result)[:400])
         except Exception:  # noqa: BLE001 - the loop outlives one bad run
             log.exception("team logos: refresh failed")
         await asyncio.sleep(every)

@@ -6168,6 +6168,18 @@ def main() -> int:
             teams = page.eval_on_selector_all("#obList .ob-row", "e => e.map(x => x.dataset.label)")
             assert teams[0] == "NFL" and "Philadelphia Eagles" in teams, teams[:5]
             assert teams[1:] == sorted(teams[1:], key=str.lower), "the league's teams are not A to Z"
+            # §841: a sport opens to what is under it and is never
+            # followed whole - no check on its circle, no row of its own.
+            page.click("#obList .ob-back")
+            page.wait_for_selector('#obList .ob-cell[data-label="Baseball"]', timeout=5000)
+            assert not page.query_selector('#obList .ob-cell[data-label="Baseball"] .ob-check'), \
+                "a sport's circle can still be followed whole"
+            page.click('#obList .ob-cell[data-label="Baseball"]')
+            page.wait_for_timeout(200)
+            under = page.eval_on_selector_all("#obList .ob-row", "e => e.map(x => x.dataset.label)")
+            assert "Baseball" not in under and "MLB" in under, under[:6]
+            page.click("#obList .ob-back")
+            page.wait_for_timeout(150)
             page.evaluate("Onboarding.back()")
             page.wait_for_selector("#screen-settings.active", timeout=5000)
             page.evaluate("openLiveSearch('teams')")

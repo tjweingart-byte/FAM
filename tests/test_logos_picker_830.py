@@ -84,48 +84,17 @@ def test_every_league_has_an_id_and_its_labels_are_its_own():
             assert seen.setdefault(label, key) == key, f"{label} names two leagues"
 
 
-def test_without_the_key_a_mark_is_never_asked_for(monkeypatch):
-    monkeypatch.setattr(T, "enabled", lambda: False)
-    started = []
-    monkeypatch.setattr(T, "_start", lambda: started.append(1))
-    assert T.label_logo("NFL") == ("nfl", "")
-    assert started == [] and T._QUEUE.empty()
+def _approved(monkeypatch, marks):
+    """League marks a person approved (§842): `{key: crc}`."""
+    import episode_logos as E
+
+    monkeypatch.setattr(E, "logo_for", lambda league, key: (
+        {"league": league, "key": key, "crc": marks[key]}
+        if league == E.MARKS and key in marks else None))
 
 
-def test_a_mark_is_queued_once_and_the_page_never_waits(monkeypatch):
-    monkeypatch.setattr(T, "enabled", lambda: True)
-    started = []
-    monkeypatch.setattr(T, "_start", lambda: started.append(1))
-    assert T.league_logo("nba") == ""
-    assert T.league_logo("nba") == ""
-    assert T._QUEUE.qsize() == 1 and started
-    assert T._QUEUE.get_nowait() == ("league-nba", T.MARK, "nba")
-
-
-def test_a_mark_is_fetched_by_the_leagues_id_and_served_from_fam():
-    asked = []
-
-    def get(url, json_body=True):
-        asked.append(url)
-        if json_body:
-            return {"lookup": [{"idLeague": "4391", "strLeague": "NFL",
-                                "strBadge": "https://r2.thesportsdb.com/images/media/league/badge/x.png"}]}
-        return b"\x89PNG mark", "image/png"
-
-    assert T.lookup_league("nfl", get=get) == "found"
-    assert asked == [T.BASE + "/lookup/league/4391",
-                     "https://r2.thesportsdb.com/images/media/league/badge/x.png/small"]
-    assert T.image("league-nfl") == b"\x89PNG mark"
-    assert T.league_logo("nfl").startswith("/api/team-logo/league-nfl.png?v=")
-
-
-def test_a_league_without_a_badge_is_remembered_as_none():
-    assert T.lookup_league("mls", get=lambda url, json_body=True: {"lookup": [{}]}) == "none"
-    assert T.league_logo("mls") == ""
-
-
-def test_the_tree_names_its_leagues_and_wears_their_marks_on_a_copy():
-    T._states()["league-nfl"] = ("found", "abc", 0.0)
+def test_the_tree_names_its_leagues_and_wears_their_marks_on_a_copy(monkeypatch):
+    _approved(monkeypatch, {"nfl": "abc"})
     tree = {"worlds": [{"id": "sports", "label": "Sports", "subtopics": [
         {"label": "NFL", "more": [{"label": "Philadelphia Eagles"}]},
         {"label": "American Football", "more": [{"label": "College Football"}, {"label": "Super Bowl"}]},
@@ -133,7 +102,7 @@ def test_the_tree_names_its_leagues_and_wears_their_marks_on_a_copy():
     out = T.dress_follow_tree(tree)
     subs = out["worlds"][0]["subtopics"]
     assert subs[0]["league"] == "nfl"
-    assert subs[0]["logo"] == "/api/team-logo/league-nfl.png?v=abc"
+    assert subs[0]["logo"] == "/api/logo/leagues/nfl.png?v=abc"
     assert "league" not in subs[0]["more"][0]
     assert "league" not in subs[1]
     assert subs[1]["more"][0]["league"] == "ncaaf"
@@ -142,11 +111,11 @@ def test_the_tree_names_its_leagues_and_wears_their_marks_on_a_copy():
     assert "league" not in tree["worlds"][0]["subtopics"][0]
 
 
-def test_an_interest_wears_its_leagues_mark():
+def test_an_interest_wears_its_leagues_mark(monkeypatch):
     import app as appmod
 
-    T._states()["league-nba"] = ("found", "v1", 0.0)
-    assert appmod._interest_logo("NBA") == "/api/team-logo/league-nba.png?v=v1"
+    _approved(monkeypatch, {"nba": "v1"})
+    assert appmod._interest_logo("NBA") == "/api/logo/leagues/nba.png?v=v1"
     assert appmod._interest_logo("Technology") == ""
 
 
@@ -160,7 +129,7 @@ def test_the_web_sports_tab_is_circles_and_a_tap_opens_a_league():
     assert 'if(id === "sports") return sportsHTML(w);' in HTML
     assert 'sec("Leagues")' in _fn("sportsHTML") and 'sec("Sports")' in _fn("sportsHTML")
     cell = _fn("cell")
-    assert '.ob-check' in cell and "toggle(el)" in cell and "setLeague(" in cell
+    assert "toggle(el)" in cell and "setLeague(" in cell
     assert "cell: cell" in HTML
     # A league's mark sits on the subject itself.
     assert "if(sub.logo && !map[sub.label.toLowerCase()])" in HTML
@@ -221,15 +190,6 @@ def test_a_bare_world_cup_is_no_leagues():
     assert T.league_of("FIFA World Cup") == "worldcup"
 
 
-def test_health_counts_marks_apart_from_teams():
-    before = T.describe()
-    T.lookup_league("nhl", get=lambda url, json_body=True: {"lookup": [{}]})
-    d = T.describe()
-    assert d["kept"] == {} and d["since_boot"] == before["since_boot"]
-    assert d["league_marks"]["kept"] == {"none": 1}
-    assert d["league_marks"]["since_boot"]["asked"] == before["league_marks"]["since_boot"]["asked"] + 1
-
-
 def test_a_preview_build_marks_leagues_without_opening_the_store(monkeypatch, tmp_path):
     import sys
 
@@ -267,3 +227,16 @@ def test_a_pale_mark_keeps_the_dark_circle_and_a_dark_one_the_light_disc():
     assert T.ground_for(png((10, 30, 90, 255))) == "light"
     assert T.ground_for(png((255, 255, 255, 0))) == "light"
     assert T.ground_for(b"not a png") == "light"
+
+
+# --- §841: a sport opens, it is never followed whole ---------------------------
+
+def test_a_circle_that_opens_has_no_check_and_a_sport_no_row_of_its_own():
+    cell_html = _fn("cellHTML")
+    assert '(opens ? "" : checkHTML())' in cell_html
+    assert ".ob-check" not in _fn("cell")
+    opened = _fn("openedHTML")
+    # A sport followed before §841 keeps its row, so it can be let go.
+    assert '(isLeague(w, label) || picked(label) ? rowHTML(label, w.label, w.id) : "")' in opened
+    assert "if isLeague(w, league) || door.picked(league) { row(league, w.label, w.id) }" in DOOR
+    assert "if !opens {" in DOOR.split("private func sportCell(", 1)[1].split("private var forYou", 1)[0]
