@@ -178,7 +178,7 @@ def plain_key_for(plan: EpisodePlan) -> Optional[str]:
     `CACHE_SEMANTIC_KEY=1`, because a tap's key is then a model's naming
     and only `key_for` with a client knows it. "" for an attachment, as
     `key_for` answers. A process that never ran a write can still find what
-    another wrote (§841, the website reading the worker's house episodes)."""
+    another wrote (§843, the website reading the worker's house episodes)."""
     if plan.attachments:
         return ""
     if settings.cache_semantic_key:

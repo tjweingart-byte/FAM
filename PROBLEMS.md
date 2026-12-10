@@ -50830,7 +50830,79 @@ day table now shows the nightly sources as their own rows, so a blank
 nightly calls were counted as `agent:<name>`, indistinguishable from an
 episode's); the fix holds from the first night after a deploy.
 
-## 841. The website kept the old "What Is FAM" after the new one was voiced (2026-12-09)
+## 841. A sport opens to what is under it; it is never followed whole (2026-12-09)
+
+**The owner, 12.9, over the picker's Sports tab:** "When you click on a
+sport, display the subcategories. I don't want the entire sport to be
+selected as a topic to follow" and "Like before, you should be able to
+click into it and select teams or subcategories."
+
+§830 made each circle open what is under it, but kept two ways to follow
+the sport itself: the + in the circle's corner, and the sport's own row at
+the top of the opened page. Either one made "Baseball" a followed topic,
+which is what the owner did not want.
+
+- **Web.** `cellHTML` draws no check on a circle that opens, and `cell`
+  opens it on any tap. `openedHTML` keeps a subject's own row only when
+  the server marked it a league (`isLeague`, the tree's `league`): "NFL"
+  is still followable as every NFL game, "Baseball" is not.
+- **iPhone.** `sportCell` draws the corner check only when the circle has
+  nothing under it; `sportsView` draws the opened subject's row only for a
+  league (`isLeague`).
+- **A sport followed before this** keeps its row on the opened page, and
+  only while it is followed: the circle has no check any more, and the
+  tray's slots are not buttons, so without the row the Sports tab had no
+  way to let it go (found re-reading the branch). `cell` lost its unused
+  event argument.
+- A circle with nothing under it (Pickleball, Volleyball) is still
+  followed by a tap: there is nothing else to choose. A sport typed into
+  the search box is still followed, as anything typed is; the For You
+  tab's "Start with" rows are unchanged.
+- Pinned in `tests/test_logos_picker_830.py` and a smoke check that opens
+  Baseball and finds MLB under it, no Baseball row, no check on its circle.
+
+## 842. A league's mark waits on the Team logos page, and is drawn only once approved (2026-12-09)
+
+**The owner, 12.9:** "The new logos for leagues haven't been showing up in
+the database. I go into team logos to approve them. Make sure they are
+popping up if we don't have them."
+
+§830 fetched each league's mark in `team_logos` (the score cards' store) and
+drew it with nobody approving it - "nothing to approve", on the reasoning
+that a league's TheSportsDB id is written in code. So the Team logos page,
+which lists only `episode_logos` rows, never showed a league: production's
+health had 16 marks found and drawn, none of them reviewable, and the
+leagues the tree does not name were never asked for at all.
+
+- **`episode_logos.MARKS`** ("leagues"): one row per league in
+  `team_logos.LEAGUE_MARKS`, keyed by our league key and named by
+  `team_logos.MARK_NAMES`. `_refresh_marks` reads each by
+  `/lookup/league/<id>` and stores the badge through the teams' own
+  `_take` / `put_file`: pending until approved, a new file held beside a live
+  one, a block never touched. A league TheSportsDB has no row or badge for
+  is listed missing (`note_unusable`, which now also leaves a blocked row
+  alone - for teams too).
+- **When they appear:** `refresh()` reads the marks with the teams (the
+  page's "Refresh from TheSportsDB", and the weekly job), and `run_forever`
+  reads them at once whenever a league has no row yet (`marks_unseen`), so
+  a deploy lists all of them within its first check (3 minutes). That run
+  does not put the teams' week off: `due` reads `last_team_run`.
+- **Assign** takes TheSportsDB's league id for a league row; the page says
+  "TheSportsDB league id" there.
+- **Drawn only once approved.** `team_logos.league_logo` reads
+  `episode_logos.logo_for(MARKS, key)` and returns `/api/logo/leagues/<key>.png?v=<crc>`
+  (both clients add `size=small`); `mark_ground` reads the approved file.
+  `/api/logo/` and the admin endpoints accept the group (`GROUPS`). The
+  automatic fetch, `lookup_league` and the health's `league_marks` are gone;
+  the copies §830 kept are never served (`team_logos.image` refuses
+  `league-` ids).
+- **What the owner sees after deploying:** the marks that drew before are
+  off the picker until approved - every one is waiting on Team logos under
+  LEAGUES.
+- Pinned in `tests/test_league_marks_842.py`; §830's tests now approve a
+  mark rather than fake a fetched one.
+
+## 843. The website kept the old "What Is FAM" after the new one was voiced (2026-12-09)
 
 **Asked.** The owner: "We generated the new 'What is FAM?' episode for the
 website, but it didn't update on the website, make sure that its updated."
@@ -50853,7 +50925,7 @@ in the same process that served the page, which production no longer does.
 recorded, else `pipeline.plain_key_for(plan)` - the line `key_for` itself
 returns whenever it calls no model, so the two cannot drift. Only with
 `CACHE_SEMANTIC_KEY=1` (off; a model names keys) is it unknown without
-`ensure`, and then the title is used as before. `tests/test_house_key_web_841.py`
+`ensure`, and then the title is used as before. `tests/test_house_key_web_843.py`
 runs it as production does: `ensure` elsewhere, `KEYS` empty, the link
 moves to the new words once they have audio; it fails without the fix.
 

@@ -14813,7 +14813,7 @@ def _website_house_share(entry: str, mine: list) -> tuple:
     ep = house_episodes.named(entry)
     # Computed here, not read from `KEYS`: `ensure` runs on the worker
     # (§795), so this process never recorded it, and the page went on
-    # playing the link the title first found (§841).
+    # playing the link the title first found (§843).
     key = house_episodes.key_of(ep) if ep else ""
     if not key or SCRIPT_CACHE is None:
         # A model names every key (`CACHE_SEMANTIC_KEY=1`) and this process
@@ -18891,7 +18891,7 @@ async def team_logo_image(league: str, slug: str,
     import episode_logos
 
     key = episode_logos.key_from_slug(slug)
-    if not key or league not in episode_logos.LEAGUES:
+    if not key or league not in episode_logos.GROUPS:
         raise HTTPException(status_code=404, detail="Not found")
 
     def current_crc():
@@ -19029,7 +19029,7 @@ async def admin_episode_logos(request: Request, status: str = "",
         rows = [r.as_dict() for r in await asyncio.to_thread(
             episode_logos_mod.store().all, status, league)]
     return {"health": episode_logos_mod.health(), "logos": rows,
-            "leagues": list(episode_logos_mod.LEAGUES)}
+            "leagues": list(episode_logos_mod.GROUPS)}
 
 
 @app.get("/api/admin/episode-logos/image", include_in_schema=False)
@@ -19109,13 +19109,13 @@ async def admin_team_logo_run(req: TeamLogoRun, request: Request) -> dict:
     ok, why = episode_logos_mod.configured()
     if not ok:
         raise HTTPException(status_code=409, detail=f"Cannot refresh: {why}.")
-    unknown = [lg for lg in req.leagues if lg not in episode_logos_mod.LEAGUES]
+    unknown = [lg for lg in req.leagues if lg not in episode_logos_mod.GROUPS]
     if unknown:
         raise HTTPException(status_code=422,
                             detail=f"Unknown league: {', '.join(unknown)}.")
     _BACKGROUND.add(asyncio.create_task(
         episode_logos_mod.refresh(req.leagues or None)))
-    return {"started": True, "leagues": req.leagues or list(episode_logos_mod.LEAGUES)}
+    return {"started": True, "leagues": req.leagues or list(episode_logos_mod.GROUPS)}
 
 
 @app.get("/admin/thumbnails", include_in_schema=False)
