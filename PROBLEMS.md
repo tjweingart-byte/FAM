@@ -51596,7 +51596,240 @@ raises it. For own letters it says how to write one: the sounds, and letters
 said one by one as their names - `OpenAI = oh-pen ay EYE` (skill §5). That
 respelling is unheard. Test: `tests/test_pronunciation_refusal_855.py`.
 
-## 856. A stranger's final goes to the back; a game card's episode is written once per phase (2026-12-10)
+## 856. A loud, high note the voice sang after its words: found, retaken, or silenced (2026-12-10)
+
+The owner, 12.10, with three screen recordings (two are one recording):
+"the voice randomly makes a loud, high pitched noise. It doesn't show up in
+the script and doesn't fit into anything within the episode."
+
+**What it is, measured in the recordings.** About half a second of one held
+vowel - an "eee" - at 350-400 Hz, more than twice the narrator's speaking
+pitch (130-170 Hz), ~10 dB above the speech around it and clipping at 0 dBFS.
+In 20 ms frames it is 14-24 frames in a row of nearly pure tone (normalised
+autocorrelation 0.92-0.97, steady pitch); the speech in the same clips never
+holds four frames like that. In the Nasdaq episode the captions put it right
+after "Nvidia added to the nerves." and before the pause into the next
+sentence: the model running on past its text, not anything written.
+
+**Why.** Chatterbox's English model (0.1.7) has nothing that ends its speech
+when the words are done - only the multilingual model has an alignment
+check - and `chatterbox_speed` mirrors that loop, so it adds none either.
+§812 (12.8, 18:49 UTC) moved every voice to Lively, exaggeration 0.75 and
+cfg_weight 0.3: the text held less tightly and the delivery pushed further,
+which is where run-on notes come from. Both recordings were made after it
+(12.8 evening, 12.10); nothing like it is reported before. Not reproduced:
+no GPU here. A chunk is seeded from voice + words (§176), so a sentence that
+sang once sings every time it is voiced, and kept audio replays it for its
+week - why it seemed tied to particular episodes.
+
+**What changed.** `squeal.py` finds the longest run of voiced, nearly pure
+tone (`TONAL` 0.9) at least `PITCH_RATIO` (1.7) times the chunk's own
+speaking pitch, lasting at least `MIN_SECONDS` (0.2 s). The pitch is judged
+against the chunk, so a high voice is not a squeal for being high. One
+batched FFT: ~60 ms for a 20-second chunk on a CPU.
+`tts.ChatterboxEngine._retake_if_squealed`, after §652's said-twice retake,
+takes such a chunk again from a second seed (salt `squeal`) and keeps the
+retake when it has no note or a shorter one and is not itself said twice.
+When both takes sing, the kept take's note is replaced by silence of the same
+length (10 ms fades) - a pause where the noise was, never anything said in
+its place (no-filler), and the chunk's length unchanged so captions stay
+measured. One retake at most; never raises. `CHATTERBOX_SQUEAL_RETAKE=0`
+(worker) turns it off. The worker's `/health` reports `squeal_retakes` and
+`squeals_silenced`; every catch logs the note's length, pitch and sentence.
+`squeal.py` joins the voice-worker workflow's paths.
+
+On both recordings (at their 44.1 kHz and resampled to the worker's 24 kHz)
+it finds the note (0.34 s at 350 Hz, 0.56 s at 380 Hz) and nothing once the
+note is cut out; nothing in either reference recording, in 10-second windows.
+Lively stays: the owner chose it after listening.
+
+Tests: `test_squeal_856.py` - on a synthetic voice, the note is found where it
+is; speech alone, a high voice, a question's rise, a 0.1 s blip and one steady
+tone throughout are not; silencing keeps the length; on the worker a sung take
+is retaken from the `squeal` seed and the clean retake kept, both singing
+silences the shorter, a retake said twice is not swapped in, the switch, the
+setting copied in `.env.example`, the health count, the workflow path.
+
+**Not verified here, and next.** The thresholds come from two phone
+recordings, not the worker's own output: watch the worker log and
+`squeal_retakes` after RunPod rebuilds from `Main`, and listen to a few
+retaken chunks. Audio kept before the rebuild plays as it was for its week;
+the two episodes in the recordings keep their note until re-voiced or expired.
+§854, the same day and independently, eased every voice to 0.7 / 0.35 ("a
+little too excited"), which should make the note rarer; the recordings were
+made at 0.75 / 0.3. If catches are still frequent, the settings are the cause
+to revisit with the owner, not this check's thresholds.
+## 857. A game episode was written from two records and a start time (2026-12-10)
+
+**What happened.** Brady, of a shared "Nuggets and Warriors meet tonight":
+"Honestly, not a great episode. Surface level, repetitive, and says nothing
+about injuries, players to watch, play style". The owner: this happens on
+sports episodes "somewhat consistently". A preview should be "an in-depth,
+statistical, and player and team oriented breakdown"; during a game, "the
+score, what players are playing well, if a player hasn't done much to that
+point, and the outlook for the rest of the game".
+
+**Why, from the code** (the episode itself was not read; no stored script
+here):
+
+1. *The scoreboard's facts for a game* (`ScoreBoard.fetch`, `_seasons`) were
+   its status and start, each side's record and place, and each side's last
+   and next game. No player, no earlier meeting, no box score.
+2. *A two-team question had no player report at all.* `PlayerReports.resolve`
+   tried one team (`pick_team` answers exactly one or none), so "Denver
+   Nuggets, Golden State Warriors" matched two and resolved nothing; the
+   player search then found no person. No injury report reached a game
+   episode.
+3. *EI told the search to leave out previews* (with opinion and fantasy
+   advice) on every question - for a preview, the articles that carry
+   injuries, players to watch and play style.
+4. *The outlines asked for little*: `sports_preview` was stakes, records,
+   "the matchup", the forecast; `in_progress` is the score and "what is
+   still open". With that material a 1.5-minute episode filled its time by
+   repeating it.
+
+**What changed.**
+
+* *A* - evidence. `PlayerReports` resolves two teams of one league to a
+  `game` (`balldontlie.pick_teams`), whose report is both sides' injury
+  reports and, per side, the three players its last finished game leaned on
+  (most minutes, said by points; football: the passer, the busiest runner
+  and receiver) with that game's line and their season figures. The
+  scoreboard adds this season's earlier meetings (`meeting_facts`, "Earlier
+  this season ...", which ScoreGuard's `_PAST` reads as history) and, for a
+  game under way or final, each side's five busiest players from the box
+  score (`box_facts`, "so far in this game") - so a quiet starter is named
+  beside the scorers. Box scores are NBA and NFL only (`BOX_PATHS`), kind
+  `box`, ALL-STAR, kept 60 s live and 6 h final (`BOXES`). Lines say pairs
+  as "7 of 12", never "7-12"; a test holds every line clear of
+  `score_guard.scores_in`.
+* *B* - EI's search objective: a game not yet finished is the exception to
+  "leave out previews" (league, team and national outlets; fantasy, betting
+  picks and sim seasons still out), and one search angle is the injury
+  report or lineups, one the leading players' matchup.
+  `tests/fixtures/legacy_prompts.json` regenerated: search's EI prompt
+  changed on purpose.
+* *C* - outlines, **off** (`SPORTS_DEPTH=0`): `SPORTS_DEPTH_SHAPES` replace
+  `sports_preview` and `in_progress` on a sports question, and a sports
+  preview or update is told that if the scoreboard says the game is under
+  way, the in-game outline applies (the scoreboard decides, never the brief,
+  §88). Not on until measured.
+
+**How to measure C** (the owner's key, the Writing run workflow): `write.py`
+on three or four real games, a preview and one under way, each with
+`RUN_ENV="BALLDONTLIE_TIER=all-access SPORTS_DEPTH=0"` and `=1`; read the
+brief and both scripts against the packet.
+
+**Not verified:** BALLDONTLIE's `stats` endpoint shape for NBA and NFL
+(`game_ids[]`, `min`, `pts`, `passing_attempts` ...) is from its published
+docs, never called from here; whether it updates during a game is assumed;
+the request count per game episode (about ten, paced at 600 a minute) and
+whether the player report's 4 s clock holds them; any episode written with
+the change.
+
+**The first runs (12.10, Writing run, `write.py --minutes 3`).** Four were
+dispatched; GitHub keeps one waiting run per concurrency group, so the two
+in the middle were cancelled and only Nuggets-Warriors with `SPORTS_DEPTH=0`
+and Patriots-Vikings with `=1` ran - not a pair. Both showed two faults
+older than this work:
+
+* *`write.py` never installed the live providers* (`live_sources.install`,
+  which only `app.py` ran at startup): "no sports provider is configured",
+  so no sports episode written with it ever had a scoreboard or a player
+  report. It installs them now and prints the player report.
+* *ScoreGuard took a kickoff time for a score*: "eight-fifteen Eastern" was
+  8-15, and the sentence carrying the time was dropped - in production too.
+  A pair followed by a time zone is a clock now, unless the zone word names
+  a conference or division ("an 8-15 Eastern Conference team" is still a
+  record held to the scoreboard).
+
+B was visible in both briefs: the objective asks for the injury report,
+expected players, leaders and form, and a search angle is the injury
+report. Not measured: A and C (no scoreboard reached either run).
+
+**An independent review before the merge (12.10) found seven faults; all fixed:**
+
+1. *Box lines vouched for scores.* ScoreGuard pairs every two numbers in a
+   scoreboard sentence; "15 points, 2 rebounds and 3 assists in 9 minutes"
+   let "the Warriors lead 15 to 9" through. Box and meeting lines are now
+   known as lines (`score_guard.is_line`) and vouch only for pairs they state
+   as pairs (`_report_pairs`, §281's rule for reports). A test holds every
+   line `box_facts`, `box_line` and `meeting_facts` write to the pattern.
+2. *A live box was served as the final one* for up to six hours: `BOXES`
+   records whether it was read final, and a final read takes only that.
+3. *A player's question naming two teams became a game report* ("Jalen
+   Brunson against the Celtics"): a person's name as the entity stays a
+   player's question, unless the entity is the teams' own names.
+4. *Short names placed a game in whichever catalogue was read first*
+   ("Panthers vs Jets"): a short name counts only in a league the question
+   names; an unplaced catalogue takes full names only.
+5. *The pin was too broad* (§858): "curry", "denver" and "jokic" caught
+   "chicken curry recipe in Denver" and "Hawaii Warriors vs Denver
+   Pioneers". It is "warriors" and "nuggets" now, and never a question with
+   a result, an old game, a career or a trade in it (`NOT_PINNED`).
+6. *The time-zone exemption reached schools*: "31-24 Central Michigan" was
+   not a score. A zone counts as a clock only where it ends the phrase
+   ("Eastern," / "Eastern time" / "Eastern on Amazon").
+7. *A box row with no figures* said "X had  in 30 minutes"; it says nothing.
+
+**Left as they are, said here:** a miss under the pinned key (the house row
+absent while the pin holds) writes the tapped question's script under it
+for every other tap until tip-off - all of them about this game now; an
+earlier meeting said with a date and no "earlier this season" can be
+dropped by ScoreGuard once tonight's game is final and went the other way
+(a true sentence lost, never a false one kept); B (the search brief) is on
+for every sports question, not behind `SPORTS_DEPTH`, as intended.
+
+## 858. Tonight's Warriors-Nuggets preview, written by hand and pinned until tip-off (2026-12-10)
+
+**The ask.** The owner, after §857's first runs: "Write a script for the
+warriors nuggets preview tonight in here, and have it show up in be
+generated in the app when someone clicks on it. This is a one time thing
+but should be used for this game."
+
+**How it reaches a tap.** `house_episodes.WARRIORS_NUGGETS_1210`, put into
+the script cache at boot like the website's three (§766), but in its own
+list (`PINNED`, `ensure_pinned`, called beside `ensure` in
+`app._put_house_episodes`), so the website's contract is untouched. A game
+card's question is the story composer's and is reworded every refresh, so
+a script kept under one wording would be missed. `pipeline.key_for` and
+`plain_key_for` therefore ask `house_episodes.pinned` first: a question with
+no follow-up context that names both sides (Warriors / Golden State / Curry
+and Nuggets / Denver / Jokic, whole words) resolves to the pinned episode's
+key until `until`, tip-off at 03:00 UTC on 11 December. Taps, prefetch,
+the edition and write-ahead all find the same words; nothing writes over
+them. It is put with a TTL that ends at tip-off and never put after it. Past
+tip-off every path is the ordinary one: a game under way is the scoreboard's.
+
+**What it says, and from where** (checked 12.10 against dated reports):
+tip-off 10 pm ET at Chase Center; records 12-9 and 12-10 (ESPN); Curry's 47
+on Monday at New Orleans, 14 of 21 and nine threes, 120-119, ending a
+six-game road skid, after nine games out with a torn right oblique (ESPN,
+NBA.com); Butler (right ACL) and Moody (left patellar tendon) out, Porzingis
+not with the team, Payton II a game-time decision with a knee (the reports
+differ on his designation; the owner chose game-time decision); Kerr's small starting five (Curry,
+Podziemski, Santos, Lendeborg, Green; Fadeaway World, Squawka); Lendeborg
+about 19 a game (NBA.com and Basketball-Reference 18.9, SI 19.1; RealGM
+21.4), 37 on 1 November (NBA.com game notes); 26 October in Denver, Warriors
+134-114, Lendeborg 31 and 12, Jokic 19 and 11 assists, DeRozan 21 off the
+bench (ESPN, NBA.com); Jokic 24.3 / 11.2 / 9.0 in a career-high 37.0
+minutes, back-to-back triple-doubles, 30-13-10 against Sacramento on Sunday
+(ESPN, CBS); Murray's ankle on Sabonis's foot, missed Tuesday's practice,
+not on Thursday's report (NBC Sports, CBS, Denver Gazette); Spencer Jones
+out, left thumb (Athlon); Denver lost its last three on the road, 6-5 away,
+Golden State 9-2 at home, Denver -1.5 (Action Network, FanDuel); Denver
+second in field-goal percentage (Pick Dawgz); previews expect Denver to post
+Jokic against Green (Fadeaway World). Green 6-6 and Jokic 6-11 are their
+listed heights. 441 words, under three minutes at the voice's pace.
+
+**Not verified:** a final injury report after these articles; that the
+production story composer's question for tonight's card names both sides
+or both stars (one that names neither is written as usual); the episode
+voiced before the first tap (the idle worker voices `startup` episodes; a
+tap before that voices it live). **It reaches listeners only once deployed
+before 03:00 UTC** - production boots it.
+
+## 859. A stranger's final goes to the back; a game card's episode is written once per phase (2026-12-10)
 
 **The owner, 12.10, over a screenshot of Explore** (two NCAAB finals nobody
 on that phone follows, Boston College's and Oregon's, first on the Sports
@@ -51656,4 +51889,4 @@ edition's) keeps that story's own window (§359's thirty minutes for an
 edition's game in progress). `ttl_for` is untouched: a typed search about a
 game under way is still never current. Reverses §89/§182's "a game in
 progress is never current" for a game card's tap only, at the owner's
-direction. `tests/test_game_cache_856.py`.
+direction. `tests/test_game_cache_859.py`.

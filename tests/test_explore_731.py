@@ -220,7 +220,7 @@ def test_a_day_card_game_nobody_asked_about_asks_about_the_game(monkeypatch):
     sports = T.score_rails((), now, held=[], quotes={})["sports"]
     game = next(d for d in sports if d["title"] == "Denver Nuggets vs Utah Jazz")
     assert game["id"] == "game-nba-8" and game["why"] == "" and game["league"] == "NBA"
-    # A game to come asks for its preview (§856).
+    # A game to come asks for its preview (§859).
     assert game["query"] == "a preview of the NBA game between the Utah Jazz and the Denver Nuggets"
     # The server serves that question for that id, to a listener who follows
     # neither side, so the tap is a browse episode; a made-up id buys nothing.

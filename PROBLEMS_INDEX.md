@@ -846,4 +846,7 @@ and `limit` = Lines.
 | 51481 | 81 | 853. A picked league is each team's next game within the week; the pick is never cut (2026-12-10) |
 | 51562 | 22 | 854. Every voice reads at 0.7 / 0.35, a little under Lively (2026-12-10) |
 | 51584 | 15 | 855. A refused respelling on /admin names its real reason (2026-12-10) |
-| 51599 | 62 | 856. A stranger's final goes to the back; a game card's episode is written once per phase (2026-12-10) |
+| 51599 | 63 | 856. A loud, high note the voice sang after its words: found, retaken, or silenced (2026-12-10) |
+| 51662 | 121 | 857. A game episode was written from two records and a start time (2026-12-10) |
+| 51783 | 49 | 858. Tonight's Warriors-Nuggets preview, written by hand and pinned until tip-off (2026-12-10) |
+| 51832 | 62 | 859. A stranger's final goes to the back; a game card's episode is written once per phase (2026-12-10) |

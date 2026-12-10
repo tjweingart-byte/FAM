@@ -786,6 +786,8 @@ async def _put_house_episodes() -> None:
         except Exception:  # noqa: BLE001 - no voice is no reason to skip it
             client = None
         await house_episodes.ensure(SCRIPT_CACHE, client)
+        # §858: a pinned episode (tonight's game preview), until tip-off.
+        await house_episodes.ensure_pinned(SCRIPT_CACHE, client)
     except Exception:  # noqa: BLE001
         log.exception("could not put FAM's own episodes")
 
@@ -9455,7 +9457,7 @@ def _served_tile_query(topic_id: str, user: str = "") -> str:
 
 def _with_game_phase(plan, topic_id: str):
     """`plan` with where the game a `GAME_TILE_PREFIX` card names stands on
-    the scoreboard now (§856, `cache.game_ttl`); unchanged for any other id,
+    the scoreboard now (§859, `cache.game_ttl`); unchanged for any other id,
     a game the scoreboard does not hold, or a question that is not one of
     that game's (`topics.game_queries`) - a made-up id moves no window."""
     if not topic_id.startswith(topics_mod.GAME_TILE_PREFIX):
@@ -9513,7 +9515,7 @@ def _spend_surface(user: str, plan, where: str, topic_id: str, context: str,
     if served and mixes_mod._plain(served) == mixes_mod._plain(query):
         return "myfam"
     # A game card drawn before kick-off and tapped after it asks the
-    # preview's words (§856): still that game's tile, never a search.
+    # preview's words (§859): still that game's tile, never a search.
     if served and topic_id.startswith(topics_mod.GAME_TILE_PREFIX):
         game = topics_mod.sweep_game(topic_id)
         if game and mixes_mod._plain(query) in {
@@ -17622,7 +17624,7 @@ async def audio(
     # nobody - not from a share, a rail, a replay, or written again.
     if _episode_target(q, minutes) in MODERATION.hidden_episodes():
         raise HTTPException(status_code=410, detail="This episode was removed.")
-    # A game card's tap (§856): how long its episode stays current is the
+    # A game card's tap (§859): how long its episode stays current is the
     # scoreboard's phase of that game now - read from memory, never asked.
     if topic_id and not (cached_only or episode or context):
         plan = _with_game_phase(plan, topic_id)

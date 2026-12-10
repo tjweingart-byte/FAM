@@ -1602,6 +1602,12 @@ class Settings:
     # A player's season figures and the league's injury report, beside the
     # scoreboard - never instead of it. Off with 0; nothing is asked without
     # BALLDONTLIE_API_KEY either way. See `balldontlie.py`.
+    # The deeper sports outlines (§857): a preview by players, injuries and
+    # play style, a game under way by who is carrying it and who is quiet.
+    # Off until measured; see `episode_intelligence.SPORTS_DEPTH_SHAPES`.
+    sports_depth: bool = field(
+        default_factory=lambda: os.environ.get("SPORTS_DEPTH", "0")
+        not in ("0", "false", "False", ""))
     player_facts: bool = field(
         default_factory=lambda: os.environ.get("PLAYER_FACTS", "1")
         not in ("0", "false", "False", ""))
@@ -1799,7 +1805,7 @@ class Settings:
     # *in progress* is still never current - `ttl_for` returns 0 for it.
     cache_ttl_volatile: int = _env_int("CACHE_TTL_VOLATILE", 7200)
     # How long an episode written from a game card's tap while the game is
-    # under way stays current (§856, the owner 12.10: "During the game, it
+    # under way stays current (§859, the owner 12.10: "During the game, it
     # should be cached for 15 minutes"): `cache.game_ttl`. A preview is
     # current until kick-off and a final for `cache_ttl_seconds`. 0 restores
     # "a game in progress is never current" for those taps.
@@ -2208,6 +2214,14 @@ class Settings:
     # Set on the voice worker. `0` keeps every first take.
     chatterbox_retake: bool = field(
         default_factory=lambda: os.environ.get("CHATTERBOX_RETAKE", "1")
+        .strip().lower() not in ("0", "false", "no", "off"))
+    # A reading with a held, sung note after its words - half a second of one
+    # vowel at twice the speaking pitch (the owner, 12.10) - is taken once
+    # more from a second seed, keeping the take without it; when both sing,
+    # the note is silenced (§856, `squeal.py`). Set on the voice worker.
+    # `0` keeps every first take as it came.
+    chatterbox_squeal_retake: bool = field(
+        default_factory=lambda: os.environ.get("CHATTERBOX_SQUEAL_RETAKE", "1")
         .strip().lower() not in ("0", "false", "no", "off"))
     # §446: Chatterbox's speech-token loop without the work it throws away
     # (`chatterbox_speed.py`): every layer's attention maps and hidden states

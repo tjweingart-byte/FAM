@@ -68,7 +68,14 @@ _NOT_A_SCORE_AFTER = re.compile(
     r"years?|percent|per ?cent|%|million|billion|thousand|miles?|inch(?:es)?|"
     r"feet|foot|degrees?|defen[cs]e|front|scheme|formation|base|split|ratio|"
     r"times|o'clock|am\b|pm\b|p\.m\.|a\.m\.|underdogs?|favou?rites?|odds|"
-    r"shots?|chance)", re.I)
+    r"shots?|chance|"
+    # A kickoff or tip-off said aloud: "eight-fifteen Eastern" is a clock,
+    # not an 8-15 score (§857), and was dropping the sentence with the time.
+    # Only where the zone ends the phrase: "31-24 Central Michigan" and "a
+    # 28-21 Eastern Washington win" are scores of schools, held as any is.
+    r"(?:eastern|pacific|central|mountain|local|et|est|edt|pt|pst|pdt|ct|cst|"
+    r"cdt|mt|mst|mdt|gmt|utc|bst)(?:\s+time\b|(?=\s*(?:[,.;:!?)]|$))|"
+    r"(?=\s+(?:on|tonight|tomorrow|and|with|at|from)\b)))", re.I)
 _MONTHS = ("january|february|march|april|may|june|july|august|september|"
            "october|november|december|jan|feb|mar|apr|jun|jul|aug|sep|sept|"
            "oct|nov|dec")
@@ -135,6 +142,24 @@ def _pairs_in_facts(sentences) -> set:
 _WON = re.compile(rf"\b({_NUM})\s+(?:wins?|victories)\b|\bwon\s+({_NUM})\b", re.I)
 _LOST = re.compile(rf"\b({_NUM})\s+(?:loss(?:es)?|defeats)\b|\blost\s+({_NUM})\b",
                    re.I)
+
+
+#: A scoreboard sentence that is a player's line or an earlier meeting
+#: (`balldontlie_scores.box_facts`, `meeting_facts`, §857), not the game's
+#: state: its numbers are a line, so only the pairs it states as pairs are
+#: vouched for (`_report_pairs`). Every pair of "15 points, 2 rebounds and 3
+#: assists in 9 minutes" taken as a score let "the Warriors lead 15 to 9"
+#: through. A test holds every line those functions write to this pattern.
+_LINE = re.compile(
+    r"^(?:Earlier this season |For the .+, from the box score)"
+    r"|\bin \d+ minutes\b"
+    r"|\b(?:completed \d+ of \d+ passes|r[au]n \d+ times? for|caught \d+ pass)", re.I)
+
+
+def is_line(sentence: str) -> bool:
+    """Whether a scoreboard sentence is a player's line or an earlier
+    meeting rather than the game's own state (§857)."""
+    return bool(_LINE.search(sentence or ""))
 
 
 def _report_pairs(sentences) -> set:
@@ -273,7 +298,8 @@ class ScoreGuard:
         #: having one: no provider, a refusal, a timeout, a stuck feed.
         self.status = (facts.status if facts is not None else live_facts.UNKNOWN)
         sentences = list(getattr(facts, "facts", []) or []) if facts else []
-        self.allowed = _pairs_in_facts(sentences)
+        self.allowed = _pairs_in_facts(s for s in sentences if not is_line(s))
+        self.allowed |= _report_pairs(s for s in sentences if is_line(s))
         # A player's or a team's report vouches for its own numbers (§275):
         # "22 wins and 3 losses" is a fighter's record, not tonight's score.
         # Pairs only - it never sets the game's status, period or result -

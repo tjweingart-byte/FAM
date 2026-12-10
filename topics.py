@@ -5046,7 +5046,7 @@ def game_query(card: dict, league: str = "") -> str:
     (§739). Names the two sides and the league; never a score or a time -
     the episode researches those (`rule:live-facts`).
 
-    **Worded by where the game is** (§856, the owner 12.10: "if the game
+    **Worded by where the game is** (§859, the owner 12.10: "if the game
     still hasn't started the preview episode should be cached as soon as
     one person listens to it. During the game, it should be cached for 15
     minutes, then the follow up episode after the game should be cached as
@@ -5348,7 +5348,7 @@ def sweep_game_query(topic_id: str) -> str:
     """The question a `GAME_TILE_PREFIX` card off the scoreboard's day
     cards asks, for anybody - not only a followed team's (12.9.26 packet,
     §833, the owner: "some of the sports buttons don't generate an episode
-    so make sure they all can"), worded by the game's phase now (§856).
+    so make sure they all can"), worded by the game's phase now (§859).
     "" for an id the scoreboard does not hold (`sweep_game`)."""
     game = sweep_game(topic_id)
     return game_query(game["card"], game["league"]) if game else ""
@@ -5598,7 +5598,7 @@ def score_rails(interests: Iterable[str], now: Optional[float] = None,
     shown = {_game_key(d.get("card") or {}) for d in sports}
     # Sports: how today's games ended (§803, the owner 12.7: "Display
     # final scores too. Not just upcoming games") - **at the back**, after
-    # the games to come (§856, the owner 12.10: "the final score should
+    # the games to come (§859, the owner 12.10: "the final score should
     # only show at the front of the list if the team is one of the users
     # favorites teams, if not it should slide to the back of the games
     # list"). Read first so a game is never drawn twice.
@@ -5611,7 +5611,7 @@ def score_rails(interests: Iterable[str], now: Optional[float] = None,
 
 def _finals_last(sports: list, interests: Iterable[str], own_teams: set) -> list:
     """The rail with every final none of whose sides is a team the
-    listener follows moved to its end, in the order they came (§856).
+    listener follows moved to its end, in the order they came (§859).
     "Their team" is a team they starred or a school they chose: a game
     that is theirs only through a followed league (§769) is not, so its
     final goes to the back like anybody's. Their own teams' finals keep

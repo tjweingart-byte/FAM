@@ -162,10 +162,28 @@ async def key_for(plan: EpisodePlan, client=None) -> str:
     """
     if plan.attachments:
         return ""
+    plan = _pinned_plan(plan)
     if settings.cache_semantic_key and client is not None:
         canonical = await canonical_key(plan.query, client)
         return cache_key(plan.query, plan.minutes, canonical, plan.context, plan.search)
     return _key_without_model(plan)
+
+
+def _pinned_plan(plan: EpisodePlan) -> EpisodePlan:
+    """The plan of the house episode this question is pinned to (§858),
+    else `plan`. Here, inside the only key, so a tap, a prefetch and a
+    write-ahead all find the same words, whatever the question's wording."""
+    try:
+        import house_episodes
+
+        ep = house_episodes.pinned(plan.query, plan.context)
+    except Exception:  # noqa: BLE001 - a pin is never worth a tap
+        log.warning("could not read the pinned episodes", exc_info=True)
+        return plan
+    if ep is None or ep.query == plan.query:
+        return plan
+
+    return plan_episode(ep.query, ep.minutes)
 
 
 def _key_without_model(plan: EpisodePlan) -> str:
@@ -183,7 +201,7 @@ def plain_key_for(plan: EpisodePlan) -> Optional[str]:
         return ""
     if settings.cache_semantic_key:
         return None
-    return _key_without_model(plan)
+    return _key_without_model(_pinned_plan(plan))
 
 
 def bucket_for(plan: EpisodePlan) -> str:
@@ -2120,7 +2138,7 @@ class PodcastPipeline:
                           recency_days=notes.recency_days,
                           live_domain=getattr(notes, "live_domain", ""),
                           intent=getattr(notes, "intent", ""))
-            # A game card's tap (§856): current for as long as the
+            # A game card's tap (§859): current for as long as the
             # scoreboard says that phase of the game lasts - a preview until
             # kick-off, the game as it stands for fifteen minutes, the result
             # for the ordinary ceiling - so the first listener's episode is
@@ -2177,7 +2195,7 @@ class PodcastPipeline:
                     and (notes.live_status or "") not in ("in_progress",
                                                           "scheduled")
                     # A game's preview or its state mid-game never outlives
-                    # its phase by being played (§856); its result may.
+                    # its phase by being played (§859); its result may.
                     and (game_window is None or game_state == "final")):
                 extra["slide"] = True
             # When its information was sourced (§143), on the same terms -

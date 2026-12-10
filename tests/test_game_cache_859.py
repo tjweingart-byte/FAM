@@ -1,5 +1,5 @@
 """A game card's episode is written once per phase of the game, and the Sports
-rail keeps strangers' finals at its back (§856, the owner 12.10, over a
+rail keeps strangers' finals at its back (§859, the owner 12.10, over a
 screenshot of Explore with two finals nobody followed at the front: "the
 final score should only show at the front of the list if the team is one of
 the users favorites teams, if not it should slide to the back of the games

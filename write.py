@@ -86,6 +86,15 @@ async def main() -> int:
     if overrides:
         script_generator.settings = dataclasses.replace(settings, **overrides)
 
+    # The live providers the server registers at startup (§857): without
+    # this, every sports episode written here had no scoreboard and no
+    # player report, which is not the episode a listener hears.
+    import live_sources
+
+    installed = live_sources.install()
+    for problem in installed.get("problems") or ():
+        print(f"  live config: {problem}")
+
     plan = plan_episode(args.query, args.minutes,
                         search=False if args.no_search else None)
     active = script_generator.settings
@@ -176,6 +185,12 @@ async def main() -> int:
             else:
                 print("                nothing live was established; the writer "
                       "is told so and must not state a result")
+        players = getattr(plan, "players", None)
+        if players is not None:
+            print(f"    players     {players.outcome}   ·   {players.detail}")
+            if players.facts is not None:
+                for line in players.facts.facts:
+                    print(f"                - {line}")
         print()
     elif brief is not None:
         print(f"  EI degraded: {'; '.join(brief.notes)} - searching the raw "

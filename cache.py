@@ -230,7 +230,7 @@ WEATHER_TTL_SECONDS = 3600
 def game_ttl(state: str, starts_at: float = 0.0,
              now: Optional[float] = None) -> Optional[int]:
     """How long an episode a game card's tap wrote stays current, from where
-    the scoreboard says the game is (§856, the owner 12.10: "if the game
+    the scoreboard says the game is (§859, the owner 12.10: "if the game
     still hasn't started the preview episode should be cached as soon as
     one person listens to it. During the game, it should be cached for 15
     minutes, then the follow up episode after the game should be cached as
