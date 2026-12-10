@@ -46462,7 +46462,7 @@ Auto-Deploy to Off there too; the 15 s limit against production's slowest
 legitimate request.
 
 `db.py`, `static/index.html`, `render.yaml`, `STAGING.md`, `POSTGRES.md`,
-`.env.example`, `docs/claude/workflow.md`, `CLAUDE.md`,
+`.env.example`, `docs/claude/workflow.md`,
 `tests/test_statement_timeout_762.py`, `tests/test_kept_screens_762.py`.
 
 ## 763. Room in the listeners' database: GDELT's copy out, expiry on a clock, the tables named (2026-12-03)
@@ -50973,6 +50973,6 @@ account here); the `follows` table on Postgres (the translation of
 `IntegrityError` is `db.py`'s, tested there).
 
 `worker_role.py`, `app.py`, `spend_guard.py`, `render.yaml`,
-`.env.example`, `docs/claude/workflow.md`, `CLAUDE.md`,
+`.env.example`, `docs/claude/workflow.md`,
 `tests/test_worker_role_795.py`.
 
