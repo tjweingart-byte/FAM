@@ -51934,3 +51934,32 @@ read` on the panel; if the night's run says "nothing new to read" it still
 records a finished task.
 
 **Tests.** `tests/test_agent_runs_860.py` (10).
+
+## 861. The Warriors-Nuggets preview played 2:30; cut to about 1:10 (2026-12-10)
+
+**The ask.** The owner heard §858's pinned preview at 2 minutes 30 and asked
+for 1:00-1:15: listeners hear it while getting ready for the game. "The
+information is great" - so the cut keeps the facts that frame the game and
+drops the detail around them.
+
+**What changed.** 441 words became 206. At the pace heard (441 words in 150
+seconds) that is about 70 seconds. Kept: Curry's first home game since the
+oblique tear, the two records, his 47 on Monday, Golden State's absences
+(Payton a game-time decision), Kerr's small lineup with Lendeborg (31 and 12
+in the October win), Jokic's averages and triple-doubles, Murray off the
+injury report, the road and home records, the point-and-a-half line, and
+the Jokic-Green matchup. Cut: shooting splits, the October score (said now
+as "by 20"), DeRozan, Spencer Jones, the conference standing, Denver's
+field-goal rank.
+
+**Replacing what is cached.** The query and `minutes` (3.0) are unchanged,
+so the pinned key is unchanged. At the boot after deploy `ensure_pinned`
+finds the long script under that key, the words differ, so it puts the
+short one; `put` archives the old row and moves its audio with it (§173),
+so the next tap voices the new words rather than replaying the old audio.
+It reaches listeners only from that deploy, and only before tip-off (03:00
+UTC); a listener's history entry for the long cut still replays the long
+cut, as any heard episode does.
+
+**Tests.** `tests/test_pinned_preview_858.py`: no score is said; 176-220
+words; a cache holding the long cut is re-written with the short one.

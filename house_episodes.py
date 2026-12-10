@@ -195,38 +195,22 @@ WARRIORS_NUGGETS_1210 = HouseEpisode(
     pins=(("warriors",), ("nuggets",)),
     sentences=(
         "Stephen Curry plays at home tonight for the first time since he tore his right oblique, "
-        "when the Golden State Warriors host the Denver Nuggets at Chase Center at ten o'clock Eastern, "
-        "seven Pacific.",
-        "Denver comes in at 12 and 9, Golden State at 12 and 10, so they meet half a game apart in "
-        "the Western Conference.",
-        "Curry missed nine games, and on Monday in New Orleans he came back with 47 points.",
-        "He made 14 of his 21 shots, nine of them threes, and the Warriors won by a point, "
-        "ending a six-game losing streak on the road.",
-        "Around him, Golden State is short: Jimmy Butler is out after surgery on his right ACL, Moses Moody is out after surgery on his "
-        "left knee, Kristaps Porzingis is not with the team, and Gary Payton the Second is "
-        "a game-time decision with a knee injury.",
-        "So Steve Kerr is starting small: Curry, Brandin Podziemski, Gui Santos, the rookie Yaxel "
-        "Lendeborg and Draymond Green.",
-        "Lendeborg is averaging about 19 points as a rookie; he scored a career-high 37 on November 1st, "
-        "and the last time these teams met he had 31 points and 12 rebounds.",
-        "That was October 26th in Denver, and the Warriors won by 20, 134 to 114, for their first win "
-        "of the season.",
-        "Jokic had 19 points and 11 assists that night, and DeMar DeRozan scored 21 off Denver's bench.",
-        "Jokic is averaging 24.3 points, 11.2 rebounds and 9 assists while playing a career-high 37 minutes "
-        "a night, and he has back-to-back triple-doubles, the latest 30 points, 13 rebounds and 10 "
-        "assists in a win over Sacramento on Sunday.",
-        "In that game Jamal Murray stepped on Domantas Sabonis's foot, turned his ankle and did not come back, then "
-        "missed Tuesday's practice; he is not on Thursday's injury report.",
-        "Spencer Jones is out for Denver with a sprained left thumb.",
-        "The Nuggets have lost their last three away games and are 6 and 5 away from home, while the "
-        "Warriors are 9 and 2 at Chase Center.",
-        "The sportsbooks still make Denver a point-and-a-half favorite, which is close to calling it even.",
-        "Denver ranks second in the league in shooting percentage from the field, with its offense run "
-        "through Jokic, and the previews expect it to go to him in the post early, against Green.",
-        "If Golden State sends a second defender, a lineup that small leaves a shooter or a cutter open, "
-        "and finding that player is how Jokic gets nine assists a game.",
-        "If it does not, Draymond Green, at six foot six, guards a center five inches taller who is "
-        "averaging 24, 11 and 9.",
+        "when the Golden State Warriors host the Denver Nuggets at seven Pacific, ten Eastern.",
+        "Denver comes in at 12 and 9, Golden State at 12 and 10.",
+        "Curry came back on Monday after missing nine games and scored 47 in New Orleans, "
+        "with nine threes.",
+        "Around him, Golden State is short: Jimmy Butler and Moses Moody are out after surgery, "
+        "Kristaps Porzingis is not with the team, and Gary Payton the Second is a game-time "
+        "decision with a knee injury.",
+        "So Steve Kerr starts small, with the rookie Yaxel Lendeborg, who had 31 points and 12 "
+        "rebounds when the Warriors beat Denver by 20 in October.",
+        "Nikola Jokic is averaging 24 points, 11 rebounds and 9 assists, with back-to-back "
+        "triple-doubles.",
+        "Jamal Murray turned his ankle on Sunday, but he is not on Thursday's injury report.",
+        "Denver has lost its last three away games, the Warriors are 9 and 2 at Chase Center, "
+        "and the sportsbooks make Denver only a point-and-a-half favorite.",
+        "If Golden State sends a second defender at Jokic, a lineup that small leaves a shooter "
+        "open; if it does not, Draymond Green, five inches shorter, guards him alone.",
     ),
 )
 
