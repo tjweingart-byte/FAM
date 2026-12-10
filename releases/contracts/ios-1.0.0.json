@@ -1,6 +1,6 @@
 {
-  "commit": "6e16455351419387c65f061f94bef571d2a6bf0e",
-  "cut": "2026-12-09",
+  "commit": "417bce850f6bc6d6eab9be807c587f6da6e3c672",
+  "cut": "2026-12-10",
   "platform": "ios",
   "routes": [
     "/api/account",
@@ -31,6 +31,8 @@
     "/api/client-status",
     "/api/client/launch",
     "/api/consent",
+    "/api/demo/claim",
+    "/api/demo/exit",
     "/api/echo",
     "/api/entitlements",
     "/api/episode/card",
@@ -143,6 +145,7 @@
       "activation_needed": "boolean",
       "ambassador": "boolean",
       "authenticated": "boolean",
+      "demo": "boolean",
       "display_name": "string",
       "email": "string",
       "free_month": "null",
@@ -347,7 +350,8 @@
               "label": "string",
               "more": [
                 {
-                  "label": "string"
+                  "label": "string",
+                  "league": "string"
                 }
               ]
             }
@@ -377,6 +381,7 @@
       "daily_edition": "any",
       "database": "any",
       "databases": "any",
+      "demo": "any",
       "edition_writer": "any",
       "environment": "any",
       "episode_intelligence": "any",

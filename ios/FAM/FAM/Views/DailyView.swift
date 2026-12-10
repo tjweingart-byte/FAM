@@ -60,10 +60,10 @@ struct DailyView: View {
                                 // (`#offlineBar`, §770): what still plays
                                 // and a way back.
                                 if model.isOffline { OfflineBar() }
-                                FreeMonthCard()
+                                if !model.isDemo { FreeMonthCard() }
                                 // "Follow this?", after a search (§696,
                                 // `#followAsk`): until it is answered.
-                                FollowAskCard()
+                                if !model.isDemo { FollowAskCard() }
                                 // Friends' stories need the connection
                                 // the page does not have (`.is-offline
                                 // .myfam-circle`).

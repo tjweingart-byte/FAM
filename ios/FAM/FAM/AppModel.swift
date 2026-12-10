@@ -2015,6 +2015,10 @@ final class AppModel: ObservableObject {
     }
 
     func addToQueue(_ tile: Tile) {
+        if isDemo && tile.playable != true {  // §849, the web's `playRefused`
+            nowPlaying.say(AppModel.demoOnlySearch)
+            return
+        }
         // It flies from the card whose ⋯ queued it, when that is on screen.
         nowPlaying.addToQueue(episode(for: tile), from: PlayerMotion.shared.tiles[tile.id])
     }
@@ -2169,6 +2173,7 @@ final class AppModel: ObservableObject {
             tiles.append(t)
         }
         guard let first = tiles.first else {
+            if isDemo && !all.isEmpty { nowPlaying.say(AppModel.demoOnlySearch); return }
             nowPlaying.say(isOffline ? "None of these are on your device yet" : "Nothing to play here yet")
             return
         }

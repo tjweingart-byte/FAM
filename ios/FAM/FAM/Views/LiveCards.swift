@@ -388,6 +388,58 @@ struct LiveCardBox<Content: View>: View {
     }
 }
 
+// MARK: - Explore's sport filter (§839)
+
+/// **Pick a sport, then a league** (§839, the owner: "American
+/// Football-->NCAA should then just show all of the college football
+/// games that day and nothing else. It should default to all every time
+/// someone opens the app"): the web's `SPORT_FILTERS`, in its order, with
+/// its labels. The keys are the server's (`topics.SPORT_FILTER_LEAGUES`);
+/// a sport with one league picks it.
+enum LiveSportFilters {
+    struct League {
+        let key: String
+        let name: String
+        /// What the pill says once picked ("NCAAF"); the name where the
+        /// web gives no shorter one.
+        let short: String
+    }
+
+    struct Sport {
+        let name: String
+        let leagues: [League]
+    }
+
+    static let all: [Sport] = [
+        Sport(name: "American football", leagues: [
+            League(key: "nfl", name: "NFL", short: "NFL"),
+            League(key: "ncaaf", name: "College football", short: "NCAAF"),
+        ]),
+        Sport(name: "Basketball", leagues: [
+            League(key: "nba", name: "NBA", short: "NBA"),
+            League(key: "ncaab", name: "Men\u{2019}s college", short: "NCAAM"),
+            League(key: "ncaaw", name: "Women\u{2019}s college", short: "NCAAW"),
+            League(key: "wnba", name: "WNBA", short: "WNBA"),
+        ]),
+        Sport(name: "Baseball", leagues: [League(key: "mlb", name: "MLB", short: "MLB")]),
+        Sport(name: "Hockey", leagues: [League(key: "nhl", name: "NHL", short: "NHL")]),
+        Sport(name: "Soccer", leagues: [
+            League(key: "epl", name: "Premier League", short: "Premier League"),
+            League(key: "laliga", name: "La Liga", short: "La Liga"),
+            League(key: "bundesliga", name: "Bundesliga", short: "Bundesliga"),
+            League(key: "ucl", name: "Champions League", short: "Champions League"),
+        ]),
+    ]
+
+    /// `SPORT_LABEL_KEYS`: a card's league as it says it
+    /// (`topics.LEAGUE_LABELS`) -> its key.
+    static let labelKeys: [String: String] = [
+        "NFL": "nfl", "CFB": "ncaaf", "NBA": "nba", "NCAAB": "ncaab", "NCAAW": "ncaaw",
+        "WNBA": "wnba", "MLB": "mlb", "NHL": "nhl", "EPL": "epl", "Premier League": "epl",
+        "La Liga": "laliga", "Bundesliga": "bundesliga", "UCL": "ucl", "Champions League": "ucl",
+    ]
+}
+
 // MARK: - Explore's live rails (§726)
 
 /// The top of Explore (`#liveRails`, §726, the owner 12.1: "build B, but
@@ -417,9 +469,21 @@ struct ExploreLiveRails: View {
     @State private var searching: LiveSearchKind?
     /// The card whose "Hear an episode about…" is open (§833).
     @State private var asking: LiveAsk?
+    /// The sport or league picked (`sportsFilter`, §839): what the pill
+    /// says ("" is All) and the server's league keys. Held here alone,
+    /// never stored, so every open starts at All.
+    @State private var filterLabel = ""
+    @State private var filterKeys: [String] = []
+    /// A pick whose answer is still out: the cards already drawn are kept
+    /// to it until the server's whole day for the league arrives.
+    @State private var narrowed = false
+    /// The sport sheet, or a sport's leagues (`openSportsFilter`).
+    @State private var choosing: SheetSpec?
 
     private var sports: [ExploreLiveItem<Tile>] {
-        (page?.sports ?? []).filter { !$0.body.title.isEmpty }
+        let held = (page?.sports ?? []).filter { !$0.body.title.isEmpty }
+        guard narrowed else { return held }
+        return held.filter { filterKeys.contains(LiveSportFilters.labelKeys[$0.body.league] ?? "") }
     }
 
     private var markets: [ExploreLiveItem<StockQuote>] {
@@ -431,8 +495,9 @@ struct ExploreLiveRails: View {
             // Both headings are always drawn, each with its search on the
             // right (§731): a team or a stock can be found and favourited
             // from here whatever the rail holds.
-            rail("Sports", search: .teams, empty: quiet(sports.isEmpty, nothing: "No games on today\u{2019}s card yet.",
-                                                    lost: "Couldn\u{2019}t load games right now.")) {
+            rail("Sports", search: .teams, empty: picked(quiet(sports.isEmpty, nothing: "No games on today\u{2019}s card yet.",
+                                                           lost: "Couldn\u{2019}t load games right now.")),
+                 filter: true) {
                 ForEach(Array(sports.enumerated()), id: \.offset) { i, item in
                     card(item.body.id, popular: item.popular, why: item.why,
                          follow: item.follow, key: "s\(i)", kind: .game,
@@ -475,6 +540,8 @@ struct ExploreLiveRails: View {
                 if searching == nil { await loadQuietly() }
             }
         }
+        // The sport filter's two sheets (§839), FAM's own action sheet.
+        .famSheet(item: $choosing) { spec in FAMActionSheet(spec: spec) }
         .sheet(item: $searching, onDismiss: { Task { await load() } }) { kind in
             LiveSearchSheet(kind: kind)
                 .environmentObject(model)
@@ -507,12 +574,97 @@ struct ExploreLiveRails: View {
         return failed ? lost : "Loading\u{2026}"
     }
 
+    /// The empty Sports rail under a pick (§839): an answer holding none
+    /// of it says so by name, as the web does; "Loading…" and a failed
+    /// read keep their own words.
+    private func picked(_ line: String?) -> String? {
+        guard line != nil, page != nil, !filterLabel.isEmpty else { return line }
+        return "No \(filterLabel) games today."
+    }
+
+    /// `openSportsFilter` (§839): All sports, then each sport; one with
+    /// several leagues opens them, one with a single league picks it.
+    private func openSportsFilter() {
+        var rows = [SheetAction(label: (filterKeys.isEmpty ? "\u{2713} " : "") + "All sports") {
+            setSportsFilter("", [])
+        }]
+        for sport in LiveSportFilters.all {
+            let keys = sport.leagues.map { $0.key }
+            let on = filterLabel == sport.name || (sport.leagues.count == 1 && filterKeys == keys)
+            let label = (on ? "\u{2713} " : "") + sport.name + (sport.leagues.count > 1 ? " \u{203A}" : "")
+            rows.append(SheetAction(label: label) {
+                if sport.leagues.count == 1 {
+                    setSportsFilter(sport.leagues[0].short, keys)
+                } else {
+                    openSportLeagues(sport)
+                }
+            })
+        }
+        choosing = SheetSpec(actions: rows)
+    }
+
+    /// `openSportLeagues`: "All basketball", then each league, its short
+    /// name beside it where it has one.
+    private func openSportLeagues(_ sport: LiveSportFilters.Sport) {
+        let keys = sport.leagues.map { $0.key }
+        var rows = [SheetAction(label: (filterLabel == sport.name ? "\u{2713} " : "") + "All " + sport.name.lowercased()) {
+            setSportsFilter(sport.name, keys)
+        }]
+        for league in sport.leagues {
+            let on = filterKeys.count == 1 && filterKeys[0] == league.key
+            let label = (on ? "\u{2713} " : "") + league.name + (league.short == league.name ? "" : "  " + league.short)
+            rows.append(SheetAction(label: label) {
+                setSportsFilter(league.short, [league.key])
+            })
+        }
+        choosing = SheetSpec(header: sport.name, actions: rows)
+    }
+
+    /// `setSportsFilter`: the rail empties to what it held of the pick at
+    /// once; the server's full day for the league follows.
+    private func setSportsFilter(_ label: String, _ keys: [String]) {
+        filterLabel = label
+        filterKeys = keys
+        narrowed = !keys.isEmpty
+        picking = ""
+        Task { await load() }
+    }
+
+    /// `.sf-pill` (§839): what is shown ("All", a sport, or a league such
+    /// as "NCAAF"), filled copper once something is picked.
+    private var sportsPill: some View {
+        let on = !filterLabel.isEmpty
+        return Button { openSportsFilter() } label: {
+            HStack(spacing: 6) {
+                Text(on ? filterLabel : "All")
+                    .font(FAMFont.body(13, .medium))
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                WebIcon(path: Icons.chevron, size: 14, line: 2.6)
+                    .rotationEffect(.degrees(90))
+            }
+            .foregroundStyle(on ? FAMColor.sigInk : FAMColor.text)
+            .padding(.leading, 12)
+            .padding(.trailing, 10)
+            .frame(minHeight: 32)
+            .background(on ? FAMColor.copper : Color.clear, in: RoundedRectangle(cornerRadius: 10))
+            .overlay(RoundedRectangle(cornerRadius: 10).stroke(on ? FAMColor.copper : FAMColor.borderStrong, lineWidth: 1))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.press)
+        .accessibilityLabel("Show games from: " + (on ? filterLabel : "All sports"))
+    }
+
+    /// Asked with the pick (§839), on the minute's refresh too; an answer
+    /// to a pick since changed is not drawn (the web's `liveRailsReq`).
     private func load() async {
         do {
             // With nothing drawn a failed read asks again by itself (§782).
             let first = page == nil && !failed
-            let answer = try await FirstLoad.read(retrying: first) { try await model.api.exploreLive() }
-            if Task.isCancelled { return }
+            let asked = filterKeys
+            let answer = try await FirstLoad.read(retrying: first) { try await model.api.exploreLive(leagues: asked) }
+            if Task.isCancelled || asked != filterKeys { return }
+            narrowed = false
             picking = ""
             failed = false
             page = answer
@@ -531,6 +683,7 @@ struct ExploreLiveRails: View {
     /// the right (§731), then the row, stretched to its tallest card,
     /// running to the screen's edge - or, holding nothing, a line saying so.
     private func rail<Cards: View>(_ title: String, search: LiveSearchKind, empty: String?,
+                                   filter: Bool = false,
                                    @ViewBuilder cards: () -> Cards) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 8) {
@@ -538,6 +691,8 @@ struct ExploreLiveRails: View {
                     .font(FAMFont.heading(16, .semibold))
                     .foregroundStyle(FAMColor.text)
                     .accessibilityAddTraits(.isHeader)
+                // Sports alone: the sport filter beside its heading (§839).
+                if filter { sportsPill }
                 Spacer(minLength: 0)
                 Button { searching = search } label: {
                     WebIcon(path: Icons.search, size: 17, line: 2.2)
