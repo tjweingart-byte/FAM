@@ -195,6 +195,9 @@ class Listener:
     #: A FAM Ambassador (§648): entered a code an admin made. Its plan is
     #: already "unlimited" in `tier`; this is the badge.
     ambassador: bool = False
+    #: A table demo's dummy account (§845): made by an admin, no
+    #: credentials, erased when the demo ends.
+    demo: bool = False
 
     @property
     def is_authenticated(self) -> bool:
@@ -212,6 +215,7 @@ class Listener:
             "has_account": self.has_account,
             "status": self.status,
             "ambassador": self.ambassador,
+            "demo": self.demo,
         }
 
 
@@ -478,6 +482,10 @@ class AccountStore:
                 # admin made, 0 for everyone else. Read with the session, so
                 # the badge and the unlimited plan cost no second query.
                 "ALTER TABLE accounts ADD COLUMN ambassador_at REAL NOT NULL DEFAULT 0",
+                # §845: when an admin started this as a table demo's dummy
+                # account, 0 for everyone else. It has no credentials at
+                # all, so nothing can sign in to it; read with the session.
+                "ALTER TABLE accounts ADD COLUMN demo_at REAL NOT NULL DEFAULT 0",
             ):
                 try:
                     conn.execute(ddl)
@@ -493,6 +501,16 @@ class AccountStore:
             # Replaced with partial indexes that only constrain rows which
             # actually hold a value. Dropped by name and recreated, because an
             # existing accounts.db already has the old one.
+            # §845: what a table demo's account is ended and handed over
+            # with - the exit PIN and a one-use hand-off code, hashed like a
+            # session token, never the values.
+            conn.execute(
+                """CREATE TABLE IF NOT EXISTS demos (
+                       user_id       TEXT PRIMARY KEY,
+                       pin_hash      TEXT NOT NULL DEFAULT '',
+                       claim_hash    TEXT NOT NULL DEFAULT '',
+                       claim_expires REAL NOT NULL DEFAULT 0
+                   )""")
             conn.execute("DROP INDEX IF EXISTS accounts_email")
             conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS accounts_email"
                          " ON accounts(email) WHERE email != ''")
@@ -613,7 +631,8 @@ class AccountStore:
                 "       COALESCE(a.free_month_earned_at, 0),"
                 "       COALESCE(a.ambassador_at, 0),"
                 "       COALESCE(a.created, 0),"
-                "       COALESCE(s.last_used, 0)"
+                "       COALESCE(s.last_used, 0),"
+                "       COALESCE(a.demo_at, 0)"
                 " FROM sessions s"
                 " LEFT JOIN accounts a ON a.user_id = s.user_id"
                 " WHERE s.token_hash = ? AND s.expires > ?",
@@ -649,7 +668,7 @@ class AccountStore:
                                                   has_account=bool(row[5])),
                             row[8]),
                         row[3], row[4], bool(row[5]), row[6],
-                        ambassador=bool(row[8]))
+                        ambassador=bool(row[8]), demo=bool(row[11]))
 
     def end_session(self, token: str) -> bool:
         if not token:
@@ -682,7 +701,7 @@ class AccountStore:
             row = self._conn().execute(
                 "SELECT email, created, last_login, plan, display_name, phone,"
                 " status, birth_date, gender, free_month_earned_at,"
-                " COALESCE(ambassador_at, 0)"
+                " COALESCE(ambassador_at, 0), COALESCE(demo_at, 0)"
                 " FROM accounts WHERE user_id = ?",
                 (user_id,),
             ).fetchone()
@@ -700,7 +719,8 @@ class AccountStore:
                 "display_name": row[4], "phone": row[5], "status": row[6],
                 "birth_date": row[7] or "", "gender": row[8] or "",
                 "free_month_earned_at": float(row[9] or 0),
-                "ambassador": bool(row[10])}
+                "ambassador": bool(row[10]),
+                "demo": bool(row[11])}
 
     # --- the free month (§577) --------------------------------------------
 
@@ -871,6 +891,124 @@ class AccountStore:
         account = self.account(user_id) if user_id else None
         return bool(account and account.get("ambassador"))
 
+    # --- the table demo's dummy accounts (§845) ---------------------------
+
+    def new_demo(self, at: float = 0.0) -> tuple[str, str]:
+        """Make a demo account and a session for it. Returns (token, user_id).
+
+        An account row with **no credentials**: no email, phone, password or
+        provider identity, so there is nothing to sign in with and the only
+        way in is the session minted here. `active` whatever the waitlist
+        gate says - an admin made it - and on the plan with no ceiling, so
+        nothing a visitor taps at the table is refused for a quota.
+        """
+        now = at or time.time()
+        user_id = new_listener_id()
+        self._conn().execute(
+            "INSERT INTO accounts (user_id, email, password, created,"
+            " last_login, display_name, status, plan, demo_at)"
+            " VALUES (?, '', '', ?, ?, '', 'active', 'unlimited', ?)",
+            (user_id, now, now, now))
+        token, _ = self.new_session(user_id, now)
+        with self._demo_lock:
+            self._demo_ids = None
+        return token, user_id
+
+    _demo_lock = threading.Lock()
+    _demo_ids: Optional[frozenset] = None
+    _demo_read_at = 0.0
+    #: How long the set of demo ids is trusted by a process that did not
+    #: make the demo itself (the worker beside the web service).
+    DEMO_IDS_TTL = 30.0
+
+    def demo_ids(self) -> frozenset:
+        """Every demo account's id. Small, and asked by each place that
+        leaves demos out (friend search, the watcher, pushes, counts), so it
+        is read at most once per `DEMO_IDS_TTL`. Never raises."""
+        now = time.time()
+        with self._demo_lock:
+            if self._demo_ids is not None and now - self._demo_read_at < self.DEMO_IDS_TTL:
+                return self._demo_ids
+        try:
+            ids = frozenset(r[0] for r in self._conn().execute(
+                "SELECT user_id FROM accounts WHERE demo_at > 0").fetchall())
+        except Exception:
+            log.exception("could not read the demo accounts")
+            return self._demo_ids or frozenset()
+        with self._demo_lock:
+            self._demo_ids, self._demo_read_at = ids, now
+        return ids
+
+    def is_demo(self, user_id: str) -> bool:
+        return bool(user_id) and user_id in self.demo_ids()
+
+    def forget_demo_ids(self) -> None:
+        with self._demo_lock:
+            self._demo_ids = None
+
+    def idle_demos(self, idle_seconds: float, at: float = 0.0) -> list[str]:
+        """Demo accounts started more than `idle_seconds` ago whose sessions
+        (if any are left) were last used before that too. A session's
+        `last_used` is written at most hourly, so this errs by up to that
+        much on the side of keeping a demo."""
+        cutoff = (at or time.time()) - float(idle_seconds)
+        try:
+            rows = self._conn().execute(
+                "SELECT a.user_id, COALESCE(MAX(s.last_used), 0) FROM accounts a"
+                " LEFT JOIN sessions s ON s.user_id = a.user_id"
+                " WHERE a.demo_at > 0 AND a.demo_at < ?"
+                " GROUP BY a.user_id", (cutoff,)).fetchall()
+        except Exception:
+            log.exception("could not read the idle demo accounts")
+            return []
+        return [r[0] for r in rows if float(r[1] or 0) < cutoff]
+
+    def set_demo_secrets(self, user_id: str, pin: str = "",
+                         ttl: float = 900.0, at: float = 0.0) -> str:
+        """Keep the demo's exit PIN and mint its hand-off code, which is
+        returned once and stored only as a hash. The code opens the demo on
+        one device, once, within `ttl` seconds (`claim_demo`)."""
+        now = at or time.time()
+        code = secrets.token_urlsafe(12)
+        self._conn().execute(
+            "INSERT INTO demos (user_id, pin_hash, claim_hash, claim_expires)"
+            " VALUES (?, ?, ?, ?)"
+            " ON CONFLICT(user_id) DO UPDATE SET pin_hash = excluded.pin_hash,"
+            " claim_hash = excluded.claim_hash,"
+            " claim_expires = excluded.claim_expires",
+            (user_id, _token_hash(pin) if pin else "", _token_hash(code), now + ttl))
+        return code
+
+    def claim_demo(self, code: str, at: float = 0.0) -> tuple[str, str]:
+        """Spend a hand-off code: (session token, user_id) for the demo it
+        names, or ("", "") for a code that is unknown, used or too old."""
+        if not code:
+            return "", ""
+        now = at or time.time()
+        hashed = _token_hash(code)
+        row = self._conn().execute(
+            "SELECT user_id FROM demos WHERE claim_hash = ? AND claim_expires > ?",
+            (hashed, now)).fetchone()
+        if not row:
+            return "", ""
+        # One use: whoever clears it holds it, so two taps cannot both win.
+        cur = self._conn().execute(
+            "UPDATE demos SET claim_hash = '', claim_expires = 0"
+            " WHERE user_id = ? AND claim_hash = ?", (row[0], hashed))
+        if not cur.rowcount or not (self.account(row[0]) or {}).get("demo"):
+            return "", ""
+        return self.new_session(row[0], now)
+
+    def demo_pin_ok(self, user_id: str, pin: str) -> bool:
+        """Whether `pin` ends this demo. A demo started with no PIN is
+        ended by anybody holding it."""
+        row = self._conn().execute(
+            "SELECT pin_hash FROM demos WHERE user_id = ?", (user_id,)).fetchone()
+        held = (row[0] if row else "") or ""
+        if not held:
+            return True
+        return hmac.compare_digest(held, _token_hash(pin or ""))
+
     def demographic_rows(self) -> list:
         """(user_id, birth_date, gender) for every account let into the app
         that has a date of birth - the aggregate totals' people (§415). Read
@@ -878,7 +1016,8 @@ class AccountStore:
         try:
             return [(r[0], r[1], r[2] or "") for r in self._conn().execute(
                 "SELECT user_id, birth_date, gender FROM accounts WHERE "
-                "birth_date != '' AND status != 'waitlisted'").fetchall()]
+                "birth_date != '' AND status != 'waitlisted'"
+                " AND COALESCE(demo_at, 0) = 0").fetchall()]
         except Exception:
             log.exception("could not read the accounts for the totals")
             return []
@@ -1269,7 +1408,8 @@ class AccountStore:
             return Listener(user_id)
         return Listener(user_id, account["email"], account["plan"],
                         account["display_name"], account["phone"], True,
-                        account["status"], ambassador=account.get("ambassador", False))
+                        account["status"], ambassador=account.get("ambassador", False),
+                        demo=account.get("demo", False))
 
     # --- identities -------------------------------------------------------
 
@@ -1627,7 +1767,9 @@ class AccountStore:
         self._conn().execute("UPDATE ambassadors SET user_id = '',"
                              " revoked_at = CASE WHEN revoked_at = 0 THEN ? ELSE revoked_at END"
                              " WHERE user_id = ?", (time.time(), user_id))
+        self._conn().execute("DELETE FROM demos WHERE user_id = ?", (user_id,))
         cur = self._conn().execute("DELETE FROM accounts WHERE user_id = ?",
                                    (user_id,))
+        self.forget_demo_ids()
         return {"account": bool(cur.rowcount), "identities": identities,
                 "sessions": sessions, "email": account.get("email", "")}

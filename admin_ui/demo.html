@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>FAM Demo</title>
+<style>
+  /* The tracker's palette, so the admin pages read as one tool. */
+  :root {
+    --ground:#14111C; --panel:#1C1926; --surface:#262233; --raised:#302A40;
+    --line:#3A3348; --ink:#F1EEF7; --muted:#A79EBA; --faint:#7C7391;
+    --amber:#E9BC63; --green:#6BC2A8; --rose:#DE8FA8;
+    --serif: Georgia, "Times New Roman", serif;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    --mono: ui-monospace, Menlo, Consolas, monospace;
+    color-scheme: dark;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--ground); color:var(--ink); font:16px/1.5 var(--sans); }
+  button, input { font:inherit; color:inherit; }
+  button { cursor:pointer; }
+  a { color:var(--amber); }
+  :focus-visible { outline:2px solid var(--amber); outline-offset:2px; border-radius:6px; }
+  .wrap { max-width:440px; margin:0 auto; padding:max(28px, env(safe-area-inset-top)) 20px 60px; }
+  .eyebrow { font:11px var(--mono); letter-spacing:.14em; text-transform:uppercase; color:var(--amber); margin-bottom:10px; }
+  .eyebrow a { color:inherit; }
+  h1 { font-family:var(--serif); font-size:2.2rem; font-weight:600; margin:0 0 6px; text-align:center; }
+  .sub { color:var(--muted); font-size:14px; margin:0 0 22px; text-align:center; }
+  .note { font-size:13px; color:var(--muted); margin:10px 0 0; }
+  .note.err { color:var(--rose); }
+  form { display:flex; flex-direction:column; gap:12px; }
+  /* 16px and up: iOS zooms the page for anything smaller. */
+  input { background:var(--surface); border:1px solid var(--line); border-radius:12px;
+          padding:15px 14px; min-height:54px; width:100%; font-size:18px; }
+  input::placeholder { color:var(--faint); }
+  .go { background:var(--amber); color:#1b1408; border:0; border-radius:12px; padding:14px;
+        min-height:54px; font-weight:700; font-size:17px; }
+  .ghost { background:var(--surface); border:1px solid var(--line); border-radius:12px;
+           padding:12px; min-height:48px; color:var(--ink); }
+  .go:disabled, .ghost:disabled { opacity:.5; cursor:default; }
+  .pin { display:flex; align-items:center; gap:10px; margin-top:8px; }
+  .pin label { font-size:13px; color:var(--muted); flex:1; }
+  .pin input { width:120px; min-height:44px; padding:10px 12px; font:16px var(--mono); letter-spacing:.2em; text-align:center; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:16px; margin-top:18px; }
+  .card h2 { font:600 18px var(--serif); margin:0 0 6px; }
+  .card .go, .card .ghost { display:block; width:100%; text-align:center; text-decoration:none; margin-top:10px; }
+  .link { font:12px var(--mono); color:var(--muted); overflow-wrap:anywhere; margin-top:10px; }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<div class="wrap" id="gate" hidden>
+  <div class="eyebrow">FAM admin</div>
+  <h1>FAM Demo</h1>
+  <p class="sub">Sign in with an admin account.</p>
+  <form id="loginForm" autocomplete="on">
+    <input id="email" type="email" placeholder="Email" autocomplete="username" required>
+    <input id="password" type="password" placeholder="Password" autocomplete="current-password" required>
+    <button class="go" id="loginBtn" type="submit">Sign in</button>
+    <p class="note err" id="loginErr" hidden></p>
+  </form>
+</div>
+
+<div class="wrap" id="app" hidden>
+  <div class="eyebrow"><a href="/admin">FAM admin</a> · Table demo</div>
+  <h1>FAM Demo</h1>
+  <p class="sub">Three things you want to keep up with.</p>
+  <form id="demoForm" autocomplete="off">
+    <input id="t1" class="topic" type="text" placeholder="First topic" maxlength="80" enterkeyhint="next" autocapitalize="words" autocorrect="on">
+    <input id="t2" class="topic" type="text" placeholder="Second topic" maxlength="80" enterkeyhint="next" autocapitalize="words" autocorrect="on">
+    <input id="t3" class="topic" type="text" placeholder="Third topic" maxlength="80" enterkeyhint="go" autocapitalize="words" autocorrect="on">
+    <button class="go" id="startHere" type="submit">Start the demo</button>
+    <button class="ghost" id="startApp" type="button">Start it in the iPhone app</button>
+    <div class="pin">
+      <label for="pin">Exit PIN. Ends a demo from inside it; kept on this device.</label>
+      <input id="pin" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="8" placeholder="PIN">
+    </div>
+    <p class="note" id="state"></p>
+  </form>
+
+  <div class="card" id="handoff" hidden>
+    <h2>Demo ready</h2>
+    <p class="note" id="handoffTopics"></p>
+    <a class="go" id="openApp" href="#">Open in the FAM app</a>
+    <button class="ghost" id="copyLink" type="button">Copy a link for another device</button>
+    <p class="link" id="claimLink"></p>
+    <p class="note">The link works once, for fifteen minutes.</p>
+    <button class="ghost" id="another" type="button">Start another</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var PIN_KEY = "famDemoPin";
+  var boxes = [$("t1"), $("t2"), $("t3")];
+
+  function api(path, body) {
+    var headers = { "Accept": "application/json" };
+    if (body) headers["Content-Type"] = "application/json";
+    return fetch(path, { method: body ? "POST" : "GET", headers: headers, credentials: "same-origin",
+                         body: body ? JSON.stringify(body) : undefined })
+      .then(function (r) {
+        return r.json().catch(function () { return {}; }).then(function (j) {
+          if (!r.ok) {
+            var e = new Error((typeof j.detail === "string" ? j.detail : "") || ("HTTP " + r.status));
+            e.status = r.status; throw e;
+          }
+          return j;
+        });
+      });
+  }
+  function say(text, bad) {
+    $("state").className = bad ? "note err" : "note";
+    $("state").textContent = text || "";
+  }
+  function gate(on) { $("gate").hidden = !on; $("app").hidden = on; }
+
+  function load() {
+    return api("/api/admin/demo").then(function (d) {
+      gate(false);
+      try { $("pin").value = localStorage.getItem(PIN_KEY) || ""; } catch (e) {}
+      say(d.sessions ? d.sessions + (d.sessions === 1 ? " demo is" : " demos are") + " open. Starting one here ends the one this device holds." : "");
+      boxes[0].focus();
+    }).catch(function (e) {
+      // An admin page answers a stranger with 404, never "sign in".
+      if (e.status === 401 || e.status === 403 || e.status === 404) { gate(true); return; }
+      gate(false); say(e.message, true);
+    });
+  }
+
+  function topics() {
+    return boxes.map(function (b) { return b.value.replace(/\s+/g, " ").trim(); })
+                .filter(function (t) { return t; });
+  }
+  function busy(on) { $("startHere").disabled = on; $("startApp").disabled = on; }
+
+  function start(here) {
+    var list = topics();
+    if (!list.length) { say("Type at least one topic.", true); boxes[0].focus(); return; }
+    var pin = $("pin").value.replace(/\D/g, "");
+    try { localStorage.setItem(PIN_KEY, pin); } catch (e) {}
+    busy(true); say("Starting…");
+    api("/api/admin/demo/start", { topics: list, pin: pin, here: here }).then(function (d) {
+      if (here) { location.assign(d.app_url || "/app"); return; }
+      busy(false); say("");
+      $("demoForm").hidden = true; $("handoff").hidden = false;
+      $("handoffTopics").textContent = (d.topics || list).join(" · ");
+      $("openApp").href = d.ios_url;
+      $("claimLink").textContent = d.claim_url;
+    }).catch(function (e) {
+      busy(false);
+      if (e.status === 404) { gate(true); return; }
+      say(e.message, true);
+    });
+  }
+
+  // Enter moves down the boxes and starts from the last one that is filled.
+  boxes.forEach(function (box, i) {
+    box.addEventListener("keydown", function (ev) {
+      if (ev.key !== "Enter") return;
+      if (i < boxes.length - 1 && box.value.trim() && !boxes[i + 1].value.trim()) {
+        ev.preventDefault(); boxes[i + 1].focus();
+      }
+    });
+  });
+  $("demoForm").addEventListener("submit", function (ev) { ev.preventDefault(); start(true); });
+  $("startApp").addEventListener("click", function () { start(false); });
+  $("another").addEventListener("click", function () {
+    boxes.forEach(function (b) { b.value = ""; });
+    $("handoff").hidden = true; $("demoForm").hidden = false; boxes[0].focus();
+  });
+  $("copyLink").addEventListener("click", function () {
+    var text = $("claimLink").textContent, b = $("copyLink");
+    (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject())
+      .then(function () { b.textContent = "Copied"; })
+      .catch(function () { b.textContent = "Select the link below and copy it"; });
+  });
+  $("loginForm").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    $("loginErr").hidden = true; $("loginBtn").disabled = true;
+    api("/api/admin/login", { email: $("email").value.trim(), password: $("password").value })
+      .then(load)
+      .catch(function (e) { $("loginErr").textContent = e.message; $("loginErr").hidden = false; })
+      .then(function () { $("loginBtn").disabled = false; });
+  });
+  load();
+})();
+</script>
+</body>
+</html>

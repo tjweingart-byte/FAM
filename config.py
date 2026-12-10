@@ -2378,6 +2378,10 @@ class Settings:
     # answers them 403. Off by default so a development server and the test
     # suite are the app as it was; production turns it on until launch, and
     # launch is setting it back to 0.
+    # The table demo (§845): how long a demo's dummy account may sit unused
+    # before the sweep erases it. Its exit control and the next demo on the
+    # same device erase it sooner; this catches a closed tab.
+    demo_idle_hours: float = _env_float("DEMO_IDLE_HOURS", 2.0)
     waitlist: bool = field(
         default_factory=lambda: os.environ.get("WAITLIST", "0")
         not in ("0", "false", "False", ""))
