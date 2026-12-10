@@ -154,8 +154,8 @@ def test_a_week_that_could_not_be_read_costs_the_sweep_nothing(monkeypatch):
     # Asked again in an hour, not a day and not at once.
     assert now - bs.WEEK_AT["nba"] == pytest.approx(bs.WEEK_SECONDS - bs.WEEK_RETRY_SECONDS)
     source = (ROOT / "balldontlie_scores.py").read_text()
-    call = source[source.index("await league_week(self.client"):][:200]
-    assert "except Exception" in call
+    call = source[source.index("await league_week(self.client"):][:500]
+    assert "except RateLimited" in call and "except Exception" in call
 
 
 def test_both_clients_say_the_day_and_never_cut_the_pick():
@@ -167,3 +167,29 @@ def test_both_clients_say_the_day_and_never_cut_the_pick():
     pill = SWIFT[SWIFT.index("private var sportsPill"):][:900]
     assert ".fixedSize(horizontal: true, vertical: false)" in pill
     assert ".truncationMode" not in pill
+
+
+def test_the_week_waits_when_the_minute_cannot_hold_it(monkeypatch):
+    """The week reads come after every day card and only while the minute
+    holds its pages and listeners' reserve both (`rule:sweep-on-demand`)."""
+    patched = dataclasses.replace(config.settings, balldontlie_api_key="bdl-key",
+                                  balldontlie_tier="all-star")
+    for module in (balldontlie, bs, live_sources, story_sources):
+        monkeypatch.setattr(module, "settings", patched)
+    monkeypatch.setattr(bs, "SWEPT", ("nba",))
+    now = datetime.now(timezone.utc)
+    asked: list = []
+
+    async def fake_json(url, headers, params, timeout):
+        if "balldontlie" in url:
+            asked.append(dict(params))
+        return {"data": [_row(1, LAKERS, SUNS, now + timedelta(hours=2))]}
+
+    monkeypatch.setattr(live_sources, "_json", fake_json)
+    busy = balldontlie.Client()
+    # Room for the day card and a few more, not for a week's pages too.
+    for _ in range(balldontlie.PER_MINUTE["all-star"] - bs.SWEEP_RESERVE - 3):
+        busy.pace()
+    asyncio.run(bs.make_signals()(client=busy).collect(10))
+    assert len(asked) == 1, "the week spent the listeners' room"
+    assert "nba" not in bs.WEEK_AT, "a week not asked for is due next sweep"

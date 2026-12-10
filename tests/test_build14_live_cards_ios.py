@@ -66,6 +66,8 @@ def test_a_score_card_decodes_what_the_server_writes():
     written = written | {"home_logo", "away_logo"}
     # And each side's short name (12.8.26 packet), which `team_logos.dress` adds.
     written = written | {"home_abbr", "away_abbr"}
+    # And a game to come's own start (§851), which `topics.followed_games` adds.
+    written = written | {"starts_at"}
     assert _lets(card) == written
     # Lenient: every field defaults, so an older server still decodes.
     assert "decode(" not in card.replace("decodeIfPresent(", "")
@@ -132,11 +134,12 @@ def test_a_game_card_is_the_webs():
     assert "teamLogoHTML(c.away, c.away_logo)" in HTML
     assert HTML.index("teamLogoHTML(c.away, c.away_logo)") < HTML.index("teamLogoHTML(c.home, c.home_logo)")
     assert '"Live"' in face and '"Final"' in face
-    assert "LiveCardText.start(card.startsUtc)" in face
+    assert "LiveCardText.start(card.startsUtc, at: card.startsAt)" in face
     assert "FAMColor.textMuted" in face
     cards = _swift("Views/LiveCards.swift")
     # The start on the phone's clock, from UTC today.
-    start = _func(cards, "static func start(_ utc: String)", 1200)
+    # The game's own start leads when the server sends one (§851).
+    start = _func(cards, "static func start(_ utc: String, at startsAt: Double? = nil)", 1800)
     assert "TimeZone(secondsFromGMT: 0)" in start and "Calendar.current.isDate(at, inSameDayAs: now)" in start
     assert 'return "Today"' in start
 

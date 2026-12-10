@@ -386,9 +386,10 @@ def test_every_sweep_request_is_counted_and_a_league_not_due_is_not_asked(monkey
     asked = balldontlie_answering(monkeypatch, swept=("nfl", "nba"))
     source = signals()
     run(source.collect(8))
-    assert sorted(asked) == ["/nba/v1/games", "/nfl/v1/games"]
+    # Each league's day card, then its week to come (§851), once a day.
+    assert sorted(asked) == ["/nba/v1/games"] * 2 + ["/nfl/v1/games"] * 2
     run(source.collect(8))
-    assert len(asked) == 2, "a league that is not due yet was swept again"
+    assert len(asked) == 4, "a league that is not due yet was swept again"
     # And the card is kept for the episode lookup to read before it spends.
     assert set(balldontlie_scores.CARDS) == {"nfl", "nba"}
 

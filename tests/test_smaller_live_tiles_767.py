@@ -31,12 +31,12 @@ def test_a_game_is_googles_card():
 
 def test_nothing_was_taken_off_a_game_card():
     card = _fn("scoreCardHTML")
-    for piece in ('sc-live">Live', "c.detail", "Final", "scoreStart(c.starts_utc)",
+    for piece in ('sc-live">Live', "c.detail", "Final", "scoreStart(c.starts_utc, c.starts_at)",
                   'class="sc-lg"', "teamLogoHTML(c.away, c.away_logo)", 'class="sc-teams"',
                   'class="sc-nums"', "scoreOddsHTML(c.odds)"):
         assert piece in card, piece
     face = SWIFT.split("struct ScoreCardFace", 1)[1].split("struct QuoteCardFace", 1)[0]
-    for piece in ('"Live"', "card.detail", '"Final"', "LiveCardText.start(card.startsUtc)",
+    for piece in ('"Live"', "card.detail", '"Final"', "LiveCardText.start(card.startsUtc, at: card.startsAt)",
                   "game.league", "LiveCardText.badge(name)", "mark(card.away", "card.awayScore", "odds.line"):
         assert piece in face, piece
 

@@ -1371,22 +1371,16 @@ def make_signals():
                     rows = await _pages(self.client, league, "games", shape.path,
                                         params)
                 if not shape.dates:
+                    # A tournament's whole season was just read: its week
+                    # (§851) is cut from it later, at no request of its own.
+                    seasons[key] = rows
                     # A tournament has no date filter: its days, from the rows.
                     rows = [r for r in rows if start_of(r) and abs(
                         (start_of(r) - datetime.now(timezone.utc)).total_seconds())
                         < 36 * 3600]
-                # A tournament's whole season was just read: its week is cut
-                # from it before the rows are narrowed to today's.
-                season_rows = None if shape.dates else rows
                 held = CARDS.setdefault(key, {})
                 for day in days:
                     held[day] = (clock, [r for r in rows if _day_of(r) == day])
-                # The week to come (§851), once a day and never at the cost
-                # of the sweep.
-                try:
-                    await league_week(self.client, league, clock, season_rows)
-                except Exception as exc:  # noqa: BLE001
-                    log.info("stories: BALLDONTLIE %s week not read: %s", key, exc)
                 catalogue = {}
                 if shape is _SOCCER or not shape.dates:
                     catalogue = await league_teams(self.client, league)
@@ -1409,6 +1403,8 @@ def make_signals():
                 return league, rows, catalogue
 
             out, failures = [], []
+            seasons: dict = {}
+            swept: list = []
             # §281: one league at a time, never all at once - twelve requests
             # in one burst spent a plan's minute and every listener's lookup
             # in it. The sweep stops while a question still fits in the
@@ -1444,6 +1440,7 @@ def make_signals():
                     continue
                 FAILURES.pop(key, None)
                 league, rows, catalogue = result
+                swept.append(key)
                 now = datetime.now(timezone.utc)
                 for row in () if key in CARD_ONLY else rows:
                     signal = self._signal(league, row, catalogue, now)
@@ -1465,6 +1462,26 @@ def make_signals():
                 # Polymarket's prices for the games not yet started (§747),
                 # on this sweep's clock and never a listener's.
                 await _ask_odds(league.key, rows, catalogue)
+            # **The week to come** (§851), after every day card: once a day a
+            # league (`league_week`), one league at a time, and only while
+            # the minute holds the week's pages and listeners' reserve both -
+            # never at the cost of the sweep or of a question.
+            for key in swept if stopped is None else ():
+                if WEEK_AT.get(key) is not None and clock - WEEK_AT[key] < WEEK_SECONDS:
+                    continue
+                if (not may(key)) if may is not None else (
+                        spare is not None
+                        and spare() <= SWEEP_RESERVE + (WEEK_PAGES if key not in seasons else 0)):
+                    log.info("stories: BALLDONTLIE weeks stopped before %s: the "
+                             "minute is kept for listeners", key)
+                    break
+                try:
+                    await league_week(self.client, LEAGUES[key], clock, seasons.get(key))
+                except RateLimited as exc:
+                    log.info("stories: BALLDONTLIE weeks stopped at %s: %s", key, exc)
+                    break
+                except Exception as exc:  # noqa: BLE001 - a week never costs the sweep
+                    log.info("stories: BALLDONTLIE %s week not read: %s", key, exc)
             for key, exc in failures:
                 log.warning("stories: BALLDONTLIE %s failed: %s", key, exc)
             if failures and not out:

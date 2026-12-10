@@ -51353,7 +51353,12 @@ past tomorrow, so there was no week to show.
 **Built.**
 - **The week is read** (`balldontlie_scores.league_week` -> `WEEK`): each
   swept league's games from tomorrow to seven days out, inside a sweep
-  already running, once a day a league (`rule:sweep-on-demand`, amended).
+  already running, once a day a league (`rule:sweep-on-demand`, amended),
+  after every day card and only while the plan's minute holds the week's
+  pages plus listeners' `SWEEP_RESERVE` (the first cut asked inside each
+  league's day read with no reserve check: ten pages could have spent the
+  listeners' room). A tournament's week is cut from the season rows read
+  before they are narrowed to the 36 hours around now.
   Kept apart from `CARDS` on purpose: `Signals.due` reads "is today's card
   held" off `CARDS`, and a week filed there would have told it tomorrow's
   card was already read. Tomorrow is asked twice (the day card and the
@@ -51380,7 +51385,9 @@ looks first (a grid of leagues from the button, three across, logo over
 name, most popular first, no sport step); the deck is with them. League
 logos are not held anywhere yet (`team_logos` keeps teams').
 
-Tests: `tests/test_league_week_851.py` (7).
+Tests: `tests/test_league_week_851.py` (8); the sweep's request counts in
+`test_story_sources.py` and `test_sports_review_281.py` now count the week
+reads; `conftest.py` resets `WEEK` and `WEEK_AT` with the other sweep state.
 
 **Not verified here:** no BALLDONTLIE key, so the week read has only met a
 fake; whether every league's games endpoint takes seven dates in one ask is
