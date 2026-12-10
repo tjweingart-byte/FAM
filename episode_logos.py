@@ -265,7 +265,7 @@ def match(league: str, ours: dict, theirs: list) -> list:
     name is how Miami (OH)'s logo would land on Miami (FL).
 
     A college side no name reaches is tried by its school - its name less
-    a one- or two-word mascot, exactly, in the same league (§844: the
+    a one- or two-word mascot, exactly, in the same league (§845: the
     provider's catalogue says "Abilene Christian Wildcats", TheSportsDB
     "Abilene Christian", and some 850 schools' badges were never matched).
     A school match never reaches a row another of our teams names outright
@@ -961,7 +961,7 @@ def _searched(league: str, name: str, names: frozenset) -> list:
 
 
 def pick_searched(league: str, name: str, names: frozenset, rows: list) -> list:
-    """The search results that are this team (§844): the same sport, a
+    """The search results that are this team (§845): the same sport, a
     first team that still plays (never `_Defunct`, an under-21 or a
     women's side unless the league is), and one of its names - for a
     soccer club any of the club's names (`followable_teams.same_team`).
@@ -1089,7 +1089,7 @@ async def refresh(leagues: Optional[Iterable[str]] = None, *,
                     and _search_due(current, time.time()):
                 # Not in this league's list: a club relegated since the
                 # seed, a team that moved, a women's side listed apart
-                # (§844). Searched by name, never by likeness.
+                # (§845). Searched by name, never by likeness.
                 searches[0] += 1
                 tally["searched"] += 1
                 try:

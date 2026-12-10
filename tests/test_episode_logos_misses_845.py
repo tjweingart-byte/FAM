@@ -1,4 +1,4 @@
-"""Team logos left out (§844): the owner, 12.10: "I'm not sure if all the
+"""Team logos left out (§845): the owner, 12.10: "I'm not sure if all the
 logos have come through here ... Make sure nothing is left out."
 
 Two causes. The provider's catalogue names a college side with its mascot

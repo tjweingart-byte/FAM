@@ -283,7 +283,7 @@ can be assigned by hand with TheSportsDB's league id. The picker's circle and a
 profile's interest pill wear a mark only once it is approved, from
 `/api/logo/leagues/<key>.png`.
 
-## Nothing left out (§844)
+## Nothing left out (§845)
 
 The owner, 12.10, looking at 411 live and 2,772 missing: "Make sure nothing
 is left out." Two causes, both fixed in `episode_logos`:

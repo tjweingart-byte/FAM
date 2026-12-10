@@ -103,6 +103,9 @@ PAID_CREDENTIALS = (
     # §486: and Render's API key. Not scoped by Render (it could change the
     # account); Keith only reads with it, and staging never holds it.
     "RENDER_API_KEY",
+    # §844: fam-worker's deploy hook. Deploys production's worker; staging
+    # never holds it.
+    "WORKER_DEPLOY_HOOK",
     # Not paid, but outbound to a third party that emails real people: a
     # staging signup must never register anybody with the vendor.
     "VIRAL_LOOPS_API_TOKEN",
