@@ -12328,8 +12328,9 @@ async def explore_live(
     service, and nothing here asks one (`rule:sweep-on-demand`).
 
     `leagues` is Explore's sport filter (§839): comma-separated league keys
-    (`topics.SPORT_FILTER_LEAGUES`); given, the Sports rail is every game
-    in them today and nothing else. Empty is All, the default."""
+    (`topics.SPORT_FILTER_LEAGUES`); given, the Sports rail is each team's
+    next game in them within the week and nothing else (§853). Empty is
+    All, the default."""
     _read_limit(request)
     picked = tuple(k.strip().lower() for k in leagues.split(",") if k.strip())
     rails = await asyncio.to_thread(

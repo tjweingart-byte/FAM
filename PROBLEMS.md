@@ -51478,3 +51478,83 @@ person's page by handle and id, people search, suggested, contacts,
 follows, requests, messages, story views, likes and replies, group chats,
 push, the watcher and write-ahead.
 
+## 853. A picked league is each team's next game within the week; the pick is never cut (2026-12-10)
+
+**The owner, 12.10, over a screenshot of Explore on the phone** (the Sports
+pill reading "N..." and "No NFL games today."): "not only the games from
+today should show if you click into a sport. When you click a specific
+sport/league, it should show every teams next game within the week(only one
+per team, unless 1 team hasn't played yet and the other has) in
+chronological order, with the users favorited teams showing first even if
+they are playing later"; and "the 'NFL' shouldn't be cutoff".
+
+**Why it said "No NFL games today" on a Thursday with a full Sunday ahead.**
+§839 built the pick as the league's day: `followed_games(every_game_in=)`
+read the sweep's day cards (`balldontlie_scores.CARDS`: yesterday, today,
+tomorrow) and kept what started within `LATER_HOURS` (16). FAM held nothing
+past tomorrow, so there was no week to show.
+
+**Built.**
+- **The week is read** (`balldontlie_scores.league_week` -> `WEEK`): each
+  swept league's games from tomorrow to seven days out, inside a sweep
+  already running, once a day a league (`rule:sweep-on-demand`, amended),
+  after every day card and only while the plan's minute holds the week's
+  pages plus listeners' `SWEEP_RESERVE` (the first cut asked inside each
+  league's day read with no reserve check: ten pages could have spent the
+  listeners' room). A tournament's week is cut from the season rows read
+  before they are narrowed to the 36 hours around now.
+  Kept apart from `CARDS` on purpose: `Signals.due` reads "is today's card
+  held" off `CARDS`, and a week filed there would have told it tomorrow's
+  card was already read. Tomorrow is asked twice (the day card and the
+  week) because the provider files by its US date and FAM by UTC start
+  (§739): tomorrow evening's game is the day after's.
+- **The rule** (`topics.next_games`): live and scheduled games sorted by
+  start; a game is kept only while it is the first listed for at least one
+  side. That is "one per team, unless one team hasn't played yet and the
+  other has" as one pass. Finals are left out under a pick - a finished
+  game is nobody's next - and All keeps §803's.
+- **Favourites first** was already `_rails_out`'s stable sort; it now moves
+  a Sunday game ahead of tonight's.
+- **The day on the card**: a game to come carries `card.starts_at`; the
+  web's `scoreStart` and the phone's `LiveCardText.start` read the day from
+  it. Without it both guessed "today or tomorrow" from "HH:MM", which is
+  wrong four days out. `starts_utc` is unchanged, so build 21 and older
+  draw the right time and, past tomorrow, the wrong day until they update.
+- **The pill** (`LiveCards.swift` `sportsPill`): `layoutPriority(1)`, so
+  the row sizes the pick before the heading and the spacer and it is drawn
+  whole while there is room. Not `fixedSize`: at the largest text sizes
+  "American football" would push the search off the screen (`large-text`);
+  there, and only there, it shortens.
+- "No <pick> games this week." on both clients.
+
+**The picker** (the owner 12.10, after six looks in a deck, over a
+sports app's grid of followed teams: "Within the button, there shouldn't
+be sub categories, it should show the most popular at the top with the
+leagues logo and the name of the league underneath. This should have three
+columns and scroll vertically"; "It should loosely resemble this (with
+just the leagues) ... three to a row, the names can be in two rows if they
+don't fit horizontally the squares should be the same"). The sport step
+and both action sheets are gone. The pill drops a grid (web `#sfMenu`,
+`openSportsFilter`; phone `LeagueGrid` in a `.popover` kept a popover on
+iPhone): All sports, then the twelve leagues most popular first
+(`SPORT_LEAGUES` / `LiveSportFilters.leagues`, one list in one order,
+pinned equal by `test_build21_ios.py`), three same-sized squares a row, the
+name under each on up to two lines; it scrolls inside itself; a tap picks
+and closes. **The squares hold FAM's own lettering on a colour ("NFL",
+"CFB"), not the leagues' logos**: FAM holds no league logos (`team_logos`
+keeps teams'), and drawing a trademark from memory is not on. The two
+college basketball names are "Men's/Women's College Hoops": "Women's
+College Basketball" needed three lines. The gold All square takes dark
+lettering (light on gold failed contrast).
+
+Tests: `tests/test_league_week_853.py` (8),
+`test_sports_filter_839.py::test_the_pick_is_a_grid_of_leagues_from_the_pill`;
+the sweep's request counts in
+`test_story_sources.py` and `test_sports_review_281.py` now count the week
+reads; `conftest.py` resets `WEEK` and `WEEK_AT` with the other sweep state.
+
+**Not verified here:** no BALLDONTLIE key, so the week read has only met a
+fake; whether every league's games endpoint takes seven dates in one ask is
+untested against the provider (a refusal is logged and costs the sweep
+nothing). The Swift was not compiled.
+
