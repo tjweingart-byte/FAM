@@ -282,3 +282,42 @@ has no row; a badge waits as pending, a league with none is listed missing and
 can be assigned by hand with TheSportsDB's league id. The picker's circle and a
 profile's interest pill wear a mark only once it is approved, from
 `/api/logo/leagues/<key>.png`.
+
+## Nothing left out (§845)
+
+The owner, 12.10, looking at 411 live and 2,772 missing: "Make sure nothing
+is left out." Two causes, both fixed in `episode_logos`:
+
+- **A college side is its school.** The provider's catalogue names a side
+  with its mascot ("Abilene Christian Wildcats"), TheSportsDB the school
+  alone, and only exact names matched - so every catalogue school was
+  missing, some 850 Division I badges TheSportsDB has. `match` now tries a
+  college side's name less a one- or two-word mascot, exactly, in the same
+  league; never a row another of our teams is named outright (Miami (FL) is
+  never Miami (OH)'s), and two sides reaching one school are ambiguous
+  unless one dropped fewer words ("Southern Jaguars" is Southern).
+- **A club its league no longer lists is searched by name.** TheSportsDB's
+  lists are this season's: West Ham, Burnley and Wolves are in the
+  Championship, Girona, Mallorca and Oviedo in La Liga 2, Heidenheim, St Pauli
+  and Wolfsburg in 2. Bundesliga. A missing pro team or club is looked up
+  with `/search/team/<name>` and taken only when it is the same sport, a
+  current first team (never `_Defunct`, an under-21 or a women's side) and
+  one of its names (`pick_searched`). "Alavés" is "Deportivo Alavés" in
+  TheSportsDB's list (`ALSO_CALLED`). A miss is not searched again for 30 days.
+
+What stays missing is not on TheSportsDB: the provider's catalogue also
+holds opponents outside Division I, which TheSportsDB does not list. A
+team that is there under another name ("McNeese State" for "McNeese
+Cowboys") is assigned by hand with its id. The Connecticut Sun's row is
+under `_Defunct` (the WNBA's list has the Houston Comets): left missing
+until the owner decides it is the same team.
+
+**Is TheSportsDB still needed once every logo is stored?** The files are
+FAM's - a cancelled key leaves every approved logo drawing. The key keeps
+the weekly refresh (a rebrand, a promoted club, an expansion team), the
+score cards' first lookup of a new side (`team_logos`), and Assign.
+
+**Approve all (§846).** With one league picked, Team logos offers "Approve
+all N waiting in <LEAGUE>": every pending badge and rebrand in that league,
+after a confirm. Nothing else moves, and there is no button for every league
+at once.
