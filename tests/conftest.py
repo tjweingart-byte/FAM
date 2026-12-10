@@ -858,7 +858,7 @@ def isolated_live_caches(monkeypatch):
 
     monkeypatch.setattr(live_sources, "QUOTES", {})
     for name in ("TEAMS", "STANDINGS", "SCHEDULES", "CARDS", "SWEPT_AT",
-                 "FAILURES"):
+                 "FAILURES", "BOXES"):
         monkeypatch.setattr(balldontlie_scores, name, {})
     yield
 

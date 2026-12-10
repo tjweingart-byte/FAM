@@ -51478,3 +51478,71 @@ person's page by handle and id, people search, suggested, contacts,
 follows, requests, messages, story views, likes and replies, group chats,
 push, the watcher and write-ahead.
 
+
+## 853. A game episode was written from two records and a start time (2026-12-10)
+
+**What happened.** Brady, of a shared "Nuggets and Warriors meet tonight":
+"Honestly, not a great episode. Surface level, repetitive, and says nothing
+about injuries, players to watch, play style". The owner: this happens on
+sports episodes "somewhat consistently". A preview should be "an in-depth,
+statistical, and player and team oriented breakdown"; during a game, "the
+score, what players are playing well, if a player hasn't done much to that
+point, and the outlook for the rest of the game".
+
+**Why, from the code** (the episode itself was not read; no stored script
+here):
+
+1. *The scoreboard's facts for a game* (`ScoreBoard.fetch`, `_seasons`) were
+   its status and start, each side's record and place, and each side's last
+   and next game. No player, no earlier meeting, no box score.
+2. *A two-team question had no player report at all.* `PlayerReports.resolve`
+   tried one team (`pick_team` answers exactly one or none), so "Denver
+   Nuggets, Golden State Warriors" matched two and resolved nothing; the
+   player search then found no person. No injury report reached a game
+   episode.
+3. *EI told the search to leave out previews* (with opinion and fantasy
+   advice) on every question - for a preview, the articles that carry
+   injuries, players to watch and play style.
+4. *The outlines asked for little*: `sports_preview` was stakes, records,
+   "the matchup", the forecast; `in_progress` is the score and "what is
+   still open". With that material a 1.5-minute episode filled its time by
+   repeating it.
+
+**What changed.**
+
+* *A* - evidence. `PlayerReports` resolves two teams of one league to a
+  `game` (`balldontlie.pick_teams`), whose report is both sides' injury
+  reports and, per side, the three players its last finished game leaned on
+  (most minutes, said by points; football: the passer, the busiest runner
+  and receiver) with that game's line and their season figures. The
+  scoreboard adds this season's earlier meetings (`meeting_facts`, "Earlier
+  this season ...", which ScoreGuard's `_PAST` reads as history) and, for a
+  game under way or final, each side's five busiest players from the box
+  score (`box_facts`, "so far in this game") - so a quiet starter is named
+  beside the scorers. Box scores are NBA and NFL only (`BOX_PATHS`), kind
+  `box`, ALL-STAR, kept 60 s live and 6 h final (`BOXES`). Lines say pairs
+  as "7 of 12", never "7-12"; a test holds every line clear of
+  `score_guard.scores_in`.
+* *B* - EI's search objective: a game not yet finished is the exception to
+  "leave out previews" (league, team and national outlets; fantasy, betting
+  picks and sim seasons still out), and one search angle is the injury
+  report or lineups, one the leading players' matchup.
+  `tests/fixtures/legacy_prompts.json` regenerated: search's EI prompt
+  changed on purpose.
+* *C* - outlines, **off** (`SPORTS_DEPTH=0`): `SPORTS_DEPTH_SHAPES` replace
+  `sports_preview` and `in_progress` on a sports question, and a sports
+  preview or update is told that if the scoreboard says the game is under
+  way, the in-game outline applies (the scoreboard decides, never the brief,
+  §88). Not on until measured.
+
+**How to measure C** (the owner's key, the Writing run workflow): `write.py`
+on three or four real games, a preview and one under way, each with
+`RUN_ENV="BALLDONTLIE_TIER=all-access SPORTS_DEPTH=0"` and `=1`; read the
+brief and both scripts against the packet.
+
+**Not verified:** BALLDONTLIE's `stats` endpoint shape for NBA and NFL
+(`game_ids[]`, `min`, `pts`, `passing_attempts` ...) is from its published
+docs, never called from here; whether it updates during a game is assumed;
+the request count per game episode (about ten, paced at 600 a minute) and
+whether the player report's 4 s clock holds them; any episode written with
+the change.

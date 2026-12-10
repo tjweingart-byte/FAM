@@ -843,3 +843,4 @@ and `limit` = Lines.
 | 51283 | 54 | 850. iOS build 21: the audit of Main since build 20 (2026-12-10) |
 | 51337 | 47 | 851. The demo is /demo, on its own cookie; /app stays the whole app (2026-12-10) |
 | 51384 | 98 | §852 The demo is the whole app, in dark, with dummy friends (12.10) |
+| 51482 | 68 | 853. A game episode was written from two records and a start time (2026-12-10) |

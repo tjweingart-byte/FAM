@@ -175,6 +175,9 @@ PER_MINUTE = {"free": 5, "all-star": 60, "goat": 600, "all-access": 600}
 ENDPOINT_TIERS = {
     "players": "free", "teams": "free",
     "injuries": "all-star", "season": "all-star",
+    # A game's per-player rows (§853): who scored what, tonight or in a
+    # team's last game. BALLDONTLIE's player stats are ALL-STAR.
+    "box": "all-star",
     # The scoreboard (§277): games, matches and events are Free; tables and
     # Formula 1 sessions are not.
     "games": "free", "standings": "all-star", "sessions": "all-star",
@@ -375,6 +378,21 @@ def pick_team(teams: list, entity: str, context: str) -> Optional[dict]:
         elif short and _fold(short) == _fold(entity):
             found[team.get("id")] = team
     return next(iter(found.values())) if len(found) == 1 else None
+
+
+def pick_teams(teams: list, entity: str, context: str) -> list:
+    """Every team the question names by its full name, or by its short name
+    as one whole part of the entity ("Nuggets, Warriors") - two of them is a
+    game (§853). The short name inside a sentence still names nobody."""
+    parts = {_fold(p) for p in re.split(r",|\bvs?\.?\b|\band\b|@|\bat\b",
+                                        entity or "") if p.strip()}
+    found = {}
+    for team in teams or []:
+        full = str(team.get("full_name") or team.get("display_name") or "").strip()
+        short = str(team.get("name") or team.get("short_name") or "").strip()
+        if (full and _names(context, full)) or (short and _fold(short) in parts):
+            found[team.get("id")] = team
+    return list(found.values())
 
 
 # --------------------------------------------------------------------------
@@ -671,6 +689,20 @@ class PlayerReports(LiveSource):
                                          str(getattr(brief, "category", "") or "")]))
         named, roster = self._candidate_leagues(context)
 
+        # Two teams of one league named: a game, and both sides' reports
+        # (§853). Before the single team, which two names never resolved -
+        # `pick_team` answers one team or none.
+        for key in [k for k in named + roster if k in TEAM_LEAGUES] + [
+                k for k, _ in self._held_teams() if k not in named + roster]:
+            league = LEAGUES[key]
+            try:
+                teams = await self.teams(league)
+            except TierRefused:
+                continue
+            pair = pick_teams(teams, entity, context)
+            if len(pair) == 2:
+                return self._remember(league, "game", {"teams": pair})
+
         # A team first, where the wording places one: its injury report.
         for key in [k for k in named + roster if k in TEAM_LEAGUES]:
             league = LEAGUES[key]
@@ -731,9 +763,15 @@ class PlayerReports(LiveSource):
             and entity[:1].isupper()
 
     def _remember(self, league: League, kind: str, row: dict) -> Entity:
-        label = team_name(row) if kind == "team" else full_name(row)
+        if kind == "game":
+            pair = row["teams"]
+            label = " and ".join(team_name(t) for t in pair)
+            ident = "-".join(str(t.get("id")) for t in pair)
+        else:
+            label = team_name(row) if kind == "team" else full_name(row)
+            ident = row.get("id")
         entity = Entity(domain="sports", provider=self.name,
-                        id=f"{league.key}:{kind}:{row.get('id')}", label=label)
+                        id=f"{league.key}:{kind}:{ident}", label=label)
         self._rows[entity.key] = (league.key, kind, row)
         return entity
 
@@ -748,7 +786,9 @@ class PlayerReports(LiveSource):
         key, kind, data = row
         league = LEAGUES[key]
         now = datetime.now(timezone.utc)
-        if kind == "team":
+        if kind == "game":
+            facts = await self._game_facts(league, data["teams"], now)
+        elif kind == "team":
             facts = await self._team_facts(league, data, now)
         else:
             facts = await self._player_facts(league, data, now)
@@ -851,6 +891,69 @@ class PlayerReports(LiveSource):
         if len(mine) > 8:
             facts.append(f"{len(mine) - 8} more are listed and not named here.")
         return facts
+
+    # ---- a game: both sides (§853) ---------------------------------------------
+    async def _game_facts(self, league: League, pair: list,
+                          now: datetime) -> list:
+        """Both teams' injury reports and the players each leans on - their
+        last game's lines and their season figures. Each side is read on
+        its own; a side that cannot be read in time is left out, never the
+        other with it."""
+        async def side(team):
+            parts = await asyncio.gather(
+                self._team_facts(league, team, now),
+                asyncio.wait_for(self._key_players(league, team, now),
+                                 timeout=max(1.0, self.timeout_seconds - 0.5)),
+                return_exceptions=True)
+            out = []
+            for part in parts:
+                if isinstance(part, list):
+                    out += part
+                elif isinstance(part, BaseException) and not isinstance(
+                        part, (TierRefused, AccountRefused)):
+                    log.info("live facts: BALLDONTLIE %s game report for %s: %s",
+                             league.key, team_name(team), part)
+            return out
+        sides = await asyncio.gather(*(side(t) for t in pair))
+        return [f for part in sides for f in part if f]
+
+    async def _key_players(self, league: League, team: dict,
+                           now: datetime) -> list:
+        """The players a team leans on, found from its last finished game's
+        box score: that game's line for each, then their season figures."""
+        import balldontlie_scores
+
+        if league.key not in BOX_PATHS or team.get("id") is None:
+            return []
+        schedule = await balldontlie_scores.team_schedule(
+            self.client, league, team["id"])
+        finals = [r for r in schedule
+                  if balldontlie_scores.status_of(r) == live_facts.FINAL]
+        if not finals:
+            return []
+        last = finals[-1]
+        rows = await balldontlie_scores.game_box(self.client, league,
+                                                 last.get("id"), final=True)
+        mine = [r for r in rows if box_team_id(r) == team.get("id")]
+        picked = key_rows(league, mine, 3)
+        if not picked:
+            return []
+        # On the listener's clock: an evening game in the Americas is the
+        # next day in UTC.
+        day = balldontlie_scores._when(balldontlie_scores.start_of(last))  # noqa: SLF001
+        name = team_name(team)
+        whose = name + ("'" if name.endswith("s") else "'s")
+        facts = [f"In the {whose} last game{(' ' + day) if day else ''}, "
+                 "per its box score:"]
+        facts += [box_line(league, r, live=False) for r in picked]
+        current = season_for(league, now)
+        seasons = await asyncio.gather(
+            *(self._season(league, r["player"], current, current) for r in picked),
+            return_exceptions=True)
+        for lines in seasons:
+            if isinstance(lines, list):
+                facts += lines
+        return [f for f in facts if f]
 
     # ---- season figures -------------------------------------------------------
     async def _season_facts(self, league: League, row: dict,
@@ -1060,6 +1163,140 @@ def injury_line(league: League, entry: dict, name: str) -> str:
     if updated:
         said += f" The listing is dated {_date_said(updated)}."
     return said
+
+
+# --------------------------------------------------------------------------
+# A game's box score (§853)
+# --------------------------------------------------------------------------
+#: Leagues whose per-player game rows are read, and where. A league missing
+#: here has no box score in an episode: its game is records and schedules
+#: only, as before. Adding one is a line here and its picker below.
+BOX_PATHS = {"nba": "stats", "nfl": "stats"}
+
+
+def _minutes(value) -> float:
+    """"32:15", "32" or 32 as minutes; 0 when unreadable."""
+    text = str(value if value is not None else "").strip()
+    found = re.match(r"(\d+)(?::(\d+))?", text)
+    if not found:
+        return 0.0
+    return int(found.group(1)) + int(found.group(2) or 0) / 60.0
+
+
+def box_team_id(row: dict):
+    team = row.get("team") if isinstance(row.get("team"), dict) else {}
+    if team.get("id") is not None:
+        return team.get("id")
+    return (row.get("player") or {}).get("team_id")
+
+
+def key_rows(league: League, rows: list, count: int = 3) -> list:
+    """The players a game turned on, from one team's rows of it.
+
+    Basketball: the most minutes, then said in order of points - so a
+    starter who played 30 minutes and scored four is in it beside the one
+    who scored thirty, which is how a quiet night gets said at all.
+    Football: the passer with most attempts, then the busiest rushers and
+    receivers, up to `count` more."""
+    rows = [r for r in rows or [] if isinstance(r, dict)
+            and isinstance(r.get("player"), dict)]
+    if league.key == "nba":
+        played = [r for r in rows if _minutes(r.get("min")) > 0]
+        played.sort(key=lambda r: -_minutes(r.get("min")))
+        top = played[:count]
+        top.sort(key=lambda r: -(_number(r.get("pts")) or 0))
+        return top
+    if league.key == "nfl":
+        def n(r, k):
+            return _number(r.get(k)) or 0
+        out = []
+        passer = max(rows, key=lambda r: n(r, "passing_attempts"), default=None)
+        if passer is not None and n(passer, "passing_attempts") > 0:
+            out.append(passer)
+        rushers = sorted((r for r in rows if n(r, "rushing_attempts") > 0
+                          and r not in out),
+                         key=lambda r: -n(r, "rushing_yards"))
+        catchers = sorted((r for r in rows if n(r, "receptions") > 0
+                           and r not in out),
+                          key=lambda r: -n(r, "receiving_yards"))
+        for r in rushers[:max(1, count // 2)] + catchers[:max(1, count - count // 2)]:
+            if r not in out:
+                out.append(r)
+        return out
+    return []
+
+
+def _and(parts: list) -> str:
+    parts = [p for p in parts if p]
+    if len(parts) <= 1:
+        return "".join(parts)
+    return ", ".join(parts[:-1]) + " and " + parts[-1]
+
+
+def _count(value, one: str, many: str) -> str:
+    number = _number(value)
+    if number is None:
+        return ""
+    number = int(number)
+    return f"{number} {one if number == 1 else many}"
+
+
+def box_line(league: League, row: dict, live: bool) -> str:
+    """One player's line in one game, said as the game's own figures.
+
+    `live`: the game is under way, so the line is "so far in this game".
+    Pairs are said "7 of 12", never "7-12", which a listener and
+    ScoreGuard would both hear as a score."""
+    name = full_name(row.get("player") or {})
+    if not name:
+        return ""
+    has = "has" if live else "had"
+    tail = " so far in this game" if live else ""
+    if league.key == "nba":
+        minutes = _minutes(row.get("min"))
+        if minutes <= 0:
+            return ""
+        made, tried = _number(row.get("fgm")), _number(row.get("fga"))
+        figures = _and([_count(row.get("pts"), "point", "points"),
+                        _count(row.get("reb"), "rebound", "rebounds"),
+                        _count(row.get("ast"), "assist", "assists")])
+        line = f"{name} {has} {figures} in {int(minutes)} minutes{tail}"
+        if made is not None and tried:
+            line += f", making {int(made)} of {int(tried)} shots from the field"
+            threes = _number(row.get("fg3m"))
+            if threes:
+                line += f" and {_count(threes, 'three-pointer', 'three-pointers')}"
+        return line + "."
+    if league.key == "nfl":
+        def n(k):
+            return _number(row.get(k)) or 0
+        parts = []
+        if n("passing_attempts"):
+            parts.append(
+                f"completed {int(n('passing_completions'))} of "
+                f"{int(n('passing_attempts'))} passes for "
+                f"{int(n('passing_yards'))} yards"
+                + (f", {_count(n('passing_touchdowns'), 'touchdown', 'touchdowns')}"
+                   if n("passing_touchdowns") else "")
+                + (f" and {_count(n('passing_interceptions'), 'interception', 'interceptions')}"
+                   if n("passing_interceptions") else ""))
+        if n("rushing_attempts"):
+            parts.append(
+                f"{'run' if live else 'ran'} {_count(n('rushing_attempts'), 'time', 'times')} for "
+                f"{int(n('rushing_yards'))} yards"
+                + (f" and {_count(n('rushing_touchdowns'), 'touchdown', 'touchdowns')}"
+                   if n("rushing_touchdowns") else ""))
+        if n("receptions"):
+            parts.append(
+                f"caught {_count(n('receptions'), 'pass', 'passes')} for "
+                f"{int(n('receiving_yards'))} yards"
+                + (f" and {_count(n('receiving_touchdowns'), 'touchdown', 'touchdowns')}"
+                   if n("receiving_touchdowns") else ""))
+        if not parts:
+            return ""
+        return f"{name} has {_and(parts)}{tail}." if live \
+            else f"{name} {_and(parts)}."
+    return ""
 
 
 def _season_phrase(league: League, said: str, so_far: bool) -> str:

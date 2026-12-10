@@ -177,6 +177,47 @@ STRUCTURES = {
     "general": "",  # no imposed shape; the house voice carries it
 }
 
+#: The deeper sports outlines (§853), read in place of `sports_preview` and
+#: of `in_progress` on a sports question while `SPORTS_DEPTH=1`. Brady
+#: (12.10) on a Nuggets-Warriors preview: "Surface level, repetitive, and
+#: says nothing about injuries, players to watch, play style". The owner:
+#: a preview is "an in-depth, statistical, and player and team oriented
+#: breakdown"; during a game, "the score, what players are playing well, if
+#: a player hasn't done much to that point, and the outlook for the rest of
+#: the game". Off until `write.py` with and without it shows it helps.
+SPORTS_DEPTH_SHAPES = {
+    "sports_preview": (
+        "open on what is at stake and when it starts; then each side by its "
+        "numbers - record, place, last result, any earlier meeting this "
+        "season; because of who each side leans on, by name and with their "
+        "figures; but who is on the injury report, and what their absence "
+        "takes away; therefore the matchup that decides it - the players who "
+        "meet, and how each team plays, as its sources describe it; beside "
+        "it, never as an outcome, what the forecast markets expect; land on "
+        "the one player or figure the game turns on; never a prediction "
+        "stated as fact, and never a name or number the material does not hold"
+    ),
+    "in_progress": (
+        "open on the score and where the game stands, with its time; then who "
+        "is carrying each side, by name and by this game's figures; but who "
+        "has been quiet - a leading player whose figures so far sit well "
+        "under their season's, said as both numbers; because of what has "
+        "decided it so far; therefore what is still open - the time left and "
+        "the margin, and beside it, never as an outcome, what the forecast "
+        "markets expect; land on the latest concrete fact, with when it was "
+        "true; never a final result, or a guess at one"
+    ),
+}
+
+
+def structure_for(name: str, brief=None) -> str:
+    """A shape's outline: the deeper sports one where it applies (§853)."""
+    if (settings.sports_depth and name in SPORTS_DEPTH_SHAPES
+            and getattr(brief, "live_domain", "") == "sports"):
+        return SPORTS_DEPTH_SHAPES[name]
+    return STRUCTURES.get(name, "")
+
+
 #: The shapes EI is allowed to *pick*, which is not all of them.
 #:
 #: `in_progress` is deliberately absent. Choosing it would be EI asserting that
@@ -1143,8 +1184,11 @@ FIELD_GUIDE = """- **intent** - what job is being asked for.
   worded the way a *different* report of it would be headlined - the box
   score rather than the recap, the filing rather than the coverage, the
   person's name rather than the team's ("Jalen Hurts touchdowns Giants",
-  "Eagles Giants box score"). Never the broader search, never a question,
-  never a repeat of search_query.
+  "Eagles Giants box score"). For a game not yet finished, one angle is the
+  injury report or the lineups and one is the matchup between the sides'
+  leading players ("Nuggets Warriors injury report", "Jokic Curry
+  matchup"). Never the broader search, never a question, never a repeat of
+  search_query.
 - **search_objective** - one or two sentences telling the search engine what
   this search is for, read on its own with nothing else: the resolved subject;
   for anything recent, **the moment as dates** worked out from the current time
@@ -1153,7 +1197,13 @@ FIELD_GUIDE = """- **intent** - what job is being asked for.
   that answers it best (a league's own site, a wire report, a company filing,
   a central bank's statement, the town's own paper, an explainer from a
   university or a manufacturer) and what does not (previews, opinion,
-  fantasy advice, a simulated or video-game season). Never a result - you have
+  fantasy advice, a simulated or video-game season). **A game that has not
+  finished is the exception**: when the request is a preview of a game, or
+  about one under way, previews and matchup analysis from a league's site, a
+  team's site or a national outlet are what answers it - the injury report,
+  who is expected to play, each side's leading players and their form, and
+  how each team plays - while fantasy advice, betting picks and a simulated
+  season still do not. Never a result - you have
   not looked anything up - and never the listener's own words: write it as
   a researcher briefing a colleague.
 - **must_establish** - the two to four things the evidence has to contain for
@@ -2452,7 +2502,7 @@ def build_structure_note(brief: Brief) -> str:
     topic had nothing for - so this says, in the same breath as naming the
     shape, that a beat with nothing behind it is dropped.
     """
-    shape = STRUCTURES.get(brief.structure, "")
+    shape = structure_for(brief.structure, brief)
     if not shape:
         return ""
     note = (
@@ -2471,9 +2521,19 @@ def build_structure_note(brief: Brief) -> str:
             "\nThat shape turns on an outcome, and you do not yet know there is "
             "one. If the evidence does not report the result as final, this is "
             "not the shape - write the in-progress one instead: "
-            f"{STRUCTURES['in_progress']}. Do not keep the shape and fill the "
+            f"{structure_for('in_progress', brief)}. Do not keep the shape and fill the "
             "missing beat; that is the single failure this note exists to "
             "prevent.\n"
+        )
+    elif (settings.sports_depth and brief.live_domain == "sports"
+          and brief.structure in ("sports_preview", "breaking", "general")):
+        # A game card is tapped before, during and after its game, and the
+        # brief cannot know which (§88): the scoreboard above says. Only
+        # its word moves the episode into the in-game shape.
+        note += (
+            "\nIf the scoreboard says this game is under way, that is the "
+            "shape instead: "
+            f"{SPORTS_DEPTH_SHAPES['in_progress']}.\n"
         )
     return note
 
