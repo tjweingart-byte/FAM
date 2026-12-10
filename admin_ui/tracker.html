@@ -1221,6 +1221,14 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
       var broke = lf ? '<br><small style="color:var(--muted)">last failure ' +
         esc(new Date(lf.at * 1000).toLocaleString()) + (lf.surface ? ' (' + esc(lf.surface) + ')' : '') +
         ': ' + esc(lf.status) + (lf.reason ? ' - ' + esc(lf.reason) : '') + '</small>' : '';
+      // §860: background work counts as a run. Keith's is code, so without
+      // this his model column's "never" read as if he were off.
+      var bg = r.background;
+      var bgLine = bg ? (w.last_at ? '<br>' : '') + '<small' +
+        (bg.status === 'done' ? '' : ' style="color:var(--bad, #c0392b)"') + '>background ' +
+        esc(bg.kind) + ' ' + esc(new Date(bg.at * 1000).toLocaleString()) + ' ' + esc(bg.status) +
+        ' · ' + Number(bg.runs).toLocaleString() + ' this week' +
+        (bg.failed ? ', ' + Number(bg.failed).toLocaleString() + ' failed' : '') + '</small>' : '';
       var kinds = Object.keys(r.fallback_kinds || {}).sort(function (x, y) {
         return r.fallback_kinds[y] - r.fallback_kinds[x]; }).map(function (k) {
         return esc(k) + ' ' + Number(r.fallback_kinds[k]).toLocaleString(); }).join('<br>');
@@ -1232,7 +1240,7 @@ FROM accounts.accounts ORDER BY created DESC LIMIT 50</textarea>
         '</td><td class="n">' + Number(w.fallbacks || 0).toLocaleString() +
         (kinds ? '<br><small style="color:var(--muted)">' + kinds + '</small>' : '') + '</td><td>' +
         (w.last_at ? esc(new Date(w.last_at * 1000).toLocaleString()) + '<br><small>' + esc(w.last_status) +
-          '</small>' : '<small style="color:var(--muted)">never</small>') + '</td></tr>';
+          '</small>' : (bg ? '' : '<small style="color:var(--muted)">never</small>')) + bgLine + '</td></tr>';
     }).join("");
     $("agents").innerHTML = '<div class="tbl"><table><thead><tr><th>Agent</th><th>State</th>' +
       '<th>Model</th><th class="n">Requests (7d)</th><th class="n">Spend (7d)</th>' +
