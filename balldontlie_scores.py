@@ -601,6 +601,99 @@ async def team_schedule(client, league: League, team_id,
     return rows
 
 
+#: (league, game id) -> (fetched at, rows, read final): a game's per-player
+#: rows (§857).
+BOXES: dict = {}
+#: A game under way is read again after this; a finished one keeps its box.
+LIVE_BOX_SECONDS = 60.0
+FINAL_BOX_SECONDS = 6 * 3600.0
+#: Players named per side from a game under way.
+LIVE_BOX_PLAYERS = 5
+
+
+async def game_box(client, league: League, game_id, final: bool) -> list:
+    """A game's per-player rows, every page (§857). Empty for a league with
+    no box score here (`balldontlie.BOX_PATHS`) or a plan that cannot read
+    one - never an error a game's other facts pay for."""
+    path = balldontlie.BOX_PATHS.get(league.key)
+    if not path or game_id is None:
+        return []
+    key = (league.key, game_id)
+    held = BOXES.get(key)
+    # A box read while the game was on is never a finished game's: a final
+    # read takes only a box that was itself read final.
+    if held and (held[2] or not final) and time.time() - held[0] < (
+            FINAL_BOX_SECONDS if final else LIVE_BOX_SECONDS):
+        return held[1]
+    params = {f"game_ids{league.lists}": [game_id], "per_page": 100}
+    try:
+        rows = await _pages(client, league, "box", path, params, pages=2)
+    except TierRefused:
+        return []
+    now = time.time()
+    # Kept no longer than a finished game's box is useful: the map is a
+    # process global, and every game ever read would otherwise stay in it.
+    for old in [k for k, held in BOXES.items() if now - held[0] > FINAL_BOX_SECONDS]:
+        BOXES.pop(old, None)
+    BOXES[key] = (now, rows, bool(final))
+    return rows
+
+
+def box_facts(league: League, rows: list, teams: list, live: bool,
+              count: int = LIVE_BOX_PLAYERS) -> list:
+    """Each side's busiest players in this game, as the box score has them.
+
+    Said for a game under way or finished, beside its score: who is
+    carrying it, and - because the busiest are named whatever they scored -
+    who has been quiet. Never a season figure: those are the player report's."""
+    said: list = []
+    for team in teams:
+        tid = team.get("id")
+        name = team_said(team)
+        mine = [r for r in rows if balldontlie.box_team_id(r) == tid]
+        lines = [balldontlie.box_line(league, r, live)
+                 for r in balldontlie.key_rows(league, mine, count)]
+        lines = [line for line in lines if line]
+        if not lines:
+            continue
+        said.append(f"For the {name}, from the box score"
+                    + (" of this game so far:" if live else " of this game:"))
+        said += lines
+    return said
+
+
+def meeting_facts(league: League, home: dict, away: dict, rows: list,
+                  skip_id=None, teams: Optional[dict] = None) -> list:
+    """This season's earlier games between the two, off one's schedule (§857)."""
+    hid, aid = home.get("id"), away.get("id")
+    if hid is None or aid is None:
+        return []
+    said = []
+    for row in rows:
+        if row.get("id") == skip_id or status_of(row) != live_facts.FINAL:
+            continue
+        h, a = sides(row, teams)
+        if {h.get("id"), a.get("id")} != {hid, aid}:
+            continue
+        hs, as_ = score_of(row)
+        if hs is None or as_ is None:
+            continue
+        won, lost = (h, a) if hs > as_ else (a, h)
+        when = _when(start_of(row))
+        if hs == as_:
+            said.append(f"Earlier this season the {team_said(h)} and the "
+                        f"{team_said(a)} tied {hs} each"
+                        f"{(' ' + when) if when else ''}.")
+        else:
+            said.append(f"Earlier this season the {team_said(won)} beat the "
+                        f"{team_said(lost)} {max(hs, as_)} to {min(hs, as_)}"
+                        f"{(' ' + when) if when else ''}.")
+    if not said:
+        return [f"The {team_said(home)} and the {team_said(away)} have not "
+                "met yet this season, per the league's schedule."] if rows else []
+    return said
+
+
 def standing_facts(league: League, team: dict, row: Optional[dict]) -> list:
     """A team's record and place, as the league's own table has them."""
     if not row:
@@ -917,6 +1010,8 @@ class ScoreBoard(LiveSource):
         status = believable(status_of(row), row, SHAPES[key])
         said = game_facts(league, row, status, catalogue)
         said += await self._seasons(league, row, catalogue)
+        if status in (live_facts.IN_PROGRESS, live_facts.FINAL):
+            said += await self._box(league, row, catalogue, status)
         if not said:
             return None
         return LiveFacts(domain="sports", source=self.name,
@@ -941,6 +1036,9 @@ class ScoreBoard(LiveSource):
             if isinstance(schedule, list):
                 out += schedule_facts(league, team, schedule, skip_id=row.get("id"),
                                       teams=catalogue)
+                if team is teams[0] and len(teams) == 2:
+                    out += meeting_facts(league, home, away, schedule,
+                                         skip_id=row.get("id"), teams=catalogue)
             return out
         try:
             parts = await asyncio.wait_for(
@@ -949,6 +1047,22 @@ class ScoreBoard(LiveSource):
             log.info("live facts: no season facts for %s: %s", league.key, exc)
             return []
         return list(dict.fromkeys(s for part in parts for s in part))
+
+    async def _box(self, league: League, row: dict, catalogue: dict,
+                   status: str) -> list:
+        """Who is carrying a game under way or finished (§857). Never costs
+        the game its score: what cannot be read in time is left out."""
+        if league.key not in balldontlie.BOX_PATHS:
+            return []
+        teams = [t for t in sides(row, catalogue) if t.get("id") is not None]
+        try:
+            rows = await asyncio.wait_for(
+                game_box(self.client, league, row.get("id"),
+                         final=status == live_facts.FINAL), timeout=2.0)
+        except Exception as exc:  # noqa: BLE001 - the game's facts stand
+            log.info("live facts: no box score for %s: %s", league.key, exc)
+            return []
+        return box_facts(league, rows, teams, live=status == live_facts.IN_PROGRESS)
 
     async def _race_facts(self, league: League, event: dict,
                           entity: Entity) -> Optional[LiveFacts]:

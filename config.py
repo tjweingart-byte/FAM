@@ -1602,6 +1602,12 @@ class Settings:
     # A player's season figures and the league's injury report, beside the
     # scoreboard - never instead of it. Off with 0; nothing is asked without
     # BALLDONTLIE_API_KEY either way. See `balldontlie.py`.
+    # The deeper sports outlines (§857): a preview by players, injuries and
+    # play style, a game under way by who is carrying it and who is quiet.
+    # Off until measured; see `episode_intelligence.SPORTS_DEPTH_SHAPES`.
+    sports_depth: bool = field(
+        default_factory=lambda: os.environ.get("SPORTS_DEPTH", "0")
+        not in ("0", "false", "False", ""))
     player_facts: bool = field(
         default_factory=lambda: os.environ.get("PLAYER_FACTS", "1")
         not in ("0", "false", "False", ""))

@@ -162,10 +162,28 @@ async def key_for(plan: EpisodePlan, client=None) -> str:
     """
     if plan.attachments:
         return ""
+    plan = _pinned_plan(plan)
     if settings.cache_semantic_key and client is not None:
         canonical = await canonical_key(plan.query, client)
         return cache_key(plan.query, plan.minutes, canonical, plan.context, plan.search)
     return _key_without_model(plan)
+
+
+def _pinned_plan(plan: EpisodePlan) -> EpisodePlan:
+    """The plan of the house episode this question is pinned to (§858),
+    else `plan`. Here, inside the only key, so a tap, a prefetch and a
+    write-ahead all find the same words, whatever the question's wording."""
+    try:
+        import house_episodes
+
+        ep = house_episodes.pinned(plan.query, plan.context)
+    except Exception:  # noqa: BLE001 - a pin is never worth a tap
+        log.warning("could not read the pinned episodes", exc_info=True)
+        return plan
+    if ep is None or ep.query == plan.query:
+        return plan
+
+    return plan_episode(ep.query, ep.minutes)
 
 
 def _key_without_model(plan: EpisodePlan) -> str:
@@ -183,7 +201,7 @@ def plain_key_for(plan: EpisodePlan) -> Optional[str]:
         return ""
     if settings.cache_semantic_key:
         return None
-    return _key_without_model(plan)
+    return _key_without_model(_pinned_plan(plan))
 
 
 def bucket_for(plan: EpisodePlan) -> str:

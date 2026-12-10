@@ -197,7 +197,7 @@ FAM_ENVIRONMENT = (
     "GNEWS_PLAN",
     "BOOT_STAGGER_SECONDS",
     # §275: player and team reports.
-    "PLAYER_FACTS", "BALLDONTLIE_API_KEY", "BALLDONTLIE_TIER",
+    "PLAYER_FACTS", "SPORTS_DEPTH", "BALLDONTLIE_API_KEY", "BALLDONTLIE_TIER",
     "BALLDONTLIE_LEAGUES", "BALLDONTLIE_MAX_SEARCHES",
     "BALLDONTLIE_CACHE_SECONDS", "BALLDONTLIE_BASE",
     # §290, §418: market prices.
@@ -858,7 +858,7 @@ def isolated_live_caches(monkeypatch):
 
     monkeypatch.setattr(live_sources, "QUOTES", {})
     for name in ("TEAMS", "STANDINGS", "SCHEDULES", "CARDS", "SWEPT_AT",
-                 "FAILURES", "WEEK", "WEEK_AT"):
+                 "FAILURES", "WEEK", "WEEK_AT", "BOXES"):
         monkeypatch.setattr(balldontlie_scores, name, {})
     yield
 
