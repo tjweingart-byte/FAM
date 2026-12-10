@@ -474,7 +474,7 @@ class ChatterboxEngine(TTSEngine):
     #: Readings taken again for running twice their length (§652), since
     #: the worker started. Reported by the worker's health.
     retakes: int = 0
-    #: Readings taken again for a held, sung note after the words (§855),
+    #: Readings taken again for a held, sung note after the words (§856),
     #: and notes silenced because the retake sang too. Reported likewise.
     squeal_retakes: int = 0
     squeals_silenced: int = 0
@@ -788,7 +788,7 @@ class ChatterboxEngine(TTSEngine):
             log.warning("chatterbox: could not retake a long reading", exc_info=True)
             return pcm
 
-    #: Mixed into the seed of a reading taken again for a squeal (§855): a
+    #: Mixed into the seed of a reading taken again for a squeal (§856): a
     #: different draw from the first take and from §652's retake.
     SQUEAL_SALT = "squeal"
 

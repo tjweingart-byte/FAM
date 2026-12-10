@@ -51581,7 +51581,22 @@ listeners hear it once this reaches `Main` and RunPod rebuilds the voice
 worker; then `python verify_voice.py --fingerprint` and /admin's **Hear every
 name**. Kept audio plays as voiced. Unheard by this session: no GPU here.
 
-## 855. A loud, high note the voice sang after its words: found, retaken, or silenced (2026-12-10)
+## 855. A refused respelling on /admin names its real reason (2026-12-10)
+
+The owner could not save "OpenAI = Open-A-I" on /admin's pronunciations: it
+was refused with "A name needs a capital letter and no digits, and a
+respelling is letters, spaces and hyphens", both true of the pair. The real
+reason was `clean`'s "respelled as itself" rule: without its hyphens the
+respelling is the name's own letters, and `voiced` joins a word's syllables,
+so the voice would have been handed "Openai" - no change. The rule is right;
+the sentence was wrong. `pronunciation.refusal(name, say)` now gives the
+reason that applies (missing text, name, name that is a respelling,
+characters, too short/common, own letters, too long), and `Lexicon.set`
+raises it. For own letters it says how to write one: the sounds, and letters
+said one by one as their names - `OpenAI = oh-pen ay EYE` (skill §5). That
+respelling is unheard. Test: `tests/test_pronunciation_refusal_855.py`.
+
+## 856. A loud, high note the voice sang after its words: found, retaken, or silenced (2026-12-10)
 
 The owner, 12.10, with three screen recordings (two are one recording):
 "the voice randomly makes a loud, high pitched noise. It doesn't show up in
@@ -51628,7 +51643,7 @@ it finds the note (0.34 s at 350 Hz, 0.56 s at 380 Hz) and nothing once the
 note is cut out; nothing in either reference recording, in 10-second windows.
 Lively stays: the owner chose it after listening.
 
-Tests: `test_squeal_855.py` - on a synthetic voice, the note is found where it
+Tests: `test_squeal_856.py` - on a synthetic voice, the note is found where it
 is; speech alone, a high voice, a question's rise, a 0.1 s blip and one steady
 tone throughout are not; silencing keeps the length; on the worker a sung take
 is retaken from the `squeal` seed and the clean retake kept, both singing
