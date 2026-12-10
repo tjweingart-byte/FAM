@@ -1,4 +1,4 @@
-"""§856: tonight's Warriors-Nuggets preview, hand-written and pinned.
+"""§858: tonight's Warriors-Nuggets preview, hand-written and pinned.
 
 The owner, 12.10: "Write a script for the warriors nuggets preview tonight
 in here, and have it ... be generated in the app when someone clicks on it.
@@ -37,7 +37,7 @@ def test_one_team_a_follow_up_or_after_tip_off_is_not():
     assert house.pinned("Nuggets Warriors", context="the Jokic part", now=BEFORE) is None
     assert house.pinned("Nuggets Warriors tonight", now=AFTER) is None
     assert house.pinned("Denverite warriors", now=BEFORE) is None  # whole words only
-    # The review's (§855): common words and other questions about the two.
+    # The review's (§857): common words and other questions about the two.
     for q in ("chicken curry recipe in Denver", "curry chicken nuggets",
               "Hawaii Warriors vs Denver Pioneers", "Denver Broncos vs Golden State",
               "Jokic vs Curry career comparison",

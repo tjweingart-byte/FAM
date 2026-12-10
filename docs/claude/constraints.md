@@ -733,7 +733,7 @@
   real request rather than confirming a credential exists. Do not say FAM
   supports live scores until a real provider is returning them.
 <!-- rule:player-facts -->
-> **Current (PROBLEMS.md §855):** two teams of one league named is a **game**: its report is both sides' injury reports and, per side, the players its last game leaned on (that game's line, then their season figures). The scoreboard adds this season's earlier meetings and, for a game under way or final, each side's busiest players from the box score (NBA, NFL), said "so far in this game" - tonight's figures, which are the scoreboard's, never the report's. The deeper sports outlines are behind `SPORTS_DEPTH` (off until measured).
+> **Current (PROBLEMS.md §857):** two teams of one league named is a **game**: its report is both sides' injury reports and, per side, the players its last game leaned on (that game's line, then their season figures). The scoreboard adds this season's earlier meetings and, for a game under way or final, each side's busiest players from the box score (NBA, NFL), said "so far in this game" - tonight's figures, which are the scoreboard's, never the report's. The deeper sports outlines are behind `SPORTS_DEPTH` (off until measured).
 - **Player and team reports sit beside the scoreboard, never in it** (PROBLEMS.md
   §275, at the owner's direction; BALLDONTLIE is the provider, for every league
   it covers). `live_facts.players` is asked beside `lookup` on any sports

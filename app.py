@@ -786,7 +786,7 @@ async def _put_house_episodes() -> None:
         except Exception:  # noqa: BLE001 - no voice is no reason to skip it
             client = None
         await house_episodes.ensure(SCRIPT_CACHE, client)
-        # §856: a pinned episode (tonight's game preview), until tip-off.
+        # §858: a pinned episode (tonight's game preview), until tip-off.
         await house_episodes.ensure_pinned(SCRIPT_CACHE, client)
     except Exception:  # noqa: BLE001
         log.exception("could not put FAM's own episodes")

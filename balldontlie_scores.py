@@ -602,7 +602,7 @@ async def team_schedule(client, league: League, team_id,
 
 
 #: (league, game id) -> (fetched at, rows, read final): a game's per-player
-#: rows (§855).
+#: rows (§857).
 BOXES: dict = {}
 #: A game under way is read again after this; a finished one keeps its box.
 LIVE_BOX_SECONDS = 60.0
@@ -612,7 +612,7 @@ LIVE_BOX_PLAYERS = 5
 
 
 async def game_box(client, league: League, game_id, final: bool) -> list:
-    """A game's per-player rows, every page (§855). Empty for a league with
+    """A game's per-player rows, every page (§857). Empty for a league with
     no box score here (`balldontlie.BOX_PATHS`) or a plan that cannot read
     one - never an error a game's other facts pay for."""
     path = balldontlie.BOX_PATHS.get(league.key)
@@ -664,7 +664,7 @@ def box_facts(league: League, rows: list, teams: list, live: bool,
 
 def meeting_facts(league: League, home: dict, away: dict, rows: list,
                   skip_id=None, teams: Optional[dict] = None) -> list:
-    """This season's earlier games between the two, off one's schedule (§855)."""
+    """This season's earlier games between the two, off one's schedule (§857)."""
     hid, aid = home.get("id"), away.get("id")
     if hid is None or aid is None:
         return []
@@ -1050,7 +1050,7 @@ class ScoreBoard(LiveSource):
 
     async def _box(self, league: League, row: dict, catalogue: dict,
                    status: str) -> list:
-        """Who is carrying a game under way or finished (§855). Never costs
+        """Who is carrying a game under way or finished (§857). Never costs
         the game its score: what cannot be read in time is left out."""
         if league.key not in balldontlie.BOX_PATHS:
             return []

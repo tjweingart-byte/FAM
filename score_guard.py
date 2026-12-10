@@ -70,7 +70,7 @@ _NOT_A_SCORE_AFTER = re.compile(
     r"times|o'clock|am\b|pm\b|p\.m\.|a\.m\.|underdogs?|favou?rites?|odds|"
     r"shots?|chance|"
     # A kickoff or tip-off said aloud: "eight-fifteen Eastern" is a clock,
-    # not an 8-15 score (§855), and was dropping the sentence with the time.
+    # not an 8-15 score (§857), and was dropping the sentence with the time.
     # Only where the zone ends the phrase: "31-24 Central Michigan" and "a
     # 28-21 Eastern Washington win" are scores of schools, held as any is.
     r"(?:eastern|pacific|central|mountain|local|et|est|edt|pt|pst|pdt|ct|cst|"
@@ -145,7 +145,7 @@ _LOST = re.compile(rf"\b({_NUM})\s+(?:loss(?:es)?|defeats)\b|\blost\s+({_NUM})\b
 
 
 #: A scoreboard sentence that is a player's line or an earlier meeting
-#: (`balldontlie_scores.box_facts`, `meeting_facts`, §855), not the game's
+#: (`balldontlie_scores.box_facts`, `meeting_facts`, §857), not the game's
 #: state: its numbers are a line, so only the pairs it states as pairs are
 #: vouched for (`_report_pairs`). Every pair of "15 points, 2 rebounds and 3
 #: assists in 9 minutes" taken as a score let "the Warriors lead 15 to 9"
@@ -158,7 +158,7 @@ _LINE = re.compile(
 
 def is_line(sentence: str) -> bool:
     """Whether a scoreboard sentence is a player's line or an earlier
-    meeting rather than the game's own state (§855)."""
+    meeting rather than the game's own state (§857)."""
     return bool(_LINE.search(sentence or ""))
 
 

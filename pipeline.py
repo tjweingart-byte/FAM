@@ -170,7 +170,7 @@ async def key_for(plan: EpisodePlan, client=None) -> str:
 
 
 def _pinned_plan(plan: EpisodePlan) -> EpisodePlan:
-    """The plan of the house episode this question is pinned to (§856),
+    """The plan of the house episode this question is pinned to (§858),
     else `plan`. Here, inside the only key, so a tap, a prefetch and a
     write-ahead all find the same words, whatever the question's wording."""
     try:

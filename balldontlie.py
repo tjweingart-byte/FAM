@@ -175,7 +175,7 @@ PER_MINUTE = {"free": 5, "all-star": 60, "goat": 600, "all-access": 600}
 ENDPOINT_TIERS = {
     "players": "free", "teams": "free",
     "injuries": "all-star", "season": "all-star",
-    # A game's per-player rows (§855): who scored what, tonight or in a
+    # A game's per-player rows (§857): who scored what, tonight or in a
     # team's last game. BALLDONTLIE's player stats are ALL-STAR.
     "box": "all-star",
     # The scoreboard (§277): games, matches and events are Free; tables and
@@ -383,7 +383,7 @@ def pick_team(teams: list, entity: str, context: str) -> Optional[dict]:
 def pick_teams(teams: list, entity: str, context: str, short: bool = True) -> list:
     """Every team the question names by its full name, or by its short name
     as one whole part of the entity ("Nuggets, Warriors") - two of them is a
-    game (§855). The short name inside a sentence still names nobody, and
+    game (§857). The short name inside a sentence still names nobody, and
     with `short` off only full names count."""
     parts = {_fold(p) for p in re.split(r",|\bvs?\.?\b|\band\b|@|\bat\b",
                                         entity or "") if p.strip()}
@@ -692,7 +692,7 @@ class PlayerReports(LiveSource):
         named, roster = self._candidate_leagues(context)
 
         # Two teams of one league named: a game, and both sides' reports
-        # (§855). Before the single team, which two names never resolved -
+        # (§857). Before the single team, which two names never resolved -
         # `pick_team` answers one team or none.
         # A short name ("Panthers vs Jets") places a game only in a league
         # the question names: in an unplaced catalogue it is two sports'.
@@ -901,7 +901,7 @@ class PlayerReports(LiveSource):
             facts.append(f"{len(mine) - 8} more are listed and not named here.")
         return facts
 
-    # ---- a game: both sides (§855) ---------------------------------------------
+    # ---- a game: both sides (§857) ---------------------------------------------
     async def _game_facts(self, league: League, pair: list,
                           now: datetime) -> list:
         """Both teams' injury reports and the players each leans on - their
@@ -1175,7 +1175,7 @@ def injury_line(league: League, entry: dict, name: str) -> str:
 
 
 # --------------------------------------------------------------------------
-# A game's box score (§855)
+# A game's box score (§857)
 # --------------------------------------------------------------------------
 #: Leagues whose per-player game rows are read, and where. A league missing
 #: here has no box score in an episode: its game is records and schedules

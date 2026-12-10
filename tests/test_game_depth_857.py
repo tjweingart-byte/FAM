@@ -1,4 +1,4 @@
-"""§855: a game episode is given both sides, the players each leans on and,
+"""§857: a game episode is given both sides, the players each leans on and,
 once it starts, the box score.
 
 Brady (12.10): "Surface level, repetitive, and says nothing about injuries,
@@ -280,7 +280,7 @@ def test_sports_depth_is_off_by_default_and_copied_into_env_example(monkeypatch)
 
 
 # --------------------------------------------------------------------------
-# What the first writing runs showed (§855)
+# What the first writing runs showed (§857)
 # --------------------------------------------------------------------------
 def test_a_kickoff_time_said_aloud_is_not_a_score():
     """The Patriots-Vikings run lost its opening - the sentence with the
@@ -324,7 +324,7 @@ def test_the_box_cache_forgets_what_is_past_use(monkeypatch, wire):
 
 
 # --------------------------------------------------------------------------
-# The review's findings (§855)
+# The review's findings (§857)
 # --------------------------------------------------------------------------
 
 
