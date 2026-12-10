@@ -950,6 +950,10 @@ async def lifespan(_: FastAPI):
     if worker_role.role() == "worker":
         _BACKGROUND.add(asyncio.create_task(
             worker_role.beat_forever(_build_report().get("short", ""))))
+    elif worker_role.role() == "web":
+        # fam deployed by hand moves fam-worker to the same commit (§844).
+        _BACKGROUND.add(asyncio.create_task(
+            worker_role.follow_web(_build_report().get("commit", ""))))
     # The ranker's tile vectors, embedded in a background thread before the
     # first listener arrives (§131). A no-op with no model installed, and
     # never awaited: ~10 ms a tile is a second on a cold process, which is a

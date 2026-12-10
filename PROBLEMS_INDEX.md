@@ -834,3 +834,4 @@ and `limit` = Lines.
 | 50833 | 31 | 841. A sport opens to what is under it; it is never followed whole (2026-12-09) |
 | 50864 | 41 | 842. A league's mark waits on the Team logos page, and is drawn only once approved (2026-12-09) |
 | 50905 | 34 | 843. The website kept the old "What Is FAM" after the new one was voiced (2026-12-09) |
+| 50939 | 41 | 844. fam-worker follows fam's commit; the archive audit (2026-12-10) |
