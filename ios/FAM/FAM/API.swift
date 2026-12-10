@@ -4704,7 +4704,15 @@ extension FAMAPI {
     }
 
     func exploreLive() async throws -> ExploreLivePage {
-        try await get("api/v1/explore/live", [], as: ExploreLivePage.self)
+        try await exploreLive(leagues: [])
+    }
+
+    /// The same under Explore's sport filter (§839): `leagues` is the
+    /// picked league keys, comma-separated as the web sends them; none is
+    /// All and sends no parameter.
+    func exploreLive(leagues: [String]) async throws -> ExploreLivePage {
+        let picked = leagues.isEmpty ? [] : [URLQueryItem(name: "leagues", value: leagues.joined(separator: ","))]
+        return try await get("api/v1/explore/live", picked, as: ExploreLivePage.self)
     }
 
     /// "Popular on FAM" (`/api/follow/popular`, §735): offered subjects three
