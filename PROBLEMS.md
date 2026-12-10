@@ -51434,7 +51434,7 @@ at the owner's direction, inside a demo only; the rule text says so under
 `table-demo`. The friends log no plays: a play in the event log would put
 an invented listener in Most played and on other people's cards.
 
-**Verified.** `tests/test_demo_whole_app_852.py` (13): the row, the
+**Verified.** `tests/test_demo_whole_app_852.py` (20): the row, the
 accounts, the message, both directions of apart, two tables, exit and
 sweep, the threads and their gate, the web and Swift shells. A local
 server in a phone-sized browser: `/demo` dark, five tabs, six faces, three
@@ -51446,4 +51446,35 @@ episode made for you", no page error.
 iPhone side needs build 22); the friends have initials, not photos; a
 vibe's "Play episode" before a search is refused by the server - what the
 story viewer shows then was not looked at.
+
+**An independent review of the branch, before the pull request, found six
+things; all fixed.**
+
+1. *A demo made audio with no search.* A friend's vibe, a message's
+   episode and a playlist topic are played as a bare question on the
+   `other` surface, which the gate read as a search - and the first one
+   set `searched_at`, unlocking every Go Deeper. Before §852 those screens
+   were hidden. `_demo_play_gated` now lets only the `search` surface's
+   own play through; a bare question anywhere else plays kept audio or
+   nothing. The demo's own Pick up threads are still Go Deeper.
+2. *Playlists crossed the line.* A demo's new playlist is public by
+   default and "+ New playlist" is no longer hidden; a demo's (+) on a
+   real playlist sent its owner "added your playlist". `_mix_shown_to`
+   hides a demo account's playlists from everyone outside its demo,
+   `_tell_owner_added` and `join_mix` ask `_demo_apart`. A demo may still
+   look at and copy real public playlists, as a guest may look.
+3. *Log out or Delete account on `/demo` cleared the browser's own
+   sign-in* and left the demo's cookie: `_drop_session_cookie`.
+4. *`/app` opened from the demo page deleted `fam_session`*: the legacy
+   hand-over in `_demo_door` now needs the demo to be in the browser's own
+   cookie.
+5. *Dummy friends made the typed topics "popular"* on the first run's
+   picker: `PREFS.topic_counts(exclude=ACCOUNTS.demo_ids())`.
+6. *A demo deleting its own account left its friends until the sweep*:
+   `DELETE /api/account` calls `_erase_demo` for a demo.
+
+Seven tests added (20 in the file). The review read as covered: a
+person's page by handle and id, people search, suggested, contacts,
+follows, requests, messages, story views, likes and replies, group chats,
+push, the watcher and write-ahead.
 

@@ -3558,13 +3558,22 @@ async def auth_provider(req: ProviderRequest, request: Request) -> dict:
             **_maybe_token(request, token, req.want_token)}
 
 
+def _drop_session_cookie(request: Request) -> None:
+    """Clear the cookie this request's session came from: the demo's own on
+    the demo page (§851), never the browser's own sign-in beside it."""
+    if _wants_demo(request):
+        request.state.set_demo_session = ""
+    else:
+        request.state.set_session = ""
+
+
 @app.post("/api/auth/logout")
 async def auth_logout(request: Request) -> dict:
     """Drop the session. The next request mints a fresh anonymous one, so the
     app keeps working - as a different listener, with nothing of theirs."""
     _read_limit(request)
     ACCOUNTS.end_session(_session_token(request))
-    request.state.set_session = ""
+    _drop_session_cookie(request)
     return {"ok": True}
 
 
@@ -3985,8 +3994,12 @@ async def account_delete(request: Request) -> dict:
     """
     _rate_limit(request)
     user = _require_account(request)
-    removed = erase_listener(user)
-    request.state.set_session = ""
+    if _is_demo(request):
+        # §852: a demo that deletes itself takes its dummy friends too.
+        removed = {"demo": _erase_demo(user)}
+    else:
+        removed = erase_listener(user)
+    _drop_session_cookie(request)
     log.info("erased listener %r: %s", user, removed)
     return {"ok": True, "removed": removed}
 
@@ -4123,6 +4136,9 @@ def _mix_shown_to(mix, viewer: str, private: Optional[set] = None) -> bool:
     without it the one owner is asked. **Fails closed**, as that read does.
     """
     if mix is None:
+        return False
+    # §852: a table demo's playlists are shown to its own demo and nobody.
+    if ACCOUNTS.is_demo(mix.user_id) and _demo_apart(viewer, mix.user_id):
         return False
     if getattr(mix, "source_id", "") != mixes_mod.FROM_FOLLOWS:
         return True
@@ -8834,7 +8850,10 @@ def _demo_door(request: Request, listener, page: str, token: str):
     if page == DEMO_PATH and not is_demo:
         return RedirectResponse("/admin/demo", status_code=303,
                                 headers={"Cache-Control": "no-store"})
-    if page == APP_PATH and is_demo and token:
+    # Only a demo held in the browser's own cookie: `/app` opened from the
+    # demo page reads the demo's cookie (the referrer), and must not cost
+    # the browser its own sign-in.
+    if page == APP_PATH and is_demo and token and not _wants_demo(request):
         moved = RedirectResponse(DEMO_PATH, status_code=303,
                                  headers={"Cache-Control": "no-store"})
         _set_demo_cookie(moved, request, token)
@@ -11157,7 +11176,8 @@ async def join_mix(req: JoinRequest, request: Request) -> dict:
     mix_id = MIXES.mix_id_of_token(req.token)
     others = [m for m in MIXES.members(mix_id) if m != user] if mix_id else []
     if owner and owner != user and (MODERATION.is_apart(owner, user) or any(
-            MODERATION.is_apart(m, user) for m in others)):
+            MODERATION.is_apart(m, user) for m in others)
+            or _demo_apart(user, owner)):
         raise HTTPException(status_code=404,
                             detail="That invite has been turned off, or the playlist no longer exists.")
     try:
@@ -11287,6 +11307,7 @@ def _tell_owner_added(user: str, source) -> None:
     try:
         owner = source.user_id
         if (not owner or owner == user or MODERATION.is_apart(user, owner)
+                or _demo_apart(user, owner)  # §852: a demo tells nobody real
                 or MODERATION.is_suspended(user) or PREFS.get(user).private_mode):
             return
         text = f"added your playlist “{source.name}”"
@@ -12191,7 +12212,7 @@ async def follow_popular(request: Request) -> dict:
         # Counted by what FAM calls each one (a catalogue id is its label),
         # and only what FAM offers: never a typed topic (`_known_subject`).
         rows = await asyncio.to_thread(PREFS.topic_counts, POPULAR_TOPIC_FOLLOWERS, 8,
-                                       _known_subject)
+                                       _known_subject, ACCOUNTS.demo_ids())
         _POPULAR_MEMO.update(at=now, topics=[label for label, _n in rows])
     return {"topics": list(_POPULAR_MEMO["topics"])}
 
@@ -13194,6 +13215,12 @@ def _demo_play_gated(request: Request, where: str, topic_id: str,
         if any(" ".join(t["thread"].lower().split()) == asked_for
                for t in _demo_threads(user)):
             asked = "godeeper"
+    if asked == "search" and where != "search":
+        # §852: with the whole app on show, a friend's vibe, a message's
+        # episode and a playlist's topic all arrive as a bare question on
+        # the `other` surface. Only the search bar's own play is a search;
+        # these play kept audio or nothing, whatever the demo has searched.
+        return True
     if asked == "search":
         return False
     if asked == "godeeper":

@@ -171,3 +171,76 @@ def test_the_demo_profile_is_an_accounts_not_a_sign_up_door(world):
     client, _ = _start(world)
     body = client.get("/api/profile/stats", headers=WEB).json()
     assert body["account"] is True
+
+
+# --- what an independent review of this branch found ------------------------
+
+def test_a_friends_vibe_makes_no_audio_even_after_a_search(world):
+    """A vibe, a message's episode and a playlist topic arrive as a bare
+    question on the `other` surface: kept audio or nothing."""
+    client, _ = _start(world)
+    vibe = {"q": "what is the story behind Nvidia and how did it get to where it is today",
+            "minutes": 2, "fmt": "pcm", "surface": "other"}
+    r = client.get("/api/audio", params=vibe, headers=WEB)
+    assert r.status_code == 403 and r.headers.get("X-FAM-Refused-By") == "demo"
+    assert not world.ACCOUNTS.demo_searched(_demo_user(world))
+    assert client.get("/api/audio", params={"q": "why is sourdough sour", "minutes": 1,
+                                            "fmt": "pcm", "surface": "search"},
+                      headers=WEB).status_code == 200
+    assert client.get("/api/audio", params=vibe, headers=WEB).status_code == 403
+    # Its own Pick up thread is a Go Deeper: written once it has searched.
+    thread = client.get("/api/godeeper", headers=WEB).json()["threads"][0]["thread"]
+    assert client.get("/api/audio", params={"q": thread, "minutes": 1, "fmt": "pcm"},
+                      headers=WEB).status_code == 200
+
+
+def test_a_demos_playlists_are_shown_to_nobody_real(world):
+    client, _ = _start(world)
+    user = _demo_user(world)
+    mix = world.MIXES.create(user, "Table picks", [{"query": "Nvidia", "title": "Nvidia"}],
+                             "", public=True)
+    real, real_id = _real(world)
+    assert not world._mix_shown_to(mix, real_id)
+    assert not world._mix_shown_to(mix, "")
+    assert world._mix_shown_to(mix, user)
+
+
+def test_a_demo_adding_a_playlist_tells_nobody(world):
+    _real_client, real_id = _real(world)
+    mine = world.MIXES.create(real_id, "Real picks", [{"query": "Nvidia", "title": "Nvidia"}],
+                              "", public=True)
+    _start(world)
+    demo = _demo_user(world)
+    world._tell_owner_added(demo, mine)
+    assert not world.MESSAGES.sent_once(demo, real_id, "added your playlist \u201cReal picks\u201d")
+
+
+def test_logging_out_of_the_demo_leaves_the_browsers_own_sign_in(world):
+    client, _ = _start(world)
+    r = client.post("/api/auth/logout", headers=WEB)
+    cookies = " ".join(r.headers.get_list("set-cookie"))
+    assert "fam_demo=" in cookies and "fam_session=" not in cookies
+
+
+def test_a_demo_deleting_itself_takes_its_friends(world):
+    client, _ = _start(world)
+    r = client.request("DELETE", "/api/account", headers=WEB)
+    assert r.status_code == 200, r.text
+    world.ACCOUNTS.forget_demo_ids()
+    assert world.ACCOUNTS.demo_ids() == frozenset()
+    cookies = " ".join(r.headers.get_list("set-cookie"))
+    assert "fam_session=" not in cookies
+
+
+def test_app_opened_from_the_demo_page_keeps_the_browsers_cookie(world):
+    client, _ = _start(world)
+    r = client.get("/app", headers={"Referer": "http://testserver/demo"},
+                   follow_redirects=False)
+    assert "fam_session=" not in " ".join(r.headers.get_list("set-cookie"))
+    assert r.status_code == 200
+
+
+def test_dummy_friends_make_nothing_popular(world):
+    _start(world)
+    counts = world.PREFS.topic_counts(1, 20, None, world.ACCOUNTS.demo_ids())
+    assert counts == []

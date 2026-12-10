@@ -205,8 +205,6 @@ struct SearchView: View {
             content(height: geo.size.height, width: geo.size.width)
         }
         .scrollDismissesKeyboard(.interactively)
-        // No library of others' episodes in a table demo (§849,
-        // `body.table-demo #myfamSearchBtn`).
         .overlay(alignment: .topLeading) { bookshelf }
         .background(FAMColor.background.ignoresSafeArea())
     }
