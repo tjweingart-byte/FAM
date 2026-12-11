@@ -81,7 +81,31 @@ def test_it_is_put_until_tip_off_and_never_after():
 
 def test_the_script_says_no_score_a_guard_would_question_and_no_result():
     text = " ".join(EP.sentences)
-    # The one score is October's, said as history ("the last time ... won").
-    assert score_guard.scores_in(text) == [(134, 114)]
+    # The short cut (§861) says October's win as a margin, not a score.
+    assert score_guard.scores_in(text) == []
     for banned in ("will win", "should win", "expect them to win", "healthy"):
         assert banned not in text.lower()
+
+
+def test_the_short_cut_is_about_a_minute_and_replaces_the_long_one(tmp_path):
+    """The owner heard the first cut at 2:30 and asked for 1:00-1:15 (§861):
+    at the heard pace (441 words in 150 s) that is 176-220 words. The key is
+    unchanged (same query, same minutes), so the boot after a deploy finds
+    the long script under it, puts the short one over it, and the cache
+    archives the old row with its audio."""
+    words = len(" ".join(EP.sentences).split())
+    assert 176 <= words <= 220, words
+    assert EP.minutes == 3.0  # the pinned key, unchanged
+    import dataclasses
+    import time
+
+    from cache import SqliteScriptCache
+
+    # Real clocks: the cache reads them, so the pin is moved past today.
+    ep = dataclasses.replace(EP, until=time.time() + 3600)
+    cache = SqliteScriptCache(str(tmp_path / "scripts.db"))
+    key = asyncio.run(pipeline.key_for(plan_episode(EP.query, EP.minutes)))
+    cache.put(key, ["The long cut."], 3600, EP.query)
+    out = asyncio.run(house.ensure(cache, episodes=(ep,)))
+    assert out == {EP.query: "written"}
+    assert list(cache.get(key)) == list(EP.sentences)
