@@ -195,7 +195,7 @@ WARRIORS_NUGGETS_1210 = HouseEpisode(
     pins=(("warriors",), ("nuggets",)),
     sentences=(
         "Stephen Curry plays at home tonight for the first time since he tore his right oblique, "
-        "when the Golden State Warriors host the Denver Nuggets at seven Pacific, ten Eastern.",
+        "when the Golden State Warriors host the Denver Nuggets.",
         "Denver comes in at 12 and 9, Golden State at 12 and 10.",
         "Curry came back on Monday after missing nine games and scored 47 in New Orleans, "
         "with nine threes.",
@@ -209,9 +209,10 @@ WARRIORS_NUGGETS_1210 = HouseEpisode(
         "Jamal Murray turned his ankle on Sunday, but he is not on Thursday's injury report.",
         "Denver has lost its last three away games, the Warriors are 9 and 2 at Chase Center, "
         "and the sportsbooks make Denver only a point-and-a-half favorite.",
-        "Tonight turns on one matchup: if Golden State sends a second defender at Jokic, a "
-        "lineup that small leaves a shooter open, and if it does not, Draymond Green, five inches "
-        "shorter, guards him alone, in Curry's first game back at Chase Center.",
+        "If Golden State sends a second defender at Jokic, a lineup that small leaves a shooter "
+        "open; if it does not, Draymond Green, five inches shorter, guards him alone.",
+        "With the two teams half a game apart in the West's standings, this one tips "
+        "off at seven Pacific.",
     ),
 )
 
