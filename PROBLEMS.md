@@ -52251,3 +52251,31 @@ recording stores the same sentence list the row stores (`pipeline` passes
 `stats.script` to both), so audio of the current words always matches.
 
 `tests/test_pinned_preview_858.py` (1 new: fails on §868's check).
+
+## 870. The league picker wears the leagues' own logos (2026-12-11)
+
+**The owner, 12.11, over Explore's league grid on the phone** (lettered
+squares, "NFL", "CFB", "PL"): "This should have actual league logos".
+
+§853 drew FAM's lettering on a colour and said FAM holds no league logos.
+That was out of date the day before: §842 keeps every league's mark from
+TheSportsDB as a row on the Team logos page, drawn once approved. The
+picker simply never asked for them.
+
+- **`/api/explore/live` carries `league_marks`** (`team_logos.filter_marks`
+  over `topics.SPORT_FILTER_LEAGUES`): `{key: {logo, ground}}` for each
+  approved mark. Memory only, like `league_logo`; a mark not approved is
+  left out.
+- **Web** (`openSportsFilter`): a league with a mark draws it at the small
+  size in its square; a dark mark sits on the light square (`.sf-light`), a
+  pale one (`ground: "dark"`, the Champions League's ball) keeps the
+  league's colour. A file that fails gives the square back to the
+  lettering (`sportsMarkFailed`).
+- **Phone** (`LeagueGrid`, `LeagueSquareMark`): the same, from
+  `ExploreLivePage.leagueMarks`; an older server sends none and every
+  square keeps its lettering.
+- **What the owner must do:** a mark shows only once approved on Team logos
+  under LEAGUES (§842). Any league still lettered is waiting there.
+
+Tests: `tests/test_league_picker_logos_870.py` (5). The Swift was not
+compiled here.

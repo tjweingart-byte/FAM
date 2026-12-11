@@ -405,8 +405,9 @@ struct LiveCardBox<Content: View>: View {
 /// be in two rows if they don't fit horizontally the squares should be the
 /// same"): the web's `SPORT_LEAGUES`, in its order, with its names, marks
 /// and colours. The keys are the server's (`topics.SPORT_FILTER_LEAGUES`).
-/// The mark is FAM's own lettering, not the league's logo, which FAM does
-/// not hold.
+/// The lettering is drawn only where the league's own mark is not yet
+/// approved (§870, the owner 12.11: "This should have actual league
+/// logos"); the marks come with the rails (`leagueMarks`).
 enum LiveSportFilters {
     struct League {
         let key: String
@@ -450,6 +451,9 @@ enum LiveSportFilters {
 struct LeagueGrid: View {
     /// The league picked, "" for All.
     let picked: String
+    /// Each league's approved mark (§870); a league without one keeps its
+    /// lettering, as does a mark that fails to load.
+    var marks: [String: LeagueMark] = [:]
     let pick: (LiveSportFilters.League?) -> Void
 
     private let columns = Array(repeating: GridItem(.flexible(), spacing: 10, alignment: .top), count: 3)
@@ -461,7 +465,7 @@ struct LeagueGrid: View {
                      on: picked.isEmpty) { pick(nil) }
                 ForEach(LiveSportFilters.leagues, id: \.key) { league in
                     tile(name: league.name, mark: league.mark, colour: Color(hex: league.colour),
-                         on: picked == league.key) { pick(league) }
+                         logo: marks[league.key], on: picked == league.key) { pick(league) }
                 }
             }
             .padding(14)
@@ -471,20 +475,17 @@ struct LeagueGrid: View {
     }
 
     private func tile(name: String, mark: String, colour: Color,
-                      ink: Color = Color(hex: 0xF4EFE4), on: Bool,
+                      ink: Color = Color(hex: 0xF4EFE4), logo: LeagueMark? = nil, on: Bool,
                       action: @escaping () -> Void) -> some View {
         Button(action: action) {
             VStack(spacing: 7) {
                 RoundedRectangle(cornerRadius: 18)
-                    .fill(colour)
+                    // A dark mark sits on the light square; a pale one (the
+                    // Champions League's star ball) keeps the league's colour.
+                    .fill(logo.map { $0.ground == "dark" } == false ? Color(hex: 0xF4EFE4) : colour)
                     .aspectRatio(1, contentMode: .fit)
                     .overlay(
-                        Text(mark)
-                            .font(FAMFont.heading(mark.count > 3 ? 16 : 20, .bold))
-                            .foregroundStyle(ink)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.6)
-                            .padding(6)
+                        LeagueSquareMark(mark: mark, ink: ink, logo: logo?.logo ?? "")
                     )
                     .overlay(RoundedRectangle(cornerRadius: 18)
                         .strokeBorder(on ? FAMColor.copper : Color.white.opacity(0.08), lineWidth: on ? 3 : 1))
@@ -501,6 +502,38 @@ struct LeagueGrid: View {
         .buttonStyle(.press)
         .accessibilityLabel(name)
         .accessibilityAddTraits(on ? .isSelected : [])
+    }
+}
+
+/// What a league's square holds: its approved mark, else (none yet, or one
+/// that fails to load) FAM's lettering on the league's colour.
+private struct LeagueSquareMark: View {
+    @EnvironmentObject private var model: AppModel
+    let mark: String
+    let ink: Color
+    let logo: String
+    @State private var failed = false
+
+    var body: some View {
+        if !logo.isEmpty, !failed, let url = model.api.picture(EpisodeLogo.small(logo)) {
+            AsyncImage(url: url) { phase in
+                switch phase {
+                case .success(let image):
+                    image.resizable().scaledToFit().padding(18)
+                case .failure(let error):
+                    Color.clear.onAppear { if !EpisodeLogo.cancelled(error) { failed = true } }
+                default:
+                    Color.clear
+                }
+            }
+        } else {
+            Text(mark)
+                .font(FAMFont.heading(mark.count > 3 ? 16 : 20, .bold))
+                .foregroundStyle(ink)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+                .padding(6)
+        }
     }
 }
 
@@ -686,11 +719,14 @@ struct ExploreLiveRails: View {
         // A dropdown from the pill, never a sheet from the bottom (§853):
         // `openSportsFilter`'s grid.
         .popover(isPresented: $showingLeagues, attachmentAnchor: .rect(.bounds), arrowEdge: .top) {
-            LeagueGrid(picked: filterKeys.count == 1 ? filterKeys[0] : "") { league in
+            LeagueGrid(picked: filterKeys.count == 1 ? filterKeys[0] : "",
+                       marks: page?.leagueMarks ?? [:]) { league in
                 showingLeagues = false
                 setSportsFilter(league?.short ?? "", league.map { [$0.key] } ?? [])
             }
             .presentationCompactAdaptation(.popover)
+            // The marks are fetched through the app's own address.
+            .environmentObject(model)
         }
     }
 

@@ -860,3 +860,4 @@ and `limit` = Lines.
 | 52162 | 35 | 867. The matchup page on the iPhone (2026-12-11) |
 | 52197 | 38 | 868. A sent episode is the copy being heard, and old audio never plays under new words (2026-12-11) |
 | 52235 | 20 | 869. Old audio under new words: compare the whole text, not the opening (2026-12-11) |
+| 52255 | 28 | 870. The league picker wears the leagues' own logos (2026-12-11) |

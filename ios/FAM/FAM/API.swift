@@ -1477,9 +1477,13 @@ struct ExploreLivePage: Decodable {
     let sports: [ExploreLiveItem<Tile>]
     let markets: [ExploreLiveItem<StockQuote>]
     let signedIn: Bool?
+    /// Each league whose mark is approved (§870, `league_marks`): the
+    /// league picker draws it in the league's square. Absent from older
+    /// servers, and then every square keeps its lettering.
+    let leagueMarks: [String: LeagueMark]
 
     enum CodingKeys: String, CodingKey {
-        case sports, markets, signedIn
+        case sports, markets, signedIn, leagueMarks
     }
 
     init(from decoder: Decoder) throws {
@@ -1487,7 +1491,17 @@ struct ExploreLivePage: Decodable {
         sports = (try? c.decodeIfPresent([ExploreLiveItem<Tile>].self, forKey: .sports)) ?? []
         markets = (try? c.decodeIfPresent([ExploreLiveItem<StockQuote>].self, forKey: .markets)) ?? []
         signedIn = (try? c.decodeIfPresent(Bool.self, forKey: .signedIn)) ?? nil
+        // Keyed by league ids: put back as the server sent them (§584).
+        leagueMarks = ShareTarget.serverKeyed((try? c.decodeIfPresent([String: LeagueMark].self, forKey: .leagueMarks)) ?? nil) ?? [:]
     }
+}
+
+/// A league's approved mark (`team_logos.filter_marks`).
+struct LeagueMark: Decodable, Hashable {
+    let logo: String
+    /// "dark" when the mark is pale and keeps the league's colour behind
+    /// it, else "light".
+    var ground: String? = nil
 }
 
 /// A face a card's "friends listened" pill points into (`friend_faces`).

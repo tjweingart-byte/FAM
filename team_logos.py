@@ -548,6 +548,19 @@ def mark_ground(key: str) -> str:
     return ground
 
 
+def filter_marks(keys) -> dict:
+    """`{league key: {"logo", "ground"}}` for each of `keys` whose mark is
+    approved (§870): Explore's league picker draws the league's own logo in
+    its square, and FAM's lettering only for a league still waiting on the
+    Team logos page. Memory only, never the network."""
+    out = {}
+    for key in sorted(keys):
+        logo = league_logo(key)
+        if logo:
+            out[key] = {"logo": logo, "ground": mark_ground(key)}
+    return out
+
+
 def label_logo(label: str) -> tuple:
     """`(league key, mark address)` for a picker or profile label that is a
     league, else `("", "")`."""
