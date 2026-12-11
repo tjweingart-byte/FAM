@@ -52573,3 +52573,63 @@ TTL index and the boot read are seen on production's `/api/health` →
 `matchup.store` after the deploy (`written` rising, `errors` 0, and after
 the next deploy `restored` above 0). A write that fails is dropped, not
 retried: memory still holds it, and the team's next read writes it again.
+
+## 877. Why browse episodes run past 2:45, and the length report (2026-12-11)
+
+**Asked.** The owner's plan "Structured scripts and hard length limits": since
+§836 browse episodes run long, many past 2:45, against a 1:30 target and a
+2:15 cap. Phase 1 read-only first, then a report script.
+
+**Found (read-only).**
+- §836 did not leave the length without a number: 45/90/135 s live in
+  `episode_length_config.json`. But nothing holds the 135 s. The writer's
+  valve is ceiling x 1.1 x 1.2 = **446 words** (`VALVE_FACTOR`), and the
+  voice's hard stop `valve_seconds` is **178 s (2:58)**; a script written
+  ahead is checked and repaired once and, still over, "accepted and logged";
+  a tap that found nothing written is never checked. The old stop it replaced
+  was 225 words and a cut at 90 s (`fit_to_budget`).
+- The 90 s target is never shown to the planner or the writer: every beat the
+  planner selects adds 30/50/70 words, up to the ceiling. `voice_wpm` 150 is
+  unmeasured; a slower voice makes every estimate short.
+- The writer is told to cover the planner's beats "first" where Shakespeare's
+  outline differs, so it may cover both.
+- `examples/`: 11 of 12 run 286-693 words (one under 225), each labelled with
+  its words in the one system prompt every writer call shares, search and Go
+  Deeper included - a pull toward 300 words.
+- Non-script audio: no intro or outro; 0.12 s between sentences; up to 6 s of
+  room tone after the last (always the full 6 s on a browse episode, whose
+  clock is 178 s).
+- **Search and Go Deeper drift too, through the shared key**: a search at the
+  default 1.5 minutes asked in an edition's words is served the browse row,
+  and `pipeline._kept_length` stretches its clock to fit (§836's open
+  decision 1). Otherwise the legacy path stops at the chosen time + 0.6 s.
+- Production figures (median/p90/max by type, WPM by voice) could not be
+  measured here: no production data.
+
+**The owner's decisions (12.11).** Search and Go Deeper must not drift off
+the selected time. Lede / nut graf / body / close wins for every episode, with
+sentence limits on all but the body; in Search and Go Deeper the body's length
+is set by the selected time. JSON output for every myFAM and DailyFAM episode,
+tap or ahead - and how much a tap's wait grows.
+
+**Built: `tools/length_report.py`** (read-only; `tests/test_length_report.py`).
+Joins `episode_audio` (true length: frames / sample rate), `scripts` (origin,
+minutes; a row asked in another row's NEXT or THREADS words is a Go Deeper)
+and the quality row (`measures.length`), and prints, per type, duration /
+words / WPM / tail after the last sentence (median, p90, max), the shares over
+2:15, over 2:45 and under 1:50, for Search and Go Deeper the share over the
+selected length and how many played a browse script, and for content-driven
+episodes the planned budget and how often the repair fired. `--json` for the
+numbers. Run on production: `python tools/length_report.py --days 14`.
+
+**The tap's wait with JSON (estimate; Haiku's published 165-235 tokens/s,
+unmeasured here).** Spoken text can only start when the lede's string starts,
+so the reader must parse the JSON as it streams; waiting for the whole object
+would put ~450-600 tokens (2-3.5 s) in front of the first word. Streamed, the
+cost is what comes before the lede: `angle` (~35 tokens) plus `body_points`
+(~80-150 tokens) plus keys, ~130-200 tokens = **~0.6-1.2 s** on a first
+sentence measured at 1.3 s median (§438, search, Mclovin off). Angle alone first, the
+points after the nut graf: ~0.2 s. A schema (`output_config.format`) adds a
+one-time compile per schema version (then cached 24 h) and cannot ride a
+`max_tokens: 0` warm-up; JSON asked for in the prompt and validated in code
+avoids both (the search warm-up is unaffected either way: search stays text).
