@@ -12418,7 +12418,11 @@ async def explore_live(
     rails = await asyncio.to_thread(
         topics_mod.score_rails, _interests_for(request, interests),
         None, _team_followers(), None, None, picked)
-    return dict(rails, signed_in=_has_account(request))
+    import team_logos
+
+    # The league picker's squares wear each league's approved mark (§870).
+    marks = await asyncio.to_thread(team_logos.filter_marks, topics_mod.SPORT_FILTER_LEAGUES)
+    return dict(rails, signed_in=_has_account(request), league_marks=marks)
 
 
 @app.get("/api/live/now")

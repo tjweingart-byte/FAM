@@ -860,5 +860,6 @@ and `limit` = Lines.
 | 52162 | 35 | 867. The matchup page on the iPhone (2026-12-11) |
 | 52197 | 38 | 868. A sent episode is the copy being heard, and old audio never plays under new words (2026-12-11) |
 | 52235 | 20 | 869. Old audio under new words: compare the whole text, not the opening (2026-12-11) |
-| 52255 | 51 | 870. NFL sacks and tackles, and hockey's goaltenders table (2026-12-11) |
-| 52306 | 50 | 871. The matchup page said "not available" on production, and its prices were cut off (2026-12-11) |
+| 52255 | 28 | 870. The league picker wears the leagues' own logos (2026-12-11) |
+| 52283 | 51 | 871. NFL sacks and tackles, and hockey's goaltenders table (2026-12-11) |
+| 52334 | 50 | 872. The matchup page said "not available" on production, and its prices were cut off (2026-12-11) |
