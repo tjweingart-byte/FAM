@@ -5383,14 +5383,15 @@ def _same_question(stored: str, query: str) -> bool:
 
 
 def _heard_by(user: str, episode: str, query: str) -> bool:
-    """Is `episode` in `user`'s own listening history, under this question?
-    The proof a sender's id is theirs while its row is still being written
+    """Is `episode` in `user`'s own listening history, under this question
+    (or, with `query` "", under any: §868)? The proof a sender's id is
+    theirs - and, while its row is still being written
     (§245: history is written at first audio, the row at the end)."""
     if not user or not episode:
         return False
     try:
         return any(item.get("episode") == episode
-                   and _same_question(item.get("query", ""), query)
+                   and (not query or _same_question(item.get("query", ""), query))
                    for item in SAVED.history(user, limit=50))
     except Exception:  # noqa: BLE001
         log.exception("could not read the sender's history for a share")
@@ -5440,20 +5441,29 @@ def _shared_episode(query: str, minutes: int, episode: str = "",
         # kept under the house's own question - so its share names it too,
         # the copy kept now, whatever copy the sender last heard (§864): a
         # link sent again must not keep naming a cut the house replaced.
-        pinned_key = _pinned_key(query)
-        if pinned_key and SCRIPT_CACHE.resolve_episode(pinned_key):
-            return _pin_heard(cache_mod.episode_id(
-                pinned_key, SCRIPT_CACHE.sourced_at(pinned_key)))
         found = ""
         parsed = parse_episode_id(episode) if episode else None
         if parsed is not None and parsed[1]:
             held = SCRIPT_CACHE.resolve_episode(episode)
+            # The owner, 12.10 (§868): "Every time an episode is sent it
+            # should be the version someone is listening to at that time."
+            # The id the sender's player holds is sent whenever it is theirs:
+            # this question's, or one in their own listening history under
+            # any wording (a game card's question plays a pinned episode
+            # kept under another, §858) - never an id they never heard.
             if held and (parsed[0] in keys
-                         or _same_question(SCRIPT_CACHE.query_of(held), query)):
-                found = episode.strip()
-            elif not held and _heard_by(sender, episode.strip(), query):
+                         or _same_question(SCRIPT_CACHE.query_of(held), query)
+                         or _heard_by(sender, episode.strip(), "")):
+                return _pin_heard(episode.strip())
+            if not held and _heard_by(sender, episode.strip(), query):
                 # Still streaming: the sweep holds it once its row lands.
                 return episode.strip()
+        # No id the sender heard: a question pinned to a house episode
+        # (§858/§864) sends the copy kept now.
+        pinned_key = _pinned_key(query)
+        if pinned_key and SCRIPT_CACHE.resolve_episode(pinned_key):
+            return _pin_heard(cache_mod.episode_id(
+                pinned_key, SCRIPT_CACHE.sourced_at(pinned_key)))
         for key in keys:
             if not found and SCRIPT_CACHE.resolve_episode(key):
                 found = cache_mod.episode_id(key, SCRIPT_CACHE.sourced_at(key))
@@ -12410,7 +12420,7 @@ async def explore_live(
         None, _team_followers(), None, None, picked)
     import team_logos
 
-    # The league picker's squares wear each league's approved mark (§868).
+    # The league picker's squares wear each league's approved mark (§870).
     marks = await asyncio.to_thread(team_logos.filter_marks, topics_mod.SPORT_FILTER_LEAGUES)
     return dict(rails, signed_in=_has_account(request), league_marks=marks)
 
@@ -12437,7 +12447,7 @@ async def live_matchup(
     home: str = Query("", max_length=120),
     away: str = Query("", max_length=120),
 ) -> dict:
-    """A game's matchup page (§865): both sides' records, abbreviations,
+    """A game's matchup page (§868): both sides' records, abbreviations,
     season leaders and team figures (`matchup.for_game`), and Polymarket's
     prices while the game has not started (`game_odds.for_game`,
     `rule:forecast-beside`). The sides are a card's own names. Read from

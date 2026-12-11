@@ -1477,7 +1477,7 @@ struct ExploreLivePage: Decodable {
     let sports: [ExploreLiveItem<Tile>]
     let markets: [ExploreLiveItem<StockQuote>]
     let signedIn: Bool?
-    /// Each league whose mark is approved (§868, `league_marks`): the
+    /// Each league whose mark is approved (§870, `league_marks`): the
     /// league picker draws it in the league's square. Absent from older
     /// servers, and then every square keeps its lettering.
     let leagueMarks: [String: LeagueMark]

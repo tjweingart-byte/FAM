@@ -1427,7 +1427,8 @@ class MemoryScriptCache:
 
     def has_audio(self, key: str, voice: str, sample_rate: int) -> bool:
         row = self._audio.get((key, voice))
-        return bool(row) and self._live(key) and row["rate"] == int(sample_rate)
+        return (bool(row) and self._live(key) and row["rate"] == int(sample_rate)
+                and not _other_words(row["sentences"], self._data[key][1]))
 
     def has_any_audio(self, key: str) -> bool:
         """Whether any voice's audio is kept for this episode. A marker for a
@@ -1552,6 +1553,25 @@ class MemoryScriptCache:
         return {"backend": "memory", "entries": len(self._data), "hits": self.hits,
                 "misses": self.misses, "audio_entries": len(self._audio),
                 "audio_bytes": sum(len(r["blob"]) for r in self._audio.values())}
+
+
+def _other_words(audio_sentences, script_sentences) -> bool:
+    """Whether kept audio was voiced from other words than the script it is
+    kept beside (§868) - a re-written key whose old audio stayed under it.
+    Played, it says the old episode under the new one's title. The whole
+    spoken text, spacing aside: the audio's must be the script's, or the
+    start of it (a voice that ended early, `duration-ceiling`, kept fewer
+    sentences, never other ones). Not the opening alone (§869): a cut that
+    keeps the first sentence and drops the rest opens the same way.
+    False when either side is unreadable: never a reason to drop audio."""
+    try:
+        def text(value):
+            items = json.loads(value) if isinstance(value, str) else list(value or [])
+            return " ".join(" ".join(str(x) for x in items).split())
+        said, written = text(audio_sentences), text(script_sentences)
+        return bool(said and written) and not written.startswith(said)
+    except Exception:  # noqa: BLE001
+        return False
 
 
 class SqliteScriptCache:
@@ -2180,7 +2200,7 @@ class SqliteScriptCache:
     def has_audio(self, key: str, voice: str, sample_rate: int) -> bool:
         try:
             row = self._conn().execute(
-                "SELECT a.sentences FROM episode_audio a JOIN scripts s ON s.key = a.key"
+                "SELECT a.sentences, s.sentences FROM episode_audio a JOIN scripts s ON s.key = a.key"
                 " WHERE a.key = ? AND a.voice = ? AND a.sample_rate = ?"
                 " AND s.expires >= ?",
                 (key, voice, int(sample_rate), time.time()),
@@ -2188,7 +2208,8 @@ class SqliteScriptCache:
             # Audio `get_audio` would drop (§171) is not audio anybody may be
             # promised: a guest's tap is let through on this answer, and must
             # never reach the voice engine because of it.
-            return row is not None and not _voiced_a_slur(row[0])
+            return (row is not None and not _voiced_a_slur(row[0])
+                    and not _other_words(row[0], row[1]))
         except Exception:
             log.exception("audio cache check failed")
             return False
@@ -2198,12 +2219,13 @@ class SqliteScriptCache:
         script is still readable. See the memory backend's twin."""
         try:
             rows = self._conn().execute(
-                "SELECT a.sentences FROM episode_audio a JOIN scripts s ON s.key = a.key"
+                "SELECT a.sentences, s.sentences FROM episode_audio a JOIN scripts s ON s.key = a.key"
                 " WHERE a.key = ? AND s.expires >= ?",
                 (key, time.time()),
             ).fetchall()
             # See `has_audio`: audio voiced with a slur in it is not kept audio.
-            return any(not _voiced_a_slur(r[0]) for r in rows)
+            return any(not _voiced_a_slur(r[0]) and not _other_words(r[0], r[1])
+                       for r in rows)
         except Exception:
             log.exception("audio cache check failed")
             return False
@@ -2253,14 +2275,15 @@ class SqliteScriptCache:
             row = conn.execute(
                 "SELECT a.object_key, a.sample_rate, a.sentences, a.starts,"
                 " a.codec, a.frames,"
-                " CASE WHEN s.sourced_at > 0 THEN s.sourced_at ELSE s.created END"
+                " CASE WHEN s.sourced_at > 0 THEN s.sourced_at ELSE s.created END,"
+                " s.sentences"
                 " FROM episode_audio a JOIN scripts s ON s.key = a.key"
                 " WHERE a.key = ? AND a.voice = ? AND s.expires >= ?",
                 (key, voice, time.time()),
             ).fetchone()
             if (not row or not row[0] or row[4] != audio_codec.OPUS
                     or int(row[1]) != int(sample_rate) or not int(row[5] or 0)
-                    or _voiced_a_slur(row[2])):
+                    or _voiced_a_slur(row[2]) or _other_words(row[2], row[7])):
                 return None
             conn.execute(
                 "UPDATE episode_audio SET played = ? WHERE key = ? AND voice = ?",
@@ -2288,12 +2311,18 @@ class SqliteScriptCache:
             conn = self._conn()
             row = conn.execute(
                 "SELECT a.pcm, a.sample_rate, a.sentences, a.starts, a.codec,"
-                " a.frames, a.object_key"
+                " a.frames, a.object_key, s.sentences"
                 " FROM episode_audio a JOIN scripts s ON s.key = a.key"
                 " WHERE a.key = ? AND a.voice = ? AND s.expires >= ?",
                 (key, voice, time.time()),
             ).fetchone()
             if not row or int(row[1]) != int(sample_rate):
+                return None
+            # Another episode's audio under this key (§868): voiced again
+            # from these words, and kept over it.
+            if _other_words(row[2], row[7]):
+                log.warning("audio under %s was voiced from other words; voicing again",
+                            key[:12])
                 return None
             # Audio voiced before the slur filter (§171) cannot be scrubbed:
             # it is dropped, and the episode is voiced again from the

@@ -406,7 +406,7 @@ struct LiveCardBox<Content: View>: View {
 /// same"): the web's `SPORT_LEAGUES`, in its order, with its names, marks
 /// and colours. The keys are the server's (`topics.SPORT_FILTER_LEAGUES`).
 /// The lettering is drawn only where the league's own mark is not yet
-/// approved (§868, the owner 12.11: "This should have actual league
+/// approved (§870, the owner 12.11: "This should have actual league
 /// logos"); the marks come with the rails (`leagueMarks`).
 enum LiveSportFilters {
     struct League {
@@ -451,7 +451,7 @@ enum LiveSportFilters {
 struct LeagueGrid: View {
     /// The league picked, "" for All.
     let picked: String
-    /// Each league's approved mark (§868); a league without one keeps its
+    /// Each league's approved mark (§870); a league without one keeps its
     /// lettering, as does a mark that fails to load.
     var marks: [String: LeagueMark] = [:]
     let pick: (LiveSportFilters.League?) -> Void
