@@ -46,8 +46,9 @@ TEAM_SECONDS = 6 * 3600.0
 MAX_AGE = 36 * 3600.0
 #: A failed read is tried again after this.
 RETRY_SECONDS = 3600.0
-#: The most teams one sweep reads.
-MAX_TEAMS_PER_SWEEP = 12
+#: The most teams of one league a run of the page reads takes (§875: 30,
+#: a night's NBA slate, since the reads run apart from the sweep).
+MAX_TEAMS_PER_SWEEP = 30
 #: Leaders shown per side in a ranked list (soccer's top scorers).
 RANKED = 3
 
@@ -87,7 +88,8 @@ REQUESTS = {"nba": 4, "basketball": 3, "nfl": 4 + 2 * NFL_GAMES_PER_READ, "ncaaf
 #: own since the sweep's twelve-second ceiling left them nothing on
 #: production. What was read before it ran out is kept; the rest is read
 #: next sweep. Each request still stops before the listeners' reserve.
-SWEEP_SECONDS = 90.0
+#: 240s since §875: every held card's games, finals too, in one run.
+SWEEP_SECONDS = 240.0
 #: league -> the last read that failed, for /admin (`rule:failures-visible`).
 FAILURES: dict = {}
 #: Baseball's starting pitchers (§866): game id -> {"at", "found": {team id:
@@ -880,7 +882,7 @@ async def refresh(client, league, games: list, spare=None, reserve: int = 0,
     kind = kind_of(league.key)
     if not enabled() or not kind:
         return 0
-    wanted, starters = [], []
+    wanted, starters, finals = [], [], []
     for game in games:
         home, away = game[0], game[1]
         game_id = game[2] if len(game) > 2 else None
@@ -903,16 +905,18 @@ async def refresh(client, league, games: list, spare=None, reserve: int = 0,
             held = PITCHERS.get(game_id) or {}
             if len(held.get("found") or {}) < 2 and now - held.get("at", 0.0) >= PITCHERS_SECONDS:
                 starters.append(game_id)
-        # A final is remembered, never read for: its teams were read
-        # before it started, and nothing is left to see (§866).
-        for team in () if final else (home, away):
+        # A final's teams are read too, after every game still to come
+        # (§875): "read before it started" (§866) held only while the
+        # server had been up since then - after a redeploy every final's
+        # page stayed empty.
+        for team in (home, away):
             held = TEAMS_HELD.get((league.key, team["id"]))
             gap = (TEAM_SECONDS if held and held.get("side") and not held["side"].get("partial")
                    else RETRY_SECONDS)
             if held and now - held["at"] < gap:
                 continue
-            if team["id"] not in wanted:
-                wanted.append(team["id"])
+            (finals if final else wanted).append(team["id"])
+    wanted = list(dict.fromkeys(wanted + finals))
     if not read:
         # Which teams each game is, and nothing asked (§872).
         return 0

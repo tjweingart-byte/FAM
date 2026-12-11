@@ -52467,3 +52467,56 @@ still starts the reads), `tests/test_matchup_865.py` (3).
 **Not verified here:** no BALLDONTLIE key, so whether production's reads
 then finish inside their 90 seconds is read off `/api/health`'s
 `matchup.last_reads` once deployed. Production is deployed by hand (§762).
+
+## 875. Season stats on every game's page, finals and college too; full team names (2026-12-11)
+
+**The owner, 12.11, after §874 was deployed**, over four pages on the
+phone: Nuggets at Warriors, live, with its leaders and team stats; Raptors
+at Bucks and Oilers at Sabres, both final, "aren't in yet"; UMES at Virginia
+Tech (NCAAB), final, "aren't available"; and the live game's header cut to
+"D / E / ..." and "G / V / ...". "Ok, some of them show up and some of them
+don't, how do we get the player stats on all of them. Also, once the game
+is live the team's names get cut off significantly. The full names of the
+teams should always be visible".
+
+**Why some pages had nothing.** §874 worked: the live NBA game was read.
+Three gaps remained.
+1. **Finals were never read** (§866: "its teams were read before it
+   started"). That held only while the server had been up since before the
+   game; after a redeploy every final's page stayed "aren't in yet".
+2. **Only the leagues this sweep reached were read.** A league is swept
+   again only while one of its games is on (`Signals.due`). A sweep cut off
+   by its ceiling between storing a league's card and remembering its games
+   (`_ask_odds` is awaited between them) left that league's games
+   unremembered - "not available" - until tomorrow's card.
+3. **Order and room.** The reads took the leagues in sweep order (NFL,
+   NCAAF, NBA, NCAAB, ...), twelve teams a league, inside 90 seconds:
+   college basketball's slate came before the NHL's.
+
+**Built.**
+- `balldontlie_scores._held_pages`: every league's games on the cards held
+  now (yesterday, today, tomorrow), card-only NCAAW aside, in `PAGE_ORDER` -
+  NBA, NFL, NHL, MLB, WNBA, the soccer leagues, then college. Each run of
+  `_start_page_reads` remembers all of them first (no request), then reads
+  them; started after every sweep, cut off or not.
+- `matchup.refresh` reads a final's teams too, after every game still to
+  come. `MAX_TEAMS_PER_SWEEP` 30 (a night's NBA slate), `SWEEP_SECONDS`
+  240. Each request still stops before the listeners' reserve, and a team
+  read in the last six hours is not read again.
+- **Full names**, both clients: each side is its logo over its full name
+  (the card's own words), wrapping between words, up to three lines; the
+  middle column is a fixed 118 pt / px, so "Live · 2:37 - 2nd Quarter"
+  wraps inside it. The abbreviation stays in prices ("DEN -1.5") and the
+  section heads. iPhone build 25.
+
+Tests: `tests/test_matchup_865.py` (3 new, 1 replaced: a final is read
+after the games to come; every held card, pros first; the full name on
+both clients). `tests/test_sweep_on_demand_191.py` counts the sweep's own
+requests, so it stubs the page reads as `test_story_sources` does.
+
+**Not verified here:** no BALLDONTLIE key. A college game is read only if
+the provider's season averages for that league answer on the GOAT plan;
+`/api/health`'s `matchup.failures` names the league if not. A tap on a page
+whose game is held but unread still waits for the next sweep (every 15
+minutes while a game is on): pages never ask a provider
+(`rule:sweep-on-demand`).

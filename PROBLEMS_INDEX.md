@@ -865,3 +865,4 @@ and `limit` = Lines.
 | 52334 | 50 | 872. The matchup page said "not available" on production, and its prices were cut off (2026-12-11) |
 | 52384 | 39 | 873. iOS build 23: the audit of Main since build 22 (2026-12-11) |
 | 52423 | 48 | 874. Production's matchup pages stayed "aren't in yet"; a name broke inside a word on the phone (2026-12-11) |
+| 52471 | 53 | 875. Season stats on every game's page, finals and college too; full team names (2026-12-11) |

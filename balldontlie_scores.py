@@ -1381,14 +1381,51 @@ async def _ask_odds(league: str, rows: list, catalogue: dict) -> None:
 PAGE_READS: Optional[asyncio.Task] = None
 
 
+#: The order the pages' reads take the leagues (§875): the leagues most
+#: listened to first, so a run that ends on its clock has read them; college
+#: basketball's hundred-odd games a night come after every pro league.
+PAGE_ORDER = ("nba", "nfl", "nhl", "mlb", "wnba", "epl", "ucl", "laliga",
+              "bundesliga", "fifa", "ncaaf", "ncaab", "ncaaw")
+
+
+def _held_pages() -> list:
+    """Every league's games on the cards held now (§875): `(key, league,
+    rows, catalogue)` for each league whose pages have figures, today and
+    the days either side, in `PAGE_ORDER`. Memory only. A sweep reads only
+    the leagues due, and a league whose games have all ended is not due
+    again - so its games, finals included, were never remembered or read
+    after a redeploy or a sweep cut off between its card and its pages."""
+    import matchup
+
+    today = datetime.now(timezone.utc).date()
+    near = {(today + timedelta(days=d)).isoformat() for d in (-1, 0, 1)}
+    out = []
+    for key in sorted(CARDS, key=lambda k: (PAGE_ORDER.index(k) if k in PAGE_ORDER
+                                            else len(PAGE_ORDER), k)):
+        if key in CARD_ONLY or key not in LEAGUES or not matchup.kind_of(key):
+            continue
+        rows = [row for day, (_at, day_rows) in sorted((CARDS.get(key) or {}).items())
+                if day in near for row in day_rows or ()]
+        if rows:
+            catalogue = (TEAMS.get(key) or (0.0, {}))[1] or {}
+            out.append((key, LEAGUES[key], rows, catalogue))
+    return out
+
+
 def _start_page_reads(client, pages: list, may=None) -> Optional[asyncio.Task]:
-    """Read the swept games' pages after the sweep, in a task of its own,
-    under `matchup.SWEEP_SECONDS`; never two at once. Each read still stops
-    before the listeners' reserve (`matchup.refresh`)."""
+    """Read the matchup pages after a sweep, in a task of its own, under
+    `matchup.SWEEP_SECONDS`; never two at once. Every held card's games are
+    remembered first, then read (§875): this sweep's `pages`, then every
+    other league's held card. Each read still stops before the listeners'
+    reserve (`matchup.refresh`)."""
     global PAGE_READS
     if PAGE_READS is not None and not PAGE_READS.done():
         return None
     import matchup
+
+    held = _held_pages()
+    known = {entry[0] for entry in held}
+    order = held + [entry for entry in pages if entry[0] not in known]
 
     async def read():
         run = {"started": time.time(), "ended": None, "outcome": "running",
@@ -1397,7 +1434,10 @@ def _start_page_reads(client, pages: list, may=None) -> Optional[asyncio.Task]:
         matchup.LAST_READS.update(run)
 
         async def each():
-            for key, league, rows, catalogue in pages:
+            # Which teams each game is, for every page, before any request.
+            for key, league, rows, catalogue in order:
+                await _ask_matchups(client, league, rows, catalogue, read=False)
+            for key, league, rows, catalogue in order:
                 if may is not None and not may(key):
                     matchup.LAST_READS["outcome"] = f"stopped before {key}: the minute is kept"
                     return
@@ -1693,8 +1733,8 @@ def make_signals():
                     except Exception as exc:  # noqa: BLE001 - a week never costs the sweep
                         log.info("stories: BALLDONTLIE %s week not read: %s", key, exc)
             finally:
-                if pages:
-                    _start_page_reads(self.client, pages, may)
+                # Every held card's games, not only this sweep's (§875).
+                _start_page_reads(self.client, pages, may)
             for key, exc in failures:
                 log.warning("stories: BALLDONTLIE %s failed: %s", key, exc)
             if failures and not out:

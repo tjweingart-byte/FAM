@@ -5163,19 +5163,23 @@
     text-transform:uppercase; color:var(--text-muted); margin-right:4px; }
   .mu{ padding:4px 16px 120px; }
   #muBody{ container-type:inline-size; }
-  .mu-head{ position:sticky; top:0; z-index:2; display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
-    align-items:center; gap:8px; padding:16px 14px; border-radius:20px; background:var(--surface);
+  /* Each side its logo over its full name (§875, the owner: "The full
+     names of the teams should always be visible"); the middle a fixed
+     width, so a live clock wraps inside it and never takes the names' room. */
+  .mu-head{ position:sticky; top:0; z-index:2; display:grid; grid-template-columns:minmax(0,1fr) 118px minmax(0,1fr);
+    align-items:start; gap:8px; padding:16px 14px; border-radius:20px; background:var(--surface);
     border:1px solid var(--border); box-shadow:0 10px 24px rgba(0,0,0,.25); }
-  .mu-side{ display:flex; align-items:center; gap:10px; min-width:0; }
-  .mu-side.is-home{ flex-direction:row-reverse; text-align:right; }
+  .mu-side, .mu-side.is-home{ display:flex; flex-direction:column; align-items:center; gap:6px; min-width:0;
+    text-align:center; }
   .mu-side .sc-badge{ width:48px; height:48px; font-size:13px; }
-  .mu-who{ display:flex; flex-direction:column; min-width:0; }
-  .mu-who b{ font-size:16px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .mu-who{ display:flex; flex-direction:column; align-items:center; min-width:0; }
+  .mu-who b{ font-size:15px; font-weight:600; line-height:1.25; overflow-wrap:normal; hyphens:none; }
   .mu-who span{ font-family:'Geist Mono', monospace; font-size:12.5px; color:var(--text-muted); min-height:1.3em;
     white-space:nowrap; }
   .mu-mid{ display:flex; flex-direction:column; align-items:center; gap:3px; text-align:center; }
   .mu-mid b{ font-family:'Geist Mono', monospace; font-size:17px; font-weight:600; white-space:nowrap; }
-  .mu-mid span{ font-family:'Geist Mono', monospace; font-size:12px; color:var(--text-muted); white-space:nowrap; }
+  .mu-mid{ align-self:center; }
+  .mu-mid span{ font-family:'Geist Mono', monospace; font-size:12px; color:var(--text-muted); }
   .mu-mid .mu-live{ color:var(--coral); }
   .mu-odds{ display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); margin-top:10px; border:1px solid var(--border);
     border-radius:16px; overflow:hidden; }
@@ -22804,7 +22808,7 @@
         homeAbbr = teamShort(c.home, c.home_abbr || (d && d.home_abbr));
     var side = function(name, abbr, logo, record, home){
       return '<div class="mu-side' + (home ? ' is-home' : '') + '">' + teamLogoHTML(name, logo)
-        + '<div class="mu-who"><b title="' + escapeHtml(name) + '">' + escapeHtml(abbr) + '</b>'
+        + '<div class="mu-who"><b>' + escapeHtml(name) + '</b>'
         + '<span>' + escapeHtml(record || "") + '</span></div></div>';
     };
     var scored = c.home_score !== null && c.home_score !== undefined;
