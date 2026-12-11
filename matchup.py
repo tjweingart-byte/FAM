@@ -100,8 +100,35 @@ PITCHERS_SECONDS = 1800.0
 PITCHER_GAMES = 15
 
 
+#: The last run of the pages' reads after a sweep (§874), for
+#: `/api/health`: when it started and ended, how it ended, which leagues it
+#: reached and how many teams it read.
+LAST_READS: dict = {}
+
+
+def report() -> dict:
+    """What `/api/health` says about the matchup pages (§874,
+    `rule:failures-visible`): whether they are on, how many games are
+    remembered and how many teams' figures are held, the last read run, and
+    each league's last failed read. Memory only."""
+    games = sum(len(v) for v in GAMES.values())
+    return {"enabled": enabled(), "games_remembered": games,
+            "teams_held": len([1 for v in TEAMS_HELD.values() if v.get("side")]),
+            "last_reads": dict(LAST_READS), "failures": dict(FAILURES)}
+
+
 def enabled() -> bool:
     return bool(getattr(settings, "matchup_stats", True))
+
+
+def _row_abbr(team: dict) -> str:
+    """A game row's team's short name ("DEN"), as `team_abbreviation` reads
+    a catalogue's; "" when it has none."""
+    for field in ("abbreviation", "abbr", "short_name"):
+        value = str((team or {}).get(field) or "").strip()
+        if value and len(value) <= 5:
+            return value.upper()
+    return ""
 
 
 def _key(home: str, away: str) -> tuple:
@@ -866,7 +893,10 @@ async def refresh(client, league, games: list, spare=None, reserve: int = 0,
         held_games = GAMES.setdefault(_key(hn, an), {})
         held_games[(league.key, game_id)] = {
             "league": league.key, "home_id": home["id"], "away_id": away["id"],
-            "game_id": game_id, "starts": starts, "final": final, "at": now}
+            "game_id": game_id, "starts": starts, "final": final, "at": now,
+            # The row's own short names (§874): NBA's catalogue is never
+            # held, so a page waiting for its read still says "DEN".
+            "home_abbr": _row_abbr(home), "away_abbr": _row_abbr(away)}
         for old in [k for k, g in held_games.items() if now - g["at"] > MAX_AGE]:
             held_games.pop(old, None)
         if kind == "mlb" and scheduled and game_id is not None:
@@ -1080,8 +1110,8 @@ def for_game(home: str, away: str, now: Optional[float] = None) -> dict:
             newest = max(newest, held["at"])
     return {"league": league, "kind": kind_of(league),
             "home_record": sides["home"]["record"], "away_record": sides["away"]["record"],
-            "home_abbr": bs.team_abbreviation(home, league),
-            "away_abbr": bs.team_abbreviation(away, league),
+            "home_abbr": bs.team_abbreviation(home, league) or game.get("home_abbr") or "",
+            "away_abbr": bs.team_abbreviation(away, league) or game.get("away_abbr") or "",
             "sections": sections(kind_of(league), sides["home"], sides["away"],
                                  _starters(game)),
             "as_of": round(newest, 1) if newest else None, "source": "BALLDONTLIE"}

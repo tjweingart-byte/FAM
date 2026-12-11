@@ -52419,3 +52419,51 @@ Tests: `tests/test_build23_ios.py` (4).
 
 **Not verified here:** nothing ran on a phone. The iOS workflow compiles
 the Swift on a Mac; the upload is the owner's (Xcode, Product > Archive).
+
+## 874. Production's matchup pages stayed "aren't in yet"; a name broke inside a word on the phone (2026-12-11)
+
+**The owner, 12.11, over build 23 on TestFlight** (Nuggets at Warriors,
+19:00, "Nugge / ts" and "Warrio / rs" in the header, "Season stats for this
+game aren't in yet"): "The names of the teams are cropped and the season
+stats still aren't in there. What do you need to get the season stats in
+there?"
+
+**What production said.** Build d080c2c (§872 deployed); health's stories
+pool still read `BALLDONTLIE timed out`. "Aren't in yet" is `why:
+"pending"`: the game was remembered (§872's `read=False`), and no read ever
+followed.
+
+**Cause.** §872 started the reads after the card loop. But the sweep runs
+inside `stories.sweep`'s `asyncio.wait_for` (twelve seconds), and on
+production it does not finish: `wait_for` cancels `collect` mid-loop and the
+line that started the reads was never reached. The games were remembered
+league by league before the cut, so every page promised figures that no
+read would bring. §872's test called `_start_page_reads` directly and never
+ran a sweep that was cancelled.
+
+**Fixed.**
+- The reads are started in a `finally` around the card loop and the weeks
+  (`Signals.collect`): a task created there outlives the cancelled sweep.
+  Each read still stops at the listeners' reserve (`matchup.refresh`), so
+  a sweep that ran out of minute costs nobody a question.
+- **Visible** (`rule:failures-visible`): `/api/health` gains `matchup` -
+  whether it is on, games remembered, teams held, the last read run (start,
+  end, outcome, leagues reached, teams read) and each league's last failed
+  read. Nothing said whether a read ever ran; it does now.
+- **Abbreviations while pending**: NBA's team catalogue is never held
+  (`CATALOGUED` is the college leagues and the WNBA), so `team_abbreviation`
+  was "" for every NBA side and "DEN" arrived only with the season read.
+  A remembered game keeps its rows' own abbreviations (`_row_abbr`), and
+  `for_game` falls back to them, so the header and the prices (§872's
+  `priced`) say "DEN" and "GSW" from the first sweep. That alone fixes
+  build 23's header for every league whose rows carry one.
+- **The phone's header** (`MatchupView.side`): each side is its logo over
+  its name and record, the name on one line shrinking to 60% rather than
+  breaking inside a word - the web's narrow page (§872). Build 24.
+
+Tests: `tests/test_story_sources.py` (1: a sweep cancelled by its ceiling
+still starts the reads), `tests/test_matchup_865.py` (3).
+
+**Not verified here:** no BALLDONTLIE key, so whether production's reads
+then finish inside their 90 seconds is read off `/api/health`'s
+`matchup.last_reads` once deployed. Production is deployed by hand (§762).

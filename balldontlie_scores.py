@@ -1391,23 +1391,38 @@ def _start_page_reads(client, pages: list, may=None) -> Optional[asyncio.Task]:
     import matchup
 
     async def read():
+        run = {"started": time.time(), "ended": None, "outcome": "running",
+               "leagues": [], "teams_read": 0}
+        matchup.LAST_READS.clear()
+        matchup.LAST_READS.update(run)
+
         async def each():
             for key, league, rows, catalogue in pages:
                 if may is not None and not may(key):
-                    break
-                await _ask_matchups(client, league, rows, catalogue)
+                    matchup.LAST_READS["outcome"] = f"stopped before {key}: the minute is kept"
+                    return
+                matchup.LAST_READS["leagues"].append(key)
+                matchup.LAST_READS["teams_read"] += await _ask_matchups(
+                    client, league, rows, catalogue) or 0
+            matchup.LAST_READS["outcome"] = "done"
         try:
             await asyncio.wait_for(each(), timeout=matchup.SWEEP_SECONDS)
         except asyncio.TimeoutError:
+            matchup.LAST_READS["outcome"] = f"ran out of {matchup.SWEEP_SECONDS:.0f}s"
             log.info("matchup: the page reads' %.0fs ran out; the rest is read "
                      "next sweep", matchup.SWEEP_SECONDS)
+        except Exception as exc:  # noqa: BLE001 - said in health
+            matchup.LAST_READS["outcome"] = f"{type(exc).__name__}: {exc}"
+            log.exception("matchup: the page reads failed")
+        finally:
+            matchup.LAST_READS["ended"] = time.time()
 
     PAGE_READS = asyncio.get_running_loop().create_task(read())
     return PAGE_READS
 
 
 async def _ask_matchups(client, league: League, rows: list, catalogue: dict,
-                        read: bool = True) -> None:
+                        read: bool = True) -> int:
     """`matchup.refresh` for the swept games (§865). A final is remembered
     for its page but never read for: its teams were read before it started
     (§866). `read=False` only remembers which teams each game is (§872).
@@ -1428,11 +1443,12 @@ async def _ask_matchups(client, league: League, rows: list, catalogue: dict,
                               status == live_facts.FINAL,
                               start.timestamp() if start else None))
         if games:
-            await matchup.refresh(client, league, games,
-                                  spare=getattr(client, "spare", None),
-                                  reserve=SWEEP_RESERVE, read=read)
+            return await matchup.refresh(client, league, games,
+                                         spare=getattr(client, "spare", None),
+                                         reserve=SWEEP_RESERVE, read=read)
     except Exception:  # noqa: BLE001 - said, and the sweep carries on
         log.exception("matchup: could not read the swept games' figures")
+    return 0
 
 
 def make_signals():
@@ -1594,86 +1610,91 @@ def make_signals():
             # §290: per league, where a `Router` decides whose allowance it is.
             may = getattr(self.client, "sweep_may", None)
             stopped: Optional[RateLimited] = None
-            for key, days in due.items():
-                if (not may(key)) if may is not None else (
-                        spare is not None and spare() <= SWEEP_RESERVE):
-                    stopped = RateLimited(
-                        f"sweep stopped before {key}: the minute's last "
-                        f"{SWEEP_RESERVE} requests are kept for listeners")
-                    log.info("stories: BALLDONTLIE %s", stopped)
-                    break
-                SWEPT_AT[key] = clock
-                try:
-                    result = await card(key, days)
-                except RateLimited as exc:
-                    log.info("stories: BALLDONTLIE sweep stopped at %s: %s", key, exc)
-                    SWEPT_AT.pop(key, None)
-                    stopped = exc
-                    break
-                except TierRefused as exc:
-                    # The plan's answer, not a fault (§281).
-                    log.info("stories: BALLDONTLIE %s not swept: %s", key, exc)
+            # The pages' reads run in a task of their own (§872), started in
+            # `finally` (§874): production's sweep runs past the stories'
+            # twelve-second ceiling, and `wait_for` cancels it mid-loop - a
+            # start after the loop was never reached, so every game was
+            # remembered as coming and none was ever read. A task created
+            # here outlives the cancelled sweep. A minute the sweep ran out
+            # of stops each read at the listeners' reserve (`matchup.refresh`).
+            try:
+                for key, days in due.items():
+                    if (not may(key)) if may is not None else (
+                            spare is not None and spare() <= SWEEP_RESERVE):
+                        stopped = RateLimited(
+                            f"sweep stopped before {key}: the minute's last "
+                            f"{SWEEP_RESERVE} requests are kept for listeners")
+                        log.info("stories: BALLDONTLIE %s", stopped)
+                        break
+                    SWEPT_AT[key] = clock
+                    try:
+                        result = await card(key, days)
+                    except RateLimited as exc:
+                        log.info("stories: BALLDONTLIE sweep stopped at %s: %s", key, exc)
+                        SWEPT_AT.pop(key, None)
+                        stopped = exc
+                        break
+                    except TierRefused as exc:
+                        # The plan's answer, not a fault (§281).
+                        log.info("stories: BALLDONTLIE %s not swept: %s", key, exc)
+                        FAILURES.pop(key, None)
+                        continue
+                    except Exception as exc:  # noqa: BLE001 - said below
+                        failures.append((key, exc))
+                        FAILURES[key] = f"{type(exc).__name__}: {exc}"
+                        continue
                     FAILURES.pop(key, None)
-                    continue
-                except Exception as exc:  # noqa: BLE001 - said below
-                    failures.append((key, exc))
-                    FAILURES[key] = f"{type(exc).__name__}: {exc}"
-                    continue
-                FAILURES.pop(key, None)
-                league, rows, catalogue = result
-                swept.append(key)
-                now = datetime.now(timezone.utc)
-                for row in () if key in CARD_ONLY else rows:
-                    signal = self._signal(league, row, catalogue, now)
-                    if signal is not None:
-                        out.append(signal)
-                # Every final the sweep saw, for the history archive (§315):
-                # no request of its own, never awaited. Named by the provider
-                # that answered, BALLDONTLIE's alone since §418 (the archive
-                # still refuses API-Sports' by name, §397).
-                source = self.name
-                if key in CARD_ONLY:
-                    # Its card is all that is kept (§769): no archive rows,
-                    # no score series and no odds for three hundred games
-                    # a night nobody is offered.
-                    continue
-                _keep_finals(league, rows, catalogue, source)
-                # Every score the sweep saw, as Consuela's series (§397).
-                _keep_readings(league, rows, catalogue, source, now)
-                # Polymarket's prices for the games not yet started (§747),
-                # on this sweep's clock and never a listener's.
-                await _ask_odds(league.key, rows, catalogue)
-                # Its games' matchup pages (§865): which teams each game is,
-                # now and with no request, so a page says its figures are
-                # coming even if the sweep runs out of time later (§872).
-                await _ask_matchups(self.client, league, rows, catalogue, read=False)
-                pages.append((key, league, rows, catalogue))
-            # The pages' reads in a task of their own, started once every
-            # card is in (§872): inside the sweep they shared its twelve
-            # seconds, and on production's first sweep after a deploy the
-            # cards and weeks used all of it, so no page was ever read.
-            if pages and stopped is None:
-                _start_page_reads(self.client, pages, may)
-            # **The week to come** (§853), after every day card: once a day a
-            # league (`league_week`), one league at a time, and only while
-            # the minute holds the week's pages and listeners' reserve both -
-            # never at the cost of the sweep or of a question.
-            for key in swept if stopped is None else ():
-                if WEEK_AT.get(key) is not None and clock - WEEK_AT[key] < WEEK_SECONDS:
-                    continue
-                if (not may(key)) if may is not None else (
-                        spare is not None
-                        and spare() <= SWEEP_RESERVE + (WEEK_PAGES if key not in seasons else 0)):
-                    log.info("stories: BALLDONTLIE weeks stopped before %s: the "
-                             "minute is kept for listeners", key)
-                    break
-                try:
-                    await league_week(self.client, LEAGUES[key], clock, seasons.get(key))
-                except RateLimited as exc:
-                    log.info("stories: BALLDONTLIE weeks stopped at %s: %s", key, exc)
-                    break
-                except Exception as exc:  # noqa: BLE001 - a week never costs the sweep
-                    log.info("stories: BALLDONTLIE %s week not read: %s", key, exc)
+                    league, rows, catalogue = result
+                    swept.append(key)
+                    now = datetime.now(timezone.utc)
+                    for row in () if key in CARD_ONLY else rows:
+                        signal = self._signal(league, row, catalogue, now)
+                        if signal is not None:
+                            out.append(signal)
+                    # Every final the sweep saw, for the history archive (§315):
+                    # no request of its own, never awaited. Named by the provider
+                    # that answered, BALLDONTLIE's alone since §418 (the archive
+                    # still refuses API-Sports' by name, §397).
+                    source = self.name
+                    if key in CARD_ONLY:
+                        # Its card is all that is kept (§769): no archive rows,
+                        # no score series and no odds for three hundred games
+                        # a night nobody is offered.
+                        continue
+                    _keep_finals(league, rows, catalogue, source)
+                    # Every score the sweep saw, as Consuela's series (§397).
+                    _keep_readings(league, rows, catalogue, source, now)
+                    # Polymarket's prices for the games not yet started (§747),
+                    # on this sweep's clock and never a listener's.
+                    await _ask_odds(league.key, rows, catalogue)
+                    # Its games' matchup pages (§865): which teams each game is,
+                    # now and with no request, so a page says its figures are
+                    # coming even if the sweep runs out of time later (§872).
+                    await _ask_matchups(self.client, league, rows, catalogue, read=False)
+                    pages.append((key, league, rows, catalogue))
+                # **The week to come** (§853), after every day card: once a day a
+                # league (`league_week`), one league at a time, and only while
+                # the minute holds the week's pages and listeners' reserve both -
+                # never at the cost of the sweep or of a question.
+                for key in swept if stopped is None else ():
+                    if WEEK_AT.get(key) is not None and clock - WEEK_AT[key] < WEEK_SECONDS:
+                        continue
+                    if (not may(key)) if may is not None else (
+                            spare is not None
+                            and spare() <= SWEEP_RESERVE + (WEEK_PAGES if key not in seasons else 0)):
+                        log.info("stories: BALLDONTLIE weeks stopped before %s: the "
+                                 "minute is kept for listeners", key)
+                        break
+                    try:
+                        await league_week(self.client, LEAGUES[key], clock, seasons.get(key))
+                    except RateLimited as exc:
+                        log.info("stories: BALLDONTLIE weeks stopped at %s: %s", key, exc)
+                        break
+                    except Exception as exc:  # noqa: BLE001 - a week never costs the sweep
+                        log.info("stories: BALLDONTLIE %s week not read: %s", key, exc)
+            finally:
+                if pages:
+                    _start_page_reads(self.client, pages, may)
             for key, exc in failures:
                 log.warning("stories: BALLDONTLIE %s failed: %s", key, exc)
             if failures and not out:

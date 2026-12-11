@@ -397,6 +397,28 @@ def test_every_sweep_request_is_counted_and_a_league_not_due_is_not_asked(monkey
     assert set(balldontlie_scores.CARDS) == {"nfl", "nba"}
 
 
+def test_a_sweep_cut_off_by_its_ceiling_still_starts_the_page_reads(monkeypatch):
+    """§874: production's sweep runs past the stories' twelve seconds and
+    `wait_for` cancels it; a start placed after the loop was never reached,
+    so every matchup page said its figures were coming and none came."""
+    import asyncio
+
+    import balldontlie_scores
+
+    balldontlie_answering(monkeypatch, swept=("nfl", "nba"))
+    started = []
+    monkeypatch.setattr(balldontlie_scores, "_start_page_reads",
+                        lambda client, pages, may=None: started.append([p[0] for p in pages]))
+
+    async def hangs(*a, **k):
+        await asyncio.sleep(60)
+
+    monkeypatch.setattr(balldontlie_scores, "league_week", hangs)
+    with pytest.raises(asyncio.TimeoutError):
+        run(asyncio.wait_for(signals().collect(8), timeout=0.5))
+    assert started and sorted(started[0]) == ["nba", "nfl"]
+
+
 def test_balldontlie_without_a_key_is_off_and_says_which_key(monkeypatch):
     balldontlie_answering(monkeypatch, balldontlie_api_key="")
     ok, why = signals().diagnose()

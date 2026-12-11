@@ -115,14 +115,18 @@ struct MatchupView: View {
         LiveCardText.teamShort(name, abbr.isEmpty ? (fromPage ?? "") : abbr)
     }
 
+    /// A side: its logo over its short name and record (§874, the web's
+    /// narrow page, §872). Side by side, a 44 pt logo left a third of a
+    /// phone's width for the name, and "Nuggets" broke as "Nugge / ts"; a
+    /// name now shrinks to fit on one line rather than break inside a word.
     private func side(name: String, abbr: String, logo: String, record: String, home: Bool) -> some View {
-        let words = VStack(alignment: home ? .trailing : .leading, spacing: 2) {
+        VStack(spacing: 6) {
+            TeamMark(name: name, logo: logo, size: 44)
             Text(abbr)
                 .font(FAMFont.body(16, .semibold))
                 .foregroundStyle(FAMColor.text)
-                .lineLimit(2)
-                .multilineTextAlignment(home ? .trailing : .leading)
-                .fixedSize(horizontal: false, vertical: true)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
                 .accessibilityLabel(name)
             Text(record.isEmpty ? " " : record)
                 .font(FAMFont.mono(12.5))
@@ -131,17 +135,7 @@ struct MatchupView: View {
                 .minimumScaleFactor(0.8)
                 .accessibilityLabel(record.isEmpty ? "" : "record \(record)")
         }
-        return HStack(spacing: 10) {
-            if home {
-                Spacer(minLength: 0)
-                words
-                TeamMark(name: name, logo: logo, size: 44)
-            } else {
-                TeamMark(name: name, logo: logo, size: 44)
-                words
-                Spacer(minLength: 0)
-            }
-        }
+        .multilineTextAlignment(.center)
         .frame(maxWidth: .infinity)
     }
 
