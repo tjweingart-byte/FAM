@@ -12393,6 +12393,31 @@ async def live_now(
         topics_mod.live_now, _interests_for(request, interests), wanted)
 
 
+@app.get("/api/live/matchup")
+async def live_matchup(
+    request: Request,
+    home: str = Query("", max_length=120),
+    away: str = Query("", max_length=120),
+) -> dict:
+    """A game's matchup page (§862): both sides' records, abbreviations,
+    season leaders and team figures (`matchup.for_game`), and Polymarket's
+    prices while the game has not started (`game_odds.for_game`,
+    `rule:forecast-beside`). The sides are a card's own names. Read from
+    memory, so nothing here asks an outside service
+    (`rule:sweep-on-demand`); a game the sweep has not seen answers with no
+    sections, never an error."""
+    import game_odds
+    import matchup as matchup_mod
+
+    _read_limit(request)
+    home, away = home.strip(), away.strip()
+    if not home or not away:
+        raise HTTPException(status_code=400, detail="Name both sides of the game.")
+    found = matchup_mod.for_game(home, away) or {"sections": []}
+    odds = game_odds.for_game(home, away)
+    return dict(found, home=home, away=away, odds=odds or None)
+
+
 #: The most rows a team or stock search answers with (§731).
 LIVE_SEARCH_ROWS = 12
 

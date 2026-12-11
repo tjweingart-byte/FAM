@@ -51965,3 +51965,55 @@ cut, as any heard episode does.
 
 **Tests.** `tests/test_pinned_preview_858.py`: no score is said; 176-220
 words; a cache holding the long cut is re-written with the short one.
+
+## 862. A game card opens its matchup page: records, the betting line, leaders and team stats (2026-12-11)
+
+**The ask.** The owner, on the "Hear an episode about Nuggets vs Warriors"
+sheet a game card opened: "This popup looks terrible when you click on a
+game tile." A deck of ten replacements was made; the owner picked option 9,
+the tile growing into a matchup page, and asked for "the teams records, the
+odds and the betting line of the game, and ... player stats underneath",
+with screenshots of a basketball, football, soccer and hockey game page to
+follow (season leaders, top scorers and most assists, team stats as bars).
+
+**What changed** (`rule:matchup-page`). A game card's tap opens
+`screen-matchup` (`openMatchup`, `drawMatchup`); a price card keeps the
+sheet. The header is drawn at once from the card (logos, abbreviations, time
+or score); `/api/live/matchup` adds each side's record and the sections.
+The betting line (Polymarket's spread, favourite's chance, total) shows only
+before the game, as on the card. The one button plays the card's own episode
+(`startBankTopic`), so nothing is written before it is pressed.
+
+**Where the figures come from.** `matchup.py`, called from the sports sweep
+beside the odds (`balldontlie_scores._ask_matchups`), never by a page. Per
+team, at most every six hours (`TEAM_SECONDS`), at most twelve teams a
+sweep, stopping before a team the minute's listener reserve cannot hold:
+
+| League | Leaders | Team stats | Requests a team |
+|---|---|---|---|
+| NBA | active roster + `season_averages/general` (base): points, rebounds, assists, with FG%/FT%, DRPG/ORPG, TOPG/MPG | `team_season_averages/general`: points, points against (points less plus-minus), FG%, rebounds, assists, blocks, steals | 3 |
+| WNBA, college basketball | `player_season_stats` by team | `team_season_stats` | 2 |
+| NFL | `season_stats` by team: passing, rushing, receiving yards | standings (points for and against a game), `team_season_stats` (yards a game) | 2 |
+| College football | `player_season_stats` (adds sacks, tackles) | as the NFL | 2 |
+| Soccer | finished matches, `player_match_stats` summed, `rosters` for names: top three scorers and assisters | goals for and against a game, differential, possession, save percentage, clean sheets | up to 12 |
+| NHL | league leader lists (points, goals, assists) cut to the team, read once for the league | `teams/{id}/season_stats`, standings | 2 |
+
+Records come from the league's standings, already held by the scoreboard.
+MLB and the rest show the header, the line and the button only.
+
+**Settings.** `MATCHUP_STATS=1` (0 turns it off); off on staging
+(`spend_guard.FORCED`).
+
+**Not verified.** There is no BALLDONTLIE key here, so nothing has read a
+real answer. The shapes are BALLDONTLIE's published OpenAPI specs
+(www.balldontlie.io/openapi/<league>.yml) and the NBA docs, read 12.11.26.
+Three things are guesses the specs do not settle: hockey's team season-stat
+names (taken from the team-leader types), whether hockey's leader lists hold
+every team's players, and whether the NFL's `team_season_stats` takes
+`team_ids` or `team_ids[]` (the spec says `team_ids`). Each reader takes what
+it recognises and leaves the rest blank, never a wrong number. NFL sacks and
+tackles are not in the NFL's season rows, so the NFL page has no defence
+row. Hockey's goaltender table is not built. The first sweep after deploy
+should be checked on a real game page for each sport.
+
+**Tests.** `tests/test_matchup_862.py` (12).

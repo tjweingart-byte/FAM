@@ -143,6 +143,30 @@ follow. While the waitlist runs, joining stays the website's (`waitlist-gate`).
 > its referral, and the account in line sees its place on the app's own
 > waitlist screen (`waitlist-gate`).
 
+<!-- rule:matchup-page -->
+**A game card opens its matchup page (§862, the owner 12.11.26, picking
+option 9 of the deck of ten: "This should have the teams records, the odds
+and the betting line of the game, and it should have player stats
+underneath", with screenshots of a basketball, football, soccer and hockey
+game page).** A tap on a game card - Explore's Sports rail or DailyFAM's
+teams strip - opens `screen-matchup`, not the "Hear an episode about..."
+sheet; a price card still asks with the sheet. The page: both sides (away
+left, home right, as the card draws them) with logo, abbreviation and the
+league table's record; the time, or the score once it starts; the betting
+line, Polymarket's spread, favourite's chance and total, **only while the
+game has not started** (`rule:forecast-beside`); one play button whose words
+follow the game's phase ("Hear the preview", "Hear the game so far", "Hear
+how it ended") - the old sheet's question, so nothing is written before it
+is pressed; then, per sport, season leaders (basketball: points, rebounds,
+assists per game; football: passing, rushing, receiving yards; hockey:
+points, goals, assists), soccer's top three scorers and assisters, and team
+stats drawn as bars. **The figures are read on the sports sweep's clock,
+never by the page** (`rule:sweep-on-demand`): `matchup.refresh` beside the
+odds, each team at most every six hours, inside the minute's listener
+reserve; `/api/live/matchup` reads memory only. A row neither side has is
+left out, a side without a figure shows a blank, and figures older than 36
+hours are withheld. Nothing on the page is evidence for an episode.
+
 <!-- rule:tour -->
 **A tour, once, after sign-up (§594, the owner's ask: "walk them through all of
 the features, flow smoothly, and be skippable at any time").** `Tour` in

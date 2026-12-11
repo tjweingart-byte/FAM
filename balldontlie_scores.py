@@ -1376,6 +1376,28 @@ async def _ask_odds(league: str, rows: list, catalogue: dict) -> None:
         log.exception("game odds: could not ask about the swept games")
 
 
+async def _ask_matchups(client, league: League, rows: list, catalogue: dict) -> None:
+    """`matchup.refresh` for the swept games (§862), finished ones too: a
+    final's page still shows the season, and its teams were read before it
+    started. Never raises: a page's figures are never worth a sweep."""
+    try:
+        import matchup
+
+        if not matchup.kind_of(league.key):
+            return
+        games = []
+        for row in rows:
+            home, away = sides(row, catalogue)
+            if team_said(home) and team_said(away):
+                games.append((home, away))
+        if games:
+            await matchup.refresh(client, league, games,
+                                  spare=getattr(client, "spare", None),
+                                  reserve=SWEEP_RESERVE)
+    except Exception:  # noqa: BLE001 - said, and the sweep carries on
+        log.exception("matchup: could not read the swept games' figures")
+
+
 def make_signals():
     """`Signals` is built lazily: `stories` imports `story_sources`, which
     names this class in its registry."""
@@ -1576,6 +1598,10 @@ def make_signals():
                 # Polymarket's prices for the games not yet started (§747),
                 # on this sweep's clock and never a listener's.
                 await _ask_odds(league.key, rows, catalogue)
+                # Each game's season leaders and team figures for its
+                # matchup page (§862), on the same clock, inside the
+                # minute's reserve - never by a page.
+                await _ask_matchups(self.client, league, rows, catalogue)
             # **The week to come** (§853), after every day card: once a day a
             # league (`league_week`), one league at a time, and only while
             # the minute holds the week's pages and listeners' reserve both -

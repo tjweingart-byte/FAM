@@ -52,7 +52,7 @@ ends in an ID; `grep -n 'rule:ID' docs/claude/*.md` jumps to the full text.
 - **Latency is answered by starting earlier, never by filling the gap**; nor
   does motion fill one. [latency-start-earlier] [motion]
 - **Trending searches**: under the search bubbles, the five questions most
-  searched in the last 2h whose episodes are still current; cache only. [trending-searches]
+  searched in the last 2h whose episodes are current; cache only. [trending-searches]
 - **Search is Google's shape**: mic and attach inside the bar's right (go
   takes the mic's slot while typing, §643);
   Length (1-5 min, §219) and Voice bubbles never print the choice; back to 1.5 on
@@ -74,7 +74,7 @@ ends in an ID; `grep -n 'rule:ID' docs/claude/*.md` jumps to the full text.
   restores old latency. No preamble to disguise a wait; no text before its
   material. [spec-amended-for-search]
 - Slow is a scheduling choice. [slow-is-scheduling]
-- Prefetch-on-typing-pause was removed; never re-add. [no-typing-prefetch]
+- Typing-pause prefetch is gone; never re-add. [no-typing-prefetch]
 - **A rail tile is a title and a direction, written on tap** (§706;
   `RAILS_EDITION=1`: whole); draws warm briefs [myfam-warms-briefs] [rails-edition]
 - **9.30 interface packet**: sign-up rotates today's top three kept
@@ -82,6 +82,7 @@ ends in an ID; `grep -n 'rule:ID' docs/claude/*.md` jumps to the full text.
   cached episodes; Messages is a tab where Explore was; the player's (+) adds
   the episode's topic to a mix. [interface-181]
 - **Two doors** (§735); tour once [two-doors] [tour]
+- Game card opens matchup page §862 [matchup-page]
 
 - **The player is Spotify's layout**: back « §690, picture (4:3, §192;
   between GO DEEPER and title; `pick_for_player` borrows (tiles §214),
@@ -239,7 +240,7 @@ ends in an ID; `grep -n 'rule:ID' docs/claude/*.md` jumps to the full text.
   rails, ever (§734); 3 plays ask "Follow X?", never rank. [mfy-topics]
 - **Taste is a subject tree**: the most specific subject takes the
   whole signal, each heading above `ANCESTOR_SHARE` per level; major-league
-  teams seeded under their leagues, never one whose name is also an everyday
+  teams seeded under their leagues, never one whose name is an everyday
   phrase (`LEFT_TO_GROW`); `taste_tree` draws it. [taste-tree]
 - **Chosen interests never fade**: `INTEREST_WEIGHT` 2.0, never
   decayed or skip-lowered. [interests-constant]
@@ -261,7 +262,7 @@ ends in an ID; `grep -n 'rule:ID' docs/claude/*.md` jumps to the full text.
   the asker's follows; the response carries no id); new followers announced once (`social.announced`),
   badge cleared by the Friends tab; **85% through counts as finished**. [op-friend-profile]
 - **Private mode** tops Settings: plays and searches shown to nobody,
-  over `searches_public`; vibes still reach followers. A profile's vibes and
+  over `searches_public`; vibes reach followers. A profile's vibes and
   interests: friends only (`locked`, §747). [private-mode]
 - Social updates itself: message cursor is a **row id, never a timestamp**,
   and belongs to the client; `bootstrap` announces nothing; send draws
@@ -475,7 +476,7 @@ Accounts, tiers, sharing
   headings never share a squeezed row. [large-text]
 - **A speed change must not change the voice** (WSOLA; bypassed at 1x; default 1x). [speed-pitch]
 - **A dead control is worse than none**; never fabricate people. [no-dead-controls]
-- **The intro screen is not on the navigation stack**; screens opened over it
+- **The intro screen is off the navigation stack**; screens opened over it
   return by name. [intro-not-on-stack]
 - **A listener id is never accepted from the client** - take it from
   `_listener(request)` (cookie or `Authorization: Bearer`), never a parameter;
@@ -492,7 +493,7 @@ Operations and honesty
 - Keith emails only what lasts. [keith-email]
 - `/api/health` reports `build` and `search_mode_source`; anything settable in
   two places belongs there. [server-says-build]
-- **Verify, do not inspect** - readiness checks perform the real action. [verify-not-inspect]
+- **Verify, do not inspect** - readiness checks do the real action. [verify-not-inspect]
 - **The voice address is discovered** (`voice_control.ladder()`): verified by a
   real call, failing over is not falling back, every switch recorded, worker
   registers itself (host and port), direct TCP preferred behind
@@ -553,7 +554,7 @@ Every change ends the same way, without being asked [ship-loop]:
 - **The algorithm documents itself**: `tools/algorithm_docs.py` writes the
   PDF, deck and `ALGORITHM.md` in `docs/algorithm/` from the code; a test fails
   if stale; `dev.sh check` rebuilds them. Never hand-edit. [algorithm-docs]
-- `./demo.sh` to show or judge the product; `tools/seed_demo.py` fills browse history. [demo-sh]
+- `./demo.sh` shows the product; `tools/seed_demo.py` fills browse history. [demo-sh]
 - Feature branches -> `staging` (`fam-staging`, zero spend) -> batched PR into
   `Main` (`fam`, deployed by hand §762); both from `render.yaml`, share nothing. [staging-flow]
 
@@ -569,7 +570,7 @@ Every change ends the same way, without being asked [ship-loop]:
   runs all three; a check added to `dev.sh` must be added to
   `.github/workflows/ci.yml` by hand. [landing-smoke]
 - CI is Python 3.12, here 3.13: reproduce in 3.12. [ci-python]
-- **Check CI on `Main` before starting work** (`mcp__github__actions_list` on `ci.yml`). [ci-green-first]
+- **Check CI on `Main` first** (`mcp__github__actions_list` on `ci.yml`). [ci-green-first]
 - Fonts differ here and in CI. [fonts-env]
 - No Anthropic key here: paid runs go via `writing.yml`, on the owner's yes. [no-api-key]
 - `tools/shots.py`, `stall_probe.py`, `compare_search.py` before claims. [shots-probes]
