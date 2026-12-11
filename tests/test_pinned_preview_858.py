@@ -227,6 +227,27 @@ def test_audio_voiced_from_other_words_is_never_played(tmp_path):
     assert cache_mod._other_words('["a b"]', "") is False
 
 
+def test_the_long_cut_s_audio_is_refused_though_it_opens_the_same(tmp_path):
+    """The owner, 12.11: still 2:30 after §868 (§869). The check read the
+    first 80 characters, and both cuts open "Stephen Curry plays at home
+    tonight for the first time since he tore his right oblique" - so the long
+    cut's audio passed as the short one's. The whole text is compared."""
+    from cache import MemoryScriptCache, SqliteScriptCache
+
+    long_cut = [EP.sentences[0].rstrip(".") + " at Chase Center at ten o'clock"
+                " Eastern, seven Pacific.", "Denver comes in at 12 and 9."]
+    assert long_cut[0][:80] == EP.sentences[0][:80]
+    pcm = b"\x01\x00" * 24000
+    for cache in (SqliteScriptCache(str(tmp_path / "b.db")), MemoryScriptCache()):
+        cache.put("k" * 64, list(EP.sentences), 3600, EP.query, voice="filip")
+        cache.put_audio("k" * 64, "filip", 24000, pcm, long_cut, [0.0, 1.0])
+        assert not cache.has_audio("k" * 64, "filip", 24000)
+        assert cache.get_audio("k" * 64, "filip", 24000) is None
+        cache.put_audio("k" * 64, "filip", 24000, pcm, list(EP.sentences),
+                        [float(i) for i in range(len(EP.sentences))])
+        assert cache.has_audio("k" * 64, "filip", 24000)
+
+
 def test_a_send_names_the_copy_the_sender_is_hearing(tmp_path, monkeypatch):
     """The owner, 12.10 (§868): "Every time an episode is sent it should be
     the version someone is listening to at that time." An id in the sender's

@@ -859,3 +859,4 @@ and `limit` = Lines.
 | 52082 | 80 | 866. Baseball's matchup page: the starting pitchers, then four leaders (2026-12-11) |
 | 52162 | 35 | 867. The matchup page on the iPhone (2026-12-11) |
 | 52197 | 38 | 868. A sent episode is the copy being heard, and old audio never plays under new words (2026-12-11) |
+| 52235 | 20 | 869. Old audio under new words: compare the whole text, not the opening (2026-12-11) |
