@@ -12415,7 +12415,13 @@ async def live_matchup(
         raise HTTPException(status_code=400, detail="Name both sides of the game.")
     found = matchup_mod.for_game(home, away) or {"sections": []}
     odds = game_odds.for_game(home, away)
-    return dict(found, home=home, away=away, odds=odds or None)
+    # Why a page has no figures, so it promises only what will come (§863):
+    # "off" here, "unseen" for a game the reads never cover, "pending" for
+    # one they do that has not been read yet.
+    why = ("" if found.get("sections") else
+           "off" if not matchup_mod.enabled() else
+           "pending" if found.get("league") else "unseen")
+    return dict(found, home=home, away=away, odds=odds or None, why=why)
 
 
 #: The most rows a team or stock search answers with (§731).

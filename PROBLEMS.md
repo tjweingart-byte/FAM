@@ -52059,10 +52059,41 @@ never read for (`rule:sweep-on-demand`: nothing left to see). Two tests that
 counted the sweep's requests now count the cards and weeks first and the
 page reads after them.
 
+**The branch audit** (a review of §862-§863, every finding fixed):
+- *The sweep's ceiling.* The page reads ran inside `collect`, which
+  `stories.sweep` cancels at `STORIES_TIMEOUT_SECONDS` (12 s); a cold start
+  reading forty-odd team requests would have lost every card. They now get
+  `matchup.SWEEP_SECONDS` (6 s) or what is left of the ceiling less 2 s,
+  whichever is less; what was read is kept.
+- *A series.* `GAMES` held one game per pairing, so yesterday's, today's
+  and tomorrow's Yankees-Red Sox rows overwrote each other and today's
+  starters went missing. Each game is kept; `_this_game` picks one not yet
+  over, nearest now, else the latest final.
+- *Postseason rows.* MLB and NFL `season_stats` send them beside the
+  regular season's; a starter could show his playoff ERA. Asked for the
+  regular season and filtered (`regular_only`, as `balldontlie._regular`).
+- *Basketball averages.* Totals or averages was decided per row by
+  minutes, so a bench player's 50 season minutes read as an average and
+  could lead the team. Decided once per answer; the team row follows it.
+- *Soccer pages.* Both sides' player rows for 40 matches outran 8 pages;
+  the pages are now counted from the matches (`soccer_pages`).
+- *NFL.* `per_page` 100 and `season_types[]` 2 on `season_stats`;
+  `team_ids` without brackets is the spec's own spelling, kept.
+- *The page.* A live or final game with its score withheld said its start
+  time; it now says Live or Final. The empty state promised figures to
+  leagues that never get them (women's college basketball, the World Cup,
+  staging): the endpoint says `why` (pending/unseen/off) and only
+  `pending` promises. A non-OK reply draws the failure line.
+- *Budget and visibility.* `REQUESTS` counted from the worst case (hockey
+  4, soccer 19); a failing read is `matchup.FAILURES`, shown by the
+  sweep's `diagnose` on /admin (`rule:failures-visible`).
+
 **Not verified.** No BALLDONTLIE key here; shapes are the published spec
-(www.balldontlie.io/openapi/mlb.yml). The spec says lineup data starts with
+(www.balldontlie.io/openapi/mlb.yml). The iOS app still opens its own
+"Hear an episode about..." dialog (`ios/FAM/FAM/Views/LiveCards.swift`): the
+matchup page is web-only until a native screen is built. The spec says lineup data starts with
 the 2026 season. Whether a game's lineups carry `team` on the row or only on
 the player is read both ways.
 
-**Tests.** `tests/test_matchup_862.py` (17; 5 new); `test_story_sources.py`,
+**Tests.** `tests/test_matchup_862.py` (22; 10 new); `test_story_sources.py`,
 `test_sports_review_281.py` amended as above.

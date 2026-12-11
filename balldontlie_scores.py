@@ -1376,6 +1376,12 @@ async def _ask_odds(league: str, rows: list, catalogue: dict) -> None:
         log.exception("game odds: could not ask about the swept games")
 
 
+def _matchup_seconds() -> float:
+    import matchup
+
+    return matchup.SWEEP_SECONDS
+
+
 async def _ask_matchups(client, league: League, rows: list, catalogue: dict) -> None:
     """`matchup.refresh` for the swept games (§862). A final is remembered
     for its page but never read for: its teams were read before it started
@@ -1390,9 +1396,11 @@ async def _ask_matchups(client, league: League, rows: list, catalogue: dict) -> 
             home, away = sides(row, catalogue)
             if team_said(home) and team_said(away):
                 status = status_of(row)
+                start = start_of(row)
                 games.append((home, away, row.get("id"),
                               status == live_facts.SCHEDULED,
-                              status == live_facts.FINAL))
+                              status == live_facts.FINAL,
+                              start.timestamp() if start else None))
         if games:
             await matchup.refresh(client, league, games,
                                   spare=getattr(client, "spare", None),
@@ -1442,6 +1450,13 @@ def make_signals():
                                "myFAM sweep is off and games are looked up on "
                                "demand only")
             failing = "; ".join(f"{k} FAILING ({w})" for k, w in FAILURES.items())
+            import matchup
+
+            # A matchup page's reads (§863), which keep a record of their
+            # own (`TEAMS_HELD`), so a failing one is said here, on /admin.
+            pages = "; ".join(f"{k} matchup pages FAILING ({w})"
+                              for k, w in matchup.FAILURES.items())
+            failing = "; ".join(x for x in (failing, pages) if x)
             problem = getattr(self.client, "problem", lambda: "")()
             beyond = [k for k in SWEPT if not balldontlie.plan_reaches(k, "games")]
             return True, ("BALLDONTLIE_API_KEY present, following "
@@ -1488,6 +1503,7 @@ def make_signals():
             if not any(sweepable(k) for k in SWEPT):
                 return []
             clock = time.time()
+            began = asyncio.get_running_loop().time()
             # §281: a league the plan cannot reach (the World Cup below GOAT)
             # is never asked, and is not a failure.
             due = {k: self.due(k, clock) for k in SWEPT if sweepable(k)
@@ -1628,10 +1644,22 @@ def make_signals():
             # leaders and team figures, on the sweep's clock and inside the
             # minute's reserve - never by a page, never before a card or a
             # week, and not at all once the minute stopped the sweep.
-            for key, league, rows, catalogue in pages if stopped is None else ():
-                if may is not None and not may(key):
-                    break
-                await _ask_matchups(self.client, league, rows, catalogue)
+            # Inside the sweep's own ceiling, with room to spare (§863): a
+            # sweep the ceiling cancels loses every card it read.
+            budget = min(_matchup_seconds(),
+                         float(settings.stories_timeout_seconds)
+                         - (asyncio.get_running_loop().time() - began) - 2.0)
+            if pages and stopped is None and budget > 0:
+                async def _pages_read():
+                    for key, league, rows, catalogue in pages:
+                        if may is not None and not may(key):
+                            break
+                        await _ask_matchups(self.client, league, rows, catalogue)
+                try:
+                    await asyncio.wait_for(_pages_read(), timeout=budget)
+                except asyncio.TimeoutError:
+                    log.info("matchup: the sweep's %.1fs for pages ran out; "
+                             "the rest is read next sweep", budget)
             for key, exc in failures:
                 log.warning("stories: BALLDONTLIE %s failed: %s", key, exc)
             if failures and not out:

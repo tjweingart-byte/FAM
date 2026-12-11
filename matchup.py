@@ -54,16 +54,30 @@ RANKED = 3
 #: (league, team id) -> {"at": when read, "side": dict}. `side` is {} when
 #: the read failed; kept so it is not asked again before `RETRY_SECONDS`.
 TEAMS_HELD: dict = {}
-#: (home, away) lower-cased names -> {"league", "home_id", "away_id", "at"}:
-#: which teams a card's game is, from the sweep that saw it.
+#: (home, away) lower-cased names -> {(league, game id): {"league",
+#: "home_id", "away_id", "game_id", "starts", "final", "at"}}: which teams a
+#: card's game is, from the sweep that saw it. A pairing can be several
+#: games - a baseball series is three days running, and two clubs can meet
+#: in a league and a cup the same week - so each is kept and `for_game`
+#: picks the one the card means (`_this_game`).
 GAMES: dict = {}
 #: league -> (read at, {stat type: rows}): hockey's league-wide leader lists.
 NHL_LEADERS: dict = {}
 
 #: Requests one team costs, roughly, by how its league is read: the sweep
 #: stops before a team the minute cannot hold.
-REQUESTS = {"nba": 3, "basketball": 2, "nfl": 2, "ncaaf": 2, "soccer": 12, "nhl": 2,
+#: The worst case, counted from `_read_team` (an audit found hockey's three
+#: leader lists left out). Soccer: 3 match pages, `soccer_pages(40)`, the
+#: team rows and the roster.
+REQUESTS = {"nba": 4, "basketball": 3, "nfl": 3, "ncaaf": 3, "soccer": 19, "nhl": 4,
             "mlb": 3}
+#: How long a sweep may spend on matchup pages (§863): they run after every
+#: card inside the sweep's own ceiling (`STORIES_TIMEOUT_SECONDS`), and a
+#: page is never worth the cards. What was read before the budget ran out
+#: is kept; the rest is read next sweep.
+SWEEP_SECONDS = 6.0
+#: league -> the last read that failed, for /admin (`rule:failures-visible`).
+FAILURES: dict = {}
 #: Baseball's starting pitchers (§863): game id -> {"at", "found": {team id:
 #: player}}. The provider lists a game's probable pitchers one to two hours
 #: before the first pitch, so a game without them is asked again after
@@ -180,6 +194,13 @@ def record_of(league_key: str, row: Optional[dict]) -> str:
     return f"{w}-{l}-{int(ties)}" if ties else f"{w}-{l}"
 
 
+def regular_only(rows: list) -> list:
+    """The regular season's rows where a provider sends postseason ones
+    too, as `balldontlie._regular` reads them."""
+    return [r for r in rows if isinstance(r, dict) and not r.get("postseason")
+            and str(r.get("season_type") or "").lower() not in ("postseason", "3")]
+
+
 def _best(rows: list, key, at_least: float = 0.0) -> Optional[dict]:
     scored = [(key(r), r) for r in rows]
     scored = [(v, r) for v, r in scored if v is not None and v > at_least]
@@ -250,8 +271,11 @@ def basketball_side(players: list, team: Optional[dict]) -> dict:
         gp = _num(r.get("games_played")) or 0
         if gp <= 0:
             continue
-        per = gp if (_num(r.get("min")) or 0) > 60 else 1.0
-        rows.append((r.get("player") or {}, gp, per, r))
+        rows.append((r.get("player") or {}, gp, r))
+    # Averages or totals, decided once for the whole answer from its most
+    # minutes: a bench player's 50 season minutes are not an average.
+    totals = max(((_num(r.get("min")) or 0) for _, _, r in rows), default=0) > 60
+    rows = [(p, gp, gp if totals else 1.0, r) for p, gp, r in rows]
     team_gp = max((gp for _, gp, _, _ in rows), default=0)
     rows = [x for x in rows if x[1] >= 0.4 * team_gp]
     leaders = {}
@@ -272,7 +296,9 @@ def basketball_side(players: list, team: Optional[dict]) -> dict:
     out = {}
     if team:
         gp = _num(team.get("games_played")) or 0
-        per = gp if gp and (_num(team.get("pts")) or 0) > 200 else 1.0
+        # The players' answer decides; alone, no team averages 130 points.
+        team_totals = totals if rows else (_num(team.get("pts")) or 0) > 130
+        per = gp if gp and team_totals else 1.0
         for key, field in (("pts", "pts"), ("reb", "reb"), ("ast", "ast"),
                            ("blk", "blk"), ("stl", "stl")):
             v = _num(team.get(field))
@@ -285,8 +311,8 @@ def basketball_side(players: list, team: Optional[dict]) -> dict:
 
 def football_side(players: list, team: Optional[dict], standing: Optional[dict]) -> dict:
     """The NFL (`season_stats` by team) and college football
-    (`player_season_stats` by team): season totals."""
-    rows = [r for r in players if isinstance(r, dict)]
+    (`player_season_stats` by team): season totals, the regular season's."""
+    rows = regular_only(players)
     n = lambda r, k: _num(r.get(k))  # noqa: E731
     leaders = {}
 
@@ -458,7 +484,7 @@ def mlb_side(rows: list, team: Optional[dict], standing: Optional[dict]) -> dict
     appearances a team game (2.7 at-bats stand in for them) and ERA an
     inning a team game, as the leagues' own leader boards do; early in a
     season, when nobody qualifies, half the most anybody has stands in."""
-    rows = [r for r in rows if isinstance(r, dict) and isinstance(r.get("player"), dict)]
+    rows = [r for r in regular_only(rows) if isinstance(r.get("player"), dict)]
     n = lambda r, k: _num(r.get(k))  # noqa: E731
     gp = _num((team or {}).get("gp")) or max((n(r, "batting_gp") or 0 for r in rows), default=0)
     staff = {}
@@ -557,6 +583,18 @@ async def _read_pitchers(client, league, game_ids: list, now: float) -> None:
 # --------------------------------------------------------------------------
 # Asking BALLDONTLIE, on the sweep's clock
 # --------------------------------------------------------------------------
+#: The most recent finished matches a soccer side's leaders are summed over
+#: (a league season is 38). Both sides' player rows come back, about thirty
+#: a match, so the pages asked for are counted from the matches: a cap
+#: smaller than that undercounts a scorer with nothing to say so.
+SOCCER_MATCHES = 40
+SOCCER_ROWS_PER_MATCH = 32
+
+
+def soccer_pages(matches: int) -> int:
+    return -(-matches * SOCCER_ROWS_PER_MATCH // 100) + 1
+
+
 async def _read_team(client, league, team_id, standings: dict) -> dict:
     import balldontlie
     import balldontlie_scores as bs
@@ -592,9 +630,11 @@ async def _read_team(client, league, team_id, standings: dict) -> dict:
     if kind in ("nfl", "ncaaf"):
         if kind == "nfl":
             players = await bs._pages(client, league, "season", "season_stats",  # noqa: SLF001
-                                      {"season": season, "team_id": team_id}, pages=2)
+                                      {"season": season, "team_id": team_id,
+                                       "season_types[]": [2], "per_page": 100}, pages=2)
             data = await client.get(league, "season", "team_season_stats",
-                                    {"season": season, "team_ids": [team_id]})
+                                    {"season": season, "team_ids": [team_id],
+                                     "season_types[]": [2]})
         else:
             players = await bs._pages(client, league, "season", "player_season_stats",  # noqa: SLF001
                                       {"season": season, "team_ids[]": [team_id], "per_page": 100},
@@ -609,11 +649,12 @@ async def _read_team(client, league, team_id, standings: dict) -> dict:
         params.update(bs._season_param(shape, season))  # noqa: SLF001
         matches = await bs._pages(client, league, "games", shape.path, params)  # noqa: SLF001
         done = [m.get("id") for m in matches if isinstance(m, dict) and m.get("id") is not None
-                and bs.status_of(m) == live_facts.FINAL][-40:]
+                and bs.status_of(m) == live_facts.FINAL][-SOCCER_MATCHES:]
         player_rows, team_rows = [], []
         if done:
             player_rows = await bs._pages(client, league, "season", "player_match_stats",  # noqa: SLF001
-                                          {f"match_ids{lists}": done, "per_page": 100}, pages=8)
+                                          {f"match_ids{lists}": done, "per_page": 100},
+                                          pages=soccer_pages(len(done)))
             team_rows = await bs._pages(client, league, "season", "team_match_stats",  # noqa: SLF001
                                         {f"match_ids{lists}": done, "per_page": 100}, pages=1)
         data = await client.get(league, "players", "rosters", {"team_id": team_id, "season": season})
@@ -626,9 +667,11 @@ async def _read_team(client, league, team_id, standings: dict) -> dict:
         return nhl_side(team_id, (data or {}).get("data") or [], standings.get(team_id), leaders)
     if kind == "mlb":
         rows = await bs._pages(client, league, "season", "season_stats",  # noqa: SLF001
-                               {"season": season, "team_id": team_id, "per_page": 100}, pages=2)
+                               {"season": season, "team_id": team_id,
+                                "season_type": "regular", "per_page": 100}, pages=2)
         data = await client.get(league, "season", "teams/season_stats",
-                                {"season": season, "team_id": team_id})
+                                {"season": season, "team_id": team_id,
+                                 "season_type": "regular"})
         team = next((r for r in (data or {}).get("data") or [] if isinstance(r, dict)
                      and not r.get("postseason")), None)
         return mlb_side(rows, team, standings.get(team_id))
@@ -669,11 +712,16 @@ async def refresh(client, league, games: list, spare=None, reserve: int = 0,
         game_id = game[2] if len(game) > 2 else None
         scheduled = bool(game[3]) if len(game) > 3 else False
         final = bool(game[4]) if len(game) > 4 else False
+        starts = game[5] if len(game) > 5 else None
         hn, an = bs.team_said(home), bs.team_said(away)
         if not (hn and an) or home.get("id") is None or away.get("id") is None:
             continue
-        GAMES[_key(hn, an)] = {"league": league.key, "home_id": home["id"],
-                               "away_id": away["id"], "game_id": game_id, "at": now}
+        held_games = GAMES.setdefault(_key(hn, an), {})
+        held_games[(league.key, game_id)] = {
+            "league": league.key, "home_id": home["id"], "away_id": away["id"],
+            "game_id": game_id, "starts": starts, "final": final, "at": now}
+        for old in [k for k, g in held_games.items() if now - g["at"] > MAX_AGE]:
+            held_games.pop(old, None)
         if kind == "mlb" and scheduled and game_id is not None:
             held = PITCHERS.get(game_id) or {}
             if len(held.get("found") or {}) < 2 and now - held.get("at", 0.0) >= PITCHERS_SECONDS:
@@ -715,8 +763,11 @@ async def refresh(client, league, games: list, spare=None, reserve: int = 0,
         except balldontlie.RateLimited:
             break
         except Exception as exc:  # noqa: BLE001 - a page's figures never cost the sweep
-            log.info("matchup: %s team %s not read: %s", league.key, team_id, exc)
+            log.warning("matchup: %s team %s not read: %s", league.key, team_id, exc)
+            FAILURES[league.key] = f"{type(exc).__name__}: {exc}"
             side = {}
+        else:
+            FAILURES.pop(league.key, None)
         TEAMS_HELD[(league.key, team_id)] = {"at": now, "side": side}
         read += 1
     return read
@@ -837,6 +888,18 @@ def _starters(game: dict) -> Optional[dict]:
     return {"home": found.get(game["home_id"]), "away": found.get(game["away_id"])}
 
 
+def _this_game(held: dict, now: float) -> Optional[dict]:
+    """Of a pairing's games, the one a card means: one not yet over before
+    any final, the nearest to now first; else the latest final."""
+    games = list((held or {}).values())
+    if not games:
+        return None
+    open_ = [g for g in games if not g.get("final")]
+    if open_:
+        return min(open_, key=lambda g: abs((g.get("starts") or now) - now))
+    return max(games, key=lambda g: g.get("starts") or g["at"])
+
+
 def for_game(home: str, away: str, now: Optional[float] = None) -> dict:
     """The held matchup for a card's game: league, each side's record, and
     the page's sections. {} when the sweep has not seen the game. Memory
@@ -844,7 +907,7 @@ def for_game(home: str, away: str, now: Optional[float] = None) -> dict:
     import balldontlie_scores as bs
 
     now = time.time() if now is None else now
-    game = GAMES.get(_key(home, away))
+    game = _this_game(GAMES.get(_key(home, away)), now)
     if not game:
         return {}
     league = game["league"]

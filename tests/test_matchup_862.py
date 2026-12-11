@@ -356,3 +356,70 @@ def test_a_soccer_team_is_read_end_to_end(monkeypatch):
     side = asyncio.run(matchup._read_team(_SoccerClient(), league, 7, {}))
     assert side["ranked"]["goals"][0]["name"] == "N. Ibanez"
     assert side["stats"]["gf"] == 2.0
+
+
+# ---- The audit's fixes (§863) ---------------------------------------------
+def test_postseason_rows_never_reach_a_leader_or_a_starter():
+    playoff = _mlb(4, "Gerrit", "Cole", "45", "SP", postseason=True, pitching_gp=2,
+                   pitching_w=0, pitching_l=1, pitching_era=6.0, pitching_ip=9.0)
+    side = matchup.mlb_side(MLB_ROWS + [playoff], {"gp": 160}, None)
+    assert side["staff"][4]["era"] == 2.91 and side["leaders"]["era"]["value"] == "2.91"
+    rows = [{"player": {"id": 1, "first_name": "A", "last_name": "B"}, "receiving_yards": 900},
+            {"player": {"id": 2, "first_name": "C", "last_name": "D"}, "receiving_yards": 1500,
+             "season_type": 3}]
+    assert matchup.football_side(rows, None, None)["leaders"]["rec"]["name"] == "A. B"
+
+
+def test_basketball_totals_are_decided_once_for_the_whole_answer():
+    star = {"player": {"id": 1, "first_name": "Star", "last_name": "One"},
+            "games_played": 5, "min": 360, "pts": 92}
+    bench = {"player": {"id": 2, "first_name": "Bench", "last_name": "Two"},
+             "games_played": 3, "min": 50, "pts": 22}
+    team = {"games_played": 2, "pts": 155, "reb": 70, "ast": 40}
+    side = matchup.basketball_side([star, bench], team)
+    assert side["leaders"]["pts"]["name"] == "S. One" and side["leaders"]["pts"]["value"] == "18.4"
+    assert side["stats"]["pts"] == 77.5, "a two-game team total is not an average"
+
+
+def test_a_series_page_shows_the_game_the_card_means(monkeypatch):
+    for name, value in (("TEAMS_HELD", {}), ("GAMES", {}), ("PITCHERS", {})):
+        monkeypatch.setattr(matchup, name, value)
+    monkeypatch.setattr(bs, "STANDINGS", {})
+    monkeypatch.setattr(matchup, "enabled", lambda: True)
+    league = balldontlie.LEAGUES["mlb"]
+    home = {"id": 10, "full_name": "New York Yankees"}
+    away = {"id": 20, "full_name": "Boston Red Sox"}
+    now = 2_000_000.0
+    games = [(home, away, 1, False, True, now - 86400),
+             (home, away, 2, True, False, now + 3600),
+             (home, away, 3, True, False, now + 86400)]
+    monkeypatch.setattr(matchup, "TEAM_SECONDS", 1e12)
+    for tid in (10, 20):
+        matchup.TEAMS_HELD[("mlb", tid)] = {"at": now, "side": {}}
+    matchup.PITCHERS[2] = {"at": now, "found": {10: {"name": "Today", "value": "3.00"}}}
+    asyncio.run(matchup.refresh(_Client(), league, games, now=now))
+    page = matchup.for_game("New York Yankees", "Boston Red Sox", now=now)
+    assert page["sections"][0]["title"] == "Starting pitchers"
+    assert page["sections"][0]["rows"][0]["home"]["name"] == "Today"
+
+
+def test_the_sweep_gives_pages_a_budget_inside_its_ceiling_and_says_failures():
+    sweep = _read("balldontlie_scores.py")
+    assert "asyncio.wait_for(_pages_read(), timeout=budget)" in sweep
+    assert "settings.stories_timeout_seconds" in sweep
+    assert "matchup pages FAILING" in sweep
+    assert matchup.REQUESTS["nhl"] >= 4 and matchup.REQUESTS["soccer"] >= 3 + matchup.soccer_pages(40) + 2
+    assert matchup.soccer_pages(40) * 100 >= 40 * matchup.SOCCER_ROWS_PER_MATCH
+
+
+def test_the_page_promises_figures_only_when_they_will_come():
+    src = _read("app.py")
+    body = src[src.index('@app.get("/api/live/matchup")'):]
+    assert '"pending" if found.get("league") else "unseen"' in body
+    html = _read("static/index.html")
+    draw = html[html.index("function drawMatchup(t, d){"):]
+    draw = draw[:draw.index("\n  // \"Kansas City Chiefs\"")]
+    assert 'd.why === "pending"' in draw
+    assert 'var over = !scored && (c.state === "live" || c.state === "final");' in draw
+    opener = html[html.index("function openMatchup(topicId){"):]
+    assert "r.ok ? r.json() : { sections: [], failed: true }" in opener[:900]

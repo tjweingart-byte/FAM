@@ -22733,7 +22733,7 @@
     navigate("matchup");
     var c = t.card;
     fetch("/api/live/matchup?home=" + encodeURIComponent(c.home) + "&away=" + encodeURIComponent(c.away))
-      .then(function(r){ return r.ok ? r.json() : null; })
+      .then(function(r){ return r.ok ? r.json() : { sections: [], failed: true }; })
       .then(function(d){ if(req === matchupReq && d) drawMatchup(t, d); })
       .catch(function(){ if(req === matchupReq) drawMatchup(t, { sections: [], failed: true }); });
   }
@@ -22757,7 +22757,13 @@
     var start = scoreStart(c.starts_utc, c.starts_at), cut = start.indexOf(" ");
     var odds = c.state === "scheduled" ? ((d && d.odds) || c.odds) : null;
     var line = odds && odds.spread ? String(odds.spread).replace(/(^|\s)-(\d)/, "$1\u2212$2") : "";
-    var mid = scored
+    // A live or finished game whose score is withheld says so - never its
+    // start time, as the card never does (§863).
+    var over = !scored && (c.state === "live" || c.state === "final");
+    var mid = over
+      ? '<b class="' + (c.state === "live" ? "mu-live" : "") + '">' + escapeHtml(c.state === "live" ? "Live" : "Final") + '</b>'
+        + '<span>' + escapeHtml(c.state === "live" ? (c.detail || "") : "") + '</span>'
+      : scored
       ? '<b>' + Number(c.away_score) + ' \u2013 ' + Number(c.home_score) + '</b>'
         + '<span class="' + (c.state === "live" ? "mu-live" : "") + '">'
         + escapeHtml(c.state === "live" ? ("Live" + (c.detail ? " \u00b7 " + c.detail : "")) : "Final") + '</span>'
@@ -22823,7 +22829,9 @@
     if(d && !sections.length){
       html += '<p class="mu-empty">' + (d.failed
         ? "Season stats couldn\u2019t load. The episode still can."
-        : "Season stats for this game aren\u2019t in yet. They\u2019re read with the scores, a few times a day.") + '</p>';
+        : d.why === "pending"
+        ? "Season stats for this game aren\u2019t in yet. They\u2019re read with the scores, a few times a day."
+        : "Season stats aren\u2019t available for this game.") + '</p>';
     }
     el.innerHTML = html;
   }
