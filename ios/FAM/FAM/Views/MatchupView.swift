@@ -211,7 +211,7 @@ struct MatchupView: View {
     }
 
     /// A side's name at the start of a price as its abbreviation
-    /// ("Nuggets -1.5" -> "DEN -1.5", §870): a full name pushed the Total
+    /// ("Nuggets -1.5" -> "DEN -1.5", §871): a full name pushed the Total
     /// off a narrow page.
     private func priced(_ words: String, _ card: ScoreCard) -> String {
         for (full, abbr) in [(card.away, shortName(card.away, card.awayAbbr, page?.awayAbbr)),
@@ -593,7 +593,7 @@ private struct BarRow: View {
     }
 }
 
-/// `.mu-table` (§869): hockey's goaltenders, a row a goalie - his team's
+/// `.mu-table` (§870): hockey's goaltenders, a row a goalie - his team's
 /// logo and name, then `columns`' figures. The name column gives way
 /// first and wraps; the figures stay on one line (`rule:large-text`: at
 /// the accessibility sizes each goalie's figures go under his name).

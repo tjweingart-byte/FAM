@@ -5240,7 +5240,7 @@
   .mu-half{ flex:1; display:flex; background:rgba(var(--fg-rgb),0.08); border-radius:4px; overflow:hidden; }
   .mu-half.is-home{ justify-content:flex-end; }
   .mu-empty{ margin:22px 4px; font-size:13.5px; line-height:1.45; color:var(--text-muted); }
-  /* A narrow page (§870): each side's logo over its name, so neither the
+  /* A narrow page (§871): each side's logo over its name, so neither the
      names nor the middle are squeezed out. */
   @container (max-width: 380px){
     .mu-head{ padding:14px 10px; gap:6px; }
@@ -22789,7 +22789,7 @@
     var start = scoreStart(c.starts_utc, c.starts_at), cut = start.indexOf(" ");
     var odds = c.state === "scheduled" ? ((d && d.odds) || c.odds) : null;
     // A side's name in a price as its abbreviation ("Nuggets -1.5" ->
-    // "DEN -1.5", §870): a full name pushed the Total off a phone's page.
+    // "DEN -1.5", §871): a full name pushed the Total off a phone's page.
     var priced = function(words){
       var out = String(words || "");
       [[c.away, awayAbbr], [c.home, homeAbbr]].forEach(function(p){
@@ -22858,7 +22858,7 @@
         }
         html += '<div class="mu-sec"><h3>' + escapeHtml(s.title) + '</h3>' + cols(s.unit) + rows + '</div>';
       } else if(s.kind === "table"){
-        // Hockey's goaltenders (§869): a row a goalie, his team's logo
+        // Hockey's goaltenders (§870): a row a goalie, his team's logo
         // first, then the season's figures under the section's columns.
         var head = '<div class="mu-tr mu-th"><span>Goalie</span>' + (s.columns || []).map(function(c){
           return '<span>' + escapeHtml(c) + '</span>'; }).join("") + '</div>';

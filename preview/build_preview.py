@@ -143,7 +143,7 @@ FOLLOW_JS = """
           { label: "Home runs", kind: "split", away: "196", home: "231", home_share: 54.1 },
           { label: "ERA", kind: "split", away: "3.98", home: "3.70", home_share: 48.2 } ] } ] };
     // Hockey's page with its goaltenders' table, and football's with sacks
-    // and tackles (§869). Layout only - placeholder figures.
+    // and tackles (§870). Layout only - placeholder figures.
     var PREVIEW_NHL_GAME = { id: "game-preview-bruins-rangers", title: "Bruins vs Rangers",
       query: "a preview of the NHL game between the Boston Bruins and the New York Rangers",
       league: "NHL", tags: ["sports"], follow: [],

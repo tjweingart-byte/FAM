@@ -1376,7 +1376,7 @@ async def _ask_odds(league: str, rows: list, catalogue: dict) -> None:
         log.exception("game odds: could not ask about the swept games")
 
 
-#: The matchup pages' reads running after a sweep (§870), one at a time: a
+#: The matchup pages' reads running after a sweep (§871), one at a time: a
 #: sweep that finds them still going leaves them to it.
 PAGE_READS: Optional[asyncio.Task] = None
 
@@ -1410,7 +1410,7 @@ async def _ask_matchups(client, league: League, rows: list, catalogue: dict,
                         read: bool = True) -> None:
     """`matchup.refresh` for the swept games (§865). A final is remembered
     for its page but never read for: its teams were read before it started
-    (§866). `read=False` only remembers which teams each game is (§870).
+    (§866). `read=False` only remembers which teams each game is (§871).
     Never raises: a page's figures are never worth a sweep."""
     try:
         import matchup
@@ -1645,11 +1645,11 @@ def make_signals():
                 await _ask_odds(league.key, rows, catalogue)
                 # Its games' matchup pages (§865): which teams each game is,
                 # now and with no request, so a page says its figures are
-                # coming even if the sweep runs out of time later (§870).
+                # coming even if the sweep runs out of time later (§871).
                 await _ask_matchups(self.client, league, rows, catalogue, read=False)
                 pages.append((key, league, rows, catalogue))
             # The pages' reads in a task of their own, started once every
-            # card is in (§870): inside the sweep they shared its twelve
+            # card is in (§871): inside the sweep they shared its twelve
             # seconds, and on production's first sweep after a deploy the
             # cards and weeks used all of it, so no page was ever read.
             if pages and stopped is None:

@@ -52232,7 +52232,7 @@ written under the key later. Production's log will say which.
 
 `tests/test_pinned_preview_858.py` (3 new).
 
-## 869. NFL sacks and tackles, and hockey's goaltenders table (2026-12-11)
+## 870. NFL sacks and tackles, and hockey's goaltenders table (2026-12-11)
 
 **What the owner asked.** "add NFL sacks and tackles and the hockey goalie
 table" - the two rows §865 left off the matchup page.
@@ -52283,7 +52283,7 @@ names. Not compiled yet: the iOS workflow is its first compile. Lands in
 iOS build 23, which is not uploaded yet; no route was added, so the
 contract stands.
 
-## 870. The matchup page said "not available" on production, and its prices were cut off (2026-12-11)
+## 871. The matchup page said "not available" on production, and its prices were cut off (2026-12-11)
 
 **What the owner saw.** Nuggets at Warriors on familiarize.net, the day
 #497 shipped: "Season stats aren't available for this game", no names or

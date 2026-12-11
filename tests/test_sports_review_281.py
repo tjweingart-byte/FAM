@@ -141,7 +141,7 @@ def test_a_paid_sweep_asks_one_league_at_a_time_and_keeps_room(wire, monkeypatch
 
     monkeypatch.setattr(live_sources, "_json", fake_json)
     # The matchup pages' reads run beside the weeks in a task of their own
-    # (§870, pinned in tests/test_matchup_865.py); this counts the sweep's.
+    # (§871, pinned in tests/test_matchup_865.py); this counts the sweep's.
     monkeypatch.setattr(bs, "_start_page_reads", lambda *a, **k: None)
     client = balldontlie.Client()
     out = run(bs.make_signals()(client=client).collect(10))

@@ -1183,7 +1183,7 @@ struct MatchupPage: Decodable {
 /// One of a matchup page's sections: `leaders` (a row a category, each
 /// side's leader), `ranked` (each side's top three), `bars` (team
 /// figures, the home side's share of a bar) or `table` (hockey's
-/// goaltenders, §869: `columns` heads each row's `cells`).
+/// goaltenders, §870: `columns` heads each row's `cells`).
 struct MatchupSection: Decodable {
     let kind: String
     let title: String
