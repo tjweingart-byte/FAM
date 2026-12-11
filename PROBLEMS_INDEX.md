@@ -863,3 +863,4 @@ and `limit` = Lines.
 | 52255 | 28 | 870. The league picker wears the leagues' own logos (2026-12-11) |
 | 52283 | 51 | 871. NFL sacks and tackles, and hockey's goaltenders table (2026-12-11) |
 | 52334 | 50 | 872. The matchup page said "not available" on production, and its prices were cut off (2026-12-11) |
+| 52384 | 39 | 873. iOS build 23: the audit of Main since build 22 (2026-12-11) |

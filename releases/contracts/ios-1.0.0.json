@@ -1,5 +1,5 @@
 {
-  "commit": "60b316b29c865382818b306ed6150ebb20f0e66c",
+  "commit": "665bb72899a2aaa79d5f3a65a33ff48f1725d4e5",
   "cut": "2026-12-11",
   "platform": "ios",
   "routes": [
@@ -331,6 +331,7 @@
       "title": "string"
     },
     "/api/explore/live": {
+      "league_marks": {},
       "markets": [],
       "signed_in": "boolean",
       "sports": []

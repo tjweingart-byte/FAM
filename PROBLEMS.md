@@ -52380,3 +52380,42 @@ the narrow layout. Screenshots at 290 px checked (NBA and NHL).
 **Not verified.** Whether production's sweep keeps timing out after its
 first run; the next health read after this deploy will say. Not compiled
 yet (the iOS workflow is the first compile).
+
+## 873. iOS build 23: the audit of Main since build 22 (2026-12-11)
+
+**Asked.** The owner, with the sessions merged since build 22 (the game
+tile popup redesign, the sports episode quality investigation, league
+logos, the staging sync, the search questions list): "After its ready to
+merge, complete the new build, these are all of the branches that have been
+merged since the last build".
+
+**Since build 22** (9fdb1f2, #485): #486-#498, #500, #501, and this branch
+(§871-§872). Each section was read against the Swift, not against
+PARITY.md's or a log entry's claim.
+
+| Change | On the iPhone |
+|---|---|
+| §853 a league grid; each team's next game within the week | Already: `LeagueGrid`, `ScoreCard.startsAt` (compiled since by build 23's first iOS runs) |
+| §854-§856 the voice's expression, respellings, sung tails | Nothing: the voice worker and /admin |
+| §857-§858, §861-§864 sports episodes' depth; the pinned Warriors-Nuggets preview | Nothing: the writer, the cache and the share link are the server's |
+| §859 a stranger's final at the back; a game card's episode once per phase | Already: the rail's order is the server's, and a game tile's tap sends its `game-` id as `topic_id` with the server's own question (`AppModel.play`), which is all `_with_game_phase` reads |
+| §860 agents | Nothing: admin |
+| §865-§867, §871-§872 the matchup page | Built: `MatchupView`, `GoalieTable`, `priced` |
+| §868-§869 a sent episode is the copy being heard; old audio under new words | Nothing: the app already sends the id its player holds (`episode_id`, §612); the audio check is the cache's |
+| §870 the league picker's marks | Built in #501: `ExploreLivePage.leagueMarks`, `LeagueSquareMark`; no PARITY row had been added, so one is |
+
+Nothing the iPhone lacked was found.
+
+**The build.** `CURRENT_PROJECT_VERSION` stays 23: it was raised in §867
+and never uploaded. The contract is recut from this branch
+(`tools/cut_release.py --platform ios --version 1.0.0 --build 23 --source
+ios/FAM/FAM --force`): `/api/explore/live`'s shape gains `league_marks`; no
+route added or removed. The cut wiped the registry's `notes`; they were put
+back and a line added. **Build 22 on phones** (`old-clients`): nothing it
+decodes changed - `league_marks`, the matchup route and the table's fields
+are all new and optional.
+
+Tests: `tests/test_build23_ios.py` (4).
+
+**Not verified here:** nothing ran on a phone. The iOS workflow compiles
+the Swift on a Mac; the upload is the owner's (Xcode, Product > Archive).
