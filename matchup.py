@@ -108,6 +108,121 @@ PITCHER_GAMES = 15
 LAST_READS: dict = {}
 
 
+# --------------------------------------------------------------------------
+# Kept in Atlas (§876, `matchup_store`): written behind memory, read back
+# at boot and for a page whose game memory does not hold.
+# --------------------------------------------------------------------------
+#: (league, game id) -> (what was written, when): a game is written when it
+#: is new or changes, and at most hourly otherwise - not 200 games a sweep.
+_GAMES_KEPT: dict = {}
+_STANDINGS_KEPT: dict = {}
+GAME_REWRITE_SECONDS = 3600.0
+
+
+def _keep(kind: str, key, body, at: float) -> None:
+    try:
+        import matchup_store
+
+        matchup_store.save(kind, key, body, at)
+    except Exception:  # noqa: BLE001 - keeping is never the page's cost
+        log.exception("matchup: could not keep %s %r", kind, key)
+
+
+def _keep_game(league: str, game_id, entry: dict, home: str, away: str, now: float) -> None:
+    said = {k: v for k, v in entry.items() if k != "at"}
+    last = _GAMES_KEPT.get((league, game_id))
+    if last and last[0] == said and now - last[1] < GAME_REWRITE_SECONDS:
+        return
+    _GAMES_KEPT[(league, game_id)] = (said, now)
+    try:
+        import matchup_store
+
+        matchup_store.save("game", (league, game_id), dict(entry, names=[home, away]),
+                           now, pair=(home, away))
+    except Exception:  # noqa: BLE001
+        log.exception("matchup: could not keep game %r", game_id)
+
+
+def restore(found: list, now: Optional[float] = None) -> int:
+    """Put kept figures back in memory: `(kind, key, body, at)` rows from
+    `matchup_store`. Memory's own newer copy always wins; nothing past
+    `MAX_AGE` (but the NFL's season sums) comes back. Returns how many."""
+    import balldontlie_scores as bs
+
+    now = time.time() if now is None else now
+    put = 0
+    for kind, key, body, at in found:
+        try:
+            if kind != "nfl" and now - at > MAX_AGE:
+                continue
+            if kind == "team":
+                key = tuple(key)
+                if (TEAMS_HELD.get(key) or {}).get("at", 0.0) >= at:
+                    continue
+                TEAMS_HELD[key] = body
+            elif kind == "game":
+                key = tuple(key)
+                names = body.pop("names", None) or []
+                if len(names) != 2:
+                    continue
+                held = GAMES.setdefault(_key(*names), {})
+                if (held.get(key) or {}).get("at", 0.0) >= at:
+                    continue
+                held[key] = body
+                _GAMES_KEPT[key] = ({k: v for k, v in body.items() if k != "at"}, at)
+            elif kind == "pitchers":
+                if (PITCHERS.get(key) or {}).get("at", 0.0) >= at:
+                    continue
+                PITCHERS[key] = body
+            elif kind == "nfl":
+                key = tuple(key)
+                mine = NFL_DEFENSE.get(key)
+                if mine and len(mine.get("games") or {}) >= len(body.get("games") or {}):
+                    continue
+                NFL_DEFENSE[key] = body
+            elif kind == "standings":
+                if (bs.STANDINGS.get(key) or (0.0, {}))[0] >= at:
+                    continue
+                bs.STANDINGS[key] = (at, body)
+                _STANDINGS_KEPT[key] = at
+            else:
+                continue
+            put += 1
+        except Exception:  # noqa: BLE001 - one bad row is skipped
+            log.exception("matchup: could not restore %s %r", kind, key)
+    return put
+
+
+def restore_from_store() -> int:
+    """The boot's one read (in a thread): every kept figure still current."""
+    import matchup_store
+
+    if not matchup_store.active():
+        return 0
+    matchup_store.ensure_indexes()
+    put = restore(matchup_store.load_all())
+    log.info("matchup: %d kept figures restored from Atlas", put)
+    return put
+
+
+def restore_pair(home: str, away: str) -> int:
+    """A page whose game memory does not hold: that pairing, from Atlas."""
+    import matchup_store
+
+    if not matchup_store.active():
+        return 0
+    return restore(matchup_store.load_pair(home, away))
+
+
+def _store_report() -> dict:
+    try:
+        import matchup_store
+
+        return matchup_store.report()
+    except Exception as exc:  # noqa: BLE001
+        return {"error": f"{type(exc).__name__}: {exc}"}
+
+
 def report() -> dict:
     """What `/api/health` says about the matchup pages (§874,
     `rule:failures-visible`): whether they are on, how many games are
@@ -116,7 +231,8 @@ def report() -> dict:
     games = sum(len(v) for v in GAMES.values())
     return {"enabled": enabled(), "games_remembered": games,
             "teams_held": len([1 for v in TEAMS_HELD.values() if v.get("side")]),
-            "last_reads": dict(LAST_READS), "failures": dict(FAILURES)}
+            "last_reads": dict(LAST_READS), "failures": dict(FAILURES),
+            "store": _store_report()}
 
 
 def enabled() -> bool:
@@ -735,6 +851,7 @@ async def _read_pitchers(client, league, game_ids: list, now: float) -> None:
     for gid in game_ids:
         held = PITCHERS.get(gid) or {}
         PITCHERS[gid] = {"at": now, "found": {**(held.get("found") or {}), **found.get(gid, {})}}
+        _keep("pitchers", gid, PITCHERS[gid], now)
 
 
 # --------------------------------------------------------------------------
@@ -899,6 +1016,7 @@ async def refresh(client, league, games: list, spare=None, reserve: int = 0,
             # The row's own short names (§874): NBA's catalogue is never
             # held, so a page waiting for its read still says "DEN".
             "home_abbr": _row_abbr(home), "away_abbr": _row_abbr(away)}
+        _keep_game(league.key, game_id, held_games[(league.key, game_id)], hn, an, now)
         for old in [k for k, g in held_games.items() if now - g["at"] > MAX_AGE]:
             held_games.pop(old, None)
         if kind == "mlb" and scheduled and game_id is not None:
@@ -937,6 +1055,10 @@ async def refresh(client, league, games: list, spare=None, reserve: int = 0,
     except Exception as exc:  # noqa: BLE001 - records are a line, never the page
         log.info("matchup: %s standings not read: %s", league.key, exc)
         standings = {}
+    table = bs.STANDINGS.get(league.key)
+    if table and table[0] > _STANDINGS_KEPT.get(league.key, 0.0):
+        _STANDINGS_KEPT[league.key] = table[0]
+        _keep("standings", league.key, table[1], table[0])
     read = 0
     for team_id in wanted[:MAX_TEAMS_PER_SWEEP]:
         if spare is not None and spare() <= reserve + REQUESTS.get(kind, 3):
@@ -954,6 +1076,10 @@ async def refresh(client, league, games: list, spare=None, reserve: int = 0,
         else:
             FAILURES.pop(league.key, None)
         TEAMS_HELD[(league.key, team_id)] = {"at": now, "side": side}
+        _keep("team", (league.key, team_id), TEAMS_HELD[(league.key, team_id)], now)
+        held = NFL_DEFENSE.get((league.key, team_id))
+        if held:
+            _keep("nfl", (league.key, team_id), held, now)
         read += 1
     return read
 

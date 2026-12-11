@@ -52520,3 +52520,56 @@ the provider's season averages for that league answer on the GOAT plan;
 whose game is held but unread still waits for the next sweep (every 15
 minutes while a game is on): pages never ask a provider
 (`rule:sweep-on-demand`).
+
+## 876. The matchup pages' figures kept in MongoDB Atlas (2026-12-11)
+
+**The owner, 12.11:** "this information should be loaded into the backend
+database (mongoDB atlas), and can be pulled from there so it doesn't have to
+add to the memory and take longer for everything to load in when someone
+opens the app". Told first, with production's health: 227 games and 112
+teams held, well under a megabyte, and nothing on app open reads them - a
+page is read on a tap, from memory, at once. What a database does buy is
+that a redeploy no longer wipes them (§875's empty finals were exactly
+that). The owner: "Build the atlas store".
+
+**Where.** `rule:storage-durability` puts every store in `db.connect`; the
+history archive is the one exception, on Atlas at the owner's direction
+(§308). This is the second, beside it: collection `matchup` in the archive's
+database, on the archive's writer address (`MONGODB_URI`). Only where the
+archive is on Atlas (`ARCHIVE_BACKEND=atlas`); anywhere else - tests,
+staging (`spend_guard` forces the archive to its file, and now
+`MATCHUP_STORE=0`), a fresh clone - the store is off, `/api/health` says
+why, and the pages keep to memory as before. `MATCHUP_STORE=0` turns it off.
+
+**What** (`matchup_store.py`): one document a figure - a team's figures, a
+game's teams, baseball's starters, a team's NFL defence (a game read once,
+ever), a league's standings (the records). Bodies are tagged JSON text
+(`pack`), so the provider's numeric ids that key these dicts come back as
+numbers. Every document carries `expires` and a TTL index deletes it: 36
+hours (`matchup.MAX_AGE`), the NFL's sums 200 days.
+
+**How.**
+- **Written behind memory**: each write is queued and a thread of its own
+  writes batches (`bulk_write`), never awaited by the sweep. A game is
+  written when it is new or changes (a final), else at most hourly - not
+  two hundred games a sweep.
+- **Read at boot**, in a thread, never awaited (`restore_from_store`):
+  every current figure back into memory, memory's own newer copy winning.
+- **Read for a page memory does not hold** (`restore_pair`): that pairing's
+  games and the teams, pitchers and standings they name, at most once a
+  minute a pairing, under 1.5 seconds; late or failed, memory's answer
+  stands. A page still never asks the provider (`rule:sweep-on-demand`).
+  This is also what would let a separate worker's sweep serve the web
+  process.
+- `/api/health` → `matchup.store`: backend, why, queued, written,
+  restored, pairs asked and found, errors and the last one.
+
+`rule:storage-durability` gains a Current note. Tests:
+`tests/test_matchup_store_876.py` (9, a fake collection; nothing reaches a
+network).
+
+**Not verified here:** no `MONGODB_URI` here, so the first real write, the
+TTL index and the boot read are seen on production's `/api/health` →
+`matchup.store` after the deploy (`written` rising, `errors` 0, and after
+the next deploy `restored` above 0). A write that fails is dropped, not
+retried: memory still holds it, and the team's next read writes it again.

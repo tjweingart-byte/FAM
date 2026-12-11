@@ -939,6 +939,12 @@ async def lifespan(_: FastAPI):
         _BACKGROUND.add(asyncio.create_task(asyncio.to_thread(gdelt_mod.drop_database_copy)))
     if worker_role.runs_here("stories"):
         asyncio.create_task(_warm_stories())
+    # The matchup pages' figures kept in Atlas (§876), back into memory in a
+    # thread, never awaited: a deploy starts with the pages it had.
+    if settings.matchup_stats:
+        import matchup as _matchup
+
+        _BACKGROUND.add(asyncio.create_task(asyncio.to_thread(_matchup.restore_from_store)))
     if (settings.stories and settings.stories_background_seconds > 0
             and worker_role.runs_here("stories")):
         _BACKGROUND.add(asyncio.create_task(_refresh_stories_forever()))
@@ -12475,6 +12481,21 @@ async def live_matchup(
     if not home or not away:
         raise HTTPException(status_code=400, detail="Name both sides of the game.")
     found = matchup_mod.for_game(home, away) or {"sections": []}
+    # A game memory does not hold, or holds without figures - a server
+    # restarted since its sweep, or another process's (§876): that pairing
+    # from Atlas, at most once a minute, never longer than `PAIR_SECONDS`.
+    if not found.get("sections") and matchup_mod.enabled():
+        import matchup_store
+
+        if matchup_store.active():
+            try:
+                put = await asyncio.wait_for(
+                    asyncio.to_thread(matchup_mod.restore_pair, home, away),
+                    timeout=matchup_store.PAIR_SECONDS)
+            except Exception:  # noqa: BLE001 - late or failed: memory's answer stands
+                put = 0
+            if put:
+                found = matchup_mod.for_game(home, away) or {"sections": []}
     odds = game_odds.for_game(home, away)
     # Why a page has no figures, so it promises only what will come (§866):
     # "off" here, "unseen" for a game the reads never cover, "pending" for

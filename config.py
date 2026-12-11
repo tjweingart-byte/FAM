@@ -1688,6 +1688,12 @@ class Settings:
     matchup_stats: bool = field(
         default_factory=lambda: os.environ.get("MATCHUP_STATS", "1")
         not in ("0", "false", "False", ""))
+    # §876: the pages' figures kept in MongoDB Atlas beside the archive
+    # (`matchup_store.py`), read back at boot. Only where the archive is on
+    # Atlas; off elsewhere, and on staging (`spend_guard.FORCED`).
+    matchup_store: bool = field(
+        default_factory=lambda: os.environ.get("MATCHUP_STORE", "1")
+        not in ("0", "false", "False", ""))
     # Polymarket's public read API needs no credential.
     polymarket_base: str = field(
         default_factory=lambda: os.environ.get(
