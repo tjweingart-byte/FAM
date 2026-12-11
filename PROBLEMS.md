@@ -52231,3 +52231,23 @@ written under the key later. Production's log will say which.
    copy kept now (§864), else the question's kept episode, as before.
 
 `tests/test_pinned_preview_858.py` (3 new).
+
+## 869. Old audio under new words: compare the whole text, not the opening (2026-12-11)
+
+**Symptom.** After §868 deployed, the pinned Warriors-Nuggets preview still
+played 2:30. Production served the same 7,192,364-byte audio (about 150 s,
+transcribed: the long cut's words) under the short cut's row.
+
+**Cause.** §868's `cache._other_words` compared the first 80 characters of
+the voiced text with the script's. Both cuts open "Stephen Curry plays at
+home tonight for the first time since he tore his right oblique, when..." -
+the long cut adds "at Chase Center at ten o'clock Eastern" after that - so
+the long cut's audio passed as the short one's.
+
+**Fix.** `_other_words` joins each side's sentences, collapses whitespace,
+and calls the audio another text unless the script's text starts with the
+whole of the audio's (a voice that ended early still matches). Every
+recording stores the same sentence list the row stores (`pipeline` passes
+`stats.script` to both), so audio of the current words always matches.
+
+`tests/test_pinned_preview_858.py` (1 new: fails on §868's check).
