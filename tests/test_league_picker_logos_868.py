@@ -1,4 +1,4 @@
-"""§865: Explore's league picker wears the leagues' own marks.
+"""§868: Explore's league picker wears the leagues' own marks.
 
 The owner, 12.11, over the picker's lettered squares: "This should have
 actual league logos". `/api/explore/live` carries `league_marks` - each

@@ -1,0 +1,493 @@
+"""§865: a game card opens its matchup page - records, the betting line,
+season leaders and team stats - read from memory, filled on the sweep's
+clock. Shapes are BALLDONTLIE's published specs (www.balldontlie.io/openapi).
+"""
+import asyncio
+import re
+from pathlib import Path
+
+import pytest
+
+import balldontlie
+import balldontlie_scores as bs
+import matchup
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def _read(name):
+    return (ROOT / name).read_text()
+
+
+def _p(pid, first, last, num, pos="G"):
+    return {"id": pid, "first_name": first, "last_name": last, "jersey_number": num,
+            "position": pos}
+
+
+NBA_PLAYERS = [_p(1, "Jamal", "Murray", "27"), _p(2, "Nikola", "Jokic", "15", "C"),
+               _p(3, "Call", "Up", "9")]
+NBA_AVG = [
+    {"player": {"id": 1}, "stats": {"gp": 20, "pts": 26.1, "reb": 4.0, "ast": 6.0,
+                                    "fg_pct": 0.506, "ft_pct": 0.893, "tov": 2.0, "min": 35.0}},
+    {"player": {"id": 2}, "stats": {"gp": 21, "pts": 25.0, "reb": 11.2, "ast": 9.0,
+                                    "dreb": 9.0, "oreb": 2.2, "tov": 3.5, "min": 36.9}},
+    # One game, 40 points: never the team's scorer.
+    {"player": {"id": 3}, "stats": {"gp": 1, "pts": 40.0, "reb": 1, "ast": 1}},
+]
+NBA_TEAM = {"team": {"id": 8}, "stats": {"gp": 21, "pts": 118.2, "plus_minus": 3.0,
+                                         "fg_pct": 0.472, "reb": 44.5, "ast": 29.6,
+                                         "blk": 5.1, "stl": 9.7}}
+
+
+def test_nba_leaders_and_team_figures():
+    side = matchup.nba_side(NBA_PLAYERS, NBA_AVG, NBA_TEAM)
+    lead = side["leaders"]
+    assert lead["pts"]["name"] == "J. Murray" and lead["pts"]["value"] == "26.1"
+    assert lead["pts"]["number"] == "27"
+    assert lead["pts"]["sub"] == "50.6 FG%, 89.3 FT%"
+    assert lead["reb"]["name"] == "N. Jokic" and lead["reb"]["sub"] == "9.0 DRPG, 2.2 ORPG"
+    assert lead["ast"]["sub"] == "3.5 TOPG, 36.9 MPG"
+    stats = side["stats"]
+    assert stats["pts"] == 118.2
+    assert stats["opp_pts"] == pytest.approx(115.2), "points against is points less plus-minus"
+    assert stats["fg_pct"] == pytest.approx(47.2)
+
+
+def test_basketball_totals_become_averages():
+    rows = [{"player": _p(5, "A", "B", "3"), "games_played": 10, "min": 300,
+             "pts": 200, "reb": 50, "ast": 40, "turnover": 20, "fg_pct": 45.0, "ft_pct": 80.0}]
+    side = matchup.basketball_side(rows, {"games_played": 10, "pts": 800, "reb": 400,
+                                          "ast": 150, "blk": 30, "stl": 60, "fg_pct": 0.45})
+    assert side["leaders"]["pts"]["value"] == "20.0"
+    assert side["stats"]["pts"] == 80.0 and side["stats"]["fg_pct"] == pytest.approx(45.0)
+
+
+def test_football_leaders_and_points_from_standings():
+    qb = {"player": dict(_p(10, "Kyler", "Murray", "1", ""), position_abbreviation="QB"),
+          "passing_yards": 1022, "passing_completions": 100, "passing_attempts": 154,
+          "passing_touchdowns": 5, "passing_interceptions": 3}
+    rb = {"player": dict(_p(11, "Aaron", "Jones", "33", ""), position_abbreviation="RB"),
+          "rushing_yards": 647, "rushing_attempts": 154, "rushing_touchdowns": 5}
+    side = matchup.football_side([qb, rb], {"total_offensive_yards_per_game": 340.5},
+                                 {"wins": 9, "losses": 3, "ties": 0,
+                                  "points_for": 300, "points_against": 240})
+    assert side["leaders"]["pass"]["sub"] == "100/154, 5 TD, 3 INT"
+    assert side["leaders"]["pass"]["value"] == "1,022" and side["leaders"]["pass"]["pos"] == "QB"
+    assert side["leaders"]["rush"]["sub"] == "154 CAR, 5 TD"
+    assert side["stats"]["pts"] == 25.0 and side["stats"]["opp_pts"] == 20.0
+
+
+def test_soccer_ranked_from_match_rows():
+    matches = [{"id": 1, "status_state": "final", "home_team_id": 7, "away_team_id": 9,
+                "home_score": 2, "away_score": 0},
+               {"id": 2, "status_state": "final", "home_team_id": 9, "away_team_id": 7,
+                "home_score": 1, "away_score": 1}]
+    rows = [{"match_id": 1, "player_id": 70, "team_id": 7, "goals": 2, "assists": 0, "appearances": 1, "shirt_number": 7},
+            {"match_id": 2, "player_id": 70, "team_id": 7, "goals": 1, "assists": 0, "appearances": 1},
+            {"match_id": 2, "player_id": 71, "team_id": 7, "goals": 0, "assists": 1, "appearances": 1},
+            {"match_id": 2, "player_id": 90, "team_id": 9, "goals": 1, "assists": 0, "appearances": 1}]
+    roster = [{"player": {"id": 70, "first_name": "Nicolas", "last_name": "Ibanez"},
+               "jersey_number": "7", "position_abbreviation": "F"},
+              {"player": {"id": 71, "first_name": "Carlos", "last_name": "Rodriguez"},
+               "jersey_number": "19", "position_abbreviation": "M"}]
+    team_rows = [{"match_id": 1, "team_id": 7, "possession_pct": 54, "saves": 3},
+                 {"match_id": 1, "team_id": 9, "shots_on_target": 4},
+                 {"match_id": 2, "team_id": 7, "possession_pct": 50, "saves": 2},
+                 {"match_id": 2, "team_id": 9, "shots_on_target": 3}]
+    side = matchup.soccer_side(7, matches, rows, roster, team_rows)
+    assert side["ranked"]["goals"][0]["name"] == "N. Ibanez"
+    assert side["ranked"]["goals"][0]["value"] == "3" and side["ranked"]["goals"][0]["sub"] == "2 APP"
+    assert side["ranked"]["assists"][0]["number"] == "19"
+    assert side["stats"]["gf"] == 1.5 and side["stats"]["ga"] == 0.5 and side["stats"]["clean"] == 1.0
+    assert side["stats"]["poss"] == 52.0
+    assert side["stats"]["save_pct"] == pytest.approx(100.0 * 5 / 7)
+
+
+def test_nhl_figures_and_leaders_cut_to_the_team():
+    pairs = [{"name": "power_play_percentage", "value": 0.273},
+             {"name": "shots_for_per_game", "value": 28.8}]
+    leaders = {"points": [
+        {"player": {"first_name": "Lane", "last_name": "Hutson", "teams": [{"id": 4}]}, "value": 28},
+        {"player": {"first_name": "Other", "last_name": "Team", "teams": [{"id": 5}]}, "value": 40}]}
+    side = matchup.nhl_side(4, pairs, {"games_played": 28, "goals_for": 104, "goals_against": 99}, leaders)
+    assert side["stats"]["pp_pct"] == pytest.approx(27.3)
+    assert side["stats"]["gf"] == pytest.approx(104 / 28)
+    assert side["leaders"]["points"]["name"] == "L. Hutson"
+
+
+def test_records_by_league():
+    assert matchup.record_of("nba", {"wins": 12, "losses": 9}) == "12-9"
+    assert matchup.record_of("nhl", {"wins": 15, "losses": 13, "ot_losses": 0}) == "15-13-0"
+    assert matchup.record_of("nfl", {"wins": 9, "losses": 3, "ties": 1}) == "9-3-1"
+    assert matchup.record_of("epl", {"wins": 8, "draws": 6, "losses": 4}) == "8-6-4"
+    assert matchup.record_of("nba", None) == ""
+
+
+def test_sections_leave_out_what_neither_side_has():
+    home = {"leaders": {"pts": {"name": "A"}}, "stats": {"pts": 110.0}}
+    away = {"leaders": {}, "stats": {"pts": 90.0, "fg_pct": 45.0}}
+    out = matchup.sections("nba", home, away)
+    kinds = [s["kind"] for s in out]
+    assert kinds == ["leaders", "bars"]
+    assert [r["label"] for r in out[0]["rows"]] == ["Points"]
+    bars = {r["label"]: r for r in out[1]["rows"]}
+    assert bars["Points"]["home_share"] == 55.0
+    assert bars["Field goal %"]["home"] == "" and bars["Field goal %"]["away"] == "45.0%"
+    assert "Rebounds" not in bars
+
+
+class _Client:
+    def __init__(self):
+        self.asked = []
+
+    def spare(self):
+        return 500
+
+    async def get(self, league, kind, path, params, timeout=4.0):
+        self.asked.append(path)
+        if path == "standings":
+            return {"data": [{"team": {"id": 8}, "wins": 12, "losses": 9},
+                             {"team": {"id": 10}, "wins": 12, "losses": 10}]}
+        if path == "players/active":
+            return {"data": NBA_PLAYERS}
+        if path == "season_averages/general":
+            return {"data": NBA_AVG}
+        if path == "team_season_averages/general":
+            return {"data": [NBA_TEAM]}
+        return {"data": []}
+
+
+def test_refresh_reads_on_the_sweep_and_the_page_reads_memory(monkeypatch):
+    monkeypatch.setattr(matchup, "TEAMS_HELD", {})
+    monkeypatch.setattr(matchup, "GAMES", {})
+    monkeypatch.setattr(bs, "STANDINGS", {})
+    monkeypatch.setattr(matchup, "enabled", lambda: True)
+    league = balldontlie.LEAGUES["nba"]
+    home = {"id": 10, "full_name": "Golden State Warriors"}
+    away = {"id": 8, "full_name": "Denver Nuggets"}
+    client = _Client()
+    now = 1_000_000.0
+    assert asyncio.run(matchup.refresh(client, league, [(home, away)], spare=client.spare,
+                                       now=now)) == 2
+    asked = len(client.asked)
+    assert asyncio.run(matchup.refresh(client, league, [(home, away)], now=now + 60)) == 0
+    assert len(client.asked) == asked, "asked again inside the window"
+    page = matchup.for_game("Golden State Warriors", "Denver Nuggets", now=now + 60)
+    assert page["home_record"] == "12-10" and page["away_record"] == "12-9"
+    assert page["sections"][0]["rows"][0]["away"]["name"] == "J. Murray"
+    old = matchup.for_game("Golden State Warriors", "Denver Nuggets", now=now + matchup.MAX_AGE + 1)
+    assert old["sections"] == [], "old figures are withheld, never shown as current"
+    assert matchup.for_game("Nobody", "Else") == {}
+
+
+def test_refresh_stops_before_the_listeners_reserve(monkeypatch):
+    monkeypatch.setattr(matchup, "TEAMS_HELD", {})
+    monkeypatch.setattr(matchup, "GAMES", {})
+    monkeypatch.setattr(bs, "STANDINGS", {})
+    monkeypatch.setattr(matchup, "enabled", lambda: True)
+    league = balldontlie.LEAGUES["nba"]
+    client = _Client()
+    games = [({"id": 10, "full_name": "A B"}, {"id": 8, "full_name": "C D"})]
+    assert asyncio.run(matchup.refresh(client, league, games, spare=lambda: 11, reserve=10)) == 0
+    assert client.asked == [], "not even the standings once the minute is short"
+
+
+def test_a_final_is_remembered_but_never_read_for(monkeypatch):
+    monkeypatch.setattr(matchup, "TEAMS_HELD", {})
+    monkeypatch.setattr(matchup, "GAMES", {})
+    monkeypatch.setattr(bs, "STANDINGS", {})
+    monkeypatch.setattr(matchup, "enabled", lambda: True)
+    league = balldontlie.LEAGUES["nba"]
+    client = _Client()
+    home = {"id": 10, "full_name": "Golden State Warriors"}
+    away = {"id": 8, "full_name": "Denver Nuggets"}
+    assert asyncio.run(matchup.refresh(client, league, [(home, away, 1, False, True)])) == 0
+    assert client.asked == [] and len(matchup.GAMES) == 1
+
+
+def test_off_on_staging_and_by_setting():
+    import spend_guard
+
+    assert spend_guard.FORCED["MATCHUP_STATS"] == "0"
+    assert "MATCHUP_STATS=1" in _read(".env.example")
+    assert 'os.environ.get("MATCHUP_STATS", "1")' in _read("config.py")
+
+
+def test_the_page_never_asks_a_provider():
+    src = _read("app.py")
+    body = src[src.index('@app.get("/api/live/matchup")'):]
+    body = body[:body.index("\n@app.")]
+    assert "matchup_mod.for_game" in body and "game_odds.for_game" in body
+    assert "refresh(" not in body and "client" not in body
+    sweep = _read("balldontlie_scores.py")
+    assert "await _ask_matchups(self.client, league, rows, catalogue)" in sweep
+
+
+def test_a_game_card_opens_its_page_and_a_price_still_asks():
+    html = _read("static/index.html")
+    ask = html[html.index("function askLiveCard(topicId){"):]
+    ask = ask[:ask.index("\n  }\n")]
+    assert "openMatchup(topicId)" in ask and "showActionSheet" in ask
+    assert 'id="screen-matchup"' in html
+    draw = html[html.index("function drawMatchup(t, d){"):]
+    draw = draw[:draw.index("\n  // \"Kansas City Chiefs\"")]
+    # The betting line only before the game (`rule:forecast-beside`).
+    assert 'c.state === "scheduled" ? ((d && d.odds) || c.odds) : null' in draw
+    assert re.search(r"startBankTopic\(", draw), "its one button plays the game's episode"
+
+
+# ---- Baseball (§866) -------------------------------------------------------
+def _mlb(pid, first, last, jersey, pos, **stats):
+    return dict({"player": {"id": pid, "first_name": first, "last_name": last,
+                            "jersey": jersey, "position": pos}}, **stats)
+
+
+MLB_ROWS = [
+    _mlb(1, "Aaron", "Judge", "99", "RF", batting_gp=150, batting_ab=540, batting_h=175,
+         batting_avg=0.324, batting_hr=52, batting_rbi=130),
+    _mlb(2, "Juan", "Soto", "22", "LF", batting_gp=150, batting_ab=560, batting_h=170,
+         batting_avg=0.304, batting_hr=40, batting_rbi=110),
+    # Ten at-bats at .500: never the batting champion.
+    _mlb(3, "Call", "Up", "70", "C", batting_gp=4, batting_ab=10, batting_h=5, batting_avg=0.5),
+    _mlb(4, "Gerrit", "Cole", "45", "SP", pitching_gp=30, pitching_w=14, pitching_l=6,
+         pitching_era=2.91, pitching_ip=182.1),
+    # One inning, no runs: never the ERA leader.
+    _mlb(5, "Mop", "Up", "61", "RP", pitching_gp=1, pitching_w=0, pitching_l=0,
+         pitching_era=0.0, pitching_ip=1.0),
+]
+
+
+def test_mlb_leaders_need_to_qualify():
+    side = matchup.mlb_side(MLB_ROWS, {"gp": 160, "batting_avg": 0.256, "batting_hr": 230,
+                                       "batting_ops": 0.781, "pitching_era": 3.70,
+                                       "pitching_whip": 1.21},
+                            {"wins": 94, "losses": 66, "runs_scored": 800, "runs_allowed": 640})
+    lead = side["leaders"]
+    assert lead["avg"]["name"] == "A. Judge" and lead["avg"]["value"] == ".324"
+    assert lead["avg"]["sub"] == "175 H, 540 AB" and lead["avg"]["number"] == "99"
+    assert lead["hr"]["value"] == "52" and lead["hr"]["sub"] == ".324 AVG, 130 RBI"
+    assert lead["era"]["name"] == "G. Cole" and lead["era"]["value"] == "2.91"
+    assert lead["era"]["sub"] == "14-6, 182.1 IP"
+    assert lead["rbi"]["value"] == "130"
+    assert side["stats"]["runs"] == 5.0 and side["stats"]["runs_against"] == 4.0
+    assert side["staff"][4] == {"w": 14, "l": 6, "era": 2.91, "ip": 182.1}
+
+
+def test_starting_pitchers_lead_the_page_with_era_and_record(monkeypatch):
+    monkeypatch.setattr(matchup, "PITCHERS", {})
+    lineups = [
+        {"game_id": 77, "team": {"id": 10}, "is_probable_pitcher": True,
+         "player": {"id": 4, "first_name": "Gerrit", "last_name": "Cole", "jersey": "45"}},
+        {"game_id": 77, "team": {"id": 20}, "is_probable_pitcher": True,
+         "player": {"id": 9, "first_name": "First", "last_name": "Start"}},
+        {"game_id": 77, "team": {"id": 10}, "is_probable_pitcher": False,
+         "player": {"id": 1, "first_name": "Aaron", "last_name": "Judge"}},
+    ]
+    found = matchup.probable_pitchers(lineups)
+    assert set(found[77]) == {10, 20}
+    home = matchup.mlb_side(MLB_ROWS, None, None)
+    out = matchup.sections("mlb", home, {}, {"home": found[77][10], "away": found[77][20]})
+    first = out[0]
+    assert first["title"] == "Starting pitchers"
+    row = first["rows"][0]
+    assert row["home"]["value"] == "2.91" and row["home"]["sub"] == "14-6 record"
+    assert row["away"]["name"] == "F. Start" and row["away"]["sub"] == "", "a first start: the name alone"
+    assert [s["title"] for s in out][:2] == ["Starting pitchers", "Season leaders"]
+
+
+class _MlbClient(_Client):
+    async def get(self, league, kind, path, params, timeout=4.0):
+        self.asked.append(path)
+        if path == "lineups":
+            return {"data": [{"game_id": 77, "team": {"id": 10}, "is_probable_pitcher": True,
+                              "player": {"id": 4, "first_name": "Gerrit", "last_name": "Cole"}}]}
+        if path == "season_stats":
+            return {"data": MLB_ROWS}
+        if path == "standings":
+            return {"data": [{"team": {"id": 10}, "wins": 94, "losses": 66}]}
+        return {"data": []}
+
+
+def test_starters_are_asked_before_the_game_and_not_too_often(monkeypatch):
+    for name, value in (("TEAMS_HELD", {}), ("GAMES", {}), ("PITCHERS", {})):
+        monkeypatch.setattr(matchup, name, value)
+    monkeypatch.setattr(bs, "STANDINGS", {})
+    monkeypatch.setattr(matchup, "enabled", lambda: True)
+    league = balldontlie.LEAGUES["mlb"]
+    home = {"id": 10, "full_name": "New York Yankees"}
+    away = {"id": 20, "full_name": "Boston Red Sox"}
+    client = _MlbClient()
+    now = 2_000_000.0
+    asyncio.run(matchup.refresh(client, league, [(home, away, 77, True)], spare=client.spare, now=now))
+    assert client.asked.count("lineups") == 1
+    asyncio.run(matchup.refresh(client, league, [(home, away, 77, True)], now=now + 60))
+    assert client.asked.count("lineups") == 1, "one starter missing: not asked again inside 30 minutes"
+    asyncio.run(matchup.refresh(client, league, [(home, away, 77, True)],
+                                now=now + matchup.PITCHERS_SECONDS))
+    assert client.asked.count("lineups") == 2
+    asyncio.run(matchup.refresh(client, league, [(home, away, 77, False)],
+                                now=now + 3 * matchup.PITCHERS_SECONDS))
+    assert client.asked.count("lineups") == 2, "never once the game has started"
+    page = matchup.for_game("New York Yankees", "Boston Red Sox", now=now + 60)
+    assert page["sections"][0]["rows"][0]["home"]["name"] == "G. Cole"
+
+
+class _SoccerClient(_Client):
+    async def get(self, league, kind, path, params, timeout=4.0):
+        self.asked.append(path)
+        if path == "matches":
+            return {"data": [{"id": 1, "status_state": "final", "home_team_id": 7,
+                              "away_team_id": 9, "home_score": 2, "away_score": 0}]}
+        if path == "player_match_stats":
+            return {"data": [{"match_id": 1, "player_id": 70, "team_id": 7, "goals": 2,
+                              "assists": 0, "appearances": 1}]}
+        if path == "rosters":
+            return {"data": [{"player": {"id": 70, "first_name": "Nico", "last_name": "Ibanez"},
+                              "jersey_number": "7", "position_abbreviation": "F"}]}
+        return {"data": []}
+
+
+def test_a_soccer_team_is_read_end_to_end(monkeypatch):
+    monkeypatch.setattr(matchup, "TEAMS_HELD", {})
+    monkeypatch.setattr(matchup, "GAMES", {})
+    monkeypatch.setattr(bs, "STANDINGS", {})
+    monkeypatch.setattr(matchup, "enabled", lambda: True)
+    league = balldontlie.LEAGUES["epl"]
+    side = asyncio.run(matchup._read_team(_SoccerClient(), league, 7, {}))
+    assert side["ranked"]["goals"][0]["name"] == "N. Ibanez"
+    assert side["stats"]["gf"] == 2.0
+
+
+# ---- The audit's fixes (§866) ---------------------------------------------
+def test_postseason_rows_never_reach_a_leader_or_a_starter():
+    playoff = _mlb(4, "Gerrit", "Cole", "45", "SP", postseason=True, pitching_gp=2,
+                   pitching_w=0, pitching_l=1, pitching_era=6.0, pitching_ip=9.0)
+    side = matchup.mlb_side(MLB_ROWS + [playoff], {"gp": 160}, None)
+    assert side["staff"][4]["era"] == 2.91 and side["leaders"]["era"]["value"] == "2.91"
+    rows = [{"player": {"id": 1, "first_name": "A", "last_name": "B"}, "receiving_yards": 900},
+            {"player": {"id": 2, "first_name": "C", "last_name": "D"}, "receiving_yards": 1500,
+             "season_type": 3}]
+    assert matchup.football_side(rows, None, None)["leaders"]["rec"]["name"] == "A. B"
+
+
+def test_basketball_totals_are_decided_once_for_the_whole_answer():
+    star = {"player": {"id": 1, "first_name": "Star", "last_name": "One"},
+            "games_played": 5, "min": 360, "pts": 92}
+    bench = {"player": {"id": 2, "first_name": "Bench", "last_name": "Two"},
+             "games_played": 3, "min": 50, "pts": 22}
+    team = {"games_played": 2, "pts": 155, "reb": 70, "ast": 40}
+    side = matchup.basketball_side([star, bench], team)
+    assert side["leaders"]["pts"]["name"] == "S. One" and side["leaders"]["pts"]["value"] == "18.4"
+    assert side["stats"]["pts"] == 77.5, "a two-game team total is not an average"
+
+
+def test_a_series_page_shows_the_game_the_card_means(monkeypatch):
+    for name, value in (("TEAMS_HELD", {}), ("GAMES", {}), ("PITCHERS", {})):
+        monkeypatch.setattr(matchup, name, value)
+    monkeypatch.setattr(bs, "STANDINGS", {})
+    monkeypatch.setattr(matchup, "enabled", lambda: True)
+    league = balldontlie.LEAGUES["mlb"]
+    home = {"id": 10, "full_name": "New York Yankees"}
+    away = {"id": 20, "full_name": "Boston Red Sox"}
+    now = 2_000_000.0
+    games = [(home, away, 1, False, True, now - 86400),
+             (home, away, 2, True, False, now + 3600),
+             (home, away, 3, True, False, now + 86400)]
+    monkeypatch.setattr(matchup, "TEAM_SECONDS", 1e12)
+    for tid in (10, 20):
+        matchup.TEAMS_HELD[("mlb", tid)] = {"at": now, "side": {}}
+    matchup.PITCHERS[2] = {"at": now, "found": {10: {"name": "Today", "value": "3.00"}}}
+    asyncio.run(matchup.refresh(_Client(), league, games, now=now))
+    page = matchup.for_game("New York Yankees", "Boston Red Sox", now=now)
+    assert page["sections"][0]["title"] == "Starting pitchers"
+    assert page["sections"][0]["rows"][0]["home"]["name"] == "Today"
+
+
+def test_the_sweep_gives_pages_a_budget_inside_its_ceiling_and_says_failures():
+    sweep = _read("balldontlie_scores.py")
+    assert "asyncio.wait_for(_pages_read(), timeout=budget)" in sweep
+    assert "settings.stories_timeout_seconds" in sweep
+    assert "matchup pages FAILING" in sweep
+    assert matchup.REQUESTS["nhl"] >= 4 and matchup.REQUESTS["soccer"] >= 3 + matchup.soccer_pages(40) + 2
+    assert matchup.soccer_pages(40) * 100 >= 40 * matchup.SOCCER_ROWS_PER_MATCH
+
+
+def test_the_page_promises_figures_only_when_they_will_come():
+    src = _read("app.py")
+    body = src[src.index('@app.get("/api/live/matchup")'):]
+    assert '"pending" if found.get("league") else "unseen"' in body
+    html = _read("static/index.html")
+    draw = html[html.index("function drawMatchup(t, d){"):]
+    draw = draw[:draw.index("\n  // \"Kansas City Chiefs\"")]
+    assert 'd.why === "pending"' in draw
+    assert 'var over = !scored && (c.state === "live" || c.state === "final");' in draw
+    opener = html[html.index("function openMatchup(topicId){"):]
+    assert "r.ok ? r.json() : { sections: [], failed: true }" in opener[:900]
+
+
+# ---- The iPhone's matchup page (§867) ---------------------------------------
+def _swift_keys(struct: str) -> set:
+    api = _read("ios/FAM/FAM/API.swift")
+    body = api[api.index(f"struct {struct}: Decodable"):]
+    body = body[:body.index("\n}\n")]
+    keys = set()
+    for line in re.findall(r"enum CodingKeys: String, CodingKey \{(.*?)\}", body, re.S):
+        keys |= {k.strip() for k in re.sub(r"\bcase\b", ",", line).split(",") if k.strip()}
+    return {re.sub(r"(?<!^)([A-Z])", r"_\1", k).lower() for k in keys}
+
+
+def test_the_iphone_decodes_what_the_page_sends(monkeypatch):
+    from fastapi.testclient import TestClient
+
+    import app as appmod
+
+    for name, value in (("TEAMS_HELD", {}), ("GAMES", {}), ("PITCHERS", {})):
+        monkeypatch.setattr(matchup, name, value)
+    monkeypatch.setattr(bs, "STANDINGS", {})
+    monkeypatch.setattr(matchup, "enabled", lambda: True)
+    league = balldontlie.LEAGUES["nba"]
+    home = {"id": 10, "full_name": "Golden State Warriors"}
+    away = {"id": 8, "full_name": "Denver Nuggets"}
+    asyncio.run(matchup.refresh(_Client(), league, [(home, away)], spare=lambda: 500))
+    page = TestClient(appmod.app).get("/api/v1/live/matchup", params={
+        "home": "Golden State Warriors", "away": "Denver Nuggets"}).json()
+    assert _swift_keys("MatchupPage") <= set(page), _swift_keys("MatchupPage") - set(page)
+    kinds = {s["kind"]: s for s in page["sections"]}
+    assert {"leaders", "bars"} <= set(kinds)
+    section_keys = set().union(*(set(s) for s in page["sections"]))
+    assert _swift_keys("MatchupSection") - {"home", "away"} <= section_keys
+    row_keys = set().union(*(set(r) for s in page["sections"] for r in s.get("rows", [])))
+    assert _swift_keys("MatchupRow") - {"home_fill", "away_fill"} <= row_keys
+    person = kinds["leaders"]["rows"][0]["away"]
+    assert _swift_keys("MatchupPerson") == set(person)
+    # The ranked kind (soccer) and a percentage's fills, from `sections`.
+    soccer = matchup.sections("soccer", {"ranked": {"goals": [person]}, "stats": {"poss": 55.0}},
+                              {"stats": {"poss": 45.0}})
+    assert {"home", "away"} <= set(next(s for s in soccer if s["kind"] == "ranked"))
+    pct = [r for s in soccer if s["kind"] == "bars" for r in s["rows"] if r["kind"] == "pct"]
+    assert pct and {"home_fill", "away_fill"} <= set(pct[0])
+    # An unseen game still answers every field the app reads.
+    empty = TestClient(appmod.app).get("/api/v1/live/matchup", params={"home": "A", "away": "B"}).json()
+    assert empty["sections"] == [] and empty["why"] == "unseen"
+
+
+def test_a_game_card_on_the_iphone_opens_its_page():
+    live = _read("ios/FAM/FAM/Views/LiveCards.swift")
+    ask = live[live.index("struct AskBeforePlaying: ViewModifier {"):]
+    assert "MatchupView(tile: ask.tile, play: play)" in ask
+    assert "!card.home.isEmpty && !card.away.isEmpty" in ask
+    assert 'Button("Hear an episode about \\(ask.subject)")' in ask, "a price keeps its popup"
+    view = _read("ios/FAM/FAM/Views/MatchupView.swift")
+    assert 'model.api.matchup(home: card.home, away: card.away)' in view
+    # The betting line only before the game (`rule:forecast-beside`).
+    assert 'guard card.state == "scheduled" else { return nil }' in view
+    assert '$0.why == "pending"' in view
+    for words in ("Hear the preview", "Hear the game so far", "Hear how it ended"):
+        assert words in view
+
+
+def test_the_iphone_page_ships_in_build_23():
+    project = _read("ios/FAM/project.yml")
+    assert int(re.search(r'CURRENT_PROJECT_VERSION: "(\d+)"', project).group(1)) >= 23
+    contract = _read("releases/contracts/ios-1.0.0.json")
+    assert '"/api/live/matchup"' in contract, "build 23 names the matchup page"
