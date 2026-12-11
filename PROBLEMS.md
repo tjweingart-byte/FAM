@@ -52231,3 +52231,54 @@ written under the key later. Production's log will say which.
    copy kept now (§864), else the question's kept episode, as before.
 
 `tests/test_pinned_preview_858.py` (3 new).
+
+## 869. NFL sacks and tackles, and hockey's goaltenders table (2026-12-11)
+
+**What the owner asked.** "add NFL sacks and tackles and the hockey goalie
+table" - the two rows §865 left off the matchup page.
+
+**NFL sacks and tackles.** The provider's NFL `season_stats` rows carry no
+defence at all; only its per-game rows (`/nfl/v1/stats`, `defensive_sacks`,
+`total_tackles`, `solo_tackles`, `tackles_for_loss`) do, and that endpoint
+filters by game, not team. So `matchup._nfl_defense` reads the team's
+finished regular-season games (one request), then each game not yet summed
+(`game_ids[]`, both sides' rows, cut to the team), at most
+`NFL_GAMES_PER_READ` (4) a read, and keeps every game in `NFL_DEFENSE`: a
+game is read once, ever, so after the first read a week costs one or two
+requests. The Sacks and Tackles leader rows are shown **only once every
+finished game is in** - a sum over part of a season is never printed as
+the season's (`rule:missed-not-absent` in spirit). A side still missing
+games is `partial` and asked again after `RETRY_SECONDS` (1 h), not the six
+hours a whole side waits; mid-season the first full read takes about four
+sweep hours. Sacks keep a half ("10.5"); the sub-lines are TFL and solo
+tackles.
+
+**Hockey's goaltenders.** `matchup._nhl_goalies` lists the team's players
+(`players`, `team_ids[]`, `seasons`), keeps those whose `position_code` is
+G, and reads up to three goalies' `players/{id}/season_stats` (name and
+value pairs, named as the `player_stats/leaders` types: games played and
+started, wins, losses, OT losses, GAA, save percentage, shutouts). The two
+with the most starts per side make a new section kind, `table`
+("Goaltenders": GP, W-L-OT, GAA, SV%, SO; away first). Drawn on the web
+(`.mu-table`, figures never wrap) and on the iPhone (`GoalieTable`; at the
+accessibility text sizes each goalie's figures go under his name,
+`rule:large-text`).
+
+**Requests.** `REQUESTS` is now NFL 12 (the season read, standings, the
+games list and up to eight stats pages) and NHL 8 (three goalies, the
+roster); both are still read inside the sweep's six-second budget and the
+listeners' reserve.
+
+**Tests.** `tests/test_matchup_865.py` (31; 7 new): the defence summed and
+withheld until complete, each game read once and four at a time, a partial
+side asked again within the hour, a goalie's line and the table, skaters
+never asked about, the table drawn on both clients, and the Swift models'
+new keys against the server's answer. The preview's hockey sample
+(Bruins at Rangers, placeholder figures) shows the table.
+
+**Not verified.** No BALLDONTLIE key here: the NFL per-game and NHL player
+season shapes are the published spec's. The NHL player stat names are read
+in several spellings because the spec lists the leader types, not the pair
+names. Not compiled yet: the iOS workflow is its first compile. Lands in
+iOS build 23, which is not uploaded yet; no route was added, so the
+contract stands.

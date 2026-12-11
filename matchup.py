@@ -63,13 +63,25 @@ TEAMS_HELD: dict = {}
 GAMES: dict = {}
 #: league -> (read at, {stat type: rows}): hockey's league-wide leader lists.
 NHL_LEADERS: dict = {}
+#: **The NFL's defence** (§869): the provider's season rows carry no sacks
+#: or tackles, only its per-game rows do, so they are summed here a game at
+#: a time and kept: (league, team id) -> {"season", "games": {game id:
+#: {player id: {"player", "sacks", "tackles", "solo", "tfl"}}}}. A game is
+#: read once, ever; a sweep reads at most `NFL_GAMES_PER_READ` new ones, and
+#: the leaders are shown only once every finished game is in - a sum over
+#: part of a season is never printed as the season's.
+NFL_DEFENSE: dict = {}
+NFL_GAMES_PER_READ = 4
+#: A hockey side's goaltenders read for the table (§869), most starts first.
+NHL_GOALIES = 3
 
 #: Requests one team costs, roughly, by how its league is read: the sweep
 #: stops before a team the minute cannot hold.
 #: The worst case, counted from `_read_team` (an audit found hockey's three
 #: leader lists left out). Soccer: 3 match pages, `soccer_pages(40)`, the
 #: team rows and the roster.
-REQUESTS = {"nba": 4, "basketball": 3, "nfl": 3, "ncaaf": 3, "soccer": 19, "nhl": 4,
+REQUESTS = {"nba": 4, "basketball": 3, "nfl": 4 + 2 * NFL_GAMES_PER_READ, "ncaaf": 3,
+            "soccer": 19, "nhl": 4 + 1 + NHL_GOALIES,
             "mlb": 3}
 #: How long a sweep may spend on matchup pages (§866): they run after every
 #: card inside the sweep's own ceiling (`STORIES_TIMEOUT_SECONDS`), and a
@@ -354,6 +366,74 @@ def football_side(players: list, team: Optional[dict], standing: Optional[dict])
     return {"leaders": leaders, "stats": out}
 
 
+def nfl_defense_leaders(held: dict, finished: list) -> dict:
+    """Sacks and tackles leaders from the summed games, or {} while any
+    finished game is still unread (§869)."""
+    games = (held or {}).get("games") or {}
+    if not finished or any(g not in games for g in finished):
+        return {}
+    totals: dict = {}
+    for gid in finished:
+        for pid, line in (games.get(gid) or {}).items():
+            t = totals.setdefault(pid, {"player": line.get("player") or {}, "sacks": 0.0,
+                                        "tackles": 0.0, "solo": 0.0, "tfl": 0.0})
+            for k in ("sacks", "tackles", "solo", "tfl"):
+                t[k] += line.get(k) or 0.0
+    rows = list(totals.values())
+    out = {}
+    best = _best(rows, lambda r: r["sacks"] or None)
+    if best:
+        out["sacks"] = _person(best["player"], _fmt(best["sacks"], 1 if best["sacks"] % 1 else 0),
+                               f"{_fmt(best['tfl'], 0)} TFL" if best["tfl"] else "")
+    best = _best(rows, lambda r: r["tackles"] or None)
+    if best:
+        out["tackles"] = _person(best["player"], _fmt(best["tackles"], 0),
+                                 f"{_fmt(best['solo'], 0)} solo" if best["solo"] else "")
+    return out
+
+
+def nfl_game_lines(rows: list, team_id) -> dict:
+    """One game's per-player rows (`/nfl/v1/stats`) cut to `team_id`'s
+    players: their sacks and tackles."""
+    out = {}
+    for r in rows or []:
+        if not isinstance(r, dict) or (r.get("team") or {}).get("id") != team_id:
+            continue
+        player = r.get("player") or {}
+        if player.get("id") is None:
+            continue
+        sacks, tackles = _num(r.get("defensive_sacks")), _num(r.get("total_tackles"))
+        if not sacks and not tackles:
+            continue
+        out[player["id"]] = {"player": player, "sacks": sacks or 0.0, "tackles": tackles or 0.0,
+                             "solo": _num(r.get("solo_tackles")) or 0.0,
+                             "tfl": _num(r.get("tackles_for_loss")) or 0.0}
+    return out
+
+
+async def _nfl_defense(client, league, team_id, season) -> dict:
+    """Read the team's finished regular-season games not yet summed, at
+    most `NFL_GAMES_PER_READ`; returns (leaders once all are in, whether
+    all are in)."""
+    import balldontlie_scores as bs
+    import live_facts
+
+    held = NFL_DEFENSE.get((league.key, team_id))
+    if not held or held.get("season") != season:
+        held = NFL_DEFENSE[(league.key, team_id)] = {"season": season, "games": {}}
+    games = await bs._pages(client, league, "games", "games",  # noqa: SLF001
+                            {"team_ids[]": [team_id], "seasons[]": [season],
+                             "season_types[]": [2], "per_page": 100}, pages=1)
+    finished = [g.get("id") for g in games if isinstance(g, dict) and g.get("id") is not None
+                and not g.get("postseason") and bs.status_of(g) == live_facts.FINAL]
+    new = [g for g in finished if g not in held["games"]][:NFL_GAMES_PER_READ]
+    for gid in new:
+        rows = await bs._pages(client, league, "box", "stats",  # noqa: SLF001
+                               {"game_ids[]": [gid], "per_page": 100}, pages=2)
+        held["games"][gid] = nfl_game_lines(rows, team_id)
+    return nfl_defense_leaders(held, finished), all(g in held["games"] for g in finished)
+
+
 def soccer_side(team_id, matches: list, player_rows: list, roster: list,
                 team_rows: list) -> dict:
     """A soccer side: its finished matches this season (`matches`), every
@@ -460,6 +540,54 @@ def nhl_side(team_id, pairs: list, standing: Optional[dict], leaders: dict) -> d
         if best:
             picked[cat] = _person(best.get("player") or {}, _fmt(_num(best.get("value")), 0))
     return {"leaders": picked, "stats": out}
+
+
+#: A goaltender's season figures as the provider names them (the leader
+#: types of `player_stats/leaders`), each with the other spellings read.
+GOALIE_STATS = {"gp": ("gamesplayed",), "gs": ("gamesstarted",), "w": ("wins",),
+                "l": ("losses",), "otl": ("otlosses", "overtimelosses"),
+                "gaa": ("goalsagainstaverage", "gaa"), "sv": ("savepct", "savepctg", "savepercentage"),
+                "so": ("shutouts",)}
+
+
+def goalie_line(player: dict, pairs: list) -> Optional[dict]:
+    """One goaltender's row for the table from his `season_stats` pairs;
+    None for one who has not played."""
+    values = {_norm(p.get("name")): _num(p.get("value")) for p in pairs or []
+              if isinstance(p, dict) and _num(p.get("value")) is not None}
+    got = {k: next((values[n] for n in names if values.get(n) is not None), None)
+           for k, names in GOALIE_STATS.items()}
+    if not got["gp"]:
+        return None
+    sv = got["sv"]
+    if sv is not None and sv > 1.0:
+        sv = sv / 100.0
+    record = "-".join(_fmt(got[k] or 0, 0) for k in ("w", "l", "otl")) if got["w"] is not None else ""
+    return {"person": _person(player, "", "", pos="G"),
+            "starts": got["gs"] if got["gs"] is not None else got["gp"],
+            "cells": [_fmt(got["gp"], 0), record or "\u2014",
+                      _fmt(got["gaa"], 2) if got["gaa"] is not None else "\u2014",
+                      f"{sv:.3f}".lstrip("0") if sv is not None else "\u2014",
+                      _fmt(got["so"], 0) if got["so"] is not None else "\u2014"]}
+
+
+async def _nhl_goalies(client, league, team_id, season) -> list:
+    import balldontlie_scores as bs
+
+    players = await bs._pages(client, league, "players", "players",  # noqa: SLF001
+                              {"team_ids[]": [team_id], "seasons": [season], "per_page": 100},
+                              pages=1)
+    goalies = [p for p in players if isinstance(p, dict) and p.get("id") is not None
+               and str(p.get("position_code") or p.get("position") or "").upper().startswith("G")]
+    lines = []
+    for g in goalies[:NHL_GOALIES]:
+        data = await client.get(league, "season", f"players/{g['id']}/season_stats",
+                                {"season": season})
+        line = goalie_line(g, (data or {}).get("data") or [])
+        if line:
+            lines.append(line)
+    lines.sort(key=lambda x: -(x["starts"] or 0))
+    return [{"person": x["person"], "cells": x["cells"]} for x in lines[:2]]
 
 
 def _avg(value) -> str:
@@ -642,7 +770,19 @@ async def _read_team(client, league, team_id, standings: dict) -> dict:
             data = await client.get(league, "season", "team_season_stats",
                                     {"season": season, "team_ids[]": [team_id]})
         team = next((r for r in (data or {}).get("data") or [] if isinstance(r, dict)), None)
-        return football_side(players, team, standings.get(team_id))
+        side = football_side(players, team, standings.get(team_id))
+        if kind == "nfl":
+            try:
+                leaders, complete = await _nfl_defense(client, league, team_id, season)
+                side["leaders"].update(leaders)
+                # Games still unread: asked again after `RETRY_SECONDS`, not
+                # the six hours a whole side waits.
+                side["partial"] = not complete
+            except balldontlie.RateLimited:
+                raise
+            except Exception as exc:  # noqa: BLE001 - the defence is two rows, never the page
+                log.info("matchup: nfl %s defence not read: %s", team_id, exc)
+        return side
     if kind == "soccer":
         shape = bs.SHAPES[league.key]
         params = {f"team_ids{lists}": [team_id], "per_page": 100}
@@ -664,7 +804,14 @@ async def _read_team(client, league, team_id, standings: dict) -> dict:
         data = await client.get(league, "season", f"teams/{team_id}/season_stats",
                                 {"season": season})
         leaders = await _nhl_leaders(client, league, season)
-        return nhl_side(team_id, (data or {}).get("data") or [], standings.get(team_id), leaders)
+        side = nhl_side(team_id, (data or {}).get("data") or [], standings.get(team_id), leaders)
+        try:
+            side["goalies"] = await _nhl_goalies(client, league, team_id, season)
+        except balldontlie.RateLimited:
+            raise
+        except Exception as exc:  # noqa: BLE001 - the table is a section, never the page
+            log.info("matchup: nhl %s goalies not read: %s", team_id, exc)
+        return side
     if kind == "mlb":
         rows = await bs._pages(client, league, "season", "season_stats",  # noqa: SLF001
                                {"season": season, "team_id": team_id,
@@ -730,7 +877,8 @@ async def refresh(client, league, games: list, spare=None, reserve: int = 0,
         # before it started, and nothing is left to see (§866).
         for team in () if final else (home, away):
             held = TEAMS_HELD.get((league.key, team["id"]))
-            gap = TEAM_SECONDS if held and held.get("side") else RETRY_SECONDS
+            gap = (TEAM_SECONDS if held and held.get("side") and not held["side"].get("partial")
+                   else RETRY_SECONDS)
             if held and now - held["at"] < gap:
                 continue
             if team["id"] not in wanted:
@@ -784,7 +932,8 @@ LEADERS = {
     "basketball": ("Season leaders", "Avg. per game",
                    (("pts", "Points"), ("reb", "Rebounds"), ("ast", "Assists"))),
     "nfl": ("Season leaders", "Season totals",
-            (("pass", "Passing yards"), ("rush", "Rushing yards"), ("rec", "Receiving yards"))),
+            (("pass", "Passing yards"), ("rush", "Rushing yards"), ("rec", "Receiving yards"),
+             ("sacks", "Sacks"), ("tackles", "Tackles"))),
     "ncaaf": ("Season leaders", "Season totals",
               (("pass", "Passing yards"), ("rush", "Rushing yards"), ("rec", "Receiving yards"),
                ("sacks", "Sacks"), ("tackles", "Tackles"))),
@@ -793,6 +942,7 @@ LEADERS = {
     "mlb": ("Season leaders", "This season",
             (("avg", "Batting average"), ("hr", "Home runs"), ("era", "ERA"), ("rbi", "RBI"))),
 }
+GOALIE_COLUMNS = ("GP", "W-L-OT", "GAA", "SV%", "SO")
 RANKED_SECTIONS = {"soccer": (("goals", "Top scorers", "Goals"), ("assists", "Most assists", "Assists"))}
 #: (key, label, places, kind): "split" shares one bar between the sides,
 #: "pct" fills each side's own bar to its percentage.
@@ -850,6 +1000,12 @@ def sections(kind: str, home: dict, away: dict, starters: Optional[dict] = None)
         rows = [r for r in rows if r["home"] or r["away"]]
         if rows:
             out.append({"kind": "leaders", "title": title, "unit": unit, "rows": rows})
+    # Hockey's goaltenders (§869): a table, each side's two with the most
+    # starts, away first as the page reads.
+    if home.get("goalies") or away.get("goalies"):
+        out.append({"kind": "table", "title": "Goaltenders", "columns": list(GOALIE_COLUMNS),
+                    "rows": [dict(line, side=side) for side, held in (("away", away), ("home", home))
+                             for line in held.get("goalies") or []]})
     for cat, title, unit in RANKED_SECTIONS.get(kind, ()):
         h = (home.get("ranked") or {}).get(cat) or []
         a = (away.get("ranked") or {}).get(cat) or []

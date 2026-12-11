@@ -5215,6 +5215,17 @@
     border-bottom:1px solid var(--border); }
   .mu-rank:last-child{ border-bottom:none; }
   .mu-rank > hr{ margin:0; border:none; background:var(--border); width:1px; }
+  .mu-table{ border-top:1px solid var(--border); }
+  .mu-tr{ display:grid; grid-template-columns:minmax(0,2.2fr) minmax(0,.7fr) minmax(0,1.5fr) minmax(0,1fr) minmax(0,1fr) minmax(0,.6fr); align-items:center;
+    gap:4px; padding:11px 0; border-bottom:1px solid var(--border); font-family:'Geist Mono', monospace;
+    font-size:12.5px; text-align:center; }
+  .mu-tr:last-child{ border-bottom:none; }
+  .mu-tr > span:not(.mu-tn){ white-space:nowrap; }
+  .mu-th{ font-size:10px; letter-spacing:.06em; color:var(--text-faint); padding:8px 0; }
+  .mu-th span:first-child, .mu-tn{ text-align:left; }
+  .mu-tn{ display:flex; align-items:center; gap:8px; min-width:0; font-family:'Geist', sans-serif; }
+  .mu-tn .sc-badge{ width:24px; height:24px; font-size:8px; flex:0 0 auto; }
+  .mu-tn b{ font-size:13px; font-weight:600; overflow-wrap:anywhere; }
   .mu-bar-row{ padding:10px 0 12px; }
   .mu-bar-top{ display:flex; align-items:baseline; justify-content:space-between; gap:8px; }
   .mu-bar-top b{ font-family:'Bricolage Grotesque', sans-serif; font-size:20px; font-weight:700; }
@@ -22812,6 +22823,20 @@
             + person((s.home || [])[i], true, true) + '</div>';
         }
         html += '<div class="mu-sec"><h3>' + escapeHtml(s.title) + '</h3>' + cols(s.unit) + rows + '</div>';
+      } else if(s.kind === "table"){
+        // Hockey's goaltenders (§869): a row a goalie, his team's logo
+        // first, then the season's figures under the section's columns.
+        var head = '<div class="mu-tr mu-th"><span>Goalie</span>' + (s.columns || []).map(function(c){
+          return '<span>' + escapeHtml(c) + '</span>'; }).join("") + '</div>';
+        html += '<div class="mu-sec"><h3>' + escapeHtml(s.title) + '</h3><div class="mu-table">' + head
+          + (s.rows || []).map(function(r){
+              var home = r.side === "home", p = r.person || {};
+              return '<div class="mu-tr"><span class="mu-tn">'
+                + teamLogoHTML(home ? c.home : c.away, home ? c.home_logo : c.away_logo)
+                + '<b>' + escapeHtml(p.name || "") + '</b></span>'
+                + (r.cells || []).map(function(v){ return '<span>' + escapeHtml(v) + '</span>'; }).join("")
+                + '</div>';
+            }).join("") + '</div></div>';
       } else if(s.kind === "bars"){
         html += '<div class="mu-sec"><h3>' + escapeHtml(s.title) + '</h3>' + cols("")
           + s.rows.map(function(r){

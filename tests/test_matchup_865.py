@@ -455,9 +455,16 @@ def test_the_iphone_decodes_what_the_page_sends(monkeypatch):
     kinds = {s["kind"]: s for s in page["sections"]}
     assert {"leaders", "bars"} <= set(kinds)
     section_keys = set().union(*(set(s) for s in page["sections"]))
-    assert _swift_keys("MatchupSection") - {"home", "away"} <= section_keys
+    # The ranked kind's sides and the goalie table's columns are pinned below.
+    assert _swift_keys("MatchupSection") - {"home", "away", "columns"} <= section_keys
     row_keys = set().union(*(set(r) for s in page["sections"] for r in s.get("rows", [])))
-    assert _swift_keys("MatchupRow") - {"home_fill", "away_fill"} <= row_keys
+    assert _swift_keys("MatchupRow") - {"home_fill", "away_fill", "side", "person", "cells"} <= row_keys
+    # Hockey's goaltenders (§869): the table's keys, from `sections`.
+    goalie = {"person": kinds["leaders"]["rows"][0]["away"], "cells": ["24", "13-8-2", "2.61", ".912", "2"]}
+    table = matchup.sections("nhl", {"goalies": [goalie]}, {})
+    table = next(s for s in table if s["kind"] == "table")
+    assert "columns" in _swift_keys("MatchupSection") and "columns" in table
+    assert {"side", "person", "cells"} <= _swift_keys("MatchupRow") <= set(table["rows"][0]) | row_keys | {"home_fill", "away_fill"}
     person = kinds["leaders"]["rows"][0]["away"]
     assert _swift_keys("MatchupPerson") == set(person)
     # The ranked kind (soccer) and a percentage's fills, from `sections`.
@@ -491,3 +498,125 @@ def test_the_iphone_page_ships_in_build_23():
     assert int(re.search(r'CURRENT_PROJECT_VERSION: "(\d+)"', project).group(1)) >= 23
     contract = _read("releases/contracts/ios-1.0.0.json")
     assert '"/api/live/matchup"' in contract, "build 23 names the matchup page"
+
+
+# ---- NFL sacks and tackles, hockey's goaltenders (§869) ---------------------
+def _nfl_row(gid, team_id, pid, sacks=0, tackles=0, solo=0, tfl=0):
+    return {"game": {"id": gid}, "team": {"id": team_id},
+            "player": {"id": pid, "first_name": "P", "last_name": f"Player{pid}", "jersey_number": str(pid)},
+            "defensive_sacks": sacks, "total_tackles": tackles, "solo_tackles": solo,
+            "tackles_for_loss": tfl}
+
+
+def test_nfl_defense_is_summed_and_shown_only_when_every_game_is_in():
+    held = {"games": {
+        1: matchup.nfl_game_lines([_nfl_row(1, 7, 55, 1.5, 6, 4, 2), _nfl_row(1, 7, 54, 0, 9, 7),
+                                   _nfl_row(1, 9, 99, 3, 12)], 7),
+        2: matchup.nfl_game_lines([_nfl_row(2, 7, 55, 1, 5, 3, 1), _nfl_row(2, 7, 54, 0, 8, 6)], 7)}}
+    assert 99 not in held["games"][1], "the other side's players are cut"
+    assert matchup.nfl_defense_leaders(held, [1, 2, 3]) == {}, "a part season is never printed"
+    lead = matchup.nfl_defense_leaders(held, [1, 2])
+    assert lead["sacks"]["name"] == "P. Player55" and lead["sacks"]["value"] == "2.5"
+    assert lead["sacks"]["sub"] == "3 TFL"
+    assert lead["tackles"]["name"] == "P. Player54" and lead["tackles"]["value"] == "17"
+    assert lead["tackles"]["sub"] == "13 solo"
+
+
+class _NflClient(_Client):
+    def __init__(self, finished):
+        super().__init__()
+        self.finished = finished
+
+    async def get(self, league, kind, path, params, timeout=4.0):
+        self.asked.append((path, tuple(params.get("game_ids[]") or ())))
+        if path == "games":
+            return {"data": [{"id": g, "status": "Final", "status_state": "final", "postseason": False}
+                             for g in self.finished]}
+        if path == "stats":
+            gid = params["game_ids[]"][0]
+            return {"data": [_nfl_row(gid, 7, 55, 1, 4)]}
+        return {"data": []}
+
+
+def test_nfl_defense_reads_a_game_once_a_few_at_a_time(monkeypatch):
+    monkeypatch.setattr(matchup, "NFL_DEFENSE", {})
+    monkeypatch.setattr(bs, "status_of", lambda row: "final")
+    league = balldontlie.LEAGUES["nfl"]
+    client = _NflClient(list(range(1, 7)))
+    leaders, complete = asyncio.run(matchup._nfl_defense(client, league, 7, 2026))
+    assert not complete and leaders == {}
+    assert len([a for a in client.asked if a[0] == "stats"]) == matchup.NFL_GAMES_PER_READ
+    leaders, complete = asyncio.run(matchup._nfl_defense(client, league, 7, 2026))
+    assert complete and leaders["sacks"]["value"] == "6" and leaders["tackles"]["value"] == "24"
+    read = [a[1][0] for a in client.asked if a[0] == "stats"]
+    assert sorted(read) == list(range(1, 7)), "every game read once, none twice"
+    assert matchup.LEADERS["nfl"][2][-2:] == (("sacks", "Sacks"), ("tackles", "Tackles"))
+
+
+def test_a_partial_defense_is_asked_again_within_the_hour(monkeypatch):
+    monkeypatch.setattr(matchup, "GAMES", {})
+    monkeypatch.setattr(bs, "STANDINGS", {})
+    monkeypatch.setattr(matchup, "enabled", lambda: True)
+    now = 5_000_000.0
+    monkeypatch.setattr(matchup, "TEAMS_HELD", {
+        ("nfl", 7): {"at": now - 2 * 3600, "side": {"leaders": {}, "partial": True}},
+        ("nfl", 9): {"at": now - 2 * 3600, "side": {"leaders": {}}}})
+    asked = []
+
+    async def fake_read(client, league, team_id, standings):
+        asked.append(team_id)
+        return {"leaders": {}}
+
+    monkeypatch.setattr(matchup, "_read_team", fake_read)
+    league = balldontlie.LEAGUES["nfl"]
+    games = [({"id": 7, "full_name": "Kansas City Chiefs"}, {"id": 9, "full_name": "Buffalo Bills"})]
+    asyncio.run(matchup.refresh(_Client(), league, games, now=now))
+    assert asked == [7], "the partial side is read again; the whole one waits its six hours"
+
+
+def test_a_goaltender_line_and_the_table():
+    pairs = [{"name": "games_played", "value": 24}, {"name": "games_started", "value": 23},
+             {"name": "wins", "value": 13}, {"name": "losses", "value": 8},
+             {"name": "ot_losses", "value": 2}, {"name": "goals_against_average", "value": 2.614},
+             {"name": "save_pct", "value": 0.9123}, {"name": "shutouts", "value": 2}]
+    keeper = {"id": 1, "first_name": "Jeremy", "last_name": "Swayman", "sweater_number": 1,
+              "position_code": "G"}
+    line = matchup.goalie_line(keeper, pairs)
+    assert line["cells"] == ["24", "13-8-2", "2.61", ".912", "2"] and line["starts"] == 23
+    assert line["person"]["name"] == "J. Swayman" and line["person"]["number"] == "1"
+    assert matchup.goalie_line(keeper, [{"name": "games_played", "value": 0}]) is None
+    out = matchup.sections("nhl", {"goalies": [{"person": line["person"], "cells": line["cells"]}]},
+                           {"goalies": [{"person": line["person"], "cells": line["cells"]}]})
+    table = next(s for s in out if s["kind"] == "table")
+    assert table["title"] == "Goaltenders" and table["columns"] == list(matchup.GOALIE_COLUMNS)
+    assert [r["side"] for r in table["rows"]] == ["away", "home"], "away first, as the page reads"
+
+
+class _NhlClient(_Client):
+    async def get(self, league, kind, path, params, timeout=4.0):
+        self.asked.append(path)
+        if path == "players":
+            return {"data": [{"id": 1, "first_name": "A", "last_name": "Starter", "position_code": "G"},
+                             {"id": 2, "first_name": "B", "last_name": "Backup", "position_code": "G"},
+                             {"id": 3, "first_name": "C", "last_name": "Skater", "position_code": "C"}]}
+        if path == "players/1/season_stats":
+            return {"data": [{"name": "games_played", "value": 30}, {"name": "games_started", "value": 29}]}
+        if path == "players/2/season_stats":
+            return {"data": [{"name": "games_played", "value": 6}, {"name": "games_started", "value": 4}]}
+        return {"data": []}
+
+
+def test_goalies_are_read_for_a_hockey_side_most_starts_first():
+    client = _NhlClient()
+    lines = asyncio.run(matchup._nhl_goalies(client, balldontlie.LEAGUES["nhl"], 5, 2026))
+    assert [g["person"]["name"] for g in lines] == ["A. Starter", "B. Backup"]
+    assert "players/3/season_stats" not in client.asked, "a skater is never asked about"
+
+
+def test_the_goalie_table_is_drawn_on_the_web_and_the_iphone():
+    html = _read("static/index.html")
+    draw = html[html.index("function drawMatchup(t, d){"):]
+    assert 's.kind === "table"' in draw[:draw.index("\n  // \"Kansas City Chiefs\"")]
+    view = _read("ios/FAM/FAM/Views/MatchupView.swift")
+    assert 'case "table" where !section.rows.isEmpty:' in view and "struct GoalieTable" in view
+

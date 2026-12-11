@@ -173,6 +173,9 @@ hours are withheld. Nothing on the page is evidence for an episode.
 > 30 minutes until both are named), then the batting average, home run,
 > ERA and RBI leaders (average and ERA only among qualifiers), then team
 > stats.
+> **Current (PROBLEMS.md §869, the owner 12.11.26):** NFL sacks and
+> tackles (summed per game, shown only once every finished game is in)
+> and hockey's goaltenders table.
 
 <!-- rule:tour -->
 **A tour, once, after sign-up (§594, the owner's ask: "walk them through all of

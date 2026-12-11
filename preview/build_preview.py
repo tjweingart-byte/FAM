@@ -142,6 +142,29 @@ FOLLOW_JS = """
           { label: "Batting average", kind: "split", away: ".252", home: ".256", home_share: 50.4 },
           { label: "Home runs", kind: "split", away: "196", home: "231", home_share: 54.1 },
           { label: "ERA", kind: "split", away: "3.98", home: "3.70", home_share: 48.2 } ] } ] };
+    // Hockey's page with its goaltenders' table, and football's with sacks
+    // and tackles (§869). Layout only - placeholder figures.
+    var PREVIEW_NHL_GAME = { id: "game-preview-bruins-rangers", title: "Bruins vs Rangers",
+      query: "a preview of the NHL game between the Boston Bruins and the New York Rangers",
+      league: "NHL", tags: ["sports"], follow: [],
+      card: { state: "scheduled", home: "New York Rangers", away: "Boston Bruins",
+              home_abbr: "NYR", away_abbr: "BOS", home_score: null, away_score: null,
+              detail: "", starts_utc: "00:00", odds: null } };
+    var PREVIEW_NHL = {
+      league: "nhl", kind: "nhl", home_record: "17-10-3", away_record: "15-12-4",
+      home_abbr: "NYR", away_abbr: "BOS", source: "BALLDONTLIE", as_of: null, odds: null,
+      sections: [
+        { kind: "leaders", title: "Scoring leaders", unit: "Season totals", rows: [
+          { label: "Points", away: previewLeader("Sample Center", "63", "C", "38", ""),
+            home: previewLeader("Sample Wing", "93", "RW", "35", "") } ] },
+        { kind: "table", title: "Goaltenders", columns: ["GP", "W-L-OT", "GAA", "SV%", "SO"], rows: [
+          { side: "away", person: previewLeader("Sample Keeper", "1", "G", "", ""), cells: ["24", "13-8-2", "2.61", ".912", "2"] },
+          { side: "away", person: previewLeader("Sample Backup", "35", "G", "", ""), cells: ["8", "2-4-2", "3.10", ".897", "0"] },
+          { side: "home", person: previewLeader("Sample Starter", "31", "G", "", ""), cells: ["26", "15-8-2", "2.34", ".921", "3"] },
+          { side: "home", person: previewLeader("Sample Relief", "40", "G", "", ""), cells: ["5", "2-2-1", "2.95", ".903", "0"] } ] },
+        { kind: "bars", title: "Team stats", rows: [
+          { label: "Goals for per game", kind: "split", away: "3.10", home: "3.33", home_share: 51.8 },
+          { label: "Power play %", kind: "pct", away: "21.4%", home: "24.0%", away_fill: 21.4, home_fill: 24.0 } ] } ] };
     var PREVIEW_MATCHUP = {
       league: "nba", kind: "nba", home_record: "12-10", away_record: "12-9",
       home_abbr: "GS", away_abbr: "DEN", source: "BALLDONTLIE", as_of: null,
@@ -169,8 +192,9 @@ FOLLOW_JS = """
     // One sample game, so a card can be tapped through to its matchup page
     // (§865). Its figures are the owner's own screenshot of the game's
     // page; a preview shows layout, never data.
-    if (path === "/api/explore/live") return json({ sports: [PREVIEW_GAME, PREVIEW_MLB_GAME], markets: [], signed_in: true });
-    if (path === "/api/live/matchup") return json(qs.get("home") === PREVIEW_MLB_GAME.card.home ? PREVIEW_MLB : PREVIEW_MATCHUP);
+    if (path === "/api/explore/live") return json({ sports: [PREVIEW_GAME, PREVIEW_MLB_GAME, PREVIEW_NHL_GAME], markets: [], signed_in: true });
+    if (path === "/api/live/matchup") return json(qs.get("home") === PREVIEW_MLB_GAME.card.home ? PREVIEW_MLB
+      : qs.get("home") === PREVIEW_NHL_GAME.card.home ? PREVIEW_NHL : PREVIEW_MATCHUP);
     // §747: the page's minute poll - nothing held, so nothing moves.
     if (path === "/api/live/now") return json({ teams: [], quotes: [], lines: [] });
     if (path === "/api/teams/search") {

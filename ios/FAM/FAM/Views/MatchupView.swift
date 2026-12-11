@@ -312,6 +312,10 @@ struct MatchupView: View {
                     if i < n - 1 { Divider().overlay(FAMColor.border) }
                 }
             }
+        case "table" where !section.rows.isEmpty:
+            box(section.title) {
+                GoalieTable(section: section, card: card)
+            }
         case "bars" where !section.rows.isEmpty:
             box(section.title) {
                 columns("")
@@ -568,5 +572,93 @@ private struct BarRow: View {
                 Capsule().fill(away ? FAMColor.copper : FAMColor.textMuted).frame(width: part)
             }
         }
+    }
+}
+
+/// `.mu-table` (§869): hockey's goaltenders, a row a goalie - his team's
+/// logo and name, then `columns`' figures. The name column gives way
+/// first and wraps; the figures stay on one line (`rule:large-text`: at
+/// the accessibility sizes each goalie's figures go under his name).
+private struct GoalieTable: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
+    let section: MatchupSection
+    let card: ScoreCard?
+
+    private var stacked: Bool { typeSize.isAccessibilitySize }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Divider().overlay(FAMColor.border)
+            if !stacked {
+                HStack(spacing: 4) {
+                    Text("GOALIE").frame(maxWidth: .infinity, alignment: .leading)
+                    ForEach(Array(section.columns.enumerated()), id: \.offset) { i, c in
+                        Text(c).frame(width: width(i))
+                    }
+                }
+                .font(FAMFont.mono(10))
+                .tracking(0.6)
+                .foregroundStyle(FAMColor.textFaint)
+                .lineLimit(1)
+                .padding(.vertical, 8)
+                .accessibilityHidden(true)
+                Divider().overlay(FAMColor.border)
+            }
+            ForEach(Array(section.rows.enumerated()), id: \.offset) { i, row in
+                line(row)
+                if i < section.rows.count - 1 { Divider().overlay(FAMColor.border) }
+            }
+        }
+    }
+
+    /// The record column is the widest ("13-8-2"); the others are a few
+    /// characters. Scaled with the text.
+    @ScaledMetric(relativeTo: .caption) private var unit: CGFloat = 9
+    private func width(_ i: Int) -> CGFloat {
+        let chars: [CGFloat] = [3, 7, 4.5, 4.5, 2.5]
+        return unit * (i < chars.count ? chars[i] : 4)
+    }
+
+    @ViewBuilder
+    private func line(_ row: MatchupRow) -> some View {
+        let home = row.side == "home"
+        let name = HStack(spacing: 8) {
+            if let card {
+                TeamMark(name: home ? card.home : card.away, logo: home ? card.homeLogo : card.awayLogo, size: 22)
+            }
+            Text(row.person?.name ?? "")
+                .font(FAMFont.body(13, .semibold))
+                .foregroundStyle(FAMColor.text)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        Group {
+            if stacked {
+                VStack(alignment: .leading, spacing: 6) {
+                    name
+                    ForEach(Array(zip(section.columns, row.cells).enumerated()), id: \.offset) { _, pair in
+                        Text("\(pair.0) \(pair.1)")
+                            .font(FAMFont.mono(12.5))
+                            .foregroundStyle(FAMColor.text)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                HStack(spacing: 4) {
+                    name.frame(maxWidth: .infinity, alignment: .leading)
+                    ForEach(Array(row.cells.enumerated()), id: \.offset) { i, v in
+                        Text(v)
+                            .font(FAMFont.mono(12.5))
+                            .foregroundStyle(FAMColor.text)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                            .frame(width: width(i))
+                    }
+                }
+            }
+        }
+        .padding(.vertical, 11)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(([row.person?.name ?? ""] + zip(section.columns, row.cells).map { "\($0.0) \($0.1)" })
+            .joined(separator: ", "))
     }
 }
