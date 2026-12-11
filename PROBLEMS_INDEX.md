@@ -853,3 +853,4 @@ and `limit` = Lines.
 | 51894 | 44 | 860. An agent's background work counts as a run; Hermione reads nightly (2026-12-10) |
 | 51938 | 31 | 861. The Warriors-Nuggets preview played 2:30; cut to about 1:10 (2026-12-10) |
 | 51969 | 16 | 862. ACL and Curry on /admin: what the owner heard, try by try (2026-12-10) |
+| 51985 | 23 | 863. Tonight's preview in Filip's voice (2026-12-10) |

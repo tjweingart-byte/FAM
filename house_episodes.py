@@ -56,6 +56,9 @@ class HouseEpisode:
     #: whatever its wording (§858): every group, by any one of its words.
     #: Empty: only its own question finds it, as before.
     pins: tuple = ()
+    #: The bank voice it is spoken in, by slug or label (§863); "" draws one
+    #: at random. A name the bank does not hold draws one too, and says so.
+    voice: str = ""
 
 
 #: "What Is FAM" (12.1.26 packet; rewritten 12.4, §765, for the homepage
@@ -193,6 +196,7 @@ WARRIORS_NUGGETS_1210 = HouseEpisode(
     minutes=3.0,
     until=1796958000.0,  # 2026-12-11 03:00 UTC, tip-off
     pins=(("warriors",), ("nuggets",)),
+    voice="filip",  # the owner, 12.10: "it should be in Filip's voice" (§863)
     sentences=(
         "Stephen Curry plays at home tonight for the first time since he tore his right oblique, "
         "when the Golden State Warriors host the Denver Nuggets.",
@@ -401,8 +405,17 @@ async def ensure(cache, client=None, now: Optional[float] = None,
                 out[ep.query] = "failed"
                 continue
             KEYS[ep.query] = key
+            named = voice_bank.find(ep.voice) if ep.voice else ""
+            if ep.voice and not named:
+                log.warning("house episode %r: no voice %r in the bank; drawing one",
+                            ep.title, ep.voice)
             held = cache.get(key)
             if held and list(held) == list(ep.sentences):
+                if named and cache.voice_of(key) != named:
+                    cache.replace_voice(key, named)
+                    out[ep.query] = "revoiced"
+                    log.info("house episode %r now in %s", ep.title, named)
+                    continue
                 out[ep.query] = "kept"
                 continue
             # Evergreen: what FAM is does not move with the news, so it is
@@ -416,7 +429,11 @@ async def ensure(cache, client=None, now: Optional[float] = None,
             cache.put(key, list(ep.sentences), ttl, ep.query, "", ep.minutes,
                       bucket_for(plan), "", "", ep.title, summary=ep.summary,
                       sourced_at=now, origin="startup",
-                      voice=voice_bank.random_slug(), category=ep.category)
+                      voice=named or voice_bank.random_slug(), category=ep.category)
+            if named and cache.voice_of(key) != named:
+                # `put` keeps a re-written key's first voice (§147); the
+                # house's named voice is the owner's choice, so it wins.
+                cache.replace_voice(key, named)
             # No writer wrote it, so no way down: filled in as any stored
             # script without one is (§807).
             import go_deeper
