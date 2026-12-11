@@ -145,6 +145,8 @@ FORCED = {
     "GAME_ODDS": "0",
     # §865: the matchup page's season figures, BALLDONTLIE's paid plan.
     "MATCHUP_STATS": "0",
+    # §876: their copy in Atlas, which staging never reaches.
+    "MATCHUP_STORE": "0",
     # §278: the reference look's keyless route reaches Wikipedia and
     # Wikidata - outbound all the same.
     "WIKIPEDIA": "0",

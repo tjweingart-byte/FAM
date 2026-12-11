@@ -25,6 +25,10 @@ struct MatchupView: View {
     let play: (Tile) -> Void
 
     @State private var page: MatchupPage?
+    /// The middle column's width (§875): fixed, so a live game's clock
+    /// ("Live · 2:37 - 2nd Quarter") wraps inside it rather than squeezing
+    /// both names to a letter a line.
+    @ScaledMetric(relativeTo: .body) private var middleWidth: CGFloat = 118
     @State private var failed = false
 
     private var card: ScoreCard? { tile.card }
@@ -94,13 +98,11 @@ struct MatchupView: View {
     // MARK: - The header: both sides and where the game stands
 
     private func header(_ card: ScoreCard) -> some View {
-        HStack(alignment: .center, spacing: 8) {
-            side(name: card.away, abbr: shortName(card.away, card.awayAbbr, page?.awayAbbr),
-                 logo: card.awayLogo, record: page?.awayRecord ?? "", home: false)
+        HStack(alignment: .top, spacing: 8) {
+            side(name: card.away, logo: card.awayLogo, record: page?.awayRecord ?? "")
             middle(card)
-                .layoutPriority(1)
-            side(name: card.home, abbr: shortName(card.home, card.homeAbbr, page?.homeAbbr),
-                 logo: card.homeLogo, record: page?.homeRecord ?? "", home: true)
+                .frame(width: middleWidth)
+            side(name: card.home, logo: card.homeLogo, record: page?.homeRecord ?? "")
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 16)
@@ -115,19 +117,21 @@ struct MatchupView: View {
         LiveCardText.teamShort(name, abbr.isEmpty ? (fromPage ?? "") : abbr)
     }
 
-    /// A side: its logo over its short name and record (§874, the web's
-    /// narrow page, §872). Side by side, a 44 pt logo left a third of a
-    /// phone's width for the name, and "Nuggets" broke as "Nugge / ts"; a
-    /// name now shrinks to fit on one line rather than break inside a word.
-    private func side(name: String, abbr: String, logo: String, record: String, home: Bool) -> some View {
+    /// A side: its logo over its **full** name and record (§875, the
+    /// owner: "The full names of the teams should always be visible").
+    /// The name wraps between words, up to three lines, and shrinks a
+    /// little before a long single word would break; the middle column has
+    /// a fixed width, so a live clock never takes the names' room (§874's
+    /// "D / E / ..." on a live game).
+    private func side(name: String, logo: String, record: String) -> some View {
         VStack(spacing: 6) {
             TeamMark(name: name, logo: logo, size: 44)
-            Text(abbr)
-                .font(FAMFont.body(16, .semibold))
+            Text(name)
+                .font(FAMFont.body(15, .semibold))
                 .foregroundStyle(FAMColor.text)
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
-                .accessibilityLabel(name)
+                .lineLimit(3)
+                .minimumScaleFactor(0.75)
+                .fixedSize(horizontal: false, vertical: true)
             Text(record.isEmpty ? " " : record)
                 .font(FAMFont.mono(12.5))
                 .foregroundStyle(FAMColor.textMuted)
@@ -136,7 +140,7 @@ struct MatchupView: View {
                 .accessibilityLabel(record.isEmpty ? "" : "record \(record)")
         }
         .multilineTextAlignment(.center)
-        .frame(maxWidth: .infinity)
+        .frame(maxWidth: .infinity, alignment: .top)
     }
 
     /// The score, or Live / Final where a score is withheld as too old -
@@ -155,7 +159,8 @@ struct MatchupView: View {
                 Text(live ? (card.detail.isEmpty ? "Live" : "Live \u{00B7} \(card.detail)") : "Final")
                     .font(FAMFont.mono(12))
                     .foregroundStyle(live ? FAMColor.coral : FAMColor.textMuted)
-                    .lineLimit(2)
+                    .lineLimit(3)
+                    .fixedSize(horizontal: false, vertical: true)
                     .multilineTextAlignment(.center)
             } else if live || card.state == "final" {
                 Text(live ? "Live" : "Final")

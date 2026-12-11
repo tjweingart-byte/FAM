@@ -90,6 +90,10 @@ def provider(monkeypatch):
         return {"data": list(Provider.card)}
 
     monkeypatch.setattr(LS, "_json", _json)
+    # The matchup pages' reads run in a task of their own after the sweep,
+    # finals included since §875 (pinned in tests/test_matchup_865.py);
+    # these tests count the sweep's own requests.
+    monkeypatch.setattr(bs, "_start_page_reads", lambda *a, **k: None)
     _settings(monkeypatch)
     Provider.calls = calls
     return Provider

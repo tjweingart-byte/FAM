@@ -2854,6 +2854,12 @@
   `python tools/voice_doctor.py` against the running deployment is what turns
   that from careful into known.
 <!-- rule:storage-durability -->
+> **Current (PROBLEMS.md §876):** a second store in **MongoDB Atlas**, at
+> the owner's direction: the matchup pages' figures (`matchup_store.py`,
+> collection `matchup` in the archive's database), written behind
+> `matchup`'s memory and read back at boot. Only where the archive is on
+> Atlas (same `MONGODB_URI`); anywhere else it is off and the pages keep to
+> memory, as before - never a file on the disk. No listener's data.
 > **Current (PROBLEMS.md §763):** a second store does not go through
 > `db.connect` when `DATABASE_URL` is set: GDELT's export copy
 > (`gdelt.ExportStore`, `GDELT_EXPORT_LOCAL=1`) opens its file directly,

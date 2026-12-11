@@ -52467,3 +52467,109 @@ still starts the reads), `tests/test_matchup_865.py` (3).
 **Not verified here:** no BALLDONTLIE key, so whether production's reads
 then finish inside their 90 seconds is read off `/api/health`'s
 `matchup.last_reads` once deployed. Production is deployed by hand (§762).
+
+## 875. Season stats on every game's page, finals and college too; full team names (2026-12-11)
+
+**The owner, 12.11, after §874 was deployed**, over four pages on the
+phone: Nuggets at Warriors, live, with its leaders and team stats; Raptors
+at Bucks and Oilers at Sabres, both final, "aren't in yet"; UMES at Virginia
+Tech (NCAAB), final, "aren't available"; and the live game's header cut to
+"D / E / ..." and "G / V / ...". "Ok, some of them show up and some of them
+don't, how do we get the player stats on all of them. Also, once the game
+is live the team's names get cut off significantly. The full names of the
+teams should always be visible".
+
+**Why some pages had nothing.** §874 worked: the live NBA game was read.
+Three gaps remained.
+1. **Finals were never read** (§866: "its teams were read before it
+   started"). That held only while the server had been up since before the
+   game; after a redeploy every final's page stayed "aren't in yet".
+2. **Only the leagues this sweep reached were read.** A league is swept
+   again only while one of its games is on (`Signals.due`). A sweep cut off
+   by its ceiling between storing a league's card and remembering its games
+   (`_ask_odds` is awaited between them) left that league's games
+   unremembered - "not available" - until tomorrow's card.
+3. **Order and room.** The reads took the leagues in sweep order (NFL,
+   NCAAF, NBA, NCAAB, ...), twelve teams a league, inside 90 seconds:
+   college basketball's slate came before the NHL's.
+
+**Built.**
+- `balldontlie_scores._held_pages`: every league's games on the cards held
+  now (yesterday, today, tomorrow), card-only NCAAW aside, in `PAGE_ORDER` -
+  NBA, NFL, NHL, MLB, WNBA, the soccer leagues, then college. Each run of
+  `_start_page_reads` remembers all of them first (no request), then reads
+  them; started after every sweep, cut off or not.
+- `matchup.refresh` reads a final's teams too, after every game still to
+  come. `MAX_TEAMS_PER_SWEEP` 30 (a night's NBA slate), `SWEEP_SECONDS`
+  240. Each request still stops before the listeners' reserve, and a team
+  read in the last six hours is not read again.
+- **Full names**, both clients: each side is its logo over its full name
+  (the card's own words), wrapping between words, up to three lines; the
+  middle column is a fixed 118 pt / px, so "Live · 2:37 - 2nd Quarter"
+  wraps inside it. The abbreviation stays in prices ("DEN -1.5") and the
+  section heads. iPhone build 25.
+
+Tests: `tests/test_matchup_865.py` (3 new, 1 replaced: a final is read
+after the games to come; every held card, pros first; the full name on
+both clients). `tests/test_sweep_on_demand_191.py` counts the sweep's own
+requests, so it stubs the page reads as `test_story_sources` does.
+
+**Not verified here:** no BALLDONTLIE key. A college game is read only if
+the provider's season averages for that league answer on the GOAT plan;
+`/api/health`'s `matchup.failures` names the league if not. A tap on a page
+whose game is held but unread still waits for the next sweep (every 15
+minutes while a game is on): pages never ask a provider
+(`rule:sweep-on-demand`).
+
+## 876. The matchup pages' figures kept in MongoDB Atlas (2026-12-11)
+
+**The owner, 12.11:** "this information should be loaded into the backend
+database (mongoDB atlas), and can be pulled from there so it doesn't have to
+add to the memory and take longer for everything to load in when someone
+opens the app". Told first, with production's health: 227 games and 112
+teams held, well under a megabyte, and nothing on app open reads them - a
+page is read on a tap, from memory, at once. What a database does buy is
+that a redeploy no longer wipes them (§875's empty finals were exactly
+that). The owner: "Build the atlas store".
+
+**Where.** `rule:storage-durability` puts every store in `db.connect`; the
+history archive is the one exception, on Atlas at the owner's direction
+(§308). This is the second, beside it: collection `matchup` in the archive's
+database, on the archive's writer address (`MONGODB_URI`). Only where the
+archive is on Atlas (`ARCHIVE_BACKEND=atlas`); anywhere else - tests,
+staging (`spend_guard` forces the archive to its file, and now
+`MATCHUP_STORE=0`), a fresh clone - the store is off, `/api/health` says
+why, and the pages keep to memory as before. `MATCHUP_STORE=0` turns it off.
+
+**What** (`matchup_store.py`): one document a figure - a team's figures, a
+game's teams, baseball's starters, a team's NFL defence (a game read once,
+ever), a league's standings (the records). Bodies are tagged JSON text
+(`pack`), so the provider's numeric ids that key these dicts come back as
+numbers. Every document carries `expires` and a TTL index deletes it: 36
+hours (`matchup.MAX_AGE`), the NFL's sums 200 days.
+
+**How.**
+- **Written behind memory**: each write is queued and a thread of its own
+  writes batches (`bulk_write`), never awaited by the sweep. A game is
+  written when it is new or changes (a final), else at most hourly - not
+  two hundred games a sweep.
+- **Read at boot**, in a thread, never awaited (`restore_from_store`):
+  every current figure back into memory, memory's own newer copy winning.
+- **Read for a page memory does not hold** (`restore_pair`): that pairing's
+  games and the teams, pitchers and standings they name, at most once a
+  minute a pairing, under 1.5 seconds; late or failed, memory's answer
+  stands. A page still never asks the provider (`rule:sweep-on-demand`).
+  This is also what would let a separate worker's sweep serve the web
+  process.
+- `/api/health` → `matchup.store`: backend, why, queued, written,
+  restored, pairs asked and found, errors and the last one.
+
+`rule:storage-durability` gains a Current note. Tests:
+`tests/test_matchup_store_876.py` (9, a fake collection; nothing reaches a
+network).
+
+**Not verified here:** no `MONGODB_URI` here, so the first real write, the
+TTL index and the boot read are seen on production's `/api/health` →
+`matchup.store` after the deploy (`written` rising, `errors` 0, and after
+the next deploy `restored` above 0). A write that fails is dropped, not
+retried: memory still holds it, and the team's next read writes it again.

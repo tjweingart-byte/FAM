@@ -192,17 +192,28 @@ def test_refresh_stops_before_the_listeners_reserve(monkeypatch):
     assert client.asked == [], "not even the standings once the minute is short"
 
 
-def test_a_final_is_remembered_but_never_read_for(monkeypatch):
+def test_a_final_is_read_after_every_game_still_to_come(monkeypatch):
+    """§875: "its teams were read before it started" (§866) held only while
+    the server had been up since; after a redeploy every final's page stayed
+    "aren't in yet". Finals are read now, after the games to come."""
     monkeypatch.setattr(matchup, "TEAMS_HELD", {})
     monkeypatch.setattr(matchup, "GAMES", {})
     monkeypatch.setattr(bs, "STANDINGS", {})
     monkeypatch.setattr(matchup, "enabled", lambda: True)
+    read = []
+
+    async def reads(client, league, team_id, standings):
+        read.append(team_id)
+        return {"leaders": {}}
+
+    monkeypatch.setattr(matchup, "_read_team", reads)
     league = balldontlie.LEAGUES["nba"]
-    client = _Client()
-    home = {"id": 10, "full_name": "Golden State Warriors"}
-    away = {"id": 8, "full_name": "Denver Nuggets"}
-    assert asyncio.run(matchup.refresh(client, league, [(home, away, 1, False, True)])) == 0
-    assert client.asked == [] and len(matchup.GAMES) == 1
+    final = ({"id": 1, "full_name": "Toronto Raptors"}, {"id": 2, "full_name": "Milwaukee Bucks"},
+             7, False, True)
+    coming = ({"id": 10, "full_name": "Golden State Warriors"},
+              {"id": 8, "full_name": "Denver Nuggets"}, 8, True, False)
+    assert asyncio.run(matchup.refresh(_Client(), league, [final, coming])) == 4
+    assert read == [10, 8, 1, 2]
 
 
 def test_off_on_staging_and_by_setting():
@@ -223,8 +234,8 @@ def test_the_page_never_asks_a_provider():
     assert "await _ask_matchups(self.client, league, rows, catalogue, read=False)" in sweep
     # Started in `finally`, so a sweep its ceiling cancels has still started
     # them (§874; tests/test_story_sources.py runs that sweep).
-    tail = sweep[sweep.index("            finally:\n                if pages:"):]
-    assert tail.index("_start_page_reads(self.client, pages, may)") < 80
+    tail = sweep[sweep.index("            finally:\n                # Every held card's games"):]
+    assert tail.index("_start_page_reads(self.client, pages, may)") < 120
 
 
 def test_a_game_card_opens_its_page_and_a_price_still_asks():
@@ -737,11 +748,36 @@ def test_health_says_how_the_page_reads_went(monkeypatch):
     assert '"matchup": _matchup_report(),' in _read("app.py")
 
 
-def test_a_side_on_the_phone_is_its_logo_over_one_line():
-    """"Nuggets" broke as "Nugge / ts" beside a 44 pt logo (§874)."""
+def test_a_side_is_its_logo_over_its_full_name_on_both_clients():
+    """§875, the owner: "The full names of the teams should always be
+    visible" - a live game's clock had squeezed them to "D / E / ...". The
+    name wraps between words; the middle column's width is fixed."""
     view = _read("ios/FAM/FAM/Views/MatchupView.swift")
-    side = view[view.index("private func side(name:"):]
+    side = view[view.index("private func side(name: String, logo: String, record: String)"):]
     side = side[:side.index("\n    }\n")]
-    assert "VStack(spacing: 6)" in side and "TeamMark(name: name, logo: logo, size: 44)" in side
-    assert ".lineLimit(1)" in side and ".minimumScaleFactor(0.6)" in side
-    assert ".lineLimit(2)" not in side
+    assert "TeamMark(name: name, logo: logo, size: 44)" in side and "Text(name)" in side
+    assert ".lineLimit(3)" in side and ".fixedSize(horizontal: false, vertical: true)" in side
+    assert "middle(card)\n                .frame(width: middleWidth)" in view
+    assert ".layoutPriority(1)" not in view[view.index("private func header("):view.index("private func shortName(")]
+    html = _read("static/index.html")
+    assert "grid-template-columns:minmax(0,1fr) 118px minmax(0,1fr)" in html
+    assert "'<div class=\"mu-who\"><b>' + escapeHtml(name) + '</b>'" in html
+    css = html[html.index(".mu-who b{"):]
+    assert "nowrap" not in css[:css.index("}")]
+
+
+def test_the_reads_cover_every_held_card_pros_first(monkeypatch):
+    """§875: a league whose games have all ended is not swept again, so a
+    sweep cut off between its card and its pages left them "not available"
+    for good. The reads take every held card, the pro leagues first."""
+    today = bs.datetime.now(bs.timezone.utc).date().isoformat()
+    long_ago = "2020-01-01"
+    monkeypatch.setattr(bs, "CARDS", {
+        "ncaab": {today: (0.0, [{"id": 3}])},
+        "nhl": {today: (0.0, [{"id": 2}])},
+        "nba": {today: (0.0, [{"id": 1}]), long_ago: (0.0, [{"id": 9}])},
+        "ncaaw": {today: (0.0, [{"id": 4}])},
+    })
+    held = bs._held_pages()
+    assert [k for k, *_ in held] == ["nba", "nhl", "ncaab"], "card-only ncaaw is left out"
+    assert held[0][2] == [{"id": 1}], "only the days either side of today"
