@@ -423,3 +423,64 @@ def test_the_page_promises_figures_only_when_they_will_come():
     assert 'var over = !scored && (c.state === "live" || c.state === "final");' in draw
     opener = html[html.index("function openMatchup(topicId){"):]
     assert "r.ok ? r.json() : { sections: [], failed: true }" in opener[:900]
+
+
+# ---- The iPhone's matchup page (§864) ---------------------------------------
+def _swift_keys(struct: str) -> set:
+    api = _read("ios/FAM/FAM/API.swift")
+    body = api[api.index(f"struct {struct}: Decodable"):]
+    body = body[:body.index("\n}\n")]
+    keys = set()
+    for line in re.findall(r"enum CodingKeys: String, CodingKey \{(.*?)\}", body, re.S):
+        keys |= {k.strip() for k in re.sub(r"\bcase\b", ",", line).split(",") if k.strip()}
+    return {re.sub(r"(?<!^)([A-Z])", r"_\1", k).lower() for k in keys}
+
+
+def test_the_iphone_decodes_what_the_page_sends(monkeypatch):
+    from fastapi.testclient import TestClient
+
+    import app as appmod
+
+    for name, value in (("TEAMS_HELD", {}), ("GAMES", {}), ("PITCHERS", {})):
+        monkeypatch.setattr(matchup, name, value)
+    monkeypatch.setattr(bs, "STANDINGS", {})
+    monkeypatch.setattr(matchup, "enabled", lambda: True)
+    league = balldontlie.LEAGUES["nba"]
+    home = {"id": 10, "full_name": "Golden State Warriors"}
+    away = {"id": 8, "full_name": "Denver Nuggets"}
+    asyncio.run(matchup.refresh(_Client(), league, [(home, away)], spare=lambda: 500))
+    page = TestClient(appmod.app).get("/api/v1/live/matchup", params={
+        "home": "Golden State Warriors", "away": "Denver Nuggets"}).json()
+    assert _swift_keys("MatchupPage") <= set(page), _swift_keys("MatchupPage") - set(page)
+    kinds = {s["kind"]: s for s in page["sections"]}
+    assert {"leaders", "bars"} <= set(kinds)
+    section_keys = set().union(*(set(s) for s in page["sections"]))
+    assert _swift_keys("MatchupSection") - {"home", "away"} <= section_keys
+    row_keys = set().union(*(set(r) for s in page["sections"] for r in s.get("rows", [])))
+    assert _swift_keys("MatchupRow") - {"home_fill", "away_fill"} <= row_keys
+    person = kinds["leaders"]["rows"][0]["away"]
+    assert _swift_keys("MatchupPerson") == set(person)
+    # The ranked kind (soccer) and a percentage's fills, from `sections`.
+    soccer = matchup.sections("soccer", {"ranked": {"goals": [person]}, "stats": {"poss": 55.0}},
+                              {"stats": {"poss": 45.0}})
+    assert {"home", "away"} <= set(next(s for s in soccer if s["kind"] == "ranked"))
+    pct = [r for s in soccer if s["kind"] == "bars" for r in s["rows"] if r["kind"] == "pct"]
+    assert pct and {"home_fill", "away_fill"} <= set(pct[0])
+    # An unseen game still answers every field the app reads.
+    empty = TestClient(appmod.app).get("/api/v1/live/matchup", params={"home": "A", "away": "B"}).json()
+    assert empty["sections"] == [] and empty["why"] == "unseen"
+
+
+def test_a_game_card_on_the_iphone_opens_its_page():
+    live = _read("ios/FAM/FAM/Views/LiveCards.swift")
+    ask = live[live.index("struct AskBeforePlaying: ViewModifier {"):]
+    assert "MatchupView(tile: ask.tile, play: play)" in ask
+    assert "!card.home.isEmpty && !card.away.isEmpty" in ask
+    assert 'Button("Hear an episode about \\(ask.subject)")' in ask, "a price keeps its popup"
+    view = _read("ios/FAM/FAM/Views/MatchupView.swift")
+    assert 'model.api.matchup(home: card.home, away: card.away)' in view
+    # The betting line only before the game (`rule:forecast-beside`).
+    assert 'guard card.state == "scheduled" else { return nil }' in view
+    assert '$0.why == "pending"' in view
+    for words in ("Hear the preview", "Hear the game so far", "Hear how it ended"):
+        assert words in view

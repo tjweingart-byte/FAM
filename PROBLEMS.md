@@ -52097,3 +52097,31 @@ the player is read both ways.
 
 **Tests.** `tests/test_matchup_862.py` (22; 10 new); `test_story_sources.py`,
 `test_sports_review_281.py` amended as above.
+
+## §864 The matchup page on the iPhone
+
+**What the owner asked.** "Will this need a new iOS build?" Yes: the
+iPhone draws its own "Hear an episode about..." dialog
+(`AskBeforePlaying`, §833), so §862-§863 changed the web alone. Then: "yes
+build the iOS matchup screen".
+
+**What changed.** `MatchupView` (ios/FAM/FAM/Views/MatchupView.swift) is
+the web's `drawMatchup` in SwiftUI, opened in a full-height sheet by
+`AskBeforePlaying` when the tile's card names both sides; a price keeps
+the popup. It reads `GET /api/live/matchup` (`APIClient.matchup`), which
+asks nothing outside (`rule:sweep-on-demand`). The header says Live or
+Final where a score is withheld, never a start time; the odds grid shows
+only before the game (`rule:forecast-beside`); the one button dismisses
+the sheet and plays the tile, as the popup's button did; the empty line
+promises figures only when `why` is "pending". Every height is a floor
+and the side columns wrap before the middle gives way (`rule:large-text`).
+
+**Tests.** `tests/test_matchup_862.py`: every field the four Swift models
+decode is in the endpoint's real answer (a seeded game, and an unseen
+one), and a game card's modifier opens the page while a price keeps the
+popup.
+
+**Not verified.** Written without a Swift compiler here; the iOS workflow
+(`.github/workflows/ios.yml`) is its first compile. Not seen on a phone,
+nor at the accessibility text sizes. A new TestFlight build is needed for
+listeners to see it.
