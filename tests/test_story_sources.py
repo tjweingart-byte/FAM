@@ -385,7 +385,7 @@ def test_every_sweep_request_is_counted_and_a_league_not_due_is_not_asked(monkey
 
     asked = balldontlie_answering(monkeypatch, swept=("nfl", "nba"))
     # The matchup pages' reads run after the sweep in a task of their own
-    # (§871, pinned in tests/test_matchup_865.py); this counts the sweep's.
+    # (§872, pinned in tests/test_matchup_865.py); this counts the sweep's.
     monkeypatch.setattr(balldontlie_scores, "_start_page_reads", lambda *a, **k: None)
     source = signals()
     run(source.collect(8))

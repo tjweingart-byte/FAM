@@ -63,7 +63,7 @@ TEAMS_HELD: dict = {}
 GAMES: dict = {}
 #: league -> (read at, {stat type: rows}): hockey's league-wide leader lists.
 NHL_LEADERS: dict = {}
-#: **The NFL's defence** (§870): the provider's season rows carry no sacks
+#: **The NFL's defence** (§871): the provider's season rows carry no sacks
 #: or tackles, only its per-game rows do, so they are summed here a game at
 #: a time and kept: (league, team id) -> {"season", "games": {game id:
 #: {player id: {"player", "sacks", "tackles", "solo", "tfl"}}}}. A game is
@@ -72,7 +72,7 @@ NHL_LEADERS: dict = {}
 #: part of a season is never printed as the season's.
 NFL_DEFENSE: dict = {}
 NFL_GAMES_PER_READ = 4
-#: A hockey side's goaltenders read for the table (§870), most starts first.
+#: A hockey side's goaltenders read for the table (§871), most starts first.
 NHL_GOALIES = 3
 
 #: Requests one team costs, roughly, by how its league is read: the sweep
@@ -83,7 +83,7 @@ NHL_GOALIES = 3
 REQUESTS = {"nba": 4, "basketball": 3, "nfl": 4 + 2 * NFL_GAMES_PER_READ, "ncaaf": 3,
             "soccer": 19, "nhl": 4 + 1 + NHL_GOALIES,
             "mlb": 3}
-#: How long the page reads after a sweep may run (§871): in a task of their
+#: How long the page reads after a sweep may run (§872): in a task of their
 #: own since the sweep's twelve-second ceiling left them nothing on
 #: production. What was read before it ran out is kept; the rest is read
 #: next sweep. Each request still stops before the listeners' reserve.
@@ -368,7 +368,7 @@ def football_side(players: list, team: Optional[dict], standing: Optional[dict])
 
 def nfl_defense_leaders(held: dict, finished: list) -> dict:
     """Sacks and tackles leaders from the summed games, or {} while any
-    finished game is still unread (§870)."""
+    finished game is still unread (§871)."""
     games = (held or {}).get("games") or {}
     if not finished or any(g not in games for g in finished):
         return {}
@@ -884,7 +884,7 @@ async def refresh(client, league, games: list, spare=None, reserve: int = 0,
             if team["id"] not in wanted:
                 wanted.append(team["id"])
     if not read:
-        # Which teams each game is, and nothing asked (§871).
+        # Which teams each game is, and nothing asked (§872).
         return 0
     if starters and (spare is None or spare() > reserve + 5):
         try:
@@ -1003,7 +1003,7 @@ def sections(kind: str, home: dict, away: dict, starters: Optional[dict] = None)
         rows = [r for r in rows if r["home"] or r["away"]]
         if rows:
             out.append({"kind": "leaders", "title": title, "unit": unit, "rows": rows})
-    # Hockey's goaltenders (§870): a table, each side's two with the most
+    # Hockey's goaltenders (§871): a table, each side's two with the most
     # starts, away first as the page reads.
     if home.get("goalies") or away.get("goalies"):
         out.append({"kind": "table", "title": "Goaltenders", "columns": list(GOALIE_COLUMNS),

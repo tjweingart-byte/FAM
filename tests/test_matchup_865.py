@@ -222,7 +222,7 @@ def test_the_page_never_asks_a_provider():
     sweep = _read("balldontlie_scores.py")
     assert "await _ask_matchups(self.client, league, rows, catalogue, read=False)" in sweep
     # Started after every card and before the weeks, so a sweep that runs
-    # out of time on its weeks has still started them (§871).
+    # out of time on its weeks has still started them (§872).
     assert (sweep.index("_start_page_reads(self.client, pages, may)")
             < sweep.index("await league_week(self.client"))
 
@@ -462,7 +462,7 @@ def test_the_iphone_decodes_what_the_page_sends(monkeypatch):
     assert _swift_keys("MatchupSection") - {"home", "away", "columns"} <= section_keys
     row_keys = set().union(*(set(r) for s in page["sections"] for r in s.get("rows", [])))
     assert _swift_keys("MatchupRow") - {"home_fill", "away_fill", "side", "person", "cells"} <= row_keys
-    # Hockey's goaltenders (§870): the table's keys, from `sections`.
+    # Hockey's goaltenders (§871): the table's keys, from `sections`.
     goalie = {"person": kinds["leaders"]["rows"][0]["away"], "cells": ["24", "13-8-2", "2.61", ".912", "2"]}
     table = matchup.sections("nhl", {"goalies": [goalie]}, {})
     table = next(s for s in table if s["kind"] == "table")
@@ -503,7 +503,7 @@ def test_the_iphone_page_ships_in_build_23():
     assert '"/api/live/matchup"' in contract, "build 23 names the matchup page"
 
 
-# ---- NFL sacks and tackles, hockey's goaltenders (§870) ---------------------
+# ---- NFL sacks and tackles, hockey's goaltenders (§871) ---------------------
 def _nfl_row(gid, team_id, pid, sacks=0, tackles=0, solo=0, tfl=0):
     return {"game": {"id": gid}, "team": {"id": team_id},
             "player": {"id": pid, "first_name": "P", "last_name": f"Player{pid}", "jersey_number": str(pid)},
@@ -624,7 +624,7 @@ def test_the_goalie_table_is_drawn_on_the_web_and_the_iphone():
     assert 'case "table" where !section.rows.isEmpty:' in view and "struct GoalieTable" in view
 
 
-# ---- The page reads after the sweep (§871) ---------------------------------
+# ---- The page reads after the sweep (§872) ---------------------------------
 def test_the_sweep_remembers_its_games_and_reads_their_pages_after_it(monkeypatch):
     """Production's first sweep after a deploy timed out at its twelve
     seconds, so the page reads that ran last inside it never ran and every
@@ -679,15 +679,15 @@ def test_a_remembered_game_is_pending_not_unseen(monkeypatch):
 def test_a_price_names_a_side_by_its_abbreviation_and_a_narrow_page_stacks():
     """Production's spread is "Nuggets -1.5" (`game_odds`, a nickname); on
     a narrow phone that pushed the Total off the page and the header's
-    names out of it (§871)."""
+    names out of it (§872)."""
     html = _read("static/index.html")
     draw = html[html.index("function drawMatchup(t, d){"):]
     draw = draw[:draw.index("\n  // \"Kansas City Chiefs\"")]
     assert "priced(odds.spread)" in draw and "priced(odds.favourite)" in draw
-    css = html[html.index("/* A narrow page (§871)"):]
+    css = html[html.index("/* A narrow page (§872)"):]
     css = css[:css.index("\n  }\n")]
     assert "@container (max-width: 380px)" in css and "flex-direction:column" in css
-    assert html.index(".mu-empty{") < html.index("/* A narrow page (§871)"), "after the rules it narrows"
+    assert html.index(".mu-empty{") < html.index("/* A narrow page (§872)"), "after the rules it narrows"
     assert "#muBody{ container-type:inline-size; }" in html
     assert "grid-template-columns:repeat(3, minmax(0,1fr))" in html
     view = _read("ios/FAM/FAM/Views/MatchupView.swift")
