@@ -858,3 +858,4 @@ and `limit` = Lines.
 | 52030 | 52 | 865. A game card opens its matchup page: records, the betting line, leaders and team stats (2026-12-11) |
 | 52082 | 80 | 866. Baseball's matchup page: the starting pitchers, then four leaders (2026-12-11) |
 | 52162 | 35 | 867. The matchup page on the iPhone (2026-12-11) |
+| 52197 | 38 | 868. A sent episode is the copy being heard, and old audio never plays under new words (2026-12-11) |
