@@ -1379,7 +1379,8 @@ struct ExploreLivePage: Decodable {
         sports = (try? c.decodeIfPresent([ExploreLiveItem<Tile>].self, forKey: .sports)) ?? []
         markets = (try? c.decodeIfPresent([ExploreLiveItem<StockQuote>].self, forKey: .markets)) ?? []
         signedIn = (try? c.decodeIfPresent(Bool.self, forKey: .signedIn)) ?? nil
-        leagueMarks = (try? c.decodeIfPresent([String: LeagueMark].self, forKey: .leagueMarks)) ?? [:]
+        // Keyed by league ids: put back as the server sent them (§584).
+        leagueMarks = ShareTarget.serverKeyed((try? c.decodeIfPresent([String: LeagueMark].self, forKey: .leagueMarks)) ?? nil) ?? [:]
     }
 }
 

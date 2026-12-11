@@ -728,7 +728,7 @@ def test_every_server_keyed_dictionary_is_put_back_to_snake_case_584():
     assert "tagLabels = ShareTarget.serverKeyed(" in api
     # Every [String: ...] the app decodes is one of the known, normalised ones.
     decoded = re.findall(r"^    let (\w+): \[String: (\w+)\]\??", api, re.M)
-    normalised = {"targets", "detail", "tagParent", "tagLabels", "products"}
+    normalised = {"targets", "detail", "tagParent", "tagLabels", "products", "leagueMarks"}
     assert {name for name, _ in decoded} == normalised
     for name, _ in decoded:
         assert name in normalised or re.search(r"%s = ShareTarget\.serverKeyed\(" % name, api), name
