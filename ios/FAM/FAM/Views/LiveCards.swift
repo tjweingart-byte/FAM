@@ -1420,7 +1420,7 @@ struct LiveAsk {
 /// **A game or a price asks before it makes anything** (12.9.26 packet,
 /// §833, the owner: "it should not automatically generate an episode, but
 /// a popup that says 'hear an episode about spurs vs grizzlies'"), as the
-/// web's `askLiveCard`. **A game opens its matchup page** instead (§862,
+/// web's `askLiveCard`. **A game opens its matchup page** instead (§865,
 /// the owner: the popup "looks terrible"): records, the betting line,
 /// season stats and one button that plays. A price keeps the popup: one
 /// button naming it, and Cancel.

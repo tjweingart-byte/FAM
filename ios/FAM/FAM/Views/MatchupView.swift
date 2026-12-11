@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// **A game card opens its matchup page** (§862-§863; the web's
+/// **A game card opens its matchup page** (§865-§866; the web's
 /// `openMatchup` / `drawMatchup`, `screen-matchup`). The owner: the popup
 /// "looks terrible"; option 9 of ten, "the tile grows into a matchup
 /// page", with "the teams records, the odds and the betting line of the
@@ -146,7 +146,7 @@ struct MatchupView: View {
     }
 
     /// The score, or Live / Final where a score is withheld as too old -
-    /// never the start time for a game already on (§863) - or, before it,
+    /// never the start time for a game already on (§866) - or, before it,
     /// the time and under it the line ("NYY −1.5") or the day.
     @ViewBuilder
     private func middle(_ card: ScoreCard) -> some View {
@@ -388,7 +388,7 @@ struct MatchupView: View {
     // MARK: - No figures
 
     /// Only a game the reads cover, not yet read, is promised its figures
-    /// (`why` "pending"); one they never cover says so plainly (§863).
+    /// (`why` "pending"); one they never cover says so plainly (§866).
     @ViewBuilder
     private var empty: some View {
         let words: String? = failed

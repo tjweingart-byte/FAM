@@ -1,6 +1,6 @@
 """A game's matchup page: both sides' records, season leaders and team stats.
 
-PROBLEMS.md §862, the owner 12.11.26, after the deck of ten ways a game tile
+PROBLEMS.md §865, the owner 12.11.26, after the deck of ten ways a game tile
 could ask before it plays: "Build option 9. This should have the teams
 records, the odds and the betting line of the game, and it should have player
 stats underneath", with screenshots of a basketball, football, soccer and
@@ -71,14 +71,14 @@ NHL_LEADERS: dict = {}
 #: team rows and the roster.
 REQUESTS = {"nba": 4, "basketball": 3, "nfl": 3, "ncaaf": 3, "soccer": 19, "nhl": 4,
             "mlb": 3}
-#: How long a sweep may spend on matchup pages (§863): they run after every
+#: How long a sweep may spend on matchup pages (§866): they run after every
 #: card inside the sweep's own ceiling (`STORIES_TIMEOUT_SECONDS`), and a
 #: page is never worth the cards. What was read before the budget ran out
 #: is kept; the rest is read next sweep.
 SWEEP_SECONDS = 6.0
 #: league -> the last read that failed, for /admin (`rule:failures-visible`).
 FAILURES: dict = {}
-#: Baseball's starting pitchers (§863): game id -> {"at", "found": {team id:
+#: Baseball's starting pitchers (§866): game id -> {"at", "found": {team id:
 #: player}}. The provider lists a game's probable pitchers one to two hours
 #: before the first pitch, so a game without them is asked again after
 #: `PITCHERS_SECONDS`, never more often, and only before it starts.
@@ -479,7 +479,7 @@ def _innings(value) -> float:
 
 
 def mlb_side(rows: list, team: Optional[dict], standing: Optional[dict]) -> dict:
-    """Baseball (§863): `season_stats` for the team's players and
+    """Baseball (§866): `season_stats` for the team's players and
     `teams/season_stats`. Batting average needs about 3.1 plate
     appearances a team game (2.7 at-bats stand in for them) and ERA an
     inning a team game, as the leagues' own leader boards do; early in a
@@ -569,7 +569,7 @@ def pitcher_person(player: dict, staff: dict) -> dict:
 
 async def _read_pitchers(client, league, game_ids: list, now: float) -> None:
     """One lineups read for the card's games still missing a starter
-    (§863). Never raises past the caller's guard."""
+    (§866). Never raises past the caller's guard."""
     import balldontlie_scores as bs
 
     rows = await bs._pages(client, league, "season", "lineups",  # noqa: SLF001
@@ -727,7 +727,7 @@ async def refresh(client, league, games: list, spare=None, reserve: int = 0,
             if len(held.get("found") or {}) < 2 and now - held.get("at", 0.0) >= PITCHERS_SECONDS:
                 starters.append(game_id)
         # A final is remembered, never read for: its teams were read
-        # before it started, and nothing is left to see (§863).
+        # before it started, and nothing is left to see (§866).
         for team in () if final else (home, away):
             held = TEAMS_HELD.get((league.key, team["id"]))
             gap = TEAM_SECONDS if held and held.get("side") else RETRY_SECONDS
@@ -835,7 +835,7 @@ def _shown(value: float, places: int, kind: str) -> str:
 def sections(kind: str, home: dict, away: dict, starters: Optional[dict] = None) -> list:
     """The page's sections from two held sides. A row with neither side's
     figure is left out; a side without one shows a blank, never a 0.
-    `starters` is baseball's {"home": player, "away": player} (§863)."""
+    `starters` is baseball's {"home": player, "away": player} (§866)."""
     out = []
     if starters and (starters.get("home") or starters.get("away")):
         row = {"label": "Probable",

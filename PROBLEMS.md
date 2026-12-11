@@ -51966,7 +51966,7 @@ cut, as any heard episode does.
 **Tests.** `tests/test_pinned_preview_858.py`: no score is said; 176-220
 words; a cache holding the long cut is re-written with the short one.
 
-## 862. A game card opens its matchup page: records, the betting line, leaders and team stats (2026-12-11)
+## 865. A game card opens its matchup page: records, the betting line, leaders and team stats (2026-12-11)
 
 **The ask.** The owner, on the "Hear an episode about Nuggets vs Warriors"
 sheet a game card opened: "This popup looks terrible when you click on a
@@ -52016,11 +52016,11 @@ tackles are not in the NFL's season rows, so the NFL page has no defence
 row. Hockey's goaltender table is not built. The first sweep after deploy
 should be checked on a real game page for each sport.
 
-**Tests.** `tests/test_matchup_862.py` (12).
+**Tests.** `tests/test_matchup_865.py` (12).
 
-## 863. Baseball's matchup page: the starting pitchers, then four leaders (2026-12-11)
+## 866. Baseball's matchup page: the starting pitchers, then four leaders (2026-12-11)
 
-**The ask.** The owner, on §862's page: "For baseball, have the starting
+**The ask.** The owner, on §865's page: "For baseball, have the starting
 pitchers for the game (with their ERA and record), Batting average leader,
 home runs leader, ERA leader, and rbi leader."
 
@@ -52044,13 +52044,13 @@ holds the listeners' reserve and five more. A starter's ERA and record come
 from his team's season rows; one they do not have (a first start) is shown
 by name alone. The section leads the page: ERA large, "14-6 record" under it.
 
-**Found on the way.** §862's soccer reader used `live_facts` without
+**Found on the way.** §865's soccer reader used `live_facts` without
 importing it, so every soccer team's read would have raised and its page
 would have been blank. Fixed, with a test that reads a soccer team end to
 end. Pitchers held by team id were merged with `dict(..., **found)`, which
 refuses number keys; a test caught it.
 
-**The sweep's order.** The full check on §862 failed four sweep tests:
+**The sweep's order.** The full check on §865 failed four sweep tests:
 the page reads ran inside each league's turn, so they spent the next
 league's and the week's room. They now run last, after every card and
 week, not at all once the minute stopped the sweep, and stop before the
@@ -52059,7 +52059,7 @@ never read for (`rule:sweep-on-demand`: nothing left to see). Two tests that
 counted the sweep's requests now count the cards and weeks first and the
 page reads after them.
 
-**The branch audit** (a review of §862-§863, every finding fixed):
+**The branch audit** (a review of §865-§866, every finding fixed):
 - *The sweep's ceiling.* The page reads ran inside `collect`, which
   `stories.sweep` cancels at `STORIES_TIMEOUT_SECONDS` (12 s); a cold start
   reading forty-odd team requests would have lost every card. They now get
@@ -52095,14 +52095,14 @@ matchup page is web-only until a native screen is built. The spec says lineup da
 the 2026 season. Whether a game's lineups carry `team` on the row or only on
 the player is read both ways.
 
-**Tests.** `tests/test_matchup_862.py` (22; 10 new); `test_story_sources.py`,
+**Tests.** `tests/test_matchup_865.py` (22; 10 new); `test_story_sources.py`,
 `test_sports_review_281.py` amended as above.
 
-## §864 The matchup page on the iPhone
+## 867. The matchup page on the iPhone (2026-12-11)
 
 **What the owner asked.** "Will this need a new iOS build?" Yes: the
 iPhone draws its own "Hear an episode about..." dialog
-(`AskBeforePlaying`, §833), so §862-§863 changed the web alone. Then: "yes
+(`AskBeforePlaying`, §833), so §865-§866 changed the web alone. Then: "yes
 build the iOS matchup screen".
 
 **What changed.** `MatchupView` (ios/FAM/FAM/Views/MatchupView.swift) is
@@ -52116,7 +52116,7 @@ the sheet and plays the tile, as the popup's button did; the empty line
 promises figures only when `why` is "pending". Every height is a floor
 and the side columns wrap before the middle gives way (`rule:large-text`).
 
-**Tests.** `tests/test_matchup_862.py`: every field the four Swift models
+**Tests.** `tests/test_matchup_865.py`: every field the four Swift models
 decode is in the endpoint's real answer (a seeded game, and an unseen
 one), and a game card's modifier opens the page while a price keeps the
 popup.

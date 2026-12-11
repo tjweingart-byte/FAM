@@ -12399,7 +12399,7 @@ async def live_matchup(
     home: str = Query("", max_length=120),
     away: str = Query("", max_length=120),
 ) -> dict:
-    """A game's matchup page (§862): both sides' records, abbreviations,
+    """A game's matchup page (§865): both sides' records, abbreviations,
     season leaders and team figures (`matchup.for_game`), and Polymarket's
     prices while the game has not started (`game_odds.for_game`,
     `rule:forecast-beside`). The sides are a card's own names. Read from
@@ -12415,7 +12415,7 @@ async def live_matchup(
         raise HTTPException(status_code=400, detail="Name both sides of the game.")
     found = matchup_mod.for_game(home, away) or {"sections": []}
     odds = game_odds.for_game(home, away)
-    # Why a page has no figures, so it promises only what will come (§863):
+    # Why a page has no figures, so it promises only what will come (§866):
     # "off" here, "unseen" for a game the reads never cover, "pending" for
     # one they do that has not been read yet.
     why = ("" if found.get("sections") else

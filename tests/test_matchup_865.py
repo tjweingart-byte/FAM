@@ -1,4 +1,4 @@
-"""§862: a game card opens its matchup page - records, the betting line,
+"""§865: a game card opens its matchup page - records, the betting line,
 season leaders and team stats - read from memory, filled on the sweep's
 clock. Shapes are BALLDONTLIE's published specs (www.balldontlie.io/openapi).
 """
@@ -236,7 +236,7 @@ def test_a_game_card_opens_its_page_and_a_price_still_asks():
     assert re.search(r"startBankTopic\(", draw), "its one button plays the game's episode"
 
 
-# ---- Baseball (§863) -------------------------------------------------------
+# ---- Baseball (§866) -------------------------------------------------------
 def _mlb(pid, first, last, jersey, pos, **stats):
     return dict({"player": {"id": pid, "first_name": first, "last_name": last,
                             "jersey": jersey, "position": pos}}, **stats)
@@ -358,7 +358,7 @@ def test_a_soccer_team_is_read_end_to_end(monkeypatch):
     assert side["stats"]["gf"] == 2.0
 
 
-# ---- The audit's fixes (§863) ---------------------------------------------
+# ---- The audit's fixes (§866) ---------------------------------------------
 def test_postseason_rows_never_reach_a_leader_or_a_starter():
     playoff = _mlb(4, "Gerrit", "Cole", "45", "SP", postseason=True, pitching_gp=2,
                    pitching_w=0, pitching_l=1, pitching_era=6.0, pitching_ip=9.0)
@@ -425,7 +425,7 @@ def test_the_page_promises_figures_only_when_they_will_come():
     assert "r.ok ? r.json() : { sections: [], failed: true }" in opener[:900]
 
 
-# ---- The iPhone's matchup page (§864) ---------------------------------------
+# ---- The iPhone's matchup page (§867) ---------------------------------------
 def _swift_keys(struct: str) -> set:
     api = _read("ios/FAM/FAM/API.swift")
     body = api[api.index(f"struct {struct}: Decodable"):]

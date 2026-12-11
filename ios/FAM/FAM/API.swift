@@ -1144,7 +1144,7 @@ struct GameOdds: Decodable, Hashable {
     }
 }
 
-/// A game's matchup page (`GET /api/live/matchup`, §862-§863; the web's
+/// A game's matchup page (`GET /api/live/matchup`, §865-§866; the web's
 /// `drawMatchup`): both records, the betting line while the game has not
 /// started, then the season sections the sweep read. Read from the
 /// server's memory only; a game it has not seen has no sections, and
@@ -4820,7 +4820,7 @@ extension FAMAPI {
                       as: LiveNowPage.self)
     }
 
-    /// A game's matchup page (§862): the card's own two names, as the web's
+    /// A game's matchup page (§865): the card's own two names, as the web's
     /// `openMatchup` sends them. Memory only on the server, never a provider.
     func matchup(home: String, away: String) async throws -> MatchupPage {
         try await get("api/v1/live/matchup", [URLQueryItem(name: "home", value: home),

@@ -387,7 +387,7 @@ def test_every_sweep_request_is_counted_and_a_league_not_due_is_not_asked(monkey
     source = signals()
     run(source.collect(8))
     # Each league's day card, then its week to come (§853), once a day;
-    # after them, the games' matchup pages (§862), which hold for hours.
+    # after them, the games' matchup pages (§865), which hold for hours.
     games = [path for path in asked if path.endswith("/games")]
     assert sorted(games) == ["/nba/v1/games"] * 2 + ["/nfl/v1/games"] * 2
     assert asked[:4] == [p for p in asked if p.endswith("/games")][:4]

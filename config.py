@@ -1682,7 +1682,7 @@ class Settings:
     game_odds: bool = field(
         default_factory=lambda: os.environ.get("GAME_ODDS", "1")
         not in ("0", "false", "False", ""))
-    # §862: each game's season leaders and team figures for its matchup
+    # §865: each game's season leaders and team figures for its matchup
     # page, read from BALLDONTLIE on the sports sweep's clock (`matchup.py`).
     # Off on staging (`spend_guard.FORCED`).
     matchup_stats: bool = field(

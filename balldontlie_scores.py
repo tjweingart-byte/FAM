@@ -1383,9 +1383,9 @@ def _matchup_seconds() -> float:
 
 
 async def _ask_matchups(client, league: League, rows: list, catalogue: dict) -> None:
-    """`matchup.refresh` for the swept games (§862). A final is remembered
+    """`matchup.refresh` for the swept games (§865). A final is remembered
     for its page but never read for: its teams were read before it started
-    (§863). Never raises: a page's figures are never worth a sweep."""
+    (§866). Never raises: a page's figures are never worth a sweep."""
     try:
         import matchup
 
@@ -1452,7 +1452,7 @@ def make_signals():
             failing = "; ".join(f"{k} FAILING ({w})" for k, w in FAILURES.items())
             import matchup
 
-            # A matchup page's reads (§863), which keep a record of their
+            # A matchup page's reads (§866), which keep a record of their
             # own (`TEAMS_HELD`), so a failing one is said here, on /admin.
             pages = "; ".join(f"{k} matchup pages FAILING ({w})"
                               for k, w in matchup.FAILURES.items())
@@ -1618,7 +1618,7 @@ def make_signals():
                 # Polymarket's prices for the games not yet started (§747),
                 # on this sweep's clock and never a listener's.
                 await _ask_odds(league.key, rows, catalogue)
-                # Its games' matchup pages (§862) wait for the weeks below.
+                # Its games' matchup pages (§865) wait for the weeks below.
                 pages.append((key, league, rows, catalogue))
             # **The week to come** (§853), after every day card: once a day a
             # league (`league_week`), one league at a time, and only while
@@ -1640,11 +1640,11 @@ def make_signals():
                     break
                 except Exception as exc:  # noqa: BLE001 - a week never costs the sweep
                     log.info("stories: BALLDONTLIE %s week not read: %s", key, exc)
-            # **Matchup pages** (§862), last of all: each game's season
+            # **Matchup pages** (§865), last of all: each game's season
             # leaders and team figures, on the sweep's clock and inside the
             # minute's reserve - never by a page, never before a card or a
             # week, and not at all once the minute stopped the sweep.
-            # Inside the sweep's own ceiling, with room to spare (§863): a
+            # Inside the sweep's own ceiling, with room to spare (§866): a
             # sweep the ceiling cancels loses every card it read.
             budget = min(_matchup_seconds(),
                          float(settings.stories_timeout_seconds)

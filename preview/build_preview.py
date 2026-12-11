@@ -110,7 +110,7 @@ FOLLOW_JS = """
     function previewLeader(name, num, pos, value, sub) {
       return { name: name, number: num, pos: pos, value: value, sub: sub };
     }
-    // Baseball's page (§863): starting pitchers first. Layout only - these
+    // Baseball's page (§866): starting pitchers first. Layout only - these
     // figures are placeholders, not anybody's season.
     var PREVIEW_MLB_GAME = { id: "game-preview-red-sox-yankees", title: "Red Sox vs Yankees",
       query: "a preview of the MLB game between the Boston Red Sox and the New York Yankees",
@@ -167,7 +167,7 @@ FOLLOW_JS = """
     // draw. The team search is the tree's own list; a stock search needs
     // Tiingo, which a preview never reaches.
     // One sample game, so a card can be tapped through to its matchup page
-    // (§862). Its figures are the owner's own screenshot of the game's
+    // (§865). Its figures are the owner's own screenshot of the game's
     // page; a preview shows layout, never data.
     if (path === "/api/explore/live") return json({ sports: [PREVIEW_GAME, PREVIEW_MLB_GAME], markets: [], signed_in: true });
     if (path === "/api/live/matchup") return json(qs.get("home") === PREVIEW_MLB_GAME.card.home ? PREVIEW_MLB : PREVIEW_MATCHUP);

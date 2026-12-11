@@ -144,7 +144,7 @@ follow. While the waitlist runs, joining stays the website's (`waitlist-gate`).
 > waitlist screen (`waitlist-gate`).
 
 <!-- rule:matchup-page -->
-**A game card opens its matchup page (§862, the owner 12.11.26, picking
+**A game card opens its matchup page (§865, the owner 12.11.26, picking
 option 9 of the deck of ten: "This should have the teams records, the odds
 and the betting line of the game, and it should have player stats
 underneath", with screenshots of a basketball, football, soccer and hockey
@@ -166,7 +166,7 @@ odds, each team at most every six hours, inside the minute's listener
 reserve; `/api/live/matchup` reads memory only. A row neither side has is
 left out, a side without a figure shows a blank, and figures older than 36
 hours are withheld. Nothing on the page is evidence for an episode.
-> **Current (PROBLEMS.md §863, the owner 12.11.26):** baseball's page leads
+> **Current (PROBLEMS.md §866, the owner 12.11.26):** baseball's page leads
 > with **the game's starting pitchers**, each with his ERA and won-lost
 > record (BALLDONTLIE's `lineups`, which name a probable pitcher one to two
 > hours before the first pitch: asked only before the game, at most every

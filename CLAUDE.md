@@ -82,7 +82,7 @@ ends in an ID; `grep -n 'rule:ID' docs/claude/*.md` jumps to the full text.
   cached episodes; Messages is a tab where Explore was; the player's (+) adds
   the episode's topic to a mix. [interface-181]
 - **Two doors** (§735); tour once [two-doors] [tour]
-- Game card opens matchup page §862 [matchup-page]
+- Game card opens matchup page §865 [matchup-page]
 
 - **The player is Spotify's layout**: back « §690, picture (4:3, §192;
   between GO DEEPER and title; `pick_for_player` borrows (tiles §214),

@@ -5154,7 +5154,7 @@
   .yf-pic.more::after{ display:none; }
 
   /* A back-arrow screen header: Messages, a friend's profile, a topic. */
-  /* A game's matchup page (§862). Away on the left and home on the right,
+  /* A game's matchup page (§865). Away on the left and home on the right,
      as the game card draws them. */
   .mu-bar{ justify-content:space-between; }
   .mu-league{ font-family:'Geist Mono', monospace; font-size:11px; letter-spacing:.1em;
@@ -6953,7 +6953,7 @@
         <div class="scroll"><div class="yf-person" id="personBody"></div></div>
       </section>
 
-      <!-- ============ A GAME'S MATCHUP PAGE (§862) ============
+      <!-- ============ A GAME'S MATCHUP PAGE (§865) ============
            A game card's tap (the deck's option 9, the owner 12.11.26):
            the two sides with their records and the betting line, one play
            button, then season leaders and team stats - read from memory
@@ -22710,14 +22710,14 @@
   function askLiveCard(topicId){
     var t = myFamTopics[topicId];
     if(!t) return;
-    // A game: its page (§862).
+    // A game: its page (§865).
     if(t.card && t.card.home && t.card.away){ openMatchup(topicId); return; }
     showActionSheet([
       { label: "Hear an episode about " + escapeHtml(liveCardSubject(t)),
         action: function(){ startBankTopic(topicId); } }
     ]);
   }
-  // **A game's matchup page** (§862, the owner 12.11.26: "Build option 9.
+  // **A game's matchup page** (§865, the owner 12.11.26: "Build option 9.
   // This should have the teams records, the odds and the betting line of
   // the game, and it should have player stats underneath"). The header is
   // drawn at once from the card; records and stats follow from
@@ -22758,7 +22758,7 @@
     var odds = c.state === "scheduled" ? ((d && d.odds) || c.odds) : null;
     var line = odds && odds.spread ? String(odds.spread).replace(/(^|\s)-(\d)/, "$1\u2212$2") : "";
     // A live or finished game whose score is withheld says so - never its
-    // start time, as the card never does (§863).
+    // start time, as the card never does (§866).
     var over = !scored && (c.state === "live" || c.state === "final");
     var mid = over
       ? '<b class="' + (c.state === "live" ? "mu-live" : "") + '">' + escapeHtml(c.state === "live" ? "Live" : "Final") + '</b>'
