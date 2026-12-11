@@ -52125,3 +52125,10 @@ popup.
 (`.github/workflows/ios.yml`) is its first compile. Not seen on a phone,
 nor at the accessibility text sizes. A new TestFlight build is needed for
 listeners to see it.
+
+**Build 23.** `CURRENT_PROJECT_VERSION` raised to 23 for TestFlight (22
+was the table demo, §852). The iOS contract was recut from the build's
+commit (`tools/cut_release.py --platform ios --version 1.0.0 --build 23
+--force`): the app now names `/api/live/matchup`; nothing was removed. The
+cut dropped the registry entry's notes; they were put back by hand with
+the build 23 line appended.
