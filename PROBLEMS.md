@@ -51965,3 +51965,19 @@ cut, as any heard episode does.
 
 **Tests.** `tests/test_pinned_preview_858.py`: no score is said; 176-220
 words; a cache holding the long cut is re-written with the short one.
+
+## 862. ACL and Curry on /admin: what the owner heard, try by try (2026-12-10)
+
+**ACL.** A respelling is handed to the voice as written (`voiced`), and an
+initialism respelled only in letters' names is left for `spoken_text` to
+spell, which the owner heard wrong in the episode. Heard on /admin, in order:
+`eh-cee-el` -> "Eceeyel", heard "seh-ee-yow" (hyphens join; c before e is s);
+`ay-cee-el` -> "Ayceeyel", "eye-see-ehl"; `ey cee el` -> "Ey Cee El",
+"eye-see-url"; `acee el` -> "Acee El", "ah-see-el"; `ace eel` -> "Ace Eel",
+"ay-sayl". **`aysee el` -> "Aysee El": right.** "cee" (not a letter's name
+in `_LETTER_NAMES`) is what keeps such an entry from being read as letters.
+
+**Curry.** The admin's `KURI` -> "Kuri", heard "kree". An ordinary word the
+voice already says: the advice was to remove the row (`KUH-ree`, "Kurree",
+only if plain is heard wrong). Both are admin rows, set by the owner; no code
+changed. Recorded in the pronunciation skill's heard table.
