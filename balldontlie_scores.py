@@ -1376,6 +1376,39 @@ async def _ask_odds(league: str, rows: list, catalogue: dict) -> None:
         log.exception("game odds: could not ask about the swept games")
 
 
+def _matchup_seconds() -> float:
+    import matchup
+
+    return matchup.SWEEP_SECONDS
+
+
+async def _ask_matchups(client, league: League, rows: list, catalogue: dict) -> None:
+    """`matchup.refresh` for the swept games (§865). A final is remembered
+    for its page but never read for: its teams were read before it started
+    (§866). Never raises: a page's figures are never worth a sweep."""
+    try:
+        import matchup
+
+        if not matchup.kind_of(league.key):
+            return
+        games = []
+        for row in rows:
+            home, away = sides(row, catalogue)
+            if team_said(home) and team_said(away):
+                status = status_of(row)
+                start = start_of(row)
+                games.append((home, away, row.get("id"),
+                              status == live_facts.SCHEDULED,
+                              status == live_facts.FINAL,
+                              start.timestamp() if start else None))
+        if games:
+            await matchup.refresh(client, league, games,
+                                  spare=getattr(client, "spare", None),
+                                  reserve=SWEEP_RESERVE)
+    except Exception:  # noqa: BLE001 - said, and the sweep carries on
+        log.exception("matchup: could not read the swept games' figures")
+
+
 def make_signals():
     """`Signals` is built lazily: `stories` imports `story_sources`, which
     names this class in its registry."""
@@ -1417,6 +1450,13 @@ def make_signals():
                                "myFAM sweep is off and games are looked up on "
                                "demand only")
             failing = "; ".join(f"{k} FAILING ({w})" for k, w in FAILURES.items())
+            import matchup
+
+            # A matchup page's reads (§866), which keep a record of their
+            # own (`TEAMS_HELD`), so a failing one is said here, on /admin.
+            pages = "; ".join(f"{k} matchup pages FAILING ({w})"
+                              for k, w in matchup.FAILURES.items())
+            failing = "; ".join(x for x in (failing, pages) if x)
             problem = getattr(self.client, "problem", lambda: "")()
             beyond = [k for k in SWEPT if not balldontlie.plan_reaches(k, "games")]
             return True, ("BALLDONTLIE_API_KEY present, following "
@@ -1463,6 +1503,7 @@ def make_signals():
             if not any(sweepable(k) for k in SWEPT):
                 return []
             clock = time.time()
+            began = asyncio.get_running_loop().time()
             # §281: a league the plan cannot reach (the World Cup below GOAT)
             # is never asked, and is not a failure.
             due = {k: self.due(k, clock) for k in SWEPT if sweepable(k)
@@ -1519,6 +1560,7 @@ def make_signals():
             out, failures = [], []
             seasons: dict = {}
             swept: list = []
+            pages: list = []
             # §281: one league at a time, never all at once - twelve requests
             # in one burst spent a plan's minute and every listener's lookup
             # in it. The sweep stops while a question still fits in the
@@ -1576,6 +1618,8 @@ def make_signals():
                 # Polymarket's prices for the games not yet started (§747),
                 # on this sweep's clock and never a listener's.
                 await _ask_odds(league.key, rows, catalogue)
+                # Its games' matchup pages (§865) wait for the weeks below.
+                pages.append((key, league, rows, catalogue))
             # **The week to come** (§853), after every day card: once a day a
             # league (`league_week`), one league at a time, and only while
             # the minute holds the week's pages and listeners' reserve both -
@@ -1596,6 +1640,26 @@ def make_signals():
                     break
                 except Exception as exc:  # noqa: BLE001 - a week never costs the sweep
                     log.info("stories: BALLDONTLIE %s week not read: %s", key, exc)
+            # **Matchup pages** (§865), last of all: each game's season
+            # leaders and team figures, on the sweep's clock and inside the
+            # minute's reserve - never by a page, never before a card or a
+            # week, and not at all once the minute stopped the sweep.
+            # Inside the sweep's own ceiling, with room to spare (§866): a
+            # sweep the ceiling cancels loses every card it read.
+            budget = min(_matchup_seconds(),
+                         float(settings.stories_timeout_seconds)
+                         - (asyncio.get_running_loop().time() - began) - 2.0)
+            if pages and stopped is None and budget > 0:
+                async def _pages_read():
+                    for key, league, rows, catalogue in pages:
+                        if may is not None and not may(key):
+                            break
+                        await _ask_matchups(self.client, league, rows, catalogue)
+                try:
+                    await asyncio.wait_for(_pages_read(), timeout=budget)
+                except asyncio.TimeoutError:
+                    log.info("matchup: the sweep's %.1fs for pages ran out; "
+                             "the rest is read next sweep", budget)
             for key, exc in failures:
                 log.warning("stories: BALLDONTLIE %s failed: %s", key, exc)
             if failures and not out:

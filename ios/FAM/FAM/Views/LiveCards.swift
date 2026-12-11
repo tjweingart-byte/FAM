@@ -1420,20 +1420,42 @@ struct LiveAsk {
 /// **A game or a price asks before it makes anything** (12.9.26 packet,
 /// §833, the owner: "it should not automatically generate an episode, but
 /// a popup that says 'hear an episode about spurs vs grizzlies'"), as the
-/// web's `askLiveCard`: one button naming it, and Cancel.
+/// web's `askLiveCard`. **A game opens its matchup page** instead (§865,
+/// the owner: the popup "looks terrible"): records, the betting line,
+/// season stats and one button that plays. A price keeps the popup: one
+/// button naming it, and Cancel.
 struct AskBeforePlaying: ViewModifier {
+    @EnvironmentObject private var model: AppModel
     @Binding var asking: LiveAsk?
     let play: (Tile) -> Void
 
+    /// A game with both sides named (`t.card && t.card.home && t.card.away`).
+    static func isGame(_ tile: Tile) -> Bool {
+        guard let card = tile.card else { return false }
+        return !card.home.isEmpty && !card.away.isEmpty
+    }
+
     func body(content: Content) -> some View {
-        content.confirmationDialog(
-            "",
-            isPresented: Binding(get: { asking != nil }, set: { if !$0 { asking = nil } }),
-            titleVisibility: .hidden,
-            presenting: asking
-        ) { ask in
-            Button("Hear an episode about \(ask.subject)") { play(ask.tile) }
-            Button("Cancel", role: .cancel) {}
-        }
+        content
+            .confirmationDialog(
+                "",
+                isPresented: Binding(get: { asking.map { !Self.isGame($0.tile) } ?? false },
+                                     set: { if !$0 { asking = nil } }),
+                titleVisibility: .hidden,
+                presenting: asking
+            ) { ask in
+                Button("Hear an episode about \(ask.subject)") { play(ask.tile) }
+                Button("Cancel", role: .cancel) {}
+            }
+            .sheet(isPresented: Binding(get: { asking.map { Self.isGame($0.tile) } ?? false },
+                                        set: { if !$0 { asking = nil } })) {
+                if let ask = asking {
+                    MatchupView(tile: ask.tile, play: play)
+                        .environmentObject(model)
+                        .presentationDetents([.large])
+                        .presentationDragIndicator(.visible)
+                        .presentationCornerRadius(24)
+                }
+            }
     }
 }

@@ -1144,6 +1144,118 @@ struct GameOdds: Decodable, Hashable {
     }
 }
 
+/// A game's matchup page (`GET /api/live/matchup`, §865-§866; the web's
+/// `drawMatchup`): both records, the betting line while the game has not
+/// started, then the season sections the sweep read. Read from the
+/// server's memory only; a game it has not seen has no sections, and
+/// `why` says whether figures are coming ("pending") or never will
+/// ("unseen", "off"). Lenient throughout: a field it cannot read is empty, never an error.
+struct MatchupPage: Decodable {
+    let league: String
+    let kind: String
+    let homeRecord: String
+    let awayRecord: String
+    let homeAbbr: String
+    let awayAbbr: String
+    let sections: [MatchupSection]
+    let odds: GameOdds?
+    let why: String
+
+    enum CodingKeys: String, CodingKey {
+        case league, kind, homeRecord, awayRecord, homeAbbr, awayAbbr, sections, odds, why
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        league = (try? c.decodeIfPresent(String.self, forKey: .league)) ?? ""
+        kind = (try? c.decodeIfPresent(String.self, forKey: .kind)) ?? ""
+        homeRecord = (try? c.decodeIfPresent(String.self, forKey: .homeRecord)) ?? ""
+        awayRecord = (try? c.decodeIfPresent(String.self, forKey: .awayRecord)) ?? ""
+        homeAbbr = (try? c.decodeIfPresent(String.self, forKey: .homeAbbr)) ?? ""
+        awayAbbr = (try? c.decodeIfPresent(String.self, forKey: .awayAbbr)) ?? ""
+        // Every part decodes leniently, so one odd section is never the page.
+        sections = (try? c.decodeIfPresent([MatchupSection].self, forKey: .sections)) ?? []
+        odds = (try? c.decodeIfPresent(GameOdds.self, forKey: .odds)) ?? nil
+        why = (try? c.decodeIfPresent(String.self, forKey: .why)) ?? ""
+    }
+}
+
+/// One of a matchup page's sections: `leaders` (a row a category, each
+/// side's leader), `ranked` (each side's top three) or `bars` (team
+/// figures, the home side's share of a bar).
+struct MatchupSection: Decodable {
+    let kind: String
+    let title: String
+    let unit: String
+    let rows: [MatchupRow]
+    let home: [MatchupPerson]
+    let away: [MatchupPerson]
+
+    enum CodingKeys: String, CodingKey { case kind, title, unit, rows, home, away }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        kind = (try? c.decodeIfPresent(String.self, forKey: .kind)) ?? ""
+        title = (try? c.decodeIfPresent(String.self, forKey: .title)) ?? ""
+        unit = (try? c.decodeIfPresent(String.self, forKey: .unit)) ?? ""
+        rows = (try? c.decodeIfPresent([MatchupRow].self, forKey: .rows)) ?? []
+        home = (try? c.decodeIfPresent([MatchupPerson].self, forKey: .home)) ?? []
+        away = (try? c.decodeIfPresent([MatchupPerson].self, forKey: .away)) ?? []
+    }
+}
+
+/// A row of a section. On `leaders` each side is a person (nil: not
+/// listed); on `bars` each side is a figure already written ("118.2",
+/// "47.2%"), with `homeShare` the home side's part of the bar and, for a
+/// percentage, each side's own fill out of 100.
+struct MatchupRow: Decodable {
+    let label: String
+    let kind: String
+    let homePerson: MatchupPerson?
+    let awayPerson: MatchupPerson?
+    let homeFigure: String
+    let awayFigure: String
+    let homeShare: Double?
+    let homeFill: Double?
+    let awayFill: Double?
+
+    enum CodingKeys: String, CodingKey { case label, kind, home, away, homeShare, homeFill, awayFill }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        label = (try? c.decodeIfPresent(String.self, forKey: .label)) ?? ""
+        kind = (try? c.decodeIfPresent(String.self, forKey: .kind)) ?? ""
+        homePerson = (try? c.decodeIfPresent(MatchupPerson.self, forKey: .home)) ?? nil
+        awayPerson = (try? c.decodeIfPresent(MatchupPerson.self, forKey: .away)) ?? nil
+        homeFigure = (try? c.decodeIfPresent(String.self, forKey: .home)) ?? ""
+        awayFigure = (try? c.decodeIfPresent(String.self, forKey: .away)) ?? ""
+        homeShare = (try? c.decodeIfPresent(Double.self, forKey: .homeShare)) ?? nil
+        homeFill = (try? c.decodeIfPresent(Double.self, forKey: .homeFill)) ?? nil
+        awayFill = (try? c.decodeIfPresent(Double.self, forKey: .awayFill)) ?? nil
+    }
+}
+
+/// A player on a matchup page: "J. Murray", shirt number, position, the
+/// figure drawn large ("26.1") and the line under it ("50.6 FG%").
+struct MatchupPerson: Decodable, Hashable {
+    let name: String
+    let number: String
+    let pos: String
+    let value: String
+    let sub: String
+
+    enum CodingKeys: String, CodingKey { case name, number, pos, value, sub }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        name = (try? c.decodeIfPresent(String.self, forKey: .name)) ?? ""
+        number = (try? c.decodeIfPresent(String.self, forKey: .number)) ?? ""
+        pos = (try? c.decodeIfPresent(String.self, forKey: .pos)) ?? ""
+        value = (try? c.decodeIfPresent(String.self, forKey: .value)) ?? ""
+        sub = (try? c.decodeIfPresent(String.self, forKey: .sub)) ?? ""
+    }
+}
+
 /// A followed company's price (§720, `topics.followed_quotes`; the web's
 /// `quoteCardHTML`), or on Explore a big mover's (§726). `id`, `title`,
 /// `query` and `tags` are the tile a tap plays; a popular mover nobody
@@ -4706,6 +4818,14 @@ extension FAMAPI {
     func liveNow(ids: [String]) async throws -> LiveNowPage {
         try await get("api/v1/live/now", [URLQueryItem(name: "ids", value: ids.prefix(60).joined(separator: ","))],
                       as: LiveNowPage.self)
+    }
+
+    /// A game's matchup page (§865): the card's own two names, as the web's
+    /// `openMatchup` sends them. Memory only on the server, never a provider.
+    func matchup(home: String, away: String) async throws -> MatchupPage {
+        try await get("api/v1/live/matchup", [URLQueryItem(name: "home", value: home),
+                                              URLQueryItem(name: "away", value: away)],
+                      as: MatchupPage.self)
     }
 
     func exploreLive() async throws -> ExploreLivePage {

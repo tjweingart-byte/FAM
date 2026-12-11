@@ -328,6 +328,6 @@ struct TeamStrip: View {
         }
         .buttonStyle(.press)
         .accessibilityElement(children: .combine)
-        .accessibilityHint("Asks whether to make an episode about it")
+        .accessibilityHint(AskBeforePlaying.isGame(tile) ? "Opens the matchup" : "Asks whether to make an episode about it")
     }
 }

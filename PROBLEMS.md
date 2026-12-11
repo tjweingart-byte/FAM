@@ -52026,3 +52026,170 @@ kept now (`_pinned_key`, from the keys the boot put), whatever id the
 sender sends. Sending the same link again re-points it, so a link already
 sent plays the short cut from then on. After tip-off nothing is pinned and
 shares are as before. `tests/test_pinned_preview_858.py`.
+
+## 865. A game card opens its matchup page: records, the betting line, leaders and team stats (2026-12-11)
+
+**The ask.** The owner, on the "Hear an episode about Nuggets vs Warriors"
+sheet a game card opened: "This popup looks terrible when you click on a
+game tile." A deck of ten replacements was made; the owner picked option 9,
+the tile growing into a matchup page, and asked for "the teams records, the
+odds and the betting line of the game, and ... player stats underneath",
+with screenshots of a basketball, football, soccer and hockey game page to
+follow (season leaders, top scorers and most assists, team stats as bars).
+
+**What changed** (`rule:matchup-page`). A game card's tap opens
+`screen-matchup` (`openMatchup`, `drawMatchup`); a price card keeps the
+sheet. The header is drawn at once from the card (logos, abbreviations, time
+or score); `/api/live/matchup` adds each side's record and the sections.
+The betting line (Polymarket's spread, favourite's chance, total) shows only
+before the game, as on the card. The one button plays the card's own episode
+(`startBankTopic`), so nothing is written before it is pressed.
+
+**Where the figures come from.** `matchup.py`, called from the sports sweep
+beside the odds (`balldontlie_scores._ask_matchups`), never by a page. Per
+team, at most every six hours (`TEAM_SECONDS`), at most twelve teams a
+sweep, stopping before a team the minute's listener reserve cannot hold:
+
+| League | Leaders | Team stats | Requests a team |
+|---|---|---|---|
+| NBA | active roster + `season_averages/general` (base): points, rebounds, assists, with FG%/FT%, DRPG/ORPG, TOPG/MPG | `team_season_averages/general`: points, points against (points less plus-minus), FG%, rebounds, assists, blocks, steals | 3 |
+| WNBA, college basketball | `player_season_stats` by team | `team_season_stats` | 2 |
+| NFL | `season_stats` by team: passing, rushing, receiving yards | standings (points for and against a game), `team_season_stats` (yards a game) | 2 |
+| College football | `player_season_stats` (adds sacks, tackles) | as the NFL | 2 |
+| Soccer | finished matches, `player_match_stats` summed, `rosters` for names: top three scorers and assisters | goals for and against a game, differential, possession, save percentage, clean sheets | up to 12 |
+| NHL | league leader lists (points, goals, assists) cut to the team, read once for the league | `teams/{id}/season_stats`, standings | 2 |
+
+Records come from the league's standings, already held by the scoreboard.
+MLB and the rest show the header, the line and the button only.
+
+**Settings.** `MATCHUP_STATS=1` (0 turns it off); off on staging
+(`spend_guard.FORCED`).
+
+**Not verified.** There is no BALLDONTLIE key here, so nothing has read a
+real answer. The shapes are BALLDONTLIE's published OpenAPI specs
+(www.balldontlie.io/openapi/<league>.yml) and the NBA docs, read 12.11.26.
+Three things are guesses the specs do not settle: hockey's team season-stat
+names (taken from the team-leader types), whether hockey's leader lists hold
+every team's players, and whether the NFL's `team_season_stats` takes
+`team_ids` or `team_ids[]` (the spec says `team_ids`). Each reader takes what
+it recognises and leaves the rest blank, never a wrong number. NFL sacks and
+tackles are not in the NFL's season rows, so the NFL page has no defence
+row. Hockey's goaltender table is not built. The first sweep after deploy
+should be checked on a real game page for each sport.
+
+**Tests.** `tests/test_matchup_865.py` (12).
+
+## 866. Baseball's matchup page: the starting pitchers, then four leaders (2026-12-11)
+
+**The ask.** The owner, on §865's page: "For baseball, have the starting
+pitchers for the game (with their ERA and record), Batting average leader,
+home runs leader, ERA leader, and rbi leader."
+
+**What changed** (`rule:matchup-page`). MLB joins `matchup.kind_of`.
+Per team, on the sweep's clock as before: `season_stats` by `team_id` (every
+player's batting and pitching line, one or two pages) and
+`teams/season_stats`; records and runs scored and allowed from the
+standings. Leaders: batting average (at least 2.7 at-bats a team game, for
+the leagues' 3.1 plate appearances), home runs, ERA (at least an inning a
+team game; innings like 141.2 are read as thirds), RBI. Early in a season,
+when nobody qualifies, half the most anybody has stands in. Team stats: runs
+and runs allowed a game, average, home runs, OPS, ERA, WHIP.
+
+**Starting pitchers.** BALLDONTLIE's `lineups` mark a game's probable
+pitcher (`is_probable_pitcher`) one to two hours before the first pitch, so
+the daily card read is too early. On each sweep, the card's scheduled games
+still missing a starter are asked about in one request (`game_ids[]`, up to
+15 games, five pages), each game at most every 30 minutes
+(`PITCHERS_SECONDS`), never once it has started, and only while the minute
+holds the listeners' reserve and five more. A starter's ERA and record come
+from his team's season rows; one they do not have (a first start) is shown
+by name alone. The section leads the page: ERA large, "14-6 record" under it.
+
+**Found on the way.** §865's soccer reader used `live_facts` without
+importing it, so every soccer team's read would have raised and its page
+would have been blank. Fixed, with a test that reads a soccer team end to
+end. Pitchers held by team id were merged with `dict(..., **found)`, which
+refuses number keys; a test caught it.
+
+**The sweep's order.** The full check on §865 failed four sweep tests:
+the page reads ran inside each league's turn, so they spent the next
+league's and the week's room. They now run last, after every card and
+week, not at all once the minute stopped the sweep, and stop before the
+standings when the minute is short. A final is remembered for its page but
+never read for (`rule:sweep-on-demand`: nothing left to see). Two tests that
+counted the sweep's requests now count the cards and weeks first and the
+page reads after them.
+
+**The branch audit** (a review of §865-§866, every finding fixed):
+- *The sweep's ceiling.* The page reads ran inside `collect`, which
+  `stories.sweep` cancels at `STORIES_TIMEOUT_SECONDS` (12 s); a cold start
+  reading forty-odd team requests would have lost every card. They now get
+  `matchup.SWEEP_SECONDS` (6 s) or what is left of the ceiling less 2 s,
+  whichever is less; what was read is kept.
+- *A series.* `GAMES` held one game per pairing, so yesterday's, today's
+  and tomorrow's Yankees-Red Sox rows overwrote each other and today's
+  starters went missing. Each game is kept; `_this_game` picks one not yet
+  over, nearest now, else the latest final.
+- *Postseason rows.* MLB and NFL `season_stats` send them beside the
+  regular season's; a starter could show his playoff ERA. Asked for the
+  regular season and filtered (`regular_only`, as `balldontlie._regular`).
+- *Basketball averages.* Totals or averages was decided per row by
+  minutes, so a bench player's 50 season minutes read as an average and
+  could lead the team. Decided once per answer; the team row follows it.
+- *Soccer pages.* Both sides' player rows for 40 matches outran 8 pages;
+  the pages are now counted from the matches (`soccer_pages`).
+- *NFL.* `per_page` 100 and `season_types[]` 2 on `season_stats`;
+  `team_ids` without brackets is the spec's own spelling, kept.
+- *The page.* A live or final game with its score withheld said its start
+  time; it now says Live or Final. The empty state promised figures to
+  leagues that never get them (women's college basketball, the World Cup,
+  staging): the endpoint says `why` (pending/unseen/off) and only
+  `pending` promises. A non-OK reply draws the failure line.
+- *Budget and visibility.* `REQUESTS` counted from the worst case (hockey
+  4, soccer 19); a failing read is `matchup.FAILURES`, shown by the
+  sweep's `diagnose` on /admin (`rule:failures-visible`).
+
+**Not verified.** No BALLDONTLIE key here; shapes are the published spec
+(www.balldontlie.io/openapi/mlb.yml). The iOS app still opens its own
+"Hear an episode about..." dialog (`ios/FAM/FAM/Views/LiveCards.swift`): the
+matchup page is web-only until a native screen is built. The spec says lineup data starts with
+the 2026 season. Whether a game's lineups carry `team` on the row or only on
+the player is read both ways.
+
+**Tests.** `tests/test_matchup_865.py` (22; 10 new); `test_story_sources.py`,
+`test_sports_review_281.py` amended as above.
+
+## 867. The matchup page on the iPhone (2026-12-11)
+
+**What the owner asked.** "Will this need a new iOS build?" Yes: the
+iPhone draws its own "Hear an episode about..." dialog
+(`AskBeforePlaying`, §833), so §865-§866 changed the web alone. Then: "yes
+build the iOS matchup screen".
+
+**What changed.** `MatchupView` (ios/FAM/FAM/Views/MatchupView.swift) is
+the web's `drawMatchup` in SwiftUI, opened in a full-height sheet by
+`AskBeforePlaying` when the tile's card names both sides; a price keeps
+the popup. It reads `GET /api/live/matchup` (`APIClient.matchup`), which
+asks nothing outside (`rule:sweep-on-demand`). The header says Live or
+Final where a score is withheld, never a start time; the odds grid shows
+only before the game (`rule:forecast-beside`); the one button dismisses
+the sheet and plays the tile, as the popup's button did; the empty line
+promises figures only when `why` is "pending". Every height is a floor
+and the side columns wrap before the middle gives way (`rule:large-text`).
+
+**Tests.** `tests/test_matchup_865.py`: every field the four Swift models
+decode is in the endpoint's real answer (a seeded game, and an unseen
+one), and a game card's modifier opens the page while a price keeps the
+popup.
+
+**Not verified.** Written without a Swift compiler here; the iOS workflow
+(`.github/workflows/ios.yml`) is its first compile. Not seen on a phone,
+nor at the accessibility text sizes. A new TestFlight build is needed for
+listeners to see it.
+
+**Build 23.** `CURRENT_PROJECT_VERSION` raised to 23 for TestFlight (22
+was the table demo, §852). The iOS contract was recut from the build's
+commit (`tools/cut_release.py --platform ios --version 1.0.0 --build 23
+--force`): the app now names `/api/live/matchup`; nothing was removed. The
+cut dropped the registry entry's notes; they were put back by hand with
+the build 23 line appended.

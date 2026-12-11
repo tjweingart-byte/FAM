@@ -1,6 +1,6 @@
 {
-  "commit": "9fdb1f2003884f1c9485afd789a09bcefdcfe3c1",
-  "cut": "2026-12-10",
+  "commit": "60b316b29c865382818b306ed6150ebb20f0e66c",
+  "cut": "2026-12-11",
   "platform": "ios",
   "routes": [
     "/api/account",
@@ -68,6 +68,7 @@
     "/api/invite",
     "/api/invite/",
     "/api/listened",
+    "/api/live/matchup",
     "/api/live/now",
     "/api/logo/",
     "/api/markets/search",
