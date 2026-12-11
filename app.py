@@ -5397,6 +5397,18 @@ def _heard_by(user: str, episode: str, query: str) -> bool:
         return False
 
 
+def _pinned_key(query: str) -> str:
+    """The cache key of the house episode `query` is pinned to (§858), as
+    the boot put it, or "". Never raises."""
+    try:
+        import house_episodes
+
+        ep = house_episodes.pinned(query)
+        return house_episodes.KEYS.get(ep.query, "") if ep else ""
+    except Exception:  # noqa: BLE001 - the ordinary share still works
+        return ""
+
+
 def _shared_episode(query: str, minutes: int, episode: str = "",
                     sender: str = "") -> str:
     """Which kept episode a message shares (§288), as `cache.episode_id`.
@@ -5424,6 +5436,14 @@ def _shared_episode(query: str, minutes: int, episode: str = "",
         length = max(1, min(10, as_minutes(minutes or DEFAULT_MINUTES)))
         keys = [cache_key(query, length, None, "", searched)
                 for searched in (True, False)]
+        # A question pinned to a house episode (§858) plays that episode,
+        # kept under the house's own question - so its share names it too,
+        # the copy kept now, whatever copy the sender last heard (§864): a
+        # link sent again must not keep naming a cut the house replaced.
+        pinned_key = _pinned_key(query)
+        if pinned_key and SCRIPT_CACHE.resolve_episode(pinned_key):
+            return _pin_heard(cache_mod.episode_id(
+                pinned_key, SCRIPT_CACHE.sourced_at(pinned_key)))
         found = ""
         parsed = parse_episode_id(episode) if episode else None
         if parsed is not None and parsed[1]:
@@ -9651,6 +9671,20 @@ def _served_keys(plan) -> list[str]:
     return keys
 
 
+def _house_voice(plan) -> str:
+    """The bank voice a pinned house episode is spoken in (§863), when a
+    search lands on it and picked no voice - the same as a game card's tap,
+    which reads it off the script's row. "" when none."""
+    try:
+        import house_episodes
+
+        ep = house_episodes.pinned(getattr(plan, "query", "") or "",
+                                   getattr(plan, "context", "") or "")
+        return voice_bank.find(ep.voice) if (ep and ep.voice) else ""
+    except Exception:  # noqa: BLE001 - the ordinary choice still stands
+        return ""
+
+
 def _kept_voice(plan, engine: str) -> str:
     """The bank slug the episode this search will be answered from was
     already made in on `engine`, or "" (§294, §702). Its kept audio first,
@@ -9712,7 +9746,7 @@ def _episode_voice(user: str, where: str, plan, asked: str,
         # The app always names the voice it shows - the default, or the last
         # one picked - and naming it is not picking it for this search (§447).
         if not picked:
-            slug = _kept_voice(plan, engine) or slug
+            slug = _house_voice(plan) or _kept_voice(plan, engine) or slug
     else:
         slug = _drawn_slug(_episode_key(plan), draw=where not in ("explore", "share"))
     if not slug or voice_bank.is_default(slug):

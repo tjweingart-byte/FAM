@@ -51966,6 +51966,67 @@ cut, as any heard episode does.
 **Tests.** `tests/test_pinned_preview_858.py`: no score is said; 176-220
 words; a cache holding the long cut is re-written with the short one.
 
+## 862. ACL and Curry on /admin: what the owner heard, try by try (2026-12-10)
+
+**ACL.** A respelling is handed to the voice as written (`voiced`), and an
+initialism respelled only in letters' names is left for `spoken_text` to
+spell, which the owner heard wrong in the episode. Heard on /admin, in order:
+`eh-cee-el` -> "Eceeyel", heard "seh-ee-yow" (hyphens join; c before e is s);
+`ay-cee-el` -> "Ayceeyel", "eye-see-ehl"; `ey cee el` -> "Ey Cee El",
+"eye-see-url"; `acee el` -> "Acee El", "ah-see-el"; `ace eel` -> "Ace Eel",
+"ay-sayl". **`aysee el` -> "Aysee El": right.** "cee" (not a letter's name
+in `_LETTER_NAMES`) is what keeps such an entry from being read as letters.
+
+**Curry.** The admin's `KURI` -> "Kuri", heard "kree". An ordinary word the
+voice already says: the advice was to remove the row (`KUH-ree`, "Kurree",
+only if plain is heard wrong). Both are admin rows, set by the owner; no code
+changed. Recorded in the pronunciation skill's heard table.
+
+## 863. Tonight's preview in Filip's voice (2026-12-10)
+
+**The ask.** The owner: "I need to voice the new episode and it should be in
+Filip's voice."
+
+**Why it was not.** `ensure` put the pinned preview with a random bank
+voice, and a key's voice is first-one-wins (`set_voice`, §147): the
+re-written short cut (§861) kept the long cut's random draw.
+
+**Built.** `HouseEpisode.voice` names a bank voice by slug or label
+(`voice_bank.find`; "filip" matches the label "Filip"). `ensure` puts the
+episode in it and, when a held row is in another voice, switches it with
+the new `replace_voice` - whether or not the words changed ("revoiced").
+Audio is kept per voice, so the next tap voices it afresh in Filip's voice;
+the other voice's audio stays beside it unplayed. A search that lands on
+the pinned preview and picked no voice plays it too (`app._house_voice`);
+a search that picked one keeps its pick. A name the bank lacks draws a
+voice, as before, and logs a warning.
+
+**Caveats.** It reaches the server at the boot after deploy. A re-deal of
+unheard voices (§333, when the bank changes) clears it until the next boot.
+`tests/test_pinned_preview_858.py` (3 new).
+
+## 864. A sent preview still played the 2:30 cut (2026-12-10)
+
+**The owner, 12.10:** "when I send the episode it is still the 2 minute 30
+second version."
+
+**Why.** A share names the kept episode it sends (`app._shared_episode`,
+§288/§612): the sender's id when it is *this question's* - its key one of
+the tapped question's plain keys, or its row written for the same question
+- else whatever is kept under those keys. A game card's question is pinned
+(§858) to the house episode, kept under the house's own question and key,
+so neither test held: the share named no episode. A link is one row per
+sender, question and length, and a share naming nothing leaves the row's
+episode as it was - so the link the owner had sent before, naming the 2:30
+cut, went on naming it every time it was sent again, and the recipient
+replayed that archived copy (§173).
+
+**Fixed.** A question pinned to a house episode shares that episode's copy
+kept now (`_pinned_key`, from the keys the boot put), whatever id the
+sender sends. Sending the same link again re-points it, so a link already
+sent plays the short cut from then on. After tip-off nothing is pinned and
+shares are as before. `tests/test_pinned_preview_858.py`.
+
 ## 865. A game card opens its matchup page: records, the betting line, leaders and team stats (2026-12-11)
 
 **The ask.** The owner, on the "Hear an episode about Nuggets vs Warriors"

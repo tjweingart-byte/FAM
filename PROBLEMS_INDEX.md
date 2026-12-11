@@ -852,6 +852,9 @@ and `limit` = Lines.
 | 51832 | 62 | 859. A stranger's final goes to the back; a game card's episode is written once per phase (2026-12-10) |
 | 51894 | 44 | 860. An agent's background work counts as a run; Hermione reads nightly (2026-12-10) |
 | 51938 | 31 | 861. The Warriors-Nuggets preview played 2:30; cut to about 1:10 (2026-12-10) |
-| 51969 | 52 | 865. A game card opens its matchup page: records, the betting line, leaders and team stats (2026-12-11) |
-| 52021 | 80 | 866. Baseball's matchup page: the starting pitchers, then four leaders (2026-12-11) |
-| 52101 | 35 | 867. The matchup page on the iPhone (2026-12-11) |
+| 51969 | 16 | 862. ACL and Curry on /admin: what the owner heard, try by try (2026-12-10) |
+| 51985 | 23 | 863. Tonight's preview in Filip's voice (2026-12-10) |
+| 52008 | 22 | 864. A sent preview still played the 2:30 cut (2026-12-10) |
+| 52030 | 52 | 865. A game card opens its matchup page: records, the betting line, leaders and team stats (2026-12-11) |
+| 52082 | 80 | 866. Baseball's matchup page: the starting pitchers, then four leaders (2026-12-11) |
+| 52162 | 35 | 867. The matchup page on the iPhone (2026-12-11) |

@@ -820,6 +820,22 @@ def known(voice: Optional[str]) -> bool:
     return is_default(slug) and all(v.default for v in listed)
 
 
+def find(name: str) -> str:
+    """The slug of the bank voice called `name` - by its slug or its label,
+    case aside - or "" (§863). For a house episode spoken in a named voice."""
+    want = (name or "").strip().lower()
+    if not want:
+        return ""
+    voices = [v for v in catalogue() if not v.default]
+    for v in voices:
+        if v.slug.lower() == want or (v.label or "").strip().lower() == want:
+            return v.slug
+    for v in voices:   # "Filip" for a label like "Filip (warm)"
+        if (v.label or "").strip().lower().split(" ")[:1] == [want]:
+            return v.slug
+    return ""
+
+
 def random_slug(rng: random.Random | None = None) -> str:
     """A voice for an episode nobody chose one for (myFAM, DailyFAM)."""
     voices = catalogue()
