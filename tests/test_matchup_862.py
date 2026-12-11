@@ -484,3 +484,10 @@ def test_a_game_card_on_the_iphone_opens_its_page():
     assert '$0.why == "pending"' in view
     for words in ("Hear the preview", "Hear the game so far", "Hear how it ended"):
         assert words in view
+
+
+def test_the_iphone_page_ships_in_build_23():
+    project = _read("ios/FAM/project.yml")
+    assert int(re.search(r'CURRENT_PROJECT_VERSION: "(\d+)"', project).group(1)) >= 23
+    contract = _read("releases/contracts/ios-1.0.0.json")
+    assert '"/api/live/matchup"' in contract, "build 23 names the matchup page"
