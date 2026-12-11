@@ -52017,3 +52017,52 @@ row. Hockey's goaltender table is not built. The first sweep after deploy
 should be checked on a real game page for each sport.
 
 **Tests.** `tests/test_matchup_862.py` (12).
+
+## 863. Baseball's matchup page: the starting pitchers, then four leaders (2026-12-11)
+
+**The ask.** The owner, on §862's page: "For baseball, have the starting
+pitchers for the game (with their ERA and record), Batting average leader,
+home runs leader, ERA leader, and rbi leader."
+
+**What changed** (`rule:matchup-page`). MLB joins `matchup.kind_of`.
+Per team, on the sweep's clock as before: `season_stats` by `team_id` (every
+player's batting and pitching line, one or two pages) and
+`teams/season_stats`; records and runs scored and allowed from the
+standings. Leaders: batting average (at least 2.7 at-bats a team game, for
+the leagues' 3.1 plate appearances), home runs, ERA (at least an inning a
+team game; innings like 141.2 are read as thirds), RBI. Early in a season,
+when nobody qualifies, half the most anybody has stands in. Team stats: runs
+and runs allowed a game, average, home runs, OPS, ERA, WHIP.
+
+**Starting pitchers.** BALLDONTLIE's `lineups` mark a game's probable
+pitcher (`is_probable_pitcher`) one to two hours before the first pitch, so
+the daily card read is too early. On each sweep, the card's scheduled games
+still missing a starter are asked about in one request (`game_ids[]`, up to
+15 games, five pages), each game at most every 30 minutes
+(`PITCHERS_SECONDS`), never once it has started, and only while the minute
+holds the listeners' reserve and five more. A starter's ERA and record come
+from his team's season rows; one they do not have (a first start) is shown
+by name alone. The section leads the page: ERA large, "14-6 record" under it.
+
+**Found on the way.** §862's soccer reader used `live_facts` without
+importing it, so every soccer team's read would have raised and its page
+would have been blank. Fixed, with a test that reads a soccer team end to
+end. Pitchers held by team id were merged with `dict(..., **found)`, which
+refuses number keys; a test caught it.
+
+**The sweep's order.** The full check on §862 failed four sweep tests:
+the page reads ran inside each league's turn, so they spent the next
+league's and the week's room. They now run last, after every card and
+week, not at all once the minute stopped the sweep, and stop before the
+standings when the minute is short. A final is remembered for its page but
+never read for (`rule:sweep-on-demand`: nothing left to see). Two tests that
+counted the sweep's requests now count the cards and weeks first and the
+page reads after them.
+
+**Not verified.** No BALLDONTLIE key here; shapes are the published spec
+(www.balldontlie.io/openapi/mlb.yml). The spec says lineup data starts with
+the 2026 season. Whether a game's lineups carry `team` on the row or only on
+the player is read both ways.
+
+**Tests.** `tests/test_matchup_862.py` (17; 5 new); `test_story_sources.py`,
+`test_sports_review_281.py` amended as above.

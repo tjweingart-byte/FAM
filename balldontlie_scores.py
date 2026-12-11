@@ -1377,9 +1377,9 @@ async def _ask_odds(league: str, rows: list, catalogue: dict) -> None:
 
 
 async def _ask_matchups(client, league: League, rows: list, catalogue: dict) -> None:
-    """`matchup.refresh` for the swept games (§862), finished ones too: a
-    final's page still shows the season, and its teams were read before it
-    started. Never raises: a page's figures are never worth a sweep."""
+    """`matchup.refresh` for the swept games (§862). A final is remembered
+    for its page but never read for: its teams were read before it started
+    (§863). Never raises: a page's figures are never worth a sweep."""
     try:
         import matchup
 
@@ -1389,7 +1389,10 @@ async def _ask_matchups(client, league: League, rows: list, catalogue: dict) -> 
         for row in rows:
             home, away = sides(row, catalogue)
             if team_said(home) and team_said(away):
-                games.append((home, away))
+                status = status_of(row)
+                games.append((home, away, row.get("id"),
+                              status == live_facts.SCHEDULED,
+                              status == live_facts.FINAL))
         if games:
             await matchup.refresh(client, league, games,
                                   spare=getattr(client, "spare", None),
@@ -1541,6 +1544,7 @@ def make_signals():
             out, failures = [], []
             seasons: dict = {}
             swept: list = []
+            pages: list = []
             # §281: one league at a time, never all at once - twelve requests
             # in one burst spent a plan's minute and every listener's lookup
             # in it. The sweep stops while a question still fits in the
@@ -1598,10 +1602,8 @@ def make_signals():
                 # Polymarket's prices for the games not yet started (§747),
                 # on this sweep's clock and never a listener's.
                 await _ask_odds(league.key, rows, catalogue)
-                # Each game's season leaders and team figures for its
-                # matchup page (§862), on the same clock, inside the
-                # minute's reserve - never by a page.
-                await _ask_matchups(self.client, league, rows, catalogue)
+                # Its games' matchup pages (§862) wait for the weeks below.
+                pages.append((key, league, rows, catalogue))
             # **The week to come** (§853), after every day card: once a day a
             # league (`league_week`), one league at a time, and only while
             # the minute holds the week's pages and listeners' reserve both -
@@ -1622,6 +1624,14 @@ def make_signals():
                     break
                 except Exception as exc:  # noqa: BLE001 - a week never costs the sweep
                     log.info("stories: BALLDONTLIE %s week not read: %s", key, exc)
+            # **Matchup pages** (§862), last of all: each game's season
+            # leaders and team figures, on the sweep's clock and inside the
+            # minute's reserve - never by a page, never before a card or a
+            # week, and not at all once the minute stopped the sweep.
+            for key, league, rows, catalogue in pages if stopped is None else ():
+                if may is not None and not may(key):
+                    break
+                await _ask_matchups(self.client, league, rows, catalogue)
             for key, exc in failures:
                 log.warning("stories: BALLDONTLIE %s failed: %s", key, exc)
             if failures and not out:

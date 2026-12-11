@@ -110,6 +110,38 @@ FOLLOW_JS = """
     function previewLeader(name, num, pos, value, sub) {
       return { name: name, number: num, pos: pos, value: value, sub: sub };
     }
+    // Baseball's page (§863): starting pitchers first. Layout only - these
+    // figures are placeholders, not anybody's season.
+    var PREVIEW_MLB_GAME = { id: "game-preview-red-sox-yankees", title: "Red Sox vs Yankees",
+      query: "a preview of the MLB game between the Boston Red Sox and the New York Yankees",
+      league: "MLB", tags: ["sports"], follow: [],
+      card: { state: "scheduled", home: "New York Yankees", away: "Boston Red Sox",
+              home_abbr: "NYY", away_abbr: "BOS", home_score: null, away_score: null,
+              detail: "", starts_utc: "23:05",
+              odds: { spread: "NYY -1.5", favourite: "New York Yankees", win_percent: 56, total: "O/U 8.5" } } };
+    var PREVIEW_MLB = {
+      league: "mlb", kind: "mlb", home_record: "94-68", away_record: "89-73",
+      home_abbr: "NYY", away_abbr: "BOS", source: "BALLDONTLIE", as_of: null,
+      odds: PREVIEW_MLB_GAME.card.odds,
+      sections: [
+        { kind: "leaders", title: "Starting pitchers", unit: "ERA \u00b7 record", rows: [
+          { label: "Probable", away: previewLeader("Sample Starter", "50", "SP", "3.12", "13-8 record"),
+            home: previewLeader("Sample Ace", "45", "SP", "2.91", "14-6 record") } ] },
+        { kind: "leaders", title: "Season leaders", unit: "This season", rows: [
+          { label: "Batting average", away: previewLeader("Sample Hitter", "2", "SS", ".301", "176 H, 585 AB"),
+            home: previewLeader("Sample Slugger", "99", "RF", ".322", "175 H, 543 AB") },
+          { label: "Home runs", away: previewLeader("Sample Power", "28", "1B", "35", ".268 AVG, 102 RBI"),
+            home: previewLeader("Sample Slugger", "99", "RF", "51", ".322 AVG, 130 RBI") },
+          { label: "ERA", away: previewLeader("Sample Starter", "50", "SP", "3.12", "13-8, 176.2 IP"),
+            home: previewLeader("Sample Ace", "45", "SP", "2.91", "14-6, 182.1 IP") },
+          { label: "RBI", away: previewLeader("Sample Power", "28", "1B", "102", "35 HR, .268 AVG"),
+            home: previewLeader("Sample Slugger", "99", "RF", "130", "51 HR, .322 AVG") } ] },
+        { kind: "bars", title: "Team stats", rows: [
+          { label: "Runs per game", kind: "split", away: "4.81", home: "5.10", home_share: 51.5 },
+          { label: "Runs allowed per game", kind: "split", away: "4.32", home: "3.95", home_share: 47.8 },
+          { label: "Batting average", kind: "split", away: ".252", home: ".256", home_share: 50.4 },
+          { label: "Home runs", kind: "split", away: "196", home: "231", home_share: 54.1 },
+          { label: "ERA", kind: "split", away: "3.98", home: "3.70", home_share: 48.2 } ] } ] };
     var PREVIEW_MATCHUP = {
       league: "nba", kind: "nba", home_record: "12-10", away_record: "12-9",
       home_abbr: "GS", away_abbr: "DEN", source: "BALLDONTLIE", as_of: null,
@@ -137,8 +169,8 @@ FOLLOW_JS = """
     // One sample game, so a card can be tapped through to its matchup page
     // (§862). Its figures are the owner's own screenshot of the game's
     // page; a preview shows layout, never data.
-    if (path === "/api/explore/live") return json({ sports: [PREVIEW_GAME], markets: [], signed_in: true });
-    if (path === "/api/live/matchup") return json(PREVIEW_MATCHUP);
+    if (path === "/api/explore/live") return json({ sports: [PREVIEW_GAME, PREVIEW_MLB_GAME], markets: [], signed_in: true });
+    if (path === "/api/live/matchup") return json(qs.get("home") === PREVIEW_MLB_GAME.card.home ? PREVIEW_MLB : PREVIEW_MATCHUP);
     // §747: the page's minute poll - nothing held, so nothing moves.
     if (path === "/api/live/now") return json({ teams: [], quotes: [], lines: [] });
     if (path === "/api/teams/search") {

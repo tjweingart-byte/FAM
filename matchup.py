@@ -62,7 +62,16 @@ NHL_LEADERS: dict = {}
 
 #: Requests one team costs, roughly, by how its league is read: the sweep
 #: stops before a team the minute cannot hold.
-REQUESTS = {"nba": 3, "basketball": 2, "nfl": 2, "ncaaf": 2, "soccer": 12, "nhl": 2}
+REQUESTS = {"nba": 3, "basketball": 2, "nfl": 2, "ncaaf": 2, "soccer": 12, "nhl": 2,
+            "mlb": 3}
+#: Baseball's starting pitchers (§863): game id -> {"at", "found": {team id:
+#: player}}. The provider lists a game's probable pitchers one to two hours
+#: before the first pitch, so a game without them is asked again after
+#: `PITCHERS_SECONDS`, never more often, and only before it starts.
+PITCHERS: dict = {}
+PITCHERS_SECONDS = 1800.0
+#: The most of a card's games one lineups read asks about.
+PITCHER_GAMES = 15
 
 
 def enabled() -> bool:
@@ -83,6 +92,8 @@ def kind_of(league_key: str) -> str:
         return league_key
     if league_key == "nhl":
         return "nhl"
+    if league_key == "mlb":
+        return "mlb"
     import balldontlie_scores
 
     shape = balldontlie_scores.SHAPES.get(league_key)
@@ -425,12 +436,131 @@ def nhl_side(team_id, pairs: list, standing: Optional[dict], leaders: dict) -> d
     return {"leaders": picked, "stats": out}
 
 
+def _avg(value) -> str:
+    """A batting average as it is printed: .312, never 0.312."""
+    v = _num(value)
+    if v is None:
+        return ""
+    text = f"{v:.3f}"
+    return text[1:] if text.startswith("0") else text
+
+
+def _innings(value) -> float:
+    """141.2 innings is 141 and two thirds."""
+    v = _num(value) or 0.0
+    whole = int(v)
+    return whole + round((v - whole) * 10) / 3.0
+
+
+def mlb_side(rows: list, team: Optional[dict], standing: Optional[dict]) -> dict:
+    """Baseball (§863): `season_stats` for the team's players and
+    `teams/season_stats`. Batting average needs about 3.1 plate
+    appearances a team game (2.7 at-bats stand in for them) and ERA an
+    inning a team game, as the leagues' own leader boards do; early in a
+    season, when nobody qualifies, half the most anybody has stands in."""
+    rows = [r for r in rows if isinstance(r, dict) and isinstance(r.get("player"), dict)]
+    n = lambda r, k: _num(r.get(k))  # noqa: E731
+    gp = _num((team or {}).get("gp")) or max((n(r, "batting_gp") or 0 for r in rows), default=0)
+    staff = {}
+    for r in rows:
+        if (n(r, "pitching_gp") or 0) > 0 and r["player"].get("id") is not None:
+            staff[r["player"]["id"]] = {"w": int(n(r, "pitching_w") or 0),
+                                        "l": int(n(r, "pitching_l") or 0),
+                                        "era": n(r, "pitching_era"),
+                                        "ip": n(r, "pitching_ip")}
+
+    def qualified(field, need):
+        pool = [r for r in rows if (n(r, field) or 0) > 0]
+        most = max((n(r, field) for r in pool), default=0)
+        floor = need if any(n(r, field) >= need for r in pool) else most / 2.0
+        return [r for r in pool if n(r, field) >= floor]
+
+    def person(r, value, sub):
+        p = r["player"]
+        return _person(p, value, sub, number=p.get("jersey"), pos=p.get("position"))
+
+    leaders = {}
+    hitters = qualified("batting_ab", 2.7 * gp) if gp else []
+    best = _best(hitters, lambda r: n(r, "batting_avg"))
+    if best:
+        leaders["avg"] = person(best, _avg(best.get("batting_avg")),
+                                f"{_fmt(n(best, 'batting_h') or 0, 0)} H, {_fmt(n(best, 'batting_ab') or 0, 0)} AB")
+    best = _best(rows, lambda r: n(r, "batting_hr"))
+    if best:
+        leaders["hr"] = person(best, _fmt(n(best, "batting_hr"), 0),
+                               f"{_avg(best.get('batting_avg'))} AVG, {_fmt(n(best, 'batting_rbi') or 0, 0)} RBI")
+    pitchers = [r for r in rows if _innings(r.get("pitching_ip")) > 0]
+    most = max((_innings(r.get("pitching_ip")) for r in pitchers), default=0)
+    floor = gp if gp and any(_innings(r.get("pitching_ip")) >= gp for r in pitchers) else most / 2.0
+    pitchers = [r for r in pitchers if _innings(r.get("pitching_ip")) >= floor
+                and n(r, "pitching_era") is not None]
+    if pitchers:
+        best = min(pitchers, key=lambda r: n(r, "pitching_era"))
+        leaders["era"] = person(best, _fmt(n(best, "pitching_era"), 2),
+                                f"{int(n(best, 'pitching_w') or 0)}-{int(n(best, 'pitching_l') or 0)}, "
+                                f"{_fmt(n(best, 'pitching_ip'), 1)} IP")
+    best = _best(rows, lambda r: n(r, "batting_rbi"))
+    if best:
+        leaders["rbi"] = person(best, _fmt(n(best, "batting_rbi"), 0),
+                                f"{_fmt(n(best, 'batting_hr') or 0, 0)} HR, {_avg(best.get('batting_avg'))} AVG")
+    out = {}
+    if standing:
+        games = (_num(standing.get("wins")) or 0) + (_num(standing.get("losses")) or 0)
+        for key, field in (("runs", "runs_scored"), ("runs_against", "runs_allowed")):
+            if games and _num(standing.get(field)) is not None:
+                out[key] = _num(standing.get(field)) / games
+    if team:
+        for key, field in (("avg", "batting_avg"), ("hr", "batting_hr"), ("ops", "batting_ops"),
+                           ("era", "pitching_era"), ("whip", "pitching_whip")):
+            if _num(team.get(field)) is not None:
+                out[key] = _num(team.get(field))
+    return {"leaders": leaders, "stats": out, "staff": staff}
+
+
+def probable_pitchers(rows: list) -> dict:
+    """`lineups` rows -> {game id: {team id: player}}, the starters only."""
+    out: dict = {}
+    for r in rows:
+        if not isinstance(r, dict) or not r.get("is_probable_pitcher"):
+            continue
+        team = (r.get("team") or {}).get("id") or ((r.get("player") or {}).get("team") or {}).get("id")
+        if r.get("game_id") is None or team is None or not isinstance(r.get("player"), dict):
+            continue
+        out.setdefault(r["game_id"], {})[team] = r["player"]
+    return out
+
+
+def pitcher_person(player: dict, staff: dict) -> dict:
+    """A starter as the page draws him: his ERA large, his record under it,
+    from his team's season rows. A pitcher the rows do not have (a first
+    start) is his name alone."""
+    line = (staff or {}).get(player.get("id")) or {}
+    era = _fmt(line.get("era"), 2) if line.get("era") is not None else ""
+    record = f"{line['w']}-{line['l']}" if line else ""
+    sub = f"{record} record" if record else ""
+    return _person(player, era or "\u2014", sub, number=player.get("jersey"), pos="SP")
+
+
+async def _read_pitchers(client, league, game_ids: list, now: float) -> None:
+    """One lineups read for the card's games still missing a starter
+    (§863). Never raises past the caller's guard."""
+    import balldontlie_scores as bs
+
+    rows = await bs._pages(client, league, "season", "lineups",  # noqa: SLF001
+                           {"game_ids[]": game_ids, "per_page": 100}, pages=5)
+    found = probable_pitchers(rows)
+    for gid in game_ids:
+        held = PITCHERS.get(gid) or {}
+        PITCHERS[gid] = {"at": now, "found": {**(held.get("found") or {}), **found.get(gid, {})}}
+
+
 # --------------------------------------------------------------------------
 # Asking BALLDONTLIE, on the sweep's clock
 # --------------------------------------------------------------------------
 async def _read_team(client, league, team_id, standings: dict) -> dict:
     import balldontlie
     import balldontlie_scores as bs
+    import live_facts
 
     kind = kind_of(league.key)
     season = balldontlie.season_for(league)
@@ -494,6 +624,14 @@ async def _read_team(client, league, team_id, standings: dict) -> dict:
                                 {"season": season})
         leaders = await _nhl_leaders(client, league, season)
         return nhl_side(team_id, (data or {}).get("data") or [], standings.get(team_id), leaders)
+    if kind == "mlb":
+        rows = await bs._pages(client, league, "season", "season_stats",  # noqa: SLF001
+                               {"season": season, "team_id": team_id, "per_page": 100}, pages=2)
+        data = await client.get(league, "season", "teams/season_stats",
+                                {"season": season, "team_id": team_id})
+        team = next((r for r in (data or {}).get("data") or [] if isinstance(r, dict)
+                     and not r.get("postseason")), None)
+        return mlb_side(rows, team, standings.get(team_id))
     return {}
 
 
@@ -512,7 +650,8 @@ async def _nhl_leaders(client, league, season) -> dict:
 
 async def refresh(client, league, games: list, spare=None, reserve: int = 0,
                   now: Optional[float] = None) -> int:
-    """Read the teams of `games` (`[(home team, away team)]` dicts) whose
+    """Read the teams of `games` (`(home, away[, game id, scheduled,
+    final])`, the teams as dicts) whose
     figures are older than `TEAM_SECONDS`. Remembers which teams each game
     is, for `for_game`. Returns how many teams were read. Stops before a
     team the minute cannot hold (`spare() <= reserve + REQUESTS`), and
@@ -524,21 +663,41 @@ async def refresh(client, league, games: list, spare=None, reserve: int = 0,
     kind = kind_of(league.key)
     if not enabled() or not kind:
         return 0
-    wanted = []
-    for home, away in games:
+    wanted, starters = [], []
+    for game in games:
+        home, away = game[0], game[1]
+        game_id = game[2] if len(game) > 2 else None
+        scheduled = bool(game[3]) if len(game) > 3 else False
+        final = bool(game[4]) if len(game) > 4 else False
         hn, an = bs.team_said(home), bs.team_said(away)
         if not (hn and an) or home.get("id") is None or away.get("id") is None:
             continue
         GAMES[_key(hn, an)] = {"league": league.key, "home_id": home["id"],
-                               "away_id": away["id"], "at": now}
-        for team in (home, away):
+                               "away_id": away["id"], "game_id": game_id, "at": now}
+        if kind == "mlb" and scheduled and game_id is not None:
+            held = PITCHERS.get(game_id) or {}
+            if len(held.get("found") or {}) < 2 and now - held.get("at", 0.0) >= PITCHERS_SECONDS:
+                starters.append(game_id)
+        # A final is remembered, never read for: its teams were read
+        # before it started, and nothing is left to see (§863).
+        for team in () if final else (home, away):
             held = TEAMS_HELD.get((league.key, team["id"]))
             gap = TEAM_SECONDS if held and held.get("side") else RETRY_SECONDS
             if held and now - held["at"] < gap:
                 continue
             if team["id"] not in wanted:
                 wanted.append(team["id"])
+    if starters and (spare is None or spare() > reserve + 5):
+        try:
+            await _read_pitchers(client, league, starters[:PITCHER_GAMES], now)
+        except balldontlie.RateLimited:
+            return 0
+        except Exception as exc:  # noqa: BLE001 - a starter is a line, never the sweep
+            log.info("matchup: %s starting pitchers not read: %s", league.key, exc)
     if not wanted:
+        return 0
+    if spare is not None and spare() <= reserve + REQUESTS.get(kind, 3) + 1:
+        log.info("matchup: %s not read: the minute is kept for listeners", league.key)
         return 0
     try:
         standings = await bs.league_standings(client, league)
@@ -580,6 +739,8 @@ LEADERS = {
                ("sacks", "Sacks"), ("tackles", "Tackles"))),
     "nhl": ("Scoring leaders", "Season totals",
             (("points", "Points"), ("goals", "Goals"), ("assists", "Assists"))),
+    "mlb": ("Season leaders", "This season",
+            (("avg", "Batting average"), ("hr", "Home runs"), ("era", "ERA"), ("rbi", "RBI"))),
 }
 RANKED_SECTIONS = {"soccer": (("goals", "Top scorers", "Goals"), ("assists", "Most assists", "Assists"))}
 #: (key, label, places, kind): "split" shares one bar between the sides,
@@ -604,9 +765,14 @@ TEAM = {
             ("fo_pct", "Faceoff win %", 1, "pct")),
 }
 TEAM["ncaaf"] = TEAM["nfl"]
+TEAM["mlb"] = (("runs", "Runs per game", 2, "split"), ("runs_against", "Runs allowed per game", 2, "split"),
+               ("avg", "Batting average", 3, "avg"), ("hr", "Home runs", 0, "split"),
+               ("ops", "OPS", 3, "avg"), ("era", "ERA", 2, "split"), ("whip", "WHIP", 2, "split"))
 
 
 def _shown(value: float, places: int, kind: str) -> str:
+    if kind == "avg":
+        return _avg(value)
     text = _fmt(value, places)
     if kind == "pct":
         return text + "%"
@@ -615,10 +781,17 @@ def _shown(value: float, places: int, kind: str) -> str:
     return text
 
 
-def sections(kind: str, home: dict, away: dict) -> list:
+def sections(kind: str, home: dict, away: dict, starters: Optional[dict] = None) -> list:
     """The page's sections from two held sides. A row with neither side's
-    figure is left out; a side without one shows a blank, never a 0."""
+    figure is left out; a side without one shows a blank, never a 0.
+    `starters` is baseball's {"home": player, "away": player} (§863)."""
     out = []
+    if starters and (starters.get("home") or starters.get("away")):
+        row = {"label": "Probable",
+               "home": pitcher_person(starters["home"], home.get("staff")) if starters.get("home") else None,
+               "away": pitcher_person(starters["away"], away.get("staff")) if starters.get("away") else None}
+        out.append({"kind": "leaders", "title": "Starting pitchers", "unit": "ERA \u00b7 record",
+                    "rows": [row]})
     if kind in LEADERS:
         title, unit, cats = LEADERS[kind]
         rows = [{"label": label, "home": (home.get("leaders") or {}).get(cat),
@@ -657,6 +830,13 @@ def sections(kind: str, home: dict, away: dict) -> list:
     return out
 
 
+def _starters(game: dict) -> Optional[dict]:
+    found = (PITCHERS.get(game.get("game_id")) or {}).get("found") or {}
+    if not found:
+        return None
+    return {"home": found.get(game["home_id"]), "away": found.get(game["away_id"])}
+
+
 def for_game(home: str, away: str, now: Optional[float] = None) -> dict:
     """The held matchup for a card's game: league, each side's record, and
     the page's sections. {} when the sweep has not seen the game. Memory
@@ -680,5 +860,6 @@ def for_game(home: str, away: str, now: Optional[float] = None) -> dict:
             "home_record": sides["home"]["record"], "away_record": sides["away"]["record"],
             "home_abbr": bs.team_abbreviation(home, league),
             "away_abbr": bs.team_abbreviation(away, league),
-            "sections": sections(kind_of(league), sides["home"], sides["away"]),
+            "sections": sections(kind_of(league), sides["home"], sides["away"],
+                                 _starters(game)),
             "as_of": round(newest, 1) if newest else None, "source": "BALLDONTLIE"}
