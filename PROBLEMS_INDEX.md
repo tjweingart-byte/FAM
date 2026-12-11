@@ -855,3 +855,4 @@ and `limit` = Lines.
 | 51969 | 16 | 862. ACL and Curry on /admin: what the owner heard, try by try (2026-12-10) |
 | 51985 | 23 | 863. Tonight's preview in Filip's voice (2026-12-10) |
 | 52008 | 22 | 864. A sent preview still played the 2:30 cut (2026-12-10) |
+| 52030 | 28 | 865. The league picker wears the leagues' own logos (2026-12-11) |

@@ -4112,6 +4112,8 @@
     border:1px solid rgba(255,255,255,.08); box-shadow:inset 0 0 0 0 var(--copper);
     transition:box-shadow var(--dur-colour) ease; }
   .sf-mark-4{ font-size:16px; }
+  .sf-logo img{ width:68%; height:68%; object-fit:contain; display:block; }
+  .sf-light{ background:#F4EFE4 !important; }
   .sf-tile.on .sf-mark{ box-shadow:inset 0 0 0 3px var(--copper); }
   .sf-tile:active .sf-mark{ transform:scale(.96); }
   .sf-name{ font:500 12.5px/1.25 'Geist', sans-serif; text-align:center; max-width:100%;
@@ -22424,8 +22426,11 @@
   // this page alone, never stored, so every open starts at All. The keys
   // are the server's (`topics.SPORT_FILTER_LEAGUES`), most popular first.
   // Each: key, the name under its square, what the pill says once picked,
-  // the mark in its square and the square's colour. The mark is FAM's own
-  // lettering, not the league's logo, which FAM does not hold.
+  // the lettering in its square and the square's colour. A league whose
+  // mark is approved on Team logos wears that logo instead (§865, the
+  // owner 12.11: "This should have actual league logos"); the server sends
+  // them with the rails (`league_marks`), and the lettering stays only for
+  // a mark still waiting or one that fails to load.
   var SPORT_LEAGUES = [
     ["nfl", "NFL", "NFL", "NFL", "#013369"],
     ["nba", "NBA", "NBA", "NBA", "#1D428A"],
@@ -22464,10 +22469,20 @@
     if(document.getElementById("sfMenu")){ closeSportsFilter(); return; }
     var picked = sportsFilter.keys.length === 1 ? sportsFilter.keys[0] : "";
     // The gold square takes dark lettering: light on gold does not read.
+    var marks = liveRails.league_marks || {};
     var tile = function(key, name, mark, colour, on){
+      var logo = key && marks[key] && marks[key].logo;
+      // A dark mark sits on the light square; a pale one (the Champions
+      // League's star ball) keeps the league's colour behind it.
+      var light = logo && marks[key].ground !== "dark";
+      var inner = logo
+        ? '<img src="' + escapeHtml(teamLogoSrc(logo)) + '" alt="" loading="lazy" decoding="async"'
+          + ' data-mark="' + escapeHtml(mark) + '" onerror="sportsMarkFailed(this)">'
+        : escapeHtml(mark);
       return '<button type="button" class="sf-tile' + (on ? ' on' : '') + '" data-league="' + key + '"'
         + ' aria-pressed="' + (on ? 'true' : 'false') + '">'
-        + '<span class="sf-mark' + (mark.length > 3 ? ' sf-mark-4' : '') + '" style="background:' + colour + (key ? '' : ';color:var(--sig-ink)') + '" aria-hidden="true">' + escapeHtml(mark) + '</span>'
+        + '<span class="sf-mark' + (mark.length > 3 ? ' sf-mark-4' : '') + (logo ? ' sf-logo' : '') + (light ? ' sf-light' : '')
+        + '" style="background:' + colour + (key ? '' : ';color:var(--sig-ink)') + '" aria-hidden="true">' + inner + '</span>'
         + '<span class="sf-name">' + escapeHtml(name) + '</span></button>';
     };
     var html = tile("", "All sports", "ALL", "var(--copper)", !sportsFilter.keys.length)
@@ -22497,6 +22512,13 @@
       window.addEventListener("resize", closeSportsFilter);
       window.addEventListener("scroll", sportsFilterScroll, true);
     }, 0);
+  }
+  // A mark that will not load gives its square back to the lettering.
+  function sportsMarkFailed(img){
+    var sq = img.parentNode;
+    if(!sq) return;
+    sq.classList.remove("sf-logo", "sf-light");
+    sq.textContent = img.getAttribute("data-mark") || "";
   }
   function placeSportsFilter(menu, pill){
     var r = pill ? pill.getBoundingClientRect() : { left: 16, bottom: 120 };
