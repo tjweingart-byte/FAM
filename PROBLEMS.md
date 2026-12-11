@@ -52193,3 +52193,41 @@ commit (`tools/cut_release.py --platform ios --version 1.0.0 --build 23
 --force`): the app now names `/api/live/matchup`; nothing was removed. The
 cut dropped the registry entry's notes; they were put back by hand with
 the build 23 line appended.
+
+## 868. A sent episode is the copy being heard, and old audio never plays under new words (2026-12-11)
+
+**The owner, 12.10**, after §864 was deployed: "Its not workign, its still
+sending the old one... It shoudl always send the actual one you are
+listening to." Then: "Every time an episode is sent it should be the
+version someone is listening to at that time."
+
+**What was found, on production** (read-only: the share's public API, and
+the audio a recipient's link asks for, as a guest). The link
+(`/s/Xrdttvdw4hqJ`) named no episode, so it played by question; that
+question resolved to the pinned preview's key (§858), whose row is the short
+cut (sourced 00:05:32 UTC, the §861 boot). But the audio served for it in
+its voice was **149.8 s** - transcribed here, the long cut's words ("at Chase
+Center at 10 o'clock Eastern ... averaging 24, 11 and 9"). The row had new
+words and the old recording under the same key and voice, so every play and
+every share of it played 2:30. How the old audio stayed is not established:
+`put` archives a re-written key's audio with its old words (§173), and
+either that move failed on production's database (it is caught and logged,
+"could not archive the episode under a re-written key") or audio was
+written under the key later. Production's log will say which.
+
+**Fixed, two ways.**
+1. **Audio voiced from other words is never played** (`cache._other_words`,
+   in `has_audio`, `has_any_audio`, `audio_link`, `get_audio`, both
+   backends). Every kept recording carries the sentences it says; when its
+   opening is not the script's, it is not this episode's audio: not
+   offered, not linked, not streamed - the episode is voiced again from its
+   own words and kept over it. Compared on the first 80 characters of
+   spoken text, so a voice that ended early still counts as its own.
+2. **A send carries the copy the sender is hearing** (`_shared_episode`):
+   the id their player holds is sent whenever it is theirs - this
+   question's, as before, or in their own listening history under any
+   wording (`_heard_by` with no question). An id they never heard is still
+   never sent. With no id of theirs, a pinned question sends the house
+   copy kept now (§864), else the question's kept episode, as before.
+
+`tests/test_pinned_preview_858.py` (3 new).
