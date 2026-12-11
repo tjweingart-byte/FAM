@@ -177,8 +177,14 @@ This container has no GPU: nothing here can hear Chatterbox. Say so.
 | Guterres | Gooterresh | bad: the sh (the respelling, not a rule) |
 | NVIDIA | Envideeya | em for en, stress on the last i |
 | ASML | Ay Ess Em El | way off |
+| ACL (§862) | Ayceeyel, Ey Cee El, Acee El, Ace Eel | eye-see-ehl, eye-see-url, ah-see-el, ay-sayl |
+| ACL | Aysee El | **right** |
+| Curry | Kuri | "kree"; left plain instead |
 
-Lessons: an ordinary word respelled (Gemini, Duet, Emery) is worse than
+Lessons: a lone "Ay" or "Ey" opening a word was heard "eye" and "Acee"
+"ah"; "Ace" and "Aysee" kept the A, and an initialism said as letters can
+be two words, a run of letters and the last letter (ACL = `aysee el`, §862).
+An ordinary word respelled (Gemini, Duet, Emery) is worse than
 the word; "w" after "oo" before a vowel failed twice (Duet, Fuad); a
 hyphen is a pause, not a join. **The /admin check plays the word alone**,
 with no sentence, and a lone word is where this voice garbles most (the

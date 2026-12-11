@@ -9651,6 +9651,20 @@ def _served_keys(plan) -> list[str]:
     return keys
 
 
+def _house_voice(plan) -> str:
+    """The bank voice a pinned house episode is spoken in (§863), when a
+    search lands on it and picked no voice - the same as a game card's tap,
+    which reads it off the script's row. "" when none."""
+    try:
+        import house_episodes
+
+        ep = house_episodes.pinned(getattr(plan, "query", "") or "",
+                                   getattr(plan, "context", "") or "")
+        return voice_bank.find(ep.voice) if (ep and ep.voice) else ""
+    except Exception:  # noqa: BLE001 - the ordinary choice still stands
+        return ""
+
+
 def _kept_voice(plan, engine: str) -> str:
     """The bank slug the episode this search will be answered from was
     already made in on `engine`, or "" (§294, §702). Its kept audio first,
@@ -9712,7 +9726,7 @@ def _episode_voice(user: str, where: str, plan, asked: str,
         # The app always names the voice it shows - the default, or the last
         # one picked - and naming it is not picking it for this search (§447).
         if not picked:
-            slug = _kept_voice(plan, engine) or slug
+            slug = _house_voice(plan) or _kept_voice(plan, engine) or slug
     else:
         slug = _drawn_slug(_episode_key(plan), draw=where not in ("explore", "share"))
     if not slug or voice_bank.is_default(slug):

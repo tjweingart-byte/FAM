@@ -109,3 +109,67 @@ def test_the_short_cut_is_about_a_minute_and_replaces_the_long_one(tmp_path):
     out = asyncio.run(house.ensure(cache, episodes=(ep,)))
     assert out == {EP.query: "written"}
     assert list(cache.get(key)) == list(EP.sentences)
+
+
+def test_the_preview_is_spoken_in_filip_s_voice(tmp_path, monkeypatch):
+    """The owner, 12.10: "it should be in Filip's voice" (§863). A row put
+    before in another voice is switched, whether its words changed or not,
+    and the next play voices it afresh (audio is kept per voice)."""
+    import dataclasses
+    import time
+
+    import voice_bank
+    from cache import SqliteScriptCache
+
+    monkeypatch.setattr(voice_bank, "catalogue", lambda: [
+        voice_bank.BankVoice("nova", "Nova"),
+        voice_bank.BankVoice("filip-warm", "Filip")])
+    assert voice_bank.find("filip") == "filip-warm"
+    assert voice_bank.find("Filip-warm") == "filip-warm"
+    assert voice_bank.find("nobody") == ""
+    assert EP.voice == "filip"
+
+    ep = dataclasses.replace(EP, until=time.time() + 3600)
+    key = asyncio.run(pipeline.key_for(plan_episode(EP.query, EP.minutes)))
+    # The long cut, in another voice: re-written, and in Filip's.
+    cache = SqliteScriptCache(str(tmp_path / "a.db"))
+    cache.put(key, ["The long cut."], 3600, EP.query, voice="nova")
+    assert asyncio.run(house.ensure(cache, episodes=(ep,))) == {EP.query: "written"}
+    assert cache.voice_of(key) == "filip-warm"
+    # These words already, in another voice: only the voice changes.
+    cache = SqliteScriptCache(str(tmp_path / "b.db"))
+    cache.put(key, list(EP.sentences), 3600, EP.query, voice="nova")
+    assert asyncio.run(house.ensure(cache, episodes=(ep,))) == {EP.query: "revoiced"}
+    assert cache.voice_of(key) == "filip-warm"
+    assert asyncio.run(house.ensure(cache, episodes=(ep,))) == {EP.query: "kept"}
+
+
+def test_a_voice_the_bank_lacks_draws_one(tmp_path, monkeypatch):
+    import dataclasses
+    import time
+
+    import voice_bank
+    from cache import SqliteScriptCache
+
+    monkeypatch.setattr(voice_bank, "catalogue", lambda: [voice_bank.BankVoice("nova", "Nova")])
+    ep = dataclasses.replace(EP, until=time.time() + 3600)
+    cache = SqliteScriptCache(str(tmp_path / "c.db"))
+    assert asyncio.run(house.ensure(cache, episodes=(ep,))) == {EP.query: "written"}
+    key = asyncio.run(pipeline.key_for(plan_episode(EP.query, EP.minutes)))
+    assert cache.voice_of(key) == "nova"
+
+
+def test_a_search_landing_on_the_preview_hears_filip(monkeypatch):
+    """A search that picked no voice plays the house's named voice (§863),
+    as a game card's tap does; one that picked a voice keeps it."""
+    import app
+    import voice_bank
+
+    monkeypatch.setattr(voice_bank, "catalogue", lambda: [
+        voice_bank.BankVoice("nova", "Nova"), voice_bank.BankVoice("filip-warm", "Filip")])
+    monkeypatch.setattr(app, "_voice_engine", lambda: "remote")
+    monkeypatch.setattr(app, "_chosen_voice", lambda user: "nova")
+    monkeypatch.setattr(house, "pinned", lambda q, c="", now=None: EP)
+    plan = plan_episode("warriors nuggets tonight", 3.0)
+    assert app._episode_voice("u", "search", plan, "", False) == "remote:filip-warm"
+    assert app._episode_voice("u", "search", plan, "remote:nova", True) == "remote:nova"

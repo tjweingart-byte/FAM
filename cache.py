@@ -1193,6 +1193,12 @@ class MemoryScriptCache:
             self._voices[key] = voice
         return self._voices[key]
 
+    def replace_voice(self, key: str, voice: str) -> str:
+        """See `SqliteScriptCache.replace_voice`."""
+        if key and voice and key in self._data:
+            self._voices[key] = voice
+        return self.voice_of(key)
+
     def redeal_voices(self) -> int:
         """See `SqliteScriptCache.redeal_voices`."""
         heard = {k for k, _v in self._audio}
@@ -2959,6 +2965,21 @@ class SqliteScriptCache:
                 (voice[:80], key))
         except Exception:
             log.exception("script cache voice write failed")
+        return self.voice_of(key)
+
+    def replace_voice(self, key: str, voice: str) -> str:
+        """Speak a kept episode in `voice` from now on, whatever it had
+        (§863). Only for an episode the house names a voice for (a pinned
+        preview the owner wants in one voice): `set_voice`'s first-one-wins
+        is for listeners racing on a tile, and this is the owner's choice.
+        Audio is kept per voice, so the next play voices it afresh."""
+        if not key or not voice:
+            return self.voice_of(key)
+        try:
+            self._conn().execute(
+                "UPDATE scripts SET voice = ? WHERE key = ?", (voice[:80], key))
+        except Exception:
+            log.exception("script cache voice replace failed")
         return self.voice_of(key)
 
     def redeal_voices(self) -> int:
