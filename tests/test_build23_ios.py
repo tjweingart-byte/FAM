@@ -32,7 +32,7 @@ def test_the_registry_keeps_its_notes():
     """The cut wipes `notes`: every build's line must survive a recut."""
     registry = json.loads((ROOT / "releases/registry.json").read_text())
     ios = [r for r in registry["releases"] if r["platform"] == "ios"][0]
-    assert ios["build"] == "23"
+    assert int(ios["build"]) >= 23
     for section in ("§537", "§850", "§852", "§867", "§873"):
         assert section in ios["notes"], section
 

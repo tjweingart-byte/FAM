@@ -221,10 +221,10 @@ def test_the_page_never_asks_a_provider():
     assert "refresh(" not in body and "client" not in body
     sweep = _read("balldontlie_scores.py")
     assert "await _ask_matchups(self.client, league, rows, catalogue, read=False)" in sweep
-    # Started after every card and before the weeks, so a sweep that runs
-    # out of time on its weeks has still started them (§872).
-    assert (sweep.index("_start_page_reads(self.client, pages, may)")
-            < sweep.index("await league_week(self.client"))
+    # Started in `finally`, so a sweep its ceiling cancels has still started
+    # them (§874; tests/test_story_sources.py runs that sweep).
+    tail = sweep[sweep.index("            finally:\n                if pages:"):]
+    assert tail.index("_start_page_reads(self.client, pages, may)") < 80
 
 
 def test_a_game_card_opens_its_page_and_a_price_still_asks():
@@ -692,3 +692,56 @@ def test_a_price_names_a_side_by_its_abbreviation_and_a_narrow_page_stacks():
     assert "grid-template-columns:repeat(3, minmax(0,1fr))" in html
     view = _read("ios/FAM/FAM/Views/MatchupView.swift")
     assert "let s = priced(raw, card)" in view and 'return "\\(priced(f, card)) \\(p)%"' in view
+
+
+# ---- §874: production's pages stayed "aren't in yet" -------------------------
+def test_a_pending_page_still_names_its_sides_by_abbreviation(monkeypatch):
+    """NBA's team catalogue is never held, so the page's "DEN" came only
+    with the season read; the game row's own abbreviation is kept with the
+    game when it is remembered."""
+    for name, value in (("TEAMS_HELD", {}), ("GAMES", {}), ("PITCHERS", {})):
+        monkeypatch.setattr(matchup, name, value)
+    monkeypatch.setattr(bs, "TEAMS", {})
+    monkeypatch.setattr(matchup, "enabled", lambda: True)
+    league = balldontlie.LEAGUES["nba"]
+    home = {"id": 10, "full_name": "Golden State Warriors", "abbreviation": "GSW"}
+    away = {"id": 8, "full_name": "Denver Nuggets", "abbreviation": "den"}
+    asyncio.run(matchup.refresh(_Client(), league, [(home, away)], read=False))
+    page = matchup.for_game("Golden State Warriors", "Denver Nuggets")
+    assert page["home_abbr"] == "GSW" and page["away_abbr"] == "DEN"
+
+
+def test_health_says_how_the_page_reads_went(monkeypatch):
+    for name, value in (("TEAMS_HELD", {}), ("GAMES", {}), ("PITCHERS", {}),
+                        ("LAST_READS", {})):
+        monkeypatch.setattr(matchup, name, value)
+    monkeypatch.setattr(bs, "STANDINGS", {})
+    monkeypatch.setattr(matchup, "enabled", lambda: True)
+    monkeypatch.setattr(bs, "PAGE_READS", None)
+    league = balldontlie.LEAGUES["nba"]
+    client = _Client()
+    home = {"id": 10, "full_name": "Golden State Warriors"}
+    away = {"id": 8, "full_name": "Denver Nuggets"}
+    monkeypatch.setattr(bs, "sides", lambda row, catalogue: (home, away))
+    monkeypatch.setattr(bs, "status_of", lambda row: "scheduled")
+    monkeypatch.setattr(bs, "start_of", lambda row: None)
+
+    async def go():
+        await bs._start_page_reads(client, [("nba", league, [{"id": 1}], {})])
+
+    asyncio.run(go())
+    said = matchup.report()
+    assert said["games_remembered"] == 1 and said["teams_held"] == 2
+    assert said["last_reads"]["outcome"] == "done"
+    assert said["last_reads"]["leagues"] == ["nba"] and said["last_reads"]["teams_read"] == 2
+    assert '"matchup": _matchup_report(),' in _read("app.py")
+
+
+def test_a_side_on_the_phone_is_its_logo_over_one_line():
+    """"Nuggets" broke as "Nugge / ts" beside a 44 pt logo (§874)."""
+    view = _read("ios/FAM/FAM/Views/MatchupView.swift")
+    side = view[view.index("private func side(name:"):]
+    side = side[:side.index("\n    }\n")]
+    assert "VStack(spacing: 6)" in side and "TeamMark(name: name, logo: logo, size: 44)" in side
+    assert ".lineLimit(1)" in side and ".minimumScaleFactor(0.6)" in side
+    assert ".lineLimit(2)" not in side

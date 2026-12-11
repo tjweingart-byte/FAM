@@ -2719,6 +2719,15 @@ async def alive() -> dict:
             "slow_stacks": slow_stacks_mod.report(limit=12)}
 
 
+def _matchup_report() -> dict:
+    try:
+        import matchup as matchup_mod
+
+        return matchup_mod.report()
+    except Exception as exc:  # noqa: BLE001 - health never fails on a part
+        return {"error": f"{type(exc).__name__}: {exc}"}
+
+
 @app.get("/api/health")
 async def health(request: Request) -> dict:
     """What this server is running and whether each part of it works.
@@ -2820,6 +2829,10 @@ def _health_report(request: Request) -> dict:
         # difference visible, down to how many tiles were templated
         # because the composer was unavailable.
         "stories": stories_mod.report(),
+        # The matchup pages (§874): games remembered, teams read, the last
+        # read run after a sweep and its outcome - a page saying "aren't in
+        # yet" all day is visible here, not only on a phone.
+        "matchup": _matchup_report(),
         "trending_bank": _trending_bank_report(),
         # Tile pictures (§160): whether the sweep paints, whether it could,
         # and how many pictures are live, waiting for a person, or failed.
