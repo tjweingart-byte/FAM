@@ -52282,3 +52282,53 @@ in several spellings because the spec lists the leader types, not the pair
 names. Not compiled yet: the iOS workflow is its first compile. Lands in
 iOS build 23, which is not uploaded yet; no route was added, so the
 contract stands.
+
+## 870. The matchup page said "not available" on production, and its prices were cut off (2026-12-11)
+
+**What the owner saw.** Nuggets at Warriors on familiarize.net, the day
+#497 shipped: "Season stats aren't available for this game", no names or
+records in the header, and the odds row cut off after "O/U". "Why is this
+the case? also, the betting lines aren't cropped correctly".
+
+**Why no stats.** `/api/health` said the story pool's BALLDONTLIE sweep
+had **timed out** (`stories.sweep` cancels a source at
+`STORIES_TIMEOUT_SECONDS`, 12 s). The page reads ran last inside that
+sweep, after every card and week (§866's budget only used what was left),
+so on the first sweep after the deploy, with every league's card and week
+to read, they never ran - nor did `GAMES` learn which teams the game was,
+so the endpoint answered `why: "unseen"` and the page promised nothing.
+Whether that sweep times out on later runs too is not known from here.
+
+**What changed.**
+- The sweep remembers each game's teams as soon as its card is read
+  (`_ask_matchups(..., read=False)`, `matchup.refresh(read=False)`: no
+  request), so a page says its figures are coming (`pending`) even if the
+  sweep runs out of time afterwards.
+- The reads run in a task of their own (`_start_page_reads`,
+  `PAGE_READS`), started once every card is in and before the weeks,
+  never two at once, under `matchup.SWEEP_SECONDS` (now 90 s); each read
+  still stops before the listeners' reserve. A cancelled sweep no longer
+  cancels them.
+- Two sweep tests that count the sweep's own requests stub the task out
+  (`test_story_sources`, `test_sports_review_281`); their expectations are
+  back to §853's. A fake provider that never yields runs a new task to the
+  end before `asyncio.run` closes, which is why the stub is needed there.
+
+**Why it was cut off.** The page was about 280 pt wide. Production's
+spread is a nickname ("Nuggets -1.5", `game_odds`), not the "DEN -2.5" of
+the preview's sample, so the three odds cells overflowed (`nowrap` in a
+`1fr` grid), and the header's middle ("Nuggets -1.5" under the time)
+squeezed both sides' names to nothing. Now a side's name at the start of a
+price is its abbreviation (`priced`, web and iPhone), the grids are
+`minmax(0, 1fr)`, and under 380 px of page (`@container` on `#muBody`)
+each side's logo stands over its name and the leaders and goalie table
+tighten. The preview's sample uses the production format.
+
+**Tests.** `tests/test_matchup_865.py` (35): the sweep remembers a game
+without a request and reads it after; a remembered game is `pending`; the
+reads start before the weeks; prices by abbreviation on both clients and
+the narrow layout. Screenshots at 290 px checked (NBA and NHL).
+
+**Not verified.** Whether production's sweep keeps timing out after its
+first run; the next health read after this deploy will say. Not compiled
+yet (the iOS workflow is the first compile).

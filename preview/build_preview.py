@@ -106,7 +106,7 @@ FOLLOW_JS = """
       card: { state: "scheduled", home: "Golden State Warriors", away: "Denver Nuggets",
               home_abbr: "GS", away_abbr: "DEN", home_score: null, away_score: null,
               detail: "", starts_utc: "02:00",
-              odds: { spread: "DEN -2.5", favourite: "Denver Nuggets", win_percent: 58, total: "O/U 228.5" } } };
+              odds: { spread: "Nuggets -2.5", favourite: "Denver Nuggets", win_percent: 58, total: "O/U 228.5" } } };
     function previewLeader(name, num, pos, value, sub) {
       return { name: name, number: num, pos: pos, value: value, sub: sub };
     }

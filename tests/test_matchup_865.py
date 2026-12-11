@@ -220,7 +220,11 @@ def test_the_page_never_asks_a_provider():
     assert "matchup_mod.for_game" in body and "game_odds.for_game" in body
     assert "refresh(" not in body and "client" not in body
     sweep = _read("balldontlie_scores.py")
-    assert "await _ask_matchups(self.client, league, rows, catalogue)" in sweep
+    assert "await _ask_matchups(self.client, league, rows, catalogue, read=False)" in sweep
+    # Started after every card and before the weeks, so a sweep that runs
+    # out of time on its weeks has still started them (§870).
+    assert (sweep.index("_start_page_reads(self.client, pages, may)")
+            < sweep.index("await league_week(self.client"))
 
 
 def test_a_game_card_opens_its_page_and_a_price_still_asks():
@@ -403,10 +407,9 @@ def test_a_series_page_shows_the_game_the_card_means(monkeypatch):
     assert page["sections"][0]["rows"][0]["home"]["name"] == "Today"
 
 
-def test_the_sweep_gives_pages_a_budget_inside_its_ceiling_and_says_failures():
+def test_the_page_reads_have_a_budget_of_their_own_and_say_failures():
     sweep = _read("balldontlie_scores.py")
-    assert "asyncio.wait_for(_pages_read(), timeout=budget)" in sweep
-    assert "settings.stories_timeout_seconds" in sweep
+    assert "await asyncio.wait_for(each(), timeout=matchup.SWEEP_SECONDS)" in sweep
     assert "matchup pages FAILING" in sweep
     assert matchup.REQUESTS["nhl"] >= 4 and matchup.REQUESTS["soccer"] >= 3 + matchup.soccer_pages(40) + 2
     assert matchup.soccer_pages(40) * 100 >= 40 * matchup.SOCCER_ROWS_PER_MATCH
@@ -620,3 +623,72 @@ def test_the_goalie_table_is_drawn_on_the_web_and_the_iphone():
     view = _read("ios/FAM/FAM/Views/MatchupView.swift")
     assert 'case "table" where !section.rows.isEmpty:' in view and "struct GoalieTable" in view
 
+
+# ---- The page reads after the sweep (§870) ---------------------------------
+def test_the_sweep_remembers_its_games_and_reads_their_pages_after_it(monkeypatch):
+    """Production's first sweep after a deploy timed out at its twelve
+    seconds, so the page reads that ran last inside it never ran and every
+    page said its figures would never come. The sweep now remembers which
+    teams each game is without a request, and the reads run after it."""
+    for name, value in (("TEAMS_HELD", {}), ("GAMES", {}), ("PITCHERS", {})):
+        monkeypatch.setattr(matchup, name, value)
+    monkeypatch.setattr(bs, "STANDINGS", {})
+    monkeypatch.setattr(matchup, "enabled", lambda: True)
+    monkeypatch.setattr(bs, "PAGE_READS", None)
+    league = balldontlie.LEAGUES["nba"]
+    client = _Client()
+    home = {"id": 10, "full_name": "Golden State Warriors"}
+    away = {"id": 8, "full_name": "Denver Nuggets"}
+    monkeypatch.setattr(bs, "sides", lambda row, catalogue: (home, away))
+    monkeypatch.setattr(bs, "status_of", lambda row: "scheduled")
+    monkeypatch.setattr(bs, "start_of", lambda row: None)
+    pages = [("nba", league, [{"id": 1}], {})]
+
+    async def sweep_then_wait():
+        await bs._ask_matchups(client, league, [{"id": 1}], {}, read=False)
+        assert client.asked == [], "remembering a game asks nothing"
+        page = matchup.for_game("Golden State Warriors", "Denver Nuggets")
+        assert page["league"] == "nba" and page["sections"] == []
+        task = bs._start_page_reads(client, pages)
+        assert bs._start_page_reads(client, pages) is None, "never two at once"
+        await task
+
+    asyncio.run(sweep_then_wait())
+    assert "players/active" in client.asked
+    assert matchup.for_game("Golden State Warriors", "Denver Nuggets")["sections"]
+
+
+def test_a_remembered_game_is_pending_not_unseen(monkeypatch):
+    from fastapi.testclient import TestClient
+
+    import app as appmod
+
+    for name, value in (("TEAMS_HELD", {}), ("GAMES", {}), ("PITCHERS", {})):
+        monkeypatch.setattr(matchup, name, value)
+    monkeypatch.setattr(matchup, "enabled", lambda: True)
+    league = balldontlie.LEAGUES["nba"]
+    home = {"id": 10, "full_name": "Golden State Warriors"}
+    away = {"id": 8, "full_name": "Denver Nuggets"}
+    asyncio.run(matchup.refresh(_Client(), league, [(home, away)], read=False))
+    page = TestClient(appmod.app).get("/api/v1/live/matchup", params={
+        "home": "Golden State Warriors", "away": "Denver Nuggets"}).json()
+    assert page["why"] == "pending" and page["sections"] == []
+
+
+
+def test_a_price_names_a_side_by_its_abbreviation_and_a_narrow_page_stacks():
+    """Production's spread is "Nuggets -1.5" (`game_odds`, a nickname); on
+    a narrow phone that pushed the Total off the page and the header's
+    names out of it (§870)."""
+    html = _read("static/index.html")
+    draw = html[html.index("function drawMatchup(t, d){"):]
+    draw = draw[:draw.index("\n  // \"Kansas City Chiefs\"")]
+    assert "priced(odds.spread)" in draw and "priced(odds.favourite)" in draw
+    css = html[html.index("/* A narrow page (§870)"):]
+    css = css[:css.index("\n  }\n")]
+    assert "@container (max-width: 380px)" in css and "flex-direction:column" in css
+    assert html.index(".mu-empty{") < html.index("/* A narrow page (§870)"), "after the rules it narrows"
+    assert "#muBody{ container-type:inline-size; }" in html
+    assert "grid-template-columns:repeat(3, minmax(0,1fr))" in html
+    view = _read("ios/FAM/FAM/Views/MatchupView.swift")
+    assert "let s = priced(raw, card)" in view and 'return "\\(priced(f, card)) \\(p)%"' in view

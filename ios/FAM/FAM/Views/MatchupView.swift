@@ -204,9 +204,27 @@ struct MatchupView: View {
 
     /// "NYY -1.5" with a true minus sign.
     private func spread(_ card: ScoreCard) -> String {
-        guard let s = prices(card)?.spread, !s.isEmpty else { return "" }
+        guard let raw = prices(card)?.spread, !raw.isEmpty else { return "" }
+        let s = priced(raw, card)
         if s.hasPrefix("-") { return "\u{2212}" + s.dropFirst() }
         return s.replacingOccurrences(of: " -", with: " \u{2212}")
+    }
+
+    /// A side's name at the start of a price as its abbreviation
+    /// ("Nuggets -1.5" -> "DEN -1.5", §870): a full name pushed the Total
+    /// off a narrow page.
+    private func priced(_ words: String, _ card: ScoreCard) -> String {
+        for (full, abbr) in [(card.away, shortName(card.away, card.awayAbbr, page?.awayAbbr)),
+                             (card.home, shortName(card.home, card.homeAbbr, page?.homeAbbr))] {
+            guard !full.isEmpty, !abbr.isEmpty else { continue }
+            let nickname = full.split(separator: " ").last.map(String.init) ?? ""
+            for name in [full, nickname] where !name.isEmpty {
+                if words.lowercased().hasPrefix(name.lowercased()) {
+                    return abbr + words.dropFirst(name.count)
+                }
+            }
+        }
+        return words
     }
 
     @ViewBuilder
@@ -215,7 +233,7 @@ struct MatchupView: View {
            !(odds.spread ?? "").isEmpty || odds.winPercent != nil || !(odds.total ?? "").isEmpty {
             let toWin: String = {
                 guard let f = odds.favourite, !f.isEmpty, let p = odds.winPercent else { return "\u{2014}" }
-                return "\(LiveCardText.teamShort(f, "")) \(p)%"
+                return "\(priced(f, card)) \(p)%"
             }()
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 0) {

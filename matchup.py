@@ -83,11 +83,11 @@ NHL_GOALIES = 3
 REQUESTS = {"nba": 4, "basketball": 3, "nfl": 4 + 2 * NFL_GAMES_PER_READ, "ncaaf": 3,
             "soccer": 19, "nhl": 4 + 1 + NHL_GOALIES,
             "mlb": 3}
-#: How long a sweep may spend on matchup pages (§866): they run after every
-#: card inside the sweep's own ceiling (`STORIES_TIMEOUT_SECONDS`), and a
-#: page is never worth the cards. What was read before the budget ran out
-#: is kept; the rest is read next sweep.
-SWEEP_SECONDS = 6.0
+#: How long the page reads after a sweep may run (§870): in a task of their
+#: own since the sweep's twelve-second ceiling left them nothing on
+#: production. What was read before it ran out is kept; the rest is read
+#: next sweep. Each request still stops before the listeners' reserve.
+SWEEP_SECONDS = 90.0
 #: league -> the last read that failed, for /admin (`rule:failures-visible`).
 FAILURES: dict = {}
 #: Baseball's starting pitchers (§866): game id -> {"at", "found": {team id:
@@ -839,7 +839,7 @@ async def _nhl_leaders(client, league, season) -> dict:
 
 
 async def refresh(client, league, games: list, spare=None, reserve: int = 0,
-                  now: Optional[float] = None) -> int:
+                  now: Optional[float] = None, read: bool = True) -> int:
     """Read the teams of `games` (`(home, away[, game id, scheduled,
     final])`, the teams as dicts) whose
     figures are older than `TEAM_SECONDS`. Remembers which teams each game
@@ -883,6 +883,9 @@ async def refresh(client, league, games: list, spare=None, reserve: int = 0,
                 continue
             if team["id"] not in wanted:
                 wanted.append(team["id"])
+    if not read:
+        # Which teams each game is, and nothing asked (§870).
+        return 0
     if starters and (spare is None or spare() > reserve + 5):
         try:
             await _read_pitchers(client, league, starters[:PITCHER_GAMES], now)
