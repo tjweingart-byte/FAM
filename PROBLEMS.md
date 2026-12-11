@@ -52279,3 +52279,143 @@ picker simply never asked for them.
 
 Tests: `tests/test_league_picker_logos_870.py` (5). The Swift was not
 compiled here.
+
+## 871. NFL sacks and tackles, and hockey's goaltenders table (2026-12-11)
+
+**What the owner asked.** "add NFL sacks and tackles and the hockey goalie
+table" - the two rows §865 left off the matchup page.
+
+**NFL sacks and tackles.** The provider's NFL `season_stats` rows carry no
+defence at all; only its per-game rows (`/nfl/v1/stats`, `defensive_sacks`,
+`total_tackles`, `solo_tackles`, `tackles_for_loss`) do, and that endpoint
+filters by game, not team. So `matchup._nfl_defense` reads the team's
+finished regular-season games (one request), then each game not yet summed
+(`game_ids[]`, both sides' rows, cut to the team), at most
+`NFL_GAMES_PER_READ` (4) a read, and keeps every game in `NFL_DEFENSE`: a
+game is read once, ever, so after the first read a week costs one or two
+requests. The Sacks and Tackles leader rows are shown **only once every
+finished game is in** - a sum over part of a season is never printed as
+the season's (`rule:missed-not-absent` in spirit). A side still missing
+games is `partial` and asked again after `RETRY_SECONDS` (1 h), not the six
+hours a whole side waits; mid-season the first full read takes about four
+sweep hours. Sacks keep a half ("10.5"); the sub-lines are TFL and solo
+tackles.
+
+**Hockey's goaltenders.** `matchup._nhl_goalies` lists the team's players
+(`players`, `team_ids[]`, `seasons`), keeps those whose `position_code` is
+G, and reads up to three goalies' `players/{id}/season_stats` (name and
+value pairs, named as the `player_stats/leaders` types: games played and
+started, wins, losses, OT losses, GAA, save percentage, shutouts). The two
+with the most starts per side make a new section kind, `table`
+("Goaltenders": GP, W-L-OT, GAA, SV%, SO; away first). Drawn on the web
+(`.mu-table`, figures never wrap) and on the iPhone (`GoalieTable`; at the
+accessibility text sizes each goalie's figures go under his name,
+`rule:large-text`).
+
+**Requests.** `REQUESTS` is now NFL 12 (the season read, standings, the
+games list and up to eight stats pages) and NHL 8 (three goalies, the
+roster); both are still read inside the sweep's six-second budget and the
+listeners' reserve.
+
+**Tests.** `tests/test_matchup_865.py` (31; 7 new): the defence summed and
+withheld until complete, each game read once and four at a time, a partial
+side asked again within the hour, a goalie's line and the table, skaters
+never asked about, the table drawn on both clients, and the Swift models'
+new keys against the server's answer. The preview's hockey sample
+(Bruins at Rangers, placeholder figures) shows the table.
+
+**Not verified.** No BALLDONTLIE key here: the NFL per-game and NHL player
+season shapes are the published spec's. The NHL player stat names are read
+in several spellings because the spec lists the leader types, not the pair
+names. Not compiled yet: the iOS workflow is its first compile. Lands in
+iOS build 23, which is not uploaded yet; no route was added, so the
+contract stands.
+
+## 872. The matchup page said "not available" on production, and its prices were cut off (2026-12-11)
+
+**What the owner saw.** Nuggets at Warriors on familiarize.net, the day
+#497 shipped: "Season stats aren't available for this game", no names or
+records in the header, and the odds row cut off after "O/U". "Why is this
+the case? also, the betting lines aren't cropped correctly".
+
+**Why no stats.** `/api/health` said the story pool's BALLDONTLIE sweep
+had **timed out** (`stories.sweep` cancels a source at
+`STORIES_TIMEOUT_SECONDS`, 12 s). The page reads ran last inside that
+sweep, after every card and week (§866's budget only used what was left),
+so on the first sweep after the deploy, with every league's card and week
+to read, they never ran - nor did `GAMES` learn which teams the game was,
+so the endpoint answered `why: "unseen"` and the page promised nothing.
+Whether that sweep times out on later runs too is not known from here.
+
+**What changed.**
+- The sweep remembers each game's teams as soon as its card is read
+  (`_ask_matchups(..., read=False)`, `matchup.refresh(read=False)`: no
+  request), so a page says its figures are coming (`pending`) even if the
+  sweep runs out of time afterwards.
+- The reads run in a task of their own (`_start_page_reads`,
+  `PAGE_READS`), started once every card is in and before the weeks,
+  never two at once, under `matchup.SWEEP_SECONDS` (now 90 s); each read
+  still stops before the listeners' reserve. A cancelled sweep no longer
+  cancels them.
+- Two sweep tests that count the sweep's own requests stub the task out
+  (`test_story_sources`, `test_sports_review_281`); their expectations are
+  back to §853's. A fake provider that never yields runs a new task to the
+  end before `asyncio.run` closes, which is why the stub is needed there.
+
+**Why it was cut off.** The page was about 280 pt wide. Production's
+spread is a nickname ("Nuggets -1.5", `game_odds`), not the "DEN -2.5" of
+the preview's sample, so the three odds cells overflowed (`nowrap` in a
+`1fr` grid), and the header's middle ("Nuggets -1.5" under the time)
+squeezed both sides' names to nothing. Now a side's name at the start of a
+price is its abbreviation (`priced`, web and iPhone), the grids are
+`minmax(0, 1fr)`, and under 380 px of page (`@container` on `#muBody`)
+each side's logo stands over its name and the leaders and goalie table
+tighten. The preview's sample uses the production format.
+
+**Tests.** `tests/test_matchup_865.py` (35): the sweep remembers a game
+without a request and reads it after; a remembered game is `pending`; the
+reads start before the weeks; prices by abbreviation on both clients and
+the narrow layout. Screenshots at 290 px checked (NBA and NHL).
+
+**Not verified.** Whether production's sweep keeps timing out after its
+first run; the next health read after this deploy will say. Not compiled
+yet (the iOS workflow is the first compile).
+
+## 873. iOS build 23: the audit of Main since build 22 (2026-12-11)
+
+**Asked.** The owner, with the sessions merged since build 22 (the game
+tile popup redesign, the sports episode quality investigation, league
+logos, the staging sync, the search questions list): "After its ready to
+merge, complete the new build, these are all of the branches that have been
+merged since the last build".
+
+**Since build 22** (9fdb1f2, #485): #486-#498, #500, #501, and this branch
+(§871-§872). Each section was read against the Swift, not against
+PARITY.md's or a log entry's claim.
+
+| Change | On the iPhone |
+|---|---|
+| §853 a league grid; each team's next game within the week | Already: `LeagueGrid`, `ScoreCard.startsAt` (compiled since by build 23's first iOS runs) |
+| §854-§856 the voice's expression, respellings, sung tails | Nothing: the voice worker and /admin |
+| §857-§858, §861-§864 sports episodes' depth; the pinned Warriors-Nuggets preview | Nothing: the writer, the cache and the share link are the server's |
+| §859 a stranger's final at the back; a game card's episode once per phase | Already: the rail's order is the server's, and a game tile's tap sends its `game-` id as `topic_id` with the server's own question (`AppModel.play`), which is all `_with_game_phase` reads |
+| §860 agents | Nothing: admin |
+| §865-§867, §871-§872 the matchup page | Built: `MatchupView`, `GoalieTable`, `priced` |
+| §868-§869 a sent episode is the copy being heard; old audio under new words | Nothing: the app already sends the id its player holds (`episode_id`, §612); the audio check is the cache's |
+| §870 the league picker's marks | Built in #501: `ExploreLivePage.leagueMarks`, `LeagueSquareMark`; no PARITY row had been added, so one is |
+
+Nothing the iPhone lacked was found.
+
+**The build.** `CURRENT_PROJECT_VERSION` stays 23: it was raised in §867
+and never uploaded. The contract is recut from this branch
+(`tools/cut_release.py --platform ios --version 1.0.0 --build 23 --source
+ios/FAM/FAM --force`): `/api/explore/live`'s shape gains `league_marks`; no
+route added or removed. The cut wiped the registry's `notes`; they were put
+back and a line added. **Build 22 on phones** (`old-clients`): nothing it
+decodes changed - `league_marks`, the matchup route and the table's fields
+are all new and optional.
+
+Tests: `tests/test_build23_ios.py` (4).
+
+**Not verified here:** nothing ran on a phone. The iOS workflow compiles
+the Swift on a Mac; the upload is the owner's (Xcode, Product > Archive).

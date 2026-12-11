@@ -204,9 +204,27 @@ struct MatchupView: View {
 
     /// "NYY -1.5" with a true minus sign.
     private func spread(_ card: ScoreCard) -> String {
-        guard let s = prices(card)?.spread, !s.isEmpty else { return "" }
+        guard let raw = prices(card)?.spread, !raw.isEmpty else { return "" }
+        let s = priced(raw, card)
         if s.hasPrefix("-") { return "\u{2212}" + s.dropFirst() }
         return s.replacingOccurrences(of: " -", with: " \u{2212}")
+    }
+
+    /// A side's name at the start of a price as its abbreviation
+    /// ("Nuggets -1.5" -> "DEN -1.5", §872): a full name pushed the Total
+    /// off a narrow page.
+    private func priced(_ words: String, _ card: ScoreCard) -> String {
+        for (full, abbr) in [(card.away, shortName(card.away, card.awayAbbr, page?.awayAbbr)),
+                             (card.home, shortName(card.home, card.homeAbbr, page?.homeAbbr))] {
+            guard !full.isEmpty, !abbr.isEmpty else { continue }
+            let nickname = full.split(separator: " ").last.map(String.init) ?? ""
+            for name in [full, nickname] where !name.isEmpty {
+                if words.lowercased().hasPrefix(name.lowercased()) {
+                    return abbr + words.dropFirst(name.count)
+                }
+            }
+        }
+        return words
     }
 
     @ViewBuilder
@@ -215,7 +233,7 @@ struct MatchupView: View {
            !(odds.spread ?? "").isEmpty || odds.winPercent != nil || !(odds.total ?? "").isEmpty {
             let toWin: String = {
                 guard let f = odds.favourite, !f.isEmpty, let p = odds.winPercent else { return "\u{2014}" }
-                return "\(LiveCardText.teamShort(f, "")) \(p)%"
+                return "\(priced(f, card)) \(p)%"
             }()
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 0) {
@@ -311,6 +329,10 @@ struct MatchupView: View {
                     .padding(.vertical, 14)
                     if i < n - 1 { Divider().overlay(FAMColor.border) }
                 }
+            }
+        case "table" where !section.rows.isEmpty:
+            box(section.title) {
+                GoalieTable(section: section, card: card)
             }
         case "bars" where !section.rows.isEmpty:
             box(section.title) {
@@ -568,5 +590,93 @@ private struct BarRow: View {
                 Capsule().fill(away ? FAMColor.copper : FAMColor.textMuted).frame(width: part)
             }
         }
+    }
+}
+
+/// `.mu-table` (§871): hockey's goaltenders, a row a goalie - his team's
+/// logo and name, then `columns`' figures. The name column gives way
+/// first and wraps; the figures stay on one line (`rule:large-text`: at
+/// the accessibility sizes each goalie's figures go under his name).
+private struct GoalieTable: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
+    let section: MatchupSection
+    let card: ScoreCard?
+
+    private var stacked: Bool { typeSize.isAccessibilitySize }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Divider().overlay(FAMColor.border)
+            if !stacked {
+                HStack(spacing: 4) {
+                    Text("GOALIE").frame(maxWidth: .infinity, alignment: .leading)
+                    ForEach(Array(section.columns.enumerated()), id: \.offset) { i, c in
+                        Text(c).frame(width: width(i))
+                    }
+                }
+                .font(FAMFont.mono(10))
+                .tracking(0.6)
+                .foregroundStyle(FAMColor.textFaint)
+                .lineLimit(1)
+                .padding(.vertical, 8)
+                .accessibilityHidden(true)
+                Divider().overlay(FAMColor.border)
+            }
+            ForEach(Array(section.rows.enumerated()), id: \.offset) { i, row in
+                line(row)
+                if i < section.rows.count - 1 { Divider().overlay(FAMColor.border) }
+            }
+        }
+    }
+
+    /// The record column is the widest ("13-8-2"); the others are a few
+    /// characters. Scaled with the text.
+    @ScaledMetric(relativeTo: .caption) private var unit: CGFloat = 9
+    private func width(_ i: Int) -> CGFloat {
+        let chars: [CGFloat] = [3, 7, 4.5, 4.5, 2.5]
+        return unit * (i < chars.count ? chars[i] : 4)
+    }
+
+    @ViewBuilder
+    private func line(_ row: MatchupRow) -> some View {
+        let home = row.side == "home"
+        let name = HStack(spacing: 8) {
+            if let card {
+                TeamMark(name: home ? card.home : card.away, logo: home ? card.homeLogo : card.awayLogo, size: 22)
+            }
+            Text(row.person?.name ?? "")
+                .font(FAMFont.body(13, .semibold))
+                .foregroundStyle(FAMColor.text)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        Group {
+            if stacked {
+                VStack(alignment: .leading, spacing: 6) {
+                    name
+                    ForEach(Array(zip(section.columns, row.cells).enumerated()), id: \.offset) { _, pair in
+                        Text("\(pair.0) \(pair.1)")
+                            .font(FAMFont.mono(12.5))
+                            .foregroundStyle(FAMColor.text)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                HStack(spacing: 4) {
+                    name.frame(maxWidth: .infinity, alignment: .leading)
+                    ForEach(Array(row.cells.enumerated()), id: \.offset) { i, v in
+                        Text(v)
+                            .font(FAMFont.mono(12.5))
+                            .foregroundStyle(FAMColor.text)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                            .frame(width: width(i))
+                    }
+                }
+            }
+        }
+        .padding(.vertical, 11)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(([row.person?.name ?? ""] + zip(section.columns, row.cells).map { "\($0.0) \($0.1)" })
+            .joined(separator: ", "))
     }
 }

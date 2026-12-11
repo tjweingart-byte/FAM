@@ -384,16 +384,15 @@ def test_every_sweep_request_is_counted_and_a_league_not_due_is_not_asked(monkey
     import balldontlie_scores
 
     asked = balldontlie_answering(monkeypatch, swept=("nfl", "nba"))
+    # The matchup pages' reads run after the sweep in a task of their own
+    # (§872, pinned in tests/test_matchup_865.py); this counts the sweep's.
+    monkeypatch.setattr(balldontlie_scores, "_start_page_reads", lambda *a, **k: None)
     source = signals()
     run(source.collect(8))
-    # Each league's day card, then its week to come (§853), once a day;
-    # after them, the games' matchup pages (§865), which hold for hours.
-    games = [path for path in asked if path.endswith("/games")]
-    assert sorted(games) == ["/nba/v1/games"] * 2 + ["/nfl/v1/games"] * 2
-    assert asked[:4] == [p for p in asked if p.endswith("/games")][:4]
-    before = len(asked)
+    # Each league's day card, then its week to come (§853), once a day.
+    assert sorted(asked) == ["/nba/v1/games"] * 2 + ["/nfl/v1/games"] * 2
     run(source.collect(8))
-    assert len(asked) == before, "a league that is not due yet was swept again"
+    assert len(asked) == 4, "a league that is not due yet was swept again"
     # And the card is kept for the episode lookup to read before it spends.
     assert set(balldontlie_scores.CARDS) == {"nfl", "nba"}
 

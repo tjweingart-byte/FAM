@@ -1181,8 +1181,9 @@ struct MatchupPage: Decodable {
 }
 
 /// One of a matchup page's sections: `leaders` (a row a category, each
-/// side's leader), `ranked` (each side's top three) or `bars` (team
-/// figures, the home side's share of a bar).
+/// side's leader), `ranked` (each side's top three), `bars` (team
+/// figures, the home side's share of a bar) or `table` (hockey's
+/// goaltenders, §871: `columns` heads each row's `cells`).
 struct MatchupSection: Decodable {
     let kind: String
     let title: String
@@ -1190,8 +1191,9 @@ struct MatchupSection: Decodable {
     let rows: [MatchupRow]
     let home: [MatchupPerson]
     let away: [MatchupPerson]
+    let columns: [String]
 
-    enum CodingKeys: String, CodingKey { case kind, title, unit, rows, home, away }
+    enum CodingKeys: String, CodingKey { case kind, title, unit, rows, home, away, columns }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -1201,16 +1203,21 @@ struct MatchupSection: Decodable {
         rows = (try? c.decodeIfPresent([MatchupRow].self, forKey: .rows)) ?? []
         home = (try? c.decodeIfPresent([MatchupPerson].self, forKey: .home)) ?? []
         away = (try? c.decodeIfPresent([MatchupPerson].self, forKey: .away)) ?? []
+        columns = (try? c.decodeIfPresent([String].self, forKey: .columns)) ?? []
     }
 }
 
 /// A row of a section. On `leaders` each side is a person (nil: not
 /// listed); on `bars` each side is a figure already written ("118.2",
 /// "47.2%"), with `homeShare` the home side's part of the bar and, for a
-/// percentage, each side's own fill out of 100.
+/// percentage, each side's own fill out of 100. On `table` a row is one
+/// player: his `side` ("away" or "home"), `person` and `cells`.
 struct MatchupRow: Decodable {
     let label: String
     let kind: String
+    let side: String
+    let person: MatchupPerson?
+    let cells: [String]
     let homePerson: MatchupPerson?
     let awayPerson: MatchupPerson?
     let homeFigure: String
@@ -1219,12 +1226,17 @@ struct MatchupRow: Decodable {
     let homeFill: Double?
     let awayFill: Double?
 
-    enum CodingKeys: String, CodingKey { case label, kind, home, away, homeShare, homeFill, awayFill }
+    enum CodingKeys: String, CodingKey {
+        case label, kind, side, person, cells, home, away, homeShare, homeFill, awayFill
+    }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         label = (try? c.decodeIfPresent(String.self, forKey: .label)) ?? ""
         kind = (try? c.decodeIfPresent(String.self, forKey: .kind)) ?? ""
+        side = (try? c.decodeIfPresent(String.self, forKey: .side)) ?? ""
+        person = (try? c.decodeIfPresent(MatchupPerson.self, forKey: .person)) ?? nil
+        cells = (try? c.decodeIfPresent([String].self, forKey: .cells)) ?? []
         homePerson = (try? c.decodeIfPresent(MatchupPerson.self, forKey: .home)) ?? nil
         awayPerson = (try? c.decodeIfPresent(MatchupPerson.self, forKey: .away)) ?? nil
         homeFigure = (try? c.decodeIfPresent(String.self, forKey: .home)) ?? ""
