@@ -1558,17 +1558,18 @@ class MemoryScriptCache:
 def _other_words(audio_sentences, script_sentences) -> bool:
     """Whether kept audio was voiced from other words than the script it is
     kept beside (§868) - a re-written key whose old audio stayed under it.
-    Played, it says the old episode under the new one's title. Compared on
-    the opening, as spoken text with spacing aside: a voice that ended early
-    (`duration-ceiling`) kept fewer sentences, never different first ones.
+    Played, it says the old episode under the new one's title. The whole
+    spoken text, spacing aside: the audio's must be the script's, or the
+    start of it (a voice that ended early, `duration-ceiling`, kept fewer
+    sentences, never other ones). Not the opening alone (§869): a cut that
+    keeps the first sentence and drops the rest opens the same way.
     False when either side is unreadable: never a reason to drop audio."""
     try:
         def text(value):
             items = json.loads(value) if isinstance(value, str) else list(value or [])
-            return " ".join(" ".join(str(x) for x in items).split())[:80]
+            return " ".join(" ".join(str(x) for x in items).split())
         said, written = text(audio_sentences), text(script_sentences)
-        return bool(said and written) and not written.startswith(said[:len(written)]) \
-            and not said.startswith(written)
+        return bool(said and written) and not written.startswith(said)
     except Exception:  # noqa: BLE001
         return False
 
