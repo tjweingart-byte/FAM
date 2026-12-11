@@ -5397,6 +5397,18 @@ def _heard_by(user: str, episode: str, query: str) -> bool:
         return False
 
 
+def _pinned_key(query: str) -> str:
+    """The cache key of the house episode `query` is pinned to (§858), as
+    the boot put it, or "". Never raises."""
+    try:
+        import house_episodes
+
+        ep = house_episodes.pinned(query)
+        return house_episodes.KEYS.get(ep.query, "") if ep else ""
+    except Exception:  # noqa: BLE001 - the ordinary share still works
+        return ""
+
+
 def _shared_episode(query: str, minutes: int, episode: str = "",
                     sender: str = "") -> str:
     """Which kept episode a message shares (§288), as `cache.episode_id`.
@@ -5424,6 +5436,14 @@ def _shared_episode(query: str, minutes: int, episode: str = "",
         length = max(1, min(10, as_minutes(minutes or DEFAULT_MINUTES)))
         keys = [cache_key(query, length, None, "", searched)
                 for searched in (True, False)]
+        # A question pinned to a house episode (§858) plays that episode,
+        # kept under the house's own question - so its share names it too,
+        # the copy kept now, whatever copy the sender last heard (§864): a
+        # link sent again must not keep naming a cut the house replaced.
+        pinned_key = _pinned_key(query)
+        if pinned_key and SCRIPT_CACHE.resolve_episode(pinned_key):
+            return _pin_heard(cache_mod.episode_id(
+                pinned_key, SCRIPT_CACHE.sourced_at(pinned_key)))
         found = ""
         parsed = parse_episode_id(episode) if episode else None
         if parsed is not None and parsed[1]:

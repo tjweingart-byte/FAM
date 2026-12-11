@@ -173,3 +173,31 @@ def test_a_search_landing_on_the_preview_hears_filip(monkeypatch):
     plan = plan_episode("warriors nuggets tonight", 3.0)
     assert app._episode_voice("u", "search", plan, "", False) == "remote:filip-warm"
     assert app._episode_voice("u", "search", plan, "remote:nova", True) == "remote:nova"
+
+
+def test_a_share_of_the_game_names_the_short_cut(tmp_path, monkeypatch):
+    """The owner, 12.10: "when I send the episode it is still the 2 minute
+    30 second version" (§864). A share of a question pinned to the preview
+    names the copy kept now - even when the sender sends an older copy's id
+    or the link already named one - so the link, sent again, plays it."""
+    import dataclasses
+    import time
+
+    import app
+    import topics
+    from cache import SqliteScriptCache
+
+    cache = SqliteScriptCache(str(tmp_path / "s.db"))
+    monkeypatch.setattr(app, "SCRIPT_CACHE", cache)
+    ep = dataclasses.replace(EP, until=time.time() + 3600)
+    monkeypatch.setattr(house, "pinned", lambda q, c="", now=None: ep)
+    key = asyncio.run(pipeline.key_for(plan_episode(EP.query, EP.minutes)))
+    cache.put(key, ["The long cut."], 3600, EP.query, sourced_at=time.time() - 600)
+    old = f"{key}.{int(cache.sourced_at(key))}"
+    asyncio.run(house.ensure(cache, episodes=(ep,)))
+    now_id = f"{key}.{int(cache.sourced_at(key))}"
+    assert now_id != old
+    q = topics.game_query({"away": "Denver Nuggets", "home": "Golden State Warriors",
+                           "state": "scheduled"}, "NBA")
+    for sent in ("", old, now_id):
+        assert app._shared_episode(q, 3, sent, "u") == now_id

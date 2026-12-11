@@ -52004,3 +52004,25 @@ voice, as before, and logs a warning.
 **Caveats.** It reaches the server at the boot after deploy. A re-deal of
 unheard voices (§333, when the bank changes) clears it until the next boot.
 `tests/test_pinned_preview_858.py` (3 new).
+
+## 864. A sent preview still played the 2:30 cut (2026-12-10)
+
+**The owner, 12.10:** "when I send the episode it is still the 2 minute 30
+second version."
+
+**Why.** A share names the kept episode it sends (`app._shared_episode`,
+§288/§612): the sender's id when it is *this question's* - its key one of
+the tapped question's plain keys, or its row written for the same question
+- else whatever is kept under those keys. A game card's question is pinned
+(§858) to the house episode, kept under the house's own question and key,
+so neither test held: the share named no episode. A link is one row per
+sender, question and length, and a share naming nothing leaves the row's
+episode as it was - so the link the owner had sent before, naming the 2:30
+cut, went on naming it every time it was sent again, and the recipient
+replayed that archived copy (§173).
+
+**Fixed.** A question pinned to a house episode shares that episode's copy
+kept now (`_pinned_key`, from the keys the boot put), whatever id the
+sender sends. Sending the same link again re-points it, so a link already
+sent plays the short cut from then on. After tip-off nothing is pinned and
+shares are as before. `tests/test_pinned_preview_858.py`.
