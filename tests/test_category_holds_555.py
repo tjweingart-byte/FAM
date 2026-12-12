@@ -105,8 +105,24 @@ def test_keith_never_calls_anything_nando_files_dead(tree, monkeypatch):
     assert breach["detail"]["examples"] == ["not a node"]
 
 
+def _tag_sync():
+    """The check itself, `tag_sync.py` at the root - never `tools/tag_sync.py`,
+    its command line, which a test earlier in the run can put first on the
+    path (CI's shards decide which tests share a process)."""
+    import sys
+
+    mod = sys.modules.get("tag_sync")
+    if mod is not None and hasattr(mod, "check_episode"):
+        return mod
+    spec = importlib.util.spec_from_file_location(
+        "tag_sync_check", os.path.join(ROOT, "tag_sync.py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
 def test_the_tag_sync_never_lists_anything_nando_files_as_dead(tree):
-    import tag_sync
+    tag_sync = _tag_sync()
 
     for node in sorted(_filed(tree)):
         kinds = [k for k, _ in tag_sync.check_episode(
