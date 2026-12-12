@@ -2678,6 +2678,14 @@ class Settings:
     # the per-type switch in the config file.
     length_mode: str = field(
         default_factory=lambda: os.environ.get("LENGTH_MODE", "").strip().lower())
+    # Structured scripts (PROBLEMS.md §878): a myFAM or DailyFAM episode's
+    # writer answers in JSON - angle, lede, nut graf, body points, body,
+    # close - read as it streams, and code holds the sentence limits and the
+    # word cap. `0` puts them back to plain text at once (search and Go
+    # Deeper are plain text either way).
+    structured_scripts: bool = field(
+        default_factory=lambda: os.environ.get("STRUCTURED_SCRIPTS", "1")
+        not in ("0", "false", "False"))
     # The planner's effort ahead of the tap (editions, write-ahead) and on a
     # tap that found nothing written, where it runs beside the writer.
     length_planner_effort: str = field(

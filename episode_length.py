@@ -160,36 +160,189 @@ def limits_for(kind: str, cfg: Optional[dict] = None) -> Limits:
                   ceiling_sec=float(values["ceiling_sec"]))
 
 
-#: How far past its ceiling a content-driven script may run before the
-#: writer's safety valve stops reading: the repair margin, and a fifth again.
-#: The valve is for a runaway model; the ceiling is the checks' and the
-#: repair's job, never a mid-script stop's.
+#: Kept for the margin a kept script's clock allows its words (below); no
+#: longer a way past the ceiling. Until §878 the writer's valve and the
+#: voice's stop sat at ceiling x 1.1 x this - 446 words and 178 s - and
+#: episodes ran to 2:58 (PROBLEMS.md §877).
 VALVE_FACTOR = 1.2
 
 
 def valve_words(kind: str, cfg: Optional[dict] = None) -> int:
+    """Where the writer's safety valve stops reading a content-driven script:
+    the script's word cap (`Structure.script_cap_words`), never past it."""
     cfg = cfg or config()
-    limits = limits_for(kind, cfg)
-    return int(limits.ceiling_words * float(cfg["thresholds"]["repair_above_ceiling"])
-               * VALVE_FACTOR)
+    return structure(kind, cfg).script_cap_words
 
 
 def valve_seconds(kind: str, cfg: Optional[dict] = None) -> int:
     """The pipeline's hard stop for a content-driven episode
-    (`EpisodePlan.target_seconds`), in step with the valve: the voice is
-    never cut at the old fixed minute and a half."""
+    (`EpisodePlan.target_seconds`): the hard cap itself (2:15). Nothing is
+    spoken past it - an episode over the cap is a bug (PROBLEMS.md §878)."""
     cfg = cfg or config()
-    limits = limits_for(kind, cfg)
-    return int(round(limits.ceiling_sec * float(cfg["thresholds"]["repair_above_ceiling"])
-                     * VALVE_FACTOR))
+    return int(round(limits_for(kind, cfg).ceiling_sec))
 
 
 def replay_seconds(words: int, cfg: Optional[dict] = None) -> int:
     """The clock a kept browse script is voiced against: what its words take
-    at the measured WPM, with the same margin the valve allows."""
+    at the measured WPM with the old margin, and never past the hard cap - a
+    script kept from before §878 is stopped at 2:15 like a new one."""
     cfg = cfg or config()
-    return int(round(estimated_seconds(words, cfg) * VALVE_FACTOR
-                     * float(cfg["thresholds"]["repair_above_ceiling"]))) + 2
+    wanted = int(round(estimated_seconds(words, cfg) * VALVE_FACTOR
+                       * float(cfg["thresholds"]["repair_above_ceiling"]))) + 2
+    return min(wanted, int(round(float(cfg["defaults"]["ceiling_sec"]))))
+
+
+# --------------------------------------------------------------------------
+# Structure: lede / nut graf / body / close (PROBLEMS.md §878)
+# --------------------------------------------------------------------------
+#: The sections of a structured script, in the order they are written and
+#: spoken. `angle` and `body_points` are planning fields: never spoken.
+SECTIONS = ("lede", "nut_graf", "body", "close")
+PLANNING_FIELDS = ("angle", "body_points")
+
+
+@dataclass(frozen=True)
+class Section:
+    """One framed section's limits: sentences (min, max) and its words."""
+
+    name: str
+    min_sentences: int
+    max_sentences: int
+    max_words: int
+
+
+@dataclass(frozen=True)
+class Structure:
+    """Every number a structured script is written and checked against,
+    derived from the config in one place so the prompt and the checks can
+    never disagree. Budgets are in words: the model cannot perceive time."""
+
+    kind: str
+    wpm: float
+    target_seconds: float
+    hard_cap_seconds: float
+    safety_margin_seconds: float
+    non_script_audio_seconds: float
+    max_sentence_words: int
+    lede: Section
+    nut_graf: Section
+    close: Section
+    paragraph_sentences: tuple
+    typical_frame_share: float
+    tolerance: float
+
+    def words(self, seconds: float) -> int:
+        return int(round(max(0.0, seconds) * self.wpm / 60.0))
+
+    @property
+    def target_words(self) -> int:
+        """The normal length - never a minimum."""
+        return self.words(self.target_seconds)
+
+    @property
+    def script_cap_words(self) -> int:
+        """The most words a script may hold: the hard cap, less the safety
+        margin and the audio that is not words. No tolerance."""
+        return self.words(self.hard_cap_seconds - self.safety_margin_seconds
+                          - self.non_script_audio_seconds)
+
+    @property
+    def frame_max_words(self) -> int:
+        return self.lede.max_words + self.nut_graf.max_words + self.close.max_words
+
+    @property
+    def typical_frame_words(self) -> int:
+        return int(round(self.frame_max_words * self.typical_frame_share))
+
+    @property
+    def body_target_words(self) -> int:
+        """What the body aims at: the target less a typical frame."""
+        return max(0, self.target_words - self.typical_frame_words)
+
+    @property
+    def body_max_words(self) -> int:
+        """The body's ceiling as the prompt states it: the cap less a typical
+        frame. The reader enforces the real one, from the frame as written
+        (`body_room`)."""
+        return max(0, self.script_cap_words - self.typical_frame_words)
+
+    def body_room(self, frame_words: int) -> int:
+        """The body's real ceiling once the lede and nut graf are written:
+        the cap less them and the close's own maximum, held back for it."""
+        return max(0, self.script_cap_words - int(frame_words) - self.close.max_words)
+
+    def section(self, name: str) -> Optional[Section]:
+        return {"lede": self.lede, "nut_graf": self.nut_graf,
+                "close": self.close}.get(name)
+
+    def section_word_limit(self, name: str) -> int:
+        """A section's word limit with the tolerance that saves needless
+        revisions (sentence counts and the total cap have none)."""
+        part = self.section(name)
+        return int(part.max_words * (1 + self.tolerance)) if part else 0
+
+    def as_dict(self) -> dict:
+        return {"target_words": self.target_words,
+                "script_cap_words": self.script_cap_words,
+                "body_target_words": self.body_target_words,
+                "body_max_words": self.body_max_words,
+                "max_sentence_words": self.max_sentence_words}
+
+
+def _section(name: str, values: dict) -> Section:
+    low, high = (list(values.get("sentences") or (1, 2)) + [2])[:2]
+    return Section(name, int(low), int(high), int(values.get("max_words", 0)))
+
+
+def structure(kind: str = "", cfg: Optional[dict] = None) -> Structure:
+    """The structure's numbers for `kind`, from the config. Never raises on
+    a config that lacks the section: the shipped defaults stand in."""
+    cfg = cfg or config()
+    s = dict(_STRUCTURE_DEFAULTS)
+    s.update(cfg.get("structure") or {})
+    limits = limits_for(kind, cfg)
+    body = s.get("body") or {}
+    low, high = (list(body.get("paragraph_sentences") or (1, 3)) + [3])[:2]
+    return Structure(
+        kind=str(kind or ""), wpm=limits.wpm, target_seconds=limits.target_sec,
+        hard_cap_seconds=limits.ceiling_sec,
+        safety_margin_seconds=float(s["safety_margin_seconds"]),
+        non_script_audio_seconds=float(s["non_script_audio_seconds"]),
+        max_sentence_words=int(s["max_sentence_words"]),
+        lede=_section("lede", s["lede"]), nut_graf=_section("nut_graf", s["nut_graf"]),
+        close=_section("close", s["close"]),
+        paragraph_sentences=(int(low), int(high)),
+        typical_frame_share=float(s["typical_frame_share"]),
+        tolerance=float(s["section_word_tolerance"]))
+
+
+_STRUCTURE_DEFAULTS = {
+    "safety_margin_seconds": 10, "non_script_audio_seconds": 8,
+    "max_sentence_words": 25,
+    "lede": {"sentences": [1, 2], "max_words": 40},
+    "nut_graf": {"sentences": [2, 3], "max_words": 60},
+    "close": {"sentences": [1, 2], "max_words": 35},
+    "body": {"paragraph_sentences": [1, 3]},
+    "typical_frame_share": 0.667, "section_word_tolerance": 0.1,
+}
+
+
+def structured_output(kind: str, cfg: Optional[dict] = None) -> bool:
+    """Whether `kind`'s writer answers in JSON (a myFAM or DailyFAM episode,
+    tap or ahead) - off for every kind when `STRUCTURED_SCRIPTS=0`, and never
+    for searchFAM or Go Deeper, which stay plain text. Never raises."""
+    try:
+        from config import settings
+
+        if not getattr(settings, "structured_scripts", True):
+            return False
+        cfg = cfg or config()
+        table = (cfg.get("structure") or {}).get("structured_output_by_type") or {}
+        return bool(table.get(str(kind or "").strip().lower(), False))
+    except Exception:  # noqa: BLE001 - a broken switch is plain text
+        log.warning("structured output for %r could not be read; plain text",
+                    kind, exc_info=True)
+        return False
 
 
 def apply_mode(plan, kind: str):
@@ -206,7 +359,9 @@ def apply_mode(plan, kind: str):
             target_seconds=valve_seconds(kind),
             # What the pacing reads until the plan exists; never shown to
             # the writer (the target is a calibration point).
-            word_budget=limits.target_words)
+            word_budget=limits.target_words,
+            # JSON from the writer, sections held in code (§878).
+            structured=structured_output(kind))
     except Exception:  # noqa: BLE001
         log.warning("could not apply the length mode; legacy", exc_info=True)
         return plan

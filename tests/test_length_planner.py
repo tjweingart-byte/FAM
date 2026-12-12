@@ -58,6 +58,14 @@ def settings_for(monkeypatch, **changes):
     return changed
 
 
+@pytest.fixture(autouse=True)
+def _plain_text_writer(monkeypatch):
+    """These are the editor's beats and the plain-text writer: the path
+    `STRUCTURED_SCRIPTS=0` keeps (§878). The structured writer is
+    `tests/test_structured_script.py`."""
+    settings_for(monkeypatch, structured_scripts=False)
+
+
 class _Usage:
     input_tokens, output_tokens = 100, 10
     cache_read_input_tokens = cache_creation_input_tokens = 0
@@ -103,8 +111,9 @@ def test_apply_mode_leaves_the_key_and_minutes_alone():
     assert made.length_mode == "content_driven" and made.length_kind == "myfam"
     assert made.minutes == plain.minutes == 1.5
     assert asyncio.run(pipeline.key_for(made)) == asyncio.run(pipeline.key_for(plain))
-    # The voice is never cut at the old minute and a half.
-    assert made.target_seconds > 135
+    # The voice is never cut at the old minute and a half; it stops at the
+    # hard cap, 2:15 (§878), no longer the valve's 178 seconds.
+    assert 90 < made.target_seconds <= 135
 
 
 def test_apply_mode_never_touches_go_deeper_or_search():
@@ -132,10 +141,14 @@ def test_the_open_prompt_lets_the_writer_choose_by_the_same_bar():
     assert "You have about" not in prompt
 
 
-def test_the_valve_is_past_the_ceiling():
+def test_the_valve_is_the_script_cap():
+    # Until §878 the valve sat past the ceiling (446 words) and episodes ran
+    # to 2:58; it is the script's word cap now, inside the 2:15 hard cap.
     reader = sg._ScriptReader(dataclasses.replace(browse(), length_plan=lplan()), None)
-    reader.emitted_words = L.limits_for("myfam").ceiling_words + 10
+    reader.emitted_words = L.structure("myfam").script_cap_words - 1
     assert not reader.over_budget
+    reader.emitted_words = L.structure("myfam").script_cap_words + 1
+    assert reader.over_budget
 
 
 # -- the planner ---------------------------------------------------------------

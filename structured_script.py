@@ -1,0 +1,444 @@
+"""A structured script, read as it streams (PROBLEMS.md §878).
+
+A myFAM or DailyFAM writer answers with one JSON object, in this order:
+
+    {"angle": "...", "lede": "...", "nut_graf": "...",
+     "body_points": ["...", ...], "body": ["paragraph", ...], "close": "..."}
+
+then its five closing lines (`<<TITLE:>>` ... `<<THREADS:>>`) as before, and
+any `<<SAY:>>` lines before the object. `angle` and `body_points` are planning
+fields: they make the writer choose what matters before it writes, and they
+are never spoken. The angle comes first and the points after the nut graf
+(the owner, 2026-12-11), so only the angle - about 35 tokens - stands in front
+of the first word.
+
+`StructuredStream` turns that JSON into the plain text `_ScriptReader` already
+reads, so every guard - the opening, the material, the scores and figures,
+repeats, Mclovin - is unchanged. On the way it holds, in code:
+
+- the sentence limits of the lede, nut graf and close (a sentence past a
+  section's maximum is not spoken);
+- the word cap (`Structure.script_cap_words`), with no tolerance: each body
+  paragraph is held until it is whole and spoken only if it fits beside the
+  room kept for the close, so paragraphs are dropped from the bottom - the
+  writer is told each stands alone, and the close leans on no paragraph;
+- a record of what was written, what was spoken and what was dropped, which
+  the checks ahead of the tap read (`violations`) to ask for one revision.
+
+The lede streams sentence by sentence, so the first word waits only for the
+angle and the lede's first sentence. A writer that answers in prose instead
+is spoken as prose (`mode == "prose"`), never lost: a layer that adds quality
+must not subtract availability ([ei-before-search]).
+
+Pure: no I/O, no model. `tests/test_structured_script.py`.
+"""
+from __future__ import annotations
+
+import logging
+import re
+from typing import Optional
+
+import episode_length as L
+
+log = logging.getLogger("fam.structure")
+
+#: The fields that are spoken, and how: a streamed string section, or the
+#: body's list of paragraphs.
+_STREAMED = ("lede", "nut_graf", "close")
+_BODY = "body"
+
+#: Prose that may sit around the object and is never spoken: a code fence.
+_FENCE = re.compile(r"```(?:json)?", re.I)
+_MARKER = re.compile(r"<<[^<>]*>>", re.S)
+
+#: More than this many letters of prose before any "{" means the writer did
+#: not answer in JSON: spoken as prose from there.
+_PROSE_AFTER = 24
+
+
+def _sentence_end(text: str):
+    from script_generator import find_sentence_end
+
+    return find_sentence_end(text)
+
+
+def split_sentences(text: str) -> list:
+    """`text` cut where `_ScriptReader` would cut it - the same splitter, so
+    a count here is the count the listener hears. The tail is a sentence."""
+    out = []
+    rest = " ".join(str(text or "").split())
+    while rest:
+        match = _sentence_end(rest + " X")  # a capital after: decide the last
+        if match is None or match.end() > len(rest):
+            break
+        out.append(rest[: match.end()].strip())
+        rest = rest[match.end():].strip()
+    if rest:
+        out.append(rest)
+    return [s for s in out if s]
+
+
+class _Section:
+    """What one spoken section held, as written and as spoken."""
+
+    def __init__(self, name: str) -> None:
+        self.name = name
+        self.raw = ""                 # everything the writer wrote here
+        self.pending = ""             # written, not yet cut into a sentence
+        self.spoken: list = []        # sentences handed on
+        self.dropped: list = []       # sentences past the limits
+        self.closed = False
+
+    @property
+    def words(self) -> int:
+        return sum(L.count_words(s) for s in self.spoken)
+
+
+class StructuredStream:
+    """JSON from the writer in, speakable text out (module docstring)."""
+
+    def __init__(self, structure: "L.Structure") -> None:
+        self.s = structure
+        self.mode = "pre"             # pre -> json -> post, or prose
+        self.pre = ""
+        # The JSON reader's state.
+        self.stack: list = []         # "{" or "["
+        self.expect = "value"         # key, colon, value, comma
+        self.key = ""                 # the top-level key being read
+        self.in_string = False
+        self.string_is_key = False
+        self.escape = ""              # "" | "\\" | "\\uXXXX" being read
+        self.token = ""               # a string or a bare word being read
+        # What was written.
+        self.sections = {name: _Section(name) for name in _STREAMED}
+        self.paragraphs: list = []    # body paragraphs as written
+        self.kept: list = []          # their indexes, spoken
+        self.trimmed: list = []       # their indexes, dropped for the cap
+        self.angle = ""
+        self.points: list = []
+        self.other: dict = {}
+        self.stray = ""               # prose outside the object, not spoken
+        self.emitted_words = 0
+        self.body_words = 0
+        self.post_open = False        # a "<<" seen after the object
+
+    # -- feeding -------------------------------------------------------------
+    def feed(self, text: str) -> str:
+        """The writer's next text; returns what may be read as speech."""
+        out: list = []
+        for ch in str(text or ""):
+            out.append(self._char(ch))
+        return "".join(out)
+
+    def finish(self) -> str:
+        """The end of the writer's answer: what is still owed to the reader.
+        A section cut off mid-sentence hands on its tail, and the reader's
+        own `finish(cut_off=...)` decides whether half a sentence is said."""
+        if self.mode == "pre":
+            # No "{" ever came: whatever was written is the script.
+            self.mode = "prose"
+            text, self.pre = self.pre, ""
+            return text
+        if self.mode != "json":
+            return ""
+        out = []
+        if self.in_string and not self.string_is_key and self.key in _STREAMED:
+            out.append(self._flush(self.sections[self.key], final=True))
+        return "".join(out)
+
+    # -- the reader, one character at a time ---------------------------------
+    def _char(self, ch: str) -> str:
+        if self.mode == "prose":
+            return ch
+        if self.mode == "post":
+            return self._post(ch)
+        if self.mode == "pre":
+            return self._pre(ch)
+        return self._json(ch)
+
+    def _pre(self, ch: str) -> str:
+        if ch != "{":
+            self.pre += ch
+            stripped = _FENCE.sub("", _MARKER.sub("", self.pre))
+            if "<<" in stripped:
+                stripped = stripped[: stripped.index("<<")]
+            if len(re.sub(r"\s", "", stripped)) > _PROSE_AFTER:
+                # Prose, not JSON: said as written, markers and all.
+                self.mode = "prose"
+                log.info("the writer answered in prose, not JSON; spoken as prose")
+                text, self.pre = self.pre, ""
+                return text
+            return ""
+        # The object opens: the <<SAY:>> lines before it go on to the reader,
+        # anything else before it (a fence) does not.
+        markers = "".join(m.group(0) + "\n" for m in _MARKER.finditer(self.pre))
+        self.stray += _FENCE.sub("", _MARKER.sub("", self.pre)).strip()
+        self.pre = ""
+        self.mode = "json"
+        self.stack = ["{"]
+        self.expect = "key"
+        return markers
+
+    def _post(self, ch: str) -> str:
+        if self.post_open:
+            return ch
+        if ch == "<":
+            self.post_open = True
+            return ch
+        if not ch.isspace() and ch != "`":
+            self.stray += ch
+        return ""
+
+    def _json(self, ch: str) -> str:
+        if self.in_string:
+            return self._string_char(ch)
+        if ch.isspace():
+            return ""
+        if ch == '"':
+            self.in_string = True
+            self.string_is_key = (self.expect == "key" and self.stack[-1] == "{")
+            self.token = ""
+            return ""
+        if ch == ":":
+            self.expect = "value"
+            return ""
+        if ch == ",":
+            self.expect = "key" if self.stack[-1] == "{" else "value"
+            return ""
+        if ch in "{[":
+            self.stack.append(ch)
+            self.expect = "key" if ch == "{" else "value"
+            return ""
+        if ch in "}]":
+            if self.stack:
+                self.stack.pop()
+            if not self.stack:
+                self.mode = "post"
+                return ""
+            self.expect = "comma"
+            return ""
+        # A bare value (a number, true, null): read past, never spoken.
+        return ""
+
+    def _string_char(self, ch: str) -> str:
+        if self.escape:
+            return self._escaped(ch)
+        if ch == "\\":
+            self.escape = "\\"
+            return ""
+        if ch == '"':
+            return self._string_end()
+        return self._string_text(ch)
+
+    def _escaped(self, ch: str) -> str:
+        if self.escape == "\\":
+            if ch == "u":
+                self.escape = "\\u"
+                return ""
+            self.escape = ""
+            return self._string_text({"n": " ", "t": " ", "r": " ", "b": "",
+                                      "f": ""}.get(ch, ch))
+        self.escape += ch
+        if len(self.escape) < 6:
+            return ""
+        code, self.escape = self.escape[2:], ""
+        try:
+            char = chr(int(code, 16))
+        except ValueError:
+            char = ""
+        if 0xD800 <= ord(char or " ") <= 0xDFFF:
+            char = ""                 # half a surrogate pair: not speech
+        return self._string_text(char)
+
+    def _string_text(self, text: str) -> str:
+        if self.string_is_key or not text:
+            self.token += text
+            return ""
+        depth = len(self.stack)
+        if depth == 1 and self.key in _STREAMED:
+            section = self.sections[self.key]
+            section.raw += text
+            section.pending += text
+            return self._flush(section, final=False)
+        self.token += text
+        return ""
+
+    def _string_end(self) -> str:
+        self.in_string = False
+        value, self.token = self.token, ""
+        if self.string_is_key:
+            if len(self.stack) == 1:
+                self.key = value.strip().lower()
+            self.expect = "colon"
+            return ""
+        self.expect = "comma"
+        depth = len(self.stack)
+        if depth == 1 and self.key in _STREAMED:
+            section = self.sections[self.key]
+            out = self._flush(section, final=True)
+            section.closed = True
+            return out
+        if depth == 1 and self.key == "angle":
+            self.angle = " ".join(value.split())
+        elif depth == 2 and self.key == "body_points" and self.stack[-1] == "[":
+            self.points.append(" ".join(value.split()))
+        elif depth == 2 and self.key == _BODY and self.stack[-1] == "[":
+            return self._paragraph(value)
+        elif depth == 1:
+            self.other[self.key] = value
+        return ""
+
+    # -- holding the limits --------------------------------------------------
+    def _flush(self, section: _Section, final: bool) -> str:
+        """The complete sentences of a streamed section, each spoken only
+        within its section's sentence limit and the cap."""
+        out = []
+        while True:
+            match = _sentence_end(section.pending)
+            if match is None:
+                break
+            sentence = section.pending[: match.end()]
+            section.pending = section.pending[match.end():]
+            out.append(self._sentence(section, sentence))
+        if final:
+            tail, section.pending = section.pending, ""
+            if tail.strip():
+                out.append(self._sentence(section, tail))
+        return "".join(out)
+
+    def _sentence(self, section: _Section, sentence: str) -> str:
+        sentence = " ".join(sentence.split())
+        if not sentence:
+            return ""
+        limit = self.s.section(section.name)
+        words = L.count_words(sentence)
+        if (limit is not None and len(section.spoken) >= limit.max_sentences) \
+                or self.emitted_words + words > self.s.script_cap_words:
+            section.dropped.append(sentence)
+            return ""
+        section.spoken.append(sentence)
+        self.emitted_words += words
+        return sentence + " "
+
+    def _paragraph(self, value: str) -> str:
+        """One body paragraph, whole: spoken if it fits the body's room
+        beside the close, otherwise it and every one after it are dropped."""
+        text = " ".join(value.split())
+        index = len(self.paragraphs)
+        self.paragraphs.append(text)
+        if not text:
+            return ""
+        words = L.count_words(text)
+        frame = self.sections["lede"].words + self.sections["nut_graf"].words
+        room = self.s.body_room(frame)
+        if self.trimmed or self.body_words + words > room:
+            self.trimmed.append(index)
+            return ""
+        self.kept.append(index)
+        self.body_words += words
+        self.emitted_words += words
+        return text + " "
+
+    # -- what was written ----------------------------------------------------
+    def record(self) -> dict:
+        """The structure as written and as spoken, for the quality row and the
+        log (`measures["length"]["structure"]`)."""
+        out: dict = {"mode": self.mode if self.mode != "post" else "json",
+                     "spoken_words": self.emitted_words}
+        for name, section in self.sections.items():
+            written = split_sentences(section.raw)
+            out[name] = {"sentences": len(written),
+                         "words": L.count_words(section.raw),
+                         "spoken_sentences": len(section.spoken),
+                         "spoken_words": section.words,
+                         "dropped_sentences": len(section.dropped)}
+        out["body"] = {"paragraphs": len(self.paragraphs),
+                       "words": sum(L.count_words(p) for p in self.paragraphs),
+                       "spoken_paragraphs": len(self.kept),
+                       "spoken_words": self.body_words,
+                       "trimmed_paragraphs": len(self.trimmed)}
+        out["body_points"] = len(self.points)
+        out["angle"] = bool(self.angle)
+        out["trimmed"] = bool(self.trimmed) or any(
+            s.dropped for s in self.sections.values())
+        out["long_sentences"] = len(self.long_sentences())
+        if self.stray:
+            out["stray_chars"] = len(self.stray)
+        return out
+
+    def long_sentences(self) -> list:
+        limit = self.s.max_sentence_words
+        texts = [self.sections[n].raw for n in _STREAMED] + list(self.paragraphs)
+        return [s for t in texts for s in split_sentences(t)
+                if L.count_words(s) > limit]
+
+    def violations(self) -> list:
+        """What a revision is asked to fix, with the numbers: each a
+        sentence the writer can act on. Empty for a script that held every
+        limit. Prose has one: it was not built in sections."""
+        if self.mode == "prose":
+            return ["It was not written as the JSON object asked for."]
+        found = []
+        names = {"lede": "The lede", "nut_graf": "The nut graf", "close": "The close"}
+        for name in _STREAMED:
+            limit = self.s.section(name)
+            raw = self.sections[name].raw
+            count = len(split_sentences(raw))
+            words = L.count_words(raw)
+            if count < limit.min_sentences or count > limit.max_sentences:
+                found.append(f"{names[name]} is {count} sentence"
+                             f"{'' if count == 1 else 's'}; it must be "
+                             f"{limit.min_sentences} to {limit.max_sentences}.")
+            if words > self.s.section_word_limit(name):
+                found.append(f"{names[name]} is {words} words; the most is "
+                             f"{limit.max_words}.")
+        body_words = sum(L.count_words(p) for p in self.paragraphs)
+        frame = sum(L.count_words(self.sections[n].raw) for n in ("lede", "nut_graf"))
+        room = self.s.body_room(frame)
+        if body_words > room:
+            found.append(f"The body is {body_words} words; the most it can be "
+                         f"beside this lede and nut graf is {room}.")
+        low, high = self.s.paragraph_sentences
+        for n, paragraph in enumerate(self.paragraphs, 1):
+            count = len(split_sentences(paragraph))
+            if paragraph and count > high:
+                found.append(f"Body paragraph {n} is {count} sentences; the most "
+                             f"is {high}.")
+        for sentence in self.long_sentences()[:4]:
+            found.append(f'This sentence is {L.count_words(sentence)} words; none '
+                         f'may pass {self.s.max_sentence_words}: "{sentence[:120]}"')
+        return found
+
+    def as_json(self) -> dict:
+        """The script as the writer wrote it, every sentence included, for a
+        revision to start from."""
+        return {"angle": self.angle,
+                "lede": " ".join(self.sections["lede"].raw.split()),
+                "nut_graf": " ".join(self.sections["nut_graf"].raw.split()),
+                "body_points": list(self.points),
+                "body": list(self.paragraphs),
+                "close": " ".join(self.sections["close"].raw.split())}
+
+
+def revise_instruction(stream: StructuredStream) -> str:
+    """The one revision's request: every failed limit with its numbers, and
+    how to fix it - cut the lowest-value points, never compress."""
+    found = stream.violations()
+    if not found:
+        return ""
+    return ("\n".join(f"- {line}" for line in found)
+            + "\n\nFix these by cutting the lowest-value points and sentences, "
+            "never by squeezing the same content into denser sentences. Keep "
+            "every sentence the fixes do not touch, word for word.")
+
+
+def new_stream(plan) -> Optional[StructuredStream]:
+    """A stream for a structured plan, or None for every other plan."""
+    if not getattr(plan, "structured", False):
+        return None
+    try:
+        return StructuredStream(L.structure(getattr(plan, "length_kind", "") or ""))
+    except Exception:  # noqa: BLE001 - a broken config is plain text
+        log.warning("could not start the structured reader; plain text",
+                    exc_info=True)
+        return None

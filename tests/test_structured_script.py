@@ -1,0 +1,286 @@
+"""Structured scripts (PROBLEMS.md §878): the JSON reader, its limits, the
+config's derived numbers and the writer's reader around it. No key, no model."""
+import dataclasses
+import json
+import random
+
+import episode_length as L
+import script_generator as sg
+import structured_script as S
+
+
+def _feed(stream, text, seed=0):
+    rng = random.Random(seed)
+    out, i = "", 0
+    while i < len(text):
+        n = rng.randint(1, 9)
+        out += stream.feed(text[i:i + n])
+        i += n
+    return out + stream.finish()
+
+
+def _doc(**over):
+    doc = {"angle": "The win puts them top of the division.",
+           "lede": "The Eagles beat the Giants 24-17 on Sunday. It was their fifth straight win.",
+           "nut_graf": "That puts them first in the East. One more win clinches the division.",
+           "body_points": ["the defence", "the schedule"],
+           "body": ["The defence held the Giants to 61 rushing yards.",
+                    "Philadelphia's last three games are at home."],
+           "close": "They play Dallas on December 21."}
+    doc.update(over)
+    return doc
+
+
+def _stream(kind="myfam"):
+    return S.StructuredStream(L.structure(kind))
+
+
+# --- the config and its derived numbers ---------------------------------------
+
+def test_the_numbers_are_derived_from_one_config():
+    s = L.structure("myfam")
+    assert s.target_words == 225                # 90 s at 150 wpm
+    # (135 - 10 margin - 8 non-script audio) * 150 / 60
+    assert s.script_cap_words == 292
+    assert s.body_target_words == s.target_words - s.typical_frame_words
+    assert s.body_max_words == s.script_cap_words - s.frame_max_words + 45
+    assert s.body_room(0) == s.script_cap_words - s.section("close").max_words
+
+
+def test_the_valve_and_voice_stop_are_the_cap_now():
+    assert L.valve_words("myfam") == L.structure("myfam").script_cap_words
+    assert L.valve_seconds("myfam") <= 135
+
+
+def test_only_browse_kinds_are_structured():
+    for kind in ("myfam", "dailyfam", "trending", "startup", "push"):
+        assert L.structured_output(kind)
+    assert not L.structured_output("search")
+    assert not L.structured_output("")
+
+
+# --- the splitter ---------------------------------------------------------------
+
+def test_the_splitter_keeps_abbreviations_decimals_and_quotes():
+    got = S.split_sentences('He said "Go." Then Dr. Smith left at 7 p.m. Friday. '
+                            'Prices rose 3.5% on the U.S. market. Done')
+    assert got == ['He said "Go."', "Then Dr. Smith left at 7 p.m. Friday.",
+                   "Prices rose 3.5% on the U.S. market.", "Done"]
+
+
+# --- the stream -----------------------------------------------------------------
+
+def test_any_chunking_speaks_the_same_text():
+    text = "<<SAY: Saquon = SACK-won>>\n```json\n" + json.dumps(_doc()) \
+        + "\n```\n<<TITLE: Eagles top the East>>\n<<SUMMARY: x>>"
+    outs = {_feed(_stream(), text, seed) for seed in range(12)}
+    assert len(outs) == 1
+    out = outs.pop()
+    assert out.startswith("<<SAY: Saquon = SACK-won>>\n")
+    assert "The Eagles beat the Giants 24-17 on Sunday." in out
+    assert "puts them top" not in out          # the angle is never spoken
+    assert "the defence held" not in out.lower().replace("the defence held the", "")
+    assert "the schedule" not in out           # nor the points
+    assert out.index("Dallas") < out.index("<<TITLE:")
+    assert "```" not in out
+
+
+def test_escapes_and_unicode_are_read():
+    text = json.dumps(_doc(lede="LEDE")).replace(
+        '"LEDE"', r'"Their \"fifth\" win.\nIt came in Cr\u00e8vecoeur."')
+    out = _feed(_stream(), text)
+    assert 'Their "fifth" win. It came in Crèvecoeur.' in out
+
+
+def test_a_section_past_its_sentence_limit_is_cut():
+    doc = _doc(lede="One. Two. Three. Four.")
+    stream = _stream()
+    out = _feed(stream, json.dumps(doc))
+    assert "One. Two." in out and "Three." not in out
+    assert stream.record()["lede"]["dropped_sentences"] == 2
+    assert any("The lede is 4 sentences" in v for v in stream.violations())
+
+
+def test_the_body_is_trimmed_from_the_bottom_and_the_close_kept():
+    para = " ".join(["Word"] * 19) + "."          # 20 words a paragraph
+    doc = _doc(body=[para] * 14)
+    stream = _stream()
+    out = _feed(stream, json.dumps(doc))
+    record = stream.record()
+    assert record["body"]["trimmed_paragraphs"] > 0
+    assert record["trimmed"]
+    assert out.rstrip().endswith("They play Dallas on December 21.")
+    assert L.count_words(out) <= L.structure("myfam").script_cap_words
+    kept = record["body"]["spoken_paragraphs"]
+    assert stream.kept == list(range(kept))     # from the top, in order
+    assert any("The body is" in v for v in stream.violations())
+
+
+def test_a_clean_script_has_no_violations():
+    stream = _stream()
+    _feed(stream, json.dumps(_doc()))
+    assert stream.violations() == []
+    assert S.revise_instruction(stream) == ""
+    assert stream.as_json()["body_points"] == ["the defence", "the schedule"]
+
+
+def test_a_long_sentence_is_named_with_its_count():
+    long = " ".join(["word"] * 30) + "."
+    stream = _stream()
+    _feed(stream, json.dumps(_doc(body=[long])))
+    found = S.revise_instruction(stream)
+    assert "30 words" in found and "never by squeezing" in found
+
+
+def test_prose_is_spoken_as_prose():
+    text = "The Eagles beat the Giants on Sunday, and that matters. <<TITLE: x>>"
+    stream = _stream()
+    assert _feed(stream, text) == text
+    assert stream.mode == "prose"
+    assert stream.violations() == ["It was not written as the JSON object asked for."]
+
+
+def test_an_answer_cut_off_mid_lede_hands_on_its_tail():
+    stream = _stream()
+    out = stream.feed('{"angle": "a", "lede": "The Eagles won. They are fir')
+    out += stream.finish()
+    assert out.strip() == "The Eagles won. They are fir"
+
+
+def test_new_stream_only_for_structured_plans():
+    plan = sg.plan_episode("eagles", 1.5, search=False)
+    assert S.new_stream(plan) is None
+    plan = dataclasses.replace(plan, structured=True, length_kind="myfam")
+    assert isinstance(S.new_stream(plan), S.StructuredStream)
+
+
+# --- inside the writer's reader -------------------------------------------------
+
+def _structured_plan():
+    plan = sg.plan_episode("eagles giants", 1.5, search=False)
+    return dataclasses.replace(plan, structured=True, length_kind="myfam",
+                               length_mode="content_driven")
+
+
+def test_the_reader_speaks_the_sections_and_keeps_the_markers():
+    notes = sg.ScriptNotes()
+    reader = sg._ScriptReader(_structured_plan(), notes)
+    text = json.dumps(_doc()) + "\n<<TITLE: Eagles top the East>>\n" \
+        "<<NEXT: how the Eagles clinch the division>>"
+    spoken = []
+    for i in range(0, len(text), 7):
+        spoken += reader.feed(text[i:i + 7])
+    spoken += reader.finish()
+    said = " ".join(spoken)
+    assert said.startswith("The Eagles beat the Giants 24-17 on Sunday.")
+    assert "They play Dallas on December 21." in said
+    assert "{" not in said and "angle" not in said
+    assert notes.thread == "how the Eagles clinch the division"
+    assert notes.length["structure"]["mode"] == "json"
+    assert notes.structured_stream is reader.structured
+
+
+def test_a_plain_plan_has_no_structured_reader():
+    reader = sg._ScriptReader(sg.plan_episode("eagles", 1.5, search=False), None)
+    assert reader.structured is None
+
+
+# --- the prompt, the examples, the one revision ---------------------------------
+
+def test_the_prompt_takes_every_number_from_the_config():
+    s = L.structure("myfam")
+    prompt = sg.build_prompt(_structured_plan())
+    for number in (s.target_words, s.script_cap_words, s.body_target_words,
+                   s.body_max_words, s.max_sentence_words, s.lede.max_words,
+                   s.nut_graf.max_words, s.close.max_words):
+        assert str(number) in prompt
+    assert prompt.index('"angle"') < prompt.index('"lede"') \
+        < prompt.index('"body_points"') < prompt.index('"close"')
+    assert "Begin." in prompt and "<<TITLE:" in prompt
+    # A search plan keeps its own passage.
+    assert '"angle"' not in sg.build_prompt(sg.plan_episode("eagles", 1.5, search=False))
+
+
+def test_the_structured_system_shows_short_examples_without_counts():
+    text = sg.system_prompt(True)
+    assert sg.STRUCTURED_EXAMPLES and '<example query="how did apollo 13 get home">' in text
+    assert 'words="' not in text
+    assert text != sg.system_prompt()
+    assert sg.system_prompt(False) == sg.system_prompt()
+
+
+def test_every_structured_example_holds_the_limits():
+    assert len(sg.STRUCTURED_EXAMPLES) >= 2
+    for query, script in sg.STRUCTURED_EXAMPLES:
+        stream = _stream()
+        out = _feed(stream, json.dumps(script))
+        assert stream.violations() == [], query
+        assert L.count_words(out) <= L.structure("myfam").target_words, query
+
+
+class _Usage:
+    input_tokens, output_tokens = 100, 10
+    cache_read_input_tokens = cache_creation_input_tokens = 0
+
+
+class _Message:
+    usage = _Usage()
+
+    def __init__(self, text):
+        self.content = [type("B", (), {"type": "text", "text": text})()]
+
+
+def _generator(answer):
+    asked = []
+
+    class _Messages:
+        async def create(self, **kwargs):
+            asked.append(kwargs)
+            return _Message(answer)
+
+    gen = sg.ScriptGenerator.__new__(sg.ScriptGenerator)
+    gen.client = type("C", (), {"messages": _Messages()})()
+    return gen, asked
+
+
+def _written(doc):
+    import asyncio  # noqa: F401
+
+    notes = sg.ScriptNotes()
+    reader = sg._ScriptReader(_structured_plan(), notes)
+    sentences = reader.feed(json.dumps(doc)) + reader.finish()
+    return notes, sentences
+
+
+def test_a_script_that_broke_a_limit_is_revised_once():
+    import asyncio
+
+    notes, sentences = _written(_doc(lede="One. Two. Three."))
+    gen, asked = _generator(json.dumps(_doc()))
+    out = asyncio.run(gen.settle_length(_structured_plan(), notes, sentences))
+    assert len(asked) == 1
+    ask = asked[0]["messages"][0]["content"]
+    assert "The lede is 3 sentences; it must be 1 to 2." in ask
+    assert "cutting the lowest-value points" in ask
+    assert notes.length["revised"] is True
+    assert " ".join(out).startswith("The Eagles beat the Giants")
+
+
+def test_a_revision_that_is_no_better_is_not_kept():
+    import asyncio
+
+    notes, sentences = _written(_doc(lede="One. Two. Three."))
+    gen, _ = _generator("Sorry, here is prose instead of the object you asked for.")
+    out = asyncio.run(gen.settle_length(_structured_plan(), notes, sentences))
+    assert out == sentences
+    assert notes.length["revised"] is False
+
+
+def test_a_clean_script_costs_no_call():
+    import asyncio
+
+    notes, sentences = _written(_doc())
+    gen, asked = _generator("{}")
+    assert asyncio.run(gen.settle_length(_structured_plan(), notes, sentences)) == sentences
+    assert asked == []
+    assert notes.length["violations"] == []

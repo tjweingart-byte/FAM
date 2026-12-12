@@ -16,6 +16,7 @@
   "target_sec": 90,
   "ceiling_sec": 135
  },
+ "_defaults_doc": "target_sec is the normal length, never a minimum; ceiling_sec is the hard cap (2:15): the voice stops there and nothing is spoken past it (PROBLEMS.md §878).",
  "per_type_overrides": {},
  "beat_word_costs": {
   "short": 30,
@@ -49,5 +50,49 @@
   "the bottom line is",
   "all eyes (?:are|will be) on",
   "watch this space"
- ]
+ ],
+ "structure": {
+  "_doc": "Lede / nut graf / body / close (the owner, 2026-12-11, PROBLEMS.md §878). Every episode is built this way; sentence limits bind every section but the body. Read by episode_length.structure() and rendered into the writer's prompt and checks from here only.",
+  "safety_margin_seconds": 10,
+  "non_script_audio_seconds": 8,
+  "_non_script_doc": "Not words: 0.12 s between sentences and up to 6 s of room tone after the last (pipeline.SENTENCE_GAP, MAX_TAIL_SILENCE), measured by tools/length_report.py as the tail.",
+  "max_sentence_words": 25,
+  "lede": {
+   "sentences": [
+    1,
+    2
+   ],
+   "max_words": 40
+  },
+  "nut_graf": {
+   "sentences": [
+    2,
+    3
+   ],
+   "max_words": 60
+  },
+  "close": {
+   "sentences": [
+    1,
+    2
+   ],
+   "max_words": 35
+  },
+  "body": {
+   "paragraph_sentences": [
+    1,
+    3
+   ]
+  },
+  "typical_frame_share": 0.667,
+  "_typical_frame_doc": "A frame usually uses about two thirds of its section maxima; body_target_words = target_words - this share of them.",
+  "section_word_tolerance": 0.1,
+  "structured_output_by_type": {
+   "myfam": true,
+   "dailyfam": true,
+   "trending": true,
+   "startup": true,
+   "push": true
+  }
+ }
 }
