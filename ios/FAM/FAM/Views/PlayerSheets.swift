@@ -1110,11 +1110,23 @@ struct NextUpOverlay: View {
                     .foregroundStyle(FAMColor.text)
                     .lineLimit(3)
                     .multilineTextAlignment(.leading)
-                Spacer(minLength: 7)
-                Text(tile.sub)
-                    .monoLabel(8, color: lead ? FAMColor.copper : FAMColor.textFaint, tracking: 0.48)
-                    .lineLimit(2)
-                    .multilineTextAlignment(.leading)
+                Spacer(minLength: 9)
+                if lead {
+                    // The player's yellow GO DEEPER pill (the owner's 12.12
+                    // note), so the way down reads as the same button.
+                    Text("GO DEEPER")
+                        .font(FAMFont.body(10.5, .bold))
+                        .tracking(0.63)
+                        .foregroundStyle(FAMColor.ink)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 6)
+                        .background(FAMColor.deeper, in: Capsule())
+                } else {
+                    Text(tile.sub)
+                        .monoLabel(8, color: FAMColor.textFaint, tracking: 0.48)
+                        .lineLimit(2)
+                        .multilineTextAlignment(.leading)
+                }
             }
             .frame(maxWidth: .infinity, minHeight: 82, alignment: .topLeading)
             .padding(.horizontal, 12)
@@ -1122,7 +1134,7 @@ struct NextUpOverlay: View {
             .padding(.bottom, 13)
             .background(FAMColor.background)
             .clipShape(RoundedRectangle(cornerRadius: 14))
-            .overlay(RoundedRectangle(cornerRadius: 14).stroke(lead ? FAMColor.copper : FAMColor.border))
+            .overlay(RoundedRectangle(cornerRadius: 14).stroke(lead ? FAMColor.deeper : FAMColor.border))
         }
         .buttonStyle(.press)
     }
