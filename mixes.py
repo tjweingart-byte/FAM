@@ -169,12 +169,22 @@ LONGEST_DATE = "Wednesday, September 30, 2026"
 #: `/api/next`, a vibe and a saved item all take a query of up to 300
 #: characters, and each of them is handed this prompt back.
 MAX_PROMPT = 300
+#: **A followed subject's daily episode is its top five** (PROBLEMS.md §877,
+#: the owner 12.12: "Each category in the myFAM page should have one episode
+#: at the top everyday that has the top 5 stories in that topic. This should
+#: be 1 minute and 30 seconds total, and should briefly cover all five").
+#: The words say so - episode intelligence searches for the day's stories,
+#: not one development - and `is_roundup` reads them, so the length kind
+#: (`episode_length.kind_for`) follows the words a tap sends and needs no
+#: field anywhere. Both longer endings carry `ROUNDUP_MARK`; only a prompt so
+#: long that neither fits falls back to "." and an ordinary briefing.
+ROUNDUP_MARK = ": the top five stories of the last 24 hours"
 #: Tried longest first, and the first that fits is used: a long typed topic
 #: loses the instruction about yesterday before it loses its own words.
 DAILY_ENDINGS = (
-    ": what happened in the last 24 hours, what changed, and why it matters. "
-    "Lead with the newest development; skip background the listener heard yesterday.",
-    ": what happened in the last 24 hours, what changed, and why it matters.",
+    ROUNDUP_MARK + ", each told briefly: what happened and why it matters. "
+    "Skip background the listener heard yesterday.",
+    ROUNDUP_MARK + ".",
     ".",
 )
 #: A topic somebody *typed* is not always a subject in the news, and wording
@@ -237,6 +247,15 @@ def daily_prompt(item: "MixItem") -> str:
     # Unreachable with today's limits (a typed topic is at most MAX_QUERY and
     # a followed one at most MAX_FOCUS_PER_ITEM x MAX_FOCUS); a test says so.
     return heads[-1] + endings[-1]
+
+
+def is_roundup(query: str) -> bool:
+    """Whether these are the words of a followed subject's daily top five
+    (`DAILY_ENDINGS`): an edition's dated prompt carrying `ROUNDUP_MARK`.
+    A typed topic's prompt never is - "a stoic quote" has no five stories."""
+    text = str(query or "")
+    return (text.startswith("The latest on ") and ROUNDUP_MARK in text
+            and bool(_DATE_LABEL.search(text) or DAILY_DATE in text))
 
 
 def date_label(day: date) -> str:

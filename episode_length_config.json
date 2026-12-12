@@ -5,6 +5,7 @@
  "length_mode_by_type": {
   "myfam": "content_driven",
   "dailyfam": "content_driven",
+  "roundup": "content_driven",
   "trending": "content_driven",
   "startup": "content_driven",
   "push": "content_driven",
@@ -16,7 +17,14 @@
   "target_sec": 90,
   "ceiling_sec": 135
  },
- "per_type_overrides": {},
+ "per_type_overrides": {
+  "roundup": {"floor_sec": 60, "target_sec": 90, "ceiling_sec": 90}
+ },
+ "roundup": {
+  "stories": 5,
+  "story_words": 35
+ },
+ "_roundup_doc": "A followed playlist topic's daily top five (PROBLEMS.md section 877, the owner 2026-12-12): at most five stories, each about 35 words, so hook 20 + 5 x 35 + close 30 = 225 words = 90 s at voice_wpm. Fewer stories in the material: fewer told, never padded.",
  "beat_word_costs": {
   "short": 30,
   "standard": 50,
