@@ -52573,3 +52573,27 @@ TTL index and the boot read are seen on production's `/api/health` →
 `matchup.store` after the deploy (`written` rising, `errors` 0, and after
 the next deploy `restored` above 0). A write that fails is dropped, not
 retried: memory still holds it, and the team's next read writes it again.
+
+## 877. College basketball's season totals drawn as "Avg. per game" (2026-12-12)
+
+**Seen.** The owner's screenshot of UCR at Cal: "Season leaders - Avg. per
+game" with T. Duckett 124.0 points, A. Rice 36.0 assists, 19.0 TOPG. Those
+were season totals.
+
+**Cause.** `matchup.basketball_side` (WNBA and the colleges,
+`player_season_stats`) and `balldontlie.basketball_lines` (the same rows as an
+episode's evidence) told averages from totals by minutes alone: "nobody
+averages more than 60 minutes". College basketball sends **minutes a game**
+(29.4) beside **season totals** for points, rebounds, assists and turnovers,
+so the minutes test said "averages" and nothing was divided. The episode path
+would have said "averaged 124 points a game".
+
+**Fix.** One decision in `balldontlie.basketball_counts_are_totals`, used by
+both: totals when minutes are totals, or any line passes `PER_GAME_CEILING`
+(60 points, 30 rebounds, 20 assists, 12 turnovers), or a player scores more
+than 1.5 a minute over 10+ minutes, or the roster scores more than 130
+between them, or every multi-game line is whole numbers. Minutes are decided
+apart (`basketball_minutes_are_totals`), so MPG is right either way. Last
+guard: `basketball_plausible_per_game` - a leader or an episode line whose
+per-game figure passes the ceiling is withheld, never drawn or said. Tests in
+`tests/test_matchup_865.py` pin the screenshot's case.

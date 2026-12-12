@@ -418,9 +418,11 @@ def nba_side(players: list, averages: list, team: Optional[dict]) -> dict:
 
 def basketball_side(players: list, team: Optional[dict]) -> dict:
     """The WNBA and the colleges: `player_season_stats` and
-    `team_season_stats` by team. Averages or totals is told apart by
-    minutes, as `balldontlie.basketball_lines` does: nobody averages more
-    than a game's length."""
+    `team_season_stats` by team. Averages or totals is told apart as
+    `balldontlie.basketball_lines` does (`basketball_counts_are_totals`),
+    and a leader nobody could average is withheld (§877)."""
+    import balldontlie
+
     rows = []
     for r in players:
         if not isinstance(r, dict):
@@ -429,9 +431,12 @@ def basketball_side(players: list, team: Optional[dict]) -> dict:
         if gp <= 0:
             continue
         rows.append((r.get("player") or {}, gp, r))
-    # Averages or totals, decided once for the whole answer from its most
-    # minutes: a bench player's 50 season minutes are not an average.
-    totals = max(((_num(r.get("min")) or 0) for _, _, r in rows), default=0) > 60
+    # Averages or totals, decided once for the whole answer (a bench
+    # player's 50 season minutes are not an average), and minutes apart
+    # from the counts: college basketball sends minutes a game beside
+    # season totals (§877).
+    totals = balldontlie.basketball_counts_are_totals([r for _, _, r in rows])
+    minutes_totals = balldontlie.basketball_minutes_are_totals([r for _, _, r in rows])
     rows = [(p, gp, gp if totals else 1.0, r) for p, gp, r in rows]
     team_gp = max((gp for _, gp, _, _ in rows), default=0)
     rows = [x for x in rows if x[1] >= 0.4 * team_gp]
@@ -441,13 +446,17 @@ def basketball_side(players: list, team: Optional[dict]) -> dict:
         found = _best(rows, lambda x: (_num(x[3].get(field)) or 0) / x[2] if _num(x[3].get(field)) is not None else None)
         if found:
             p, _, per, r = found
-            leaders[cat] = _person(p, _fmt(_num(r.get(field)) / per), sub(r, per))
+            value = _num(r.get(field)) / per
+            if not balldontlie.basketball_plausible_per_game({field: value}):
+                return  # a total is never drawn under "Avg. per game" (§877)
+            leaders[cat] = _person(p, _fmt(value), sub(r, per))
 
     lead("pts", "pts", lambda r, per: ", ".join(x for x in (
         f"{_fmt(_pct(r.get('fg_pct')))} FG%" if _pct(r.get("fg_pct")) is not None else "",
         f"{_fmt(_pct(r.get('ft_pct')))} FT%" if _pct(r.get("ft_pct")) is not None else "") if x))
-    lead("reb", "reb", lambda r, per: (f"{_fmt((_num(r.get('min')) or 0) / per)} MPG"
-                                       if _num(r.get("min")) is not None else ""))
+    lead("reb", "reb", lambda r, per: (
+        f"{_fmt(_num(r.get('min')) / ((_num(r.get('games_played')) or 1) if minutes_totals else 1.0))} MPG"
+        if _num(r.get("min")) is not None else ""))
     lead("ast", "ast", lambda r, per: (f"{_fmt((_num(r.get('turnover')) or 0) / per)} TOPG"
                                        if _num(r.get("turnover")) is not None else ""))
     out = {}
