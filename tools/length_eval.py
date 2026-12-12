@@ -310,6 +310,13 @@ async def main() -> int:
         topics = topics[:args.only]
     from script_generator import ScriptGenerator
 
+    # The live providers the server registers at startup (§879, as `write.py`
+    # §857): without this every sports episode here had no scoreboard, and
+    # the score guard removed every score in §878's runs.
+    import live_sources
+
+    for problem in live_sources.install().get("problems") or ():
+        print(f"  live config: {problem}")
     gen = ScriptGenerator()
     rows = []
     for kind, expect, question in topics:
