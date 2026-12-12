@@ -793,6 +793,96 @@ def schedule_facts(league: League, team: dict, rows: list, skip_id=None,
     return said
 
 
+#: A named league's lookup (the owner 12.12): its finals of the last week,
+#: the newest `RECENT_FINALS`, and the first `TABLE_TOP` of its table.
+RECENT_DAYS = 7
+RECENT_FINALS = 12
+TABLE_TOP = 4
+#: A team's finals said beside its last one (`earlier_finals`).
+EARLIER_FINALS = 3
+
+
+async def league_recent(client, league: League,
+                        now: Optional[datetime] = None) -> list:
+    """The league's games of the last `RECENT_DAYS` days and today: one
+    request where the league filters by date, else its season's pages cut to
+    the week. Asked on demand, by a listener's question
+    (`rule:sweep-on-demand`)."""
+    shape = SHAPES[league.key]
+    now = now or datetime.now(timezone.utc)
+    if shape.dates:
+        days = [(now.date() - timedelta(days=d)).isoformat()
+                for d in range(RECENT_DAYS, -1, -1)]
+        data = await client.get(league, "games", shape.path,
+                                {"per_page": 100, shape.dates: days})
+        return [r for r in (data or {}).get("data") or [] if isinstance(r, dict)]
+    rows = await _pages(client, league, "games", shape.path,
+                        dict(_season_param(shape, balldontlie.season_for(league)),
+                             per_page=100))
+    return [r for r in rows if start_of(r) and timedelta(0) <= now - start_of(r)
+            <= timedelta(days=RECENT_DAYS)]
+
+
+def _final_said(league: League, row: dict, teams: Optional[dict]) -> str:
+    """One finished game in the scoreboard's own shape, with its day."""
+    home_t, away_t = sides(row, teams)
+    home, away = team_said(home_t), team_said(away_t)
+    hs, as_ = score_of(row)
+    if not (home and away) or hs is None or as_ is None:
+        return ""
+    when = _when(start_of(row))
+    tail = f" {when}" if when else ""
+    if hs == as_:
+        return f"{home} and {away} drew {hs} to {as_}{tail}."
+    first, second, a, b = (home, away, hs, as_) if hs > as_ else (away, home, as_, hs)
+    return f"{first} beat {second} {a} to {b}{tail}."
+
+
+def recent_results(league: League, rows: list, teams: Optional[dict] = None) -> list:
+    """The finished games among `rows`, newest first, at most
+    `RECENT_FINALS`: never a game the feed cannot vouch is over."""
+    shape = SHAPES[league.key]
+    finals = [r for r in rows if start_of(r)
+              and believable(status_of(r), r, shape) == live_facts.FINAL]
+    finals.sort(key=start_of, reverse=True)
+    said = [_final_said(league, r, teams) for r in finals[:RECENT_FINALS]]
+    return [s for s in said if s]
+
+
+def table_top(league: League, table: dict) -> list:
+    """The first `TABLE_TOP` of the league's table, each as `standing_facts`
+    says a team: only rows that carry their own place."""
+    def place(row):
+        for key in ("rank", "position", "conference_rank", "playoff_seed"):
+            value = _int((row or {}).get(key))
+            if value:
+                return value
+        return None
+
+    ranked = sorted(((place(r), r) for r in (table or {}).values() if place(r)),
+                    key=lambda pr: pr[0])
+    said: list = []
+    for _, row in ranked[:TABLE_TOP]:
+        said += standing_facts(league, row.get("team") or {}, row)
+    return said
+
+
+def earlier_finals(league: League, team: dict, rows: list, skip_id=None,
+                   teams: Optional[dict] = None) -> list:
+    """Up to `EARLIER_FINALS` of a team's finished games before its last one
+    (which `schedule_facts` says), newest first: what an episode about the
+    team's last fortnight may say."""
+    tid = team.get("id")
+    if tid is None:
+        return []
+    finals = [r for r in rows if r.get("id") != skip_id and start_of(r)
+              and status_of(r) == live_facts.FINAL
+              and tid in [t.get("id") for t in sides(r, teams)]]
+    finals.sort(key=start_of, reverse=True)
+    said = [_final_said(league, r, teams) for r in finals[1:1 + EARLIER_FINALS]]
+    return [f"Before that, {s}" for s in said if s]
+
+
 # --------------------------------------------------------------------------
 # The live source
 # --------------------------------------------------------------------------
@@ -860,6 +950,14 @@ class ScoreBoard(LiveSource):
             found = teams_named(list(catalogue.values()), context, entity,
                                 nicknames=key in named or key in roster)
             if not found and slot is None:
+                if key in named:
+                    # A league named and no team of it (the owner 12.12:
+                    # "always look up the scoreboard for a named team or
+                    # league"): its latest results and the top of its table.
+                    entity_ = Entity(domain="sports", provider=self.name,
+                                     id=f"{key}:league", label=league.label)
+                    self._rows[entity_.key] = (key, "league", {})
+                    return entity_
                 continue
             row = await self._find_game(league, found, slot, catalogue)
             if row is not None:
@@ -986,6 +1084,8 @@ class ScoreBoard(LiveSource):
             return await self._race_facts(league, payload["row"], entity)
         if kind == "card":
             return await self._card_facts(league, payload["row"], entity)
+        if kind == "league":
+            return await self._league_facts(league, entity)
         catalogue = (TEAMS.get(key) or (0, {}))[1]
         game_id = payload["row"].get("id")
         rows, read_at = await self._window_read(
@@ -1018,6 +1118,32 @@ class ScoreBoard(LiveSource):
                          as_of=datetime.fromtimestamp(read_at, tz=timezone.utc),
                          facts=said, status=status, entity=entity)
 
+    async def _league_facts(self, league: League,
+                            entity: Entity) -> Optional[LiveFacts]:
+        """A named league's results of the last `RECENT_DAYS`, newest first,
+        and the top of its table: the scores an episode about the league may
+        say, so the score guard has something to hold them to."""
+        catalogue = (TEAMS.get(league.key) or (0, {}))[1]
+        rows = await league_recent(self.client, league)
+        read_at = time.time()
+        said = recent_results(league, rows, catalogue)
+        try:
+            table = await asyncio.wait_for(
+                league_standings(self.client, league), timeout=2.0)
+        except Exception as exc:  # noqa: BLE001 - the results stand
+            log.info("live facts: no standings for %s: %s", league.key, exc)
+            table = {}
+        said += table_top(league, table)
+        if not said:
+            return None
+        lead = (f"The {league.label}'s latest results, from its scoreboard."
+                if any(" beat " in s or " drew " in s for s in said)
+                else f"The top of the {league.label} table, from its standings.")
+        return LiveFacts(domain="sports", source=self.name,
+                         as_of=datetime.fromtimestamp(read_at, tz=timezone.utc),
+                         facts=[lead] + said,
+                         status=live_facts.FINAL, entity=entity)
+
     async def _seasons(self, league: League, row: dict, catalogue: dict) -> list:
         """Both teams' records, places, and last and next games beside the
         game. Never costs the game its facts: what cannot be read in time is
@@ -1035,6 +1161,8 @@ class ScoreBoard(LiveSource):
                 out += standing_facts(league, team, table.get(team["id"]))
             if isinstance(schedule, list):
                 out += schedule_facts(league, team, schedule, skip_id=row.get("id"),
+                                      teams=catalogue)
+                out += earlier_finals(league, team, schedule, skip_id=row.get("id"),
                                       teams=catalogue)
                 if team is teams[0] and len(teams) == 2:
                     out += meeting_facts(league, home, away, schedule,

@@ -563,6 +563,7 @@
   in its place; the swipe-up gesture still moves through an album and is the
   one the `next-hint` label actually advertises.
 <!-- rule:score-guard -->
+> **Current (PROBLEMS.md §879):** a table is a season, not a game: "Arsenal lead the Premier League", "lead the table", "top of the table" are no longer read as who is ahead or as an inning ("top of the" is an inning only before an ordinal or "inning"). A score is still held to the scoreboard; §879's league lookup is what vouches for a league's results.
 > **Current (PROBLEMS.md §280):** API-Sports is removed; the scoreboard is BALLDONTLIE's (`balldontlie_scores.ScoreBoard`), whose sentences keep the shapes ScoreGuard reads and whose stuck-feed check is `believable`. The account hold below (`AccountRefused`, `ACCOUNT_RETRY_SECONDS`, the red `/admin` line) went with API-Sports: a key BALLDONTLIE refuses raises `balldontlie.AccountRefused`, recorded as a failed provider (rule:failures-visible), and a plan refusal is not asked again that day.
 - **A score is checked before it is spoken, in code, against the scoreboard**
   *(PROBLEMS.md §259, `score_guard.py`)*. The owner (10.13), after an episode
@@ -803,6 +804,7 @@
   vouched for (a fighter's 12-3), never as the game's status.
 
 <!-- rule:live-route -->
+> **Current (PROBLEMS.md §879, the owner 12.12: "always look up the scoreboard for a named team or league"):** a league the scoreboard covers, named by its own name ("NFL", "Premier League", "college football", "Champions League" - never a sport's word alone, `live_route.leagues_in`), routes to `sports` too, and with no team of it named resolves to the league itself (`ScoreBoard` kind `league`): its finals of the last `RECENT_DAYS` days, newest `RECENT_FINALS` first, and the top `TABLE_TOP` of its table, in one dated request plus the standings. A team's lookup also carries its `EARLIER_FINALS` finals before its last one (`earlier_finals`). Asked on demand by a listener's question, so inside [sweep-on-demand]; the route still only asks.
 > **Current (PROBLEMS.md §280):** API-Sports is removed. The roster's leagues are BALLDONTLIE's own keys (`nfl`, `nba`, `mlb`, `nhl`); `live_route.sport_of`/`LEAGUE_SPORT` and `live_sources.sport_for` are gone; a held catalogue is `balldontlie_scores.TEAMS`; a routed question spends BALLDONTLIE requests, paced to its plan's minute.
 - **A provider is asked when the question names what it covers, whatever the
   brief said** *(§264, §265, `live_route.py`)*. `Brief.live_domain` is a

@@ -869,3 +869,4 @@ and `limit` = Lines.
 | 52524 | 53 | 876. The matchup pages' figures kept in MongoDB Atlas (2026-12-11) |
 | 52577 | 60 | 877. Why browse episodes run past 2:45, and the length report (2026-12-11) |
 | 52637 | 205 | 878. Structured browse scripts under a hard cap; search holds its time; injuries last (2026-12-11) |
+| 52842 | 49 | 879. The scoreboard for a named team or league (2026-12-12) |

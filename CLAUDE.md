@@ -337,7 +337,7 @@ Research and truth
   never a model; seven lookup outcomes; stale data withheld in code; schedule
   records; no score without a provider. [live-facts] Player
   reports by the scoreboard; unlisted≠fit. [player-facts] Injuries last, stars only [sports-injuries-last]
-  Code routes named teams/listings; it only asks. [live-route]
+  Code routes teams/leagues/listings; only asks. [live-route]
 - **A score or market figure is checked before it is spoken**. [score-guard]
 - **Sports BALLDONTLIE's, markets Tiingo's** [sports-balldontlie]
   Tiingo: ends "Market data powered by Tiingo.", 1st source. [tiingo-credit]

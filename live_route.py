@@ -9,8 +9,9 @@ it at all. §264's record showed which. This is the floor under that
 judgement, decided in code and spending nothing:
 
 * **sports** - the question or the brief names a team in `ROSTER` (the four
-  US major leagues), a named broadcast slot (`named_slots`), or a team in a
-  league catalogue this server already read (`balldontlie_scores.TEAMS`);
+  US major leagues), a named broadcast slot (`named_slots`), a team in a
+  league catalogue this server already read (`balldontlie_scores.TEAMS`), or
+  a league the scoreboard covers by its own name (`leagues_in`, §879);
 * **markets** - the question says a market word *and* the brief's
   `live_entity` could be a listing (`live_sources.looks_like_a_listing`).
 
@@ -248,6 +249,36 @@ def catalogue_team(text: str) -> str:
     return ""
 
 
+#: A sport's word alone is not a league named: "basketball" or "golf" can be
+#: a game in the park. Only a league's own name routes (`leagues_in`).
+_SPORT_WORDS = frozenset({"basketball", "baseball", "hockey", "tennis", "golf",
+                          "men's tennis", "women's tennis"})
+
+
+def leagues_in(text: str) -> list:
+    """The scoreboard's leagues `text` names by their own names ("NFL",
+    "Premier League", "college football"), never by a sport's word alone.
+    The owner (12.12): "always look up the scoreboard for a named team or
+    league"."""
+    try:
+        import balldontlie
+        import balldontlie_scores
+
+        covered = set(balldontlie_scores.SHAPES) | set(balldontlie_scores.EVENT_LEAGUES)
+        folded = balldontlie._fold(text)  # noqa: SLF001
+        out = []
+        for key in balldontlie.leagues_named(text):
+            league = balldontlie.LEAGUES.get(key)
+            if key not in covered or league is None:
+                continue
+            if any(balldontlie._fold(w) in folded  # noqa: SLF001
+                   for w in league.words if w not in _SPORT_WORDS):
+                out.append(key)
+        return out
+    except Exception:  # noqa: BLE001 - a hint is never load-bearing
+        return []
+
+
 def _can_serve(domain: str) -> bool:
     import live_facts
 
@@ -290,6 +321,10 @@ def route(brief, query: str = "") -> tuple:
         held = catalogue_team(text)
         if held:
             why = f"names {held}"
+    if not why:
+        leagues = leagues_in(text)
+        if leagues:
+            why = f"names the league {leagues[0]}"
     if why and _can_serve("sports"):
         return "sports", why
 

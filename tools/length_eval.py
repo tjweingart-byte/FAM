@@ -151,7 +151,23 @@ async def one(gen, kind: str, question: str) -> dict:
                     "write_seconds": round(content_seconds, 1),
                     "usage": usage(content_notes)},
         "prepare_seconds": round(prepare_seconds, 1),
+        "live": live_said(prepared),
     }
+
+
+def live_said(plan) -> dict:
+    """What the scoreboard or market lookup did (§879): its domain, outcome,
+    detail, each provider tried, and how many facts reached the writer - the
+    record the logs at warning level never showed."""
+    brief = getattr(plan, "brief", None)
+    live = getattr(plan, "live", None)
+    facts = getattr(live, "facts", None)
+    return {"brief_domain": str(getattr(brief, "live_domain", "") or ""),
+            "route": str(getattr(brief, "live_route", "") or ""),
+            "outcome": str(getattr(live, "outcome", "") or "none"),
+            "detail": str(getattr(live, "detail", "") or "")[:200],
+            "attempts": [list(a) for a in (getattr(live, "attempts", None) or [])],
+            "facts": list(getattr(facts, "facts", []) or [])[:20]}
 
 
 def regression() -> tuple:
@@ -261,6 +277,11 @@ def report(rows: list, expectations: dict) -> str:
             f"checks {rec.get('checks')}, repairs {rec.get('repairs')}",
             f"- structure {rec.get('structure')}; revised {rec.get('revised')}; "
             f"violations {rec.get('violations')}",
+            f"- live lookup {r.get('live', {}).get('outcome')} (brief "
+            f"{r.get('live', {}).get('brief_domain')!r}, route "
+            f"{r.get('live', {}).get('route')!r}): {r.get('live', {}).get('detail')}; "
+            f"{len(r.get('live', {}).get('facts') or [])} facts; tried "
+            f"{r.get('live', {}).get('attempts')}",
             f"- planning added {r['content']['plan_seconds']}s; usage legacy "
             f"{r['legacy']['usage']} / content {r['content']['usage']}",
             "", "**Selected beats**", ""]

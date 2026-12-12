@@ -52838,3 +52838,52 @@ What reading the scripts found:
 - The two fixes held: "Why is the stock market moving today" opens on
   Friday's close and names no session it lacks; no figure-guard false
   alarm in the log.
+
+## 879. The scoreboard for a named team or league (2026-12-12)
+
+**The owner (12.12):** "always look up the scoreboard for a named team or
+league", after §878's eval showed the score guard removing every article
+score from the sports episodes ("there is no scoreboard"): the Eagles' and
+Cowboys' ledes, the Celtics' NBA Cup result, Premier League's leader, every
+Champions League score.
+
+**What was found.** `live_route` routed only rostered US teams, named slots
+and catalogue teams; a league named by its own name ("the NFL", "Premier
+League", "Champions League", "college football") routed nowhere, and
+`ScoreBoard.resolve` with a league and no team returned nothing, so a
+league question had no scoreboard even when the brief said `sports`. Why
+the three team questions (Eagles, Cowboys, Celtics) had none is **not
+known**: the eval's log is at warning level and the lookup's outcome is
+logged at info. The resolve path would have found the Cowboys' Monday game
+(four days before the run) off their schedule, so a refused or failing
+BALLDONTLIE key in the workflow's secrets is the likeliest cause and is
+unverified.
+
+**What changed.**
+- `live_route.leagues_in`: a league the scoreboard covers, named by its own
+  words (never "basketball", "golf" and other sport words alone), routes to
+  `sports`. The route still only asks; a miss is dropped as before.
+- `ScoreBoard.resolve`: a league named with no team of it resolves to the
+  league (`<key>:league`). `fetch` gives its finals of the last
+  `RECENT_DAYS` (7) days, newest `RECENT_FINALS` (12) first, in one dated
+  request (a tournament's season cut to the week), then the top
+  `TABLE_TOP` (4) of its table. A game the feed cannot vouch is over is
+  never a result. Status `final`, a header sentence first, so no winner,
+  leader or level state is read off the roundup.
+- A team's lookup also says its `EARLIER_FINALS` (3) finals before its last
+  (`earlier_finals`), so "a week ago Saturday" results are vouched for.
+- Score guard: a table is a season, not a game. "Arsenal lead the Premier
+  League" / "lead the table" are not who is ahead; "top of the table" /
+  "top of the Premier League" are not an inning ("top of the" is one only
+  before an ordinal or "inning"). Scores themselves are held as ever.
+- `tools/length_eval.py` records each topic's live lookup (brief domain,
+  route, outcome, detail, providers tried, facts) in its rows and report.
+
+**Tests:** `tests/test_league_scoreboard_879.py` (24). The 1,409 tests that
+touch routing, the scoreboard, the guard and live facts pass.
+
+**Not verified:** nothing here has been run against BALLDONTLIE (no key
+in this container); the league path's real rows (soccer's `matches`, the
+college leagues' sizes) are read through the same shapes as the week
+sweep, untested live. The curling sentence §878 lost ("semifinals were set
+for nine-thirty Saturday morning", read as 9-30) is still a false positive.
