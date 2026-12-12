@@ -1200,10 +1200,10 @@ class ScriptNotes:
     #: (§259): a score, period or result the scoreboard did not vouch for.
     #: Each is a prompt rule failing; `write.py` prints them. Entries that
     #: start "reworded, kept:" were spoken, with another sport's word for a
-    #: part of the game put right (§879).
+    #: part of the game put right (§880).
     score_drops: tuple = ()
     #: How many sentences were spoken before a hand-over's second call took
-    #: over (§456, §836), or None when there was none (§879).
+    #: over (§456, §836), or None when there was none (§880).
     handover_after: Optional[int] = None
     #: Sentences `figure_guard.FigureGuard` removed: a market figure the
     #: material did not state (§269).
@@ -2080,7 +2080,7 @@ adds up to for this listener, said once - never a retelling of the beats. For
 this episode those two sentences replace the usual rule about the ending: they
 are the landing, and nothing comes after them."""
 
-#: The opening of a tap whose plan is still being made (§879): it is spoken
+#: The opening of a tap whose plan is still being made (§880): it is spoken
 #: before the rest is decided and can never be taken back, so it says only
 #: what is settled. The Warriors-Nuggets episode opened on a comeback that
 #: never happened, and the half written from the plan corrected it aloud.
@@ -3151,6 +3151,38 @@ def _refusal_line(message) -> str:
     return clean_for_speech(f"I can't put together a briefing on that. {reason}")
 
 
+#: Sounds, not words (§879). The owner, 12.11: "random loud noises come up
+#: in the episodes". One was the writer's own sentence "Hmm." between two
+#: news lines; the voice cannot say a hum, so it sings it - a held note
+#: well above its speaking pitch, louder than the words. A sentence that is
+#: nothing but one of these carries no information (every-sentence-informs,
+#: no-filler) and is dropped; "Hmm," or "Um," leading a sentence is cut and
+#: the rest said. Narrow on purpose: "No." "Wow." "Well," are words, a
+#: single "M." is an initial ("J. M. Barrie"), and a sound inside quotation
+#: marks is somebody else's and stays.
+_SOUNDS = (r"h+m+|m{2,}|m+-?h+m+|uh+-?huh|uh+|um+|erm?|ah+|aah+|oh+|ooh+|huh"
+           r"|whoa|ugh+|phew|hmph")
+_SOUND_SENTENCE = re.compile(
+    rf"(?:^|(?<=[.!?…]))\s*(?:(?:{_SOUNDS})[\s,.!?…-]*)*(?:{_SOUNDS})\s*[.!?…]+(?=\s|$)",
+    re.I)
+_SOUND_LEAD = re.compile(r"^(?:(?:h+m+|m{2,}|uh+|um+|erm?)\s*(?:,|…|\.\.\.|—|–| -)\s*)+",
+                         re.I)
+
+
+def drop_sounds(text: str) -> str:
+    """`text` without the sentences that are only a hum or a hesitation,
+    and without one leading a sentence. Logged, never raises."""
+    kept = _SOUND_SENTENCE.sub("", text).strip()
+    lead = _SOUND_LEAD.match(kept)
+    if lead and kept[lead.end():].strip():
+        kept = kept[lead.end():].strip()
+    if kept == text.strip():
+        return kept
+    log.warning("dropped a sound the voice would sing: %r", text.strip()[:120])
+    # What follows a cut hum begins the sentence now.
+    return kept[:1].upper() + kept[1:]
+
+
 def clean_for_speech(text: str) -> str:
     """Strip anything the model may have added that should not be spoken."""
     # The go-deeper marker, and any half-written one: everything from an
@@ -3168,6 +3200,7 @@ def clean_for_speech(text: str) -> str:
     text = _MARKDOWN.sub("", text)
     text = re.sub(r"^\s*(?:host|narrator|intro|outro)\s*:\s*", "", text, flags=re.I | re.M)
     text = re.sub(r"[ \t]+", " ", text)
+    text = drop_sounds(text)
     # The one thing FAM will not say (§171): a slur becomes "a slur". Here,
     # because every sentence any writer yields - search, prefetch, DailyFAM,
     # Trending, a top-up - passes through this function before the voice,
@@ -4717,7 +4750,7 @@ class ScriptGenerator:
                 if handed:
                     if notes is not None:
                         # Where the second call took over, for `write.py --tap`
-                        # and the record (§879): the sentences before it are
+                        # and the record (§880): the sentences before it are
                         # the first call's, written without the plan.
                         notes.handover_after = len(spoken)
                     set_aside = reader.buffer

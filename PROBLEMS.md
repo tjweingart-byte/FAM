@@ -52665,7 +52665,67 @@ totals with no `games_played` were divided by 1. Now the players' games
 stand in; with neither, or above `TEAM_PER_GAME_CEILING`, the bar is left
 out.
 
-## 879. An episode said Denver led, then that Golden State had actually led all along (2026-12-12)
+## 879. Two loud noises in the episodes: a written "Hmm.", and a sung note that broke (2026-12-12)
+
+The owner, 12.12, with two screen recordings from 12.11: "This has been a
+problem before, but random loud noises come up in the episodes somewhat
+consistently." Measured in the recordings (audio extracted, 20 ms frames,
+spectrograms), they are two different things.
+
+**1. "Friday's Headlines and the Turn That Matters" (female voice, ~230 Hz).**
+The captions show a line of its own, **"Hmm."**, between "...his predecessor
+refused to court." and "Putin, at his year-end news conference...". The
+writer wrote it: nothing in the repo, prompt or examples says "Hmm". The voice
+cannot say a hum, so it sang one: 0.15 s nearly pure (0.94-0.97) at 381 Hz
+sliding down to 264 Hz, then a held tail to 6.1 s. It never reached 1.7x the
+speaking pitch, so §856's check could not have caught it, and should not: it
+is text. **Fix:** `script_generator.drop_sounds`, inside `clean_for_speech`
+(every writer's sentence passes through it before the voice, captions or
+cache): a sentence that is only a sound (hmm, mm, mm-hmm, uh, um, er, ah, oh,
+huh, ugh, phew...) is dropped; "Hmm," "Uh," "Um..." leading a sentence is cut
+and the rest said, capitalised. Logged. Narrow: "No." "Wow." "Well," "Oh, and"
+are words and stay; a sound inside quotation marks stays.
+
+**2. "The Pop Culture Story Everyone Is Discussing" (male voice, ~110 Hz).**
+After "The term has outlived the scandal." and before "Fetters Maloy...", no
+caption: the voice ran on past its words, as in §856. But this note breaks:
+279 Hz nearly pure (0.92-0.99) for 0.1 s, a 0.06 s break, then a slide down
+from ~430 Hz for 0.12 s - 0.36 s in all, 2.7x the speaking pitch, clipping.
+No unbroken run of `TONAL` frames lasted `MIN_SECONDS` (0.2), so `squeal.find`
+returned None. **Fix:** a note is also a strict run of at least
+`CORE_SECONDS` (0.08 s), grown outwards through frames still above the pitch
+line and at least `LOOSE` (0.6) tonal, across breaks of up to `GAP_SECONDS`
+(0.1 s); the whole must last `MIN_SECONDS` as before. A plain looser
+threshold would not do: the male voice's ordinary speech has octave slips
+(450-580 Hz at 0.5-0.88 tonality, up to six frames running) that would read
+as notes. Neither recording's speech holds more than one strict frame above
+the line, so none is a core. Now found at 3.54 s, 0.38 s at 296 Hz, in the
+whole clip and in every 2-6 s window that holds it; nothing in any window
+with the note cut out, nothing in the other recording.
+
+Tests: `test_sounds_879.py` - the recorded "Hmm." line, sound-only sentences,
+leading hesitations, words and quotes left alone, the reader never yields
+the hum; a broken, sliding note found and silenced, its core alone still a
+blip, speech with octave slips never a note. §856's tests unchanged and green.
+
+**Not verified here.** No GPU: whether §856's retake is live on the RunPod
+worker is not known from here - its `/health` `squeal_retakes` says. The
+second fix reaches the worker only when RunPod rebuilds from `Main`; the
+first is server-side. Both episodes in the recordings keep their noise for
+their kept week, or until re-voiced. If notes keep coming at 0.7 / 0.35, the
+settings are what to revisit with the owner (§856).
+
+**CI, on the way.** The PR's first Postgres shard failed
+`test_category_holds_555::test_the_tag_sync_never_lists_anything_nando_files_as_dead`
+(as it had on `Main` since 12.11): `tools/tag_sync.py` shares its name with
+the app's `tag_sync.py`, and tests that put `tools/` first on `sys.path` and
+leave it there (a dozen do) made the test's `import tag_sync` find the tool
+when nothing had imported the app's module first - which on that shard's
+subset of files nothing had. Reproduced here with the shard's files. The test
+now loads `tag_sync.py` by its path; `test_agents_categorizer` and
+`test_agents_request_path` put `tools/` on the path only while a tool imports.
+
+## 880. An episode said Denver led, then that Golden State had actually led all along (2026-12-12)
 
 **What happened.** The owner, over a screenshot of "Warriors and Nuggets
 battle midweek" (1.5 min): its captions said, in order, "Denver had led for
@@ -52735,7 +52795,7 @@ production's quality row, `evidence`, for 14 days or until graded):
   given, and to use the word given. Search's pinned prompts are unchanged
   (the live block is not in them; the opening note is browse-only).
 
-`tests/test_settled_facts_879.py` (23), including the three captions against
+`tests/test_settled_facts_880.py` (23), including the three captions against
 the real game's line: the first is removed, the other two spoken.
 
 **Not done, the rest of the owner's plan (asked for in order):** a fact sheet
@@ -52762,7 +52822,7 @@ a period of a game the scoreboard says is scheduled") and the script said
 "Two players carried it" and named one. Two teams named are one game now:
 theirs, in the window or else in the first team's schedule within a week,
 or none - never a game only one of them plays. One team named is
-unchanged. Tests in `test_settled_facts_879.py`.
+unchanged. Tests in `test_settled_facts_880.py`.
 
 **A final two wire reports agree on stands (the owner, 12.12: "let a
 final stand when two wire reports agree").** A tap run with the scoreboard
@@ -52778,7 +52838,7 @@ state is never taken from it (a review before the merge: two recaps of an
 earlier meeting would have made tonight's game "final" and let "won
 tonight" through), so a result said as tonight's, a period, "under way" and
 who is ahead are still removed. This narrows [score-guard] at the owner's
-direction. Tests in `test_settled_facts_879.py`.
+direction. Tests in `test_settled_facts_880.py`.
 
 **The runs on the fixed commit (12.12, `1cc45b8`).** Both resolved the game
 (final, the four breaks, "quarters"). Tile tap (`--tap myfam`), 276 words:
@@ -52791,6 +52851,8 @@ lines state running totals, so a quarter's own points are not vouched for.
 Before (`Main`): resolved to the wrong game (above).
 
 **Merged with Main (12.12).** This work was §877 on its branch; Main took
-§877 (the playlist roundup) and §878 meanwhile, so it is §879. The
+§877 (the playlist roundup), §878 and §879 (loud noises) meanwhile, so it
+is §880. Main's §879 also fixed the CI shard failure this branch caused
+(`tools/tag_sync.py` shadowing `tag_sync.py`); its fix was kept. The
 roundup's opening before its plan (`ROUNDUP_HOW`, Main's §877) is a tap
 hand-over too and carries `CONTENT_OPEN_SETTLED` as well.
