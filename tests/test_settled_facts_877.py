@@ -308,3 +308,67 @@ def test_no_hand_over_records_none(monkeypatch):
     notes = sg.ScriptNotes()
     asyncio.run(_all(gen, browse(), notes))
     assert notes.handover_after is None
+
+
+# -- two teams named are one game ---------------------------------------------
+def _two_team_wire(monkeypatch, window_rows, schedule_rows):
+    from tests.test_sports_review_281 import use
+
+    use(monkeypatch)
+    import live_sources
+
+    async def fake_json(url, headers, params, timeout):
+        if "dates[]" in params:
+            return {"data": window_rows}
+        return {"data": schedule_rows}
+
+    monkeypatch.setattr(live_sources, "_json", fake_json)
+
+
+def _nba_game(gid, home, away, start, state="final"):
+    return {"id": gid, "home_team": home, "visitor_team": away,
+            "home_team_score": 142, "visitor_team_score": 117,
+            "status_state": state, "date": start.isoformat()}
+
+
+GSW = {"id": 10, "full_name": "Golden State Warriors", "name": "Warriors"}
+DEN = {"id": 8, "full_name": "Denver Nuggets", "name": "Nuggets"}
+CLE = {"id": 6, "full_name": "Cleveland Cavaliers", "name": "Cavaliers"}
+
+
+def test_two_teams_never_resolve_to_a_game_only_one_of_them_plays(monkeypatch):
+    """The run of 12.12: the Nuggets-Warriors final was outside the window,
+    and Cleveland-Golden State tonight was taken for it."""
+    import asyncio
+    from datetime import timedelta
+
+    now = datetime.now(timezone.utc)
+    tonight = _nba_game(2, GSW, CLE, now + timedelta(hours=3), state="scheduled")
+    final = _nba_game(1, GSW, DEN, now - timedelta(days=2))
+    _two_team_wire(monkeypatch, [tonight], [final, tonight])
+    row = asyncio.run(bs.ScoreBoard()._find_game(  # noqa: SLF001
+        NBA, [DEN, GSW], None, {}))
+    assert row is not None and row["id"] == 1
+
+
+def test_two_teams_with_no_meeting_this_week_are_no_game(monkeypatch):
+    import asyncio
+    from datetime import timedelta
+
+    now = datetime.now(timezone.utc)
+    tonight = _nba_game(2, GSW, CLE, now + timedelta(hours=3), state="scheduled")
+    _two_team_wire(monkeypatch, [tonight], [tonight])
+    assert asyncio.run(bs.ScoreBoard()._find_game(  # noqa: SLF001
+        NBA, [DEN, GSW], None, {})) is None
+
+
+def test_one_team_still_takes_its_own_nearest_game(monkeypatch):
+    import asyncio
+    from datetime import timedelta
+
+    now = datetime.now(timezone.utc)
+    tonight = _nba_game(2, GSW, CLE, now + timedelta(hours=3), state="scheduled")
+    _two_team_wire(monkeypatch, [tonight], [])
+    row = asyncio.run(bs.ScoreBoard()._find_game(  # noqa: SLF001
+        NBA, [GSW], None, {}))
+    assert row is not None and row["id"] == 2

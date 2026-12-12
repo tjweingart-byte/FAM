@@ -52658,3 +52658,17 @@ Writing run workflow); BALLDONTLIE's per-part fields for any league but the
 NBA (WNBA, college and NFL rows may carry them under other names - then only
 the word is given); whether the opening prompt stops the invented arc (the
 guard removes it on an NBA game with per-quarter figures either way).
+
+**Writing runs (12.12) and a second fault they found.** `write.py --tap
+KIND` writes a browse tile's tap, hand-over included, and prints which
+sentences the first call said (`ScriptNotes.handover_after`). The first run,
+on `Main` ("how the NBA game between the Denver Nuggets and the Golden State
+Warriors ended", 1.5 min), resolved the scoreboard to **Cleveland at Golden
+State, tonight, scheduled**: `_find_game` took a game with *either* named
+team when the window (-1..+1 UTC days) held none with both, and the final
+was dated 10 December. ScoreGuard then removed three true sentences ("names
+a period of a game the scoreboard says is scheduled") and the script said
+"Two players carried it" and named one. Two teams named are one game now:
+theirs, in the window or else in the first team's schedule within a week,
+or none - never a game only one of them plays. One team named is
+unchanged. Tests in `test_settled_facts_877.py`.

@@ -1037,9 +1037,22 @@ class ScoreBoard(LiveSource):
                          catalogue: dict) -> Optional[dict]:
         ids = [t.get("id") for t in teams]
         rows = await self._window(league, ids)
-        if ids:
-            both = [r for r in rows if all(_has_team(r, [i], catalogue) for i in ids)]
-            rows = both or [r for r in rows if _has_team(r, ids, catalogue)]
+        if len(ids) >= 2:
+            # Two teams named is one game: theirs, or none (§877). It fell
+            # back to any game either played, so "how the Nuggets-Warriors
+            # game ended", asked two days after it (outside the window),
+            # resolved to the Warriors' next game against Cleveland, still
+            # to start - and ScoreGuard then removed true sentences about a
+            # final as being about a game "scheduled".
+            rows = [r for r in rows if all(_has_team(r, [i], catalogue) for i in ids)]
+            if not rows:
+                schedule = await team_schedule(self.client, league, ids[0])
+                now = datetime.now(timezone.utc)
+                rows = [r for r in schedule if start_of(r)
+                        and abs((start_of(r) - now).total_seconds()) < 7 * 86400
+                        and all(_has_team(r, [i], catalogue) for i in ids)]
+        elif ids:
+            rows = [r for r in rows if _has_team(r, ids, catalogue)]
         if slot is not None:
             # A named slot names a game by when it starts; none in the slot
             # is none (§259), never the nearest.
