@@ -145,9 +145,13 @@ def test_the_valve_is_the_script_cap():
     # Until §881 the valve sat past the ceiling (446 words) and episodes ran
     # to 2:58; it is the script's word cap now, inside the 2:15 hard cap.
     reader = sg._ScriptReader(dataclasses.replace(browse(), length_plan=lplan()), None)
-    reader.emitted_words = L.structure("myfam").script_cap_words - 1
+    # Plain text here (the module's fixture): its valve keeps the margin,
+    # never past the words of the 2:15 cap (§882 review).
+    valve = L.valve_words("myfam")
+    assert valve <= L.limits_for("").ceiling_words
+    reader.emitted_words = valve - 1
     assert not reader.over_budget
-    reader.emitted_words = L.structure("myfam").script_cap_words + 1
+    reader.emitted_words = valve + 1
     assert reader.over_budget
 
 

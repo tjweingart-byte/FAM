@@ -235,3 +235,25 @@ def test_a_game_state_is_still_held_to_the_scoreboard(sentence):
     plan = SimpleNamespace(brief=SimpleNamespace(live_domain="sports"),
                            live=None, players=None)
     assert score_guard.ScoreGuard(plan).why_not(sentence) != ""
+
+
+def test_a_named_league_never_shadows_a_team_placed_in_another(wire, monkeypatch):
+    """§882 review: the first named league with no team of it used to answer
+    at once, before the roster's league found the team the question named."""
+    use(monkeypatch)
+    wire.routes["/nba/v1/teams"] = {"data": [{"id": 1, "full_name": "Boston Celtics",
+                                              "name": "Celtics"}]}
+    wire.routes["/nfl/v1/teams"] = {"data": [COWBOYS, SEAHAWKS]}
+    wire.routes["/nfl/v1/games"] = {"data": [game(1, SEAHAWKS, COWBOYS, 36, 10, 0)]}
+    entity = run(bs.ScoreBoard().resolve(
+        brief("the NBA, and the Dallas Cowboys", entity="Dallas Cowboys")))
+    assert entity is not None and entity.id == "nfl:game:1"
+
+
+def test_the_league_roundup_is_a_moving_set(wire, monkeypatch):
+    use(monkeypatch)
+    wire.routes["/nfl/v1/teams"] = {"data": [COWBOYS, SEAHAWKS]}
+    wire.routes["/nfl/v1/games"] = {"data": [game(1, SEAHAWKS, COWBOYS, 36, 10, 4)]}
+    source = bs.ScoreBoard()
+    facts = run(source.fetch(run(source.resolve(brief("the NFL this week")))))
+    assert facts.status == live_facts.FINAL and facts.moving

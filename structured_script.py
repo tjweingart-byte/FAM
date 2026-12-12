@@ -54,6 +54,11 @@ _MARKER = re.compile(r"<<[^<>]*>>", re.S)
 #: More than this many letters of prose before any "{" means the writer did
 #: not answer in JSON: spoken as prose from there.
 _PROSE_AFTER = 24
+#: ... and only once a sentence of it has ended, or it runs this long: "Here
+#: is the episode, as the JSON object:" is a preamble the object follows, and
+#: deciding on it spoke the object aloud (§882 review).
+_SENTENCE_DONE = re.compile(r"[.!?][\"')\]]*\s")
+_PREAMBLE_MOST = 240
 
 
 #: Words a repeat is not judged by (§881).
@@ -113,6 +118,16 @@ class _Section:
     @property
     def words(self) -> int:
         return sum(L.count_words(s) for s in self.spoken)
+
+
+def _ended(text: str) -> str:
+    """`text` with a full stop if it has no end of its own: a section or a
+    paragraph written without one ran into the next as one sentence ("The
+    Eagles won on Sunday they lead.", §882 review)."""
+    stripped = text.rstrip()
+    if not stripped or re.search(r"[.!?…][\"'’”)\]]*$", stripped):
+        return text
+    return stripped + "."
 
 
 class StructuredStream:
@@ -184,7 +199,9 @@ class StructuredStream:
             stripped = _FENCE.sub("", _MARKER.sub("", self.pre))
             if "<<" in stripped:
                 stripped = stripped[: stripped.index("<<")]
-            if len(re.sub(r"\s", "", stripped)) > _PROSE_AFTER:
+            if len(re.sub(r"\s", "", stripped)) > _PROSE_AFTER and (
+                    _SENTENCE_DONE.search(stripped)
+                    or len(stripped) > _PREAMBLE_MOST):
                 # Prose, not JSON: said as written, markers and all.
                 self.mode = "prose"
                 log.info("the writer answered in prose, not JSON; spoken as prose")
@@ -297,7 +314,7 @@ class StructuredStream:
         depth = len(self.stack)
         if depth == 1 and self.key in _STREAMED:
             section = self.sections[self.key]
-            out = self._flush(section, final=True)
+            out = self._flush(section, final=True, ended=True)
             section.closed = True
             return out
         if depth == 1 and self.key == "angle":
@@ -306,12 +323,23 @@ class StructuredStream:
             self.points.append(" ".join(value.split()))
         elif depth == 2 and self.key == _BODY and self.stack[-1] == "[":
             return self._paragraph(value)
+        elif depth == 1 and self.key == _BODY:
+            # A body written as one string, not a list: one paragraph, never
+            # lost (§882 review).
+            return self._paragraph(value)
+        elif depth == 2 and self.key in _STREAMED and self.stack[-1] == "[":
+            # A lede, nut graf or close written as a list of sentences: each
+            # is said as its section's, never lost (§882 review).
+            section = self.sections[self.key]
+            section.raw += value + " "
+            section.pending += value + " "
+            return self._flush(section, final=True, ended=True)
         elif depth == 1:
             self.other[self.key] = value
         return ""
 
     # -- holding the limits --------------------------------------------------
-    def _flush(self, section: _Section, final: bool) -> str:
+    def _flush(self, section: _Section, final: bool, ended: bool = False) -> str:
         """The complete sentences of a streamed section, each spoken only
         within its section's sentence limit and the cap."""
         out = []
@@ -325,7 +353,11 @@ class StructuredStream:
         if final:
             tail, section.pending = section.pending, ""
             if tail.strip():
-                out.append(self._sentence(section, tail))
+                # A section that closed is a whole thought, so its last
+                # sentence gets an end (§882 review); a tail the answer was
+                # cut off in stays as it is, for the reader's own
+                # `finish(cut_off=...)` to judge.
+                out.append(self._sentence(section, _ended(tail) if ended else tail))
         return "".join(out)
 
     def _sentence(self, section: _Section, sentence: str) -> str:
@@ -345,7 +377,7 @@ class StructuredStream:
     def _paragraph(self, value: str) -> str:
         """One body paragraph, whole: spoken if it fits the body's room
         beside the close, otherwise it and every one after it are dropped."""
-        text = " ".join(value.split())
+        text = _ended(" ".join(value.split())) if value.strip() else ""
         index = len(self.paragraphs)
         self.paragraphs.append(text)
         if not text:

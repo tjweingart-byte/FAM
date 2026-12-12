@@ -59,7 +59,10 @@ _TENS = {"twenty": 20, "thirty": 30, "forty": 40, "fifty": 50, "sixty": 60,
 _ONES = "one|two|three|four|five|six|seven|eight|nine"
 _WORD_NUM = (rf"(?:(?:{'|'.join(_TENS)})(?:[- ](?:{_ONES}))?"
              rf"|{'|'.join(sorted(_UNITS, key=len, reverse=True))})")
-_NUM = rf"(?:\d{{1,3}}|{_WORD_NUM})"
+#: "one hundred seventeen" is one number: a basketball score said for the
+#: voice. Read as "seventeen" it made 117-103 a 17-1 score (§882's eval).
+_HUNDRED = rf"(?:(?:a|one)\s+hundred(?:\s+and)?(?:\s+{_WORD_NUM})?)"
+_NUM = rf"(?:\d{{1,3}}|{_HUNDRED}|{_WORD_NUM})"
 
 #: What follows a pair of numbers that are not a score: a range of yards or
 #: minutes, a defensive front, a share.
@@ -89,6 +92,11 @@ def _value(token: str) -> Optional[int]:
         return int(token)
     if token in _UNITS:
         return _UNITS[token]
+    hundred = re.match(r"(?:a|one)\s+hundred(?:\s+and)?\s*(.*)$", token)
+    if hundred:
+        rest = hundred.group(1).strip()
+        more = _value(rest) if rest else 0
+        return None if more is None else 100 + more
     parts = re.split(r"[- ]", token)
     if parts and parts[0] in _TENS:
         return _TENS[parts[0]] + (_UNITS.get(parts[1], 0) if len(parts) > 1 else 0)

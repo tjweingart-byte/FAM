@@ -562,11 +562,17 @@ _MATERIAL_PHRASES = _MATERIAL_PHRASES + (
     r"\b(?:markets?|stocks?|exchanges?|wall\s+street)\s+(?:are|were|is|was)\s+"
     r"(?:closed|shut)\b[^.?!]*?\bso\s+(?:the\s+)?(?:last|latest|most\s+recent)\s+"
     r"(?:trading\s+)?(?:session|close|trading\s+day)\b",
-    r"\b(?:last|latest|most\s+recent)\s+(?:trading\s+)?(?:session|close|trading\s+day|"
-    r"day)\s+(?:with\s+a\s+(?:reported|confirmed|settled)\s+close|(?:that\s+)?(?:we|i|"
-    r"the\s+(?:story|reporting|material))\s+(?:can|could|have))\b",
+    # A session or a close "we can" report; a bare day only "the story can"
+    # describe - "the last day we can vote early" is news (§882 review).
+    r"\b(?:last|latest|most\s+recent)\s+(?:(?:trading\s+)?(?:session|close|trading\s+day)"
+    r"\s+(?:with\s+a\s+(?:reported|confirmed|settled)\s+close|(?:that\s+)?(?:we|i|"
+    r"the\s+(?:story|reporting|material))\s+(?:can|could|have))|day\s+(?:that\s+)?"
+    r"the\s+(?:story|reporting|material)\s+(?:can|could|has))\b",
+    # "so Thursday is the most recent day the story can describe"; never "so
+    # Sunday is the last day the exhibit is open" (§882 review).
     r"\bso\s+\w+\s+is\s+the\s+(?:last|latest|most\s+recent)\s+(?:trading\s+)?"
-    r"(?:session|day)\s+(?:with|that|the|we|i)\b",
+    r"(?:session|day)\s+(?:with\s+a\s+(?:reported|confirmed|settled)\s+close|"
+    r"(?:that\s+)?(?:we|i|the\s+(?:story|reporting|material))\s+(?:can|could|have|has))\b",
     r"\b(?:closing\s+(?:figures?|numbers?|prices?)|closes?)\s+(?:that\s+)?(?:we|i)\s+"
     r"can\s+(?:report|give|confirm)\b",
 )
@@ -4537,6 +4543,12 @@ class ScriptGenerator:
             notes.intent = str(getattr(plan.brief, "intent", "") or "")
             if plan.live is not None:
                 notes.live_status = plan.live.status
+                if notes.live_status == live_facts.FINAL and getattr(
+                        getattr(plan.live, "facts", None), "moving", False):
+                    # A league's latest results (§882 review): settled game by
+                    # game, but the set is not - current only as long as a
+                    # preview is, never a final's week.
+                    notes.live_status = live_facts.SCHEDULED
                 notes.live_outcome = plan.live.outcome
 
             # Everything that contributed, gathered in one place for the app.

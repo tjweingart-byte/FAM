@@ -209,6 +209,10 @@ class LiveFacts:
     #: never "current" - representing delayed data as current is a lie with a
     #: timestamp attached, which is the most convincing kind.
     delayed_seconds: float = 0.0
+    #: Whether these facts are a set still being added to - a league's
+    #: latest results (§882), where the next game played makes them old.
+    #: The cache keeps such an episode the volatile window, never a final's.
+    moving: bool = False
     #: What sort of claim these facts are, where the domain has more than one.
     #: Elections especially: a prediction-market price, a poll, a reported
     #: count and a certified result are four different things and only the

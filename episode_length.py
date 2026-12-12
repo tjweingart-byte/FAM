@@ -202,7 +202,7 @@ def valve_words(kind: str, cfg: Optional[dict] = None) -> int:
         limits = limits_for(kind, cfg)
         return min(int(limits.ceiling_words
                        * float(cfg["thresholds"]["repair_above_ceiling"]) * VALVE_FACTOR),
-                   structure("", cfg).script_cap_words)
+                   limits_for("", cfg).ceiling_words)
     return structure(kind, cfg).script_cap_words
 
 

@@ -455,4 +455,4 @@ def test_a_plain_text_kind_keeps_its_margin_under_the_hard_cap():
     assert not L.structured_output("roundup")
     assert L.valve_words("roundup") >= L.limits_for("roundup").ceiling_words
     assert 90 < L.valve_seconds("roundup") <= L.valve_seconds("dailyfam") == 135
-    assert L.valve_words("roundup") <= L.valve_words("dailyfam")
+    assert L.valve_words("roundup") <= L.limits_for("").ceiling_words

@@ -53049,3 +53049,54 @@ plain text, `structured_output_by_type` does not name it) keeps the margin
 it had (ceiling x 1.1 x `VALVE_FACTOR`: 119 s, 292 words) and never passes
 the structured cap (2:15, 292 words). The top five is not lede / nut graf /
 body / close; whether it should be is the owner's.
+
+**The rerun, with the scoreboard installed (Writing run 49016636419).** The
+first rerun (49014398427) showed why every eval sports episode had no
+scoreboard: `tools/length_eval.py` never called `live_sources.install()`,
+which the app and `write.py` (§857) call at startup - "no sports provider is
+configured" on all eight. Not a production fault. Installed, seven of eight
+got BALLDONTLIE facts (12-13 each); the Cowboys lookup was refused on the
+free plan's five requests a minute (the workflow sets no
+`BALLDONTLIE_TIER`; production is all-access). Structured: mean 51 s, median
+54 s, none over 2:15, frame held 8/8, trimmed 0, revised 3/8. The score
+guard removed 17 sentences against 60-plus before; the scores it had been
+deleting (Eagles 39-38, Cowboys 36-10, Celtics 94-84, Madrid 4-2) were
+spoken. What it still removed: "one hundred seventeen to one hundred three"
+read as 17-1 (fixed below); an MVP race's "leads" and a playoff's "first
+round" read as game states (old, unchanged); a Celtics result a week back
+the lookup did not carry.
+
+**The review before merging.** A reviewer read the whole branch; fixed:
+- A search that turned down a longer near neighbour kept the neighbour's key
+  and wrote its own script over the neighbour's row. The key is now always
+  the request's own when nothing kept is played (`pipeline`, `own_key`).
+- `app._already_written` called such a request a replay, so it skipped
+  consent and pacing while the pipeline wrote. It now reads the kept script
+  and is false when `_runs_past_selected`.
+- §881's session patterns removed "So Sunday is the last day the exhibit is
+  open" and "The last day we can vote early is Tuesday" on any episode. A
+  bare "day" now needs "the story/reporting can"; "so X is the last
+  session/day" needs "we/the story can" or "with a reported close".
+- A preamble ("Here is the episode, as the JSON object:") switched the
+  reader to prose and read the object aloud. Prose is decided only once a
+  sentence of it has ended, or after 240 characters.
+- A body written as one string, or a lede/nut graf/close as a list, was
+  silently lost; both are spoken now. A section with no full stop ran into
+  the next ("The Eagles won on Sunday they lead."); a closed section or
+  paragraph gets one. A tail the answer was cut off in does not.
+- A league roundup was `final`, so the cache kept it current a week.
+  `LiveFacts.moving` marks it; its window is a preview's (2 hours).
+- A named league with no team answered before a later league placed the
+  named team; it now answers only if none does. "F1 visa" and another
+  sport's World Cup no longer route to the scoreboard.
+- With `STRUCTURED_SCRIPTS=0` (or the top five), the plain-text valve is
+  capped at the 2:15 cap's words (338), not the structured cap's 292.
+- Score guard: "one hundred seventeen" is one number.
+Not fixed, the owner's to weigh: a search that writes past 1.1x its time
+is rewritten on every repeat (the writer's valve allows 1.35x); the one
+revision ahead of the tap is an unbatched call (`rule:writer-savings`);
+`writer_warm` warms only the plain writer's block; `note_heard` runs before
+the reader's tail is added.
+
+Tests: `tests/test_review_fixes_882.py`, two more in
+`test_league_scoreboard_882.py`.

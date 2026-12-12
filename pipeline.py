@@ -1954,7 +1954,17 @@ class PodcastPipeline:
                 cached = self.cache.get(key, current=False) if key else None
             else:
                 cached = self.cache.get(key, current=not plan.cached_only)
-            if cached:
+            #: The key this request writes under if nothing kept is played:
+            #: always its own, never a neighbour's (§882 review).
+            own_key = key
+            if cached and _runs_past_selected(plan, cached):
+                # A search or Go Deeper chose its length: a kept script
+                # longer than that - a browse row under the same words - is
+                # not its episode, so it writes its own (§881).
+                log.info("LENGTH kept script for %r runs past its %s min; "
+                         "writing it at the length chosen", plan.query, plan.minutes)
+                cached = None
+            elif cached:
                 stats.match = "exact"
             elif bucket and not plan.cached_only:
                 # Nobody has asked this in these words. Someone may have asked
@@ -1969,18 +1979,20 @@ class PodcastPipeline:
                 near = self.cache.nearest(bucket, plan.query)
                 if near:
                     cached = self.cache.get(near[0])
+                    if cached and _runs_past_selected(plan, cached):
+                        # A neighbour longer than the length chosen is not
+                        # this episode either (§881), and its row is never
+                        # written over (§882 review): the key stays our own.
+                        log.info("LENGTH near script for %r runs past its %s "
+                                 "min; writing it at the length chosen",
+                                 plan.query, plan.minutes)
+                        cached = None
                     if cached:
                         key = near[0]
                         stats.match, stats.match_score = "near", near[1]
                         log.info("near cache hit %.3f for %r", near[1], plan.query)
-            if cached and _runs_past_selected(plan, cached):
-                # A search or Go Deeper chose its length: a kept script
-                # longer than that - a browse row under the same words - is
-                # not its episode, so it writes its own (§881).
-                log.info("LENGTH kept script for %r runs past its %s min; "
-                         "writing it at the length chosen", plan.query, plan.minutes)
-                stats.match = ""
-                cached = None
+            if not cached:
+                key = own_key
             if cached:
                 stats.cache = "hit"
                 if plan.episode:

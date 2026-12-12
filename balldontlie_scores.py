@@ -941,6 +941,7 @@ class ScoreBoard(LiveSource):
             # Nothing named: the leagues an unplaced name is searched in.
             leagues = [k for k in balldontlie.search_order() if k in SHAPES][
                 :max(1, int(settings.balldontlie_max_searches))]
+        league_only = None
         for key in leagues:
             league = LEAGUES[key]
             try:
@@ -950,14 +951,12 @@ class ScoreBoard(LiveSource):
             found = teams_named(list(catalogue.values()), context, entity,
                                 nicknames=key in named or key in roster)
             if not found and slot is None:
-                if key in named:
+                if key in named and league_only is None:
                     # A league named and no team of it (the owner 12.12:
                     # "always look up the scoreboard for a named team or
-                    # league"): its latest results and the top of its table.
-                    entity_ = Entity(domain="sports", provider=self.name,
-                                     id=f"{key}:league", label=league.label)
-                    self._rows[entity_.key] = (key, "league", {})
-                    return entity_
+                    # league"): its latest results and the top of its table -
+                    # once no other league placed a team (§882 review).
+                    league_only = key
                 continue
             row = await self._find_game(league, found, slot, catalogue)
             if row is not None:
@@ -970,6 +969,11 @@ class ScoreBoard(LiveSource):
                     "row": row, "teams": [t.get("id") for t in found]
                     or [home.get("id"), away.get("id")]})
                 return entity_
+        if league_only is not None:
+            entity_ = Entity(domain="sports", provider=self.name,
+                             id=f"{league_only}:league", label=LEAGUES[league_only].label)
+            self._rows[entity_.key] = (league_only, "league", {})
+            return entity_
         return None
 
     async def _window(self, league: League, team_ids: list) -> list:
@@ -1142,7 +1146,7 @@ class ScoreBoard(LiveSource):
         return LiveFacts(domain="sports", source=self.name,
                          as_of=datetime.fromtimestamp(read_at, tz=timezone.utc),
                          facts=[lead] + said,
-                         status=live_facts.FINAL, entity=entity)
+                         status=live_facts.FINAL, entity=entity, moving=True)
 
     async def _seasons(self, league: League, row: dict, catalogue: dict) -> list:
         """Both teams' records, places, and last and next games beside the

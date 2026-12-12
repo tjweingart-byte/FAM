@@ -2467,7 +2467,17 @@ def _already_written(plan) -> bool:
     if not key or SCRIPT_CACHE is None:
         return False
     try:
-        return _cache_holds(key)
+        if not _cache_holds(key):
+            return False
+        # A kept script longer than the length a search or Go Deeper chose is
+        # not played: the pipeline writes one (§881), so it is paced, metered
+        # and asked consent for as one (§882 review).
+        import pipeline as _pipeline
+
+        reader = getattr(SCRIPT_CACHE, "script", None)
+        if reader is not None and _pipeline._runs_past_selected(plan, reader(key) or []):
+            return False
+        return True
     except Exception:
         # A limiter must never be the thing that takes the app down, and
         # "assume it will generate" is the conservative answer.

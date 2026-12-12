@@ -252,7 +252,12 @@ def catalogue_team(text: str) -> str:
 #: A sport's word alone is not a league named: "basketball" or "golf" can be
 #: a game in the park. Only a league's own name routes (`leagues_in`).
 _SPORT_WORDS = frozenset({"basketball", "baseball", "hockey", "tennis", "golf",
-                          "men's tennis", "women's tennis"})
+                          "men's tennis", "women's tennis",
+                          # "F1 visa" is a student visa (§882 review).
+                          "f1"})
+#: A World Cup of another sport is not FIFA's (§882 review).
+_OTHER_CUPS = re.compile(r"\b(?:rugby|cricket|t20|ski|skiing|darts|hockey|golf|"
+                         r"climbing|biathlon|snooker|polo)\b", re.I)
 
 
 def leagues_in(text: str) -> list:
@@ -270,6 +275,8 @@ def leagues_in(text: str) -> list:
         for key in balldontlie.leagues_named(text):
             league = balldontlie.LEAGUES.get(key)
             if key not in covered or league is None:
+                continue
+            if key == "fifa" and _OTHER_CUPS.search(text):
                 continue
             if any(balldontlie._fold(w) in folded  # noqa: SLF001
                    for w in league.words if w not in _SPORT_WORDS):
