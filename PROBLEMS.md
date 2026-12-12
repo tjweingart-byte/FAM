@@ -52574,7 +52574,62 @@ TTL index and the boot read are seen on production's `/api/health` →
 the next deploy `restored` above 0). A write that fails is dropped, not
 retried: memory still holds it, and the team's next read writes it again.
 
-## 877. College basketball's season totals drawn as "Avg. per game" (2026-12-12)
+## 877. A playlist topic's daily episode is its top five, in a minute and a half (2026-12-12)
+
+**The ask.** The owner sent a friend's note on the "top news" playlist
+episode, "Friday's Headlines and the Turn That Matters": "A really good
+episode - however ... it's just spitting out headlines. Do you think we
+should have it focus on 2-3 instead of like 7 headlines? It also ended up
+being around 2 minutes and 40 seconds." The owner: "Each category in the
+myFAM page should have one episode at the top everyday that has the top 5
+stories in that topic. This should be 1 minute and 30 seconds total, and
+should briefly cover all five."
+
+**Why it ran 2:40 with seven.** A DailyFAM episode is content-driven
+(§836): the editor lists every beat that clears its bar, and the budget is
+their sum up to a 135 s ceiling (plus the repair margin). On a busy topic
+that is seven beats and the whole ceiling. Nothing capped the count.
+
+**What changed** (`rule:mix-top-five`).
+- `mixes.DAILY_ENDINGS`: a followed subject's prompt now asks for "the top
+  five stories of the last 24 hours, each told briefly: what happened and
+  why it matters" (`ROUNDUP_MARK`). The head "The latest on X as of <date>"
+  is unchanged: the web's `composedSubject`, the categorizer's `_DAILY` and
+  `cache.is_edition_prompt` read it. A typed topic's prompt is unchanged.
+- `episode_length.kind_for`: a DailyFAM plan whose words are a top five
+  (`mixes.is_roundup`) is length kind `roundup` - set in `apply_mode`, so
+  the edition, prefetch and a tap all get it from the words. The cache row's
+  origin stays "dailyfam".
+- `decide`: a `roundup` keeps at most five beats (`roundup.stories`), the
+  rest held by priority; each costs `roundup.story_words`, 35, whatever its
+  size, so five are hook 20 + 175 + close 30 = 225 words = 90 s at
+  `voice_wpm` 150. Floor 60 s, ceiling 90 s. Two stories are thin, widened
+  once, then written short as `insufficient_material` - never padded.
+- The planner is told it is picking the day's five most important distinct
+  stories, one beat per story, never one story split to make the number
+  (`length_planner.ROUNDUP_NOTE`); the writer, to tell each in two or three
+  sentences in order, no countdown (`script_generator.ROUNDUP_HOW`), on
+  both the planned and the tap-tandem path. The one-sentence open and
+  two-sentence close (§836) stay.
+
+**Reaching listeners.** The prompt is in the cache key, so today's
+episodes under the old words are not found by a tap after the deploy; a
+tap writes the top five live, and the next 05:00 edition writes them all.
+`length_mode_by_type.roundup = "legacy"` in `episode_length_config.json`
+turns the length part off alone; the prompt words would stay.
+
+Tests: `tests/test_roundup_877.py` (10). The 395 tests that mention the
+prompt, the length kinds, the planner or the edition cache pass unchanged.
+
+**Not verified here:** no episode was written - there is no key here, and
+a writing run is the owner's spend. Whether the voice says 225 words in 90
+s is `voice_wpm`'s open question: it is still the provisional 150, and §861
+heard about 176 in the production voice, which would make a top five
+nearer 77 s. `tools/length_calibrate.py` on production audio would settle
+it. Whether Haiku keeps five stories to 35 words each is for the first
+edition's scripts and `/admin`'s length rows to show.
+
+## 878. College basketball's season totals drawn as "Avg. per game" (2026-12-12)
 
 **Seen.** The owner's screenshot of UCR at Cal: "Season leaders - Avg. per
 game" with T. Duckett 124.0 points, A. Rice 36.0 assists, 19.0 TOPG. Those

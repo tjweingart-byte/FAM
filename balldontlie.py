@@ -1316,7 +1316,7 @@ def _season_phrase(league: League, said: str, so_far: bool) -> str:
 
 
 #: What no player averages in a basketball game. A figure above one is a
-#: season total, never a per-game figure (§877: a college side's 124
+#: season total, never a per-game figure (§878: a college side's 124
 #: "points per game" was its scorer's season).
 PER_GAME_CEILING = {"pts": 60.0, "reb": 30.0, "ast": 20.0, "turnover": 12.0, "tov": 12.0}
 
@@ -1330,7 +1330,7 @@ def basketball_minutes_are_totals(rows: list) -> bool:
 def basketball_counts_are_totals(rows: list) -> bool:
     """Whether a season answer's points, rebounds and assists are totals.
     Not every league's spec says, and minutes alone do not tell: college
-    basketball sends minutes a game beside season totals (§877). Totals
+    basketball sends minutes a game beside season totals (§878). Totals
     when any of: minutes are totals; a figure above `PER_GAME_CEILING`;
     more than a point and a half a minute over ten minutes or more; a
     roster scoring more than 130 between them (no side averages that);
@@ -1387,7 +1387,7 @@ def basketball_lines(league: League, name: str, stats: Optional[dict],
     if pts is None:
         return []
     if not basketball_plausible_per_game({"pts": pts, "reb": reb, "ast": ast}):
-        return []  # a total read as an average is never said (§877)
+        return []  # a total read as an average is never said (§878)
     line = (f"{_season_phrase(league, said, so_far)}, {name} "
             f"{'has averaged' if so_far else 'averaged'} {_say(pts)} points")
     extra = [f"{_say(reb)} rebounds" if reb is not None else "",

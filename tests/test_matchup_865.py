@@ -784,7 +784,7 @@ def test_the_reads_cover_every_held_card_pros_first(monkeypatch):
 
 
 def test_college_totals_beside_minutes_a_game_are_never_drawn_as_averages():
-    """§877, the owner's UCR-Cal page: points, rebounds and assists were
+    """§878, the owner's UCR-Cal page: points, rebounds and assists were
     season totals, minutes a game, and the page drew 124.0 "Avg. per game"."""
     duckett = {"player": _p(1, "T", "Duckett", "1"), "games_played": 8, "min": 31.2,
                "pts": 124, "reb": 30, "ast": 20, "turnover": 15, "fg_pct": 49.4, "ft_pct": 82.4}

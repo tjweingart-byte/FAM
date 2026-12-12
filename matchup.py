@@ -420,7 +420,7 @@ def basketball_side(players: list, team: Optional[dict]) -> dict:
     """The WNBA and the colleges: `player_season_stats` and
     `team_season_stats` by team. Averages or totals is told apart as
     `balldontlie.basketball_lines` does (`basketball_counts_are_totals`),
-    and a leader nobody could average is withheld (§877)."""
+    and a leader nobody could average is withheld (§878)."""
     import balldontlie
 
     rows = []
@@ -434,7 +434,7 @@ def basketball_side(players: list, team: Optional[dict]) -> dict:
     # Averages or totals, decided once for the whole answer (a bench
     # player's 50 season minutes are not an average), and minutes apart
     # from the counts: college basketball sends minutes a game beside
-    # season totals (§877).
+    # season totals (§878).
     totals = balldontlie.basketball_counts_are_totals([r for _, _, r in rows])
     minutes_totals = balldontlie.basketball_minutes_are_totals([r for _, _, r in rows])
     rows = [(p, gp, gp if totals else 1.0, r) for p, gp, r in rows]
@@ -448,7 +448,7 @@ def basketball_side(players: list, team: Optional[dict]) -> dict:
             p, _, per, r = found
             value = _num(r.get(field)) / per
             if not balldontlie.basketball_plausible_per_game({field: value}):
-                return  # a total is never drawn under "Avg. per game" (§877)
+                return  # a total is never drawn under "Avg. per game" (§878)
             leaders[cat] = _person(p, _fmt(value), sub(r, per))
 
     lead("pts", "pts", lambda r, per: ", ".join(x for x in (
