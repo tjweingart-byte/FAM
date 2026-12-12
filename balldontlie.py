@@ -1315,6 +1315,61 @@ def _season_phrase(league: League, said: str, so_far: bool) -> str:
             else f"In the {said} {league.label} season")
 
 
+#: What no player averages in a basketball game. A figure above one is a
+#: season total, never a per-game figure (§878: a college side's 124
+#: "points per game" was its scorer's season).
+PER_GAME_CEILING = {"pts": 60.0, "reb": 30.0, "ast": 20.0, "turnover": 12.0, "tov": 12.0}
+
+
+def basketball_minutes_are_totals(rows: list) -> bool:
+    """Minutes are totals when anyone's exceed a game's length."""
+    return max((_number(r.get("min")) or 0 for r in rows if isinstance(r, dict)),
+               default=0) > 60
+
+
+def basketball_counts_are_totals(rows: list) -> bool:
+    """Whether a season answer's points, rebounds and assists are totals.
+    Not every league's spec says, and minutes alone do not tell: college
+    basketball sends minutes a game beside season totals (§878). Totals
+    when any of: minutes are totals; a figure above `PER_GAME_CEILING`;
+    more than a point and a half a minute over ten minutes or more; a
+    roster scoring more than 130 between them (no side averages that);
+    every multi-game line whole numbers (an average rarely is, three
+    times over)."""
+    rows = [r for r in rows if isinstance(r, dict)]
+    if not rows:
+        return False
+    if basketball_minutes_are_totals(rows):
+        return True
+    whole, fractional, roster = 0, 0, 0.0
+    for r in rows:
+        for key, ceiling in PER_GAME_CEILING.items():
+            value = _number(r.get(key))
+            if value is not None and value > ceiling:
+                return True
+        pts, mins = _number(r.get("pts")), _number(r.get("min"))
+        if pts is not None and mins is not None and mins >= 10 and pts > 1.5 * mins:
+            return True
+        roster += pts or 0
+        counts = [_number(r.get(k)) for k in ("pts", "reb", "ast")]
+        counts = [c for c in counts if c is not None]
+        if (_number(r.get("games_played")) or 0) >= 2 and counts and any(counts):
+            if all(c == int(c) for c in counts):
+                whole += 1
+            else:
+                fractional += 1
+    if roster > 130:
+        return True
+    return whole > 0 and fractional == 0
+
+
+def basketball_plausible_per_game(figures: dict) -> bool:
+    """False when a per-game figure is one nobody averages: the last guard
+    before a total is drawn or said as an average."""
+    return all(value is None or value <= PER_GAME_CEILING.get(key, float("inf"))
+               for key, value in figures.items())
+
+
 def basketball_lines(league: League, name: str, stats: Optional[dict],
                      said: str, so_far: bool, averages: bool = False) -> list:
     if not stats:
@@ -1322,20 +1377,17 @@ def basketball_lines(league: League, name: str, stats: Optional[dict],
     games = _number(stats.get("games_played")) or 0
     if games <= 0:
         return []
-    minutes = stats.get("min")
     per_game = 1.0
-    if not averages:
-        # Averages or totals is not said by every league's spec: minutes
-        # tell them apart, because nobody averages more than a game's length.
-        total_minutes = _number(minutes)
-        if total_minutes is not None and total_minutes > 60:
-            per_game = games
+    if not averages and basketball_counts_are_totals([stats]):
+        per_game = games
     def avg(key):
         value = _number(stats.get(key))
         return None if value is None else value / per_game
     pts, reb, ast = avg("pts"), avg("reb"), avg("ast")
     if pts is None:
         return []
+    if not basketball_plausible_per_game({"pts": pts, "reb": reb, "ast": ast}):
+        return []  # a total read as an average is never said (§878)
     line = (f"{_season_phrase(league, said, so_far)}, {name} "
             f"{'has averaged' if so_far else 'averaged'} {_say(pts)} points")
     extra = [f"{_say(reb)} rebounds" if reb is not None else "",

@@ -1,4 +1,4 @@
-"""§877: the two loud noises in the owner's 12.11 recordings.
+"""§879: the two loud noises in the owner's 12.11 recordings.
 
 1. The writer's own sentence "Hmm." between two news lines: the voice sings
    a hum. A sentence that is only a sound is never spoken; one leading a

@@ -127,7 +127,7 @@ ends in an ID; `grep -n 'rule:ID' docs/claude/*.md` jumps to the full text.
   no forecasting; say anything unresolved inside the piece. [endings-do-not-tease]
 - Every sentence carries information; atmosphere alone is cut. [every-sentence-informs]
 - **Titled by what it turned out to be about**: C3P0's title while he works
- , else the writer's stripped `<<TITLE:>>`; no extra call, never a result;
+  else the writer's stripped `<<TITLE:>>`; no extra call, never a result;
   derived title first, then swapped; `titleOverridden` never replaced; own column;
   a written live-story tile takes the episode's title, summary, category. [title-from-content]
 - `<<NEXT:>>` is the way down (a headline), `<<THREADS:>>` more, filled
@@ -179,7 +179,7 @@ ends in an ID; `grep -n 'rule:ID' docs/claude/*.md` jumps to the full text.
   captions, cache and titles keep the spelling. Chunks are seeded from
   voice + words; workers are refused on `VOICE_REFERENCE_FINGERPRINT`;
   `verify_voice.py --fingerprint` measures drift. [op-voice]
-  Feeling 0.7/0.35 §854; sung tails §856, §877. [voice-expression]
+  Feeling 0.7/0.35 §854; sung tails §856, §879. [voice-expression]
 - **Voice bank**: searchFAM alone picks (length too), never the player (§693); others
   draw; search plays its kept voice unless picked; audio keyed on voice; no original §703. [op-voice-bank]
 - The cold open is deleted; the wait is shown honestly. [op-cold-open-gone]
@@ -213,8 +213,8 @@ ends in an ID; `grep -n 'rule:ID' docs/claude/*.md` jumps to the full text.
   impressions only damp (`FATIGUE_WEIGHT`); `FILL_ORDER` skips `UNSHELVED`.
   One bank: personalise order, not inventory. [op-taste-scoring]
 - **DailyFAM mixes**: topic ids, never audio; **public by default**, copies
-  private; `loadMixes` takes the bank before the 401; dormant after 48h
-  unplayed. [op-dailyfam-mixes] [mix-dormancy]
+  private; dormant after 48h unplayed; a topic's day: **top five**, 90 s.
+  [op-dailyfam-mixes] [mix-dormancy] [mix-top-five]
 - **A mix is made by naming it**, filled on its page; plays
   best first; Edit topics: X. [mix-made-by-naming] Long typed topics are named short.
   [mix-topic-title] Joint: members edit topics only. [joint-mixes]

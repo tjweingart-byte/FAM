@@ -2075,6 +2075,18 @@ adds up to for this listener, said once - never a retelling of the beats. For
 this episode those two sentences replace the usual rule about the ending: they
 are the landing, and nothing comes after them."""
 
+#: A followed playlist topic's daily top five (PROBLEMS.md §877, the owner:
+#: "the top 5 stories in that topic ... 1 minute and 30 seconds total ...
+#: briefly cover all five").
+ROUNDUP_HOW = """\
+This is the listener's daily top five: up to five of the most important
+stories in this subject from the last 24 hours, most important first, each
+told briefly - what happened, the one particular that makes it real, and why
+it matters - in two or three sentences, then on to the next. Every story
+gets its turn; none takes the others' time. Move between them with a turn of
+phrase, never a number or a countdown. Fewer than five in the material: tell
+what there is, and stop."""
+
 CONTENT_HOW = """\
 How to spend the words:
 - Give every beat its room: what happened, the one concrete detail that makes
@@ -2131,11 +2143,25 @@ def content_length_blocks(plan: EpisodePlan) -> tuple:
                       f"land when heard. Stay within roughly {band}% of it; don't "
                       "chase it exactly. Never go below "
                       f"{lp.floor_words} or above {lp.ceiling_words} words.")
-        body = (f"{CONTENT_OPENING}\n\nThe editor has decided what is worth "
-                "telling. Cover these beats, in this order (where the brief or "
-                "an outline above suggests a different shape, these beats "
-                f"come first):\n{beats}\n\nThrough-line: {lp.angle}\n\n{length}"
-                f"\n\n{CONTENT_HOW}")
+        if kind == L.ROUNDUP:
+            body = (f"{CONTENT_OPENING}\n\n{ROUNDUP_HOW}\n\nThe editor has "
+                    "picked today's stories. Cover each of these, in this order, "
+                    f"in two or three sentences:\n{beats}\n\n{length}"
+                    f"\n\n{CONTENT_HOW}")
+        else:
+            body = (f"{CONTENT_OPENING}\n\nThe editor has decided what is worth "
+                    "telling. Cover these beats, in this order (where the brief or "
+                    "an outline above suggests a different shape, these beats "
+                    f"come first):\n{beats}\n\nThrough-line: {lp.angle}\n\n{length}"
+                    f"\n\n{CONTENT_HOW}")
+    elif kind == L.ROUNDUP:
+        story = int((cfg.get("roundup") or {}).get("story_words") or 35)
+        body = (f"{CONTENT_OPENING}\n\n{ROUNDUP_HOW}\n\nDecide first which "
+                "stories they are, from the material above, most important "
+                f"first. Each needs about {story} words. Never below "
+                f"{limits.floor_words} or above {limits.ceiling_words} words, "
+                "unless the material holds fewer stories - then tell fewer, "
+                f"and stop.\n\n{CONTENT_HOW}")
     else:
         costs = cfg["beat_word_costs"]
         body = (f"{CONTENT_OPENING}\n\nDecide first what is worth telling. A "
@@ -3097,7 +3123,7 @@ def _refusal_line(message) -> str:
     return clean_for_speech(f"I can't put together a briefing on that. {reason}")
 
 
-#: Sounds, not words (§877). The owner, 12.11: "random loud noises come up
+#: Sounds, not words (§879). The owner, 12.11: "random loud noises come up
 #: in the episodes". One was the writer's own sentence "Hmm." between two
 #: news lines; the voice cannot say a hum, so it sings it - a held note
 #: well above its speaking pitch, louder than the words. A sentence that is

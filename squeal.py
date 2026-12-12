@@ -67,7 +67,7 @@ MIN_SECONDS = 0.2
 #: Below this much voiced audio there is no speaking pitch to judge against.
 MIN_VOICED_FRAMES = 10
 
-# A note that breaks or slides (§877). The owner's 12.11 recording: after
+# A note that breaks or slides (§879). The owner's 12.11 recording: after
 # "The term has outlived the scandal." the voice held 279 Hz, nearly pure
 # (0.92-0.99), for 0.1 s, broke for 0.06 s, then slid down from 430 Hz for
 # another 0.12 s - 0.36 s of noise, three times the speaking pitch, that no

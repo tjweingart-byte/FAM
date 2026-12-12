@@ -781,3 +781,39 @@ def test_the_reads_cover_every_held_card_pros_first(monkeypatch):
     held = bs._held_pages()
     assert [k for k, *_ in held] == ["nba", "nhl", "ncaab"], "card-only ncaaw is left out"
     assert held[0][2] == [{"id": 1}], "only the days either side of today"
+
+
+def test_college_totals_beside_minutes_a_game_are_never_drawn_as_averages():
+    """§878, the owner's UCR-Cal page: points, rebounds and assists were
+    season totals, minutes a game, and the page drew 124.0 "Avg. per game"."""
+    duckett = {"player": _p(1, "T", "Duckett", "1"), "games_played": 8, "min": 31.2,
+               "pts": 124, "reb": 30, "ast": 20, "turnover": 15, "fg_pct": 49.4, "ft_pct": 82.4}
+    tillman = {"player": _p(8, "T", "Parrish-Tillman", "8"), "games_played": 8, "min": 29.4,
+               "pts": 70, "reb": 56, "ast": 9, "turnover": 10}
+    rice = {"player": _p(33, "A", "Rice", "33"), "games_played": 8, "min": 27.0,
+            "pts": 60, "reb": 20, "ast": 36, "turnover": 19}
+    side = matchup.basketball_side([duckett, tillman, rice], None)
+    lead = side["leaders"]
+    assert lead["pts"]["value"] == "15.5"
+    assert lead["reb"]["value"] == "7.0" and lead["reb"]["sub"] == "29.4 MPG"
+    assert lead["ast"]["value"] == "4.5" and lead["ast"]["sub"] == "2.4 TOPG"
+
+
+def test_a_lone_total_line_is_told_apart_by_its_whole_numbers():
+    early = {"player": _p(2, "J", "Ross", "2"), "games_played": 2, "min": 30.0,
+             "pts": 31, "reb": 9, "ast": 7}
+    assert balldontlie.basketball_counts_are_totals([early])
+    averaged = dict(early, pts=15.5, reb=4.5, ast=3.5)
+    assert not balldontlie.basketball_counts_are_totals([averaged])
+
+
+def test_a_figure_nobody_averages_is_withheld_not_drawn():
+    assert not balldontlie.basketball_plausible_per_game({"pts": 124.0})
+    assert balldontlie.basketball_plausible_per_game({"pts": 30.1, "reb": None})
+
+
+def test_an_episode_never_says_a_season_total_as_an_average():
+    league = next(l for l in balldontlie.LEAGUES.values() if l.stats == "basketball")
+    stats = {"games_played": 8, "min": 31.2, "pts": 124, "reb": 30, "ast": 20, "fg_pct": 0.494}
+    line = balldontlie.basketball_lines(league, "Tyler Duckett", stats, "2026-27", True)[0]
+    assert "15.5 points" in line and "124" not in line
