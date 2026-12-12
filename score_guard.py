@@ -414,11 +414,12 @@ class ScoreGuard:
         if facts is None and self.active:
             self.wire_finals = wire_finals(str(getattr(plan, "evidence", "") or ""))
             if self.wire_finals:
-                # The game is over by two reports of its result: its score
-                # stands, and so do its quarters said as history - but never
-                # a current period, "under way" or who is ahead.
+                # The score stands. The game's state is never taken from it:
+                # two recaps of an earlier meeting would otherwise make
+                # tonight's game "final" and let "won tonight" through. So a
+                # result said as tonight's, a period and who is ahead are
+                # still removed, as with no scoreboard.
                 self.allowed |= self.wire_finals
-                self.status = live_facts.FINAL
                 log.info("score guard: no scoreboard; a final two wire reports "
                          "agree on stands: %s",
                          sorted(tuple(sorted(p)) for p in self.wire_finals))

@@ -52682,10 +52682,12 @@ answered), `score_guard.wire_finals` reads the packet: a score stated with
 a result word ("beat", "defeated", "won", "final score" - never "ended" or
 "finished", and never in a sentence naming a quarter or half) in sources
 graded wire, paper of record or primary, under two different titles (one
-page read twice is one report). Such a score is vouched for and the game is
-taken as final: its quarters said as history stand; a current period,
-"under way" or who is ahead still do not. This narrows [score-guard] at the
-owner's direction. Tests in `test_settled_facts_877.py`.
+page read twice is one report). Such a score is vouched for; the game's
+state is never taken from it (a review before the merge: two recaps of an
+earlier meeting would have made tonight's game "final" and let "won
+tonight" through), so a result said as tonight's, a period, "under way" and
+who is ahead are still removed. This narrows [score-guard] at the owner's
+direction. Tests in `test_settled_facts_877.py`.
 
 **The runs on the fixed commit (12.12, `1cc45b8`).** Both resolved the game
 (final, the four breaks, "quarters"). Tile tap (`--tap myfam`), 276 words:

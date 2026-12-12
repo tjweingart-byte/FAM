@@ -406,9 +406,10 @@ def test_two_wire_reports_let_the_final_stand():
     assert g.wire_finals == {frozenset((142, 117))}
     assert g.why_not("The Golden State Warriors beat the Denver Nuggets 142 to 117 "
                      "on Thursday night.") == ""
-    # Over by two reports: its quarters as history stand, its present does not.
-    assert g.why_not("Trevon Brazile was ejected in the fourth quarter.") == ""
+    # The score stands; the game's state is not taken from articles.
+    assert g.status == live_facts.UNKNOWN
     assert g.why_not("It's the fourth quarter right now.") != ""
+    assert "tonight's result" in g.why_not("Golden State beat Denver 142 to 117 tonight.")
     assert g.why_not("The game is under way.") != ""
     # Any other score is still unvouched.
     assert "not on the scoreboard" in g.why_not("Golden State led 80 to 78 late.")
@@ -440,7 +441,6 @@ def test_a_score_at_a_break_is_not_a_final():
     g = no_scoreboard(_source(1, "A", text) + _source(2, "B", text)
                       + _source(3, "C", won_half) + _source(4, "D", won_half))
     assert g.wire_finals == set()
-    assert g.status == live_facts.UNKNOWN
 
 
 def test_a_scoreboard_overrules_the_wire():
@@ -452,3 +452,11 @@ def test_a_scoreboard_overrules_the_wire():
     g = score_guard.ScoreGuard(plan)
     assert g.wire_finals == set()
     assert g.why_not("Golden State beat Denver 142 to 117.") != ""
+
+
+def test_recaps_of_an_earlier_meeting_never_make_tonight_final():
+    old = ("Golden State beat Denver 134-114 in October.")
+    g = no_scoreboard(_source(1, "October recap", old) + _source(2, "October AP", old))
+    assert g.wire_finals == {frozenset((134, 114))}
+    assert g.status == live_facts.UNKNOWN
+    assert g.why_not("Golden State won tonight.") != ""
