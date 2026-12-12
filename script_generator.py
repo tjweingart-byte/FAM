@@ -2108,7 +2108,8 @@ def length_blocks(plan: EpisodePlan, budget: int) -> tuple:
         return content_length_blocks(plan)
     length = (f"You have about {plan.minutes} minute"
               f"{'s' if plan.minutes != 1 else ''} - roughly\n"
-              f"{budget} words. That is room for {plan.sections[0]}.")
+              f"{budget} words. That is room for {plan.sections[0]}."
+              + selected_structure(budget))
     finish = ("Finish when the answer is finished. Land on the most concrete thing you have\n"
               "and stop. Do not tease what you are not covering, do not end on a question, and\n"
               "do not summarise what they just heard.")
@@ -2120,6 +2121,37 @@ def length_blocks(plan: EpisodePlan, budget: int) -> tuple:
              f"what it changes. If you are heading for well under {budget} words, look again\n"
              "at the evidence for the mechanism or the detail you skipped before you stop.\n\n")
     return length, finish, time_
+
+
+def selected_structure(budget: int) -> str:
+    """The four parts of a search or Go Deeper episode (§878): the frame's
+    sentence limits from the same config as a browse episode's, and a body
+    that is whatever the selected length leaves - the listener chose the
+    time, so the time decides the body. Plain text, never the JSON a browse
+    writer answers in: nothing here may cost the first word a moment."""
+    try:
+        import episode_length as L
+
+        s = L.structure("search")
+    except Exception:  # noqa: BLE001 - a broken config is the old passage
+        log.warning("could not read the structure; the old length passage",
+                    exc_info=True)
+        return ""
+    lede, nut, close = s.lede, s.nut_graf, s.close
+    body = max(0, int(budget) - s.typical_frame_words)
+    return f"""
+
+Build it in four parts, in this order, without naming them:
+- the lede, {_sentences(lede.min_sentences, lede.max_sentences)}: the subject
+  and what has happened, in particulars. No greeting.
+- the nut graf, {_sentences(nut.min_sentences, nut.max_sentences)}: why it
+  matters now.
+- the body: the rest of the time, about {body} words, in short paragraphs, the
+  most important first.
+- the close, {_sentences(close.min_sentences, close.max_sentences)}: the most
+  concrete thing you have. No recap.
+No sentence over {s.max_sentence_words} words. The time is a ceiling: the
+voice stops at it."""
 
 
 #: The shape of a content-driven episode (the owner, 2026-12-09): one

@@ -84,6 +84,31 @@ def _note_cut_at_length(stats, spoken, unspoken) -> None:
         log.debug("could not note an episode cut at its length", exc_info=True)
 
 
+#: How far past its selected time a kept script may run before a search or
+#: Go Deeper writes its own instead (§878): the estimate's own error, not
+#: a way past the choice.
+SELECTED_SLACK = 1.1
+
+
+def _runs_past_selected(plan, sentences) -> bool:
+    """Whether a kept script would run past the length a search or Go Deeper
+    selected (§878). Only for a selected-length plan - never a
+    content-driven browse plan, a replay of a heard episode or a replay
+    surface (`cached_only`), which play what was kept. Never raises."""
+    try:
+        if (getattr(plan, "episode", "") or getattr(plan, "cached_only", False)
+                or str(getattr(plan, "length_mode", "") or "").startswith("content_driven")):
+            return False
+        import episode_length
+
+        words = episode_length.count_words(" ".join(str(s) for s in (sentences or ())))
+        selected = float(getattr(plan, "minutes", 0) or 0) * 60.0
+        return selected > 0 and episode_length.estimated_seconds(words) > selected * SELECTED_SLACK
+    except Exception:  # noqa: BLE001
+        log.debug("could not compare a kept script with its length", exc_info=True)
+        return False
+
+
 def _kept_length(pace, cache, key: str, sentences) -> None:
     """A written browse episode voiced from its script - a cache hit, the
     write-ahead's voicing - is never cut at the old fixed minute and a half
@@ -1940,6 +1965,14 @@ class PodcastPipeline:
                         key = near[0]
                         stats.match, stats.match_score = "near", near[1]
                         log.info("near cache hit %.3f for %r", near[1], plan.query)
+            if cached and _runs_past_selected(plan, cached):
+                # A search or Go Deeper chose its length: a kept script
+                # longer than that - a browse row under the same words - is
+                # not its episode, so it writes its own (§878).
+                log.info("LENGTH kept script for %r runs past its %s min; "
+                         "writing it at the length chosen", plan.query, plan.minutes)
+                stats.match = ""
+                cached = None
             if cached:
                 stats.cache = "hit"
                 if plan.episode:

@@ -284,3 +284,33 @@ def test_a_clean_script_costs_no_call():
     assert asyncio.run(gen.settle_length(_structured_plan(), notes, sentences)) == sentences
     assert asked == []
     assert notes.length["violations"] == []
+
+
+# --- search and Go Deeper: the length chosen holds ------------------------------
+
+def test_a_search_prompt_has_the_four_parts_sized_by_its_time():
+    for minutes, body in ((1.5, None), (3, None)):
+        plan = sg.plan_episode("why did the fed hold rates", minutes, search=False)
+        prompt = sg.build_prompt(plan)
+        assert "Build it in four parts" in prompt
+        expected = plan.body_budget - L.structure("search").typical_frame_words
+        assert f"about {expected} words" in prompt
+        assert '"angle"' not in prompt
+
+
+def test_a_kept_browse_script_longer_than_a_search_chose_is_not_played():
+    import pipeline
+
+    search = sg.plan_episode("eagles giants", 1.5, search=False)
+    long = ["word " * 20 + "."] * 14        # about 280 words, near two minutes
+    short = ["word " * 20 + "."] * 9         # about 180 words, 72 seconds
+    assert pipeline._runs_past_selected(search, long)
+    assert not pipeline._runs_past_selected(search, short)
+    # A browse tap, a replay of a heard episode, a replay surface: what was kept.
+    browse = dataclasses.replace(search, length_mode="content_driven")
+    assert not pipeline._runs_past_selected(browse, long)
+    assert not pipeline._runs_past_selected(dataclasses.replace(search, cached_only=True), long)
+    assert not pipeline._runs_past_selected(dataclasses.replace(search, episode="k:1"), long)
+    # A five-minute search plays it.
+    assert not pipeline._runs_past_selected(
+        sg.plan_episode("eagles giants", 5, search=False), long)
