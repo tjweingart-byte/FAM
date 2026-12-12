@@ -2319,6 +2319,33 @@ def content_length_blocks(plan: EpisodePlan) -> tuple:
     return body, finish, ""
 
 
+#: Where an injury report goes in a sports episode (the owner, 2026-12-11:
+#: "it always starts with who is injured and what injuries they have, it
+#: should briefly mention that at the end but not say it unless a major
+#: player is out"). Rule: sports-injuries-last.
+SPORTS_INJURIES = """
+Injuries: never open with the injury report, and never list it. Mention an
+injury only when a major player - a side's leading player by the figures
+above, or one the sources single out as central - is out or doubtful, and
+then in one short sentence near the end: who, and the team's listed status.
+Otherwise leave injuries out.
+"""
+
+
+def _is_sports(plan: EpisodePlan) -> bool:
+    """Whether this is a sports episode: the brief's live domain, a player
+    report, or a scoreboard's. Never raises."""
+    try:
+        if str(getattr(plan.brief, "live_domain", "") or "") == "sports":
+            return True
+        if plan.players is not None:
+            return True
+        live = plan.live
+        return live is not None and str(getattr(live, "domain", "") or "") == "sports"
+    except Exception:  # noqa: BLE001
+        return False
+
+
 def build_prompt(plan: EpisodePlan) -> str:
     budget = plan.body_budget
     attached = ""
@@ -2459,6 +2486,9 @@ for the script.
         except Exception:  # noqa: BLE001
             log.warning("a player report could not be rendered; continuing "
                         "without it", exc_info=True)
+    # Injuries last, and only a major player's (§878): on any sports episode.
+    if _is_sports(plan):
+        live += SPORTS_INJURIES
     # A market forecast (§211), after the live state it never outranks. Its
     # own block says the articles win; only a found forecast is rendered.
     if plan.forecast is not None:

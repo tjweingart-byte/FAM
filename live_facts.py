@@ -368,6 +368,8 @@ class LiveFacts:
                 "listing, and a return date as the team's estimate, never a "
                 "promise. Someone who is not on the injury report is not on "
                 "it - never say they are healthy, fit or certain to play. "
+                "Never open on the injury report or list it: only a major "
+                "player out or doubtful is said, briefly, near the end. "
                 "Give every number exactly as written here; never round, "
                 "convert, extend or add one.")
             standing = (

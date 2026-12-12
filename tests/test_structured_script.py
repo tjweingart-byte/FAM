@@ -314,3 +314,29 @@ def test_a_kept_browse_script_longer_than_a_search_chose_is_not_played():
     # A five-minute search plays it.
     assert not pipeline._runs_past_selected(
         sg.plan_episode("eagles giants", 5, search=False), long)
+
+
+# --- sports: injuries last, and only a major player's ---------------------------
+
+def test_a_sports_episode_is_told_injuries_go_last_and_only_a_major_players():
+    from episode_intelligence import Brief
+
+    sports = dataclasses.replace(sg.plan_episode("nuggets warriors preview", 1.5, search=False),
+                                 brief=Brief(live_domain="sports"))
+    prompt = sg.build_prompt(sports)
+    assert "never open with the injury report" in prompt
+    assert "a major player" in prompt and "near the end" in prompt
+    other = sg.plan_episode("why did the fed hold rates", 1.5, search=False)
+    assert "injury report" not in sg.build_prompt(other)
+
+
+def test_the_player_report_and_the_deep_preview_put_injuries_last():
+    import inspect
+
+    import episode_intelligence
+    import live_facts
+
+    assert "Never open on the injury report" in inspect.getsource(live_facts)
+    preview = episode_intelligence.SPORTS_DEPTH_SHAPES["sports_preview"]
+    assert preview.index("injur") > preview.index("forecast markets")
+    assert "only when a leading player is out or doubtful" in preview
