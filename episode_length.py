@@ -43,7 +43,32 @@ MODES = ("legacy", "content_driven")
 
 #: The episode kinds this change covers - the `origin` a background write
 #: stamps on the cache row, and the surface a tap arrives from.
-COVERED_KINDS = ("myfam", "dailyfam", "trending", "startup", "push")
+COVERED_KINDS = ("myfam", "dailyfam", "trending", "startup", "push", "roundup")
+
+#: A followed playlist topic's daily top five (PROBLEMS.md §877): a DailyFAM
+#: episode whose words ask for it (`mixes.is_roundup`). Never an origin - the
+#: cache row still says "dailyfam" - only how the episode is planned.
+ROUNDUP = "roundup"
+
+
+def kind_for(kind: str, query: str = "") -> str:
+    """The length kind of an episode of `kind` asking `query`: "roundup" for
+    a DailyFAM top five, else `kind` unchanged. Never raises."""
+    try:
+        if str(kind or "") == "dailyfam" and query:
+            import mixes
+
+            if mixes.is_roundup(query):
+                return ROUNDUP
+    except Exception:  # noqa: BLE001
+        log.warning("could not tell whether %r is a top five", query, exc_info=True)
+    return kind
+
+
+def roundup_stories(cfg: Optional[dict] = None) -> int:
+    """How many stories a top five tells at most (the config's `roundup`)."""
+    cfg = cfg or config()
+    return int((cfg.get("roundup") or {}).get("stories") or 5)
 
 SIZES = ("short", "standard", "complex")
 NOVELTY = ("new", "update", "background", "already_covered")
@@ -198,6 +223,7 @@ def apply_mode(plan, kind: str):
     the mode on. Never in the cache key: the minutes are untouched, so a
     tile, an edition and a tap still compute the same key. Never raises."""
     try:
+        kind = kind_for(kind, getattr(plan, "query", "") or "")
         if mode_for(kind, getattr(plan, "context", "") or "") != "content_driven":
             return plan
         limits = limits_for(kind)
@@ -379,16 +405,21 @@ def parse_plan(data: dict) -> tuple:
             str(data.get("thin_reason") or "").strip()[:300])
 
 
-def beat_words(beat: Beat, cfg: Optional[dict] = None) -> int:
+def beat_words(beat: Beat, cfg: Optional[dict] = None, kind: str = "") -> int:
     cfg = cfg or config()
+    if kind == ROUNDUP:
+        # A top five tells every story briefly and the same: its size is
+        # how much room it would want in a briefing of its own.
+        return int((cfg.get("roundup") or {}).get("story_words") or 35)
     costs = cfg["beat_word_costs"]
     return int(costs.get(beat.size, costs["standard"]))
 
 
-def raw_budget(beats: dict, selected: list, cfg: Optional[dict] = None) -> int:
+def raw_budget(beats: dict, selected: list, cfg: Optional[dict] = None,
+               kind: str = "") -> int:
     cfg = cfg or config()
     return (int(cfg["hook_words"]) + int(cfg["close_words"])
-            + sum(beat_words(beats[b], cfg) for b in selected if b in beats))
+            + sum(beat_words(beats[b], cfg, kind) for b in selected if b in beats))
 
 
 def _lowest_priority(beats: dict, selected: list) -> Optional[str]:
@@ -419,7 +450,17 @@ def decide(kind: str, beats: dict, selected: list, held: list, *,
     selected = [b for b in selected if b in beats]
     held = [b for b in held if b in beats and b not in selected]
     held_for_ceiling: list = []
-    budget = raw_budget(beats, selected, cfg)
+    if kind == ROUNDUP:
+        # A top five: the first five in the editor's order, the rest held
+        # by priority like any beat over the ceiling. Fewer is fewer.
+        while len(selected) > roundup_stories(cfg):
+            drop = _lowest_priority(beats, selected)
+            if drop is None:
+                break
+            selected.remove(drop)
+            held.insert(0, drop)
+            held_for_ceiling.append(drop)
+    budget = raw_budget(beats, selected, cfg, kind)
     # A. Over the ceiling: whole beats held back, lowest priority first.
     while budget > limits.ceiling_words:
         drop = _lowest_priority(beats, selected)
@@ -428,7 +469,7 @@ def decide(kind: str, beats: dict, selected: list, held: list, *,
         selected.remove(drop)
         held.insert(0, drop)
         held_for_ceiling.append(drop)
-        budget = raw_budget(beats, selected, cfg)
+        budget = raw_budget(beats, selected, cfg, kind)
     raw = budget
     thin_at = limits.floor_words * float(cfg["thresholds"]["thin_trigger"])
     plan = LengthPlan(

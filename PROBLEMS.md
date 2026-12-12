@@ -52574,6 +52574,85 @@ TTL index and the boot read are seen on production's `/api/health` →
 the next deploy `restored` above 0). A write that fails is dropped, not
 retried: memory still holds it, and the team's next read writes it again.
 
+## 877. A playlist topic's daily episode is its top five, in a minute and a half (2026-12-12)
+
+**The ask.** The owner sent a friend's note on the "top news" playlist
+episode, "Friday's Headlines and the Turn That Matters": "A really good
+episode - however ... it's just spitting out headlines. Do you think we
+should have it focus on 2-3 instead of like 7 headlines? It also ended up
+being around 2 minutes and 40 seconds." The owner: "Each category in the
+myFAM page should have one episode at the top everyday that has the top 5
+stories in that topic. This should be 1 minute and 30 seconds total, and
+should briefly cover all five."
+
+**Why it ran 2:40 with seven.** A DailyFAM episode is content-driven
+(§836): the editor lists every beat that clears its bar, and the budget is
+their sum up to a 135 s ceiling (plus the repair margin). On a busy topic
+that is seven beats and the whole ceiling. Nothing capped the count.
+
+**What changed** (`rule:mix-top-five`).
+- `mixes.DAILY_ENDINGS`: a followed subject's prompt now asks for "the top
+  five stories of the last 24 hours, each told briefly: what happened and
+  why it matters" (`ROUNDUP_MARK`). The head "The latest on X as of <date>"
+  is unchanged: the web's `composedSubject`, the categorizer's `_DAILY` and
+  `cache.is_edition_prompt` read it. A typed topic's prompt is unchanged.
+- `episode_length.kind_for`: a DailyFAM plan whose words are a top five
+  (`mixes.is_roundup`) is length kind `roundup` - set in `apply_mode`, so
+  the edition, prefetch and a tap all get it from the words. The cache row's
+  origin stays "dailyfam".
+- `decide`: a `roundup` keeps at most five beats (`roundup.stories`), the
+  rest held by priority; each costs `roundup.story_words`, 35, whatever its
+  size, so five are hook 20 + 175 + close 30 = 225 words = 90 s at
+  `voice_wpm` 150. Floor 60 s, ceiling 90 s. Two stories are thin, widened
+  once, then written short as `insufficient_material` - never padded.
+- The planner is told it is picking the day's five most important distinct
+  stories, one beat per story, never one story split to make the number
+  (`length_planner.ROUNDUP_NOTE`); the writer, to tell each in two or three
+  sentences in order, no countdown (`script_generator.ROUNDUP_HOW`), on
+  both the planned and the tap-tandem path. The one-sentence open and
+  two-sentence close (§836) stay.
+
+**Reaching listeners.** The prompt is in the cache key, so today's
+episodes under the old words are not found by a tap after the deploy; a
+tap writes the top five live, and the next 05:00 edition writes them all.
+`length_mode_by_type.roundup = "legacy"` in `episode_length_config.json`
+turns the length part off alone; the prompt words would stay.
+
+Tests: `tests/test_roundup_877.py` (10). The 395 tests that mention the
+prompt, the length kinds, the planner or the edition cache pass unchanged.
+
+**Not verified here:** no episode was written - there is no key here, and
+a writing run is the owner's spend. Whether the voice says 225 words in 90
+s is `voice_wpm`'s open question: it is still the provisional 150, and §861
+heard about 176 in the production voice, which would make a top five
+nearer 77 s. `tools/length_calibrate.py` on production audio would settle
+it. Whether Haiku keeps five stories to 35 words each is for the first
+edition's scripts and `/admin`'s length rows to show.
+
+## 878. College basketball's season totals drawn as "Avg. per game" (2026-12-12)
+
+**Seen.** The owner's screenshot of UCR at Cal: "Season leaders - Avg. per
+game" with T. Duckett 124.0 points, A. Rice 36.0 assists, 19.0 TOPG. Those
+were season totals.
+
+**Cause.** `matchup.basketball_side` (WNBA and the colleges,
+`player_season_stats`) and `balldontlie.basketball_lines` (the same rows as an
+episode's evidence) told averages from totals by minutes alone: "nobody
+averages more than 60 minutes". College basketball sends **minutes a game**
+(29.4) beside **season totals** for points, rebounds, assists and turnovers,
+so the minutes test said "averages" and nothing was divided. The episode path
+would have said "averaged 124 points a game".
+
+**Fix.** One decision in `balldontlie.basketball_counts_are_totals`, used by
+both: totals when minutes are totals, or any line passes `PER_GAME_CEILING`
+(60 points, 30 rebounds, 20 assists, 12 turnovers), or a player scores more
+than 1.5 a minute over 10+ minutes, or the roster scores more than 130
+between them, or every multi-game line is whole numbers. Minutes are decided
+apart (`basketball_minutes_are_totals`), so MPG is right either way. Last
+guard: `basketball_plausible_per_game` - a leader or an episode line whose
+per-game figure passes the ceiling is withheld, never drawn or said. Tests in
+`tests/test_matchup_865.py` pin the screenshot's case.
+
 ## 879. An episode said Denver led, then that Golden State had actually led all along (2026-12-12)
 
 **What happened.** The owner, over a screenshot of "Warriors and Nuggets
@@ -52698,3 +52777,8 @@ throughout; "the first quarter was close" beside 35-26 is loose. In both,
 ScoreGuard removed a true per-quarter figure (43-31, 38-31): the break
 lines state running totals, so a quarter's own points are not vouched for.
 Before (`Main`): resolved to the wrong game (above).
+
+**Merged with Main (12.12).** This work was §877 on its branch; Main took
+§877 (the playlist roundup) and §878 meanwhile, so it is §879. The
+roundup's opening before its plan (`ROUNDUP_HOW`, Main's §877) is a tap
+hand-over too and carries `CONTENT_OPEN_SETTLED` as well.

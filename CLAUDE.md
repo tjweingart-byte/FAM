@@ -127,7 +127,7 @@ ends in an ID; `grep -n 'rule:ID' docs/claude/*.md` jumps to the full text.
   no forecasting; say anything unresolved inside the piece. [endings-do-not-tease]
 - Every sentence carries information; atmosphere alone is cut. [every-sentence-informs]
 - **Titled by what it turned out to be about**: C3P0's title while he works
- , else the writer's stripped `<<TITLE:>>`; no extra call, never a result;
+  else the writer's stripped `<<TITLE:>>`; no extra call, never a result;
   derived title first, then swapped; `titleOverridden` never replaced; own column;
   a written live-story tile takes the episode's title, summary, category. [title-from-content]
 - `<<NEXT:>>` is the way down (a headline), `<<THREADS:>>` more, filled
@@ -213,8 +213,8 @@ ends in an ID; `grep -n 'rule:ID' docs/claude/*.md` jumps to the full text.
   impressions only damp (`FATIGUE_WEIGHT`); `FILL_ORDER` skips `UNSHELVED`.
   One bank: personalise order, not inventory. [op-taste-scoring]
 - **DailyFAM mixes**: topic ids, never audio; **public by default**, copies
-  private; `loadMixes` takes the bank before the 401; dormant after 48h
-  unplayed. [op-dailyfam-mixes] [mix-dormancy]
+  private; dormant after 48h unplayed; a topic's day: **top five**, 90 s.
+  [op-dailyfam-mixes] [mix-dormancy] [mix-top-five]
 - **A mix is made by naming it**, filled on its page; plays
   best first; Edit topics: X. [mix-made-by-naming] Long typed topics are named short.
   [mix-topic-title] Joint: members edit topics only. [joint-mixes]

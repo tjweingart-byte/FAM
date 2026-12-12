@@ -71,7 +71,7 @@ what is worth telling before anything is written. You never write the script \
 and you never choose its length."""
 
 PLANNER_PROMPT = """You are the editor for a FAM audio brief on: {topic}
-{listener}{covered}
+{listener}{covered}{roundup}
 Before anything is written, decide what is worth telling.
 
 From the material below, identify every candidate story beat: a distinct,
@@ -123,6 +123,18 @@ is a genuine new development, in which case mark it "update".
 """
 
 
+#: A followed playlist topic's daily top five (PROBLEMS.md §877): the editor
+#: picks the day's stories rather than one story's beats.
+ROUNDUP_NOTE = """
+This is the listener's daily top five on {topic}: the five most important
+distinct stories of the last 24 hours, each told briefly. Here a beat is one
+whole story - never two beats about the same story. Priority 1 is the day's
+top story. Select at most {stories}, most important first. If the material
+holds fewer distinct stories, select fewer: never split one story to make
+up the number.
+"""
+
+
 def material_for(plan) -> str:
     """What the planner reads: the live state, the player reports, the local
     findings and the evidence - the same material the writer reads, in the
@@ -167,7 +179,11 @@ def build_prompt(plan) -> str:
     if getattr(plan, "covered", ()):
         covered = COVERED_NOTE.format(
             titles="\n".join(f"- {t}" for t in plan.covered))
+    roundup = ""
+    if getattr(plan, "length_kind", "") == L.ROUNDUP:
+        roundup = ROUNDUP_NOTE.format(topic=topic, stories=L.roundup_stories())
     return PLANNER_PROMPT.format(topic=topic, listener=listener, covered=covered,
+                                 roundup=roundup,
                                  now=listener_clock.now_line(),
                                  material=material_for(plan))
 
