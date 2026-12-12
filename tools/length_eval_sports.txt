@@ -1,0 +1,10 @@
+# The eight sports topics of §878, rerun after §879's scoreboard lookups.
+# kind | expect | question
+myfam | rich | The NFL's biggest storylines this week
+dailyfam | normal | What's new with the Philadelphia Eagles
+trending | normal | What is happening with the Premier League title race
+myfam | rich | What's going on in the NBA this week
+dailyfam | normal | What's new with the Boston Celtics
+dailyfam | normal | What's new with the Dallas Cowboys
+dailyfam | normal | What's new in college football this week
+trending | normal | What's happening in the Champions League
