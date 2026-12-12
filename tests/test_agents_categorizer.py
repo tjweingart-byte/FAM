@@ -26,6 +26,20 @@ from episode_intelligence import Brief
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 
 
+def _tool(name: str):
+    """A module from tools/, with tools/ on the path only while it imports:
+    left there, it shadows a root module of the same name (tools/tag_sync.py
+    over tag_sync.py) for every test after this one (§879)."""
+    import importlib
+
+    path = str(ROOT / "tools")
+    sys.path.insert(0, path)
+    try:
+        return importlib.import_module(name)
+    finally:
+        sys.path.remove(path)
+
+
 @pytest.fixture
 def tree():
     t = topics.category_tree()
@@ -279,8 +293,7 @@ def test_no_filings_report_none_not_zero(tree):
 
 # ------------------------------------------------------------------ the measurement
 def test_the_forty_questions_are_labelled_with_nodes_the_seed_holds():
-    sys.path.insert(0, str(ROOT / "tools"))
-    import nando_eval
+    nando_eval = _tool("nando_eval")
 
     tree_ = nando_eval.seeded_tree()
     assert len(nando_eval.QUESTIONS) == 40
@@ -290,8 +303,7 @@ def test_the_forty_questions_are_labelled_with_nodes_the_seed_holds():
 
 
 def test_nando_in_code_is_never_wronger_than_today():
-    sys.path.insert(0, str(ROOT / "tools"))
-    import nando_eval
+    nando_eval = _tool("nando_eval")
 
     result = nando_eval.run(nando_eval.code_places())
     today = result["today (resolve_category)"]
