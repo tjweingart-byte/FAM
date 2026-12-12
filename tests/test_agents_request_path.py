@@ -24,6 +24,20 @@ from tests.test_agents_off import ALL_ON, use
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 
 
+def _tool(name: str):
+    """A module from tools/, with tools/ on the path only while it imports:
+    left there, it shadows a root module of the same name (tools/tag_sync.py
+    over tag_sync.py) for every test after this one (§879)."""
+    import importlib
+
+    path = str(ROOT / "tools")
+    sys.path.insert(0, path)
+    try:
+        return importlib.import_module(name)
+    finally:
+        sys.path.remove(path)
+
+
 @pytest.fixture(autouse=True)
 def fresh():
     netenyahu.reset()
@@ -178,8 +192,7 @@ def test_a_tap_keeps_the_pipelines_answer(signed):
 
 # ------------------------------------------------------------------ the served-model probe
 def _probe():
-    sys.path.insert(0, str(ROOT / "tools"))
-    import agent_probe
+    agent_probe = _tool("agent_probe")
 
     return agent_probe
 
