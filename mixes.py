@@ -169,8 +169,6 @@ LONGEST_DATE = "Wednesday, September 30, 2026"
 #: `/api/next`, a vibe and a saved item all take a query of up to 300
 #: characters, and each of them is handed this prompt back.
 MAX_PROMPT = 300
-#: Tried longest first, and the first that fits is used: a long typed topic
-#: loses the instruction about yesterday before it loses its own words.
 #: **A followed subject's daily episode is its top five** (PROBLEMS.md §877,
 #: the owner 12.12: "Each category in the myFAM page should have one episode
 #: at the top everyday that has the top 5 stories in that topic. This should
@@ -181,6 +179,8 @@ MAX_PROMPT = 300
 #: field anywhere. Both longer endings carry `ROUNDUP_MARK`; only a prompt so
 #: long that neither fits falls back to "." and an ordinary briefing.
 ROUNDUP_MARK = ": the top five stories of the last 24 hours"
+#: Tried longest first, and the first that fits is used: a long typed topic
+#: loses the instruction about yesterday before it loses its own words.
 DAILY_ENDINGS = (
     ROUNDUP_MARK + ", each told briefly: what happened and why it matters. "
     "Skip background the listener heard yesterday.",

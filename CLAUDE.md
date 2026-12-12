@@ -213,7 +213,8 @@ ends in an ID; `grep -n 'rule:ID' docs/claude/*.md` jumps to the full text.
   impressions only damp (`FATIGUE_WEIGHT`); `FILL_ORDER` skips `UNSHELVED`.
   One bank: personalise order, not inventory. [op-taste-scoring]
 - **DailyFAM mixes**: topic ids, never audio; **public by default**, copies
-  private; dormant after 48h unplayed; a topic's day: **top five**, 90 s. [op-dailyfam-mixes] [mix-dormancy] [mix-top-five]
+  private; dormant after 48h unplayed; a topic's day: **top five**, 90 s.
+  [op-dailyfam-mixes] [mix-dormancy] [mix-top-five]
 - **A mix is made by naming it**, filled on its page; plays
   best first; Edit topics: X. [mix-made-by-naming] Long typed topics are named short.
   [mix-topic-title] Joint: members edit topics only. [joint-mixes]
