@@ -52653,6 +52653,18 @@ guard: `basketball_plausible_per_game` - a leader or an episode line whose
 per-game figure passes the ceiling is withheld, never drawn or said. Tests in
 `tests/test_matchup_865.py` pin the screenshot's case.
 
+**Every other page checked (same day).** The NBA reads
+`season_averages`/`team_season_averages`, averages by name. Football's
+leaders are totals and say "Season totals"; its per-game team figures are
+the provider's `*_per_game` fields or the table's points over games. Hockey's
+leaders are totals ("Season totals"), its team figures `*pergame` names or
+goals over games played. Baseball's per-game runs are the table's runs over
+games; the rest are rates or totals labelled as such. Soccer averages its own
+finished matches. One hole remained, in college basketball's **team** bars:
+totals with no `games_played` were divided by 1. Now the players' games
+stand in; with neither, or above `TEAM_PER_GAME_CEILING`, the bar is left
+out.
+
 ## 879. An episode said Denver led, then that Golden State had actually led all along (2026-12-12)
 
 **What happened.** The owner, over a screenshot of "Warriors and Nuggets

@@ -868,5 +868,5 @@ and `limit` = Lines.
 | 52471 | 53 | 875. Season stats on every game's page, finals and college too; full team names (2026-12-11) |
 | 52524 | 53 | 876. The matchup pages' figures kept in MongoDB Atlas (2026-12-11) |
 | 52577 | 55 | 877. A playlist topic's daily episode is its top five, in a minute and a half (2026-12-12) |
-| 52632 | 24 | 878. College basketball's season totals drawn as "Avg. per game" (2026-12-12) |
-| 52656 | 130 | 879. An episode said Denver led, then that Golden State had actually led all along (2026-12-12) |
+| 52632 | 36 | 878. College basketball's season totals drawn as "Avg. per game" (2026-12-12) |
+| 52668 | 130 | 879. An episode said Denver led, then that Golden State had actually led all along (2026-12-12) |
