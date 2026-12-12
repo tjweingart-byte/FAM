@@ -52749,3 +52749,23 @@ What reading the scripts found, which the numbers do not:
 - Two openings speak about the material: "Markets were shut today, so the
   last session with a reported close is Thursday"; NFL's "Sunday's games
   have not been played yet."
+
+**The four fixes (2026-12-12, the owner: "yes, fix those four and rerun the
+five").**
+- *No retelling.* The prompt says each body paragraph adds something not yet
+  said and the close repeats no fact or figure; `StructuredStream.repeats`
+  flags a body or close sentence of six or more content words, 65% of them
+  already said (measured on run 48998125514's repeats; both examples score
+  under it), and a flagged one is a reason for the one revision ahead of the
+  tap. At a tap nothing is cut for it.
+- *A lede a check removed.* The reader tells the stream what passed its
+  checks (`note_heard`); a lede none of whose sentences was heard is marked
+  `lede_lost`, and ahead of the tap the revision is asked for a lede without
+  the unconfirmed score or figure. At a tap the episode still opens on the
+  nut graf: unfixed there.
+- *The planner* is told an injury is a beat only for a major player out or
+  doubtful, never the lead, priority 3.
+- *Sports is known more widely* (`_is_sports`): also by the brief's sports
+  structure, a roster team or a league or sport named in the question or the
+  brief's subject, or a sports category - so `SPORTS_INJURIES` reaches an
+  episode with no scoreboard.

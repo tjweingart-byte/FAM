@@ -106,6 +106,10 @@ Rules:
 - Selecting one beat is a valid answer on a quiet day.
 - Never select "already_covered" beats.
 - Only what the material below says. Nothing from memory.
+- Sports: an injury is a beat only when a major player - a side's leading
+  player by the figures, or one the sources single out as central - is out or
+  doubtful, and then one beat, never the lead, priority 3. Every other injury
+  is not a beat: leave the injury report out (§878).
 
 It is currently {now}.
 

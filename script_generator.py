@@ -2240,11 +2240,14 @@ closing lines. Plain text in every string: no markdown, and \\" for a quote mark
   important. Each stands alone, so any paragraph can be cut from the bottom
   without breaking what comes after it. Aim for about {s.body_target_words}
   words in all, never more than {s.body_max_words}. A thin body is fine: on a
-  quiet day one paragraph, or none, is the right answer.
+  quiet day one paragraph, or none, is the right answer. Each paragraph adds
+  something not yet said: never retell the lede or the nut graf, never give a
+  fact, name or figure a second time.
 - close: {_sentences(close.min_sentences, close.max_sentences)}, at most {close.max_words} words. A last
   concrete detail, or a next step already scheduled - a date, a vote, a game -
   said as a fact. It leans only on the lede and nut graf, never on a body
-  paragraph. No recap, no summary, no prediction, no question.
+  paragraph. No recap, no summary, no prediction, no question, and no fact or
+  figure already said: a close that repeats the lede is a recap.
 
 Length: about {s.target_words} words for the whole episode is normal, not a
 minimum. When in doubt, shorter: an episode under that is a success. Past
@@ -2332,16 +2335,39 @@ Otherwise leave injuries out.
 """
 
 
+#: Words that make a question a sports one without a team named: leagues,
+#: sports, and what is only said of them (§878, the Eagles episode with no
+#: scoreboard read as not sports).
+_SPORTS_WORDS = re.compile(
+    r"\b(nfl|nba|wnba|mlb|nhl|mls|ncaa|premier league|champions league|la liga|"
+    r"serie a|bundesliga|formula 1|f1|nascar|pga|atp|wta|ufc|super bowl|"
+    r"world series|stanley cup|playoffs?|mvp|quarterback|touchdowns?|"
+    r"football|baseball|basketball|hockey|soccer|tennis|golf|cricket|rugby|"
+    r"curling|boxing)\b", re.I)
+
+
 def _is_sports(plan: EpisodePlan) -> bool:
-    """Whether this is a sports episode: the brief's live domain, a player
-    report, or a scoreboard's. Never raises."""
+    """Whether this is a sports episode: the brief's live domain or sports
+    structure, a player report, a sports scoreboard, a roster team or a
+    league or sport named in the question or the brief's subject, or a sports
+    category. Never raises."""
     try:
-        if str(getattr(plan.brief, "live_domain", "") or "") == "sports":
+        brief = plan.brief
+        if str(getattr(brief, "live_domain", "") or "") == "sports":
+            return True
+        if str(getattr(brief, "structure", "") or "").startswith("sports"):
             return True
         if plan.players is not None:
             return True
         live = plan.live
-        return live is not None and str(getattr(live, "domain", "") or "") == "sports"
+        if live is not None and str(getattr(live, "domain", "") or "") == "sports":
+            return True
+        text = f"{plan.query} {getattr(brief, 'subject', '') or ''}"
+        import live_route
+
+        if live_route.teams_in(text) or _SPORTS_WORDS.search(text):
+            return True
+        return episode_facet(plan) == "sports"
     except Exception:  # noqa: BLE001
         return False
 
@@ -3003,6 +3029,8 @@ class _ScriptReader:
         import structured_script
 
         self.structured = structured_script.new_stream(plan)
+        #: What a structured script's reader passed on, after the checks.
+        self.heard: list = []
         # Mclovin's checks (§435), beside the guards - only while Netenyahu
         # lets him work on this episode. None otherwise, and nothing changes.
         self.mclovin = None
@@ -3086,6 +3114,9 @@ class _ScriptReader:
             text = self.structured.feed(text)
             if not text:
                 return []
+            out = self._feed_text(text)
+            self.heard.extend(out)
+            return out
         return self._feed_text(text)
 
     def _feed_text(self, text: str) -> list[str]:
@@ -3143,6 +3174,8 @@ class _ScriptReader:
             # What the JSON still owed (a section cut off mid-way), read as
             # sentences before the tail; then the structure's record.
             out.extend(self._feed_text(self.structured.finish()))
+            self.heard.extend(out)
+            self.structured.note_heard(self.heard)
             self._note_structure()
         self.buffer = _take_pronunciations(self.buffer, self.notes, self.shared)
         tail = clean_for_speech(self.buffer)

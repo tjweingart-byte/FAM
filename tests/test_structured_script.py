@@ -340,3 +340,72 @@ def test_the_player_report_and_the_deep_preview_put_injuries_last():
     preview = episode_intelligence.SPORTS_DEPTH_SHAPES["sports_preview"]
     assert preview.index("injur") > preview.index("forecast markets")
     assert "only when a leading player is out or doubtful" in preview
+
+
+# --- the first measurement's four fixes (§878) ----------------------------------
+
+def test_a_body_that_retells_the_lede_is_asked_to_change():
+    doc = _doc(
+        lede="Ukraine and Russia may pause fighting over the Christmas and New Year "
+             "holidays. Ukrainian President Zelenskyy says he has agreed in principle.",
+        body=["Zelenskyy says he has agreed in principle to a ceasefire over "
+              "Christmas and New Year.", "The defence held the Giants to 61 yards."])
+    stream = _stream()
+    _feed(stream, json.dumps(doc))
+    assert stream.repeats() == ["Zelenskyy says he has agreed in principle to a "
+                                "ceasefire over Christmas and New Year."]
+    assert any("retells what was already said" in v for v in stream.violations())
+    assert stream.record()["repeats"] == 1
+
+
+def test_the_examples_do_not_repeat_themselves():
+    for _query, script in sg.STRUCTURED_EXAMPLES:
+        stream = _stream()
+        _feed(stream, json.dumps(script))
+        assert stream.repeats() == []
+
+
+def test_a_lede_a_check_removed_is_marked_for_the_revision():
+    stream = _stream()
+    _feed(stream, json.dumps(_doc()))
+    stream.note_heard(["That puts them first in the East.",
+                       "One more win clinches the division."])
+    assert stream.lede_lost
+    assert any("The lede was not spoken" in v for v in stream.violations())
+    kept = _stream()
+    _feed(kept, json.dumps(_doc()))
+    kept.note_heard(["The Eagles beat the Giants 24-17 on Sunday."])
+    assert not kept.lede_lost
+
+
+def test_the_reader_notes_a_lede_the_score_guard_removed():
+    notes = sg.ScriptNotes()
+    reader = sg._ScriptReader(_structured_plan(), notes)
+    reader.feed(json.dumps(_doc()))
+    # As the score guard would: the lede's sentences never passed on.
+    reader.heard = [h for h in reader.heard if "24-17" not in h and "fifth" not in h]
+    reader.finish()
+    assert notes.structured_stream.lede_lost
+
+
+def test_sports_is_known_by_team_league_or_sport_named():
+    for query in ("What's new with the Philadelphia Eagles",
+                  "The NFL's biggest storylines this week",
+                  "What happened in curling this weekend"):
+        assert sg._is_sports(sg.plan_episode(query, 1.5, search=False)), query
+    for query in ("What did the Federal Reserve decide this week",
+                  "Why is the stock market moving today"):
+        assert not sg._is_sports(sg.plan_episode(query, 1.5, search=False)), query
+
+
+def test_the_planner_holds_injuries_back_but_a_major_players():
+    import length_planner
+
+    assert "an injury is a beat only when a major player" in length_planner.PLANNER_PROMPT
+    assert "never the lead" in length_planner.PLANNER_PROMPT
+
+
+def test_the_writer_is_told_never_to_retell():
+    prompt = sg.build_prompt(_structured_plan())
+    assert "never retell the lede or the nut graf" in prompt
+    assert "a close that repeats the lede is a recap" in prompt

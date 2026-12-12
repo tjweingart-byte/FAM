@@ -56,6 +56,27 @@ _MARKER = re.compile(r"<<[^<>]*>>", re.S)
 _PROSE_AFTER = 24
 
 
+#: Words a repeat is not judged by (§878).
+_STOP = frozenset("""a an and are as at be been but by for from had has have he
+her his in into is it its of on or that the their them they this to was were
+which who will with would than then there these those after before about over
+under said says not more most also just only very what when where while why
+how""".split())
+#: A body or close sentence of at least `REPEAT_LEAST` content words, this
+#: share of them already said, retells (§878: measured on the first five
+#: structured episodes; the examples score under it).
+REPEAT_SHARE = 0.65
+REPEAT_LEAST = 6
+
+
+def content_words(text: str) -> set:
+    """The words a sentence's information is in: no stop words, no short
+    words except numbers. Commas inside numbers are dropped first."""
+    text = re.sub(r"(?<=\d),(?=\d)", "", str(text or "").lower())
+    return {w for w in re.findall(r"[a-z0-9][a-z0-9'.]*[a-z0-9]|[a-z0-9]", text)
+            if w not in _STOP and (len(w) > 3 or w[0].isdigit())}
+
+
 def _sentence_end(text: str):
     from script_generator import find_sentence_end
 
@@ -121,6 +142,7 @@ class StructuredStream:
         self.emitted_words = 0
         self.body_words = 0
         self.post_open = False        # a "<<" seen after the object
+        self.lede_lost = False        # a check removed every lede sentence
 
     # -- feeding -------------------------------------------------------------
     def feed(self, text: str) -> str:
@@ -362,9 +384,44 @@ class StructuredStream:
         out["trimmed"] = bool(self.trimmed) or any(
             s.dropped for s in self.sections.values())
         out["long_sentences"] = len(self.long_sentences())
+        out["repeats"] = len(self.repeats())
+        out["lede_lost"] = self.lede_lost
         if self.stray:
             out["stray_chars"] = len(self.stray)
         return out
+
+    def note_heard(self, heard: list) -> None:
+        """What the reader actually passed on, after its checks. A lede
+        every sentence of which a check removed (a score no scoreboard
+        confirms, §878's Eagles episode) leaves the nut graf opening on
+        nothing: marked, for the one revision ahead of the tap."""
+        lede = self.sections["lede"].spoken
+        if not lede:
+            return
+        said = [content_words(h) for h in heard or ()]
+
+        def kept(sentence):
+            mine = content_words(sentence)
+            return not mine or any(len(mine & h) >= 0.8 * len(mine) for h in said)
+
+        self.lede_lost = not any(kept(s) for s in lede)
+
+    def repeats(self) -> list:
+        """Body and close sentences that retell what was already said - the
+        lede, the nut graf or an earlier paragraph (§878)."""
+        seen = set()
+        for name in ("lede", "nut_graf"):
+            for sentence in split_sentences(self.sections[name].raw):
+                seen |= content_words(sentence)
+        found = []
+        for text in list(self.paragraphs) + [self.sections["close"].raw]:
+            for sentence in split_sentences(text):
+                mine = content_words(sentence)
+                if (len(mine) >= REPEAT_LEAST
+                        and len(mine & seen) >= REPEAT_SHARE * len(mine)):
+                    found.append(sentence)
+                seen |= mine
+        return found
 
     def long_sentences(self) -> list:
         limit = self.s.max_sentence_words
@@ -404,6 +461,14 @@ class StructuredStream:
             if paragraph and count > high:
                 found.append(f"Body paragraph {n} is {count} sentences; the most "
                              f"is {high}.")
+        if self.lede_lost:
+            found.append("The lede was not spoken: a fact check removed it, "
+                         "because it gave a score or figure the live data does "
+                         "not confirm. Write a lede that says what happened "
+                         "without that score or figure.")
+        for sentence in self.repeats()[:4]:
+            found.append(f'This sentence retells what was already said; cut it '
+                         f'or say something new: "{sentence[:120]}"')
         for sentence in self.long_sentences()[:4]:
             found.append(f'This sentence is {L.count_words(sentence)} words; none '
                          f'may pass {self.s.max_sentence_words}: "{sentence[:120]}"')
