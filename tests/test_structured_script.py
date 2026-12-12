@@ -1,4 +1,4 @@
-"""Structured scripts (PROBLEMS.md §878): the JSON reader, its limits, the
+"""Structured scripts (PROBLEMS.md §880): the JSON reader, its limits, the
 config's derived numbers and the writer's reader around it. No key, no model."""
 import dataclasses
 import json
@@ -342,7 +342,7 @@ def test_the_player_report_and_the_deep_preview_put_injuries_last():
     assert "only when a leading player is out or doubtful" in preview
 
 
-# --- the first measurement's four fixes (§878) ----------------------------------
+# --- the first measurement's four fixes (§880) ----------------------------------
 
 def test_a_body_that_retells_the_lede_is_asked_to_change():
     doc = _doc(
@@ -411,7 +411,7 @@ def test_the_writer_is_told_never_to_retell():
     assert "a close that repeats the lede is a recap" in prompt
 
 
-# --- the next two fixes (§878, third run) ---------------------------------------
+# --- the next two fixes (§880, third run) ---------------------------------------
 
 def test_the_figure_guard_reads_decimals_said_as_one_number():
     import figure_guard

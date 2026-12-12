@@ -196,7 +196,7 @@ _PERIOD = re.compile(
     r"|\b(?P<unit2>quarter|period|inning|half|set|round) (?P<num>[1-9])\b"
     r"|\b(?P<named>half-?time|overtime|two-minute warning|stoppage time|"
     r"extra time|end of regulation|"
-    # An inning, never a table (§879): "top of the table" and "top of the
+    # An inning, never a table (§881): "top of the table" and "top of the
     # Premier League" are a season, and were dropped as a period.
     r"(?:top|bottom) of the (?:first|second|third|fourth|fifth|sixth|seventh|"
     r"eighth|ninth|tenth|eleventh|twelfth|\d{1,2}(?:st|nd|rd|th)|inning))\b", re.I)
@@ -239,7 +239,7 @@ _STANDING = re.compile(
     r"are up|is up|are down|is down|are tied|is tied|tied at|are level|is level|"
     r"level at|in front)\b(?!\s+(?:the|all|every)\s+(?:league|nfl|nba|nhl|mlb|"
     r"afc|nfc|division|conference|nation|country|series|majors|wnba|team|way|"
-    # A table, not a game (§879): "Arsenal lead the Premier League".
+    # A table, not a game (§881): "Arsenal lead the Premier League".
     r"premier|champions|bundesliga|la liga|serie a|ligue|mls|table|standings|"
     r"title race|group|east|eastern|west|western|sec|acc|big ten|big 12|"
     r"pac-12|big east)\b)",

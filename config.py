@@ -2678,7 +2678,7 @@ class Settings:
     # the per-type switch in the config file.
     length_mode: str = field(
         default_factory=lambda: os.environ.get("LENGTH_MODE", "").strip().lower())
-    # Structured scripts (PROBLEMS.md §878): a myFAM or DailyFAM episode's
+    # Structured scripts (PROBLEMS.md §880): a myFAM or DailyFAM episode's
     # writer answers in JSON - angle, lede, nut graf, body points, body,
     # close - read as it streams, and code holds the sentence limits and the
     # word cap. `0` puts them back to plain text at once (search and Go

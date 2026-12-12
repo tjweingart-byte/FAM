@@ -11,7 +11,7 @@ judgement, decided in code and spending nothing:
 * **sports** - the question or the brief names a team in `ROSTER` (the four
   US major leagues), a named broadcast slot (`named_slots`), a team in a
   league catalogue this server already read (`balldontlie_scores.TEAMS`), or
-  a league the scoreboard covers by its own name (`leagues_in`, §879);
+  a league the scoreboard covers by its own name (`leagues_in`, §881);
 * **markets** - the question says a market word *and* the brief's
   `live_entity` could be a listing (`live_sources.looks_like_a_listing`).
 
