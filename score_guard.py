@@ -23,7 +23,7 @@ What is checked, per sentence, against what the scoreboard said (`plan.live`):
   scoreboard says final, and only the right way round.
 * **Who is ahead** in a game under way - only the side the scoreboard says.
 
-* **How it went** (§877) - a side said to have led for a long stretch is
+* **How it went** (§879) - a side said to have led for a long stretch is
   removed when the scoreboard's breaks say it led at none, and another
   sport's word for a part ("three periods" of an NBA game) is put right
   (`reword`), or removed when its count is past the league's parts.
@@ -163,7 +163,7 @@ _LINE = re.compile(
 
 def is_line(sentence: str) -> bool:
     """Whether a scoreboard sentence is a player's line, an earlier meeting
-    or the score at the end of a finished part (§857, §877) rather than the
+    or the score at the end of a finished part (§857, §879) rather than the
     game's own state now."""
     return bool(_LINE.search(sentence or ""))
 
@@ -281,7 +281,7 @@ def _team_words(team: str, other: str) -> str:
 
 
 # --------------------------------------------------------------------------
-# What a game's parts are called (§877)
+# What a game's parts are called (§879)
 # --------------------------------------------------------------------------
 #: The scoreboard's term line, as `balldontlie_scores.TERM_LINE` writes it.
 _TERM_FACT = re.compile(r"games are played in (quarters|halves|periods|innings);")
@@ -342,7 +342,7 @@ def _wrong_parts(text: str, term: str) -> list:
 
 
 # --------------------------------------------------------------------------
-# A final two wire reports agree on (§877)
+# A final two wire reports agree on (§879)
 # --------------------------------------------------------------------------
 #: The packet's label for a wire service, paper of record or primary source
 #: (`research.TIER_LABELS["primary"]`); copied, not imported, so this module
@@ -361,7 +361,7 @@ def wire_finals(evidence: str) -> set:
     in a sentence with a result word and no period named, in sources graded
     wire, paper of record or primary, with different titles (one page read
     twice is one report). The owner, 12.12: "let a final stand when two wire
-    reports agree" - only where there is no scoreboard (§877)."""
+    reports agree" - only where there is no scoreboard (§879)."""
     seen: dict = {}
     if not evidence:
         return set()
@@ -409,7 +409,7 @@ class ScoreGuard:
         self.allowed = _pairs_in_facts(s for s in sentences if not is_line(s))
         self.allowed |= _report_pairs(s for s in sentences if is_line(s))
         #: The finals two wire reports agree on, said when there is no
-        #: scoreboard at all (§877); empty otherwise.
+        #: scoreboard at all (§879); empty otherwise.
         self.wire_finals: set = set()
         if facts is None and self.active:
             self.wire_finals = wire_finals(str(getattr(plan, "evidence", "") or ""))
@@ -434,14 +434,14 @@ class ScoreGuard:
             self.allowed |= _report_pairs(
                 list(getattr(getattr(players, "facts", None), "facts", []) or []))
         # Where the game stands now: never a line's period - "At the end of
-        # the second quarter" is history, not the clock (§877).
+        # the second quarter" is history, not the clock (§879).
         self.periods = [p for s in sentences if not is_line(s)
                         for p in _periods_in(s)]
         #: The league's word for a game's parts, from the scoreboard's own
         #: term line (`balldontlie_scores.TERM_LINE`), or "".
         self.term = next((m.group(1) for m in map(_TERM_FACT.search, sentences)
                           if m), "")
-        #: The side the scoreboard says led at no break (§877), as
+        #: The side the scoreboard says led at no break (§879), as
         #: `_team_words` - only when the other led at every one.
         self.never_led = ""
         for sentence in sentences:
@@ -554,7 +554,7 @@ class ScoreGuard:
         return ""
 
     def reword(self, sentence: str) -> str:
-        """The sentence with the league's own word for its parts (§877):
+        """The sentence with the league's own word for its parts (§879):
         "tight through three periods" of an NBA game is "tight through three
         quarters". A count past the league's parts ("the fifth quarter" of a
         college half) is left for `why_not`, which removes it - put right, it

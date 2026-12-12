@@ -52574,7 +52574,7 @@ TTL index and the boot read are seen on production's `/api/health` →
 the next deploy `restored` above 0). A write that fails is dropped, not
 retried: memory still holds it, and the team's next read writes it again.
 
-## 877. An episode said Denver led, then that Golden State had actually led all along (2026-12-12)
+## 879. An episode said Denver led, then that Golden State had actually led all along (2026-12-12)
 
 **What happened.** The owner, over a screenshot of "Warriors and Nuggets
 battle midweek" (1.5 min): its captions said, in order, "Denver had led for
@@ -52644,7 +52644,7 @@ production's quality row, `evidence`, for 14 days or until graded):
   given, and to use the word given. Search's pinned prompts are unchanged
   (the live block is not in them; the opening note is browse-only).
 
-`tests/test_settled_facts_877.py` (23), including the three captions against
+`tests/test_settled_facts_879.py` (23), including the three captions against
 the real game's line: the first is removed, the other two spoken.
 
 **Not done, the rest of the owner's plan (asked for in order):** a fact sheet
@@ -52671,7 +52671,7 @@ a period of a game the scoreboard says is scheduled") and the script said
 "Two players carried it" and named one. Two teams named are one game now:
 theirs, in the window or else in the first team's schedule within a week,
 or none - never a game only one of them plays. One team named is
-unchanged. Tests in `test_settled_facts_877.py`.
+unchanged. Tests in `test_settled_facts_879.py`.
 
 **A final two wire reports agree on stands (the owner, 12.12: "let a
 final stand when two wire reports agree").** A tap run with the scoreboard
@@ -52687,7 +52687,7 @@ state is never taken from it (a review before the merge: two recaps of an
 earlier meeting would have made tonight's game "final" and let "won
 tonight" through), so a result said as tonight's, a period, "under way" and
 who is ahead are still removed. This narrows [score-guard] at the owner's
-direction. Tests in `test_settled_facts_877.py`.
+direction. Tests in `test_settled_facts_879.py`.
 
 **The runs on the fixed commit (12.12, `1cc45b8`).** Both resolved the game
 (final, the four breaks, "quarters"). Tile tap (`--tap myfam`), 276 words:

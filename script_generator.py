@@ -1200,10 +1200,10 @@ class ScriptNotes:
     #: (§259): a score, period or result the scoreboard did not vouch for.
     #: Each is a prompt rule failing; `write.py` prints them. Entries that
     #: start "reworded, kept:" were spoken, with another sport's word for a
-    #: part of the game put right (§877).
+    #: part of the game put right (§879).
     score_drops: tuple = ()
     #: How many sentences were spoken before a hand-over's second call took
-    #: over (§456, §836), or None when there was none (§877).
+    #: over (§456, §836), or None when there was none (§879).
     handover_after: Optional[int] = None
     #: Sentences `figure_guard.FigureGuard` removed: a market figure the
     #: material did not state (§269).
@@ -2080,7 +2080,7 @@ adds up to for this listener, said once - never a retelling of the beats. For
 this episode those two sentences replace the usual rule about the ending: they
 are the landing, and nothing comes after them."""
 
-#: The opening of a tap whose plan is still being made (§877): it is spoken
+#: The opening of a tap whose plan is still being made (§879): it is spoken
 #: before the rest is decided and can never be taken back, so it says only
 #: what is settled. The Warriors-Nuggets episode opened on a comeback that
 #: never happened, and the half written from the plan corrected it aloud.
@@ -4690,7 +4690,7 @@ class ScriptGenerator:
                 if handed:
                     if notes is not None:
                         # Where the second call took over, for `write.py --tap`
-                        # and the record (§877): the sentences before it are
+                        # and the record (§879): the sentences before it are
                         # the first call's, written without the plan.
                         notes.handover_after = len(spoken)
                     set_aside = reader.buffer

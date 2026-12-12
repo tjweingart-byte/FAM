@@ -1,4 +1,4 @@
-"""An episode that contradicts itself (§877).
+"""An episode that contradicts itself (§879).
 
 The Warriors-Nuggets episode said, in order: "Denver had led for much of the
 night, and the score was tight through three periods." / Curry's fourth

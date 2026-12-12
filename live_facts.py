@@ -404,7 +404,7 @@ class LiveFacts:
                 "describe a source or tell them to ignore one: say what is "
                 "true and carry on.")
             if self.domain == "sports":
-                # How the game went (§877): the scoreboard's score at the end
+                # How the game went (§879): the scoreboard's score at the end
                 # of each part, where it gives one, is the settled account -
                 # an episode opened on a Denver lead in a game Denver led at
                 # no break, and called an NBA game's quarters "periods".

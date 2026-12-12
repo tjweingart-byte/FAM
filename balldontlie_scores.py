@@ -307,7 +307,7 @@ def game_facts(league: League, row: dict, status: str,
     return said
 
 
-#: What a game's parts are called aloud, per league (§877) - "quarters" for
+#: What a game's parts are called aloud, per league (§879) - "quarters" for
 #: an NBA game, never "periods". Separate from `Shape.period`, which is how a
 #: live clock is read (the NFL's is blank there, but it plays quarters).
 TERMS = {
@@ -338,7 +338,7 @@ def period_points(row: dict, status: str = "") -> list:
     `home_ot1`..; the visitor's as `visitor_` (or `away_`). BALLDONTLIE's NBA
     rows carry them (its docs, read 12.12); another league's, where present,
     are read the same way, and a league without them gives nothing - never a
-    guess (§877).
+    guess (§879).
 
     Only parts with both sides' figures, and only up to the first gap. Under
     way, the part the live clock is in (`period`) and any after it are left
@@ -364,7 +364,7 @@ def period_points(row: dict, status: str = "") -> list:
 
 def flow_facts(league: League, row: dict, status: str,
                teams: Optional[dict] = None) -> list:
-    """How a game under way or finished went, by the scoreboard (§877): the
+    """How a game under way or finished went, by the scoreboard (§879): the
     score at the end of each finished part, who was ahead at each, and the
     league's word for its parts. Built in code from the provider's figures,
     never from an article, so the writer's account of who led when has
@@ -1038,7 +1038,7 @@ class ScoreBoard(LiveSource):
         ids = [t.get("id") for t in teams]
         rows = await self._window(league, ids)
         if len(ids) >= 2:
-            # Two teams named is one game: theirs, or none (§877). It fell
+            # Two teams named is one game: theirs, or none (§879). It fell
             # back to any game either played, so "how the Nuggets-Warriors
             # game ended", asked two days after it (outside the window),
             # resolved to the Warriors' next game against Cleveland, still
@@ -1135,7 +1135,7 @@ class ScoreBoard(LiveSource):
         status = believable(status_of(row), row, SHAPES[key])
         said = game_facts(league, row, status, catalogue)
         # How the game went, as the scoreboard counts it, and what its parts
-        # are called (§877): the settled account the writer opens from.
+        # are called (§879): the settled account the writer opens from.
         said += flow_facts(league, row, status, catalogue)
         said += await self._seasons(league, row, catalogue)
         if status in (live_facts.IN_PROGRESS, live_facts.FINAL):

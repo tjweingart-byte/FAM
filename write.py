@@ -68,7 +68,7 @@ async def main() -> int:
                          "written ahead (myfam, dailyfam, trending, startup, "
                          "push): content-driven length, the writer opening "
                          "while the planner works, then handing over (§836, "
-                         "§877). Search and Go Deeper never take this path.")
+                         "§879). Search and Go Deeper never take this path.")
     args = ap.parse_args()
 
     import dataclasses
