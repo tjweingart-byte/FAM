@@ -52769,3 +52769,22 @@ five").**
   structure, a roster team or a league or sport named in the question or the
   brief's subject, or a sports category - so `SPORTS_INJURIES` reaches an
   episode with no scoreboard.
+
+**After the four fixes (2026-12-12, Writing run 49004777057, the same five).**
+Structured: mean 62 s (59-70 s apart from markets at 56 s), median 61 s, none
+over 2:15, frame held 5/5, nothing trimmed, revised 2/5 (one 26-word
+sentence, one retelling the code caught: both revisions kept). Old arm: mean
+93 s. Writer and planner calls the tool counts: about $0.016 old, $0.027
+structured, per five.
+- The Eagles episode has no injury list: the planner chose Milton's future
+  and the next game, and the lede is the loss and his interceptions.
+- No lede was lost this time, so the revision for it is untested on a real
+  script.
+- Repeats are fewer but not gone: the Fed body says Trump wanted a cut again
+  (under the 65% line), and the Trending close repeats the body's first
+  window.
+- Still to fix, outside the four: markets opened "Markets are closed on
+  Saturday, so the last session was Friday", then told Thursday (Friday's
+  close was not in the material) - a sentence about the material, and wrong;
+  the figure guard removed "four point fifteen percent" as a "19%" that is
+  not in the material, a false alarm in its spelled-number reading.
