@@ -52714,3 +52714,38 @@ the fixed minute and a half.
   that as a tease (`rule:endings-do-not-tease`) is for the listening test.
 - With `STRUCTURED_SCRIPTS=0` the planner's ceiling (337 words) sits above the
   valve (292), so a plan near its ceiling is cut by the valve.
+
+**First measurement (2026-12-12, Writing run 48998125514, `--only 5`, on the
+owner's yes; run 48997543691 before it wrote the same five and lost them to a
+bug in the tool's report, fixed).** Estimated seconds (words at 150 wpm):
+
+| | old browse | structured |
+|---|---|---|
+| mean | 90 s | 67 s |
+| range | 82-108 s | 59-75 s |
+
+None over 2:15; median 66 s, *under* the 1:15-1:40 band; all under 1:50; the
+frame's sentence counts held in all five; nothing trimmed; one revision (Fed:
+a 26-word sentence), accepted. No prose answers. Model calls the tool counts:
+about $0.015 for the old arm and $0.029 for the structured arm (planner
+included) per five; the brief and the research are not in that count. The
+ahead planner took 12-16 s (nobody waits on it).
+
+What reading the scripts found, which the numbers do not:
+- **Sections repeat each other.** Trending says "Zelenskyy has agreed in
+  principle" in the lede and again in the body, Zaporizhzhia twice; the Fed
+  episode says Trump wanted a cut twice and closes on the nut graf's
+  "highest since October 2025"; markets closes on the lede's 1,589 points. A
+  close that repeats is the recap the rule forbids. The prompt does not yet
+  say the body never retells the lede or nut graf.
+- **The score guard dropped the Eagles lede** ("lost 39-38", no scoreboard),
+  so the episode opened on "The loss left Philadelphia at four and eight".
+  The old arm lost the same sentence; with a structure, losing the lede
+  leaves a nut graf with nothing before it.
+- **The Eagles episode is still an injury list in the body** (Woolen,
+  Trotter, Hurts, Goedert): the planner's candidate beats were injuries, and
+  whether `SPORTS_INJURIES` reached that prompt (it needs a sports live
+  domain or a player report) the log does not say.
+- Two openings speak about the material: "Markets were shut today, so the
+  last session with a reported close is Thursday"; NFL's "Sunday's games
+  have not been played yet."
