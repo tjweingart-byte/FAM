@@ -23,6 +23,11 @@ What is checked, per sentence, against what the scoreboard said (`plan.live`):
   scoreboard says final, and only the right way round.
 * **Who is ahead** in a game under way - only the side the scoreboard says.
 
+* **How it went** (§877) - a side said to have led for a long stretch is
+  removed when the scoreboard's breaks say it led at none, and another
+  sport's word for a part ("three periods" of an NBA game) is put right
+  (`reword`), or removed when its count is past the league's parts.
+
 With no scoreboard at all (no provider, a refused account, a timeout, a stuck
 feed) every one of those is removed, because nothing could vouch for it.
 
@@ -151,14 +156,15 @@ _LOST = re.compile(rf"\b({_NUM})\s+(?:loss(?:es)?|defeats)\b|\blost\s+({_NUM})\b
 #: assists in 9 minutes" taken as a score let "the Warriors lead 15 to 9"
 #: through. A test holds every line those functions write to this pattern.
 _LINE = re.compile(
-    r"^(?:Earlier this season |For the .+, from the box score)"
+    r"^(?:Earlier this season |For the .+, from the box score|At the end of )"
     r"|\bin \d+ minutes\b"
     r"|\b(?:completed \d+ of \d+ passes|r[au]n \d+ times? for|caught \d+ pass)", re.I)
 
 
 def is_line(sentence: str) -> bool:
-    """Whether a scoreboard sentence is a player's line or an earlier
-    meeting rather than the game's own state (§857)."""
+    """Whether a scoreboard sentence is a player's line, an earlier meeting
+    or the score at the end of a finished part (§857, §877) rather than the
+    game's own state now."""
     return bool(_LINE.search(sentence or ""))
 
 
@@ -274,6 +280,67 @@ def _team_words(team: str, other: str) -> str:
     return "|".join(re.escape(w) for w in words)
 
 
+# --------------------------------------------------------------------------
+# What a game's parts are called (§877)
+# --------------------------------------------------------------------------
+#: The scoreboard's term line, as `balldontlie_scores.TERM_LINE` writes it.
+_TERM_FACT = re.compile(r"games are played in (quarters|halves|periods|innings);")
+#: Each term's words, singular and plural, and how many parts a game has
+#: before overtime or extra innings (a count past it is not this sport's).
+_TERM_WORDS = {"quarters": ("quarter", "quarters", 4),
+               "halves": ("half", "halves", 2),
+               "periods": ("period", "periods", 3),
+               "innings": ("inning", "innings", 9)}
+#: The words that are wrong for a term. "half" is never one: "the second
+#: half" is how a basketball or football game is said too, and "the top half
+#: of the ninth" is baseball's.
+_WRONG_WORDS = {"quarters": ("period", "periods", "inning", "innings"),
+                "halves": ("quarter", "quarters", "period", "periods",
+                           "inning", "innings"),
+                "periods": ("quarter", "quarters", "inning", "innings", "halves"),
+                "innings": ("quarter", "quarters", "period", "periods")}
+_COUNTS = {"first": 1, "1st": 1, "opening": 1, "one": 1, "1": 1,
+           "second": 2, "2nd": 2, "two": 2, "2": 2,
+           "third": 3, "3rd": 3, "three": 3, "3": 3,
+           "fourth": 4, "4th": 4, "four": 4, "4": 4,
+           "fifth": 5, "5th": 5, "five": 5, "5": 5,
+           "sixth": 6, "6th": 6, "six": 6, "6": 6,
+           "seventh": 7, "7th": 7, "seven": 7, "7": 7,
+           "eighth": 8, "8th": 8, "eight": 8, "8": 8,
+           "ninth": 9, "9th": 9, "nine": 9, "9": 9,
+           "final": 0, "last": 0}
+_CARDINALS = {"one", "two", "three", "four", "five", "six", "seven", "eight",
+              "nine", "1", "2", "3", "4", "5", "6", "7", "8", "9"}
+_PART = re.compile(
+    rf"\b(?P<n>{'|'.join(sorted(_COUNTS, key=len, reverse=True))})(?P<gap>[ -])"
+    r"(?P<word>quarters?|periods?|innings?|halves)\b(?!\s+of\b)", re.I)
+
+
+#: The scoreboard's line for a game one side led at every break
+#: (`balldontlie_scores.flow_facts`).
+_NEVER_LED = re.compile(
+    r"^At the end of every \w+(?: so far)?, (.+?) were ahead; (.+?) did not lead "
+    r"at the end of any\.$")
+#: A side said to have led for a long stretch: "had led for much of the
+#: night", "led most of the game", "led from the first quarter on", "led
+#: wire to wire", "in front throughout".
+_LED_LONG = re.compile(
+    r"\b(?:led|had led|was leading|were leading|had been leading|was ahead|"
+    r"were ahead|had been ahead|was in front|were in front|controlled|"
+    r"dominated)\b[^.?!]{0,40}?\b(?:much of|most of|for long stretches|all "
+    r"(?:night|game|evening|afternoon)|throughout|the whole|wire to wire|from "
+    r"start to finish|from the (?:opening|first|start|tip|jump)|for (?:three|"
+    r"two) (?:quarters|periods|innings|halves))", re.I)
+
+
+def _wrong_parts(text: str, term: str) -> list:
+    """The matches in `text` that call a game's part by another sport's
+    word ("three periods" of an NBA game). Only a part with a count or an
+    ordinal before it, and never "a period of" anything."""
+    wrong = _WRONG_WORDS.get(term, ())
+    return [m for m in _PART.finditer(text) if m.group("word").lower() in wrong]
+
+
 class ScoreGuard:
     """One per episode, beside `OpeningGuard` in `_ScriptReader`.
 
@@ -310,7 +377,24 @@ class ScoreGuard:
                 and getattr(players, "outcome", "") == live_facts.FACTS):
             self.allowed |= _report_pairs(
                 list(getattr(getattr(players, "facts", None), "facts", []) or []))
-        self.periods = [p for s in sentences for p in _periods_in(s)]
+        # Where the game stands now: never a line's period - "At the end of
+        # the second quarter" is history, not the clock (§877).
+        self.periods = [p for s in sentences if not is_line(s)
+                        for p in _periods_in(s)]
+        #: The league's word for a game's parts, from the scoreboard's own
+        #: term line (`balldontlie_scores.TERM_LINE`), or "".
+        self.term = next((m.group(1) for m in map(_TERM_FACT.search, sentences)
+                          if m), "")
+        #: The side the scoreboard says led at no break (§877), as
+        #: `_team_words` - only when the other led at every one.
+        self.never_led = ""
+        for sentence in sentences:
+            m = _NEVER_LED.match(sentence)
+            if m:
+                self.never_led = _team_words(m.group(2), m.group(1))
+        #: Sentences whose wrong word for a part was put right, as
+        #: "was -> now", for the log and the notes.
+        self.reworded: list = []
         self.leader = self.trailer = ""
         self.winner = self.loser = ""
         #: Whether the scoreboard says the sides are level.
@@ -344,6 +428,19 @@ class ScoreGuard:
                 continue
             return (f"score {pair[0]}-{pair[1]} is not on the scoreboard"
                     + ("" if self.allowed else " (there is no scoreboard)"))
+
+        if self.term:
+            limit = _TERM_WORDS[self.term][2]
+            for m in _wrong_parts(text, self.term):
+                if _COUNTS[m.group("n").lower()] > limit:
+                    return (f"calls a part of the game a {m.group('word').lower()}; "
+                            f"this league plays {self.term}")
+
+        if self.never_led and not history and _LED_LONG.search(text) and re.search(
+                rf"\b(?:{self.never_led})\b[^.?!]{{0,40}}?{_LED_LONG.pattern}",
+                text, re.I):
+            return ("says a side led for a long stretch; the scoreboard says "
+                    "it led at the end of no part of the game")
 
         periods = _periods_in(text)
         if periods and not history:
@@ -399,6 +496,38 @@ class ScoreGuard:
                     rf"is behind|are down|is down)\b", lower):
                 return "says the leading side trails; the scoreboard says they lead"
         return ""
+
+    def reword(self, sentence: str) -> str:
+        """The sentence with the league's own word for its parts (§877):
+        "tight through three periods" of an NBA game is "tight through three
+        quarters". A count past the league's parts ("the fifth quarter" of a
+        college half) is left for `why_not`, which removes it - put right, it
+        would still be wrong. Only on a sports episode whose scoreboard named
+        its league's word; anything else comes back unchanged."""
+        if not self.active or not self.term or not sentence:
+            return sentence
+        singular, plural, limit = _TERM_WORDS[self.term]
+
+        def fix(m: "re.Match") -> str:
+            if _COUNTS[m.group("n").lower()] > limit:
+                return m.group(0)
+            word = m.group("word")
+            count = m.group("n").lower()
+            # "three periods" -> "three quarters"; "the third period" -> "the
+            # third quarter": plural exactly when a cardinal above one.
+            plural_wanted = count in _CARDINALS and _COUNTS[count] > 1
+            right = plural if plural_wanted else singular
+            if word[:1].isupper():
+                right = right.capitalize()
+            return f"{m.group('n')}{m.group('gap')}{right}"
+
+        fixed = _PART.sub(lambda m: fix(m) if m.group("word").lower()
+                          in _WRONG_WORDS.get(self.term, ()) else m.group(0), sentence)
+        if fixed != sentence:
+            self.reworded.append(f"{sentence.strip()} -> {fixed.strip()}")
+            log.warning("score guard: a part of the game named in another "
+                        "sport's word, put right: %r", fixed.strip()[:160])
+        return fixed
 
     def allow(self, sentence: str) -> bool:
         why = self.why_not(sentence)

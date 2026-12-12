@@ -307,6 +307,118 @@ def game_facts(league: League, row: dict, status: str,
     return said
 
 
+#: What a game's parts are called aloud, per league (§877) - "quarters" for
+#: an NBA game, never "periods". Separate from `Shape.period`, which is how a
+#: live clock is read (the NFL's is blank there, but it plays quarters).
+TERMS = {
+    "nba": "quarters", "wnba": "quarters", "ncaaw": "quarters",
+    "nfl": "quarters", "ncaaf": "quarters",
+    "ncaab": "halves",
+    "nhl": "periods",
+    "mlb": "innings", "cbb": "innings",
+    "epl": "halves", "laliga": "halves", "seriea": "halves",
+    "bundesliga": "halves", "ligue1": "halves", "ucl": "halves",
+    "mls": "halves", "fifa": "halves",
+}
+
+_SINGULAR = {"quarters": "quarter", "halves": "half", "periods": "period",
+             "innings": "inning"}
+
+#: The term line's own shape: `score_guard` reads the league's word back
+#: from it, so the two never disagree.
+TERM_LINE = "{label} games are played in {term}; call them {term}, never anything else."
+
+_WORDS = {1: "first", 2: "second", 3: "third", 4: "fourth", 5: "fifth",
+          6: "sixth", 7: "seventh", 8: "eighth", 9: "ninth"}
+
+
+def period_points(row: dict, status: str = "") -> list:
+    """`[(suffix, home, away, overtime), ...]`: each finished part's own
+    points, from the provider's per-part fields - `home_q1`..`home_q4`,
+    `home_ot1`..; the visitor's as `visitor_` (or `away_`). BALLDONTLIE's NBA
+    rows carry them (its docs, read 12.12); another league's, where present,
+    are read the same way, and a league without them gives nothing - never a
+    guess (§877).
+
+    Only parts with both sides' figures, and only up to the first gap. Under
+    way, the part the live clock is in (`period`) and any after it are left
+    out: the provider's running figure for it is not the end of anything."""
+    row = row or {}
+    away_prefix = "visitor" if any(str(k).startswith("visitor_") for k in row) else "away"
+    current = _int(row.get("period")) if status == live_facts.IN_PROGRESS else None
+    if status == live_facts.IN_PROGRESS and not current:
+        return []           # under way, and where it is is not known
+    out = []
+    keys = [(f"q{n}", n, False) for n in range(1, 5)] + \
+           [(f"ot{n}", 4 + n, True) for n in range(1, 10)]
+    for suffix, order, overtime in keys:
+        home = _int(row.get(f"home_{suffix}"))
+        away = _int(row.get(f"{away_prefix}_{suffix}"))
+        if home is None or away is None:
+            break
+        if current is not None and order >= current:
+            break
+        out.append((suffix, home, away, overtime))
+    return out
+
+
+def flow_facts(league: League, row: dict, status: str,
+               teams: Optional[dict] = None) -> list:
+    """How a game under way or finished went, by the scoreboard (§877): the
+    score at the end of each finished part, who was ahead at each, and the
+    league's word for its parts. Built in code from the provider's figures,
+    never from an article, so the writer's account of who led when has
+    something settled to agree with - the Warriors-Nuggets episode said
+    Denver "had led for much of the night ... through three periods" of a
+    game Golden State led at the end of every quarter.
+
+    Each break is its own sentence, starting "At the end of", which
+    `score_guard.is_line` reads as a line: it vouches for the pair it states,
+    and its period names are never taken for where a game stands now."""
+    said: list = []
+    term = TERMS.get(league.key, "")
+    if term:
+        line = TERM_LINE.format(label=league.label, term=term)
+        said.append(line[:1].upper() + line[1:])
+    if status not in (live_facts.IN_PROGRESS, live_facts.FINAL):
+        return said
+    parts = period_points(row, status)
+    if not parts:
+        return said
+    home_t, away_t = sides(row, teams)
+    home = team_said(home_t) or "the home side"
+    away = team_said(away_t) or "the away side"
+    unit = SHAPES[league.key].unit if league.key in SHAPES else "points"
+    one = _SINGULAR.get(term, "quarter")
+    h = a = 0
+    leaders = []
+    for suffix, hp, ap, overtime in parts:
+        h, a = h + hp, a + ap
+        if overtime:
+            n = int(suffix[2:])
+            when = "overtime" if n == 1 else f"the {_WORDS.get(n, _ordinal(n))} overtime"
+        else:
+            n = int(suffix[1:])
+            when = f"the {_WORDS.get(n, _ordinal(n))} {one}"
+        if h == a:
+            said.append(f"At the end of {when}, {home} and {away} were level "
+                        f"at {h} {unit} each.")
+            leaders.append("")
+        else:
+            first, second, lead, trail = (home, away, h, a) if h > a else (away, home, a, h)
+            said.append(f"At the end of {when}, {first} led {second} {lead} to {trail}.")
+            leaders.append(first)
+    if len(leaders) >= 2 and all(leaders) and len(set(leaders)) == 1:
+        side = leaders[0]
+        other = away if side == home else home
+        so_far = " so far" if status == live_facts.IN_PROGRESS else ""
+        said.append(f"At the end of every {one}{so_far}, {side} were ahead; "
+                    f"{other} did not lead at the end of any.")
+    said.append(f"The scoreboard gives the score only at the end of each {one}: "
+                "who led inside one is not known from it.")
+    return said
+
+
 def live_line(league: League, row: dict, teams: Optional[dict] = None) -> tuple:
     """`(status, line)` for a tile, in the tiles' one format: "Live ·
     Chiefs 21–14 Bills · 5:21 - 3rd Quarter", "Final · ...", "Starts 20:15 UTC".
@@ -1009,6 +1121,9 @@ class ScoreBoard(LiveSource):
             return None
         status = believable(status_of(row), row, SHAPES[key])
         said = game_facts(league, row, status, catalogue)
+        # How the game went, as the scoreboard counts it, and what its parts
+        # are called (§877): the settled account the writer opens from.
+        said += flow_facts(league, row, status, catalogue)
         said += await self._seasons(league, row, catalogue)
         if status in (live_facts.IN_PROGRESS, live_facts.FINAL):
             said += await self._box(league, row, catalogue, status)

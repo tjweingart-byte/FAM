@@ -403,6 +403,18 @@ class LiveFacts:
                 "Never tell the listener that sources disagree, never "
                 "describe a source or tell them to ignore one: say what is "
                 "true and carry on.")
+            if self.domain == "sports":
+                # How the game went (§877): the scoreboard's score at the end
+                # of each part, where it gives one, is the settled account -
+                # an episode opened on a Denver lead in a game Denver led at
+                # no break, and called an NBA game's quarters "periods".
+                standing += (
+                    " How the game went - who led and when, whether it was "
+                    "close - must agree with the score at the end of each "
+                    "part given here, where one is given; who led inside a "
+                    "part is said only as an article written after the game "
+                    "states it, and never against these lines. Call the "
+                    "game's parts by the word given here.")
 
         return f"""
 This came from {self.source}, which reports the state directly rather than an

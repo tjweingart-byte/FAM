@@ -52573,3 +52573,88 @@ TTL index and the boot read are seen on production's `/api/health` →
 `matchup.store` after the deploy (`written` rising, `errors` 0, and after
 the next deploy `restored` above 0). A write that fails is dropped, not
 retried: memory still holds it, and the team's next read writes it again.
+
+## 877. An episode said Denver led, then that Golden State had actually led all along (2026-12-12)
+
+**What happened.** The owner, over a screenshot of "Warriors and Nuggets
+battle midweek" (1.5 min): its captions said, in order, "Denver had led for
+much of the night, and the score was tight through three periods." / "Then
+Stephen Curry scored fourteen of his twenty-three points in the first six
+minutes of the fourth, and the Warriors pulled away and never gave it back."
+/ "Golden State had actually led from the first quarter on, so this was
+never really close." The game (12.10): Golden State 142-117, ahead at the end
+of every quarter (35-26, 61-55, 99-86, from ESPN's line score). The owner:
+this happens mostly in sports, sometimes elsewhere, and the wrong claim
+usually comes first.
+
+**Why, from the code** (the episode's packet was not read: it is on
+production's quality row, `evidence`, for 14 days or until graded):
+
+1. *Two writer calls.* A browse tile tapped before it was written ahead uses
+   the hand-over of §836 (`_stream_tandem`, `label="length"`): the writer
+   opens from the raw packet with no plan, and once a sentence ends past
+   `LENGTH_TAP_OPENING_WORDS` (30) a second call writes the rest from the
+   length planner's beats. Captions 1 and 2 are 16 and 43 words: the
+   hand-over fell exactly between captions 2 and 3, so the "actually"
+   sentence was the second call's first. `TANDEM_CONTINUE` told that call not
+   to repeat what was spoken and nothing about what to do when its plan
+   disagreed with it.
+2. *The opening was told to be particular and given nothing settled about
+   how the game went.* The scoreboard gave the final score only; nothing
+   said who led when, and nothing named an NBA game's parts.
+3. *ScoreGuard passes all three sentences.* It holds the game's present
+   (a current period, who is ahead, a score); "had led", "led from the
+   first quarter on" and "three periods" (a count, not an ordinal) are
+   outside it. Checked by running it with a final scoreboard.
+4. Whether "Denver led" was in a source or made up is not known. "Periods"
+   for an NBA game is in no NBA writing, which leans towards made up.
+
+**What changed.**
+
+* *The scoreboard's account* (`balldontlie_scores.flow_facts`, beside
+  `game_facts` in `ScoreBoard.fetch` only - the archive and cards are as
+  they were): the league's word for its parts (`TERMS`, `TERM_LINE`: "NBA
+  games are played in quarters; ..."), and for a game under way or final the
+  score at the end of each finished part from the row's per-part fields
+  (`home_q1`..`home_q4`, `home_ot1`.., `visitor_`/`away_`; BALLDONTLIE's NBA
+  docs, read 12.12), who was ahead at each, "At the end of every quarter, X
+  were ahead; Y did not lead at the end of any" when that is so, and that the
+  scoreboard does not know who led inside a part. Under way, the part the
+  clock is in is left out. A league whose rows carry no such fields gets the
+  word alone - never a guess.
+* *ScoreGuard*: a line starting "At the end of" is a line (`is_line`), so it
+  vouches only for the pair it states and its period is never where the game
+  stands now (`self.periods` reads non-lines only - otherwise "At the end of
+  the second quarter" would have vouched for "it's the second quarter").
+  `reword` puts another sport's word for a part right ("three periods" of an
+  NBA game is "three quarters"; never "half", never "a period of"); a count
+  past the league's parts is removed instead. A side said to have led for a
+  long stretch ("much of", "most of", "from the first ... on", "wire to
+  wire") is removed when the scoreboard says it led at no break. The reader
+  rewords before every check; a rewording is on `score_drops` as
+  "reworded, kept: ...".
+* *Prompts*: the opening of a tap whose plan is still being made
+  (`CONTENT_OPEN_SETTLED`, in `content_driven_open` only) opens only on what
+  is settled - a game's result as the live block gives it - and says nothing
+  of how it unfolded unless the live block or a source after the event says
+  it. The continuation (`TANDEM_CONTINUE`, both hand-overs) is told what is
+  spoken stands: never correct, contradict or walk it back ("actually", "in
+  fact", "as it turns out"); a point that disagrees is left out. A sports
+  live block tells the writer how the game went must agree with the breaks
+  given, and to use the word given. Search's pinned prompts are unchanged
+  (the live block is not in them; the opening note is browse-only).
+
+`tests/test_settled_facts_877.py` (23), including the three captions against
+the real game's line: the first is removed, the other two spoken.
+
+**Not done, the rest of the owner's plan (asked for in order):** a fact sheet
+built by a model ahead of the tap; dropping sources published before an
+event ended; a lint for self-correction phrases across all episodes; the 20
+before/after episodes and the latency and token cost. This round adds no
+model call and no request: the per-part figures are on rows already read.
+
+**Not verified:** any episode written with the change (no key here; the
+Writing run workflow); BALLDONTLIE's per-part fields for any league but the
+NBA (WNBA, college and NFL rows may carry them under other names - then only
+the word is given); whether the opening prompt stops the invented arc (the
+guard removes it on an NBA game with per-quarter figures either way).

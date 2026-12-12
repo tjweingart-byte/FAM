@@ -1198,7 +1198,9 @@ class ScriptNotes:
     meta_openings: tuple = ()
     #: Sentences `score_guard.ScoreGuard` removed before they were spoken
     #: (§259): a score, period or result the scoreboard did not vouch for.
-    #: Each is a prompt rule failing; `write.py` prints them.
+    #: Each is a prompt rule failing; `write.py` prints them. Entries that
+    #: start "reworded, kept:" were spoken, with another sport's word for a
+    #: part of the game put right (§877).
     score_drops: tuple = ()
     #: Sentences `figure_guard.FigureGuard` removed: a market figure the
     #: material did not state (§269).
@@ -2075,6 +2077,19 @@ adds up to for this listener, said once - never a retelling of the beats. For
 this episode those two sentences replace the usual rule about the ending: they
 are the landing, and nothing comes after them."""
 
+#: The opening of a tap whose plan is still being made (§877): it is spoken
+#: before the rest is decided and can never be taken back, so it says only
+#: what is settled. The Warriors-Nuggets episode opened on a comeback that
+#: never happened, and the half written from the plan corrected it aloud.
+CONTENT_OPEN_SETTLED = """\
+Your first sentences are spoken before the rest of this episode is planned,
+and nothing spoken can be taken back. So open only on what is settled: the
+outcome or development the material states plainly - for a game, the result
+exactly as a live block gives it. Say nothing yet about how it unfolded (who
+led and when, whether it was close, a turning point) unless the live block or
+a source published after the event states it. Call a game's parts by the word
+the live block uses."""
+
 CONTENT_HOW = """\
 How to spend the words:
 - Give every beat its room: what happened, the one concrete detail that makes
@@ -2138,7 +2153,7 @@ def content_length_blocks(plan: EpisodePlan) -> tuple:
                 f"\n\n{CONTENT_HOW}")
     else:
         costs = cfg["beat_word_costs"]
-        body = (f"{CONTENT_OPENING}\n\nDecide first what is worth telling. A "
+        body = (f"{CONTENT_OPENING}\n\n{CONTENT_OPEN_SETTLED}\n\nDecide first what is worth telling. A "
                 "beat is a development, a result, a decision, a number that means "
                 "something, or a concrete upcoming event, from the material above - "
                 "one a smart friend who follows this would be annoyed not to hear. "
@@ -2621,7 +2636,14 @@ TANDEM_CONTINUE = """
 The sentences above are this episode's opening, already spoken to the \
 listener. Write the rest of the episode from the very next sentence, using \
 the plan: never repeat, restate or start again, and keep to about {words} \
-more words. Every other instruction still holds, the closing lines included."""
+more words. Every other instruction still holds, the closing lines included.
+
+What is already spoken stands: the listener has heard it, and the episode is \
+one account, not a draft and its correction. Never correct, contradict, \
+qualify or walk back a sentence above - no "actually", "in fact", "as it \
+turns out", "in reality". Where the plan or the material disagrees with \
+something already spoken, leave that point out entirely and go on with what \
+agrees with both."""
 
 
 def _tandem_plan(plan: "EpisodePlan", notes) -> "Optional[asyncio.Future]":
@@ -2839,7 +2861,8 @@ class _ScriptReader:
             return
         self.notes.meta_openings = (tuple(self.guard.dropped)
                                     + tuple(self.material.dropped))
-        self.notes.score_drops = tuple(self.scores.dropped)
+        self.notes.score_drops = tuple(self.scores.dropped) + tuple(
+            f"reworded, kept: {r}" for r in self.scores.reworded)
         self.notes.figure_drops = tuple(self.figures.dropped)
 
     def recheck(self, text: str) -> bool:
@@ -2900,7 +2923,7 @@ class _ScriptReader:
             match = find_sentence_end(speech)
             if not match:
                 break
-            sentence = clean_for_speech(speech[: match.end()])
+            sentence = self.scores.reword(clean_for_speech(speech[: match.end()]))
             speech = speech[match.end() :]
             # The retell check before the opening check: a sentence the
             # opening check lets through ends its watch, so it must be one
@@ -2938,6 +2961,7 @@ class _ScriptReader:
         if cut_off and tail and not re.search(r"[.!?…][\"'”’)\]]*\s*$", tail):
             log.info("writer cut off mid-sentence; not speaking %r", tail[-80:])
             tail = ""
+        tail = self.scores.reword(tail)
         if tail and self.scores.allow(tail) and self.figures.allow(tail) \
                 and self.retell.allow(tail) and self._may_say(tail) \
                 and self.repeats.allow(tail):
