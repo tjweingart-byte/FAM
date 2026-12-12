@@ -52653,6 +52653,18 @@ guard: `basketball_plausible_per_game` - a leader or an episode line whose
 per-game figure passes the ceiling is withheld, never drawn or said. Tests in
 `tests/test_matchup_865.py` pin the screenshot's case.
 
+**Every other page checked (same day).** The NBA reads
+`season_averages`/`team_season_averages`, averages by name. Football's
+leaders are totals and say "Season totals"; its per-game team figures are
+the provider's `*_per_game` fields or the table's points over games. Hockey's
+leaders are totals ("Season totals"), its team figures `*pergame` names or
+goals over games played. Baseball's per-game runs are the table's runs over
+games; the rest are rates or totals labelled as such. Soccer averages its own
+finished matches. One hole remained, in college basketball's **team** bars:
+totals with no `games_played` were divided by 1. Now the players' games
+stand in; with neither, or above `TEAM_PER_GAME_CEILING`, the bar is left
+out.
+
 ## 879. Two loud noises in the episodes: a written "Hmm.", and a sung note that broke (2026-12-12)
 
 The owner, 12.12, with two screen recordings from 12.11: "This has been a
@@ -52702,3 +52714,13 @@ second fix reaches the worker only when RunPod rebuilds from `Main`; the
 first is server-side. Both episodes in the recordings keep their noise for
 their kept week, or until re-voiced. If notes keep coming at 0.7 / 0.35, the
 settings are what to revisit with the owner (§856).
+
+**CI, on the way.** The PR's first Postgres shard failed
+`test_category_holds_555::test_the_tag_sync_never_lists_anything_nando_files_as_dead`
+(as it had on `Main` since 12.11): `tools/tag_sync.py` shares its name with
+the app's `tag_sync.py`, and tests that put `tools/` first on `sys.path` and
+leave it there (a dozen do) made the test's `import tag_sync` find the tool
+when nothing had imported the app's module first - which on that shard's
+subset of files nothing had. Reproduced here with the shard's files. The test
+now loads `tag_sync.py` by its path; `test_agents_categorizer` and
+`test_agents_request_path` put `tools/` on the path only while a tool imports.

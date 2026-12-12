@@ -105,8 +105,19 @@ def test_keith_never_calls_anything_nando_files_dead(tree, monkeypatch):
     assert breach["detail"]["examples"] == ["not a node"]
 
 
+def _tag_sync():
+    """The app's tag_sync.py by its path: tools/tag_sync.py shares the name,
+    and a test that leaves tools/ on sys.path made `import tag_sync` find
+    that one on CI's first Postgres shard (§879)."""
+    spec = importlib.util.spec_from_file_location(
+        "tag_sync", os.path.join(ROOT, "tag_sync.py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
 def test_the_tag_sync_never_lists_anything_nando_files_as_dead(tree):
-    import tag_sync
+    tag_sync = _tag_sync()
 
     for node in sorted(_filed(tree)):
         kinds = [k for k, _ in tag_sync.check_episode(

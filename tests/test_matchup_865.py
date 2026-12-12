@@ -817,3 +817,17 @@ def test_an_episode_never_says_a_season_total_as_an_average():
     stats = {"games_played": 8, "min": 31.2, "pts": 124, "reb": 30, "ast": 20, "fg_pct": 0.494}
     line = balldontlie.basketball_lines(league, "Tyler Duckett", stats, "2026-27", True)[0]
     assert "15.5 points" in line and "124" not in line
+
+
+def test_a_team_total_with_no_games_to_divide_by_is_left_out():
+    """§878: college team totals are divided by games played; without a
+    count, or above what any side averages, the bar is not drawn."""
+    rows = [{"player": _p(1, "A", "B", "1"), "games_played": 8, "min": 30.0,
+             "pts": 124, "reb": 30, "ast": 20}]
+    side = matchup.basketball_side(rows, {"pts": 600, "reb": 280, "fg_pct": 0.47})
+    assert side["stats"]["pts"] == 75.0, "the players' games stand in for the team's"
+    side = matchup.basketball_side([], {"pts": 600, "reb": 280, "fg_pct": 0.47})
+    assert "pts" not in side["stats"] and "reb" not in side["stats"]
+    assert side["stats"]["fg_pct"] == pytest.approx(47.0)
+    side = matchup.basketball_side([], {"games_played": 1, "pts": 600})
+    assert "pts" not in side["stats"], "600 points a game is a total"
