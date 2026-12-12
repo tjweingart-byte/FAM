@@ -1,4 +1,4 @@
-# The eight sports topics of §880, rerun after §881's scoreboard lookups.
+# The eight sports topics of §881, rerun after §882's scoreboard lookups.
 # kind | expect | question
 myfam | rich | The NFL's biggest storylines this week
 dailyfam | normal | What's new with the Philadelphia Eagles

@@ -120,7 +120,7 @@ def _read_number(tokens: list, i: int) -> tuple:
             first = tokens[k].lower()
             if first in _TENS or _UNITS.get(first, 0) >= 10:
                 # "four point fifteen", "point twenty-five": the decimals said
-                # as one number (§880: read as 4 + 15 = 19, a false alarm).
+                # as one number (§881: read as 4 + 15 = 19, a false alarm).
                 value = _TENS.get(first) or _UNITS[first]
                 k += 1
                 if first in _TENS and k < len(tokens) and \

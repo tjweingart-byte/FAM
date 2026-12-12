@@ -52665,7 +52665,7 @@ totals with no `games_played` were divided by 1. Now the players' games
 stand in; with neither, or above `TEAM_PER_GAME_CEILING`, the bar is left
 out.
 
-## 879. Why browse episodes run past 2:45, and the length report (2026-12-11)
+## 880. Why browse episodes run past 2:45, and the length report (2026-12-11)
 
 **Asked.** The owner's plan "Structured scripts and hard length limits": since
 §836 browse episodes run long, many past 2:45, against a 1:30 target and a
@@ -52725,9 +52725,9 @@ one-time compile per schema version (then cached 24 h) and cannot ride a
 `max_tokens: 0` warm-up; JSON asked for in the prompt and validated in code
 avoids both (the search warm-up is unaffected either way: search stays text).
 
-## 880. Structured browse scripts under a hard cap; search holds its time; injuries last (2026-12-11)
+## 881. Structured browse scripts under a hard cap; search holds its time; injuries last (2026-12-11)
 
-**The owner (12.11):** "angle-first, go ahead with the build", after §879's
+**The owner (12.11):** "angle-first, go ahead with the build", after §880's
 findings. And: "for sports episodes it always starts with who is injured and
 what injuries they have, it should briefly mention that at the end but not
 say it unless a major player is out". Intent: 1:30 target, 2:15 hard cap;
@@ -52767,7 +52767,7 @@ fewer and keeps its lede and close (`ScriptGenerator._settle_structure`).
 the four parts, the same frame limits, and a body of the selected budget minus
 the typical frame (`selected_structure`); `tests/fixtures/legacy_prompts.json`
 was regenerated on purpose. A kept script whose estimate runs more than 10%
-past the selected time - the drift §879 found, a browse row under the same
+past the selected time - the drift §880 found, a browse row under the same
 words - is treated as a miss and the search writes its own
 (`pipeline._runs_past_selected`); replays and replay surfaces are untouched.
 
@@ -52930,10 +52930,10 @@ What reading the scripts found:
   Friday's close and names no session it lacks; no figure-guard false
   alarm in the log.
 
-## 881. The scoreboard for a named team or league (2026-12-12)
+## 882. The scoreboard for a named team or league (2026-12-12)
 
 **The owner (12.12):** "always look up the scoreboard for a named team or
-league", after §880's eval showed the score guard removing every article
+league", after §881's eval showed the score guard removing every article
 score from the sports episodes ("there is no scoreboard"): the Eagles' and
 Cowboys' ledes, the Celtics' NBA Cup result, Premier League's leader, every
 Champions League score.
@@ -52970,18 +52970,18 @@ unverified.
 - `tools/length_eval.py` records each topic's live lookup (brief domain,
   route, outcome, detail, providers tried, facts) in its rows and report.
 
-**Tests:** `tests/test_league_scoreboard_881.py` (24). The 1,409 tests that
+**Tests:** `tests/test_league_scoreboard_882.py` (24). The 1,409 tests that
 touch routing, the scoreboard, the guard and live facts pass.
 
 **Not verified:** nothing here has been run against BALLDONTLIE (no key
 in this container); the league path's real rows (soccer's `matches`, the
 college leagues' sizes) are read through the same shapes as the week
-sweep, untested live. The curling sentence §880 lost ("semifinals were set
+sweep, untested live. The curling sentence §881 lost ("semifinals were set
 for nine-thirty Saturday morning", read as 9-30) is still a false positive.
 
 **Merging Main (2026-12-12).** Main took §877 (a playlist topic's daily top
-five, length kind `roundup`, 90 s ceiling, 225 words) and §878, so this
-branch's §877-§879 are §879-§881. The two met in `episode_length`: §880's
+five, length kind `roundup`, 90 s ceiling, 225 words), §878 and §879, so this
+branch's §877-§879 are §880-§882. The two met in `episode_length`: §881's
 `valve_words`/`valve_seconds` took every kind's ceiling as the hard stop,
 which for the top five is 90 s and 180 words - the fifth story and the close
 would have been cut. A kind that is not structured (the top five is

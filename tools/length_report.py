@@ -130,7 +130,7 @@ def share(values: list, test) -> float | None:
 
 def _frame_held(structure: dict) -> bool:
     """Whether the lede, nut graf and close were written within their
-    sentence limits (§880), read from the config the writer was given."""
+    sentence limits (§881), read from the config the writer was given."""
     s = episode_length.structure("myfam")
     for name in ("lede", "nut_graf", "close"):
         limit = s.section(name)

@@ -57,7 +57,7 @@ TOPICS = (
     ("dailyfam", "thin", "What's new with Esperanto"),
     ("push", "normal", "Why is the stock market moving today"),
     ("startup", "thin", "What happened in curling this weekend"),
-    # §880: to 28, so the acceptance numbers are read off more than a handful.
+    # §881: to 28, so the acceptance numbers are read off more than a handful.
     ("myfam", "rich", "What's going on in the NBA this week"),
     ("dailyfam", "normal", "What's new with the Boston Celtics"),
     ("myfam", "normal", "What's new with Tesla this week"),
@@ -112,7 +112,7 @@ async def one(gen, kind: str, question: str) -> dict:
     legacy, legacy_seconds = await write(prepared, legacy_notes)
 
     content_notes = notes_like()
-    # The arm production writes (§880): structured where the config says,
+    # The arm production writes (§881): structured where the config says,
     # the plain-text content-driven writer otherwise (`STRUCTURED_SCRIPTS=0`).
     content = dataclasses.replace(prepared, length_mode="content_driven",
                                   length_kind=kind,
@@ -156,7 +156,7 @@ async def one(gen, kind: str, question: str) -> dict:
 
 
 def live_said(plan) -> dict:
-    """What the scoreboard or market lookup did (§881): its domain, outcome,
+    """What the scoreboard or market lookup did (§882): its domain, outcome,
     detail, each provider tried, and how many facts reached the writer - the
     record the logs at warning level never showed."""
     brief = getattr(plan, "brief", None)
@@ -180,7 +180,7 @@ def regression() -> tuple:
 
 
 def acceptance(rows: list) -> list:
-    """The owner's acceptance criteria (§880), from the estimated seconds
+    """The owner's acceptance criteria (§881), from the estimated seconds
     (words at the configured WPM - the voice's real rate is
     `tools/length_report.py`'s to measure): none over 2:15, median 1:15-1:40,
     80% under 1:50, the frame's sentence counts held, a revision on under
@@ -217,7 +217,7 @@ def acceptance(rows: list) -> list:
         ("revised under 20%", revised < 0.2 * len(done), pct(revised)),
         ("trimmed under 5%", trimmed < 0.05 * len(done), pct(trimmed)),
     ]
-    out = ["## Acceptance (§880)", "", "| criterion | met | measured |", "|---|---|---|"]
+    out = ["## Acceptance (§881)", "", "| criterion | met | measured |", "|---|---|---|"]
     out += [f"| {name} | {'yes' if ok else '**no**'} | {got} |" for name, ok, got in rows_]
     return out
 
@@ -310,9 +310,9 @@ async def main() -> int:
         topics = topics[:args.only]
     from script_generator import ScriptGenerator
 
-    # The live providers the server registers at startup (§881, as `write.py`
+    # The live providers the server registers at startup (§882, as `write.py`
     # §857): without this every sports episode here had no scoreboard, and
-    # the score guard removed every score in §880's runs.
+    # the score guard removed every score in §881's runs.
     import live_sources
 
     for problem in live_sources.install().get("problems") or ():

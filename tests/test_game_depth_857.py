@@ -245,7 +245,7 @@ def test_sports_depth_reads_the_player_and_injury_outlines(monkeypatch):
     use(monkeypatch, sports_depth=True)
     note = ei.build_structure_note(ei_brief("sports_preview"))
     assert ei.SPORTS_DEPTH_SHAPES["sports_preview"] in note
-    # Injuries last, and only a leading player's (§880, sports-injuries-last).
+    # Injuries last, and only a leading player's (§881, sports-injuries-last).
     assert "one sentence on that absence" in note and "how each team plays" in note
     # The game may already be on: the scoreboard, never the brief, decides.
     assert ei.SPORTS_DEPTH_SHAPES["in_progress"] in note

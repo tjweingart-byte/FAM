@@ -194,7 +194,7 @@ SPORTS_DEPTH_SHAPES = {
         "meet, and how each team plays, as its sources describe it; beside "
         "it, never as an outcome, what the forecast markets expect; near the "
         "end, and only when a leading player is out or doubtful, one sentence "
-        "on that absence (§880: injuries never lead); land on "
+        "on that absence (§881: injuries never lead); land on "
         "the one player or figure the game turns on; never a prediction "
         "stated as fact, and never a name or number the material does not hold"
     ),

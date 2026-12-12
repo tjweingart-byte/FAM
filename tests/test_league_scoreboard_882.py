@@ -1,4 +1,4 @@
-"""§881: the scoreboard is asked for a named team or a named league.
+"""§882: the scoreboard is asked for a named team or a named league.
 
 The owner (12.12), after the score guard removed every article score from the
 eval's sports episodes: "always look up the scoreboard for a named team or

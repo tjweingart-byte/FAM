@@ -1,4 +1,4 @@
-"""A structured script, read as it streams (PROBLEMS.md §880).
+"""A structured script, read as it streams (PROBLEMS.md §881).
 
 A myFAM or DailyFAM writer answers with one JSON object, in this order:
 
@@ -56,14 +56,14 @@ _MARKER = re.compile(r"<<[^<>]*>>", re.S)
 _PROSE_AFTER = 24
 
 
-#: Words a repeat is not judged by (§880).
+#: Words a repeat is not judged by (§881).
 _STOP = frozenset("""a an and are as at be been but by for from had has have he
 her his in into is it its of on or that the their them they this to was were
 which who will with would than then there these those after before about over
 under said says not more most also just only very what when where while why
 how""".split())
 #: A body or close sentence of at least `REPEAT_LEAST` content words, this
-#: share of them already said, retells (§880: measured on the first five
+#: share of them already said, retells (§881: measured on the first five
 #: structured episodes; the examples score under it).
 REPEAT_SHARE = 0.65
 REPEAT_LEAST = 6
@@ -393,7 +393,7 @@ class StructuredStream:
     def note_heard(self, heard: list) -> None:
         """What the reader actually passed on, after its checks. A lede
         every sentence of which a check removed (a score no scoreboard
-        confirms, §880's Eagles episode) leaves the nut graf opening on
+        confirms, §881's Eagles episode) leaves the nut graf opening on
         nothing: marked, for the one revision ahead of the tap."""
         lede = self.sections["lede"].spoken
         if not lede:
@@ -408,7 +408,7 @@ class StructuredStream:
 
     def repeats(self) -> list:
         """Body and close sentences that retell what was already said - the
-        lede, the nut graf or an earlier paragraph (§880)."""
+        lede, the nut graf or an earlier paragraph (§881)."""
         seen = set()
         for name in ("lede", "nut_graf"):
             for sentence in split_sentences(self.sections[name].raw):

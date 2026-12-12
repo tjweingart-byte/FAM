@@ -17,7 +17,7 @@
   "target_sec": 90,
   "ceiling_sec": 135
  },
- "_defaults_doc": "target_sec is the normal length, never a minimum; ceiling_sec is the hard cap (2:15): the voice stops there and nothing is spoken past it (PROBLEMS.md §880).",
+ "_defaults_doc": "target_sec is the normal length, never a minimum; ceiling_sec is the hard cap (2:15): the voice stops there and nothing is spoken past it (PROBLEMS.md §881).",
  "per_type_overrides": {
   "roundup": {"floor_sec": 60, "target_sec": 90, "ceiling_sec": 90}
  },
@@ -60,7 +60,7 @@
   "watch this space"
  ],
  "structure": {
-  "_doc": "Lede / nut graf / body / close (the owner, 2026-12-11, PROBLEMS.md §880). Every episode is built this way; sentence limits bind every section but the body. Read by episode_length.structure() and rendered into the writer's prompt and checks from here only.",
+  "_doc": "Lede / nut graf / body / close (the owner, 2026-12-11, PROBLEMS.md §881). Every episode is built this way; sentence limits bind every section but the body. Read by episode_length.structure() and rendered into the writer's prompt and checks from here only.",
   "safety_margin_seconds": 10,
   "non_script_audio_seconds": 8,
   "_non_script_doc": "Not words: 0.12 s between sentences and up to 6 s of room tone after the last (pipeline.SENTENCE_GAP, MAX_TAIL_SILENCE), measured by tools/length_report.py as the tail.",

@@ -85,14 +85,14 @@ def _note_cut_at_length(stats, spoken, unspoken) -> None:
 
 
 #: How far past its selected time a kept script may run before a search or
-#: Go Deeper writes its own instead (§880): the estimate's own error, not
+#: Go Deeper writes its own instead (§881): the estimate's own error, not
 #: a way past the choice.
 SELECTED_SLACK = 1.1
 
 
 def _runs_past_selected(plan, sentences) -> bool:
     """Whether a kept script would run past the length a search or Go Deeper
-    selected (§880). Only for a selected-length plan - never a
+    selected (§881). Only for a selected-length plan - never a
     content-driven browse plan, a replay of a heard episode or a replay
     surface (`cached_only`), which play what was kept. Never raises."""
     try:
@@ -154,7 +154,7 @@ def _log_length(stats) -> None:
             "episode_type", "status", "path", "assessment", "selected", "held",
             "widened_retrieval", "budget_words", "estimated_sec", "tandem",
             "revised")}
-        # A structured script's sections, as spoken (§880).
+        # A structured script's sections, as spoken (§881).
         structure = record.get("structure")
         if isinstance(structure, dict):
             line["structure"] = {k: structure.get(k) for k in (
@@ -1976,7 +1976,7 @@ class PodcastPipeline:
             if cached and _runs_past_selected(plan, cached):
                 # A search or Go Deeper chose its length: a kept script
                 # longer than that - a browse row under the same words - is
-                # not its episode, so it writes its own (§880).
+                # not its episode, so it writes its own (§881).
                 log.info("LENGTH kept script for %r runs past its %s min; "
                          "writing it at the length chosen", plan.query, plan.minutes)
                 stats.match = ""

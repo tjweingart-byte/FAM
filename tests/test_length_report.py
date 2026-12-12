@@ -96,7 +96,7 @@ def test_a_machine_with_no_episodes_reports_nothing(tmp_path, capsys):
 
 
 def test_structured_episodes_are_reported(capsys):
-    """§880: the frame's sentence counts, trims and revisions, per type."""
+    """§881: the frame's sentence counts, trims and revisions, per type."""
     def ep(lede, trimmed, revised):
         structure = {"mode": "json", "spoken_words": 220, "trimmed": trimmed,
                      "long_sentences": 0,

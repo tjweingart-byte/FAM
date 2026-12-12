@@ -550,7 +550,7 @@ _MATERIAL_PHRASES = (
     r"(?:we|i|this)\s+(?:have(?=\s*[.,;:!?]|\s+yet\b|\s*$)|can\s+(?:see|tell|give|"
     r"say|know|establish|confirm|verify|date|find|report|answer|put))\b",
 )
-#: Which trading session is the latest, explained (§880, three markets
+#: Which trading session is the latest, explained (§881, three markets
 #: episodes in a row): "Markets are closed on Saturday, so the last session
 #: was Friday", "the last session with a reported close is Thursday", "so
 #: Thursday is the most recent day the story can describe", "the closing
@@ -1034,15 +1034,15 @@ def house_rules() -> str:
 
 def system_prompt(structured: bool = False) -> str:
     """The house rules, plus any examples of the voice they describe. A
-    structured writer (myFAM, DailyFAM and the other browse kinds, §880) is
+    structured writer (myFAM, DailyFAM and the other browse kinds, §881) is
     shown the short JSON examples instead of the long ones: the long ones are
-    286 to 693 words and taught that length (§879)."""
+    286 to 693 words and taught that length (§880)."""
     examples = structured_example_block() if structured else style_example_block()
     return house_rules() + examples + teaching_pair_block()
 
 
 def load_structured_examples() -> list:
-    """`examples/structured/*.json`: `(query, script object)` pairs (§880).
+    """`examples/structured/*.json`: `(query, script object)` pairs (§881).
     Read once at import; a file that is not one is skipped and logged."""
     import json
     import pathlib
@@ -1066,7 +1066,7 @@ STRUCTURED_EXAMPLES = load_structured_examples()
 def structured_example_block() -> str:
     """The structured examples for the system prompt - fixed text, so the
     cached block is the same from call to call. No word counts: a count
-    beside an example was read as a length to reach (§879)."""
+    beside an example was read as a length to reach (§880)."""
     import json
 
     if not STRUCTURED_EXAMPLES:
@@ -1099,7 +1099,7 @@ REPAIR_INSTRUCTIONS = (
 
 def writer_system(structured: bool = False):
     """The writer's `system`, marked cacheable unless `PROMPT_CACHE=0` (§179).
-    `structured`: the structured writer's (§880), its own cached block.
+    `structured`: the structured writer's (§881), its own cached block.
 
     The same text either way: one block holding `system_prompt()`, with a
     `cache_control` marker on it. Everything that varies per episode - the
@@ -1337,7 +1337,7 @@ class ScriptNotes:
     #: after it (`settle_length`). In memory only.
     length_plan: object = None
     #: A structured script's reader (`structured_script.StructuredStream`,
-    #: §880): its sections and what it cut, for the one revision written
+    #: §881): its sections and what it cut, for the one revision written
     #: ahead. In memory only.
     structured_stream: object = None
     #: The prepared plan the writer wrote from - its evidence and live data -
@@ -1922,7 +1922,7 @@ class EpisodePlan:
     #: The writer answers in JSON - angle, lede, nut graf, body points, body,
     #: close - read as it streams by `structured_script.StructuredStream`
     #: inside `_ScriptReader`, which holds the sentence limits and the word
-    #: cap (PROBLEMS.md §880). Set by `episode_length.apply_mode` for a
+    #: cap (PROBLEMS.md §881). Set by `episode_length.apply_mode` for a
     #: myFAM or DailyFAM kind; never for searchFAM or Go Deeper. Never in
     #: the cache key.
     structured: bool = False
@@ -2144,7 +2144,7 @@ def length_blocks(plan: EpisodePlan, budget: int) -> tuple:
 
 
 def selected_structure(budget: int) -> str:
-    """The four parts of a search or Go Deeper episode (§880): the frame's
+    """The four parts of a search or Go Deeper episode (§881): the frame's
     sentence limits from the same config as a browse episode's, and a body
     that is whatever the selected length leaves - the listener chose the
     time, so the time decides the body. Plain text, never the JSON a browse
@@ -2228,7 +2228,7 @@ def _sentences(low: int, high: int) -> str:
 
 
 def structured_length_blocks(plan: EpisodePlan) -> tuple:
-    """The length passages of a structured episode (§880): one JSON object,
+    """The length passages of a structured episode (§881): one JSON object,
     angle first, every limit a number from `episode_length_config.json`, so
     the prompt and the code that holds it can never disagree. The editor's
     beats, when the ahead planner made them, are candidates for the points."""
@@ -2368,7 +2368,7 @@ def content_length_blocks(plan: EpisodePlan) -> tuple:
     return body, finish, ""
 
 
-#: Which session a markets episode reports (§880): the most recent one the
+#: Which session a markets episode reports (§881): the most recent one the
 #: material reports a close for, by its day, with no word on why it is the
 #: latest - the writer twice named a session it had no close for.
 MARKET_SESSIONS = """
@@ -2410,7 +2410,7 @@ Otherwise leave injuries out.
 
 
 #: Words that make a question a sports one without a team named: leagues,
-#: sports, and what is only said of them (§880, the Eagles episode with no
+#: sports, and what is only said of them (§881, the Eagles episode with no
 #: scoreboard read as not sports).
 _SPORTS_WORDS = re.compile(
     r"\b(nfl|nba|wnba|mlb|nhl|mls|ncaa|premier league|champions league|la liga|"
@@ -2586,7 +2586,7 @@ for the script.
         except Exception:  # noqa: BLE001
             log.warning("a player report could not be rendered; continuing "
                         "without it", exc_info=True)
-    # Injuries last, and only a major player's (§880): on any sports episode.
+    # Injuries last, and only a major player's (§881): on any sports episode.
     if _is_sports(plan):
         live += SPORTS_INJURIES
     if _is_markets_episode(plan):
@@ -3101,7 +3101,7 @@ class _ScriptReader:
         self.figures = figure_guard.FigureGuard(plan)
         self.shared = _names_are_shared(plan)
         # A structured script's JSON, turned into the text read below, with
-        # its sentence limits and word cap held (§880). None: plain text.
+        # its sentence limits and word cap held (§881). None: plain text.
         import structured_script
 
         self.structured = structured_script.new_stream(plan)
@@ -3343,7 +3343,7 @@ class _ScriptReader:
         return out
 
     def _note_structure(self) -> None:
-        """The structured script's record on the notes (§880): on the length
+        """The structured script's record on the notes (§881): on the length
         record the quality row keeps, and the stream itself for the one
         revision ahead of the tap. Never raises."""
         if self.notes is None or self.structured is None:
@@ -3605,7 +3605,7 @@ def _length_valve(plan) -> int:
 
         cap = L.valve_words(getattr(plan, "length_kind", "") or "")
         # A structured script's cap is held paragraph by paragraph by its
-        # reader, the close kept: the valve stays clear of it (§880).
+        # reader, the close kept: the valve stays clear of it (§881).
         return int(cap * 1.2) if getattr(plan, "structured", False) else cap
     except Exception:  # noqa: BLE001
         return 0
@@ -4679,7 +4679,7 @@ class ScriptGenerator:
 
     async def _settle_structure(self, plan: EpisodePlan, notes: ScriptNotes,
                                 sentences: list) -> list:
-        """A structured script written ahead (§880): its limits were held as
+        """A structured script written ahead (§881): its limits were held as
         it streamed - sentences past a section's limit unspoken, body
         paragraphs dropped from the bottom at the cap. When the script as
         written broke one, one revision, asked with the exact numbers, kept
@@ -4870,7 +4870,7 @@ class ScriptGenerator:
         length_tandem = None
         planned_from = plan
         # A structured writer chooses its own points (`angle`, `body_points`)
-        # and its reader holds the cap (§880): no editor beside it.
+        # and its reader holds the cap (§881): no editor beside it.
         if (getattr(plan, "length_mode", "") == "content_driven"
                 and not getattr(plan, "structured", False)
                 and plan.length_plan is None and not _length_ahead(notes)
