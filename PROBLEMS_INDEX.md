@@ -869,3 +869,4 @@ and `limit` = Lines.
 | 52524 | 53 | 876. The matchup pages' figures kept in MongoDB Atlas (2026-12-11) |
 | 52577 | 55 | 877. A playlist topic's daily episode is its top five, in a minute and a half (2026-12-12) |
 | 52632 | 24 | 878. College basketball's season totals drawn as "Avg. per game" (2026-12-12) |
+| 52656 | 50 | 879. Two loud noises in the episodes: a written "Hmm.", and a sung note that broke (2026-12-12) |
