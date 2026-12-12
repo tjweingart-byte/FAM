@@ -22,7 +22,7 @@ import logging
 import re
 import time
 from dataclasses import dataclass
-from typing import AsyncIterator
+from typing import AsyncIterator, Optional
 
 import content_filter
 import credentials
@@ -1202,6 +1202,9 @@ class ScriptNotes:
     #: start "reworded, kept:" were spoken, with another sport's word for a
     #: part of the game put right (§877).
     score_drops: tuple = ()
+    #: How many sentences were spoken before a hand-over's second call took
+    #: over (§456, §836), or None when there was none (§877).
+    handover_after: Optional[int] = None
     #: Sentences `figure_guard.FigureGuard` removed: a market figure the
     #: material did not state (§269).
     figure_drops: tuple = ()
@@ -4685,6 +4688,11 @@ class ScriptGenerator:
                     else:
                         state = "late" if not tandem.done() else "no_plan"
                 if handed:
+                    if notes is not None:
+                        # Where the second call took over, for `write.py --tap`
+                        # and the record (§877): the sentences before it are
+                        # the first call's, written without the plan.
+                        notes.handover_after = len(spoken)
                     set_aside = reader.buffer
                     reader.buffer = ""          # the first call's unfinished sentence
                     # It was told what was spoken; said again, it is dropped.

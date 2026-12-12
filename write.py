@@ -63,6 +63,12 @@ async def main() -> int:
                          "+digest to write from the evidence cut (§270): "
                          "prepare once, then write the same brief and evidence "
                          "with each, one after another (§269)")
+    ap.add_argument("--tap", default="", metavar="KIND",
+                    help="write it as a browse tile tapped before it was "
+                         "written ahead (myfam, dailyfam, trending, startup, "
+                         "push): content-driven length, the writer opening "
+                         "while the planner works, then handing over (§836, "
+                         "§877). Search and Go Deeper never take this path.")
     args = ap.parse_args()
 
     import dataclasses
@@ -97,6 +103,13 @@ async def main() -> int:
 
     plan = plan_episode(args.query, args.minutes,
                         search=False if args.no_search else None)
+    if args.tap:
+        import episode_length
+
+        plan = episode_length.apply_mode(plan, args.tap)
+        if getattr(plan, "length_mode", "") != "content_driven":
+            print(f"  --tap {args.tap}: not a content-driven type here; "
+                  "written as a search")
     active = script_generator.settings
 
     generator = ScriptGenerator()
@@ -217,6 +230,16 @@ async def main() -> int:
     spoken_minutes = words / active.target_wpm
 
     print(text)
+    handed = getattr(notes, "handover_after", None)
+    if handed is not None:
+        print("\n  HAND-OVER after sentence %d: the first call (no plan) said" % handed)
+        for n, sentence in enumerate(sentences[:handed], 1):
+            print(f"    {n}. {sentence}")
+        print("  and the second call (from the plan) began")
+        for n, sentence in enumerate(sentences[handed:handed + 2], handed + 1):
+            print(f"    {n}. {sentence}")
+    elif args.tap:
+        print(f"\n  no hand-over (tandem: {getattr(notes, 'length_tandem', '') or '-'})")
     print("\n" + "-" * 72)
     print(f"  {words} words  ->  {spoken_minutes:.1f} min spoken "
           f"(you asked for {plan.minutes})")

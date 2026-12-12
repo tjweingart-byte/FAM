@@ -275,3 +275,36 @@ def test_a_scoreboard_tells_the_writer_how_the_game_went_is_its_own():
                                    as_of=datetime.now(timezone.utc),
                                    facts=["AAPL closed at 190."], status=live_facts.FINAL)
     assert "How the game went" not in markets.as_prompt_block()
+
+
+def test_a_real_hand_over_carries_both_rules_and_is_recorded(monkeypatch):
+    """End to end on the tap path (fake Claude): the first call is told its
+    opening cannot be taken back, the second that what was spoken stands, and
+    the notes say after which sentence the second call took over."""
+    import asyncio
+
+    from tests.test_length_planner import _all, _tap, generator, lplan
+
+    _tap(monkeypatch, lplan())
+    gen, asked, _ = generator()
+    notes = sg.ScriptNotes()
+    said = asyncio.run(_all(gen, browse(), notes))
+    assert len(asked) == 2
+    first = asked[0]["messages"][0]["content"][-1]["text"]
+    second = asked[1]["messages"][0]["content"][-1]["text"]
+    assert "nothing spoken can be taken back" in first
+    assert "What is already spoken stands" in second
+    assert notes.length_tandem == "handed_over"
+    assert notes.handover_after is not None and 0 < notes.handover_after < len(said)
+
+
+def test_no_hand_over_records_none(monkeypatch):
+    import asyncio
+
+    from tests.test_length_planner import _all, _tap, generator
+
+    _tap(monkeypatch, None)
+    gen, _asked, _ = generator()
+    notes = sg.ScriptNotes()
+    asyncio.run(_all(gen, browse(), notes))
+    assert notes.handover_after is None
