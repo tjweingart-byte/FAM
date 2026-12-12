@@ -428,3 +428,21 @@ def test_a_repair_passes_the_same_guards_and_keeps_the_credit_last():
     assert out[-1] == credit and out.count(credit) == 1
     # A sentence about its own material is dropped, as in a first script.
     assert not any("information I received" in s for s in out)
+
+
+def test_a_structured_tap_runs_no_planner_beside_its_writer(monkeypatch):
+    """§878: the structured writer chooses its own points and its reader holds
+    the cap - one request, the JSON passage, and no editor beside it."""
+    settings_for(monkeypatch, structured_scripts=True)
+    called = []
+
+    async def plan_length(*_a, **_k):
+        called.append(1)
+
+    monkeypatch.setattr(length_planner, "plan_length", plan_length)
+    gen, asked, _ = generator()
+    plan = browse()
+    assert plan.structured
+    asyncio.run(_all(gen, plan, ScriptNotes()))
+    assert called == [] and len(asked) == 1
+    assert '"angle"' in asked[0]["messages"][0]["content"][-1]["text"]
