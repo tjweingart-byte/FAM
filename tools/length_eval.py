@@ -293,11 +293,14 @@ async def main() -> int:
         except Exception as exc:  # noqa: BLE001 - one topic is not the eval
             rows.append({"kind": kind, "question": question,
                          "error": f"{type(exc).__name__}: {exc}"})
-    text = report(rows, {q: e for _k, e, q in topics})
     out = ROOT / args.out
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(text)
+    # The rows first: what was paid for is kept even if the report fails.
     (out.with_suffix(".json")).write_text(json.dumps(rows, indent=1, default=str))
+    # In a thread: the regression check renders prompts with its own
+    # `asyncio.run`, which cannot run inside this loop.
+    text = await asyncio.to_thread(report, rows, {q: e for _k, e, q in topics})
+    out.write_text(text)
     print(text)
     print(f"wrote {out}")
     return 0
