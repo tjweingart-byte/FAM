@@ -157,6 +157,24 @@
   (`tests/fixtures/legacy_prompts.json`). The key keeps `BROWSE_MINUTES`, so an
   edition, a tile and a tap still find each other. `LENGTH_MODE=legacy` puts
   every type back at once; `length_mode_by_type` one at a time.
+<!-- rule:mix-top-five -->
+- **A followed playlist topic's daily episode is its top five**
+  *(PROBLEMS.md §877, the owner, 2026-12-12: "Each category in the myFAM page
+  should have one episode at the top everyday that has the top 5 stories in
+  that topic. This should be 1 minute and 30 seconds total, and should
+  briefly cover all five")*. The prompt says so (`mixes.ROUNDUP_MARK` in
+  `DAILY_ENDINGS`; the head "The latest on X as of <date>" is unchanged
+  because the web, the categorizer and the edition cache read it), and the
+  words decide the length kind: `episode_length.kind_for` makes a DailyFAM
+  plan whose words `mixes.is_roundup` the kind `roundup`. The editor picks
+  at most five distinct stories, one beat each, the day's top story first
+  (`length_planner.ROUNDUP_NOTE`); each costs `roundup.story_words` (35), so
+  five come to 225 words, 90 s at `voice_wpm`, under a 60-90 s floor and
+  ceiling; the writer tells each in two or three sentences, no countdown
+  (`script_generator.ROUNDUP_HOW`). Fewer stories in the material are told
+  short and marked `insufficient_material` - never split, never padded. A
+  typed topic keeps its own prompt and length. `length_mode_by_type.roundup`
+  set to `legacy` turns it off alone.
 <!-- rule:transport -->
 > **Current (PROBLEMS.md §769, the owner: "If you swipe to the left on a myFAM playlist i want it to go to the next episode"):** a sideways swipe on the player is the transport's own skip (right to left) or previous (left to right) - it presses that button, so it does nothing where the button is not drawn - never the drag from the left edge that goes back, never on the bar. The two gestures below are unchanged.
 > **Current (PROBLEMS.md §190):** the full player minimises with a down arrow top left (`#playerDown`), not an X; it still never stops.
