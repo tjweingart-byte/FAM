@@ -52802,3 +52802,39 @@ remaining 23").**
   episode's prompt carries `MARKET_SESSIONS`: report the latest session the
   material gives a close for, by its day, never why it is the latest and
   never one with no close. `tools/length_eval.py --skip 5` runs topics 6-28.
+
+**All 28 topics (2026-12-12, run 49004777057 for 1-5 and run 49005772925 for
+6-28).** Estimated seconds at 150 wpm.
+
+| | old browse | structured |
+|---|---|---|
+| median | 91 s | 64 s |
+| mean | 87 s | 62 s |
+| longest | 129 s | 79 s |
+| over 2:15 | 0 | 0 |
+
+Acceptance: none over 2:15 - met; median 1:15-1:40 - not met (64 s, under
+the band: 22 of 28 under 75 s); 80% under 1:50 - met (all); frame held -
+met (28/28); revised under 20% - not met (11/28, 39%: long sentences 5,
+repeats 6, a lost lede 3, a three-sentence lede 1; every revision but one
+was kept); trimmed under 5% - met (none). No prose answers. Model calls the
+tool counts for 6-28: $0.069 old, $0.124 structured.
+
+What reading the scripts found:
+- **Sports results are removed wherever no scoreboard was read**, in both
+  arms: the score guard drops every score, standing and "top of the table"
+  sentence from articles when the episode has no live lookup (`there is no
+  scoreboard`). Premier League came out at 26 s and opens mid-thought
+  ("Liverpool have won only one of their last four"), never saying Arsenal
+  lead; Champions League names no score; the Cowboys lede ("lost 36-10 to
+  Seattle") was removed, its revision lost it again, and the episode opens on
+  "Owner Jerry Jones called the loss terrible". It is `rule:score-guard` and
+  `rule:live-facts` ("no score without a provider") working as written on
+  "what's new" questions that never ask for a live state - the owner's to
+  decide, not a length fix.
+- A sentence about the material got through: Celtics, "Its result is not
+  something we can give you yet" (`MaterialGuard`'s "not something we can
+  give" needs a standing or trading clause).
+- The two fixes held: "Why is the stock market moving today" opens on
+  Friday's close and names no session it lacks; no figure-guard false
+  alarm in the log.
