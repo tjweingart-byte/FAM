@@ -52788,3 +52788,17 @@ structured, per five.
   close was not in the material) - a sentence about the material, and wrong;
   the figure guard removed "four point fifteen percent" as a "19%" that is
   not in the material, a false alarm in its spelled-number reading.
+
+**Two more fixes (2026-12-12, the owner: "yes, fix those two and run the
+remaining 23").**
+- *Figure guard:* "four point fifteen percent" was read 4 + 15 = 19% and the
+  sentence removed. `figure_guard._read_number` now reads decimals said as
+  one number ("point fifteen", "point twenty-five") as 4.15 and 4.25.
+- *Which session is the latest:* `MaterialGuard` drops a sentence explaining
+  it ("Markets are closed on Saturday, so the last session was Friday", "the
+  last session with a reported close is Thursday", "so Thursday is the most
+  recent day the story can describe", "the closing figures we can report") -
+  never a holiday closing or the last session of Congress; and every markets
+  episode's prompt carries `MARKET_SESSIONS`: report the latest session the
+  material gives a close for, by its day, never why it is the latest and
+  never one with no close. `tools/length_eval.py --skip 5` runs topics 6-28.

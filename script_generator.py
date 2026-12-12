@@ -550,6 +550,26 @@ _MATERIAL_PHRASES = (
     r"(?:we|i|this)\s+(?:have(?=\s*[.,;:!?]|\s+yet\b|\s*$)|can\s+(?:see|tell|give|"
     r"say|know|establish|confirm|verify|date|find|report|answer|put))\b",
 )
+#: Which trading session is the latest, explained (§878, three markets
+#: episodes in a row): "Markets are closed on Saturday, so the last session
+#: was Friday", "the last session with a reported close is Thursday", "so
+#: Thursday is the most recent day the story can describe", "the closing
+#: figures we can report". Orientation about the material, never the news -
+#: and twice it named a session whose close the material did not hold. Not
+#: a holiday ("markets are closed on Monday for Christmas") or "the last
+#: session of Congress".
+_MATERIAL_PHRASES = _MATERIAL_PHRASES + (
+    r"\b(?:markets?|stocks?|exchanges?|wall\s+street)\s+(?:are|were|is|was)\s+"
+    r"(?:closed|shut)\b[^.?!]*?\bso\s+(?:the\s+)?(?:last|latest|most\s+recent)\s+"
+    r"(?:trading\s+)?(?:session|close|trading\s+day)\b",
+    r"\b(?:last|latest|most\s+recent)\s+(?:trading\s+)?(?:session|close|trading\s+day|"
+    r"day)\s+(?:with\s+a\s+(?:reported|confirmed|settled)\s+close|(?:that\s+)?(?:we|i|"
+    r"the\s+(?:story|reporting|material))\s+(?:can|could|have))\b",
+    r"\bso\s+\w+\s+is\s+the\s+(?:last|latest|most\s+recent)\s+(?:trading\s+)?"
+    r"(?:session|day)\s+(?:with|that|the|we|i)\b",
+    r"\b(?:closing\s+(?:figures?|numbers?|prices?)|closes?)\s+(?:that\s+)?(?:we|i)\s+"
+    r"can\s+(?:report|give|confirm)\b",
+)
 _MATERIAL = re.compile("|".join(_MATERIAL_PHRASES), re.I)
 
 
@@ -2322,6 +2342,34 @@ def content_length_blocks(plan: EpisodePlan) -> tuple:
     return body, finish, ""
 
 
+#: Which session a markets episode reports (§878): the most recent one the
+#: material reports a close for, by its day, with no word on why it is the
+#: latest - the writer twice named a session it had no close for.
+MARKET_SESSIONS = """
+Trading days: report the most recent session the material gives a close for,
+by its day ("On Thursday the Dow fell..."). Never say which session is the
+latest or why, never mention that markets are closed, and never name a
+session whose close the material does not give.
+"""
+
+
+def _is_markets_episode(plan: EpisodePlan) -> bool:
+    """A markets episode: the live route or scoreboard says so, or the
+    question is about the market or a price. Never raises."""
+    try:
+        import figure_guard
+        import live_route
+
+        if figure_guard._is_markets(plan):
+            return True
+        text = f"{plan.query} {getattr(plan.brief, 'subject', '') or ''}"
+        return bool(live_route.MARKET_WORDS.search(text)
+                    or re.search(r"\b(?:stock\s+market|the\s+markets?|wall\s+street|"
+                                 r"s&p|dow)\b", text, re.I))
+    except Exception:  # noqa: BLE001
+        return False
+
+
 #: Where an injury report goes in a sports episode (the owner, 2026-12-11:
 #: "it always starts with who is injured and what injuries they have, it
 #: should briefly mention that at the end but not say it unless a major
@@ -2515,6 +2563,8 @@ for the script.
     # Injuries last, and only a major player's (§878): on any sports episode.
     if _is_sports(plan):
         live += SPORTS_INJURIES
+    if _is_markets_episode(plan):
+        live += MARKET_SESSIONS
     # A market forecast (§211), after the live state it never outranks. Its
     # own block says the articles win; only a found forecast is rendered.
     if plan.forecast is not None:

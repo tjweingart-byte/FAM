@@ -409,3 +409,38 @@ def test_the_writer_is_told_never_to_retell():
     prompt = sg.build_prompt(_structured_plan())
     assert "never retell the lede or the nut graf" in prompt
     assert "a close that repeats the lede is a recap" in prompt
+
+
+# --- the next two fixes (§878, third run) ---------------------------------------
+
+def test_the_figure_guard_reads_decimals_said_as_one_number():
+    import figure_guard
+
+    assert figure_guard.figures_in("four point fifteen percent") == [(4.15, 2, "percent")]
+    assert figure_guard.figures_in("four point twenty-five percent") == [(4.25, 2, "percent")]
+    assert figure_guard.figures_in("three point two five percent") == [(3.25, 2, "percent")]
+    assert figure_guard.figures_in("one point zero five percent") == [(1.05, 2, "percent")]
+
+
+def test_which_session_is_latest_is_never_said():
+    for said in ("Markets are closed on Saturday, so the last session was Friday, "
+                 "December eleventh.",
+                 "Markets were shut today, so the last session with a reported close "
+                 "is Thursday, December tenth.",
+                 "So Thursday is the most recent day the story can describe.",
+                 "The closing figures we can report are from Thursday."):
+        assert sg.is_material_sentence(said), said
+    for world in ("Markets are closed on Monday for Christmas.",
+                  "The last session of Congress ended in March.",
+                  "It was the last trading day of the year, so the most recent close "
+                  "set a record.",
+                  "Stocks were closed for Juneteenth, so the last day of the week was "
+                  "Thursday."):
+        assert not sg.is_material_sentence(world), world
+
+
+def test_a_markets_episode_is_told_which_session_to_report():
+    markets = sg.plan_episode("What happened in the markets today and why", 1.5, search=False)
+    assert sg.MARKET_SESSIONS in sg.build_prompt(markets)
+    fed = sg.plan_episode("What did the Federal Reserve decide this week", 1.5, search=False)
+    assert sg.MARKET_SESSIONS not in sg.build_prompt(fed)

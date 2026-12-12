@@ -868,4 +868,4 @@ and `limit` = Lines.
 | 52471 | 53 | 875. Season stats on every game's page, finals and college too; full team names (2026-12-11) |
 | 52524 | 53 | 876. The matchup pages' figures kept in MongoDB Atlas (2026-12-11) |
 | 52577 | 60 | 877. Why browse episodes run past 2:45, and the length report (2026-12-11) |
-| 52637 | 155 | 878. Structured browse scripts under a hard cap; search holds its time; injuries last (2026-12-11) |
+| 52637 | 169 | 878. Structured browse scripts under a hard cap; search holds its time; injuries last (2026-12-11) |

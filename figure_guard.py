@@ -114,13 +114,25 @@ def _read_number(tokens: list, i: int) -> tuple:
                 tokens[j - 1].lower() in ("hundred", *_SCALES):
             pass
         elif low == "point" and seen and j + 1 < len(tokens) and \
-                tokens[j + 1].lower() in _UNITS:
+                (tokens[j + 1].lower() in _UNITS or tokens[j + 1].lower() in _TENS):
             digits = ""
             k = j + 1
-            while k < len(tokens) and tokens[k].lower() in _UNITS \
-                    and _UNITS[tokens[k].lower()] < 10:
-                digits += str(_UNITS[tokens[k].lower()])
+            first = tokens[k].lower()
+            if first in _TENS or _UNITS.get(first, 0) >= 10:
+                # "four point fifteen", "point twenty-five": the decimals said
+                # as one number (§878: read as 4 + 15 = 19, a false alarm).
+                value = _TENS.get(first) or _UNITS[first]
                 k += 1
+                if first in _TENS and k < len(tokens) and \
+                        0 < _UNITS.get(tokens[k].lower(), 10) < 10:
+                    value += _UNITS[tokens[k].lower()]
+                    k += 1
+                digits = str(value)
+            if not digits:
+                while k < len(tokens) and tokens[k].lower() in _UNITS \
+                        and _UNITS[tokens[k].lower()] < 10:
+                    digits += str(_UNITS[tokens[k].lower()])
+                    k += 1
             current += float("0." + digits)
             decimals = len(digits)
             j = k

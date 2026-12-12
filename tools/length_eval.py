@@ -5,6 +5,7 @@ Phase 7). Not production code; spends the owner's key, so it runs from the
     python tools/length_eval.py                       # the built-in topics
     python tools/length_eval.py --topics my.txt       # "kind|thin|question" lines
     python tools/length_eval.py --only 3              # the first three
+    python tools/length_eval.py --skip 5              # all but the first five
 
 For each topic the brief and the evidence are prepared **once**, then the
 episode is written twice from that same retrieval: legacy (the fixed minute
@@ -277,9 +278,13 @@ async def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--topics", default="")
     parser.add_argument("--only", type=int, default=0)
+    parser.add_argument("--skip", type=int, default=0,
+                        help="leave out the first N topics (run 6-28: --skip 5)")
     parser.add_argument("--out", default="writing-run/length_eval.md")
     args = parser.parse_args()
     topics = topics_from(args.topics) if args.topics else list(TOPICS)
+    if args.skip:
+        topics = topics[args.skip:]
     if args.only:
         topics = topics[:args.only]
     from script_generator import ScriptGenerator
