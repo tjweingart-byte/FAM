@@ -127,7 +127,7 @@ ends in an ID; `grep -n 'rule:ID' docs/claude/*.md` jumps to the full text.
   no forecasting; say anything unresolved inside the piece. [endings-do-not-tease]
 - Every sentence carries information; atmosphere alone is cut. [every-sentence-informs]
 - **Titled by what it turned out to be about**: C3P0's title while he works
- , else the writer's stripped `<<TITLE:>>`; no extra call, never a result;
+  else the writer's stripped `<<TITLE:>>`; no extra call, never a result;
   derived title first, then swapped; `titleOverridden` never replaced; own column;
   a written live-story tile takes the episode's title, summary, category. [title-from-content]
 - `<<NEXT:>>` is the way down (a headline), `<<THREADS:>>` more, filled
@@ -213,8 +213,8 @@ ends in an ID; `grep -n 'rule:ID' docs/claude/*.md` jumps to the full text.
   impressions only damp (`FATIGUE_WEIGHT`); `FILL_ORDER` skips `UNSHELVED`.
   One bank: personalise order, not inventory. [op-taste-scoring]
 - **DailyFAM mixes**: topic ids, never audio; **public by default**, copies
-  private; `loadMixes` takes the bank before the 401; dormant after 48h
-  unplayed. [op-dailyfam-mixes] [mix-dormancy]
+  private; dormant after 48h unplayed; a topic's day: **top five**, 90 s.
+  [op-dailyfam-mixes] [mix-dormancy] [mix-top-five]
 - **A mix is made by naming it**, filled on its page; plays
   best first; Edit topics: X. [mix-made-by-naming] Long typed topics are named short.
   [mix-topic-title] Joint: members edit topics only. [joint-mixes]
@@ -293,7 +293,7 @@ Audio and the opening
   is, production voice, whole episodes; a week for all, then saved, shared or
   vibed moves to `kept/` (IA), the rest is deleted. `OfflineShelf` keeps
   finished episodes on the device, `sw.js` the shell. [no-audio-files]
-- **Duration is a ceiling**, never padded; browse: lede/nut/body/close JSON, 2:15 cap in code; search keeps its time [duration-ceiling] [structured-scripts] [selected-length-holds]
+- **Duration is a ceiling**, never padded; browse: lede/nut/body/close, 2:15 cap in code; search keeps its time [duration-ceiling] [structured-scripts] [selected-length-holds]
 - **Two transport gestures, both stay**: draggable bar (clamped to what is
   written) and ±15s. One transport: `setPlayState` alone moves audio and redraws
   all four players. Leaving the player never stops it; the mini bar's X does. [transport]

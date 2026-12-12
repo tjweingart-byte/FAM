@@ -444,3 +444,15 @@ def test_a_markets_episode_is_told_which_session_to_report():
     assert sg.MARKET_SESSIONS in sg.build_prompt(markets)
     fed = sg.plan_episode("What did the Federal Reserve decide this week", 1.5, search=False)
     assert sg.MARKET_SESSIONS not in sg.build_prompt(fed)
+
+
+def test_a_plain_text_kind_keeps_its_margin_under_the_hard_cap():
+    """Merging Main (§881): the top five (§877, ceiling 90 s, 225 words) is
+    plain text, so its valve keeps the old margin - never 90 s and 180 words,
+    which cut its fifth story and close - and never passes the 2:15 cap."""
+    import episode_length as L
+
+    assert not L.structured_output("roundup")
+    assert L.valve_words("roundup") >= L.limits_for("roundup").ceiling_words
+    assert 90 < L.valve_seconds("roundup") <= L.valve_seconds("dailyfam") == 135
+    assert L.valve_words("roundup") <= L.valve_words("dailyfam")

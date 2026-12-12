@@ -867,6 +867,8 @@ and `limit` = Lines.
 | 52423 | 48 | 874. Production's matchup pages stayed "aren't in yet"; a name broke inside a word on the phone (2026-12-11) |
 | 52471 | 53 | 875. Season stats on every game's page, finals and college too; full team names (2026-12-11) |
 | 52524 | 53 | 876. The matchup pages' figures kept in MongoDB Atlas (2026-12-11) |
-| 52577 | 60 | 879. Why browse episodes run past 2:45, and the length report (2026-12-11) |
-| 52637 | 205 | 880. Structured browse scripts under a hard cap; search holds its time; injuries last (2026-12-11) |
-| 52842 | 49 | 881. The scoreboard for a named team or league (2026-12-12) |
+| 52577 | 55 | 877. A playlist topic's daily episode is its top five, in a minute and a half (2026-12-12) |
+| 52632 | 36 | 878. College basketball's season totals drawn as "Avg. per game" (2026-12-12) |
+| 52668 | 60 | 879. Why browse episodes run past 2:45, and the length report (2026-12-11) |
+| 52728 | 205 | 880. Structured browse scripts under a hard cap; search holds its time; injuries last (2026-12-11) |
+| 52933 | 60 | 881. The scoreboard for a named team or league (2026-12-12) |
