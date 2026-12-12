@@ -3099,18 +3099,19 @@ def _refusal_line(message) -> str:
 
 #: Sounds, not words (§877). The owner, 12.11: "random loud noises come up
 #: in the episodes". One was the writer's own sentence "Hmm." between two
-#: news lines; the voice cannot say a hum, so it sings it - a held note a
-#: third above its speaking pitch, louder than the words. A sentence that is
+#: news lines; the voice cannot say a hum, so it sings it - a held note
+#: well above its speaking pitch, louder than the words. A sentence that is
 #: nothing but one of these carries no information (every-sentence-informs,
 #: no-filler) and is dropped; "Hmm," or "Um," leading a sentence is cut and
-#: the rest said. Narrow on purpose: "No." "Wow." "Well," are words, and a
-#: sound inside quotation marks is somebody else's and stays.
-_SOUNDS = (r"h+m+|m+|m+-?h+m+|uh+-?huh|uh+|um+|erm?|ah+|aah+|oh+|ooh+|huh"
+#: the rest said. Narrow on purpose: "No." "Wow." "Well," are words, a
+#: single "M." is an initial ("J. M. Barrie"), and a sound inside quotation
+#: marks is somebody else's and stays.
+_SOUNDS = (r"h+m+|m{2,}|m+-?h+m+|uh+-?huh|uh+|um+|erm?|ah+|aah+|oh+|ooh+|huh"
            r"|whoa|ugh+|phew|hmph")
 _SOUND_SENTENCE = re.compile(
     rf"(?:^|(?<=[.!?…]))\s*(?:(?:{_SOUNDS})[\s,.!?…-]*)*(?:{_SOUNDS})\s*[.!?…]+(?=\s|$)",
     re.I)
-_SOUND_LEAD = re.compile(r"^(?:(?:h+m+|m+|uh+|um+|erm?)\s*(?:,|…|\.\.\.|—|–| -)\s*)+",
+_SOUND_LEAD = re.compile(r"^(?:(?:h+m+|m{2,}|uh+|um+|erm?)\s*(?:,|…|\.\.\.|—|–| -)\s*)+",
                          re.I)
 
 

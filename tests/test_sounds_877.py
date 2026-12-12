@@ -51,7 +51,8 @@ def test_a_leading_hesitation_is_cut_and_the_rest_said():
 def test_words_and_quotes_are_left_alone():
     for kept in ("No.", "Wow.", "Well, the vote passed.", "Oh, and the vote passed.",
                  '"Hmm," she said.', "The ohm is a unit.", "The Um River rose.",
-                 "Mmm-good was the slogan."):
+                 "Mmm-good was the slogan.", "J. M. Barrie wrote it.",
+                 "The play is by J. M. Barrie. It opened in 1904."):
         assert drop_sounds(kept) == kept, kept
 
 
