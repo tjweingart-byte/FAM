@@ -416,6 +416,11 @@ def nba_side(players: list, averages: list, team: Optional[dict]) -> dict:
     return {"leaders": leaders, "stats": out}
 
 
+#: What no basketball side averages a game: above it, a team figure is a
+#: season total and is left out (§878).
+TEAM_PER_GAME_CEILING = {"pts": 150.0, "reb": 75.0, "ast": 45.0, "blk": 20.0, "stl": 25.0}
+
+
 def basketball_side(players: list, team: Optional[dict]) -> dict:
     """The WNBA and the colleges: `player_season_stats` and
     `team_season_stats` by team. Averages or totals is told apart as
@@ -461,14 +466,16 @@ def basketball_side(players: list, team: Optional[dict]) -> dict:
                                        if _num(r.get("turnover")) is not None else ""))
     out = {}
     if team:
-        gp = _num(team.get("games_played")) or 0
+        gp = _num(team.get("games_played")) or team_gp
         # The players' answer decides; alone, no team averages 130 points.
         team_totals = totals if rows else (_num(team.get("pts")) or 0) > 130
-        per = gp if gp and team_totals else 1.0
+        # Totals with no count of games to divide by are left out, never
+        # drawn as a game's figures (§878).
+        per = (gp if gp else None) if team_totals else 1.0
         for key, field in (("pts", "pts"), ("reb", "reb"), ("ast", "ast"),
                            ("blk", "blk"), ("stl", "stl")):
             v = _num(team.get(field))
-            if v is not None:
+            if v is not None and per and v / per <= TEAM_PER_GAME_CEILING[key]:
                 out[key] = v / per
         if _pct(team.get("fg_pct")) is not None:
             out["fg_pct"] = _pct(team.get("fg_pct"))
