@@ -93,3 +93,24 @@ def test_report_from_the_real_stores(tmp_path):
 def test_a_machine_with_no_episodes_reports_nothing(tmp_path, capsys):
     assert R.collect(str(tmp_path / "none.db"), str(tmp_path / "q.db"), 14) == []
     assert "no kept episode audio" in R.render(R.summarise([], 135, 90))
+
+
+def test_structured_episodes_are_reported(capsys):
+    """§878: the frame's sentence counts, trims and revisions, per type."""
+    def ep(lede, trimmed, revised):
+        structure = {"mode": "json", "spoken_words": 220, "trimmed": trimmed,
+                     "long_sentences": 0,
+                     "lede": {"sentences": lede}, "nut_graf": {"sentences": 2},
+                     "close": {"sentences": 1},
+                     "body": {"spoken_paragraphs": 3}}
+        return {"type": "myfam", "seconds": 95.0, "words": 230, "wpm": 150.0,
+                "tail": 1.0, "minutes": 1.5, "voice": "v",
+                "length": {"structure": structure, "revised": revised,
+                           "final_words": 230}}
+    report = R.summarise([ep(1, False, False), ep(3, True, True),
+                                      ep(2, False, False), ep(2, False, False)],
+                                     cap=135, target=90)
+    st = report["types"]["myfam"]["structured"]
+    assert st["with_structure"] == 4
+    assert st["frame_held"] == 0.75 and st["trimmed"] == 0.25 and st["revised"] == 0.25
+    assert "frame held 75%" in R.render(report)

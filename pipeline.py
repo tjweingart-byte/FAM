@@ -152,7 +152,15 @@ def _log_length(stats) -> None:
 
         line = {k: record.get(k) for k in (
             "episode_type", "status", "path", "assessment", "selected", "held",
-            "widened_retrieval", "budget_words", "estimated_sec", "tandem")}
+            "widened_retrieval", "budget_words", "estimated_sec", "tandem",
+            "revised")}
+        # A structured script's sections, as spoken (§878).
+        structure = record.get("structure")
+        if isinstance(structure, dict):
+            line["structure"] = {k: structure.get(k) for k in (
+                "mode", "spoken_words", "trimmed", "long_sentences")}
+            line["structure"]["body_paragraphs"] = (
+                structure.get("body") or {}).get("spoken_paragraphs")
         words = int(getattr(stats, "words", 0) or 0)
         line.update(final_words=words, actual_audio_sec=round(stats.audio_seconds, 1),
                     first_audio_at=round(getattr(stats, "first_audio_at", 0.0) or 0.0, 2))

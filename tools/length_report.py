@@ -128,6 +128,18 @@ def share(values: list, test) -> float | None:
     return round(sum(1 for v in values if test(v)) / len(values), 3)
 
 
+def _frame_held(structure: dict) -> bool:
+    """Whether the lede, nut graf and close were written within their
+    sentence limits (§878), read from the config the writer was given."""
+    s = episode_length.structure("myfam")
+    for name in ("lede", "nut_graf", "close"):
+        limit = s.section(name)
+        written = (structure.get(name) or {}).get("sentences")
+        if written is None or not (limit.min_sentences <= written <= limit.max_sentences):
+            return False
+    return True
+
+
 def summarise(episodes: list, cap: float, target: float) -> dict:
     """The report, from per-episode dicts (`collect`'s rows)."""
     by_type: dict = defaultdict(list)
@@ -168,6 +180,21 @@ def summarise(episodes: list, cap: float, target: float) -> dict:
                                          lambda lr: bool(lr.get("repair_rejected"))),
                 "statuses": dict(sorted(
                     _count(lr.get("status") or "?" for lr in lengths).items())),
+            }
+        shaped = [lr["structure"] for lr in lengths
+                  if isinstance(lr.get("structure"), dict)]
+        if shaped:
+            revised = [lr for lr in lengths if "revised" in lr]
+            entry["structured"] = {
+                "with_structure": len(shaped),
+                "prose": share(shaped, lambda st: st.get("mode") == "prose"),
+                "frame_held": share(shaped, _frame_held),
+                "long_sentences": share(shaped, lambda st: bool(st.get("long_sentences"))),
+                "trimmed": share(shaped, lambda st: bool(st.get("trimmed"))),
+                "revised": share(revised, lambda lr: bool(lr.get("revised"))),
+                "body_paragraphs": spread([(st.get("body") or {}).get("spoken_paragraphs")
+                                           for st in shaped]),
+                "spoken_words": spread([st.get("spoken_words") for st in shaped]),
             }
         out["types"][name] = entry
     voices: dict = defaultdict(list)
@@ -290,6 +317,14 @@ def render(report: dict) -> str:
                          f"{cd['final_words'].get('median', '-')}; repaired "
                          f"{_pct(cd['repaired'])} (still over after: "
                          f"{_pct(cd['repair_rejected'])}); {cd['statuses']}")
+        st = t.get("structured")
+        if st:
+            lines.append(f"    structured: {st['with_structure']}; frame held "
+                         f"{_pct(st['frame_held'])}; a sentence over the limit "
+                         f"{_pct(st['long_sentences'])}; trimmed {_pct(st['trimmed'])}; "
+                         f"revised ahead {_pct(st['revised'])}; prose "
+                         f"{_pct(st['prose'])}; body paragraphs median "
+                         f"{st['body_paragraphs'].get('median', '-')}")
     if report["wpm_by_voice"]:
         lines.append("\n  speaking rate by voice:")
         for voice, s in report["wpm_by_voice"].items():

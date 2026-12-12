@@ -293,7 +293,7 @@ Audio and the opening
   is, production voice, whole episodes; a week for all, then saved, shared or
   vibed moves to `kept/` (IA), the rest is deleted. `OfflineShelf` keeps
   finished episodes on the device, `sw.js` the shell. [no-audio-files]
-- **Duration is a ceiling, not a quota** - end early rather than pad (`ALLOW_TOPUPS=1` restores). [duration-ceiling]
+- **Duration is a ceiling**, never padded; browse: lede/nut/body/close JSON, 2:15 cap in code; search keeps its time [duration-ceiling] [structured-scripts] [selected-length-holds]
 - **Two transport gestures, both stay**: draggable bar (clamped to what is
   written) and ±15s. One transport: `setPlayState` alone moves audio and redraws
   all four players. Leaving the player never stops it; the mini bar's X does. [transport]
@@ -336,7 +336,7 @@ Research and truth
   status vocabulary, set by evidence; resolution from the provider's catalogue,
   never a model; seven lookup outcomes; stale data withheld in code; schedule
   records; no score without a provider. [live-facts] Player
-  reports by the scoreboard; unlisted≠fit. [player-facts]
+  reports by the scoreboard; unlisted≠fit. [player-facts] Injuries last, stars only [sports-injuries-last]
   Code routes named teams/listings; it only asks. [live-route]
 - **A score or market figure is checked before it is spoken**. [score-guard]
 - **Sports BALLDONTLIE's, markets Tiingo's** [sports-balldontlie]
@@ -529,7 +529,7 @@ Operations and honesty
 - `_listener` must be satisfiable by a header (bearer token in the Keychain). [listener-header]
 - First plays stream, replays may be R2 links; account deletion required. [ios-pressures]
 - Server side built (`ACCOUNTS.md`). [ios-server-built]
-- Order: hear the production voice -> deploy with a GPU -> Swift lock-screen spike. [ios-order]
+- Order: hear the voice -> GPU deploy -> Swift lock-screen spike. [ios-order]
 - Open decisions: where to deploy (bandwidth) [dec-deploy]; accounts - answered
   [dec-accounts]; local vs hosted voices [dec-voices]; warming scripts - answered,
   capped [dec-prefetch]; embeddings help the ranker, not the
@@ -549,13 +549,12 @@ Every change ends the same way, without being asked [ship-loop]:
 3. Reply with a short summary and the preview URL.
 4. If something cannot be automated, give the exact command.
 
-- Previews (fixture `fam-artifact.html`, live-DB build) show layout
-  and flow, never writing quality or latency. [preview-fixtures]
+- Previews show layout and flow, never writing or latency. [preview-fixtures]
 - **The algorithm documents itself**: `tools/algorithm_docs.py` writes the
   PDF, deck and `ALGORITHM.md` in `docs/algorithm/` from the code; a test fails
   if stale; `dev.sh check` rebuilds them. Never hand-edit. [algorithm-docs]
-- `./demo.sh` shows the product; `tools/seed_demo.py` fills browse history. [demo-sh]
-- Feature branches -> `staging` (`fam-staging`, zero spend) -> batched PR into
+- `./demo.sh` shows the product; `tools/seed_demo.py` fills history. [demo-sh]
+- Feature branches -> `staging` -> batched PR into
   `Main` (`fam`, deployed by hand §762); both from `render.yaml`, share nothing. [staging-flow]
 
 ## Picking up a session (`workflow.md`)

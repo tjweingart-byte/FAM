@@ -52633,3 +52633,84 @@ points after the nut graf: ~0.2 s. A schema (`output_config.format`) adds a
 one-time compile per schema version (then cached 24 h) and cannot ride a
 `max_tokens: 0` warm-up; JSON asked for in the prompt and validated in code
 avoids both (the search warm-up is unaffected either way: search stays text).
+
+## 878. Structured browse scripts under a hard cap; search holds its time; injuries last (2026-12-11)
+
+**The owner (12.11):** "angle-first, go ahead with the build", after §877's
+findings. And: "for sports episodes it always starts with who is injured and
+what injuries they have, it should briefly mention that at the end but not
+say it unless a major player is out". Intent: 1:30 target, 2:15 hard cap;
+"Concise first, insightful second. An episode under target is a success. An
+episode over the cap is a bug."
+
+**One config.** `episode_length_config.json` gains `structure`: safety margin
+10 s, non-script audio 8 s (sentence gaps plus the tail pad), 25 words a
+sentence, lede 1-2 sentences / 40 words, nut graf 2-3 / 60, close 1-2 / 35,
+body paragraphs 1-3 sentences, ~10% tolerance on section words, and which
+kinds answer in JSON. `episode_length.Structure` derives the rest at 150 wpm
+(unmeasured; `tools/length_report.py` measures it): target 225 words, script
+cap 292 ((135 - 10 - 8) x 150 / 60), body target 135, body maximum 202. The
+writer's valve is now the cap (was 446) and the voice's stop the hard cap,
+135 s (was 178); a kept script's replay clock is clamped to it.
+
+**The structured writer** (`rule:structured-scripts`, `STRUCTURED_SCRIPTS=1`).
+myFAM, DailyFAM, Trending, Start here and push writers answer one JSON object -
+`angle`, `lede`, `nut_graf`, `body_points`, `body[]`, `close` - with any
+`<<SAY:>>` lines before it and the five closing lines after. The prompt's
+passage is rendered from the config (`structured_length_blocks`); the
+system prompt shows two short JSON examples built from sentences of the vetted
+Apollo 13 and Suez examples (206 and 122 words, `examples/structured/`) in
+place of the 286-693-word ones, with no word counts. `structured_script.py`
+reads the object as it streams, inside `_ScriptReader`, so every guard sees
+plain sentences exactly as before: the lede streams sentence by sentence; a
+sentence past its section's limit is not spoken; each body paragraph is held
+whole and dropped - with every one after it - when it does not fit the room
+kept for the close; nothing over the cap is handed on. A prose answer is
+spoken as prose. At a tap the length planner no longer runs beside the writer
+(the writer's angle and points choose); ahead of the tap it still runs, for
+the one widened retrieval and as candidate points. Ahead, a script that broke
+a limit is revised once with the exact numbers and kept only when it breaks
+fewer and keeps its lede and close (`ScriptGenerator._settle_structure`).
+
+**Search and Go Deeper** (`rule:selected-length-holds`). Their prompt now has
+the four parts, the same frame limits, and a body of the selected budget minus
+the typical frame (`selected_structure`); `tests/fixtures/legacy_prompts.json`
+was regenerated on purpose. A kept script whose estimate runs more than 10%
+past the selected time - the drift §877 found, a browse row under the same
+words - is treated as a miss and the search writes its own
+(`pipeline._runs_past_selected`); replays and replay surfaces are untouched.
+
+**Sports** (`rule:sports-injuries-last`). `SPORTS_INJURIES` on every sports
+prompt (brief's live domain, a player report or a sports scoreboard): never
+open on or list the injury report; one short sentence near the end only for a
+major player out or doubtful. The player report's rule and the
+`SPORTS_DEPTH` preview outline say the same.
+
+**Logging and measuring.** The quality row's `measures.length.structure`
+holds sections as written and spoken, dropped sentences, trimmed paragraphs,
+long sentences; `revised` and `violations` ahead of the tap; the `LENGTH
+heard` line carries them beside the real audio length. `tools/length_report.py`
+adds per type: frame held, a sentence over the limit, trimmed, revised, prose,
+body paragraphs. `tools/length_eval.py` now writes the structured arm, has 28
+topics and prints the acceptance table (none over 2:15, median 1:15-1:40, 80%
+under 1:50, frame held, revised under 20%, trimmed under 5%).
+
+**Rollback.** `STRUCTURED_SCRIPTS=0`: the plain-text content-driven writer
+(its valve stays the new cap). `LENGTH_MODE=legacy`: every browse type back to
+the fixed minute and a half.
+
+**Not verified.**
+- No episode has been written with this: no key here. The eval is
+  `python tools/length_eval.py` through the Writing run workflow, on the
+  owner's yes (28 topics, two writes each plus planner and any revision; price
+  it from five).
+- Whether Haiku keeps the JSON at low effort, how often it answers in prose,
+  and the tap's first-word cost (estimated ~0.2 s for the angle) are
+  unmeasured.
+- 150 wpm is the config's, not the production voice's.
+- After synthesis nothing re-synthesizes: the voice stop at 2:15 is the last
+  guarantee; a cut is the existing "cut at its length" notice.
+- The close may name a scheduled next step "as a fact"; whether listeners hear
+  that as a tease (`rule:endings-do-not-tease`) is for the listening test.
+- With `STRUCTURED_SCRIPTS=0` the planner's ceiling (337 words) sits above the
+  valve (292), so a plan near its ceiling is cut by the valve.

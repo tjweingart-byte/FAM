@@ -132,6 +132,7 @@
   directions is what produced filler: it made the model pad. `ALLOW_TOPUPS=1`
   restores the old behaviour.
 <!-- rule:content-driven-length -->
+> **Current (PROBLEMS.md §878, the owner, 2026-12-11):** browse episodes ran to 2:58 because the valve sat at 446 words and the voice stop at 178 s. Now: target 1:30, hard cap 2:15, and the cap is held in code (`rule:structured-scripts`). The writer is a structured one (`STRUCTURED_SCRIPTS=1`): it chooses its own points, so the length planner no longer runs beside it at a tap - ahead of the tap it still runs, for widening and as candidate points. The one-sentence open and two-sentence close are replaced by the lede, nut graf and close. Search and Go Deeper *are* now touched, at the owner's direction: their prompt has the four parts and their body is the selected time (`rule:selected-length-holds`).
 - **A browse episode's length is an output of what is worth telling, never an
   input to the writer** *(PROBLEMS.md §836, the owner, 2026-12-09)*. myFAM,
   DailyFAM, Trending, Start here and push episodes are planned before they are
@@ -157,6 +158,44 @@
   (`tests/fixtures/legacy_prompts.json`). The key keeps `BROWSE_MINUTES`, so an
   edition, a tile and a tap still find each other. `LENGTH_MODE=legacy` puts
   every type back at once; `length_mode_by_type` one at a time.
+<!-- rule:structured-scripts -->
+- **A browse episode is a lede, a nut graf, a body and a close, under a hard
+  cap held in code** *(PROBLEMS.md §878, the owner, 2026-12-11: "Concise first,
+  insightful second. An episode under target is a success. An episode over the
+  cap is a bug.")*. One config (`episode_length_config.json`, `structure`) is
+  the only source of every number; `episode_length.Structure` derives the
+  rest: target words (1:30), the script cap ((2:15 - safety margin -
+  non-script audio) x WPM), body target and body maximum. myFAM, DailyFAM,
+  Trending, Start here and push writers answer **one JSON object, angle
+  first** - `angle`, `lede` (1-2 sentences), `nut_graf` (2-3), `body_points`,
+  `body` (paragraphs of 1-3 sentences, each standalone, most to least
+  important), `close` (1-2, leaning only on the lede and nut graf); `angle` and
+  `body_points` are never spoken. JSON at a tap too, not only ahead: it is
+  read as it streams (`structured_script.StructuredStream`, inside
+  `_ScriptReader`, so every guard is unchanged), the lede sentence by
+  sentence, so only the angle (~35 tokens, ~0.2 s) stands in front of the
+  first word - planning the whole piece first would cost 0.6-1.2 s, waiting
+  for the whole object 2-3.5 s. In code: a sentence past its section's limit
+  is not spoken; a body paragraph that does not fit beside the room kept for
+  the close is dropped, and every one after it; nothing past the cap is ever
+  handed to the voice, whose stop is the cap itself. Ahead of the tap a script
+  that broke a limit is revised **once**, with the exact numbers ("cut the
+  lowest-value points, never compress"), and kept only if it breaks fewer;
+  at a tap, enforcement is code only. Prompt rules are rendered from the
+  config; the examples are `examples/structured/` (short, no word counts). A
+  writer that answers in prose is spoken as prose, never lost.
+  `STRUCTURED_SCRIPTS=0` restores the plain-text content-driven writer;
+  `tools/length_report.py` measures what was heard.
+<!-- rule:selected-length-holds -->
+- **A length the listener selected is the length they hear** *(PROBLEMS.md
+  §878, the owner: "Search and go deeper are already a selected length, so
+  they should not be able to drift off of the selected time")*. Their prompt
+  has the same four parts with the same frame limits, and the body is what
+  the selected time leaves; the voice stops at the selected time; and a kept
+  script that would run more than 10% past it (a browse row under the same
+  words) is not played for them - they write their own
+  (`pipeline._runs_past_selected`). Replays of a heard episode and replay
+  surfaces play what was kept.
 <!-- rule:transport -->
 > **Current (PROBLEMS.md §769, the owner: "If you swipe to the left on a myFAM playlist i want it to go to the next episode"):** a sideways swipe on the player is the transport's own skip (right to left) or previous (left to right) - it presses that button, so it does nothing where the button is not drawn - never the drag from the left edge that goes back, never on the bar. The two gestures below are unchanged.
 > **Current (PROBLEMS.md §190):** the full player minimises with a down arrow top left (`#playerDown`), not an X; it still never stops.
@@ -732,6 +771,18 @@
   unavailable* from *not configured*, and `python tools/verify_live.py` makes a
   real request rather than confirming a credential exists. Do not say FAM
   supports live scores until a real provider is returning them.
+<!-- rule:sports-injuries-last -->
+- **Injuries go last in a sports episode, and only a major player's**
+  *(PROBLEMS.md §878, the owner, 2026-12-11: "it always starts with who is
+  injured and what injuries they have, it should briefly mention that at the
+  end but not say it unless a major player is out")*. Every sports episode's
+  prompt carries `script_generator.SPORTS_INJURIES`: never open on the injury
+  report, never list it; one short sentence near the end only when a side's
+  leading player (by the figures, or as the sources single out) is out or
+  doubtful; otherwise nothing. The player report's own rule says the same,
+  and `SPORTS_DEPTH`'s preview outline puts the absence after the matchup.
+  The injury report is still searched and read - it is how the writer knows
+  whether a major player is out.
 <!-- rule:player-facts -->
 > **Current (PROBLEMS.md §857):** two teams of one league named is a **game**: its report is both sides' injury reports and, per side, the players its last game leaned on (that game's line, then their season figures). The scoreboard adds this season's earlier meetings and, for a game under way or final, each side's busiest players from the box score (NBA, NFL), said "so far in this game" - tonight's figures, which are the scoreboard's, never the report's. The deeper sports outlines are behind `SPORTS_DEPTH` (off until measured).
 - **Player and team reports sit beside the scoreboard, never in it** (PROBLEMS.md

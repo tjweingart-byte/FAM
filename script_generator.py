@@ -2935,7 +2935,9 @@ async def settle_length(generator, plan, notes, sentences: list) -> list:
     once when a check asks - before it is kept (rule:content-driven-length).
     The same list for every legacy episode, and the generator untouched.
     Never raises."""
-    if getattr(notes, "length_plan", None) is None or not hasattr(generator, "settle_length"):
+    if ((getattr(notes, "length_plan", None) is None
+         and getattr(notes, "structured_stream", None) is None)
+            or not hasattr(generator, "settle_length")):
         return sentences
     try:
         return await generator.settle_length(plan, notes, sentences)
