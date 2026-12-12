@@ -372,3 +372,83 @@ def test_one_team_still_takes_its_own_nearest_game(monkeypatch):
     row = asyncio.run(bs.ScoreBoard()._find_game(  # noqa: SLF001
         NBA, [GSW], None, {}))
     assert row is not None and row["id"] == 2
+
+
+# -- a final two wire reports agree on (the owner, 12.12) ---------------------
+def _source(n, title, text, kind=None):
+    import research
+
+    kind = kind or research.TIER_LABELS["primary"]
+    return (f"SOURCE {n}\nTitle: {title}\nPublished: 2026-12-11 (yesterday)\n"
+            f"Source type: {kind}\nKey evidence:\n{text}\n")
+
+
+AP = ("Yaxel Lendeborg had 25 points and the Golden State Warriors beat the "
+      "Denver Nuggets 142-117 on Thursday night.")
+ESPN = "Warriors 142-117 Nuggets (Dec 10, 2026) Final Score - ESPN. Curry had 23."
+
+
+def no_scoreboard(evidence):
+    plan = NS(brief=NS(live_domain="sports"), evidence=evidence, players=None,
+              live=live_facts.LiveLookup(domain="sports", outcome=live_facts.TIMEOUT))
+    return score_guard.ScoreGuard(plan)
+
+
+def test_the_wire_label_is_the_packets():
+    import research
+
+    assert score_guard.WIRE_LABEL == research.TIER_LABELS["primary"]
+
+
+def test_two_wire_reports_let_the_final_stand():
+    g = no_scoreboard(_source(1, "Lendeborg scores 25 as Warriors beat Nuggets", AP)
+                      + _source(2, "Warriors 142-117 Nuggets Final Score", ESPN))
+    assert g.wire_finals == {frozenset((142, 117))}
+    assert g.why_not("The Golden State Warriors beat the Denver Nuggets 142 to 117 "
+                     "on Thursday night.") == ""
+    # Over by two reports: its quarters as history stand, its present does not.
+    assert g.why_not("Trevon Brazile was ejected in the fourth quarter.") == ""
+    assert g.why_not("It's the fourth quarter right now.") != ""
+    assert g.why_not("The game is under way.") != ""
+    # Any other score is still unvouched.
+    assert "not on the scoreboard" in g.why_not("Golden State led 80 to 78 late.")
+
+
+def test_one_report_is_not_enough():
+    g = no_scoreboard(_source(1, "Lendeborg scores 25", AP))
+    assert g.wire_finals == set()
+    assert g.why_not("Golden State beat Denver 142 to 117.") != ""
+
+
+def test_one_page_read_twice_is_one_report():
+    g = no_scoreboard(_source(1, "Warriors 142-117 Nuggets Final Score", ESPN)
+                      + _source(2, "Warriors 142-117 Nuggets  Final Score", ESPN))
+    assert g.wire_finals == set()
+
+
+def test_outlets_below_the_wire_do_not_count():
+    import research
+
+    g = no_scoreboard(_source(1, "A", AP, research.TIER_LABELS["established"])
+                      + _source(2, "B", AP, research.TIER_LABELS["established"]))
+    assert g.wire_finals == set()
+
+
+def test_a_score_at_a_break_is_not_a_final():
+    text = "The first half ended with Golden State ahead 61-55."
+    won_half = "Golden State won the first quarter 35-26."
+    g = no_scoreboard(_source(1, "A", text) + _source(2, "B", text)
+                      + _source(3, "C", won_half) + _source(4, "D", won_half))
+    assert g.wire_finals == set()
+    assert g.status == live_facts.UNKNOWN
+
+
+def test_a_scoreboard_overrules_the_wire():
+    evidence = (_source(1, "Lendeborg scores 25", AP)
+                + _source(2, "Warriors 142-117 Nuggets Final Score", ESPN))
+    plan = NS(brief=NS(live_domain="sports"), evidence=evidence, players=None,
+              live=lookup(["Golden State Warriors and Denver Nuggets have not "
+                           "started yet."], live_facts.SCHEDULED))
+    g = score_guard.ScoreGuard(plan)
+    assert g.wire_finals == set()
+    assert g.why_not("Golden State beat Denver 142 to 117.") != ""

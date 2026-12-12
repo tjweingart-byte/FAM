@@ -52672,3 +52672,27 @@ a period of a game the scoreboard says is scheduled") and the script said
 theirs, in the window or else in the first team's schedule within a week,
 or none - never a game only one of them plays. One team named is
 unchanged. Tests in `test_settled_facts_877.py`.
+
+**A final two wire reports agree on stands (the owner, 12.12: "let a
+final stand when two wire reports agree").** A tap run with the scoreboard
+timed out never said who won: with no scoreboard ScoreGuard removes every
+score (§259), and AP's 142-117 went with the rest. Now, only when there is
+no scoreboard at all (no provider, a refusal, a timeout - never when one
+answered), `score_guard.wire_finals` reads the packet: a score stated with
+a result word ("beat", "defeated", "won", "final score" - never "ended" or
+"finished", and never in a sentence naming a quarter or half) in sources
+graded wire, paper of record or primary, under two different titles (one
+page read twice is one report). Such a score is vouched for and the game is
+taken as final: its quarters said as history stand; a current period,
+"under way" or who is ahead still do not. This narrows [score-guard] at the
+owner's direction. Tests in `test_settled_facts_877.py`.
+
+**The runs on the fixed commit (12.12, `1cc45b8`).** Both resolved the game
+(final, the four breaks, "quarters"). Tile tap (`--tap myfam`), 276 words:
+opened on the result, handed over after sentence 2, no contradiction, no
+"actually"; one sentence is wrong and passed every check ("three players in
+double figures in threes"). Search, 183 words: consistent, "quarters"
+throughout; "the first quarter was close" beside 35-26 is loose. In both,
+ScoreGuard removed a true per-quarter figure (43-31, 38-31): the break
+lines state running totals, so a quarter's own points are not vouched for.
+Before (`Main`): resolved to the wrong game (above).

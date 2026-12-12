@@ -341,6 +341,47 @@ def _wrong_parts(text: str, term: str) -> list:
     return [m for m in _PART.finditer(text) if m.group("word").lower() in wrong]
 
 
+# --------------------------------------------------------------------------
+# A final two wire reports agree on (§877)
+# --------------------------------------------------------------------------
+#: The packet's label for a wire service, paper of record or primary source
+#: (`research.TIER_LABELS["primary"]`); copied, not imported, so this module
+#: stays free of research's imports - a test holds the two equal.
+WIRE_LABEL = "wire service, paper of record or primary source"
+_BLOCK = re.compile(r"^SOURCE \d+\s*$", re.M)
+#: A sentence that reports a game as decided. "finished" and "ended" are not
+#: here: "the first half ended 61-55" is two reports of a game under way.
+_FINAL_WORDS = re.compile(
+    r"\b(?:beat|beats|defeated|defeats|topped|edged|held off|outlasted|won|"
+    r"final score|went on to win|rout(?:ed)? of|win over|victory over)\b", re.I)
+
+
+def wire_finals(evidence: str) -> set:
+    """The scores at least two wire reports state as a game's result: each
+    in a sentence with a result word and no period named, in sources graded
+    wire, paper of record or primary, with different titles (one page read
+    twice is one report). The owner, 12.12: "let a final stand when two wire
+    reports agree" - only where there is no scoreboard (§877)."""
+    seen: dict = {}
+    if not evidence:
+        return set()
+    starts = [m.start() for m in _BLOCK.finditer(evidence)]
+    for i, start in enumerate(starts):
+        block = evidence[start: starts[i + 1] if i + 1 < len(starts) else len(evidence)]
+        if f"Source type: {WIRE_LABEL}" not in block:
+            continue
+        title = re.search(r"^Title:\s*(.*)$", block, re.M)
+        name = " ".join((title.group(1) if title else f"#{i}").lower().split())
+        body = "\n".join(line for line in block.splitlines()
+                         if not re.match(r"(?:SOURCE \d+|Published:|Source type:)", line))
+        for sentence in re.split(r"(?<=[.!?])\s+|\n+| - |\u2014", body):
+            if not _FINAL_WORDS.search(sentence) or _periods_in(sentence):
+                continue
+            for pair in scores_in(sentence):
+                seen.setdefault(frozenset(pair), set()).add(name)
+    return {pair for pair, titles in seen.items() if len(titles) >= 2}
+
+
 class ScoreGuard:
     """One per episode, beside `OpeningGuard` in `_ScriptReader`.
 
@@ -367,6 +408,20 @@ class ScoreGuard:
         sentences = list(getattr(facts, "facts", []) or []) if facts else []
         self.allowed = _pairs_in_facts(s for s in sentences if not is_line(s))
         self.allowed |= _report_pairs(s for s in sentences if is_line(s))
+        #: The finals two wire reports agree on, said when there is no
+        #: scoreboard at all (§877); empty otherwise.
+        self.wire_finals: set = set()
+        if facts is None and self.active:
+            self.wire_finals = wire_finals(str(getattr(plan, "evidence", "") or ""))
+            if self.wire_finals:
+                # The game is over by two reports of its result: its score
+                # stands, and so do its quarters said as history - but never
+                # a current period, "under way" or who is ahead.
+                self.allowed |= self.wire_finals
+                self.status = live_facts.FINAL
+                log.info("score guard: no scoreboard; a final two wire reports "
+                         "agree on stands: %s",
+                         sorted(tuple(sorted(p)) for p in self.wire_finals))
         # A player's or a team's report vouches for its own numbers (§275):
         # "22 wins and 3 losses" is a fighter's record, not tonight's score.
         # Pairs only - it never sets the game's status, period or result -
