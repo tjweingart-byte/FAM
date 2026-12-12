@@ -52573,3 +52573,53 @@ TTL index and the boot read are seen on production's `/api/health` →
 `matchup.store` after the deploy (`written` rising, `errors` 0, and after
 the next deploy `restored` above 0). A write that fails is dropped, not
 retried: memory still holds it, and the team's next read writes it again.
+
+## 877. Two loud noises in the episodes: a written "Hmm.", and a sung note that broke (2026-12-12)
+
+The owner, 12.12, with two screen recordings from 12.11: "This has been a
+problem before, but random loud noises come up in the episodes somewhat
+consistently." Measured in the recordings (audio extracted, 20 ms frames,
+spectrograms), they are two different things.
+
+**1. "Friday's Headlines and the Turn That Matters" (female voice, ~230 Hz).**
+The captions show a line of its own, **"Hmm."**, between "...his predecessor
+refused to court." and "Putin, at his year-end news conference...". The
+writer wrote it: nothing in the repo, prompt or examples says "Hmm". The voice
+cannot say a hum, so it sang one: 0.15 s nearly pure (0.94-0.97) at 381 Hz
+sliding down to 264 Hz, then a held tail to 6.1 s. It never reached 1.7x the
+speaking pitch, so §856's check could not have caught it, and should not: it
+is text. **Fix:** `script_generator.drop_sounds`, inside `clean_for_speech`
+(every writer's sentence passes through it before the voice, captions or
+cache): a sentence that is only a sound (hmm, mm, mm-hmm, uh, um, er, ah, oh,
+huh, ugh, phew...) is dropped; "Hmm," "Uh," "Um..." leading a sentence is cut
+and the rest said, capitalised. Logged. Narrow: "No." "Wow." "Well," "Oh, and"
+are words and stay; a sound inside quotation marks stays.
+
+**2. "The Pop Culture Story Everyone Is Discussing" (male voice, ~110 Hz).**
+After "The term has outlived the scandal." and before "Fetters Maloy...", no
+caption: the voice ran on past its words, as in §856. But this note breaks:
+279 Hz nearly pure (0.92-0.99) for 0.1 s, a 0.06 s break, then a slide down
+from ~430 Hz for 0.12 s - 0.36 s in all, 2.7x the speaking pitch, clipping.
+No unbroken run of `TONAL` frames lasted `MIN_SECONDS` (0.2), so `squeal.find`
+returned None. **Fix:** a note is also a strict run of at least
+`CORE_SECONDS` (0.08 s), grown outwards through frames still above the pitch
+line and at least `LOOSE` (0.6) tonal, across breaks of up to `GAP_SECONDS`
+(0.1 s); the whole must last `MIN_SECONDS` as before. A plain looser
+threshold would not do: the male voice's ordinary speech has octave slips
+(450-580 Hz at 0.5-0.88 tonality, up to six frames running) that would read
+as notes. Neither recording's speech holds more than one strict frame above
+the line, so none is a core. Now found at 3.54 s, 0.38 s at 296 Hz, in the
+whole clip and in every 2-6 s window that holds it; nothing in any window
+with the note cut out, nothing in the other recording.
+
+Tests: `test_sounds_877.py` - the recorded "Hmm." line, sound-only sentences,
+leading hesitations, words and quotes left alone, the reader never yields
+the hum; a broken, sliding note found and silenced, its core alone still a
+blip, speech with octave slips never a note. §856's tests unchanged and green.
+
+**Not verified here.** No GPU: whether §856's retake is live on the RunPod
+worker is not known from here - its `/health` `squeal_retakes` says. The
+second fix reaches the worker only when RunPod rebuilds from `Main`; the
+first is server-side. Both episodes in the recordings keep their noise for
+their kept week, or until re-voiced. If notes keep coming at 0.7 / 0.35, the
+settings are what to revisit with the owner (§856).

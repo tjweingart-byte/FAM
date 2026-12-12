@@ -67,6 +67,23 @@ MIN_SECONDS = 0.2
 #: Below this much voiced audio there is no speaking pitch to judge against.
 MIN_VOICED_FRAMES = 10
 
+# A note that breaks or slides (§877). The owner's 12.11 recording: after
+# "The term has outlived the scandal." the voice held 279 Hz, nearly pure
+# (0.92-0.99), for 0.1 s, broke for 0.06 s, then slid down from 430 Hz for
+# another 0.12 s - 0.36 s of noise, three times the speaking pitch, that no
+# unbroken run of `TONAL` frames covers. So a note is also a strict run of at
+# least `CORE_SECONDS`, grown outwards through frames still above the pitch
+# line and at least `LOOSE` tonal (a slide blurs a 40 ms window), across gaps
+# of up to `GAP_SECONDS`; the whole must still last `MIN_SECONDS`. Speech in
+# both recordings never held `CORE_SECONDS` of strict frames (one at most);
+# a male voice's octave slips (450-580 Hz at 0.5-0.88) are never a core.
+#: The strict run a note must hold somewhere.
+CORE_SECONDS = 0.08
+#: How tonal the frames around that core must still be.
+LOOSE = 0.6
+#: The longest break a note is followed across.
+GAP_SECONDS = 0.1
+
 
 @dataclass(frozen=True)
 class Squeal:
@@ -118,6 +135,32 @@ def _frames(samples, rate: int):
     return rms, np.clip(tonality, 0.0, 1.0), pitch, hop
 
 
+def _runs(flags):
+    """(start, end) of each run of true frames, end exclusive."""
+    start = None
+    for i, flag in enumerate(list(flags) + [False]):
+        if flag and start is None:
+            start = i
+        elif not flag and start is not None:
+            yield start, i
+            start = None
+
+
+def _grow(near, edge: int, step: int, gap: int) -> int:
+    """From the frame `edge`, the farthest `near` frame reached in direction
+    `step` without crossing more than `gap` frames that are not."""
+    i, missed = edge, 0
+    while 0 <= i + step < len(near):
+        i += step
+        if near[i]:
+            edge, missed = i, 0
+        else:
+            missed += 1
+            if missed > gap:
+                break
+    return edge
+
+
 def find(pcm: bytes, rate: int) -> Optional[Squeal]:
     """The longest held note above the chunk's speaking pitch, or None."""
     try:
@@ -141,25 +184,29 @@ def find(pcm: bytes, rate: int) -> Optional[Squeal]:
         if int(pitched.sum()) < MIN_VOICED_FRAMES:
             return None
         speaking = float(np.median(pitch[pitched]))
-        high = voiced & (tonality >= TONAL) & (pitch >= PITCH_RATIO * speaking)
+        above = voiced & (pitch >= PITCH_RATIO * speaking)
+        high = above & (tonality >= TONAL)
+        near = above & (tonality >= LOOSE)
+        seconds_per_frame = hop / float(rate)
+        core = max(1, int(round(CORE_SECONDS / seconds_per_frame)))
+        gap = int(round(GAP_SECONDS / seconds_per_frame))
         best = None
-        start = None
-        for i, flag in enumerate(list(high) + [False]):
-            if flag and start is None:
-                start = i
-            elif not flag and start is not None:
-                if best is None or i - start > best[1] - best[0]:
-                    best = (start, i)
-                start = None
+        for a, b in _runs(high):
+            if b - a < core:
+                continue
+            # Grow the strict run through what is still the note.
+            a = _grow(near, a, -1, gap)
+            b = _grow(near, b - 1, 1, gap) + 1
+            if best is None or b - a > best[1] - best[0]:
+                best = (a, b)
         if best is None:
             return None
-        seconds_per_frame = hop / float(rate)
         length = (best[1] - best[0]) * seconds_per_frame
         if length < MIN_SECONDS:
             return None
         return Squeal(start=best[0] * seconds_per_frame,
                       end=best[1] * seconds_per_frame + WINDOW_SECONDS - HOP_SECONDS,
-                      pitch=float(np.median(pitch[best[0]:best[1]])),
+                      pitch=float(np.median(pitch[best[0]:best[1]][near[best[0]:best[1]]])),
                       speaking=speaking)
     except Exception:  # noqa: BLE001 - an unmeasurable chunk has no squeal
         log.debug("squeal: could not measure a chunk", exc_info=True)

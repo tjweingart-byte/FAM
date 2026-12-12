@@ -3097,6 +3097,37 @@ def _refusal_line(message) -> str:
     return clean_for_speech(f"I can't put together a briefing on that. {reason}")
 
 
+#: Sounds, not words (§877). The owner, 12.11: "random loud noises come up
+#: in the episodes". One was the writer's own sentence "Hmm." between two
+#: news lines; the voice cannot say a hum, so it sings it - a held note a
+#: third above its speaking pitch, louder than the words. A sentence that is
+#: nothing but one of these carries no information (every-sentence-informs,
+#: no-filler) and is dropped; "Hmm," or "Um," leading a sentence is cut and
+#: the rest said. Narrow on purpose: "No." "Wow." "Well," are words, and a
+#: sound inside quotation marks is somebody else's and stays.
+_SOUNDS = (r"h+m+|m+|m+-?h+m+|uh+-?huh|uh+|um+|erm?|ah+|aah+|oh+|ooh+|huh"
+           r"|whoa|ugh+|phew|hmph")
+_SOUND_SENTENCE = re.compile(
+    rf"(?:^|(?<=[.!?…]))\s*(?:(?:{_SOUNDS})[\s,.!?…-]*)*(?:{_SOUNDS})\s*[.!?…]+(?=\s|$)",
+    re.I)
+_SOUND_LEAD = re.compile(r"^(?:(?:h+m+|m+|uh+|um+|erm?)\s*(?:,|…|\.\.\.|—|–| -)\s*)+",
+                         re.I)
+
+
+def drop_sounds(text: str) -> str:
+    """`text` without the sentences that are only a hum or a hesitation,
+    and without one leading a sentence. Logged, never raises."""
+    kept = _SOUND_SENTENCE.sub("", text).strip()
+    lead = _SOUND_LEAD.match(kept)
+    if lead and kept[lead.end():].strip():
+        kept = kept[lead.end():].strip()
+    if kept == text.strip():
+        return kept
+    log.warning("dropped a sound the voice would sing: %r", text.strip()[:120])
+    # What follows a cut hum begins the sentence now.
+    return kept[:1].upper() + kept[1:]
+
+
 def clean_for_speech(text: str) -> str:
     """Strip anything the model may have added that should not be spoken."""
     # The go-deeper marker, and any half-written one: everything from an
@@ -3114,6 +3145,7 @@ def clean_for_speech(text: str) -> str:
     text = _MARKDOWN.sub("", text)
     text = re.sub(r"^\s*(?:host|narrator|intro|outro)\s*:\s*", "", text, flags=re.I | re.M)
     text = re.sub(r"[ \t]+", " ", text)
+    text = drop_sounds(text)
     # The one thing FAM will not say (§171): a slur becomes "a slur". Here,
     # because every sentence any writer yields - search, prefetch, DailyFAM,
     # Trending, a top-up - passes through this function before the voice,
