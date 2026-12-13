@@ -870,3 +870,4 @@ and `limit` = Lines.
 | 52577 | 55 | 877. A playlist topic's daily episode is its top five, in a minute and a half (2026-12-12) |
 | 52632 | 36 | 878. College basketball's season totals drawn as "Avg. per game" (2026-12-12) |
 | 52668 | 60 | 879. Two loud noises in the episodes: a written "Hmm.", and a sung note that broke (2026-12-12) |
+| 52728 | 132 | 880. An episode said Denver led, then that Golden State had actually led all along (2026-12-12) |
