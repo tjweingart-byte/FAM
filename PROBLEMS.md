@@ -53182,6 +53182,20 @@ it had (ceiling x 1.1 x `VALVE_FACTOR`: 119 s, 292 words) and never passes
 the structured cap (2:15, 292 words). The top five is not lede / nut graf /
 body / close; whether it should be is the owner's.
 
+**Merging Main again (2026-12-13), and PR #509's red check.** §880's
+hand-over tests (`tests/test_settled_facts_880.py`) built a myFAM plan, which
+on this branch is structured and written in one call - no opening spoken
+before its plan, so no hand-over. They now pin `STRUCTURED_SCRIPTS=0`, as
+`tests/test_length_planner.py` does; the rule they test is the plain-text
+writer's and is unchanged. The PR run's one failure,
+`test_a_draw_reads_the_cache_a_handful_of_times` (13 probes against 12), was
+order: the live story pool is a process global no fixture resets, and a
+story an earlier test left in it is a tile whose written category
+(`topics.set_written_category`, §209) is read one key at a time. Seeding the
+pool before the test reproduces it (37 probes); the fixture now resets the
+pool before and after. The push run on the same commit passed; nothing on
+this branch touches that path.
+
 **The rerun, with the scoreboard installed (Writing run 49016636419).** The
 first rerun (49014398427) showed why every eval sports episode had no
 scoreboard: `tools/length_eval.py` never called `live_sources.install()`,
