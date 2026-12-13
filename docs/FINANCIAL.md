@@ -3,170 +3,229 @@
 | | |
 |---|---|
 | **Status** | Official documentation, v1 |
-| **As of** | 2026-11-03 (section 0, §423: the Haiku writer, the launch plans for sports and markets, the batched writer test). Sections 1-6 are 2026-09-30 (code at `Main` after PR #81, plus §179) with `Current` notes where section 0 replaces them |
+| **As of** | 2026-12-13 (section 0, PROBLEMS.md §423 to §888: the Haiku brief and writer, the ahead writer at medium and batched §654, the rails written on the tap §706, the voice's measured always-on worker §651/§784, the worker service §795, paid plans §656-§658, TheSportsDB §816, matchup figures in Atlas §876). **Sections 1-6 are a historical record** of the costs as they stood on 2026-09-30 (code at `Main` after PR #81, plus §179); they are kept for their reasoning and are not corrected. Section 0 wins wherever they differ |
 | **Audience** | Founders, anyone pricing a plan or approving spend |
 | **Companion docs** | [`SCALING_TIMELINE.md`](SCALING_TIMELINE.md) (when to change each service, by stage), [`BACKEND.md`](BACKEND.md) (what calls what), [`DATA.md`](DATA.md) (what is stored), `METERING.md` (the per-listener ledger) |
 
-> **Current (PROBLEMS.md §274, §279, §280):** Exa and API-Sports are no longer in the code. Research is Parallel, then Perplexity, then GDELT; sports are BALLDONTLIE's (one plan, `BALLDONTLIE_TIER`); reference facts are Wikimedia Enterprise and Wikidata (§278). The metering column `exa_usd` is `web_search_usd`. Where the figures below name Exa or API-Sports, they are the history they were measured on.
-
-> **Current (PROBLEMS.md §423, the owner, 2026-11-03):** the brief and the writer are both on Haiku 5.5, so a new episode costs about **1.1¢**, not $0.06; sports are BALLDONTLIE's **ALL-ACCESS, $299.99 a month** (§419) and markets **Tiingo's redistribution licence, $249 a month all in**, from launch; **Finnhub and API-Sports are removed from the code** (§418) once FAM is commercial (free plans while developing, §290). Section 0 has the figures in force; where sections 1-6 differ, section 0 wins.
-
-## 0. The figures in force (2026-11-03, §423)
+## 0. The figures in force (2026-12-13)
 
 Every figure here is an **Estimate** from **Code** prices and prompt sizes
 (`metering.PRICES`, `research.SEARCH_COSTS`, `metering.GPU_USD_PER_HOUR`,
-§359's measured prompt sizes), except the two plan prices the owner gave
-(**List price**, 2026-11-03). No production month has been measured;
-`python tools/usage_report.py --days 30` replaces them once there is traffic.
+`metering.SYNTHESIS_REALTIME_FACTOR`, `config.BROWSE_MINUTES`; §359's measured
+prompt sizes), except where a line says **Measured** (a PROBLEMS.md §) or
+**List price** (with its date). No production month has been measured in full;
+`python tools/usage_report.py --days 30` and `/admin` -> "Cost per episode"
+(`cost_watch`, §492, §654) replace them as traffic grows.
 
-### 0.1 One episode
+**Measured so far:** /admin's 7-day Claude cost per episode read **1.47¢**
+against the 1¢ plan on 2026-11-18 (§654; it divides all of Claude's spend,
+editions and prefetch included, by the episodes written, so it overstates one
+episode). RunPod billed **$13.75-14.00 a day** from Nov 22 to Dec 4 with one
+always-on worker (§784).
+
+### 0.1 Which model does what (Code, `config.py`, `render.yaml`, `.env.example`)
+
+| Call | Setting | Model in force | Effort |
+|---|---|---|---|
+| Brief (EI, C3P0's half) | `EI_MODEL` (default `SMALL_MODEL`) | `claude-haiku-5-5` | `EI_EFFORT` medium on a tap; `EI_AHEAD_EFFORT` high ahead |
+| Writer on a tap | `WRITER_MODEL` (default `SMALL_MODEL`) | `claude-haiku-5-5` | `EFFORT` low |
+| Writer ahead (editions, write-ahead, prefetch) | `EDITION_WRITER_MODEL` (empty = the writer's) | `claude-haiku-5-5`, through the Batch API (`EDITION_BATCH=1`, §654) | `AHEAD_WRITER_EFFORT` medium (§654; high before) |
+| Story composer, category placer, thumbnails' prompts, quality grader | `MODEL` via `STORIES_MODEL`, `CATEGORIES_MODEL`, `THUMBNAILS_MODEL`, `QUALITY_GRADER_MODEL` | `claude-sonnet-5` (`MODEL` in `render.yaml`) | low (stories, categories), medium (grader) |
+| Evidence digest, photo check, topic titles, Go Deeper fill, the watcher's judge | `*_MODEL` defaulting to `SMALL_MODEL` | `claude-haiku-5-5` | - |
+| Canonical cache key (off, `CACHE_SEMANTIC_KEY=0`) | `CANONICAL_KEY_MODEL` | `claude-haiku-4-5` | - |
+| Agents (`agents/models.py`) | `CONTEXTUALIZER_MODEL`, `CATEGORIZER_MODEL`, `EDITOR_MODEL`, `SUPERVISOR_MODEL`, `HOUSEKEEPER_MODEL`, `IT_MODEL` | `anthropic:claude-haiku-5-5` | - |
+| Agents' judges and reviews | `CATEGORIZER_JUDGE_MODEL`, `HOUSEKEEPER_REVIEW_MODEL`, `IT_SUMMARY_MODEL` / `CATEGORIZER_CALIBRATION_MODEL`, `SUPERVISOR_JUDGE_MODEL` | `claude-sonnet-5-5` / `claude-opus-5-5` | - |
+| Tile pictures | `THUMBNAILS_IMAGE_MODEL` | `gemini-3.1-flash-image`, **off on `fam`** (`THUMBNAILS=0` in `render.yaml`) | - |
+
+**Rates** (Code, `metering.PRICES`, USD per million tokens in / out; list
+price, checked 2026-12-13 against Anthropic's model table, which matches):
+Haiku 5.5 $0.10 / $0.50 (prompts up to 100K tokens; $0.50 / $2.50 above);
+Sonnet 5 and Sonnet 5.5 $2 / $10; Opus 5.5 $4 / $20; Haiku 4.5 $1 / $5.
+Cache reads 0.1x input (`CACHE_READ_MULTIPLIER`; Opus 5.5 $0.20,
+`CACHE_READ_PER_MTOK`), writes 1.25x (2x under `PROMPT_CACHE_TTL=1h`; the
+default is `5m`), Batch API half price (`BATCH_DISCOUNT`).
+
+### 0.2 One episode
 
 Prompt sizes (§359): the brief ~12.6k tokens in and ~3.6k out over its three
-Haiku calls; the writer ~12.2k in and ~2k out at `EFFORT=low`. Haiku 5.5 is
-$0.10 / $0.50 per million tokens. Search is $1 per 1,000 requests on
-Perplexity and on Parallel (the second look), about 1.5 requests an episode.
-The voice is a 1.5-minute episode (`BROWSE_MINUTES`) at 4.6x realtime, ~20 GPU
-seconds at $0.69/h.
+Haiku calls; the writer ~12.2k in and ~2k out at `EFFORT=low`. Ahead, at
+medium, the writer's output is assumed at ~3.5k (not measured). Search is $1 per
+1,000 requests on Perplexity and on Parallel (`research.SEARCH_COSTS`, 0.001
+each), about 1.5 requests an episode. The voice is a 1.5-minute episode
+(`BROWSE_MINUTES`; a browse episode is content-driven up to a 135 s ceiling,
+§836, §882; search offers 1-5 minutes, §219) at 4.6x realtime
+(`SYNTHESIS_REALTIME_FACTOR`), ~20 GPU seconds at $0.69/h (`GPU_USD_PER_HOUR`).
 
-| Step | Who | Model or service | On demand (searchFAM, Go Deeper) | Batched (rails, mixes, Trending) |
+| Step | Who | Model or service | On demand (searchFAM, Go Deeper, a rail tap) | Written ahead (Trending, Start here, mixes, prefetch) |
 |---|---|---|---|---|
-| Brief | EI, with C3P0 and Nando | Haiku 5.5, medium on the tap / high ahead | ≈ $0.003 | ≈ $0.003 |
-| Research | plugins, Sonic (Atlas) | Perplexity, Parallel; the rest free | ≈ $0.0015 | ≈ $0.0015 |
-| Write | writer (Shakespeare when built) | Haiku 5.5, low; Batch API at half price ahead | ≈ $0.002 | ≈ $0.001 |
-| Voice | - | Chatterbox on RunPod, first play only | ≈ $0.004 | ≈ $0.004, on the first tap |
-| **Total** | | | **≈ $0.011** | **≈ $0.0096** (≈ $0.0056 written, $0.004 when first played) |
+| Brief | EI, with C3P0 and Nando | Haiku 5.5 | 12.6k × $0.10 + 3.6k × $0.50 ≈ **$0.003** | ≈ $0.003 (at high effort, likely a little more) |
+| Research | plugins, Sonic's recall | Perplexity, Parallel; the rest free | 1.5 × $0.001 ≈ **$0.0015** | ≈ $0.0015 |
+| Write | writer | Haiku 5.5 | 12.2k × $0.10 + 2k × $0.50 ≈ **$0.002** | (12.2k × $0.10 + 3.5k × $0.50) ÷ 2 ≈ **$0.0015** |
+| Voice | - | Chatterbox on RunPod, first play only | 90 s ÷ 4.6 = 19.6 s × $0.69/h ≈ **$0.004** | ≈ $0.004 as metered; voiced on the always-on worker's idle time (§610, §783), so no extra GPU bill while it is idle |
+| **Total** | | | **≈ $0.0105, about 1.1¢** | **≈ $0.006 written, ≈ 1.0¢ voiced** |
 | Replay of a kept episode | | R2, $0 egress | ≈ $0 | ≈ $0 |
 
 So a new episode is about **1.1¢** and a replay costs nothing measurable.
 `financials.NEW_EPISODE_USD` (0.011) is the Projections tab's figure until
-recorded spend replaces it.
+recorded spend replaces it. The voice line is an allocation: while one
+always-on worker is paid for by the day (0.4), the first ~24 card-hours a day
+are already bought, and only voicing beyond it (a flex worker, billed per
+second) is marginal.
 
-### 0.2 The batched writer test: Haiku high against Sonnet medium
+### 0.3 The batched writer test: Haiku high against Sonnet medium (estimate; not yet run)
 
-The owner is to run the batched writer on Haiku 5.5 at high effort against
-Sonnet 5.5 at medium effort. Estimated before it runs, with the Batch API's
-half price on both; the writer's output is assumed at ~2k tokens (Haiku low,
-today), ~5k (Haiku high) and ~3.5k (Sonnet medium), reasoning included.
-Sonnet's range is with and without its cached instructions (~8k of the 12.2k
-input read at a tenth; inside a batch the cache is best-effort).
+The owner asked (§423) for the batched writer on Haiku 5.5 at high effort
+against Sonnet 5.5 at medium. Estimated with the Batch API's half price on
+both; output assumed at ~3.5k tokens (Haiku medium, today since §654), ~5k
+(Haiku high) and ~3.5k (Sonnet medium), reasoning included. Sonnet's range is
+with and without its cached instructions (~8k of the 12.2k input read at
+$0.20, a tenth; inside a batch the cache is best-effort). Brief and search are
+$0.0045 in every column.
 
-| Batched, per script | Haiku low (today) | Haiku high | Sonnet medium |
+| Batched, per script | Haiku medium (today) | Haiku high | Sonnet medium |
 |---|---|---|---|
-| Writer | $0.0011 | $0.0019 | $0.022-0.030 |
-| Script written (brief + search + writer) | $0.0056 | $0.0064 | $0.027-0.034 |
-| Whole episode, voiced on first tap | ≈ 1.0¢ | ≈ 1.0¢ | ≈ 3.1-3.8¢ |
-| Rails + Trending, ~5,100 scripts a month | $29 | $33 | $138-173 |
-| Each 100 active mix subjects a day (~3,000 a month) | $17 | $19 | $81-102 |
+| Writer | $0.0015 | $0.0019 | $0.022-0.030 |
+| Script written (brief + search + writer) | $0.0060 | $0.0064 | $0.027-0.034 |
+| Whole episode, voiced (+$0.004) | ≈ 1.0¢ | ≈ 1.0¢ | ≈ 3.1-3.8¢ |
+| Trending + Start here, ~1,080 scripts a month (10 × 2 × 30 + 8 × 2 × 30) | $6.5 | $6.9 | $29-37 |
+| Each 100 active mix subjects a day (~3,000 a month) | $18 | $19 | $81-103 |
 
-Sonnet adds about **$105-140 a month** on the rails and Trending, and
-**$62-83 a month per 100 active mix subjects**. Because the key holds no
-listener, these grow with stories and subjects, never with the audience.
-Shakespeare (Sonnet ahead of the tap, not built) is not in these figures:
-`docs/FAM_AGENTS.md`, Cost, estimates him at ~$0.012 an episode ahead.
+Sonnet would add about **$23-31 a month** on Trending and Start here and
+**$63-85 a month per 100 active mix subjects**. Since §706 the rails are
+written on the tap, not by an edition (`RAILS_EDITION=0`), so they are no
+longer in this table; a rail tap is an on-demand episode (0.6).
 
-### 0.3 Fixed costs a month
+### 0.4 Fixed costs a month
 
-| Service | What for | Before launch | From launch |
+| Service | What for | Now (before launch) | From launch |
 |---|---|---|---|
-| Render web (`fam`, Standard: 1 CPU, 2 GB) | the API | $25 | $25 (Pro $85 past one instance's load) |
-| Render staging (`fam-staging`, Starter + 1 GB disk) | zero-spend staging | $7.25 | $7.25 |
-| Render Postgres | every store (§243, §339) | $19 (Basic-1gb) | $19; Pro-4gb $55 at ~100k |
-| Cloudflare R2 | kept audio, pictures | < $1 | a few dollars; $0 egress |
-| MongoDB Atlas | the history archive | Flex $8-30 | M10 $57 from ~1,000 listeners |
-| RunPod | the voice | $0 idle, $0.69/h working; 20 GB volume ~$1.40 | an active worker ~$343 (`SCALING_TIMELINE.md`) |
-| **BALLDONTLIE** | scores, standings, players, every league | free tier | **ALL-ACCESS $299.99** (§419) |
-| **Tiingo** | market facts and cards | free (personal use) | **$249 redistribution licence, all in** |
-| GNews | the Trending edition | free (development) | EUR 49.99 (~$54) |
-| Open-Meteo | weather outside the US | keyless (non-commercial) | $29 |
-| Finnhub, API-Sports | removed from the code (§418) | - | $0 |
+| Render web `fam` (Standard: 1 CPU, 2 GB, one instance, §764) | the API | $25 (list price, checked 2026-12-13, render.com/pricing) | $25; a bigger plan past one instance's load (Pro ~$85, not re-checked) |
+| Render background worker `fam-worker` (same plan, §795) | the background jobs | $25 (Standard, as above) | $25 |
+| Render staging (`fam-staging`, Starter + 1 GB disk) | zero-spend staging | $7.25 ($7, checked 2026-12-13; disk $0.25/GB, not re-checked) | $7.25 |
+| Render Postgres (Basic-1gb, `DATABASE_MEMORY_MB=1024`) | every store (§243, §339) | $19 (checked 2026-12-13) | $19; a larger plan on `/api/health` -> `database.fit` (§764) |
+| Cloudflare R2 | kept audio, pictures (served by a signed link, §800) | < $1 ($0.015/GB-month, $0 egress; checked 2026-12-13) | a few dollars |
+| MongoDB Atlas | the history archive and, since §876, the matchup pages' figures | Flex ($8-30, not re-checked) | M10 ~$57 from ~1,000 listeners (`operations/07_MONGODB.md`, not re-checked) |
+| RunPod | the voice: one always-on worker on a 16 GB card, one flex worker (§651) | **~$420 (Measured: $13.75-14.00 a day × 30, §784)** | the same, plus flex seconds past one card |
+| RunPod network volume | the voices and their rights records (weights are in the image since §783) | ~$1.40 (20 GB at ~$0.07/GB, not re-checked) | the same |
+| **BALLDONTLIE** | scores, standings, players, every league | free tier unless `BALLDONTLIE_TIER` is set | **ALL-ACCESS $299.99** (§419, `financials.BALLDONTLIE_ALL_ACCESS_USD`) |
+| **Tiingo** | market facts, price cards and stock pages | free (personal use) unless `TIINGO_PLAN` is set | **$249 redistribution licence, all in** (`financials.TIINGO_REDISTRIBUTION_USD`) |
+| GNews | the Trending edition, then the watcher (§848) | **Essential, EUR 49.99 (~$54)**: production runs at `GNEWS_DAILY_REQUESTS=950` (`render.yaml`), Essential's 1,000 a day less a margin | the same |
+| TheSportsDB | team logos (§816, §819) | **$9 premium key** (bought by the owner, §816) | $9 |
+| Open-Meteo | weather outside the US | keyless (non-commercial) | $29 (API Standard, list 2026-09-25) |
+| Viral Loops | waitlist referrals while `WAITLIST=1` | $49 billed monthly (`financials.catalogue`; list 2026-10-05) | $0 once the waitlist closes |
+| Twilio (texts, §587), SMTP mail (`mail.py`) | let-in notices, password reset | usage-billed; no price in the repo | the same |
+| Stripe, Apple in-app purchase (§656, §657) | paid plans | per-sale fees; no price in the repo. Apple takes a commission on in-app sales (the owner's "30% fee", §656), which is why the web is the preferred checkout | the same |
+| Apple Developer Program | the iOS app | $99 a year | the same |
+| Gemini image model | tile pictures | $0 while `THUMBNAILS=0` (its prepaid credits were also spent, §795) | ~$0.067 an image, ≤ `THUMBNAILS_DAILY_IMAGES`=60 a day if turned on |
 | Polymarket, GDELT, NWS, town RSS, Wikipedia, Wikidata | forecasts, discovery, weather, local, reference | free | free |
+| Finnhub, API-Sports, Exa | removed from the code (§274, §418) | - | $0 |
 
-**Search, by audience** (pay as you go, $1 per 1,000 requests each; about
-one Perplexity request and half a Parallel request per new episode; new
-episodes a month are section 0.5's search episodes plus ~5,100 rails and
-Trending scripts plus 30 per active mix subject - about 7k / 19k / 118k /
-770k at 100 / 1k / 10k / 100k listeners):
+**Data plans at launch: $299.99 + $249 + $29 + $9 + EUR 49.99 (× 1.08,
+`financials.EUR_TO_USD`, ≈ $54) ≈ $641 a month.** That is the largest fixed
+line after the voice before the audience is large.
 
-| Monthly listeners | 100 | 1,000 | 10,000 | 100,000 |
-|---|---|---|---|---|
-| Perplexity | $7 | $19 | $118 | $770 |
-| Parallel ($5 free credit a month) | $4 | $9 | $59 | $385 |
+**The hybrid voice (§784), built and off.** A 16 GB pod at $0.25-0.28/h (the
+owner's RunPod console, 2026-12-05) would carry the steady voice for
+~$183-204 a month (× 730 h) in place of the ~$420 always-on worker, with the
+endpoint taking overflow; it ships off because no such pod had capacity on
+2026-12-05. `/admin`'s GPU panel says when endpoint hours past 12 a day
+(24 × 0.28 ÷ 0.58) make a second pod cheaper.
 
-**Claude, by audience** (the pitch deck's backend slide, §423). The same new
-episodes a month, split by how they are written: on demand (the search
-episodes of section 0.5) at ≈ $0.005 of Claude each (brief $0.003 + writer
-$0.002), and ahead (~5,100 rails and Trending scripts plus 30 per active mix
-subject) at ≈ $0.004 each (the writer at batch price), plus ≈ $40 a month of
-shared background calls (the story composer and category placer, section 0.4,
-midpoint of $25-55):
+**List prices for the voice** (RunPod's serverless pricing, checked 2026-12-13,
+runpod.io blog "RunPod slashes GPU prices"): 16 GB flex $0.58/h, active
+$0.40/h; 24 GB flex $0.69/h, active $0.48/h. RunPod's bill (§784) charged the
+always-on worker at $0.58/h, not the active list rate - the bill wins.
+`metering.GPU_USD_PER_HOUR` (0.69, the 24 GB flex rate) and
+`SYNTHESIS_REALTIME_FACTOR` (4.6, an RTX 4090) are still the 24 GB card's;
+the 16 GB card in use is estimated at ~2.5-3x realtime (§651, not measured).
 
-| Monthly listeners | 100 | 1,000 | 10,000 | 100,000 |
-|---|---|---|---|---|
-| New episodes on demand | 1,275 | 10,500 | 82,500 | 675,000 |
-| New episodes written ahead | 5,700 | 8,100 | 35,100 | 95,100 |
-| Claude | $69 | $125 | $593 | $3,795 |
-
-**Plugins and AI together** (what the slide's right-hand panel shows; the
-voice GPU, servers and databases are not in it - section 0.5 has the whole
-bill):
-
-| Monthly listeners | 100 | 1,000 | 10,000 | 100,000 |
-|---|---|---|---|---|
-| Data plans (from launch) | $632 | $632 | $632 | $632 |
-| Search (Perplexity + Parallel) | $11 | $28 | $177 | $1,155 |
-| Claude | $69 | $125 | $593 | $3,795 |
-| **Total** | **$712** | **$785** | **$1,402** | **$5,582** |
-
-The assumptions behind both: 15 searches per listener a month; 85% / 70% /
-55% / 45% of them need a new episode (the rest replay a kept one); ~5,100
-rails and Trending scripts a month whatever the audience; 30 a month per
-active mix subject at 20 / 100 / 1,000 / 3,000 subjects; ~1.5 search requests
-per new episode. Claude nearly matches the data plans at 10,000 listeners and
-is about two thirds of this total at 100,000.
-
-**Data plans at launch: $299.99 + $249 + $29 + EUR 49.99 a month, about $632**
-(EUR at 1.08, `financials.EUR_TO_USD`). That is the largest fixed line before the audience
-is large: at 1,000 listeners it is about half the bill.
-
-### 0.4 Shared background writing a month
+### 0.5 Shared background work a month
 
 | Job | Schedule | Estimate |
 |---|---|---|
-| Rails edition (`rails_edition.py`) | 05:00 and 17:00 ET, every held story (≤ 96) | ~150 scripts a day × $0.0056 ≈ **$25** (§359 had $20 with search left out) |
-| Trending edition (`trending_bank.py`) | 05:00 and 17:00 ET, 10 each | ~600 a month ≈ **$4** |
-| DailyFAM mixes (`daily_edition.py`) | 05:00 ET, one per distinct active subject | **$0.17 per subject a month** ($0.0056 × 30) |
-| Story composer and category placer | every 15 min when new stories / every 2 h | **$25-55** (`MODEL`, Sonnet 5; ceilings in 3.3) |
-| Prefetched briefs | when myFAM is drawn | under the $2/day ceiling; ~$0.003 a brief |
+| Trending edition (`trending_bank.py`) | 05:00 and 17:00 ET, 10 each | 600 scripts × $0.006 ≈ **$4** |
+| Start here write-ahead (`startup.STARTUP_TOPICS`, 8) | every Trending slot (§174) | 480 × $0.006 ≈ **$3** |
+| DailyFAM mixes (`daily_edition.py`) | 05:00 ET, one top-five roundup per distinct active subject (§877; dormant after 48 h unplayed) | **$0.18 per subject a month** ($0.006 × 30) |
+| Rails edition (`rails_edition.py`) | **off since §706** (`RAILS_EDITION=0`); rail tiles are written on the tap | $0 |
+| Prefetch (`PREFETCH_LEVEL=script` on production, §568) | when a page is drawn, batched (§654) | ≤ `PREFETCH_DAILY_DOLLARS` $2 a day, ≤ `PREFETCH_DAILY_EPISODES` 50 scripts and `PREFETCH_DAILY_BRIEFS` 400 briefs: **≤ $60** |
+| Story composer and category placer | every 15 min when new stories (`STORIES_BACKGROUND_SECONDS`=900) / every 2 h | **$25-55** (`MODEL`, Sonnet 5; ceilings in 3.3) |
+| Agents' nightly work, quality grading, the watcher's judge | nightly / per event | not estimated here; `/admin` -> "Claude's spend, by what spent it" (§481, §840) |
 
-`financials.py`'s Projections tab takes **$60** as the base (was $120).
+None of the ahead writers has a dollar ceiling by default
+(`DAILY_EDITION_MAX_DOLLARS`, `RAILS_EDITION_MAX_DOLLARS` = 0);
+`AHEAD_DAILY_DOLLARS` (0 = none, set in the dashboard, §568) is the one shared
+daily budget over all three.
 
-### 0.5 By audience size (estimate)
+### 0.6 By audience size (estimate)
 
-Same listener behaviour as section 4.1 (15 searches a month, cache-miss rate
-85% → 45%); distinct active mix subjects assumed at 20 / 100 / 1,000 / 3,000
-(the mixes' ceiling is lifted, §359); first plays streamed as Opus at 24 kbps
-(~0.18 MB a minute, §237) and replays from R2 at $0 egress, so bandwidth is
-an upper bound. Plans from launch; the 100-listener column is before it.
+Listener behaviour as section 4.1: 15 searches a month, a cache-miss rate of
+85% / 70% / 55% / 45%; rail taps written on the tap 300 / 1,500 / 3,000 /
+5,000 a month (4.1's live-tile row, shared through the cache); distinct active
+mix subjects 20 / 100 / 1,000 / 3,000; prefetch at its ceiling. Plays are 45 a
+listener a month (15 searches + 30 browse) of 1.5 minutes; first plays stream
+as Opus at 24 kbps (~0.18 MB a minute, §237) and replays come from R2 at $0
+egress, so bandwidth is an upper bound at Render's $0.15/GB (list 2026-09-25,
+not re-checked). The 100-listener column is today's deployment, before launch.
 
 | | **100 MAU** | **1,000 MAU** | **10,000 MAU** | **100,000 MAU** |
 |---|---|---|---|---|
-| New search episodes | 1,275 | 10,500 | 82,500 | 675,000 |
-| Search episodes, $0.011 each | $14 | $116 | $908 | $7,425 |
-| Background writing (0.4) | $63 | $77 | $230 | $570 |
-| Bandwidth | ~$0 | ~$2 | ~$18 | ~$180 |
-| Render (web, staging) | $32 | $32 | $92 | ~$300 (several instances) |
+| New episodes on demand (searches × miss rate + rail taps) | 1,575 | 12,000 | 85,500 | 680,000 |
+| ... at $0.011 each | $17 | $132 | $940 | $7,480 |
+| Written ahead (Trending 600 + Start here 480 + 30 per subject) | 1,680 | 4,080 | 31,080 | 91,080 |
+| ... at $0.006 each | $10 | $24 | $186 | $546 |
+| Prefetch (ceiling) | $60 | $60 | $60 | $60 |
+| Composer and placer (midpoint) | $40 | $40 | $40 | $40 |
+| Bandwidth (45 plays × 1.5 min × 0.18 MB) | 1.2 GB, ~$0 | 12 GB, ~$2 | 122 GB, ~$18 | 1.2 TB, ~$182 |
+| Render (fam + fam-worker + staging) | $57 | $57 | ~$117 (fam on Pro) | ~$300 (beyond one instance) |
 | Postgres, R2, Atlas | ~$40 | ~$80 | ~$95 | ~$250 |
-| Data plans (0.3) | $0 (free tiers) | $632 | $632 | $632 |
-| Voice: active worker | $0 | $343 | $343 | $343 + more flex workers (in the episode $) |
-| **Total (estimate)** | **≈ $150** | **≈ $1,280** | **≈ $2,330** | **≈ $9,680** |
-| **Per MAU** | **≈ $1.50** | **≈ $1.28** | **≈ $0.23** | **≈ $0.10** |
+| Data plans (0.4) | $63 (GNews, TheSportsDB) | $641 | $641 | $641 |
+| Viral Loops | $49 | $0 | $0 | $0 |
+| Voice: always-on worker (Measured, §784) | $420 | $420 | $420 | $420 + flex workers (in the episode $) |
+| **Total (estimate)** | **≈ $756** | **≈ $1,456** | **≈ $2,517** | **≈ $9,919** |
+| **Per MAU** | **≈ $7.56** | **≈ $1.46** | **≈ $0.25** | **≈ $0.10** |
 
-What changed from section 4.2: the writer's move to Haiku cut the cost of a
-new episode about fivefold, so **fixed plans, not episodes, are most of the
-bill until about 10,000 listeners**; at 100,000 search episodes are about
-three quarters of it again. A Sonnet batched writer (0.2) would add about
-$170-220 a month at 1,000 listeners and $2,000-2,600 at 100,000, nearly all
-of it from the mixes' subjects.
+What it shows: **fixed lines - the voice worker and the data plans, about
+$1,060 a month together - are most of the bill until about 10,000 listeners**;
+at 100,000 on-demand episodes are three quarters of it. Against §423's table
+(≈ $150 / $1,280 / $2,330 / $9,680) the change is the always-on worker
+(measured $420, where §423 had $0 before launch and $343 after), the worker
+service and TheSportsDB; the rails moving to the tap took ~5,100 written
+scripts a month off the ahead line and put the taps on the on-demand line.
+
+**Search alone** (in the episode figures above; $1 per 1,000 requests, one
+Perplexity request and half a Parallel request per new episode, prefetch's
+1,500 scripts included - 4,755 / 17,580 / 118,080 / 772,580 episodes):
+Perplexity $5 / $18 / $118 / $773; Parallel $2 / $9 / $59 / $386 (before its
+$5 free credit a month).
+
+**Claude alone** (on demand at $0.005 - brief $0.003 + writer $0.002 -, ahead
+at $0.0045, plus prefetch's $60 ceiling and the composer's $40): **$115 / $178
+/ $667 / $3,910** a month.
+
+**Plugins and AI together** (the pitch deck's backend panel, §423; no voice,
+servers or databases): data plans $641 + search $7 / $26 / $177 / $1,159 +
+Claude as above = **$763 / $845 / $1,485 / $5,710** a month.
+
+### 0.7 What a listener may spend, and what a plan brings in
+
+Tiers (Code, `entitlements.TIER_TABLE`; all behind `ENFORCE_QUOTAS`, **`0` on
+production**, so everyone is unlimited today): **free** - one search or Go
+Deeper a week (`FREE_ASKS_PER_WEEK`=1), episodes and replays unlimited, half of
+each mix, no mixes of its own (§656); **plus** and **unlimited** - everything
+unlimited. Every account has a free month from launch (`free-month`).
+
+Paid plans, all `plus` (`billing.PLANS`; prices are Stripe's and App Store
+Connect's, not in the repo; the owner's prices, §656): **Student $3.99**
+(.edu-verified, §658), **Single $9.99**, **FAM plan $14.99** (up to four, by
+invite). Before payment fees, 1,000 listeners' ~$1,456 a month is covered by
+about 146 Single plans (1,456 ÷ 9.99), and 10,000 listeners' ~$2,517 by about
+252.
+
+**The worst unlimited listener** is paced by `RATE_LIMIT_SECONDS`=3.0 with a
+burst of 3 (`RATE_LIMIT_BURST`): ~20 new episodes a minute at ~$0.011-0.02
+each (1.5 to 5 minutes) is **~$0.2-0.4 a minute** (estimate). `--flagged` in
+`tools/usage_report.py` reports such a listener; nothing blocks one while
+quotas are off.
 
 ## How to read the numbers
 
@@ -175,19 +234,21 @@ in this document.
 
 | Label | Meaning |
 |---|---|
-| **Code** | A constant in the repository. File and line are cited. |
-| **Measured** | Recorded in `PROBLEMS.md` from a real run. Most were synthetic runs, not production traffic. |
-| **List price** | The provider's public price, looked up on 2026-09-25. Re-check before signing anything. |
+| **Code** | A constant in the repository, cited by file and constant name. |
+| **Measured** | Recorded in `PROBLEMS.md` from a real run or a real bill. Before section 0, most were synthetic runs, not production traffic. |
+| **List price** | The provider's public price, with the date it was looked up (2026-09-25 in sections 1-6; 2026-12-13 where section 0 says so). Re-check before signing anything. |
 | **Estimate** | Derived in this document from the three labels above. The working is shown. |
 
-**The most important caveat.** Nobody has measured a real production month.
-`metering.py` records the true Claude and Exa bill for every episode
-(`metering.db`), but every cost figure in the repo comes from a synthetic run.
-Replace the estimates below with real numbers as soon as there is traffic:
+**The most important caveat.** Nobody has reconciled a production month
+against the invoices. `metering.py` records the Claude, search and live-data
+bill for every episode (`metering.db`, Postgres in production), and `/admin`
+counts Claude's spend by source and the GPU's hours (§481, §783), but every
+estimate above rests on prompt sizes and assumed behaviour. Replace them with
+real numbers as traffic arrives:
 
 ```sh
 python tools/usage_report.py --days 30            # real marginal cost per listener
-python tools/usage_report.py --days 30 --price 4.99   # margin at a price
+python tools/usage_report.py --days 30 --price 9.99   # margin at a price
 python tools/prefetch_report.py --live            # is prefetch paying for itself?
 ```
 
@@ -201,6 +262,12 @@ twelve months forward from listener numbers, with sports apart and the
 marketing budget added. A service added to FAM gets a row in `financials.catalogue`.
 
 ---
+
+> **Sections 1-6 below are the historical record of 2026-09-30** (with
+> `Current` notes added up to §423). They describe the Sonnet writer, Exa,
+> API-Sports, Finnhub, SQLite on one Render disk, raw PCM and the Starter plan,
+> none of which is in force. Read them for the reasoning; take every figure
+> from section 0.
 
 ## 1. The cost structure in one picture
 
@@ -239,7 +306,7 @@ the most important number in this report.
 
 ### 2.1 Claude (Anthropic)
 
-> **Current (§272, §286, §423):** the writer is Haiku 5.5 at low effort (`WRITER_MODEL`) and the brief Haiku 5.5 at medium; section 0.1 has the per-call figures. The Sonnet figures below are what the episode cost before.
+> **Current (§272, §286, §423):** the writer is Haiku 5.5 at low effort (`WRITER_MODEL`) and the brief Haiku 5.5 at medium; section 0.2 has the per-call figures. The Sonnet figures below are what the episode cost before.
 
 The production model is `claude-sonnet-5`. It is set in `render.yaml`
 (`MODEL`) and is the default in `config.py`, and the tile composer, category
@@ -431,7 +498,7 @@ live: `/api/health` reports it.
 
 ### 2.4 Total cost of one episode
 
-> **Current (§423):** about **$0.011** a new episode on demand and **$0.0096** batched; section 0.1. The table below is the Sonnet writer's and Exa's.
+> **Current (§423):** about **$0.011** a new episode on demand and **$0.0096** batched (§423; ≈ $0.006 written ahead since §654, section 0.2). The table below is the Sonnet writer's and Exa's.
 
 | Event | Claude | Exa | GPU | Bandwidth | **Total (estimate)** |
 |---|---|---|---|---|---|
@@ -469,7 +536,7 @@ So cost per listener is almost entirely the cache-miss rate times $0.06.
 
 ### 3.2 Data providers
 
-> **Current (§423):** BALLDONTLIE's plan is ALL-ACCESS, $299.99 a month (§419), and Tiingo's redistribution licence $249 a month all in, from launch; Finnhub and API-Sports are removed from the code (§418). The launch licences are GNews Essential, Open-Meteo Standard, BALLDONTLIE and Tiingo, about $632 a month together (section 0.3).
+> **Current (§423):** BALLDONTLIE's plan is ALL-ACCESS, $299.99 a month (§419), and Tiingo's redistribution licence $249 a month all in, from launch; Finnhub and API-Sports are removed from the code (§418). The launch licences are GNews Essential, Open-Meteo Standard, BALLDONTLIE and Tiingo, about $632 a month together (§423; $641 with TheSportsDB since §816, section 0.4).
 
 | Provider | What FAM uses it for | Current plan in code | Free-tier ceiling | Next tier (list) |
 |---|---|---|---|---|
@@ -501,7 +568,7 @@ traffic is: about **$95-100/month** together at list price. Since §207
 
 ### 3.3 Background generation (shared by every listener)
 
-> **Current (§423):** on the Haiku writer, section 0.4: rails ~$25, Trending ~$4, $0.17 per active mix subject, a $60 base on Projections.
+> **Current (§423):** on the Haiku writer (§423): rails ~$25, Trending ~$4, $0.17 per active mix subject, a $60 base on Projections. Since §706 the rails edition is off; section 0.5 has the jobs in force.
 
 These run on timers with nobody tapping. Each has a ceiling written in code,
 so none of them can run away.
@@ -538,7 +605,7 @@ should be replaced from `usage_report.py` once there is traffic.
 
 ### 4.2 Monthly cost by audience size (estimate)
 
-> **Current (§423):** replaced by section 0.5 (≈ $150 / $1,300 / $2,350 / $9,700 a month). The table below is the Sonnet writer's.
+> **Current (§423):** replaced by §423's ≈ $150 / $1,300 / $2,350 / $9,700 a month, and now by section 0.6 (≈ $756 / $1,456 / $2,517 / $9,919). The table below is the Sonnet writer's.
 
 | | **100 MAU** | **1,000 MAU** | **10,000 MAU** | **100,000 MAU** |
 |---|---|---|---|---|
@@ -760,3 +827,13 @@ the episode continues without the fact.
     [Cloudflare R2](https://mecanik.dev/en/posts/cloudflare-r2-pricing-explained-real-costs-vs-s3-and-backblaze/)
   - Claude prompt caching and batches: the Anthropic rate card (Sonnet 5
     $2/$10 per M; cache read 0.1x, write 1.25x/2x; batches 50% off)
+- **Re-checked 2026-12-13 (section 0):**
+  - Anthropic: the model table (Haiku 5.5 $0.10 / $0.50, Sonnet 5 and 5.5
+    $2 / $10, Opus 5.5 $4 / $20 per M tokens) - agrees with `metering.PRICES`
+  - RunPod: [serverless pricing](https://docs.runpod.io/serverless/pricing),
+    [price cut](https://www.runpod.io/blog/runpod-slashes-gpu-prices-more-power-less-cost-for-ai-builders)
+    (16 GB $0.58 flex / $0.40 active; 24 GB $0.69 / $0.48 per hour)
+  - Render: [pricing](https://render.com/pricing) (Starter $7, Standard $25,
+    Postgres Basic-1gb $19; disk per GB not resolved: $0.25 and $0.30 both seen)
+  - Cloudflare R2: [pricing](https://developers.cloudflare.com/r2/pricing/)
+    ($0.015/GB-month standard storage, $0 egress)

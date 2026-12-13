@@ -14,7 +14,8 @@ staging, then to production), undo a bad change, check that everything is
 healthy, and handle the common problems. You will also know what to leave
 for the owner.
 
-> **Draft.** Anything marked **TODO(owner)** is a fact only the owner knows.
+> **Draft, checked against the code and PROBLEMS.md up to §888 on
+> 2026-12-13.** Anything marked **TODO(owner)** is a fact only the owner knows.
 > The owner fills those in before the handover. Until then, a step that
 > depends on a TODO cannot be done: ask the owner.
 
@@ -76,14 +77,14 @@ a way to do this without a terminal?", or send it to the owner.
 | **Commit** | One saved set of changes, with a 40-character code. People use only the first 7 characters, for example `a5ffa80`. |
 | **Pull request (PR)** | A request on GitHub to copy changes from one branch into another. Each has a number, like `#232`. |
 | **Merge** | Doing a pull request: the changes are copied into the other branch. |
-| **Checks** / **CI** | The automatic tests GitHub runs on every pull request ("continuous integration"). They take **35-60 minutes**. |
-| **Deploy** | Render putting a new version of FAM live. It happens by itself after a merge, or after a setting is saved. Takes **5-15 minutes**. |
+| **Checks** / **CI** | The automatic tests GitHub runs on every pull request ("continuous integration"). They take **35-60 minutes** (an estimate: the slowest part, the Postgres tests, runs as three jobs of about 45 minutes each, PROBLEMS.md §785). |
+| **Deploy** | Render putting a new version of FAM live. **Staging** deploys by itself after a merge into `staging`. **Production deploys only when someone presses Manual Deploy** (the owner's decision, PROBLEMS.md §762): a merge into `Main` changes nothing for listeners until then. Saving a setting also deploys. Takes **5-15 minutes**. |
 | **Rollback** | Telling Render to go back to an earlier version. |
 | **Revert** | A pull request that undoes an earlier one. |
 | **Environment variable** ("setting") | A named value the server reads when it starts, like `FAM_ADMIN_ACCOUNTS`. Keys and passwords are stored this way. On Render they are on each service's **Environment** page. |
 | **Key** / **token** | A password a program uses to talk to a service. Never share or paste one except where this handbook says. |
 | **Secrets manager** (`FAM_SECRETS`) | An optional separate vault for keys. If Render's Environment page has a setting called `FAM_SECRETS`, some keys live there instead. If not, every key is on Render. |
-| **Production** | The real FAM that listeners use: Render service `fam`, branch `Main`. |
+| **Production** | The real FAM that listeners use: Render service `fam` (spelt **`FAM`**, in capitals, in Render's dashboard), branch `Main`. Its background jobs run on a second Render service, `fam-worker`, which follows production's version by itself (PROBLEMS.md §795, §844). |
 | **Staging** | The test copy: Render service `fam-staging`, branch `staging`. |
 | **Health page** | `<address>/api/health`, a page where the server describes its own state. See below. |
 | **Admin page** | `<address>/admin`: counts, errors, reports from listeners, and outside services. |
@@ -137,6 +138,8 @@ The fields the handbook uses:
 | `tts → remote → reachable → state` | `ok` (or `unknown` just after a deploy) | the voice answered |
 | `audio → check → ok` | `true` | the audio store (Cloudflare) worked when the server started. A later failure shows as `audio → links → fallbacks` rising. |
 | `archive → enabled` | `true` | the history archive is **set up**. Whether it is **working** is `archive → errors` (low) and `archive → last_error` (empty). |
+| `worker_role → worker → alive` | `true` | `fam-worker`, which runs the background jobs (Trending, the hourly tidy, the agents' rounds, audio clean-up), is running |
+| `worker_role → worker → in_step` | `true` | `fam-worker` runs the same version as production. `false` for a few minutes after a production deploy is normal (it is being moved); see [04 → fam-worker](04_RENDER.md#fam-worker-the-background-jobs) |
 | `agents → lock → signed` | `true` | the agent rule books are signed |
 | `agents → lock → held` | `{}` (empty) | no agent is stopped by its rule-book check |
 | `environment → zero_spend` (staging only) | `true` | staging cannot spend money |
@@ -157,9 +160,10 @@ any part of it into a Claude session or an email.
 |---|---|---|
 | GitHub checks on a pull request | 35-60 minutes | 75 minutes |
 | A Render deploy | 5-15 minutes | 30 minutes |
+| `fam-worker` following a production deploy | about 2 minutes after production is live, then its own 5-15 minute deploy | 45 minutes |
 | A Render rollback | 2-5 minutes | 15 minutes |
 | The voice rebuilding after a merge into `Main` | up to 30 minutes | 45 minutes |
-| The voice waking up after a quiet spell (first episode) | 60-90 seconds | 2 minutes |
+| The voice starting when its always-on card is busy (a second listener at the same moment starts an extra card) | 60-90 seconds (a cold card took ~73 s, PROBLEMS.md §329) | 2 minutes |
 
 ---
 
@@ -174,7 +178,7 @@ any part of it into a Claude session or an email.
 | 4 | [04_RENDER.md](04_RENDER.md) | The servers: deploys, rollback, changing a setting, the Shell, the database. |
 | 5 | [05_RUNPOD.md](05_RUNPOD.md) | The voice: checking it, and what to do when it stops. |
 | 6 | [06_CLOUDFLARE.md](06_CLOUDFLARE.md) | Where audio and pictures are stored. |
-| 7 | [07_MONGODB.md](07_MONGODB.md) | The history archive. |
+| 7 | [07_MONGODB.md](07_MONGODB.md) | The history archive, and the game pages' figures (both on MongoDB Atlas). |
 | 8 | [08_OTHER_SERVICES.md](08_OTHER_SERVICES.md) | Every other outside service, and what breaks when each fails. |
 | 9 | [09_AGENT_RULE_SIGNOFF.md](09_AGENT_RULE_SIGNOFF.md) | Signing off on a change to an agent's rule book. |
 | 10 | [10_RUNBOOKS.md](10_RUNBOOKS.md) | Daily and weekly checks, and what to do in each kind of emergency. |
@@ -226,5 +230,6 @@ You do not need these day to day. They explain *why* things are as they are:
 - [`docs/BACKEND.md`](../BACKEND.md): every part of the server.
 - [`docs/FINANCIAL.md`](../FINANCIAL.md), [`docs/SCALING_TIMELINE.md`](../SCALING_TIMELINE.md): costs, and when to upgrade.
 - At the top of the repository: `STAGING.md`, `DEPLOY.md`, `CREDENTIALS.md`, `POSTGRES.md`, `REMOTE_VOICE.md`, `AUDIO_STORE.md`, `ARCHIVE.md`: how each service was set up.
+- [`HYBRID_VOICE_PLAN.md`](HYBRID_VOICE_PLAN.md), in this folder: a cheaper way to run the voice, built and switched off until RunPod has a card.
 - `CLAUDE.md` (top of the repository): the owner's settled decisions. Claude reads it every session.
 - `PROBLEMS.md` (top of the repository): the engineering log.

@@ -6,8 +6,10 @@ with the phone locked and the app in the background for ten minutes.** No
 login, no design. If this works on a phone, everything else is ordinary app
 work; if it does not, nothing else matters yet.
 
-**Status: written on Linux, not yet compiled.** The first build happens on a
-Mac. `tests/test_ios_spike_contract.py` checks in CI that the two requests it
+**Status (2026-12-13): passed.** Written on Linux in PROBLEMS.md §537, built
+and run on the owner's iPhone, and passed before the real app was started
+(§538). Kept as the record of the go/no-go; `ios/FAM` uses the same bundle
+id and replaces it on the phone. `tests/test_ios_spike_contract.py` checks in CI that the two requests it
 makes are the ones the server answers for a guest.
 
 ## What it does

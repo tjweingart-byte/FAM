@@ -1,6 +1,7 @@
 # The loop
 
-The goal is one command here, and one tap on your phone.
+The goal is one command here, and one tap on your phone. As of 2026-12-13
+(through PROBLEMS.md §888).
 
 ## Every change
 
@@ -8,9 +9,19 @@ The goal is one command here, and one tap on your phone.
 ./dev.sh
 ```
 
-Runs the test suite, checks the interface parses, builds the phone preview,
-smoke-tests it in a real browser, then serves the app and prints **the address
-to open on your phone** — same wifi, real audio, real generation.
+Rebuilds the algorithm documents if they are stale, runs the test suite,
+checks the interface parses and is styled, checks speed leaves the voice
+alone, builds both phone previews, the share landing page and the
+loading-screen demo, drives them in a real browser, then serves the app and
+prints **the address to open on your phone** — same wifi, real audio, real
+generation. The app is at `/app`; the bare address is the website (§701).
+
+Counts, measured 2026-12-13: 564 test files (`ls tests/test_*.py | wc -l`),
+8,513 test functions (`grep -c 'def test_' tests/*.py`, summed) which
+parametrize into 10,157 collected tests (`pytest --collect-only -q`), and 117
+smoke behaviours (`grep -c '^        check(' tools/smoke_preview.py`). The tests
+run on every core when `pytest-xdist` is installed; §797 measured the suite at
+6 min 4 s on four cores (9,291 passed then). Not re-timed 2026-12-13.
 
 ```
   On this machine   http://localhost:8000/app
@@ -20,8 +31,8 @@ to open on your phone** — same wifi, real audio, real generation.
 Two shorter forms:
 
 ```sh
-./dev.sh check     # tests + checks, no server
-./dev.sh preview   # rebuild the preview file only
+./dev.sh check     # tests + checks + previews + browser smoke runs, no server
+./dev.sh preview   # rebuild the previews and run the smoke runs, no tests
 ```
 
 ## Showing the product (`./demo.sh`)
@@ -50,33 +61,37 @@ python tools/seed_demo.py --dry-run   # what it would write, spends nothing
 python tools/seed_demo.py             # 8 real episodes, 8 model calls, no audio
 ```
 
-**Explore cannot fill itself.** It replays episodes other listeners generated
-and refuses to generate — that guarantee lives in the pipeline, not in the
-interface's good intentions — so on a fresh database it is an empty reel no
-matter how much you open it (Explore is the exploreFAM pill now, not a tab,
-§203). myFAM's "Most played" rail has the same problem from the other
-direction: it holds plays only, and an empty log ranks nothing.
+**The crowd rows cannot fill themselves.** "Most played episodes today" on
+dailyFAM holds plays only, the episode library (the bookshelf on search,
+`/api/myfam/catalog`) lists other listeners' cached episodes, and myFAM's
+Explore cards are the Trending edition then today's most played. None of
+them generates anything, so on a fresh database they are empty however often
+you open them. (The old swiping Explore reel is gone from the app,
+`explore-reel`.)
 
 The seeder writes that history. It generates real scripts into the shared
-cache, records three other listeners having played them at plausible times
-across the last few days, and adds two echoes so an Explore card can say who
-sent it. It costs one model call per episode and no speech synthesis at all.
-Since §132 a played episode keeps its audio beside the script, but synthesis
-needs the GPU voice (Chatterbox runs at about 4.6× realtime, not in
-milliseconds), so a seeded episode is voiced the first time somebody plays it
+cache (8 by default, `--episodes`; at `BROWSE_MINUTES`), records other
+listeners (`demo_data.LISTENERS`) having played them at plausible times across
+the last few days, and adds vibes. It costs one model call per episode and no
+speech synthesis at all. Since §132 a played episode keeps its audio, but
+synthesis needs the GPU voice (Chatterbox measured about 4.6x realtime on an
+RTX 4090, §75), so a seeded episode is voiced the first time somebody plays it
 and kept from then on.
 
 It **refuses to run without an API key**. The server happily falls back to a
 canned script, and a cache seeded with that looks exactly like a cache of real
-episodes until you press play, which is worse than an empty Explore.
+episodes until you press play, which is worse than an empty row.
 
-After seeding, "What FAM can't stop listening to" ranks immediately and leads
-with the episodes that are already written. "What your friends are listening
-to" stays empty until you follow somebody, and "Trending" is unaffected by the
-seed: since §139 it is its own GNews edition, ten stories written at 05:00 and
-17:00 Eastern, and it stays empty until `GNEWS_KEY` is set and an edition has
-run (`MYFAM.md`). Both are the feature working rather
-than a seed that failed, and both say which on the page.
+After seeding, "Most played episodes today" ranks immediately. "What your
+friends are listening to" stays empty until you follow somebody (it reads the
+follow graph and is empty rather than strangers), and "Trending" is unaffected
+by the seed: since §139 it is its own GNews edition, ten stories written at
+05:00 and 17:00 Eastern, and it stays empty until `GNEWS_KEY` is set and an
+edition has run (`MYFAM.md`). Both are the feature working rather than a seed
+that failed, and both say which on the page.
+
+`tools/wipe_demo_data.py` removes exactly what the seeder wrote, and never
+accounts, credentials or metering (`wipe-derived`).
 
 ## Three ways to look at it, and what each one proves
 
@@ -88,7 +103,8 @@ than a seed that failed, and both say which on the page.
 | **Hosted deploy** | anywhere | yes | a host + API key |
 
 The preview is the interface running for real against fake data: taps, swipes,
-transport controls, the topic picker, mixes and the reels are all live code.
+transport controls, the topic picker, playlists and the Go Deeper sheet are
+all live code.
 What it cannot tell you is anything about writing quality or time-to-first-audio
 — those need the server.
 
@@ -99,8 +115,10 @@ python tools/stories_report.py --dry   # sweep the live sources, spend nothing
 python tools/stories_report.py         # one model call; print the tiles
 ```
 
-myFAM's two outward rails are filled from a live story pool rather than from
-the topic bank (`MYFAM.md`). Nothing about it is visible in the preview, which
+dailyFAM's Made for you (where a story names something followed) and the
+live sports and markets cards are filled from a live story pool rather than
+from the topic bank (`MYFAM.md`; Trending is its own GNews edition, never the
+pool). Nothing about it is visible in the preview, which
 has no server and therefore no pool — the rails fall back and say why, which is
 also what a deployment with no live source shows. This is how you see the real
 thing without opening the app, and `--dry` is the version that costs nothing.

@@ -1,5 +1,11 @@
 # FAM Waitlist
 
+> **As of 2026-12-13 (PROBLEMS.md §1-§888).** Last material changes: the
+> join takes an optional phone number (§791); an Ambassador code lets a
+> waitlisted account in at once (§649); a shared playlist plays for anyone
+> (§741, §768); letting somebody in emails and texts a claim link (§587,
+> §720, §744); every account's free month runs from launch (§656).
+
 The pre-launch waitlist: a real FAM account, `status = 'waitlisted'`, and a
 server-side gate that keeps the app closed to anybody who is not `active`.
 The build spec the owner wrote is kept verbatim below. **Decisions** records
@@ -30,12 +36,17 @@ section when a decision changes, including why.
   still in line their place there - except a referral link
   (`/?referralCode=x`), which goes to `/waitlist` with the query string kept. An admin typing an email that already has an account
   into the join form is signed in and shown the admin preview (§233). Any `/api/*` call answers 403 with
-  `X-FAM-Waitlist`, except `/api/auth/*`, `/api/waitlist/*`, `/api/admin/*`,
-  `/api/health`, `/api/client-status`, `/api/me` and `/api/preferences`,
+  `X-FAM-Waitlist`, except `app.WAITLIST_OPEN_PREFIXES` (`/api/auth/*`,
+  `/api/waitlist/*`, `/api/admin/*`, `/api/thumb/*`, `/api/image/*`,
+  `/api/logo/*`, `/api/team-logo/*`) and `WAITLIST_OPEN_PATHS`
+  (`/api/health`, `/api/alive`, `/api/voice/register`, `/api/client-status`,
+  `/api/me`, `/api/preferences`, `/api/welcome`, `/api/account`,
+  `/api/ambassador`, the Stripe and Apple billing notifications, and
+  `/api/demo/claim`, §847),
   any request carrying an admin credential or from an admin account (an
   admin is never in line, PROBLEMS.md §216), a shared episode's own two
-  calls (decision 10), and the landing page's samples: `/api/welcome`,
-  `/api/thumb/*`, and `/api/audio` for exactly one of today's three sign-up
+  calls (decision 10), a shared playlist's replays (`_shared_mix_request`,
+  §741), and the landing page's samples: `/api/audio` for exactly one of today's three sign-up
   samples as a replay (`_welcome_sample_request`, PROBLEMS.md §190). The
   status page (`/waitlist/me`) plays the same samples, above the place card
   (§302), through the same door - a guest or a waitlisted account alike.
@@ -48,8 +59,9 @@ section when a decision changes, including why.
   `GET /api/admin/waitlist`, `POST /api/admin/waitlist/grant`
   (`{"user_ids": [...]}` or `{"top": N}`), `POST /api/admin/waitlist/cutoff`.
 * **Viral Loops** (`viral_loops.py`): every call is a row in
-  `waitlist_outbox`, delivered in the background and retried (1 min, 5 min,
-  15 min, then hourly for as long as it takes). With no token, which is every
+  `waitlist_outbox`, delivered in the background and retried
+  (`waitlist.RETRY_DELAYS`: 1 min, 5 min, 15 min, then hourly for as long
+  as it takes). With no token, which is every
   test and every staging deploy, nothing is sent and the calls wait.
 
 ## Decisions
@@ -104,12 +116,17 @@ section when a decision changes, including why.
    rule describes what the server supports - `/api/auth/signup` takes an email
    or a phone, `/api/auth/provider` verifies Google and Apple tokens - and every
    one of those routes writes `waitlisted`. What this decision limits is the
-   waitlist page (`static/waitlist.html`), which offers only email and password
-   (`/api/waitlist/join`, then `/api/auth/login`); the phone field there is
-   part of the profile step, not a way to sign up.
-4. **No email delivery in FAM; Viral Loops sends the email** (the owner).
-   Welcome, referral and "you're in" email are configured in Viral Loops.
-   Granting access flags the participant there.
+   join itself (`/api/waitlist/join`): an email, and since §791 an optional
+   phone number that is kept for the let-in text - never a way to sign in
+   on its own, and no password or profile until let in (§749).
+4. *(Narrowed by §587, §720, §744.)* **Viral Loops sends the welcome and
+   referral email** (the owner). **FAM sends the let-in notice itself**:
+   `Waitlist.grant` queues `notify_email` (if the account has an address)
+   and `notify_sms` (if it has a phone) in the waitlist outbox beside Viral
+   Loops' `flag`; `waitlist_notify.drain` sends them through `mail.py`
+   (SMTP) and `sms.py` (Twilio), each with a `/claim/<code>` link, and with
+   `TESTFLIGHT_URL` set the email carries the TestFlight steps
+   (`rule:waitlist-notice`).
 5. **Place in line is counted in FAM, not asked of Viral Loops.** Ordered by
    invites (accounts that joined with your code), then by join time. One
    source for the status page, the admin table and "grant the top N"; it works
@@ -139,8 +156,10 @@ section when a decision changes, including why.
     open, and `/api/audio` - but only for exactly what was shared (that
     question at that length, `surface=share`, nothing attached;
     `ShareStore.is_shared`), so the share page is not a way into the rest of
-    FAM. Its "Join FAM" door goes to `/waitlist` (§319). Mix links (`/m/<id>`) stay closed: a mix is a list to browse,
-    which is the app.
+    FAM. Its "Join FAM" door goes to `/waitlist` (§319). *Mix links
+    (`/m/<id>`) were closed here; since §741 and §768 a shared playlist's
+    page (`static/playlist.html`) plays its written episodes for anyone,
+    through the same narrow door (`_shared_mix_request`) - see `SHARING.md`.*
 11. **A complete profile is a name, a handle and at least one topic.** A
     photo is offered, not required. Topics are the app's own interests
     (`/api/preferences` `interests_all`), saved the same way the app saves
@@ -169,7 +188,11 @@ section when a decision changes, including why.
     is a refusal retrying cannot change, finished with its error kept and
     shown on the admin page.
 17. **A join at `/waitlist` is always a waitlist join** (the owner, 02/10,
-    PROBLEMS.md §192). It used to follow `WAITLIST`, so with the switch unset
+    PROBLEMS.md §192) - except with a right Ambassador code (§649, decision
+    23). *(The rest of this decision - Sign Up sending everybody here, the
+    password typed twice, "Edit your profile" - is superseded by §743 and
+    §749: joins happen in the app too, and there is no password or profile
+    on the waitlist.)* It used to follow `WAITLIST`, so with the switch unset
     a join made an active account and dropped the person on the app's
     sign-up screen. The gate now decides only whether the app is closed. The
     app's Sign Up sends everybody here; the form takes the password twice;
@@ -222,7 +245,12 @@ section when a decision changes, including why.
     (typed MM/DD/YYYY) and the place. Country and state are lists that can be
     typed into, the state's list the country's own (`static/places.json`,
     written by `tools/build_places.py`); the city stays typed.
-21. **Five friends earn a free month** (the owner, 13/11, PROBLEMS.md §577).
+21. *(Superseded by §656, the owner 11.18: **every account** has the free
+    month, earned or not, from the admin-set launch day
+    (`free_month_starts`), or from the day the account was made if that is
+    later (`accounts._with_free_month`, `free_month_window`). Five friends no
+    longer change what anyone gets; the counter, the dots and the stamp
+    stay - `rule:free-month`.)* **Five friends earn a free month** (the owner, 13/11, PROBLEMS.md §577).
     The share card says "Share the waitlist to five friends to earn a free
     month!" and draws five dots, one per friend who joined with the link
     (`referred_by`, the invites that already order the line). The fifth
@@ -236,8 +264,16 @@ section when a decision changes, including why.
     `ENFORCE_QUOTAS=0` every tier is unlimited, so nothing changes until the
     tiers are on.
 22. **Still open (ask the owner):** what each unlock gives (the tiers are
-    `WAITLIST_UNLOCKS`, default `1,3,5`); whether completing a profile moves
-    anyone up; one label ("Your FAM" / "Your Friends") or two.
+    `WAITLIST_UNLOCKS`, default `1,3,5`); one label ("Your FAM" / "Your
+    Friends") or two. (Whether completing a profile moves anyone up is moot
+    since §749: there is no profile on the waitlist.)
+23. **An Ambassador code is a waitlist pass** (§648, §649). An admin mints
+    `FAM-XXXX-XXXX` on `/admin/ambassadors`; entered by a waitlisted account
+    (the status page, iOS's `WaitlistStatusPage`, or the join form's optional
+    `ambassador_code`) it lets them in at once (`app._admit_ambassador`,
+    `grant` with no let-in notice) with a free unlimited plan, revocable
+    (`rule:ambassadors`). A wrong code at the join still joins them, and
+    says so.
 
 ## Viral Loops setup
 

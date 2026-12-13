@@ -6,13 +6,18 @@ have before a reviewer touches it, the answers App Store Connect will ask for
 (drafted from what the code actually stores), and how to talk to Apple so
 each exchange is one round, not three.
 
-Apple's rules move. Every guideline number here was checked in October 2026;
-re-read the current [App Review Guidelines](https://developer.apple.com/app-store/review/guidelines/)
+Apple's rules move. Every guideline number here was checked in October 2026
+(not re-checked 2026-12-13); re-read the current [App Review Guidelines](https://developer.apple.com/app-store/review/guidelines/)
 the week of the first submission.
 
 ---
 
 ## Where things stand
+
+*As of 2026-12-13 (PROBLEMS.md through §888).* The app is built and on
+TestFlight: version 1.0.0, build 25 (`ios/FAM/project.yml`, §875), bundle id
+`net.familiarize.fam`, iOS 17.0 and later, iPhone only. App Store Connect was
+filled in with the owner in §537. Not yet submitted for App Review.
 
 | | Item | State |
 |---|---|---|
@@ -31,15 +36,16 @@ the week of the first submission.
 | Server + web | Consent before a listener's words go to a third-party AI, 5.1.2(i) | Built (`consent.py`, §222) |
 | Server | 13 and over: a date of birth asked once when an account is let in, under 13 deleted; location and gender optional (5.1.1: only the date is required) | Built: API (`activation.py`, §411), the web screen and Settings rows (§414); the iOS screen draws the same `/api/activation`. **App Privacy labels** gain date of birth and gender (linked to the user, not tracking) and possibly coarse location - update them in App Store Connect when it ships |
 | Server | Terms, privacy policy, support page (`/terms`, `/privacy`, `/support`), agreed at sign-up | Built (§223); `SUPPORT_EMAIL` set; PDFs in `docs/legal/` (`tools/legal_pdfs.py`); a lawyer's read before launch |
-| iOS | The consent, report and block screens | Written as `ios/FAMSafety` (§223), not yet compiled - no Mac here |
+| iOS | The consent, report and block screens | Built: `ios/FAMSafety` (§223), linked into the app by `ios/FAM/project.yml` and compiled by the iOS workflow |
+| iOS + server | In-app purchase, 3.1.1 | Built (§657): StoreKit 2 in the app (`ios/FAM/FAM/Store.swift`), verified by the server (`apple_iap.py`, `/api/billing/apple`, Server Notifications v2 at `/api/billing/apple/notifications`). The owner's App Store Connect steps are in "Plans and prices" below |
 | iOS | Privacy manifest, current SDK, IPv6, network resilience, accessibility, no prototype wording | Part B, "What the iOS build must have" |
-| To build | APNs push for the app (today's push is Web Push) | Only if 1.0 sends pushes |
-| To build | The iOS app itself (`IOS_APP.md` stages 2-4) | Not started |
+| To build | APNs push for the app (today's push is Web Push, `push.py`; the app asks for none) | Only if 1.0 sends pushes |
+| iOS | The iOS app itself (`IOS_APP.md` stages 2-4) | Built: build 25 on TestFlight; screen-by-screen state in `ios/FAM/PARITY.md` |
 
 The two hard rejections (1.2 and 5.1.2(i)) are built in the server and the web
 client; the iOS app must draw the same menus and the same notice from the same
-endpoints (Part B). The pages App Store Connect asks for exist (`/privacy`, `/support`), and
-the iOS screens are written as a Swift package waiting for the app target.
+endpoints (Part B), and it does (`ios/FAMSafety`, in the app). The pages App
+Store Connect asks for exist (`/privacy`, `/support`).
 
 ---
 
@@ -202,7 +208,7 @@ Deeper question, an attachment - with their local date and time. Built
 | 2.1 Completeness | A demo account and a **warm, keyed, funded backend** for the whole review (`IOS_APP.md`) | Part C, "Review notes" |
 | 2.1 | The demo account is `active` (waitlist) and `unlimited` (`/api/admin/waitlist/grant`, `/api/admin/plan`), so the reviewer never sees a waitlist or quota screen | Do before submitting |
 | 2.3 Accurate metadata | Screenshots of the real app, no prices or features it lacks | Part C |
-| 3.1.1 Payments | Nothing in the app may sell or point to a purchase until in-app purchase exists. Quota refusals (`refusal-wording`) must not say "upgrade on the web" in the iOS app | Check refusal text when the app exists |
+| 3.1.1 Payments | The app sells only through in-app purchase and never points to the web's Stripe checkout. Quota refusals (`refusal-wording`) must not say "upgrade on the web" in the iOS app | Built (§657): the app's plans sheet is StoreKit's, at Apple's `displayPrice`, with Restore purchases; no Stripe link in the Swift. Quotas are off (`ENFORCE_QUOTAS=0`, `tiers-off`) |
 | 4.2 Minimum functionality | Native client, not a web view | `IOS_APP.md` |
 | 4.8 Login services | Sign in with Apple beside Google | Built |
 | 5.1.1(v) with 4.8 | Deleting an account **revokes its Apple sign-in** through Apple's REST API | Built (`apple_tokens.py`, §301). The app sends Apple's `authorizationCode` with the identity token to `/api/auth/provider` as `authorization_code`; the server exchanges it once for a refresh token and revokes that on deletion or unlink |
@@ -223,7 +229,7 @@ built; the rest are the owner's or the iOS app's.
 |---|---|---|---|
 | 1 | A deleted account's Apple sign-in must be revoked with Apple | 5.1.1(v) | **Built** (§301); set the key (Part A 8-9) |
 | 2 | Mail to "Hide My Email" addresses bounces unless the domain is registered with Apple | 4.8 in practice | Owner, Part A step 8 |
-| 3 | The app must ship a privacy manifest (`PrivacyInfo.xcprivacy`): saved settings (`UserDefaults`), file dates and similar "required reason" APIs, plus any SDK's own (Google Sign-In ships one) | 5.1.1 | iOS app |
+| 3 | The app must ship a privacy manifest (`PrivacyInfo.xcprivacy`): saved settings (`UserDefaults`), file dates and similar "required reason" APIs, plus any SDK's own (Google Sign-In ships one) | 5.1.1 | **Built** (`ios/FAM/FAM/PrivacyInfo.xcprivacy`); its collected types must match Part C's table |
 | 4 | EU trader status, or no EU storefronts | DSA | Owner, Part A step 6 |
 | 5 | The data providers' plans must allow a commercial app. `PROVIDER_ROLLOUT.md` says BALLDONTLIE's and Finnhub's free plans are non-commercial; check GNews, API-Sports and Tiingo the same way. App Store Connect asks whether you have the rights to third-party content | 5.2.2 | Owner: move to commercial plans or get it in writing |
 | 6 | **The voice must be up for the whole review.** With the voice down an episode is the honest placeholder tone, which a reviewer rejects as incomplete. Hear an episode in the production voice first (`IOS_APP.md` stage 0), then watch the pod from submission to approval | 2.1 | Owner |
@@ -236,11 +242,11 @@ built; the rest are the owner's or the iOS app's.
 |---|---|---|---|
 | 9 | Explore replays other people's episodes and the filter is slurs-only (swearing is kept, marked E). An explicit or hateful title in front of a reviewer is a 1.2 rejection. Read Explore by hand the day you submit; consider keeping E-marked episodes out of Explore | 1.2 | Owner decision |
 | 10 | Nobody was told when a report arrived | 1.2 | **Built** (§301); set `MODERATION_EMAIL` |
-| 11 | "Hey FAM" listens continuously. On iOS that is the microphone held open and the orange dot lit, which is reviewed under background modes. Leave it out of 1.0, or foreground-only and opt-in. Voice search itself moves from the browser's recogniser to `SFSpeechRecognizer` (prefer on-device) | 2.5.4, 5.1.1 | iOS app |
-| 12 | Phone sign-up is not verified (`accounts.py`: nothing sends an SMS), so anybody can claim any number, and a phone-only account has no reset. Leave phone off the iOS 1.0 sign-up, or verify it | 5.1.1 | iOS app / owner |
-| 13 | No plans, prices or "Upgrades aren't available yet" in the iOS app until in-app purchase exists; quota refusals stay neutral | 3.1.1 | iOS app |
+| 11 | "Hey FAM" listens continuously. On iOS that is the microphone held open and the orange dot lit, which is reviewed under background modes. Leave it out of 1.0, or foreground-only and opt-in. Voice search itself moves from the browser's recogniser to `SFSpeechRecognizer` (prefer on-device) | 2.5.4, 5.1.1 | **Built foreground-only and opt-in** (`WakeWord.swift`, Settings; the microphone purpose string says so); voice search on `SFSpeechRecognizer`, on the phone where it can be (`VoiceSearch.swift`) |
+| 12 | Phone sign-up is not verified (`accounts.py`: the number is stored, never checked; `sms.py`, §587, only sends the let-in text), so anybody can claim any number, and a phone-only account has no reset. **Since build 19 (§791, §809) the iPhone asks for an optional phone number** on the waitlist join and the door's account, so the App Privacy answers must list it (Part C) | 5.1.1 | Owner: keep it optional, or verify it |
+| 13 | Plans and prices in the iOS app only through in-app purchase; quota refusals stay neutral | 3.1.1 | **Built** (§657) |
 | 14 | The demo account must show everything: `active`, `unlimited`, with friends, messages, mixes and a vibe - and a **second seeded account** with a comment, so the reviewer can test Report and Block on a real person | 2.1, 1.2 | Owner, before submitting |
-| 15 | Ship **iPhone-only** for 1.0 (no iPad screenshots or iPad layout review), but make sure it does not break when run on an iPad, since reviewers sometimes do | 2.4.1 | iOS app |
+| 15 | Ship **iPhone-only** for 1.0 (no iPad screenshots or iPad layout review), but make sure it does not break when run on an iPad, since reviewers sometimes do | 2.4.1 | iPhone-only is set (`TARGETED_DEVICE_FAMILY: "1"`); not yet run on an iPad |
 
 **Worth knowing**
 
@@ -253,7 +259,8 @@ built; the rest are the owner's or the iOS app's.
   bet (5.3).
 * **The name**: search for "FAM" trademarks (5.2.1) before reserving it. The
   seller on the listing will read "Apali LLC".
-* **Push** (a mix's "ready" message) needs APNs, which is not built. If 1.0
+* **Push** (a mix's "ready" message) needs APNs, which is not built (the
+  server sends Web Push only). If 1.0
   sends pushes, ask permission when it is useful, never at first launch;
   marketing pushes need their own opt-in (4.5.4).
 
@@ -263,8 +270,8 @@ The common reasons a first submission stalls, as they apply to FAM:
 
 * **No "demo", "prototype", "beta" or "test" wording anywhere** - in the app,
   its screenshots, or the web pages the listing links to. The web app's tab
-  title said "Clickable Prototype" until §301; the hidden desktop header
-  still says it and must never be carried into the app.
+  title said "Clickable Prototype" until §301; `static/index.html` no longer
+  says it anywhere (checked 2026-12-13).
 * **It must not crash or stall on a real phone.** FAM's riskiest path is a
   first play that streams while it is written: Wi-Fi to cellular mid-episode,
   Airplane mode, a phone call, AirPods pulled out. Each must resume or say
@@ -317,9 +324,9 @@ The common reasons a first submission stalls, as they apply to FAM:
   > most played episodes today, and what your friends are listening to. Play a
   > whole row hands-free with Play all.
   >
-  > MYFAM - Make a mix of the subjects and teams you follow, and FAM has it
-  > written for you every morning. Browse categories, and see what changed
-  > since you last listened.
+  > MYFAM - Make a playlist of the subjects and teams you follow, and FAM has
+  > it written for you every morning. Explore categories, and see what
+  > changed since you last listened.
   >
   > WITH FRIENDS - Follow friends, send episodes in messages and group chats,
   > and share a vibe: a line from an episode, posted to your story.
@@ -342,8 +349,10 @@ user-generated content and messaging. Answer honestly: user-generated content
 **yes**, messaging **yes**, AI-generated content **yes**, unrestricted web
 access **no** (FAM does not show web pages), profanity **infrequent/mild**
 (swearing is kept and marked E, `slurs-only`), mature themes and realistic
-violence **infrequent/mild** (news), medical information **no**. Expect
-**13+ or 16+**; an under-13 date of birth already deletes the account (§410).
+violence **infrequent/mild** (news), medical information **no**. Apple
+calculated **13+** from the answers given in §537 (Social Media yes, under-13
+gating no), matching the terms; an under-13 date of birth already deletes the
+account (§410).
 Answering low and being corrected in review costs a round.
 
 ### App privacy ("nutrition labels"), from what the code stores
@@ -352,7 +361,8 @@ Tracking: **No.** FAM shows no ads, shares nothing with data brokers and
 combines nothing with other companies' data. Everything below is linked to
 the user and none of it is used for tracking. It must agree with
 `ios/FAM/FAM/PrivacyInfo.xcprivacy` (build 4 added Customer Support, Other
-Diagnostic Data and Analytics on Other User Content).
+Diagnostic Data and Analytics on Other User Content; it declares the twelve
+types in the first table, checked 2026-12-13).
 
 | Apple's type | What FAM stores | Purposes |
 |---|---|---|
@@ -369,20 +379,68 @@ Diagnostic Data and Analytics on Other User Content).
 | Diagnostics: Other diagnostic data | build and device string on a feedback report | App functionality |
 | Other data types | date of birth and gender from the activation step (counting, can be turned off) | App functionality, analytics |
 
-Not collected from the app: phone number (off on iPhone sign-up for 1.0),
-precise location, contacts, audio (speech is turned into text on the phone
-where it can be and never stored), purchases, health, financial and browsing
-data, crash data (no crash SDK). Revisit this table whenever a store is added
-(`DATABASE.md`). Purchases is added the day in-app purchase is.
+**Collected since the table was drafted, and in neither the manifest nor (as
+far as this repository shows) App Store Connect** - add both before
+submitting:
 
-### Info.plist purpose strings (drafts)
+| Apple's type | What FAM stores | Purposes |
+|---|---|---|
+| Contact Info: Phone number | the optional phone on the waitlist join and the door's account (§791, iPhone since build 19), used for the let-in text (`sms.py`) and as a sign-in name | App functionality |
+| Purchases: Purchase history | the plan, its status and period from an App Store transaction (`apple_iap.py`, `BillingStore.record_apple`, §657) | App functionality |
 
-* `NSMicrophoneUsageDescription`: "FAM listens when you tap the mic so you can
-  ask a question out loud."
-* `NSSpeechRecognitionUsageDescription`: "FAM turns what you say into the
-  question you are asking."
-* Photos: use `PHPickerViewController`, which needs no permission prompt.
-* `UIBackgroundModes`: `audio`.
+Worth a decision: the launch report (`POST /api/client/launch`, §782) sends
+each first read's timing with the listener's id; it is kept in memory only
+(`request_times`), which may still count as Diagnostics: Performance data.
+
+Not collected from the app: precise location, contacts (Find your friends
+sends numbers and addresses to be matched and keeps none of them, §665 -
+processed for the request only, which Apple does not count as collected),
+audio (speech is turned into text on the phone where it can be, else by
+Apple's recogniser, and only the words are sent), health, financial and
+browsing data, crash data (no crash SDK). Revisit these tables whenever a
+store is added (`DATABASE.md`).
+
+### Info.plist purpose strings
+
+As built, in `ios/FAM/project.yml` (`info.properties`, which is where to
+change them):
+
+* `NSMicrophoneUsageDescription`: voice search, a story's Speak, and "Hey FAM"
+  only if turned on, only while FAM is on screen.
+* `NSSpeechRecognitionUsageDescription`: the words of a search or a story,
+  on the phone where it can be; only the finished words are sent.
+* `NSCameraUsageDescription`: a photo for a profile or a group chat.
+* `NSContactsUsageDescription`: Find your friends, only on its tap; FAM keeps
+  none of them.
+* Photos: SwiftUI's `PhotosPicker` (`PHPicker` underneath), which needs no
+  permission prompt.
+* `UIBackgroundModes`: `audio`, and `fetch` for the DailyFAM page's refresh
+  (`FeedRefresh`, §546).
+
+### Plans and prices
+
+What the code sells (`billing.py`, `apple_iap.py`, `entitlements.py`):
+
+| Plan (`billing.PLANS`) | Label | App Store product id (`apple_iap.PRODUCT_ENV`, overridable by `APPLE_PRODUCT_*`) | Tier |
+|---|---|---|---|
+| `student` | FAM Student (a `.edu` address verified, `STUDENT_VERIFIED_SECONDS` a year) | `net.familiarize.fam.student.monthly` | `plus` |
+| `single` | FAM Single | `net.familiarize.fam.single.monthly` | `plus` |
+| `fam` | FAM plan (`FAM_SEATS` = 4, the payer included) | `net.familiarize.fam.famplan.monthly` | `plus` |
+
+Every paid plan buys `plus` (`billing.PAID_TIER`), unlimited
+(`entitlements`: `PLUS_*` default to unlimited); free is one search or Go
+Deeper a week (`FREE_ASKS_PER_WEEK` = 1), tiles free, half a mix
+(`billing.mix_allowance`). None of it is enforced while `ENFORCE_QUOTAS=0`
+(`tiers-off`), and every account gets a free month from launch
+(`free-month`). **Prices are not in the code**: the App Store's are set in App
+Store Connect and shown at Apple's `displayPrice`; the owner's prices in §657
+were $3.99 / $9.99 / $14.99 a month (student / single / FAM plan; the owner's
+figures of 2026-11-18, not re-checked 2026-12-13). The owner's App Store
+Connect steps (§657): three auto-renewable subscriptions in one group with the
+ids above, Family Sharing off (the FAM plan's seats are FAM's), the Server
+Notifications v2 URL `https://<host>/api/billing/apple/notifications` for
+production and sandbox, and the Paid Apps agreement and banking (Part A
+step 6).
 
 ### Review notes (template, updated for build 4)
 
@@ -472,9 +530,9 @@ appeals go through that person.
 ## Part E - TestFlight
 
 TestFlight is how builds reach testers before the App Store, and the way
-to use the waitlist period. **It needs the developer account (Part A 1-5) and
-an iOS build; neither exists yet**, so the first thing TestFlight can carry
-is the audio spike (`IOS_APP.md` stage 2), not the app.
+to use the waitlist period. **Running since §537**: the spike went first
+(`IOS_APP.md` stage 2), then the app from build 2 (§538); build 25 is the
+latest (§875). The steps below are kept as the record of how it was set up.
 
 ### What it takes
 
@@ -534,10 +592,10 @@ build that uses either.
 ## The order, end to end
 
 1. Part A steps 1-6 (paperwork, in parallel with the work below).
-2. Hear an episode in the production voice (`IOS_APP.md` stage 0).
-3. The audio spike, then the app (`IOS_APP.md` stages 2-4).
-4. Link `ios/FAMSafety` into the app target and wire it (its README), then
-   `swift build` and its tests on a Mac.
+2. Hear an episode in the production voice (`IOS_APP.md` stage 0) - met, the
+   owner said in §537.
+3. The audio spike, then the app (`IOS_APP.md` stages 2-4) - done; build 25.
+4. Link `ios/FAMSafety` into the app target and wire it (its README) - done.
 5. Run `tools/load_test.py` against staging at the tester count planned for
    the beta; fix what it finds.
 6. TestFlight internal (no review), then external (reviewed - Part B must be

@@ -16,7 +16,7 @@ each one in the trial week** (Part B, step 6).
 | **GitHub** `tjweingart-byte/fam` | Settings → **Collaborators** → **Add people**. (On a personal account's repository there is no role to pick: a collaborator can push and merge, but cannot change Settings.) | Opening, merging and reverting pull requests (02) | **TODO(owner)** |
 | **Claude** | A seat on the owner's Claude organisation, or the operator's own plan. The owner also approves the Claude GitHub app on the repository. | Claude Code sessions (03) | **TODO(owner)** |
 | **Anthropic Console** | Invite to the organisation, with a role that can see **Usage/Cost** and **Limits**, and create and disable API keys | 03 Task 3 | **TODO(owner)** |
-| **Render** | Invite to the workspace as **Developer** (not Admin) | Events, Logs, Environment, Shell, Rollback, the database page (04) | **TODO(owner)** |
+| **Render** | Invite to the workspace as **Developer** (not Admin). It must be able to press **Manual Deploy** on `fam`: production deploys only by hand (§762) | Manual Deploy, Events, Logs, Environment, Shell, Rollback, the database page, `fam-worker` (04) | **TODO(owner)** |
 | **RunPod** | Invite to the team, with a role that can **edit the FAM endpoint** and **see Billing** | 05 Tasks 2-4 | **TODO(owner)** |
 | **Cloudflare** | **Manage Account → Members** → invite, with R2 access only (R2 settings and API tokens) | 06 Tasks 2-3 | **TODO(owner)** |
 | **MongoDB Atlas** | Project FAM → **Access Manager** → invite, with a role that can edit **Network Access** and **Database Access** (usually **Project Owner**) | 07 Tasks 2-3 | **TODO(owner)** |
@@ -47,8 +47,9 @@ each one in the trial week** (Part B, step 6).
 **Step 3. See the Render services.**
 1. Open `https://dashboard.render.com`.
 
-> **Check:** you see `fam` and `fam-staging` in the list, and the database
-> (or databases) named in 00.
+> **Check:** you see `FAM` (production; capitals in the dashboard),
+> `fam-worker` and `fam-staging` in the list, and the database (or
+> databases) named in 00.
 >
 > **If not:** you may be in the wrong workspace. Click the workspace name at
 > the top left and choose the other one.
@@ -87,9 +88,10 @@ to production ([02](02_GITHUB.md)) and one rollback on staging
 On Render, settings are called "environment variables". Saving one
 restarts the server: a deploy of 5-15 minutes. Production has no downtime; staging is unavailable for a minute or so.
 
-1. Render → click **fam** → in the left menu, **Environment**.
+1. Render → click **FAM** (production) → in the left menu, **Environment**.
 
-   > **Check:** the page title shows `fam`, not `fam-staging`.
+   > **Check:** the page title shows `FAM`, not `fam-staging` or
+   > `fam-worker`.
 
 2. Find `FAM_ADMIN_ACCOUNTS` in the list.
 
@@ -106,6 +108,12 @@ restarts the server: a deploy of 5-15 minutes. Production has no downtime; stagi
 
    > **Check:** in the left menu → **Events**, a new deploy starts, then
    > `Deploy live` within 15 minutes.
+   >
+   > **Not yet confirmed:** whether a saved setting redeploys the version
+   > production is already on, or the newest commit on `Main` (which may
+   > hold merged changes nobody has deployed yet). Compare
+   > `build → short` on the health page before and after.
+   > **TODO(owner):** confirm which, and delete this note.
 
 6. Repeat on **fam-staging** with the person's staging account email.
 
@@ -115,13 +123,13 @@ FAM emails when something breaks. The simplest setup is one shared address
 (for example `ops@familiarize.net`) that forwards to both the owner and the
 operator.
 
-**Step 1. See where alerts go.** Render → **fam** → **Environment**. Note
+**Step 1. See where alerts go.** Render → **FAM** → **Environment**. Note
 the value of each:
 
 | Setting | What arrives there |
 |---|---|
 | `SUPPORT_EMAIL` | **The voice is down.** Sent within minutes, then daily while it lasts, then when it is back. |
-| `IT_ALERT_EMAIL` | Urgent problems found by Keith, the IT agent. Only if the agents are switched on: both `AGENTS` and `IT_AGENT` are `1`, and Keith is not held. |
+| `IT_ALERT_EMAIL` | Urgent problems found by Keith, the IT agent. Only if the agents are switched on: both `AGENTS` and `IT_AGENT` are `1`, and Keith is not held. Only problems that last: open 10 minutes or more, one email a day for the same cause, at most 4 emails a day (`incidents.py`, §802). |
 | `MODERATION_EMAIL` (or, if it is missing, `SUPPORT_EMAIL`) | A listener reported someone or something. Must be answered within 24 hours. |
 
 > **Check:** every one of these is an address you receive. **If not:** ask
@@ -170,7 +178,7 @@ session offers to do them.**
 ## When the operator leaves
 
 1. Remove them from every service in Part A.
-2. Remove their email from `FAM_ADMIN_ACCOUNTS` on both Render services
+2. Remove their email from `FAM_ADMIN_ACCOUNTS` on `FAM` and `fam-staging`
    (Part C, deleting instead of adding).
 3. Change `FAM_ADMIN_TOKEN` on both services
    ([10 → A key has leaked](10_RUNBOOKS.md#a-key-has-leaked)), and any key they may have copied.

@@ -1,29 +1,39 @@
 # myFAM — the browse page, and what fills it
 
-Five rails, two inventories, and one rule that decides the shape of all of it:
+> **As of 2026-12-13 (PROBLEMS.md §1-§888).** In code this page is myFAM; the
+> listener's screen calls it **DailyFAM** (§185, §725). Five rails, each
+> showing `topics.SECTION_SIZE` = 8 tiles scrolled sideways, with **no View
+> more** (§803). Made for you ranks on the topics the listener chose and
+> nothing else (§705, §713, §886); Trending is the twice-daily GNews edition
+> and never the live pool (§139, `TRENDING.md`).
+
+Five rails, three inventories, and one rule that decides the shape of all of it:
 **a tile is a title and an angle; the script is written when somebody taps it.**
 
 ## The rails
 
 | # | rail | question it answers | inventory | comes from |
 |---|---|---|---|---|
-| 1 | **Made for you** / **Start here** | what would *you* want today | live stories **and** the generic floor (see below), or the startup set on a cold start | `rank_from_history` / `rank_startup` |
-| 2 | **Trending** | what is the world on | live stories only, `WORLD_FLOOR` reserved | `stories.pool()` |
-| 3 | **What you missed last week** | what went past you | cached episodes others played 3-7 days ago that you never heard; no live-feed episodes, no pool, no top-up (§141) | `rank_missed` |
-| 4 | **What FAM can't stop listening to** | what is everybody here playing | cached episodes only, ranked by total listens (§141) | `rank_most_played` |
+| 1 | **Made for you** / **Start here** | what would *you* want today, from what you chose | live stories that name something followed (and at most two from the subject one step up, `chosen_kin`, never another sport) **and** the generic floor (see below), or the startup set on a cold start | `rank_from_history` / `rank_startup` |
+| 2 | **Trending** | what is the world on | the GNews edition only (§139), chosen first and alone; never the live pool | `trending_bank` → `topics.world_inventory` → `rank_world` |
+| 3 | **What you missed last week** | what went past you | cached episodes others played 3-7 days ago (`MISSED_QUIET` to `MISSED_WINDOW`) that you never heard; no live-feed episodes, no pool, no top-up (§141) | `rank_missed` |
+| 4 | **Most played episodes today** | what is everybody here playing | cached episodes only, ranked by total listens in the last 24 hours (`MOST_PLAYED_WINDOW`, §181) | `rank_most_played` |
 | 5 | **What your friends are listening to** | what is *your graph* playing | cached episodes they listened to or created (§141) | `rank_friends` |
 
-**Every rail but rail 5 has a floor** (§127, at the owner's direction):
-`topics.RAIL_MINIMUM` is six tiles for Made for you and Trending and four for
-rails 3 and 4. It is applied *after* each rail has chosen, by `_fill_to_minimum`
-from `_rail_fallback` - Trending from the live pool, the held pool, then the
-startup set, then the bank; the others from their own inventory in affinity
-order, then everything else - so a rail's own picks keep their order and only
-the gap is filled. "View more" gets the same floor. Rail 5 stays empty until
-somebody follows somebody, because a friends row filled with strangers is
-§102's bug. The column above says what each rail *chooses*; the floor is what
-fills the gap under it, and `build_feed(..., floors={})` shows the choice
-alone.
+**Only Made for you has a floor** (§127, narrowed by §134 and §803):
+`topics.RAIL_MINIMUM` is `{"from_history": SECTION_SIZE}`, eight tiles. It is
+applied *after* the rail has chosen, by `_fill_to_minimum` from
+`_rail_fallback`, so the rail's own picks keep their order and only the gap
+is filled - and since §155 the gap is filled from evergreen tiles (the bank,
+or the startup set for an account), **never from the live pool**. The other
+four rails never invent a tile: Trending holds the edition, the two crowd
+rows and the friends row hold real plays, and each is honestly short or
+empty otherwise. Rail 5 stays empty until somebody follows somebody, because
+a friends row filled with strangers is §102's bug. `build_feed(...,
+floors={})` shows the choice alone.
+
+**A tile leaves the rails once half of it is heard** (§837), not when it is
+tapped, and a finished episode files itself to yourFAM (§835).
 
 **Rail 1 has two names, because on a cold start it is not personal** (§116).
 A listener with no account, no chosen interests and nothing played scores zero
@@ -61,19 +71,13 @@ would show are held back from the crowd rows. `topics.UNSHELVED` is what marks
 it — anything iterating `FILL_ORDER` and then looking the key up in the drawn
 sections must skip it, or it is a `KeyError` rather than a finding.
 
-**Trending gets its four before anything else chooses** (§114). It used to
-be filled *last*, from what the four personal rails had not claimed — and
-Made for you draws on the same live pool, so on a day the pool held five
-stories and a listener's taste matched four of them, the world row got one.
-`WORLD_FLOOR` tiles are set aside before the fill loop runs.
-
-The trade, stated rather than buried: on a thin pool Made for you loses its
-best live tile. That is the right way round **only** because Made for you
-draws on both inventories and can never be empty — the bank is twenty-eight
-topics — while Trending draws on the live pool alone and has nowhere else to
-go. And the reservation happens only when it *buys* the floor: a pool of one
-cannot fill the row however it is shared out, so holding that story back
-would cost the personal rail its tile and still leave Trending short.
+**Trending chooses first, from its own edition** (§114, §134, §139). It
+used to be filled *last*, from what the personal rails had not claimed, and
+then (§114) had `WORLD_FLOOR` tiles reserved for it out of the shared live
+pool. Since §134 `rank_world` takes its tiles before any other rail chooses,
+and since §139 it reads only the GNews edition, so it no longer competes
+with Made for you for anything. `WORLD_FLOOR` (= `SECTION_SIZE`) is kept only
+as the number the row aims for.
 
 **Order matters and was chosen.** Personal first, because somebody opening
 myFAM is more likely to want what was chosen for them than what is popular.
@@ -196,9 +200,9 @@ wrong answer to "what should I hear today", and an account is where the
 second question becomes the one being asked.
 
 **It is a swap and never a subtraction.** Taking the bank away on its own
-would empty rail 1 on any deployment with no live provider — which is every
-deployment today — and `WORLD_FLOOR` reserves its four Trending tiles on the
-stated premise that rail 1 has somewhere else to go. The floor is replaced
+would empty rail 1 on any deployment with no live provider, and since §705
+a live story reaches rail 1 only when it names something the listener
+follows, so the evergreen floor is most of rail 1 for many listeners. The floor is replaced
 with the fresher of the two: every startup query asks what changed recently,
 and `SEARCH_MODE=always` researches it on the tap, so an account holder's
 generic tile is current because it is *retrieved* rather than because
@@ -241,10 +245,12 @@ many times the price.
 
 ## The story pool
 
-`stories.py` holds it; `story_sources.py` holds the four providers.
+`stories.py` holds it; `story_sources.py` holds the four providers. It
+feeds Made for you (and the rails edition, `rails_edition.py`, §359, off by
+default: `RAILS_EDITION=0`), never Trending.
 
     GDELT        what the world's press is writing about   (keyless)
-    Finnhub      what moved in the market today            (free key)
+    Tiingo       what moved in the market today            (paid key; Finnhub was refused, §397)
     Polymarket   what people are betting on                (keyless)
     BALLDONTLIE  what is being played today                (flat-rate key, §277, §280)
 
@@ -264,11 +270,12 @@ has drawn myFAM recently (§191, which replaced §135's "whole daily allowance")
 and carries each game's score as a `live_line` drawn beside the tile. A signal from
 any source that matches a news story takes that story's coverage
 (`stories.corroborate`). Every story knows where it is trending
-(`geography.py`), the Trending rail keeps two of its four places for the
-listener's own part of the world, and "View more" on Trending is grouped by
-place. The pool refreshes itself every `STORIES_BACKGROUND_SECONDS` (fifteen
+(`geography.py`), and the Trending rail keeps up to `WORLD_LOCAL_SLOTS` (2)
+of its eight places for the listener's own part of the world. The pool refreshes itself every `STORIES_BACKGROUND_SECONDS` (fifteen
 minutes), and each source keeps its own floor (§156): sports on demand while a
-followed game is on (§191) and Finnhub every two hours (§191), while GDELT,
+followed game is on (§191, `STORIES_SPORTS_INTERVAL_SECONDS` = 900 while
+somebody drew myFAM in the last `STORIES_DEMAND_SECONDS` = 1800) and Tiingo
+every two hours (`STORIES_MARKETS_INTERVAL_SECONDS` = 7200), while GDELT,
 the trending registry and Polymarket are asked every two hours
 (`STORIES_NEWS_INTERVAL_SECONDS`). Stories a source found are carried until it
 next runs, and a game keeps its news corroboration in between.
@@ -286,7 +293,9 @@ A refresh window is:
 
 Already-composed stories keep their title and angle, so a steady state composes
 two or three tiles per window rather than twenty. At the shipped fifteen-minute
-window that is under a hundred small calls a day for an entire deployment.
+window that is at most 96 small calls a day for an entire deployment
+(estimate: 86,400 s / 900 s = 96 windows, at most one compose call each; in
+practice fewer, since news is swept every two hours).
 
 `/api/myfam` **schedules** a refresh when the pool is stale and renders from
 whatever the pool holds. Nothing on the page-load path awaits anything, which
@@ -342,12 +351,14 @@ rather than as an editorial decision.
 
 ### Variety, twice
 
-* **In the pool**: `MAX_PER_FACET = 5` of the 24 it offers, so a busy Sunday in
-  sport cannot crowd everything else out before a ranker sees it.
-* **In each rail**: `topics.MAX_PER_FACET = 2` of 6, so no rail becomes one
-  subject.
+* **In the pool**: `stories.MAX_PER_FACET = 5` of the `POOL_SIZE` (40) it
+  offers, so a busy Sunday in sport cannot crowd everything else out before
+  a ranker sees it.
+* **In each rail**: `topics.MAX_PER_FACET = 2` of 8, so no rail becomes one
+  subject (Trending: `WORLD_MAX_PER_FACET = 1`; the rails ranked by listens
+  are not capped, `RANKED_BY_LISTENS`).
 
-**The pool keeps more than it offers** (`POOL_STORE`), and that is not a detail.
+**The pool keeps more than it offers** (`POOL_STORE` = 96), and that is not a detail.
 The variety cap used to run when the pool was *written*, so a story it passed
 over was discarded — and the next sweep saw that subject again, had no record
 of it, and admitted it as brand new. Its `first_seen` reset, so it never aged,
@@ -367,7 +378,7 @@ The rail cap is a **cap on what is available and never a quota on what is
 not**. A listener whose entire history is sport has nothing else with any
 affinity, so the cap has nothing to reach for, and `diversify` tops the rail up
 rather than returning a short one — a two-tile rail reads as broken where a
-samey six-tile one reads as a taste. `test_a_listener_with_one_interest_still_gets_a_full_rail`
+samey eight-tile one reads as a taste. `test_a_listener_with_one_interest_still_gets_a_full_rail`
 pins that trade so it stays a decision.
 
 ## Made for you: one score over both inventories
@@ -378,6 +389,14 @@ pins that trade so it stays a decision.
 > the crowd's tap rate, the learned order or the semantic term. A listener
 > who follows nothing gets Start here. Where the text below says "taste",
 > "what they play" or "familiar words", read "what they chose".
+>
+> **And on subject (§713, §886):** the subject one step up (`chosen_kin`)
+> may add at most two tiles, after the listener's own; a story filed under a
+> followed subject but played in another sport is skipped
+> (`topics.misfiled_for`, `wrong_sport`); and the "Because you follow" line
+> is gone from both clients. Yesterday's unplayed tiles drop (§747).
+> `BROAD_MATCH_PENALTY` is now 0.0: off-subject live stories are excluded
+> outright (§155 below), not damped.
 
 The mixing happens inside one ranking rather than in two stitched together,
 because two would need a rule for how many of each and there is no honest
@@ -420,7 +439,7 @@ event log, which is a fact about them rather than a guess about the subject.
 A live story matching only a whole facet, on a subject they have never been
 near, is cut.
 
-It **damps and never excludes**, and it applies to **live stories only**. A
+It **damped and never excluded** (until §155), and it applied to **live stories only**. A
 listener one episode into the app has almost no familiar words, and a rule
 would empty their rail in the name of relevance; the bank's twenty-eight
 subjects are broad by construction, so penalising breadth there would
@@ -509,9 +528,11 @@ friends are listening to" that quietly showed strangers would be the original
 problem again with better wording. The empty state names the thing to do about
 it, because the listener can fix it in two taps.
 
-The overlap ranking was not deleted: `rank_followers` still tops up the
-post-episode popup, where the question is "what next" and nothing claims those
-people are anybody's friends.
+The overlap ranking was not deleted: `rank_followers` still tops up
+`rank_next_up` (`/api/nextup`), where the question is "what next" and nothing
+claims those people are anybody's friends. Since §886 the web and iPhone no
+longer draw that grid - an episode's end opens the one Go Deeper sheet - and
+`/api/nextup` stays for installed clients.
 
 ## Empty states
 
@@ -544,9 +565,8 @@ why: "What your friends are listening to" needs a graph, "What you missed last
 week" needs a week of impressions, and Trending needs a live source. Those
 three sentences are unchanged, and a test asserts those rails *choose* nothing
 for a brand-new listener rather than quietly borrowing the startup set. Since
-§127 only the friends rail is still *drawn* empty: the floor tops the other
-two up after they have chosen, so their sentences now show only when the
-floor has nothing left to offer.
+§134 none of those three is topped up, so their sentences show whenever the
+rail has nothing of its own.
 
 There is a sixth pool sentence, and it belongs to the **rail** rather than the pool.
 Made for you chooses first, so on a thin day it can take everything and leave
@@ -567,19 +587,23 @@ source look broken.
     STORIES=1                       # the registry; leave on
     STORIES_SOURCES=                # empty = every source this build knows
     STORIES_TTL_SECONDS=900.0       # the tick: sources that are due are asked
+    STORIES_BACKGROUND_SECONDS=900.0         # the pool's own refresh clock
     STORIES_NEWS_INTERVAL_SECONDS=7200.0     # GDELT, trending registry, Polymarket (§156)
-    STORIES_MARKETS_INTERVAL_SECONDS=900.0   # Finnhub (§156)
+    STORIES_MARKETS_INTERVAL_SECONDS=7200.0  # Tiingo (§191)
+    STORIES_SPORTS_INTERVAL_SECONDS=900.0    # sports, only while a followed game is on
+    STORIES_DEMAND_SECONDS=1800.0            # ... and somebody drew myFAM this recently
     STORIES_TIMEOUT_SECONDS=12.0    # per source; never in front of the first word
     STORIES_COMPOSE=1               # 0 = templated tiles, which is a real product
     STORIES_MODEL=                  # defaults to MODEL (§249)
     STORIES_MARKET_MOVE_PERCENT=3.0
     STORIES_POLYMARKET=0            # keyless, so it needs a switch of its own
-    FINNHUB_WATCHLIST=              # empty = story_sources.WATCHLIST
+    MARKETS_WATCHLIST=              # empty = story_sources.WATCHLIST
 
     PREFETCH=1                      # warm what a tap would pay for; 0 = every tap pays
     PREFETCH_LEVEL=brief            # script = write whole episodes in advance
     PREFETCH_CYCLE_SECONDS=300.0    # at most one cycle per listener this often
     PREFETCH_PER_CYCLE=6            # candidates per cycle, shared across sources
+    PREFETCH_DAILY_EPISODES=50      # whole episodes, when PREFETCH_LEVEL=script
     PREFETCH_DAILY_BRIEFS=400       # counted apart from episodes; they cost far less
     PREFETCH_DAILY_DOLLARS=2.0      # the ceiling both kinds of warm share
 
@@ -605,8 +629,9 @@ Read the output rather than the exit code. A pool of six tiles from one source
 is a browse page about one corner of the world, and that is a configuration
 finding rather than a bug.
 
-**Nothing here has made a real request from the build container** — its egress
-proxy blocks all four hosts, so every shape in `story_sources.py` is written
+**Nothing here has made a real request from the build container** (last
+checked in the documents' own history; not re-checked 2026-12-13) — its
+egress proxy blocks all four hosts, so every shape in `story_sources.py` is written
 from the documented API and tested against recorded payloads. Do not say FAM's
 browse page is live until `tools/stories_report.py` has printed real tiles on a
 real machine.

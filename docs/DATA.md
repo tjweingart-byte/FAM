@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Status** | Official documentation, v2 |
-| **As of** | 2026-10-05 (code at `Main` after PR #103, plus PROBLEMS.md §207) |
+| **As of** | 2026-12-13 (code at `Main`, PROBLEMS.md §1-§888) |
 | **Audience** | Engineers new to FAM, and anyone answering a privacy, retention or capacity question |
 | **Companion docs** | [`FINANCIAL.md`](FINANCIAL.md), [`BACKEND.md`](BACKEND.md), [`algorithm/ALGORITHM.md`](algorithm/ALGORITHM.md) (generated), `DATABASE.md` (the design reasoning) |
 
@@ -12,19 +12,13 @@ Every number here is labelled the way [`README.md`](README.md) requires:
 or **estimate** (with the working shown). Where this document and the code
 disagree, the code wins: fix this document.
 
-`DATABASE.md` is out of date in these places, and where it disagrees with this
-document, this document follows the code:
-
-- It says "fourteen" stores. There are **twenty-four** (§2). It is missing
-  `voice_bank.db`, `trending_bank.db`, `thumbnails.db`, `provider_usage.db`,
-  `feedback.db`, `local_news.db`, `gdelt_export.db` (§211),
-  `live_routing.db` (§264), `story_pool.db` (§267) and
-  `pipeline_errors.db` (§269).
-- It says the `share` event is dropped. It is not; it is an event with a
-  taste weight.
-- It says location is not stored. It is (`preferences.city/region/country`).
-- It says the embedding model is never run. It is (the ranker's semantic
-  term, §7.3).
+`DATABASE.md` is the design record of the store layer and the ranker (written
+around §127-§202). Where it and this document disagree, this document
+follows the code. In particular: there are **thirty-seven** stores (§2), not
+fourteen; in production they are schemas in Postgres, not files (§243,
+§339); the `share` event carries a taste weight; location is stored
+(`preferences.city/region/country`); and the embedding model is run (the
+ranker's semantic term, §7.3).
 
 ---
 
@@ -36,50 +30,66 @@ flowchart TB
     C1[HttpOnly cookie fam_session<br/>or Keychain bearer token]
     C2[localStorage: fam.prefs, fam.avatar.source,<br/>famSignedIn, famLastFeed, famStoriesSeen]
     C3[IndexedDB fam-offline:<br/>finished episodes as PCM, ≤ 40 / 250 MB]
-    C4[Service-worker cache fam-shell-v1:<br/>the app shell only]
+    C4[Service-worker cache fam-shell-v2:<br/>the app shell only]
     C5[Page memory: the playing PCM,<br/>the queue, a guest's interests]
   end
-  subgraph Render["Render web service (fam, and fam-staging separately)"]
-    subgraph Disk["Persistent disk /data — 1 GB — survives deploys"]
-      D1[(21 SQLite files)]
-    end
+  subgraph Render["Render: fam (web, FAM_ROLE=web) and fam-worker (FAM_ROLE=worker)"]
     subgraph Image["Container image — replaced every deploy"]
       I1[Code, local_outlets.json seed]
       I2[/opt/fam/embed — MiniLM model/]
     end
-    subgraph Mem["Process memory — lost on restart"]
-      M1[Story pool, trending edition, brief store,<br/>live captions, live facts, engagement table,<br/>vector LRU, sports sweep cards]
+    subgraph Local["fam's own local disk — not kept across a deploy"]
+      L1[(gdelt_export.db — GDELT's copy, §763)]
     end
+    subgraph Mem["Process memory — lost on restart"]
+      M1[Story pool, brief store, live captions,<br/>live facts, matchup figures, stock closes,<br/>engagement table, vector LRU, sports cards]
+    end
+  end
+  subgraph PG["Render Postgres fam-db"]
+    P1[(36 stores, one schema each)]
+  end
+  subgraph Cloud["Other managed stores"]
+    R2[(Cloudflare R2 fam-audio:<br/>kept audio, pictures)]
+    AT[(MongoDB Atlas: history archive,<br/>matchup figures §876)]
   end
   subgraph RunPod
     subgraph Vol["Network volume /state — persistent"]
       R1[/state/hf — Chatterbox weights/]
-      R2[/state/voices — reference recordings/]
+      RV[/state/voices — reference recordings/]
     end
     R3[Container disk — ephemeral]
   end
   Client <-- "text, JSON, raw PCM stream" --> Render
+  Client -- "replays and pictures by signed link" --> R2
+  Render <--> PG
+  Render <--> R2
+  Render <--> AT
   Render -- "text + voice id" --> RunPod
   RunPod -- "PCM, kept by neither side of RunPod" --> Render
 ```
 
 | Location | Holds | Survives a deploy? |
 |---|---|---|
-| **Render persistent disk** `/data` (disk `fam-data`, **1 GB**, code: `render.yaml:299-302`; staging has its own `fam-staging-data`, also 1 GB, `render.yaml:54-57`) | All 21 SQLite databases, including the kept episode audio, the voice-bank recordings and the tile pictures | **Yes.** `/api/health` → `storage` measures this with `st_dev` rather than trusting config (`storage-durability`). |
-| **Render container image** | Code; the all-MiniLM-L6-v2 embedding model at `/opt/fam/embed` (`Dockerfile:53-57`); the seed list of local outlets (`local_outlets.json`) | Rebuilt every deploy. Nothing is written there. |
-| **Render process memory** | Every cache in §3 | **No.** Lost on restart or deploy, by design |
+| **Render Postgres** `fam-db` (production, `DATABASE_URL`; §243, §339) | Every store but one (§2), each a schema named after its file (`POSTGRES.md`). The owner's plan, 12.3: 1 GB of memory and 5 GB of disk (§763); measured **888 MB of data** on 2026-12-03, before GDELT's copy moved out (§761). | **Yes.** |
+| **fam's local disk** (production) | `gdelt_export.db` only (`GDELT_EXPORT_LOCAL=1`, `gdelt.local()`, §763): a day of GDELT headlines nothing loses by losing, re-downloaded at boot (`GDELT_EXPORT_BACKFILL_FILES`) | No, and it need not |
+| **Render persistent disk** `/data` (staging only: `fam-staging-data`, **1 GB**, `render.yaml`) | Staging's stores as SQLite files, until it runs on its own Postgres (`POSTGRES.md`). Production has **no disk** since §339. | Yes. `/api/health` → `storage` measures this with `st_dev` rather than trusting config (`storage-durability`). |
+| **Cloudflare R2** bucket `fam-audio` (production, `AUDIO_STORE=r2`; §237, §293, §330) | Kept audio (Opus, `recent/` a week, `kept/` while saved, shared or vibed) and every picture (`images/`: profile and group photos, mix covers, tile pictures). The rows keep only the object's name. | Yes (`AUDIO_STORE.md`) |
+| **MongoDB Atlas** (production, `ARCHIVE_BACKEND=atlas`; §308, §876) | The history archive (`intake`, `episode_sources`, `facts`, `live_series`) and the matchup pages' figures (`matchup`, TTL 36 h, the NFL's sums 200 days) | Yes (`ARCHIVE.md`) |
+| **Render container image** | Code; the all-MiniLM-L6-v2 embedding model at `/opt/fam/embed` (`Dockerfile`, `FAM_EMBED_MODEL`); the seed list of local outlets (`local_outlets.json`) | Rebuilt every deploy. Nothing is written there. |
+| **Render process memory** (fam and fam-worker, each its own) | Every cache in §3 | **No.** Lost on restart or deploy, by design |
 | **RunPod network volume** `/state` | Chatterbox weights (`/state/hf`), `reference_3.wav` and its rights file (`/state/voices`), bank voices materialised after a SHA and rights check | Yes |
 | **RunPod container disk** | Nothing that matters | No |
 | **The listener's device** | See §4: session credential, device-only settings, an offline shelf of finished episodes (IndexedDB), the app shell (service worker) | Until cleared, or until log-out, which empties the shelf |
 | **The browser vendor's speech service** | The audio of a voice search (§151). Chrome sends it to Google, Safari to Apple. FAM never receives or stores the audio; it gets only the recognised words. | Under the vendor's policy, not FAM's |
-| **Outside services** | Viral Loops holds a waitlisted account's email and referral code once the outbox has sent it (§183). The let-in notice (§587) leaves the address and its email with the mail provider, and the number and its one text with Twilio, in their message logs. Nothing else FAM sends out is stored by FAM's choice. | Under Viral Loops' policy. Deleting an FAM account does **not** tell Viral Loops (known, §183). |
+| **Outside services** | Viral Loops holds a waitlisted account's email and referral code once the outbox has sent it (§183). The let-in notice (§587) and the password reset (`mail.py`) leave the address and its email with the mail provider, and the number and its one text with Twilio, in their message logs. Stripe and Apple hold a paying account's subscription (§656, §657). Nothing else FAM sends out is stored by FAM's choice. | Under each provider's policy. Deleting an FAM account does **not** tell Viral Loops (known, §183). |
 | **`~/.fam/`** (dev machines only) | `env` (API keys), `voices/`, `embed/` | n/a on Render |
 
 **No listener data is stored on RunPod.** The worker receives text and a voice
 id and returns PCM, and it keeps neither. The exception is the all-in-one
 `Dockerfile.gpu` image, which puts SQLite on `/state/data`. It is not the
-Render deployment; since §208 it pins every store there (21 since §211), as the Render
-`Dockerfile` does to `/data` (`tests/test_data_paths.py` checks both).
+Render deployment; since §208 it pins every store there, as the Render
+`Dockerfile` does to `/data` (`tests/test_data_paths.py` checks both against
+the stores the code declares).
 
 ---
 
