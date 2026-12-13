@@ -53484,3 +53484,48 @@ files are flattened to opaque RGB after rendering.
 Checked: every rendered file looked at, from 1024 down to the 16 px
 favicon; the chevrons stay distinct at 16 px.
 Not verified: the icon on a real phone's home screen.
+
+## 889. iOS build 26: the audit of Main since build 25 (2026-12-13)
+
+**Asked.** The owner, after #513 (the Refined Gold icon) merged, with the
+sessions merged since build 25: "Walk me through how to update what the
+app looks like on app store connect, and start with the new iOS build. Run
+a full audit for the build and make sure nothing is left out."
+
+**Since build 25** (8f54b82, §875): #503-#513, §876-§888. `staging` held
+nothing `Main` did not. Each section was read against the Swift, not
+against PARITY.md's or a log entry's claim.
+
+| Change | On the iPhone |
+|---|---|
+| §876 matchup figures kept in MongoDB Atlas | Nothing: the server's store |
+| §877 a playlist topic's day as its top five in 90 s | Nothing: the prompt, the length rule and the edition are the server's; the phone plays what it is handed |
+| §878 college basketball totals never drawn as averages | Nothing: `MatchupView` draws the figures and labels the server sends |
+| §879-§883 loud noises, Denver's lead, browse lengths, structured scripts, the league scoreboard | Nothing: voice, writer, guards and routing |
+| §884 What's next's GO DEEPER pill | Built: `PlayerSheets` `tileView`, the lead tile's yellow pill and border |
+| §885 the story pool between tests | Nothing: the suite |
+| §886 no "Follow X?", no "Because you follow", an ended episode opens Go Deeper, the loader's picture | Built: `FollowAskCard` and `NextUpOverlay` are never constructed; `becauseText` is empty for `why`/`related`; `NowPlaying.offerNextUp` bumps `endedIntoGoDeeper`; `LoadingModel.adoptPicture` from `AppModel.play` |
+| §887 a price card's stock page | Built: `StockView`, opened by `AskBeforePlaying` from DailyFAM's strip and Explore's Markets rail, both passing the `StockQuote` |
+| §888 the Refined Gold icon | Built: both `AppIcon.appiconset/icon-1024.png`, rendered from `static/icon.svg`, opaque |
+
+Nothing the iPhone lacked was found. The iOS workflow (macOS, Release,
+unsigned) compiled `Main` at 465a3e5, which holds all of §884-§887's Swift.
+
+**Build 25 on phones** (`rule:old-clients`): `follow_ask` is now `{}`;
+build 25 decodes it as an empty topic and `noteListeningAsk` returns on an
+empty topic, so no card. `related` is no longer sent and decodes to "".
+`/api/nextup` and `/api/follow/suggest` still answer (with nothing to ask).
+Nothing build 25 decodes was removed.
+
+**The build.** `CURRENT_PROJECT_VERSION` 26. The contract is recut from
+`Main` at 4d430d3 (`tools/cut_release.py --platform ios --version 1.0.0
+--build 26 --source ios/FAM/FAM --force`): the app now names
+`/api/live/stock`; `/api/health`'s recorded shape follows §874's
+`matchup`; no route removed. The cut wiped the registry's `notes`; they
+were put back and a line added.
+
+Tests: `tests/test_build26_ios.py` (6), including the App Store icon being
+one opaque 1024 square in both apps.
+
+**Not verified here:** nothing ran on a phone, and the 12.13 changes have
+not been seen on one. The upload is the owner's (Xcode, Product > Archive).
