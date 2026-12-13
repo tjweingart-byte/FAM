@@ -163,7 +163,7 @@ it does):
 
 | Apple requires | FAM |
 |---|---|
-| A way to **report** offensive content | **Report** in the ⋯ of a comment, a chat (person or group), a profile, a story vibe, the player and the Explore reel. `GET /api/report` gives the reasons, `POST /api/report` files it. The reported thing disappears for the reporter at once. |
+| A way to **report** offensive content | **Report** in the ⋯ of a comment, a chat (person or group), a profile, a story vibe and the player (the Explore reel is gone, §499). `GET /api/report` gives the reasons, `POST /api/report` files it. The reported thing disappears for the reporter at once. |
 | A way to **block** an abusive user | **Block** on a profile, a chat and a story (`POST /api/block`). Both ways: neither sees the other's comments, messages, vibes, profile or searched episodes; neither can message, follow or tag the other; any follow ends. Settings > Blocked people unblocks (`GET /api/blocks`, `DELETE /api/block`). |
 | **Terms** the listener agrees to, zero tolerance | `/terms`, agreed with an unticked checkbox on both sign-up forms (clickwrap, §228); the server refuses a sign-up from the app, the waitlist or iOS without `accept_terms` and keeps which version was agreed, when and from which client. An account without a current acceptance is asked on its first screen. Template `pages/terms.html`; have a lawyer read it. |
 | **Acting on reports** within 24 hours | `/admin` > **Reported content**, oldest first, with how long the oldest has waited and an OVERDUE flag past 24h. Remove (for everybody), Suspend (remove and stop the account posting; it can still listen) or Dismiss. The reporter is never shown, even there. |

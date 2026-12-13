@@ -160,8 +160,8 @@ All of them are in `.env.example`, with the defaults that `config.py` uses:
 
 ## What it costs
 
-- Flex is about $8–30 a month; M10 is about $57. These are list prices
-  reported mid-2026, not re-checked 2026-12-13; check MongoDB's pricing page.
+- Flex is $8–30 a month; M10 is from $60 a month (MongoDB's pages, read
+  2026-11-06, §484), not re-checked 2026-12-13; check MongoDB's pricing page.
   Keith's usage monitor reads the cluster's own size and status hourly
   through Atlas's Admin API (§483).
 - FAM sends a handful of small writes per episode and one vector search per

@@ -53484,3 +53484,90 @@ files are flattened to opaque RGB after rendering.
 Checked: every rendered file looked at, from 1024 down to the 16 px
 favicon; the chevrons stay distinct at 16 px.
 Not verified: the icon on a real phone's home screen.
+
+## 889. The documentation audit: every number checked against the code (2026-12-13)
+
+The owner asked for every document brought up to date, with every number
+and estimate justified or corrected. Seven auditors each took a set of
+documents (the money docs; server and data; screens and onboarding;
+history and plan; the operations handbook; the feature topic files; iOS,
+App Store and agents) and checked every price, limit, TTL, schedule,
+count, size, model and name against the code, and every estimate's
+arithmetic against its current inputs. About 80 files changed; roughly
+600 corrections. `CLAUDE.md`, `docs/claude/`, this log, the generated
+algorithm docs and the signed rule books were not edited.
+
+What had drifted most:
+
+- **The cost of FAM by audience** (`docs/FINANCIAL.md` §0.6) was the
+  2026-11-03 figure: ~$150 / $1,280 / $2,330 / $9,680 a month at 100 /
+  1k / 10k / 100k listeners. From today's inputs it is ~$756 / $1,456 /
+  $2,517 / $9,919, chiefly the always-on voice worker (~$420 a month,
+  §651, §784) that §423 priced at $0 before launch. A new episode is
+  still ~1.1¢ (`financials.NEW_EPISODE_USD`). Sections 1-6 of that file
+  are now marked as the 2026-09-30 record. `SCALING_TIMELINE.md`'s
+  launch total moved from ~$490 to ~$1,160-1,200 a month.
+- **Tiers**: several documents said free listeners get 5 episodes a day
+  and that `ENFORCE_QUOTAS` is 1 in production. It is 0 (§519); the free
+  tier, when on, is one search or Go Deeper a week (§656).
+- **Deploys**: the operations handbook said a merge deploys production.
+  `fam` is deployed by hand (§762) and `fam-worker` follows it (§844).
+- **RunPod**: Active 0 / Max 4 / idle 180 s on 4090-class cards became
+  Active 1 / Max 2 on 16 GB cards (§651); the always-on cost $343 -> ~$420.
+- **Product history** stopped at §208; it now runs to §888 (~200 rows).
+- **PLAN_2027**: two "derived" targets did not follow their own straight
+  line to 2,500 on Mar 15: Jan 31 is 1,200 (was 800), Feb 28 is 2,050
+  (was 1,700). Nothing the owner said was changed.
+- **FRONTEND.md**: every `index.html:NNNN` citation was stale (the file
+  grew from 18,531 to 38,387 lines); names replace line numbers.
+- Smaller: the live-pool size (24 -> 40), cache windows (15 min -> 2 h),
+  card reuse (10 min -> 100 s), PCM bandwidth (2.65 -> 2.88 MB/min at
+  24 kHz), agent count (eight -> ten), MongoDB M10 (from $60, §484),
+  `HYBRID_VOICE_PLAN`'s header savings, the agents' nightly cost (~$30 ->
+  ~$14-17 a month), thumbnails' daily ceiling (~$2.40 -> ~$4.35).
+
+Fixed outside the documents, because the audit found them:
+
+- `ios/FAM/FAM/PrivacyInfo.xcprivacy` declared neither the optional phone
+  number (§791) nor purchase history (§657), nor the launch report the
+  server keeps per listener (§782). It now declares PhoneNumber,
+  PurchaseHistory and PerformanceData (15 types), and APP_STORE.md's
+  table matches. **App Store Connect's App Privacy answers are set by
+  hand and must be given the same three before the next submission.**
+- `start.sh` opened `/` (now the website) and named `MODEL` as the
+  writer; it opens `/app` and names `WRITER_MODEL`. `demo.sh`'s tour
+  described the Explore reel and said limits are on by default.
+- Comments: `config.py` (quotas on in production), `render.yaml` (redeploys
+  on every push), `app.py` `security_headers` (said it was outermost;
+  `coalesce_reads` is - its load-shed 429 is the one answer without the
+  security headers).
+
+Found and **not** changed (for the owner or a later session):
+
+- `CLAUDE.md` `[op-voice]` says nobody has heard an episode in the voice;
+  the owner has (§678-679, §812, §854, §861), though the formal listening
+  test is not recorded. `[interface-181]` puts the bookshelf in myFAM's
+  header; §255 moved the library to search. `docs/claude/constraints.md`
+  `[provenance-all-paths]` says "the Exa packet".
+- `metering.GPU_USD_PER_HOUR` (0.69) and `SYNTHESIS_REALTIME_FACTOR` (4.6)
+  are the 24 GB card's; production runs 16 GB cards billed at $0.58/h.
+  `metering.CACHE_READ_PER_MTOK` lacks Sonnet 5.5.
+- `financials.catalogue()` lists `fam` as Starter $7 (it is Standard
+  $25) and omits fam-worker, TheSportsDB and Atlas.
+- `category_screen.py` calls `anthropic_client` directly with the moving
+  alias `claude-sonnet-5`, against `[agent-model-layer]`.
+- `tools/load_test.py` fetches `/` and `/api/explore`; `tools/shots.py`'s
+  "recap" surface calls the removed `openRecapFromTile`;
+  `tools/seed_demo.py` and `tools/build_loading_demo.py` describe the old
+  reel and loader. `topics.py` comments on `NEXT_UP_SIZE` and the
+  `WORLD_*` constants describe the old grid and four-tile rows.
+- §865 says 12 teams a sweep; `matchup.MAX_TEAMS_PER_SWEEP` is 30.
+- `docs/ACTIVATION_PRIVACY_DRAFT.md` asks to be deleted now its wording is
+  live: the owner's call.
+
+Not verified: provider prices other than Anthropic, RunPod, Render and R2
+(re-checked on the web today and labelled so); whether BALLDONTLIE
+ALL-ACCESS and the Tiingo licence are bought; RunPod's console today;
+production table sizes; the ~200 new history rows were written from
+section titles and owner quotes, with ~30 sections read in full. No
+Swift was compiled.

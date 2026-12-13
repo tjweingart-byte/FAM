@@ -9097,8 +9097,10 @@ HSTS = "max-age=31536000"
 def security_headers(app):
     """Add `SECURITY_HEADERS` to every response, and `HSTS` to one that was
     asked for over https. Plain ASGI, as the others are (§241); a header a
-    handler set itself is left as it is. Added last, so it wraps every other
-    middleware and covers what they answer themselves."""
+    handler set itself is left as it is. Added after the others but before
+    `coalesce_reads`, so it covers what they answer themselves; a coalesced
+    copy replays messages that already passed through here, and only
+    `coalesce_reads`' own 429 (load shed) goes out without these headers."""
     async def asgi(scope, receive, send):
         if scope["type"] != "http":
             await app(scope, receive, send)
