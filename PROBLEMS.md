@@ -53246,3 +53246,36 @@ the reader's tail is added.
 
 Tests: `tests/test_review_fixes_883.py`, two more in
 `test_league_scoreboard_883.py`.
+
+## 884. PR #509's red check: the live story pool leaked between tests (2026-12-13)
+
+The pull-request run of #509 failed one test,
+`tests/test_feed_speed_548.py::test_a_draw_reads_the_cache_a_handful_of_times`:
+13 cache reads where it allows 12, every extra one
+`SELECT category, category_node, expires FROM scripts WHERE key = ?`. The
+push run on the same commit passed. Nothing in the branch touched the draw.
+
+The cause was order. `stories._POOL` is a process global and no fixture
+emptied it: `stories.reset()` had only test callers, each resetting for
+itself, so a story one test seeded stayed in the pool for whatever test the
+same xdist worker ran next. In the feed-speed draw a leftover story is a
+live tile, and a live tile's written category is read through
+`topics.set_written_category` (§209) one key at a time - the batch read of
+§548 covers the evergreen tiles, not those. Seeding 30 stories in a test
+that runs just before reproduces it: 37 reads.
+
+The fix is the suite's, not the code's: `tests/conftest.py` gains
+`isolated_story_pool`, autouse, which calls `stories.reset()` before and
+after every test, beside `isolated_trending_bank` and `isolated_categories`
+(the same lesson, §106). `reset` clears registered sources too, so a test
+that wants a pool or a source still seeds or registers its own; none
+relied on one left by another (the full suite passes). The merge commit's
+per-fixture reset in `test_feed_speed_548.py` is removed as redundant.
+
+Checked: the 30-story reproduction passes with the fixture and no reset in
+the test. A first full run here lost workers to the container's memory
+limit (eight unrelated failures); those eight pass alone, and
+`./dev.sh check` was rerun with nothing else running.
+
+Not verified: whether other process globals (memos in `app.py` not cleared
+by `isolated_stores`) leak the same way. None failed here.

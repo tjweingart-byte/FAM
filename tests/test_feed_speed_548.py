@@ -120,13 +120,7 @@ CROWD = [f"crowd-{i}" for i in range(30)]
 def world(tmp_path, monkeypatch):
     """A cache with a few hundred episodes, a crowd that heard them, and a
     listener with friends - enough candidates that a probe per tile shows.
-
-    The live story pool is a process global: a story an earlier test left in
-    it is a tile here whose written category is read one key at a time (CI on
-    PR #509 counted 13). This draw is of the fixture alone."""
-    import stories
-
-    stories.reset()
+    The live story pool starts empty (`conftest.isolated_story_pool`)."""
     cache = cache_mod.SqliteScriptCache(str(tmp_path / "scripts.db"))
     store = T.EventStore(str(tmp_path / "events.db"))
     monkeypatch.setattr(appmod, "SCRIPT_CACHE", cache)
@@ -143,8 +137,7 @@ def world(tmp_path, monkeypatch):
             store.mark_heard(user, q, at + 40)
     for q in questions[:5]:
         store.record(T.Event(LISTENER, "play", "", q, (), now - DAY))
-    yield cache, store, now
-    stories.reset()
+    return cache, store, now
 
 
 def _draw(store, now):

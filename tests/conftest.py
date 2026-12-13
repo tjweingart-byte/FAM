@@ -659,6 +659,26 @@ def isolated_trending_bank(tmp_path, monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def isolated_story_pool():
+    """The live story pool, empty at the start and end of every test.
+
+    `stories._POOL` is a process global, and `stories.reset()` had only test
+    callers, each resetting for itself - so a story one test seeded was a
+    tile in the next test's draw on the same worker. PR #509's CI counted 13
+    cache reads where the feed-speed test allows 12: a leftover story's
+    written category is read one key at a time (§209), and only under some
+    test orders (PROBLEMS.md §884). `reset` clears the registered sources
+    too (§106); a test that wants a pool or a source still seeds or
+    registers its own.
+    """
+    import stories
+
+    stories.reset()
+    yield
+    stories.reset()
+
+
+@pytest.fixture(autouse=True)
 def isolated_stores(tmp_path, monkeypatch, store_templates):
     """The other five per-listener stores, for the same reason as the first two.
 
