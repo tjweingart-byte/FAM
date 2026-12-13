@@ -550,6 +550,32 @@ _MATERIAL_PHRASES = (
     r"(?:we|i|this)\s+(?:have(?=\s*[.,;:!?]|\s+yet\b|\s*$)|can\s+(?:see|tell|give|"
     r"say|know|establish|confirm|verify|date|find|report|answer|put))\b",
 )
+#: Which trading session is the latest, explained (§882, three markets
+#: episodes in a row): "Markets are closed on Saturday, so the last session
+#: was Friday", "the last session with a reported close is Thursday", "so
+#: Thursday is the most recent day the story can describe", "the closing
+#: figures we can report". Orientation about the material, never the news -
+#: and twice it named a session whose close the material did not hold. Not
+#: a holiday ("markets are closed on Monday for Christmas") or "the last
+#: session of Congress".
+_MATERIAL_PHRASES = _MATERIAL_PHRASES + (
+    r"\b(?:markets?|stocks?|exchanges?|wall\s+street)\s+(?:are|were|is|was)\s+"
+    r"(?:closed|shut)\b[^.?!]*?\bso\s+(?:the\s+)?(?:last|latest|most\s+recent)\s+"
+    r"(?:trading\s+)?(?:session|close|trading\s+day)\b",
+    # A session or a close "we can" report; a bare day only "the story can"
+    # describe - "the last day we can vote early" is news (§883 review).
+    r"\b(?:last|latest|most\s+recent)\s+(?:(?:trading\s+)?(?:session|close|trading\s+day)"
+    r"\s+(?:with\s+a\s+(?:reported|confirmed|settled)\s+close|(?:that\s+)?(?:we|i|"
+    r"the\s+(?:story|reporting|material))\s+(?:can|could|have))|day\s+(?:that\s+)?"
+    r"the\s+(?:story|reporting|material)\s+(?:can|could|has))\b",
+    # "so Thursday is the most recent day the story can describe"; never "so
+    # Sunday is the last day the exhibit is open" (§883 review).
+    r"\bso\s+\w+\s+is\s+the\s+(?:last|latest|most\s+recent)\s+(?:trading\s+)?"
+    r"(?:session|day)\s+(?:with\s+a\s+(?:reported|confirmed|settled)\s+close|"
+    r"(?:that\s+)?(?:we|i|the\s+(?:story|reporting|material))\s+(?:can|could|have|has))\b",
+    r"\b(?:closing\s+(?:figures?|numbers?|prices?)|closes?)\s+(?:that\s+)?(?:we|i)\s+"
+    r"can\s+(?:report|give|confirm)\b",
+)
 _MATERIAL = re.compile("|".join(_MATERIAL_PHRASES), re.I)
 
 
@@ -1012,9 +1038,54 @@ def house_rules() -> str:
     return head + found + VOICE_SHAPE_NOTE + tail if found else SYSTEM_PROMPT
 
 
-def system_prompt() -> str:
-    """The house rules, plus any examples of the voice they describe."""
-    return house_rules() + style_example_block() + teaching_pair_block()
+def system_prompt(structured: bool = False) -> str:
+    """The house rules, plus any examples of the voice they describe. A
+    structured writer (myFAM, DailyFAM and the other browse kinds, §882) is
+    shown the short JSON examples instead of the long ones: the long ones are
+    286 to 693 words and taught that length (§881)."""
+    examples = structured_example_block() if structured else style_example_block()
+    return house_rules() + examples + teaching_pair_block()
+
+
+def load_structured_examples() -> list:
+    """`examples/structured/*.json`: `(query, script object)` pairs (§882).
+    Read once at import; a file that is not one is skipped and logged."""
+    import json
+    import pathlib
+
+    directory = pathlib.Path(__file__).resolve().parent / "examples" / "structured"
+    found: list = []
+    for path in sorted(directory.glob("*.json")):
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+            query, script = str(data["query"]), dict(data["script"])
+        except (OSError, ValueError, KeyError, TypeError):
+            log.warning("skipping structured example %s", path.name)
+            continue
+        found.append((query, script))
+    return found
+
+
+STRUCTURED_EXAMPLES = load_structured_examples()
+
+
+def structured_example_block() -> str:
+    """The structured examples for the system prompt - fixed text, so the
+    cached block is the same from call to call. No word counts: a count
+    beside an example was read as a length to reach (§881)."""
+    import json
+
+    if not STRUCTURED_EXAMPLES:
+        return ""
+    parts = ["\nThis is the house voice, in the shape these episodes are "
+             "written in. Match its rhythm, its directness and how little it "
+             "needs. Do not borrow its facts or its topics. They show the JSON "
+             "object only; you must still end with all five closing lines, "
+             "<<TITLE:>> through <<THREADS:>>, after it:\n"]
+    for query, script in STRUCTURED_EXAMPLES:
+        body = json.dumps(script, ensure_ascii=False, indent=1)
+        parts.append(f'<example query="{query}">\n{body}\n</example>\n')
+    return "\n".join(parts)
 
 
 #: The writer's one rewrite of a sentence Mclovin failed (§435). Its own
@@ -1032,8 +1103,9 @@ REPAIR_INSTRUCTIONS = (
     "hold no true version of it.")
 
 
-def writer_system():
+def writer_system(structured: bool = False):
     """The writer's `system`, marked cacheable unless `PROMPT_CACHE=0` (§179).
+    `structured`: the structured writer's (§882), its own cached block.
 
     The same text either way: one block holding `system_prompt()`, with a
     `cache_control` marker on it. Everything that varies per episode - the
@@ -1042,7 +1114,7 @@ def writer_system():
     condition a cache read has. Nothing about what is written changes; only
     what the ~2,500 identical tokens cost and how soon the first one is read.
     """
-    text = system_prompt()
+    text = system_prompt(structured)
     if not settings.prompt_cache:
         return text
     marker: dict = {"type": "ephemeral"}
@@ -1275,6 +1347,10 @@ class ScriptNotes:
     #: The `episode_length.LengthPlan` the writer wrote from, for the checks
     #: after it (`settle_length`). In memory only.
     length_plan: object = None
+    #: A structured script's reader (`structured_script.StructuredStream`,
+    #: §882): its sections and what it cut, for the one revision written
+    #: ahead. In memory only.
+    structured_stream: object = None
     #: The prepared plan the writer wrote from - its evidence and live data -
     #: so a repaired script is guarded exactly as the first one was. In
     #: memory only.
@@ -1854,6 +1930,13 @@ class EpisodePlan:
     #: once `length_planner` has made it. None: the writer gets the legacy
     #: length lines. Never in the cache key.
     length_plan: object = None
+    #: The writer answers in JSON - angle, lede, nut graf, body points, body,
+    #: close - read as it streams by `structured_script.StructuredStream`
+    #: inside `_ScriptReader`, which holds the sentence limits and the word
+    #: cap (PROBLEMS.md §882). Set by `episode_length.apply_mode` for a
+    #: myFAM or DailyFAM kind; never for searchFAM or Go Deeper. Never in
+    #: the cache key.
+    structured: bool = False
     #: Where the game a game card's tap asks about stands on the scoreboard
     #: at the tap (§859): "scheduled", "live" or "final", and its start
     #: (epoch seconds, 0 unknown). Set by `/api/audio` for a
@@ -2050,11 +2133,14 @@ def length_blocks(plan: EpisodePlan, budget: int) -> tuple:
     the editor's beats and a budget the material produced instead
     (rule:content-driven-length), and no fixed duration anywhere."""
     mode = getattr(plan, "length_mode", "") or ""
+    if getattr(plan, "structured", False):
+        return structured_length_blocks(plan)
     if getattr(plan, "length_plan", None) is not None or mode == "content_driven_open":
         return content_length_blocks(plan)
     length = (f"You have about {plan.minutes} minute"
               f"{'s' if plan.minutes != 1 else ''} - roughly\n"
-              f"{budget} words. That is room for {plan.sections[0]}.")
+              f"{budget} words. That is room for {plan.sections[0]}."
+              + selected_structure(budget))
     finish = ("Finish when the answer is finished. Land on the most concrete thing you have\n"
               "and stop. Do not tease what you are not covering, do not end on a question, and\n"
               "do not summarise what they just heard.")
@@ -2066,6 +2152,37 @@ def length_blocks(plan: EpisodePlan, budget: int) -> tuple:
              f"what it changes. If you are heading for well under {budget} words, look again\n"
              "at the evidence for the mechanism or the detail you skipped before you stop.\n\n")
     return length, finish, time_
+
+
+def selected_structure(budget: int) -> str:
+    """The four parts of a search or Go Deeper episode (§882): the frame's
+    sentence limits from the same config as a browse episode's, and a body
+    that is whatever the selected length leaves - the listener chose the
+    time, so the time decides the body. Plain text, never the JSON a browse
+    writer answers in: nothing here may cost the first word a moment."""
+    try:
+        import episode_length as L
+
+        s = L.structure("search")
+    except Exception:  # noqa: BLE001 - a broken config is the old passage
+        log.warning("could not read the structure; the old length passage",
+                    exc_info=True)
+        return ""
+    lede, nut, close = s.lede, s.nut_graf, s.close
+    body = max(0, int(budget) - s.typical_frame_words)
+    return f"""
+
+Build it in four parts, in this order, without naming them:
+- the lede, {_sentences(lede.min_sentences, lede.max_sentences)}: the subject
+  and what has happened, in particulars. No greeting.
+- the nut graf, {_sentences(nut.min_sentences, nut.max_sentences)}: why it
+  matters now.
+- the body: the rest of the time, about {body} words, in short paragraphs, the
+  most important first.
+- the close, {_sentences(close.min_sentences, close.max_sentences)}: the most
+  concrete thing you have. No recap.
+No sentence over {s.max_sentence_words} words. The time is a ceiling: the
+voice stops at it."""
 
 
 #: The shape of a content-driven episode (the owner, 2026-12-09): one
@@ -2127,6 +2244,80 @@ Never:
 - Add beats or facts that aren't in the material.
 - Squeeze. If a beat feels tight, say less about the lower-priority beats.
   Never rush the lead."""
+
+
+def _sentences(low: int, high: int) -> str:
+    return f"{low} sentence" if low == high == 1 else (
+        f"{low} to {high} sentences" if low != high else f"{low} sentences")
+
+
+def structured_length_blocks(plan: EpisodePlan) -> tuple:
+    """The length passages of a structured episode (§882): one JSON object,
+    angle first, every limit a number from `episode_length_config.json`, so
+    the prompt and the code that holds it can never disagree. The editor's
+    beats, when the ahead planner made them, are candidates for the points."""
+    import episode_length as L
+
+    s = L.structure(getattr(plan, "length_kind", "") or "")
+    lede, nut, close = s.lede, s.nut_graf, s.close
+    low, high = s.paragraph_sentences
+    candidates = ""
+    lp = getattr(plan, "length_plan", None)
+    if lp is not None and getattr(lp, "selected_beats", None):
+        lines = "\n".join(f"- {beat.summary} (why it matters: "
+                          f"{beat.why_it_matters})" for beat in lp.selected_beats)
+        thin = (" The material is thin today: say what there is and stop."
+                if lp.status == L.STATUS_INSUFFICIENT else "")
+        candidates = ("\n\nAn editor has read the material and suggests these "
+                      "points, most important first. They are candidates: put "
+                      "each through the test for body_points, and keep this order "
+                      f"unless the material says otherwise.{thin}\n{lines}")
+        if getattr(lp, "angle", ""):
+            candidates += f"\nThe editor's through-line: {lp.angle}"
+    body = f"""How this episode is built:
+
+Write it as one JSON object, these six fields in exactly this order. Nothing
+comes before it except any <<SAY:>> lines, and after it come only the five
+closing lines. Plain text in every string: no markdown, and \\" for a quote mark.
+
+{{"angle": "...", "lede": "...", "nut_graf": "...", "body_points": ["..."], "body": ["...", "..."], "close": "..."}}
+
+- angle: one sentence, never spoken. What this episode is about today and why
+  this listener would care. Decide it first; everything after it serves it.
+- lede: {_sentences(lede.min_sentences, lede.max_sentences)}, at most {lede.max_words} words. The
+  subject and what has happened, in particulars. No greeting, no show name, no
+  "today we look at".
+- nut_graf: {_sentences(nut.min_sentences, nut.max_sentences)}, at most {nut.max_words} words. Why it
+  matters now: the context that makes the lede land.
+- body_points: never spoken. The points the body will make, most important
+  first. Keep a point only if a smart friend who follows this would be annoyed
+  not to hear it. Drop the rest before you write the body.
+- body: paragraphs of {low} to {high} sentences, one point each, most to least
+  important. Each stands alone, so any paragraph can be cut from the bottom
+  without breaking what comes after it. Aim for about {s.body_target_words}
+  words in all, never more than {s.body_max_words}. A thin body is fine: on a
+  quiet day one paragraph, or none, is the right answer. Each paragraph adds
+  something not yet said: never retell the lede or the nut graf, never give a
+  fact, name or figure a second time.
+- close: {_sentences(close.min_sentences, close.max_sentences)}, at most {close.max_words} words. A last
+  concrete detail, or a next step already scheduled - a date, a vote, a game -
+  said as a fact. It leans only on the lede and nut graf, never on a body
+  paragraph. No recap, no summary, no prediction, no question, and no fact or
+  figure already said: a close that repeats the lede is a recap.
+
+Length: about {s.target_words} words for the whole episode is normal, not a
+minimum. When in doubt, shorter: an episode under that is a success. Past
+{s.script_cap_words} words the body is cut from the bottom.
+
+Every sentence: at most {s.max_sentence_words} words, one idea, active voice,
+written for the ear. One or two numbers at most, rounded unless the precision
+is the point. Attribute naturally. Never speculate beyond the sources or add
+anything that is not in the material. When there is more than fits, leave out
+the least important points whole - never squeeze them into denser
+sentences.{candidates}"""
+    finish = ("Do not tease what you are not covering and do not end on a "
+              "question.")
+    return body, finish, ""
 
 
 def content_length_blocks(plan: EpisodePlan) -> tuple:
@@ -2200,6 +2391,84 @@ def content_length_blocks(plan: EpisodePlan) -> tuple:
     finish = ("Do not tease what you are not covering and do not end on a "
               "question.")
     return body, finish, ""
+
+
+#: Which session a markets episode reports (§882): the most recent one the
+#: material reports a close for, by its day, with no word on why it is the
+#: latest - the writer twice named a session it had no close for.
+MARKET_SESSIONS = """
+Trading days: report the most recent session the material gives a close for,
+by its day ("On Thursday the Dow fell..."). Never say which session is the
+latest or why, never mention that markets are closed, and never name a
+session whose close the material does not give.
+"""
+
+
+def _is_markets_episode(plan: EpisodePlan) -> bool:
+    """A markets episode: the live route or scoreboard says so, or the
+    question is about the market or a price. Never raises."""
+    try:
+        import figure_guard
+        import live_route
+
+        if figure_guard._is_markets(plan):
+            return True
+        text = f"{plan.query} {getattr(plan.brief, 'subject', '') or ''}"
+        return bool(live_route.MARKET_WORDS.search(text)
+                    or re.search(r"\b(?:stock\s+market|the\s+markets?|wall\s+street|"
+                                 r"s&p|dow)\b", text, re.I))
+    except Exception:  # noqa: BLE001
+        return False
+
+
+#: Where an injury report goes in a sports episode (the owner, 2026-12-11:
+#: "it always starts with who is injured and what injuries they have, it
+#: should briefly mention that at the end but not say it unless a major
+#: player is out"). Rule: sports-injuries-last.
+SPORTS_INJURIES = """
+Injuries: never open with the injury report, and never list it. Mention an
+injury only when a major player - a side's leading player by the figures
+above, or one the sources single out as central - is out or doubtful, and
+then in one short sentence near the end: who, and the team's listed status.
+Otherwise leave injuries out.
+"""
+
+
+#: Words that make a question a sports one without a team named: leagues,
+#: sports, and what is only said of them (§882, the Eagles episode with no
+#: scoreboard read as not sports).
+_SPORTS_WORDS = re.compile(
+    r"\b(nfl|nba|wnba|mlb|nhl|mls|ncaa|premier league|champions league|la liga|"
+    r"serie a|bundesliga|formula 1|f1|nascar|pga|atp|wta|ufc|super bowl|"
+    r"world series|stanley cup|playoffs?|mvp|quarterback|touchdowns?|"
+    r"football|baseball|basketball|hockey|soccer|tennis|golf|cricket|rugby|"
+    r"curling|boxing)\b", re.I)
+
+
+def _is_sports(plan: EpisodePlan) -> bool:
+    """Whether this is a sports episode: the brief's live domain or sports
+    structure, a player report, a sports scoreboard, a roster team or a
+    league or sport named in the question or the brief's subject, or a sports
+    category. Never raises."""
+    try:
+        brief = plan.brief
+        if str(getattr(brief, "live_domain", "") or "") == "sports":
+            return True
+        if str(getattr(brief, "structure", "") or "").startswith("sports"):
+            return True
+        if plan.players is not None:
+            return True
+        live = plan.live
+        if live is not None and str(getattr(live, "domain", "") or "") == "sports":
+            return True
+        text = f"{plan.query} {getattr(brief, 'subject', '') or ''}"
+        import live_route
+
+        if live_route.teams_in(text) or _SPORTS_WORDS.search(text):
+            return True
+        return episode_facet(plan) == "sports"
+    except Exception:  # noqa: BLE001
+        return False
 
 
 def build_prompt(plan: EpisodePlan) -> str:
@@ -2342,6 +2611,11 @@ for the script.
         except Exception:  # noqa: BLE001
             log.warning("a player report could not be rendered; continuing "
                         "without it", exc_info=True)
+    # Injuries last, and only a major player's (§882): on any sports episode.
+    if _is_sports(plan):
+        live += SPORTS_INJURIES
+    if _is_markets_episode(plan):
+        live += MARKET_SESSIONS
     # A market forecast (§211), after the live state it never outranks. Its
     # own block says the articles win; only a found forecast is rendered.
     if plan.forecast is not None:
@@ -2795,7 +3069,9 @@ async def settle_length(generator, plan, notes, sentences: list) -> list:
     once when a check asks - before it is kept (rule:content-driven-length).
     The same list for every legacy episode, and the generator untouched.
     Never raises."""
-    if getattr(notes, "length_plan", None) is None or not hasattr(generator, "settle_length"):
+    if ((getattr(notes, "length_plan", None) is None
+         and getattr(notes, "structured_stream", None) is None)
+            or not hasattr(generator, "settle_length")):
         return sentences
     try:
         return await generator.settle_length(plan, notes, sentences)
@@ -2856,6 +3132,13 @@ class _ScriptReader:
         # it was given (§269).
         self.figures = figure_guard.FigureGuard(plan)
         self.shared = _names_are_shared(plan)
+        # A structured script's JSON, turned into the text read below, with
+        # its sentence limits and word cap held (§882). None: plain text.
+        import structured_script
+
+        self.structured = structured_script.new_stream(plan)
+        #: What a structured script's reader passed on, after the checks.
+        self.heard: list = []
         # Mclovin's checks (§435), beside the guards - only while Netenyahu
         # lets him work on this episode. None otherwise, and nothing changes.
         self.mclovin = None
@@ -2936,6 +3219,16 @@ class _ScriptReader:
         return [line]
 
     def feed(self, text: str) -> list[str]:
+        if self.structured is not None:
+            text = self.structured.feed(text)
+            if not text:
+                return []
+            out = self._feed_text(text)
+            self.heard.extend(out)
+            return out
+        return self._feed_text(text)
+
+    def _feed_text(self, text: str) -> list[str]:
         out: list[str] = []
         self.buffer += text
         self.written += text
@@ -2986,6 +3279,13 @@ class _ScriptReader:
         is spoken only when it is a whole sentence, never half of one.
         """
         out: list[str] = []
+        if self.structured is not None:
+            # What the JSON still owed (a section cut off mid-way), read as
+            # sentences before the tail; then the structure's record.
+            out.extend(self._feed_text(self.structured.finish()))
+            self.heard.extend(out)
+            self.structured.note_heard(self.heard)
+            self._note_structure()
         self.buffer = _take_pronunciations(self.buffer, self.notes, self.shared)
         tail = clean_for_speech(self.buffer)
         if cut_off and tail and not re.search(r"[.!?…][\"'”’)\]]*\s*$", tail):
@@ -3075,6 +3375,25 @@ class _ScriptReader:
         self.finished_words = self.emitted_words + sum(
             count_words(getattr(line, "sentence", line)) for line in out)
         return out
+
+    def _note_structure(self) -> None:
+        """The structured script's record on the notes (§882): on the length
+        record the quality row keeps, and the stream itself for the one
+        revision ahead of the tap. Never raises."""
+        if self.notes is None or self.structured is None:
+            return
+        try:
+            record = self.notes.length if isinstance(self.notes.length, dict) else {
+                "length_mode": "content_driven",
+                "episode_type": getattr(self.plan, "length_kind", ""),
+                "status": "structured"}
+            record["structure"] = self.structured.record()
+            self.notes.length = record
+            self.notes.structured_stream = self.structured
+            log.info("STRUCTURE %r: %s", getattr(self.plan, "query", ""),
+                     record["structure"])
+        except Exception:  # noqa: BLE001 - a record never costs an episode
+            log.warning("could not record the structure", exc_info=True)
 
     def note_if_short(self, outcome: str) -> None:
         """Called once the call's outcome is known: only a script that ended
@@ -3351,7 +3670,10 @@ def _length_valve(plan) -> int:
     try:
         import episode_length as L
 
-        return L.valve_words(getattr(plan, "length_kind", "") or "")
+        cap = L.valve_words(getattr(plan, "length_kind", "") or "")
+        # A structured script's cap is held paragraph by paragraph by its
+        # reader, the close kept: the valve stays clear of it (§882).
+        return int(cap * 1.2) if getattr(plan, "structured", False) else cap
     except Exception:  # noqa: BLE001
         return 0
 
@@ -3429,7 +3751,7 @@ class ScriptGenerator:
         kwargs: dict = {
             "model": model,
             "max_tokens": settings.max_output_tokens,
-            "system": writer_system(),
+            "system": writer_system(bool(getattr(plan, "structured", False))),
             "output_config": {"effort": effort},
             "messages": [{"role": "user", "content": content}],
         }
@@ -4249,6 +4571,12 @@ class ScriptGenerator:
             notes.intent = str(getattr(plan.brief, "intent", "") or "")
             if plan.live is not None:
                 notes.live_status = plan.live.status
+                if notes.live_status == live_facts.FINAL and getattr(
+                        getattr(plan.live, "facts", None), "moving", False):
+                    # A league's latest results (§883 review): settled game by
+                    # game, but the set is not - current only as long as a
+                    # preview is, never a final's week.
+                    notes.live_status = live_facts.SCHEDULED
                 notes.live_outcome = plan.live.outcome
 
             # Everything that contributed, gathered in one place for the app.
@@ -4371,6 +4699,9 @@ class ScriptGenerator:
         the deterministic checks and, when one asks for it, the one combined
         repair - a whole rewrite by the episode's own writer, kept only when
         it is better. Sentences unchanged for a legacy plan. Never raises."""
+        if (notes is not None and sentences
+                and getattr(notes, "structured_stream", None) is not None):
+            return await self._settle_structure(plan, notes, sentences)
         lp = getattr(notes, "length_plan", None) if notes is not None else None
         if lp is None or not sentences:
             return sentences
@@ -4418,6 +4749,99 @@ class ScriptGenerator:
         except Exception:  # noqa: BLE001 - a check never costs an episode
             log.warning("length checks failed for %r", plan.query, exc_info=True)
         return sentences
+
+    async def _settle_structure(self, plan: EpisodePlan, notes: ScriptNotes,
+                                sentences: list) -> list:
+        """A structured script written ahead (§882): its limits were held as
+        it streamed - sentences past a section's limit unspoken, body
+        paragraphs dropped from the bottom at the cap. When the script as
+        written broke one, one revision, asked with the exact numbers, kept
+        only when it breaks fewer and still has its lede and close; else the
+        trimmed script stands. Never raises; never more than one call."""
+        import structured_script
+
+        stream = notes.structured_stream
+        record = notes.length if isinstance(notes.length, dict) else {}
+        try:
+            ask = structured_script.revise_instruction(stream)
+            record["violations"] = stream.violations()
+            record["revised"] = False
+            if ask and getattr(self, "client", None) is not None:
+                revised, again = await self._structured_revision(
+                    plan, notes, sentences, stream, ask)
+                if again is not None:
+                    before, after = len(stream.violations()), len(again.violations())
+                    whole = (again.sections["lede"].spoken
+                             and again.sections["close"].spoken)
+                    if revised and whole and after < before:
+                        sentences = revised
+                        record["revised"] = True
+                        record["structure"] = again.record()
+                        record["violations_after"] = again.violations()
+                        notes.structured_stream = again
+                    else:
+                        record["revision_rejected"] = after
+            import episode_length as L
+
+            final = L.count_words(" ".join(str(x) for x in sentences))
+            record["final_words"] = final
+            record["estimated_sec"] = L.estimated_seconds(final)
+            notes.length = record
+            log.info("LENGTH structured %r: %s", plan.query,
+                     {k: record.get(k) for k in ("final_words", "revised",
+                                                 "revision_rejected")}
+                     | {"violations": len(record.get("violations") or [])})
+        except Exception:  # noqa: BLE001 - a check never costs an episode
+            log.warning("structure checks failed for %r", plan.query, exc_info=True)
+        return sentences
+
+    async def _structured_revision(self, plan: EpisodePlan, notes, sentences: list,
+                                   stream, ask: str) -> tuple:
+        """The one revision: the object as written, every limit it broke with
+        its numbers, and the material. `(sentences, stream)` read by a fresh
+        structured reader - so every guard runs again - or `([], None)`."""
+        import json
+
+        model, _effort = writer_for(notes)
+        source = getattr(notes, "length_source_plan", None) or plan
+        credit = ""
+        if sentences and "powered by Tiingo" in str(sentences[-1]):
+            credit = str(sentences[-1])
+        content = (
+            "You wrote this FAM episode as a JSON object:\n<script>\n"
+            + json.dumps(stream.as_json(), ensure_ascii=False, indent=1)
+            + "\n</script>\n\nThe material it was written from:\n<material>\n"
+            + (source.evidence_digest or source.evidence
+               or getattr(notes, "written_from", "") or "")[:24000]
+            + "\n</material>\n\nIt broke these limits:\n" + ask
+            + "\n\nReply with the revised JSON object alone, the same six fields "
+            "in the same order: no notes, no markers, nothing after it. Never "
+            "add anything that is not in the material.")
+        try:
+            message = await asyncio.wait_for(self.client.messages.create(
+                model=model, max_tokens=2000, system=writer_system(True),
+                messages=[{"role": "user", "content": content}]), timeout=60)
+        except Exception as exc:  # noqa: BLE001
+            log.warning("structure revision failed for %r: %s", plan.query, exc)
+            return [], None
+        if notes is not None:
+            notes.usage.add_model_call(model, getattr(message, "usage", None))
+        text = "".join(
+            getattr(b, "text", "") or "" for b in (getattr(message, "content", None) or [])
+            if getattr(b, "type", "") == "text")
+        structured = source if getattr(source, "structured", False) else \
+            dataclasses.replace(source, structured=True,
+                                length_kind=getattr(plan, "length_kind", ""))
+        reader = _ScriptReader(structured, None)
+        out: list = []
+        for start in range(0, len(text), _BATCH_SLICE):
+            out.extend(reader.feed(text[start:start + _BATCH_SLICE]))
+        out.extend(reader.finish())
+        if reader.structured is None or reader.structured.mode == "prose":
+            return [], None
+        if credit and out:
+            out.append(credit)
+        return out, reader.structured
 
     async def _length_repair(self, plan: EpisodePlan, notes, sentences: list,
                              ask: str, lp) -> list:
@@ -4518,7 +4942,10 @@ class ScriptGenerator:
         # once it is in.
         length_tandem = None
         planned_from = plan
+        # A structured writer chooses its own points (`angle`, `body_points`)
+        # and its reader holds the cap (§882): no editor beside it.
         if (getattr(plan, "length_mode", "") == "content_driven"
+                and not getattr(plan, "structured", False)
                 and plan.length_plan is None and not _length_ahead(notes)
                 and getattr(self, "client", None) is not None):
             import length_planner

@@ -1,0 +1,17 @@
+{
+ "query": "why does the suez canal matter so much",
+ "script": {
+  "angle": "One channel carries a large share of world trade, so one blockage stops it.",
+  "lede": "The Suez Canal is a hundred and twenty miles of water across the Egyptian desert. It saves a ship sailing between Asia and Europe the trip around Africa.",
+  "nut_graf": "That shortcut carries roughly twelve percent of world trade. Because it is a single channel, it is also a single point of failure.",
+  "body_points": [
+   "the Ever Given",
+   "Egypt's fees"
+  ],
+  "body": [
+   "In March 2021 the Ever Given was blown sideways in a sandstorm and wedged itself across the canal. For six days nothing moved, and the delays rippled through supply chains for months.",
+   "Egypt has run the canal since 1956, and the fees ships pay are one of its biggest sources of foreign money."
+  ],
+  "close": "A ship stuck in that channel is felt in Cairo as much as in the shops of Europe."
+ }
+}

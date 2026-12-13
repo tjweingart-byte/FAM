@@ -5,6 +5,7 @@ Phase 7). Not production code; spends the owner's key, so it runs from the
     python tools/length_eval.py                       # the built-in topics
     python tools/length_eval.py --topics my.txt       # "kind|thin|question" lines
     python tools/length_eval.py --only 3              # the first three
+    python tools/length_eval.py --skip 5              # all but the first five
 
 For each topic the brief and the evidence are prepared **once**, then the
 episode is written twice from that same retrieval: legacy (the fixed minute
@@ -56,6 +57,20 @@ TOPICS = (
     ("dailyfam", "thin", "What's new with Esperanto"),
     ("push", "normal", "Why is the stock market moving today"),
     ("startup", "thin", "What happened in curling this weekend"),
+    # §882: to 28, so the acceptance numbers are read off more than a handful.
+    ("myfam", "rich", "What's going on in the NBA this week"),
+    ("dailyfam", "normal", "What's new with the Boston Celtics"),
+    ("myfam", "normal", "What's new with Tesla this week"),
+    ("trending", "rich", "What is happening with the US government budget fight"),
+    ("dailyfam", "normal", "What's new with the Dallas Cowboys"),
+    ("myfam", "thin", "What's new with the Vermont Green FC"),
+    ("startup", "normal", "What is new in space exploration this week"),
+    ("push", "rich", "What happened with oil prices today"),
+    ("dailyfam", "normal", "What's new in college football this week"),
+    ("myfam", "normal", "What's new with Apple this week"),
+    ("trending", "normal", "What's happening in the Champions League"),
+    ("myfam", "thin", "What's new in competitive chess this week"),
+    ("dailyfam", "rich", "What's new with interest rates and mortgages"),
 )
 
 
@@ -97,8 +112,11 @@ async def one(gen, kind: str, question: str) -> dict:
     legacy, legacy_seconds = await write(prepared, legacy_notes)
 
     content_notes = notes_like()
+    # The arm production writes (§882): structured where the config says,
+    # the plain-text content-driven writer otherwise (`STRUCTURED_SCRIPTS=0`).
     content = dataclasses.replace(prepared, length_mode="content_driven",
                                   length_kind=kind,
+                                  structured=L.structured_output(kind),
                                   target_seconds=L.valve_seconds(kind))
     planning = time.monotonic()
     content = await gen._with_length(content, content_notes)
@@ -133,7 +151,23 @@ async def one(gen, kind: str, question: str) -> dict:
                     "write_seconds": round(content_seconds, 1),
                     "usage": usage(content_notes)},
         "prepare_seconds": round(prepare_seconds, 1),
+        "live": live_said(prepared),
     }
+
+
+def live_said(plan) -> dict:
+    """What the scoreboard or market lookup did (§883): its domain, outcome,
+    detail, each provider tried, and how many facts reached the writer - the
+    record the logs at warning level never showed."""
+    brief = getattr(plan, "brief", None)
+    live = getattr(plan, "live", None)
+    facts = getattr(live, "facts", None)
+    return {"brief_domain": str(getattr(brief, "live_domain", "") or ""),
+            "route": str(getattr(brief, "live_route", "") or ""),
+            "outcome": str(getattr(live, "outcome", "") or "none"),
+            "detail": str(getattr(live, "detail", "") or "")[:200],
+            "attempts": [list(a) for a in (getattr(live, "attempts", None) or [])],
+            "facts": list(getattr(facts, "facts", []) or [])[:20]}
 
 
 def regression() -> tuple:
@@ -143,6 +177,49 @@ def regression() -> tuple:
     now = legacy_prompts.render()
     changed = sorted(k for k in saved if now.get(k) != saved[k])
     return not changed and sorted(now) == sorted(saved), changed
+
+
+def acceptance(rows: list) -> list:
+    """The owner's acceptance criteria (§882), from the estimated seconds
+    (words at the configured WPM - the voice's real rate is
+    `tools/length_report.py`'s to measure): none over 2:15, median 1:15-1:40,
+    80% under 1:50, the frame's sentence counts held, a revision on under
+    20% and a trim on under 5%."""
+    import episode_length as L
+
+    done = [r for r in rows if "content" in r]
+    if not done:
+        return []
+    secs = sorted(r["content"]["estimated_sec"] for r in done)
+    cap = L.structure("myfam").hard_cap_seconds
+    records = [r["content"]["record"] or {} for r in done]
+    shaped = [rec.get("structure") or {} for rec in records]
+    s = L.structure("myfam")
+
+    def held(st):
+        return all(s.section(n).min_sentences <= (st.get(n) or {}).get("sentences", -1)
+                   <= s.section(n).max_sentences for n in ("lede", "nut_graf", "close"))
+
+    def pct(n):
+        return f"{100 * n / len(done):.0f}%"
+
+    median = statistics.median(secs)
+    under = sum(1 for x in secs if x < 110)
+    revised = sum(1 for rec in records if rec.get("revised"))
+    trimmed = sum(1 for st in shaped if st.get("trimmed"))
+    frame = sum(1 for st in shaped if st and held(st))
+    over = sum(1 for x in secs if x > cap)
+    rows_ = [
+        ("none over 2:15", over == 0, f"{over}"),
+        ("median 1:15-1:40", 75 <= median <= 100, f"{median:.0f}s"),
+        ("80% under 1:50", under >= 0.8 * len(done), pct(under)),
+        ("frame sentence counts held", frame == len(done), pct(frame)),
+        ("revised under 20%", revised < 0.2 * len(done), pct(revised)),
+        ("trimmed under 5%", trimmed < 0.05 * len(done), pct(trimmed)),
+    ]
+    out = ["## Acceptance (§882)", "", "| criterion | met | measured |", "|---|---|---|"]
+    out += [f"| {name} | {'yes' if ok else '**no**'} | {got} |" for name, ok, got in rows_]
+    return out
 
 
 def report(rows: list, expectations: dict) -> str:
@@ -183,6 +260,7 @@ def report(rows: list, expectations: dict) -> str:
              and (r["content"]["record"] or {}).get("status") != L.STATUS_INSUFFICIENT]
     out.append(f"- over the ceiling: {len(broken)}; under the floor without "
                f"`insufficient_material`: {len(short)}")
+    out += [""] + acceptance(rows)
     out.append("")
     for r in rows:
         out += [f"## {r['question']}", f"*{r['kind']}, expected "
@@ -197,6 +275,13 @@ def report(rows: list, expectations: dict) -> str:
             f"- status {rec.get('status')}, assessment {rec.get('assessment')}, "
             f"budget {rec.get('budget_words')}, widened {rec.get('widened_retrieval')}, "
             f"checks {rec.get('checks')}, repairs {rec.get('repairs')}",
+            f"- structure {rec.get('structure')}; revised {rec.get('revised')}; "
+            f"violations {rec.get('violations')}",
+            f"- live lookup {r.get('live', {}).get('outcome')} (brief "
+            f"{r.get('live', {}).get('brief_domain')!r}, route "
+            f"{r.get('live', {}).get('route')!r}): {r.get('live', {}).get('detail')}; "
+            f"{len(r.get('live', {}).get('facts') or [])} facts; tried "
+            f"{r.get('live', {}).get('attempts')}",
             f"- planning added {r['content']['plan_seconds']}s; usage legacy "
             f"{r['legacy']['usage']} / content {r['content']['usage']}",
             "", "**Selected beats**", ""]
@@ -214,13 +299,24 @@ async def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--topics", default="")
     parser.add_argument("--only", type=int, default=0)
+    parser.add_argument("--skip", type=int, default=0,
+                        help="leave out the first N topics (run 6-28: --skip 5)")
     parser.add_argument("--out", default="writing-run/length_eval.md")
     args = parser.parse_args()
     topics = topics_from(args.topics) if args.topics else list(TOPICS)
+    if args.skip:
+        topics = topics[args.skip:]
     if args.only:
         topics = topics[:args.only]
     from script_generator import ScriptGenerator
 
+    # The live providers the server registers at startup (§883, as `write.py`
+    # §857): without this every sports episode here had no scoreboard, and
+    # the score guard removed every score in §882's runs.
+    import live_sources
+
+    for problem in live_sources.install().get("problems") or ():
+        print(f"  live config: {problem}")
     gen = ScriptGenerator()
     rows = []
     for kind, expect, question in topics:
@@ -230,11 +326,14 @@ async def main() -> int:
         except Exception as exc:  # noqa: BLE001 - one topic is not the eval
             rows.append({"kind": kind, "question": question,
                          "error": f"{type(exc).__name__}: {exc}"})
-    text = report(rows, {q: e for _k, e, q in topics})
     out = ROOT / args.out
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(text)
+    # The rows first: what was paid for is kept even if the report fails.
     (out.with_suffix(".json")).write_text(json.dumps(rows, indent=1, default=str))
+    # In a thread: the regression check renders prompts with its own
+    # `asyncio.run`, which cannot run inside this loop.
+    text = await asyncio.to_thread(report, rows, {q: e for _k, e, q in topics})
+    out.write_text(text)
     print(text)
     print(f"wrote {out}")
     return 0

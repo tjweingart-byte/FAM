@@ -132,6 +132,7 @@
   directions is what produced filler: it made the model pad. `ALLOW_TOPUPS=1`
   restores the old behaviour.
 <!-- rule:content-driven-length -->
+> **Current (PROBLEMS.md §882, the owner, 2026-12-11):** browse episodes ran to 2:58 because the valve sat at 446 words and the voice stop at 178 s. Now: target 1:30, hard cap 2:15, and the cap is held in code (`rule:structured-scripts`). The writer is a structured one (`STRUCTURED_SCRIPTS=1`): it chooses its own points, so the length planner no longer runs beside it at a tap - ahead of the tap it still runs, for widening and as candidate points. The one-sentence open and two-sentence close are replaced by the lede, nut graf and close. Search and Go Deeper *are* now touched, at the owner's direction: their prompt has the four parts and their body is the selected time (`rule:selected-length-holds`).
 - **A browse episode's length is an output of what is worth telling, never an
   input to the writer** *(PROBLEMS.md §836, the owner, 2026-12-09)*. myFAM,
   DailyFAM, Trending, Start here and push episodes are planned before they are
@@ -157,6 +158,44 @@
   (`tests/fixtures/legacy_prompts.json`). The key keeps `BROWSE_MINUTES`, so an
   edition, a tile and a tap still find each other. `LENGTH_MODE=legacy` puts
   every type back at once; `length_mode_by_type` one at a time.
+<!-- rule:structured-scripts -->
+- **A browse episode is a lede, a nut graf, a body and a close, under a hard
+  cap held in code** *(PROBLEMS.md §882, the owner, 2026-12-11: "Concise first,
+  insightful second. An episode under target is a success. An episode over the
+  cap is a bug.")*. One config (`episode_length_config.json`, `structure`) is
+  the only source of every number; `episode_length.Structure` derives the
+  rest: target words (1:30), the script cap ((2:15 - safety margin -
+  non-script audio) x WPM), body target and body maximum. myFAM, DailyFAM,
+  Trending, Start here and push writers answer **one JSON object, angle
+  first** - `angle`, `lede` (1-2 sentences), `nut_graf` (2-3), `body_points`,
+  `body` (paragraphs of 1-3 sentences, each standalone, most to least
+  important), `close` (1-2, leaning only on the lede and nut graf); `angle` and
+  `body_points` are never spoken. JSON at a tap too, not only ahead: it is
+  read as it streams (`structured_script.StructuredStream`, inside
+  `_ScriptReader`, so every guard is unchanged), the lede sentence by
+  sentence, so only the angle (~35 tokens, ~0.2 s) stands in front of the
+  first word - planning the whole piece first would cost 0.6-1.2 s, waiting
+  for the whole object 2-3.5 s. In code: a sentence past its section's limit
+  is not spoken; a body paragraph that does not fit beside the room kept for
+  the close is dropped, and every one after it; nothing past the cap is ever
+  handed to the voice, whose stop is the cap itself. Ahead of the tap a script
+  that broke a limit is revised **once**, with the exact numbers ("cut the
+  lowest-value points, never compress"), and kept only if it breaks fewer;
+  at a tap, enforcement is code only. Prompt rules are rendered from the
+  config; the examples are `examples/structured/` (short, no word counts). A
+  writer that answers in prose is spoken as prose, never lost.
+  `STRUCTURED_SCRIPTS=0` restores the plain-text content-driven writer;
+  `tools/length_report.py` measures what was heard.
+<!-- rule:selected-length-holds -->
+- **A length the listener selected is the length they hear** *(PROBLEMS.md
+  §882, the owner: "Search and go deeper are already a selected length, so
+  they should not be able to drift off of the selected time")*. Their prompt
+  has the same four parts with the same frame limits, and the body is what
+  the selected time leaves; the voice stops at the selected time; and a kept
+  script that would run more than 10% past it (a browse row under the same
+  words) is not played for them - they write their own
+  (`pipeline._runs_past_selected`). Replays of a heard episode and replay
+  surfaces play what was kept.
 <!-- rule:mix-top-five -->
 - **A followed playlist topic's daily episode is its top five**
   *(PROBLEMS.md §877, the owner, 2026-12-12: "Each category in the myFAM page
@@ -542,6 +581,7 @@
   in its place; the swipe-up gesture still moves through an album and is the
   one the `next-hint` label actually advertises.
 <!-- rule:score-guard -->
+> **Current (PROBLEMS.md §883):** a table is a season, not a game: "Arsenal lead the Premier League", "lead the table", "top of the table" are no longer read as who is ahead or as an inning ("top of the" is an inning only before an ordinal or "inning"). A score is still held to the scoreboard; §883's league lookup is what vouches for a league's results.
 > **Current (PROBLEMS.md §880):** the scoreboard also gives the league's word for a game's parts and, where the provider's rows carry per-part figures (BALLDONTLIE's NBA rows do), the score at the end of each finished part and who led at each (`balldontlie_scores.flow_facts`); those lines are history, never where the game stands now. ScoreGuard puts another sport's word right ("three periods" of an NBA game is "three quarters") and removes "led for much of the night" about a side that led at no break. On a hand-over (`TANDEM_CONTINUE`) what was spoken stands: the second call never corrects it aloud. With no scoreboard at all, a final score two wire-graded reports state as a result, under different titles, stands (`score_guard.wire_finals`, the owner 12.12), though the game's state is never taken from it; a scoreboard that answered still overrules every article. Two named teams resolve to their game or none, never a game only one of them plays.
 > **Current (PROBLEMS.md §280):** API-Sports is removed; the scoreboard is BALLDONTLIE's (`balldontlie_scores.ScoreBoard`), whose sentences keep the shapes ScoreGuard reads and whose stuck-feed check is `believable`. The account hold below (`AccountRefused`, `ACCOUNT_RETRY_SECONDS`, the red `/admin` line) went with API-Sports: a key BALLDONTLIE refuses raises `balldontlie.AccountRefused`, recorded as a failed provider (rule:failures-visible), and a plan refusal is not asked again that day.
 - **A score is checked before it is spoken, in code, against the scoreboard**
@@ -751,6 +791,18 @@
   unavailable* from *not configured*, and `python tools/verify_live.py` makes a
   real request rather than confirming a credential exists. Do not say FAM
   supports live scores until a real provider is returning them.
+<!-- rule:sports-injuries-last -->
+- **Injuries go last in a sports episode, and only a major player's**
+  *(PROBLEMS.md §882, the owner, 2026-12-11: "it always starts with who is
+  injured and what injuries they have, it should briefly mention that at the
+  end but not say it unless a major player is out")*. Every sports episode's
+  prompt carries `script_generator.SPORTS_INJURIES`: never open on the injury
+  report, never list it; one short sentence near the end only when a side's
+  leading player (by the figures, or as the sources single out) is out or
+  doubtful; otherwise nothing. The player report's own rule says the same,
+  and `SPORTS_DEPTH`'s preview outline puts the absence after the matchup.
+  The injury report is still searched and read - it is how the writer knows
+  whether a major player is out.
 <!-- rule:player-facts -->
 > **Current (PROBLEMS.md §857):** two teams of one league named is a **game**: its report is both sides' injury reports and, per side, the players its last game leaned on (that game's line, then their season figures). The scoreboard adds this season's earlier meetings and, for a game under way or final, each side's busiest players from the box score (NBA, NFL), said "so far in this game" - tonight's figures, which are the scoreboard's, never the report's. The deeper sports outlines are behind `SPORTS_DEPTH` (off until measured).
 - **Player and team reports sit beside the scoreboard, never in it** (PROBLEMS.md
@@ -771,6 +823,7 @@
   vouched for (a fighter's 12-3), never as the game's status.
 
 <!-- rule:live-route -->
+> **Current (PROBLEMS.md §883, the owner 12.12: "always look up the scoreboard for a named team or league"):** a league the scoreboard covers, named by its own name ("NFL", "Premier League", "college football", "Champions League" - never a sport's word alone, `live_route.leagues_in`), routes to `sports` too, and with no team of it named resolves to the league itself (`ScoreBoard` kind `league`): its finals of the last `RECENT_DAYS` days, newest `RECENT_FINALS` first, and the top `TABLE_TOP` of its table, in one dated request plus the standings. A team's lookup also carries its `EARLIER_FINALS` finals before its last one (`earlier_finals`). Asked on demand by a listener's question, so inside [sweep-on-demand]; the route still only asks.
 > **Current (PROBLEMS.md §280):** API-Sports is removed. The roster's leagues are BALLDONTLIE's own keys (`nfl`, `nba`, `mlb`, `nhl`); `live_route.sport_of`/`LEAGUE_SPORT` and `live_sources.sport_for` are gone; a held catalogue is `balldontlie_scores.TEAMS`; a routed question spends BALLDONTLIE requests, paced to its plan's minute.
 - **A provider is asked when the question names what it covers, whatever the
   brief said** *(§264, §265, `live_route.py`)*. `Brief.live_domain` is a

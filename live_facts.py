@@ -209,6 +209,10 @@ class LiveFacts:
     #: never "current" - representing delayed data as current is a lie with a
     #: timestamp attached, which is the most convincing kind.
     delayed_seconds: float = 0.0
+    #: Whether these facts are a set still being added to - a league's
+    #: latest results (§883), where the next game played makes them old.
+    #: The cache keeps such an episode the volatile window, never a final's.
+    moving: bool = False
     #: What sort of claim these facts are, where the domain has more than one.
     #: Elections especially: a prediction-market price, a poll, a reported
     #: count and a certified result are four different things and only the
@@ -368,6 +372,8 @@ class LiveFacts:
                 "listing, and a return date as the team's estimate, never a "
                 "promise. Someone who is not on the injury report is not on "
                 "it - never say they are healthy, fit or certain to play. "
+                "Never open on the injury report or list it: only a major "
+                "player out or doubtful is said, briefly, near the end. "
                 "Give every number exactly as written here; never round, "
                 "convert, extend or add one.")
             standing = (
