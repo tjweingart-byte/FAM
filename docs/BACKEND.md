@@ -331,7 +331,7 @@ the live lookup's outcome, the log, and `/api/health`.
 ```mermaid
 flowchart TB
   subgraph Brief
-    B1[Warmed brief from prefetch] -->|none| B2[EI Claude call, 8 s]
+    B1[Warmed brief from prefetch] -->|none| B2[EI Claude call, no time limit §602]
     B2 -->|any failure| B3[raw query, Brief.degraded]
   end
   subgraph Research["Research (research.ladder)"]
@@ -1071,21 +1071,30 @@ deployment does not advertise them. Admins are named by
 
 ## 9. Staging and production
 
-Both are Docker services from one `render.yaml`, each with its own 1 GB disk
-at `/data`, sharing nothing (`STAGING.md`). Feature branches merge into
-`staging`, then a batched PR goes into `Main`.
+Three Render services, sharing nothing between staging and production
+(`STAGING.md`). `fam` and `fam-staging` were made by hand, not from a
+Blueprint (§795); `render.yaml` describes them, and `render-worker.yaml` is
+the Blueprint that made `fam-worker`, every value read from `FAM` by
+`fromService`. Feature branches merge into `staging`, then a batched PR goes
+into `Main`; production deploys by hand (§762) and fam-worker follows fam's
+commit (§844).
 
-| | `fam` (production) | `fam-staging` |
+| | `fam` + `fam-worker` (production) | `fam-staging` |
 |---|---|---|
-| Branch | `Main` | `staging` |
+| Branch | `Main`, deployed by hand | `staging`, deploys itself |
 | `FAM_ENV` | `production` | `staging` → **zero spend** |
+| `FAM_ROLE` | `web` on fam, `worker` on fam-worker (§795) | `all` (code default) |
+| Plan | `standard` (1 CPU, 2 GB), one instance each | `starter` |
+| Stores | Postgres `fam-db` (`DATABASE_URL`); no disk (§339); GDELT's copy a local file | SQLite on a 1 GB disk at `/data` |
+| Audio and pictures | R2 (`AUDIO_STORE=r2`) | in the stores; no bucket |
+| Archive and matchup figures | MongoDB Atlas (`ARCHIVE_BACKEND=atlas`) | forced to the archive's file; `MATCHUP_STORE=0` |
 | Quotas | `ENFORCE_QUOTAS=0` (§519) | code default 0 |
 | Waitlist | `WAITLIST` set in the dashboard (`sync: false`) | off |
-| Voice | `VOICE_BACKEND=remote`, RunPod serverless | forced `chatterbox` → placeholder tone |
+| Voice | `VOICE_BACKEND=remote`, `REMOTE_VOICE_TRANSPORT=runpod` | forced `chatterbox` → placeholder tone |
 | Research | Parallel + Perplexity + `GDELT=1` (export files, §211) | Search keys scrubbed; `GDELT=0` |
 | Reference look (§278) | `WIKIPEDIA=1`, Enterprise credentials | `WIKIPEDIA=0`, credentials scrubbed |
-| Live providers | BALLDONTLIE, Finnhub (by key), Polymarket (named) | all forced off |
-| Trending | GNews key, `GNEWS_DAILY_REQUESTS=90` | key scrubbed → empty row |
+| Live providers | BALLDONTLIE, Tiingo (by key), Polymarket (named); matchup figures and stock closes on | all forced off (`MATCHUP_STATS`, `STOCK_HISTORY_PER_SWEEP` 0) |
+| Trending | GNews key, `GNEWS_DAILY_REQUESTS=950` | key scrubbed → empty row |
 | Local news / weather | on (`OPEN_METEO_API_KEY`) | `LOCAL_NEWS=0`, `WEATHER=0` |
 | Pictures | `THUMBNAILS=0` (paint by hand from `/admin/thumbnails`) | forced off |
 | Event loop | uvicorn default | `UVICORN_LOOP=asyncio`, so the socket guard holds |
@@ -1115,16 +1124,22 @@ a subsystem cannot. Its keys, in order:
 | `status`, `build` | `ok`; commit, branch and where they came from (`RENDER_GIT_COMMIT`, `FAM_COMMIT`, git) |
 | `environment` | `spend_guard.report()`: production or staging, zero spend, what was scrubbed, `network_guard` |
 | `clients` | Releases served and versions seen since boot |
+| `requests`, `slow_stacks`, `launches` | Route timings and what is in flight (§782), the stacks of slow requests (§789), each app's launch report |
+| `worker_role` | This process's role; on the web, whether fam-worker's heartbeat is `alive`, its build, whether it is `in_step`, stopped loops, and the last `follow` (§795, §844) |
 | `agents` | `AGENTS` and each agent's switch and pinned model with where each came from, the adapters built, the vendors consent covers, and the rule-book lock: signed or not, manifest version, the key's source, which agents are held and the file that holds each (§347-§348) |
 | `totals` | The totals about groups of listeners: weeks kept, the latest week's cells, `min_group` = 100 (§415) |
 | `mode`, `model`, `api_key_configured`, `credentials` | live or demo; the writer model; whether the Claude key was accepted and where it came from |
 | `http`, `sample_rate`, `min_minutes`, `max_minutes` | Transport and episode bounds |
 | `tts` | The voice engine, ladder, fingerprint (`unpinned` when not set), `interim: true` for a tone |
 | `research` | Backend, whether it can run, the ladder, `backend_replaced` |
-| `episode_intelligence` | On or off, model, timeout |
+| `episode_intelligence`, `evidence_digest` | On or off, model, timeout |
+| `writer`, `writer_warm`, `writer_model`(`_source`), `edition_writer` | The writer's model and effort and where each came from; its prompt kept warm |
 | `live_facts`, `live_sources` | Providers per domain, configured vs installed, problems |
 | `local_news`, `weather` | Collector and weather providers (§194) |
 | `trending`, `stories`, `trending_bank` | The registry, the story pool (sources, outcomes, templated tiles), the edition (slot, written, failures, empty reason) |
+| `matchup` | The matchup figures held, and `store`: Atlas backend, why off, queued, written, restored, pairs asked and found, errors (§876) |
+| `rails_edition`, `watch`, `written_ahead`, `voice_ahead`, `demo` | The rails edition (off by default), the watcher's passes and ceilings, what was written ahead, voice ahead's state, open table demos |
+| `team_logos`, `pictures`, `images`, `audio` | Logos held and approved; picture links; the image store; kept audio's store, codec, check, sweep and replay links (`AUDIO_STORE.md`) |
 | `thumbnails`, `daily_edition` | Picture counts and `last_run`; edition slot, written, ceilings |
 | `categories` | Tree size, learned vs seeded, `stale` |
 | `gdelt` | `source: "export files"`, `endpoint`, `keep_hours`, `last_ok`, `last_attempt`, `failures_in_a_row`, `last_error`, `last_file`, and once the copy exists `files`, `articles`, `newest_age_seconds` (§211) |
@@ -1135,9 +1150,11 @@ a subsystem cannot. Its keys, in order:
 | `research_words`, `cache` | Keyword floor; cache size, audio kept, hit counts |
 | `ranking` | `ALGO_VERSION` stamp, semantic model, learned re-order |
 | `tiers`, `quotas` | Whether limits are enforced and the tier table |
-| `databases`, `storage` | Every store with a real read, and whether a redeploy would erase it (`st_dev`) |
+| `databases`, `storage`, `database`, `memory` | Every store with a real read, and whether a redeploy would erase it (`st_dev`); the Postgres backend, its pool, the fifteen biggest `tables`, the hourly `tidy` and `fit` against the plan (§763, §764); the process's resident size |
 | `waitlist` | `gate`, `viral_loops`, `outbox_pending` |
 | `voice_store`, `api`, `oauth`, `sharing`, `mix_notifications` | Voice files; API version and CORS; Google/Apple readiness; share-link host; Web Push readiness |
+| `tracking`, `usage_monitors`, `incidents`, `report_alerts` | Whether provider counts are being written (§480); Keith's monitors and open incidents (§483, §488) |
+| `mail`, `sms`, `free_month`, `apple_tokens` | Whether reset codes and let-in notices can be sent; the free month's start; Apple's sign-in token store |
 
 Per-provider request counts are **not** here; they are on `/admin`.
 
@@ -1158,3 +1175,6 @@ Per-provider request counts are **not** here; they are on `/admin`.
 | 429 for every episode | `/api/entitlements`; `/api/admin/plan` to move the account |
 | Data vanished after a deploy | `/api/health` → `storage`; `python tools/storage_doctor.py --url …` |
 | Charging money | `/api/health` → `licences.commercial_ready` |
+| Trending, local news, weather or the tidy stopped | `/api/health` → `worker_role` on fam: is fam-worker `alive` and `in_step` (§795, §844) |
+| App slow or "No internet connection" | `/api/alive` (answers from memory), then `/api/admin/requests` and `/api/health` → `database.pool` (§782, §794) |
+| A matchup page says "aren't in yet" | `/api/health` → `matchup` (held figures, `store.restored`); the sports sweep runs only while a followed game is on (§874-§876) |

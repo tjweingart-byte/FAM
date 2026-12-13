@@ -52,7 +52,8 @@ to start quietly broken; `./demo.sh --anyway` overrides that when you only want
 to look at the interface.
 
 Then it offers to seed, and prints where to press on each tab and what that
-proves.
+proves. (That printed tour still describes the old explore reel and tab
+names; `START_HERE.md` has the current one.)
 
 ### Seeding, and why a demo needs it
 

@@ -1,5 +1,9 @@
 # The history archive on MongoDB Atlas — setting it up
 
+*As of 2026-12-13 (PROBLEMS.md §1-§888). Production is on Atlas
+(`ARCHIVE_BACKEND=atlas`), with Sonic's read-only user set (audited 12.10,
+§844). Atlas also keeps the matchup pages' figures (§876, below).*
+
 PROBLEMS.md §308. The code is `history_archive.py`; the agent that will fill
 it is described in `docs/FAM_AGENTS.md` (Consuela, the housekeeper).
 
@@ -15,20 +19,42 @@ it is described in `docs/FAM_AGENTS.md` (Consuela, the housekeeper).
   search's recency window is added to the writer's packet as dated **earlier
   reporting**, never as a current state. The search never waits for this for
   more than half a second.
-- **`facts` is empty until the housekeeper agent (Consuela) is built.** That agent will
-  digest `intake` into key sentences and figures. Until then the recall finds
-  nothing, and the intake keeps every article so nothing is lost.
+- **`facts` is filled by Consuela, the housekeeper agent** (§399-§402), only
+  while `HOUSEKEEPER=1` (code default 0) and, beyond a dry run, once
+  `HOUSEKEEPER_DRY_RUN=0` (code default 1): she digests `intake` into key
+  sentences and figures chosen by number, dedupes them and folds plain
+  sentences into one link per article after 90 days. Until she writes, the
+  recall finds nothing and the intake keeps every article (at most
+  `ARCHIVE_INTAKE_MAX` = 500,000), so nothing is lost. The live providers'
+  data each cached episode used is written in code
+  (`history_archive.after_episode`, §313) whatever she does.
 - **Filed by node** (§396): facts, intake records and live readings carry
   Nando's node id when he filed the episode. `live_series` holds every
-  reading of a live score or price, one per subject, metric and moment; it
-  stays empty until Consuela writes it. `python tools/archive_setup.py`
+  reading of a live score or price, one per subject, metric and moment,
+  written by the sports and markets sweeps only while Consuela may run and
+  only from approved providers (BALLDONTLIE, Tiingo; §396-§397). `python tools/archive_setup.py`
   creates their indexes and, on an archive set up before §396, updates the
   vector index to filter by `node_id` (Atlas rebuilds it; the search keeps
   working meanwhile).
 
-Without Atlas, the same thing runs on a local file (`/data/archive.db`).
-Production uses that file until you switch it over. Staging always uses its
-own file and never reaches Atlas.
+Without Atlas, the same thing runs on a local file (`archive.db`,
+`ARCHIVE_DB`). Production is on Atlas. Staging always uses its own file and
+never reaches Atlas (`spend_guard` forces `ARCHIVE_BACKEND=sqlite`).
+
+## The matchup pages' figures (§876)
+
+The second thing kept on Atlas, beside the archive: collection `matchup` in
+the archive's database (`ARCHIVE_DB_NAME`), written through the same
+`MONGODB_URI` (`matchup_store.py`). One document per figure - a team's
+season figures, a game's teams, baseball's starters, a team's NFL defence, a
+league's standings - each with `expires`; the store creates its own TTL index
+on `expires` and an index on `(kind, pair)` the first time it connects, so
+`tools/archive_setup.py` needs no step for it. Figures live 36 hours
+(`matchup.MAX_AGE`), the NFL's season sums 200 days. Written behind memory in
+batches, read back at boot and for a page memory does not hold; never asked
+by a page of the provider. On only where the archive is on Atlas and
+`MATCHUP_STORE=1` (the default; staging forces 0). `/api/health` →
+`matchup.store` says backend, written, restored and errors.
 
 ## What you do, once
 
@@ -126,23 +152,30 @@ recall is the one described above, whatever `RETRIEVER` says.
 ## Settings
 
 All of them are in `.env.example`, with the defaults that `config.py` uses:
-`ARCHIVE`, `ARCHIVE_BACKEND`, `ARCHIVE_DB_NAME` (`fam`),
-`ARCHIVE_TIMEOUT_SECONDS`, `ARCHIVE_RECALL`, `ARCHIVE_GRACE_SECONDS`,
-`ARCHIVE_RECALL_LIMIT`, `ARCHIVE_MIN_SIMILARITY` and `ARCHIVE_INTAKE_MAX`.
+`ARCHIVE` (1), `ARCHIVE_BACKEND` (`sqlite`), `ARCHIVE_DB_NAME` (`fam`),
+`ARCHIVE_TIMEOUT_SECONDS` (2), `ARCHIVE_RECALL` (1), `ARCHIVE_GRACE_SECONDS`
+(0.5), `ARCHIVE_RECALL_LIMIT` (6), `ARCHIVE_MIN_SIMILARITY` (0.45),
+`ARCHIVE_INTAKE_MAX` (500,000) and `MATCHUP_STORE` (1); `MONGODB_URI` and
+`MONGODB_READ_URI` are credentials, never in a file.
 
 ## What it costs
 
 - Flex is about $8–30 a month; M10 is about $57. These are list prices
-  reported mid-2026; check MongoDB's pricing page.
+  reported mid-2026, not re-checked 2026-12-13; check MongoDB's pricing page.
+  Keith's usage monitor reads the cluster's own size and status hourly
+  through Atlas's Admin API (§483).
 - FAM sends a handful of small writes per episode and one vector search per
-  search, so traffic is far inside either tier's limits.
+  search, and the matchup store writes a game when it is new or changes and
+  otherwise at most hourly (§876): an estimate of traffic far inside either
+  tier's limits, not measured.
 - Atlas bills for the cluster, not per request.
 
 ## If something goes wrong
 
 - Every failure is counted on `/api/health` > `archive` (`errors`,
   `last_error`) and listed on `/admin`'s errors.
-- After a failure the archive backs off for a minute.
+- After a failure the archive backs off for a minute
+  (`history_archive.FAILURE_BACKOFF_SECONDS` = 60).
 - An unreachable Atlas costs an episode nothing: the episode is written
   exactly as it would be without the archive.
 - `ARCHIVE=0` turns the archive off entirely. `ARCHIVE_RECALL=0` keeps the

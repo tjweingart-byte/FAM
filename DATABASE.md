@@ -4,6 +4,15 @@ What is actually stored, what actually reads it, and what the four things we
 want to emphasise would cost. Written from a full read of the code on
 `claude/kind-heisenberg-6thmxl`, not from memory of it.
 
+> **Status, 2026-12-13 (PROBLEMS.md §1-§888).** This is the design record of
+> the store layer and the ranker, written around §127-§202 and corrected
+> below where a later decision made a sentence untrue. The current list of
+> stores, their tables and retention is `docs/DATA.md` (thirty-seven stores);
+> the ranker's current constants are `docs/algorithm/ALGORITHM.md`,
+> generated from the code. Since this was written: production's stores moved
+> to Postgres (§243, §339); Made for you ranks on chosen topics alone (§705);
+> the tree grows only through candidates the owner adds (§826).
+
 `CLAUDE.md` says where the product is going; `MYFAM.md` describes the browse
 page the ranker feeds. This file is the layer underneath both: the data, and
 the one path from a row in it to a tile on a screen.
@@ -12,14 +21,21 @@ the one path from a row in it to a tile on a screen.
 
 ## Part 1 — What "the database" is
 
-There is no database server. There is **one SQLite file per subject** - every
-store opened through `paths.data_path` (see `docs/DATA.md`, which lists them
-all; `tests/test_data_paths.py` derives the list from the code), each owned by
-one module (a few files are shared by two), each opened in WAL mode with a
-thread-local connection. `paths.py` resolves every one of them from the
-project root or from an absolute environment variable, never from the current
-working directory, and the `Dockerfile` pins every one of them to the mounted
-`/data` disk so a redeploy does not erase them.
+There is **one store per subject** - every store named through
+`paths.data_path` (see `docs/DATA.md`, which lists all thirty-seven;
+`tests/test_data_paths.py` derives the list from the code), each owned by one
+module (a few are shared by two or more), each opened through `db.connect`.
+Without `DATABASE_URL` - a laptop, the tests, staging - that is one SQLite
+file per store; `paths.py` resolves every one of them from the project root
+or from an absolute environment variable, never from the current working
+directory, and the `Dockerfile` pins every one of them to the mounted `/data`
+disk so a redeploy does not erase them. **In production there is a database
+server** (§243, §339): `DATABASE_URL` points at Render Postgres, each store
+is a schema of its own, and the SQLite is translated as it runs
+(`POSTGRES.md`). Two stores stay off it on purpose: GDELT's copy, a file on
+the web machine (§763), and the history archive with the matchup figures,
+in MongoDB Atlas (§308, §876). The table below is the first fifteen, as they
+were when this was written.
 
 | File | Module | What it holds |
 |---|---|---|
@@ -39,12 +55,13 @@ working directory, and the `Dockerfile` pins every one of them to the mounted
 | `voice_registry.db` | `voice_registry.py` | Which GPU workers have announced themselves. |
 | `categories.db` | `categories.py` | **The vocabulary.** A category tree with no depth limit: seeded from `category_seed.py` at boot, then grown from what listeners search for. |
 
-**There are no foreign keys and no joins across files.** `user_id` is the only
-thing that connects them, and the connecting happens in Python, in `app.py`,
-one store at a time. That is a real constraint and it is deliberate: SQLite
-with no server is what lets a fresh clone run with no infrastructure at all,
-and the price is that "everything about this listener" is a fan-out across
-seven files rather than a query.
+**There are no foreign keys and no joins across stores.** `user_id` is the
+only thing that connects them, and the connecting happens in Python, in
+`app.py`, one store at a time - in Postgres too, where each store is its own
+schema. That is a real constraint and it is deliberate: SQLite with no server
+is what lets a fresh clone run with no infrastructure at all, and the price
+is that "everything about this listener" is a fan-out across many stores
+rather than a query.
 
 ### The one division that matters
 
@@ -80,8 +97,10 @@ them is the cache key.
 events(id, user_id, kind, topic_id, text, tags, at, thread, section, algo)
 ```
 
-* **`kind`** is one of `search`, `play`, `complete`, `skip`, `pick`,
-  `impression`. Anything else is dropped with a warning.
+* **`kind`** is one of `topics.EVENT_KINDS`: `search`, `play`, `complete`,
+  `skip`, `pick`, `share`, `vibe`, `save`, `mix_add`, `not_interested` and
+  `impression` (the list when this was written had six). Anything else is
+  dropped with a warning.
 * **`text`** is what they typed, or the tile's query. This is the search
   history, and it is the only record in FAM of *what* somebody was interested
   in rather than which of eight headings it lived under.
@@ -90,8 +109,9 @@ events(id, user_id, kind, topic_id, text, tags, at, thread, section, algo)
 * **`section`** and **`algo`** are stamped on impressions only: which rail
   showed it, under which version of the ranking.
 
-Behavioural rows are kept indefinitely. Impressions are pruned at 30 days
-because a feed load writes ~18 of them.
+Behavioural rows are kept indefinitely. Impressions are pruned at 14 days
+(`IMPRESSION_KEEP_DAYS`, §764; it was 30) and written at most once an hour
+per tile, because a feed load writes ~18 of them.
 
 ### Everything else about a listener
 
@@ -115,7 +135,7 @@ is why signing up late loses nothing.
 
 ## Part 2 — How the algorithm works
 
-All of it is in `topics.py` (2,866 lines), and all of it is a **pure query over
+All of it is in `topics.py` (2,866 lines then; 9,528 on 2026-12-13), and all of it is a **pure query over
 the event log**. Nothing about a listener is stored pre-computed. That is a
 deliberate call: a stored profile is a cache that can disagree with the log it
 came from, and this one cannot.
@@ -154,9 +174,12 @@ EVENT_WEIGHT[kind] × 0.5^(age / 14 days)
 ```
 
 per tag, then normalises to a peak of 1.0 so scores are comparable between
-listeners. Weights (the owner's, §187): `search` 2.0, `play` 1.0,
-`complete` 2.0, `skip` −0.5, `save` 2.0, `vibe` 2.5, `share` 2.0, `pick` 1.6. Declared interests enter flat at 1.0 before normalising — a
-starting position that behaviour outvotes within a day.
+listeners. Weights (`topics.EVENT_WEIGHT`, §202; §187's were search 2.0,
+complete 2.0, pick 1.6): `search` 1.5, `play` 1.0, `complete` 1.5, `skip`
+−0.5, `pick` 2.2, `share` 2.0, `vibe` 2.5, `save` 2.0, `mix_add` 2.0,
+`not_interested` −1.5. Chosen interests are added **after** normalising at
+`INTEREST_WEIGHT` = 2.0 and never decay (§202, `rule:interests-constant`);
+when this was written they entered flat at 1.0 before normalising.
 
 **3. Affinity.** `_affinity(topic, profile)` is a weighted sum over the tile's
 tags divided by `sqrt(len(tags))`, so breadth does not beat precision.
@@ -171,7 +194,9 @@ weight is the special case of that at one level, and is now defined as it.
   never per-tag, and it can only push down. An impression may become fatigue
   and may **never** become taste, or the feed would teach itself its own
   preferences.
-* `BROAD_MATCH_PENALTY = 0.3` — a *live story* whose only claim is a whole
+* `BROAD_MATCH_PENALTY` (0.3 when written; **0.0** in the code now: damping
+  still offered the off-subject story, so such a story is now left out, see
+  `topics._off_subject`) — a *live story* whose only claim is a whole
   facet, on a subject whose words this listener has never used
   (`familiar_words` reads the log's own `text`). This is the small-school
   college football fix, and it damps rather than excludes.
@@ -200,7 +225,7 @@ expired one does not.
 | `rank_startup` | cold start | `popular_facets`, global |
 
 `build_feed` fills them most-constrained-first (`FILL_ORDER`), never repeats a
-tile, reserves `WORLD_FLOOR = 4` live stories for Trending *before* the loop
+tile, reserves `WORLD_FLOOR` (= `SECTION_SIZE`, 8 now; 4 then) stories for Trending *before* the loop
 runs, caps each rail at two per facet and then tops it back up. It reads two
 caches somebody else refreshed in the background and **cannot cause a model
 call** — there is no path from opening myFAM to generating anything.
@@ -209,9 +234,10 @@ call** — there is no path from opening myFAM to generating anything.
 
 * **The evergreen bank** — 28 hand-written topics, shared by everybody. 27
   distinct tag signatures across 28 topics.
-* **The live story pool** — up to 24, composed by one small model call per
-  refresh window *for the whole deployment*, from four sources (GDELT,
-  Finnhub, Polymarket, BALLDONTLIE). Off until `GDELT=1`; no deployment has it.
+* **The live story pool** — up to 24 then (now `POOL_SIZE` 40 offered,
+  `POOL_STORE` 96 held), composed by one small model call per refresh window
+  *for the whole deployment*, from four sources (GDELT, Tiingo - Finnhub until
+  §418 - Polymarket, BALLDONTLIE). GDELT is on in production since §211.
 * **The startup set** — 8 time-anchored questions, one per facet, for a
   listener with no history at all.
 
@@ -234,6 +260,10 @@ that.
 ---
 
 ## Part 3 — What is knowingly absent
+
+*As the read found it. Location, a deeper tree, the engagement term (Part 6),
+the semantic term and a learned re-order (`docs/DATA.md` §7) were built
+since.*
 
 * **Location.** Nothing. Not a column, not a header read, not a setting. The
   word does not appear in a per-listener context anywhere in the codebase.
