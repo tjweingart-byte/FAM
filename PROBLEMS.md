@@ -52665,7 +52665,199 @@ totals with no `games_played` were divided by 1. Now the players' games
 stand in; with neither, or above `TEAM_PER_GAME_CEILING`, the bar is left
 out.
 
-## 879. What's next's Go Deeper tile wears the player's yellow pill (2026-12-12)
+## 879. Two loud noises in the episodes: a written "Hmm.", and a sung note that broke (2026-12-12)
+
+The owner, 12.12, with two screen recordings from 12.11: "This has been a
+problem before, but random loud noises come up in the episodes somewhat
+consistently." Measured in the recordings (audio extracted, 20 ms frames,
+spectrograms), they are two different things.
+
+**1. "Friday's Headlines and the Turn That Matters" (female voice, ~230 Hz).**
+The captions show a line of its own, **"Hmm."**, between "...his predecessor
+refused to court." and "Putin, at his year-end news conference...". The
+writer wrote it: nothing in the repo, prompt or examples says "Hmm". The voice
+cannot say a hum, so it sang one: 0.15 s nearly pure (0.94-0.97) at 381 Hz
+sliding down to 264 Hz, then a held tail to 6.1 s. It never reached 1.7x the
+speaking pitch, so §856's check could not have caught it, and should not: it
+is text. **Fix:** `script_generator.drop_sounds`, inside `clean_for_speech`
+(every writer's sentence passes through it before the voice, captions or
+cache): a sentence that is only a sound (hmm, mm, mm-hmm, uh, um, er, ah, oh,
+huh, ugh, phew...) is dropped; "Hmm," "Uh," "Um..." leading a sentence is cut
+and the rest said, capitalised. Logged. Narrow: "No." "Wow." "Well," "Oh, and"
+are words and stay; a sound inside quotation marks stays.
+
+**2. "The Pop Culture Story Everyone Is Discussing" (male voice, ~110 Hz).**
+After "The term has outlived the scandal." and before "Fetters Maloy...", no
+caption: the voice ran on past its words, as in §856. But this note breaks:
+279 Hz nearly pure (0.92-0.99) for 0.1 s, a 0.06 s break, then a slide down
+from ~430 Hz for 0.12 s - 0.36 s in all, 2.7x the speaking pitch, clipping.
+No unbroken run of `TONAL` frames lasted `MIN_SECONDS` (0.2), so `squeal.find`
+returned None. **Fix:** a note is also a strict run of at least
+`CORE_SECONDS` (0.08 s), grown outwards through frames still above the pitch
+line and at least `LOOSE` (0.6) tonal, across breaks of up to `GAP_SECONDS`
+(0.1 s); the whole must last `MIN_SECONDS` as before. A plain looser
+threshold would not do: the male voice's ordinary speech has octave slips
+(450-580 Hz at 0.5-0.88 tonality, up to six frames running) that would read
+as notes. Neither recording's speech holds more than one strict frame above
+the line, so none is a core. Now found at 3.54 s, 0.38 s at 296 Hz, in the
+whole clip and in every 2-6 s window that holds it; nothing in any window
+with the note cut out, nothing in the other recording.
+
+Tests: `test_sounds_879.py` - the recorded "Hmm." line, sound-only sentences,
+leading hesitations, words and quotes left alone, the reader never yields
+the hum; a broken, sliding note found and silenced, its core alone still a
+blip, speech with octave slips never a note. §856's tests unchanged and green.
+
+**Not verified here.** No GPU: whether §856's retake is live on the RunPod
+worker is not known from here - its `/health` `squeal_retakes` says. The
+second fix reaches the worker only when RunPod rebuilds from `Main`; the
+first is server-side. Both episodes in the recordings keep their noise for
+their kept week, or until re-voiced. If notes keep coming at 0.7 / 0.35, the
+settings are what to revisit with the owner (§856).
+
+**CI, on the way.** The PR's first Postgres shard failed
+`test_category_holds_555::test_the_tag_sync_never_lists_anything_nando_files_as_dead`
+(as it had on `Main` since 12.11): `tools/tag_sync.py` shares its name with
+the app's `tag_sync.py`, and tests that put `tools/` first on `sys.path` and
+leave it there (a dozen do) made the test's `import tag_sync` find the tool
+when nothing had imported the app's module first - which on that shard's
+subset of files nothing had. Reproduced here with the shard's files. The test
+now loads `tag_sync.py` by its path; `test_agents_categorizer` and
+`test_agents_request_path` put `tools/` on the path only while a tool imports.
+
+## 880. An episode said Denver led, then that Golden State had actually led all along (2026-12-12)
+
+**What happened.** The owner, over a screenshot of "Warriors and Nuggets
+battle midweek" (1.5 min): its captions said, in order, "Denver had led for
+much of the night, and the score was tight through three periods." / "Then
+Stephen Curry scored fourteen of his twenty-three points in the first six
+minutes of the fourth, and the Warriors pulled away and never gave it back."
+/ "Golden State had actually led from the first quarter on, so this was
+never really close." The game (12.10): Golden State 142-117, ahead at the end
+of every quarter (35-26, 61-55, 99-86, from ESPN's line score). The owner:
+this happens mostly in sports, sometimes elsewhere, and the wrong claim
+usually comes first.
+
+**Why, from the code** (the episode's packet was not read: it is on
+production's quality row, `evidence`, for 14 days or until graded):
+
+1. *Two writer calls.* A browse tile tapped before it was written ahead uses
+   the hand-over of §836 (`_stream_tandem`, `label="length"`): the writer
+   opens from the raw packet with no plan, and once a sentence ends past
+   `LENGTH_TAP_OPENING_WORDS` (30) a second call writes the rest from the
+   length planner's beats. Captions 1 and 2 are 16 and 43 words: the
+   hand-over fell exactly between captions 2 and 3, so the "actually"
+   sentence was the second call's first. `TANDEM_CONTINUE` told that call not
+   to repeat what was spoken and nothing about what to do when its plan
+   disagreed with it.
+2. *The opening was told to be particular and given nothing settled about
+   how the game went.* The scoreboard gave the final score only; nothing
+   said who led when, and nothing named an NBA game's parts.
+3. *ScoreGuard passes all three sentences.* It holds the game's present
+   (a current period, who is ahead, a score); "had led", "led from the
+   first quarter on" and "three periods" (a count, not an ordinal) are
+   outside it. Checked by running it with a final scoreboard.
+4. Whether "Denver led" was in a source or made up is not known. "Periods"
+   for an NBA game is in no NBA writing, which leans towards made up.
+
+**What changed.**
+
+* *The scoreboard's account* (`balldontlie_scores.flow_facts`, beside
+  `game_facts` in `ScoreBoard.fetch` only - the archive and cards are as
+  they were): the league's word for its parts (`TERMS`, `TERM_LINE`: "NBA
+  games are played in quarters; ..."), and for a game under way or final the
+  score at the end of each finished part from the row's per-part fields
+  (`home_q1`..`home_q4`, `home_ot1`.., `visitor_`/`away_`; BALLDONTLIE's NBA
+  docs, read 12.12), who was ahead at each, "At the end of every quarter, X
+  were ahead; Y did not lead at the end of any" when that is so, and that the
+  scoreboard does not know who led inside a part. Under way, the part the
+  clock is in is left out. A league whose rows carry no such fields gets the
+  word alone - never a guess.
+* *ScoreGuard*: a line starting "At the end of" is a line (`is_line`), so it
+  vouches only for the pair it states and its period is never where the game
+  stands now (`self.periods` reads non-lines only - otherwise "At the end of
+  the second quarter" would have vouched for "it's the second quarter").
+  `reword` puts another sport's word for a part right ("three periods" of an
+  NBA game is "three quarters"; never "half", never "a period of"); a count
+  past the league's parts is removed instead. A side said to have led for a
+  long stretch ("much of", "most of", "from the first ... on", "wire to
+  wire") is removed when the scoreboard says it led at no break. The reader
+  rewords before every check; a rewording is on `score_drops` as
+  "reworded, kept: ...".
+* *Prompts*: the opening of a tap whose plan is still being made
+  (`CONTENT_OPEN_SETTLED`, in `content_driven_open` only) opens only on what
+  is settled - a game's result as the live block gives it - and says nothing
+  of how it unfolded unless the live block or a source after the event says
+  it. The continuation (`TANDEM_CONTINUE`, both hand-overs) is told what is
+  spoken stands: never correct, contradict or walk it back ("actually", "in
+  fact", "as it turns out"); a point that disagrees is left out. A sports
+  live block tells the writer how the game went must agree with the breaks
+  given, and to use the word given. Search's pinned prompts are unchanged
+  (the live block is not in them; the opening note is browse-only).
+
+`tests/test_settled_facts_880.py` (23), including the three captions against
+the real game's line: the first is removed, the other two spoken.
+
+**Not done, the rest of the owner's plan (asked for in order):** a fact sheet
+built by a model ahead of the tap; dropping sources published before an
+event ended; a lint for self-correction phrases across all episodes; the 20
+before/after episodes and the latency and token cost. This round adds no
+model call and no request: the per-part figures are on rows already read.
+
+**Not verified:** any episode written with the change (no key here; the
+Writing run workflow); BALLDONTLIE's per-part fields for any league but the
+NBA (WNBA, college and NFL rows may carry them under other names - then only
+the word is given); whether the opening prompt stops the invented arc (the
+guard removes it on an NBA game with per-quarter figures either way).
+
+**Writing runs (12.12) and a second fault they found.** `write.py --tap
+KIND` writes a browse tile's tap, hand-over included, and prints which
+sentences the first call said (`ScriptNotes.handover_after`). The first run,
+on `Main` ("how the NBA game between the Denver Nuggets and the Golden State
+Warriors ended", 1.5 min), resolved the scoreboard to **Cleveland at Golden
+State, tonight, scheduled**: `_find_game` took a game with *either* named
+team when the window (-1..+1 UTC days) held none with both, and the final
+was dated 10 December. ScoreGuard then removed three true sentences ("names
+a period of a game the scoreboard says is scheduled") and the script said
+"Two players carried it" and named one. Two teams named are one game now:
+theirs, in the window or else in the first team's schedule within a week,
+or none - never a game only one of them plays. One team named is
+unchanged. Tests in `test_settled_facts_880.py`.
+
+**A final two wire reports agree on stands (the owner, 12.12: "let a
+final stand when two wire reports agree").** A tap run with the scoreboard
+timed out never said who won: with no scoreboard ScoreGuard removes every
+score (§259), and AP's 142-117 went with the rest. Now, only when there is
+no scoreboard at all (no provider, a refusal, a timeout - never when one
+answered), `score_guard.wire_finals` reads the packet: a score stated with
+a result word ("beat", "defeated", "won", "final score" - never "ended" or
+"finished", and never in a sentence naming a quarter or half) in sources
+graded wire, paper of record or primary, under two different titles (one
+page read twice is one report). Such a score is vouched for; the game's
+state is never taken from it (a review before the merge: two recaps of an
+earlier meeting would have made tonight's game "final" and let "won
+tonight" through), so a result said as tonight's, a period, "under way" and
+who is ahead are still removed. This narrows [score-guard] at the owner's
+direction. Tests in `test_settled_facts_880.py`.
+
+**The runs on the fixed commit (12.12, `1cc45b8`).** Both resolved the game
+(final, the four breaks, "quarters"). Tile tap (`--tap myfam`), 276 words:
+opened on the result, handed over after sentence 2, no contradiction, no
+"actually"; one sentence is wrong and passed every check ("three players in
+double figures in threes"). Search, 183 words: consistent, "quarters"
+throughout; "the first quarter was close" beside 35-26 is loose. In both,
+ScoreGuard removed a true per-quarter figure (43-31, 38-31): the break
+lines state running totals, so a quarter's own points are not vouched for.
+Before (`Main`): resolved to the wrong game (above).
+
+**Merged with Main (12.12).** This work was §877 on its branch; Main took
+§877 (the playlist roundup), §878 and §879 (loud noises) meanwhile, so it
+is §880. Main's §879 also fixed the CI shard failure this branch caused
+(`tools/tag_sync.py` shadowing `tag_sync.py`); its fix was kept. The
+roundup's opening before its plan (`ROUNDUP_HOW`, Main's §877) is a tap
+hand-over too and carries `CONTENT_OPEN_SETTLED` as well.
+
+## 881. What's next's Go Deeper tile wears the player's yellow pill (2026-12-12)
 
 **The owner's note (12.12):** "VERY IMPORTANT FEATURE THAT NEEDS TO BE ADDED:
 go deeper button displayed on that pop-up at the end of the episode ... It's

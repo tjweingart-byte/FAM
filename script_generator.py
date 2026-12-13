@@ -22,7 +22,7 @@ import logging
 import re
 import time
 from dataclasses import dataclass
-from typing import AsyncIterator
+from typing import AsyncIterator, Optional
 
 import content_filter
 import credentials
@@ -1198,8 +1198,13 @@ class ScriptNotes:
     meta_openings: tuple = ()
     #: Sentences `score_guard.ScoreGuard` removed before they were spoken
     #: (§259): a score, period or result the scoreboard did not vouch for.
-    #: Each is a prompt rule failing; `write.py` prints them.
+    #: Each is a prompt rule failing; `write.py` prints them. Entries that
+    #: start "reworded, kept:" were spoken, with another sport's word for a
+    #: part of the game put right (§880).
     score_drops: tuple = ()
+    #: How many sentences were spoken before a hand-over's second call took
+    #: over (§456, §836), or None when there was none (§880).
+    handover_after: Optional[int] = None
     #: Sentences `figure_guard.FigureGuard` removed: a market figure the
     #: material did not state (§269).
     figure_drops: tuple = ()
@@ -2075,6 +2080,19 @@ adds up to for this listener, said once - never a retelling of the beats. For
 this episode those two sentences replace the usual rule about the ending: they
 are the landing, and nothing comes after them."""
 
+#: The opening of a tap whose plan is still being made (§880): it is spoken
+#: before the rest is decided and can never be taken back, so it says only
+#: what is settled. The Warriors-Nuggets episode opened on a comeback that
+#: never happened, and the half written from the plan corrected it aloud.
+CONTENT_OPEN_SETTLED = """\
+Your first sentences are spoken before the rest of this episode is planned,
+and nothing spoken can be taken back. So open only on what is settled: the
+outcome or development the material states plainly - for a game, the result
+exactly as a live block gives it. Say nothing yet about how it unfolded (who
+led and when, whether it was close, a turning point) unless the live block or
+a source published after the event states it. Call a game's parts by the word
+the live block uses."""
+
 #: A followed playlist topic's daily top five (PROBLEMS.md §877, the owner:
 #: "the top 5 stories in that topic ... 1 minute and 30 seconds total ...
 #: briefly cover all five").
@@ -2156,7 +2174,8 @@ def content_length_blocks(plan: EpisodePlan) -> tuple:
                     f"\n\n{CONTENT_HOW}")
     elif kind == L.ROUNDUP:
         story = int((cfg.get("roundup") or {}).get("story_words") or 35)
-        body = (f"{CONTENT_OPENING}\n\n{ROUNDUP_HOW}\n\nDecide first which "
+        body = (f"{CONTENT_OPENING}\n\n{ROUNDUP_HOW}\n\n{CONTENT_OPEN_SETTLED}"
+                "\n\nDecide first which "
                 "stories they are, from the material above, most important "
                 f"first. Each needs about {story} words. Never below "
                 f"{limits.floor_words} or above {limits.ceiling_words} words, "
@@ -2164,7 +2183,7 @@ def content_length_blocks(plan: EpisodePlan) -> tuple:
                 f"and stop.\n\n{CONTENT_HOW}")
     else:
         costs = cfg["beat_word_costs"]
-        body = (f"{CONTENT_OPENING}\n\nDecide first what is worth telling. A "
+        body = (f"{CONTENT_OPENING}\n\n{CONTENT_OPEN_SETTLED}\n\nDecide first what is worth telling. A "
                 "beat is a development, a result, a decision, a number that means "
                 "something, or a concrete upcoming event, from the material above - "
                 "one a smart friend who follows this would be annoyed not to hear. "
@@ -2647,7 +2666,14 @@ TANDEM_CONTINUE = """
 The sentences above are this episode's opening, already spoken to the \
 listener. Write the rest of the episode from the very next sentence, using \
 the plan: never repeat, restate or start again, and keep to about {words} \
-more words. Every other instruction still holds, the closing lines included."""
+more words. Every other instruction still holds, the closing lines included.
+
+What is already spoken stands: the listener has heard it, and the episode is \
+one account, not a draft and its correction. Never correct, contradict, \
+qualify or walk back a sentence above - no "actually", "in fact", "as it \
+turns out", "in reality". Where the plan or the material disagrees with \
+something already spoken, leave that point out entirely and go on with what \
+agrees with both."""
 
 
 def _tandem_plan(plan: "EpisodePlan", notes) -> "Optional[asyncio.Future]":
@@ -2865,7 +2891,8 @@ class _ScriptReader:
             return
         self.notes.meta_openings = (tuple(self.guard.dropped)
                                     + tuple(self.material.dropped))
-        self.notes.score_drops = tuple(self.scores.dropped)
+        self.notes.score_drops = tuple(self.scores.dropped) + tuple(
+            f"reworded, kept: {r}" for r in self.scores.reworded)
         self.notes.figure_drops = tuple(self.figures.dropped)
 
     def recheck(self, text: str) -> bool:
@@ -2926,7 +2953,7 @@ class _ScriptReader:
             match = find_sentence_end(speech)
             if not match:
                 break
-            sentence = clean_for_speech(speech[: match.end()])
+            sentence = self.scores.reword(clean_for_speech(speech[: match.end()]))
             speech = speech[match.end() :]
             # The retell check before the opening check: a sentence the
             # opening check lets through ends its watch, so it must be one
@@ -2964,6 +2991,7 @@ class _ScriptReader:
         if cut_off and tail and not re.search(r"[.!?…][\"'”’)\]]*\s*$", tail):
             log.info("writer cut off mid-sentence; not speaking %r", tail[-80:])
             tail = ""
+        tail = self.scores.reword(tail)
         if tail and self.scores.allow(tail) and self.figures.allow(tail) \
                 and self.retell.allow(tail) and self._may_say(tail) \
                 and self.repeats.allow(tail):
@@ -3123,6 +3151,38 @@ def _refusal_line(message) -> str:
     return clean_for_speech(f"I can't put together a briefing on that. {reason}")
 
 
+#: Sounds, not words (§879). The owner, 12.11: "random loud noises come up
+#: in the episodes". One was the writer's own sentence "Hmm." between two
+#: news lines; the voice cannot say a hum, so it sings it - a held note
+#: well above its speaking pitch, louder than the words. A sentence that is
+#: nothing but one of these carries no information (every-sentence-informs,
+#: no-filler) and is dropped; "Hmm," or "Um," leading a sentence is cut and
+#: the rest said. Narrow on purpose: "No." "Wow." "Well," are words, a
+#: single "M." is an initial ("J. M. Barrie"), and a sound inside quotation
+#: marks is somebody else's and stays.
+_SOUNDS = (r"h+m+|m{2,}|m+-?h+m+|uh+-?huh|uh+|um+|erm?|ah+|aah+|oh+|ooh+|huh"
+           r"|whoa|ugh+|phew|hmph")
+_SOUND_SENTENCE = re.compile(
+    rf"(?:^|(?<=[.!?…]))\s*(?:(?:{_SOUNDS})[\s,.!?…-]*)*(?:{_SOUNDS})\s*[.!?…]+(?=\s|$)",
+    re.I)
+_SOUND_LEAD = re.compile(r"^(?:(?:h+m+|m{2,}|uh+|um+|erm?)\s*(?:,|…|\.\.\.|—|–| -)\s*)+",
+                         re.I)
+
+
+def drop_sounds(text: str) -> str:
+    """`text` without the sentences that are only a hum or a hesitation,
+    and without one leading a sentence. Logged, never raises."""
+    kept = _SOUND_SENTENCE.sub("", text).strip()
+    lead = _SOUND_LEAD.match(kept)
+    if lead and kept[lead.end():].strip():
+        kept = kept[lead.end():].strip()
+    if kept == text.strip():
+        return kept
+    log.warning("dropped a sound the voice would sing: %r", text.strip()[:120])
+    # What follows a cut hum begins the sentence now.
+    return kept[:1].upper() + kept[1:]
+
+
 def clean_for_speech(text: str) -> str:
     """Strip anything the model may have added that should not be spoken."""
     # The go-deeper marker, and any half-written one: everything from an
@@ -3140,6 +3200,7 @@ def clean_for_speech(text: str) -> str:
     text = _MARKDOWN.sub("", text)
     text = re.sub(r"^\s*(?:host|narrator|intro|outro)\s*:\s*", "", text, flags=re.I | re.M)
     text = re.sub(r"[ \t]+", " ", text)
+    text = drop_sounds(text)
     # The one thing FAM will not say (§171): a slur becomes "a slur". Here,
     # because every sentence any writer yields - search, prefetch, DailyFAM,
     # Trending, a top-up - passes through this function before the voice,
@@ -4687,6 +4748,11 @@ class ScriptGenerator:
                     else:
                         state = "late" if not tandem.done() else "no_plan"
                 if handed:
+                    if notes is not None:
+                        # Where the second call took over, for `write.py --tap`
+                        # and the record (§880): the sentences before it are
+                        # the first call's, written without the plan.
+                        notes.handover_after = len(spoken)
                     set_aside = reader.buffer
                     reader.buffer = ""          # the first call's unfinished sentence
                     # It was told what was spoken; said again, it is dropped.
