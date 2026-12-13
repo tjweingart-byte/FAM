@@ -1150,6 +1150,60 @@ struct GameOdds: Decodable, Hashable {
 /// server's memory only; a game it has not seen has no sections, and
 /// `why` says whether figures are coming ("pending") or never will
 /// ("unseen", "off"). Lenient throughout: a field it cannot read is empty, never an error.
+/// A price card's stock page (§887, `/api/live/stock`): the price as the
+/// card shows it, the day's figures from the same sweep (`nil` when it did
+/// not read one - never a made-up figure), and a month of daily closes,
+/// `[unix time, close]` oldest first. `why` says why there is no chart:
+/// "off" where nothing reads one, "pending" before the sweep has.
+struct StockPage: Decodable {
+    struct Figures: Decodable {
+        let price: Double?
+        let change: Double?
+        let openPrice: Double?
+        let high: Double?
+        let low: Double?
+        let prevClose: Double?
+        let volume: Double?
+        let open: Bool
+        let asOf: Double
+        let closedAt: Double
+
+        enum CodingKeys: String, CodingKey {
+            case price, change, openPrice, high, low, prevClose, volume, open, asOf, closedAt
+        }
+
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            price = try? c.decodeIfPresent(Double.self, forKey: .price)
+            change = try? c.decodeIfPresent(Double.self, forKey: .change)
+            openPrice = try? c.decodeIfPresent(Double.self, forKey: .openPrice)
+            high = try? c.decodeIfPresent(Double.self, forKey: .high)
+            low = try? c.decodeIfPresent(Double.self, forKey: .low)
+            prevClose = try? c.decodeIfPresent(Double.self, forKey: .prevClose)
+            volume = try? c.decodeIfPresent(Double.self, forKey: .volume)
+            open = (try? c.decodeIfPresent(Bool.self, forKey: .open)) ?? false
+            asOf = (try? c.decodeIfPresent(Double.self, forKey: .asOf)) ?? 0
+            closedAt = (try? c.decodeIfPresent(Double.self, forKey: .closedAt)) ?? 0
+        }
+    }
+
+    let symbol: String
+    let quote: Figures?
+    let closes: [[Double]]
+    let why: String
+
+    enum CodingKeys: String, CodingKey { case symbol, quote, closes, why }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        symbol = (try? c.decodeIfPresent(String.self, forKey: .symbol)) ?? ""
+        quote = try? c.decodeIfPresent(Figures.self, forKey: .quote)
+        closes = ((try? c.decodeIfPresent([[Double]].self, forKey: .closes)) ?? [])
+            .filter { $0.count >= 2 }
+        why = (try? c.decodeIfPresent(String.self, forKey: .why)) ?? ""
+    }
+}
+
 struct MatchupPage: Decodable {
     let league: String
     let kind: String
@@ -4852,6 +4906,12 @@ extension FAMAPI {
         try await get("api/v1/live/matchup", [URLQueryItem(name: "home", value: home),
                                               URLQueryItem(name: "away", value: away)],
                       as: MatchupPage.self)
+    }
+
+    /// A price card's stock page (§887), by its ticker. Memory only on the
+    /// server, never a provider.
+    func stock(symbol: String) async throws -> StockPage {
+        try await get("api/v1/live/stock", [URLQueryItem(name: "symbol", value: symbol)], as: StockPage.self)
     }
 
     func exploreLive() async throws -> ExploreLivePage {

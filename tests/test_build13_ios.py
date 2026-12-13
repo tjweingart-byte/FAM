@@ -60,7 +60,8 @@ def test_whats_next_is_not_offered_offline():
     now = _swift("NowPlaying.swift")
     assert "var offline: () -> Bool = { false }" in now
     offer = now[now.index("private func offerNextUp("):][:300]
-    assert "guard let ep = episode, !offline() else { return }" in offer
+    # Since §886 the episode ends into the Go Deeper sheet, never offline.
+    assert "guard episode != nil, !offline(), mine == run, !goDeeperOpen else { return }" in offer
     assert "nowPlaying.offline = { [weak self] in self?.isOffline ?? false }" in _swift("AppModel.swift")
 
 

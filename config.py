@@ -1694,6 +1694,11 @@ class Settings:
     matchup_store: bool = field(
         default_factory=lambda: os.environ.get("MATCHUP_STORE", "1")
         not in ("0", "false", "False", ""))
+    # §887: a company's stock page charts its last month of daily closes,
+    # read from Tiingo inside the markets sweep for the companies people
+    # follow, once a day each and at most this many a sweep. 0 reads none.
+    # Off on staging (`spend_guard.FORCED`).
+    stock_history_per_sweep: int = _env_int("STOCK_HISTORY_PER_SWEEP", 8)
     # Polymarket's public read API needs no credential.
     polymarket_base: str = field(
         default_factory=lambda: os.environ.get(

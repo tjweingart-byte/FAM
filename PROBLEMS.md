@@ -53297,3 +53297,166 @@ limit (eight unrelated failures); those eight pass alone, and
 
 Not verified: whether other process globals (memos in `app.py` not cleared
 by `isolated_stores`) leak the same way. None failed here.
+
+## 886. The 12.13.26 implementations packet: a deck for the stock popup, Made for you on subject, no "Follow X?", one Go Deeper sheet, a loader that is never empty (2026-12-13)
+
+**The ask.** Four pages from the owner, each a screenshot and a line.
+
+1. *Markets popup.* Over the "Hear an episode about Marvell Technology"
+   bubble a price card opens: "Make a slideshow of 10 options [for] what
+   this popup can look like to generate the markets episode when you click
+   on it. It looks terrible right now."
+2. *Made for you.* Over a card "Eagles and Braves battle it out" (a Florida
+   Gulf Coast college basketball game, "Because you follow Philadelphia
+   Eagles"): "Be careful not to veer too far away from what the followed
+   topic is. This is not closely enough related. Also, remove the 'because
+   you follow' line."
+3. *"Follow Japan?"* after a search: "Remove this recommended popup
+   entirely. I no longer want 'Follow ____?' popups to be anywhere in the
+   app."
+4. *What's next and Go Deeper.* "There should not be two different popups
+   for the go deeper button and when the episode ends. It should look like
+   the second one [Go Deeper], with the addition of just the top left go
+   deeper tile from the first picture [What's next]."
+5. *DailyFAM's loader* (an iPhone screenshot, "Boston Celtics vs San Antonio
+   Spurs" over an empty grey frame): "Consistently display a thumbnail on
+   the DailyFAM loading screen."
+
+**1. The deck.** Ten options, drawn as phone mock-ups, published as a deck
+artifact (https://claude.ai/artifact/6dRqBnEw91qxPt8Lm7fMbr), the way §865's
+game popup was decided: a quote sheet; the card growing into a stock page
+(§865's shape for prices); the card flipping in place; a bar above the
+tabs; three angles; a centred card with the logo; the sheet with lengths;
+a press-and-peek menu; a full-screen poster; and the new Go Deeper sheet
+for a stock. Each slide says what it needs that is not built (intraday
+points for a chart, logos for companies, the length rule's extension).
+Nothing is built until the owner picks.
+
+**2. Made for you on subject** (`rule:mfy-topics`). The local seed does not
+reproduce the card: "Eagles" alone matches nothing (§739, §746), and a
+college basketball story's tags (`basketball`, `college basketball`) are
+not next to `philadelphia eagles` or `nfl`. So on the deployment the story
+carried a followed tag it should not have - a writer's or a placer's
+category, or a grown node, misreading the nickname. Rather than chase each
+source of a bad tag, the ranking now checks the sport: `topics.sport_of`
+reads a subject's sport from the tree (the node under "sports" above it)
+or its name ("college football" is American football, "college basketball"
+basketball); `wrong_sport` says a story is filed under a subject but played
+in another game when the story's *other* tags name sports and the
+subject's is not among them; `misfiled_for` is that for every chosen tag
+a story carries. Made for you's ranking (`rank_from_history` with `kin`)
+skips such a story, and `_kin_tag` never calls one next door. A bare
+"football" (soccer in the tree, but read in every American football
+question - it broke Cal Football's own kin in the first version) never
+outvotes American football. A story or a subject with no sport is
+untouched, so news, money and the rest rank as before. The "Because you
+follow X" line is gone from both clients, and `related` is no longer sent,
+so an installed iPhone draws nothing either; the filler's "More to
+explore" stays.
+
+**3. No "Follow X?"** (`rule:follow-topics`). `topics.FOLLOW_ASKS` (False)
+empties both questions at the server: `/api/follow/suggest` answers no
+topic and the page's `follow_ask` is `{}` - so builds already installed
+stop asking without an update. The web's card and its code
+(`maybeAskFollow`, `noteListeningAsk`, `paintFollowAsk`, the visits count
+of §747) are removed; the iPhone no longer draws `FollowAskCard` or calls
+its askers (the Swift is left in place, unused). Following itself - the
+topics step, Settings, live cards, `POST /api/follow` - is unchanged.
+
+**4. One sheet** (`rule:post-episode-grid`). `maybeOfferNextUp` keeps its
+gates (the full player only, never a guest's sample, never offline, never
+over an open Go Deeper; a playlist and the Queue still play through) and
+opens `openGoDeeper` instead of the grid. The sheet's suggestion
+(`#goDeeperSuggestion`) is drawn as §884's lead tile: the line in the
+heading face, then the yellow GO DEEPER pill, a yellow border - on the
+button's sheet too, so the two are one. The grid's overlay, its search
+box, Back, album tile and ranked three are removed; the episode check
+(surveys.py) moves onto the sheet and goes when it closes; a "just
+joined" card waits for the sheet as it waited for the grid. The iPhone's
+`offerNextUp` bumps `endedIntoGoDeeper`, which opens the player's Go Deeper
+popup with the episode check; `NextUpOverlay` is no longer drawn.
+`/api/nextup` stays for installed clients.
+
+**5. The loader** (`rule:browse-loaders`). The web drew the tile's picture
+or nothing, asked `/api/episode/card` only when the tile had none, and an
+image that failed was removed - the grey frame. The iPhone never asked at
+all, so a game card (no `thumb`) always waited on an empty frame - the
+screenshot. Now both draw, at once, a stand-in: a game's two logos, else
+FAM's double chevron (the 12.1.26 placeholder), replaced by the player's
+picture when it lands (iOS `LoadingModel.adoptPicture`, asked from
+`AppModel.play`); a failed image leaves the chevron. §507's "an episode
+nothing places has no picture" stands: the chevron is the placeholder,
+never a borrowed picture. Only a photo flies into the player (`Motion`).
+
+**Tests.** `tests/test_implementations_886.py` (the loader);
+`test_mfy_topics_713.py` gains the misfiled-sport and "football" cases and
+loses the `related` labels; the follow, What's next, survey, smoke and iOS
+parity tests that pinned the old behaviour now pin the new.
+
+**Not verified.** The deployment's own tags for the Florida Gulf Coast game
+(no access here); the guard is tested on the tags such a story would
+carry. The Swift is written without a compiler; the iOS workflow compiles
+it. Nobody has looked at the sheet with the episode check in it on a small
+phone (it scrolls, `#goDeeperOverlay .modal-card`).
+
+## 887. A price card grows into its stock page (2026-12-13)
+
+**Asked.** The owner, after §886's deck of ten options for the popup a
+price card opened ("Hear an episode about Marvell Technology", which "looks
+terrible right now"): "Build option 2" - the card grows into a stock page,
+as a game card grew into its matchup page in §865.
+
+**Built.** A tap on a price card - DailyFAM's teams-and-stocks strip or
+Explore's Markets rail - opens `screen-stock` (iOS `StockView`, a sheet
+like `MatchupView`) instead of the action sheet: ticker and name; the price
+and the day's move as the card says them ("As of 3:42 PM", "At close",
+"Fri close"); a month of daily closes as a line coloured by the month's
+way, ending at the shown price, with the month's high and low; the day's
+range with the price marked; Open, Prev close, High, Low, Volume, Change;
+one button, "Hear what moved Marvell Technology", which is `startBankTopic`
+on the card's own tile - nothing is written before it is pressed
+(`rule:player-no-autogen`); "Market data powered by Tiingo."
+(`rule:tiingo-credit`). Anything else without a page still asks with the
+sheet.
+
+**Where the figures come from** (`rule:sweep-on-demand`, `rule:live-facts`).
+The day's open, high, low and volume were already in the IEX row the
+markets sweep reads for the whole watchlist in one request;
+`tiingo.to_quote` now keeps them (`o`, `h`, `l`, `v`). The chart costs a
+request per company, so it is read **inside the sweep**, never by a page:
+`TiingoSignals.read_history` asks `tiingo.daily_closes` (one
+`/tiingo/daily/<ticker>/prices` request, 31 days) for followed companies
+not yet read that UTC day, at most `STOCK_HISTORY_PER_SWEEP` (8) a sweep,
+under the shared `RATION` - a refusal ends the round; a failure is that
+company's alone and is asked again next sweep. At the free plan's ceilings
+that is at most ~96 requests a day beside the watcher's 500 and the
+sweep's 12. An intraday line was considered and refused: a request per
+stock every two hours. Staging forces the setting to 0
+(`spend_guard.FORCED`). `live_sources.HISTORY` holds the closes in memory
+(a restart refills at the next sweep); `chart_closes` ends the line at the
+price the card shows, replacing that day's close rather than doubling it.
+`/api/live/stock?symbol=` reads memory only: the quote as `shown_quote`
+allows it (never past its window), the closes, and `why` - "off" where
+nothing reads closes, "pending" before the sweep has - so an empty chart
+promises only what will come.
+
+**Preview.** A sample Marvell card on Explore's Markets rail, and
+`/api/live/stock` answered with made-up figures (layout, never data). The
+smoke run gains "§887: a price card opens its stock page, and nothing
+plays".
+
+**Tests.** `tests/test_stock_page_887.py`: the row's figures, the closes
+request, once a day and capped, the ration, staging, the chart's last
+point, the endpoint reading memory only, the iPhone's keys, both pages'
+one button and credit. `test_implementations_833.py` pins the strip's
+`LiveAsk` carrying its quote.
+
+**Also.** §886's comment in `build_feed` said "client", which
+`test_nothing_on_the_cold_start_path_generates_anything` reads as a model
+client; reworded - the one failure in §886's full check.
+
+**Not verified.** No Tiingo key here: the daily-prices shape is Tiingo's
+published one (`date`, `close`), tested with a stand-in. The Swift is
+written without a compiler; the iOS workflow compiles it. The release
+contract is not recut: `/api/live/stock` is new, nothing was removed, and
+the next build's audit recuts it.

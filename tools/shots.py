@@ -66,6 +66,7 @@ SURFACES = [
      "    url:'https://bls.gov/c'}"
      " ], retrievers:['Parallel'], known:true}); openSources(); }, 900)"),
     ("history", "openHistory()"),
+    # An ended episode opens the Go Deeper sheet (§886).
     ("nextup", "showScreen('player'); "
                "maybeOfferNextUp('what the fed did to interest rates', '')"),
     ("recap", "openRecapFromTile()"),

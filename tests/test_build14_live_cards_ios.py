@@ -122,7 +122,7 @@ def test_the_strip_draws_games_and_prices_under_the_webs_heading():
     assert "ScoreCardFace(game: game)" in strip and "QuoteCardFace(quote: quote)" in strip
     # A price plays through the same path a game does.
     # Through the same ask a game takes, then the same play (§833).
-    assert "card(quote.tile, subject: quote.name, kind: .quote)" in strip
+    assert "card(quote.tile, subject: quote.name, kind: .quote, quote: quote)" in strip
     assert "{ model.play($0) }" in strip
 
 

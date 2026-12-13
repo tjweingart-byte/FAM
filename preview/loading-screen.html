@@ -214,7 +214,14 @@
   .fam-dev{ position:relative; width:100%; max-width:280px; aspect-ratio:4/3; }
   .fam-dev-pic{ position:absolute; inset:0; border-radius:16px; overflow:hidden;
     background:var(--surface-2); box-shadow:0 14px 30px -14px rgba(0,0,0,.45); }
-  .fam-dev-pic img{ display:block; width:100%; height:100%; object-fit:cover; }
+  .fam-dev-pic img.fam-dev-photo{ display:block; width:100%; height:100%; object-fit:cover; }
+  /* Never an empty frame (§886): FAM's double chevron, or a game's two logos. */
+  .fam-dev-mark, .fam-dev-logos{ position:absolute; inset:0; display:flex;
+    align-items:center; justify-content:center; }
+  .fam-dev-mark svg{ width:44%; height:auto; }
+  .fam-dev-mark g{ stroke:var(--text-faint); opacity:.55; }
+  .fam-dev-logos{ gap:18%; }
+  .fam-dev-logos .sc-badge{ transform:scale(2.1); }
   /* Two speeds (picture-develop: B, §641): a ready tile - written and
      voiced ahead, so its audio is a few hundred ms away - is sharp in
      420 ms, before the loader can leave, so the last frame of it is the

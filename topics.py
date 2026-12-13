@@ -4633,6 +4633,62 @@ def _subject_kin(subject: "ChosenSubject") -> list:
     return out
 
 
+#: The sports a game is played in, as the tree names them under "sports"
+#: (§886). "football" is soccer in the tree; "college football" is filed
+#: under American football, college basketball under college sports, so
+#: both are read by name as well.
+GAME_SPORTS = ("american football", "baseball", "basketball", "combat sports",
+               "cricket", "cycling", "football", "golf", "horse racing",
+               "ice hockey", "motorsport", "pickleball", "rugby", "swimming",
+               "tennis", "track and field", "volleyball", "winter sports")
+_SPORT_BY_NAME = (("college football", "american football"),
+                  ("american football", "american football"),
+                  ("basketball", "basketball"), ("baseball", "baseball"),
+                  ("hockey", "ice hockey"), ("soccer", "football"))
+
+
+def sport_of(tag: str) -> str:
+    """The game `tag` is played in ("philadelphia eagles" -> "american
+    football", "college basketball" -> "basketball"), or "" when the tree
+    and the name say none."""
+    for node in [tag] + lineage(tag):
+        if node in GAME_SPORTS:
+            return node
+    for word, sport in _SPORT_BY_NAME:
+        if word in tag:
+            return sport
+    return ""
+
+
+def wrong_sport(topic: Topic, tag: str, chosen=()) -> bool:
+    """Whether `topic` is filed under `tag` but played in another game
+    (§886, the owner's 12.13.26 packet, over a Florida Gulf Coast Eagles
+    basketball game shown to a Philadelphia Eagles follower: "Be careful not
+    to veer too far away from what the followed topic is"). A misfiled tag
+    - a nickname two teams share, a writer's guess - is outvoted by the
+    story's own sport; when either side names no sport, nothing is said."""
+    want = sport_of(tag)
+    if not want:
+        return False
+    # The story's own sport, from every tag but the chosen ones: those are
+    # what is being checked. The headings above them stay - "american
+    # football" on a college game is the story agreeing with itself.
+    sports = {sport_of(t) for t in topic_tags(topic)
+              if t != tag and t not in chosen} - {""}
+    # "football" is soccer in the tree, but the word is read in any American
+    # football story's question: it never outvotes American football.
+    if want == "american football" and "football" in sports:
+        return False
+    return bool(sports) and want not in sports
+
+
+def misfiled_for(topic: Topic, chosen: dict) -> bool:
+    """A story whose every chosen subject tag (`chosen`, `chosen_kin`'s
+    keys) is another game's: not theirs, and not next door either."""
+    found = [t for t in topic_tags(topic) if t in chosen]
+    return bool(found) and all(wrong_sport(topic, t, chosen) for t in found)
+
+
 def _kin_tag(topic: Topic, kin: dict) -> str:
     """The nearest chosen subject's tag this live story is filed under, or
     "". Never a minor-league fixture (§155: "a random division II college
@@ -4640,7 +4696,8 @@ def _kin_tag(topic: Topic, kin: dict) -> str:
     those is offered only when it names what they follow."""
     if not kin or not _is_live_story(topic) or getattr(topic, "minor_league", False):
         return ""
-    found = [t for t in topic_tags(topic) if t in kin]
+    found = [t for t in topic_tags(topic) if t in kin
+             and not wrong_sport(topic, t, kin)]
     if not found:
         return ""
     tree = category_tree()
@@ -4684,6 +4741,13 @@ FILLER_LABEL = "More to explore"
 #: §713's "More X" rows under Made for you. Off for good (12.1.26 packet):
 #: the page's rails are fixed. A client that asks (`?shelves=1`) gets none.
 SUBJECT_SHELVES = False
+
+#: **No "Follow X?" anywhere** (§886, the owner's 12.13.26 packet: "I no
+#: longer want 'Follow ____?' popups to be anywhere in the app"). Neither
+#: the search's suggestion (`/api/follow/suggest`) nor listening's
+#: (`follow_ask` on the page) names a subject while this is False; both
+#: fields are still sent, empty, so an installed client draws nothing.
+FOLLOW_ASKS = False
 
 
 def subject_shelves(interests: Iterable[str], raised: list, why_watched: dict,
@@ -7040,6 +7104,11 @@ def rank_from_history(profile: dict[str, float], exclude: set[str],
             continue
         if _far_minor_league(topic, profile, continent):
             continue
+        # Made for you (the chosen profile, the only caller with `kin`): a
+        # story filed under a followed team but played in another game is
+        # not theirs (§886).
+        if kin and _is_live_story(topic) and misfiled_for(topic, kin):
+            continue
         score = ((_affinity(topic, profile) + semantic.get(topic.id, 0.0)
                   + (FOLLOWED_NAME_AFFINITY
                      if names_followed(topic, familiar) else 0.0))
@@ -8081,9 +8150,10 @@ def build_feed(store: EventStore, user_id: str, now: Optional[float] = None,
                 # Filed under the subject next to one they chose (§713).
                 # On a subject's own row it is that subject's, whichever
                 # interest the page-wide table names first (§716).
-                related = shelf or kin.get(_kin_tag(topic, kin))
-                if related:
-                    tile["related"] = related
+                # Its card names nothing (§886, the owner's 12.13.26
+                # packet: "remove the 'because you follow' line"), so the
+                # subject is no longer sent: an installed app drew it.
+                pass
         return tile
 
     sections = [
@@ -8128,7 +8198,7 @@ def build_feed(store: EventStore, user_id: str, now: Optional[float] = None,
             # The one subject they keep playing and do not follow (§713):
             # asked about, never ranked on.
             "follow_ask": (listening_suggestion(events, interests, now)
-                           if user_id else {}),
+                           if user_id and FOLLOW_ASKS else {}),
             # The followed teams' held games, for the strip above the rails.
             # Every one on the scoreboard, not only the pool's (§739).
             "teams": with_logos(followed_games(interests, now, held_all)),

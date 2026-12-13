@@ -70,7 +70,7 @@ def test_a_card_tap_asks_before_it_plays():
     # Both the DailyFAM strip and Explore's rails: never straight to a play.
     assert HTML.count('onclick="askLiveCard(this.dataset.topic)"') == 2
     assert 'onclick="startBankTopic(this.dataset.topic)">\' + inner' not in HTML
-    ask = _func(HTML, "function askLiveCard(", 400)
+    ask = _func(HTML, "function askLiveCard(", 600)
     assert '"Hear an episode about " + escapeHtml(liveCardSubject(t))' in ask
     assert "startBankTopic(topicId)" in ask
     subject = _func(HTML, "function liveCardSubject(", 400)
@@ -84,7 +84,8 @@ def test_the_app_asks_too():
     assert "struct AskBeforePlaying: ViewModifier" in cards
     assert "play: { asking = LiveAsk(" in cards and "model.play(item.body) })" not in cards
     strip = (IOS / "FollowParts.swift").read_text(encoding="utf-8")
-    assert "Button { asking = LiveAsk(tile: tile, subject: subject) }" in strip
+    # A price carries its quote, so it opens its stock page (§887).
+    assert "Button { asking = LiveAsk(tile: tile, subject: subject, quote: quote) }" in strip
     assert ".modifier(AskBeforePlaying(asking: $asking) { model.play($0) })" in strip
 
 

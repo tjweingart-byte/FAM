@@ -167,6 +167,15 @@ def to_quote(row: dict) -> Optional[dict]:
     if previous:
         quote["pc"] = previous
         quote["dp"] = (price - previous) / previous * 100.0
+    # The day's range and volume, for a stock's page (§887): in the same
+    # row, so they cost nothing more.
+    for key, field_name in (("o", "open"), ("h", "high"), ("l", "low"), ("v", "volume")):
+        try:
+            value = float(row.get(field_name))
+        except (TypeError, ValueError):
+            continue
+        if value > 0:
+            quote[key] = value
     return quote
 
 
@@ -197,6 +206,33 @@ async def iex(symbols: list, timeout: Optional[float] = None) -> dict:
         quote = to_quote(row) if isinstance(row, dict) else None
         if quote is not None:
             out[str(row.get("ticker") or "").upper()] = quote
+    return out
+
+
+#: How far back a stock page's chart reaches (§887).
+HISTORY_DAYS = 31
+
+
+async def daily_closes(symbol: str, now: Optional[float] = None,
+                       timeout: Optional[float] = None) -> list:
+    """`[[unix time, close], ...]`, oldest first, for the last
+    `HISTORY_DAYS` - one request (§887). Read by the markets sweep only."""
+    now = time.time() if now is None else now
+    start = time.strftime("%Y-%m-%d", time.gmtime(now - HISTORY_DAYS * 86400))
+    data = await get(f"/tiingo/daily/{symbol.lower()}/prices",
+                     {"startDate": start, "resampleFreq": "daily"}, timeout)
+    out = []
+    for row in data if isinstance(data, list) else []:
+        if not isinstance(row, dict):
+            continue
+        at = _stamp(row.get("date"))
+        try:
+            close = float(row.get("close"))
+        except (TypeError, ValueError):
+            continue
+        if at and close > 0:
+            out.append([int(at), round(close, 4)])
+    out.sort()
     return out
 
 
