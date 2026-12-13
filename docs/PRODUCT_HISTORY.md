@@ -262,7 +262,7 @@ owner.
 | Asked (date if given) | What was decided / built | § | Status today |
 |---|---|---|---|
 | The waitlist shows only its own pictures; every tile has one (07/10) | Built | 214 | Current. |
-| A thin episode should say so (10.10) | "It is preferred for us to be honest": an episode with little to go on says so and is kept to itself (not cached for others) | 245 | Current. |
+| A thin episode should say so (10.10) | "It is preferred for us to be honest": an episode with little to go on says so and is kept to itself | 245 | Current. |
 | No refusal popup; no "that's all we found" (10.12) | Removed; a backfill holds one episode | 256 | Current. |
 | The whole script before the tap (10.31) | The **rails edition** writes the rail tiles' scripts ahead; dormant mixes skipped; no ceilings | 359 | Changed by §706: a rail tile is a title and a direction, written on tap; `RAILS_EDITION=1` restores the whole script `[rails-edition]`. |
 | The 10.31 notebook | Lower-case headings, more on View more, friends listened, the best picture, All | 363 | View more **removed by §803**. |
@@ -281,12 +281,12 @@ owner.
 | Live games swept whoever is looking | Sports sweep every 15 min while a swept league's game is on | 709 | Current `[sweep-on-demand]`. |
 | The 11.29 packet | TestFlight in the let-in email; Explore's missing lines; no "What's New This Week"; score cards and followed stocks | 720 | TestFlight steps **taken out again by §744**. |
 | The 12.01 packet | No "ready" on tiles; twenty prices; games later today; a save star that stays; a search beside each rail | 731 | Current. |
-| The 12.1 packet | Pick up that carries on; heard tiles off the rails; only major college games; followed stocks first | 734 | Current `[pick-up-rail]`. |
+| The 12.1 packet | Pick up that carries on; heard tiles off the rails; random college games out; followed stocks first | 734 | Current `[pick-up-rail]`. |
 | The 12.2 packet | Yesterday's unplayed Made for you tiles drop; "Follow X?" stops after two unanswered visits; shorter cards; Polymarket on a game before kickoff | 747 | "Follow X?" **removed everywhere by §886** `[mfy-topics]`. |
 | A followed team's game missing while a stranger's college game was "Popular" | Fixed; every team a listener can follow (nicknames, clubs, WNBA, every college) | 739, 746 | Current. |
 | The score and stock tiles smaller | Smaller with nothing taken off | 767 | Current. |
 | The 12.7 packet | Final scores on Explore; **eight on every rail and no View more**; who viewed your story | 803 | Current `[bank-for-guests]`, `[story-views]`. |
-| "Because you follow" on every tile | Only beside what you follow | 811 | Changed: no "Because you follow" `[mfy-topics]`. |
+| "Because you follow" on every tile | Only beside what you follow | 811 | **Removed entirely by §886** `[mfy-topics]`. |
 | The 12.8 packets | Whole team names, a stacked clock, team logos on score cards (TheSportsDB) | 815, 816, 830 | Current. |
 | "Soccer next door to Cal Football"; Pick up's summary line | Fixed | 824 | Current; "never another sport" (§886). |
 | DailyFAM's tile (12.9) | A set-size picture, then subject, title and hook on a dark card (web §831, iPhone §832) | 831, 832 | Current. |
@@ -572,7 +572,7 @@ owner.
 |---|---|---|---|
 | Everything that categorises an episode | One episode, one category | 209 | Current `[one-category]`. |
 | Where the tree runs out | The writer grows it, meaning fills it, towns get a street | 235 | Changed by §826: nothing grows the tree alone `[tree-candidates]`. |
-| Chosen interests reaching the ranker as nothing ("Boston sports") | Fixed for 95 interests | 695 | Current. |
+| Chosen interests reaching the ranker as nothing ("Boston sports") | Fixed, with 94 of 208 other interests that had the same fault | 695 | Current. |
 | "What topics do you want to follow" | Follow step rebuilt; following from inside the app (§696); "My topics" public, followers-only while private (§697) | 696, 697 | Current `[follow-topics]`, `[chosen-subjects]`. |
 | Every team a listener can follow; a league; college with conferences and Top 25 | Built | 746, 769 | Current. |
 | Not interested in a tile's ⋯ (11.3) | -1.5; keeps that tile off every rail, Trending and the grid | 499 | Current `[no-not-interested]`; reverses §171 for that menu only. |

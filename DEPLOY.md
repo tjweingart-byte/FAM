@@ -1,5 +1,19 @@
 # Running FAM as a service
 
+> **What production runs today (2026-12-13, PROBLEMS.md to §888).** Not the
+> single GPU box this file describes. Production is three pieces: the app on
+> Render (`fam`, named `FAM` in the dashboard, **deployed by hand**, §762),
+> its background jobs on a second Render service, `fam-worker`, which
+> follows `fam`'s commit by itself (§795, §844), and the voice on a RunPod
+> Serverless endpoint rebuilt from `Main` on every push (`REMOTE_VOICE.md`).
+> Every store is in Render Postgres (`DATABASE_URL`, `POSTGRES.md`), kept
+> audio and pictures in Cloudflare R2 (`AUDIO_STORE.md`), and the history
+> archive and the game pages' figures in MongoDB Atlas (`ARCHIVE.md`, §876).
+> Staging, and how a change reaches production, are in `STAGING.md`; the
+> operator's step-by-step handbook is `docs/operations/`. What follows is
+> still the way to run the whole thing on one GPU box (`Dockerfile.gpu`),
+> and its storage and sharing sections apply to any deployment.
+
 This replaces the pod ritual — `pack_for_pod.py`, scp a tarball, extract, pip
 install, export keys, run the harness. That loop is right for renting a card
 for an hour to *measure* something. It is wrong for a service: every step is a
@@ -134,8 +148,10 @@ the container image and goes when the image is replaced:
 says what to do. Two things it distinguishes that reading configuration cannot:
 
 * **A store pointed at `/data` with no disk actually attached** reports
-  `image`. This is the common case on Render and the likely cause of accounts
-  disappearing: `render.yaml` declares the disk, but a blueprint only applies
+  `image`. (Production no longer has this risk: every store is in Postgres
+  since §339, and a service without `DATABASE_URL` is what `storage` would
+  flag. Staging still has a disk.) This was the common case on Render and the
+  likely cause of accounts disappearing: `render.yaml` declares the disk, but a blueprint only applies
   to a service *created from it*. A service made by hand in the dashboard has
   no disk however many times that file says it should, and nothing anywhere
   says so. Fix it under the service's **Disks** tab: add one, mount it at
@@ -174,7 +190,9 @@ each worker holds in process, and the engagement table. A wipe that left
 those would rank a blank-slate feed on subjects learned from episodes nobody
 can play any more, and nothing on the outside would say so (§124). That is
 the true blank slate and it takes real listening with it. It costs nothing
-that cannot be regenerated - a script is about three cents, and the audio kept
+that cannot be regenerated - a script is a cent or two (`docs/FINANCIAL.md`:
+about 1.1¢ estimated, 1.47¢ of Claude per episode measured on 2026-11-18,
+§654; it was about three cents when this was written), and the audio kept
 beside it since §132 goes with it and is synthesised again the next time the
 episode is written - and the taste model
 starts from nothing for everybody.
@@ -214,6 +232,10 @@ of the three states a deployment is in:
 or `none` (a loopback host, where there is no honest link to give).
 
 ## Renaming the Render URL
+
+> **Settled since.** Production is reached at its own domain,
+> `familiarize.net` (§844), and the service is named `FAM` in the dashboard
+> (§795). Kept for the warning, which still applies to any rename.
 
 Render derives `<something>.onrender.com` from the **service name**, which was
 taken from the repository when the service was created — hence
@@ -273,6 +295,11 @@ Which one is right is a volume question, and the numbers are in `REMOTE_VOICE.md
 below roughly four hours of audio a day a rented card billed by the second is
 cheaper than one billed by the hour, and above it this file wins.
 
-The other number that bites at scale is bandwidth: **2.65 MB/min uncompressed**
-per listener. Opus over the stream is the fix and is compatible with the
+The other number that bites at scale is bandwidth: **2.88 MB/min uncompressed**
+per listener (16-bit mono PCM at the voice's 24,000 Hz,
+`REMOTE_VOICE_SAMPLE_RATE`: 24,000 × 2 bytes × 60 s; the 2.65 once written
+here was 22,050 Hz). Opus is the fix and is compatible with the
 no-audio-files constraint — compression is fine, writing a *file* is not.
+Kept audio is already Opus at 24 kbps in R2, and a replay is a signed link
+to it; a first play streams PCM, or Opus where the client decodes it
+(`[no-audio-files]`).

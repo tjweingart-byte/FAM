@@ -169,17 +169,19 @@ existed.
 Worth saying plainly, because "we fixed credentials" is easy to hear as "we
 fixed scale", and the credential was never the binding constraint here.
 
-* **GPU concurrency is the real ceiling.** Chatterbox runs in-process, so every
-  replica needs a card, and one card serves a bounded number of simultaneous
-  generations before they queue. No number of keys changes that.
-  `DEPLOY.md` §"Scaling past one box" is the live version of this problem.
-* **Bandwidth: 2.65 MB/min per listener, uncompressed.** Opus over the stream is
-  the fix and is compatible with the no-audio-files constraint.
-* **Per-listener metering does not exist.** With one key behind everyone, the
-  provider only ever sees this account — it cannot tell one listener's spend
-  from another's. Per-user limits, billing and abuse detection all need a row
-  written in *our* database, tagged with the id from `_listener(request)`, at
-  the moment each model call is made. Nothing here does that yet.
+* **GPU concurrency is the real ceiling.** One card speaks one chunk at a
+  time. Production's voice is a RunPod Serverless endpoint, so cards are
+  added in RunPod's console (`REMOTE_VOICE.md`, "Scaling is the console's
+  job"); no number of keys changes that.
+* **Bandwidth: 2.88 MB/min per listener, uncompressed** (16-bit mono PCM at
+  24,000 Hz: 24,000 × 2 × 60 bytes). Opus is the fix and is compatible with
+  the no-audio-files constraint; kept audio already is Opus at 24 kbps.
+* **The provider cannot tell listeners apart.** With one key behind
+  everyone, Anthropic only ever sees this account. Per-listener cost is
+  therefore FAM's own: `metering.py` writes a row tagged with the id from
+  `_listener(request)` at the moment each model call is made (`METERING.md`,
+  `[metering]`), and `tools/usage_report.py` reads it. That ledger, not the
+  key, is what any per-listener limit or abuse check reads.
 * **Listeners never supply their own key** and there is no plan for them to.
   Every call is made by the backend on their behalf; the key never reaches a
   browser. That is the settled architecture, not an interim state.
@@ -205,8 +207,8 @@ paste into a bug, which makes it a report nobody runs.
 
 **It never carries the provider's own output either**, and that is the same
 rule rather than a second one. `/api/health` is deliberately unauthenticated —
-it is the one `/api/` path excluded from session handling and the platform's
-`healthCheckPath` — so a failing provider's stderr would be published to
+it is one of the few `/api/` paths excluded from session handling
+(`app.MACHINE_PATHS`) and the platform's `healthCheckPath` — so a failing provider's stderr would be published to
 anyone who asked, and secrets-manager errors routinely name account ids, role
 ARNs, Vault paths and internal hosts. A wrapper that prints the value and then
 exits non-zero would have published the credential itself. So the failure

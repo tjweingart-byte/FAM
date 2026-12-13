@@ -87,9 +87,10 @@ the recap's shape, not its facts.
 Anything in here is loaded automatically at startup — no code change needed. An
 empty folder simply means no examples, and the prompt is unchanged.
 
-**Since §882 these are the search writer's examples only.** A structured
-writer - the browse surfaces written ahead (myFAM, DailyFAM, Trending, Start
-here, push) - is shown `structured/*.json` instead (`script_generator.STRUCTURED_EXAMPLES`;
+**Since §882 these are the plain-text writer's examples** (searchFAM and Go
+Deeper). A structured writer - the browse kinds that answer in JSON
+(`episode_length.structured_output`, on unless `STRUCTURED_SCRIPTS=0`) - is
+shown `structured/*.json` instead (`script_generator.STRUCTURED_EXAMPLES`;
 `structured/README.md` says how they are cut).
 
 ## Facets and worked plans (§521)
