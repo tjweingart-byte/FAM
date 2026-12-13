@@ -1,5 +1,11 @@
 # Sources — what an episode was built on
 
+> **As of 2026-12-13 (PROBLEMS.md §1-§888).** Since this was first written:
+> the sources and the captions are published live as the episode is voiced
+> (`live_captions.py`, §107), caption timing is measured (`starts`, §127),
+> and Tiingo is credited first in the list and in the last spoken sentence
+> (§566). Nothing in §760-§888 changed this subsystem.
+
 Every researched episode now shows which outlets it drew on, their grade and
 their dates. FAM already collected all of this and discarded it at the last
 step; this is mostly plumbing for data that existed.
@@ -53,8 +59,10 @@ as "these several" where a spaced row reads as a list somebody has to count.
 In the corner rather than as a full-width strip under the title, because it is
 something a listener glances at and not a line of the page.
 
-**It was invisible for as long as it has existed, and the reason was one
-missing call.** `fetchEpisodeSources` ran in `onEnd` — when the episode
+*(History, §104; since §107 the cluster is published to the live track as
+soon as the evidence packet exists, before the first sentence - see "Live
+captions read the same cache" below.)* **It was invisible for as long as it
+had existed, and the reason was one missing call.** `fetchEpisodeSources` ran in `onEnd` — when the episode
 finished — and when Go Deeper opened, and nowhere else. So the one moment the
 panel is actually for, somebody listening and wondering where this came from,
 was the one moment nothing asked for it. It is now fetched on the same clock
@@ -113,6 +121,17 @@ Only what actually contributed.
 
 One outlet quoted three times is one line.
 
+**Tiingo goes first** (§566, `rule:tiingo-credit`): `Provenance.as_dict`
+puts it ahead of every other source, so it is one of the three marks the
+corner draws, and an episode whose provenance names Tiingo ends with
+`provenance.TIINGO_CREDIT`, "Market data powered by Tiingo.", composed in
+code after everything the writer said. Both read the same record.
+
+**Every research path records who it read** (§107, §135,
+`rule:provenance-all-paths`): the search packet, the GDELT packet, live
+facts and attachments - which is every way there is since the model's own
+web search went (§135).
+
 ## The API
 
     GET /api/sources?q=...&minutes=...&context=...
@@ -124,9 +143,10 @@ An episode with no stored provenance may simply predate this, or have been
 answered from knowledge — rendering that as "no sources" would be the §89
 mistake again.
 
-Fetched after playback starts, alongside `/api/next`, because provenance is
-only known once the script has been written — which is after the first word is
-already playing.
+*(History, §104.)* Fetched after playback starts, alongside `/api/next`,
+because provenance was only known once the script had been written. Since
+§107 the live track carries it from the moment the evidence packet exists,
+and the cache is read behind it for a replay.
 
 ## The interface
 
@@ -144,8 +164,11 @@ The captions tab did nothing for as long as it existed: it showed
 `t.caption`, a line of prototype copy ending in an em dash, so turning
 captions on produced a sentence about captions.
 
-It reads `pipeline.script_for`, which is `sources_for` and `thread_for`'s
-sibling and makes the same read against the same key. **The rule that makes it
+Since §107 it reads `live_captions` first - each sentence is published as it
+is handed to the voice, keyed on the cache key, with `done` saying whether
+that is the whole thing - and `pipeline.script_for` behind it, which is
+`sources_for` and `thread_for`'s sibling and makes the same read against the
+same key. **The rule that makes it
 affordable is that it never generates.** Captions that could trigger a write
 would be a second full Claude call for every episode somebody chose to read
 along with — the expensive half of an episode, paid twice for one listen. So
@@ -161,17 +184,22 @@ Three states, and they are different:
   nothing to read back. That is the privacy rule working, and the panel says
   so rather than waiting forever.
 
-**Which sentence is highlighted is estimated, not measured,** and that is
-worth naming rather than hiding: the audio is one PCM stream with no sentence
-marks in it, so there is nothing to measure against. Speech time is close to
+**Which sentence is shown is measured since §127**: the speaking path
+publishes where each sentence starts in the audio
+(`pipeline._sentence_starts`), `/api/transcript` returns `starts`, and the
+panel shows that one sentence alone, cross-fading to the next. What follows
+is the estimate it replaced, which survives only as the fallback for a
+script read from the cache with no live track. *Written before §127:* the
+audio is one PCM stream with no sentence marks in it, so there was nothing
+to measure against. Speech time is close to
 proportional to character count at the rate the pace controller is holding, so
 the highlight lands within a sentence or so. The denominator is the *planned*
 length rather than what has buffered — `FamAudio.duration()` grows as the
 stream arrives, so dividing by it would pin the highlight near the end for the
 whole episode.
 
-The panel shows a window of four lines around the current one rather than the
-whole script. A transcript that scrolls itself is a reading surface, and a
+The panel showed a window of four lines around the current one rather than the
+whole script (since §127, the one current sentence). A transcript that scrolls itself is a reading surface, and a
 player is not one.
 
 The copy button on that panel used to toast "Transcript copied ✓" and copy

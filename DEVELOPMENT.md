@@ -145,72 +145,105 @@ red.
 ## Preview builds
 
 ```sh
-python preview/build_preview.py
+python preview/build_preview.py        # the fixture preview
+python preview/build_live_preview.py   # the live-database preview (the published one)
 ```
 
-Produces two files, both gitignored because they are build output:
+Four files, all gitignored because they are build output:
 
-- `preview/fam-preview.html` — a complete page. Open it from anywhere, email
-  it to yourself, drop it in a Slack message. No server, no install, no network.
-- `preview/fam-artifact.html` — the same page minus the outer document tags,
-  for publishing as an artifact.
+- `preview/fam-preview.html` — the fixture build as a complete page. Open it
+  from anywhere, email it to yourself. No server, no install, no network.
+- `preview/fam-artifact.html` — the same page minus the outer document tags.
+  `tools/shots.py` photographs this one.
+- `preview/fam-live.html` and `preview/fam-live-artifact.html` — the app
+  against a small API on the Artifact `db` capability, so state persists and is
+  shared. The second is what is **republished to the same URL on every change**
+  (`ship-loop`): <https://claude.ai/code/artifact/c8bd86aa-e61e-4262-a1c8-b9c8d8d6645e>,
+  with `capabilities: {"db": {}, "downloads": true}` (`db` alone revokes
+  `downloads`).
 
 Fixtures are built by importing `topics.py` and `mixes.py`, not by copying
 them, so a preview cannot drift from the real bank.
+`preview/build_share_preview.py` builds the share landing page
+(`preview/fam-share-landing.html`) and `tools/build_loading_demo.py` the
+loading-screen demo (`SEE_THE_LOADING_SCREEN.md`).
 
 ## Hosted deploy (the only part that needs your account)
-
-Once, to get a URL that works off your wifi and stays up:
 
 ```sh
 # 1. Check the image builds (this repo has no other build step)
 docker build -t fam .
-docker run --rm -p 8000:8000 -e DEMO_MODE=1 fam        # then open localhost:8000/app
+docker run --rm -p 8000:8000 fam      # no key: demo mode; then open localhost:8000/app
 
-# 2. Deploy. render.yaml is committed, so this is the whole thing:
+# 2. Deploy from the Blueprint:
 render blueprint launch          # or: point Render at the repo in the dashboard
 ```
 
-Then set `ANTHROPIC_API_KEY` in the Render dashboard — never in the repo.
-`autoDeploy: true` means every push redeploys, so after the first setup there
-is nothing to run.
+`render.yaml` defines two web services, `fam` (branch `Main`) and `fam-staging`
+(branch `staging`), and `render-worker.yaml` the background worker
+`fam-worker` (§795). They share nothing (`staging-flow`). Set the keys in the
+Render dashboard or through `FAM_SECRETS` — never in the repo
+(`credentials-fetched`).
 
-Any container host works; Render is in the repo because it reads a Dockerfile,
-offers a persistent disk, and redeploys on push. Fly and Railway need only a
-different config file.
+- **`fam-staging` deploys itself** on every merge into `staging`
+  (`autoDeploy: true`) and spends nothing whatever it is given
+  (`zero-spend-staging`, `STAGING.md`).
+- **`fam` is deployed by hand** (`autoDeploy: false`, §762): Render -> fam ->
+  Manual Deploy -> "Deploy latest commit". A merge into `Main` is not a
+  release.
 
-**The disk matters.** `/data` holds the script cache, myFAM history and your
-mixes. Without a mounted disk every deploy is a fresh start — fine for a
-preview, wrong once anyone is actually listening.
+**Where the data lives matters.** Production keeps its stores in Postgres
+(`DATABASE_URL`, §339, `POSTGRES.md`) and kept audio and pictures in R2;
+staging keeps them on its `/data` disk. A service created by hand in the
+dashboard gets neither, and every deploy then erases its accounts.
+`/api/health`'s `storage` block says which stores a redeploy would erase
+(`storage-durability`); `python tools/storage_doctor.py --url <host>` exits 1
+when one would be.
 
 ## What runs in CI
 
-`.github/workflows/ci.yml`, on every push:
+`.github/workflows/ci.yml`, on every push and pull request, on Python 3.12
+(`python-version: "3.12"`; this container runs 3.13, so reproduce a
+3.12-only failure in 3.12, `ci-python`):
 
-1. `pytest tests/` — no API key, no speech engine needed
+1. `pytest tests/ -n auto --dist loadfile` — no API key, no speech engine
+   needed
 2. `tools/check_js.py` — the interface is one large HTML file with inline
-   script, and a stray brace there is invisible to pytest and fatal on a phone
-3. `tools/check_css.py` — the same file's styles. Fails when a class is used
+   script, and a stray brace there is invisible to pytest and fatal on a
+   phone. It also fails on a top-level name declared twice (`js-dup-names`)
+3. `node tools/check_stretch.js` — speed changes leave the voice's pitch alone
+4. `tools/check_css.py` — the same file's styles. Fails when a class is used
    with no rule behind it, or when an element with `hidden` wears a class that
    forces it visible. Deleting a block of CSS breaks nothing that fails; it
    just makes the page wrong, which is how a lost stylesheet reached a phone
    twice
-4. `preview/build_preview.py` — the preview must always build
-5. `tools/smoke_preview.py` — drives the built preview in a browser: every
-   tab renders, and Explore actually plays and advances
+5. `preview/build_preview.py`, `preview/build_live_preview.py`,
+   `preview/build_share_preview.py` — every preview must build
+6. The browser smoke runs, in headless Chromium: `tools/smoke_preview.py`
+   against both the fixture and the live preview (117 behaviours each,
+   measured 2026-12-13), `tools/smoke_landing.py` (the share page, 15
+   behaviours), `tools/smoke_opus.py` (Opus through `FamAudio` against a
+   zero-spend server, §242), `tools/smoke_activation.py` (§414) and
+   `tools/smoke_reconnect.py` (a stream that breaks part-way, §685)
 
-The built preview is attached to each run for 30 days.
+The built previews are attached to each run for 30 days
+(`retention-days: 30`). A second job, `postgres`, runs the suite with every
+store in Postgres (§243). A check added to `dev.sh` must be added to `ci.yml`
+by hand (`landing-smoke`). Check CI on `Main` before starting work
+(`ci-green-first`).
 
-Step 5 is the one that earns its place: all three Explore bugs — the infinite
-auto-advance, the demo-mode cache, the play button that resumed instead of
-pausing — were invisible to the Python tests and obvious in a browser.
+The browser runs earn their place: all three bugs of the old Explore reel —
+the infinite auto-advance, the demo-mode cache, the play button that resumed
+instead of pausing — were invisible to the Python tests and obvious in a
+browser.
 
 
 ## Proving a change did not move anything (`tools/shots.py`)
 
 Everything above asks whether the app *works*. None of it can see a page that
-looks wrong. `tools/shots.py` is the missing half: it photographs all nine
-surfaces so a refactor can be shown to change nothing.
+looks wrong. `tools/shots.py` is the missing half: it photographs every
+surface in its `SURFACES` list (21, measured 2026-12-13) from
+`preview/fam-artifact.html`, so a refactor can be shown to change nothing.
 
     python tools/shots.py before
     # make the change, then rebuild:
@@ -221,9 +254,9 @@ surfaces so a refactor can be shown to change nothing.
 This is what made it safe to delete 8.5 KB of unreferenced CSS: eight surfaces
 came back byte-identical.
 
-Two surfaces move on their own — Explore rotates its reel, and the player's
-scrubber advances — so a difference there is not by itself a regression.
-Settle it by capturing the *same* build twice: if the unchanged build produces
-the same difference, it is the clock, not the change.
+Some surfaces move on their own — the player's scrubber advances, and rails
+fed by the clock change — so a difference there is not by itself a
+regression. Settle it by capturing the *same* build twice: if the unchanged
+build produces the same difference, it is the clock, not the change.
 
 It is deliberately not in CI, for that reason.

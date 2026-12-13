@@ -1,5 +1,13 @@
 # Accounts, tiers and the public API
 
+> **As of 2026-12-13 (PROBLEMS.md §1-§888).** Since the first version: tiers
+> are built and **off** (`ENFORCE_QUOTAS=0`, `rule:tiers-off`); paid plans
+> are sold by Stripe on the web and Apple in-app purchase on the iPhone
+> (§656, §657, `rule:web-billing`); FAM sends email (`mail.py`, §244) and
+> texts (`sms.py`, Twilio, §587); while `WAITLIST=1` the app is closed to
+> anyone not `active` (`WAITLIST.md`); an Ambassador code gives a free
+> unlimited plan (§648).
+
 What an identity is, how somebody gets one, what each tier allows, and how a
 client that is not this server's own web page talks to it. `accounts.py`,
 `entitlements.py`, `quotas.py` and `oauth.py` are the code; this is the why.
@@ -28,6 +36,11 @@ had been doing.
 
 That is why there is no login screen in front of the product, and it is why
 the tier system below applies to anonymous listeners too. They are on `free`.
+*(Narrowed since: the app opens on sign-up and "Continue as guest" is
+withdrawn until FAM is public (§197); a guest's browse page is the evergreen
+bank and a guest tap plays only kept audio - anything that would need the
+voice answers 403 and opens sign-up, before the GPU (`rule:bank-for-guests`);
+and while `WAITLIST=1` nobody who is not `active` gets in at all.)*
 
 ### The one screen a guest does not get (§114)
 
@@ -69,8 +82,8 @@ standing is one somebody wires a new gate to by accident.
 
 | Provider | What proves it | Verified? |
 |---|---|---|
-| `email` | password (scrypt) | the address is **not** verified - nothing delivers mail |
-| `phone` | password (scrypt) | the number is **not** verified - nothing sends SMS |
+| `email` | password (scrypt) | the address is **not** verified at sign-up (mail is sent for reset, let-in and Student checks only) |
+| `phone` | password (scrypt) | the number is **not** verified (SMS is sent only for the waitlist's let-in text) |
 | `google` | a signed identity token | yes, fully |
 | `apple` | a signed identity token | yes, fully |
 
@@ -85,7 +98,7 @@ things told to somebody who was answering the fields in front of them.
 Logging in is still one identifier, because two would be two lookups with
 nothing to do when they disagree.
 
-**Passwords are at least 8 characters**, down from 10.
+**Passwords are at least 8 characters** (`accounts.MIN_PASSWORD`), down from 10.
 
 One person can have several. `identities` is a separate table keyed on
 `(provider, subject)`, which matters most for Apple: **Apple sends an email
@@ -129,15 +142,16 @@ every listener in the app.
 ### What is deliberately not verified, and say so out loud
 
 Neither the email nor the phone number is verified. Until §244 the app had
-no route to deliver a message to either; it now sends email (password reset
-only) and still sends no SMS. That means:
+no route to deliver a message to either; it now sends email (password reset,
+the waitlist's let-in notice, a Student plan's `.edu` code) and, since §587,
+one SMS - the let-in text, through Twilio (`sms.py`). That means:
 
 * **A phone number is an identifier, not a second factor.** Sign-up proves
   possession of a password and nothing else.
 * **Password reset exists for email accounts only** (§244, below). A
   forgotten password on a phone-only account is still a lost account.
 
-Both are honest gaps - SMS delivery is the missing piece for the second - and
+Both are honest gaps - an SMS reset is the missing piece for the second - and
 the sign-up screen has to say so rather than letting someone find out the hard way.
 Sign in with Google or Apple has no such gap, which is a real argument for
 making them the prominent options in the app.
@@ -223,13 +237,20 @@ rule is not enough, because the quiet version hands over every account.
 
 ## Tiers
 
-| | `free` | `plus` | `unlimited` |
-|---|---|---|---|
-| Episodes | 5 / day | 150 / week | no ceiling |
-| Explore replays | 25 / day | no ceiling | no ceiling |
-| Everything else | all of it | all of it | all of it |
+**Built, and off**: with `ENFORCE_QUOTAS=0` (the default) nobody is refused
+anything; admins are `unlimited` (`rule:tiers-off`). The table is what
+`entitlements._build_tiers` would enforce (§656):
 
-The numbers are env-tunable (`FREE_EPISODES_PER_DAY` and friends) and they are
+| | `free` | `plus` (Student, Single, FAM plan, the free month) | `unlimited` |
+|---|---|---|---|
+| Asks (search or Go Deeper) | 1 / week (`FREE_ASKS_PER_WEEK`) | no ceiling | no ceiling |
+| Episodes (DailyFAM tiles and the rest) | no ceiling (`FREE_EPISODES_PER_DAY`) | no ceiling | no ceiling |
+| Explore replays | no ceiling (`FREE_EXPLORE_PER_DAY`) | no ceiling | no ceiling |
+| Playlists (`mixes`) | none of your own; half of anyone's a day (`billing.mix_allowance`) | yes | yes |
+| Longest episode | 10 min (`FREE_MAX_MINUTES`) | 10 min | 10 min |
+
+*Until §656 the table was free 5 episodes a day and 25 Explore replays a
+day, plus 150 episodes a week.* The numbers are env-tunable and they are
 **placeholders in the honest sense**: numbers to start a free beta with, not
 numbers anybody has measured. `python tools/usage_report.py` prints the median
 and the p99 cost per listener, and on the one measured run the worst listener
@@ -239,7 +260,9 @@ report rather than from taste.
 Three decisions inside that table:
 
 * **Episodes and Explore replays are counted separately**, because they cost
-  differently. An episode may write a script - a Claude call, ~$0.03 - and
+  differently. An episode may write a script - a Claude call, ~$0.03 when
+  this was written (an estimate; `FINANCIAL.md` has the current per-episode
+  figure) - and
   always synthesises audio. A replay provably *cannot* write one: the pipeline
   refuses. One combined allowance would price the cheapest surface as if it
   were the most expensive.
@@ -253,12 +276,13 @@ Three decisions inside that table:
   server and quietly stopped working as the cache warmed - the worst possible
   way for a spending control to fail.
 
-### Features, and why every tier has all of them today
+### Features, and why every tier had all of them
 
 `entitlements.FEATURES` is a registry of capabilities, each naming the lowest
-tier that has it. **Today every feature is available on every tier.** That is
-not an empty policy nobody got round to filling in; it is the only safe
-starting state.
+tier that has it. **Every feature was available on every tier** until §656,
+which moved exactly one: `mixes` (making, editing or copying a playlist of
+your own) is `plus`. The test below now lists it in `TAKEN_FROM_FREE`. The
+reasoning that follows is why the starting state was empty.
 
 Every listener who has ever used FAM has had all of it. Shipping a tier system
 that silently takes things away is the "quietly worse than intended" failure
@@ -276,12 +300,17 @@ billed per call and is the one per-episode cost that is not the model) and
 GPU). The worst candidate is **Explore New** - gating discovery makes the free
 tier a smaller world rather than a cheaper one.
 
-### Payment: Stripe on the web (§656)
+### Payment: Stripe on the web, Apple on the iPhone (§656, §657, §658)
 
-> **Current:** `billing.py` sells Student, Single and the FAM plan through
-> Stripe Checkout, on the web only - never the App Store - and Stripe's
-> signed webhook is the only thing that sets a paid plan (rule
-> `web-billing`). The history below is why it waited until now.
+> **Current:** `billing.py` sells Student (a verified `.edu` address, §658),
+> Single and the FAM plan (up to four people) through Stripe Checkout on the
+> web, and the iPhone sells the same three through StoreKit 2
+> (`apple_iap.py`, §657). All three are tier `plus`. Stripe's signed
+> webhook and Apple's signed transactions and server notifications are the
+> only things that set a paid plan; both write one `subscriptions` row
+> (`source` "stripe" | "apple"). **Prices live in Stripe and App Store
+> Connect**, never here (`rule:web-billing`). The history below is why it
+> waited.
 
 No receipts, no subscription lifecycle, no App Store server notifications, no
 proration. `ACCOUNTS.set_plan` moves an account between tiers and that is all;
@@ -435,7 +464,8 @@ ask.
    are guesses that happen to be running.
 2. **Decide which features the free tier does not get** - and change exactly
    one line per decision, plus the test that guards it.
-3. **Payment**, when there is something to sell. StoreKit 2 on the app side,
-   App Store server notifications into `set_plan` on this side.
-4. **Delivery** - email or SMS - which is the single missing capability behind
-   password reset, address verification and phone verification all at once.
+3. *Done (§656, §657):* payment - Stripe on the web, StoreKit 2 on the
+   iPhone, server notifications into `set_plan`.
+4. **Verification.** Email and SMS delivery now exist (§244, §587); what is
+   still missing is using them to verify an address or number at sign-up,
+   and a reset for a phone-only account.

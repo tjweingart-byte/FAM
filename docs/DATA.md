@@ -93,14 +93,18 @@ the stores the code declares).
 
 ---
 
-## 2. The twenty-four SQLite databases
+## 2. The thirty-seven stores
 
-- **Files:** each database is one SQLite file, opened through
-  `paths.data_path(ENV_VAR, filename)`. Unset, the file lands in the project
-  root. Some files are shared by more than one module (`mixes.db`,
-  `local_news.db`, `accounts.db`).
-- **Location on Render:** the `Dockerfile` (lines 78-98) pins all twenty-four to
-  `/data`.
+- **Files:** each store is named by `paths.data_path(ENV_VAR, filename)` and
+  opened through `db.connect` (§243). With no `DATABASE_URL` that is one
+  SQLite file; unset, the file lands in the project root. With
+  `DATABASE_URL` (production) each store is a Postgres schema named after
+  its file (`POSTGRES.md`) - except `gdelt_export.db`, a file on the web
+  machine (§763). Some stores are shared by more than one module
+  (`mixes.db`, `local_news.db`, `accounts.db`, `provider_usage.db`,
+  `agents.db`, `thumbnails.db`, `pipeline_errors.db`).
+- **Location without Postgres:** the `Dockerfile` pins all thirty-seven to
+  `/data` (staging's disk).
 - **Joins:** there are no cross-file foreign keys. `user_id` is joined in
   Python.
 - **Adding a store:** `tests/test_data_paths.py` derives the list of stores
@@ -116,40 +120,43 @@ the stores the code declares).
 
 | File (env var) | Owner module(s) | Main tables | Per-listener? | Retention | Erase / Wipe |
 |---|---|---|---|---|---|
-| **scripts.db** (`CACHE_PATH`) | `cache.py` | `scripts`, `episode_audio` | **No, shared** (`author` is provenance) | 7 days per row; with R2 the audio is in the bucket only (§293), else capped at 512 MB. Nando's node (`category_node`) travels to the bucket: each audio object carries `x-amz-meta-category-node` and `x-amz-meta-episode` when he filed it (§404), and `category_tag.retag` moves row, objects and archive together; `tag_sync` checks nightly that they agree (§405) | `author` cleared on erase (§208) · **Wiped** |
-| **myfam.db** (`MYFAM_DB`) | `topics.py`, `learned_rank.py` | `events`, `learned_rank` | Yes | Forever (impressions 30 days) | Erased · **Wiped** (events and the model) |
+| **scripts.db** (`CACHE_PATH`) | `cache.py` | `scripts`, `episode_audio`, `audio_deletes` | **No, shared** (`author` is provenance) | 7 days per row (a sent, saved or vibed episode is held, §612; expiry runs hourly, §763); with R2 the audio is in the bucket only (§293), else capped at 512 MB on a disk, 128 MB in Postgres (`cache.audio_ceiling_mb`, `AUDIO_CACHE_MAX_MB` unset). Nando's node (`category_node`) travels to the bucket: each audio object carries `x-amz-meta-category-node` and `x-amz-meta-episode` when he filed it (§404), and `category_tag.retag` moves row, objects and archive together; `tag_sync` checks nightly that they agree (§405) | `author` cleared on erase (§208) · **Wiped** |
+| **myfam.db** (`MYFAM_DB`) | `topics.py`, `learned_rank.py` | `events`, `learned_rank`, `heard_days`, `heard_listens`, `listen_clock`, `listen_time`, `rail_heard` | Yes | Forever (impressions 14 days, `IMPRESSION_KEEP_DAYS`, written at most once an hour per tile, §764) | Erased · **Wiped** (events and the model) |
 | **preferences.db** (`PREFS_DB`) | `preferences.py` | `preferences` | Yes | 1 row per listener | Erased · kept |
-| **accounts.db** (`ACCOUNTS_DB`) | `accounts.py`, `waitlist.py` | `accounts`, `sessions`, `identities`, `waitlist_settings`, `waitlist_outbox` | Yes | Sessions 90 days | Erased · **never wiped** |
-| **social.db** (`SOCIAL_DB`) | `social.py` | `people`, `follows`, `echoes`, `ratings`, `comments`, `comment_likes`, `announced` | Yes | Forever | Erased · kept |
-| **messages.db** (`MESSAGES_DB`) | `messages.py` | `messages`, `reads`, `clears` | Yes | Forever | Erased (sent messages) · kept |
+| **accounts.db** (`ACCOUNTS_DB`) | `accounts.py`, `waitlist.py` | `accounts`, `sessions`, `identities`, `password_resets`, `ambassadors`, `demos` (§847), `waitlist_settings`, `waitlist_outbox` | Yes | Sessions 90 days; a table demo's account erased when it ends or after `DEMO_IDLE_HOURS` = 2 h idle | Erased · **never wiped** |
+| **social.db** (`SOCIAL_DB`) | `social.py` | `people`, `follows`, `echoes`, `vibe_likes`, `notes`, `story_views`, `close_friends`, `ratings`, `comments`, `comment_likes`, `announced`, `joined_notices` | Yes | Forever | Erased · kept |
+| **messages.db** (`MESSAGES_DB`) | `messages.py` | `messages`, `reads`, `clears`, `groups`, `group_members` | Yes | Forever | Erased (sent messages) · kept |
 | **saved.db** (`SAVED_DB`) | `saved.py` | `folders`, `items`, `vibe_files`, `progress`, `history`, `dismissed` | Yes | History 14 days | Erased · kept |
 | **shares.db** (`SHARES_DB`) | `sharing.py` | `shares` | Yes | Forever | Erased · kept |
 | **feedback.db** (`FEEDBACK_DB`) | `feedback.py` | `reports` | Account id only | Forever | **Anonymised** · kept |
 | **surveys.db** (`SURVEYS_DB`) | `surveys.py` | `responses`, `offers` | Account id only (guests are never surveyed) | Forever | Answers **anonymised**, offers erased · kept |
 | **consent.db** (`CONSENT_DB`) | `consent.py` | `consents` | Yes | 1 row per listener per scope (`ai`, `terms`, and since §411 `demographics` - being counted in the totals, a yes recorded when the activation step is finished, a no from Settings) | Erased · kept |
 | **moderation.db** (`MODERATION_DB`) | `moderation.py` | `reports`, `blocks`, `suspended`, `hidden_episodes` | Yes | Forever | Erased (blocks, suspension) · reports **anonymised** · kept |
-| **mixes.db** (`MIXES_DB`) | `mixes.py`, `push.py`, `daily_edition.py` | `mixes`, `push_subscriptions`, `push_sent`, `daily_editions` | Yes (mixes, push) | ≤ 30 mixes per listener | Erased · `daily_editions` **wiped** |
+| **mixes.db** (`MIXES_DB`) | `mixes.py`, `push.py`, `push_stories.py`, `daily_edition.py`, `watch.py` | `mixes`, `mix_members`, `push_subscriptions`, `push_prefs`, `push_log`, `push_stories`, `daily_editions`, the watcher's `watch_events`, `watch_listings`, `watch_looks`, `watch_specs`, `watch_state` | Yes (mixes, push) | ≤ 30 mixes per listener; edition reports 30 days, newest two always (`daily_edition.EDITIONS_KEEP_DAYS`, §763) | Erased · `daily_editions` **wiped** |
 | **quotas.db** (`QUOTAS_DB`) | `quotas.py` | `counters`, `charges` | Yes | 60 days | Erased · kept |
-| **agents.db** (`AGENTS_DB`, §349) | `agents/tasks.py`, `agents/training.py` | `tasks`, `holds`, `nando_labels`, `nando_asked`, `nando_tree`, `nando_model` | No | Tasks and labels until a wipe; holds kept | A wipe empties `tasks`, `nando_labels`, `nando_asked`, `nando_tree` and `nando_model` |
+| **agents.db** (`AGENTS_DB`, §349) | `agents/tasks.py`, `agents/training.py`, `agents/nando_model.py`, `agents/supervisor_training.py` | `tasks`, `holds`, `nando_labels`, `nando_asked`, `nando_tree`, `nando_model`, `nando_batches`, `nando_calibration`, `nando_calibration_run`, `nando_owner`, `mclovin_episodes`, `mclovin_flags`, `mclovin_reviews` | No | Tasks and labels until a wipe; holds kept | A wipe empties `tasks`, `nando_labels`, `nando_asked`, `nando_tree` and `nando_model` |
 | **metering.db** (`METERING_DB`) | `metering.py` | `usage`, `agent_calls` | Yes, until anonymised | Forever | **Anonymised** · **never wiped** |
 | **attachments.db** (`ATTACHMENTS_PATH`) | `attachments.py` | `attachments` | Yes | 6 hours | Erased · kept |
 | **voice_registry.db** (`VOICE_REGISTRY_DB`) | `voice_registry.py` | `workers` | No | ≤ 20 rows | n/a |
-| **voice_bank.db** (`VOICE_BANK_DB`) | `voice_bank.py`, `pronunciation.py` | `voices`, `choices`, `pronunciations` | `choices` only | Forever | `choices` erased · kept |
-| **categories.db** (`CATEGORIES_DB`) | `categories.py` | `categories` | No, shared | ≤ 4,000 nodes; 180 days unseen | n/a · **Wiped and re-seeded** |
-| **trending_bank.db** (`TRENDING_BANK_DB`) | `trending_bank.py` | `editions`, `spend` | No, shared | 2 editions per day (+ startup slots) | n/a · **Wiped** |
-| **provider_usage.db** (`PROVIDER_USAGE_DB`) | `provider_usage.py` | `calls` | No, shared | Forever | n/a · **never wiped** (like metering) |
+| **voice_bank.db** (`VOICE_BANK_DB`) | `voice_bank.py`, `pronunciation.py` | `voices`, `choices`, `deals`, `pronunciations`, `pronunciation_checks`, `pronunciation_flags`, `pronunciation_verdicts`, `hard_words`, `hard_words_ok`, `voice_checks` | `choices` only | Forever | `choices` erased · kept |
+| **categories.db** (`CATEGORIES_DB`) | `categories.py`, `category_migration.py` | `categories`, `category_candidates`, `category_gate`, `category_declined`, `category_owner`, `category_labels`, `category_audit`, `picture_fit`, `category_migrations` | No, shared | ≤ 4,000 nodes (`MAX_NODES`); 180 days unseen; 1,043 nodes measured 2026-12-08 (§826), 336 added 12.9 (§834) | n/a · **Wiped and re-seeded** |
+| **trending_bank.db** (`TRENDING_BANK_DB`) | `trending_bank.py` | `editions`, `spend` | No, shared | 2 editions per day (+ startup slots), kept 30 days, newest two always (`EDITIONS_KEEP_DAYS`, §763) | n/a · **Wiped** |
+| **provider_usage.db** (`PROVIDER_USAGE_DB`) | `provider_usage.py`, `gpu_busy.py`, `ahead_budget.py` | `calls`, `spend`, `monitor_readings`, `gpu_busy`, `gpu_lanes`, `gpu_taps`, `ahead_spend` | No, shared | Forever (`monitor_readings` 90 days, `READINGS_DAYS`) | n/a · **never wiped** (like metering) |
 | **live_routing.db** (`LIVE_ROUTING_DB`, §264) | `live_routing.py` | `episodes` | No `user_id`; holds the typed question | 14 days (`KEEP_DAYS`) | n/a · kept |
-| **pipeline_errors.db** (`PIPELINE_ERRORS_DB`, §269) | `pipeline_errors.py`; `incidents.py` (§488) | `errors`, `steps`, `refusals`; Keith's `incidents` (one row per cause, kept 90 days after closing) and `incident_fixes` (the fix report, §490: every fix and every "would", kept 90 days) | No `user_id`; holds the typed question | 14 days (`KEEP_DAYS`) | n/a · kept |
-| **episode_quality.db** (`EPISODE_QUALITY_DB`, §309) | `episode_quality.py` (`QualityStore`) | `episodes`, `listens`, `labels` | `listens` only (the account that listened); `episodes` holds the typed question | 180 days (`KEEP_DAYS`); the evidence text until graded, at most 14 days (`EVIDENCE_DAYS`) | `listens` erased · **Wiped** |
+| **pipeline_errors.db** (`PIPELINE_ERRORS_DB`, §269) | `pipeline_errors.py`; `incidents.py` (§488) | `errors`, `steps`, `refusals`; Keith's `incidents` (one row per cause, kept 90 days after closing), `incident_fixes` (the fix report, §490: every fix and every "would", kept 90 days) and `incident_emails` | No `user_id`; holds the typed question | 14 days (`KEEP_DAYS`) | n/a · kept |
+| **episode_quality.db** (`EPISODE_QUALITY_DB`, §309) | `episode_quality.py` (`QualityStore`) | `episodes`, `listens`, `labels` | `listens` only (the account that listened); `episodes` holds the typed question | 60 days (`QUALITY_KEEP_DAYS`, §763; was 180); the evidence text until graded, at most 14 days (`QUALITY_EVIDENCE_DAYS`) | `listens` erased · **Wiped** |
 | **communities.db** (`COMMUNITIES_DB`, §579) | `communities.py` (`Store`) | `leads`, `runs` | No listener; holds public community pages, a contact a community publishes, and the admin's notes | Untouched leads 30 days (`KEEP_DAYS`); a lead a person moved is kept; runs 30 days | n/a · kept |
-| **thumbnails.db** (`THUMBNAILS_DB`) | `thumbnails.py` | `thumbnails`, `spend`, `runs` | No, shared | ≤ 1 picture per tree node | n/a · kept |
-| **local_news.db** (`LOCAL_NEWS_DB`) | `local_news.py`, `places.py`, `weather.py` | `outlets`, `items`, `demand`, `excluded`, `places`, `weather` | No (no `user_id`) | Items pruned daily past 30 days (`LOCAL_NEWS_KEEP_DAYS`, never below the 14-day window; each outlet keeps its newest 200, §208); demand 30 days | n/a · kept |
-| **gdelt_export.db** (`GDELT_EXPORT_DB`, §211) | `gdelt.py` (`ExportStore`) | `files`, `articles`, `theme_counts`, `domains`, `meta` | No, shared | 24 hours of GDELT's 15-minute export files (`GDELT_EXPORT_KEEP_HOURS`), ≤ 1,500 articles per file | n/a · kept |
+| **thumbnails.db** (`THUMBNAILS_DB`) | `thumbnails.py`, `team_logos.py` | `thumbnails`, `spend`, `runs`, `team_logos` (§816) | No, shared | One picture per tree node, plus extras for the most searched subjects (§778) and a person's own (§813); the bytes are in R2 with a bucket (§330) | n/a · kept |
+| **local_news.db** (`LOCAL_NEWS_DB`) | `local_news.py`, `places.py`, `weather.py` | `outlets`, `items`, `demand`, `excluded`, `places`, `place_suggestions`, `weather` | No (no `user_id`) | Items pruned daily past 30 days (`LOCAL_NEWS_KEEP_DAYS`, never below the 14-day window; each outlet keeps its newest 200, §208); demand 30 days | n/a · kept |
+| **gdelt_export.db** (`GDELT_EXPORT_DB`, §211) | `gdelt.py` (`ExportStore`) | `files`, `articles`, `theme_counts`, `domains`, `meta` | No, shared | 24 hours of GDELT's 15-minute export files (`GDELT_EXPORT_KEEP_HOURS`), ≤ 1,500 articles per file. **Always a file**, on the web machine, even with Postgres (§763) | n/a · kept |
 | **story_pool.db** (`STORY_POOL_DB`, §267) | `story_store.py` (`StoryStore`), `stories.py` | `snapshots` | No, shared | One row each for the pool (≤ 96 stories) and its ledgers, rewritten every refresh | n/a · **Emptied** |
-| **archive.db** (`ARCHIVE_DB`, §308) | `history_archive.py` (`SQLiteBackend`) | `intake`, `episode_sources`, `facts`, `live_series`, `withdrawn` | No, shared | The history archive when it is not on MongoDB Atlas (tests, staging, a fresh clone; production until `ARCHIVE_BACKEND=atlas`). Only approved providers' material is kept, whether or not Consuela runs (§429). Intake's passages kept until Consuela consolidates the article, then cleared at once (§400) - the record keeps its link, title, outlet, grade, date and nodes; at most `ARCHIVE_INTAKE_MAX` = 500,000 articles, oldest dropped; links and facts kept. `withdrawn` holds readings taken out by `tools/withdraw_refused.py` (§430) for 30 days, restorable, then purged | n/a · kept |
+| **archive.db** (`ARCHIVE_DB`, §308) | `history_archive.py` (`SQLiteBackend`) | `intake`, `episode_sources`, `facts`, `live_series`, `withdrawn` | No, shared | The history archive when it is not on MongoDB Atlas (tests, staging, a fresh clone). Production is on Atlas (`ARCHIVE_BACKEND=atlas`, seen on `/api/health` 12.10, §844). Only approved providers' material is kept, whether or not Consuela runs (§429). Intake's passages kept until Consuela consolidates the article, then cleared at once (§400) - the record keeps its link, title, outlet, grade, date and nodes; at most `ARCHIVE_INTAKE_MAX` = 500,000 articles, oldest dropped; links and facts kept. `withdrawn` holds readings taken out by `tools/withdraw_refused.py` (§430) for 30 days, restorable, then purged | n/a · kept |
 | **housekeeper.db** (`HOUSEKEEPER_DB`, §399) | `agents/housekeeper.py` (`ReportStore`) | `consolidations`, `merges`, `evals`, `jobs`, `refiles`, `state`, `recall_evals` | No, shared | What Consuela chose for each intake article - the chosen sentences and each figure's status, or why it was held - in her dry run and her live runs; every merge her dedupe made or would make and every conflict it flagged, with both texts and both models' answers (§401); every run of her dedupe eval (`tools/consuela_report.py`, `--merges`). No listener, no passage beyond the chosen sentences | n/a · kept |
 | **demographics.db** (`DEMOGRAPHICS_DB`, §415) | `demographic_totals.py` (`TotalsStore`) | `totals` | No: groups only | One row per kept cell - a week, a kind of story, a breakdown (none, age group, gender, region) and its group, with listeners, searches and plays - only for groups of 100 or more, and a breakdown kept whole or not at all. Recomputed nightly for this week and last from the accounts, the `demographics` consent, the place and the event log, read in place; never a row per person, never a guest or a Private search. Kept indefinitely, reviewed at two years | n/a · **Wiped** (from the log) |
-| **wikimedia.db** (`WIKIMEDIA_DB`, §278) | `wikimedia.py` (`ReferenceStore`) | `answers`, `enterprise` | No, shared | Each name's reference answer for 24 hours (read as a miss after that, overwritten on the next look); one Enterprise request count per month | n/a · kept |
+| **wikimedia.db** (`WIKIMEDIA_DB`, §278) | `wikimedia.py` (`ReferenceStore`) | `answers`, `enterprise` | No, shared | Each name's reference answer for 24 hours, deleted past that by the hourly tidy (§763); one Enterprise request count per month | n/a · kept |
+| **billing.db** (`BILLING_DB`, §656-§658) | `billing.py`, `apple_iap.py` | `subscriptions`, `stripe_events`, `apple_tokens`, `students`, `fam_members`, `fam_invites`, `mix_listens` | Yes | While the account is; Stripe's events kept so each is applied once | Erased · **never wiped** |
+| **episode_logos.db** (`EPISODE_LOGOS_DB`, §819) | `episode_logos.py` | `episode_logos`, `runs` | No, shared | TheSportsDB's badge per team, re-read weekly (`REFRESH_DAYS` = 7), each waiting for a person's approval | n/a · kept |
+| **worker.db** (`WORKER_DB`, §795, §844) | `worker_role.py` (`BeatStore`) | `beats`, `follows` | No | One heartbeat row per role (every `BEAT_SECONDS` = 60 s); one row per commit fam asked fam-worker to follow | n/a · kept |
 
 ### 2.2 Each store: what it holds, who writes it, who reads it
 

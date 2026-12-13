@@ -2,12 +2,13 @@
 
 | | |
 |---|---|
-| **Status** | Phase 0, the framework, being built (§347-§348): the model layer, the rule-book lock, the roster, the typed hand-offs, the task table, Netenyahu as code and the `/admin` Agents panel exist; no agent is built, everything is off, and the owner signed the rule books on 2026-10-30 (§352) |
-| **History** | Started 2026-10-24 (§307); editor in chief and script supervisor (§312); pipeline and how agents run (§313); contextualizer and guardrails (§314); condensed into tabs, outside plugins per agent, the overlord, housekeeper, retriever, IT guy and categorizer (§340); the owner's brainstorm of 2026-10-28 - every agent named, roles redrawn, a rule book each (§340); each agent's model decided, but Mclovin's checker and Shakespeare ahead of the tap (§346) |
+| **Status** | As of 2026-12-13 (PROBLEMS.md through §888). **All ten agents are built** (Phases 0-4, §347-§496; Egan §580-§583; Hermione §707-§708, nightly since §860), each behind its own switch and `AGENTS`, all **off by default in code** (`config.py`); production's switches are set on Render (§493's table; §810 found C3P0, Shakespeare, Nando and Keith on there, Sonic and Hermione off). Rule books signed, manifest version 10 (§708). Netenyahu and Sonic make no model call; Keith makes none yet (`IT_MODEL` unused, §860). A held agent is released by the owner from /admin (§810) |
+| **History** | Started 2026-10-24 (§307); editor in chief and script supervisor (§312); pipeline and how agents run (§313); contextualizer and guardrails (§314); condensed into tabs, outside plugins per agent, the overlord, housekeeper, retriever, IT guy and categorizer (§340); the owner's brainstorm of 2026-10-28 - every agent named, roles redrawn, a rule book each (§340); each agent's model decided, but Mclovin's checker and Shakespeare ahead of the tap (§346); built in phases (§347-§496); Egan (§580) and Hermione (§707) added; held agents released by the owner (§810); background work counted as a run, Hermione nightly (§860) |
 | **Page** | `python docs/build_agents_html.py` builds the tabbed page from this file: one tab per `##`, one sub-tab per `###` |
 
-An **agent** is a worker that uses a model for one named job. FAM's eight,
-by the names the owner gave them (2026-10-28):
+An **agent** is a worker that uses a model for one named job. FAM's ten, by
+the names the owner gave them (eight on 2026-10-28; Egan 2026-11-13, Hermione
+2026-11-30; `agents/names.py`):
 
 | Agent | Name | Job in one line |
 |---|---|---|
@@ -19,6 +20,8 @@ by the names the owner gave them (2026-10-28):
 | Retriever | **Sonic** | Reads MongoDB only; brings back a date-ordered history packet |
 | IT guy | **Keith Wong** | Watches errors, usage and agents; fixes what it may; owns `/admin` |
 | Categorizer | **Nando** | Pins each request to one node of the category tree |
+| Outreach | **Egan** | On `/admin/groups`: judges an online community's fit and drafts what FAM's team might post |
+| Pronunciation | **Hermione** | On `/admin`: flags respellings worth a listen; changes none |
 
 **The names are internal.** They are for the owner and for sessions; they
 never appear to a listener, on a byline, a title or a share card, and no
@@ -186,19 +189,21 @@ over all of it: Netenyahu - who works when, typed hand-offs
 
 | Box | In the code today | Model |
 |---|---|---|
-| EI: contextualise, plugin inputs | `episode_intelligence.understand`: three structured calls side by side; `Brief.category_path` placed in code (§311); brief fields feed each plugin | Haiku 5.5, medium, 8 s ceiling |
-| Contextualizer | Not built: EI's fields, `live_route`'s code routes, §308's archive-beside-web default (a default, not a rule: §316) | - |
-| Packet one | `research.retrieve` (Parallel → Perplexity → GDELT), `live_facts`, players, forecast, `local_news`, `weather` | None |
-| Packet two (Sonic) | `history_archive.look` beside the search, added as dated earlier reporting (§308); sports and markets included (§313) | Embeddings |
-| Archive filling (Consuela) | Every cached episode's articles (intake, to be digested); live providers' results, prices and reports, and every swept final and watchlist price, written in code (§313, §315) | None yet |
+| EI: contextualise, plugin inputs | `episode_intelligence.understand`: three structured calls side by side; `Brief.category_path` placed in code (§311); brief fields feed each plugin | Haiku 5.5, medium; no time limit since §602 (`EI_TIMEOUT_SECONDS=0`, the client's own timeout ends a hung call) |
+| Contextualizer | Built (§370, §375): `agents/contextualizer.py`; while `CONTEXTUALIZER=1` his call is the brief's search half. Off: EI's fields, `live_route`'s code routes, §308's archive-beside-web default (a default, not a rule: §316) | Haiku 5.5, inside the brief's call |
+| Packet one | `research.ladder()` (Perplexity → Parallel → GDELT, §357), `live_facts`, players, forecast, `local_news`, `weather` | None |
+| Packet two (Sonic) | `agents/retriever.py` when `RETRIEVER=1` (§403); otherwise `history_archive.look` beside the search, added as dated earlier reporting (§308); sports and markets included (§313) | Embeddings |
+| Archive filling (Consuela) | Every cached episode's articles; live providers' results, prices and reports, and every swept final and watchlist price, written in code (§313, §315); consolidated, deduplicated and re-filed by Consuela when `HOUSEKEEPER=1` (§399-§402), as a dry run by default | Haiku 5.5 batched, Sonnet 5.5 review |
 | Consolidate | `evidence_digest` (off by default), then the writer's prompt order: live → evidence → archive | Haiku 5.5 when on |
 | Writer | `ScriptGenerator.stream_prepared`, sentence by sentence into the voice | Haiku 5.5, low |
-| Quality check | Code guards: `OpeningGuard`, `ScoreGuard`, `FigureGuard`, `MaterialGuard` | None |
+| Quality check | Code guards: `OpeningGuard`, `ScoreGuard`, `FigureGuard`, `MaterialGuard`; Mclovin's source screen and per-sentence checks when `SUPERVISOR=1` (§434-§435) | Haiku 5.5 on unsettled pages |
 
-**Still to do** (none built): one extractive cut across both packets; a
-`ResearchPlan` type (the contextualizer's contract); warm the recall before
-the tap (it holds nothing personal); and the archive answering an empty
-search alone - **decided** (the owner, 2026-10-28, closing §316's question):
+*(The table was drawn at §313 and brought up to date on 2026-12-13.)*
+
+**Still to do as §313 left it** (not re-checked 2026-12-13, except that the
+`ResearchPlan` type is built, §349, §370): one extractive cut across both
+packets; warm the recall before the tap (it holds nothing personal); and the
+archive answering an empty search alone - **decided** (the owner, 2026-10-28, closing §316's question):
 past or settled things only (C3P0, responsibility 8). Until the agents
 exist it stays beside web sources only.
 
@@ -955,7 +960,7 @@ Per episode ~10k in / 1k out; costs at **10k episodes/month** (×10 for 100k).
 
 | Option | Cost / mo | Latency added on search | Effectiveness | Holes | Fixed by guardrail? |
 |---|---|---|---|---|---|
-| **Haiku 5.5** (search) | ~$15 | one more Haiku call (unmeasured; the brief's ceiling is 8 s) | Good at selection and order | Same family as the writer | Yes - Mclovin is independent |
+| **Haiku 5.5** (search) | ~$15 | one more Haiku call (unmeasured; the brief's ceiling was 8 s, none since §602) | Good at selection and order | Same family as the writer | Yes - Mclovin is independent |
 | **Sonnet 5.5, batched** (editions, write-ahead) | ~$150 (batch) | none - before the tap | **The likeliest to improve the writing** | Too slow for search today | Yes - editions first |
 | Opus 5.5 | ~$600 | slower | Strongest planning; for building the playbook and eval | Price | Yes - eval decides |
 | Reranker (self-hosted `bge-reranker`; Cohere / Voyage / Jina hosted) | ~$0 self-hosted | tens of ms | Cannot invent; safest "which sentences" | Does not outline; hosted sees the question | Partly - self-hosted avoids consent |
