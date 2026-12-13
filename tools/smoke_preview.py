@@ -6170,6 +6170,26 @@ def main() -> int:
         check("§747/§830: the new picker from Settings, league circles, and friend requests",
               the_747_packet_picker_chips_and_requests)
 
+        def a_price_card_opens_its_stock_page():
+            # §887: a price card grows into its own page - the chart, the
+            # day's range and figures, one button - and nothing plays.
+            page.evaluate("""() => { myFamTopics['quote-MRVL'] = { id: 'quote-MRVL', symbol: 'MRVL',
+                name: 'Marvell Technology', price: 84.12, change: 3.41, open: true,
+                as_of: Date.now() / 1000, closed_at: 0, title: 'Marvell Technology stock today' };
+                askLiveCard('quote-MRVL'); }""")
+            page.wait_for_selector("#screen-stock.active #stkBody .stk-chart svg", timeout=5000)
+            body = page.inner_text("#stkBody")
+            for words in ("Marvell Technology", "MRVL", "DAY\u2019S RANGE", "Prev close", "Volume",
+                          "Hear what moved Marvell Technology", "Market data powered by Tiingo."):
+                assert words.lower() in body.lower(), (words, body[:300])
+            assert "Hear an episode about" not in (page.inner_text("#sheetCard") or ""), "the old popup opened"
+            assert not page.query_selector("#screen-player.active"), "opening the page started an episode"
+            page.evaluate("goBack()")
+            page.wait_for_timeout(400)
+
+        check("§887: a price card opens its stock page, and nothing plays",
+              a_price_card_opens_its_stock_page)
+
         if errors:
             failures.append(f"page errors: {errors}")
             print(f"  FAIL  page errors: {errors}")

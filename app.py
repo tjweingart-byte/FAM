@@ -12517,6 +12517,53 @@ async def live_matchup(
     return dict(found, home=home, away=away, odds=odds or None, why=why)
 
 
+@app.get("/api/live/stock")
+async def live_stock(
+    request: Request,
+    symbol: str = Query("", max_length=12),
+) -> dict:
+    """A price card's stock page (§887): the price as its card shows it,
+    the day's open, high, low, previous close and volume from the same
+    sweep, and a month of daily closes for the chart
+    (`live_sources.chart_closes`). Read from memory, so nothing here asks
+    an outside service (`rule:sweep-on-demand`); a company the sweep has
+    not priced answers with nothing, never an error, and never a price
+    past `shown_quote`'s window (`rule:live-facts`)."""
+    import live_sources
+
+    _read_limit(request)
+    symbol = symbol.strip().lstrip("$").upper()
+    if not symbol or not re.fullmatch(r"[A-Z0-9.\-]{1,12}", symbol):
+        raise HTTPException(status_code=400, detail="Name a stock by its ticker.")
+    now = time.time()
+    held = live_sources.shown_quote(live_sources.swept_quote(symbol), now)
+    data = (held or {}).get("data") or {}
+    quote = None
+    if held and data.get("c"):
+        figure = lambda key: (round(float(data[key]), 2)  # noqa: E731
+                              if data.get(key) not in (None, 0) else None)
+        quote = {
+            "price": figure("c"), "change": (round(float(data["dp"]), 2)
+                                             if data.get("dp") is not None else None),
+            "open_price": figure("o"), "high": figure("h"), "low": figure("l"),
+            "prev_close": figure("pc"),
+            "volume": int(data["v"]) if data.get("v") else None,
+            "open": bool(held.get("is_open")),
+            "as_of": round(float(held.get("at") or 0.0), 1),
+            "closed_at": (round(float(data.get("t") or 0.0), 1)
+                          if held.get("stale") else 0.0),
+        }
+    closes = live_sources.chart_closes(symbol, held) if quote else \
+        live_sources.chart_closes(symbol)
+    # Why a page has no chart, so it promises only what will come: "off"
+    # where nothing reads the closes, "pending" before the sweep has.
+    why = ("" if len(closes) >= 2 else
+           "off" if int(settings.stock_history_per_sweep or 0) <= 0
+           or not settings.tiingo_api_key else "pending")
+    return {"symbol": symbol, "quote": quote, "closes": closes, "why": why,
+            "credit": "Market data powered by Tiingo."}
+
+
 #: The most rows a team or stock search answers with (§731).
 LIVE_SEARCH_ROWS = 12
 

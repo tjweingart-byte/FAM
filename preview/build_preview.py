@@ -192,7 +192,22 @@ FOLLOW_JS = """
     // One sample game, so a card can be tapped through to its matchup page
     // (§865). Its figures are the owner's own screenshot of the game's
     // page; a preview shows layout, never data.
-    if (path === "/api/explore/live") return json({ sports: [PREVIEW_GAME, PREVIEW_MLB_GAME, PREVIEW_NHL_GAME], markets: [], signed_in: true });
+    // One sample price (§887), so a card can be tapped through to its stock
+    // page: the owner's Marvell, figures made up - layout, never data.
+    var mkNow = Math.floor(Date.now() / 1000);
+    var PREVIEW_QUOTE = { id: "quote-MRVL", symbol: "MRVL", name: "Marvell Technology", price: 84.12,
+      change: 3.41, open: true, as_of: mkNow - 300, closed_at: 0, title: "Marvell Technology stock today",
+      query: "why Marvell Technology stock moved today", tags: ["money", "markets", "stock market"], follow: [] };
+    if (path === "/api/live/stock") {
+      var mkCloses = [], mkDay = 86400, mkAt = Math.floor(mkNow / mkDay) * mkDay - 30 * mkDay;
+      [74.2, 75.1, 73.8, 72.9, 74.6, 76.3, 77.0, 76.1, 78.4, 79.2, 78.8, 80.5, 79.7, 81.1,
+       82.6, 81.9, 80.4, 79.8, 81.3, 81.35].forEach(function (c, i) { mkCloses.push([mkAt + i * mkDay * 1.5, c]); });
+      mkCloses.push([mkNow - 300, 84.12]);
+      return json({ symbol: "MRVL", why: "", credit: "Market data powered by Tiingo.", closes: mkCloses,
+        quote: { price: 84.12, change: 3.41, open_price: 81.6, high: 84.9, low: 81.2, prev_close: 81.35,
+          volume: 18400000, open: true, as_of: mkNow - 300, closed_at: 0 } });
+    }
+    if (path === "/api/explore/live") return json({ sports: [PREVIEW_GAME, PREVIEW_MLB_GAME, PREVIEW_NHL_GAME], markets: [PREVIEW_QUOTE], signed_in: true });
     if (path === "/api/live/matchup") return json(qs.get("home") === PREVIEW_MLB_GAME.card.home ? PREVIEW_MLB
       : qs.get("home") === PREVIEW_NHL_GAME.card.home ? PREVIEW_NHL : PREVIEW_MATCHUP);
     // §747: the page's minute poll - nothing held, so nothing moves.

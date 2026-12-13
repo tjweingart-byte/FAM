@@ -8152,7 +8152,7 @@ def build_feed(store: EventStore, user_id: str, now: Optional[float] = None,
                 # interest the page-wide table names first (§716).
                 # Its card names nothing (§886, the owner's 12.13.26
                 # packet: "remove the 'because you follow' line"), so the
-                # subject is no longer sent: an installed client drew it.
+                # subject is no longer sent: an installed app drew it.
                 pass
         return tile
 

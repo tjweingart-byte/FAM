@@ -177,6 +177,20 @@ hours are withheld. Nothing on the page is evidence for an episode.
 > tackles (summed per game, shown only once every finished game is in)
 > and hockey's goaltenders table.
 
+> **Current (PROBLEMS.md §887, the owner 12.13.26: "Build option 2" of the
+> deck of ten for the price card's popup, "It looks terrible right now"):**
+> **a price card opens its stock page** (`screen-stock`, iOS `StockView`),
+> not the sheet: ticker, name, price and the day's move as the card says
+> them; a month of daily closes as a line, ending at the shown price; the
+> day's range; open, previous close, high, low, volume; one button, "Hear
+> what moved <name>" - nothing is written before it is pressed; Tiingo's
+> credit. The day's figures ride the markets sweep's one IEX request; the
+> closes are read **inside that sweep**, once a day per followed company,
+> at most `STOCK_HISTORY_PER_SWEEP` (8) a sweep under the shared ration
+> (`rule:sweep-on-demand`); `/api/live/stock` reads memory only, and a
+> chart not read yet says it comes with the next markets read. "A price
+> card still asks with the sheet" above is history.
+
 <!-- rule:tour -->
 **A tour, once, after sign-up (§594, the owner's ask: "walk them through all of
 the features, flow smoothly, and be skippable at any time").** `Tour` in

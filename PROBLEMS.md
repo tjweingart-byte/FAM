@@ -53398,3 +53398,65 @@ parity tests that pinned the old behaviour now pin the new.
 carry. The Swift is written without a compiler; the iOS workflow compiles
 it. Nobody has looked at the sheet with the episode check in it on a small
 phone (it scrolls, `#goDeeperOverlay .modal-card`).
+
+## 887. A price card grows into its stock page (2026-12-13)
+
+**Asked.** The owner, after §886's deck of ten options for the popup a
+price card opened ("Hear an episode about Marvell Technology", which "looks
+terrible right now"): "Build option 2" - the card grows into a stock page,
+as a game card grew into its matchup page in §865.
+
+**Built.** A tap on a price card - DailyFAM's teams-and-stocks strip or
+Explore's Markets rail - opens `screen-stock` (iOS `StockView`, a sheet
+like `MatchupView`) instead of the action sheet: ticker and name; the price
+and the day's move as the card says them ("As of 3:42 PM", "At close",
+"Fri close"); a month of daily closes as a line coloured by the month's
+way, ending at the shown price, with the month's high and low; the day's
+range with the price marked; Open, Prev close, High, Low, Volume, Change;
+one button, "Hear what moved Marvell Technology", which is `startBankTopic`
+on the card's own tile - nothing is written before it is pressed
+(`rule:player-no-autogen`); "Market data powered by Tiingo."
+(`rule:tiingo-credit`). Anything else without a page still asks with the
+sheet.
+
+**Where the figures come from** (`rule:sweep-on-demand`, `rule:live-facts`).
+The day's open, high, low and volume were already in the IEX row the
+markets sweep reads for the whole watchlist in one request;
+`tiingo.to_quote` now keeps them (`o`, `h`, `l`, `v`). The chart costs a
+request per company, so it is read **inside the sweep**, never by a page:
+`TiingoSignals.read_history` asks `tiingo.daily_closes` (one
+`/tiingo/daily/<ticker>/prices` request, 31 days) for followed companies
+not yet read that UTC day, at most `STOCK_HISTORY_PER_SWEEP` (8) a sweep,
+under the shared `RATION` - a refusal ends the round; a failure is that
+company's alone and is asked again next sweep. At the free plan's ceilings
+that is at most ~96 requests a day beside the watcher's 500 and the
+sweep's 12. An intraday line was considered and refused: a request per
+stock every two hours. Staging forces the setting to 0
+(`spend_guard.FORCED`). `live_sources.HISTORY` holds the closes in memory
+(a restart refills at the next sweep); `chart_closes` ends the line at the
+price the card shows, replacing that day's close rather than doubling it.
+`/api/live/stock?symbol=` reads memory only: the quote as `shown_quote`
+allows it (never past its window), the closes, and `why` - "off" where
+nothing reads closes, "pending" before the sweep has - so an empty chart
+promises only what will come.
+
+**Preview.** A sample Marvell card on Explore's Markets rail, and
+`/api/live/stock` answered with made-up figures (layout, never data). The
+smoke run gains "§887: a price card opens its stock page, and nothing
+plays".
+
+**Tests.** `tests/test_stock_page_887.py`: the row's figures, the closes
+request, once a day and capped, the ration, staging, the chart's last
+point, the endpoint reading memory only, the iPhone's keys, both pages'
+one button and credit. `test_implementations_833.py` pins the strip's
+`LiveAsk` carrying its quote.
+
+**Also.** §886's comment in `build_feed` said "client", which
+`test_nothing_on_the_cold_start_path_generates_anything` reads as a model
+client; reworded - the one failure in §886's full check.
+
+**Not verified.** No Tiingo key here: the daily-prices shape is Tiingo's
+published one (`date`, `close`), tested with a stand-in. The Swift is
+written without a compiler; the iOS workflow compiles it. The release
+contract is not recut: `/api/live/stock` is new, nothing was removed, and
+the next build's audit recuts it.
