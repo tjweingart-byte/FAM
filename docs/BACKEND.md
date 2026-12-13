@@ -1056,7 +1056,14 @@ deployment does not advertise them. Admins are named by
 | **`/admin/waitlist`** | The line (invites, then join time), place numbers, grant one / several / top N, the cutoff, the Viral Loops outbox (pending, failed, refused). |
 | **`/admin/thumbnails`** | Every tree node's picture: live, waiting for review, failed; approve / reject / repaint; Paint with the last run's outcome. |
 | **Local news** | `GET/POST /api/admin/local-news*`: feeds and states, add an outlet, exclude a publisher. API only; `tools/local_outlets.py` files a county's outlets from Wikidata. |
-| **Plans** | `POST /api/admin/plan` with `{"who": <email, phone or id>, "plan": <free, plus or unlimited>}`. There is no checkout yet. |
+| **Plans** | `POST /api/admin/plan` with `{"who": <email, phone or id>, "plan": <free, plus or unlimited>}`. Paid plans are bought through Stripe (web) or Apple (iPhone), §656-§657. |
+| **`/admin/demo`** (§847-§852) | The table demo: three topics and Enter make a dummy account with no login, a private playlist of them, erased when it ends; `/demo` on its own cookie, or handed to an iPhone by code. |
+| **`/admin/push`** (§562) | Big stories the detector found, and the one button that sends one to everybody. |
+| **`/admin/episode-logos`** (§819-§846) | TheSportsDB's badges matched to FAM's teams and leagues: approve, reject, block, assign; Approve all per league. |
+| **Categories** (`/api/admin/categories*`, §503, §585, §779, §826-§834) | The tree, the owner's edits, the gate, candidates waiting for the owner's say, the health checks, the migration to the reviewed tree and the owner's additions. |
+| **Pronunciations and the voice** | Hear a name, a sentence, variants, capitals; hard words; Wikipedia's readings; a reviewer's CSV in and out (§325, §549, §707); "How much feeling" (`/api/admin/voice/expression`, §790; every voice now reads at 0.7 / 0.35, §854): one passage in one voice at one setting. |
+| **`/admin/quality`**, **`/admin/groups`**, **`/admin/signup`**, **`/admin/ambassadors`** | Episode quality (§309); community outreach (§579-§624); the sign-up walkthrough (§722); ambassador codes. |
+| **Requests and memory** | `/api/admin/requests` (route timings, slow requests, launch reports, the database's waits, §782); `/api/admin/memory` (§331); Keith's incidents and fixes (`/api/admin/incidents`, `/api/admin/fixes`). |
 | **Usage** | `GET /api/usage` (or `python tools/usage_report.py`): the per-listener ledger. |
 | **Episodes** | `/api/admin/episodes*` and `tools/replay_episodes.py`: move kept episodes from production to staging. |
 
