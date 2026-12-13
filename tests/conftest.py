@@ -667,7 +667,7 @@ def isolated_story_pool():
     tile in the next test's draw on the same worker. PR #509's CI counted 13
     cache reads where the feed-speed test allows 12: a leftover story's
     written category is read one key at a time (§209), and only under some
-    test orders (PROBLEMS.md §884). `reset` clears the registered sources
+    test orders (PROBLEMS.md §885). `reset` clears the registered sources
     too (§106); a test that wants a pool or a source still seeds or
     registers its own.
     """

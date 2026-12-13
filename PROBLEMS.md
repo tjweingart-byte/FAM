@@ -53247,7 +53247,25 @@ the reader's tail is added.
 Tests: `tests/test_review_fixes_883.py`, two more in
 `test_league_scoreboard_883.py`.
 
-## 884. PR #509's red check: the live story pool leaked between tests (2026-12-13)
+## 884. What's next's Go Deeper tile wears the player's yellow pill (2026-12-12)
+
+**The owner's note (12.12):** "VERY IMPORTANT FEATURE THAT NEEDS TO BE ADDED:
+go deeper button displayed on that pop-up at the end of the episode ... It's
+not clear enough. Add the yellow go deeper button to it instead." The lead
+tile on What's next is Go Deeper's own suggestion (§178), but it said so in
+8px copper mono under the title - the same small label every other tile
+carries - so the one invitation to keep going looked like a fourth
+recommendation.
+
+**Fix.** The lead tile, when it is Go Deeper's (`deeper`), draws the
+player's yellow GO DEEPER pill (`--deeper`, ink text, bold Geist, capitals)
+in place of the label, and its border turns the same yellow. The tile still
+plays the follow-up on a tap anywhere on it - nothing about what it does
+changed, and still nothing starts by itself (§686). The album and ranked
+tiles keep their small label. iOS draws the same pill (`PlayerSheets`
+`tileView`). `tools/smoke_preview.py` pins the pill's yellow.
+
+## 885. PR #509's red check: the live story pool leaked between tests (2026-12-13)
 
 The pull-request run of #509 failed one test,
 `tests/test_feed_speed_548.py::test_a_draw_reads_the_cache_a_handful_of_times`:
