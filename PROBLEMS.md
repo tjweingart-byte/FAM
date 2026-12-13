@@ -53460,3 +53460,27 @@ published one (`date`, `close`), tested with a stand-in. The Swift is
 written without a compiler; the iOS workflow compiles it. The release
 contract is not recut: `/api/live/stock` is new, nothing was removed, and
 the next build's audit recuts it.
+
+## 888. The app icon becomes "Refined Gold" (2026-12-13)
+
+The owner compared ten icon directions, then ten variations on two of
+them (two slide decks, published as private artifacts), and chose
+"Refined Gold": the same double chevron, on a tile lit from above
+(`#2A2838` to `#0F0E15`) with gold running light to deep down the mark
+(`#F6DC98` to `#B8893C`). The chevrons are drawn smaller in the tile
+(scale 0.8 to 0.68), as in the chosen picture.
+
+`static/icon.svg` is still the only source, and its two paths are still
+the wordmark's (`test_the_icon_is_the_wordmarks_chevron`). The
+gradients sit in `<defs>`; the gold's coordinates are in the chevrons'
+own units, so it runs over both strokes as one light.
+
+`tools/make_icons.py` now also writes both iOS apps' 1024 App Store
+artwork (`ios/*/*/Assets.xcassets/AppIcon.appiconset/icon-1024.png`),
+which had been made by hand and would otherwise have kept the old mark.
+Apple refuses App Store artwork that has an alpha channel, so those two
+files are flattened to opaque RGB after rendering.
+
+Checked: every rendered file looked at, from 1024 down to the 16 px
+favicon; the chevrons stay distinct at 16 px.
+Not verified: the icon on a real phone's home screen.

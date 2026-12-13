@@ -9,7 +9,9 @@ to the mark is a change to that file and one run of this:
 Writes `static/apple-touch-icon.png` (180, the home-screen picture),
 `static/icon-192.png` and `static/icon-512.png` (the web manifest), and
 `static/favicon.ico` (16/32/48, for the browsers that ask for /favicon.ico
-before reading a page). The PNGs are full-bleed squares: iOS and Android
+before reading a page), and the iOS apps' 1024 App Store artwork
+(`ios/*/*/Assets.xcassets/AppIcon.appiconset/icon-1024.png`, opaque, as
+Apple requires). The PNGs are full-bleed squares: iOS and Android
 round the corners themselves, and a rounded square inside their mask would
 show dark corners. Needs Chromium (Playwright) and ImageMagick's `convert`.
 """
@@ -24,6 +26,7 @@ from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 STATIC = ROOT / "static"
+IOS_ICONS = sorted(ROOT.glob("ios/*/*/Assets.xcassets/AppIcon.appiconset"))
 
 
 def _launch(pw):
@@ -49,6 +52,7 @@ def main() -> None:
                 ("favicon-16.png", 16, svg, tmp),
                 ("favicon-32.png", 32, svg, tmp),
                 ("favicon-48.png", 48, svg, tmp)]
+        jobs += [("icon-1024.png", 1024, square, d) for d in IOS_ICONS]
         for name, size, src, out in jobs:
             page.set_viewport_size({"width": size, "height": size})
             page.set_content("<html><body style='margin:0;background:transparent'>"
@@ -60,7 +64,12 @@ def main() -> None:
         subprocess.run(["convert"] + [str(pathlib.Path(tmp) / f"favicon-{s}.png")
                                       for s in (16, 32, 48)]
                        + [str(STATIC / "favicon.ico")], check=True)
-    print("wrote apple-touch-icon.png, icon-192.png, icon-512.png, favicon.ico")
+        for d in IOS_ICONS:  # App Store artwork may not carry an alpha channel
+            png = str(d / "icon-1024.png")
+            subprocess.run(["convert", png, "-background", "#0F0E15", "-alpha", "remove",
+                            "-alpha", "off", "PNG24:" + png], check=True)
+    print("wrote apple-touch-icon.png, icon-192.png, icon-512.png, favicon.ico,"
+          f" and {len(IOS_ICONS)} iOS icon-1024.png")
 
 
 if __name__ == "__main__":
